@@ -213,6 +213,17 @@ export function inspect(doc, p) {
     const known=[...doc.fonts].some(f=>f.family.replace(/["']/g,'').toLowerCase()===expected&&f.status==='loaded');
     if(!known)add('error','Font unavailable or unverified / 字体缺失或无法确认 '+style.font);
   }
+  for(const layer of p.layers??[]){
+    if(layer.hidden||layer.official||layer.data?.startsWith('data:image/svg+xml;'))continue;
+    const item=[...doc.querySelectorAll('#main-jacket [data-artwork]')].find(el=>el.dataset.artwork===layer.id);
+    const image=item?.querySelector('img');
+    if(!image?.naturalWidth||!image.naturalHeight){
+      add('unverified','Image resolution unavailable / 无法核查图片分辨率 '+layer.name);continue;
+    }
+    const scale=Math.min(layer.width/image.naturalWidth,layer.height/image.naturalHeight);
+    const dpi=Math.round(25.4/scale);
+    if(dpi<300)add('warning','Image '+dpi+' DPI (target 300) / 图片分辨率偏低 '+layer.name);
+  }
   add('unverified','Default typefaces and font embedding require PDF inspection / 默认字体和嵌入须核查实际 PDF');
   return out;
 }
