@@ -81,7 +81,7 @@ try {
   `;
   const instrument='\ntry{'+interaction.replace('const exports={};',layerCheck+'\nconst exports={};')+'\n}catch(error){const el=document.createElement("pre");el.id="fixture-error";el.textContent=error.stack;document.body.append(el);}\n';
   await writeFile(test,app.slice(0,closing)+instrument+app.slice(closing).replace('</script>','</script><script>addEventListener("error",e=>window.fixtureFailure=e.message);addEventListener("unhandledrejection",e=>window.fixtureFailure=String(e.reason));</script>'));
-  const dom=await runInteraction(pathToFileURL(test).href+'?fonts=local');
+  const dom=await runInteraction(pathToFileURL(test).href+'?fonts=local&view=editor');
   const fixture=dom.match(/<textarea id="fixture-output">([\s\S]+?)<\/textarea>/)?.[1];
   assert.ok(fixture,dom.match(/<pre id="fixture-error">([\s\S]+?)<\/pre>/)?.[1]||'Browser interaction did not finish: '+dom.split('<footer>')[1]?.split('</footer>')[0]);
   const exports=JSON.parse(fixture.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'));

@@ -17,3 +17,7 @@ jobs:
       - run: node test-render.mjs "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
         env:
           PSG_TEST_OUTPUT: '1'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PSG-Book-Cover-Studio-0.2.0-build
+          path: dist/PSG-Book-Cover-Studio-offline.html
