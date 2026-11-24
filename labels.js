@@ -1,4 +1,11 @@
 export const labels={
+ catalog:['图书库','圖書庫','Library'],searchBooks:['搜索书名','搜尋書名','Search titles'],
+ active:['在用','使用中','Active'],archived:['归档','封存','Archive'],trash:['回收站','回收桶','Trash'],
+ restoreBook:['恢复','還原','Restore'],duplicateBook:['复制','複製','Duplicate'],
+ versions:['历史版本（打开副本）','歷史版本（開啟副本）','History (open a copy)'],
+ saving:['正在保存','正在儲存','Saving'],
+ catalogUnavailable:['图书库不可用，请保存 JSON','圖書庫不可用，請儲存 JSON','Library unavailable. Save JSON locally.'],
+ appearance:['外观与面板','外觀與面板','Appearance & panels'],light:['浅色','淺色','Light'],dark:['深色','深色','Dark'],
  viewSample:['原版封面','原版封面','Original cover'],downloadOriginal:['下载原版 HTML','下載原版 HTML','Download original HTML'],
  recoverPrevious:['恢复上一个项目','恢復上一個專案','Restore previous project'],noBackup:['此浏览器没有可恢复的上一项目。','此瀏覽器沒有可恢復的上一個專案。','No previous project is available in this browser.'],
  backupFailed:['无法备份当前项目，请先保存 JSON。','無法備份目前專案，請先儲存 JSON。','Could not back up the current project. Save it as JSON first.'],

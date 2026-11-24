@@ -102,3 +102,21 @@ dialog::backdrop { background:var(--scrim); }
   #toolbar .primary { margin-inline-start:0; }
   header,#toolbar,#project-bar { padding-inline:8px; }
 }
+
+:root[data-theme=dark] {
+  color-scheme:dark;
+  --ink:#eee5d8;
+  --muted:#cabead;
+  --paper:#251e1a;
+  --surface:#302620;
+  --board:#3e332a;
+  --rule:#665346;
+  --accent:#e6a88b;
+  --accent-active:#4a2822;
+  --accent-paper:#493126;
+  --inverse:#fcead9;
+  --warning:#f3c77b;
+  --shadow:#15100e65;
+}
+:root[data-theme=dark] #toolbar .primary { background:var(--accent-active); }
+@media(min-width:901px) { #workspace {grid-template-columns:var(--left-panel,172px) minmax(0,1fr) var(--right-panel,280px);} }

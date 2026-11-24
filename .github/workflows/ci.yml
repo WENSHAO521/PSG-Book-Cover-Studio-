@@ -1,0 +1,17 @@
+name: Studio checks
+on: [push, pull_request]
+jobs:
+  studio:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pymupdf
+      - run: npm test
+      - run: npm run build
+      - run: node test-render.mjs "C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe"
