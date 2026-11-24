@@ -1,0 +1,1 @@
+{"name":"psg-book-cover-studio","version":"0.1.0","private":true,"type":"module","scripts":{"test":"node --test model.test.js","build":"node build.mjs","start":"python -m http.server 8000 --bind 127.0.0.1 --directory dist"}}

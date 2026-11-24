@@ -1,0 +1,259 @@
+import {initialVolume, themes, dimensions, checkProject, parseProject, History} from './model.js';
+import {regions, defaults, blankProject, prepareSource, render, inspect, standalone} from './renderer.js';
+import {labels} from './labels.js';
+import {zip} from './archive.js';
+const $=id=>document.getElementById(id);
+const canvas=$('canvas'), viewport=$('viewport'), properties=$('properties');
+const key='psg-cover-project-v1';
+const source=await fetch('./original.html').then(r=>{if(!r.ok)throw Error('Template unavailable');return r.text();});
+const original=new DOMParser().parseFromString(source,'text/html');
+const base=defaults(original);base.volumes=[initialVolume];
+let history=new History(base), index=0, section='book', selected='', zoom='fit', guides=false, language=0, geo;
+let saved='ready';
+try {
+  language=Number(localStorage.getItem('psg-cover-language'))||0;
+  const cached=localStorage.getItem(key);
+  if(cached){history=new History(parseProject(cached));saved='recovered';}
+} catch { saved='saveFail'; }
+const t=k=>labels[k]?.[language]||k;
+const p=()=>history.present;
+const v=()=>p().volumes[index];
+const doc=()=>canvas.contentDocument;
+function node(tag,text){const el=document.createElement(tag);if(text!==undefined)el.textContent=text;return el;}
+function button(label,fn){const el=node('button',t(label));el.type='button';el.onclick=()=>Promise.resolve().then(fn).catch(e=>report([{status:'error',message:e.message}]));return el;}
+function field(label,value,fn,opts={}){
+  const wrapper=node('label',t(label));
+  const input=node(opts.options?'select':opts.area?'textarea':'input');
+  if(opts.options){for(const entry of opts.options){const [val,name]=Array.isArray(entry)?entry:[entry,t(entry)];const opt=node('option',name);opt.value=val;input.append(opt);}}
+  else if(opts.type)input.type=opts.type;
+  if(opts.type==='checkbox')input.checked=!!value;else input.value=value??'';
+  if(opts.type==='number'){input.min=opts.min??'-1000';input.max=opts.max??'1000';input.step='any';}
+  if(opts.placeholder)input.placeholder=opts.placeholder;
+  input.disabled=!!opts.disabled;
+  input.onchange=()=>{if(opts.type==='number'&&input.value!==''&&!input.reportValidity())return;fn(opts.type==='checkbox'?input.checked:opts.type==='number'&&input.value!==''?Number(input.value):input.value);};
+  wrapper.append(input);return wrapper;
+}
+function row(...buttons){const el=node('div');el.className='row';el.append(...buttons);return el;}
+function commit(update){
+  const next=structuredClone(p());update(next);
+  try { history.commit(parseProject(JSON.stringify(next))); } catch(e){report([{status:'error',message:e.message}]);return;}
+  refresh();
+}
+function persist(){try{localStorage.setItem(key,JSON.stringify(p()));saved='autosave';}catch{saved='saveFail';}}
+function refresh(){index=Math.min(index,p().volumes.length-1);persist();paint();controls();}
+function volume(key,val){commit(q=>q.volumes[index][key]=val);}
+function shared(key,val){commit(q=>q[key]=val);}
+function textFor(sel){return p().fields[sel]??original.querySelector(sel)?.innerText??original.querySelector(sel)?.textContent.trim()??'';}
+function textField(label,sel,area=false){return field(label,textFor(sel),s=>commit(q=>q.fields[sel]=s),{area});}
+function paint(){
+  if(!canvas.contentWindow.studioCover)return;
+  geo=render(doc(),canvas.contentWindow.studioCover,p(),original,index,guides?'proof-bleed':'print-bleed');
+  const stage=doc().querySelector('#print-stage');
+  const sheet=doc().querySelector('#print-sheet');
+  stage.style.cssText='position:absolute;left:0;top:0;margin:0';
+  const j=doc().querySelector('#main-jacket');
+  j.querySelectorAll('[style]').forEach(el=>{el.style.outline='';el.style.outlineOffset='';});
+  const target=selected&&doc().querySelector(selected);
+  if(target){target.style.outline='1px dashed #267bdb';target.style.outlineOffset='1px';}
+  const trim=doc().querySelector('#trim-area');
+  sheet.style.cssText=`width:${geo.page[0]*593/240}px;height:${geo.page[1]*593/240}px;background:#fff;position:relative;overflow:hidden`;
+  trim.style.cssText=`position:absolute;left:${geo.offset*593/240}px;top:${geo.offset*593/240}px`;
+  const overlay=doc().querySelector('#proof-overlay');
+  overlay.style.display=guides?'block':'none';
+  resize();
+  $('geometry').textContent=geo.trim.join(' × ')+' mm  ·  '+ dimensions(v()).page.join(' × ')+' mm (+ bleed)';
+  $('save').textContent=t(saved);
+  const errs=checkProject(p(),index).filter(x=>x.status==='error').length;
+  $('status').textContent=errs?t('errors')+' '+errs:t('check')+' · '+t('ready');
+}
+function resize(){
+  if(!geo)return;
+  const w=geo.page[0]*593/240,h=geo.page[1]*593/240;
+  const z=zoom==='fit'?Math.max(.05,Math.min((viewport.clientWidth-48)/w,(viewport.clientHeight-48)/h,1.53)):zoom;
+  canvas.style.width=w+'px';canvas.style.height=h+'px';canvas.style.transform='scale('+z+')';
+  $('sheet').style.width=(w*z)+'px';$('sheet').style.height=(h*z)+'px';
+  $('zoom').textContent=Math.round(z/(96/25.4/(593/240))*100)+'%';
+}
+function optionMenu(key,items){
+  const d=node('details'), s=node('summary',t(key)), menu=node('div');
+  menu.append(...items.map(([label,fn])=>button(label,()=>{d.open=false;return fn();})));d.append(s,menu);return d;
+}
+function download(contents,name,type){
+  const anchor=node('a');anchor.href=URL.createObjectURL(contents instanceof Blob?contents:new Blob([contents],{type}));anchor.download=name;anchor.click();setTimeout(()=>URL.revokeObjectURL(anchor.href),30000);
+}
+function filename(){return ((p().title||'PSG-cover')+(v().name?' '+v().name:'')).replace(/[<>:"/\\|?*\x00-\x1f]/g,'_').slice(0,110);}
+function readFile(accept,handler){
+  const input=$('file');input.accept=accept;input.value='';input.onchange=async()=>{try{if(input.files[0])await handler(input.files[0]);}catch(e){report([{status:'error',message:e.message}]);}};input.click();
+}
+const save=()=>download(JSON.stringify(p(),null,2),filename()+'.psg.json','application/json');
+function report(results){
+  $('report-title').textContent=t('check');
+  $('report-list').replaceChildren(...results.map(x=>{const el=node('li',x.status.toUpperCase()+' · '+x.message);el.className=x.status;return el;}));
+  if(!$('report').open)$('report').showModal();
+}
+async function checks(){await doc().fonts.ready;return [...checkProject(p(),index),...inspect(doc(),p())];}
+async function output(mode, type){
+  const results=await checks();
+  if(type==='print'&&(mode==='print-bleed'||mode==='marks')&&results.some(x=>x.status==='error')){
+    report(results);return;
+  }
+  const html=await renderDocument(mode);
+  if(type==='html'){download(html,filename()+'.html','text/html');return;}
+  const printFrame=node('iframe');
+  printFrame.style.cssText='position:fixed;left:-10000px;top:0;width:1600px;height:900px';
+  printFrame.onload=async()=>{await printFrame.contentDocument.fonts.ready;printFrame.contentWindow.focus();printFrame.contentWindow.print();setTimeout(()=>printFrame.remove(),120000);};
+  printFrame.srcdoc=html;document.body.append(printFrame);
+}
+async function renderDocument(mode, volumeIndex=index){
+  const printFrame=node('iframe');
+  printFrame.style.cssText='position:fixed;left:-10000px;top:0;width:1600px;height:900px';
+  const mounted=new Promise(resolve=>printFrame.onload=resolve);
+  printFrame.srcdoc=prepareSource(source);document.body.append(printFrame);
+  try {
+    await mounted;
+    const d=printFrame.contentDocument;
+    const g=render(d,printFrame.contentWindow.studioCover,p(),original,volumeIndex,mode,false);
+    await d.fonts.ready;
+    return standalone(d,g,mode);
+  } finally {printFrame.remove();}
+}
+function barcode(){
+  const svg=doc().querySelector('#ean13-svg');
+  if(!svg.children.length){report([{status:'warning',message:'No visible valid barcode / 无可见有效条形码'}]);return;}
+  const copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.removeAttribute('class');
+  download(copy.outerHTML,filename()+'-EAN13.svg','image/svg+xml');
+}
+function goto(key){section=key;selected=regions[key]?.[0]||'';controls();paint();}
+function controls(){
+  $('language').value=language;document.documentElement.lang=['zh-Hans','zh-Hant','en'][language];
+  $('menus').replaceChildren(
+    optionMenu('file',[['newBlank',()=>startProject(blankProject(base))],['newSample',()=>startProject(base)],['open',()=>readFile('.json',async f=>{history.commit(parseProject(await f.text()));index=0;refresh();})],['save',save]]),
+    optionMenu('edit',[['undo',()=>{history.undo();refresh();}],['redo',()=>{history.redo();refresh();}]]),
+    optionMenu('template',[...Object.keys(themes).map(k=>[k,()=>shared('theme',k)]),['saveDesign',()=>download(JSON.stringify({version:1,theme:p().theme,styles:p().styles,brush:p().brush,paper:p().paper,accent:p().accent,logo:p().logo,fonts:p().fonts},null,2),'psg-design.json','application/json')],['importDesign',()=>readFile('.json',async f=>{const q=JSON.parse(await f.text());if(q.version!==1||!Object.hasOwn(themes,q.theme))throw Error('Unsupported template');commit(n=>Object.assign(n,Object.fromEntries(['theme','styles','brush','paper','accent','logo','fonts'].filter(k=>Object.hasOwn(q,k)).map(k=>[k,q[k]]))));})]]),
+    optionMenu('view',[['fit',()=>{zoom='fit';resize();}],['100%',()=>{zoom=96/25.4/(593/240);resize();}],['full',()=>viewport.requestFullscreen()],['guides',()=>{guides=!guides;paint();}]]),
+    optionMenu('tools',[['isbn',()=>goto('isbn')],['estimate',()=>goto('format')],['barcode',barcode]]),
+    optionMenu('export',[['check',async()=>report(await checks())],['print',()=>output('print-bleed','print')],['marks',()=>output('marks','print')],['proof',()=>output('proof-bleed','print')],['digital',()=>output('digital-clean','print')],['html',()=>output('print-bleed','html')],['batch',batch],['barcode',barcode]])
+  );
+  $('toolbar').replaceChildren(button('−',()=>{zoom=Math.max(.05,currentZoom()/1.25);resize();}),button('+',()=>{zoom=Math.min(8,currentZoom()*1.25);resize();}),button('fit',()=>{zoom='fit';resize();}),button('guides',()=>{guides=!guides;paint();}),button('full',()=>viewport.requestFullscreen()));
+  $('sections').replaceChildren(...['book','authors','publisher','isbn','front','spine','back','frontFlap','backFlap','format','visual','project'].map(k=>{const el=button(k,()=>goto(k));el.setAttribute('aria-current',section===k);return el;}));
+  properties.replaceChildren(node('h2',t(section)));
+  if(regions[section]){elementPanel();return;}
+  ({book,authors,publisher,isbn:codes,format,visual,project})[section]();
+}
+function currentZoom(){return zoom==='fit'?parseFloat(canvas.style.transform.slice(6)):zoom;}
+function startProject(project){if(confirm(t('new')+'?')){history.commit(project);index=0;goto('book');refresh();}}
+function book(){
+  properties.append(field('title',p().title??'中国发展战略与政策实践',s=>commit(q=>{q.title=s;q.fields['.s-title']=s;const lines=s.split('\n');q.fields['.face .line1']=lines[0];q.fields['.face .line2']=lines.slice(1).join(' ');}),{area:true}),
+    textField('subtitle','.face .subline'),textField('pinyin','.face .pinyin',true),
+    ...['en','series','seriesNo','language','subject'].map(k=>field(k,p()[k],s=>shared(k,s))),
+    textField('shelf','.meta > div:nth-child(3)'));
+}
+function authors(){
+  properties.append(field('credit',p().credit??'编著',s=>shared('credit',s)),button('add',()=>commit(q=>q.authors.push({name:'',role:'',bio:''}))));
+  p().authors.forEach((a,i)=>{
+    const panel=node('fieldset');panel.append(node('legend',a.name||String(i+1)));
+    panel.draggable=true;panel.ondragstart=e=>e.dataTransfer.setData('text/plain',String(i));panel.ondragover=e=>e.preventDefault();
+    panel.ondrop=e=>{e.preventDefault();const n=e.dataTransfer.getData('text/plain');if(/^\d+$/.test(n)&&Number(n)<p().authors.length)reorder(Number(n),i);};
+    const move=(offset)=>{if(i+offset>=0&&i+offset<p().authors.length)reorder(i,i+offset);};
+    for(const k of ['name','role','bio'])panel.append(field(k,a[k],s=>commit(q=>q.authors[i][k]=s),{area:k==='bio'}));
+    panel.append(row(button('↑',()=>move(-1)),button('↓',()=>move(1)),button('remove',()=>commit(q=>q.authors.splice(i,1)))));
+    properties.append(panel);
+  });
+}
+function reorder(from,to){if(from!==to)commit(q=>q.authors.splice(to,0,...q.authors.splice(from,1)));}
+function asset(accept,cb){readFile(accept,async f=>{
+  if(f.size>8*1024*1024)throw Error('Maximum asset size: 8 MiB');
+  const reader=new FileReader();
+  const data=await new Promise((resolve,reject)=>{reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f);});
+  cb(f,data);
+});}
+function publisher(){
+  properties.append(field('pressZh',p().pressZh??'全景學術集團有限公司',s=>commit(q=>{q.pressZh=s;q.fields['.name-zh']=s;q.fields['.sp-zh']=s;})),
+    field('pressEn',textFor('.name-en'),s=>commit(q=>{q.fields['.name-en']=s;q.fields['.sp-en']=s;})),
+    textField('distribution','.meta > div:nth-child(1)'),textField('design','.meta > div:nth-child(2)'),textField('url','.press-url'),
+    ...['brand','date','edition','impression','copyright'].map(k=>field(k,p()[k],s=>shared(k,s))),
+    field('price',v().price,s=>volume('price',s)),field('currency',v().currency,s=>volume('currency',s),{placeholder:'CNY, HKD, EUR, USD, KRW, JPY, GBP'}),
+    field('priceMode',v().priceMode,s=>volume('priceMode',s),{options:['single','set','none','hidden']}),
+    field(t('set')+' · '+t('price'),p().setPrice,s=>shared('setPrice',s)),
+    row(button('logo',()=>asset('.svg,.png,.jpg,.jpeg',(_f,d)=>shared('logo',d))),button('reset',()=>shared('logo',null))));
+}
+function codes(){
+  properties.append(field('ISBN-13',v().isbn,s=>volume('isbn',s)),field('ISBN',v().isbnState,s=>volume('isbnState',s),{options:['visible','hidden',['pending',t('blank')]]}),field('ISBN · '+t('set'),p().setISBN,s=>shared('setISBN',s)));
+  for(const [k,label,min,max] of [['barcodeWidth','Barcode width (mm)',25,70],['quietLeft','Left quiet zone (modules)',11,30],['quietRight','Right quiet zone (modules)',7,30]])
+    properties.append(field(label,v()[k],s=>volume(k,s),{type:'number',min,max}));
+  for(const item of checkProject(p(),index).filter(x=>x.message.includes('ISBN'))){const el=node('p',item.message);el.className=item.status;properties.append(el);}
+  properties.append(button('barcode',barcode));
+}
+const formats={A4:[210,297],A5:[148,210],B5:[176,250],'16开':[185,260],'大16开':[210,285],'32开':[130,185],'大32开':[140,203],'170 × 240':[170,240]};
+function format(){
+  properties.append(field('format',Object.keys(formats).find(k=>formats[k][0]===v().width&&formats[k][1]===v().height)||'',k=>{if(formats[k])commit(q=>{[q.volumes[index].width,q.volumes[index].height]=formats[k];});},{options:[['','—'],...Object.keys(formats)]}),
+    field('binding',v().binding,s=>volume('binding',s),{options:['flapped','paperback','jacket']}));
+  for(const [k,label,min] of [['width','width',40],['height','height',60],['spine','spineWidth',4],['front','frontWidth',0],['back','backWidth',0],['bleed','bleed',0],['pages','pages',0]])
+    properties.append(field(t(label)+(k==='pages'?'':' · mm'),v()[k],s=>volume(k,Number(s)),{type:'number',min,max:k==='pages'?100000:1000}));
+  properties.append(field('caliper',v().caliper,s=>volume('caliper',s),{type:'number',min:0,max:5}),field('allowance',v().allowance,s=>volume('allowance',s),{type:'number',min:0,max:100}),
+    button('estimate',()=>{const n=(v().pages/2)*Number(v().caliper)+Number(v().allowance||0);if(v().pages&&Number(v().caliper)>0&&n>=4&&n<=1000){volume('spine',+n.toFixed(2));report([{status:'warning',message:'Estimate only. Confirm with printer / 估算结果须经印刷厂确认'}]);}else throw Error('Enter page count and sheet caliper / 请输入页数及纸张厚度');}));
+}
+function visual(){
+  properties.append(field('template',p().theme,s=>shared('theme',s),{options:Object.keys(themes)}),
+    field('paper',p().paper,s=>shared('paper',s),{placeholder:'#ffffff'}),field('accent',p().accent,s=>shared('accent',s),{placeholder:'#781620'}),
+    field('brush',p().brush??'',s=>shared('brush',s===''?null:Number(s)),{options:[['',t('default')],...Array.from(original.querySelectorAll('.wm-btn'),(b,i)=>[i,b.textContent])]}),
+    button('localFont',()=>asset('.ttf,.otf,.woff,.woff2',(f,data)=>{
+      const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,60);
+      if(!name)throw Error('Font filename required');const encoded=data.slice(data.indexOf(',')+1);
+      commit(q=>{q.fonts=q.fonts.filter(font=>font.name!==name);q.fonts.push({name,data:'data:application/octet-stream;base64,'+encoded});});
+    })),
+    node('p',p().fonts.map(x=>x.name).join(' · ')));
+}
+function project(){
+  properties.append(field('volume',index,s=>{index=Number(s);paint();controls();},{options:p().volumes.map((x,i)=>[i,x.name||String(i+1)])}),
+    field('name',v().name,s=>volume('name',s)),
+    row(button('newVolume',()=>{const n=p().volumes.length;commit(q=>q.volumes.push({...v(),name:'',isbn:'',isbnState:'pending'}));index=n;paint();controls();}),
+      ...(p().volumes.length>1?[button('remove',()=>commit(q=>q.volumes.splice(index,1)))]:[])),
+    row(button('save',save),button('open',()=>readFile('.json',async f=>{history.commit(parseProject(await f.text()));index=0;refresh();}))));
+}
+async function batch(){
+  const files=[];
+  for(let i=0;i<p().volumes.length;i++){
+    const label=p().volumes[i].name.replace(/[<>:"/\\|?*]/g,'_').slice(0,65);
+    files.push(['cover-'+String(i+1).padStart(2,'0')+(label?' '+label:'')+'.html',await renderDocument('print-bleed',i)]);
+  }
+  files.push(['project.psg.json',JSON.stringify(p(),null,2)]);
+  download(zip(files),'PSG-volume-covers.zip','application/zip');
+}
+function elementPanel(){
+  properties.append(field('element',selected,s=>{selected=s;paint();controls();},{options:regions[section].map(s=>[s,(textFor(s)||s).slice(0,32)])}));
+  const style=p().styles[selected]||{}, edit=(k,s)=>commit(q=>{q.styles[selected]={...q.styles[selected],[k]:s};});
+  properties.append(field('lock',style.locked,s=>edit('locked',s),{type:'checkbox'}));
+  if(style.locked)return;
+  if(!['#isbn-block','.price','.press-logo','.sp-logo','.spine .band'].includes(selected))properties.append(textField('content',selected,true));
+  properties.append(field('hidden',style.hidden,s=>edit('hidden',s),{type:'checkbox'}),field('color',style.color,s=>edit('color',s),{placeholder:'#222222'}),
+    field('font',style.font,s=>edit('font',s),{options:[['',t('default')],...p().fonts.map(x=>x.name),...(style.font&&!p().fonts.some(x=>x.name===style.font)?[style.font]:[])]}));
+  for(const [k,min,max] of [['fontSize',8,200],['fontWeight',100,900],['letterSpacing',-5,45],['lineHeight',.7,4],['opacity',0,1],['rotation',-360,360],['x',-1000,1000],['y',-1000,1000],['textIndent',-20,100],['marginBottom',0,200]])
+    properties.append(field(k,style[k],s=>edit(k,s),{type:'number',min,max}));
+  for(const [k,options] of [['align',['left','right','center','justify']],['writing',['horizontal-tb','vertical-rl']]])properties.append(field(k,style[k]||'',s=>edit(k,s),{options:[['',t('default')],...options]}));
+  properties.append(button('reset',()=>commit(q=>{delete q.styles[selected];delete q.fields[selected];})));
+}
+$('language').onchange=e=>{language=Number(e.target.value);try{localStorage.setItem('psg-cover-language',language);}catch{}controls();};
+canvas.onload=()=>{
+  const d=doc();
+  d.addEventListener('click',e=>{
+    for(const [key,els] of Object.entries(regions)){
+      const target=els.find(sel=>e.target.closest?.(sel));
+      if(target){section=key;selected=target;paint();controls();break;}
+    }
+  });
+  let pan;
+  d.addEventListener('pointerdown',e=>{if(e.button===1){e.preventDefault();pan=[e.screenX,e.screenY,viewport.scrollLeft,viewport.scrollTop];}});
+  d.addEventListener('pointermove',e=>{if(!pan)return;if(!(e.buttons&4)){pan=null;return;}viewport.scrollLeft=pan[2]+pan[0]-e.screenX;viewport.scrollTop=pan[3]+pan[1]-e.screenY;});
+  d.addEventListener('pointerup',()=>pan=null);
+  paint();
+};
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey))return;
+  if(e.key.toLowerCase()==='s'){e.preventDefault();save();}
+  if(['INPUT','TEXTAREA'].includes(e.target.tagName))return;
+  if(e.key.toLowerCase()==='z'){e.preventDefault();if(e.shiftKey)history.redo();else history.undo();refresh();}
+});
+new ResizeObserver(resize).observe(viewport);
+controls();
+canvas.srcdoc=prepareSource(source);
