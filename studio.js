@@ -10,6 +10,12 @@ const sampleTitle='中国发展战略与政策实践';
 const source=await fetch('./original.html').then(r=>{if(!r.ok)throw Error('Template unavailable');return r.text();});
 const original=new DOMParser().parseFromString(source,'text/html');
 const googleFonts=navigator.onLine && new URLSearchParams(location.search).get('fonts')!=='local';
+if(googleFonts){
+  const stylesheet=document.createElement('link');
+  stylesheet.rel='stylesheet';
+  stylesheet.href='https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Noto+Sans+SC:wght@400;500;600;700&family=Noto+Sans+TC:wght@400;500;600;700&display=swap';
+  document.head.append(stylesheet);
+}
 const coverSource=prepareSource(source,{googleFonts});
 const base=defaults(original);base.volumes=[initialVolume];
 let history=new History(base), index=0, section='book', selected='', zoom='fit', guides=false, language=0, geo;

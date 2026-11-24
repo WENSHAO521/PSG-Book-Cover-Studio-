@@ -1,12 +1,13 @@
 <!doctype html>
 <html lang="zh-Hans">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="PSG Book Cover Studio for book jackets, print proofs and publishing artwork.">
 <title>PSG Book Cover Studio</title><link rel="stylesheet" href="studio.css">
 <script type="module" src="studio.js"></script></head>
 <body>
-<header><strong>PSG <span>Book Cover Studio</span></strong><nav id="menus"></nav><select id="language" aria-label="Interface language"><option value="0">简体中文</option><option value="1">繁體中文</option><option value="2">English</option></select></header>
+<header><strong><b>PSG</b> <span>Book Cover Studio</span></strong><nav id="menus" aria-label="Studio menus"></nav><select id="language" aria-label="Interface language"><option value="0">简体中文</option><option value="1">繁體中文</option><option value="2">English</option></select></header>
 <div id="workspace"><aside id="sections" aria-label="Project sections"></aside>
-<main id="middle"><div id="project-bar"><div id="project-label"><strong id="active-project"></strong><span id="active-volume"></span></div><div id="project-actions"></div></div><div id="toolbar"></div><div id="viewport"><div id="sheet"><iframe id="canvas" title="Cover canvas"></iframe></div></div><noscript>請啟用 JavaScript，或開啟原版封面 HTML。</noscript></main>
+<main id="middle"><div id="project-bar"><div id="project-label"><strong id="active-project"></strong><span id="active-volume"></span></div><div id="project-actions"></div></div><div id="toolbar" role="toolbar" aria-label="Canvas tools"></div><div id="viewport"><div id="sheet"><iframe id="canvas" title="Cover canvas"></iframe></div></div><noscript>請啟用 JavaScript，或開啟原版封面 HTML。</noscript></main>
 <aside id="properties" aria-label="Properties"></aside></div>
 <footer><span id="geometry"></span><span id="zoom"></span><span id="save" role="status"></span><span id="status"></span></footer>
 <dialog id="report"><h2 id="report-title"></h2><ul id="report-list"></ul><form method="dialog"><button>OK</button></form></dialog>
