@@ -24,7 +24,19 @@ function chromium(...args){
 try {
   const app=await readFile('dist/PSG-Book-Cover-Studio-offline.html','utf8');
   const closing=app.lastIndexOf('</script>'), test=join(dir,'test.html');
-  const instrument='\ntry{'+interaction+'\n}catch(error){const el=document.createElement("pre");el.id="fixture-error";el.textContent=error.stack;document.body.append(el);}\n';
+  const layerCheck=`
+    check(doc().querySelectorAll('#main-jacket [data-psg-logo] svg').length===2,'Default cover and spine marks');
+    addArtwork('PSG'); const first=artworkId;
+    addArtwork('Custom', 'data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1 1"><path d="M0 0h1v1H0z"/></svg>'));
+    const second=artworkId;
+    commit(q=>{q.layers.reverse();q.layers[0].x=140;});
+    const rendered=[...doc().querySelectorAll('#main-jacket [data-artwork]')];
+    check(rendered.map(x=>x.dataset.artwork).join(',')===[second,first].join(','),'Layer stacking');
+    check(Math.abs(parseFloat(rendered[0].style.left)/(593/240)-140)<.01,'Layer geometry');
+    check((await renderDocument('print-bleed')).includes('data-artwork="'+first+'"'),'Standalone export includes artwork');
+    history.commit(base);index=0;paint();
+  `;
+  const instrument='\ntry{'+interaction.replace('const exports={};',layerCheck+'\nconst exports={};')+'\n}catch(error){const el=document.createElement("pre");el.id="fixture-error";el.textContent=error.stack;document.body.append(el);}\n';
   await writeFile(test,app.slice(0,closing)+instrument+app.slice(closing));
   const dom=await chromium('--virtual-time-budget=4000','--dump-dom',pathToFileURL(test).href+'?fonts=local');
   const fixture=dom.match(/<textarea id="fixture-output">([\s\S]+?)<\/textarea>/)?.[1];

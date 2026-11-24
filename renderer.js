@@ -31,7 +31,7 @@ export function prepareSource(source, {googleFonts=false}={}) {
 `+marker);
 }
 export function defaults(doc) {
-  return {version:1,setISBN:'',fields:{},styles:{},fonts:[],theme:'original',volumes:[],
+  return {version:1,setISBN:'',fields:{},styles:{},fonts:[],layers:[],theme:'original',volumes:[],
     authors:[...doc.querySelectorAll('.bio-list li')].map(li=>({name:li.firstElementChild.textContent,role:'编著',bio:li.lastChild.textContent}))};
 }
 export function blankProject(sample) {
@@ -171,9 +171,30 @@ export function render(doc, api, p, original, index, mode='print-bleed', preview
   if(v.priceMode==='hidden'||p.styles['.price']?.hidden)price.style.display='none';
   else if(v.priceMode==='none')price.textContent='不定价';
   else if(v.price!=='128.00'||v.currency!=='CNY'||v.priceMode!=='single')price.textContent=(v.priceMode==='set'?'整套定价 ':'定价 ')+(v.priceMode==='set'?(p.setPrice||v.price):v.price)+' '+v.currency;
-  if(typeof p.logo==='string'&&/^data:image\/(png|jpeg|svg\+xml);base64,[\w+/=]+$/.test(p.logo))for(const el of doc.querySelectorAll('[data-psg-logo]')){
-    const img=doc.createElement('img');img.src=p.logo;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:contain';el.replaceChildren(img);
+  for(const el of doc.querySelectorAll('#main-jacket [data-psg-logo]')){
+    if(typeof p.logo==='string'&&/^data:image\/(png|jpeg|svg\+xml|webp);base64,[\w+/=]+$/.test(p.logo)){
+      const img=doc.createElement('img');img.src=p.logo;img.alt='';img.style.cssText='width:100%;height:100%;object-fit:contain';el.replaceChildren(img);
+    }else el.replaceChildren(doc.importNode(original.querySelector('#psg-logo-tpl').content,true));
   }
+  const jacket=doc.querySelector('#main-jacket');
+  jacket.style.position='relative';
+  jacket.querySelector('.studio-layers')?.remove();
+  const stack=doc.createElement('div');
+  stack.className='studio-layers';
+  stack.style.cssText='position:absolute;inset:0;z-index:100;pointer-events:none;overflow:hidden';
+  for(const layer of p.layers??[]){
+    if(layer.hidden)continue;
+    const item=doc.createElement('div');
+    item.dataset.artwork=layer.id;
+    item.style.cssText='position:absolute;display:grid;place-items:center;pointer-events:auto;touch-action:none;cursor:'+(layer.locked?'default':'move');
+    Object.assign(item.style,{left:layer.x*px+'px',top:layer.y*px+'px',width:layer.width*px+'px',height:layer.height*px+'px'});
+    if(layer.official)item.append(doc.importNode(original.querySelector('#psg-logo-tpl').content,true));
+    else {const img=doc.createElement('img');img.src=layer.data;img.alt=layer.name;item.append(img);}
+    item.firstElementChild.style.cssText='width:100%;height:100%;object-fit:contain;pointer-events:none';
+    item.firstElementChild.setAttribute('draggable','false');
+    stack.append(item);
+  }
+  jacket.append(stack);
   return g;
 }
 export function inspect(doc, p) {

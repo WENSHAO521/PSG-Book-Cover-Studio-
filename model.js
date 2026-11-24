@@ -43,6 +43,7 @@ export function checkProject(p, index) {
   add('unverified','Barcode scan grade, glyph coverage, color profile / 条码扫描等级、字形覆盖、色彩配置');
   return results;
 }
+export const imageData = value => typeof value==='string' && /^data:image\/(png|jpeg|svg\+xml|webp);base64,[\w+/=]+$/.test(value);
 export function parseProject(json) {
   const p = JSON.parse(json);
   if (p?.version !== 1 || !Array.isArray(p.volumes) || !p.volumes.length || !Array.isArray(p.authors)) throw Error('Unsupported project / 项目格式不受支持');
@@ -55,7 +56,12 @@ export function parseProject(json) {
   }
   if (p.authors.some(x=>!x || ['name','role','bio'].some(k=>typeof x[k]!=='string'))) throw Error('Invalid contributor / 无效贡献者');
   if (p.setISBN != null && typeof p.setISBN !== 'string') throw Error('Invalid set ISBN');
-  return {...p,setISBN:p.setISBN||'',fields:p.fields||{},styles:p.styles||{},fonts:Array.isArray(p.fonts)?p.fonts.filter(x=>x && typeof x.data==='string' && /^data:[^,]*;base64,[A-Za-z0-9+/=]+$/.test(x.data)):[]};
+  const layers=p.layers??[];
+  if(!Array.isArray(layers)||layers.some(x=>!x||typeof x.id!=='string'||typeof x.name!=='string'||
+    !(x.official===true||imageData(x.data))||!Number.isFinite(x.x)||!Number.isFinite(x.y)||
+    !Number.isFinite(x.width)||!Number.isFinite(x.height)||x.width<=0||x.height<=0)||
+    new Set(layers.map(x=>x.id)).size!==layers.length)throw Error('Invalid artwork layers');
+  return {...p,layers,setISBN:p.setISBN||'',fields:p.fields||{},styles:p.styles||{},fonts:Array.isArray(p.fonts)?p.fonts.filter(x=>x && typeof x.data==='string' && /^data:[^,]*;base64,[A-Za-z0-9+/=]+$/.test(x.data)):[]};
 }
 export class History {
   constructor(initial) { this.present=structuredClone(initial); this.past=[]; this.future=[]; }

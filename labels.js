@@ -1,4 +1,8 @@
 export const labels={
+ layers:['图层','圖層','Layers'],addImage:['＋ 添加图片','＋ 新增圖片','＋ Add image'],officialLogo:['出版社标志','出版社標誌','Publisher logo'],
+ bookGroup:['出版资料','出版資料','Publishing'],coverGroup:['封面区域','封面區域','Cover panels'],designGroup:['设计','設計','Design'],
+ layerUp:['上移','上移','Move forward'],layerDown:['下移','下移','Move backward'],
+ layerHint:['拖动图片可移动，拖动列表可排序。','拖移圖片可移動，拖移列表可排序。','Drag artwork to move it. Drag rows to reorder the stack.'],
  batch:['打包全部卷册 HTML','打包全部卷冊 HTML','Package all volume HTML'],
  newBlank:['新建空白图书','新建空白圖書','New blank book'],newSample:['从原书示例新建','從原書範例新建','New from book example'],
  file:['文件','檔案','File'],edit:['编辑','編輯','Edit'],template:['模板','範本','Templates'],view:['视图','檢視','View'],tools:['工具','工具','Tools'],export:['印前与导出','印前與匯出','Preflight & export'],
