@@ -1,5 +1,11 @@
 # Changes
 
+## 0.2.0 development, phase 2
+
+- Added effective DPI warnings for raster artwork placed on the cover, calculated from intrinsic image size and the actual contained dimensions in millimetres.
+- Applied blocking preflight to standalone print HTML and checked all volumes before producing batch HTML.
+- Preserved one project snapshot throughout batch rendering.
+
 ## 0.2.0 development, phase 1
 
 - Added an IndexedDB project library with named projects, search, duplication, archive, trash and recovery.

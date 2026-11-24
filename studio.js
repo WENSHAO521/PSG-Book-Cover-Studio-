@@ -128,7 +128,10 @@ function report(results){
   $('report-list').replaceChildren(...results.map(x=>{const el=node('li',x.status.toUpperCase()+' · '+x.message);el.className=x.status;return el;}));
   if(!$('report').open)$('report').showModal();
 }
-async function checks(){await doc().fonts.ready;return [...checkProject(p(),index),...inspect(doc(),p())];}
+async function waitForCoverAssets(document){
+  await Promise.all([document.fonts.ready,...[...document.querySelectorAll('#main-jacket img')].map(img=>img.decode().catch(()=>{}))]);
+}
+async function checks(){const d=doc();await waitForCoverAssets(d);return [...checkProject(p(),index),...inspect(d,p())];}
 async function output(mode, type){
   const results=await checks();
   if((mode==='print-bleed'||mode==='marks')&&results.some(x=>x.status==='error')){
@@ -141,7 +144,7 @@ async function output(mode, type){
   printFrame.onload=async()=>{await printFrame.contentDocument.fonts.ready;printFrame.contentWindow.focus();printFrame.contentWindow.print();setTimeout(()=>printFrame.remove(),120000);};
   printFrame.srcdoc=html;document.body.append(printFrame);
 }
-async function renderDocument(mode, volumeIndex=index){
+async function renderDocument(mode, volumeIndex=index, project=p()){
   const printFrame=node('iframe');
   printFrame.style.cssText='position:fixed;left:-10000px;top:0;width:1600px;height:900px';
   const mounted=new Promise(resolve=>printFrame.onload=resolve);
@@ -149,8 +152,8 @@ async function renderDocument(mode, volumeIndex=index){
   try {
     await mounted;
     const d=printFrame.contentDocument;
-    const g=render(d,printFrame.contentWindow.studioCover,p(),original,volumeIndex,mode,false);
-    await d.fonts.ready;
+    const g=render(d,printFrame.contentWindow.studioCover,project,original,volumeIndex,mode,false);
+    await waitForCoverAssets(d);
     return standalone(d,g,mode);
   } finally {printFrame.remove();}
 }
@@ -413,9 +416,9 @@ async function batch(){
   const files=[];
   for(let i=0;i<snapshot.volumes.length;i++){
     const label=snapshot.volumes[i].name.replace(/[<>:"/\\|?*]/g,'_').slice(0,65);
-    files.push(['cover-'+String(i+1).padStart(2,'0')+(label?' '+label:'')+'.html',await renderDocument('print-bleed',i)]);
+    files.push(['cover-'+String(i+1).padStart(2,'0')+(label?' '+label:'')+'.html',await renderDocument('print-bleed',i,snapshot)]);
   }
-  files.push(['project.psg.json',JSON.stringify(p(),null,2)]);
+  files.push(['project.psg.json',JSON.stringify(snapshot,null,2)]);
   download(zip(files),'PSG-volume-covers.zip','application/zip');
 }
 function elementPanel(){
