@@ -1,5 +1,18 @@
 # Changes
 
+## 0.2.0 development, phase 4
+
+- Added a local-only direct export assistant and an export centre with four geometry modes.
+- Added PDF, SVG, PNG, JPEG, TIFF and per-volume PDF ZIP exports with actual PDF audit reports.
+- Verified explicit CropBox geometry in post-processing and retained browser print as a fallback.
+
+## 0.2.0 development, phase 3
+
+- Separated the project home from the editing workbench.
+- Added live front-cover thumbnails, grid and list layouts, title and author search, sorting, status filters and project renaming.
+- Changed the editor chrome to graphite and kept the brand colour for key actions.
+- Defaulted the interface language to the browser locale with a persisted manual override.
+
 ## 0.2.0 development, phase 2
 
 - Added effective DPI warnings for raster artwork placed on the cover, calculated from intrinsic image size and the actual contained dimensions in millimetres.

@@ -31,13 +31,15 @@ def examine(source, export, dpi, svg):
         if export:
             media = pymupdf.Rect(0, 0, width * PT, height * PT)
             page.set_mediabox(media)
+            page.set_cropbox(page.mediabox)
             page.set_trimbox(page.mediabox if not offset else trim)
             page.set_bleedbox(page.mediabox if not margin else bleed_box)
             document.save(export, garbage=3, deflate=True)
             with pymupdf.open(export) as checked:
                 for actual_box, expected_box in [(checked[0].mediabox, media),
                                                   (checked[0].trimbox, trim),
-                                                  (checked[0].bleedbox, bleed_box)]:
+                                                  (checked[0].bleedbox, bleed_box),
+                                                  (checked[0].cropbox, media)]:
                     if max(abs(a - b) for a, b in zip(actual_box, expected_box)) > .01:
                         raise ValueError("Written PDF page box did not match requested geometry")
         if dpi:
@@ -71,11 +73,11 @@ def render_html(source, output, browser):
         raise ValueError("Use a standalone HTML file exported by the studio")
     output = output.resolve()
     with tempfile.TemporaryDirectory(prefix="psg-print-", dir=output.parent) as profile:
-        subprocess.run([browser, "--headless=new", "--disable-gpu",
-                        "--disable-background-networking", "--no-pdf-header-footer",
-                        f"--user-data-dir={profile}", f"--print-to-pdf={output}", source.resolve().as_uri()],
-                       check=True, timeout=50, creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
-                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        launcher = Path(__file__).with_name("render-pdf.mjs")
+        completed = subprocess.run(["node", str(launcher), browser, str(source.resolve()), str(output), profile],
+                                   capture_output=True, text=True, timeout=50)
+        if completed.returncode:
+            raise RuntimeError("Chromium rendering failed: " + completed.stderr[-900:])
     if not output.is_file():
         raise RuntimeError("The browser did not write a PDF")
     settings = {"psg" + k.title(): v for k, v in data.items()}

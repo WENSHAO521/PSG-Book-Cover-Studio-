@@ -9,12 +9,12 @@ if(!browser)throw Error('Usage: node test-render.mjs browser');
 const interaction="\nawait new Promise((resolve,reject)=>{\n  const timer=setTimeout(()=>reject(Error('Iframe did not initialize')),5000);\n  canvas.addEventListener('load',()=>{clearTimeout(timer);resolve();},{once:true});\n});\nconst check=(value,message)=>{if(!value)throw Error(message);};\ncheck(geo.trim.join(',')==='528,240','Original geometry');\ncheck(doc().querySelector('#ean13-svg rect')?.getAttribute('x')==='9','Original vector barcode');\nvolume('isbn','9791234567896');\ncheck(doc().querySelector('#ean13-svg').getAttribute('aria-label')==='EAN-13 9791234567896','Updated barcode');\nvolume('isbn','9791234567899');\ncheck(!doc().querySelector('#ean13-svg').children.length,'Invalid barcode');\ncheck((await checks()).some(x=>x.status==='error'&&x.message.includes('ISBN')),'ISBN blocking report');\nvolume('isbn','9791234567896');\ncommit(q=>q.authors.push({name:'Kim 李',role:'译',bio:'测试'}));\ncheck(doc().querySelector('.bio-list').children.length===6,'Add contributor');\ncommit(q=>q.authors.pop());\ncheck(doc().querySelector('.bio-list').children.length===5,'Delete contributor');\nvolume('width',148);volume('height',210);\ncheck(geo.page.join(',')==='490,216','Updated geometry');\ncommit(q=>q.volumes.push({...q.volumes[0],name:'下册',isbn:'',isbnState:'pending'}));\nindex=1;paint();\ncheck(doc().querySelector('.studio-volume').textContent==='下册','Volume switching');\nawait writeQueue;\ncheck((await listBooks(catalog)).find(x=>x.id===bookId).project.volumes.length===2,'Saved project recovery');\nconst previousBook=bookId;switchProject(blankProject(base));await writeQueue;\ncheck((await listBooks(catalog)).some(x=>x.id===previousBook && x.project.volumes.length===2 && x.versions.length>0),'New project and revision isolation');\nconst restored=(await listBooks(catalog)).find(x=>x.id===previousBook);bookId=restored.id;history=new History(restored.project);index=0;paint();\ncheck(blankProject(base).authors.length===0&&!blankProject(base).volumes[0].isbn,'New blank book');\ncommit(q=>q.styles['.face .subline']={font:'PSG Missing Font'});\ncheck((await checks()).some(x=>x.status==='error'&&x.message.includes('PSG Missing Font')),'Missing font');\ncommit(q=>{q.styles['.face .subline']={x:900};});\ncheck((await checks()).some(x=>x.message.includes('Overflow')),'Overflow');\nhistory.commit(base);index=0;paint();\nconst exports={};\nfor(const mode of ['print-bleed','marks','proof-bleed','digital-clean'])exports[mode]=await renderDocument(mode);\nconst output=document.createElement('textarea');output.id='fixture-output';output.textContent=JSON.stringify(exports);document.body.append(output);\n";
 const dir=await mkdtemp(resolve('dist/smoke-'));
 const sizes={'print-bleed':[534,246],marks:[550,262],'proof-bleed':[554,266],'digital-clean':[528,240]};
-function run(exe,args){
+function run(exe,args,timeout=35000){
   return new Promise((resolve,reject)=>{
     const child=spawn(exe,args,{windowsHide:true});
     let stdout='',stderr='';
     child.stdout.on('data',b=>stdout+=b);child.stderr.on('data',b=>stderr+=b);
-    const timer=setTimeout(()=>{child.kill();reject(Error('Process timed out: '+exe+' '+stderr.slice(-700)));},35000);
+    const timer=setTimeout(()=>{child.kill();reject(Error('Process timed out: '+exe+' '+stderr.slice(-700)));},timeout);
     child.on('error',e=>{clearTimeout(timer);reject(e);});
     child.on('exit',code=>{clearTimeout(timer);if(code===0)resolve(stdout);else reject(Error(exe+' '+stderr));});
   });
@@ -56,6 +56,10 @@ try {
   const app=await readFile('dist/PSG-Book-Cover-Studio-offline.html','utf8');
   const closing=app.lastIndexOf('</script>'), test=join(dir,'test.html');
   const layerCheck=`
+    await showCatalog();
+    check(!$('library-page').hidden && $('workspace').hidden,'Dedicated project home');
+    check($('library-page').querySelector('.library-proof iframe'),'Rendered cover preview');
+    leaveLibrary();
     const migrationDb=await openCatalog({open:(_,version)=>indexedDB.open('psg-migration-test',version)});
     const legacy=new Map([['current',JSON.stringify({...base,title:'First'})],['backup',JSON.stringify({...base,title:'Backup'})]]);
     const keys=[['current','current-id'],['backup','backup-id']];
@@ -81,6 +85,11 @@ try {
   const fixture=dom.match(/<textarea id="fixture-output">([\s\S]+?)<\/textarea>/)?.[1];
   assert.ok(fixture,dom.match(/<pre id="fixture-error">([\s\S]+?)<\/pre>/)?.[1]||'Browser interaction did not finish: '+dom.split('<footer>')[1]?.split('</footer>')[0]);
   const exports=JSON.parse(fixture.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'));
+  if(process.env.PSG_TEST_OUTPUT==='1'){
+    const source=join(dir,'engine-fixtures.json');
+    await writeFile(source,JSON.stringify(exports));
+    console.log(await run('python',['test-output.py',browser,source],180000));
+  }
   for(const [mode,html] of Object.entries(exports)){
     const cover=join(dir,mode+'.html'),pdf=join(dir,mode+'.pdf');
     await writeFile(cover,html);
