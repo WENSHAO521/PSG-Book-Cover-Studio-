@@ -1,4 +1,9 @@
 export const labels={
+ viewSample:['原版封面','原版封面','Original cover'],downloadOriginal:['下载原版 HTML','下載原版 HTML','Download original HTML'],
+ recoverPrevious:['恢复上一个项目','恢復上一個專案','Restore previous project'],noBackup:['此浏览器没有可恢复的上一项目。','此瀏覽器沒有可恢復的上一個專案。','No previous project is available in this browser.'],
+ backupFailed:['无法备份当前项目，请先保存 JSON。','無法備份目前專案，請先儲存 JSON。','Could not back up the current project. Save it as JSON first.'],
+ untitledProject:['未命名图书','未命名圖書','Untitled book'],
+ sampleHint:['可下载原始文件，或在工作台打开示例。','可下載原始檔，或在工作台開啟範例。','Download the original or open a sample in the studio.'],
  layers:['图层','圖層','Layers'],addImage:['＋ 添加图片','＋ 新增圖片','＋ Add image'],officialLogo:['出版社标志','出版社標誌','Publisher logo'],
  bookGroup:['出版资料','出版資料','Publishing'],coverGroup:['封面区域','封面區域','Cover panels'],designGroup:['设计','設計','Design'],
  layerUp:['上移','上移','Move forward'],layerDown:['下移','下移','Move backward'],

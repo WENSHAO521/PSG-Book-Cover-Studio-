@@ -5,6 +5,8 @@ import {zip} from './archive.js';
 const $=id=>document.getElementById(id);
 const canvas=$('canvas'), viewport=$('viewport'), properties=$('properties');
 const key='psg-cover-project-v1';
+const backupKey=key+'-previous';
+const sampleTitle='中国发展战略与政策实践';
 const source=await fetch('./original.html').then(r=>{if(!r.ok)throw Error('Template unavailable');return r.text();});
 const original=new DOMParser().parseFromString(source,'text/html');
 const googleFonts=navigator.onLine && new URLSearchParams(location.search).get('fonts')!=='local';
@@ -134,13 +136,16 @@ function goto(key){section=key;selected=regions[key]?.[0]||'';controls();paint()
 function controls(){
   $('language').value=language;document.documentElement.lang=['zh-Hans','zh-Hant','en'][language];
   $('menus').replaceChildren(
-    optionMenu('file',[['newBlank',()=>startProject(blankProject(base))],['newSample',()=>startProject(base)],['open',()=>readFile('.json',async f=>{history.commit(parseProject(await f.text()));index=0;refresh();})],['save',save]]),
+    optionMenu('file',[['newBlank',()=>startProject(blankProject(base))],['newSample',()=>startProject(base)],['open',openProject],['recoverPrevious',recoverPrevious],['save',save]]),
     optionMenu('edit',[['undo',()=>{history.undo();refresh();}],['redo',()=>{history.redo();refresh();}]]),
     optionMenu('template',[...Object.keys(themes).map(k=>[k,()=>shared('theme',k)]),['saveDesign',()=>download(JSON.stringify({version:1,theme:p().theme,styles:p().styles,brush:p().brush,paper:p().paper,accent:p().accent,logo:p().logo,fonts:p().fonts},null,2),'psg-design.json','application/json')],['importDesign',()=>readFile('.json',async f=>{const q=JSON.parse(await f.text());if(q.version!==1||!Object.hasOwn(themes,q.theme))throw Error('Unsupported template');commit(n=>Object.assign(n,Object.fromEntries(['theme','styles','brush','paper','accent','logo','fonts'].filter(k=>Object.hasOwn(q,k)).map(k=>[k,q[k]]))));})]]),
     optionMenu('view',[['fit',()=>{zoom='fit';resize();}],['100%',()=>{zoom=96/25.4/(593/240);resize();}],['full',()=>viewport.requestFullscreen()],['guides',()=>{guides=!guides;paint();}]]),
     optionMenu('tools',[['isbn',()=>goto('isbn')],['estimate',()=>goto('format')],['barcode',barcode]]),
     optionMenu('export',[['check',async()=>report(await checks())],['print',()=>output('print-bleed','print')],['marks',()=>output('marks','print')],['proof',()=>output('proof-bleed','print')],['digital',()=>output('digital-clean','print')],['html',()=>output('print-bleed','html')],['batch',batch],['barcode',barcode]])
   );
+  $('active-project').textContent=(p().title??sampleTitle).trim()||t('untitledProject');
+  $('active-volume').textContent=v().name;
+  $('project-actions').replaceChildren(button('viewSample',()=>reportSample()),button('open',openProject),button('save',save));
   $('toolbar').replaceChildren(button('−',()=>{zoom=Math.max(.05,currentZoom()/1.25);resize();}),button('+',()=>{zoom=Math.min(8,currentZoom()*1.25);resize();}),button('fit',()=>{zoom='fit';resize();}),button('guides',()=>{guides=!guides;paint();}),button('full',()=>viewport.requestFullscreen()));
   const action=button('addImage',addImage);action.className='primary';
   $('toolbar').append(action,button('officialLogo',()=>addArtwork(t('officialLogo'))),button('save',save));
@@ -158,7 +163,26 @@ function controls(){
   ({book,authors,publisher,isbn:codes,format,visual,project,layers})[section]();
 }
 function currentZoom(){return zoom==='fit'?parseFloat(canvas.style.transform.slice(6)):zoom;}
-function startProject(project){if(confirm(t('new')+'?')){history.commit(project);index=0;goto('book');refresh();}}
+function switchProject(project){
+  try{localStorage.setItem(backupKey,JSON.stringify(p()));}
+  catch{throw Error(t('backupFailed'));}
+  history.commit(project);index=0;goto('book');refresh();
+}
+function startProject(project){if(confirm(t('new')+'?'))switchProject(project);}
+function openProject(){readFile('.json',async f=>switchProject(parseProject(await f.text())));}
+function recoverPrevious(){
+  const backup=localStorage.getItem(backupKey);
+  if(!backup){report([{status:'warning',message:t('noBackup')}]);return;}
+  if(confirm(t('recoverPrevious')+'?'))switchProject(parseProject(backup));
+}
+function reportSample(){
+  $('report-title').textContent=t('viewSample');
+  $('report-list').replaceChildren(node('li',sampleTitle),node('li',t('sampleHint')));
+  const actions=row(button('downloadOriginal',()=>download(source,'PSG-original-cover.html','text/html')),
+    button('newSample',()=>{if(confirm(t('newSample')+'?')){switchProject(base);$('report').close();}}));
+  const entry=node('li');entry.append(actions);$('report-list').append(entry);
+  if(!$('report').open)$('report').showModal();
+}
 function book(){
   properties.append(field('title',p().title??'中国发展战略与政策实践',s=>commit(q=>{q.title=s;q.fields['.s-title']=s;const lines=s.split('\n');q.fields['.face .line1']=lines[0];q.fields['.face .line2']=lines.slice(1).join(' ');}),{area:true}),
     textField('subtitle','.face .subline'),textField('pinyin','.face .pinyin',true),
@@ -278,7 +302,7 @@ function project(){
     field('name',v().name,s=>volume('name',s)),
     row(button('newVolume',()=>{const n=p().volumes.length;commit(q=>q.volumes.push({...v(),name:'',isbn:'',isbnState:'pending'}));index=n;paint();controls();}),
       ...(p().volumes.length>1?[button('remove',()=>commit(q=>q.volumes.splice(index,1)))]:[])),
-    row(button('save',save),button('open',()=>readFile('.json',async f=>{history.commit(parseProject(await f.text()));index=0;refresh();}))));
+    row(button('save',save),button('open',openProject),button('recoverPrevious',recoverPrevious)));
 }
 async function batch(){
   const files=[];
