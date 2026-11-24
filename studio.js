@@ -7,6 +7,8 @@ const canvas=$('canvas'), viewport=$('viewport'), properties=$('properties');
 const key='psg-cover-project-v1';
 const source=await fetch('./original.html').then(r=>{if(!r.ok)throw Error('Template unavailable');return r.text();});
 const original=new DOMParser().parseFromString(source,'text/html');
+const googleFonts=navigator.onLine && new URLSearchParams(location.search).get('fonts')!=='local';
+const coverSource=prepareSource(source,{googleFonts});
 const base=defaults(original);base.volumes=[initialVolume];
 let history=new History(base), index=0, section='book', selected='', zoom='fit', guides=false, language=0, geo;
 let saved='ready';
@@ -108,7 +110,7 @@ async function renderDocument(mode, volumeIndex=index){
   const printFrame=node('iframe');
   printFrame.style.cssText='position:fixed;left:-10000px;top:0;width:1600px;height:900px';
   const mounted=new Promise(resolve=>printFrame.onload=resolve);
-  printFrame.srcdoc=prepareSource(source);document.body.append(printFrame);
+  printFrame.srcdoc=coverSource;document.body.append(printFrame);
   try {
     await mounted;
     const d=printFrame.contentDocument;
@@ -256,4 +258,4 @@ document.addEventListener('keydown',e=>{
 });
 new ResizeObserver(resize).observe(viewport);
 controls();
-canvas.srcdoc=prepareSource(source);
+canvas.srcdoc=coverSource;

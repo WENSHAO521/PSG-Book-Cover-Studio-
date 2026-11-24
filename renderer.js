@@ -9,9 +9,9 @@ export const regions = {
 export const selectors = Object.values(regions).flat();
 const px = 593 / 240;
 const marker = "  // 初始化尺寸与检查状态";
-const clean = str => str.replace(/<link[^>]+https:\/\/fonts\.[^>]+>\s*/g,'');
-export function prepareSource(source) {
-  return clean(source)
+export function prepareSource(source, {googleFonts=false}={}) {
+  const template=googleFonts ? source : source.replace(/<link[^>]+https:\/\/fonts\.[^>]+>\s*/g,'');
+  return template
     .replace('const FLAP_W_MM = 80;', 'let BACK_MM = 80, FRONT_MM = 80;')
     .replace('const COVER_W_MM = 170;', 'let COVER_W_MM = 170;')
     .replace('const TRIM_H_MM = 240;', 'let TRIM_H_MM = 240;')

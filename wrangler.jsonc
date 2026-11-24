@@ -1,0 +1,7 @@
+{
+  "name": "psg-book-cover-studio",
+  "compatibility_date": "2025-09-17",
+  "workers_dev": false,
+  "preview_urls": false,
+  "assets": { "directory": "./dist" }
+}

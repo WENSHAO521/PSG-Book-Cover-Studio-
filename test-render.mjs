@@ -26,7 +26,7 @@ try {
   const closing=app.lastIndexOf('</script>'), test=join(dir,'test.html');
   const instrument='\ntry{'+interaction+'\n}catch(error){const el=document.createElement("pre");el.id="fixture-error";el.textContent=error.stack;document.body.append(el);}\n';
   await writeFile(test,app.slice(0,closing)+instrument+app.slice(closing));
-  const dom=await chromium('--virtual-time-budget=4000','--dump-dom',pathToFileURL(test).href);
+  const dom=await chromium('--virtual-time-budget=4000','--dump-dom',pathToFileURL(test).href+'?fonts=local');
   const fixture=dom.match(/<textarea id="fixture-output">([\s\S]+?)<\/textarea>/)?.[1];
   assert.ok(fixture,dom.match(/<pre id="fixture-error">([\s\S]+?)<\/pre>/)?.[1]||'Browser interaction did not finish');
   const exports=JSON.parse(fixture.replaceAll('&lt;','<').replaceAll('&gt;','>').replaceAll('&amp;','&'));
