@@ -1,4 +1,5 @@
 export const labels={
+ projectPanels:['导航','導覽','Navigation'],propertyPanel:['属性','屬性','Properties'],
  outputCenter:['文件导出中心','文件匯出中心','Export centre'],outputMode:['输出模式','輸出模式','Output mode'],
  outputDpi:['栅格分辨率（PPI）','點陣解析度（PPI）','Raster resolution (PPI)'], allVolumes:['全部卷册（PDF）','全部卷冊（PDF）','All volumes (PDF)'],
  jpegQuality:['JPEG 质量','JPEG 品質','JPEG quality'],transparentPNG:['PNG 允许透明','PNG 允許透明','Allow PNG transparency'],

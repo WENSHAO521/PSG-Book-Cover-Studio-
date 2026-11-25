@@ -241,11 +241,23 @@ function controls(){
   $('active-volume').textContent=v().name;
   $('project-actions').replaceChildren(button('viewSample',()=>reportSample()),button('open',openProject),button('save',save));
   $('project-actions').prepend(button('catalog',showCatalog));
+  const exportButton=button('outputCenter',showExportCenter);exportButton.className='studio-export';
+  $('project-actions').append(exportButton);
   const back=button('editor',leaveLibrary);back.id='library-back';back.hidden=$('library-page').hidden;
   $('library-back')?.remove();$('language').before(back);
   $('toolbar').replaceChildren(button('−',()=>{zoom=Math.max(.05,currentZoom()/1.25);resize();}),button('+',()=>{zoom=Math.min(8,currentZoom()*1.25);resize();}),button('fit',()=>{zoom='fit';resize();}),button('guides',()=>{guides=!guides;paint();}),button('full',()=>viewport.requestFullscreen()));
   const action=button('addImage',addImage);action.className='primary';
   $('toolbar').append(action,button('officialLogo',()=>addArtwork(t('officialLogo'))),button('save',save));
+  for(const [label,panel] of [['projectPanels','sections'],['propertyPanel','properties']]){
+    const toggle=button(label,()=>{
+      const shown=$('workspace').dataset.drawer===panel?'':panel;
+      $('workspace').dataset.drawer=shown;
+      $('toolbar').querySelectorAll('[aria-controls]').forEach(control=>control.setAttribute('aria-expanded',String(control.getAttribute('aria-controls')===shown)));
+      if(shown)$(shown).querySelector('button,input,select')?.focus();
+    });
+    toggle.className='drawer-toggle';toggle.setAttribute('aria-controls',panel);
+    toggle.setAttribute('aria-expanded',String($('workspace').dataset.drawer===panel));$('toolbar').append(toggle);
+  }
   $('sections').replaceChildren(...[
     ['bookGroup','book','authors','publisher','isbn','project'],
     ['coverGroup','front','spine','back','frontFlap','backFlap'],
