@@ -1,4 +1,6 @@
 export const labels={
+ watermark:['水印','浮水印','Watermark'],fonts:['字体库','字體庫','Font library'],
+ fontHint:['在封面文字的属性中选择字体。离线时可导入本地字体。','在封面文字的屬性中選擇字體。離線時可匯入本機字體。','Choose a font in the text properties. Import a local font for offline use.'],
  projectPanels:['导航','導覽','Navigation'],propertyPanel:['属性','屬性','Properties'],
  outputCenter:['文件导出中心','文件匯出中心','Export centre'],outputMode:['输出模式','輸出模式','Output mode'],
  outputDpi:['栅格分辨率（PPI）','點陣解析度（PPI）','Raster resolution (PPI)'], allVolumes:['全部卷册（PDF）','全部卷冊（PDF）','All volumes (PDF)'],

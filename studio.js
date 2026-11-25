@@ -226,7 +226,7 @@ function barcode(){
   const copy=svg.cloneNode(true);copy.setAttribute('xmlns','http://www.w3.org/2000/svg');copy.removeAttribute('class');
   download(copy.outerHTML,filename()+'-EAN13.svg','image/svg+xml');
 }
-function goto(key){section=key;selected=regions[key]?.[0]||'';controls();paint();}
+function goto(key){section=key;selected=regions[key]?.[0]||'';$('workspace').dataset.drawer='properties';controls();paint();}
 function controls(){
   $('language').value=language;document.documentElement.lang=['zh-Hans','zh-Hant','en'][language];
   $('menus').replaceChildren(
@@ -248,6 +248,7 @@ function controls(){
   $('toolbar').replaceChildren(button('−',()=>{zoom=Math.max(.05,currentZoom()/1.25);resize();}),button('+',()=>{zoom=Math.min(8,currentZoom()*1.25);resize();}),button('fit',()=>{zoom='fit';resize();}),button('guides',()=>{guides=!guides;paint();}),button('full',()=>viewport.requestFullscreen()));
   const action=button('addImage',addImage);action.className='primary';
   $('toolbar').append(action,button('officialLogo',()=>addArtwork(t('officialLogo'))),button('save',save));
+  $('toolbar').append(button('watermark',()=>goto('watermark')),button('font',()=>goto('fonts')));
   for(const [label,panel] of [['projectPanels','sections'],['propertyPanel','properties']]){
     const toggle=button(label,()=>{
       const shown=$('workspace').dataset.drawer===panel?'':panel;
@@ -261,7 +262,7 @@ function controls(){
   $('sections').replaceChildren(...[
     ['bookGroup','book','authors','publisher','isbn','project'],
     ['coverGroup','front','spine','back','frontFlap','backFlap'],
-    ['designGroup','layers','format','visual']
+    ['designGroup','layers','format','visual','watermark','fonts']
   ].map(([title,...keys])=>{
     const group=node('section');group.append(node('h2',t(title)));
     keys.forEach(k=>{const el=button(k,()=>goto(k));el.setAttribute('aria-current',section===k);group.append(el);});
@@ -269,7 +270,7 @@ function controls(){
   }));
   properties.replaceChildren(node('h2',t(section)));
   if(regions[section]){elementPanel();return;}
-  ({book,authors,publisher,isbn:codes,format,visual,project,layers})[section]();
+  ({book,authors,publisher,isbn:codes,format,visual,project,layers,watermark,fonts})[section]();
 }
 function currentZoom(){return zoom==='fit'?parseFloat(canvas.style.transform.slice(6)):zoom;}
 function switchProject(project){
@@ -488,14 +489,32 @@ function format(){
 }
 function visual(){
   properties.append(field('template',p().theme,s=>shared('theme',s),{options:Object.keys(themes)}),
-    field('paper',p().paper,s=>shared('paper',s),{placeholder:'#ffffff'}),field('accent',p().accent,s=>shared('accent',s),{placeholder:'#781620'}),
+    field('paper',p().paper,s=>shared('paper',s),{placeholder:'#ffffff'}),field('accent',p().accent,s=>shared('accent',s),{placeholder:'#781620'}));
+}
+const coverFonts=['Noto Sans SC','Noto Serif SC','Noto Serif TC','Noto Serif','LXGW WenKai TC','Liu Jian Mao Cao','Long Cang','Zhi Mang Xing','IBM Plex Mono'];
+function fontOptions(value){
+  return [['',t('default')],...new Set([...coverFonts,...p().fonts.map(x=>x.name),...(value?[value]:[])])];
+}
+function watermark(){
+  const selector='.face .wm', style=p().styles[selector]||{};
+  const apply=(key,value)=>commit(q=>{q.styles[selector]={...q.styles[selector],[key]:value};});
+  properties.append(
     field('brush',p().brush??'',s=>shared('brush',s===''?null:Number(s)),{options:[['',t('default')],...Array.from(original.querySelectorAll('.wm-btn'),(b,i)=>[i,b.textContent])]}),
+    textField('content',selector,true),
+    field('font',style.font,s=>apply('font',s),{options:fontOptions(style.font)}),
+    field('hidden',style.hidden,s=>apply('hidden',s),{type:'checkbox'}));
+  const opacity=field('opacity',style.opacity??'',s=>apply('opacity',s),{type:'number',min:0,max:1});
+  opacity.querySelector('input').step='0.01';properties.append(opacity);
+}
+function fonts(){
+  properties.append(
     button('localFont',()=>asset('.ttf,.otf,.woff,.woff2',(f,data)=>{
       const name=f.name.replace(/\.[^.]+$/,'').replace(/[^\p{L}\p{N} _-]/gu,'').slice(0,60);
       if(!name)throw Error('Font filename required');const encoded=data.slice(data.indexOf(',')+1);
       commit(q=>{q.fonts=q.fonts.filter(font=>font.name!==name);q.fonts.push({name,data:'data:application/octet-stream;base64,'+encoded});});
     })),
-    node('p',p().fonts.map(x=>x.name).join(' · ')));
+    node('p',t('fontHint')),
+    node('p',[...new Set([...coverFonts,...p().fonts.map(x=>x.name)])].join(' · ')));
 }
 function project(){
   properties.append(field('volume',index,s=>{index=Number(s);paint();controls();},{options:p().volumes.map((x,i)=>[i,x.name||String(i+1)])}),
@@ -525,7 +544,7 @@ function elementPanel(){
   if(style.locked)return;
   if(!['#isbn-block','.price','.press-logo','.sp-logo','.spine .band'].includes(selected))properties.append(textField('content',selected,true));
   properties.append(field('hidden',style.hidden,s=>edit('hidden',s),{type:'checkbox'}),field('color',style.color,s=>edit('color',s),{placeholder:'#222222'}),
-    field('font',style.font,s=>edit('font',s),{options:[['',t('default')],...p().fonts.map(x=>x.name),...(style.font&&!p().fonts.some(x=>x.name===style.font)?[style.font]:[])]}));
+    field('font',style.font,s=>edit('font',s),{options:fontOptions(style.font)}));
   for(const [k,min,max] of [['fontSize',8,200],['fontWeight',100,900],['letterSpacing',-5,45],['lineHeight',.7,4],['opacity',0,1],['rotation',-360,360],['x',-1000,1000],['y',-1000,1000],['textIndent',-20,100],['marginBottom',0,200]])
     properties.append(field(k,style[k],s=>edit(k,s),{type:'number',min,max}));
   for(const [k,options] of [['align',['left','right','center','justify']],['writing',['horizontal-tb','vertical-rl']]])properties.append(field(k,style[k]||'',s=>edit(k,s),{options:[['',t('default')],...options]}));
