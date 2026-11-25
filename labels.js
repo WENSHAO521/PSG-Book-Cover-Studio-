@@ -1,4 +1,11 @@
 export const labels={
+ volumeMark:['卷册标示样式','卷冊標示樣式','Volume label style'],
+ volumeMarkSpine:['在书脊显示卷册名','在書脊顯示卷冊名','Show volume on spine'],
+ volumeMark_plain:['原样文字','原樣文字','Original text'],
+ volumeMark_outline:['细框签','細框籤','Outlined label'],
+ volumeMark_solid:['实底签','實底籤','Solid label'],
+ volumeMark_rule:['横线标记','橫線標記','Rule mark'],
+ volumeMark_hidden:['隐藏卷册标示','隱藏卷冊標示','Hide volume label'],
  watermark:['水印','浮水印','Watermark'],fonts:['字体库','字體庫','Font library'],
  fontHint:['在封面文字的属性中选择字体。离线时可导入本地字体。','在封面文字的屬性中選擇字體。離線時可匯入本機字體。','Choose a font in the text properties. Import a local font for offline use.'],
  projectPanels:['导航','導覽','Navigation'],propertyPanel:['属性','屬性','Properties'],

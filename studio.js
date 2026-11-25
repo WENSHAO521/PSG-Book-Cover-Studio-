@@ -1,4 +1,4 @@
-import {initialVolume, themes, dimensions, checkProject, parseProject, History, imageData} from './model.js';
+import {initialVolume, themes, dimensions, checkProject, parseProject, History, imageData, volumeMarkStyles} from './model.js';
 import {regions, defaults, blankProject, prepareSource, render, inspect, standalone} from './renderer.js';
 import {labels} from './labels.js';
 import {zip} from './archive.js';
@@ -519,6 +519,8 @@ function fonts(){
 function project(){
   properties.append(field('volume',index,s=>{index=Number(s);paint();controls();},{options:p().volumes.map((x,i)=>[i,x.name||String(i+1)])}),
     field('name',v().name,s=>volume('name',s)),
+    field('volumeMark',v().markStyle??'plain',s=>volume('markStyle',s),{options:volumeMarkStyles.map(value=>[value,t('volumeMark_'+value)])}),
+    field('volumeMarkSpine',v().markOnSpine!==false,s=>volume('markOnSpine',s),{type:'checkbox'}),
     row(button('newVolume',()=>{const n=p().volumes.length;commit(q=>q.volumes.push({...v(),name:'',isbn:'',isbnState:'pending'}));index=n;paint();controls();}),
       ...(p().volumes.length>1?[button('remove',()=>commit(q=>q.volumes.splice(index,1)))]:[])),
     row(button('save',save),button('open',openProject),button('recoverPrevious',recoverPrevious)));
