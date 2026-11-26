@@ -296,6 +296,12 @@
 .psg-jacket .qr-bg { fill: var(--psg-barcode-bg); }
 .psg-jacket .qr-dots { fill: var(--psg-barcode); }
 .psg-jacket .qr-caption { font-size: 6.5px; letter-spacing: 0.06em; color: var(--psg-meta); white-space: nowrap; }
+/* 後勒口：QR Code 在出版機構簡介下方，左齊正文；說明文字壓在 QR 底線旁，網址留在最下一行不動 */
+.psg-jacket .flap-foot.flap-qr { padding-top: 12px; }
+.psg-jacket .flap-qr-row { display: flex; align-items: flex-end; gap: 9px; margin-bottom: 9px; }
+.psg-jacket .flap-qr .qr { flex: none; line-height: 0; }
+.psg-jacket .flap-qr .qr-code { width: 52px; height: 52px; display: block; }
+.psg-jacket .flap-qr .qr-caption { min-width: 0; font-size: 7.5px; line-height: 1.5; letter-spacing: 0.16em; color: var(--psg-sub); white-space: normal; padding-bottom: 1px; }
 .psg-jacket .back .bfoot .books-logo { width: 40px; height: 56px; flex: 0 0 auto; align-self: flex-end; }
 
 /* 全景印務小標誌：放在封底出版資訊那一行文字前面，高度跟字一樣 */

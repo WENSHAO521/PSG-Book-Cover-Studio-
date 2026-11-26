@@ -90,6 +90,24 @@ describe('QR code', () => {
     const path = container.querySelector('.qr-code path')?.getAttribute('d') ?? '';
     expect(path.length).toBeGreaterThan(100);
   });
+
+  it('sits under the publisher intro on the back flap, and beside the barcode on a paperback', () => {
+    const p = createProject('sample');
+    p.content.qr = { show: true, url: 'https://example.com/book', caption: '掃碼瞭解本書' };
+    p.volumes[0]!.spec.binding = 'flapped';
+    const { container, rerender } = render(<Jacket book={bookOf(p)} />);
+    const flapQr = container.querySelector('[data-panel="backFlap"] .flap-qr .qr-code');
+    expect(flapQr).not.toBeNull();
+    expect(container.querySelector('[data-panel="back"] .qr-code')).toBeNull();
+    // 說明文字與網址在同一組，網址仍在最下一行
+    expect(container.querySelector('.flap-qr .qr-caption')?.textContent).toBe('掃碼瞭解本書');
+    expect(container.querySelector('.flap-qr > .press-url')).not.toBeNull();
+
+    p.volumes[0]!.spec.binding = 'paperback';
+    rerender(<Jacket book={bookOf(p)} />);
+    expect(container.querySelector('[data-panel="backFlap"]')).toBeNull();
+    expect(container.querySelector('[data-panel="back"] .codes .qr-code')).not.toBeNull();
+  });
 });
 
 describe('colophon', () => {

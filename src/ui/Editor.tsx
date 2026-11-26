@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { geometry } from '../core/geometry';
+import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
 import { bookOf, serializeProject, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
@@ -90,7 +90,7 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
     select(field);
     // 全套書號與定價在獨立的「全套」頁
     if (field.startsWith('set.')) return navigate({ view: 'set', id: project.id });
-    const target = sectionOf(field);
+    const target = sectionOf(field, flaps(book.spec).back > 0);
     if (target !== section) go(target);
   };
 

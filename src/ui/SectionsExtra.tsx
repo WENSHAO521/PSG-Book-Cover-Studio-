@@ -146,15 +146,15 @@ export function SpineArtGroup({ project }: { project: Project }) {
   );
 }
 
-/** 「封底」分頁：QR Code。 */
-export function QrGroup({ qr }: { qr: QrSettings }) {
+/** QR Code：有後勒口時放在「勒口」分頁（印在出版機構下方），平裝則在「封底」分頁（印在條碼旁）。 */
+export function QrGroup({ qr, onFlap }: { qr: QrSettings; onFlap: boolean }) {
   const edit = useEditor((s) => s.edit);
   const setQr = <K extends keyof QrSettings>(k: K, v: QrSettings[K]) => edit(`content.qr.${k}`, (p) => { p.content.qr[k] = v; });
   return (
     <Group title="QR Code">
       <label className="toggle toggle-field">
         <input type="checkbox" name="qr.show" checked={qr.show} onChange={(e) => setQr('show', e.target.checked)} />
-        <span>在封底條碼旁放 QR Code</span>
+        <span>{onFlap ? '在後勒口出版機構下方放 QR Code' : '在封底條碼旁放 QR Code'}</span>
       </label>
       {qr.show && (
         <>
