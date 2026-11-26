@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { bookSetOf, cnCount, defaultBookSet, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
 import { colophonText } from '../core/colophon';
+import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
@@ -132,6 +133,8 @@ const isbnError = (value: string) => {
 function SetEditor({ project, volume }: { project: Project; volume: number }) {
   const set = bookSetOf(project);
   const editSet = useEditSet();
+  // 有後勒口的冊次，QR Code 印在勒口上，不佔封底高度
+  const hasBackFlap = project.volumes.every((v) => flaps(v.spec).back > 0);
   const script = project.style.script;
   const sum = sumPrices(project.volumes.map((v) => v.price), script, set.countNote);
   const clashes = setIsbnClashes(project);
@@ -216,8 +219,8 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
             <ShowPicker label="封底定價" name="set.backPrice" value={set.backPrice} onPick={(v) => editSet('backPrice', v)} />
             <ShowPicker label="封底條碼" name="set.backBarcode" value={set.backBarcode} onPick={(v) => editSet('backBarcode', v)} />
             <p className="note">各冊可單獨購買時，通常印本冊條碼；只成套銷售時改印全套條碼。兩者都印時，兩個條碼上下疊放、縮為 85%，並在書號前標出冊次與「全套」。</p>
-            {set.backBarcode === 'both' && project.content.qr.show && (
-              <p className="note set-warn">封底同時開著 QR Code，三個碼疊在一起需要較多高度；若印前檢查顯示封底超出版面，請精簡內容提要或關閉 QR Code。</p>
+            {set.backBarcode === 'both' && project.content.qr.show && !hasBackFlap && (
+              <p className="note set-warn">平裝無勒口時 QR Code 也印在封底，三個碼疊在一起需要較多高度；若印前檢查顯示封底超出版面，請精簡內容提要或關閉 QR Code。</p>
             )}
             <label className="toggle toggle-field">
               <input type="checkbox" name="set.colophon" checked={set.colophon} onChange={(e) => editSet('colophon', e.target.checked)} />

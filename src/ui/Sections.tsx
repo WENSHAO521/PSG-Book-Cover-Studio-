@@ -1,4 +1,4 @@
-import { autoSpineValue, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { remapChapterVolumes } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
@@ -22,7 +22,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
 };
 
 /** 畫布上被點選的元素屬於哪一個編輯分頁。 */
-export function sectionOf(field: string): SectionId {
+export function sectionOf(field: string, hasBackFlap = false): SectionId {
   if (field.startsWith('panel:')) {
     const k = field.slice(6);
     return k === 'front' ? 'cover' : k === 'spine' ? 'spine' : k === 'back' ? 'back' : 'flaps';
@@ -32,7 +32,8 @@ export function sectionOf(field: string): SectionId {
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
   if (field.startsWith('colophon')) return 'colophon';
-  if (field === 'qr' || field.startsWith('qr.')) return 'back';
+  // 有後勒口時 QR Code 印在出版機構下方，設定也放在「勒口」分頁
+  if (field === 'qr' || field.startsWith('qr.')) return hasBackFlap ? 'flaps' : 'back';
   if (field.startsWith('art.')) return 'style';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
   if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.')) return 'style';
@@ -177,7 +178,11 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
       <Group title="出版資訊">
         <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
       </Group>
-      <QrGroup qr={c.qr} />
+      {flaps(book.spec).back > 0 ? (
+        <p className="note">QR Code 印在後勒口「{c.headings.publisher}」下方，在「勒口」分頁設定。</p>
+      ) : (
+        <QrGroup qr={c.qr} onFlap={false} />
+      )}
     </>
   );
 }
@@ -234,6 +239,7 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
         <TextArea name="publisherIntro" label="出版機構簡介" rows={5} value={c.publisherIntro} onChange={(v) => set('publisherIntro', v)} />
         <TextInput name="publisherUrl" label="網址" value={c.publisherUrl} onChange={(v) => set('publisherUrl', v)} />
       </Group>
+      {flaps(book.spec).back > 0 && <QrGroup qr={c.qr} onFlap />}
       <Group title="出版社標誌">
         <TextInput name="publisher" label="中文社名" value={c.publisherZh} onChange={(v) => set('publisherZh', v)} hint="字距自動撐滿標誌寬度" />
         <TextInput name="publisherEn" label="英文社名" value={c.publisherEn} onChange={(v) => set('publisherEn', v)} />

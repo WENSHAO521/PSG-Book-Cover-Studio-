@@ -39,6 +39,10 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
     '--psg-h': `${height}px`,
   } as CSSProperties;
 
+  // QR Code：有後勒口時放在出版機構下方，平裝無勒口時才留在封底條碼旁
+  const qrUrl = c.qr.show ? c.qr.url.trim() : '';
+  const qrOnFlap = Boolean(qrUrl) && f.back > 0;
+
   // ---------- 封底定價與條碼：多卷本可印本冊、全套或兩者 ----------
   const set = book.set;
   const showVolPrice = !set || set.backPrice !== 'set';
@@ -133,11 +137,28 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
           <p className="flap-text indent" data-field="publisherIntro">
             {c.publisherIntro}
           </p>
-          <div className="flap-foot">
-            <div className="press-url" data-field="publisherUrl">
-              {c.publisherUrl}
+          {qrOnFlap ? (
+            // QR Code 放在出版機構簡介下方，與網址並排成一組，連結通常就是出版社網站
+            <div className="flap-foot flap-qr">
+              <div className="flap-qr-row">
+                <QrCode url={qrUrl} caption="" />
+                {c.qr.caption.trim() && (
+                  <div className="qr-caption" data-field="qr.caption">
+                    {c.qr.caption.trim()}
+                  </div>
+                )}
+              </div>
+              <div className="press-url" data-field="publisherUrl">
+                {c.publisherUrl}
+              </div>
             </div>
-          </div>
+          ) : (
+            <div className="flap-foot">
+              <div className="press-url" data-field="publisherUrl">
+                {c.publisherUrl}
+              </div>
+            </div>
+          )}
         </aside>
       )}
 
@@ -179,9 +200,9 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
               </div>
             )}
           </div>
-          {c.qr.show && c.qr.url.trim() ? (
+          {qrUrl && !qrOnFlap ? (
             <div className="codes">
-              <QrCode url={c.qr.url.trim()} caption={c.qr.caption} />
+              <QrCode url={qrUrl} caption={c.qr.caption} />
               {barcodes}
             </div>
           ) : (
