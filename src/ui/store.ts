@@ -19,6 +19,8 @@ interface EditorState {
   lastAt: number;
   selected: string | null;
   saveState: SaveState;
+  /** 儲存失敗的原因 */
+  saveError: string;
   outputMode: OutputMode;
   /** 目前編輯的分冊 */
   volume: number;
@@ -34,7 +36,7 @@ interface EditorState {
   undo: () => void;
   redo: () => void;
   select: (field: string | null) => void;
-  setSaveState: (s: SaveState) => void;
+  setSaveState: (s: SaveState, error?: string) => void;
   setOutputMode: (m: OutputMode) => void;
   setGuides: (on: boolean) => void;
   setVolume: (i: number) => void;
@@ -49,6 +51,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   lastAt: 0,
   selected: null,
   saveState: 'idle',
+  saveError: '',
   outputMode: 'print',
   guides: false,
   printKind: 'jacket',
@@ -88,7 +91,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     set({ project: next, past: [...past, project], future: future.slice(1), lastKey: null, volume: Math.min(get().volume, next.volumes.length - 1) });
   },
   select: (selected) => set({ selected }),
-  setSaveState: (saveState) => set({ saveState }),
+  setSaveState: (saveState, saveError = '') => set({ saveState, saveError }),
   setOutputMode: (outputMode) => set({ outputMode }),
   setGuides: (guides) => set({ guides }),
   setVolume: (volume) => set({ volume }),

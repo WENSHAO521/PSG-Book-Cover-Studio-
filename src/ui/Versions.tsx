@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteSnapshot, listSnapshots, saveSnapshot } from '../core/storage';
 import type { Snapshot } from '../core/storage';
+import { diffProjects } from '../core/diff';
 import type { Project } from '../core/types';
 import { useEditor } from './store';
 
@@ -13,6 +14,7 @@ export function VersionsDialog({ project, onClose }: { project: Project; onClose
   const [items, setItems] = useState<Snapshot[] | null>(null);
   const [label, setLabel] = useState('');
   const [message, setMessage] = useState<string | null>(null);
+  const [comparing, setComparing] = useState<string | null>(null);
 
   const refresh = useCallback(() => {
     listSnapshots(project.id).then(setItems, () => setItems([]));
@@ -81,9 +83,11 @@ export function VersionsDialog({ project, onClose }: { project: Project; onClose
                   <span className="muted num snapshot-time">{fmt.format(s.at)}，{s.project.volumes.length} 冊</span>
                 </div>
                 <div className="snapshot-tools">
+                  <button type="button" className="btn btn-quiet btn-sm" aria-expanded={comparing === s.key} onClick={() => setComparing(comparing === s.key ? null : s.key)}>比較</button>
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => void restore(s)}>還原</button>
                   <button type="button" className="btn btn-quiet btn-sm" onClick={() => void remove(s)}>刪除</button>
                 </div>
+                {comparing === s.key && <SnapshotDiff before={s.project} after={project} />}
               </li>
             ))}
           </ul>
@@ -93,5 +97,19 @@ export function VersionsDialog({ project, onClose }: { project: Project; onClose
         </div>
       </form>
     </dialog>
+  );
+}
+
+function SnapshotDiff({ before, after }: { before: Project; after: Project }) {
+  const changes = diffProjects(before, after);
+  if (!changes.length) return <p className="note snapshot-diff">和目前的書稿完全相同。</p>;
+  return (
+    <div className="snapshot-diff">
+      <p className="note">從這份快照到目前，改了 {changes.length} 處：</p>
+      <ul>
+        {changes.slice(0, 60).map((c, i) => <li key={i}><span className="muted">{c.area}</span>{'\u3000'}{c.text}</li>)}
+      </ul>
+      {changes.length > 60 && <p className="note">只列出前 60 處。</p>}
+    </div>
   );
 }

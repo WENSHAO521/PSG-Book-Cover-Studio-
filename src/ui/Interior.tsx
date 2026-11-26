@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
 import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
-import { volumeName } from '../core/project';
+import { authorNames, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Chapter, ChapterKind, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
 import type { ComposedVolume } from '../interior/compose';
@@ -19,11 +19,17 @@ import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fie
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { navigate } from './route';
 import type { InteriorTab } from './route';
+import { checkInterior } from '../interior/check';
+import { proofread, type ProofHit } from '../interior/proof';
+import { signatureFill } from '../core/specsheet';
+import { saveTypesetPages } from '../core/storage';
+import { PdfFinish } from './PdfFinish';
+import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 
-const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引' };
+const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
 
 export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
@@ -76,6 +82,11 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const interior = useMemo(() => interiorOf(project), [project]);
   const ts = useTypeset(project, volume);
+  const volumeId = project.volumes[volume]?.id;
+  const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
+  useEffect(() => {
+    if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
+  }, [project.id, volumeId, typesetPages]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -161,6 +172,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
+          {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
       </aside>
       <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0} />
@@ -177,8 +189,6 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
   const redo = useEditor((s) => s.redo);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
   const pages = ts.result?.pages.length ?? 0;
   return (
     <header className="topbar">
@@ -188,7 +198,7 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
+        <SaveStatus project={project} />
       </div>
       <StudioSwitch project={project} current="interior" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
@@ -414,7 +424,8 @@ function MarkdownHelp() {
         <dt><code>## 節</code> <code>### 小節</code></dt><dd>正文標題，會進目錄（目錄深度在「書前與頁碼」）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
-        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度</dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
+        <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
         <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
@@ -440,10 +451,75 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
   { label: '換頁', title: '強制換頁', make: () => ({ text: '<!-- pagebreak -->', line: true }) },
 ];
 
+/** 從「檢查」跳到稿件某個位置：打開章節後選取這段文字。 */
+let caretRequest: { chapter: string; offset: number; length: number } | null = null;
+
+function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
+  const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
+  const findings = useMemo(
+    () => checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
+    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result],
+  );
+  const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
+  const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
+  const KIND: Record<ProofHit['kind'], string> = { script: '簡繁', variant: '異體', pair: '標點', repeat: '重複' };
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">印前檢查{project.volumes.length > 1 ? `（${volumeName(project, volume)}）` : ''}</legend>
+        {!ts.fresh && <p className="muted">排版中，完成後會更新頁面相關的項目…</p>}
+        <ul className="check-list" role="list">
+          {findings.map((f) => (
+            <li key={f.id} className={`check check-${f.severity}`}>
+              <span className="check-badge">{f.severity === 'error' ? '需修正' : f.severity === 'warning' ? '提醒' : '通過'}</span>
+              <div className="check-body">
+                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
+                <p className="check-detail">{f.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">校對（{hits.length ? `${hits.length} 處可疑` : '沒有發現問題'}）</legend>
+        <p className="note">只列出可疑之處，不會自動改稿。檢查{interior.layout.script === 'tc' ? '繁體稿裡的簡體字、異體字混用' : '簡體稿裡的繁體字'}、成對標點與誤疊字。點選可跳到稿件中的位置。</p>
+        {hits.length > 0 && (
+          <ul className="proof-list" role="list">
+            {hits.slice(0, 300).map((h, i) => (
+              <li key={i}>
+                <button type="button" className="proof-hit" onClick={() => onOpen(h.chapter, h.offset, h.length)}>
+                  <span className="proof-kind">{KIND[h.kind]}</span>
+                  <span className="proof-title">{h.title}<span className="muted">{'\u3000'}{h.detail}</span></span>
+                  <span className="proof-excerpt">{titleOf(h.chapter)}：{h.excerpt}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hits.length > 300 && <p className="note">只列出前 300 處。</p>}
+      </fieldset>
+    </>
+  );
+}
+
 function ChapterEditor({ project, interior, chapter, onBack }: { project: Project; interior: Interior; chapter: Chapter; onBack: () => void }) {
   const editInterior = useEditInterior();
   const area = useRef<HTMLTextAreaElement>(null);
   const multi = project.volumes.length > 1;
+  useEffect(() => {
+    const req = caretRequest;
+    if (!req || req.chapter !== chapter.id) return;
+    caretRequest = null;
+    requestAnimationFrame(() => {
+      const el = area.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(req.offset, req.offset + req.length);
+      // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
+      const line = el.value.slice(0, req.offset).split('\n').length;
+      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+    });
+  }, [chapter.id]);
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
     if (c) c.md = md;
@@ -1082,6 +1158,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const r = ts.result!;
   const size = ts.size;
   const overflow = r.pages.filter((p) => p.overflow).length;
+  const fill = signatureFill(r.pages.length, project.content.colophon.sheetsPerSheet);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -1130,6 +1207,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
+            <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
           {overflow > 0 && <p className="dialog-alert" role="alert">有 {overflow} 頁內容超出版心（預覽中以紅框標示），建議先調整圖片寬度或拆開表格。</p>}
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
@@ -1137,6 +1215,17 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
             <button type="button" className="btn btn-primary" disabled={!ts.fresh} onClick={() => setGo(true)}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
           </div>
+          <PdfFinish
+            filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
+            options={{
+              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, insets: [0, SLUG], label: '內文' }],
+              title: fullTitle(project.content) || project.name,
+              author: authorNames(project.content).join('、'),
+              subject: project.content.subtitle,
+              keywords: project.content.keywords,
+              outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+            }}
+          />
         </form>
       </dialog>
       {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}

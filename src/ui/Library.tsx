@@ -1,8 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { deleteProject, listProjects, saveProject, storageAvailable } from '../core/storage';
+import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
+import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { Project } from '../core/types';
+import { fromSeries } from '../core/series';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
+import { bibCsv, onix } from '../core/metadata';
+import { download } from './download';
 import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave } from './saver';
@@ -20,12 +24,19 @@ export function Library() {
   const [creating, setCreating] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const open = useEditor((s) => s.open);
+  const [persist, setPersist] = useState<Persistence | null>(null);
+  const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
+  const [lastBackup, setLastBackup] = useState(lastBackupAt);
+  useEffect(() => {
+    void requestPersistence().then(setPersist);
+  }, []);
 
   const refresh = useCallback(() => {
     if (!storageAvailable()) {
       setLoad({ state: 'error', message: '這個瀏覽器不能儲存書稿（可能是私密瀏覽模式）。請改用一般視窗開啟網站。' });
       return;
     }
+    void storageUsage().then(setUsage);
     flushSave().then(listProjects).then(
       (items) => setLoad({ state: 'ready', items }),
       () => setLoad({ state: 'error', message: '書庫讀取失敗。請重新整理頁面；若仍失敗，可能是瀏覽器清除了網站資料。' }),
@@ -78,9 +89,26 @@ export function Library() {
     });
   };
 
+  const exportAll = () => {
+    if (load.state !== 'ready' || load.items.length === 0) return;
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    download(`全景印務書庫-${stamp}.qjyw-library.json`, serializeLibrary(load.items), 'application/json');
+    markBackedUp();
+    setLastBackup(lastBackupAt());
+  };
+
   const importFile = async (f: File) => {
     try {
-      const p = parseProject(await f.text(), { keepId: false });
+      const text = await f.text();
+      const many = parseLibrary(text);
+      if (many) {
+        for (const p of many) await saveProject(p);
+        setNotice({ text: `已從書庫備份匯入 ${many.length} 本書稿` });
+        refresh();
+        return;
+      }
+      const p = parseProject(text, { keepId: false });
       await start(p);
     } catch (e) {
       setNotice({ text: e instanceof ProjectFileError ? e.message : '無法讀取這個檔案。' });
@@ -115,6 +143,12 @@ export function Library() {
         </div>
 
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
+        {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
+          <p className="banner banner-warn" role="status">
+            <span>{lastBackup ? `距離上次備份已超過 7 天，期間有書稿修改過。` : '書庫還沒有備份過。'}書稿只存在這個瀏覽器裡，建議下載一份備份。</span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>
+          </p>
+        )}
 
         {load.state === 'loading' && (
           <div className="skeleton-table" aria-busy="true" aria-label="正在讀取書庫">
@@ -179,7 +213,21 @@ export function Library() {
             {shown.length === 0 && <p className="muted">沒有符合「{query}」的書。</p>}
           </>
         )}
-        <p className="note library-foot">書稿存在你目前這個瀏覽器裡，換電腦或清除瀏覽資料前，請在編輯畫面的「輸出」下載專案檔，到新環境再匯入。</p>
+        <div className="storage-bar library-foot">
+          <p className="note">
+            書稿存在你目前這個瀏覽器裡
+            {persist === 'persisted' ? '，已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '，瀏覽器沒有同意長期保留，空間不足時可能被清除，請定期備份' : ''}
+            {usage && usage.quota > 0 ? `。已用 ${formatBytes(usage.usage)}，可用約 ${formatBytes(usage.quota)}` : ''}
+            {lastBackup ? `。上次備份：${dateFmt.format(lastBackup)}` : ''}。換電腦時下載備份，到新環境用「匯入專案檔」讀回。
+          </p>
+          {items.length > 0 && (
+            <div className="btn-row">
+              <button type="button" className="btn btn-quiet btn-sm" onClick={exportAll}>下載全部書稿（{items.length} 本）</button>
+              <button type="button" className="btn btn-quiet btn-sm" title="每冊一行，Excel 可直接開啟" onClick={() => download('全景印務書目.csv', bibCsv(items), 'text/csv')}>書目 CSV</button>
+              <button type="button" className="btn btn-quiet btn-sm" title="ONIX 3.0，給發行通路與電商；只含已填 ISBN 的分冊" onClick={() => download('全景印務書目.onix.xml', onix(items, items[0]?.content.publisherZh ?? ''), 'application/xml')}>書目 ONIX</button>
+            </div>
+          )}
+        </div>
       </main>
       {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
       {notice && (
@@ -198,13 +246,17 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [kind, setKind] = useState<'sample' | 'blank'>('sample');
   const [volumes, setVolumes] = useState(1);
+  const [series, setSeries] = useState<SeriesPreset[]>([]);
+  const [seriesId, setSeriesId] = useState<string | null>(null);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
+    void listSeries().then(setSeries, () => undefined);
   }, []);
+  const preset = series.find((x) => x.id === seriesId);
   const preview = createProject('sample', template);
   const create = () => {
-    const p = createProject(kind, template);
+    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template);
     for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
     if (volumes > 1) {
       const labels = volumes === 2 ? ['上册', '下册'] : volumes === 3 ? ['上册', '中册', '下册'] : null;
@@ -224,10 +276,14 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <div className="new-options">
           <fieldset className="group">
             <legend className="group-title">從哪裡開始</legend>
-            <div className="segmented" role="radiogroup" aria-label="起點">
-              <button type="button" role="radio" aria-checked={kind === 'sample'} className="segment" onClick={() => setKind('sample')}>範例文字</button>
-              <button type="button" role="radio" aria-checked={kind === 'blank'} className="segment" onClick={() => setKind('blank')}>空白</button>
+            <div className="segmented segmented-wrap" role="radiogroup" aria-label="起點">
+              <button type="button" role="radio" aria-checked={!preset && kind === 'sample'} className="segment" onClick={() => { setSeriesId(null); setKind('sample'); }}>範例文字</button>
+              <button type="button" role="radio" aria-checked={!preset && kind === 'blank'} className="segment" onClick={() => { setSeriesId(null); setKind('blank'); }}>空白</button>
+              {series.map((x) => (
+                <button key={x.id} type="button" role="radio" aria-checked={seriesId === x.id} className="segment" onClick={() => setSeriesId(x.id)}>書系：{x.name}</button>
+              ))}
             </div>
+            {preset && <p className="note">套用書系的模板、配色、開本、出版社與內文版式，上面選的封面模板不會用到。</p>}
           </fieldset>
           <fieldset className="group">
             <legend className="group-title">冊數</legend>

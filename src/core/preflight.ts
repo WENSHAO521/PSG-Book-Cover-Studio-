@@ -3,7 +3,7 @@ import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
-import type { OutputMode, Project } from './types';
+import type { OutputMode, Project, Spec } from './types';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -17,7 +17,7 @@ export interface Finding {
 }
 
 /** 只看資料本身的檢查，不需要畫面。 */
-export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[] {
+export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: Record<string, number> = {}): Finding[] {
   const out: Finding[] = [];
   const book = bookOf(p, volume);
   const { content: c, spec } = book;
@@ -45,6 +45,12 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[
     } else {
       out.push({ id: 'bleed', severity: 'pass', title: `出血 ${spec.bleed} mm`, detail: '書脊底部色帶會延伸到出血邊緣。', field: 'bleed' });
     }
+  }
+
+  const typesetPages = typeset[p.volumes[volume]?.id ?? ''];
+  if (typesetPages !== undefined) {
+    const f = checkTypesetPages(spec, typesetPages, mode);
+    if (f) out.push(f);
   }
 
   const suggested = suggestedSpine(spec);
@@ -258,4 +264,25 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
     rate('img-spine', '書脊連圖', effectivePpi(sp.image.width, sp.image.height, Math.max(book.spineTotal, spec.spine), spec.trimHeight + bleed * 2), 'spineArt');
   }
   return out;
+}
+
+/** 內文實際排出的頁數與開本記錄的頁數不同時，書脊與印張都會算錯。 */
+export function checkTypesetPages(spec: Spec, typesetPages: number, mode: OutputMode): Finding | null {
+  if (!(typesetPages > 0)) return null;
+  const even = typesetPages + (typesetPages % 2);
+  if (even === spec.pages) return null;
+  const spine = suggestedSpine({ ...spec, pages: even });
+  const before = suggestedSpine(spec);
+  // 只看頁數差異對書脊的影響；書脊本身是否與頁數相符由 spine-calc 檢查
+  const off = spine === null || before === null || Math.abs(spine - before) > 0.5;
+  return {
+    id: 'typeset-pages',
+    // 開本還沒填過頁數時（書脊多半是手動設定）只提醒，不擋輸出
+    severity: off && mode !== 'digital' && spec.pages > 0 ? 'error' : 'warning',
+    title: `內文排出 ${even} 頁，開本記錄 ${spec.pages || 0} 頁`,
+    detail: off
+      ? `${spine === null ? '' : `依內文頁數試算書脊約 ${spine} mm，目前 ${spec.spine} mm。`}到內文排版的「頁碼與書前」按「寫入開本」，或在「開本」改頁數。`
+      : '書脊寬度影響不大，但版權頁的頁數與印張會不對。到內文排版的「頁碼與書前」按「寫入開本」。',
+    field: 'pages',
+  };
 }

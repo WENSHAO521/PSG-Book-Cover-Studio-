@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
-import { bookOf, serializeProject, volumeName } from '../core/project';
+import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
-import { download } from './download';
 import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave, scheduleSave } from './saver';
@@ -17,6 +16,10 @@ import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
 import { ColophonPage } from './SectionsExtra';
+import { specSheet } from '../core/specsheet';
+import { download } from './download';
+import { PdfFinish } from './PdfFinish';
+import { downloadProject, SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
@@ -128,8 +131,6 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
   const redo = useEditor((s) => s.redo);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
@@ -138,7 +139,7 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
+        <SaveStatus project={project} />
       </div>
       <StudioSwitch project={project} current="cover" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
@@ -241,7 +242,7 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
         </section>
       )}
-      <p className="note check-foot">輸出為 RGB 向量 PDF。若印廠要求 CMYK 或 PDF/X-4，請在 Acrobat Pro 轉換並保留 TrimBox 與 BleedBox。</p>
+      <p className="note check-foot">輸出為 RGB 向量 PDF。存好後在「輸出」的第二步加上裁切框與出血框；印廠要求 CMYK 或 PDF/X-4 時，再用 Acrobat Pro 轉換。</p>
     </>
   );
 }
@@ -346,13 +347,28 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.qjyw.json`, serializeProject(project), 'application/json')}>
+          <button type="button" className="btn btn-outline" onClick={() => download(`${fullTitle(project.content) || project.name}_印製規格單.txt`, specSheet(project), 'text/plain')}>
+            印製規格單
+          </button>
+          <button type="button" className="btn btn-outline" onClick={() => downloadProject(project)}>
             下載專案檔
           </button>
           <button type="button" className="btn btn-primary" disabled={blocked || checking} onClick={print}>
             {checking ? '檢查中' : '列印為 PDF'}
           </button>
         </div>
+        {mode !== 'digital' && (
+          <PdfFinish
+            filename={`${fileTitle(project, mode, targets)}_交印.pdf`}
+            options={{
+              targets: targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}封面` }; }),
+              title: `${fullTitle(project.content) || project.name}（封面）`,
+              author: authorNames(project.content).join('、'),
+              subject: project.content.subtitle,
+              keywords: project.content.keywords,
+            }}
+          />
+        )}
         <ImageExport project={project} volume={volume} />
       </form>
     </dialog>
@@ -405,6 +421,10 @@ export function useShortcuts() {
       } else if (k === 'y') {
         e.preventDefault();
         useEditor.getState().redo();
+      } else if (k === 's') {
+        // 已經自動儲存；Ctrl+S 立即寫入，不跳出瀏覽器的「另存網頁」
+        e.preventDefault();
+        void flushSave();
       }
     };
     window.addEventListener('keydown', on);

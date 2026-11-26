@@ -355,10 +355,10 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const ratio = img.width / img.height;
       if (ctx.vertical) {
         // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
-        return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
+        return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
       }
       // 寬度不超過版心，高度不超過欄高的 72%
-      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
     case 'table': {
       const rows = b.rows.slice(from, to);

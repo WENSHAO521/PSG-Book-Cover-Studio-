@@ -6,7 +6,7 @@ import { parseTerms, termMatcher } from './indexer';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume } from './compose';
-import { loadFonts, Measurer, paginateChapter, prepareChapter } from './engine';
+import { collectAnchors, loadFonts, Measurer, paginateChapter, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -104,6 +104,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const p = project;
       const layout = interior.layout;
       const numbers = chapterNumbers(interior, p.volumes.length);
+      // 交叉引用：有 [@名稱] 時才掃全書的錨點
+      const anchors = interior.chapters.some((c) => c.md.includes('[@'))
+        ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(interior, v)), numbers, layout)
+        : new Map<string, string>();
       const ix = indexOf(interior);
       const terms = ix.enabled ? parseTerms(ix.terms) : { rules: [], refs: [] };
       const matcher = termMatcher(terms.rules);
@@ -130,11 +134,14 @@ export function useTypeset(project: Project, volume: number): Typeset {
           const prepared: PreparedChapter[] = [];
           const layouts = new Map<string, ChapterLayout>();
           for (const ch of chapters) {
-            const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
+            const missingRefs: string[] = [];
+            const md = resolveRefs(ch.md, anchors, missingRefs);
+            const pc = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
+            for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」引用了找不到的錨點 [@${id}]（要在圖、表或標題後面加 {#${id}}）`);
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig, termsSig]);
+            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, md, imgSig, termsSig]);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);

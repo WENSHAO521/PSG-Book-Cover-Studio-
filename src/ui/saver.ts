@@ -1,3 +1,4 @@
+import { saveErrorText } from '../core/backup';
 import { saveProject } from '../core/storage';
 import type { Project } from '../core/types';
 import { useEditor } from './store';
@@ -30,7 +31,7 @@ export function flushSave(): Promise<void> {
     inflight = inflight.then(() =>
       saveProject(project).then(
         () => { if (!pending) useEditor.getState().setSaveState('saved'); },
-        () => useEditor.getState().setSaveState('error'),
+        (e: unknown) => useEditor.getState().setSaveState('error', saveErrorText(e)),
       ),
     );
   }

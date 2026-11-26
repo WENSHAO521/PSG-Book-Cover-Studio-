@@ -113,6 +113,64 @@ export interface PreparedChapter {
   fixes: number;
 }
 
+/** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
+export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
+  const en = layout.template === 'western';
+  let fig = 0;
+  let tbl = 0;
+  const counters = [0, 0, 0];
+  const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  return (b) => {
+    if (b.type === 'figure') {
+      fig++;
+      return { ...b, label: b.own ?? `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
+    }
+    if (b.type === 'table') {
+      tbl++;
+      return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+    }
+    if (b.type === 'heading' && layout.headingNumbers) {
+      const i = b.level - 2;
+      counters[i] = (counters[i] ?? 0) + 1;
+      for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
+      return { ...b, num: headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
+    }
+    return b;
+  };
+}
+
+/** 交叉引用的錨點：{#名稱} → 印出來的文字（圖 2-1、表 3-2、第一節、第三章）。 */
+export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>, layout: InteriorLayout): Map<string, string> {
+  const out = new Map<string, string>();
+  const en = layout.template === 'western';
+  for (const ch of chapters) {
+    const parsed = parseChapter(ch.md);
+    const number = numbers.get(ch.id) ?? 0;
+    const own = splitOwnNumber(parsed.titleText);
+    const chLabel = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
+    if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
+    const label = makeLabeler(ch.kind, number, layout);
+    for (const raw of parsed.blocks) {
+      const b = label(raw);
+      if (!('id' in b) || !b.id) continue;
+      if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
+    }
+  }
+  return out;
+}
+
+/** 把稿件裡的 [@名稱] 換成錨點的編號；找不到的換成「??」並記下。程式碼裡的不換。 */
+export function resolveRefs(md: string, anchors: Map<string, string>, missing: string[] = []): string {
+  if (!md.includes('[@')) return md;
+  return md.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/).map((part, i) =>
+    i % 2 ? part : part.replace(/\[@([^\s\]]+)\]/g, (_, id: string) => {
+      const v = anchors.get(id);
+      if (v === undefined) missing.push(id);
+      return v ?? `??${id}`;
+    })).join('');
+}
+
 export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null): PreparedChapter {
   const parsed = parseChapter(ch.md);
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
@@ -153,30 +211,13 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? [{ t: own.title }] : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
-  let fig = 0;
-  let tbl = 0;
-  const counters = [0, 0, 0];
-  const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  const labeler = makeLabeler(ch.kind, number, layout);
   // 參考文獻：段落用懸掛縮排
   const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
   const blocks = parsed.blocks.map((b): Block => {
     if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
-    if (b.type === 'figure') {
-      fig++;
-      if (!findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
-      return { ...b, label: `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
-    }
-    if (b.type === 'table') {
-      tbl++;
-      return { ...b, label: `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
-    }
-    if (b.type === 'heading' && layout.headingNumbers) {
-      const i = b.level - 2;
-      counters[i] = (counters[i] ?? 0) + 1;
-      for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
-      return { ...b, num: headingLabel(ch.kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
-    }
-    return b;
+    if (b.type === 'figure' && !findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
+    return labeler(b);
   });
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
@@ -468,9 +509,30 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
         const { height } = measureHeight(sliceOf(b, from, from + k, cont, true));
         if (height < m.lineH * 1.6 && !frameEmpty()) k = 0;
       }
+      // 段落要在行尾斷開：切點被注釋或避頭尾往前推時，本頁最後一行沒排滿，
+      // 兩端對齊會把它硬撐開。這時退回上一行的行尾，整行留到下一頁。
+      let justifyLast = true;
+      if (k > 0 && b.type === 'para' && from + k < n) {
+        const h = measureHeight(sliceOf(b, from, from + k, cont, false)).height;
+        const full = measureHeight(sliceOf(b, from, from + k + 1, cont, false)).height > h + 0.5;
+        if (!full) {
+          let lo2 = 0;
+          let hi2 = k - 1;
+          while (lo2 < hi2) {
+            const mid = Math.ceil((lo2 + hi2) / 2);
+            if (measureHeight(sliceOf(b, from, from + mid, cont, false)).height < h - 0.5) lo2 = mid;
+            else hi2 = mid - 1;
+          }
+          if (lo2 > 0) {
+            k = lo2;
+            // 退回後只剩一行：同樣遵守孤行規則
+            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
+          } else justifyLast = false;
+        }
+      }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
       if (k > 0) {
-        tryPlace(sliceOf(b, from, from + k, cont, true), true);
+        tryPlace(sliceOf(b, from, from + k, cont, justifyLast), true);
         from += k;
         cont = true;
         nextFrame();

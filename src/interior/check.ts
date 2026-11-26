@@ -1,0 +1,95 @@
+import { chapterTitle, findImage } from '../core/interior';
+import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
+import type { PageSize } from './engine';
+import type { ComposedVolume } from './compose';
+
+export type CheckSeverity = 'error' | 'warning' | 'pass';
+
+export interface InteriorFinding {
+  id: string;
+  severity: CheckSeverity;
+  title: string;
+  detail: string;
+  /** 相關章節，點選後打開稿件 */
+  chapter?: string;
+  /** 相關頁面（本冊第幾張，0 起） */
+  page?: number;
+}
+
+const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{[^}]*\})?\s*$/gm;
+const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
+
+/** 稿件裡引用的圖片（含寬度百分比）。 */
+export function figureRefs(md: string): { src: string; width: number }[] {
+  const out: { src: string; width: number }[] = [];
+  for (const m of md.matchAll(FIG)) out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100) });
+  for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
+  return out;
+}
+
+/** 圖片在版面上的寬度（毫米），以版心寬乘上指定百分比估算。 */
+const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number) => {
+  const text = size.width - layout.marginInner - layout.marginOuter;
+  const col = layout.columns === 2 ? (text - 6) / 2 : text;
+  return Math.max(10, (col * Math.min(100, Math.max(10, pct))) / 100);
+};
+
+export interface InteriorCheckInput {
+  /** 本冊章節 */
+  chapters: Chapter[];
+  /** 全書章節（找沒用到的圖片） */
+  allChapters: Chapter[];
+  images: InteriorImage[];
+  layout: InteriorLayout;
+  size: PageSize;
+  result: ComposedVolume | null;
+}
+
+/** 內文印前檢查：缺圖、圖片解析度、沒用到的圖片、版心溢出、連續空白頁、排版提示。 */
+export function checkInterior({ chapters, allChapters, images, layout, size, result }: InteriorCheckInput): InteriorFinding[] {
+  const out: InteriorFinding[] = [];
+  const missing: InteriorFinding[] = [];
+  const lowRes = new Map<string, InteriorFinding>();
+  for (const c of chapters) {
+    const title = chapterTitle(c.md) || '未命名章節';
+    for (const ref of figureRefs(c.md)) {
+      const img = findImage(images, ref.src);
+      if (!img) {
+        missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
+        continue;
+      }
+      const mm = printedWidth(layout, size, ref.width);
+      const ppi = Math.round(img.width / (mm / 25.4));
+      if (ppi >= 300 || lowRes.has(img.id)) continue;
+      lowRes.set(img.id, {
+        id: `ppi-${img.id}`,
+        severity: ppi < 150 ? 'error' : 'warning',
+        title: `${img.name} 約 ${ppi} ppi`,
+        detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(mm)} mm 寬。印刷建議 300 ppi（線稿 600 ppi），${ppi < 150 ? '會明顯模糊' : '近看可能略顯模糊'}；可換大圖，或用 {width=${Math.max(10, Math.floor((ref.width * ppi) / 300))}%} 縮小。`,
+        chapter: c.id,
+      });
+    }
+  }
+  out.push(...missing, ...lowRes.values());
+
+  const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
+  const unused = images.filter((i) => !used.has(i.id));
+  if (unused.length) {
+    out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });
+  }
+
+  if (result) {
+    result.pages.forEach((p, i) => {
+      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: '圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
+    });
+    let run = 0;
+    result.pages.forEach((p, i) => {
+      run = p.kind === 'blank' ? run + 1 : 0;
+      if (run === 2) out.push({ id: `blank-${i}`, severity: 'warning', title: `連續空白頁（#${i}–#${i + 1}）`, detail: '通常是章首必須在右頁、加上前一章剛好結束在右頁造成。可關閉「每章從右頁開始」或調整前一章。', page: i });
+    });
+    // 缺圖已在上面逐張列出
+    for (const [i, w] of result.warnings.entries()) if (!w.includes('還沒上傳')) out.push({ id: `warn-${i}`, severity: 'warning', title: '排版提示', detail: w });
+  }
+  if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
+  return out;
+}

@@ -37,6 +37,7 @@ export async function saveProject(p: Project): Promise<void> {
 export async function deleteProject(id: string): Promise<void> {
   if (!store) return;
   await del(PREFIX + id, store);
+  await del(TYPESET + id, store);
 }
 
 // ---------- 書稿快照 ----------
@@ -84,4 +85,87 @@ export async function deleteSnapshot(key: string): Promise<void> {
 export async function deleteSnapshotsOf(projectId: string): Promise<void> {
   const all = await listSnapshots(projectId);
   await Promise.all(all.map((s) => deleteSnapshot(s.key)));
+}
+
+// ---------- 持久儲存 ----------
+export type Persistence = 'persisted' | 'best-effort' | 'unsupported';
+
+/** 請瀏覽器把書庫標為「持久」，空間不足時不會自動清掉。Chrome 依使用情況自動核准，Firefox 會詢問。 */
+export async function requestPersistence(): Promise<Persistence> {
+  const s = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!s?.persist || !s.persisted) return 'unsupported';
+  try {
+    if (await s.persisted()) return 'persisted';
+    return (await s.persist()) ? 'persisted' : 'best-effort';
+  } catch {
+    return 'best-effort';
+  }
+}
+
+export async function storageUsage(): Promise<{ usage: number; quota: number } | null> {
+  const s = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!s?.estimate) return null;
+  try {
+    const { usage = 0, quota = 0 } = await s.estimate();
+    return { usage, quota };
+  } catch {
+    return null;
+  }
+}
+
+// ---------- 內文實際排出的頁數 ----------
+/** 內文排版完成時記下各冊頁數（不寫進書稿，不進復原紀錄），封面印前檢查用來核對書脊。鍵為 typeset:<書稿 id>。 */
+const TYPESET = 'typeset:';
+
+export async function saveTypesetPages(projectId: string, volumeId: string, pages: number): Promise<void> {
+  if (!store) return;
+  const key = TYPESET + projectId;
+  const prev = ((await get(key, store)) as Record<string, number> | undefined) ?? {};
+  if (prev[volumeId] === pages) return;
+  await set(key, { ...prev, [volumeId]: pages }, store);
+}
+
+export async function loadTypesetPages(projectId: string): Promise<Record<string, number>> {
+  if (!store) return {};
+  try {
+    const v = (await get(TYPESET + projectId, store)) as Record<string, unknown> | undefined;
+    return Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, number] => typeof e[1] === 'number'));
+  } catch {
+    return {};
+  }
+}
+
+// ---------- 書系範本 ----------
+/** 書系範本，鍵為 series:<id>。內容是去掉書名、作者、書號與稿件的書稿。 */
+const SERIES = 'series:';
+
+export interface SeriesPreset {
+  id: string;
+  name: string;
+  at: number;
+  seed: Project;
+}
+
+export async function listSeries(): Promise<SeriesPreset[]> {
+  if (!store) return [];
+  const all = (await keys(store)).filter((k): k is string => typeof k === 'string' && k.startsWith(SERIES));
+  const items = await Promise.all(all.map(async (key) => {
+    const raw = (await get(key, store)) as { id?: unknown; name?: unknown; at?: unknown; seed?: unknown } | undefined;
+    try {
+      return [{ id: String(raw?.id ?? key.slice(SERIES.length)), name: typeof raw?.name === 'string' ? raw.name : '未命名書系', at: typeof raw?.at === 'number' ? raw.at : 0, seed: parseProject(raw?.seed) }];
+    } catch {
+      return [];
+    }
+  }));
+  return items.flat().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+}
+
+export async function saveSeries(s: SeriesPreset): Promise<void> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  await set(SERIES + s.id, s, store);
+}
+
+export async function deleteSeries(id: string): Promise<void> {
+  if (!store) return;
+  await del(SERIES + id, store);
 }

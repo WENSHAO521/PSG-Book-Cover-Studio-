@@ -119,6 +119,16 @@ describe('set on the back cover and colophon', () => {
     p.set!.colophon = false;
     expect(colophonText(p, 1).rows.some(([k]) => k.startsWith('全套'))).toBe(false);
   });
+  it('hides an empty volume ISBN when the set ISBN is filled', () => {
+    const p = threeVolumes();
+    p.volumes[0]!.isbn = '';
+    const t = colophonText(p, 0);
+    expect(t.cip.join('\n')).not.toContain('待填');
+    expect(t.cip).toContain(`ISBN ${SET_ISBN}（全套）`);
+    expect(t.rows.some(([k]) => k === '书号')).toBe(false);
+    p.set!.isbn = '';
+    expect(colophonText(p, 0).cip.join('\n')).toContain('ISBN（待填）');
+  });
 });
 
 describe('set route', () => {

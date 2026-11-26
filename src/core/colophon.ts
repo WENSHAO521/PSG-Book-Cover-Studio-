@@ -33,6 +33,8 @@ export function colophonText(p: Project, volume = 0): ColophonText {
   const set = book.set?.colophon ? book.set : null;
   const setIsbnText = set ? (set.isbn.trim() ? `ISBN ${set.isbn.trim()}` : 'ISBN（待填）') : '';
   const volTag = book.volumeLabel ? `（${book.volumeLabel}）` : '';
+  // 只用全套書號、分冊沒有各自書號時，不印分冊的「ISBN（待填）」
+  const hideVolIsbn = !!set?.isbn.trim() && !book.isbn.trim();
 
   const parts: string[] = [];
   const first = (s: string) => ([...s.trim()][0] ?? '');
@@ -46,7 +48,7 @@ export function colophonText(p: Project, volume = 0): ColophonText {
   const cip = [
     '图书在版编目（CIP）数据',
     `${titleWithVol}／${byline}${role}.—${imprint}${col.date.trim() ? `，${col.date.trim()}` : ''}`,
-    set ? `${isbnText}${volTag}` : isbnText,
+    hideVolIsbn ? '' : set ? `${isbnText}${volTag}` : isbnText,
     set ? `${setIsbnText}（全套）` : '',
     parts.join('  '),
     col.cipNumber.trim() ? `中国版本图书馆 CIP 数据核字 ${col.cipNumber.trim()}` : '',
@@ -67,7 +69,7 @@ export function colophonText(p: Project, volume = 0): ColophonText {
     ['字数', col.wordCount],
     ['版次', col.edition],
     ['印次', col.printing],
-    ['书号', isbnText],
+    ['书号', hideVolIsbn ? '' : isbnText],
     ['定价', plainPrice(book.price)],
     ...(set ? ([['全套书号', setIsbnText], ['全套定价', plainSetPrice(set.price)]] as [string, string][]) : []),
   ];
