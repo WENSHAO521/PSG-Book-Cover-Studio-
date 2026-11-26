@@ -168,6 +168,11 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
         <TextInput name="isbn" label="ISBN" mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
           hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
         <TextInput name="price" label="定價" value={book.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="定价 128.00 元" />
+        {multi && (
+          <p className="note">
+            全套書號與全套定價在<a href={`#/set/${encodeURIComponent(project.id)}`}>「全套」頁</a>填寫，也可以在那裡一次改完各冊的書號與定價。
+          </p>
+        )}
       </Group>
       <Group title="出版資訊">
         <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
@@ -529,6 +534,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
       <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
         <p className="note">
           多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
+          {count > 1 && <> 全套書號與全套定價在<a href={`#/set/${encodeURIComponent(project.id)}`}>「全套」頁</a>。</>}
         </p>
         <div className="vol-list" role="list">
           {vols.map((v, i) => (

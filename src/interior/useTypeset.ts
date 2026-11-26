@@ -88,8 +88,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
   const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
 
   // 版權頁與扉頁會用到的書稿資料
-  const { content, volumes } = project;
-  const inputs: Inputs = [interior, content, volumes, volume];
+  const { content, volumes, set } = project;
+  const inputs: Inputs = [interior, content, volumes, set, volume];
   useEffect(() => {
     let alive = true;
     const runInputs = inputs;
@@ -172,7 +172,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, volume]);
+  }, [interior, content, volumes, set, volume]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

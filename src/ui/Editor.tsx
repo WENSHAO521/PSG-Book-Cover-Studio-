@@ -18,6 +18,7 @@ import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
 import { ColophonPage } from './SectionsExtra';
 import { useEditor } from './store';
+import { StudioSwitch } from './StudioSwitch';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
 const SECTIONS = Object.keys(SECTION_LABEL) as SectionId[];
@@ -87,6 +88,8 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
   const go = (s: SectionId) => navigate({ view: 'editor', id: project.id, section: s }, true);
   const pick = (field: string) => {
     select(field);
+    // 全套書號與定價在獨立的「全套」頁
+    if (field.startsWith('set.')) return navigate({ view: 'set', id: project.id });
     const target = sectionOf(field);
     if (target !== section) go(target);
   };
@@ -137,10 +140,7 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
         <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
       </div>
-      <nav className="studio-switch" aria-label="切換工作區">
-        <a href={`#/book/${encodeURIComponent(project.id)}/cover`} aria-current="page">封面</a>
-        <a href={`#/layout/${encodeURIComponent(project.id)}/text`}>內文</a>
-      </nav>
+      <StudioSwitch project={project} current="cover" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
       <div className="topbar-actions">
         <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>

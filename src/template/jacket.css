@@ -142,6 +142,15 @@
 .psg-jacket .back .code { text-align: center; flex: 0 0 auto; background: var(--psg-barcode-bg); padding: 2px 3px; }
 .psg-jacket .back .code-empty { background: transparent; }
 .psg-jacket .back .code-empty { min-width: 96px; min-height: 20px; }
+.psg-jacket .back .code-pair { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex: 0 0 auto; }
+/* 兩個條碼疊放時縮成 85%（EAN-13 允許 80%–200%），省下高度 */
+.psg-jacket .back .code-pair .bars { width: 82px; height: 48px; }
+.psg-jacket .back .code-pair .code { padding: 1px 3px; }
+.psg-jacket .back .code-pair .isbn-t { margin-bottom: 2px; }
+.psg-jacket .back .code-pair .isbn-b { margin-top: 2px; letter-spacing: 0.18em; }
+/* 本冊與全套兩個條碼上下疊放 */
+.psg-jacket .back .code-tag { font-family: var(--psg-sans); font-weight: 700; letter-spacing: 0.1em; margin-right: 0.5em; }
+.psg-jacket .back .meta .price + .price { margin-top: 0; }
 .psg-jacket .back .isbn-t { font-family: var(--psg-mono); font-size: 6.5px; letter-spacing: 0.04em; color: var(--psg-barcode-text); margin-bottom: 3px; }
 .psg-jacket .back .bars { display: block; width: 96px; height: 56px; fill: var(--psg-barcode); }
 .psg-jacket .back .isbn-b { font-family: var(--psg-mono); font-size: 6.5px; letter-spacing: 0.26em; color: var(--psg-barcode-text); margin-top: 3px; }

@@ -1,3 +1,4 @@
+import { bookSetOf, setActive, setIsbnClashes, sumPrices } from './bookset';
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
@@ -69,6 +70,44 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[
     if (!book.volumeLabel) {
       out.push({ id: 'vol-label', severity: 'warning', title: '分冊名稱是空的', detail: '多冊出版時，封面與書脊需要標示冊次，例如「上册」。', field: 'volumeLabel' });
     }
+  }
+  out.push(...checkSet(p));
+  return out;
+}
+
+/** 全套書號與定價。每一冊都會印上，所以每一冊都列出。 */
+export function checkSet(p: Project): Finding[] {
+  if (!setActive(p)) return [];
+  const s = bookSetOf(p);
+  const out: Finding[] = [];
+  const isbn = validateIsbn(s.isbn);
+  const usesSetBarcode = s.backBarcode !== 'volume';
+  if (isbn.status === 'empty') {
+    if (usesSetBarcode || s.colophon) out.push({
+      id: 'set-isbn', severity: usesSetBarcode ? 'error' : 'warning', title: '全套書號尚未填寫',
+      detail: usesSetBarcode ? '封底設定印全套條碼，但還沒有全套書號。' : '版權頁的全套書號會顯示「待填」。沒有套書書號可在「全套」頁關閉。', field: 'set.isbn',
+    });
+  } else if (isbn.status === 'format') {
+    out.push({ id: 'set-isbn', severity: 'error', title: '全套書號格式錯誤', detail: 'ISBN-13 應為 978 或 979 開頭的 13 位數字。', field: 'set.isbn' });
+  } else if (isbn.status === 'checksum') {
+    out.push({ id: 'set-isbn', severity: 'error', title: '全套書號校驗位錯誤', detail: `依前 12 位計算，校驗位應為 ${isbn.expected}。`, field: 'set.isbn' });
+  } else {
+    const clash = setIsbnClashes(p);
+    if (clash.length) {
+      out.push({ id: 'set-isbn', severity: 'error', title: '全套書號與分冊書號相同', detail: `與「${clash.map((i) => volumeName(p, i)).join('」「')}」相同。全套書號必須另外申請，不能沿用任何一冊的書號。`, field: 'set.isbn' });
+    } else {
+      out.push({ id: 'set-isbn', severity: 'pass', title: '全套書號校驗通過', detail: '與各冊書號都不相同。', field: 'set.isbn' });
+    }
+  }
+  if (s.autoPrice) {
+    const sum = sumPrices(p.volumes.map((v) => v.price), p.style.script, s.countNote);
+    if (sum.total === null) {
+      out.push({ id: 'set-price', severity: 'warning', title: '全套定價無法加總', detail: `${sum.missing.map((i) => volumeName(p, i)).join('、')}沒有填定價或看不出金額。可補上各冊定價，或改成手動填寫全套定價。`, field: 'set.price' });
+    } else if (sum.mixed) {
+      out.push({ id: 'set-price', severity: 'warning', title: '各冊定價的幣別寫法不一致', detail: `已加總為「${sum.text}」，請確認各冊用的是同一種貨幣。`, field: 'set.price' });
+    }
+  } else if (!s.price.trim() && (s.backPrice !== 'volume' || s.colophon)) {
+    out.push({ id: 'set-price', severity: 'warning', title: '全套定價尚未填寫', detail: '封底或版權頁的全套定價會是空的。', field: 'set.price' });
   }
   return out;
 }

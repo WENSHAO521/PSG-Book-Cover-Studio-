@@ -620,3 +620,54 @@ input[type="number"].input { text-align: right; }
 .pv-page.is-flash { animation: pv-flash 1.2s ease-out; }
 @keyframes pv-flash { 0%, 30% { outline: 3px solid #f59e0b; outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
 @media (prefers-reduced-motion: reduce) { .pv-page.is-flash { animation: none; outline: 3px solid #f59e0b; } }
+
+/* ---------- 全套書號與定價 ---------- */
+.setpage { display: grid; grid-template-areas: "top" "main"; grid-template-columns: minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr); height: 100dvh; }
+.set-main { grid-area: main; min-height: 0; overflow-y: auto; padding: var(--space-xl) var(--space-lg) var(--space-2xl); background: var(--color-paper); }
+.set-head { max-width: 72rem; margin: 0 auto var(--space-lg); display: grid; gap: var(--space-xs); }
+.set-head h1 { font-size: var(--text-2xl); text-wrap: balance; }
+.set-head .note { max-width: 64ch; }
+.set-grid { max-width: 72rem; margin: 0 auto; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-xl); align-items: start; }
+.set-form { min-width: 0; max-width: 40rem; }
+.set-switch { margin-bottom: var(--space-sm); font-weight: 700; }
+.set-body { margin-top: var(--space-md); padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); }
+.set-body.is-off { opacity: 0.55; }
+.set-issues { list-style: none; margin: 0 0 var(--space-lg); padding: 0; display: grid; }
+.set-issues .check:first-child { border-top: 0; padding-top: 0; }
+.set-isbn { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--space-md); align-items: start; }
+.set-barcode { display: grid; justify-items: center; gap: 2px; width: 120px; padding: 6px 8px 4px; background: var(--color-print); box-shadow: 0 0 0 1px var(--color-rule); margin-top: 26px; }
+.set-barcode svg { display: block; width: 100%; height: 48px; fill: #141414; }
+.set-barcode span { font-size: 9px; letter-spacing: 0.08em; white-space: nowrap; color: #1a1a1a; }
+.set-barcode.is-empty { height: 64px; place-content: center; background: transparent; box-shadow: none; border: 1px dashed var(--color-rule); }
+.set-barcode.is-empty span { color: var(--color-muted); letter-spacing: 0.1em; }
+.set-sum { margin-top: var(--space-sm); display: grid; gap: var(--space-2xs); }
+.set-sum-value { font-size: var(--text-lg); font-weight: 700; color: var(--color-ink); }
+.set-table-wrap { overflow-x: auto; margin-inline: -2px; }
+.set-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
+.set-table th, .set-table td { padding: var(--space-2xs) var(--space-xs); text-align: left; vertical-align: top; border-bottom: 1px solid var(--color-rule); }
+.set-table thead th { font-size: var(--text-xs); font-weight: 500; color: var(--color-muted); border-bottom-color: var(--color-ink); }
+.set-table tbody th { white-space: nowrap; padding-top: 12px; font-weight: 700; }
+.set-table tbody tr.is-current th { box-shadow: inset var(--rule-bar) 0 0 var(--color-accent); }
+.set-table tbody tr.is-current { background: var(--color-select); }
+.set-table td:nth-child(2) { width: 50%; }
+.set-table .input { width: 100%; min-width: 9rem; }
+.set-cell-error { display: block; margin-top: 2px; font-size: var(--text-xs); font-weight: 500; color: var(--color-error); }
+.set-table tfoot th, .set-table tfoot td { border-bottom: 0; padding-top: var(--space-sm); font-weight: 700; }
+.set-total { color: var(--color-ink); }
+.set-preview { position: sticky; top: 0; display: grid; gap: var(--space-xs); width: min(22rem, 100%); }
+.set-preview-title { font-size: var(--text-sm); font-weight: 700; margin-top: var(--space-xs); }
+.set-back { display: block; width: max-content; box-shadow: var(--shadow-card); }
+.set-back:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.set-empty { max-width: 40rem; margin: 0 auto; display: grid; gap: var(--space-sm); justify-items: start; padding: var(--space-lg); border: 1px solid var(--color-rule); background: var(--color-paper-3); }
+.set-warn { color: var(--color-ink); border-left: var(--rule-bar) solid var(--color-accent); padding-left: var(--space-xs); margin-top: var(--space-xs); }
+.set-empty h2 { font-size: var(--text-lg); }
+@media (max-width: 64rem) {
+  .set-grid { grid-template-columns: minmax(0, 1fr); }
+  .set-preview { position: static; }
+}
+@media (max-width: 40rem) {
+  .set-main { padding: var(--space-lg) var(--space-md) var(--space-xl); }
+  .set-isbn { grid-template-columns: minmax(0, 1fr); }
+  .set-barcode { margin-top: 0; }
+  .setpage .wordmark-name { display: none; }
+}

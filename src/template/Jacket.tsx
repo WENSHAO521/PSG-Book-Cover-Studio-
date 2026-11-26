@@ -39,6 +39,24 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
     '--psg-h': `${height}px`,
   } as CSSProperties;
 
+  // ---------- 封底定價與條碼：多卷本可印本冊、全套或兩者 ----------
+  const set = book.set;
+  const showVolPrice = !set || set.backPrice !== 'set';
+  const showSetPrice = !!set && set.backPrice !== 'volume';
+  const volBarcode = !set || set.backBarcode !== 'set';
+  const setBarcode = !!set && set.backBarcode !== 'volume';
+  const barcodes =
+    volBarcode && setBarcode ? (
+      <div className="code-pair">
+        <Barcode isbn={book.isbn} tag={book.volumeLabel || (style.script === 'tc' ? '本冊' : '本册')} />
+        <Barcode isbn={set!.isbn} tag="全套" field="set.isbn" />
+      </div>
+    ) : setBarcode ? (
+      <Barcode isbn={set!.isbn} tag="全套" field="set.isbn" />
+    ) : (
+      <Barcode isbn={book.isbn} />
+    );
+
   // ---------- 圖片、底紋與書脊連圖 ----------
   const { art, spineArt } = style;
   const tex = textureCss(art.texture, style.palette.ink);
@@ -150,19 +168,24 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
                 {m}
               </div>
             ))}
-            {book.price.trim() && (
+            {showVolPrice && book.price.trim() && (
               <div className="price" data-field="price">
                 {book.price}
+              </div>
+            )}
+            {showSetPrice && set.price.trim() && (
+              <div className="price price-set" data-field="set.price">
+                {set.price}
               </div>
             )}
           </div>
           {c.qr.show && c.qr.url.trim() ? (
             <div className="codes">
               <QrCode url={c.qr.url.trim()} caption={c.qr.caption} />
-              <Barcode isbn={book.isbn} />
+              {barcodes}
             </div>
           ) : (
-            <Barcode isbn={book.isbn} />
+            barcodes
           )}
         </div>
       </section>
@@ -371,19 +394,21 @@ function QrCode({ url, caption }: { url: string; caption: string }) {
   );
 }
 
-function Barcode({ isbn }: { isbn: string }) {
+function Barcode({ isbn, tag, field = 'isbn' }: { isbn: string; tag?: string; field?: string }) {
   const v = validateIsbn(isbn);
   const modules = v.status === 'valid' ? ean13Modules(v.digits) : null;
+  // 本冊與全套並列時，在書號前標出「上册」「全套」
+  const label = tag ? <span className="code-tag">{tag}</span> : null;
   if (!modules) {
     return (
-      <div className="code code-empty" data-field="isbn">
-        {v.status === 'empty' ? '' : <span className="isbn-t">ISBN {isbn.trim()}</span>}
+      <div className="code code-empty" data-field={field}>
+        {v.status === 'empty' ? '' : <span className="isbn-t">{label}ISBN {isbn.trim()}</span>}
       </div>
     );
   }
   return (
-    <div className="code" data-field="isbn">
-      <div className="isbn-t">ISBN {isbn.trim()}</div>
+    <div className="code" data-field={field}>
+      <div className="isbn-t">{label}ISBN {isbn.trim()}</div>
       <svg
         className="bars"
         viewBox={`0 0 ${modules.length} 62`}

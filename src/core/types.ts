@@ -214,6 +214,39 @@ export interface Project {
   volumes: Volume[];
   /** 內文排版（正文、目錄、圖表）。舊專案沒有這一項，讀檔時補上預設值。 */
   interior?: Interior;
+  /** 全套書號與定價（多卷本）。舊專案沒有這一項。 */
+  set?: BookSet;
+}
+
+/** 封底顯示本冊、全套，或兩者都顯示。 */
+export type SetShow = 'volume' | 'set' | 'both';
+
+/** 多卷本的全套書號（套書 ISBN）與全套定價。只有兩冊以上才會出現在封底與版權頁。 */
+export interface BookSet {
+  enabled: boolean;
+  /** 全套書號 */
+  isbn: string;
+  /** 全套定價依各冊定價自動加總 */
+  autoPrice: boolean;
+  /** 手動填寫的全套定價，例如「全套定价 368.00 元（全三册）」 */
+  price: string;
+  /** 自動加總時在後面加上「（全三册）」 */
+  countNote: boolean;
+  /** 封底定價欄 */
+  backPrice: SetShow;
+  /** 封底條碼 */
+  backBarcode: SetShow;
+  /** 版權頁與 CIP 加上全套書號與全套定價 */
+  colophon: boolean;
+}
+
+/** 某一冊排版時用到的全套資料（已解析自動定價）。 */
+export interface BookSetInfo {
+  isbn: string;
+  price: string;
+  backPrice: SetShow;
+  backBarcode: SetShow;
+  colophon: boolean;
 }
 
 // ---------- 內文排版 ----------
@@ -345,4 +378,6 @@ export interface Book {
   volumeLabel: string;
   volumeIndex: number;
   volumeCount: number;
+  /** 全套書號與定價；單冊或未啟用時為 null */
+  set: BookSetInfo | null;
 }
