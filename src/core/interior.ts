@@ -1,0 +1,274 @@
+import { DEFAULT_INTERIOR_TEMPLATE, INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
+import type { Chapter, ChapterKind, ChineseScript, FrontMatter, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
+
+const uid = () =>
+  typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `id-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+export const LAYOUT_RANGE = {
+  fontSize: { min: 7, max: 16 },
+  leading: { min: 1.2, max: 2.6 },
+  margin: { min: 8, max: 50 },
+} as const;
+
+export function layoutFor(template: string, script: ChineseScript = 'sc'): InteriorLayout {
+  const t = interiorTemplate(template);
+  return { template: t.id, script, ...t.defaults };
+}
+
+export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录' });
+
+export function defaultInterior(script: ChineseScript = 'sc'): Interior {
+  return { chapters: [], images: [], layout: layoutFor(DEFAULT_INTERIOR_TEMPLATE, script), front: defaultFront(script), paging: {} };
+}
+
+/** 讀出書稿的內文排版設定；舊專案沒有時給預設值（不寫回）。 */
+export const interiorOf = (p: Project): Interior => p.interior ?? defaultInterior(p.style.script);
+
+/** 編輯前確保書稿有內文排版設定。 */
+export function ensureInterior(p: Project): Interior {
+  if (!p.interior) p.interior = defaultInterior(p.style.script);
+  return p.interior;
+}
+
+export const pagingOf = (p: Project, volumeIndex: number): VolumePaging => {
+  const v = p.volumes[volumeIndex];
+  return (v && interiorOf(p).paging[v.id]) || { startPage: 1 };
+};
+
+// ---------- 章節 ----------
+
+const H1 = /^#\s+(.+?)\s*#*\s*$/;
+
+/** 章名：Markdown 第一個一級標題。 */
+export function chapterTitle(md: string): string {
+  for (const line of md.split('\n')) {
+    const m = H1.exec(line.trim());
+    if (m) return m[1]!.replace(/[*_`]/g, '').trim();
+  }
+  return '';
+}
+
+const FRONT = /^(序|序言|自序|代序|總序|总序|前言|引言|緒言|绪言|導言|导言|凡例|致謝|致谢|編者的話|编者的话|preface|foreword|acknowledg)/i;
+const BACK = /^(後記|后记|跋|參考文獻|参考文献|參考書目|参考书目|附錄|附录|索引|注釋|注释|名詞對照|名词对照|bibliography|references|appendix|index|afterword)/i;
+
+/** 不編章號的正文章節：緒論、導論、結語等。 */
+const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|結論|结论|餘論|余论|總論|总论|introduction|conclusion)\s*$/i;
+export const isUnnumbered = (title: string) => UNNUMBERED.test(title.trim().replace(/^[\s\u3000]+/, ''));
+
+/** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
+const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*[章篇編编部卷講讲課课])|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
+export function splitOwnNumber(title: string): { label: string; title: string } | null {
+  const m = OWN_NUMBER.exec(title.trim());
+  if (!m || m[0].trim().length >= title.trim().length) return null;
+  return { label: m[1]!.replace(/\s+/g, m[1]!.startsWith('第') ? '' : ' '), title: title.trim().slice(m[0].length).trim() };
+}
+
+/** 依章名猜測章節種類。 */
+export function guessKind(title: string): ChapterKind {
+  const t = title.replace(/^[\s\u3000]+/, '');
+  if (FRONT.test(t)) return 'front';
+  if (BACK.test(t)) return 'back';
+  return 'body';
+}
+
+/** 去掉 YAML front matter。 */
+const stripFrontMatter = (md: string) => md.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n(---|\.\.\.)\s*(\r?\n|$)/, '');
+
+/**
+ * 把一份 Markdown 依一級標題切成多章。沒有一級標題時整份當成一章，以 fallbackTitle 當章名。
+ * 程式碼區塊裡的 # 不算標題。
+ */
+export function splitMarkdown(md: string, fallbackTitle = ''): string[] {
+  const text = stripFrontMatter(md.replace(/\r\n?/g, '\n'));
+  const lines = text.split('\n');
+  const parts: string[][] = [[]];
+  let fence = false;
+  for (const line of lines) {
+    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
+    if (!fence && H1.test(line.trim()) && parts[parts.length - 1]!.some((l) => l.trim())) parts.push([]);
+    parts[parts.length - 1]!.push(line);
+  }
+  const chunks = parts.map((p) => p.join('\n').trim()).filter(Boolean);
+  if (chunks.length === 0) return [];
+  // 第一個一級標題之前的零星文字併到第一章
+  if (chunks.length > 1 && !chapterTitle(chunks[0]!) ) {
+    const head = chunks.shift()!;
+    chunks[0] = chunks[0]!.replace(/^(#\s+.+\n?)/, `$1\n${head}\n\n`);
+  }
+  return chunks.map((c) => (chapterTitle(c) ? c : `# ${fallbackTitle || '未命名章節'}\n\n${c}`));
+}
+
+export function createChapter(md: string, volume = 0, kind?: ChapterKind): Chapter {
+  return { id: uid(), kind: kind ?? guessKind(chapterTitle(md)), volume, md };
+}
+
+export function createImage(name: string, src: string, width: number, height: number): InteriorImage {
+  return { id: uid(), name, src, width, height };
+}
+
+/** 圖片引用的比對鍵：只看檔名（不含路徑與大小寫），網址參數不算。 */
+export const imageKey = (ref: string) => {
+  let s = ref.trim().replace(/^<|>$/g, '').split(/[?#]/)[0] ?? '';
+  try {
+    s = decodeURIComponent(s);
+  } catch {
+    // 保留原字串
+  }
+  return (s.split(/[\\/]/).pop() ?? '').toLowerCase();
+};
+
+export function findImage(images: InteriorImage[], ref: string): InteriorImage | undefined {
+  const key = imageKey(ref);
+  if (!key) return undefined;
+  return images.find((i) => i.name.toLowerCase() === key) ?? images.find((i) => i.name.toLowerCase().replace(/\.[a-z0-9]+$/, '') === key.replace(/\.[a-z0-9]+$/, ''));
+}
+
+// ---------- 字數 ----------
+
+const CJK = /[㐀-鿿豈-﫿\u{20000}-\u{3134f}]/u;
+
+/** 字數：中日韓字元每字算一字，西文每個單字算一字。Markdown 標記不算。 */
+export function wordCount(md: string): number {
+  const text = md
+    .replace(/```[\s\S]*?```/g, ' ')
+    .replace(/!\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?/g, '$1')
+    .replace(/\[\^[^\]]+\]:?/g, ' ')
+    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/<[^>]+>/g, ' ')
+    .replace(/[#>*_`|~\-=:[\]()]/g, ' ');
+  let n = 0;
+  for (const ch of text) if (CJK.test(ch)) n++;
+  const latin = text.replace(new RegExp(CJK.source, 'gu'), ' ').match(/[A-Za-z0-9À-ɏ]+(?:['’][A-Za-z]+)*/g);
+  return n + (latin?.length ?? 0);
+}
+
+/** 版權頁慣用的「千字」寫法。 */
+export const thousandWords = (n: number, script: ChineseScript) => `${Math.max(1, Math.round(n / 1000))} ${script === 'tc' ? '千字' : '千字'}`;
+
+// ---------- 讀檔驗證 ----------
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback);
+const num = (v: unknown, fallback: number, min: number, max: number) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+const pick = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
+const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
+  if (!isObj(raw)) return undefined;
+  const l = isObj(raw.layout) ? raw.layout : {};
+  const template = INTERIOR_TEMPLATES.some((t) => t.id === l.template) ? String(l.template) : DEFAULT_INTERIOR_TEMPLATE;
+  const d = layoutFor(template, script);
+  const fonts = ['serif', 'sans', 'kai'] as const;
+  const layout: InteriorLayout = {
+    template,
+    bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
+    headFont: pick(l.headFont, fonts, d.headFont),
+    fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),
+    leading: num(l.leading, d.leading, LAYOUT_RANGE.leading.min, LAYOUT_RANGE.leading.max),
+    marginTop: num(l.marginTop, d.marginTop, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
+    marginBottom: num(l.marginBottom, d.marginBottom, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
+    marginInner: num(l.marginInner, d.marginInner, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
+    marginOuter: num(l.marginOuter, d.marginOuter, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
+    columns: l.columns === 2 ? 2 : l.columns === 1 ? 1 : d.columns,
+    chapterRecto: typeof l.chapterRecto === 'boolean' ? l.chapterRecto : d.chapterRecto,
+    chapterNumbering: pick(l.chapterNumbering, ['cn', 'arabic', 'en', 'none'] as const, d.chapterNumbering),
+    headingNumbers: typeof l.headingNumbers === 'boolean' ? l.headingNumbers : d.headingNumbers,
+    noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
+    runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
+    folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer'] as const, d.folio),
+    justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
+    indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
+    floatFigures: typeof l.floatFigures === 'boolean' ? l.floatFigures : d.floatFigures,
+    script: l.script === 'tc' ? 'tc' : l.script === 'sc' ? 'sc' : script,
+  };
+  const f = isObj(raw.front) ? raw.front : {};
+  const df = defaultFront(layout.script);
+  const front: FrontMatter = {
+    titlePage: typeof f.titlePage === 'boolean' ? f.titlePage : df.titlePage,
+    colophon: typeof f.colophon === 'boolean' ? f.colophon : df.colophon,
+    toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
+    tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
+    tocTitle: str(f.tocTitle, df.tocTitle),
+  };
+  const chapters: Chapter[] = (Array.isArray(raw.chapters) ? raw.chapters : []).filter(isObj).map((c) => ({
+    id: str(c.id) || uid(),
+    kind: pick(c.kind, ['front', 'body', 'back'] as const, 'body'),
+    volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
+    md: str(c.md),
+  }));
+  const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
+    typeof i.src === 'string' && IMAGE_URL.test(i.src)
+      ? [{ id: str(i.id) || uid(), name: str(i.name, 'image'), src: i.src, width: num(i.width, 1000, 1, 20000), height: num(i.height, 1000, 1, 20000) }]
+      : [],
+  );
+  const paging: Record<string, VolumePaging> = {};
+  if (isObj(raw.paging)) {
+    for (const [k, v] of Object.entries(raw.paging)) {
+      if (!isObj(v)) continue;
+      paging[k] = { startPage: v.startPage === null ? null : num(v.startPage, 1, 1, 9999) };
+    }
+  }
+  return { chapters, images, layout, front, paging };
+}
+
+// ---------- 查找與替換 ----------
+
+export interface FindOptions {
+  /** 區分大小寫（只影響拉丁字母） */
+  matchCase: boolean;
+  /** 把查找字串當正則表達式 */
+  regex: boolean;
+}
+
+/** 依選項建立全域查找用的正則；正則寫錯或查找字串為空時回傳 null。 */
+export function findPattern(query: string, opts: FindOptions): RegExp | null {
+  if (!query) return null;
+  try {
+    const src = opts.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(src, `g${opts.matchCase ? '' : 'i'}u`);
+    // 會匹配空字串的正則（如 a*）沒有意義，而且會在每個字之間替換
+    if (re.test('')) return null;
+    re.lastIndex = 0;
+    return re;
+  } catch {
+    return null;
+  }
+}
+
+export const countMatches = (md: string, re: RegExp) => (md.match(new RegExp(re.source, re.flags)) ?? []).length;
+
+/** 替換全部；正則模式下替換字串可用 $1、$2 引用分組。 */
+export function replaceMatches(md: string, re: RegExp, replacement: string, regex: boolean): string {
+  const r = new RegExp(re.source, re.flags);
+  return regex ? md.replace(r, replacement) : md.replace(r, () => replacement);
+}
+
+/** 匹配處前後各取一小段，給查找結果預覽用。 */
+export function matchContext(md: string, re: RegExp, max = 3, span = 14): { before: string; match: string; after: string }[] {
+  const out: { before: string; match: string; after: string }[] = [];
+  const r = new RegExp(re.source, re.flags);
+  let m: RegExpExecArray | null;
+  while ((m = r.exec(md)) && out.length < max) {
+    const clean = (s: string) => s.replace(/\s+/g, ' ');
+    out.push({ before: clean(md.slice(Math.max(0, m.index - span), m.index)), match: clean(m[0]), after: clean(md.slice(m.index + m[0].length, m.index + m[0].length + span)) });
+    if (m[0] === '') r.lastIndex++;
+  }
+  return out;
+}
+
+/**
+ * 分冊增刪或調整順序後，依分冊 id 重新對應每章所屬的冊（章節以冊的序號記錄）。
+ * 被刪掉那一冊的章節併入前一冊（沒有前一冊就併入第一冊），不會遺失。
+ */
+export function remapChapterVolumes(p: Project, before: string[]): void {
+  if (!p.interior) return;
+  const after = p.volumes.map((v) => v.id);
+  for (const c of p.interior.chapters) {
+    let j = after.indexOf(before[c.volume] ?? '');
+    for (let k = c.volume - 1; j < 0 && k >= 0; k--) j = after.indexOf(before[k] ?? '');
+    c.volume = Math.max(0, Math.min(j, after.length - 1));
+  }
+}

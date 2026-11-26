@@ -1,4 +1,5 @@
 import { autoSpineValue, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { remapChapterVolumes } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
@@ -499,16 +500,26 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
     edit('volumes.add', (p) => {
       const v = createVolume(src.spec, '');
       if (copy) v.price = src.price;
+      const before = p.volumes.map((x) => x.id);
       p.volumes.splice(current + 1, 0, v);
+      remapChapterVolumes(p, before);
     });
     setVolume(current + 1);
   };
   const remove = (i: number) => {
-    edit('volumes.remove', (p) => { p.volumes.splice(i, 1); });
+    edit('volumes.remove', (p) => {
+      const before = p.volumes.map((x) => x.id);
+      p.volumes.splice(i, 1);
+      remapChapterVolumes(p, before);
+    });
     if (i <= current && current > 0) setVolume(current - 1);
   };
   const reorder = (i: number, to: number) => {
-    edit('volumes.move', (p) => { p.volumes = move(p.volumes, i, to); });
+    edit('volumes.move', (p) => {
+      const before = p.volumes.map((x) => x.id);
+      p.volumes = move(p.volumes, i, to);
+      remapChapterVolumes(p, before);
+    });
     if (i === current) setVolume(to);
     else if (to === current) setVolume(i);
   };

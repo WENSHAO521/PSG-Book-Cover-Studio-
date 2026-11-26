@@ -1,8 +1,11 @@
 import { Editor } from './Editor';
+import { InteriorPage } from './Interior';
 import { Library } from './Library';
 import { useRoute } from './route';
 
 export function App() {
   const route = useRoute();
-  return route.view === 'editor' ? <Editor id={route.id} section={route.section} /> : <Library />;
+  if (route.view === 'editor') return <Editor id={route.id} section={route.section} />;
+  if (route.view === 'interior') return <InteriorPage id={route.id} tab={route.tab} />;
+  return <Library />;
 }

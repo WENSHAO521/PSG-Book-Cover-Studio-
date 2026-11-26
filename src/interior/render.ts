@@ -1,0 +1,189 @@
+import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
+import { findImage } from '../core/interior';
+import type { Block, Run } from './markdown';
+
+export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+// ---------- 數字 ----------
+
+const CN_DIGITS = '零一二三四五六七八九';
+/** 中文數字（1–999）：一、十、十一、二十、一百零五 */
+export function cnNumber(n: number): string {
+  if (n <= 0 || n >= 1000) return String(n);
+  const h = Math.floor(n / 100);
+  const t = Math.floor((n % 100) / 10);
+  const o = n % 10;
+  let s = '';
+  if (h) s += `${CN_DIGITS[h]}百`;
+  if (t) s += `${h || t > 1 ? CN_DIGITS[t] : ''}十`;
+  else if (h && o) s += '零';
+  if (o) s += CN_DIGITS[o];
+  return s;
+}
+
+export function roman(n: number): string {
+  if (n <= 0) return String(n);
+  const map: [number, string][] = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+  let s = '';
+  for (const [v, r] of map) while (n >= v) { s += r; n -= v; }
+  return s;
+}
+
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+export const circled = (n: number) => CIRCLED[n - 1] ?? `(${n})`;
+
+/** 章號：第一章、第 1 章、Chapter 1。 */
+export function chapterLabel(n: number, style: ChapterNumbering): string {
+  if (style === 'none' || n <= 0) return '';
+  if (style === 'cn') return `第${cnNumber(n)}章`;
+  if (style === 'arabic') return `第 ${n} 章`;
+  return `Chapter ${n}`;
+}
+
+/** 正文小標編號。中文章號：第一節、一、（一）；其他：1.1、1.1.1、1.1.1.1。 */
+export function headingLabel(chapter: number, counters: number[], level: 2 | 3 | 4, style: ChapterNumbering, script: ChineseScript): string {
+  const n = counters[level - 2] ?? 1;
+  if (style === 'cn') {
+    if (level === 2) return `第${cnNumber(n)}${script === 'tc' ? '節' : '节'}`;
+    if (level === 3) return `${cnNumber(n)}、`;
+    return `（${cnNumber(n)}）`;
+  }
+  const parts = [chapter > 0 ? String(chapter) : '', ...counters.slice(0, level - 1).map(String)].filter(Boolean);
+  return parts.join('.');
+}
+
+export const figureWord = (script: ChineseScript, en: boolean) => (en ? 'Figure' : script === 'tc' ? '圖' : '图');
+export const tableWord = (en: boolean) => (en ? 'Table' : '表');
+export const continuedWord = (script: ChineseScript, en: boolean) => (en ? '(continued)' : script === 'tc' ? '（續）' : '（续）');
+
+// ---------- 行內 ----------
+
+const isAtom = (r: Run) => !!r.fn || !!r.br;
+const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
+export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
+
+/** 每個單位對應的字元（注釋引用記為 U+FFFC，換行記為 \n），用來調整斷頁位置。 */
+export function unitChars(runs: Run[]): string[] {
+  const out: string[] = [];
+  for (const r of runs) {
+    if (r.fn) out.push('\uFFFC');
+    else if (r.br) out.push('\n');
+    else out.push(...r.t);
+  }
+  return out;
+}
+
+export function sliceRuns(runs: Run[], from: number, to: number): Run[] {
+  const out: Run[] = [];
+  let pos = 0;
+  for (const r of runs) {
+    const n = runUnits(r);
+    const a = Math.max(from, pos);
+    const b = Math.min(to, pos + n);
+    if (a < b) out.push(isAtom(r) ? r : { ...r, t: [...r.t].slice(a - pos, b - pos).join('') });
+    pos += n;
+    if (pos >= to) break;
+  }
+  return out;
+}
+
+export const noteIds = (runs: Run[]) => runs.filter((r) => r.fn).map((r) => r.fn!);
+
+export function runsHTML(runs: Run[], label: (id: string) => string = () => '*'): string {
+  return runs
+    .map((r) => {
+      if (r.br) return '<br>';
+      if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
+      let h = esc(r.t);
+      if (r.code) h = `<code>${h}</code>`;
+      if (r.sup) h = `<sup>${h}</sup>`;
+      if (r.sub) h = `<sub>${h}</sub>`;
+      if (r.i) h = `<em>${h}</em>`;
+      if (r.b) h = `<strong>${h}</strong>`;
+      return h;
+    })
+    .join('');
+}
+
+// ---------- 區塊 ----------
+
+export interface RenderCtx {
+  images: InteriorImage[];
+  script: ChineseScript;
+  en: boolean;
+  label: (id: string) => string;
+}
+
+/** 可切開的區塊有多少單位：段落為字數，表格為列數，程式碼為行數；其他區塊不切。 */
+export function blockUnits(b: Block): number {
+  if (b.type === 'para') return unitCount(b.runs);
+  if (b.type === 'table') return b.rows.length;
+  if (b.type === 'code') return b.lines.length;
+  return 0;
+}
+
+export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
+  if (b.type === 'para') return noteIds(sliceRuns(b.runs, from, to));
+  if (b.type === 'table') {
+    const ids = from === 0 ? noteIds(b.caption) : [];
+    if (b.head && from === 0) for (const c of b.head) ids.push(...noteIds(c));
+    for (const row of b.rows.slice(from, to)) for (const c of row) ids.push(...noteIds(c));
+    return ids;
+  }
+  if (b.type === 'figure') return noteIds(b.caption);
+  return [];
+}
+
+/**
+ * 區塊（或區塊的一段）的 HTML。from/to 為單位範圍；cont 表示接續上一頁（段落不縮排、清單不重複符號、表格標「續」）；
+ * split 表示這段之後還有下文（兩端對齊時最後一行也撐滿）。
+ */
+export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
+  switch (b.type) {
+    case 'heading': {
+      const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn))}</span></h${b.level + 1}>`;
+    }
+    case 'para': {
+      const cls = ['ip-p'];
+      if (b.role) cls.push(`ip-${b.role}`);
+      if (cont) cls.push('ip-cont');
+      if (split) cls.push('ip-split');
+      const style = b.depth ? ` style="--depth:${b.depth}"` : '';
+      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
+      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label)}</p>`;
+    }
+    case 'figure': {
+      const img = findImage(ctx.images, b.src);
+      const cap = b.caption.length || b.label
+        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label)}</figcaption>`
+        : '';
+      const w = b.width ?? 100;
+      if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
+      const ratio = img.width / img.height;
+      // 寬度不超過版心，高度不超過欄高的 72%
+      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+    }
+    case 'table': {
+      const rows = b.rows.slice(from, to);
+      const align = (k: number) => (b.align[k] ? ` style="text-align:${b.align[k]}"` : '');
+      // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
+      const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
+      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label)}</th>`).join('')}</tr></thead>` : '';
+      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label)}</td>`).join('')}</tr>`).join('');
+      const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
+      const cap = cont
+        ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
+        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label)}</p>` : '';
+      return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table></div>`;
+    }
+    case 'code':
+      return `<pre class="ip-code${cont ? ' ip-cont' : ''}">${esc(b.lines.slice(from, to).join('\n'))}</pre>`;
+    case 'rule':
+      return '<p class="ip-rule" aria-hidden="true"><span></span></p>';
+    case 'pagebreak':
+      return '';
+  }
+}
+
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label)}</p>`;

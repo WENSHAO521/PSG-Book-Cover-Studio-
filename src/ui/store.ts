@@ -1,5 +1,9 @@
+import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
 import type { OutputMode, Project } from '../core/types';
+
+// 書稿可能帶著整本書的內文與圖片；用結構共享產生新版本，復原紀錄不必每一步都複製整份資料。
+setAutoFreeze(false);
 
 const HISTORY_LIMIT = 100;
 /** 同一欄位在這段時間內的連續輸入合併成一步復原。 */
@@ -56,9 +60,10 @@ export const useEditor = create<EditorState>((set, get) => ({
   edit: (key, recipe) => {
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
-    const draft = structuredClone(project);
-    recipe(draft);
-    draft.updatedAt = Date.now();
+    const draft = produce(project, (d) => {
+      recipe(d);
+      d.updatedAt = Date.now();
+    });
     const now = Date.now();
     const coalesce = key === lastKey && now - lastAt < COALESCE_MS;
     set({

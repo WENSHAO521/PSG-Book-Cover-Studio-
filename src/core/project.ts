@@ -1,4 +1,5 @@
 import { SPINE_RANGE } from './geometry';
+import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
@@ -330,6 +331,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     },
   };
   const now = Date.now();
+  const interior = parseInterior(body.interior, style.script, volumes.length);
   return {
     schema: 2,
     id: keepId && str(body.id) ? str(body.id) : uid(),
@@ -339,6 +341,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     content,
     style,
     volumes,
+    ...(interior ? { interior } : {}),
   };
 }
 
