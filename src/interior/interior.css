@@ -76,16 +76,25 @@
 /* 圖 */
 .ip-fig { margin: 0.9em 0; text-align: center; }
 .ip-fig img { display: block; margin: 0 auto; height: auto; max-width: 100%; }
-.ip-fig figcaption { margin-top: 0.5em; font-size: 0.85em; line-height: 1.5; text-indent: 0; text-align: center; }
+.ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; }
 .ip-cl { font-weight: 700; margin-right: 0.8em; }
 .ip-missing { display: grid; place-items: center; margin: 0 auto; aspect-ratio: 4 / 3; max-height: 40cqh; padding: 1em; border: 1px dashed #b3261e; color: #b3261e; background: #fff6f5; font-size: 0.82em; line-height: 1.4; overflow-wrap: anywhere; }
 
-/* 表：學術三線表 */
-.ip-tbl { margin: 0.9em 0; }
-.ip-tcap { margin: 0 0 0.35em; font-size: 0.88em; line-height: 1.5; text-indent: 0 !important; text-align: center !important; }
-.ip-tbl table { width: 100%; border-collapse: collapse; font-size: 0.84em; line-height: 1.5; border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink); }
-.ip-tbl th { padding: 0.35em 0.5em; border-bottom: 0.6pt solid var(--ink); font-weight: 700; text-align: center; vertical-align: bottom; }
-.ip-tbl td { padding: 0.28em 0.5em; vertical-align: top; text-indent: 0; }
+/* 表：學術三線表。
+   表文、表題同一字號：正文的 0.88 倍（五號正文配小五），最小 8pt（render.ts tableFontPt 同一公式）。
+   表前表後各空約 0.6 行正文；表頭線下、底線上各多留一點，列與列之間不擠。 */
+.ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.6) 0; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; }
+.ip-tcap { margin: 0 0 0.45em; line-height: 1.5; text-indent: 0 !important; text-align: center !important; }
+.ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink); }
+.ip-tbl th, .ip-tbl td { padding-block: 0.3em; padding-inline: 0.55em; text-indent: 0; }
+.ip-tbl th { padding-block: 0.45em 0.4em; border-bottom: 0.6pt solid var(--ink); font-weight: 700; text-align: center; vertical-align: bottom; }
+.ip-tbl td { vertical-align: top; }
+.ip-tbl tbody tr:first-child td { padding-block-start: 0.5em; }
+.ip-tbl tbody tr:last-child td { padding-block-end: 0.5em; }
+.ip-tbl tr > :first-child { padding-inline-start: 0.25em; }
+.ip-tbl tr > :last-child { padding-inline-end: 0.25em; }
+/* 短欄（兩到六個字）不換行，免得被擠成一字一行 */
+.ip-tbl .ip-nw { white-space: nowrap; }
 
 /* 程式碼、分隔 */
 .ip-code { margin: 0.7em 0; padding: 0.5em 0.8em; font-family: var(--f-mono); font-size: 0.78em; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; background: #f3f3f1; border-left: 1.5pt solid #c9c9c4; }
@@ -385,7 +394,7 @@
 .tpl-thesis .ip-h2 { text-align: center; font-size: 1.15em; }
 .tpl-thesis .ip-h3 { font-size: 1.05em; }
 .tpl-thesis .ip-rh { justify-content: center !important; border-bottom: 1.5pt solid; box-shadow: 0 0.9mm 0 -0.6mm #111; font-size: 8pt; }
-.tpl-thesis .ip-fig figcaption, .tpl-thesis .ip-tcap { font-size: 0.85em; font-family: var(--f-head); }
+.tpl-thesis .ip-fig figcaption, .tpl-thesis .ip-tcap { font-family: var(--f-head); }
 
 /* 童趣圓潤 */
 .tpl-kids { --accent: #16a34a; }
@@ -507,8 +516,8 @@
 .ip-book.is-vertical .ip-missing { width: 32cqw !important; height: 45cqh; aspect-ratio: auto; max-height: none; margin: 0; margin-inline: auto; }
 
 /* 表：直排表格，表頭在右，三線改為直線 */
-.ip-book.is-vertical .ip-tbl { margin: 0; margin-block: 0.9em; }
-.ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.35em; text-align: start !important; }
+.ip-book.is-vertical .ip-tbl { margin: 0; margin-block: calc(var(--fs) * var(--lh) * 0.6); }
+.ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.45em; text-align: start !important; }
 .ip-book.is-vertical .ip-tbl table { width: auto; inline-size: auto; max-inline-size: 100%; border: 0; border-block-start: 1.1pt solid var(--ink); border-block-end: 1.1pt solid var(--ink); }
 .ip-book.is-vertical .ip-tbl th { border: 0; border-block-end: 0.6pt solid var(--ink); vertical-align: middle; }
 .ip-book.is-vertical .ip-tbl td { vertical-align: middle; }

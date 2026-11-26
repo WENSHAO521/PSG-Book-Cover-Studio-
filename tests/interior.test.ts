@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { chapterTitle, defaultInterior, findImage, guessKind, imageKey, isUnnumbered, parseInterior, splitMarkdown, splitOwnNumber, wordCount } from '../src/core/interior';
 import { createProject, parseProject, serializeProject } from '../src/core/project';
 import { parseChapter, parseInline, runsText } from '../src/interior/markdown';
-import { blockHTML, cnNumber, headingLabel, roman, sliceRuns, unitCount } from '../src/interior/render';
+import { blockHTML, cnNumber, headingLabel, roman, sliceRuns, tableColumnWidths, tableFontPt, unitCount } from '../src/interior/render';
 import { chapterNumbers, volumeChapters } from '../src/interior/useTypeset';
 
 describe('markdown chapters', () => {
@@ -238,5 +238,43 @@ describe('review fixes', () => {
     p.volumes.splice(1, 1); // 刪掉 a
     remapChapterVolumes(p, before);
     expect(it.chapters.map((c) => c.volume)).toEqual([0, 1, 0]);
+  });
+});
+
+describe('body tables', () => {
+  const table = (md: string) => {
+    const b = parseChapter(md).blocks.find((x) => x.type === 'table');
+    if (b?.type !== 'table') throw new Error('no table');
+    return b;
+  };
+  const md = '| 地區 | 年份 | 說明 |\n| --- | --- | --- |\n| 北京 | 2020 | 城鄉居民基本養老保險覆蓋率持續提升，財政補助標準逐年提高 |\n| 黑龍江省 | 2021 | 恢復增長 |';
+  const ctx = { images: [], script: 'tc' as const, en: false, label: () => '' };
+
+  it('sets table text at 0.88 of the body size, never below 8pt', () => {
+    expect(tableFontPt(10.5)).toBeCloseTo(9.24);
+    expect(tableFontPt(9)).toBe(8);
+  });
+
+  it('keeps short columns on one line and gives the long column the rest', () => {
+    const b = table(md);
+    const { short, longMin } = tableColumnWidths(b, 40);
+    expect(short[0]).toBe(4);
+    expect(short[1]).toBeCloseTo(2.2);
+    expect(short[2]).toBeNull();
+    expect(longMin).toBe(8);
+    const html = blockHTML(b, { ...ctx, tableMeasure: 40 });
+    expect(html).toContain('<td class="ip-nw">黑龍江省</td>');
+    expect(html).toContain('min-inline-size:8.05em');
+  });
+
+  it('halves the widest Chinese short column when the table is too wide, but keeps two characters a line', () => {
+    const b = table(md);
+    const { short, longMin } = tableColumnWidths(b, 9);
+    expect(short[0]).toBe(2);
+    expect(short[1]).toBeCloseTo(2.2); // 數字不會從中間斷，不縮
+    expect(longMin).toBe(0);
+    const html = blockHTML(b, { ...ctx, tableMeasure: 9 });
+    expect(html).toContain('<td><div class="ip-cm" style="min-inline-size:2.05em">黑龍江省</div></td>');
+    expect(html).toContain('<td class="ip-nw">北京</td>');
   });
 });
