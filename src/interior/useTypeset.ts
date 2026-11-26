@@ -18,6 +18,8 @@ export interface Typeset {
   size: PageSize;
   /** 各冊排完的頁數（只有排過的冊才有） */
   totals: Record<number, { pages: number; first: number; last: number }>;
+  /** 本冊自動整理的標點處數 */
+  fixes: number;
   /** 結果是否對應目前的稿件、版式與分冊（排版中或剛改動時為 false，不能輸出） */
   fresh: boolean;
 }
@@ -83,7 +85,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const size = sizeOf(project, volume);
-  const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, inputs: null });
+  const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
 
   // 版權頁與扉頁會用到的書稿資料
   const { content, volumes } = project;
@@ -114,6 +116,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const totals: Typeset['totals'] = {};
       let startPage = 1;
       let result: ComposedVolume | null = null;
+      let fixes = 0;
       const all = Array.from({ length: volume - first + 1 }, (_, i) => volumeChapters(interior, first + i));
       const total = all.reduce((n, l) => n + l.length, 0) || 1;
       let done = 0;
@@ -129,6 +132,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
           for (const ch of chapters) {
             const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
             prepared.push(pc);
+            if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
             const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig, termsSig]);
             let l = cache.get(key);
@@ -160,7 +164,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
           m.destroy();
         }
       }
-      if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals, inputs: runInputs });
+      if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals, fixes, inputs: runInputs });
     };
     return () => {
       alive = false;

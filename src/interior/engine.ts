@@ -8,8 +8,10 @@ import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
 import { findImage, splitOwnNumber } from '../core/interior';
 import { parseChapter, runsText } from './markdown';
+import { fixRuns, quoteStyleFor } from './typography';
+import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, noteHTML, runsHTML, tableWord, textHTML, unitChars } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableWord, textHTML, unitChars } from './render';
 import type { RenderCtx } from './render';
 
 // ---------- 字型與頁面變數 ----------
@@ -22,11 +24,17 @@ const STACKS: Record<FontRole, Record<'sc' | 'tc', string[]>> = {
 const LATIN: Record<FontRole, string> = { serif: 'Noto Serif', sans: 'Noto Sans', kai: 'Noto Serif' };
 const WORLD = ['Noto Serif JP', 'Noto Serif KR', 'Noto Naskh Arabic', 'Noto Serif Thai', 'Noto Serif Tibetan', 'Noto Sans Mongolian'];
 
-/** 字族堆疊：中文書中文字族在前（標點用全形），西文模板西文字族在前。 */
+/**
+ * 只含西文字母、數字與半形標點的字族（latin.css，和 Noto Serif／Noto Sans 同一份字檔，限定 unicode-range）。
+ * 排在中文字族前面：英文用西文字體，而“”‘’—…這些中西共用的標點仍由中文字族排成全形。
+ */
+export const LATIN_ONLY: Record<FontRole, string> = { serif: 'QJ Latin Serif', sans: 'QJ Latin Sans', kai: 'QJ Latin Serif' };
+
+/** 字族堆疊：中文書中文字族在前（標點用全形，英數用西文字體），西文模板西文字族在前。 */
 export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const cjk = STACKS[role][layout.script];
   const latin = LATIN[role];
-  const list = layout.template === 'western' ? [latin, ...cjk] : [...cjk, latin];
+  const list = layout.template === 'western' ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [LATIN_ONLY[role], ...cjk, latin];
   return [...list, ...WORLD];
 }
 const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}"`), generic].join(', ');
@@ -55,13 +63,17 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--f-kai': cssStack(fontStack('kai', layout), 'serif'),
     '--f-sans': cssStack(fontStack('sans', layout), 'sans-serif'),
     '--f-mono': '"IBM Plex Mono", "Noto Sans SC", monospace',
+    // 括號裡的文字、英文語境的引號
+    '--f-paren': layout.parenFont === 'none' ? 'inherit' : cssStack(fontStack(layout.parenFont, layout), layout.parenFont === 'sans' ? 'sans-serif' : 'serif'),
+    '--paren-scale': `${layout.parenScale}em`,
+    '--f-lq': `"${LATIN[layout.bodyFont]}", serif`,
   };
 }
 
 export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book tpl-${layout.template} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}`;
+  `ip-book tpl-${layout.template} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -72,8 +84,9 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
   const sample = text.length > 60000 ? text.slice(0, 60000) : text || '永';
   const jobs: Promise<unknown>[] = [];
   const roles = new Set<FontRole>([layout.bodyFont, layout.headFont, 'kai', 'sans']);
+  if (layout.parenFont !== 'none') roles.add(layout.parenFont);
   for (const role of roles) {
-    const families = fontStack(role, layout).slice(0, 3);
+    const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) {
       jobs.push(document.fonts.load(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, sample).catch(() => undefined));
     }
@@ -96,10 +109,31 @@ export interface PreparedChapter {
   notes: Map<string, Run[]>;
   warnings: string[];
   text: string;
+  /** 自動整理的標點處數 */
+  fixes: number;
 }
 
 export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null): PreparedChapter {
   const parsed = parseChapter(ch.md);
+  // 標點與中英混排整理（只影響排版結果，不改稿件）
+  let fixes = 0;
+  if (layout.punct) {
+    const opt: PunctOptions = { quotes: quoteStyleFor(layout.quotes, layout.script), autospace: layout.autospace };
+    const fix = (runs: Run[]) => {
+      const r = fixRuns(runs, opt);
+      fixes += r.fixes;
+      return r.runs;
+    };
+    parsed.title = fix(parsed.title);
+    parsed.titleText = runsText(parsed.title).trim();
+    parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
+      if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
+      if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)) };
+      return b;
+    });
+    for (const [id, runs] of parsed.notes) parsed.notes.set(id, fix(runs));
+  }
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
   if (terms) {
     parsed.blocks = parsed.blocks.map((b): Block => {
@@ -147,12 +181,12 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
   const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? b.rows.flat().map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
-  return { id: ch.id, kind: ch.kind, number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text };
+  return { id: ch.id, kind: ch.kind, number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
 export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
-  const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical) : textHTML(c.title, vertical);
+  const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
   return `<header class="ip-chead kind-${c.kind}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
@@ -289,7 +323,8 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical });
+  const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
+  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco });
   const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
   const notesHTML = (ids: string[]) => {
     if (endnotes) return [];

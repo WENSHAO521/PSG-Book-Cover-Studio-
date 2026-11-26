@@ -6,10 +6,17 @@
   --accent: #8a1c1c; --ink: #141414; --soft: #5b5b5b; --hair: 0.4pt; --tint: color-mix(in srgb, var(--accent) 10%, white);
   color: var(--ink); font-family: var(--f-body); font-size: var(--fs); line-height: var(--lh);
   font-kerning: normal; font-synthesis: none; font-variant-numeric: proportional-nums;
-  line-break: strict; word-break: normal; overflow-wrap: break-word; text-autospace: normal; hanging-punctuation: allow-end;
+  line-break: strict; word-break: normal; overflow-wrap: break-word; text-autospace: no-autospace; hanging-punctuation: allow-end;
   -webkit-font-smoothing: antialiased;
 }
 .ip-book *, .ip-book *::before, .ip-book *::after { box-sizing: border-box; }
+/* 中英文之間自動加約八分之一字寬（不支援 text-autospace 的瀏覽器由程式插入窄空白） */
+.ip-book.is-autospace { text-autospace: normal; }
+/* 全形括號裡的文字換字體（版式設定「括號內文字」） */
+.ip-pa { font-family: var(--f-paren); font-size: var(--paren-scale); }
+.ip-pa .ip-pa { font-size: 1em; }
+/* 英文語境的彎引號與撇號用西文字體，排成半形 */
+.ip-lq { font-family: var(--f-lq); }
 /* 擋掉介面的全域標題與段落樣式 */
 .ip-book h1, .ip-book h2, .ip-book h3, .ip-book h4, .ip-book h5, .ip-book p { max-width: none; min-width: 0; letter-spacing: inherit; text-wrap: wrap; overflow-wrap: break-word; }
 .ip-book img { max-width: 100%; }

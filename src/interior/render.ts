@@ -1,6 +1,7 @@
 import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
+import { isHan, isLatinWord } from './typography';
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
@@ -111,13 +112,112 @@ export function verticalText(text: string): string {
 /** 一般文字的 HTML；直排時套用 verticalText。 */
 export const textHTML = (t: string, vertical = false) => (vertical ? verticalText(t) : esc(t));
 
-export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false): string {
+// ---------- 中英混排與括號 ----------
+
+/** 正文文字的修飾：括號裡換字體、中英文間距（瀏覽器不支援 text-autospace 時改插窄空白）。 */
+export interface Deco {
+  paren: boolean;
+  space: boolean;
+}
+
+let native: boolean | undefined;
+/** 瀏覽器是否支援 CSS text-autospace（支援時由 CSS 自動加中英間距） */
+export const nativeAutospace = () =>
+  (native ??= typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('text-autospace', 'normal'));
+
+/** 中英文之間的窄空白（六分之一字寬，接近瀏覽器 text-autospace 的八分之一字寬） */
+export const AUTOSPACE = '\u2006';
+
+/** 在漢字與英文字母、數字之間插入窄空白。prev 是前一段文字的最後一個字。 */
+export function autospace(t: string, prev = ''): string {
+  let s = '';
+  let p = prev;
+  for (const ch of t) {
+    if ((isHan(p) && isLatinWord(ch)) || (isLatinWord(p) && isHan(ch))) s += AUTOSPACE;
+    s += ch;
+    p = ch;
+  }
+  return s;
+}
+
+const LATIN_CH = /[A-Za-z0-9\u00c0-\u024f]/;
+const LATIN_AFTER = /[A-Za-z0-9\u00c0-\u024f.,;:!?)]/;
+/**
+ * 英文語境的彎引號與撇號（“Hello”、it’s）用西文字體排成半形，其餘引號照中文全形。回傳已跳脫的 HTML。
+ */
+export function latinQuotes(t: string): string {
+  const chars = [...t];
+  let s = '';
+  let buf = '';
+  chars.forEach((ch, i) => {
+    const p = chars[i - 1] ?? '';
+    const q = chars[i + 1] ?? '';
+    const before = !p || /\s/.test(p) || LATIN_CH.test(p) || p === '(';
+    const after = !q || /\s/.test(q) || LATIN_AFTER.test(q);
+    const latin =
+      ((ch === '“' || ch === '‘') && before && LATIN_CH.test(q)) ||
+      ((ch === '”' || ch === '’') && LATIN_AFTER.test(p) && !/[)]/.test(p) && after);
+    if (latin) {
+      s += esc(buf) + `<span class="ip-lq">${ch}</span>`;
+      buf = '';
+    } else buf += ch;
+  });
+  return s + esc(buf);
+}
+
+interface DecoState {
+  depth: number;
+  prev: string;
+}
+
+/** 括號層數：文字開頭之前（例如段落接續上一頁時）停在第幾層括號裡。 */
+export function parenDepth(chars: string[]): number {
+  let d = 0;
+  for (const ch of chars) {
+    if (ch === '（') d++;
+    else if (ch === '）' && d > 0) d--;
+  }
+  return d;
+}
+
+function decoText(t: string, vertical: boolean, deco: Deco, st: DecoState): string {
+  const text = deco.space ? autospace(t, st.prev) : t;
+  const piece = (x: string) => (vertical ? verticalText(x) : latinQuotes(x));
+  if (!deco.paren) return piece(text);
+  let s = st.depth > 0 ? '<span class="ip-pa">' : '';
+  let buf = '';
+  for (const ch of text) {
+    if (ch === '（') {
+      if (st.depth === 0) {
+        s += piece(buf) + '（<span class="ip-pa">';
+        buf = '';
+      } else buf += ch;
+      st.depth++;
+    } else if (ch === '）' && st.depth > 0) {
+      st.depth--;
+      if (st.depth === 0) {
+        s += piece(buf) + '</span>）';
+        buf = '';
+      } else buf += ch;
+    } else buf += ch;
+  }
+  s += piece(buf);
+  if (st.depth > 0) s += '</span>';
+  return s;
+}
+
+export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
+  const st: DecoState = { depth, prev: '' };
   return runs
     .map((r) => {
-      if (r.br) return '<br>';
+      if (r.br) {
+        st.prev = '';
+        return '<br>';
+      }
       if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
-      let h = r.code ? esc(r.t) : textHTML(r.t, vertical);
+      let h = r.code ? esc(r.t) : deco ? decoText(r.t, vertical, deco, st) : textHTML(r.t, vertical);
+      st.prev = [...r.t].pop() ?? st.prev;
       if (r.code) h = `<code>${h}</code>`;
       if (r.sup) h = `<sup>${h}</sup>`;
       if (r.sub) h = `<sub>${h}</sub>`;
@@ -136,6 +236,8 @@ export interface RenderCtx {
   en: boolean;
   label: (id: string) => string;
   vertical?: boolean;
+  /** 正文文字修飾（括號字體、中英間距）；沒有時照原文輸出 */
+  deco?: Deco;
 }
 
 /** 可切開的區塊有多少單位：段落為字數，表格為列數，程式碼為行數；其他區塊不切。 */
@@ -166,7 +268,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   switch (b.type) {
     case 'heading': {
       const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
-      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical)}</span></h${b.level + 1}>`;
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
       const cls = ['ip-p'];
@@ -175,12 +277,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (split) cls.push('ip-split');
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
-      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical)}</p>`;
+      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(unitChars(b.runs).slice(0, from)) : 0)}</p>`;
     }
     case 'figure': {
       const img = findImage(ctx.images, b.src);
       const cap = b.caption.length || b.label
-        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical)}</figcaption>`
+        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</figcaption>`
         : '';
       const w = b.width ?? 100;
       if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
@@ -197,12 +299,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const align = (k: number) => (b.align[k] ? ` style="text-align:${b.align[k]}"` : '');
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
-      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label, ctx.vertical)}</th>`).join('')}</tr></thead>` : '';
-      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label, ctx.vertical)}</td>`).join('')}</tr>`).join('');
+      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco)}</th>`).join('')}</tr></thead>` : '';
+      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label, ctx.vertical, ctx.deco)}</td>`).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
-        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical)}</p>` : '';
+        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table></div>`;
     }
     case 'code':
@@ -214,4 +316,4 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   }
 }
 
-export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical)}</p>`;
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;
