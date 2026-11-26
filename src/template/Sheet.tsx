@@ -1,0 +1,106 @@
+import { geometry, PRINT_SCALE, PX_PER_MM, round } from '../core/geometry';
+import type { Geometry } from '../core/geometry';
+import type { OutputMode, Project } from '../core/types';
+import { Jacket } from './Jacket';
+
+/** 書脊色帶在設計畫布上高 40 px，換算成毫米。 */
+const BAND_MM = 40 / PX_PER_MM;
+
+/** 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。 */
+export function Sheet({ project, mode }: { project: Project; mode: OutputMode }) {
+  const g = geometry(project.spec, mode);
+  const spine = g.panels.find((p) => p.key === 'spine');
+  return (
+    <div className="psg-sheet" data-mode={mode} style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm` }}>
+      {mode !== 'digital' && spine && g.bleed > 0 && (
+        <div
+          className="psg-bleed-band"
+          style={{
+            left: `${g.offset + spine.x}mm`,
+            top: `${round(g.offset + g.trim.height - BAND_MM, 3)}mm`,
+            width: `${spine.width}mm`,
+            height: `${round(BAND_MM + g.bleed, 3)}mm`,
+            background: project.style.palette.band,
+          }}
+        />
+      )}
+      <div className="psg-trim" style={{ left: `${g.offset}mm`, top: `${g.offset}mm`, width: `${g.trim.width}mm`, height: `${g.trim.height}mm` }}>
+        <div style={{ transform: `scale(${PRINT_SCALE})`, transformOrigin: '0 0' }}>
+          <Jacket project={project} />
+        </div>
+      </div>
+      {mode === 'proof' && <ProofMarks g={g} />}
+    </div>
+  );
+}
+
+/** 校樣標記：出血框、裁切框、各面安全區、四角裁切線、折線與尺寸標註。 */
+export function ProofMarks({ g, className = 'psg-proof' }: { g: Geometry; className?: string }) {
+  const { page, trim, offset: o } = g;
+  const bleed = (g.bleedBox.width - trim.width) / 2;
+  const x0 = o, y0 = o, x1 = o + trim.width, y1 = o + trim.height;
+  const bx0 = x0 - bleed, by0 = y0 - bleed;
+  const folds = g.panels.slice(1).map((p) => o + p.x);
+  const crop = 7, gap = 1.5;
+  const safe = (key: string, width: number) => (key === 'spine' ? Math.min(3, width * 0.2) : key.endsWith('Flap') ? 8 : 10);
+  return (
+    <svg className={className} viewBox={`0 0 ${page.width} ${page.height}`} width={`${page.width}mm`} height={`${page.height}mm`} aria-hidden="true">
+      <rect x={bx0} y={by0} width={g.bleedBox.width} height={g.bleedBox.height} fill="none" stroke="#E6007E" strokeWidth={0.2} strokeDasharray="1.5,1" />
+      <rect x={x0} y={y0} width={trim.width} height={trim.height} fill="none" stroke="#009FE3" strokeWidth={0.22} />
+      {g.panels.map((p) => {
+        const s = safe(p.key, p.width);
+        const sy = p.key.endsWith('Flap') ? 8 : 10;
+        return (
+          <rect
+            key={p.key}
+            x={o + p.x + s}
+            y={y0 + sy}
+            width={Math.max(0.5, p.width - 2 * s)}
+            height={trim.height - 2 * sy}
+            fill="none"
+            stroke="#00A0E9"
+            strokeWidth={0.18}
+            strokeDasharray="1.2,1.2"
+          />
+        );
+      })}
+      <g stroke="#141414" strokeWidth={0.25}>
+        {[[x0, -1], [x1, 1]].map(([x, sx]) =>
+          [[y0, -1], [y1, 1]].map(([y, sy]) => (
+            <g key={`${x}-${y}`}>
+              <line x1={x! + sx! * gap} y1={y} x2={x! + sx! * (gap + crop)} y2={y} />
+              <line x1={x} y1={y! + sy! * gap} x2={x} y2={y! + sy! * (gap + crop)} />
+            </g>
+          )),
+        )}
+      </g>
+      <g stroke="#A0713A" strokeWidth={0.25} strokeDasharray="1.2,0.8">
+        {folds.map((x) => (
+          <g key={x}>
+            <line x1={x} y1={by0 - 7} x2={x} y2={y0 - 0.5} />
+            <line x1={x} y1={y1 + 0.5} x2={x} y2={y1 + bleed + 7} />
+          </g>
+        ))}
+      </g>
+      <g stroke="#5A534C" strokeWidth={0.18}>
+        <line x1={x0} y1={by0 - 4} x2={x1} y2={by0 - 4} />
+        {[x0, ...folds, x1].map((x) => (
+          <line key={x} x1={x} y1={by0 - 5.2} x2={x} y2={by0 - 2.8} />
+        ))}
+      </g>
+      <g fontFamily='"IBM Plex Mono", "Noto Sans TC", sans-serif' fontSize={2.5} fill="#33251E" textAnchor="middle">
+        {g.panels.map((p) => (
+          <text key={p.key} x={o + p.x + p.width / 2} y={by0 - 5}>
+            {p.label} {round(p.width)}mm
+          </text>
+        ))}
+        <text x={bx0 - 5} y={(y0 + y1) / 2} transform={`rotate(-90 ${bx0 - 5} ${(y0 + y1) / 2})`}>
+          成品高 {trim.height}mm，四邊出血 {bleed}mm
+        </text>
+      </g>
+      <text x={x0} y={y1 + bleed + 5.5} fontFamily='"IBM Plex Mono", "Noto Sans TC", sans-serif' fontSize={2.1} fill="#7A7269">
+        展開淨尺寸 {trim.width}×{trim.height}mm，含出血 {g.bleedBox.width}×{g.bleedBox.height}mm。青框為裁切線，品紅虛線為出血線，棕虛線為折線，內虛框為安全區。
+      </text>
+    </svg>
+  );
+}
