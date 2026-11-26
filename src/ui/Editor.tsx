@@ -361,7 +361,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <PdfFinish
             filename={`${fileTitle(project, mode, targets)}_交印.pdf`}
             options={{
-              targets: targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, label: `${volumeName(project, i)}封面` }; }),
+              targets: targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}封面` }; }),
               title: `${fullTitle(project.content) || project.name}（封面）`,
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,

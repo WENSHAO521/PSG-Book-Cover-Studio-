@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, serializeLibrary } from '../core/backup';
+import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { Project } from '../core/types';
 import { fromSeries } from '../core/series';
@@ -143,7 +143,7 @@ export function Library() {
         </div>
 
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
-        {load.state === 'ready' && backupOverdue(load.items, lastBackup) && (
+        {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
           <p className="banner banner-warn" role="status">
             <span>{lastBackup ? `距離上次備份已超過 7 天，期間有書稿修改過。` : '書庫還沒有備份過。'}書稿只存在這個瀏覽器裡，建議下載一份備份。</span>
             <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>

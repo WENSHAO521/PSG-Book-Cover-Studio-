@@ -1,4 +1,4 @@
-import { markBackedUp } from '../core/backup';
+import { markProjectBackedUp } from '../core/backup';
 import { serializeProject } from '../core/project';
 import type { Project } from '../core/types';
 import { download } from './download';
@@ -21,5 +21,5 @@ export function SaveStatus({ project }: { project: Project }) {
 
 export function downloadProject(project: Project) {
   download(`${project.name || 'book'}.qjyw.json`, serializeProject(project), 'application/json');
-  markBackedUp();
+  markProjectBackedUp(project.id);
 }

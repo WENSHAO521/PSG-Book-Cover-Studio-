@@ -163,7 +163,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
 /** 把稿件裡的 [@名稱] 換成錨點的編號；找不到的換成「??」並記下。程式碼裡的不換。 */
 export function resolveRefs(md: string, anchors: Map<string, string>, missing: string[] = []): string {
   if (!md.includes('[@')) return md;
-  return md.split(/(```[\s\S]*?```|`[^`\n]*`)/).map((part, i) =>
+  return md.split(/(```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`)/).map((part, i) =>
     i % 2 ? part : part.replace(/\[@([^\s\]]+)\]/g, (_, id: string) => {
       const v = anchors.get(id);
       if (v === undefined) missing.push(id);

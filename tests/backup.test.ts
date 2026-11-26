@@ -17,10 +17,17 @@ describe('書庫備份', () => {
   });
   it('有修改且超過七天才提醒', () => {
     const now = 10 * BACKUP_INTERVAL;
-    expect(backupOverdue([{ createdAt: 0, updatedAt: now - 1 }], now - BACKUP_INTERVAL - 1, now)).toBe(true);
-    expect(backupOverdue([{ createdAt: 0, updatedAt: now - 1 }], now - 1000, now)).toBe(false);
-    expect(backupOverdue([{ createdAt: 0, updatedAt: 5 }], 10, now)).toBe(false);
-    expect(backupOverdue([{ createdAt: now - 1000, updatedAt: now - 10 }], 0, now)).toBe(false);
+    const b = (updatedAt: number, createdAt = 0, id = 'a') => ({ id, createdAt, updatedAt });
+    expect(backupOverdue([b(now - 1)], now - BACKUP_INTERVAL - 1, now)).toBe(true);
+    expect(backupOverdue([b(now - 1)], now - 1000, now)).toBe(false);
+    expect(backupOverdue([b(5)], 10, now)).toBe(false);
+    expect(backupOverdue([b(now - 10, now - 1000)], 0, now)).toBe(false);
+  });
+  it('單本下載只算那一本', () => {
+    const now = 10 * BACKUP_INTERVAL;
+    const books = [{ id: 'a', createdAt: 0, updatedAt: 100 }, { id: 'b', createdAt: 0, updatedAt: 100 }];
+    expect(backupOverdue(books, 0, now, { a: now - 10 })).toBe(true);
+    expect(backupOverdue(books, 0, now, { a: now - 10, b: now - 10 })).toBe(false);
   });
   it('空間不足有明確說明', () => {
     expect(saveErrorText(new DOMException('x', 'QuotaExceededError'))).toContain('空間已滿');

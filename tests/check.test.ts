@@ -74,6 +74,7 @@ describe('交叉引用', () => {
     const missing: string[] = [];
     expect(resolveRefs('見[@fig-map]與[@tbl-flow]，`[@fig-map]`，[@nope]', a, missing)).toBe('見圖 2-1與表 2-1，`[@fig-map]`，??nope');
     expect(missing).toEqual(['nope']);
+    expect(resolveRefs('~~~\n[@fig-map]\n~~~\n[@fig-map]', a)).toBe('~~~\n[@fig-map]\n~~~\n圖 2-1');
   });
   it('錨點不會留在標題與表題裡', () => {
     const p = parseChapter('# 章 {#c}\n\n## 小節 {#s}\n');
@@ -96,5 +97,12 @@ describe('稿件自己寫的圖表號', () => {
     const fig = pc.blocks.find((b) => b.type === 'figure');
     expect(fig?.type === 'figure' && fig.label).toBe('图0-2');
     expect(fig?.type === 'figure' && fig.caption.map((r) => r.t).join('')).toBe('研究框架');
+  });
+});
+
+import { chapterTitle } from '../src/core/interior';
+describe('章名錨點', () => {
+  it('不影響章名與是否編號', () => {
+    expect(chapterTitle('# 緒論 {#intro}\n')).toBe('緒論');
   });
 });

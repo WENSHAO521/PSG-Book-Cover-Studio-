@@ -67,6 +67,12 @@ export function diffProjects(before: Project, after: Project): Change[] {
       } else if (o.volume !== c.volume || o.kind !== c.kind) out.push({ area: '內文', text: `「${title(c.md)}」改了分冊或類型` });
     }
     for (const o of bc) if (!ac.some((c) => c.id === o.id)) out.push({ area: '內文', text: `刪除「${title(o.md)}」` });
+    // 只調整先後順序時，內容都沒變，但章號、圖表號與分頁都會變
+    const common = new Set(ac.map((c) => c.id).filter((id) => bc.some((o) => o.id === id)));
+    const order = (list: typeof ac) => list.filter((c) => common.has(c.id)).map((c) => c.id);
+    const [bo, ao] = [order(bc), order(ac)];
+    const moved = ao.filter((id, i) => bo[i] !== id);
+    if (moved.length) out.push({ area: '內文', text: `章節順序有調整（${moved.slice(0, 3).map((id) => `「${title(ac.find((c) => c.id === id)!.md)}」`).join('')}${moved.length > 3 ? ' 等' : ''}）` });
     const bImg = new Map((bi?.images ?? []).map((x) => [x.id, x]));
     const aImg = new Map((ai?.images ?? []).map((x) => [x.id, x]));
     const added = [...aImg.values()].filter((x) => !bImg.has(x.id));

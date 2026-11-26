@@ -21,6 +21,12 @@ describe('裁切框推算', () => {
     expect(boxesFor(534.3, 246.1, [cover])).not.toBeNull();
     expect(boxesFor(210, 297, [cover])).toBeNull();
   });
+  it('長寬差一樣多的兩冊，靠留白分辨，分不出就不寫', () => {
+    const a = { trimWidth: 508, trimHeight: 220, bleed: 3, label: '上冊', insets: [3] };
+    const b = { ...cover, label: '下冊', insets: [3] };
+    expect(boxesFor(534, 246, [a, b])!.target.label).toBe('下冊');
+    expect(boxesFor(534, 246, [{ ...a, insets: undefined }, { ...b, insets: undefined }])).toBeNull();
+  });
   it('多冊開本不同時各自配對', () => {
     const small = { trimWidth: 300, trimHeight: 200, bleed: 3, label: '下冊' };
     expect(boxesFor(306, 206, [cover, small])!.target.label).toBe('下冊');

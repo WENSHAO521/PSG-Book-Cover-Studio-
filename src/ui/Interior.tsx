@@ -1218,7 +1218,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <PdfFinish
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
-              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, label: '內文' }],
+              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, insets: [0, SLUG], label: '內文' }],
               title: fullTitle(project.content) || project.name,
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,

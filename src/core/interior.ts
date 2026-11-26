@@ -52,7 +52,8 @@ const H1 = /^#\s+(.+?)\s*#*\s*$/;
 export function chapterTitle(md: string): string {
   for (const line of md.split('\n')) {
     const m = H1.exec(line.trim());
-    if (m) return m[1]!.replace(/[*_`]/g, '').trim();
+    // 行尾的 {#錨點} 是交叉引用用的，不算章名
+    if (m) return m[1]!.replace(/\s*\{#[^\s{}#]+\}\s*$/, '').replace(/[*_`]/g, '').trim();
   }
   return '';
 }

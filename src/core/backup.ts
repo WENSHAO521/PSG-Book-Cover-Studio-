@@ -50,12 +50,35 @@ export function markBackedUp(at = Date.now()) {
   }
 }
 
-/** 是否該提醒備份：上次備份後有書稿改過，而且距上次備份（或最早那本書建立）已超過七天。 */
-export function backupOverdue(projects: Pick<Project, 'createdAt' | 'updatedAt'>[], last: number, now = Date.now()): boolean {
-  const changed = projects.filter((p) => p.updatedAt > last);
-  if (changed.length === 0) return false;
-  const since = last || Math.min(...changed.map((p) => p.createdAt));
-  return now - since > BACKUP_INTERVAL;
+const PER_KEY = 'qjyw:backups';
+
+/** 單本書下載專案檔的時間（書稿 id → 時間）。只代表那一本，不影響其他書的提醒。 */
+export function projectBackups(): Record<string, number> {
+  try {
+    const v = JSON.parse(localStorage.getItem(PER_KEY) ?? '{}') as unknown;
+    return v && typeof v === 'object' ? Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => typeof e[1] === 'number')) : {};
+  } catch {
+    return {};
+  }
+}
+
+export function markProjectBackedUp(id: string, at = Date.now()) {
+  try {
+    localStorage.setItem(PER_KEY, JSON.stringify({ ...projectBackups(), [id]: at }));
+  } catch {
+    /* 寫不進去時下次仍會提醒 */
+  }
+}
+
+/**
+ * 是否該提醒備份：有書稿在它最後一次備份（整庫或單本）之後改過，
+ * 而且距那次備份（從沒備份過就從建立時算）已超過七天。
+ */
+export function backupOverdue(projects: Pick<Project, 'id' | 'createdAt' | 'updatedAt'>[], last: number, now = Date.now(), perProject: Record<string, number> = {}): boolean {
+  return projects.some((p) => {
+    const since = Math.max(last, perProject[p.id] ?? 0);
+    return p.updatedAt > since && now - (since || p.createdAt) > BACKUP_INTERVAL;
+  });
 }
 
 export const formatBytes = (n: number) =>

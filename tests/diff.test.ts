@@ -19,5 +19,8 @@ describe('快照比較', () => {
     expect(t).toContain('「第一章」有修改（多 4 字元）');
     expect(t).toContain('新增「第二章」');
     expect(diffProjects(a, structuredClone(a))).toEqual([]);
+    const c = structuredClone(b);
+    c.interior!.chapters.reverse();
+    expect(diffProjects(b, c).map((x) => x.text).some((x) => x.startsWith('章節順序有調整'))).toBe(true);
   });
 });
