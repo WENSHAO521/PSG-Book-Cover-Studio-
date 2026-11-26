@@ -105,6 +105,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const ix = indexOf(interior);
       const terms = ix.enabled ? parseTerms(ix.terms) : { rules: [], refs: [] };
       const matcher = termMatcher(terms.rules);
+      // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
+      const termsSig = matcher ? JSON.stringify(terms.rules) : '';
       const bookIndex = bookIndexIn(p, interior, volume);
       const first = bookIndex ? 0 : chainStart(p, interior, volume);
       const prior = new Map<string, IndexHit[]>();
@@ -128,7 +130,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
             prepared.push(pc);
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig, matcher ? matcher.re.source : '']);
+            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig, termsSig]);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);
@@ -145,7 +147,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
           }
           const composed = composeVolume({
             project: p, interior, volume: v, chapters: prepared, layouts, startPage, measurer: m,
-            index: { include: v === volume && (ix.scope === 'volume' || p.volumes.length === 1 || bookIndex), refs: terms.refs, prior: bookIndex ? prior : undefined, volumeLabel },
+            index: { include: ix.scope === 'volume' || p.volumes.length === 1 || (bookIndex && v === volume), refs: terms.refs, prior: bookIndex ? prior : undefined, volumeLabel },
           });
           for (const [k, list] of composed.indexHits) prior.set(k, [...(prior.get(k) ?? []), ...list]);
           totals[v] = { pages: composed.pages.length, first: composed.bodyFirst, last: composed.bodyLast };
