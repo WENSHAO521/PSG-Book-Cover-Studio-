@@ -2,7 +2,8 @@ import { memo } from 'react';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { Jacket } from '../template/Jacket';
-import { TEMPLATES } from '../template/templates';
+import { TEMPLATES, VOLUME_MARKS, volumeNumber } from '../template/templates';
+import type { Palette } from '../core/types';
 
 /** 只顯示封面這一面的縮圖。 */
 export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Book; height: number }) {
@@ -28,6 +29,37 @@ export function TemplateGallery({ book, value, onPick, height = 132 }: { book: B
           <button key={t.id} type="button" role="radio" aria-checked={value === t.id} className="gallery-item" onClick={() => onPick(t.id)} title={t.note}>
             <FrontThumb book={preview} height={height} />
             <span className="gallery-name">{t.name}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** 冊次樣式選擇：每個選項畫出一小塊封面，套用目前的配色與冊次名稱。 */
+export function VolumeMarkPicker({ palette, label, index, value, onPick }: { palette: Palette; label: string; index: number; value: string; onPick: (id: string) => void }) {
+  const vars = {
+    '--psg-paper': palette.paper, '--psg-body': palette.text, '--psg-ink': palette.ink,
+    '--psg-accent': palette.accent, '--psg-band': palette.band, '--psg-price': palette.price, '--psg-h': '84px',
+  } as React.CSSProperties;
+  return (
+    <div className="mark-grid" role="radiogroup" aria-label="冊次樣式">
+      {VOLUME_MARKS.map((m) => {
+        const num = volumeNumber(m, index);
+        const inner = (
+          <>
+            {num && <span className="vol-num">{num}</span>}
+            <span className="vol-text">{label}</span>
+          </>
+        );
+        return (
+          <button key={m.id} type="button" role="radio" aria-checked={value === m.id} className="mark-item" onClick={() => onPick(m.id)} title={m.note}>
+            <span className="psg-jacket tpl-classic mark-preview" data-vol={m.id} style={vars} aria-hidden="true">
+              <span className="face">
+                {m.placement === 'edge' ? <span className="vol-edge">{inner}</span> : <span className="vol">{inner}</span>}
+              </span>
+            </span>
+            <span className="gallery-name">{m.name}</span>
           </button>
         );
       })}

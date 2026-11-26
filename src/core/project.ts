@@ -1,5 +1,5 @@
-import { DEFAULT_TEMPLATE, templateDef, TEMPLATES } from '../template/templates';
-import type { Book, Content, Palette, Project, Spec, Style, Volume, WatermarkStyleId } from './types';
+import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -57,7 +57,7 @@ export const DEFAULT_SPEC: Spec = {
   bindingAllowance: 1,
 };
 
-export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', palette: { ...ORIGINAL_PALETTE } };
+export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', volumeMark: DEFAULT_VOLUME_MARK, palette: { ...ORIGINAL_PALETTE } };
 
 const DEFAULT_HEADINGS = {
   authors: '作者简介',
@@ -163,9 +163,9 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 }
 
 /** 套用模板時連同模板的預設配色一起換上。 */
-export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang'): Style {
+export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, palette: { ...def.palette } };
+  return { template: def.id, watermark, volumeMark, palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
@@ -272,9 +272,11 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
   const template = TEMPLATES.some((x) => x.id === st.template) ? String(st.template) : DEFAULT_TEMPLATE;
   const fb = templateDef(template).palette;
+  const volumeMark = VOLUME_MARKS.some((v) => v.id === st.volumeMark) ? (st.volumeMark as VolumeMarkId) : DEFAULT_VOLUME_MARK;
   const style: Style = {
     template,
     watermark,
+    volumeMark,
     palette: {
       paper: color(pal.paper, fb.paper),
       ink: color(pal.ink, fb.ink),

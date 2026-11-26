@@ -82,9 +82,15 @@ export interface Content {
   headings: Headings;
 }
 
+/** 封面與書脊上的冊次標示樣式。 */
+export type VolumeMarkId =
+  | 'text' | 'seal' | 'stamp' | 'tag' | 'rules' | 'bracket'
+  | 'numeral' | 'roman' | 'underline' | 'outline' | 'ribbon' | 'tab';
+
 export interface Style {
   template: string;
   watermark: WatermarkStyleId;
+  volumeMark: VolumeMarkId;
   palette: Palette;
 }
 

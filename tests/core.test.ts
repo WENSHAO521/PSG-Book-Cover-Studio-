@@ -65,11 +65,13 @@ describe('project files', () => {
     raw.project.style.palette.ink = 'red; background:url(x)';
     raw.project.style.watermark = 'comic-sans';
     raw.project.style.template = 'no-such-template';
+    raw.project.style.volumeMark = 'sparkles';
     const fixed = parseProject(raw);
     expect(fixed.volumes[0]!.spec.spine).toBe(DEFAULT_SPEC.spine);
     expect(fixed.style.palette.ink).toBe('#33251E');
     expect(fixed.style.watermark).toBe('longcang');
     expect(fixed.style.template).toBe('classic');
+    expect(fixed.style.volumeMark).toBe('text');
   });
   it('migrates schema 1 files into a single volume', () => {
     const p = createProject('sample');

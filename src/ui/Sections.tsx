@@ -1,9 +1,9 @@
 import { geometry, suggestedSpine } from '../core/geometry';
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS } from '../core/project';
-import type { Book, Content, Palette, Project, Spec } from '../core/types';
-import { templateDef, TEMPLATES } from '../template/templates';
-import { TemplateGallery } from './Thumbs';
+import type { Book, Content, Palette, Project, Spec, VolumeMarkId } from '../core/types';
+import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
 import { useEditor } from './store';
@@ -27,7 +27,7 @@ export function sectionOf(field: string): SectionId {
   if (['spineTitle'].includes(field)) return 'spine';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
-  if (field === 'volumeLabel' || field === 'volumes') return 'volumes';
+  if (field === 'volumeLabel' || field.startsWith('volumes')) return 'volumes';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages'].includes(field)) return 'spec';
   if (['palette', 'watermarkStyle', 'template'].includes(field)) return 'style';
   return 'cover';
@@ -434,7 +434,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
         <TextInput name="volumeLabel" label="冊次名稱" value={vols[current]?.label ?? ''} placeholder={count > 1 ? `例如：第${cn(current + 1)}卷` : '單冊出版可留空'}
           onChange={(v) => editVol('label', (x) => { x.label = v; })} hint="顯示在封面副書名上方與書脊上；書號與定價在「封底」填寫" />
         {count > 1 && (
-          <Field name="volumes" label="一次命名全部分冊">
+          <Field name="volumes-names" label="一次命名全部分冊">
             {(id) => (
               <div className="chip-row" id={id}>
                 {LABEL_SETS.map((set) => {
@@ -450,6 +450,12 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
             )}
           </Field>
         )}
+      </Group>
+      <Group title="冊次樣式">
+        <p className="note">封面與書脊上的冊次標示，共 {VOLUME_MARKS.length} 種，全部分冊一起套用。</p>
+        <VolumeMarkPicker palette={project.style.palette} index={current} label={vols[current]?.label.trim() || (count > 1 ? `第${cn(current + 1)}册` : '上册')}
+          value={project.style.volumeMark} onPick={(id) => edit('style.volumeMark', (p) => { p.style.volumeMark = id as VolumeMarkId; })} />
+        {count === 1 && !vols[0]?.label.trim() && <p className="note">目前是單冊且沒有冊次名稱，封面不會顯示冊次。</p>}
       </Group>
     </>
   );

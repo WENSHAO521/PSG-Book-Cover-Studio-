@@ -4,7 +4,7 @@ import { bookOf, createProject, createVolume, DEFAULT_SPEC } from '../src/core/p
 import { Jacket } from '../src/template/Jacket';
 import { Sheet } from '../src/template/Sheet';
 import { pageRules } from '../src/template/output';
-import { TEMPLATES } from '../src/template/templates';
+import { TEMPLATES, toRoman, VOLUME_MARKS } from '../src/template/templates';
 
 describe('jacket template', () => {
   it('renders every panel and the project text', () => {
@@ -45,6 +45,26 @@ describe('jacket template', () => {
       expect(!!container.querySelector('.wm')).toBe(t.watermark);
       unmount();
     }
+  });
+  it('offers at least 10 volume mark styles that render on cover and spine', () => {
+    expect(VOLUME_MARKS.length).toBeGreaterThanOrEqual(10);
+    expect(new Set(VOLUME_MARKS.map((m) => m.id)).size).toBe(VOLUME_MARKS.length);
+    const p = createProject('sample');
+    p.volumes[0]!.label = '上册';
+    p.volumes.push(createVolume(DEFAULT_SPEC, '下册'));
+    for (const m of VOLUME_MARKS) {
+      p.style.volumeMark = m.id;
+      const { container, unmount } = render(<Jacket book={bookOf(p, 1)} />);
+      const front = container.querySelector(m.placement === 'edge' ? '.vol-edge' : '.vol');
+      expect(front?.textContent).toContain('下册');
+      expect(container.querySelector('.s-vol')?.textContent).toContain('下册');
+      expect(container.querySelector('.psg-jacket')?.getAttribute('data-vol')).toBe(m.id);
+      unmount();
+    }
+    p.style.volumeMark = 'numeral';
+    expect(render(<Jacket book={bookOf(p, 1)} />).container.querySelector('.vol .vol-num')?.textContent).toBe('02');
+    expect(toRoman(4)).toBe('IV');
+    expect(toRoman(24)).toBe('XXIV');
   });
   it('only draws proof marks on the proof sheet', () => {
     const b = bookOf(createProject('sample'));

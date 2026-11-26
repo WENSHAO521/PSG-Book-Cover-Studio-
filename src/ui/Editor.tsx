@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
@@ -72,6 +72,13 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
   useAutosave(project);
   useShortcuts();
 
+  const openExport = () => {
+    // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
+    const { printVolumes, setPrintVolumes } = useEditor.getState();
+    const all = project.volumes.length > 1 && printVolumes.length === project.volumes.length;
+    if (!all) setPrintVolumes([book.volumeIndex]);
+    setExporting(true);
+  };
   const go = (s: SectionId) => navigate({ view: 'editor', id: project.id, section: s }, true);
   const pick = (field: string) => {
     select(field);
@@ -81,7 +88,7 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
 
   return (
     <div className="workbench">
-      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={() => setExporting(true)} />
+      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
       <aside className="panel panel-edit" aria-label="編輯">
         <nav className="tabs" aria-label="編輯分頁">
           {SECTIONS.map((s) => (
@@ -263,10 +270,6 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const all = project.volumes.map((_, i) => i);
   const scope: 'one' | 'all' = multi && printVolumes.length === project.volumes.length ? 'all' : 'one';
 
-  useEffect(() => {
-    if (printVolumes.length !== project.volumes.length || !multi) setPrintVolumes([volume]);
-    // 只在開啟時決定預設範圍
-  }, []);
 
   const targets = scope === 'all' ? all : [volume];
   const errors = targets.reduce((n, i) => n + (i === volume ? pre.errors : (summaries[i]?.errors ?? 0)), 0);
@@ -345,12 +348,12 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const host = document.getElementById('print-root');
   const volume = useEditor((s) => s.volume);
   const chosen = useEditor((s) => s.printVolumes);
-  const volumes = chosen.length > 1 ? chosen.filter((i) => i < project.volumes.length) : [volume];
-  const key = volumes.join(',');
+  const count = project.volumes.length;
+  const volumes = useMemo(() => (chosen.length > 1 ? chosen.filter((i) => i < count) : [volume]), [chosen, count, volume]);
   useEffect(() => {
     const style = document.getElementById('page-rule');
     if (style) style.textContent = pageRules(project, mode, volumes);
-  }, [project, mode, key]);
+  }, [project, mode, volumes]);
   return host ? createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host) : null;
 }
 

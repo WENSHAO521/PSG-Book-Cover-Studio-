@@ -4,7 +4,7 @@ import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
 import type { Book } from '../core/types';
 import logoSvg from './psg-logo.svg?raw';
-import { templateDef } from './templates';
+import { templateDef, volumeMarkDef, volumeNumber } from './templates';
 
 /**
  * 展開封面。所有模板共用同一份結構，版式差異由 tpl-<id> 樣式決定；
@@ -33,9 +33,18 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
 
   const spineScale = spec.spine < 20 ? Math.max(0.55, spec.spine / 22) : 1;
   const spineAuthors = chunk(names, 3);
+  const mark = volumeMarkDef(style.volumeMark);
+  const volNum = book.volumeCount > 1 ? volumeNumber(mark, book.volumeIndex) : '';
+  const showVol = Boolean(book.volumeLabel || volNum);
+  const volInner = (
+    <>
+      {volNum && <span className="vol-num">{volNum}</span>}
+      {book.volumeLabel && <span className="vol-text">{book.volumeLabel}</span>}
+    </>
+  );
 
   return (
-    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
+    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
           <Label field="headings.authors">{c.headings.authors}</Label>
@@ -109,9 +118,9 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
               ))}
             </div>
           )}
-          {book.volumeLabel && (
-            <div className="s-vol vd" data-field="volumeLabel">
-              {book.volumeLabel}
+          {showVol && (
+            <div className="s-vol" data-field="volumeLabel">
+              {volInner}
             </div>
           )}
           <div className="spine-press" data-field="publisher">
@@ -152,6 +161,11 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
             {spread(c.watermark)}
           </div>
         )}
+        {showVol && mark.placement === 'edge' && (
+          <div className="vol-edge" data-field="volumeLabel">
+            {volInner}
+          </div>
+        )}
         <div className="content">
           <div className="pinyin" data-field="pinyin">
             {lines(c.pinyin)}
@@ -169,9 +183,9 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
               {c.titleLine2}
             </span>
           </h2>
-          {book.volumeLabel && (
+          {showVol && mark.placement === 'inline' && (
             <p className="vol" data-field="volumeLabel">
-              {book.volumeLabel}
+              {volInner}
             </p>
           )}
           {c.subtitle.trim() && (
