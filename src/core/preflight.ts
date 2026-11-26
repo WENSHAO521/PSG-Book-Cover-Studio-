@@ -277,7 +277,8 @@ export function checkTypesetPages(spec: Spec, typesetPages: number, mode: Output
   const off = spine === null || before === null || Math.abs(spine - before) > 0.5;
   return {
     id: 'typeset-pages',
-    severity: off && mode !== 'digital' ? 'error' : 'warning',
+    // 開本還沒填過頁數時（書脊多半是手動設定）只提醒，不擋輸出
+    severity: off && mode !== 'digital' && spec.pages > 0 ? 'error' : 'warning',
     title: `內文排出 ${even} 頁，開本記錄 ${spec.pages || 0} 頁`,
     detail: off
       ? `${spine === null ? '' : `依內文頁數試算書脊約 ${spine} mm，目前 ${spec.spine} mm。`}到內文排版的「頁碼與書前」按「寫入開本」，或在「開本」改頁數。`

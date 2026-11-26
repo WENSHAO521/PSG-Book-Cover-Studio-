@@ -87,7 +87,8 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       run = p.kind === 'blank' ? run + 1 : 0;
       if (run === 2) out.push({ id: `blank-${i}`, severity: 'warning', title: `連續空白頁（#${i}–#${i + 1}）`, detail: '通常是章首必須在右頁、加上前一章剛好結束在右頁造成。可關閉「每章從右頁開始」或調整前一章。', page: i });
     });
-    for (const [i, w] of result.warnings.entries()) out.push({ id: `warn-${i}`, severity: 'warning', title: '排版提示', detail: w });
+    // 缺圖已在上面逐張列出
+    for (const [i, w] of result.warnings.entries()) if (!w.includes('還沒上傳')) out.push({ id: `warn-${i}`, severity: 'warning', title: '排版提示', detail: w });
   }
   if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
   return out;
