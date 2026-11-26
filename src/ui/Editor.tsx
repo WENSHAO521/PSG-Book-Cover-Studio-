@@ -341,7 +341,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.psg.json`, serializeProject(project), 'application/json')}>
+          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.qjyw.json`, serializeProject(project), 'application/json')}>
             下載專案檔
           </button>
           <button type="button" className="btn btn-primary" disabled={blocked} onClick={print}>

@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { fontLoadedFor, parseUnicodeRange } from '../src/core/fonts';
+import { checkTextFonts, parseUnicodeRange } from '../src/core/fonts';
 import { WATERMARKS } from '../src/core/project';
 
 const read = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
@@ -30,17 +30,33 @@ describe('self-hosted fonts', () => {
 
 describe('font loading check', () => {
   const face = (family: string, weight: string, unicodeRange: string, status: string) => ({ family, weight, style: 'normal', unicodeRange, status }) as unknown as FontFace;
+  const run = (faces: FontFace[], families: string[], weight: number, text: string) => {
+    const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
+    checkTextFonts(faces, families, weight, 'normal', text, report);
+    return report;
+  };
   it('parses unicode ranges', () => {
     expect(parseUnicodeRange('U+0020, U+4E00-4E7F, U+30??')).toEqual([[0x20, 0x20], [0x4e00, 0x4e7f], [0x3000, 0x30ff]]);
   });
   it('passes when one of two overlapping slices is loaded', () => {
     const faces = [face('Noto Sans SC', '500', 'U+0030-0039', 'loaded'), face('Noto Sans SC', '500', 'U+0030-0039, U+4E00', 'unloaded')];
-    expect(fontLoadedFor(faces, 'Noto Sans SC', 500, 'normal', '128 0')).toBe(true);
-    expect(fontLoadedFor(faces, 'Noto Sans SC', 500, 'normal', '一')).toBe(false);
+    expect(run(faces, ['Noto Sans SC'], 500, '128 0').notLoaded.size).toBe(0);
+    expect([...run(faces, ['Noto Sans SC'], 500, '一').notLoaded]).toEqual(['Noto Sans SC']);
+  });
+  it('follows the stack to the family that has the glyph and reports uncovered characters', () => {
+    const faces = [face('Noto Sans SC', '400', 'U+4E00-9FFF', 'loaded'), face('Noto Sans KR', '400', 'U+AC00-D7AF', 'unloaded')];
+    const r = run(faces, ['Noto Sans SC', 'Noto Sans KR'], 400, '中한ก');
+    expect([...r.notLoaded]).toEqual(['Noto Sans KR']);
+    expect([...r.uncovered]).toEqual(['ก']);
   });
   it('uses the nearest weight and skips fonts that are not web fonts', () => {
     const faces = [face('Long Cang', '400', '', 'loaded')];
-    expect(fontLoadedFor(faces, 'Long Cang', 500, 'normal', '中')).toBe(true);
-    expect(fontLoadedFor(faces, 'serif', 400, 'normal', '中')).toBeNull();
+    expect(run(faces, ['Long Cang'], 500, '中').notLoaded.size).toBe(0);
+    expect(run(faces, ['serif'], 400, '中').uncovered.size).toBe(0);
+  });
+  it('bundles a font for each extra script', () => {
+    for (const pkg of ['noto-sans-jp', 'noto-sans-kr', 'noto-sans-arabic', 'noto-sans-thai', 'noto-serif-tibetan', 'noto-sans-mongolian']) {
+      expect(fontsCss).toContain(`@fontsource/${pkg}/`);
+    }
   });
 });

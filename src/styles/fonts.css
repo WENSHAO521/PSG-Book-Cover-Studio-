@@ -6,9 +6,13 @@
 @import '@fontsource/noto-sans-sc/600.css';
 @import '@fontsource/noto-sans-sc/700.css';
 @import '@fontsource/noto-sans-sc/900.css';
+@import '@fontsource/noto-sans-tc/300.css';
 @import '@fontsource/noto-sans-tc/400.css';
 @import '@fontsource/noto-sans-tc/500.css';
+@import '@fontsource/noto-sans-tc/600.css';
 @import '@fontsource/noto-sans-tc/700.css';
+@import '@fontsource/noto-sans-tc/900.css';
+@import '@fontsource/noto-serif-tc/400.css';
 @import '@fontsource/noto-serif-tc/300.css';
 @import '@fontsource/noto-serif-tc/500.css';
 @import '@fontsource/noto-serif-tc/600.css';
@@ -30,3 +34,28 @@
 @import '@fontsource/long-cang/400.css';
 @import '@fontsource/zhi-mang-xing/400.css';
 @import '@fontsource/liu-jian-mao-cao/400.css';
+
+/* ---------- 其他語言 ----------
+   每個字族都帶 unicode-range 切片，排在封面字族堆疊的後面：
+   中文字族沒有的字才會用到，而且只下載用到那幾個字所在的切片，沒用到的語言不會下載。 */
+@import '@fontsource/noto-sans-jp/400.css';
+@import '@fontsource/noto-sans-jp/700.css';
+@import '@fontsource/noto-serif-jp/400.css';
+@import '@fontsource/noto-serif-jp/700.css';
+@import '@fontsource/noto-sans-kr/400.css';
+@import '@fontsource/noto-sans-kr/700.css';
+@import '@fontsource/noto-serif-kr/400.css';
+@import '@fontsource/noto-serif-kr/700.css';
+@import '@fontsource/noto-sans/400.css';
+@import '@fontsource/noto-sans/700.css';
+@import '@fontsource/noto-sans-arabic/400.css';
+@import '@fontsource/noto-sans-arabic/700.css';
+@import '@fontsource/noto-naskh-arabic/400.css';
+@import '@fontsource/noto-naskh-arabic/700.css';
+@import '@fontsource/noto-sans-thai/400.css';
+@import '@fontsource/noto-sans-thai/700.css';
+@import '@fontsource/noto-serif-thai/400.css';
+@import '@fontsource/noto-serif-thai/700.css';
+@import '@fontsource/noto-serif-tibetan/400.css';
+@import '@fontsource/noto-serif-tibetan/700.css';
+@import '@fontsource/noto-sans-mongolian/400.css';

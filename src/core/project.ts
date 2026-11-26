@@ -27,6 +27,7 @@ export const FONT_NAMES: Record<string, string> = {
   'Noto Serif SC': '思源宋体',
   'Noto Sans SC': '思源黑体',
   'Noto Serif TC': '思源宋體',
+  'Noto Sans TC': '思源黑體',
   'Noto Serif': 'Noto Serif',
   'IBM Plex Mono': 'IBM Plex Mono',
 };
@@ -72,7 +73,7 @@ export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
 export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
 
 export const DEFAULT_STYLE: Style = {
-  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true,
+  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true, script: 'sc',
   art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...ORIGINAL_PALETTE },
 };
 
@@ -186,7 +187,7 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
+  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, script: 'sc', art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
@@ -225,7 +226,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export class ProjectFileError extends Error {}
 
-/** 讀入 .psg.json。結構錯誤時丟出 ProjectFileError；個別欄位不合法時以預設值補上。 */
+/** 讀入專案檔（.qjyw.json，舊版 .psg.json 也相容）。結構錯誤時丟出 ProjectFileError；個別欄位不合法時以預設值補上。 */
 export function parseProject(raw: string | unknown, { keepId = true } = {}): Project {
   let data: unknown = raw;
   if (typeof raw === 'string') {
@@ -236,7 +237,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     }
   }
   if (!isObj(data) || (data.app !== 'psg-book-cover-studio' && data.schema !== 1 && data.schema !== 2)) {
-    throw new ProjectFileError('這不是 全景印務的專案檔。');
+    throw new ProjectFileError('這不是全景印務的專案檔。');
   }
   const body = isObj(data.project) ? data.project : data;
   if (body.schema !== 1 && body.schema !== 2) throw new ProjectFileError('不支援的專案檔版本。');
@@ -315,6 +316,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     volumeMark,
     logoTone: st.logoTone === 'dark' || st.logoTone === 'light' ? st.logoTone : 'auto',
     booksLogo: st.booksLogo !== false,
+    script: st.script === 'tc' ? 'tc' : 'sc',
     art: parseArt(st.art),
     spineArt: parseSpineArt(st.spineArt),
     palette: {

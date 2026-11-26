@@ -29,10 +29,13 @@
   --psg-shade-clear: rgb(0 0 0 / 0);
   --psg-crease: color-mix(in srgb, var(--psg-accent) 28%, transparent);
 
-  --psg-sans: "Noto Sans SC", "Source Han Sans SC", "Noto Sans TC", "Source Han Sans TC", sans-serif;
-  --psg-serif: "Noto Serif TC", "Source Han Serif TC", "Noto Serif SC", "Source Han Serif SC", serif;
-  --psg-en-serif: "Noto Serif", "Source Serif 4", "Liberation Serif", serif;
-  --psg-mono: "IBM Plex Mono", "Liberation Mono", monospace;
+  /* 全部是本站提供的網路字型。中文字族沒有的字（日文、韓文、希臘文、阿拉伯文、泰文、藏文、蒙古文）依序往後找。 */
+  --psg-world-sans: "Noto Sans JP", "Noto Sans KR", "Noto Sans", "Noto Sans Arabic", "Noto Sans Thai", "Noto Serif Tibetan", "Noto Sans Mongolian";
+  --psg-world-serif: "Noto Serif JP", "Noto Serif KR", "Noto Serif", "Noto Naskh Arabic", "Noto Serif Thai", "Noto Serif Tibetan", "Noto Sans Mongolian";
+  --psg-sans: "Noto Sans SC", "Noto Sans TC", var(--psg-world-sans), sans-serif;
+  --psg-serif: "Noto Serif TC", "Noto Serif SC", var(--psg-world-serif), serif;
+  --psg-en-serif: "Noto Serif", "Noto Serif SC", var(--psg-world-serif), serif;
+  --psg-mono: "IBM Plex Mono", "Noto Sans SC", var(--psg-world-sans), monospace;
 
   display: flex;
   align-items: stretch;
@@ -46,6 +49,13 @@
   letter-spacing: normal;
   text-align: left;
   position: relative;
+}
+/* 繁體書：黑體與宋體都以繁體字形優先 */
+.psg-jacket[data-script="tc"] {
+  --psg-sans: "Noto Sans TC", "Noto Sans SC", var(--psg-world-sans), sans-serif;
+  --psg-serif: "Noto Serif TC", "Noto Serif SC", var(--psg-world-serif), serif;
+  --psg-en-serif: "Noto Serif", "Noto Serif TC", var(--psg-world-serif), serif;
+  --psg-mono: "IBM Plex Mono", "Noto Sans TC", var(--psg-world-sans), monospace;
 }
 .psg-jacket *, .psg-jacket *::before, .psg-jacket *::after { box-sizing: border-box; }
 .psg-jacket p, .psg-jacket h2, .psg-jacket ul { max-width: none; }

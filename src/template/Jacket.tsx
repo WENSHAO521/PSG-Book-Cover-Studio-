@@ -93,7 +93,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   );
 
   return (
-    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
+    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-script={style.script} lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
           {panelArt('backFlap')}
@@ -223,7 +223,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
             className="wm"
             data-pos={style.wm.position}
             data-field="watermark"
-            style={{ fontFamily: `"${wm.family}", serif`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
+            style={{ fontFamily: `"${wm.family}", var(--psg-serif)`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
           >
             {spread(c.watermark)}
           </div>

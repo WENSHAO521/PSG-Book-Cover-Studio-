@@ -112,3 +112,16 @@ describe('image resolution', () => {
     expect(checkContent(p, 'digital').find((f) => f.id === 'img-cover')).toBeUndefined();
   });
 });
+
+describe('chinese script', () => {
+  it('defaults to simplified, round-trips traditional and marks the jacket language', () => {
+    const p = createProject('sample');
+    expect(p.style.script).toBe('sc');
+    p.style.script = 'tc';
+    expect(parseProject(serializeProject(p)).style.script).toBe('tc');
+    const { container } = render(<Jacket book={bookOf(p)} />);
+    const jacket = container.querySelector('.psg-jacket');
+    expect(jacket?.getAttribute('data-script')).toBe('tc');
+    expect(jacket?.getAttribute('lang')).toBe('zh-Hant');
+  });
+});

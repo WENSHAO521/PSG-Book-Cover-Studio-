@@ -29,29 +29,50 @@ function info(f: FontFace): Face {
   return hit;
 }
 
-/**
- * 檢查一段文字在指定字族、字重下是否都已有載入的字型切片。
- * 不用 FontFaceSet.check()：本站字型的切片範圍會重疊（例如數字同時出現在兩個切片），
- * 只要其中一片沒載入 check() 就回傳 false，即使畫面已經正確顯示。
- * 回傳 null 表示這個字族不是網路字型（例如系統通用字族），不需要檢查。
- */
-export function fontLoadedFor(fonts: Iterable<FontFace>, family: string, weight: number, style: string, text: string): boolean | null {
-  const all: Face[] = [];
-  for (const f of fonts) {
-    const fi = info(f);
-    if (fi.family === family) all.push(fi);
-  }
-  if (all.length === 0) return null;
+export interface TextFontReport {
+  /** 文字實際落到的字族中，切片還沒載入的 */
+  notLoaded: Set<string>;
+  /** 整個字族堆疊都沒有字形的字元（會以系統字型或豆腐方塊顯示） */
+  uncovered: Set<string>;
+}
+
+/** 某字族在指定字重、字型樣式下，瀏覽器會選用的那一組 face（最接近的字重）。 */
+function facesFor(byFamily: Map<string, Face[]>, family: string, weight: number, style: string): Face[] {
+  const all = byFamily.get(family) ?? [];
   const sameStyle = all.filter((f) => f.style === style);
   const pool = sameStyle.length ? sameStyle : all;
-  // 瀏覽器選最接近的字重；這裡取距離最近的那一組
   const dist = (f: Face) => (weight < f.weight[0] ? f.weight[0] - weight : weight > f.weight[1] ? weight - f.weight[1] : 0);
   const best = Math.min(...pool.map(dist));
-  const faces = pool.filter((f) => dist(f) === best);
+  return pool.filter((f) => dist(f) === best);
+}
+
+/**
+ * 依字族堆疊逐字檢查：每個字從第一個字族往後找，找到有這個字的字族就檢查切片是否已載入；
+ * 堆疊裡的網路字型都沒有這個字，就記為缺字。通用字族（serif、sans-serif 等）不算。
+ */
+export function checkTextFonts(fonts: Iterable<FontFace>, families: string[], weight: number, style: string, text: string, report: TextFontReport) {
+  const byFamily = new Map<string, Face[]>();
+  for (const f of fonts) {
+    const fi = info(f);
+    if (!families.includes(fi.family)) continue;
+    const list = byFamily.get(fi.family) ?? [];
+    list.push(fi);
+    byFamily.set(fi.family, list);
+  }
+  const web = families.filter((f) => byFamily.has(f));
+  if (web.length === 0) return;
+  const chosen = new Map(web.map((f) => [f, facesFor(byFamily, f, weight, style)] as const));
   for (const ch of new Set(text.replace(/\s+/g, ''))) {
     const cp = ch.codePointAt(0)!;
-    const covering = faces.filter((f) => f.ranges.some(([a, b]) => cp >= a && cp <= b));
-    if (covering.length && !covering.some((f) => f.face.status === 'loaded')) return false;
+    if (cp < 0x20 || (cp >= 0xfe00 && cp <= 0xfe0f) || cp === 0x200b || cp === 0x200d) continue; // 控制字元與變體選擇符
+    let found = false;
+    for (const family of web) {
+      const covering = chosen.get(family)!.filter((f) => f.ranges.some(([a, b]) => cp >= a && cp <= b));
+      if (!covering.length) continue;
+      found = true;
+      if (!covering.some((f) => f.face.status === 'loaded')) report.notLoaded.add(family);
+      break;
+    }
+    if (!found) report.uncovered.add(ch);
   }
-  return true;
 }

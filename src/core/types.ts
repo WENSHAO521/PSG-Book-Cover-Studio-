@@ -171,6 +171,8 @@ export interface SpineArt {
   opacity: number;
 }
 
+export type ChineseScript = 'sc' | 'tc';
+
 export interface Style {
   template: string;
   watermark: WatermarkStyleId;
@@ -180,6 +182,8 @@ export interface Style {
   logoTone: LogoTone;
   /** 封底左下角的 Panorama Scholarly Books 品牌標誌 */
   booksLogo: boolean;
+  /** 封面中文字形：簡體書用簡體字形優先，繁體書用繁體（台灣）字形優先 */
+  script: ChineseScript;
   art: CoverArt;
   spineArt: SpineArt;
   palette: Palette;
