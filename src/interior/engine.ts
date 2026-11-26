@@ -116,7 +116,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const label = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
-  const titleRuns = own ? [{ t: own.title }] : parsed.title;
+  const titleRuns = markRuns(own ? [{ t: own.title }] : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
   let fig = 0;
   let tbl = 0;
@@ -188,7 +188,8 @@ export interface ChapterLayout {
 // ---------- 量測 ----------
 
 const NO_START = new Set([...'，。、；：？！）」』】》〉〕］｝’”…—·・%‰,.;:?!)]}ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ\uFFFC']);
-const NO_END = new Set([...'（「『【《〈〔［｛‘“([{']);
+// 索引標記（U+200B）不留在頁尾，跟著後面的詞換頁
+const NO_END = new Set([...'（「『【《〈〔［｛‘“([{\u200B']);
 const LATIN_WORD = /[A-Za-z0-9À-ɏ'’-]/;
 
 export class Measurer {

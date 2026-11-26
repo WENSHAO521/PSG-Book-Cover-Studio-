@@ -84,34 +84,47 @@ export function termMatcher(rules: TermRule[]): TermMatcher | null {
 /** 在文字裡每個詞出現處前面插入索引標記（程式碼不標）。 */
 export function markRuns(runs: Run[], m: TermMatcher | null): Run[] {
   if (!m) return runs;
+  const isText = (r: Run) => !!r.t && !r.code && !r.fn && !r.br && !r.ix;
   const out: Run[] = [];
-  for (const r of runs) {
-    if (!r.t || r.code || r.fn || r.br || r.ix) {
-      out.push(r);
+  let i = 0;
+  while (i < runs.length) {
+    if (!isText(runs[i]!)) {
+      out.push(runs[i]!);
+      i++;
       continue;
     }
+    // 相連的文字段（粗體、強調等格式不同也算）合起來比對，詞可以跨格式，西文詞邊界也看整段
+    let j = i;
+    while (j < runs.length && isText(runs[j]!)) j++;
+    const seg = runs.slice(i, j);
+    const text = seg.map((r) => r.t).join('');
+    const starts: { pos: number; key: string }[] = [];
     const re = new RegExp(m.re.source, 'g');
-    let last = 0;
     let hit: RegExpExecArray | null;
-    let changed = false;
-    while ((hit = re.exec(r.t))) {
+    while ((hit = re.exec(text))) {
       if (!hit[0]) {
         re.lastIndex++;
         continue;
       }
       const key = m.keyOf.get(hit[0]);
-      if (!key) continue;
-      if (hit.index > last) out.push({ ...r, t: r.t.slice(last, hit.index) });
-      out.push({ t: '', ix: key });
-      last = hit.index;
-      re.lastIndex = hit.index + hit[0].length;
-      changed = true;
-      // 詞本身留在下一段文字裡
-      out.push({ ...r, t: r.t.slice(last, re.lastIndex) });
-      last = re.lastIndex;
+      if (key) starts.push({ pos: hit.index, key });
     }
-    if (!changed) out.push(r);
-    else if (last < r.t.length) out.push({ ...r, t: r.t.slice(last) });
+    let pos = 0;
+    let k = 0;
+    for (const r of seg) {
+      const stop = pos + r.t.length;
+      let from = pos;
+      while (k < starts.length && starts[k]!.pos < stop) {
+        const p = starts[k]!.pos;
+        if (p > from) out.push({ ...r, t: r.t.slice(from - pos, p - pos) });
+        out.push({ t: '', ix: starts[k]!.key });
+        from = p;
+        k++;
+      }
+      if (from < stop) out.push(from === pos ? r : { ...r, t: r.t.slice(from - pos) });
+      pos = stop;
+    }
+    i = j;
   }
   return out;
 }
@@ -317,7 +330,7 @@ export function folioList(hits: IndexHit[], opts: { en: boolean; volumeLabel?: (
       v = h.volume;
     }
     let j = i;
-    while (j + 1 < hits.length && hits[j + 1]!.volume === h.volume && hits[j + 1]!.page === hits[j]!.page + 1) j++;
+    while (j + 1 < hits.length && hits[j + 1]!.volume === h.volume && hits[j + 1]!.page === hits[j]!.page + 1 && sameSystem(hits[j]!.folio, hits[j + 1]!.folio)) j++;
     chunk.push(j > i ? `${h.folio}–${hits[j]!.folio}` : h.folio);
     i = j;
   }
@@ -325,6 +338,9 @@ export function folioList(hits: IndexHit[], opts: { en: boolean; volumeLabel?: (
   const text = parts.join(opts.en ? '; ' : '；');
   return textHTML(text, opts.vertical);
 }
+
+/** 羅馬數字（書前）與阿拉伯數字（正文）頁碼不能合併成一個範圍。 */
+const sameSystem = (a: string, b: string) => /^\d+$/.test(a) === /^\d+$/.test(b);
 
 export interface IndexAtom {
   html: string;

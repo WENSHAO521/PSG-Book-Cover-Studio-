@@ -34,6 +34,19 @@ describe('index marks', () => {
   });
 });
 
+describe('review fixes for the index', () => {
+  it('matches terms across bold or italic boundaries and checks Latin edges on the whole word', () => {
+    const m = termMatcher(parseTerms('農村改革\nAI').rules);
+    const runs = markRuns([{ t: '推動農村' }, { t: '改革', b: true }, { t: '與 M' }, { t: 'AI', b: true }, { t: 'N' }], m);
+    expect(runs.filter((r) => r.ix).map((r) => r.ix)).toEqual(['農村改革']);
+    expect(runsText(runs)).toBe('推動農村改革與 MAIN');
+    expect(runs.find((r) => r.t === '改革')?.b).toBe(true);
+  });
+  it('does not merge a Roman front-matter page and an Arabic body page into one range', () => {
+    expect(folioList([hit(3, 'iv'), hit(4, '1'), hit(5, '2')], { en: false })).toBe('iv，1–2');
+  });
+});
+
 describe('index sorting', () => {
   it('knows stroke counts and pinyin initials', () => {
     expect(strokes('一')).toBe(1);
