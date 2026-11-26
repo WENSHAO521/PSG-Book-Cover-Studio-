@@ -1,3 +1,4 @@
+import { parseBookSet, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
@@ -207,6 +208,7 @@ export function bookOf(p: Project, index = 0): Book {
     volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
     volumeIndex: i,
     volumeCount: p.volumes.length,
+    set: setInfoOf(p),
   };
 }
 
@@ -332,6 +334,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);
+  const set = parseBookSet(body.set);
   return {
     schema: 2,
     id: keepId && str(body.id) ? str(body.id) : uid(),
@@ -342,6 +345,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     style,
     volumes,
     ...(interior ? { interior } : {}),
+    ...(set ? { set } : {}),
   };
 }
 

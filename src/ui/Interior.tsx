@@ -20,6 +20,7 @@ import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './int
 import { navigate } from './route';
 import type { InteriorTab } from './route';
 import { useEditor } from './store';
+import { StudioSwitch } from './StudioSwitch';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引' };
@@ -189,10 +190,7 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
         <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
       </div>
-      <nav className="studio-switch" aria-label="切換工作區">
-        <a href={`#/book/${encodeURIComponent(project.id)}/cover`}>封面</a>
-        <a href={`#/layout/${encodeURIComponent(project.id)}/text`} aria-current="page">內文</a>
-      </nav>
+      <StudioSwitch project={project} current="interior" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
       <div className="topbar-actions">
         <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>

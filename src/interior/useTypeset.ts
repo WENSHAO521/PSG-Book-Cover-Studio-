@@ -86,8 +86,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
   const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, inputs: null });
 
   // 版權頁與扉頁會用到的書稿資料
-  const { content, volumes } = project;
-  const inputs: Inputs = [interior, content, volumes, volume];
+  const { content, volumes, set } = project;
+  const inputs: Inputs = [interior, content, volumes, set, volume];
   useEffect(() => {
     let alive = true;
     const runInputs = inputs;
