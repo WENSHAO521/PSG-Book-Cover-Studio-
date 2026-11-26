@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
-import { bookOf, volumeName } from '../core/project';
+import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
@@ -16,6 +16,9 @@ import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
 import { ColophonPage } from './SectionsExtra';
+import { specSheet } from '../core/specsheet';
+import { download } from './download';
+import { PdfFinish } from './PdfFinish';
 import { downloadProject, SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
@@ -239,7 +242,7 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
         </section>
       )}
-      <p className="note check-foot">輸出為 RGB 向量 PDF。若印廠要求 CMYK 或 PDF/X-4，請在 Acrobat Pro 轉換並保留 TrimBox 與 BleedBox。</p>
+      <p className="note check-foot">輸出為 RGB 向量 PDF。存好後在「輸出」的第二步加上裁切框與出血框；印廠要求 CMYK 或 PDF/X-4 時，再用 Acrobat Pro 轉換。</p>
     </>
   );
 }
@@ -344,6 +347,9 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
+          <button type="button" className="btn btn-outline" onClick={() => download(`${fullTitle(project.content) || project.name}_印製規格單.txt`, specSheet(project), 'text/plain')}>
+            印製規格單
+          </button>
           <button type="button" className="btn btn-outline" onClick={() => downloadProject(project)}>
             下載專案檔
           </button>
@@ -351,6 +357,18 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             {checking ? '檢查中' : '列印為 PDF'}
           </button>
         </div>
+        {mode !== 'digital' && (
+          <PdfFinish
+            filename={`${fileTitle(project, mode, targets)}_交印.pdf`}
+            options={{
+              targets: targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, label: `${volumeName(project, i)}封面` }; }),
+              title: `${fullTitle(project.content) || project.name}（封面）`,
+              author: authorNames(project.content).join('、'),
+              subject: project.content.subtitle,
+              keywords: project.content.keywords,
+            }}
+          />
+        )}
         <ImageExport project={project} volume={volume} />
       </form>
     </dialog>

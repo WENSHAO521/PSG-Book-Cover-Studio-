@@ -3,7 +3,7 @@ import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
 import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
-import { volumeName } from '../core/project';
+import { authorNames, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Chapter, ChapterKind, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
 import type { ComposedVolume } from '../interior/compose';
@@ -19,6 +19,8 @@ import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fie
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { navigate } from './route';
 import type { InteriorTab } from './route';
+import { signatureFill } from '../core/specsheet';
+import { PdfFinish } from './PdfFinish';
 import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
@@ -1081,6 +1083,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const r = ts.result!;
   const size = ts.size;
   const overflow = r.pages.filter((p) => p.overflow).length;
+  const fill = signatureFill(r.pages.length, project.content.colophon.sheetsPerSheet);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -1129,6 +1132,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
+            <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
           {overflow > 0 && <p className="dialog-alert" role="alert">有 {overflow} 頁內容超出版心（預覽中以紅框標示），建議先調整圖片寬度或拆開表格。</p>}
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
@@ -1136,6 +1140,17 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
             <button type="button" className="btn btn-primary" disabled={!ts.fresh} onClick={() => setGo(true)}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
           </div>
+          <PdfFinish
+            filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
+            options={{
+              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, label: '內文' }],
+              title: fullTitle(project.content) || project.name,
+              author: authorNames(project.content).join('、'),
+              subject: project.content.subtitle,
+              keywords: project.content.keywords,
+              outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+            }}
+          />
         </form>
       </dialog>
       {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}
