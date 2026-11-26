@@ -2,16 +2,17 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
-import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
-import type { Chapter, ChapterKind, Interior, InteriorLayout, Project } from '../core/types';
+import type { Chapter, ChapterKind, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
+import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
-import { useTypeset, volumeChapters } from '../interior/useTypeset';
+import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fields';
@@ -21,7 +22,7 @@ import type { InteriorTab } from './route';
 import { useEditor } from './store';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 
-const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼' };
+const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
 
 export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
@@ -158,6 +159,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
           {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} />}
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
+          {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
         </div>
       </aside>
       <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0} />
@@ -418,6 +420,7 @@ function MarkdownHelp() {
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
         <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
+        <dt><code>[[詞]]</code> <code>[[顯示|索引詞]]</code></dt><dd>索引標記，書末自動排出索引與頁碼（詳見「索引」分頁）</dd>
         <dt><code>***</code></dt><dd>分隔符號</dd>
         <dt><code>{'<!-- pagebreak -->'}</code></dt><dd>強制換頁</dd>
       </dl>
@@ -433,6 +436,7 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
   { label: '引文', title: '引文', make: (s) => ({ text: `> ${s || '引文'}`, line: true }) },
   { label: '清單', title: '項目清單', make: (s) => ({ text: (s || '項目').split('\n').map((l) => `- ${l}`).join('\n'), line: true }) },
   { label: '注', title: '頁下注', make: (_s, n) => ({ text: `[^${n}]`, note: `[^${n}]: 注釋內容` }) },
+  { label: '索引', title: '把選取的詞標記為索引詞條', make: (s) => ({ text: `[[${s || '詞條'}]]` }) },
   { label: '表', title: '表格', make: () => ({ text: '表 1 表格標題\n\n| 項目 | 數值 | 說明 |\n| :--- | ---: | :--- |\n| 甲 | 1 | 說明 |\n| 乙 | 2 | 說明 |', line: true }) },
   { label: '分隔', title: '分隔符號', make: () => ({ text: '***', line: true }) },
   { label: '換頁', title: '強制換頁', make: () => ({ text: '<!-- pagebreak -->', line: true }) },
@@ -646,27 +650,37 @@ function DesignPanel({ project, interior, volume }: { project: Project; interior
   const size = { width: spec.trimWidth, height: spec.trimHeight };
   const textW = spec.trimWidth - l.marginInner - l.marginOuter;
   const textH = spec.trimHeight - l.marginTop - l.marginBottom;
-  const colW = l.columns === 2 ? (textW - 6) / 2 : textW;
+  const vertical = isVertical(l);
   const charMm = (l.fontSize * 25.4) / 72;
+  // 直排：行長是版心高（分兩欄時上下各一半），行數由版心寬決定
+  const lineLen = vertical ? textH : textW;
+  const colW = l.columns === 2 ? (lineLen - 6) / 2 : lineLen;
   const perLine = Math.floor(colW / charMm);
-  const lines = Math.floor(textH / (charMm * l.leading));
+  const lines = Math.floor((vertical ? textW : textH) / (charMm * l.leading));
   const tpl = interiorTemplate(l.template);
   const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => tpl.defaults[k] !== l[k]);
   return (
     <>
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
-        <div className="gallery ip-gallery" role="radiogroup" aria-label="版式模板">
-          {INTERIOR_TEMPLATES.map((t) => (
-            <TemplateCard key={t.id} id={t.id} layout={l} size={size} current={t.id === l.template}
-              onPick={() => editInterior('template', (it) => { it.layout = layoutFor(t.id, it.layout.script); })} />
-          ))}
-        </div>
+        {([['horizontal', '橫排'], ['vertical', '直排']] as const).map(([dir, name]) => (
+          <div key={dir} className="ip-gallery-group">
+            <p className="ip-gallery-label">{name}<span className="muted num">{INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === dir).length} 套</span></p>
+            <div className="gallery ip-gallery" role="radiogroup" aria-label={`${name}版式模板`}>
+              {INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === dir).map((t) => (
+                <TemplateCard key={t.id} id={t.id} layout={l} size={size} current={t.id === l.template}
+                  onPick={() => editInterior('template', (it) => { it.layout = layoutFor(t.id, it.layout.script); })} />
+              ))}
+            </div>
+          </div>
+        ))}
         <p className="note">{tpl.name}：{tpl.note}。換模板會把下方設定換成該模板的預設值。</p>
         {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })}>恢復模板預設值</button>}
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">文字</legend>
+        <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
+        {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊。“彎引號”自動改為「直角引號」，一兩位數字直立合字，圖片不旋轉。</p>}
         <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
         <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
         <Segmented label="中文字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; if (it.front.tocTitle === '目录' || it.front.tocTitle === '目錄') it.front.tocTitle = v === 'tc' ? '目錄' : '目录'; })} />
@@ -679,7 +693,7 @@ function DesignPanel({ project, interior, volume }: { project: Project; interior
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">版心</legend>
-        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, '雙欄']]} onChange={(v) => set('columns', v)} />
+        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
         <div className="field-pair">
           <NumberInput name="layout.marginTop" label="天頭" value={l.marginTop} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginTop', v)} />
           <NumberInput name="layout.marginBottom" label="地腳" value={l.marginBottom} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginBottom', v)} />
@@ -689,14 +703,14 @@ function DesignPanel({ project, interior, volume }: { project: Project; interior
         <dl className="readout">
           <dt>開本</dt><dd className="num">{spec.trimWidth} × {spec.trimHeight} mm（取自{project.volumes.length > 1 ? `${volumeName(project, volume)}的` : ''}封面開本）</dd>
           <dt>版心</dt><dd className="num">{textW.toFixed(1)} × {textH.toFixed(1)} mm</dd>
-          <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行</dd>
+          <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行{vertical ? '（直行）' : ''}</dd>
         </dl>
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">章節與注釋</legend>
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
-        <Toggle label="每章從右頁開始" checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在右頁時，自動插入空白頁" />
+        <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </fieldset>
@@ -751,7 +765,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
           </>
         )}
-        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在右頁。</p>
+        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">{multi ? '各冊正文起始頁碼' : '正文起始頁碼'}</legend>
@@ -797,6 +811,128 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         </div>
         <p className="note">寫入開本後，封面的書脊試算{spec.autoSpine ? '會自動更新書脊寬度' : '會用這個頁數；在封面「開本」開啟「自動書脊」即可自動算寬度'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
       </fieldset>
+    </>
+  );
+}
+
+// ---------- 索引 ----------
+
+function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+  // 詞表一改就要全書重排，先存在本地，停手 0.8 秒或離開欄位才寫入
+  const [text, setText] = useState(value);
+  const latest = useRef(value);
+  useEffect(() => {
+    if (value !== latest.current) {
+      latest.current = value;
+      setText(value);
+    }
+  }, [value]);
+  useEffect(() => {
+    if (text === latest.current) return;
+    const t = setTimeout(() => { latest.current = text; onCommit(text); }, 800);
+    return () => clearTimeout(t);
+  }, [text, onCommit]);
+  return (
+    <>
+      <label className="field-label" htmlFor="ix-terms">自動標記的詞表</label>
+      <textarea id="ix-terms" className="input ix-terms" spellCheck={false} rows={8} value={text}
+        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n陶淵明 → 陶潛'}
+        onChange={(e) => setText(e.target.value)}
+        onBlur={() => { if (text !== latest.current) { latest.current = text; onCommit(text); } }} />
+    </>
+  );
+}
+
+function IndexPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
+  const editInterior = useEditInterior();
+  const ix = indexOf(interior);
+  const multi = project.volumes.length > 1;
+  const vertical = isVertical(interior.layout);
+  const set = <K extends keyof IndexSettings>(k: K, v: IndexSettings[K]) => editInterior(`index.${k}`, (it) => { it.index[k] = v; });
+  const commitTerms = useRef((v: string) => set('terms', v));
+  commitTerms.current = (v: string) => set('terms', v);
+  const onCommit = useMemo(() => (v: string) => commitTerms.current(v), []);
+  const r = ts.result;
+  const groups = r?.index ?? [];
+  const en = interior.layout.template === 'western';
+  const entries = groups.reduce((n, g) => n + g.entries.reduce((k, e) => k + 1 + e.subs.length, 0), 0);
+  const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
+  const terms = parseTerms(ix.terms);
+  // 詞表裡在本冊找不到的詞
+  const hitKeys = new Set(r ? [...r.indexHits.keys()] : []);
+  const missing = r ? terms.rules.filter((t) => !hitKeys.has(t.key)).map((t) => t.text) : [];
+  const lastVolume = project.volumes.length - 1;
+  const here = !multi || ix.scope === 'volume' || bookIndexIn(project, interior, volume);
+  const label = multi && ix.scope === 'book' && !continuousPaging(project, interior) ? (v: number) => project.volumes[v]?.label.trim() || `第 ${v + 1} 冊` : undefined;
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">書末索引</legend>
+        <Toggle label="產生書末索引" checked={ix.enabled} onChange={(v) => set('enabled', v)} hint="有標記的詞才會列入；索引排在書後章節之後，並自動加進目錄" />
+        {ix.enabled && (
+          <>
+            <TextInput name="index.title" label="索引標題" value={ix.title} onChange={(v) => set('title', v)} />
+            <Segmented label="排序" value={ix.sort} options={[['stroke', '筆畫'], ['pinyin', '漢語拼音']]} onChange={(v) => set('sort', v)} />
+            <p className="field-hint">{ix.sort === 'stroke' ? '依首字筆畫分組（一畫、二畫…），同筆畫依 Unicode 筆畫字序；西文條目排在最後。' : '依拼音首字母分組（A、B、C…），同音依聲調；西文條目併入同字母。'}</p>
+            <Segmented label="欄數" value={ix.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
+            {multi && (
+              <Segmented label="分冊" value={ix.scope} options={[['book', '全書索引放在最後一冊'], ['volume', '每冊各附本冊索引']]} onChange={(v) => set('scope', v)} />
+            )}
+          </>
+        )}
+      </fieldset>
+      {ix.enabled && (
+        <>
+          <section className="group">
+            <h2 className="group-title">標記詞條</h2>
+            <TermsEditor value={ix.terms} onCommit={onCommit} />
+            <p className="note">詞表裡的詞會在全書正文、標題、圖表說明與注釋中自動標記，不改動稿件。「別名 = 索引詞」把別名歸到同一條；「主詞!子詞」排成子條目；「甲 → 乙」產生「甲{"\u3000"}見乙」的參見條目；# 開頭為備註。</p>
+            <details className="md-help">
+              <summary>在稿件裡手動標記</summary>
+              <dl>
+                <dt><code>[[孔子]]</code></dt><dd>顯示「孔子」，並列入索引</dd>
+                <dt><code>[[夫子|孔子]]</code></dt><dd>顯示「夫子」，頁碼記在「孔子」條下</dd>
+                <dt><code>[[|孔子]]</code></dt><dd>不顯示文字，只在這一頁記一筆（適合整段在講某人時）</dd>
+                <dt><code>[[|改革!農村改革]]</code></dt><dd>子條目：排在「改革」之下</dd>
+              </dl>
+              <p className="note">章節編輯器的「索引」按鈕會把選取的文字包成 <code>[[ ]]</code>。</p>
+            </details>
+          </section>
+          <section className="group">
+            <div className="ch-head">
+              <h2 className="group-title">{here ? '索引預覽' : '本冊標記'}</h2>
+              {r && <span className="muted num ch-sum">{here ? `${entries} 條 · ` : ''}本冊 {marks} 處標記</span>}
+            </div>
+            {!r ? <p className="muted">排版中…</p> : !here ? (
+              <p className="note">全書索引排在{project.volumes[lastVolume]?.label.trim() || '最後一冊'}，切換到那一冊即可預覽；本冊的頁碼會一起收入。</p>
+            ) : groups.length === 0 ? (
+              <p className="muted">還沒有標記任何詞。在上方詞表輸入詞語，或在稿件裡用 <code>[[詞]]</code> 標記。</p>
+            ) : (
+              <>
+                {r.indexStart >= 0 && <p className="note num">索引共 {r.pages.length - r.indexStart} 頁，從第 {r.pages[r.indexStart]?.folio} 頁起。</p>}
+                <div className="ix-preview">
+                  {groups.map((g) => (
+                    <div key={g.label} className="ix-group">
+                      <p className="ix-g">{g.label}</p>
+                      {g.entries.map((e) => (
+                        <div key={e.term}>
+                          <p className="ix-e"><span>{e.term}</span>{e.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(e.hits, { en, volumeLabel: label }) }} />}{e.see && <span className="muted">{en ? 'see ' : '見'}{e.see}</span>}</p>
+                          {e.subs.map((sub) => (
+                            <p key={sub.term} className="ix-e is-sub"><span>{sub.term}</span>{sub.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(sub.hits, { en, volumeLabel: label }) }} />}{sub.see && <span className="muted">{en ? 'see ' : '見'}{sub.see}</span>}</p>
+                          ))}
+                        </div>
+                      ))}
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
+            {missing.length > 0 && (
+              <p className="note is-warn">詞表中有 {missing.length} 個詞在{multi ? '本冊' : '書中'}沒有出現：{missing.slice(0, 12).join('、')}{missing.length > 12 ? ' 等' : ''}</p>
+            )}
+          </section>
+        </>
+      )}
     </>
   );
 }
@@ -898,7 +1034,7 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${spread ? ' is-spread' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}`} style={{ zoom: z } as CSSProperties}
               onClick={(e) => {
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
                 if (id) onPick(id);

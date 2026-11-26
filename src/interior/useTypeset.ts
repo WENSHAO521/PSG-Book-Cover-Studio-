@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react';
-import { chapterTitle, findImage, interiorOf, isUnnumbered } from '../core/interior';
+import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
+import { volumeName } from '../core/project';
 import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
+import { parseTerms, termMatcher } from './indexer';
+import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume } from './compose';
 import { loadFonts, Measurer, paginateChapter, prepareChapter } from './engine';
@@ -67,6 +70,15 @@ function chainStart(p: Project, interior: Interior, v: number): number {
   return k;
 }
 
+/** 全書索引排在最後一冊；排最後一冊時要先排完前面各冊才知道頁碼。 */
+export const bookIndexIn = (p: Project, interior: Interior, v: number) => {
+  const ix = indexOf(interior);
+  return ix.enabled && ix.scope === 'book' && p.volumes.length > 1 && v === p.volumes.length - 1;
+};
+
+/** 各冊頁碼都接續上一冊時，全書索引不必標冊名。 */
+export const continuousPaging = (p: Project, interior: Interior) => p.volumes.every((v, i) => i === 0 || interior.paging[v.id]?.startPage === null);
+
 export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
@@ -90,7 +102,13 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const p = project;
       const layout = interior.layout;
       const numbers = chapterNumbers(interior, p.volumes.length);
-      const first = chainStart(p, interior, volume);
+      const ix = indexOf(interior);
+      const terms = ix.enabled ? parseTerms(ix.terms) : { rules: [], refs: [] };
+      const matcher = termMatcher(terms.rules);
+      const bookIndex = bookIndexIn(p, interior, volume);
+      const first = bookIndex ? 0 : chainStart(p, interior, volume);
+      const prior = new Map<string, IndexHit[]>();
+      const volumeLabel = bookIndex && !continuousPaging(p, interior) ? (v: number) => volumeName(p, v) : undefined;
       const totals: Typeset['totals'] = {};
       let startPage = 1;
       let result: ComposedVolume | null = null;
@@ -107,10 +125,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
           const prepared: PreparedChapter[] = [];
           const layouts = new Map<string, ChapterLayout>();
           for (const ch of chapters) {
-            const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images);
+            const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
             prepared.push(pc);
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig]);
+            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig, matcher ? matcher.re.source : '']);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);
@@ -125,7 +143,11 @@ export function useTypeset(project: Project, volume: number): Typeset {
             done++;
             setState((s) => ({ ...s, progress: done / total }));
           }
-          const composed = composeVolume({ project: p, interior, volume: v, chapters: prepared, layouts, startPage, measurer: m });
+          const composed = composeVolume({
+            project: p, interior, volume: v, chapters: prepared, layouts, startPage, measurer: m,
+            index: { include: v === volume && (ix.scope === 'volume' || p.volumes.length === 1 || bookIndex), refs: terms.refs, prior: bookIndex ? prior : undefined, volumeLabel },
+          });
+          for (const [k, list] of composed.indexHits) prior.set(k, [...(prior.get(k) ?? []), ...list]);
           totals[v] = { pages: composed.pages.length, first: composed.bodyFirst, last: composed.bodyLast };
           if (v === volume) result = composed;
           // 下一冊若接續本冊

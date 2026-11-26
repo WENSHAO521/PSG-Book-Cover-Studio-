@@ -3,7 +3,8 @@
  *
  * 支援：# 章名、## ### #### 標題、段落、**粗體**、*強調*、`程式碼`、^上標^、~下標~、
  * 引文（>）、清單（- 1.）、表格（| |）、獨立一行的圖片 ![圖說](檔名){width=60%}、
- * 注釋 [^1] 與 [^1]: 內容、行內注 ^[內容]、分隔線（---）、分頁（<!-- pagebreak --> 或 \newpage）、程式碼區塊。
+ * 注釋 [^1] 與 [^1]: 內容、行內注 ^[內容]、分隔線（---）、分頁（<!-- pagebreak --> 或 \newpage）、程式碼區塊、
+ * 索引標記 [[詞]]、[[顯示文字|索引詞]]、[[|只標記不顯示]]（索引詞可寫「主詞!子詞」或「別名→參見詞」）。
  */
 
 export interface Run {
@@ -17,6 +18,8 @@ export interface Run {
   fn?: string;
   /** 強制換行 */
   br?: boolean;
+  /** 索引標記：索引詞，t 為空；排版後依所在頁產生書末索引 */
+  ix?: string;
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
@@ -44,7 +47,7 @@ interface InlineCtx {
   inlineCount: { n: number };
 }
 
-type Flags = Omit<Run, 't' | 'fn' | 'br'>;
+type Flags = Omit<Run, 't' | 'fn' | 'br' | 'ix'>;
 
 function findClose(s: string, from: number, marker: string): number {
   for (let i = from; i < s.length; i++) {
@@ -98,6 +101,22 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       out.push({ t: '', fn: m[1]! });
       i += m[0].length;
       continue;
+    }
+    if (c === '[' && s[i + 1] === '[') {
+      const end = s.indexOf(']]', i + 2);
+      const inner = end > i + 2 ? s.slice(i + 2, end) : '';
+      if (inner && !inner.includes('\n')) {
+        flush();
+        const bar = inner.indexOf('|');
+        const shown = bar >= 0 ? inner.slice(0, bar) : inner;
+        const shownRuns = shown ? parseInline(shown, ctx, flags) : [];
+        const key = (bar >= 0 ? inner.slice(bar + 1) : runsText(shownRuns)).replace(/\s+/g, ' ').trim();
+        // 標記放在詞的前面：詞跨頁時算第一頁
+        if (key) out.push({ t: '', ix: key });
+        out.push(...shownRuns);
+        i = end + 2;
+        continue;
+      }
     }
     if (c === '^' && s[i + 1] === '[') {
       const end = matchBracket(s, i + 1);
@@ -209,14 +228,14 @@ function matchBracket(s: string, open: number): number {
   return -1;
 }
 
-const sameFlags = (a: Run, b: Run) => !a.fn && !b.fn && !a.br && !b.br && !!a.b === !!b.b && !!a.i === !!b.i && !!a.code === !!b.code && !!a.sup === !!b.sup && !!a.sub === !!b.sub;
+const sameFlags = (a: Run, b: Run) => !a.fn && !b.fn && !a.br && !b.br && !a.ix && !b.ix && !!a.b === !!b.b && !!a.i === !!b.i && !!a.code === !!b.code && !!a.sup === !!b.sup && !!a.sub === !!b.sub;
 
 function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     const last = out[out.length - 1];
     if (last && sameFlags(last, r)) last.t += r.t;
-    else if (r.t || r.fn || r.br) out.push({ ...r });
+    else if (r.t || r.fn || r.br || r.ix) out.push({ ...r });
   }
   return out;
 }

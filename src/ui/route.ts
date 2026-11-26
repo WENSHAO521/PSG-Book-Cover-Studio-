@@ -2,8 +2,8 @@ import { useEffect, useState } from 'react';
 
 export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style' | 'colophon';
 
-export type InteriorTab = 'text' | 'images' | 'design' | 'pages';
-export const INTERIOR_TABS: InteriorTab[] = ['text', 'images', 'design', 'pages'];
+export type InteriorTab = 'text' | 'images' | 'design' | 'pages' | 'index';
+export const INTERIOR_TABS: InteriorTab[] = ['text', 'images', 'design', 'pages', 'index'];
 
 export type Route = { view: 'library' } | { view: 'editor'; id: string; section: SectionId } | { view: 'interior'; id: string; tab: InteriorTab };
 

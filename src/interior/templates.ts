@@ -29,7 +29,11 @@ const base: InteriorTemplate['defaults'] = {
   justify: true,
   indent: true,
   floatFigures: true,
+  direction: 'horizontal',
 };
+
+/** 直排模板的共同預設：宋體、書眉在切口、正文從奇數頁（左頁）起。 */
+const vbase: InteriorTemplate['defaults'] = { ...base, direction: 'vertical', headFont: 'serif', leading: 1.8, marginTop: 24, marginBottom: 22, marginInner: 20, marginOuter: 22, runningHead: 'chapter', folio: 'bottom-outer' };
 
 export const INTERIOR_TEMPLATES: InteriorTemplate[] = [
   { id: 'classic', name: '學術經典', note: '宋體正文、黑體標題，章名置中，書眉細線，適合專著', accent: '#8a1c1c', defaults: { ...base } },
@@ -52,6 +56,10 @@ export const INTERIOR_TEMPLATES: InteriorTemplate[] = [
   { id: 'poetry', name: '詩集置中', note: '詩行置中、不縮排、寬天地，適合詩集、歌詞與短章', accent: '#57534e', defaults: { ...base, bodyFont: 'kai', headFont: 'kai', fontSize: 11, leading: 2, justify: false, indent: false, marginTop: 30, marginBottom: 32, marginInner: 26, marginOuter: 24, chapterNumbering: 'none', runningHead: 'none', folio: 'bottom-center' } },
   { id: 'tech', name: '科技手冊', note: '黑體正文、等寬編號、深色程式碼區塊，適合技術書、工具書與操作手冊', accent: '#0369a1', defaults: { ...base, bodyFont: 'sans', headFont: 'sans', fontSize: 9.5, leading: 1.75, headingNumbers: true, chapterNumbering: 'arabic', chapterRecto: false, folio: 'bottom-outer' } },
   { id: 'nordic', name: '北歐留白', note: '細字章名、青色圓點、大量留白，適合生活、設計與隨筆', accent: '#0d9488', defaults: { ...base, headFont: 'sans', fontSize: 10, leading: 1.95, marginTop: 28, marginBottom: 30, marginInner: 24, marginOuter: 26, chapterNumbering: 'arabic', runningHead: 'chapter', folio: 'bottom-outer' } },
+  { id: 'v-classic', name: '直排經典', note: '直排宋體、右翻，章名大字直書，書眉直排在切口，適合文史哲專著與台港出版', accent: '#8a1c1c', defaults: { ...vbase } },
+  { id: 'v-guji', name: '直排古籍', note: '四周雙邊版框、朱色章名、頁碼加六角括號，適合古籍點校、文言與方志', accent: '#a61b29', defaults: { ...vbase, fontSize: 11, leading: 1.9, marginTop: 26, marginBottom: 24, marginInner: 22, marginOuter: 22, runningHead: 'chapter', folio: 'bottom-center', chapterNumbering: 'cn' } },
+  { id: 'v-literary', name: '直排文學', note: '霞鶩文楷正文、寬行距、章首留白，適合散文、小說與隨筆', accent: '#6b4f2a', defaults: { ...vbase, bodyFont: 'kai', headFont: 'kai', fontSize: 11, leading: 2, marginTop: 26, marginBottom: 24, runningHead: 'both' } },
+  { id: 'v-poetry', name: '直排詩詞', note: '楷體大字、不縮排、詩行之間空一行，適合詩詞、對聯與短章', accent: '#57534e', defaults: { ...vbase, bodyFont: 'kai', headFont: 'kai', fontSize: 12, leading: 2.1, justify: false, indent: false, marginTop: 30, marginBottom: 28, marginInner: 24, marginOuter: 24, chapterNumbering: 'none', runningHead: 'none', folio: 'bottom-center' } },
 ];
 
 export const DEFAULT_INTERIOR_TEMPLATE = 'classic';
