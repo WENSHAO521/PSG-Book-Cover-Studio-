@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 
-export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'spec' | 'style';
+export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style';
 
 export type Route = { view: 'library' } | { view: 'editor'; id: string; section: SectionId };
 
-const SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'spec', 'style'];
+const SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'volumes', 'spec', 'style'];
 
 /** 路由放在網址的 hash，#/、#/book/<id>/<section> */
 export function parseRoute(hash: string): Route {

@@ -1,6 +1,6 @@
 import { suggestedSpine } from './geometry';
 import { validateIsbn } from './isbn';
-import { authorNames, fontName, fullTitle, watermarkStyle } from './project';
+import { authorNames, bookOf, fontName, fullTitle, volumeName, watermarkStyle } from './project';
 import type { OutputMode, Project } from './types';
 
 export type Severity = 'error' | 'warning' | 'pass';
@@ -15,11 +15,12 @@ export interface Finding {
 }
 
 /** 只看資料本身的檢查，不需要畫面。 */
-export function checkContent(p: Project, mode: OutputMode): Finding[] {
+export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[] {
   const out: Finding[] = [];
-  const { content: c, spec } = p;
+  const book = bookOf(p, volume);
+  const { content: c, spec } = book;
 
-  const isbn = validateIsbn(c.isbn);
+  const isbn = validateIsbn(book.isbn);
   if (isbn.status === 'empty') {
     out.push({ id: 'isbn', severity: 'warning', title: 'ISBN 尚未填寫', detail: '封底不會顯示條碼。取得書號後再輸出印刷版。', field: 'isbn' });
   } else if (isbn.status === 'format') {
@@ -32,7 +33,7 @@ export function checkContent(p: Project, mode: OutputMode): Finding[] {
 
   if (!fullTitle(c)) out.push({ id: 'title', severity: 'error', title: '書名是空的', detail: '封面與書脊都需要書名。', field: 'titleLine1' });
   if (authorNames(c).length === 0) out.push({ id: 'authors', severity: 'warning', title: '沒有作者', detail: '封面、書脊和後勒口的作者欄會是空的。', field: 'authors' });
-  if (!c.price.trim()) out.push({ id: 'price', severity: 'warning', title: '定價尚未填寫', detail: '封底定價欄會是空的。', field: 'price' });
+  if (!book.price.trim()) out.push({ id: 'price', severity: 'warning', title: '定價尚未填寫', detail: '封底定價欄會是空的。', field: 'price' });
 
   if (mode !== 'digital') {
     if (spec.bleed < 3) {
@@ -54,6 +55,17 @@ export function checkContent(p: Project, mode: OutputMode): Finding[] {
   }
   if (spec.spine < 12) {
     out.push({ id: 'spine-narrow', severity: 'warning', title: `書脊只有 ${spec.spine} mm`, detail: '書脊文字會自動縮小，請確認仍清晰可讀，並與印廠確認書脊安全區。', field: 'spine' });
+  }
+  if (p.volumes.length > 1) {
+    const digits = p.volumes.map((v) => validateIsbn(v.isbn)).map((v) => (v.status === 'valid' ? v.digits : ''));
+    const mine = digits[book.volumeIndex];
+    const dup = mine ? digits.findIndex((d, i) => d === mine && i !== book.volumeIndex) : -1;
+    if (dup >= 0) {
+      out.push({ id: 'isbn-dup', severity: 'error', title: 'ISBN 與其他分冊重複', detail: `與「${volumeName(p, dup)}」使用同一個書號，每一冊都需要獨立的 ISBN。`, field: 'isbn' });
+    }
+    if (!book.volumeLabel) {
+      out.push({ id: 'vol-label', severity: 'warning', title: '分冊名稱是空的', detail: '多冊出版時，封面與書脊需要標示冊次，例如「上册」。', field: 'volumeLabel' });
+    }
   }
   return out;
 }

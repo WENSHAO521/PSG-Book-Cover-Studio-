@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { geometry, PRINT_SCALE, PX_PER_MM, suggestedSpine } from '../src/core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../src/core/isbn';
 import { checkContent } from '../src/core/preflight';
-import { createProject, DEFAULT_SPEC, parseProject, ProjectFileError, serializeProject } from '../src/core/project';
+import { bookOf, createProject, createVolume, DEFAULT_SPEC, parseProject, ProjectFileError, serializeProject, volumeName } from '../src/core/project';
+import { TEMPLATES } from '../src/template/templates';
 
 describe('geometry', () => {
   it('matches the original jacket sizes in all three modes', () => {
@@ -60,13 +61,28 @@ describe('project files', () => {
     expect(() => parseProject('{"hello":1}')).toThrow(ProjectFileError);
     const p = createProject('blank');
     const raw = JSON.parse(serializeProject(p));
-    raw.project.spec.spine = -5;
+    raw.project.volumes[0].spec.spine = -5;
     raw.project.style.palette.ink = 'red; background:url(x)';
     raw.project.style.watermark = 'comic-sans';
+    raw.project.style.template = 'no-such-template';
     const fixed = parseProject(raw);
-    expect(fixed.spec.spine).toBe(DEFAULT_SPEC.spine);
+    expect(fixed.volumes[0]!.spec.spine).toBe(DEFAULT_SPEC.spine);
     expect(fixed.style.palette.ink).toBe('#33251E');
     expect(fixed.style.watermark).toBe('longcang');
+    expect(fixed.style.template).toBe('classic');
+  });
+  it('migrates schema 1 files into a single volume', () => {
+    const p = createProject('sample');
+    const { volumes, ...rest } = p;
+    const v1 = { ...rest, schema: 1, spec: { ...volumes[0]!.spec, spine: 31 }, content: { ...p.content, isbn: volumes[0]!.isbn, price: volumes[0]!.price }, style: { watermark: 'zhimang', palette: { ink: '#112233', accent: '#445566', band: '#778899', price: '#AA0000' } } };
+    const m = parseProject({ app: 'psg-book-cover-studio', schema: 1, project: v1 });
+    expect(m.schema).toBe(2);
+    expect(m.volumes).toHaveLength(1);
+    expect(m.volumes[0]).toMatchObject({ isbn: '978-7-01-026815-6', price: '定价 128.00 元', label: '' });
+    expect(m.volumes[0]!.spec.spine).toBe(31);
+    expect(m.style).toMatchObject({ template: 'classic', watermark: 'zhimang' });
+    expect(m.style.palette.ink).toBe('#112233');
+    expect(m.style.palette.paper).toBe('#FFFFFF');
   });
   it('gives imported copies a new id when asked', () => {
     const p = createProject('sample');
@@ -81,9 +97,9 @@ describe('preflight', () => {
   });
   it('flags a wrong check digit, thin bleed and a spine that disagrees with the page count', () => {
     const p = createProject('sample');
-    p.content.isbn = '9787010268157';
-    p.spec.bleed = 1;
-    p.spec.pages = 600;
+    p.volumes[0]!.isbn = '9787010268157';
+    p.volumes[0]!.spec.bleed = 1;
+    p.volumes[0]!.spec.pages = 600;
     const f = checkContent(p, 'print');
     expect(f.find((x) => x.id === 'isbn')?.severity).toBe('error');
     expect(f.find((x) => x.id === 'bleed')?.severity).toBe('warning');
@@ -93,6 +109,49 @@ describe('preflight', () => {
   it('requires a title', () => {
     const f = checkContent(createProject('blank'), 'print');
     expect(f.find((x) => x.id === 'title')?.severity).toBe('error');
+  });
+});
+
+describe('volumes', () => {
+  it('shares text and style but keeps ISBN, price and spec per volume', () => {
+    const p = createProject('sample');
+    p.volumes.push({ ...createVolume({ ...DEFAULT_SPEC, spine: 18 }, '下册'), isbn: '978-7-01-026816-3' });
+    p.volumes[0]!.label = '上册';
+    const b = bookOf(p, 1);
+    expect(b).toMatchObject({ isbn: '978-7-01-026816-3', volumeLabel: '下册', volumeIndex: 1, volumeCount: 2 });
+    expect(b.spec.spine).toBe(18);
+    expect(b.content).toBe(p.content);
+    expect(bookOf(p, 9).volumeIndex).toBe(1);
+    expect(volumeName(p, 0)).toBe('上册');
+  });
+  it('names unlabelled volumes and flags duplicate ISBNs and missing labels', () => {
+    const p = createProject('sample');
+    p.volumes.push({ ...createVolume(), isbn: p.volumes[0]!.isbn });
+    expect(volumeName(p, 1)).toBe('第 2 冊');
+    const f = checkContent(p, 'print', 1);
+    expect(f.find((x) => x.id === 'isbn-dup')?.severity).toBe('error');
+    expect(f.find((x) => x.id === 'vol-label')?.severity).toBe('warning');
+  });
+  it('round-trips multi-volume projects', () => {
+    const p = createProject('blank');
+    p.volumes.push(createVolume(DEFAULT_SPEC, '第二卷'));
+    expect(parseProject(serializeProject(p))).toEqual(p);
+  });
+});
+
+describe('templates', () => {
+  it('ships 20 templates with unique ids and complete palettes', () => {
+    expect(TEMPLATES).toHaveLength(20);
+    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(20);
+    for (const t of TEMPLATES) {
+      expect(Object.values(t.palette).every((c) => /^#[0-9A-F]{6}$/i.test(c))).toBe(true);
+    }
+    expect(TEMPLATES[0]!.id).toBe('classic');
+  });
+  it('switches palette with the template', () => {
+    const p = createProject('sample', 'night');
+    expect(p.style.template).toBe('night');
+    expect(p.style.palette).toEqual(TEMPLATES.find((t) => t.id === 'night')!.palette);
   });
 });
 

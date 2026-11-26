@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { geometry, PX_PER_MM } from '../core/geometry';
-import { authorNames, createProject, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
+import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { deleteProject, listProjects, saveProject, storageAvailable } from '../core/storage';
 import type { Project } from '../core/types';
-import { Jacket } from '../template/Jacket';
+import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
+import { Icon } from './fields';
 import { navigate } from './route';
+import { FrontThumb, TemplateGallery } from './Thumbs';
 import { useEditor } from './store';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; items: Project[] };
@@ -15,6 +16,7 @@ export function Library() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
+  const [creating, setCreating] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const open = useEditor((s) => s.open);
 
@@ -86,7 +88,9 @@ export function Library() {
 
   const items = load.state === 'ready' ? load.items : [];
   const q = query.trim().toLowerCase();
-  const shown = q ? items.filter((p) => `${p.name} ${fullTitle(p.content)} ${authorNames(p.content).join(' ')} ${p.content.isbn}`.toLowerCase().includes(q)) : items;
+  const shown = q
+    ? items.filter((p) => `${p.name} ${fullTitle(p.content)} ${authorNames(p.content).join(' ')} ${p.volumes.map((v) => `${v.isbn} ${v.label}`).join(' ')}`.toLowerCase().includes(q))
+    : items;
 
   return (
     <div className="library">
@@ -102,11 +106,8 @@ export function Library() {
             <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
               匯入專案檔
             </button>
-            <button type="button" className="btn btn-outline" onClick={() => start(createProject('sample'))}>
-              從範例新建
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => start(createProject('blank'))}>
-              新建書稿
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <Icon name="plus" /> 新建書稿
             </button>
             <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
           </div>
@@ -123,9 +124,9 @@ export function Library() {
         {load.state === 'ready' && items.length === 0 && (
           <div className="empty">
             <h2>書庫是空的</h2>
-            <p>從原版範例開始，可以看到模板的完整樣貌，再把文字換成你的書。</p>
-            <button type="button" className="btn btn-primary" onClick={() => start(createProject('sample'))}>
-              從範例新建
+            <p>挑一種封面模板，從範例文字開始最快：先看到完整樣貌，再把文字換成你的書。</p>
+            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
+              <Icon name="plus" /> 新建書稿
             </button>
           </div>
         )}
@@ -143,6 +144,8 @@ export function Library() {
                   <th scope="col"><span className="visually-hidden">封面</span></th>
                   <th scope="col">書名</th>
                   <th scope="col">作者</th>
+                  <th scope="col">模板</th>
+                  <th scope="col">分冊</th>
                   <th scope="col">ISBN</th>
                   <th scope="col">最後編輯</th>
                   <th scope="col"><span className="visually-hidden">操作</span></th>
@@ -151,7 +154,7 @@ export function Library() {
               <tbody>
                 {shown.map((p) => (
                   <tr key={p.id}>
-                    <td className="thumb-cell"><Thumb project={p} /></td>
+                    <td className="thumb-cell"><FrontThumb book={bookOf(p, 0)} height={80} /></td>
                     <td>
                       <a className="book-link" href={`#/book/${encodeURIComponent(p.id)}/cover`} onClick={() => open(p)}>
                         {p.name || '未命名書稿'}
@@ -159,7 +162,9 @@ export function Library() {
                       {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
                     </td>
                     <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
-                    <td className="num">{p.content.isbn || <span className="muted">未填</span>}</td>
+                    <td className="nowrap">{templateDef(p.style.template).name}</td>
+                    <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
+                    <td className="num">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
                     <td className="row-tools">
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
@@ -174,6 +179,7 @@ export function Library() {
         )}
         <p className="note library-foot">書稿存在你目前這個瀏覽器裡，換電腦或清除瀏覽資料前，請在編輯畫面的「輸出」下載專案檔，到新環境再匯入。</p>
       </main>
+      {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
       {notice && (
         <div className="toast" role="status">
           <span>{notice.text}</span>
@@ -184,17 +190,57 @@ export function Library() {
   );
 }
 
-/** 書庫縮圖：只顯示封面這一面。 */
-function Thumb({ project }: { project: Project }) {
-  const g = geometry(project.spec, 'digital');
-  const front = g.panels.find((p) => p.key === 'front')!;
-  const H = 72;
-  const scale = H / (g.trim.height * PX_PER_MM);
+/** 新建書稿：選模板、起點與冊數。 */
+function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
+  const [kind, setKind] = useState<'sample' | 'blank'>('sample');
+  const [volumes, setVolumes] = useState(1);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  const preview = createProject('sample', template);
+  const create = () => {
+    const p = createProject(kind, template);
+    for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
+    if (volumes > 1) {
+      const labels = volumes === 2 ? ['上册', '下册'] : volumes === 3 ? ['上册', '中册', '下册'] : null;
+      p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
+    }
+    onCreate(p);
+  };
   return (
-    <div className="thumb" style={{ width: front.width * PX_PER_MM * scale, height: H }} aria-hidden="true">
-      <div style={{ transform: `translateX(${-front.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <Jacket project={project} />
-      </div>
-    </div>
+    <dialog ref={ref} className="dialog dialog-wide" aria-labelledby="new-title" onClose={onClose}>
+      <form method="dialog" className="dialog-body" onSubmit={(e) => { e.preventDefault(); create(); }}>
+        <h2 id="new-title">新建書稿</h2>
+        <fieldset className="group">
+          <legend className="group-title">封面模板</legend>
+          <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} />
+          <p className="note">{templateDef(template).name}：{templateDef(template).note}。之後可在「樣式」隨時更換。</p>
+        </fieldset>
+        <div className="new-options">
+          <fieldset className="group">
+            <legend className="group-title">從哪裡開始</legend>
+            <div className="segmented" role="radiogroup" aria-label="起點">
+              <button type="button" role="radio" aria-checked={kind === 'sample'} className="segment" onClick={() => setKind('sample')}>範例文字</button>
+              <button type="button" role="radio" aria-checked={kind === 'blank'} className="segment" onClick={() => setKind('blank')}>空白</button>
+            </div>
+          </fieldset>
+          <fieldset className="group">
+            <legend className="group-title">冊數</legend>
+            <div className="stepper">
+              <button type="button" className="icon-btn" aria-label="減少一冊" disabled={volumes <= 1} onClick={() => setVolumes(volumes - 1)}><Icon name="minus" /></button>
+              <output className="num" aria-live="polite">{volumes === 1 ? '單冊' : `${volumes} 冊`}</output>
+              <button type="button" className="icon-btn" aria-label="增加一冊" disabled={volumes >= 24} onClick={() => setVolumes(volumes + 1)}><Icon name="plus" /></button>
+            </div>
+          </fieldset>
+        </div>
+        <div className="dialog-actions">
+          <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
+          <button type="submit" className="btn btn-primary">建立並開始編輯</button>
+        </div>
+      </form>
+    </dialog>
   );
 }

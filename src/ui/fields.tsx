@@ -165,6 +165,8 @@ const PATHS: Record<string, string> = {
   back: 'M10 3L5 8l5 5',
   check: 'M3 8.5l3 3 7-7',
   alert: 'M8 3v6M8 12v1',
+  copy: 'M5 5h8v8H5zM3 11V3h8',
+  chevron: 'M6 4l4 4-4 4',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {

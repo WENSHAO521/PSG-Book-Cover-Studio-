@@ -1,7 +1,9 @@
 import { geometry, suggestedSpine } from '../core/geometry';
 import { validateIsbn } from '../core/isbn';
-import { fullTitle, ORIGINAL_PALETTE, uid, WATERMARKS } from '../core/project';
-import type { Content, Palette, Project, Spec } from '../core/types';
+import { createVolume, fullTitle, uid, volumeName, WATERMARKS } from '../core/project';
+import type { Book, Content, Palette, Project, Spec } from '../core/types';
+import { templateDef, TEMPLATES } from '../template/templates';
+import { TemplateGallery } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
 import { useEditor } from './store';
@@ -11,6 +13,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
   spine: '書脊',
   back: '封底',
   flaps: '勒口',
+  volumes: '分冊',
   spec: '開本',
   style: '樣式',
 };
@@ -24,8 +27,9 @@ export function sectionOf(field: string): SectionId {
   if (['spineTitle'].includes(field)) return 'spine';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
+  if (field === 'volumeLabel' || field === 'volumes') return 'volumes';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages'].includes(field)) return 'spec';
-  if (['palette', 'watermarkStyle'].includes(field)) return 'style';
+  if (['palette', 'watermarkStyle', 'template'].includes(field)) return 'style';
   return 'cover';
 }
 
@@ -34,14 +38,22 @@ function useContent() {
   return <K extends keyof Content>(key: K, value: Content[K]) => edit(`content.${key}`, (p) => { p.content[key] = value; });
 }
 
-export function SectionPanel({ project, section }: { project: Project; section: SectionId }) {
+/** 修改目前分冊的資料（書號、定價、開本、名稱）。 */
+function useVolumeEdit(index: number) {
+  const edit = useEditor((s) => s.edit);
+  return (key: string, recipe: (v: Project['volumes'][number], p: Project) => void) =>
+    edit(`volume.${index}.${key}`, (p) => { const v = p.volumes[index]; if (v) recipe(v, p); });
+}
+
+export function SectionPanel({ project, book, section }: { project: Project; book: Book; section: SectionId }) {
   switch (section) {
-    case 'cover': return <CoverSection c={project.content} />;
+    case 'cover': return <CoverSection c={project.content} book={book} />;
     case 'spine': return <SpineSection c={project.content} />;
-    case 'back': return <BackSection c={project.content} />;
-    case 'flaps': return <FlapsSection project={project} />;
-    case 'spec': return <SpecSection spec={project.spec} />;
-    case 'style': return <StyleSection project={project} />;
+    case 'back': return <BackSection project={project} book={book} />;
+    case 'flaps': return <FlapsSection project={project} book={book} />;
+    case 'volumes': return <VolumesSection project={project} book={book} />;
+    case 'spec': return <SpecSection project={project} book={book} />;
+    case 'style': return <StyleSection project={project} book={book} />;
   }
 }
 
@@ -54,8 +66,9 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
-function CoverSection({ c }: { c: Content }) {
+function CoverSection({ c, book }: { c: Content; book: Book }) {
   const set = useContent();
+  const tpl = templateDef(book.style.template);
   return (
     <>
       <Group title="書名">
@@ -71,9 +84,13 @@ function CoverSection({ c }: { c: Content }) {
         <AuthorsField c={c} />
         <TextInput name="authorRole" label="著作方式" value={c.authorRole} onChange={(v) => set('authorRole', v)} hint="例如：著、编著、主编、译" />
       </Group>
-      <Group title="水印">
-        <TextInput name="watermark" label="水印文字" value={c.watermark} onChange={(v) => set('watermark', v)} hint="直排於封面右上角，字體在「樣式」中選擇" />
-      </Group>
+      {tpl.watermark ? (
+        <Group title="水印">
+          <TextInput name="watermark" label="水印文字" value={c.watermark} onChange={(v) => set('watermark', v)} hint="直排於封面右上角，字體在「樣式」中選擇" />
+        </Group>
+      ) : (
+        <p className="note">「{tpl.name}」模板不使用書法水印。</p>
+      )}
     </>
   );
 }
@@ -116,9 +133,13 @@ function SpineSection({ c }: { c: Content }) {
   );
 }
 
-function BackSection({ c }: { c: Content }) {
+function BackSection({ project, book }: { project: Project; book: Book }) {
+  const c = project.content;
   const set = useContent();
-  const isbn = validateIsbn(c.isbn);
+  const editVol = useVolumeEdit(book.volumeIndex);
+  const isbn = validateIsbn(book.isbn);
+  const multi = project.volumes.length > 1;
+  const vol = multi ? `（${volumeName(project, book.volumeIndex)}）` : '';
   const isbnError =
     isbn.status === 'format' ? 'ISBN-13 應為 978 或 979 開頭的 13 位數字' : isbn.status === 'checksum' ? `校驗位應為 ${isbn.expected}` : null;
   return (
@@ -128,9 +149,12 @@ function BackSection({ c }: { c: Content }) {
         <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} />
         <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} />
       </Group>
-      <Group title="書號與定價">
-        <TextInput name="isbn" label="ISBN" mono value={c.isbn} error={isbnError} onChange={(v) => set('isbn', v)} hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : '可含連字號'} />
-        <TextInput name="price" label="定價" value={c.price} onChange={(v) => set('price', v)} placeholder="定价 128.00 元" />
+      <Group title={`書號與定價${vol}`}>
+        <TextInput name="isbn" label="ISBN" mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
+          hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
+        <TextInput name="price" label="定價" value={book.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="定价 128.00 元" />
+      </Group>
+      <Group title="出版資訊">
         <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
       </Group>
     </>
@@ -144,12 +168,12 @@ function Heading({ k, c }: { k: keyof Content['headings']; c: Content }) {
   );
 }
 
-function FlapsSection({ project }: { project: Project }) {
+function FlapsSection({ project, book }: { project: Project; book: Book }) {
   const c = project.content;
   const set = useContent();
   const edit = useEditor((s) => s.edit);
   const select = useEditor((s) => s.select);
-  if (project.spec.binding === 'paperback') {
+  if (book.spec.binding === 'paperback') {
     return <p className="note">目前為無勒口平裝。到「開本」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
   }
   const setValues = (values: Content['values']) => edit('content.values', (p) => { p.content.values = values; });
@@ -197,13 +221,27 @@ function FlapsSection({ project }: { project: Project }) {
   );
 }
 
-function SpecSection({ spec }: { spec: Spec }) {
+function SpecSection({ project, book }: { project: Project; book: Book }) {
+  const spec = book.spec;
+  const editVol = useVolumeEdit(book.volumeIndex);
   const edit = useEditor((s) => s.edit);
-  const setSpec = <K extends keyof Spec>(k: K, v: Spec[K]) => edit(`spec.${k}`, (p) => { p.spec[k] = v; });
+  const setSpec = <K extends keyof Spec>(k: K, v: Spec[K]) => editVol(`spec.${k}`, (x) => { x.spec[k] = v; });
   const g = geometry(spec, 'print');
   const suggested = suggestedSpine(spec);
+  const multi = project.volumes.length > 1;
+  const shared = (x: Spec) => JSON.stringify({ ...x, spine: 0, pages: 0 });
+  const same = project.volumes.every((v) => shared(v.spec) === shared(spec));
   return (
     <>
+      {multi && (
+        <div className="callout">
+          <p>正在編輯<b>{volumeName(project, book.volumeIndex)}</b>的開本。各冊的書脊厚度通常不同，其他尺寸多半一致。</p>
+          <button type="button" className="btn btn-outline btn-sm" disabled={same}
+            onClick={() => edit('spec.all', (p) => { p.volumes.forEach((v) => { v.spec = { ...spec, spine: v.spec.spine, pages: v.spec.pages }; }); })}>
+            {same ? '各冊尺寸一致（書脊可各自不同）' : '尺寸套用到全部分冊（保留各冊書脊與頁數）'}
+          </button>
+        </div>
+      )}
       <Group title="成品尺寸">
         <div className="field-pair">
           <NumberInput name="trimWidth" label="寬" value={spec.trimWidth} min={80} max={400} onChange={(v) => setSpec('trimWidth', v)} />
@@ -256,45 +294,162 @@ function SpecSection({ spec }: { spec: Spec }) {
   );
 }
 
-const PALETTE_LABEL: Record<keyof Palette, string> = { ink: '深色（書名第一行、標題）', accent: '強調色（書名第二行、飾線）', band: '書脊色帶', price: '定價' };
+const PALETTE_LABEL: Record<keyof Palette, string> = {
+  paper: '紙色',
+  ink: '主色（書名、標題）',
+  text: '正文',
+  accent: '強調色（飾線、第二行書名）',
+  band: '色塊與書脊色帶',
+  price: '定價',
+};
 
-function StyleSection({ project }: { project: Project }) {
+function StyleSection({ project, book }: { project: Project; book: Book }) {
   const edit = useEditor((s) => s.edit);
   const { style } = project;
+  const tpl = templateDef(style.template);
+  const changed = (Object.keys(PALETTE_LABEL) as (keyof Palette)[]).some((k) => style.palette[k].toLowerCase() !== tpl.palette[k].toLowerCase());
   return (
     <>
-      <Group title="封面水印字體">
-        <Field name="watermarkStyle" label="字體" hint="原版模板提供的六種書法水印">
-          {(id) => (
-            <div className="choice-grid" id={id} role="radiogroup" aria-label="水印字體">
-              {WATERMARKS.map((w) => (
-                <button key={w.id} type="button" role="radio" aria-checked={style.watermark === w.id} className="choice"
-                  onClick={() => edit('style.watermark', (p) => { p.style.watermark = w.id; })}>
-                  <span className="choice-sample" style={w.family ? { fontFamily: `"${w.family}", serif` } : undefined} aria-hidden="true">
-                    {w.family ? (project.content.watermark.trim()[0] ?? '書') : '—'}
-                  </span>
-                  <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : w.family ? 'zh-Hans' : undefined}>{w.label}</span>
-                </button>
-              ))}
-            </div>
-          )}
-        </Field>
+      <Group title="封面模板">
+        <p className="note">共 {TEMPLATES.length} 種版式，文字與開本不變。換模板會一併換上它的預設配色，可隨時復原。</p>
+        <TemplateGallery book={book} value={style.template} height={112}
+          onPick={(id) => edit('style.template', (p) => { const d = templateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
       </Group>
       <Group title="配色">
-        {(Object.keys(PALETTE_LABEL) as (keyof Palette)[]).map((k) => (
-          <Field key={k} name="palette" label={PALETTE_LABEL[k]}>
+        <div className="palette-grid">
+          {(Object.keys(PALETTE_LABEL) as (keyof Palette)[]).map((k) => (
+            <Field key={k} name="palette" label={PALETTE_LABEL[k]}>
+              {(id) => (
+                <div className="color-row">
+                  <input id={id} type="color" className="swatch" value={style.palette[k]}
+                    onChange={(e) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = e.target.value; })} />
+                  <code className="num">{style.palette[k].toUpperCase()}</code>
+                </div>
+              )}
+            </Field>
+          ))}
+        </div>
+        <button type="button" className="btn btn-outline" disabled={!changed} onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...tpl.palette }; })}>
+          恢復「{tpl.name}」預設配色
+        </button>
+      </Group>
+      {tpl.watermark && (
+        <Group title="封面水印字體">
+          <Field name="watermarkStyle" label="字體" hint="原版模板提供的書法水印">
             {(id) => (
-              <div className="color-row">
-                <input id={id} type="color" className="swatch" value={style.palette[k]} aria-label={PALETTE_LABEL[k]}
-                  onChange={(e) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = e.target.value; })} />
-                <code className="num">{style.palette[k].toUpperCase()}</code>
+              <div className="choice-grid" id={id} role="radiogroup" aria-label="水印字體">
+                {WATERMARKS.map((w) => (
+                  <button key={w.id} type="button" role="radio" aria-checked={style.watermark === w.id} className="choice"
+                    onClick={() => edit('style.watermark', (p) => { p.style.watermark = w.id; })}>
+                    <span className="choice-sample" style={w.family ? { fontFamily: `"${w.family}", serif` } : undefined} aria-hidden="true">
+                      {w.family ? (project.content.watermark.trim()[0] ?? '書') : '—'}
+                    </span>
+                    <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : w.family ? 'zh-Hans' : undefined}>{w.label}</span>
+                  </button>
+                ))}
               </div>
             )}
           </Field>
-        ))}
-        <button type="button" className="btn btn-outline" onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...ORIGINAL_PALETTE }; })}>
-          恢復原版配色
-        </button>
+        </Group>
+      )}
+    </>
+  );
+}
+
+const LABEL_SETS: { name: string; make: (n: number) => string[] }[] = [
+  { name: '上册、下册', make: (n) => (n === 2 ? ['上册', '下册'] : n === 3 ? ['上册', '中册', '下册'] : []) },
+  { name: '第一卷起', make: (n) => Array.from({ length: n }, (_, i) => `第${cn(i + 1)}卷`) },
+  { name: '第一册起', make: (n) => Array.from({ length: n }, (_, i) => `第${cn(i + 1)}册`) },
+  { name: 'Vol. 1 起', make: (n) => Array.from({ length: n }, (_, i) => `Vol. ${i + 1}`) },
+];
+
+function cn(n: number): string {
+  const d = '〇一二三四五六七八九';
+  if (n < 10) return d[n]!;
+  if (n < 20) return `十${n % 10 ? d[n % 10] : ''}`;
+  return `${d[Math.floor(n / 10)]}十${n % 10 ? d[n % 10] : ''}`;
+}
+
+const MAX_VOLUMES = 24;
+
+function VolumesSection({ project, book }: { project: Project; book: Book }) {
+  const edit = useEditor((s) => s.edit);
+  const setVolume = useEditor((s) => s.setVolume);
+  const select = useEditor((s) => s.select);
+  const editVol = useVolumeEdit(book.volumeIndex);
+  const vols = project.volumes;
+  const count = vols.length;
+  const current = book.volumeIndex;
+
+  const add = (copy: boolean) => {
+    const src = vols[current]!;
+    edit('volumes.add', (p) => {
+      const v = createVolume(src.spec, '');
+      if (copy) v.price = src.price;
+      p.volumes.splice(current + 1, 0, v);
+    });
+    setVolume(current + 1);
+  };
+  const remove = (i: number) => {
+    edit('volumes.remove', (p) => { p.volumes.splice(i, 1); });
+    if (i <= current && current > 0) setVolume(current - 1);
+  };
+  const reorder = (i: number, to: number) => {
+    edit('volumes.move', (p) => { p.volumes = move(p.volumes, i, to); });
+    if (i === current) setVolume(to);
+    else if (to === current) setVolume(i);
+  };
+
+  return (
+    <>
+      <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
+        <p className="note">
+          多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
+        </p>
+        <div className="vol-list" role="list">
+          {vols.map((v, i) => (
+            <div key={v.id} role="listitem" className={`vol-item${i === current ? ' is-current' : ''}`}>
+              <button type="button" className="vol-pick" aria-current={i === current ? 'true' : undefined} onClick={() => setVolume(i)}>
+                <span className="vol-pick-name">{volumeName(project, i)}</span>
+                <span className="vol-pick-meta num">
+                  {v.isbn.trim() || '未填 ISBN'}，書脊 {v.spec.spine} mm
+                </span>
+              </button>
+              {count > 1 && (
+                <RowActions index={i} count={count} label={volumeName(project, i)} onMove={(to) => reorder(i, to)} onRemove={() => remove(i)} />
+              )}
+            </div>
+          ))}
+        </div>
+        <div className="btn-row">
+          <button type="button" className="btn btn-outline" disabled={count >= MAX_VOLUMES} onClick={() => add(false)}>
+            <Icon name="plus" /> 新增一冊
+          </button>
+          <button type="button" className="btn btn-quiet" disabled={count >= MAX_VOLUMES} onClick={() => add(true)}>
+            <Icon name="copy" /> 複製本冊的開本與定價
+          </button>
+        </div>
+      </Group>
+      <Group title={`${volumeName(project, current)}的冊次名稱`}>
+        <TextInput name="volumeLabel" label="冊次名稱" value={vols[current]?.label ?? ''} placeholder={count > 1 ? `例如：第${cn(current + 1)}卷` : '單冊出版可留空'}
+          onChange={(v) => editVol('label', (x) => { x.label = v; })} hint="顯示在封面副書名上方與書脊上；書號與定價在「封底」填寫" />
+        {count > 1 && (
+          <Field name="volumes" label="一次命名全部分冊">
+            {(id) => (
+              <div className="chip-row" id={id}>
+                {LABEL_SETS.map((set) => {
+                  const labels = set.make(count);
+                  return (
+                    <button key={set.name} type="button" className="chip" disabled={labels.length !== count}
+                      onClick={() => { select('volumeLabel'); edit('volumes.labels', (p) => { p.volumes.forEach((v, i) => { v.label = labels[i] ?? v.label; }); }); }}>
+                      {set.name}
+                    </button>
+                  );
+                })}
+              </div>
+            )}
+          </Field>
+        )}
       </Group>
     </>
   );

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
-import type { Project } from '../core/types';
+import type { Book } from '../core/types';
 import { Jacket } from '../template/Jacket';
 import { Icon } from './fields';
 import { useEditor } from './store';
@@ -8,7 +8,7 @@ import { useEditor } from './store';
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
 
-export function Canvas({ project, onPick }: { project: Project; onPick: (field: string) => void }) {
+export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) => void }) {
   const selected = useEditor((s) => s.selected);
   const guides = useEditor((s) => s.guides);
   const setGuides = useEditor((s) => s.setGuides);
@@ -16,7 +16,7 @@ export function Canvas({ project, onPick }: { project: Project; onPick: (field: 
   const stage = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [fit, setFit] = useState(1);
-  const g = geometry(project.spec, 'print');
+  const g = geometry(book.spec, 'print');
   const w = g.trim.width * PX_PER_MM;
   const h = g.trim.height * PX_PER_MM;
   const RULER = 28;
@@ -42,7 +42,7 @@ export function Canvas({ project, onPick }: { project: Project; onPick: (field: 
     if (!selected) return;
     const sel = selected.startsWith('panel:') ? `[data-panel="${selected.slice(6)}"]` : `[data-field="${CSS.escape(selected)}"]`;
     root.querySelectorAll(sel).forEach((el) => el.classList.add('is-picked'));
-  }, [selected, project]);
+  }, [selected, book]);
 
   const scale = zoom === 'fit' ? fit : zoom;
   const current = Math.round(scale * 100);
@@ -72,8 +72,8 @@ export function Canvas({ project, onPick }: { project: Project; onPick: (field: 
               ))}
             </div>
             <div className="canvas-jacket" id="canvas-jacket">
-              <Jacket project={project} screen />
-              {guides && <ScreenGuides project={project} />}
+              <Jacket book={book} screen />
+              {guides && <ScreenGuides book={book} />}
             </div>
           </div>
         </div>
@@ -109,8 +109,8 @@ export function Canvas({ project, onPick }: { project: Project; onPick: (field: 
 }
 
 /** 螢幕輔助線：折線與各面安全區（毫米座標）。 */
-function ScreenGuides({ project }: { project: Project }) {
-  const g = geometry(project.spec, 'digital');
+function ScreenGuides({ book }: { book: Book }) {
+  const g = geometry(book.spec, 'digital');
   return (
     <svg className="screen-guides" viewBox={`0 0 ${g.trim.width} ${g.trim.height}`} preserveAspectRatio="none" aria-hidden="true">
       {g.panels.map((p) => {

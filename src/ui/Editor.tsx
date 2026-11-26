@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
-import { serializeProject } from '../core/project';
+import { bookOf, serializeProject, volumeName } from '../core/project';
 import { loadProject, saveProject } from '../core/storage';
-import type { OutputMode, Project } from '../core/types';
+import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
-import { fileTitle, MODE_LABEL, pageRule } from '../template/output';
+import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
 import { download } from './download';
 import { Icon } from './fields';
@@ -14,7 +14,7 @@ import { navigate } from './route';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { useEditor } from './store';
-import { usePreflight } from './usePreflight';
+import { usePreflight, useVolumeSummaries } from './usePreflight';
 
 const SECTIONS = Object.keys(SECTION_LABEL) as SectionId[];
 
@@ -64,7 +64,10 @@ export function Editor({ id, section }: { id: string; section: SectionId }) {
 function Workbench({ project, section }: { project: Project; section: SectionId }) {
   const select = useEditor((s) => s.select);
   const outputMode = useEditor((s) => s.outputMode);
-  const pre = usePreflight(project, outputMode);
+  const volume = useEditor((s) => s.volume);
+  const book = bookOf(project, volume);
+  const pre = usePreflight(project, outputMode, book.volumeIndex);
+  const summaries = useVolumeSummaries(project, outputMode);
   const [exporting, setExporting] = useState(false);
   useAutosave(project);
   useShortcuts();
@@ -85,16 +88,17 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
             <a key={s} className="tab" href={`#/book/${encodeURIComponent(project.id)}/${s}`} aria-current={s === section ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); go(s); }}>
               {SECTION_LABEL[s]}
+              {s === 'volumes' && project.volumes.length > 1 && <span className="tab-count num">{project.volumes.length}</span>}
             </a>
           ))}
         </nav>
         <div className="panel-scroll">
-          <SectionPanel project={project} section={section} />
+          <SectionPanel project={project} book={book} section={section} />
         </div>
       </aside>
-      <Canvas project={project} onPick={pick} />
+      <Canvas book={book} onPick={pick} />
       <aside className="panel panel-check" aria-label="印前檢查">
-        <Preflight findings={pre.findings} errors={pre.errors} warnings={pre.warnings} onPick={pick} />
+        <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>
       {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
       <PrintRoot project={project} mode={outputMode} />
@@ -113,12 +117,14 @@ function TopBar({ project, errors, warnings, onExport }: { project: Project; err
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
-        <b>PSG</b> 書封工作室
+        <Icon name="back" />
+        <span><b>PSG</b> 書封工作室</span>
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
         <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
       </div>
+      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
       <div className="topbar-actions">
         <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
@@ -137,36 +143,104 @@ function TopBar({ project, errors, warnings, onExport }: { project: Project; err
   );
 }
 
+/** 頂列的分冊切換：畫布、封底書號與開本都跟著目前分冊。 */
+function VolumeSwitcher({ project }: { project: Project }) {
+  const volume = useEditor((s) => s.volume);
+  const setVolume = useEditor((s) => s.setVolume);
+  const count = project.volumes.length;
+  return (
+    <div className="vol-switch" role="group" aria-label="切換分冊">
+      <button type="button" className="icon-btn" aria-label="上一冊" disabled={volume === 0} onClick={() => setVolume(volume - 1)}>
+        <Icon name="back" />
+      </button>
+      <label className="visually-hidden" htmlFor="vol-select">目前分冊</label>
+      <select id="vol-select" className="vol-select" value={volume} onChange={(e) => setVolume(Number(e.target.value))}>
+        {project.volumes.map((v, i) => (
+          <option key={v.id} value={i}>{volumeName(project, i)}</option>
+        ))}
+      </select>
+      <span className="vol-of num">{volume + 1}/{count}</span>
+      <button type="button" className="icon-btn" aria-label="下一冊" disabled={volume === count - 1} onClick={() => setVolume(volume + 1)}>
+        <Icon name="chevron" />
+      </button>
+    </div>
+  );
+}
+
 const SEVERITY_LABEL = { error: '需修正', warning: '提醒', pass: '通過' } as const;
 
-function Preflight({ findings, errors, warnings, onPick }: { findings: Finding[]; errors: number; warnings: number; onPick: (f: string) => void }) {
+function Preflight({ project, book, findings, errors, warnings, summaries, onPick }: {
+  project: Project; book: Book; findings: Finding[]; errors: number; warnings: number;
+  summaries: { errors: number; warnings: number }[]; onPick: (f: string) => void;
+}) {
+  const setVolume = useEditor((s) => s.setVolume);
+  const open = findings.filter((f) => f.severity !== 'pass');
+  const passed = findings.filter((f) => f.severity === 'pass');
+  const multi = project.volumes.length > 1;
   return (
     <>
       <div className="check-head">
         <h2>印前檢查</h2>
-        <p className="check-sum num">
-          {errors} 項需修正，{warnings} 項提醒
+        <p className="check-sum">
+          {multi ? `${volumeName(project, book.volumeIndex)}：` : ''}
+          {errors || warnings ? <span className="num">{errors} 項需修正，{warnings} 項提醒</span> : '沒有待處理的項目'}
         </p>
       </div>
-      <ul className="check-list">
-        {findings.map((f) => (
-          <li key={f.id} className={`check check-${f.severity}`}>
-            <span className="check-badge">{SEVERITY_LABEL[f.severity]}</span>
-            <div className="check-body">
-              {f.field ? (
-                <button type="button" className="check-title link-btn" onClick={() => onPick(f.field!)}>
-                  {f.title}
-                </button>
-              ) : (
-                <p className="check-title">{f.title}</p>
-              )}
-              <p className="check-detail">{f.detail}</p>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {open.length > 0 && (
+        <ul className="check-list">
+          {open.map((f) => <CheckItem key={f.id} f={f} onPick={onPick} />)}
+        </ul>
+      )}
+      {passed.length > 0 && (
+        <details className="check-passed">
+          <summary>已通過 <span className="num">{passed.length}</span> 項</summary>
+          <ul className="check-list">
+            {passed.map((f) => <CheckItem key={f.id} f={f} onPick={onPick} />)}
+          </ul>
+        </details>
+      )}
+      {multi && (
+        <section className="vol-summary" aria-labelledby="vol-summary-title">
+          <h3 id="vol-summary-title">各分冊</h3>
+          <ul>
+            {project.volumes.map((v, i) => {
+              const s = summaries[i] ?? { errors: 0, warnings: 0 };
+              const current = i === book.volumeIndex;
+              return (
+                <li key={v.id}>
+                  <button type="button" className="vol-row" aria-current={current ? 'true' : undefined} onClick={() => setVolume(i)}>
+                    <span className="vol-row-name">{volumeName(project, i)}</span>
+                    <span className={`vol-row-state${s.errors ? ' is-error' : s.warnings ? ' is-warn' : ''}`}>
+                      {s.errors ? `${s.errors} 項需修正` : s.warnings ? `${s.warnings} 項提醒` : '通過'}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+          <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
+        </section>
+      )}
       <p className="note check-foot">輸出為 RGB 向量 PDF。若印廠要求 CMYK 或 PDF/X-4，請在 Acrobat Pro 轉換並保留 TrimBox 與 BleedBox。</p>
     </>
+  );
+}
+
+function CheckItem({ f, onPick }: { f: Finding; onPick: (field: string) => void }) {
+  return (
+    <li className={`check check-${f.severity}`}>
+      <span className="check-badge">{SEVERITY_LABEL[f.severity]}</span>
+      <div className="check-body">
+        {f.field ? (
+          <button type="button" className="check-title link-btn" onClick={() => onPick(f.field!)}>
+            {f.title}
+          </button>
+        ) : (
+          <p className="check-title">{f.title}</p>
+        )}
+        <p className="check-detail">{f.detail}</p>
+      </div>
+    </li>
   );
 }
 
@@ -180,9 +254,25 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const ref = useRef<HTMLDialogElement>(null);
   const mode = useEditor((s) => s.outputMode);
   const setMode = useEditor((s) => s.setOutputMode);
-  const pre = usePreflight(project, mode);
-  const g = geometry(project.spec, mode);
-  const blocked = mode !== 'digital' && pre.errors > 0;
+  const volume = useEditor((s) => s.volume);
+  const printVolumes = useEditor((s) => s.printVolumes);
+  const setPrintVolumes = useEditor((s) => s.setPrintVolumes);
+  const pre = usePreflight(project, mode, volume);
+  const summaries = useVolumeSummaries(project, mode);
+  const multi = project.volumes.length > 1;
+  const all = project.volumes.map((_, i) => i);
+  const scope: 'one' | 'all' = multi && printVolumes.length === project.volumes.length ? 'all' : 'one';
+
+  useEffect(() => {
+    if (printVolumes.length !== project.volumes.length || !multi) setPrintVolumes([volume]);
+    // 只在開啟時決定預設範圍
+  }, []);
+
+  const targets = scope === 'all' ? all : [volume];
+  const errors = targets.reduce((n, i) => n + (i === volume ? pre.errors : (summaries[i]?.errors ?? 0)), 0);
+  const warnings = targets.reduce((n, i) => n + (i === volume ? pre.warnings : (summaries[i]?.warnings ?? 0)), 0);
+  const blocked = mode !== 'digital' && errors > 0;
+  const sizes = [...new Set(targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return `${g.page.width} × ${g.page.height}`; }))];
 
   useEffect(() => {
     const d = ref.current;
@@ -190,8 +280,9 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   }, []);
 
   const print = () => {
+    setPrintVolumes(targets);
     const title = document.title;
-    document.title = fileTitle(project, mode);
+    document.title = fileTitle(project, mode, targets);
     const restore = () => {
       document.title = title;
       window.removeEventListener('afterprint', restore);
@@ -213,15 +304,25 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             </button>
           ))}
         </div>
+        {multi && (
+          <div className="segmented" role="radiogroup" aria-label="輸出範圍">
+            <button type="button" role="radio" aria-checked={scope === 'one'} className="segment" onClick={() => setPrintVolumes([volume])}>
+              只輸出{volumeName(project, volume)}
+            </button>
+            <button type="button" role="radio" aria-checked={scope === 'all'} className="segment" onClick={() => setPrintVolumes(all)}>
+              全部 {project.volumes.length} 冊，合成一個 PDF
+            </button>
+          </div>
+        )}
         <dl className="readout">
           <dt>頁面尺寸</dt>
-          <dd className="num">{g.page.width} × {g.page.height} mm，單頁</dd>
+          <dd className="num">{sizes.join('、')} mm，{targets.length > 1 ? `共 ${targets.length} 頁，每冊一頁` : '單頁'}</dd>
           <dt>印前檢查</dt>
-          <dd>{pre.errors ? `${pre.errors} 項需修正` : '沒有需修正的項目'}{pre.warnings ? `，${pre.warnings} 項提醒` : ''}</dd>
+          <dd>{errors ? `${errors} 項需修正` : '沒有需修正的項目'}{warnings ? `，${warnings} 項提醒` : ''}</dd>
         </dl>
-        {blocked && <p className="dialog-alert" role="alert">印刷版與校樣版需要先修正印前檢查的問題。電子版不受限制。</p>}
+        {blocked && <p className="dialog-alert" role="alert">印刷版與校樣版需要先修正印前檢查的問題{scope === 'all' ? '（看右側「各分冊」）' : ''}。電子版不受限制。</p>}
         <p className="note">
-          列印視窗請選「另存為 PDF」，紙張選「自訂」或保持預設，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。
+          列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定{targets.length > 1 ? '，各冊開本不同時每頁尺寸也會不同' : ''}。
         </p>
         <div className="dialog-actions">
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
@@ -239,14 +340,18 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   );
 }
 
-/** 列印時只輸出這一張印張；螢幕上隱藏。 */
+/** 列印時輸出選定分冊的印張，每冊一頁；螢幕上隱藏。 */
 function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const host = document.getElementById('print-root');
+  const volume = useEditor((s) => s.volume);
+  const chosen = useEditor((s) => s.printVolumes);
+  const volumes = chosen.length > 1 ? chosen.filter((i) => i < project.volumes.length) : [volume];
+  const key = volumes.join(',');
   useEffect(() => {
     const style = document.getElementById('page-rule');
-    if (style) style.textContent = pageRule(project, mode);
-  }, [project, mode]);
-  return host ? createPortal(<Sheet project={project} mode={mode} />, host) : null;
+    if (style) style.textContent = pageRules(project, mode, volumes);
+  }, [project, mode, key]);
+  return host ? createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host) : null;
 }
 
 function useAutosave(project: Project) {

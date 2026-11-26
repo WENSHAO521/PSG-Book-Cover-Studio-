@@ -1,18 +1,25 @@
 import { geometry, PRINT_SCALE, PX_PER_MM, round } from '../core/geometry';
 import type { Geometry } from '../core/geometry';
-import type { OutputMode, Project } from '../core/types';
+import type { Book, OutputMode } from '../core/types';
 import { Jacket } from './Jacket';
+import { templateDef } from './templates';
 
 /** 書脊色帶在設計畫布上高 40 px，換算成毫米。 */
 const BAND_MM = 40 / PX_PER_MM;
 
 /** 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。 */
-export function Sheet({ project, mode }: { project: Project; mode: OutputMode }) {
-  const g = geometry(project.spec, mode);
+export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page?: string }) {
+  const g = geometry(book.spec, mode);
   const spine = g.panels.find((p) => p.key === 'spine');
+  const tpl = templateDef(book.style.template);
+  const bleedPx = `${round(g.bleed * PX_PER_MM, 3)}px`;
   return (
-    <div className="psg-sheet" data-mode={mode} style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm` }}>
-      {mode !== 'digital' && spine && g.bleed > 0 && (
+    <div
+      className="psg-sheet"
+      data-mode={mode}
+      style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: book.style.palette.paper, page } as React.CSSProperties}
+    >
+      {mode !== 'digital' && tpl.spineBand && spine && g.bleed > 0 && (
         <div
           className="psg-bleed-band"
           style={{
@@ -20,13 +27,13 @@ export function Sheet({ project, mode }: { project: Project; mode: OutputMode })
             top: `${round(g.offset + g.trim.height - BAND_MM, 3)}mm`,
             width: `${spine.width}mm`,
             height: `${round(BAND_MM + g.bleed, 3)}mm`,
-            background: project.style.palette.band,
+            background: book.style.palette.band,
           }}
         />
       )}
       <div className="psg-trim" style={{ left: `${g.offset}mm`, top: `${g.offset}mm`, width: `${g.trim.width}mm`, height: `${g.trim.height}mm` }}>
-        <div style={{ transform: `scale(${PRINT_SCALE})`, transformOrigin: '0 0' }}>
-          <Jacket project={project} />
+        <div className="psg-print" style={{ transform: `scale(${PRINT_SCALE})`, transformOrigin: '0 0', '--psg-bleed': bleedPx } as React.CSSProperties}>
+          <Jacket book={book} />
         </div>
       </div>
       {mode === 'proof' && <ProofMarks g={g} />}

@@ -1,24 +1,29 @@
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
-import { authorNames, spineTitle, watermarkStyle } from '../core/project';
-import type { Project } from '../core/types';
+import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
+import type { Book } from '../core/types';
 import logoSvg from './psg-logo.svg?raw';
+import { templateDef } from './templates';
 
 /**
- * PSG 經典學術封面模板。
- * 版式、字號與間距沿用原版《中国发展战略与政策实践》展開印張，
- * 以 593 px = 240 mm 的設計比例排版；所有文字與尺寸由專案資料決定。
+ * 展開封面。所有模板共用同一份結構，版式差異由 tpl-<id> 樣式決定；
+ * 經典學術（classic）即原版《中国发展战略与政策实践》展開印張。
+ * 以 593 px = 240 mm 的設計比例排版；所有文字與尺寸由書稿資料決定。
  * data-field 標出可編輯的元素，data-panel 標出五個版面，data-fit 標出不可換行的單行文字。
  */
-export function Jacket({ project, screen = false }: { project: Project; screen?: boolean }) {
-  const { content: c, spec, style } = project;
+export function Jacket({ book, screen = false }: { book: Book; screen?: boolean }) {
+  const { content: c, spec, style } = book;
+  const tpl = templateDef(style.template);
   const f = flaps(spec);
   const height = mmToPx(spec.trimHeight);
   const panelWidth = mmToPx(spec.trimWidth);
-  const wm = watermarkStyle(style.watermark);
+  const wm = watermarkStyle(tpl.watermark ? style.watermark : 'none');
+  const firstChar = [...fullTitle(c)][0] ?? '';
   const names = authorNames(c);
   const vars = {
+    '--psg-paper': style.palette.paper,
+    '--psg-body': style.palette.text,
     '--psg-ink': style.palette.ink,
     '--psg-accent': style.palette.accent,
     '--psg-band': style.palette.band,
@@ -30,7 +35,7 @@ export function Jacket({ project, screen = false }: { project: Project; screen?:
   const spineAuthors = chunk(names, 3);
 
   return (
-    <div className="psg-jacket" style={vars} data-template="psg-classic" data-screen={screen ? '' : undefined}>
+    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
           <Label field="headings.authors">{c.headings.authors}</Label>
@@ -80,13 +85,13 @@ export function Jacket({ project, screen = false }: { project: Project; screen?:
             {c.meta.map((m, i) => (
               <div key={i}>{m}</div>
             ))}
-            {c.price.trim() && (
+            {book.price.trim() && (
               <div className="price" data-field="price">
-                {c.price}
+                {book.price}
               </div>
             )}
           </div>
-          <Barcode isbn={c.isbn} />
+          <Barcode isbn={book.isbn} />
         </div>
       </section>
 
@@ -104,6 +109,11 @@ export function Jacket({ project, screen = false }: { project: Project; screen?:
               ))}
             </div>
           )}
+          {book.volumeLabel && (
+            <div className="s-vol vd" data-field="volumeLabel">
+              {book.volumeLabel}
+            </div>
+          )}
           <div className="spine-press" data-field="publisher">
             <div className="sp-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
             <div className="sp-names">
@@ -118,12 +128,21 @@ export function Jacket({ project, screen = false }: { project: Project; screen?:
             </div>
           </div>
         </div>
-        <div className="band" />
+        {tpl.spineBand && <div className="band" />}
       </aside>
 
       <main className="face" data-panel="front" style={{ width: panelWidth, flexBasis: panelWidth }}>
         <div className="fold" />
         <div className="fold-right" />
+        <div className="orn orn-a" aria-hidden="true" />
+        <div className="orn orn-b" aria-hidden="true" />
+        <div className="orn orn-c" aria-hidden="true" />
+        <div className="big-char" aria-hidden="true">
+          {firstChar}
+        </div>
+        <div className="seal" aria-hidden="true">
+          {[...c.publisherZh.trim()].slice(0, 2).join('')}
+        </div>
         {wm.family && c.watermark.trim() && (
           <div
             className="wm"
@@ -150,6 +169,11 @@ export function Jacket({ project, screen = false }: { project: Project; screen?:
               {c.titleLine2}
             </span>
           </h2>
+          {book.volumeLabel && (
+            <p className="vol" data-field="volumeLabel">
+              {book.volumeLabel}
+            </p>
+          )}
           {c.subtitle.trim() && (
             <p className="subline" data-field="subtitle">
               {c.subtitle}

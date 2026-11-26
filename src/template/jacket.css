@@ -20,6 +20,8 @@
   --psg-meta: #948e86;
   --psg-barcode: #141414;
   --psg-barcode-text: #1a1a1a;
+  --psg-barcode-bg: #ffffff;
+  --psg-logo-mark: #000000;
   --psg-shade-1: rgb(0 0 0 / 0.025);
   --psg-shade-2: rgb(0 0 0 / 0.035);
   --psg-shade-3: rgb(0 0 0 / 0.045);
@@ -127,7 +129,8 @@
 }
 .psg-jacket .back .meta { font-size: 8.5px; line-height: 2; letter-spacing: 0.05em; color: var(--psg-meta); }
 .psg-jacket .back .meta .price { margin-top: 5px; font-size: 10px; color: var(--psg-price); letter-spacing: 0.12em; font-weight: 500; }
-.psg-jacket .back .code { text-align: center; flex: 0 0 auto; background: var(--psg-paper); padding: 2px 3px; }
+.psg-jacket .back .code { text-align: center; flex: 0 0 auto; background: var(--psg-barcode-bg); padding: 2px 3px; }
+.psg-jacket .back .code-empty { background: transparent; }
 .psg-jacket .back .code-empty { min-width: 96px; min-height: 20px; }
 .psg-jacket .back .isbn-t { font-family: var(--psg-mono); font-size: 6.5px; letter-spacing: 0.04em; color: var(--psg-barcode-text); margin-bottom: 3px; }
 .psg-jacket .back .bars { display: block; width: 96px; height: 56px; fill: var(--psg-barcode); }
@@ -231,3 +234,16 @@
 /* 模擬紙張折痕的陰影只在螢幕上顯示，不進入印刷檔 */
 .psg-sheet .fold, .psg-sheet .fold-right, .psg-sheet .back::before, .psg-sheet .back::after,
 .psg-sheet .back-flap::after, .psg-sheet .front-flap::before { display: none; }
+
+/* 出版社標誌的黑色部分跟隨模板墨色（深色書衣上改為淺色） */
+.psg-jacket svg [fill="#000000"] { fill: var(--psg-logo-mark); }
+/* 冊次 */
+.psg-jacket .vol { margin: 14px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: var(--psg-accent); }
+.psg-jacket .spine .s-vol { margin-top: 16px; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: var(--psg-accent); white-space: nowrap; }
+/* 模板裝飾元素，預設隱藏，由各模板開啟 */
+.psg-jacket .orn, .psg-jacket .big-char, .psg-jacket .seal { display: none; position: absolute; pointer-events: none; }
+
+/* 列印：版面可畫進出血區，色塊與書脊底色延伸到出血邊 */
+.psg-print [data-panel] { overflow: clip; overflow-clip-margin: var(--psg-bleed, 0px); }
+.psg-print [data-panel] { box-shadow: 0 calc(var(--psg-bleed, 0px) * -1) 0 0 var(--panel-bg, transparent), 0 var(--psg-bleed, 0px) 0 0 var(--panel-bg, transparent); }
+.psg-print[data-binding="paperback"] .face, .psg-print [data-binding="paperback"] .face { --psg-bx: var(--psg-bleed, 0px); }

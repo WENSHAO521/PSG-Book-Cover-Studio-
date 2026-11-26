@@ -1,4 +1,5 @@
-import type { Content, Project, ProjectSummary, Spec, Style, WatermarkStyleId } from './types';
+import { DEFAULT_TEMPLATE, templateDef, TEMPLATES } from '../template/templates';
+import type { Book, Content, Palette, Project, Spec, Style, Volume, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -41,7 +42,7 @@ export const WATERMARKS: WatermarkStyle[] = [
 
 export const watermarkStyle = (id: WatermarkStyleId) => WATERMARKS.find((w) => w.id === id) ?? WATERMARKS[0]!;
 
-export const ORIGINAL_PALETTE = { ink: '#33251E', accent: '#A0713A', band: '#6E4423', price: '#A62B26' } as const;
+export const ORIGINAL_PALETTE: Palette = { ...templateDef('classic').palette };
 
 export const DEFAULT_SPEC: Spec = {
   trimWidth: 170,
@@ -56,7 +57,7 @@ export const DEFAULT_SPEC: Spec = {
   bindingAllowance: 1,
 };
 
-export const DEFAULT_STYLE: Style = { watermark: 'longcang', palette: { ...ORIGINAL_PALETTE } };
+export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', palette: { ...ORIGINAL_PALETTE } };
 
 const DEFAULT_HEADINGS = {
   authors: '作者简介',
@@ -100,8 +101,6 @@ export function sampleContent(): Content {
     ],
     keywords: ['“十五五”规划', '中国式现代化', '体制机制改革', '发展战略与政策实践'],
     meta: ['出版发行 全景學術集團有限公司', '装帧设计 东方典藏印前工作室', '上架建议 政治·经济／学术专著'],
-    price: '定价 128.00 元',
-    isbn: '978-7-01-026815-6',
     intro: [
       '本书立足“十五五”时期中国经济社会发展的历史方位，以体制机制改革为主线，围绕国家治理、经济发展、文化建设、健康与人口、教育及人工智能六大领域展开研究。',
       '全书构建“转化链”分析框架，系统考察国家战略目标向制度能力、发展动能与民生福祉转化的内在机制，分析不同领域的现实制约与改革需求，探索中国式现代化的政策实施机制与实践路径。',
@@ -131,8 +130,6 @@ export function blankContent(): Content {
     abstract: [''],
     keywords: [],
     meta: ['出版发行 全景學術集團有限公司'],
-    price: '',
-    isbn: '',
     intro: [''],
     values: [],
     readers: '',
@@ -141,35 +138,57 @@ export function blankContent(): Content {
   };
 }
 
-export function createProject(kind: 'sample' | 'blank', name?: string): Project {
+export function createVolume(spec: Spec = DEFAULT_SPEC, label = ''): Volume {
+  return { id: uid(), label, isbn: '', price: '', spec: { ...spec } };
+}
+
+export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPLATE, name?: string): Project {
   const now = Date.now();
   const content = kind === 'sample' ? sampleContent() : blankContent();
+  const volume = createVolume();
+  if (kind === 'sample') {
+    volume.isbn = '978-7-01-026815-6';
+    volume.price = '定价 128.00 元';
+  }
   return {
-    schema: 1,
+    schema: 2,
     id: uid(),
     name: name ?? (kind === 'sample' ? '中国发展战略与政策实践' : '未命名書稿'),
     createdAt: now,
     updatedAt: now,
     content,
-    spec: { ...DEFAULT_SPEC },
-    style: { ...DEFAULT_STYLE, palette: { ...DEFAULT_STYLE.palette } },
+    style: styleFor(template),
+    volumes: [volume],
   };
 }
+
+/** 套用模板時連同模板的預設配色一起換上。 */
+export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang'): Style {
+  const def = templateDef(template);
+  return { template: def.id, watermark, palette: { ...def.palette } };
+}
+
+/** 取出某一冊實際要排版的資料。 */
+export function bookOf(p: Project, index = 0): Book {
+  const i = Math.min(Math.max(0, index), p.volumes.length - 1);
+  const v = p.volumes[i]!;
+  return {
+    content: p.content,
+    style: p.style,
+    spec: v.spec,
+    isbn: v.isbn,
+    price: v.price,
+    volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
+    volumeIndex: i,
+    volumeCount: p.volumes.length,
+  };
+}
+
+export const volumeName = (p: Project, i: number) => p.volumes[i]?.label.trim() || (p.volumes.length > 1 ? `第 ${i + 1} 冊` : '單冊');
 
 export const fullTitle = (c: Content) => `${c.titleLine1}${c.titleConnector}${c.titleLine2}`.trim();
 export const spineTitle = (c: Content) => c.spineTitle.trim() || fullTitle(c);
 export const authorNames = (c: Content) => c.authors.map((a) => a.name.trim()).filter(Boolean);
-
-export function summarize(p: Project): ProjectSummary {
-  return {
-    id: p.id,
-    name: p.name,
-    title: fullTitle(p.content),
-    authors: authorNames(p.content).join('、'),
-    isbn: p.content.isbn,
-    updatedAt: p.updatedAt,
-  };
-}
 
 // ---------- 讀檔驗證 ----------
 
@@ -192,13 +211,12 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       throw new ProjectFileError('檔案不是有效的 JSON。');
     }
   }
-  if (!isObj(data) || data.app !== 'psg-book-cover-studio' && data.schema !== 1) {
+  if (!isObj(data) || (data.app !== 'psg-book-cover-studio' && data.schema !== 1 && data.schema !== 2)) {
     throw new ProjectFileError('這不是 PSG 書封工作室的專案檔。');
   }
   const body = isObj(data.project) ? data.project : data;
-  if (body.schema !== 1) throw new ProjectFileError('不支援的專案檔版本。');
+  if (body.schema !== 1 && body.schema !== 2) throw new ProjectFileError('不支援的專案檔版本。');
   const c = isObj(body.content) ? body.content : {};
-  const s = isObj(body.spec) ? body.spec : {};
   const st = isObj(body.style) ? body.style : {};
   const pal = isObj(st.palette) ? st.palette : {};
   const h = isObj(c.headings) ? c.headings : {};
@@ -220,8 +238,6 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     abstract: strList(c.abstract),
     keywords: strList(c.keywords),
     meta: strList(c.meta),
-    price: str(c.price),
-    isbn: str(c.isbn),
     intro: strList(c.intro),
     values: (Array.isArray(c.values) ? c.values : []).filter(isObj).map((v) => ({
       id: str(v.id) || uid(),
@@ -242,8 +258,48 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       readers: str(h.readers, base.headings.readers),
     },
   };
+  // 第 1 版專案只有一冊：開本在 spec，書號與定價在 content
+  const rawVolumes = body.schema === 1 ? [{ label: '', isbn: c.isbn, price: c.price, spec: body.spec }] : Array.isArray(body.volumes) ? body.volumes : [];
+  const volumes: Volume[] = rawVolumes.filter(isObj).slice(0, 24).map((v) => ({
+    id: str(v.id) || uid(),
+    label: str(v.label),
+    isbn: str(v.isbn),
+    price: str(v.price),
+    spec: parseSpec(isObj(v.spec) ? v.spec : {}),
+  }));
+  if (volumes.length === 0) volumes.push(createVolume());
+  const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;
+  const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
+  const template = TEMPLATES.some((x) => x.id === st.template) ? String(st.template) : DEFAULT_TEMPLATE;
+  const fb = templateDef(template).palette;
+  const style: Style = {
+    template,
+    watermark,
+    palette: {
+      paper: color(pal.paper, fb.paper),
+      ink: color(pal.ink, fb.ink),
+      text: color(pal.text, fb.text),
+      accent: color(pal.accent, fb.accent),
+      band: color(pal.band, fb.band),
+      price: color(pal.price, fb.price),
+    },
+  };
+  const now = Date.now();
+  return {
+    schema: 2,
+    id: keepId && str(body.id) ? str(body.id) : uid(),
+    name: str(body.name) || fullTitle(content) || '未命名書稿',
+    createdAt: num(body.createdAt, now, 0, Number.MAX_SAFE_INTEGER),
+    updatedAt: num(body.updatedAt, now, 0, Number.MAX_SAFE_INTEGER),
+    content,
+    style,
+    volumes,
+  };
+}
+
+function parseSpec(s: Record<string, unknown>): Spec {
   const d = DEFAULT_SPEC;
-  const spec: Spec = {
+  return {
     trimWidth: num(s.trimWidth, d.trimWidth, 80, 400),
     trimHeight: num(s.trimHeight, d.trimHeight, 100, 500),
     spine: num(s.spine, d.spine, 2, 120),
@@ -255,30 +311,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
   };
-  const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;
-  const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
-  const style: Style = {
-    watermark,
-    palette: {
-      ink: color(pal.ink, ORIGINAL_PALETTE.ink),
-      accent: color(pal.accent, ORIGINAL_PALETTE.accent),
-      band: color(pal.band, ORIGINAL_PALETTE.band),
-      price: color(pal.price, ORIGINAL_PALETTE.price),
-    },
-  };
-  const now = Date.now();
-  return {
-    schema: 1,
-    id: keepId && str(body.id) ? str(body.id) : uid(),
-    name: str(body.name) || fullTitle(content) || '未命名書稿',
-    createdAt: num(body.createdAt, now, 0, Number.MAX_SAFE_INTEGER),
-    updatedAt: num(body.updatedAt, now, 0, Number.MAX_SAFE_INTEGER),
-    content,
-    spec,
-    style,
-  };
 }
 
 export function serializeProject(p: Project): string {
-  return JSON.stringify({ app: 'psg-book-cover-studio', schema: 1, project: p }, null, 2);
+  return JSON.stringify({ app: 'psg-book-cover-studio', schema: 2, project: p }, null, 2);
 }

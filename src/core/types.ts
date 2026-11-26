@@ -34,11 +34,15 @@ export interface ValueItem {
 }
 
 export interface Palette {
+  /** 紙色（版面底色） */
+  paper: string;
   /** 書名第一行、欄目標題 */
   ink: string;
+  /** 正文 */
+  text: string;
   /** 書名第二行、書脊書名、飾線 */
   accent: string;
-  /** 書脊底部色帶 */
+  /** 色塊、色帶 */
   band: string;
   /** 定價 */
   price: string;
@@ -68,8 +72,6 @@ export interface Content {
   abstract: string[];
   keywords: string[];
   meta: string[];
-  price: string;
-  isbn: string;
   intro: string[];
   values: ValueItem[];
   readers: string;
@@ -81,26 +83,40 @@ export interface Content {
 }
 
 export interface Style {
+  template: string;
   watermark: WatermarkStyleId;
   palette: Palette;
 }
 
+/** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
+export interface Volume {
+  id: string;
+  /** 例如「上册」「第一卷」，單冊時通常留空 */
+  label: string;
+  isbn: string;
+  price: string;
+  spec: Spec;
+}
+
 export interface Project {
-  schema: 1;
+  schema: 2;
   id: string;
   name: string;
   createdAt: number;
   updatedAt: number;
   content: Content;
-  spec: Spec;
   style: Style;
+  volumes: Volume[];
 }
 
-export interface ProjectSummary {
-  id: string;
-  name: string;
-  title: string;
-  authors: string;
+/** 某一冊實際要排版的全部資料。 */
+export interface Book {
+  content: Content;
+  style: Style;
+  spec: Spec;
   isbn: string;
-  updatedAt: number;
+  price: string;
+  volumeLabel: string;
+  volumeIndex: number;
+  volumeCount: number;
 }
