@@ -192,6 +192,12 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
     floatFigures: typeof l.floatFigures === 'boolean' ? l.floatFigures : d.floatFigures,
     direction: pick(l.direction, ['horizontal', 'vertical'] as const, d.direction),
+    punct: typeof l.punct === 'boolean' ? l.punct : d.punct,
+    quotes: pick(l.quotes, ['auto', 'corner', 'curly', 'keep'] as const, d.quotes),
+    autospace: typeof l.autospace === 'boolean' ? l.autospace : d.autospace,
+    latinFont: pick(l.latinFont, ['match', 'cjk'] as const, d.latinFont),
+    parenFont: pick(l.parenFont, ['none', 'serif', 'sans', 'kai'] as const, d.parenFont),
+    parenScale: num(l.parenScale, d.parenScale, 0.7, 1.2),
     script: l.script === 'tc' ? 'tc' : l.script === 'sc' ? 'sc' : script,
   };
   const f = isObj(raw.front) ? raw.front : {};

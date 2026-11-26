@@ -158,7 +158,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
         <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
           {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}
           {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} />}
-          {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} />}
+          {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
         </div>
@@ -622,7 +622,7 @@ function Toggle({ label, checked, onChange, hint }: { label: string; checked: bo
 
 const MINI_HTML = (script: 'sc' | 'tc') => {
   const t = script === 'tc';
-  return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
+  return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 };
 
 function TemplateCard({ id, layout, size, current, onPick }: { id: string; layout: InteriorLayout; size: { width: number; height: number }; current: boolean; onPick: () => void }) {
@@ -640,7 +640,7 @@ function TemplateCard({ id, layout, size, current, onPick }: { id: string; layou
   );
 }
 
-function DesignPanel({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
+function DesignPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
   const l = interior.layout;
   const spec = project.volumes[volume]!.spec;
@@ -688,6 +688,20 @@ function DesignPanel({ project, interior, volume }: { project: Project; interior
         </div>
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />
         <Toggle label="段首縮排兩字" checked={l.indent} onChange={(v) => set('indent', v)} />
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">標點與中英混排</legend>
+        <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
+          hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
+        {l.punct && (
+          <Segmented label="引號" value={l.quotes} options={[['auto', l.script === 'tc' ? '依字形（「」）' : '依字形（“”）'], ['corner', '「直角」'], ['curly', '“彎引號”'], ['keep', '不改']]} onChange={(v) => set('quotes', v)} />
+        )}
+        <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="漢字與英文、數字之間自動留約八分之一字寬；稿件裡手打的空格會改成這個間距，避免兩端對齊時被拉得很寬。" />
+        <Segmented label="正文英文字體" value={l.latinFont} options={[['match', l.bodyFont === 'sans' ? 'Noto Sans' : 'Noto Serif'], ['cjk', '用中文字體自帶的']]} onChange={(v) => set('latinFont', v)} />
+        <Segmented label="括號內文字" value={l.parenFont} options={[['none', '不換字體'], ...(['kai', 'serif', 'sans'] as const).map((f): [typeof f, string] => [f, FONT_LABEL[f]])]} onChange={(v) => set('parenFont', v)} />
+        {l.parenFont !== 'none' && (
+          <NumberInput name="layout.parenScale" label="括號內字號" unit="倍" value={l.parenScale} step={0.05} min={0.7} max={1.2} onChange={(v) => set('parenScale', Math.round(v * 100) / 100)} hint="全形括號（）裡的文字換成上面選的字體與大小，括號本身照正文字體" />
+        )}
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">版心</legend>

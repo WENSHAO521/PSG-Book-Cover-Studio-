@@ -307,8 +307,22 @@ export interface InteriorLayout {
   floatFigures: boolean;
   /** 排列方向：橫排，或直排（由上而下、由右而左，書口在左、右翻） */
   direction: TextDirection;
+  /** 自動整理正文標點：中文語境半形改全形、引號配對、刪節號與破折號、多餘空格 */
+  punct: boolean;
+  /** 引號樣式：auto 依字形（繁體「」、簡體“”），keep 不改引號 */
+  quotes: QuoteStyle;
+  /** 中英文之間自動加一點間距（約八分之一字寬） */
+  autospace: boolean;
+  /** 正文裡的西文字母與數字：match 用對應的西文字體（Noto Serif／Noto Sans），cjk 用中文字體自帶的西文 */
+  latinFont: 'match' | 'cjk';
+  /** 全形括號（）裡的文字改用的字體；none 不換 */
+  parenFont: FontRole | 'none';
+  /** 括號裡文字的大小（相對正文的倍數） */
+  parenScale: number;
   script: ChineseScript;
 }
+
+export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
 
 export type TextDirection = 'horizontal' | 'vertical';
 
