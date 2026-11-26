@@ -3,6 +3,9 @@ import { checkContent, checkLayout, SEVERITY_ORDER, summarizeFindings } from '..
 import type { Finding } from '../core/preflight';
 import type { OutputMode, Project } from '../core/types';
 
+/** 排版檢查要量測整個畫布，打字時等停手一下再跑，不在每個按鍵上執行。 */
+const LAYOUT_DELAY = 350;
+
 /** 合併資料檢查與畫布排版檢查。排版檢查在畫面更新與字型載入後重新執行。 */
 export function usePreflight(project: Project, mode: OutputMode, volume: number) {
   const content = useMemo(() => checkContent(project, mode, volume), [project, mode, volume]);
@@ -14,13 +17,17 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
       const jacket = document.querySelector<HTMLElement>('#canvas-jacket .psg-jacket');
       setLayout(checkLayout(jacket, document.fonts));
     };
-    const frame = requestAnimationFrame(run);
-    document.fonts?.ready.then(run);
-    const onFont = () => run();
+    let timer = window.setTimeout(run, LAYOUT_DELAY);
+    const later = () => {
+      window.clearTimeout(timer);
+      timer = window.setTimeout(run, LAYOUT_DELAY);
+    };
+    document.fonts?.ready.then(later);
+    const onFont = later;
     document.fonts?.addEventListener?.('loadingdone', onFont);
     return () => {
       alive = false;
-      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
       document.fonts?.removeEventListener?.('loadingdone', onFont);
     };
   }, [project, volume]);

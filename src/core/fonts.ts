@@ -15,7 +15,19 @@ export function parseUnicodeRange(range: string): [number, number][] {
 
 export const unquote = (s: string) => s.trim().replace(/^["']|["']$/g, '');
 
-interface Face { weight: [number, number]; style: string; ranges: [number, number][]; loaded: boolean }
+interface Face { family: string; weight: [number, number]; style: string; ranges: [number, number][]; face: FontFace }
+
+// 字型宣告本身不會變，解析結果按 FontFace 物件快取；載入狀態每次即時讀取。
+const parsed = new WeakMap<FontFace, Face>();
+function info(f: FontFace): Face {
+  let hit = parsed.get(f);
+  if (!hit) {
+    const w = String(f.weight).split(/\s+/).map(Number);
+    hit = { family: unquote(f.family), weight: [w[0] ?? 400, w[1] ?? w[0] ?? 400], style: f.style, ranges: parseUnicodeRange(f.unicodeRange), face: f };
+    parsed.set(f, hit);
+  }
+  return hit;
+}
 
 /**
  * 檢查一段文字在指定字族、字重下是否都已有載入的字型切片。
@@ -26,9 +38,8 @@ interface Face { weight: [number, number]; style: string; ranges: [number, numbe
 export function fontLoadedFor(fonts: Iterable<FontFace>, family: string, weight: number, style: string, text: string): boolean | null {
   const all: Face[] = [];
   for (const f of fonts) {
-    if (unquote(f.family) !== family) continue;
-    const w = String(f.weight).split(/\s+/).map(Number);
-    all.push({ weight: [w[0] ?? 400, w[1] ?? w[0] ?? 400], style: f.style, ranges: parseUnicodeRange(f.unicodeRange), loaded: f.status === 'loaded' });
+    const fi = info(f);
+    if (fi.family === family) all.push(fi);
   }
   if (all.length === 0) return null;
   const sameStyle = all.filter((f) => f.style === style);
@@ -40,7 +51,7 @@ export function fontLoadedFor(fonts: Iterable<FontFace>, family: string, weight:
   for (const ch of new Set(text.replace(/\s+/g, ''))) {
     const cp = ch.codePointAt(0)!;
     const covering = faces.filter((f) => f.ranges.some(([a, b]) => cp >= a && cp <= b));
-    if (covering.length && !covering.some((f) => f.loaded)) return false;
+    if (covering.length && !covering.some((f) => f.face.status === 'loaded')) return false;
   }
   return true;
 }

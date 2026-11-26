@@ -45,7 +45,7 @@ export const defaultColophon = (sample = false): Colophon => ({
   subjects: sample ? ['发展战略—研究—中国', '经济政策—研究—中国'] : [],
   cipNumber: '',
   editor: '',
-  designer: '',
+  designer: sample ? '全景印務' : '',
   printer: '',
   sheetsPerSheet: 16,
   wordCount: '',
