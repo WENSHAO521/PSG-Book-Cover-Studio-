@@ -1,5 +1,8 @@
+import { useEffect, useState } from 'react';
 import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { remapChapterVolumes } from '../core/interior';
+import { seriesSeed } from '../core/series';
+import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
@@ -477,7 +480,50 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           <p className="note">水印文字在「封面」分頁填寫，打開後可選字體、位置、濃淡與大小。</p>
         )}
       </Group>
+      <SeriesGroup project={project} />
     </>
+  );
+}
+
+/** 書系範本：把這本書的模板、配色、開本、出版社與內文版式存起來，新書直接套用。 */
+function SeriesGroup({ project }: { project: Project }) {
+  const [items, setItems] = useState<SeriesPreset[] | null>(null);
+  const [name, setName] = useState('');
+  const [msg, setMsg] = useState('');
+  const refresh = () => void listSeries().then(setItems, () => setItems([]));
+  useEffect(refresh, []);
+  const save = async () => {
+    const n = name.trim() || `${project.content.publisherZh.trim() || '我的'}書系`;
+    const existing = items?.find((x) => x.name === n);
+    try {
+      await saveSeries({ id: existing?.id ?? uid(), name: n, at: Date.now(), seed: seriesSeed(project) });
+      setMsg(existing ? `已更新「${n}」。` : `已存成「${n}」，新建書稿時可以選它。`);
+      setName('');
+      refresh();
+    } catch {
+      setMsg('儲存失敗，瀏覽器空間可能不足。');
+    }
+  };
+  return (
+    <Group title="書系範本">
+      <p className="note">把封面模板與配色、開本與紙張、出版社資料、版權頁固定欄位、內文版式存成書系，同一套書系的新書一建立就套用。書名、作者、書號與稿件不會存進去。名稱相同會覆蓋。</p>
+      <div className="snapshot-new">
+        <label className="visually-hidden" htmlFor="series-name">書系名稱</label>
+        <input id="series-name" className="input" name="seriesName" placeholder="書系名稱，例如：當代中國研究叢書" value={name} onChange={(e) => setName(e.target.value)} />
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => void save()}>存成書系</button>
+      </div>
+      {msg && <p className="note" role="status">{msg}</p>}
+      {items && items.length > 0 && (
+        <ul className="series-list">
+          {items.map((x) => (
+            <li key={x.id}>
+              <span>{x.name}</span>
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => void deleteSeries(x.id).then(refresh)}>刪除</button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Group>
   );
 }
 

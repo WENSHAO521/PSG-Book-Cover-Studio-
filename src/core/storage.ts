@@ -134,3 +134,38 @@ export async function loadTypesetPages(projectId: string): Promise<Record<string
     return {};
   }
 }
+
+// ---------- 書系範本 ----------
+/** 書系範本，鍵為 series:<id>。內容是去掉書名、作者、書號與稿件的書稿。 */
+const SERIES = 'series:';
+
+export interface SeriesPreset {
+  id: string;
+  name: string;
+  at: number;
+  seed: Project;
+}
+
+export async function listSeries(): Promise<SeriesPreset[]> {
+  if (!store) return [];
+  const all = (await keys(store)).filter((k): k is string => typeof k === 'string' && k.startsWith(SERIES));
+  const items = await Promise.all(all.map(async (key) => {
+    const raw = (await get(key, store)) as { id?: unknown; name?: unknown; at?: unknown; seed?: unknown } | undefined;
+    try {
+      return [{ id: String(raw?.id ?? key.slice(SERIES.length)), name: typeof raw?.name === 'string' ? raw.name : '未命名書系', at: typeof raw?.at === 'number' ? raw.at : 0, seed: parseProject(raw?.seed) }];
+    } catch {
+      return [];
+    }
+  }));
+  return items.flat().sort((a, b) => a.name.localeCompare(b.name, 'zh-Hant'));
+}
+
+export async function saveSeries(s: SeriesPreset): Promise<void> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  await set(SERIES + s.id, s, store);
+}
+
+export async function deleteSeries(id: string): Promise<void> {
+  if (!store) return;
+  await del(SERIES + id, store);
+}

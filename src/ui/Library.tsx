@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, serializeLibrary } from '../core/backup';
-import { deleteProject, listProjects, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence } from '../core/storage';
+import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { Project } from '../core/types';
+import { fromSeries } from '../core/series';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
 import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
@@ -245,13 +246,17 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [kind, setKind] = useState<'sample' | 'blank'>('sample');
   const [volumes, setVolumes] = useState(1);
+  const [series, setSeries] = useState<SeriesPreset[]>([]);
+  const [seriesId, setSeriesId] = useState<string | null>(null);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
+    void listSeries().then(setSeries, () => undefined);
   }, []);
+  const preset = series.find((x) => x.id === seriesId);
   const preview = createProject('sample', template);
   const create = () => {
-    const p = createProject(kind, template);
+    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template);
     for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
     if (volumes > 1) {
       const labels = volumes === 2 ? ['上册', '下册'] : volumes === 3 ? ['上册', '中册', '下册'] : null;
@@ -271,10 +276,14 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <div className="new-options">
           <fieldset className="group">
             <legend className="group-title">從哪裡開始</legend>
-            <div className="segmented" role="radiogroup" aria-label="起點">
-              <button type="button" role="radio" aria-checked={kind === 'sample'} className="segment" onClick={() => setKind('sample')}>範例文字</button>
-              <button type="button" role="radio" aria-checked={kind === 'blank'} className="segment" onClick={() => setKind('blank')}>空白</button>
+            <div className="segmented segmented-wrap" role="radiogroup" aria-label="起點">
+              <button type="button" role="radio" aria-checked={!preset && kind === 'sample'} className="segment" onClick={() => { setSeriesId(null); setKind('sample'); }}>範例文字</button>
+              <button type="button" role="radio" aria-checked={!preset && kind === 'blank'} className="segment" onClick={() => { setSeriesId(null); setKind('blank'); }}>空白</button>
+              {series.map((x) => (
+                <button key={x.id} type="button" role="radio" aria-checked={seriesId === x.id} className="segment" onClick={() => setSeriesId(x.id)}>書系：{x.name}</button>
+              ))}
             </div>
+            {preset && <p className="note">套用書系的模板、配色、開本、出版社與內文版式，上面選的封面模板不會用到。</p>}
           </fieldset>
           <fieldset className="group">
             <legend className="group-title">冊數</legend>
