@@ -125,3 +125,16 @@ describe('chinese script', () => {
     expect(jacket?.getAttribute('lang')).toBe('zh-Hant');
   });
 });
+
+describe('全景印務 mark', () => {
+  it('sits before the back-cover credit line that names 全景印務 and can be switched off', () => {
+    const p = createProject('sample');
+    const { container, rerender } = render(<Jacket book={bookOf(p)} />);
+    const line = container.querySelector('[data-panel="back"] .meta-qjyw');
+    expect(line?.textContent).toContain('全景印務');
+    expect(line?.querySelector('.qjyw-inline')).not.toBeNull();
+    p.style.qjywMark = false;
+    rerender(<Jacket book={bookOf(p)} />);
+    expect(container.querySelector('.qjyw-inline')).toBeNull();
+  });
+});

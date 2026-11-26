@@ -72,9 +72,6 @@ input[type="number"].input { text-align: right; }
 .wordmark b { font-family: var(--font-outlier); font-weight: 800; }
 .wordmark-text { display: inline-flex; align-items: center; gap: 8px; }
 .logo-mark { flex: none; }
-.lm-seal { fill: var(--color-brand); }
-.lm-scroll { fill: var(--color-paper-3); }
-.lm-ridge { stroke: var(--color-brand-ink); }
 @media (max-width: 40rem) { .workbench .wordmark-name { display: none; } }
 .wordmark:hover { color: var(--color-accent); }
 .wordmark:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
@@ -435,6 +432,7 @@ input[type="number"].input { text-align: right; }
 .colophon-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3xs) var(--space-sm); margin: 0; }
 .colophon-rows dt { white-space: nowrap; }
 .colophon-rows dd { margin: 0; overflow-wrap: anywhere; }
+.colophon-rows .qjyw-inline { display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.3em; vertical-align: -0.35em; }
 .colophon-notice { margin: 0; padding-top: var(--space-xs); border-top: 1px solid currentColor; }
 .colophon-page { box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 4mm; padding: 20mm 18mm 24mm; background: var(--color-print); color: var(--color-print-ink); font-family: var(--font-colophon); font-size: 8.5pt; line-height: 1.8; page: colophon; }
 .colophon-page .colophon-cip { padding-bottom: 3mm; }

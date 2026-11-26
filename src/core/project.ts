@@ -73,7 +73,7 @@ export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
 export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
 
 export const DEFAULT_STYLE: Style = {
-  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true, script: 'sc',
+  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true,
   art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...ORIGINAL_PALETTE },
 };
 
@@ -187,7 +187,7 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, script: 'sc', art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
+  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
@@ -317,6 +317,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     logoTone: st.logoTone === 'dark' || st.logoTone === 'light' ? st.logoTone : 'auto',
     booksLogo: st.booksLogo !== false,
     script: st.script === 'tc' ? 'tc' : 'sc',
+    qjywMark: st.qjywMark !== false,
     art: parseArt(st.art),
     spineArt: parseSpineArt(st.spineArt),
     palette: {

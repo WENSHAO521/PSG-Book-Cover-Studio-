@@ -1,3 +1,4 @@
+import { QjywMark } from '../template/QjywMark';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useEditor } from './store';
@@ -206,15 +207,8 @@ export function Icon({ name }: { name: keyof typeof PATHS | string }) {
 }
 
 /** 網站標誌：攤平的書封（勒口、封底、書脊、封面、勒口），與分頁圖示同一個圖形。 */
-/** 全景印務標誌「出血長卷」：紅色方印被一條白色長卷橫穿，長卷超出印章兩側如同印刷出血，墨線是一筆山水。 */
 export function LogoMark({ size = 28 }: { size?: number }) {
-  return (
-    <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect className="lm-seal" x="8" y="4" width="48" height="56" rx="5" />
-      <rect className="lm-scroll" x="2" y="24" width="60" height="16" />
-      <path className="lm-ridge" d="M2 36.5C10 36.5 13 30 19 30S26 34.5 32 34.5 40 27 46 27 55 33 62 33" fill="none" strokeWidth="3.2" />
-    </svg>
-  );
+  return <QjywMark className="logo-mark" size={size} decorative />;
 }
 
 export function Wordmark() {

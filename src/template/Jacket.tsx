@@ -1,3 +1,4 @@
+import { mentionsQjyw, QjywMark } from './QjywMark';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
@@ -144,7 +145,10 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
           {style.booksLogo && <BooksLogo light={backDark} />}
           <div className="meta" data-field="meta">
             {c.meta.map((m, i) => (
-              <div key={i}>{m}</div>
+              <div key={i} className={style.qjywMark && mentionsQjyw(m) ? 'meta-qjyw' : undefined}>
+                {style.qjywMark && mentionsQjyw(m) && <QjywMark className="qjyw-inline" />}
+                {m}
+              </div>
             ))}
             {book.price.trim() && (
               <div className="price" data-field="price">

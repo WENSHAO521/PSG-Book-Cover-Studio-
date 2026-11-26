@@ -288,3 +288,7 @@
 .psg-jacket .qr-dots { fill: var(--psg-barcode); }
 .psg-jacket .qr-caption { font-size: 6.5px; letter-spacing: 0.06em; color: var(--psg-meta); white-space: nowrap; }
 .psg-jacket .back .bfoot .books-logo { width: 40px; height: 56px; flex: 0 0 auto; align-self: flex-end; }
+
+/* 全景印務小標誌：放在封底出版資訊那一行文字前面，高度跟字一樣 */
+.psg-jacket .back .meta .meta-qjyw { display: flex; align-items: center; gap: 0.4em; }
+.psg-jacket .qjyw-inline { width: 1.5em; height: 1.5em; flex: none; }

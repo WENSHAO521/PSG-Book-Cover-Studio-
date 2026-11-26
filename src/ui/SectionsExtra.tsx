@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { colophonPlain, colophonText } from '../core/colophon';
+import { mentionsQjyw, QjywMark } from '../template/QjywMark';
 import { PLACEMENTS, SPINE_SOURCES, TEXTURES } from '../core/extras';
 import { bookOf, volumeName } from '../core/project';
 import type { Book, Colophon, CoverArt, CoverImage, Project, QrSettings, SpineArt } from '../core/types';
@@ -174,6 +175,7 @@ export function ColophonSection({ project, book }: { project: Project; book: Boo
   const col = project.content.colophon;
   const set = <K extends keyof Colophon>(k: K, v: Colophon[K]) => edit(`content.colophon.${k}`, (p) => { p.content.colophon[k] = v; });
   const text = colophonText(project, book.volumeIndex);
+  const markOn = project.content.colophon.mark;
   const [copied, setCopied] = useState(false);
   const copy = async () => {
     try {
@@ -204,7 +206,7 @@ export function ColophonSection({ project, book }: { project: Project; book: Boo
         </div>
         <dl className="colophon-rows">
           {text.rows.map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+            <div key={k}><dt>{k}</dt><dd>{markOn && mentionsQjyw(v) && <QjywMark className="qjyw-inline" />}{v}</dd></div>
           ))}
         </dl>
         {text.notice && <p className="colophon-notice">{text.notice}</p>}
@@ -234,6 +236,10 @@ export function ColophonSection({ project, book }: { project: Project; book: Boo
           <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(v) => set('designer', v)} />
         </div>
         <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(v) => set('printer', v)} />
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="colophon.mark" checked={col.mark} onChange={(e) => set('mark', e.target.checked)} />
+          <span>提到全景印務的那一行旁邊放全景印務標誌</span>
+        </label>
         <div className="field-pair">
           <NumberInput name="colophon.sheetsPerSheet" label="開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(v) => set('sheetsPerSheet', v)} hint="用來算印張" />
           <TextInput name="colophon.wordCount" label="字數" value={col.wordCount} onChange={(v) => set('wordCount', v)} placeholder="320 千字" />
@@ -252,6 +258,7 @@ export function ColophonSection({ project, book }: { project: Project; book: Boo
 export function ColophonPage({ project, volume }: { project: Project; volume: number }) {
   const book = bookOf(project, volume);
   const text = colophonText(project, volume);
+  const markOn = project.content.colophon.mark;
   return (
     <div className="colophon-page" style={{ width: `${book.spec.trimWidth}mm`, height: `${book.spec.trimHeight}mm` }}>
       <div className="colophon-cip">
@@ -259,7 +266,7 @@ export function ColophonPage({ project, volume }: { project: Project; volume: nu
       </div>
       <dl className="colophon-rows">
         {text.rows.map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{v}</dd></div>
+          <div key={k}><dt>{k}</dt><dd>{markOn && mentionsQjyw(v) && <QjywMark className="qjyw-inline" />}{v}</dd></div>
         ))}
       </dl>
       {text.notice && <p className="colophon-notice">{text.notice}</p>}

@@ -34,7 +34,7 @@ export function sectionOf(field: string): SectionId {
   if (field === 'qr' || field.startsWith('qr.')) return 'back';
   if (field.startsWith('art.')) return 'style';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
-  if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script'].includes(field) || field.startsWith('wm.')) return 'style';
+  if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.')) return 'style';
   return 'cover';
 }
 
@@ -414,6 +414,13 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           <span>在封底左下角放 Panorama Scholarly Books 標誌</span>
         </label>
         <p className="note">配色跟上方「出版社標誌」的設定一起變。</p>
+      </Group>
+      <Group title="全景印務標誌">
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="qjywMark" checked={style.qjywMark} onChange={(e) => edit('style.qjywMark', (p) => { p.style.qjywMark = e.target.checked; })} />
+          <span>封底出版資訊裡提到全景印務的那一行，前面放小標誌</span>
+        </label>
+        <p className="note">例如「装帧设计 全景印務」。版權頁的標誌在「版權頁」分頁另外設定。</p>
       </Group>
       <Group title="書法水印">
         <WatermarkToggle on={style.wm.show} />

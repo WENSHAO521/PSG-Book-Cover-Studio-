@@ -108,6 +108,8 @@ export interface Colophon {
   editor: string;
   designer: string;
   printer: string;
+  /** 版權頁提到全景印務的那一行，旁邊放全景印務標誌 */
+  mark: boolean;
   /** 開數，例如 16（16 開）；用來算印張 */
   sheetsPerSheet: number;
   wordCount: string;
@@ -184,6 +186,8 @@ export interface Style {
   booksLogo: boolean;
   /** 封面中文字形：簡體書用簡體字形優先，繁體書用繁體（台灣）字形優先 */
   script: ChineseScript;
+  /** 封底提到全景印務的那一行，前面放全景印務小標誌 */
+  qjywMark: boolean;
   art: CoverArt;
   spineArt: SpineArt;
   palette: Palette;
