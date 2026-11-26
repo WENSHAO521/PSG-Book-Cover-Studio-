@@ -266,13 +266,15 @@ export function cellWidth(runs: Run[]): number {
   return w;
 }
 
+/** 西文、數字只在空白處換行：最長一個詞的寬度 */
+const longestToken = (runs: Run[]) => Math.max(0, ...unitChars(runs).join('').split(/\s+/).map((w) => cellWidth([{ t: w }])));
 const hasHan = (runs: Run[]) => unitChars(runs).some((ch) => ch.codePointAt(0)! >= 0x2e80);
 
 /**
  * 每欄的短格寬度（字寬）：整欄正文格都在 SHORT_CELL 字寬以內才算短欄，不夠寬的格子不換行，
  * 免得「地區」「黑龍江省」這類兩到四字的格子被擠成一字一行。長欄為 null，照常換行。
  * 所有短欄加上長欄的最小寬度超過欄寬時，從最寬的含漢字短欄開始減半，最少留兩個字寬；
- * 純數字、西文的格子本來就不會從中間斷開，不再縮。
+ * 純數字、西文的格子只能在空白處換行，最多縮到最長一個詞的寬度。
  */
 export function tableColumnWidths(b: Extract<Block, { type: 'table' }>, measure = Infinity): { short: (number | null)[]; longMin: number } {
   const n = Math.max(b.head?.length ?? 0, ...b.rows.map((r) => r.length));
@@ -285,7 +287,7 @@ export function tableColumnWidths(b: Extract<Block, { type: 'table' }>, measure 
     const hc = b.head?.[k];
     const head = hc ? cellWidth(hc) : 0;
     target.push(dataMax <= SHORT_CELL ? Math.max(dataMax, head <= SHORT_CELL ? head : 0) : null);
-    floor.push(Math.max(2, ...cells.map((c, j) => (hasHan(c) ? 0 : widths[j]!))));
+    floor.push(Math.max(2, ...cells.map((c) => (hasHan(c) ? 0 : longestToken(c)))));
   }
   const need = () => target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? LONG_COL_MIN), 0);
   for (let guard = 0; guard < 4 * n && need() > measure; guard++) {

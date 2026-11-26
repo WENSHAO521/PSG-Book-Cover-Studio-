@@ -277,4 +277,11 @@ describe('body tables', () => {
     expect(html).toContain('<td><div class="ip-cm" style="min-inline-size:2.05em">黑龍江省</div></td>');
     expect(html).toContain('<td class="ip-nw">北京</td>');
   });
+
+  it('lets short Latin phrases wrap at spaces when the table is too wide', () => {
+    const b = table('| A | B | C | D | E |\n| --- | --- | --- | --- | --- |\n| Very high | Very high | Very high | Very high | Very high |');
+    const { short } = tableColumnWidths(b, 20);
+    expect(short.every((t) => t != null && t <= 3)).toBe(true);
+    expect(blockHTML(b, { ...ctx, tableMeasure: 20 })).not.toContain('<td class="ip-nw">');
+  });
 });
