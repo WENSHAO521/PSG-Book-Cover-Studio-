@@ -85,3 +85,29 @@ export async function deleteSnapshotsOf(projectId: string): Promise<void> {
   const all = await listSnapshots(projectId);
   await Promise.all(all.map((s) => deleteSnapshot(s.key)));
 }
+
+// ---------- 持久儲存 ----------
+export type Persistence = 'persisted' | 'best-effort' | 'unsupported';
+
+/** 請瀏覽器把書庫標為「持久」，空間不足時不會自動清掉。Chrome 依使用情況自動核准，Firefox 會詢問。 */
+export async function requestPersistence(): Promise<Persistence> {
+  const s = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!s?.persist || !s.persisted) return 'unsupported';
+  try {
+    if (await s.persisted()) return 'persisted';
+    return (await s.persist()) ? 'persisted' : 'best-effort';
+  } catch {
+    return 'best-effort';
+  }
+}
+
+export async function storageUsage(): Promise<{ usage: number; quota: number } | null> {
+  const s = typeof navigator !== 'undefined' ? navigator.storage : undefined;
+  if (!s?.estimate) return null;
+  try {
+    const { usage = 0, quota = 0 } = await s.estimate();
+    return { usage, quota };
+  } catch {
+    return null;
+  }
+}

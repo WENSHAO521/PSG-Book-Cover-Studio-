@@ -2,13 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
-import { bookOf, serializeProject, volumeName } from '../core/project';
+import { bookOf, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
-import { download } from './download';
 import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave, scheduleSave } from './saver';
@@ -17,6 +16,7 @@ import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
 import { ColophonPage } from './SectionsExtra';
+import { downloadProject, SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
@@ -128,8 +128,6 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
   const redo = useEditor((s) => s.redo);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
@@ -138,7 +136,7 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
+        <SaveStatus project={project} />
       </div>
       <StudioSwitch project={project} current="cover" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
@@ -346,7 +344,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.qjyw.json`, serializeProject(project), 'application/json')}>
+          <button type="button" className="btn btn-outline" onClick={() => downloadProject(project)}>
             下載專案檔
           </button>
           <button type="button" className="btn btn-primary" disabled={blocked || checking} onClick={print}>

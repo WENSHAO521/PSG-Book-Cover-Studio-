@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { deleteProject, listProjects, saveProject, storageAvailable } from '../core/storage';
+import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, serializeLibrary } from '../core/backup';
+import { deleteProject, listProjects, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence } from '../core/storage';
 import type { Project } from '../core/types';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
+import { download } from './download';
 import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave } from './saver';
@@ -20,12 +22,19 @@ export function Library() {
   const [creating, setCreating] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const open = useEditor((s) => s.open);
+  const [persist, setPersist] = useState<Persistence | null>(null);
+  const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
+  const [lastBackup, setLastBackup] = useState(lastBackupAt);
+  useEffect(() => {
+    void requestPersistence().then(setPersist);
+  }, []);
 
   const refresh = useCallback(() => {
     if (!storageAvailable()) {
       setLoad({ state: 'error', message: '這個瀏覽器不能儲存書稿（可能是私密瀏覽模式）。請改用一般視窗開啟網站。' });
       return;
     }
+    void storageUsage().then(setUsage);
     flushSave().then(listProjects).then(
       (items) => setLoad({ state: 'ready', items }),
       () => setLoad({ state: 'error', message: '書庫讀取失敗。請重新整理頁面；若仍失敗，可能是瀏覽器清除了網站資料。' }),
@@ -78,9 +87,26 @@ export function Library() {
     });
   };
 
+  const exportAll = () => {
+    if (load.state !== 'ready' || load.items.length === 0) return;
+    const d = new Date();
+    const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    download(`全景印務書庫-${stamp}.qjyw-library.json`, serializeLibrary(load.items), 'application/json');
+    markBackedUp();
+    setLastBackup(lastBackupAt());
+  };
+
   const importFile = async (f: File) => {
     try {
-      const p = parseProject(await f.text(), { keepId: false });
+      const text = await f.text();
+      const many = parseLibrary(text);
+      if (many) {
+        for (const p of many) await saveProject(p);
+        setNotice({ text: `已從書庫備份匯入 ${many.length} 本書稿` });
+        refresh();
+        return;
+      }
+      const p = parseProject(text, { keepId: false });
       await start(p);
     } catch (e) {
       setNotice({ text: e instanceof ProjectFileError ? e.message : '無法讀取這個檔案。' });
@@ -115,6 +141,12 @@ export function Library() {
         </div>
 
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
+        {load.state === 'ready' && backupOverdue(load.items, lastBackup) && (
+          <p className="banner banner-warn" role="status">
+            <span>{lastBackup ? `距離上次備份已超過 7 天，期間有書稿修改過。` : '書庫還沒有備份過。'}書稿只存在這個瀏覽器裡，建議下載一份備份。</span>
+            <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>
+          </p>
+        )}
 
         {load.state === 'loading' && (
           <div className="skeleton-table" aria-busy="true" aria-label="正在讀取書庫">
@@ -179,7 +211,15 @@ export function Library() {
             {shown.length === 0 && <p className="muted">沒有符合「{query}」的書。</p>}
           </>
         )}
-        <p className="note library-foot">書稿存在你目前這個瀏覽器裡，換電腦或清除瀏覽資料前，請在編輯畫面的「輸出」下載專案檔，到新環境再匯入。</p>
+        <div className="storage-bar library-foot">
+          <p className="note">
+            書稿存在你目前這個瀏覽器裡
+            {persist === 'persisted' ? '，已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '，瀏覽器沒有同意長期保留，空間不足時可能被清除，請定期備份' : ''}
+            {usage && usage.quota > 0 ? `。已用 ${formatBytes(usage.usage)}，可用約 ${formatBytes(usage.quota)}` : ''}
+            {lastBackup ? `。上次備份：${dateFmt.format(lastBackup)}` : ''}。換電腦時下載備份，到新環境用「匯入專案檔」讀回。
+          </p>
+          {items.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={exportAll}>下載全部書稿（{items.length} 本）</button>}
+        </div>
       </main>
       {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
       {notice && (

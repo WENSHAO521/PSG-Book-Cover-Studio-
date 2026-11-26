@@ -19,6 +19,7 @@ import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fie
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { navigate } from './route';
 import type { InteriorTab } from './route';
+import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
@@ -177,8 +178,6 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
   const redo = useEditor((s) => s.redo);
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
   const pages = ts.result?.pages.length ?? 0;
   return (
     <header className="topbar">
@@ -188,7 +187,7 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
+        <SaveStatus project={project} />
       </div>
       <StudioSwitch project={project} current="interior" />
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
