@@ -1,40 +1,55 @@
-import { createStore, del, get, keys, set } from 'idb-keyval';
 import { parseProject } from './project';
 import type { Project } from './types';
 
-/** 書庫存在瀏覽器 IndexedDB。每本書一筆，鍵為 project:<id>。 */
-const store = typeof indexedDB !== 'undefined' ? createStore('psg-book-cover-studio', 'projects') : undefined;
-const PREFIX = 'project:';
+/** 書稿存在網站後端（Cloudflare D1），依 Cloudflare Access 的登入身分分開。 */
 
-export const storageAvailable = () => store !== undefined;
+export class StorageError extends Error {
+  constructor(message: string, readonly status: number) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init?: RequestInit): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(path, { credentials: 'same-origin', ...init });
+  } catch {
+    throw new StorageError('連不上伺服器，請檢查網路。', 0);
+  }
+  const body = (await res.json().catch(() => ({}))) as { error?: string } & T;
+  if (!res.ok) throw new StorageError(body.error ?? `伺服器錯誤（${res.status}）`, res.status);
+  return body;
+}
 
 export async function listProjects(): Promise<Project[]> {
-  if (!store) return [];
-  const all = (await keys(store)).filter((k): k is string => typeof k === 'string' && k.startsWith(PREFIX));
-  const items = await Promise.all(all.map((k) => get(k, store)));
-  return items
-    .flatMap((raw) => {
-      try {
-        return [parseProject(raw)];
-      } catch {
-        return [];
-      }
-    })
-    .sort((a, b) => b.updatedAt - a.updatedAt);
+  const { projects } = await request<{ projects: unknown[] }>('/api/projects');
+  return projects.flatMap((raw) => {
+    try {
+      return [parseProject(raw)];
+    } catch {
+      return [];
+    }
+  });
 }
 
 export async function loadProject(id: string): Promise<Project | null> {
-  if (!store) return null;
-  const raw = await get(PREFIX + id, store);
-  return raw ? parseProject(raw) : null;
+  try {
+    const { project } = await request<{ project: unknown }>(`/api/projects/${encodeURIComponent(id)}`);
+    return parseProject(project);
+  } catch (e) {
+    if (e instanceof StorageError && e.status === 404) return null;
+    throw e;
+  }
 }
 
 export async function saveProject(p: Project): Promise<void> {
-  if (!store) throw new Error('瀏覽器不支援本機儲存');
-  await set(PREFIX + p.id, p, store);
+  await request(`/api/projects/${encodeURIComponent(p.id)}`, {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify(p),
+  });
 }
 
 export async function deleteProject(id: string): Promise<void> {
-  if (!store) return;
-  await del(PREFIX + id, store);
+  await request(`/api/projects/${encodeURIComponent(id)}`, { method: 'DELETE' });
 }

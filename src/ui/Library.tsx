@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import { authorNames, createProject, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { deleteProject, listProjects, saveProject, storageAvailable } from '../core/storage';
+import { deleteProject, listProjects, saveProject, StorageError } from '../core/storage';
 import type { Project } from '../core/types';
 import { Jacket } from '../template/Jacket';
 import { navigate } from './route';
@@ -19,13 +19,9 @@ export function Library() {
   const open = useEditor((s) => s.open);
 
   const refresh = useCallback(() => {
-    if (!storageAvailable()) {
-      setLoad({ state: 'error', message: '這個瀏覽器不能使用本機儲存（可能是私密瀏覽模式）。仍可新建書稿，但請記得下載專案檔。' });
-      return;
-    }
     listProjects().then(
       (items) => setLoad({ state: 'ready', items }),
-      () => setLoad({ state: 'error', message: '書庫讀取失敗。請重新整理頁面；若仍失敗，可能是瀏覽器清除了網站資料。' }),
+      (e) => setLoad({ state: 'error', message: e instanceof StorageError ? e.message : '書庫讀取失敗，請重新整理頁面。' }),
     );
   }, []);
   useEffect(refresh, [refresh]);
@@ -39,8 +35,9 @@ export function Library() {
   const start = async (p: Project) => {
     try {
       await saveProject(p);
-    } catch {
-      /* 無法儲存時仍可在記憶體中編輯 */
+    } catch (e) {
+      setNotice({ text: e instanceof StorageError ? e.message : '無法建立書稿，請稍後再試。' });
+      return;
     }
     open(p);
     navigate({ view: 'editor', id: p.id, section: 'cover' });
@@ -48,17 +45,26 @@ export function Library() {
 
   const duplicate = async (p: Project) => {
     const copy: Project = { ...structuredClone(p), id: uid(), name: `${p.name}（副本）`, createdAt: Date.now(), updatedAt: Date.now() };
-    await saveProject(copy);
+    try {
+      await saveProject(copy);
+    } catch (e) {
+      setNotice({ text: e instanceof StorageError ? e.message : '複製失敗，請稍後再試。' });
+    }
     refresh();
   };
 
   const remove = async (p: Project) => {
-    await deleteProject(p.id);
+    try {
+      await deleteProject(p.id);
+    } catch (e) {
+      setNotice({ text: e instanceof StorageError ? e.message : '刪除失敗，請稍後再試。' });
+      return;
+    }
     refresh();
     setNotice({
       text: `已刪除「${p.name}」`,
       undo: async () => {
-        await saveProject(p);
+        await saveProject(p).catch(() => undefined);
         setNotice(null);
         refresh();
       },
@@ -162,7 +168,7 @@ export function Library() {
             {shown.length === 0 && <p className="muted">沒有符合「{query}」的書。</p>}
           </>
         )}
-        <p className="note library-foot">書稿存在這個瀏覽器的本機儲存裡。換電腦或清除瀏覽資料前，請在編輯畫面的「輸出」下載專案檔。</p>
+        <p className="note library-foot">書稿存在網站上，用同一個帳號登入，在任何電腦都能打開。</p>
       </main>
       {notice && (
         <div className="toast" role="status">

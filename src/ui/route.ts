@@ -6,7 +6,7 @@ export type Route = { view: 'library' } | { view: 'editor'; id: string; section:
 
 const SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'spec', 'style'];
 
-/** 路由放在網址的 hash，離線單檔也能用：#/、#/book/<id>/<section> */
+/** 路由放在網址的 hash，#/、#/book/<id>/<section> */
 export function parseRoute(hash: string): Route {
   const parts = hash.replace(/^#\/?/, '').split('/').filter(Boolean);
   if (parts[0] === 'book' && parts[1]) {

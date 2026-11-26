@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { createProject } from '../src/core/project';
 import { Jacket } from '../src/template/Jacket';
 import { Sheet } from '../src/template/Sheet';
-import { standaloneHtml } from '../src/template/standalone';
+import { pageRule } from '../src/template/output';
 
 describe('jacket template', () => {
   it('renders every panel and the project text', () => {
@@ -30,11 +30,8 @@ describe('jacket template', () => {
     expect(render(<Sheet project={p} mode="print" />).container.querySelector('.psg-proof')).toBeNull();
     expect(render(<Sheet project={p} mode="proof" />).container.querySelector('.psg-proof')).not.toBeNull();
   });
-  it('writes a standalone HTML with the exact page size and escaped title', () => {
-    const p = createProject('sample');
-    p.content.titleLine1 = '<script>';
-    const html = standaloneHtml(p, 'print');
-    expect(html).toContain('@page{size:534mm 246mm;margin:0}');
-    expect(html).not.toContain('<title><script>');
+  it('sets the print page to the exact sheet size', () => {
+    expect(pageRule(createProject('sample'), 'print')).toBe('@page{size:534mm 246mm;margin:0}');
+    expect(pageRule(createProject('sample'), 'proof')).toBe('@page{size:554mm 266mm;margin:0}');
   });
 });
