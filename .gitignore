@@ -1,6 +1,7 @@
+node_modules/
 dist/
-__pycache__/
-*.pdf
-*.geometry.json
-*.dpi.png
-.psg-output-*/
+.hallmark/
+*.local
+.DS_Store
+.dev.vars
+.wrangler/

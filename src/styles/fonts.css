@@ -1,0 +1,32 @@
+/* 所有字型都從本站載入（Fontsource 的 woff2 切片，依 unicode-range 只下載用到的字），不依賴 Google Fonts。
+   字重與封面、介面實際用到的一一對應；新增字重時請同步更新 tests/fonts.test.ts。 */
+@import '@fontsource/noto-sans-sc/300.css';
+@import '@fontsource/noto-sans-sc/400.css';
+@import '@fontsource/noto-sans-sc/500.css';
+@import '@fontsource/noto-sans-sc/600.css';
+@import '@fontsource/noto-sans-sc/700.css';
+@import '@fontsource/noto-sans-sc/900.css';
+@import '@fontsource/noto-sans-tc/400.css';
+@import '@fontsource/noto-sans-tc/500.css';
+@import '@fontsource/noto-sans-tc/700.css';
+@import '@fontsource/noto-serif-tc/300.css';
+@import '@fontsource/noto-serif-tc/500.css';
+@import '@fontsource/noto-serif-tc/600.css';
+@import '@fontsource/noto-serif-tc/700.css';
+@import '@fontsource/noto-serif-tc/900.css';
+@import '@fontsource/noto-serif-sc/400.css';
+@import '@fontsource/noto-serif-sc/500.css';
+@import '@fontsource/noto-serif-sc/700.css';
+@import '@fontsource/noto-serif-sc/900.css';
+@import '@fontsource/noto-serif/400.css';
+@import '@fontsource/noto-serif/600.css';
+@import '@fontsource/ibm-plex-mono/400.css';
+@import '@fontsource/ibm-plex-mono/500.css';
+@import '@fontsource/chivo-mono/400.css';
+@import '@fontsource/chivo-mono/500.css';
+@import '@fontsource/chivo-mono/800.css';
+@import '@fontsource/lxgw-wenkai-tc/400.css';
+@import '@fontsource/lxgw-wenkai-tc/700.css';
+@import '@fontsource/long-cang/400.css';
+@import '@fontsource/zhi-mang-xing/400.css';
+@import '@fontsource/liu-jian-mao-cao/400.css';
