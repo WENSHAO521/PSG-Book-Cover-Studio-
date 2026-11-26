@@ -49,7 +49,7 @@ export function Editor({ id, section }: { id: string; section: SectionId }) {
       return (
         <div className="empty-page">
           <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
-          <p>{state === 'missing' ? '它可能已被刪除，或屬於另一個帳號。' : '書稿讀取失敗，請檢查網路後重新整理。'}</p>
+          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
           <a className="btn btn-primary" href="#/">
             回到書庫
           </a>
@@ -109,7 +109,7 @@ function TopBar({ project, errors, warnings, onExport }: { project: Project; err
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存到網站，請檢查網路' }[saveState];
+  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
