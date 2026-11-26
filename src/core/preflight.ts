@@ -78,6 +78,17 @@ export function checkLayout(p: Project, jacket: HTMLElement | null, fonts?: Font
   if (!jacket) return out;
   const overflow: Finding[] = [];
   jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+    const clipped = clippedText(panel);
+    if (clipped) {
+      const key = panel.dataset.panel ?? '';
+      overflow.push({
+        id: `overflow-x-${key}`,
+        severity: 'error',
+        title: `${PANEL_LABEL[key] ?? '版面'}有文字被左右裁掉`,
+        detail: `「${clipped.slice(0, 16)}」超出這一面的寬度，例如過長的關鍵詞或不換行的單行。請縮短文字或加寬開本。`,
+        field: `panel:${key}`,
+      });
+    }
     if (panel.scrollHeight > panel.clientHeight + 2) {
       const key = panel.dataset.panel ?? '';
       overflow.push({
@@ -134,3 +145,25 @@ export function summarizeFindings(list: Finding[]) {
 }
 
 export const SEVERITY_ORDER: Record<Severity, number> = { error: 0, warning: 1, pass: 2 };
+
+/** 找出超出版面左右邊界的文字（裝飾元素除外），回傳第一段被裁掉的文字。 */
+function clippedText(panel: HTMLElement): string | null {
+  const doc = panel.ownerDocument;
+  if (typeof doc.createRange !== 'function') return null;
+  const box = panel.getBoundingClientRect();
+  if (box.width === 0) return null;
+  const walker = doc.createTreeWalker(panel, NodeFilter.SHOW_TEXT);
+  const range = doc.createRange();
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const text = node.textContent?.trim();
+    if (!text) continue;
+    const host = node.parentElement;
+    if (!host || host.closest('[aria-hidden="true"], .wm, svg')) continue;
+    range.selectNodeContents(node);
+    if (typeof range.getBoundingClientRect !== 'function') return null;
+    const r = range.getBoundingClientRect();
+    if (r.width === 0) continue;
+    if (r.left < box.left - 2 || r.right > box.right + 2) return text;
+  }
+  return null;
+}

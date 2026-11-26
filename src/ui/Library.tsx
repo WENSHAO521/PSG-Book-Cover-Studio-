@@ -5,6 +5,7 @@ import type { Project } from '../core/types';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
 import { Icon } from './fields';
 import { navigate } from './route';
+import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { useEditor } from './store';
 
@@ -25,7 +26,7 @@ export function Library() {
       setLoad({ state: 'error', message: '這個瀏覽器不能儲存書稿（可能是私密瀏覽模式）。請改用一般視窗開啟網站。' });
       return;
     }
-    listProjects().then(
+    flushSave().then(listProjects).then(
       (items) => setLoad({ state: 'ready', items }),
       () => setLoad({ state: 'error', message: '書庫讀取失敗。請重新整理頁面；若仍失敗，可能是瀏覽器清除了網站資料。' }),
     );

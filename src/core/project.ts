@@ -1,3 +1,4 @@
+import { SPINE_RANGE } from './geometry';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkStyleId } from './types';
 
@@ -304,7 +305,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
   return {
     trimWidth: num(s.trimWidth, d.trimWidth, 80, 400),
     trimHeight: num(s.trimHeight, d.trimHeight, 100, 500),
-    spine: num(s.spine, d.spine, 2, 120),
+    spine: num(s.spine, d.spine, SPINE_RANGE.min, SPINE_RANGE.max),
     frontFlap: num(s.frontFlap, d.frontFlap, 0, 200),
     backFlap: num(s.backFlap, d.backFlap, 0, 200),
     bleed: num(s.bleed, d.bleed, 0, 15),

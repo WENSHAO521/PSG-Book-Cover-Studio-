@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
 import { bookOf, serializeProject, volumeName } from '../core/project';
-import { loadProject, saveProject } from '../core/storage';
+import { loadProject } from '../core/storage';
 import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
@@ -11,6 +11,7 @@ import { Canvas } from './Canvas';
 import { download } from './download';
 import { Icon } from './fields';
 import { navigate } from './route';
+import { flushSave, scheduleSave } from './saver';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { useEditor } from './store';
@@ -358,19 +359,16 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
 }
 
 function useAutosave(project: Project) {
-  const setSaveState = useEditor((s) => s.setSaveState);
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
       first.current = false;
       return;
     }
-    setSaveState('saving');
-    const t = setTimeout(() => {
-      saveProject(project).then(() => setSaveState('saved'), () => setSaveState('error'));
-    }, 500);
-    return () => clearTimeout(t);
-  }, [project, setSaveState]);
+    scheduleSave(project);
+  }, [project]);
+  // 離開編輯器時立刻寫入，不等排程
+  useEffect(() => () => void flushSave(), []);
 }
 
 function useShortcuts() {

@@ -70,6 +70,9 @@ export function geometry(spec: Spec, mode: OutputMode = 'print'): Geometry {
 }
 
 /** 書脊試算：頁數 ÷ 2 × 每張紙厚 + 裝訂預留。實際厚度仍以印廠打樣為準。 */
+/** 書脊可接受的厚度範圍（毫米），編輯、試算與讀檔共用。 */
+export const SPINE_RANGE = { min: 2, max: 120 } as const;
+
 export function suggestedSpine(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bindingAllowance'>): number | null {
   if (!(spec.pages > 0) || !(spec.paperThickness > 0)) return null;
   return round((Math.ceil(spec.pages / 2) * spec.paperThickness) + Math.max(0, spec.bindingAllowance || 0), 1);

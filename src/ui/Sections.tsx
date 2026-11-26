@@ -1,4 +1,4 @@
-import { geometry, suggestedSpine } from '../core/geometry';
+import { geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId } from '../core/types';
@@ -228,6 +228,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
   const setSpec = <K extends keyof Spec>(k: K, v: Spec[K]) => editVol(`spec.${k}`, (x) => { x.spec[k] = v; });
   const g = geometry(spec, 'print');
   const suggested = suggestedSpine(spec);
+  const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
   const multi = project.volumes.length > 1;
   const shared = (x: Spec) => JSON.stringify({ ...x, spine: 0, pages: 0 });
   const same = project.volumes.every((v) => shared(v.spec) === shared(spec));
@@ -265,7 +266,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
           </div>
         )}
         <div className="field-pair">
-          <NumberInput name="spine" label="書脊" value={spec.spine} min={2} max={120} onChange={(v) => setSpec('spine', v)} />
+          <NumberInput name="spine" label="書脊" value={spec.spine} min={SPINE_RANGE.min} max={SPINE_RANGE.max} onChange={(v) => setSpec('spine', v)} />
           <NumberInput name="bleed" label="出血" value={spec.bleed} min={0} max={15} onChange={(v) => setSpec('bleed', v)} hint="一般 3 mm" />
         </div>
         <dl className="readout">
@@ -283,9 +284,9 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
         <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} />
         <div className="calc">
           <p>
-            {suggested === null ? '填入頁數與紙厚後試算書脊厚度。' : <>試算書脊 <b className="num">{suggested} mm</b>，實際厚度以印廠打樣為準。</>}
+            {suggested === null ? '填入頁數與紙厚後試算書脊厚度。' : suggestedOk ? <>試算書脊 <b className="num">{suggested} mm</b>，實際厚度以印廠打樣為準。</> : <>試算書脊 <b className="num">{suggested} mm</b>，超出可設定的 {SPINE_RANGE.min}–{SPINE_RANGE.max} mm，請改以印廠打樣為準。</>}
           </p>
-          <button type="button" className="btn btn-outline" disabled={suggested === null || suggested === spec.spine} onClick={() => suggested !== null && setSpec('spine', suggested)}>
+          <button type="button" className="btn btn-outline" disabled={!suggestedOk || suggested === spec.spine} onClick={() => suggestedOk && suggested !== null && setSpec('spine', suggested)}>
             套用到書脊
           </button>
         </div>

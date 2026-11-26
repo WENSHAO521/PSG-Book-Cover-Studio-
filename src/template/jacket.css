@@ -192,7 +192,11 @@
 .psg-jacket .face .wm span { display: block; }
 .psg-jacket .face .content { position: absolute; left: 54px; top: 0; right: 66px; }
 .psg-jacket .pinyin { margin-top: 118px; font-size: 8.5px; letter-spacing: 0.2em; line-height: 2; color: var(--psg-pinyin); text-transform: uppercase; min-height: 17px; }
-.psg-jacket .title { margin: 15px 0 0; font-weight: inherit; }
+.psg-jacket .title {
+  margin: 15px 0 0; font-weight: inherit; font-family: var(--psg-sans); font-size: inherit; line-height: inherit; letter-spacing: inherit;
+  font-synthesis: weight; max-width: none; min-width: 0; overflow-wrap: normal; text-wrap: wrap;
+}
+.psg-jacket p { text-wrap: wrap; }
 .psg-jacket .title .line { display: block; white-space: nowrap; font-size: 43px; line-height: 1.18; overflow: hidden; }
 .psg-jacket .line1 { color: var(--psg-ink); font-weight: 900; letter-spacing: 0.005em; }
 .psg-jacket .line2 { color: var(--psg-accent); font-weight: 600; letter-spacing: 0.015em; }

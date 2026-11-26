@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useEditor } from './store';
 
@@ -73,6 +73,9 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
   name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; unit?: string; hint?: ReactNode;
 }) {
   const onFocus = useFocusSelect(name);
+  // 輸入中保留原始字串，像把 240 改成 300 時的「3」「30」不會被擋掉；離開欄位時再夾到合法範圍
+  const [draft, setDraft] = useState<string | null>(null);
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
   return (
     <Field name={name} label={label} hint={hint}>
       {(id) => (
@@ -86,12 +89,18 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
             min={min}
             max={max}
             step={step}
-            value={Number.isFinite(value) ? value : ''}
+            value={draft ?? (Number.isFinite(value) ? String(value) : '')}
             aria-describedby={`${id}-hint`}
             onFocus={onFocus}
             onChange={(e) => {
+              setDraft(e.target.value);
               const v = e.target.valueAsNumber;
               if (Number.isFinite(v) && v >= min && v <= max) onChange(v);
+            }}
+            onBlur={(e) => {
+              const v = e.target.valueAsNumber;
+              if (Number.isFinite(v) && clamp(v) !== value) onChange(clamp(v));
+              setDraft(null);
             }}
           />
           {unit && <span className="unit">{unit}</span>}
