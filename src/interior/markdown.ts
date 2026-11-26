@@ -25,10 +25,10 @@ export interface Run {
 export type Align = 'left' | 'center' | 'right' | '';
 
 export type Block =
-  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string }
+  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string }
+  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string; id?: string }
   | { type: 'code'; lines: string[] }
   | { type: 'rule' }
   | { type: 'pagebreak' };
@@ -36,6 +36,8 @@ export type Block =
 export interface ParsedChapter {
   title: Run[];
   titleText: string;
+  /** 章名後的 {#錨點}，給交叉引用用 */
+  titleId?: string;
   blocks: Block[];
   notes: Map<string, Run[]>;
 }
@@ -273,6 +275,14 @@ const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
 const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
 const TABLE_CAPTION_AFTER = /^(?:Table:|:)\s+(.+)$/i;
 
+/** 交叉引用的錨點：標題、表題行尾的 {#名稱}，或圖片屬性裡的 {#名稱 width=60%}。 */
+const ANCHOR_TAIL = /\s*\{#([^\s{}#]+)\}\s*$/;
+export const takeAnchor = (text: string): { text: string; id?: string } => {
+  const m = ANCHOR_TAIL.exec(text);
+  return m ? { text: text.slice(0, m.index), id: m[1] } : { text };
+};
+const attrAnchor = (attrs: string | undefined) => (attrs ? /(?:^|[\s{])#([^\s{}#]+)/.exec(attrs)?.[1] : undefined);
+
 function splitRow(line: string): string[] {
   let t = line.trim();
   if (t.startsWith('|')) t = t.slice(1);
@@ -320,10 +330,12 @@ export function parseChapter(md: string): ParsedChapter {
   }
   let title: Run[] = [];
   let titleText = '';
-  const blocks = parseBlocks(body, ctx, (runs) => {
+  let titleId: string | undefined;
+  const blocks = parseBlocks(body, ctx, (runs, id) => {
     if (titleText) return false;
     title = runs;
     titleText = runsText(runs).trim();
+    titleId = id;
     return true;
   });
   // 章名後緊接的引文當作題詞
@@ -335,10 +347,10 @@ export function parseChapter(md: string): ParsedChapter {
       j++;
     }
   }
-  return { title, titleText, blocks, notes: ctx.notes };
+  return { title, titleText, titleId, blocks, notes: ctx.notes };
 }
 
-function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) => boolean): Block[] {
+function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string) => boolean): Block[] {
   const blocks: Block[] = [];
   let para: string[] = [];
   const flushPara = () => {
@@ -393,10 +405,11 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
     const h = HEADING.exec(line);
     if (h) {
       flushPara();
-      const runs = parseInline(h[2]!, ctx);
+      const a = takeAnchor(h[2]!);
+      const runs = parseInline(a.text, ctx);
       const level = h[1]!.length;
-      if (level === 1 && onTitle?.(runs)) continue;
-      blocks.push({ type: 'heading', level: Math.min(4, Math.max(2, level)) as 2 | 3 | 4, runs });
+      if (level === 1 && onTitle?.(runs, a.id)) continue;
+      blocks.push({ type: 'heading', level: Math.min(4, Math.max(2, level)) as 2 | 3 | 4, runs, ...(a.id ? { id: a.id } : {}) });
       continue;
     }
     if (HR.test(line) && para.length === 0) {
@@ -411,7 +424,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
         const caption = (fig[3] || fig[1] || '').trim();
         const captionRuns = parseInline(caption, ctx);
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt });
+        const id = attrAnchor(fig[4]);
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt, ...(id ? { id } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
@@ -423,8 +437,14 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
     if (line.includes('|') && i + 1 < lines.length && TABLE_SEP.test(lines[i + 1]!) && lines[i + 1]!.includes('-') && (lines[i + 1]!.includes('|') || line.trim().startsWith('|'))) {
       // 表格前一段若是「表 1 標題」就當表題
       let caption: Run[] = [];
+      let tableId: string | undefined;
+      const cap = (text: string) => {
+        const a = takeAnchor(text);
+        tableId ??= a.id;
+        return a.text;
+      };
       if (para.length === 1 && TABLE_CAPTION_BEFORE.test(para[0]!.trim())) {
-        caption = parseInline(TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!, ctx);
+        caption = parseInline(cap(TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!), ctx);
         para = [];
       } else {
         flushPara();
@@ -433,7 +453,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
         const m = prev?.type === 'para' && !prev.role ? TABLE_CAPTION_BEFORE.exec(runsText(prev.runs).trim()) : null;
         if (m && prev?.type === 'para') {
           blocks.pop();
-          caption = prev.runs.length === 1 ? parseInline(m[1]!, ctx) : [{ t: m[1]! }];
+          caption = prev.runs.length === 1 ? parseInline(cap(m[1]!), ctx) : [{ t: cap(m[1]!) }];
         }
       }
       const head = splitRow(line);
@@ -450,11 +470,11 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
       while (j < lines.length && !lines[j]!.trim()) j++;
       const after = j < lines.length ? TABLE_CAPTION_AFTER.exec(lines[j]!.trim()) : null;
       if (after && !caption.length) {
-        caption = parseInline(after[1]!, ctx);
+        caption = parseInline(cap(after[1]!), ctx);
         i = j;
       } else i--;
       const headRuns = head.every((c) => !c) ? null : head.map((c) => parseInline(c, ctx));
-      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption });
+      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}) });
       continue;
     }
     // 引文

@@ -58,3 +58,28 @@ describe('書脊跟內文頁數', () => {
     expect(checkTypesetPages(spec, 204, 'print')?.severity).toBe('warning');
   });
 });
+
+import { collectAnchors, resolveRefs } from '../src/interior/engine';
+
+describe('交叉引用', () => {
+  const layout = layoutFor(DEFAULT_INTERIOR_TEMPLATE, 'tc');
+  it('圖、表、小標與章的編號', () => {
+    const c1 = { ...createChapter('# 緒論 {#intro}\n\n正文', 0), kind: 'body' as const };
+    const c2 = { ...createChapter('# 河流\n\n## 水系 {#sec-water}\n\n![圖說](a.png){#fig-map width=50%}\n\n表：流量 {#tbl-flow}\n\n| a | b |\n| - | - |\n| 1 | 2 |\n', 0), kind: 'body' as const };
+    const numbers = new Map([[c1.id, 1], [c2.id, 2]]);
+    const a = collectAnchors([c1, c2], numbers, layout);
+    expect(a.get('fig-map')).toBe('圖 2-1');
+    expect(a.get('tbl-flow')).toBe('表 2-1');
+    expect(a.get('intro')).toBe('第一章');
+    const missing: string[] = [];
+    expect(resolveRefs('見[@fig-map]與[@tbl-flow]，`[@fig-map]`，[@nope]', a, missing)).toBe('見圖 2-1與表 2-1，`[@fig-map]`，??nope');
+    expect(missing).toEqual(['nope']);
+  });
+  it('錨點不會留在標題與表題裡', () => {
+    const p = parseChapter('# 章 {#c}\n\n## 小節 {#s}\n');
+    expect(p.titleText).toBe('章');
+    expect(p.titleId).toBe('c');
+    const h = p.blocks[0]!;
+    expect(h.type === 'heading' && h.runs.map((r) => r.t).join('')).toBe('小節');
+  });
+});
