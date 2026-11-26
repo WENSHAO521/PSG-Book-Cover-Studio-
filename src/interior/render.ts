@@ -238,6 +238,72 @@ export interface RenderCtx {
   vertical?: boolean;
   /** 正文文字修飾（括號字體、中英間距）；沒有時照原文輸出 */
   deco?: Deco;
+  /** 欄寬（直排為欄高）可放幾個表格字，用來決定哪些短欄不換行；沒有時不限 */
+  tableMeasure?: number;
+}
+
+/** 表內文字字號：正文的 0.8 倍，最小 7.5pt。interior.css 的 .ip-tbl table 用同一公式。 */
+export const tableFontPt = (bodyPt: number) => Math.max(bodyPt * 0.8, 7.5);
+
+/** 表格內距（左右合計，表格字寬）；與 interior.css 的 padding-inline 一致 */
+const CELL_PAD = 1.1;
+/** 這麼寬以內的儲存格不換行（表格字寬） */
+const SHORT_CELL = 6;
+/** 有長儲存格的欄至少要留的寬度 */
+const LONG_COL_MIN = 4;
+/** 長欄最小寬度的上限 */
+const LONG_COL_MAX = 8;
+
+/** 估計一格文字的寬度（以字寬計）：漢字與全形符號 1，西文與數字約半個字寬。 */
+export function cellWidth(runs: Run[]): number {
+  let w = 0;
+  for (const ch of unitChars(runs)) {
+    if (ch === '\uFFFC') w += 0.5;
+    else if (ch === '\u200B') continue;
+    else if (ch === '\n') return Infinity;
+    else w += ch.codePointAt(0)! < 0x2e80 ? 0.55 : 1;
+  }
+  return w;
+}
+
+/** 西文、數字只在空白處換行：最長一個詞的寬度 */
+const longestToken = (runs: Run[]) => Math.max(0, ...unitChars(runs).join('').split(/\s+/).map((w) => cellWidth([{ t: w }])));
+const hasHan = (runs: Run[]) => unitChars(runs).some((ch) => ch.codePointAt(0)! >= 0x2e80);
+
+/**
+ * 每欄的短格寬度（字寬）：整欄正文格都在 SHORT_CELL 字寬以內才算短欄，不夠寬的格子不換行，
+ * 免得「地區」「黑龍江省」這類兩到四字的格子被擠成一字一行。長欄為 null，照常換行。
+ * 所有短欄加上長欄的最小寬度超過欄寬時，從最寬的含漢字短欄開始減半，最少留兩個字寬；
+ * 純數字、西文的格子只能在空白處換行，最多縮到最長一個詞的寬度。
+ */
+export function tableColumnWidths(b: Extract<Block, { type: 'table' }>, measure = Infinity): { short: (number | null)[]; longMin: number } {
+  const n = Math.max(b.head?.length ?? 0, ...b.rows.map((r) => r.length));
+  const target: (number | null)[] = [];
+  const floor: number[] = [];
+  for (let k = 0; k < n; k++) {
+    const cells = b.rows.map((r) => r[k] ?? []);
+    const widths = cells.map(cellWidth);
+    const dataMax = Math.max(0, ...widths);
+    const hc = b.head?.[k];
+    const head = hc ? cellWidth(hc) : 0;
+    target.push(dataMax <= SHORT_CELL ? Math.max(dataMax, head <= SHORT_CELL ? head : 0) : null);
+    floor.push(Math.max(2, ...cells.map((c) => (hasHan(c) ? 0 : longestToken(c)))));
+  }
+  const need = () => target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? LONG_COL_MIN), 0);
+  for (let guard = 0; guard < 4 * n && need() > measure; guard++) {
+    let pick = -1;
+    for (let k = 0; k < n; k++) {
+      const t = target[k];
+      if (t != null && t > floor[k]! && (pick < 0 || t > target[pick]!)) pick = k;
+    }
+    if (pick < 0) break;
+    target[pick] = Math.max(floor[pick]!, Math.ceil(target[pick]! / 2));
+  }
+  // 長欄平分短欄用剩的寬度當最小寬（最多 8 字），免得被短欄擠成兩三字一行
+  const long = target.filter((t) => t == null).length;
+  const rest = measure - target.reduce<number>((sum, t) => sum + CELL_PAD + (t ?? 0), 0) - long * CELL_PAD;
+  const share = long && Number.isFinite(rest) ? Math.min(LONG_COL_MAX, rest / long - 0.3) : 0;
+  return { short: target, longMin: share >= 2 ? share : 0 };
 }
 
 /** 可切開的區塊有多少單位：段落為字數，表格為列數，程式碼為行數；其他區塊不切。 */
@@ -296,11 +362,21 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     }
     case 'table': {
       const rows = b.rows.slice(from, to);
-      const align = (k: number) => (b.align[k] ? ` style="text-align:${b.align[k]}"` : '');
+      const { short, longMin } = tableColumnWidths(b, ctx.tableMeasure);
+      // 短欄：放得下的格子整格不換行；欄寬被縮過時，放不下的格子給最小寬度，至少兩個字一行。長欄給最小寬度。
+      // 最小寬度放在格內的區塊上（表格格子本身的 min-width 瀏覽器不理會）
+      const cell = (tag: 'th' | 'td', k: number, c: Run[], html: string) => {
+        const t = short[k];
+        const fit = t != null && cellWidth(c) <= t + 0.01;
+        const min = t == null ? longMin : fit ? 0 : t;
+        // 表頭與內容一律置中（不跟 Markdown 的對齊標記）
+        const cls = fit ? ' class="ip-nw"' : '';
+        return `<${tag}${cls}>${min ? `<div class="ip-cm" style="min-inline-size:${(min + 0.05).toFixed(2)}em">${html}</div>` : html}</${tag}>`;
+      };
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
-      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco)}</th>`).join('')}</tr></thead>` : '';
-      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label, ctx.vertical, ctx.deco)}</td>`).join('')}</tr>`).join('');
+      const head = b.head ? `<thead><tr>${b.head.map((c, k) => cell('th', k, c, runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco))).join('')}</tr></thead>` : '';
+      const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco))).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`

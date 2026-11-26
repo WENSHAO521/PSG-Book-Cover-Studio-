@@ -11,7 +11,7 @@ import { parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableWord, textHTML, unitChars } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
 import type { RenderCtx } from './render';
 
 // ---------- 字型與頁面變數 ----------
@@ -325,7 +325,9 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
   };
   const vertical = isVertical(layout);
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
-  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco });
+  // 表格可用的行長（以表格字計），第一次開頁後量一次
+  let tableMeasure: number | undefined;
+  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco, tableMeasure });
   const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
   const notesHTML = (ids: string[]) => {
     if (endnotes) return [];
@@ -347,6 +349,11 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     pageNoteOrder = [];
     m.reset(page.kind, cols, page.span);
     fi = 0;
+    if (tableMeasure === undefined) {
+      const f = m.frames[0]!;
+      const px = vertical ? f.clientHeight : f.clientWidth;
+      if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+    }
   };
   const frameEmpty = () => !m.frames[fi]!.firstElementChild;
   const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild;
