@@ -19,6 +19,8 @@ export interface Spec {
   pages: number;
   paperThickness: number;
   bindingAllowance: number;
+  /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */
+  autoSpine: boolean;
 }
 
 export interface Author {
@@ -87,9 +89,22 @@ export type VolumeMarkId =
   | 'text' | 'seal' | 'stamp' | 'tag' | 'rules' | 'bracket'
   | 'numeral' | 'roman' | 'underline' | 'outline' | 'ribbon' | 'tab';
 
+export type WatermarkPosition = 'auto' | 'left' | 'center' | 'bottom';
+
+/** 封面書法水印：每個模板都能開關，並調整字體、位置、濃淡與大小。 */
+export interface WatermarkSettings {
+  show: boolean;
+  position: WatermarkPosition;
+  /** 濃淡，以字體預設濃度的百分比表示（25–300） */
+  strength: number;
+  /** 大小，以字體預設字號的百分比表示（50–160） */
+  size: number;
+}
+
 export interface Style {
   template: string;
   watermark: WatermarkStyleId;
+  wm: WatermarkSettings;
   volumeMark: VolumeMarkId;
   palette: Palette;
 }

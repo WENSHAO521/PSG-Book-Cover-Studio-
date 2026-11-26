@@ -73,6 +73,25 @@ export function geometry(spec: Spec, mode: OutputMode = 'print'): Geometry {
 /** 書脊可接受的厚度範圍（毫米），編輯、試算與讀檔共用。 */
 export const SPINE_RANGE = { min: 2, max: 120 } as const;
 
+/** 常用內文紙每張（兩頁）的厚度，約值；實際以紙廠或印廠提供的數據為準。 */
+export const PAPERS: { id: string; label: string; thickness: number }[] = [
+  { id: 'offset60', label: '60g 雙膠紙', thickness: 0.075 },
+  { id: 'offset70', label: '70g 雙膠紙', thickness: 0.085 },
+  { id: 'offset80', label: '80g 雙膠紙', thickness: 0.1 },
+  { id: 'offset100', label: '100g 雙膠紙', thickness: 0.12 },
+  { id: 'light60', label: '60g 輕型紙', thickness: 0.1 },
+  { id: 'light70', label: '70g 輕型紙', thickness: 0.115 },
+  { id: 'light80', label: '80g 輕型紙', thickness: 0.13 },
+  { id: 'coated105', label: '105g 銅版紙', thickness: 0.09 },
+  { id: 'coated128', label: '128g 銅版紙', thickness: 0.11 },
+];
+
+/** 依目前頁數與紙張算出可直接套用的書脊；算不出或超出範圍時回傳 null。 */
+export function autoSpineValue(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bindingAllowance'>): number | null {
+  const v = suggestedSpine(spec);
+  return v !== null && v >= SPINE_RANGE.min && v <= SPINE_RANGE.max ? v : null;
+}
+
 export function suggestedSpine(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bindingAllowance'>): number | null {
   if (!(spec.pages > 0) || !(spec.paperThickness > 0)) return null;
   return round((Math.ceil(spec.pages / 2) * spec.paperThickness) + Math.max(0, spec.bindingAllowance || 0), 1);

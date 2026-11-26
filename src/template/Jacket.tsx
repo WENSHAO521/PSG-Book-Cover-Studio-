@@ -18,8 +18,13 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   const f = flaps(spec);
   const height = mmToPx(spec.trimHeight);
   const panelWidth = mmToPx(spec.trimWidth);
-  const wm = watermarkStyle(tpl.watermark ? style.watermark : 'none');
+  const wm = watermarkStyle(style.wm.show ? style.watermark : 'none');
   const firstChar = [...fullTitle(c)][0] ?? '';
+  // 底部橫排時整行要放得進封面寬度
+  const wmChars = Math.max(1, [...c.watermark.trim()].length);
+  const wmFontSize = Math.round(
+    Math.min((wm.size * style.wm.size) / 100, style.wm.position === 'bottom' ? (panelWidth - 48) / wmChars : Infinity),
+  );
   const names = authorNames(c);
   const vars = {
     '--psg-paper': style.palette.paper,
@@ -155,8 +160,9 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
         {wm.family && c.watermark.trim() && (
           <div
             className="wm"
+            data-pos={style.wm.position}
             data-field="watermark"
-            style={{ fontFamily: `"${wm.family}", serif`, fontSize: wm.size, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: wm.opacity }}
+            style={{ fontFamily: `"${wm.family}", serif`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
           >
             {spread(c.watermark)}
           </div>

@@ -3,7 +3,7 @@ import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProje
 import { deleteProject, listProjects, saveProject, storageAvailable } from '../core/storage';
 import type { Project } from '../core/types';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
-import { Icon } from './fields';
+import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
@@ -97,7 +97,7 @@ export function Library() {
     <div className="library">
       <header className="topbar">
         <a className="wordmark" href="#/" aria-label="PSG 書封工作室">
-          <b>PSG</b> 書封工作室
+          <Wordmark />
         </a>
       </header>
       <main className="library-main">
@@ -165,7 +165,7 @@ export function Library() {
                     <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
                     <td className="nowrap">{templateDef(p.style.template).name}</td>
                     <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
-                    <td className="num">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
+                    <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
                     <td className="row-tools">
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>

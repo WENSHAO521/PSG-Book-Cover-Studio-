@@ -1,6 +1,6 @@
 import { SPINE_RANGE } from './geometry';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkStyleId } from './types';
+import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -56,9 +56,21 @@ export const DEFAULT_SPEC: Spec = {
   pages: 0,
   paperThickness: 0.1,
   bindingAllowance: 1,
+  autoSpine: false,
 };
 
-export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', volumeMark: DEFAULT_VOLUME_MARK, palette: { ...ORIGINAL_PALETTE } };
+export const WM_STRENGTH = { min: 25, max: 300 } as const;
+export const WM_SIZE = { min: 50, max: 160 } as const;
+export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
+  { id: 'auto', label: '模板預設' },
+  { id: 'left', label: '靠左' },
+  { id: 'center', label: '置中' },
+  { id: 'bottom', label: '底部橫排' },
+];
+/** 模板預設的水印設定：只有原本就有水印的模板預設開啟。 */
+export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
+
+export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, palette: { ...ORIGINAL_PALETTE } };
 
 const DEFAULT_HEADINGS = {
   authors: '作者简介',
@@ -166,7 +178,7 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, volumeMark, palette: { ...def.palette } };
+  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
@@ -274,9 +286,19 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   const template = TEMPLATES.some((x) => x.id === st.template) ? String(st.template) : DEFAULT_TEMPLATE;
   const fb = templateDef(template).palette;
   const volumeMark = VOLUME_MARKS.some((v) => v.id === st.volumeMark) ? (st.volumeMark as VolumeMarkId) : DEFAULT_VOLUME_MARK;
+  const wmRaw = isObj(st.wm) ? st.wm : {};
+  const wmDefault = watermarkFor(template);
+  const wm: WatermarkSettings = {
+    // 舊檔用「不用水印」字體代表關閉
+    show: st.watermark === 'none' ? false : typeof wmRaw.show === 'boolean' ? wmRaw.show : wmDefault.show,
+    position: WM_POSITIONS.some((x) => x.id === wmRaw.position) ? (wmRaw.position as WatermarkPosition) : 'auto',
+    strength: num(wmRaw.strength, 100, WM_STRENGTH.min, WM_STRENGTH.max),
+    size: num(wmRaw.size, 100, WM_SIZE.min, WM_SIZE.max),
+  };
   const style: Style = {
     template,
-    watermark,
+    watermark: watermark === 'none' ? 'longcang' : watermark,
+    wm,
     volumeMark,
     palette: {
       paper: color(pal.paper, fb.paper),
@@ -313,6 +335,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
     pages: num(s.pages, 0, 0, 5000),
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
+    autoSpine: s.autoSpine === true,
   };
 }
 

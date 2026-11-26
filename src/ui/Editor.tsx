@@ -9,7 +9,7 @@ import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
 import { download } from './download';
-import { Icon } from './fields';
+import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
 import { flushSave, scheduleSave } from './saver';
 import type { SectionId } from './route';
@@ -126,7 +126,7 @@ function TopBar({ project, errors, warnings, onExport }: { project: Project; err
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
         <Icon name="back" />
-        <span><b>PSG</b> 書封工作室</span>
+        <Wordmark />
       </a>
       <div className="topbar-doc">
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />

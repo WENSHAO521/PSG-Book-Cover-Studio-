@@ -35,16 +35,23 @@ describe('jacket template', () => {
     expect(container.querySelector('.vol')?.textContent).toBe('下册');
     expect(container.querySelector('.s-vol')?.textContent).toBe('下册');
   });
-  it('renders all 20 templates with their class and the classic watermark only where supported', () => {
+  it('renders all 20 templates and the watermark wherever it is switched on', () => {
     const p = createProject('sample');
+    p.style.wm.show = false;
     for (const t of TEMPLATES) {
       p.style.template = t.id;
       const { container, unmount } = render(<Jacket book={bookOf(p)} />);
       const root = container.querySelector('.psg-jacket')!;
       expect(root.classList.contains(`tpl-${t.id}`)).toBe(true);
-      expect(!!container.querySelector('.wm')).toBe(t.watermark);
+      expect(!!container.querySelector('.wm')).toBe(false);
       unmount();
     }
+    p.style.template = 'night';
+    p.style.wm = { show: true, position: 'center', strength: 200, size: 80 };
+    const wm = render(<Jacket book={bookOf(p)} />).container.querySelector<HTMLElement>('.wm')!;
+    expect(wm.dataset.pos).toBe('center');
+    expect(wm.style.fontSize).toBe('69px');
+    expect(Number(wm.style.opacity)).toBeCloseTo(0.124, 3);
   });
   it('offers at least 10 volume mark styles that render on cover and spine', () => {
     expect(VOLUME_MARKS.length).toBeGreaterThanOrEqual(10);

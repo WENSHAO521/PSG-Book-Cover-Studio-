@@ -118,7 +118,7 @@ export function checkLayout(p: Project, jacket: HTMLElement | null, fonts?: Font
   }
 
   if (fonts) {
-    const wm = watermarkStyle(p.style.watermark);
+    const wm = watermarkStyle(p.style.wm.show ? p.style.watermark : 'none');
     const c = p.content;
     // 中文網路字型依字元切片載入，所以用版面上實際出現的文字檢查
     const required: [string, string][] = [

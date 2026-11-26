@@ -1,10 +1,10 @@
-import { geometry, SPINE_RANGE, suggestedSpine } from '../core/geometry';
+import { autoSpineValue, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { validateIsbn } from '../core/isbn';
-import { createVolume, fullTitle, uid, volumeName, WATERMARKS } from '../core/project';
-import type { Book, Content, Palette, Project, Spec, VolumeMarkId } from '../core/types';
+import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
+import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
-import { Field, Icon, ListInput, move, NumberInput, RowActions, TextArea, TextInput } from './fields';
+import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
 import { useEditor } from './store';
 
@@ -28,8 +28,8 @@ export function sectionOf(field: string): SectionId {
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes')) return 'volumes';
-  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages'].includes(field)) return 'spec';
-  if (['palette', 'watermarkStyle', 'template'].includes(field)) return 'style';
+  if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
+  if (['palette', 'watermarkStyle', 'template'].includes(field) || field.startsWith('wm.')) return 'style';
   return 'cover';
 }
 
@@ -66,9 +66,18 @@ function Group({ title, children }: { title: string; children: React.ReactNode }
   );
 }
 
+function WatermarkToggle({ on }: { on: boolean }) {
+  const edit = useEditor((s) => s.edit);
+  return (
+    <label className="toggle toggle-field">
+      <input type="checkbox" name="wm.show" checked={on} onChange={(e) => edit('style.wm.show', (p) => { p.style.wm.show = e.target.checked; })} />
+      <span>在封面顯示書法水印</span>
+    </label>
+  );
+}
+
 function CoverSection({ c, book }: { c: Content; book: Book }) {
   const set = useContent();
-  const tpl = templateDef(book.style.template);
   return (
     <>
       <Group title="書名">
@@ -84,13 +93,12 @@ function CoverSection({ c, book }: { c: Content; book: Book }) {
         <AuthorsField c={c} />
         <TextInput name="authorRole" label="著作方式" value={c.authorRole} onChange={(v) => set('authorRole', v)} hint="例如：著、编著、主编、译" />
       </Group>
-      {tpl.watermark ? (
-        <Group title="水印">
-          <TextInput name="watermark" label="水印文字" value={c.watermark} onChange={(v) => set('watermark', v)} hint="直排於封面右上角，字體在「樣式」中選擇" />
-        </Group>
-      ) : (
-        <p className="note">「{tpl.name}」模板不使用書法水印。</p>
-      )}
+      <Group title="水印">
+        <WatermarkToggle on={book.style.wm.show} />
+        {book.style.wm.show && (
+          <TextInput name="watermark" label="水印文字" value={c.watermark} onChange={(v) => set('watermark', v)} hint="字體、位置、濃淡與大小在「樣式」分頁調整" />
+        )}
+      </Group>
     </>
   );
 }
@@ -225,7 +233,15 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
   const spec = book.spec;
   const editVol = useVolumeEdit(book.volumeIndex);
   const edit = useEditor((s) => s.edit);
-  const setSpec = <K extends keyof Spec>(k: K, v: Spec[K]) => editVol(`spec.${k}`, (x) => { x.spec[k] = v; });
+  // 自動書脊打開時，頁數、紙厚或預留一改就重算書脊
+  const setSpec = <K extends keyof Spec>(k: K, v: Spec[K]) => editVol(`spec.${k}`, (x) => {
+    x.spec[k] = v;
+    if (x.spec.autoSpine && k !== 'spine') {
+      const auto = autoSpineValue(x.spec);
+      if (auto !== null) x.spec.spine = auto;
+    }
+  });
+  const paper = PAPERS.find((pp) => pp.thickness === spec.paperThickness);
   const g = geometry(spec, 'print');
   const suggested = suggestedSpine(spec);
   const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
@@ -266,7 +282,9 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
           </div>
         )}
         <div className="field-pair">
-          <NumberInput name="spine" label="書脊" value={spec.spine} min={SPINE_RANGE.min} max={SPINE_RANGE.max} onChange={(v) => setSpec('spine', v)} />
+          <NumberInput name="spine" label="書脊" value={spec.spine} min={SPINE_RANGE.min} max={SPINE_RANGE.max}
+            hint={spec.autoSpine ? '依頁數自動計算；手動修改會關閉自動' : undefined}
+            onChange={(v) => editVol('spec.spine', (x) => { x.spec.spine = v; x.spec.autoSpine = false; })} />
           <NumberInput name="bleed" label="出血" value={spec.bleed} min={0} max={15} onChange={(v) => setSpec('bleed', v)} hint="一般 3 mm" />
         </div>
         <dl className="readout">
@@ -276,19 +294,38 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
           <dd className="num">{g.bleedBox.width} × {g.bleedBox.height} mm</dd>
         </dl>
       </Group>
-      <Group title="書脊試算">
+      <Group title="書脊厚度試算">
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="autoSpine" checked={spec.autoSpine}
+            onChange={(e) => setSpec('autoSpine', e.target.checked)} />
+          <span>依頁數與紙張自動計算書脊</span>
+        </label>
         <div className="field-pair">
-          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁" onChange={(v) => setSpec('pages', v)} />
-          <NumberInput name="paperThickness" label="每張紙厚" value={spec.paperThickness} min={0} max={2} step={0.005} onChange={(v) => setSpec('paperThickness', v)} />
+          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁" onChange={(v) => setSpec('pages', v)} hint="含所有內頁" />
+          <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
         </div>
-        <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} />
+        <Field name="paper" label="內文紙張">
+          {(id) => (
+            <select id={id} name="paper" className="input" value={paper?.id ?? 'custom'}
+              onChange={(e) => { const pp = PAPERS.find((x) => x.id === e.target.value); if (pp) setSpec('paperThickness', pp.thickness); }}>
+              {PAPERS.map((pp) => <option key={pp.id} value={pp.id}>{pp.label}（每張約 {pp.thickness} mm）</option>)}
+              <option value="custom" disabled={Boolean(paper)}>自訂紙厚</option>
+            </select>
+          )}
+        </Field>
+        <NumberInput name="paperThickness" label="每張紙厚（兩頁）" value={spec.paperThickness} min={0} max={2} step={0.005} onChange={(v) => setSpec('paperThickness', v)} hint="紙廠或印廠提供的數據最準" />
         <div className="calc">
           <p>
-            {suggested === null ? '填入頁數與紙厚後試算書脊厚度。' : suggestedOk ? <>試算書脊 <b className="num">{suggested} mm</b>，實際厚度以印廠打樣為準。</> : <>試算書脊 <b className="num">{suggested} mm</b>，超出可設定的 {SPINE_RANGE.min}–{SPINE_RANGE.max} mm，請改以印廠打樣為準。</>}
+            {suggested === null ? '填入頁數與紙厚後試算書脊厚度。'
+              : !suggestedOk ? <>試算書脊 <b className="num">{suggested} mm</b>，超出可設定的 {SPINE_RANGE.min}–{SPINE_RANGE.max} mm，請改以印廠打樣為準。</>
+              : spec.autoSpine ? <>書脊已自動設為 <b className="num">{spec.spine} mm</b>（{Math.ceil(spec.pages / 2)} 張 × {spec.paperThickness} mm + {spec.bindingAllowance} mm）。</>
+              : <>試算書脊 <b className="num">{suggested} mm</b>，實際厚度以印廠打樣為準。</>}
           </p>
-          <button type="button" className="btn btn-outline" disabled={!suggestedOk || suggested === spec.spine} onClick={() => suggestedOk && suggested !== null && setSpec('spine', suggested)}>
-            套用到書脊
-          </button>
+          {!spec.autoSpine && (
+            <button type="button" className="btn btn-outline" disabled={!suggestedOk || suggested === spec.spine} onClick={() => suggestedOk && suggested !== null && setSpec('spine', suggested)}>
+              套用到書脊
+            </button>
+          )}
         </div>
       </Group>
     </>
@@ -308,6 +345,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
   const edit = useEditor((s) => s.edit);
   const { style } = project;
   const tpl = templateDef(style.template);
+  const setWm = <K extends keyof WatermarkSettings>(k: K, v: WatermarkSettings[K]) => edit(`style.wm.${k}`, (p) => { p.style.wm[k] = v; });
   const changed = (Object.keys(PALETTE_LABEL) as (keyof Palette)[]).some((k) => style.palette[k].toLowerCase() !== tpl.palette[k].toLowerCase());
   return (
     <>
@@ -334,25 +372,49 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           恢復「{tpl.name}」預設配色
         </button>
       </Group>
-      {tpl.watermark && (
-        <Group title="封面水印字體">
-          <Field name="watermarkStyle" label="字體" hint="原版模板提供的書法水印">
-            {(id) => (
-              <div className="choice-grid" id={id} role="radiogroup" aria-label="水印字體">
-                {WATERMARKS.map((w) => (
-                  <button key={w.id} type="button" role="radio" aria-checked={style.watermark === w.id} className="choice"
-                    onClick={() => edit('style.watermark', (p) => { p.style.watermark = w.id; })}>
-                    <span className="choice-sample" style={w.family ? { fontFamily: `"${w.family}", serif` } : undefined} aria-hidden="true">
-                      {w.family ? (project.content.watermark.trim()[0] ?? '書') : '—'}
-                    </span>
-                    <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : w.family ? 'zh-Hans' : undefined}>{w.label}</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </Field>
-        </Group>
-      )}
+      <Group title="書法水印">
+        <WatermarkToggle on={style.wm.show} />
+        {style.wm.show ? (
+          <>
+            <Field name="watermarkStyle" label="字體">
+              {(id) => (
+                <div className="choice-grid" id={id} role="radiogroup" aria-label="水印字體">
+                  {WATERMARKS.filter((w) => w.family).map((w) => (
+                    <button key={w.id} type="button" role="radio" aria-checked={style.watermark === w.id} className="choice"
+                      onClick={() => edit('style.watermark', (p) => { p.style.watermark = w.id; })}>
+                      <span className="choice-sample" style={{ fontFamily: `"${w.family}", serif` }} aria-hidden="true">
+                        {[...project.content.watermark.trim()][0] ?? '書'}
+                      </span>
+                      <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : 'zh-Hans'}>{w.label}</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Field>
+            <Field name="wm.position" label="位置">
+              {(id) => (
+                <div className="segmented" id={id} role="radiogroup" aria-label="水印位置">
+                  {WM_POSITIONS.map((pos) => (
+                    <button key={pos.id} type="button" role="radio" aria-checked={style.wm.position === pos.id} className="segment"
+                      onClick={() => setWm('position', pos.id)}>
+                      {pos.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Field>
+            <RangeInput name="wm.strength" label="濃淡" value={style.wm.strength} min={WM_STRENGTH.min} max={WM_STRENGTH.max} step={5}
+              onChange={(v) => setWm('strength', v)} hint="100% 為原版濃度；印刷時太深會干擾書名" />
+            <RangeInput name="wm.size" label="大小" value={style.wm.size} min={WM_SIZE.min} max={WM_SIZE.max} step={5} onChange={(v) => setWm('size', v)} />
+            <button type="button" className="btn btn-quiet btn-sm" disabled={style.wm.position === 'auto' && style.wm.strength === 100 && style.wm.size === 100}
+              onClick={() => edit('style.wm.reset', (p) => { p.style.wm = { ...p.style.wm, position: 'auto', strength: 100, size: 100 }; })}>
+              恢復預設位置、濃淡與大小
+            </button>
+          </>
+        ) : (
+          <p className="note">水印文字在「封面」分頁填寫，打開後可選字體、位置、濃淡與大小。</p>
+        )}
+      </Group>
     </>
   );
 }

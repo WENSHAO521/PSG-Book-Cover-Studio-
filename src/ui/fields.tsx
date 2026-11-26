@@ -110,6 +110,24 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
   );
 }
 
+/** 百分比滑桿，旁邊顯示目前數值。 */
+export function RangeInput({ name, label, value, onChange, min, max, step = 5, hint }: {
+  name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode;
+}) {
+  const onFocus = useFocusSelect(name);
+  return (
+    <Field name={name} label={label} hint={hint}>
+      {(id) => (
+        <div className="range-row">
+          <input id={id} name={name} type="range" className="range" min={min} max={max} step={step} value={value}
+            aria-describedby={`${id}-hint`} onFocus={onFocus} onChange={(e) => onChange(e.target.valueAsNumber)} />
+          <output className="num" htmlFor={id}>{value}%</output>
+        </div>
+      )}
+    </Field>
+  );
+}
+
 /** 可增刪、排序的文字清單（段落、關鍵詞、資訊行）。 */
 export function ListInput({ name, label, items, onChange, addLabel, rows = 3, single, hint }: {
   name: string; label: string; items: string[]; onChange: (items: string[]) => void; addLabel: string; rows?: number; single?: boolean; hint?: ReactNode;
@@ -183,5 +201,35 @@ export function Icon({ name }: { name: keyof typeof PATHS | string }) {
     <svg className="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden="true">
       <path d={PATHS[name] ?? ''} />
     </svg>
+  );
+}
+
+/** 網站標誌：攤平的書封（勒口、封底、書脊、封面、勒口），與分頁圖示同一個圖形。 */
+export function LogoMark({ size = 28 }: { size?: number }) {
+  return (
+    <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
+      <rect className="lm-bg" width="64" height="64" rx="14" />
+      <g transform="translate(0 2)">
+        <rect className="lm-flap" x="7" y="16" width="6" height="28" />
+        <rect className="lm-panel" x="14" y="16" width="15" height="28" />
+        <rect className="lm-spine" x="30" y="16" width="5" height="28" />
+        <rect className="lm-front" x="36" y="16" width="15" height="28" />
+        <rect className="lm-flap" x="52" y="16" width="6" height="28" />
+        <rect className="lm-title" x="39" y="22" width="9" height="3" />
+        <rect className="lm-title" x="39" y="27" width="6" height="2" />
+        <rect className="lm-code" x="17" y="35" width="6" height="5" />
+      </g>
+    </svg>
+  );
+}
+
+export function Wordmark() {
+  return (
+    <span className="wordmark-text">
+      <LogoMark />
+      <span className="wordmark-name">
+        <b>PSG</b> 書封工作室
+      </span>
+    </span>
   );
 }

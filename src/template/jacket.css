@@ -190,6 +190,10 @@
   text-align: center; color: var(--psg-ink); user-select: none;
 }
 .psg-jacket .face .wm span { display: block; }
+/* 使用者選的水印位置，覆蓋模板預設 */
+.psg-jacket .face .wm[data-pos="left"] { right: auto; left: 4px; top: 22px; }
+.psg-jacket .face .wm[data-pos="center"] { right: auto; left: 50%; top: 50%; translate: -50% -50%; }
+.psg-jacket .face .wm[data-pos="bottom"] { top: auto; bottom: 36px; left: 0; right: 0; width: auto; flex-direction: row; justify-content: center; gap: 0.06em; }
 .psg-jacket .face .content { position: absolute; left: 54px; top: 0; right: 66px; }
 .psg-jacket .pinyin { margin-top: 118px; font-size: 8.5px; letter-spacing: 0.2em; line-height: 2; color: var(--psg-pinyin); text-transform: uppercase; min-height: 17px; }
 .psg-jacket .title {

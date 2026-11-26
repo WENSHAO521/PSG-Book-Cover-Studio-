@@ -70,6 +70,18 @@ input[type="number"].input { text-align: right; }
 }
 .wordmark { display: inline-flex; align-items: baseline; gap: 8px; font-size: var(--text-md); font-weight: 700; color: var(--color-ink); text-decoration: none; white-space: nowrap; min-height: 44px; align-items: center; }
 .wordmark b { font-family: var(--font-outlier); font-weight: 800; }
+.wordmark-text { display: inline-flex; align-items: center; gap: 8px; }
+.logo-mark { flex: none; }
+.lm-bg { fill: var(--color-ink); }
+.lm-flap { fill: var(--color-paper); fill-opacity: 0.55; }
+.lm-panel { fill: var(--color-paper); }
+.lm-spine { fill: var(--color-accent-2); }
+.lm-front { fill: var(--color-paper-3); }
+.lm-title { fill: var(--color-accent); }
+.lm-code { fill: var(--color-ink); fill-opacity: 0.7; }
+.wordmark:hover .lm-bg { fill: var(--color-accent); }
+.wordmark:hover .lm-title { fill: var(--color-ink); }
+@media (max-width: 40rem) { .workbench .wordmark-name { display: none; } }
 .wordmark:hover { color: var(--color-accent); }
 .wordmark:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 .topbar-doc { display: flex; align-items: center; gap: var(--space-md); min-width: 0; flex: 1; }
@@ -161,6 +173,11 @@ input[type="number"].input { text-align: right; }
 .calc { display: grid; gap: var(--space-sm); justify-items: start; font-size: var(--text-sm); }
 
 /* ---------- 分頁計數、提示框、按鈕列 ---------- */
+.toggle-field { margin-bottom: var(--space-xs); }
+.range-row { display: flex; align-items: center; gap: var(--space-sm); }
+.range { flex: 1; min-width: 0; height: 32px; margin: 0; accent-color: var(--color-accent); cursor: pointer; }
+.range:focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
+.range-row output { min-width: 4.5ch; text-align: right; font-size: var(--text-xs); }
 .tab-count { font-size: 10px; line-height: 1; padding: 2px 4px; background: var(--color-ink); color: var(--color-paper); }
 .callout { display: grid; gap: var(--space-xs); justify-items: start; padding: var(--space-sm); margin-bottom: var(--space-md); border-left: var(--rule-bar) solid var(--color-accent); background: var(--color-paper-3); font-size: var(--text-sm); line-height: 1.55; }
 .btn-row { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-sm); }

@@ -181,7 +181,7 @@
 .tpl-guji .circ { display: none; }
 .tpl-guji .vol { writing-mode: vertical-rl; margin: 6px 0 0; font-size: 11px; position: absolute; left: 82px; top: 0; }
 .tpl-guji .author { position: absolute; left: 120px; top: 0; margin: 0; writing-mode: vertical-rl; font-family: var(--psg-serif); white-space: normal; max-height: 340px; }
-.tpl-guji .face .wm { opacity: 0.08 !important; }
+.tpl-guji .face .wm { mix-blend-mode: multiply; }
 .tpl-guji .press-wrap { justify-content: flex-end; right: 36px; left: auto; }
 
 /* ---------- 上下分割：上半色塊，書名跨在分界 ---------- */

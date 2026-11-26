@@ -31,6 +31,21 @@ describe('geometry', () => {
   });
 });
 
+describe('spine calculator', () => {
+  it('only offers an automatic spine inside the supported range', async () => {
+    const { autoSpineValue, PAPERS } = await import('../src/core/geometry');
+    expect(autoSpineValue({ pages: 400, paperThickness: 0.1, bindingAllowance: 1 })).toBe(21);
+    expect(autoSpineValue({ pages: 16, paperThickness: 0.1, bindingAllowance: 1 })).toBeNull();
+    expect(autoSpineValue({ pages: 5000, paperThickness: 0.13, bindingAllowance: 1 })).toBeNull();
+    expect(PAPERS.length).toBeGreaterThanOrEqual(6);
+  });
+  it('keeps the auto-spine switch through save and load', () => {
+    const p = createProject('blank');
+    p.volumes[0]!.spec.autoSpine = true;
+    expect(parseProject(serializeProject(p)).volumes[0]!.spec.autoSpine).toBe(true);
+  });
+});
+
 describe('isbn', () => {
   it('validates ISBN-13 structure and check digit', () => {
     expect(validateIsbn('978-7-01-026815-6').status).toBe('valid');
@@ -72,6 +87,20 @@ describe('project files', () => {
     expect(fixed.style.watermark).toBe('longcang');
     expect(fixed.style.template).toBe('classic');
     expect(fixed.style.volumeMark).toBe('text');
+    expect(fixed.style.wm).toEqual({ show: true, position: 'auto', strength: 100, size: 100 });
+  });
+  it('keeps watermark settings, clamps them, and maps the old "none" font to hidden', () => {
+    const p = createProject('sample', 'band');
+    expect(p.style.wm.show).toBe(false);
+    p.style.wm = { show: true, position: 'bottom', strength: 999, size: 120 };
+    const back = parseProject(serializeProject(p));
+    expect(back.style.wm).toEqual({ show: true, position: 'bottom', strength: 100, size: 120 });
+    const raw = JSON.parse(serializeProject(createProject('sample')));
+    raw.project.style.watermark = 'none';
+    delete raw.project.style.wm;
+    const old = parseProject(raw);
+    expect(old.style.wm.show).toBe(false);
+    expect(old.style.watermark).toBe('longcang');
   });
   it('migrates schema 1 files into a single volume', () => {
     const p = createProject('sample');
