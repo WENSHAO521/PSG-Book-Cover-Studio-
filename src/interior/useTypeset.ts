@@ -172,7 +172,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, volume]);
+  }, [interior, content, volumes, set, volume]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

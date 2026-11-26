@@ -137,17 +137,19 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
   const clashes = setIsbnClashes(project);
   const setIsbn = validateIsbn(set.isbn);
   const findings = checkSet(project).filter((f) => f.severity !== 'pass');
-  const off = !set.enabled;
+  // 還沒有全套資料的書稿視為未啟用；改任何全套欄位時才寫入並啟用
+  const enabled = !!project.set?.enabled;
+  const off = !enabled;
   const count = project.volumes.length;
 
   return (
     <div className="set-grid">
       <div className="set-form">
         <label className="toggle set-switch">
-          <input type="checkbox" name="set.enabled" checked={set.enabled} onChange={(e) => editSet('enabled', e.target.checked)} />
+          <input type="checkbox" name="set.enabled" checked={enabled} onChange={(e) => editSet('enabled', e.target.checked)} />
           <span>這套書有全套書號與全套定價（共 {count} 冊）</span>
         </label>
-        {off && <p className="note">已關閉：封底與版權頁只印各冊自己的書號與定價。</p>}
+        {off && <p className="note">未啟用：封底與版權頁只印各冊自己的書號與定價。勾選上方即可啟用。</p>}
 
         <div className={`set-body${off ? ' is-off' : ''}`}>
           {findings.length > 0 && (
