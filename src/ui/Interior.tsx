@@ -19,14 +19,17 @@ import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fie
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { navigate } from './route';
 import type { InteriorTab } from './route';
+import { checkInterior } from '../interior/check';
+import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
+import { saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
 import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 
-const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引' };
+const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
 
 export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
@@ -79,6 +82,11 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const interior = useMemo(() => interiorOf(project), [project]);
   const ts = useTypeset(project, volume);
+  const volumeId = project.volumes[volume]?.id;
+  const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
+  useEffect(() => {
+    if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
+  }, [project.id, volumeId, typesetPages]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -164,6 +172,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
+          {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
       </aside>
       <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0} />
@@ -441,10 +450,75 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
   { label: '換頁', title: '強制換頁', make: () => ({ text: '<!-- pagebreak -->', line: true }) },
 ];
 
+/** 從「檢查」跳到稿件某個位置：打開章節後選取這段文字。 */
+let caretRequest: { chapter: string; offset: number; length: number } | null = null;
+
+function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
+  const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
+  const findings = useMemo(
+    () => checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
+    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result],
+  );
+  const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
+  const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
+  const KIND: Record<ProofHit['kind'], string> = { script: '簡繁', variant: '異體', pair: '標點', repeat: '重複' };
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">印前檢查{project.volumes.length > 1 ? `（${volumeName(project, volume)}）` : ''}</legend>
+        {!ts.fresh && <p className="muted">排版中，完成後會更新頁面相關的項目…</p>}
+        <ul className="check-list" role="list">
+          {findings.map((f) => (
+            <li key={f.id} className={`check check-${f.severity}`}>
+              <span className="check-badge">{f.severity === 'error' ? '需修正' : f.severity === 'warning' ? '提醒' : '通過'}</span>
+              <div className="check-body">
+                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
+                <p className="check-detail">{f.detail}</p>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">校對（{hits.length ? `${hits.length} 處可疑` : '沒有發現問題'}）</legend>
+        <p className="note">只列出可疑之處，不會自動改稿。檢查{interior.layout.script === 'tc' ? '繁體稿裡的簡體字、異體字混用' : '簡體稿裡的繁體字'}、成對標點與誤疊字。點選可跳到稿件中的位置。</p>
+        {hits.length > 0 && (
+          <ul className="proof-list" role="list">
+            {hits.slice(0, 300).map((h, i) => (
+              <li key={i}>
+                <button type="button" className="proof-hit" onClick={() => onOpen(h.chapter, h.offset, h.length)}>
+                  <span className="proof-kind">{KIND[h.kind]}</span>
+                  <span className="proof-title">{h.title}<span className="muted">{'\u3000'}{h.detail}</span></span>
+                  <span className="proof-excerpt">{titleOf(h.chapter)}：{h.excerpt}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {hits.length > 300 && <p className="note">只列出前 300 處。</p>}
+      </fieldset>
+    </>
+  );
+}
+
 function ChapterEditor({ project, interior, chapter, onBack }: { project: Project; interior: Interior; chapter: Chapter; onBack: () => void }) {
   const editInterior = useEditInterior();
   const area = useRef<HTMLTextAreaElement>(null);
   const multi = project.volumes.length > 1;
+  useEffect(() => {
+    const req = caretRequest;
+    if (!req || req.chapter !== chapter.id) return;
+    caretRequest = null;
+    requestAnimationFrame(() => {
+      const el = area.current;
+      if (!el) return;
+      el.focus();
+      el.setSelectionRange(req.offset, req.offset + req.length);
+      // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
+      const line = el.value.slice(0, req.offset).split('\n').length;
+      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+    });
+  }, [chapter.id]);
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
     if (c) c.md = md;

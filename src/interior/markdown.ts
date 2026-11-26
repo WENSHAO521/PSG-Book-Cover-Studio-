@@ -27,7 +27,7 @@ export type Align = 'left' | 'center' | 'right' | '';
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string }
+  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string }
   | { type: 'code'; lines: string[] }
   | { type: 'rule' }
@@ -409,11 +409,13 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[]) =>
       flushPara();
       if (fig) {
         const caption = (fig[3] || fig[1] || '').trim();
-        blocks.push({ type: 'figure', src: fig[2]!, caption: parseInline(caption, ctx), width: figureWidth(fig[4]) });
+        const captionRuns = parseInline(caption, ctx);
+        const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
-        blocks.push({ type: 'figure', src: htmlImg![1]!, caption: parseInline(alt, ctx), width: w ? figureWidth(`width=${w}%`) : undefined });
+        blocks.push({ type: 'figure', src: htmlImg![1]!, caption: parseInline(alt, ctx), width: w ? figureWidth(`width=${w}%`) : undefined, alt });
       }
       continue;
     }

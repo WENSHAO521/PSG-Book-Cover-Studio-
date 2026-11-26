@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { checkContent, checkLayout, SEVERITY_ORDER, summarizeFindings } from '../core/preflight';
 import type { Finding } from '../core/preflight';
+import { loadTypesetPages } from '../core/storage';
 import type { OutputMode, Project } from '../core/types';
 
 /** 排版檢查要量測整個畫布，打字時等停手一下再跑，不在每個按鍵上執行。 */
@@ -8,7 +9,8 @@ const LAYOUT_DELAY = 350;
 
 /** 合併資料檢查與畫布排版檢查。排版檢查在畫面更新與字型載入後重新執行。 */
 export function usePreflight(project: Project, mode: OutputMode, volume: number) {
-  const content = useMemo(() => checkContent(project, mode, volume), [project, mode, volume]);
+  const typeset = useTypesetPages(project.id);
+  const content = useMemo(() => checkContent(project, mode, volume, typeset), [project, mode, volume, typeset]);
   // 記下排版結果對應的書稿，書稿改過但還沒重新檢查時視為「檢查中」，輸出要等檢查完成
   const [layout, setLayout] = useState<{ findings: Finding[]; for: Project | null; volume: number }>({ findings: [], for: null, volume });
   const first = layout.for === null;
@@ -45,8 +47,22 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
 
 /** 其他分冊的資料檢查摘要（排版檢查只對畫布上的分冊執行）。 */
 export function useVolumeSummaries(project: Project, mode: OutputMode) {
+  const typeset = useTypesetPages(project.id);
   return useMemo(
-    () => project.volumes.map((_, i) => summarizeFindings(checkContent(project, mode, i))),
-    [project, mode],
+    () => project.volumes.map((_, i) => summarizeFindings(checkContent(project, mode, i, typeset))),
+    [project, mode, typeset],
   );
+}
+
+const EMPTY: Record<string, number> = {};
+
+/** 內文排版記下的各冊頁數；開啟封面工作區時讀一次。 */
+export function useTypesetPages(projectId: string) {
+  const [pages, setPages] = useState(EMPTY);
+  useEffect(() => {
+    let alive = true;
+    void loadTypesetPages(projectId).then((v) => { if (alive) setPages(v); });
+    return () => { alive = false; };
+  }, [projectId]);
+  return pages;
 }

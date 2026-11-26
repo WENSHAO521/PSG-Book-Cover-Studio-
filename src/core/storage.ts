@@ -37,6 +37,7 @@ export async function saveProject(p: Project): Promise<void> {
 export async function deleteProject(id: string): Promise<void> {
   if (!store) return;
   await del(PREFIX + id, store);
+  await del(TYPESET + id, store);
 }
 
 // ---------- 書稿快照 ----------
@@ -109,5 +110,27 @@ export async function storageUsage(): Promise<{ usage: number; quota: number } |
     return { usage, quota };
   } catch {
     return null;
+  }
+}
+
+// ---------- 內文實際排出的頁數 ----------
+/** 內文排版完成時記下各冊頁數（不寫進書稿，不進復原紀錄），封面印前檢查用來核對書脊。鍵為 typeset:<書稿 id>。 */
+const TYPESET = 'typeset:';
+
+export async function saveTypesetPages(projectId: string, volumeId: string, pages: number): Promise<void> {
+  if (!store) return;
+  const key = TYPESET + projectId;
+  const prev = ((await get(key, store)) as Record<string, number> | undefined) ?? {};
+  if (prev[volumeId] === pages) return;
+  await set(key, { ...prev, [volumeId]: pages }, store);
+}
+
+export async function loadTypesetPages(projectId: string): Promise<Record<string, number>> {
+  if (!store) return {};
+  try {
+    const v = (await get(TYPESET + projectId, store)) as Record<string, unknown> | undefined;
+    return Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, number] => typeof e[1] === 'number'));
+  } catch {
+    return {};
   }
 }
