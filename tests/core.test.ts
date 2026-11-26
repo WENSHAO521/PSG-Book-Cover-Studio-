@@ -95,3 +95,13 @@ describe('preflight', () => {
     expect(f.find((x) => x.id === 'title')?.severity).toBe('error');
   });
 });
+
+describe('font names', () => {
+  it('names each font in its own script', async () => {
+    const { fontName, WATERMARKS } = await import('../src/core/project');
+    expect(WATERMARKS.map((w) => w.label)).toEqual(['龙藏体', '志莽行书', '刘建毛草', '霞鶩文楷', '思源宋体', '不用水印']);
+    expect(fontName('Noto Serif TC')).toBe('思源宋體');
+    expect(fontName('Noto Sans SC')).toBe('思源黑体');
+    expect(fontName('IBM Plex Mono')).toBe('IBM Plex Mono');
+  });
+});

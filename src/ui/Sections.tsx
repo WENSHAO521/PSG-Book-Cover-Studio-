@@ -273,7 +273,7 @@ function StyleSection({ project }: { project: Project }) {
                   <span className="choice-sample" style={w.family ? { fontFamily: `"${w.family}", serif` } : undefined} aria-hidden="true">
                     {w.family ? (project.content.watermark.trim()[0] ?? '書') : '—'}
                   </span>
-                  <span className="choice-label">{w.label}</span>
+                  <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : w.family ? 'zh-Hans' : undefined}>{w.label}</span>
                 </button>
               ))}
             </div>

@@ -1,6 +1,6 @@
 import { suggestedSpine } from './geometry';
 import { validateIsbn } from './isbn';
-import { authorNames, fullTitle, watermarkStyle } from './project';
+import { authorNames, fontName, fullTitle, watermarkStyle } from './project';
 import type { OutputMode, Project } from './types';
 
 export type Severity = 'error' | 'warning' | 'pass';
@@ -105,7 +105,7 @@ export function checkLayout(p: Project, jacket: HTMLElement | null, fonts?: Font
       ['IBM Plex Mono', '0123456789'],
     ];
     if (wm.family && c.watermark.trim()) required.push([wm.family, c.watermark.trim()]);
-    const missing = required.filter(([f, text]) => !fonts.check(`16px "${f}"`, text)).map(([f]) => f);
+    const missing = required.filter(([f, text]) => !fonts.check(`16px "${f}"`, text)).map(([f]) => fontName(f));
     out.push(
       missing.length
         ? { id: 'fonts', severity: 'warning', title: '部分字型未載入', detail: `${missing.join('、')} 尚未載入，輸出時可能以系統字型代替。請連上網路後重新檢查。` }

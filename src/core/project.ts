@@ -15,13 +15,27 @@ export interface WatermarkStyle {
   opacity: number;
 }
 
+/** 字體名稱用各字體本身的語言：簡體字體用簡體，繁體字體用繁體，西文字體保留原名。 */
+export const FONT_NAMES: Record<string, string> = {
+  'Long Cang': '龙藏体',
+  'Zhi Mang Xing': '志莽行书',
+  'Liu Jian Mao Cao': '刘建毛草',
+  'LXGW WenKai TC': '霞鶩文楷',
+  'Noto Serif SC': '思源宋体',
+  'Noto Sans SC': '思源黑体',
+  'Noto Serif TC': '思源宋體',
+  'Noto Serif': 'Noto Serif',
+  'IBM Plex Mono': 'IBM Plex Mono',
+};
+export const fontName = (family: string) => FONT_NAMES[family] ?? family;
+
 /** 原版模板提供的六種封面水印。 */
 export const WATERMARKS: WatermarkStyle[] = [
-  { id: 'longcang', label: '龍藏體', family: 'Long Cang', size: 86, lineHeight: 1.05, weight: 400, opacity: 0.062 },
-  { id: 'zhimang', label: '志莽行書', family: 'Zhi Mang Xing', size: 86, lineHeight: 1.05, weight: 400, opacity: 0.058 },
-  { id: 'liujian', label: '劉建毛草', family: 'Liu Jian Mao Cao', size: 92, lineHeight: 1, weight: 400, opacity: 0.06 },
+  { id: 'longcang', label: '龙藏体', family: 'Long Cang', size: 86, lineHeight: 1.05, weight: 400, opacity: 0.062 },
+  { id: 'zhimang', label: '志莽行书', family: 'Zhi Mang Xing', size: 86, lineHeight: 1.05, weight: 400, opacity: 0.058 },
+  { id: 'liujian', label: '刘建毛草', family: 'Liu Jian Mao Cao', size: 92, lineHeight: 1, weight: 400, opacity: 0.06 },
   { id: 'wenkai', label: '霞鶩文楷', family: 'LXGW WenKai TC', size: 76, lineHeight: 1.15, weight: 700, opacity: 0.05 },
-  { id: 'serif', label: '思源宋體', family: 'Noto Serif SC', size: 74, lineHeight: 1.15, weight: 900, opacity: 0.042 },
+  { id: 'serif', label: '思源宋体', family: 'Noto Serif SC', size: 74, lineHeight: 1.15, weight: 900, opacity: 0.042 },
   { id: 'none', label: '不用水印', family: null, size: 86, lineHeight: 1.05, weight: 400, opacity: 0 },
 ];
 
