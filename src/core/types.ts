@@ -82,6 +82,39 @@ export interface Content {
   publisherZh: string;
   publisherEn: string;
   headings: Headings;
+  qr: QrSettings;
+  colophon: Colophon;
+}
+
+/** 封底 QR Code。 */
+export interface QrSettings {
+  show: boolean;
+  url: string;
+  caption: string;
+}
+
+/** 版權頁與 CIP 資料。書名、作者、ISBN、定價、開本與頁數取自書稿與分冊。 */
+export interface Colophon {
+  /** 出版地，例如「香港」「北京」 */
+  place: string;
+  /** 出版年月，例如「2026.1」 */
+  date: string;
+  /** 中圖分類號，例如 D601 */
+  clc: string;
+  /** 主題詞，每行一個，例如「发展战略—研究—中国」 */
+  subjects: string[];
+  /** CIP 數據核字，例如「（2026）第 012345 号」；留空則不顯示該行 */
+  cipNumber: string;
+  editor: string;
+  designer: string;
+  printer: string;
+  /** 開數，例如 16（16 開）；用來算印張 */
+  sheetsPerSheet: number;
+  wordCount: string;
+  edition: string;
+  printing: string;
+  /** 版權聲明 */
+  notice: string;
 }
 
 /** 封面與書脊上的冊次標示樣式。 */
@@ -101,11 +134,54 @@ export interface WatermarkSettings {
   size: number;
 }
 
+/** 內建底紋（以 SVG 產生，不需外部圖檔）。 */
+export type TextureId = 'none' | 'paper' | 'linen' | 'grid' | 'dots' | 'hatch' | 'waves' | 'cloud' | 'kraft';
+
+export type LogoTone = 'auto' | 'dark' | 'light';
+
+/** 封面圖片的擺放方式。 */
+export type ImagePlacement = 'front' | 'frontTop' | 'frontBottom' | 'spread';
+
+export interface CoverImage {
+  /** data URL（上傳時已壓縮） */
+  src: string;
+  width: number;
+  height: number;
+  /** 圖片下方四分之一的平均亮度（0–1），用來決定壓在上面的出版社標誌用深色或淺色版 */
+  bottomLuma?: number;
+}
+
+/** 封面圖片與底紋。 */
+export interface CoverArt {
+  image: CoverImage | null;
+  placement: ImagePlacement;
+  /** 不透明度 0–100 */
+  opacity: number;
+  /** 圖片垂直對齊 0（上）–100（下） */
+  focusY: number;
+  texture: TextureId;
+  textureStrength: number;
+}
+
+/** 套書書脊連圖：一張橫向長圖依各冊書脊寬度切開，並排時拼成完整畫面。 */
+export type SpineArtSource = 'none' | 'image' | 'mountains' | 'waves' | 'gradient';
+export interface SpineArt {
+  source: SpineArtSource;
+  image: CoverImage | null;
+  opacity: number;
+}
+
 export interface Style {
   template: string;
   watermark: WatermarkStyleId;
   wm: WatermarkSettings;
   volumeMark: VolumeMarkId;
+  /** 出版社標誌與社名用深色版或淺色版；auto 依底色自動判斷 */
+  logoTone: LogoTone;
+  /** 封底左下角的 Panorama Scholarly Books 品牌標誌 */
+  booksLogo: boolean;
+  art: CoverArt;
+  spineArt: SpineArt;
   palette: Palette;
 }
 
@@ -132,6 +208,9 @@ export interface Project {
 
 /** 某一冊實際要排版的全部資料。 */
 export interface Book {
+  /** 套書書脊連圖：本冊書脊在全部書脊中的起點與總寬（毫米） */
+  spineOffset: number;
+  spineTotal: number;
   content: Content;
   style: Style;
   spec: Spec;

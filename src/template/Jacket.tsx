@@ -2,9 +2,11 @@ import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
+import qrcode from 'qrcode-generator';
 import type { Book } from '../core/types';
+import { logoVars, spinePanorama, spineSlice, textureCss } from './art';
 import logoSvg from './psg-logo.svg?raw';
-import { templateDef, volumeMarkDef, volumeNumber } from './templates';
+import { PRESS_ON_BAND, SPINE_SOLID, templateDef, volumeMarkDef, volumeNumber } from './templates';
 
 /**
  * 展開封面。所有模板共用同一份結構，版式差異由 tpl-<id> 樣式決定；
@@ -36,6 +38,48 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
     '--psg-h': `${height}px`,
   } as CSSProperties;
 
+  // ---------- 圖片、底紋與書脊連圖 ----------
+  const { art, spineArt } = style;
+  const tex = textureCss(art.texture, style.palette.ink);
+  const spinePx = mmToPx(spec.spine);
+  const panelX = { backFlap: 0, back: mmToPx(f.back), spine: mmToPx(f.back) + panelWidth, front: mmToPx(f.back) + panelWidth + spinePx, frontFlap: mmToPx(f.back) + panelWidth * 2 + spinePx };
+  const totalPx = panelX.frontFlap + mmToPx(f.front);
+  const img = art.image;
+  const imgOpacity = art.opacity / 100;
+  const spreadBg = (key: keyof typeof panelX): CSSProperties | undefined => {
+    if (!img || art.placement !== 'spread') return undefined;
+    const sl = spineSlice(img.width, img.height, totalPx, height, panelX[key]);
+    return { backgroundImage: `url("${img.src}")`, backgroundSize: sl.size, backgroundPosition: sl.position, opacity: imgOpacity };
+  };
+  const panelArt = (key: keyof typeof panelX) => (
+    <>
+      {tex && <i className="panel-tex" aria-hidden="true" style={{ backgroundImage: tex.image, backgroundSize: tex.size, opacity: (art.textureStrength / 100) * 0.4 }} />}
+      {spreadBg(key) && <i className="panel-art" aria-hidden="true" style={spreadBg(key)} />}
+    </>
+  );
+  let spineArtStyle: CSSProperties | undefined;
+  if (spineArt.source !== 'none') {
+    const totalSpine = mmToPx(Math.max(spec.spine, book.spineTotal));
+    const offset = mmToPx(book.spineOffset);
+    if (spineArt.source === 'image' && spineArt.image) {
+      const sl = spineSlice(spineArt.image.width, spineArt.image.height, totalSpine, height, offset);
+      spineArtStyle = { backgroundImage: `url("${spineArt.image.src}")`, backgroundSize: sl.size, backgroundPosition: sl.position };
+    } else {
+      const pano = spinePanorama(spineArt.source, style.palette, totalSpine, height);
+      if (pano) spineArtStyle = { backgroundImage: pano, backgroundSize: `${totalSpine}px ${height}px`, backgroundPosition: `${-offset}px 0` };
+    }
+    if (spineArtStyle) spineArtStyle.opacity = spineArt.opacity / 100;
+  }
+
+  // 出版社標誌依底色自動換深色版或淺色版；封面圖片滿版時以圖片為底，預設改用淺色版
+  const pal = style.palette;
+  const imageUnderPress = img && art.placement !== 'frontTop' && art.opacity >= 60 && img.bottomLuma !== undefined;
+  const frontBg = imageUnderPress ? (img.bottomLuma! < 0.35 ? '#000000' : '#ffffff') : PRESS_ON_BAND.has(tpl.id) ? pal.band : pal.paper;
+  const spineBg = SPINE_SOLID.has(tpl.id) ? pal.band : pal.paper;
+  const pressVars = logoVars(style.logoTone, frontBg) as CSSProperties;
+  const spinePressVars = logoVars(style.logoTone, spineBg) as CSSProperties;
+  const backDark = logoVars(style.logoTone, img && art.placement === 'spread' && art.opacity >= 60 && img.bottomLuma !== undefined ? (img.bottomLuma < 0.35 ? '#000000' : '#ffffff') : pal.paper)['--psg-logo-mark'] === '#ffffff';
+
   const spineScale = spec.spine < 20 ? Math.max(0.55, spec.spine / 22) : 1;
   const spineAuthors = chunk(names, 3);
   const mark = volumeMarkDef(style.volumeMark);
@@ -52,6 +96,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
     <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
+          {panelArt('backFlap')}
           <Label field="headings.authors">{c.headings.authors}</Label>
           <ul className="bio-list" data-field="authors">
             {c.authors
@@ -78,6 +123,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
       )}
 
       <section className="back" data-panel="back" style={{ width: panelWidth, flexBasis: panelWidth }}>
+        {panelArt('back')}
         <Label field="headings.abstract">{c.headings.abstract}</Label>
         {c.abstract.map((para, i) => (
           <p key={i} className="abstract" data-field="abstract">
@@ -95,6 +141,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
           </p>
         )}
         <div className="bfoot">
+          {style.booksLogo && <BooksLogo light={backDark} />}
           <div className="meta" data-field="meta">
             {c.meta.map((m, i) => (
               <div key={i}>{m}</div>
@@ -105,11 +152,20 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
               </div>
             )}
           </div>
-          <Barcode isbn={book.isbn} />
+          {c.qr.show && c.qr.url.trim() ? (
+            <div className="codes">
+              <QrCode url={c.qr.url.trim()} caption={c.qr.caption} />
+              <Barcode isbn={book.isbn} />
+            </div>
+          ) : (
+            <Barcode isbn={book.isbn} />
+          )}
         </div>
       </section>
 
       <aside className="spine" data-panel="spine" style={{ width: mmToPx(spec.spine), flexBasis: mmToPx(spec.spine) }}>
+        {panelArt('spine')}
+        {spineArtStyle && <i className="spine-art" aria-hidden="true" style={spineArtStyle} />}
         <div className="mid" style={spineScale < 1 ? { transform: `scale(${spineScale.toFixed(3)})` } : undefined}>
           <div className="s-title vd" data-field="spineTitle" data-fit="">
             {spineTitle(c)}
@@ -128,7 +184,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
               {volInner}
             </div>
           )}
-          <div className="spine-press" data-field="publisher">
+          <div className="spine-press" data-field="publisher" style={spinePressVars}>
             <div className="sp-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
             <div className="sp-names">
               <div className="sp-names-inner">
@@ -146,6 +202,11 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
       </aside>
 
       <main className="face" data-panel="front" style={{ width: panelWidth, flexBasis: panelWidth }}>
+        {panelArt('front')}
+        {img && art.placement !== 'spread' && (
+          <i className="cover-img" data-place={art.placement} aria-hidden="true"
+            style={{ backgroundImage: `url("${img.src}")`, backgroundPosition: `50% ${art.focusY}%`, opacity: imgOpacity }} />
+        )}
         <div className="fold" />
         <div className="fold-right" />
         <div className="orn orn-a" aria-hidden="true" />
@@ -204,7 +265,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
             {c.authorRole.trim() && <em> /{c.authorRole.trim()}</em>}
           </p>
         </div>
-        <div className="press-wrap" data-field="publisher">
+        <div className="press-wrap" data-field="publisher" style={pressVars}>
           <div className="press">
             <div className="press-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
             <div className="press-names">
@@ -223,6 +284,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
 
       {f.front > 0 && (
         <aside className="flap front-flap" data-panel="frontFlap" style={{ width: mmToPx(f.front), flexBasis: mmToPx(f.front) }}>
+          {panelArt('frontFlap')}
           <Label field="headings.intro">{c.headings.intro}</Label>
           {c.intro.map((para, i) => (
             <p key={i} className="flap-text indent" data-field="intro">
@@ -264,6 +326,43 @@ function Label({ field, gap, children }: { field: string; gap?: boolean; childre
   return (
     <div className={gap ? 'sec-label flap-sec-gap' : 'sec-label'} data-field={field}>
       {children}
+    </div>
+  );
+}
+
+/**
+ * Panorama Scholarly Books 品牌標誌（依官方 books-logo-light.svg 重繪）。
+ * 深色底用淺色版（白、灰），淺色底用深色版。
+ */
+function BooksLogo({ light }: { light: boolean }) {
+  const [a, b, c] = light ? ['#FFFFFF', '#AAAAAA', '#777777'] : ['#141414', '#555555', '#888888'];
+  return (
+    <svg className="books-logo" viewBox="90 70 220 310" role="img" aria-label="Panorama Scholarly Books">
+      <rect x="100" y="80" width="120" height="160" fill={a} />
+      <rect x="130" y="110" width="120" height="160" fill={b} opacity="0.8" />
+      <rect x="160" y="140" width="120" height="160" fill={c} opacity="0.6" />
+      <line x1="100" y1="310" x2="300" y2="310" stroke={a} strokeWidth="2" />
+      <text x="200" y="340" fontFamily="'Noto Sans SC', sans-serif" fontWeight="900" fontSize="28" fill={a} textAnchor="middle" letterSpacing="2">PANORAMA</text>
+      <text x="200" y="370" fontFamily="'Noto Sans SC', sans-serif" fontWeight="300" fontSize="16" fill={b} textAnchor="middle" letterSpacing="4">SCHOLARLY BOOKS</text>
+    </svg>
+  );
+}
+
+/** 封底 QR Code，以 SVG 繪製，列印時保持向量。 */
+function QrCode({ url, caption }: { url: string; caption: string }) {
+  const qr = qrcode(0, 'M');
+  qr.addData(url, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let c = 0; c < n; c++) if (qr.isDark(r, c)) d += `M${c} ${r}h1v1h-1z`;
+  return (
+    <div className="qr" data-field="qr">
+      <svg className="qr-code" viewBox={`-2 -2 ${n + 4} ${n + 4}`} shapeRendering="crispEdges" role="img" aria-label={`QR Code：${url}`}>
+        <rect x="-2" y="-2" width={n + 4} height={n + 4} className="qr-bg" />
+        <path d={d} className="qr-dots" />
+      </svg>
+      {caption.trim() && <span className="qr-caption">{caption.trim()}</span>}
     </div>
   );
 }

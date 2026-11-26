@@ -1,0 +1,94 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { deleteSnapshot, listSnapshots, saveSnapshot } from '../core/storage';
+import type { Snapshot } from '../core/storage';
+import type { Project } from '../core/types';
+import { useEditor } from './store';
+
+const fmt = new Intl.DateTimeFormat('zh-Hant', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
+
+/** 書稿快照：手動存版本，還原時先自動備份目前狀態，還原本身也能用「復原」撤回。 */
+export function VersionsDialog({ project, onClose }: { project: Project; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const edit = useEditor((s) => s.edit);
+  const [items, setItems] = useState<Snapshot[] | null>(null);
+  const [label, setLabel] = useState('');
+  const [message, setMessage] = useState<string | null>(null);
+
+  const refresh = useCallback(() => {
+    listSnapshots(project.id).then(setItems, () => setItems([]));
+  }, [project.id]);
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+    refresh();
+  }, [refresh]);
+
+  const create = async () => {
+    try {
+      await saveSnapshot(project, label.trim() || '手動快照');
+      setLabel('');
+      setMessage('已存成快照。');
+      refresh();
+    } catch {
+      setMessage('快照儲存失敗，瀏覽器空間可能不足。');
+    }
+  };
+  const restore = async (s: Snapshot) => {
+    try {
+      await saveSnapshot(project, `還原「${s.label}」前的自動備份`);
+    } catch {
+      setMessage('無法先備份目前狀態，已取消還原。');
+      return;
+    }
+    edit('snapshot.restore', (p) => {
+      p.name = s.project.name;
+      p.content = structuredClone(s.project.content);
+      p.style = structuredClone(s.project.style);
+      p.volumes = structuredClone(s.project.volumes);
+    });
+    setMessage(`已還原「${s.label}」。目前狀態已自動備份，也可以按「復原」撤回。`);
+    refresh();
+  };
+  const remove = async (s: Snapshot) => {
+    await deleteSnapshot(s.key).catch(() => undefined);
+    refresh();
+  };
+
+  return (
+    <dialog ref={ref} className="dialog" aria-labelledby="versions-title" onClose={onClose}>
+      <form method="dialog" className="dialog-body" onSubmit={(e) => { e.preventDefault(); void create(); }}>
+        <h2 id="versions-title">書稿快照</h2>
+        <p className="note">在大改之前存一份，之後可以隨時還原。快照存在這個瀏覽器裡，每本書最多保留 30 份。</p>
+        <div className="snapshot-new">
+          <label className="visually-hidden" htmlFor="snap-label">快照名稱</label>
+          <input id="snap-label" className="input" name="snapLabel" placeholder="快照名稱，例如：送審版" value={label} onChange={(e) => setLabel(e.target.value)} />
+          <button type="submit" className="btn btn-primary">存成快照</button>
+        </div>
+        {message && <p className="note" role="status">{message}</p>}
+        {items === null ? (
+          <p className="muted">讀取中</p>
+        ) : items.length === 0 ? (
+          <p className="muted">還沒有快照。</p>
+        ) : (
+          <ul className="snapshot-list">
+            {items.map((s) => (
+              <li key={s.key}>
+                <div>
+                  <span className="snapshot-label">{s.label || '未命名'}</span>
+                  <span className="muted num snapshot-time">{fmt.format(s.at)}，{s.project.volumes.length} 冊</span>
+                </div>
+                <div className="snapshot-tools">
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => void restore(s)}>還原</button>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => void remove(s)}>刪除</button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="dialog-actions">
+          <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>關閉</button>
+        </div>
+      </form>
+    </dialog>
+  );
+}

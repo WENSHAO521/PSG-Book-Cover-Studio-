@@ -92,3 +92,8 @@ export function volumeNumber(mark: VolumeMarkDef, index: number): string {
   if (mark.number === 'roman') return `VOL. ${toRoman(index + 1)}`;
   return '';
 }
+
+/** 書脊是滿版色塊（色帶色）的模板。 */
+export const SPINE_SOLID = new Set(['band', 'night', 'sidebar', 'grid', 'gilded', 'window', 'journal', 'split']);
+/** 封面出版社標誌壓在色塊上的模板。 */
+export const PRESS_ON_BAND = new Set(['diagonal', 'journal']);

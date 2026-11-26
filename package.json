@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "PSG 書封工作室：學術圖書展開封面的編輯、印前檢查與 PDF 輸出工具",
+  "description": "全景印務：學術圖書展開封面的編輯、印前檢查與 PDF 輸出工具",
   "engines": {
     "node": ">=20"
   },
@@ -18,7 +18,20 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@fontsource/chivo-mono": "^5.3.0",
+    "@fontsource/ibm-plex-mono": "^5.3.0",
+    "@fontsource/liu-jian-mao-cao": "^5.3.0",
+    "@fontsource/long-cang": "^5.3.0",
+    "@fontsource/lxgw-wenkai-tc": "^5.3.1",
+    "@fontsource/noto-sans-sc": "^5.3.1",
+    "@fontsource/noto-sans-tc": "^5.3.1",
+    "@fontsource/noto-serif": "^5.3.0",
+    "@fontsource/noto-serif-sc": "^5.3.1",
+    "@fontsource/noto-serif-tc": "^5.3.1",
+    "@fontsource/zhi-mang-xing": "^5.3.0",
+    "html-to-image": "^1.11.13",
     "idb-keyval": "^6.3.0",
+    "qrcode-generator": "^2.0.4",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
     "zustand": "^5.1.0"

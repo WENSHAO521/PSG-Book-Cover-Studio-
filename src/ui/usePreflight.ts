@@ -12,7 +12,7 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
     const run = () => {
       if (!alive) return;
       const jacket = document.querySelector<HTMLElement>('#canvas-jacket .psg-jacket');
-      setLayout(checkLayout(project, jacket, document.fonts));
+      setLayout(checkLayout(jacket, document.fonts));
     };
     const frame = requestAnimationFrame(run);
     document.fonts?.ready.then(run);

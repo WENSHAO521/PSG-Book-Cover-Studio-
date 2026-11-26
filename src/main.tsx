@@ -13,3 +13,6 @@ createRoot(document.getElementById('root')!).render(
     <App />
   </StrictMode>,
 );
+
+// 字型樣式表很大（上千個 unicode-range 切片的宣告），另外非同步載入，不擋住首屏。
+void import('./styles/fonts.css');

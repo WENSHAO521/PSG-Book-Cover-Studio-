@@ -194,6 +194,7 @@ const PATHS: Record<string, string> = {
   alert: 'M8 3v6M8 12v1',
   copy: 'M5 5h8v8H5zM3 11V3h8',
   chevron: 'M6 4l4 4-4 4',
+  history: 'M2.5 8a5.5 5.5 0 105.5-5.5A5.5 5.5 0 004 4.3M3.5 2v2.8h2.8M8 5v3.2l2 1.3',
 };
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {
@@ -228,7 +229,7 @@ export function Wordmark() {
     <span className="wordmark-text">
       <LogoMark />
       <span className="wordmark-name">
-        <b>PSG</b> 書封工作室
+        全景印務
       </span>
     </span>
   );

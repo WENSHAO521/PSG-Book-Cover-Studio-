@@ -1,6 +1,7 @@
-import { suggestedSpine } from './geometry';
+import { flaps, suggestedSpine } from './geometry';
+import { fontLoadedFor } from './fonts';
 import { validateIsbn } from './isbn';
-import { authorNames, bookOf, fontName, fullTitle, volumeName, watermarkStyle } from './project';
+import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
 import type { OutputMode, Project } from './types';
 
 export type Severity = 'error' | 'warning' | 'pass';
@@ -19,6 +20,8 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[
   const out: Finding[] = [];
   const book = bookOf(p, volume);
   const { content: c, spec } = book;
+
+  out.push(...checkImages(book, mode));
 
   const isbn = validateIsbn(book.isbn);
   if (isbn.status === 'empty') {
@@ -70,10 +73,12 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0): Finding[
   return out;
 }
 
+const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy', 'system-ui']);
+
 const PANEL_LABEL: Record<string, string> = { backFlap: '後勒口', back: '封底', spine: '書脊', front: '封面', frontFlap: '前勒口' };
 
 /** 需要實際排版結果的檢查：文字溢出與字型載入。傳入畫布上的展開封面節點。 */
-export function checkLayout(p: Project, jacket: HTMLElement | null, fonts?: FontFaceSet): Finding[] {
+export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Finding[] {
   const out: Finding[] = [];
   if (!jacket) return out;
   const overflow: Finding[] = [];
@@ -118,21 +123,28 @@ export function checkLayout(p: Project, jacket: HTMLElement | null, fonts?: Font
   }
 
   if (fonts) {
-    const wm = watermarkStyle(p.style.wm.show ? p.style.watermark : 'none');
-    const c = p.content;
-    // 中文網路字型依字元切片載入，所以用版面上實際出現的文字檢查
-    const required: [string, string][] = [
-      ['Noto Sans SC', `${c.titleLine1}${c.titleLine2}`.trim() || '书'],
-      ['Noto Serif TC', c.publisherZh.trim() || '書'],
-      ['Noto Serif', c.publisherEn.trim() || 'A'],
-      ['IBM Plex Mono', '0123456789'],
-    ];
-    if (wm.family && c.watermark.trim()) required.push([wm.family, c.watermark.trim()]);
-    const missing = required.filter(([f, text]) => !fonts.check(`16px "${f}"`, text)).map(([f]) => fontName(f));
+    // 中文網路字型依字元切片載入，所以按版面上實際的字族、字重與文字逐一檢查
+    const groups = new Map<string, { family: string; weight: number; style: string; text: string }>();
+    const view = jacket.ownerDocument.defaultView;
+    jacket.querySelectorAll<HTMLElement>('*').forEach((el) => {
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+      if (!own || !view) return;
+      const cs = view.getComputedStyle(el);
+      const family = cs.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
+      if (!family || GENERIC.has(family)) return;
+      const style = cs.fontStyle || 'normal';
+      const weight = Number(cs.fontWeight) || 400;
+      const key = `${family}|${weight}|${style}`;
+      const g = groups.get(key) ?? { family, weight, style, text: '' };
+      g.text += own;
+      groups.set(key, g);
+    });
+    const faces = [...fonts];
+    const missing = [...new Set([...groups.values()].filter((g) => fontLoadedFor(faces, g.family, g.weight, g.style, g.text) === false).map((g) => fontName(g.family)))];
     out.push(
       missing.length
-        ? { id: 'fonts', severity: 'warning', title: '部分字型未載入', detail: `${missing.join('、')} 尚未載入，輸出時可能以系統字型代替。請連上網路後重新檢查。` }
-        : { id: 'fonts', severity: 'pass', title: '字型已載入', detail: '輸出 PDF 時字型會以向量嵌入。' },
+        ? { id: 'fonts', severity: 'warning', title: '部分字型未載入', detail: `${missing.join('、')} 尚未載入，輸出時可能以系統字型代替。請確認網路連線後重新檢查。` }
+        : { id: 'fonts', severity: 'pass', title: '字型已載入', detail: '字型由本站提供，輸出 PDF 時會以向量嵌入。' },
     );
   }
   return out;
@@ -166,4 +178,34 @@ function clippedText(panel: HTMLElement): string | null {
     if (r.left < box.left - 2 || r.right > box.right + 2) return text;
   }
   return null;
+}
+
+/** 圖片在成品尺寸上的有效解析度：300 ppi 以上適合印刷，150 ppi 以下會明顯模糊。 */
+export function effectivePpi(imgW: number, imgH: number, boxWmm: number, boxHmm: number) {
+  return Math.round(Math.min(imgW / (boxWmm / 25.4), imgH / (boxHmm / 25.4)));
+}
+
+function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding[] {
+  if (mode === 'digital') return [];
+  const out: Finding[] = [];
+  const { spec, style } = book;
+  const bleed = spec.bleed;
+  const f = flaps(spec);
+  const rate = (id: string, label: string, ppi: number, field: string) => {
+    if (ppi < 150) out.push({ id, severity: 'error', title: `${label}解析度太低（約 ${ppi} ppi）`, detail: '印刷會明顯模糊。請換成更大的原圖，至少 300 ppi。', field });
+    else if (ppi < 300) out.push({ id, severity: 'warning', title: `${label}解析度偏低（約 ${ppi} ppi）`, detail: '印刷建議 300 ppi 以上，近看可能略顯模糊。', field });
+    else out.push({ id, severity: 'pass', title: `${label}解析度足夠（約 ${ppi} ppi）`, detail: '以成品尺寸加出血計算。', field });
+  };
+  const img = style.art.image;
+  if (img) {
+    const h = spec.trimHeight + bleed * 2;
+    const w = style.art.placement === 'spread' ? f.back + spec.trimWidth * 2 + spec.spine + f.front + bleed * 2 : spec.trimWidth + bleed;
+    const boxH = style.art.placement === 'frontTop' ? spec.trimHeight / 2 + bleed : style.art.placement === 'frontBottom' ? spec.trimHeight * 0.45 + bleed : h;
+    rate('img-cover', '封面圖片', effectivePpi(img.width, img.height, w, boxH), 'art.image');
+  }
+  const sp = style.spineArt;
+  if (sp.source === 'image' && sp.image) {
+    rate('img-spine', '書脊連圖', effectivePpi(sp.image.width, sp.image.height, Math.max(book.spineTotal, spec.spine), spec.trimHeight + bleed * 2), 'spineArt');
+  }
+  return out;
 }

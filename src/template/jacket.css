@@ -128,7 +128,7 @@
   display: flex; align-items: flex-end; justify-content: space-between; gap: 14px;
 }
 .psg-jacket .back .meta { font-size: 8.5px; line-height: 2; letter-spacing: 0.05em; color: var(--psg-meta); }
-.psg-jacket .back .meta .price { margin-top: 5px; font-size: 10px; color: var(--psg-price); letter-spacing: 0.12em; font-weight: 500; }
+.psg-jacket .back .meta .price { white-space: nowrap; margin-top: 5px; font-size: 10px; color: var(--psg-price); letter-spacing: 0.12em; font-weight: 500; }
 .psg-jacket .back .code { text-align: center; flex: 0 0 auto; background: var(--psg-barcode-bg); padding: 2px 3px; }
 .psg-jacket .back .code-empty { background: transparent; }
 .psg-jacket .back .code-empty { min-width: 96px; min-height: 20px; }
@@ -245,6 +245,7 @@
 
 /* 出版社標誌的黑色部分跟隨模板墨色（深色書衣上改為淺色） */
 .psg-jacket svg [fill="#000000"] { fill: var(--psg-logo-mark); }
+.psg-jacket svg [fill="#e30613"] { fill: var(--psg-logo-red, #e30613); }
 /* 冊次 */
 .psg-jacket .vol { margin: 14px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: var(--psg-accent); }
 .psg-jacket .spine .s-vol { margin-top: 16px; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: var(--psg-accent); white-space: nowrap; }
@@ -255,3 +256,25 @@
 .psg-print [data-panel] { overflow: clip; overflow-clip-margin: var(--psg-bleed, 0px); }
 .psg-print [data-panel] { box-shadow: 0 calc(var(--psg-bleed, 0px) * -1) 0 0 var(--panel-bg, transparent), 0 var(--psg-bleed, 0px) 0 0 var(--panel-bg, transparent); }
 .psg-print[data-binding="paperback"] .face, .psg-print [data-binding="paperback"] .face { --psg-bx: var(--psg-bleed, 0px); }
+
+/* ---------- 底紋、封面圖片、書脊連圖、QR Code ---------- */
+.psg-jacket [data-panel] { isolation: isolate; }
+.psg-jacket .panel-tex, .psg-jacket .panel-art, .psg-jacket .cover-img, .psg-jacket .spine-art {
+  position: absolute; top: calc(var(--psg-bleed, 0px) * -1); bottom: calc(var(--psg-bleed, 0px) * -1); left: 0; right: 0;
+  z-index: -1; pointer-events: none; background-repeat: no-repeat;
+}
+.psg-jacket .panel-tex { background-repeat: repeat; }
+.psg-jacket > [data-panel]:first-child > .panel-tex, .psg-jacket > [data-panel]:first-child > .panel-art { left: calc(var(--psg-bleed, 0px) * -1); }
+.psg-jacket > [data-panel]:last-child > .panel-tex, .psg-jacket > [data-panel]:last-child > .panel-art,
+.psg-jacket > [data-panel]:last-child > .cover-img { right: calc(var(--psg-bleed, 0px) * -1); }
+.psg-jacket .cover-img { background-size: cover; }
+.psg-jacket .cover-img[data-place="frontTop"] { bottom: 50%; }
+.psg-jacket .cover-img[data-place="frontBottom"] { top: 55%; }
+.psg-jacket .back .bfoot .codes { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: 0 0 auto; }
+.psg-jacket .back .bfoot .qr { display: flex; flex-direction: row; align-items: flex-end; gap: 6px; }
+.psg-jacket .back .bfoot .qr-caption { writing-mode: vertical-rl; order: -1; letter-spacing: 0.2em; }
+.psg-jacket .qr-code { width: 54px; height: 54px; }
+.psg-jacket .qr-bg { fill: var(--psg-barcode-bg); }
+.psg-jacket .qr-dots { fill: var(--psg-barcode); }
+.psg-jacket .qr-caption { font-size: 6.5px; letter-spacing: 0.06em; color: var(--psg-meta); white-space: nowrap; }
+.psg-jacket .back .bfoot .books-logo { width: 40px; height: 56px; flex: 0 0 auto; align-self: flex-end; }

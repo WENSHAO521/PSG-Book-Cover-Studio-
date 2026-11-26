@@ -21,6 +21,9 @@ interface EditorState {
   /** 輸出時要列印的分冊 */
   printVolumes: number[];
   guides: boolean;
+  /** 列印的是封面印張還是版權頁 */
+  printKind: 'jacket' | 'colophon';
+  setPrintKind: (k: 'jacket' | 'colophon') => void;
   open: (p: Project) => void;
   close: () => void;
   edit: (key: string, recipe: (draft: Project) => void) => void;
@@ -44,6 +47,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   saveState: 'idle',
   outputMode: 'print',
   guides: false,
+  printKind: 'jacket',
+  setPrintKind: (printKind) => set({ printKind }),
   volume: 0,
   printVolumes: [0],
   open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, saveState: 'saved', volume: 0, printVolumes: [0] }),

@@ -1,4 +1,5 @@
 import { SPINE_RANGE } from './geometry';
+import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
@@ -70,7 +71,10 @@ export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
 /** 模板預設的水印設定：只有原本就有水印的模板預設開啟。 */
 export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
 
-export const DEFAULT_STYLE: Style = { template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, palette: { ...ORIGINAL_PALETTE } };
+export const DEFAULT_STYLE: Style = {
+  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true,
+  art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...ORIGINAL_PALETTE },
+};
 
 const DEFAULT_HEADINGS = {
   authors: '作者简介',
@@ -126,6 +130,8 @@ export function sampleContent(): Content {
     readers: '高校及科研机构研究人员、智库学者、党政机关干部、公共政策研究与实践工作者及相关专业研究生。',
     ...PUBLISHER,
     headings: { ...DEFAULT_HEADINGS },
+    qr: defaultQr(`https://${PUBLISHER.publisherUrl}`),
+    colophon: defaultColophon(true),
   };
 }
 
@@ -148,6 +154,8 @@ export function blankContent(): Content {
     readers: '',
     ...PUBLISHER,
     headings: { ...DEFAULT_HEADINGS },
+    qr: defaultQr(`https://${PUBLISHER.publisherUrl}`),
+    colophon: defaultColophon(),
   };
 }
 
@@ -178,14 +186,17 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, palette: { ...def.palette } };
+  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
 export function bookOf(p: Project, index = 0): Book {
   const i = Math.min(Math.max(0, index), p.volumes.length - 1);
   const v = p.volumes[i]!;
+  const spines = p.volumes.map((x) => x.spec.spine);
   return {
+    spineOffset: spines.slice(0, i).reduce((n, w) => n + w, 0),
+    spineTotal: spines.reduce((n, w) => n + w, 0),
     content: p.content,
     style: p.style,
     spec: v.spec,
@@ -225,7 +236,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     }
   }
   if (!isObj(data) || (data.app !== 'psg-book-cover-studio' && data.schema !== 1 && data.schema !== 2)) {
-    throw new ProjectFileError('這不是 PSG 書封工作室的專案檔。');
+    throw new ProjectFileError('這不是 全景印務的專案檔。');
   }
   const body = isObj(data.project) ? data.project : data;
   if (body.schema !== 1 && body.schema !== 2) throw new ProjectFileError('不支援的專案檔版本。');
@@ -270,6 +281,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       values: str(h.values, base.headings.values),
       readers: str(h.readers, base.headings.readers),
     },
+    qr: parseQr(c.qr, base.qr.url),
+    colophon: parseColophon(c.colophon),
   };
   // 第 1 版專案只有一冊：開本在 spec，書號與定價在 content
   const rawVolumes = body.schema === 1 ? [{ label: '', isbn: c.isbn, price: c.price, spec: body.spec }] : Array.isArray(body.volumes) ? body.volumes : [];
@@ -300,6 +313,10 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     watermark: watermark === 'none' ? 'longcang' : watermark,
     wm,
     volumeMark,
+    logoTone: st.logoTone === 'dark' || st.logoTone === 'light' ? st.logoTone : 'auto',
+    booksLogo: st.booksLogo !== false,
+    art: parseArt(st.art),
+    spineArt: parseSpineArt(st.spineArt),
     palette: {
       paper: color(pal.paper, fb.paper),
       ink: color(pal.ink, fb.ink),

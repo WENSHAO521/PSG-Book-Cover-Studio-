@@ -3,6 +3,7 @@ import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import { ColophonSection, CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
@@ -16,6 +17,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
   volumes: '分冊',
   spec: '開本',
   style: '樣式',
+  colophon: '版權頁',
 };
 
 /** 畫布上被點選的元素屬於哪一個編輯分頁。 */
@@ -27,9 +29,12 @@ export function sectionOf(field: string): SectionId {
   if (['spineTitle'].includes(field)) return 'spine';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
-  if (field === 'volumeLabel' || field.startsWith('volumes')) return 'volumes';
+  if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
+  if (field.startsWith('colophon')) return 'colophon';
+  if (field === 'qr' || field.startsWith('qr.')) return 'back';
+  if (field.startsWith('art.')) return 'style';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
-  if (['palette', 'watermarkStyle', 'template'].includes(field) || field.startsWith('wm.')) return 'style';
+  if (['palette', 'watermarkStyle', 'template', 'logoTone'].includes(field) || field.startsWith('wm.')) return 'style';
   return 'cover';
 }
 
@@ -54,10 +59,11 @@ export function SectionPanel({ project, book, section }: { project: Project; boo
     case 'volumes': return <VolumesSection project={project} book={book} />;
     case 'spec': return <SpecSection project={project} book={book} />;
     case 'style': return <StyleSection project={project} book={book} />;
+    case 'colophon': return <ColophonSection project={project} book={book} />;
   }
 }
 
-function Group({ title, children }: { title: string; children: React.ReactNode }) {
+export function Group({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <fieldset className="group">
       <legend className="group-title">{title}</legend>
@@ -165,6 +171,7 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
       <Group title="出版資訊">
         <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
       </Group>
+      <QrGroup qr={c.qr} />
     </>
   );
 }
@@ -372,6 +379,28 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           恢復「{tpl.name}」預設配色
         </button>
       </Group>
+      <CoverArtGroups project={project} />
+      <Group title="出版社標誌">
+        <Field name="logoTone" label="標誌與社名配色" hint="自動：深色底用淺色版（白色與 #cc0000 紅），淺色底用深色版">
+          {(id) => (
+            <div className="segmented" id={id} role="radiogroup" aria-label="出版社標誌配色">
+              {([['auto', '自動'], ['dark', '深色版'], ['light', '淺色版']] as const).map(([v, label]) => (
+                <button key={v} type="button" role="radio" aria-checked={style.logoTone === v} className="segment"
+                  onClick={() => edit('style.logoTone', (p) => { p.style.logoTone = v; })}>
+                  {label}
+                </button>
+              ))}
+            </div>
+          )}
+        </Field>
+      </Group>
+      <Group title="Books 品牌標誌">
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="booksLogo" checked={style.booksLogo} onChange={(e) => edit('style.booksLogo', (p) => { p.style.booksLogo = e.target.checked; })} />
+          <span>在封底左下角放 Panorama Scholarly Books 標誌</span>
+        </label>
+        <p className="note">配色跟上方「出版社標誌」的設定一起變。</p>
+      </Group>
       <Group title="書法水印">
         <WatermarkToggle on={style.wm.show} />
         {style.wm.show ? (
@@ -382,7 +411,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
                   {WATERMARKS.filter((w) => w.family).map((w) => (
                     <button key={w.id} type="button" role="radio" aria-checked={style.watermark === w.id} className="choice"
                       onClick={() => edit('style.watermark', (p) => { p.style.watermark = w.id; })}>
-                      <span className="choice-sample" style={{ fontFamily: `"${w.family}", serif` }} aria-hidden="true">
+                      <span className="choice-sample" style={{ fontFamily: `"${w.family}", serif`, fontWeight: w.weight }} aria-hidden="true">
                         {[...project.content.watermark.trim()][0] ?? '書'}
                       </span>
                       <span className="choice-label" lang={w.family?.endsWith('TC') ? 'zh-Hant' : 'zh-Hans'}>{w.label}</span>
@@ -514,6 +543,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
           </Field>
         )}
       </Group>
+      <SpineArtGroup project={project} />
       <Group title="冊次樣式">
         <p className="note">封面與書脊上的冊次標示，共 {VOLUME_MARKS.length} 種，全部分冊一起套用。</p>
         <VolumeMarkPicker palette={project.style.palette} index={current} label={vols[current]?.label.trim() || (count > 1 ? `第${cn(current + 1)}册` : '上册')}

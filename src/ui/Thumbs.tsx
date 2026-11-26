@@ -66,3 +66,26 @@ export function VolumeMarkPicker({ palette, label, index, value, onPick }: { pal
     </div>
   );
 }
+
+/** 只顯示書脊這一面。 */
+export const SpineThumb = memo(function SpineThumb({ book, height }: { book: Book; height: number }) {
+  const g = geometry(book.spec, 'digital');
+  const spine = g.panels.find((p) => p.key === 'spine')!;
+  const scale = height / (g.trim.height * PX_PER_MM);
+  return (
+    <div className="thumb spine-thumb" style={{ width: spine.width * PX_PER_MM * scale, height }}>
+      <div style={{ transform: `translateX(${-spine.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
+        <Jacket book={book} />
+      </div>
+    </div>
+  );
+});
+
+/** 書架預覽：全部分冊的書脊依序並排，看套書連圖是否拼得起來。 */
+export function Bookshelf({ books, height = 220 }: { books: Book[]; height?: number }) {
+  return (
+    <div className="bookshelf" aria-label="書架預覽" role="img">
+      {books.map((b) => <SpineThumb key={b.volumeIndex} book={b} height={height} />)}
+    </div>
+  );
+}

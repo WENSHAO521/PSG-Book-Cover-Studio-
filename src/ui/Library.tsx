@@ -96,7 +96,7 @@ export function Library() {
   return (
     <div className="library">
       <header className="topbar">
-        <a className="wordmark" href="#/" aria-label="PSG 書封工作室">
+        <a className="wordmark" href="#/" aria-label="全景印務">
           <Wordmark />
         </a>
       </header>

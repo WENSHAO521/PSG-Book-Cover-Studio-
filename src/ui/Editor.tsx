@@ -14,6 +14,9 @@ import { navigate } from './route';
 import { flushSave, scheduleSave } from './saver';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
+import { VersionsDialog } from './Versions';
+import { ImageExport } from './ImageExport';
+import { ColophonPage } from './SectionsExtra';
 import { useEditor } from './store';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
@@ -70,6 +73,7 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
   const pre = usePreflight(project, outputMode, book.volumeIndex);
   const summaries = useVolumeSummaries(project, outputMode);
   const [exporting, setExporting] = useState(false);
+  const [versions, setVersions] = useState(false);
   useAutosave(project);
   useShortcuts();
 
@@ -89,7 +93,7 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
 
   return (
     <div className="workbench">
-      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
+      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} onVersions={() => setVersions(true)} />
       <aside className="panel panel-edit" aria-label="編輯">
         <nav className="tabs" aria-label="編輯分頁">
           {SECTIONS.map((s) => (
@@ -109,12 +113,13 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
         <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>
       {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
+      {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
       <PrintRoot project={project} mode={outputMode} />
     </div>
   );
 }
 
-function TopBar({ project, errors, warnings, onExport }: { project: Project; errors: number; warnings: number; onExport: () => void }) {
+function TopBar({ project, errors, warnings, onExport, onVersions }: { project: Project; errors: number; warnings: number; onExport: () => void; onVersions: () => void }) {
   const edit = useEditor((s) => s.edit);
   const undo = useEditor((s) => s.undo);
   const redo = useEditor((s) => s.redo);
@@ -139,6 +144,9 @@ function TopBar({ project, errors, warnings, onExport }: { project: Project; err
         </button>
         <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}>
           <Icon name="redo" />
+        </button>
+        <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={onVersions}>
+          <Icon name="history" />
         </button>
         <span className={`check-chip${errors ? ' is-error' : warnings ? ' is-warn' : ''}`}>
           {errors ? `${errors} 項需修正` : warnings ? `${warnings} 項提醒` : '印前檢查通過'}
@@ -293,7 +301,8 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     };
     window.addEventListener('afterprint', restore);
     ref.current?.close();
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    // 等所有字型切片下載完再列印，避免 PDF 裡出現代替字型
+    requestAnimationFrame(() => requestAnimationFrame(() => { void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print()); }));
   };
 
   return (
@@ -339,6 +348,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             列印為 PDF
           </button>
         </div>
+        <ImageExport project={project} volume={volume} />
       </form>
     </dialog>
   );
@@ -351,11 +361,18 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const chosen = useEditor((s) => s.printVolumes);
   const count = project.volumes.length;
   const volumes = useMemo(() => (chosen.length > 1 ? chosen.filter((i) => i < count) : [volume]), [chosen, count, volume]);
+  const kind = useEditor((s) => s.printKind);
   useEffect(() => {
     const style = document.getElementById('page-rule');
-    if (style) style.textContent = pageRules(project, mode, volumes);
-  }, [project, mode, volumes]);
-  return host ? createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host) : null;
+    if (!style) return;
+    if (kind === 'colophon') {
+      const spec = bookOf(project, volume).spec;
+      style.textContent = `@page colophon{size:${spec.trimWidth}mm ${spec.trimHeight}mm;margin:0}`;
+    } else style.textContent = pageRules(project, mode, volumes);
+  }, [project, mode, volumes, kind, volume]);
+  if (!host) return null;
+  if (kind === 'colophon') return createPortal(<ColophonPage project={project} volume={volume} />, host);
+  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host);
 }
 
 function useAutosave(project: Project) {
