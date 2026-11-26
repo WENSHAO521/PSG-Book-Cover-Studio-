@@ -128,3 +128,31 @@ describe('Latin-only font faces', () => {
     expect(css).not.toMatch(/QJ Latin[^}]*U\+20/);
   });
 });
+
+describe('review follow-ups', () => {
+  it('keeps quotation marks that span paragraphs', () => {
+    expect(fx('他說「第一段。')).toBe('他說「第一段。');
+    expect(fx('第二段。」他說「第三段。」')).toBe('第二段。」他說「第三段。」');
+  });
+  it('treats trailing possessive apostrophes as apostrophes', () => {
+    expect(fx("The students’ books are James’ property.")).toBe('The students’ books are James’ property.');
+    expect(fx("The students' books")).toBe('The students’ books');
+    expect(fx('He said ‘yes’ to it.')).toBe('He said ‘yes’ to it.');
+  });
+  it('leaves URLs untouched', () => {
+    const { runs } = fixRuns([{ t: '見https://example.com/搜尋?q=中文,再看.' }], corner);
+    expect(runs.map((r) => r.t).join('')).toBe('見https://example.com/搜尋?q=中文，再看。');
+  });
+  it('ignores parentheses in inline code when continuing on the next page', () => {
+    const ctx: RenderCtx = { images: [], script: 'tc', en: false, label: () => '1', deco: { paren: true, space: false } };
+    const b = { type: 'para' as const, runs: [{ t: '（', code: true }, { t: '甲乙丙丁' }] };
+    expect(blockHTML(b, ctx, 3)).not.toContain('ip-pa');
+  });
+  it('marks index terms before normalising the text', async () => {
+    const { termMatcher, parseTerms } = await import('../src/interior/indexer');
+    const m = termMatcher(parseTerms('ＡＩ\n中 English').rules);
+    const pc = prepareChapter({ id: 'c', kind: 'body', volume: 0, md: '# 章\n\nＡＩ 與 中 English' }, 1, layoutFor('classic', 'tc'), [], m);
+    const runs = (pc.blocks[0] as { runs: { ix?: string }[] }).runs;
+    expect(runs.filter((r) => r.ix).length).toBe(2);
+  });
+});

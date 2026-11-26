@@ -115,6 +115,17 @@ export interface PreparedChapter {
 
 export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null): PreparedChapter {
   const parsed = parseChapter(ch.md);
+  // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
+  if (terms) {
+    parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
+      if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
+      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))) };
+      return b;
+    });
+    for (const [id, runs] of parsed.notes) parsed.notes.set(id, markRuns(runs, terms));
+  }
+  // 先標索引再整理標點：詞表照稿件原文比對，標點整理不會讓索引詞對不上
   // 標點與中英混排整理（只影響排版結果，不改稿件）
   let fixes = 0;
   if (layout.punct) {
@@ -133,16 +144,6 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
       return b;
     });
     for (const [id, runs] of parsed.notes) parsed.notes.set(id, fix(runs));
-  }
-  // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
-  if (terms) {
-    parsed.blocks = parsed.blocks.map((b): Block => {
-      if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
-      if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
-      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))) };
-      return b;
-    });
-    for (const [id, runs] of parsed.notes) parsed.notes.set(id, markRuns(runs, terms));
   }
   const en = layout.template === 'western';
   const own = splitOwnNumber(parsed.titleText);

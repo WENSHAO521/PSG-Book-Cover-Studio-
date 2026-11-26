@@ -170,10 +170,10 @@ interface DecoState {
   prev: string;
 }
 
-/** 括號層數：文字開頭之前（例如段落接續上一頁時）停在第幾層括號裡。 */
-export function parenDepth(chars: string[]): number {
+/** 括號層數：這些 runs 之後（例如段落接續上一頁時）停在第幾層括號裡。程式碼裡的括號不算，和 runsHTML 一致。 */
+export function parenDepth(runs: Run[]): number {
   let d = 0;
-  for (const ch of chars) {
+  for (const ch of runs.filter((r) => !r.code && !r.fn && !r.ix && !r.br).map((r) => r.t).join('')) {
     if (ch === '（') d++;
     else if (ch === '）' && d > 0) d--;
   }
@@ -277,7 +277,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (split) cls.push('ip-split');
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
-      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(unitChars(b.runs).slice(0, from)) : 0)}</p>`;
+      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
       const img = findImage(ctx.images, b.src);

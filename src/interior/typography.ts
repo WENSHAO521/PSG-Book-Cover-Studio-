@@ -253,16 +253,35 @@ function fixQuotes(out: string[], locked: boolean[], style: 'corner' | 'curly') 
     }
     return undefined;
   };
-  const apostrophe = (i: number) => LAT.test(raw(i, -1) ?? '') && LAT.test(raw(i, 1) ?? '');
+  // 撇號：夾在字母之間（it’s），或接在字母後面、前面沒有未收尾的單引號（students’、James’）
+  const apostrophes = new Set<number>();
+  {
+    let openSingle = false;
+    for (let i = 0; i < n; i++) {
+      const c = at(i);
+      if (locked[i] || !(c === "'" || c === '’' || c === '‘' || OPEN_S.has(c) || CLOSE_S.has(c))) continue;
+      const p = raw(i, -1) ?? '';
+      const q = raw(i, 1) ?? '';
+      if ((c === "'" || c === '’') && LAT.test(p) && (LAT.test(q) || !openSingle)) {
+        apostrophes.add(i);
+        continue;
+      }
+      openSingle = c === '‘' || OPEN_S.has(c) ? true : CLOSE_S.has(c) || c === '’' ? false : !openSingle;
+    }
+  }
+  const apostrophe = (i: number) => apostrophes.has(i);
 
   const run = (isQuote: (c: string, i: number) => boolean, isOpen: (c: string) => boolean | null, set: (i: number, open: boolean, cjk: boolean) => void) => {
     const idx: number[] = [];
     for (let i = 0; i < n; i++) if (!locked[i] && isQuote(at(i), i)) idx.push(i);
     if (!idx.length) return;
-    // 依序交替配對：前後顛倒或寫錯方向的引號以交替結果為準
-    const roles = idx.map((_, k) => k % 2 === 0);
+    // 作者寫明方向的引號（沒有直引號）且開合交替、沒有連續兩個同向時照用：
+    // 跨段落的引文（上一段開、這一段合）不會被翻轉。否則依序交替配對，修正前後顛倒的引號。
+    const declared = idx.map((i) => isOpen(at(i)));
+    const trusted = declared.every((d) => d !== null) && declared.every((d, k) => k === 0 || d !== declared[k - 1]);
+    const roles = trusted ? declared.map((d) => d!) : idx.map((_, k) => k % 2 === 0);
     // 落單的最後一個：作者寫明方向就照用，直引號則看前後文（前面空白或開頭 → 開引號）
-    if (idx.length % 2 === 1) {
+    if (!trusted && idx.length % 2 === 1) {
       const last = idx[idx.length - 1]!;
       const declared = isOpen(at(last));
       const p = raw(last, -1);
@@ -335,6 +354,17 @@ export function fixRuns(runs: Run[], opt: PunctOptions, paraStart = true): { run
     }
   });
   if (!chars.length) return { runs, fixes: 0 };
+  // 網址原樣保留（? & = 等分隔符改成全形就成了另一個網址）
+  const joined = chars.join('');
+  // 逗號後面緊接漢字時視為正文的逗號，不算網址
+  const URL_RE = /(?:https?:\/\/|ftp:\/\/|www\.)(?:[^\s\u3000，。、；：！？「」『』（）《》<>",]|,(?![\u3400-\u9fff]))+/g;
+  for (const m of joined.matchAll(URL_RE)) {
+    const url = m[0].replace(/[.,;:!?)\]'"]+$/, '');
+    // matchAll 的 index 是 UTF-16 位置，換算成逐字陣列的位置
+    const start = [...joined.slice(0, m.index)].length;
+    const len = [...url].length;
+    for (let k = start; k < start + len; k++) locked[k] = true;
+  }
   const out = fixChars(chars, locked, opt);
   if (paraStart) {
     for (let i = 0; i < out.length && !locked[i] && /^[\s\u3000]*$/.test(out[i]!); i++) out[i] = '';
