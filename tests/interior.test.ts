@@ -1,0 +1,178 @@
+import { describe, expect, it } from 'vitest';
+import { chapterTitle, defaultInterior, findImage, guessKind, imageKey, isUnnumbered, parseInterior, splitMarkdown, splitOwnNumber, wordCount } from '../src/core/interior';
+import { createProject, parseProject, serializeProject } from '../src/core/project';
+import { parseChapter, parseInline, runsText } from '../src/interior/markdown';
+import { blockHTML, cnNumber, headingLabel, roman, sliceRuns, unitCount } from '../src/interior/render';
+import { chapterNumbers, volumeChapters } from '../src/interior/useTypeset';
+
+describe('markdown chapters', () => {
+  it('splits a file into chapters at each level-one heading, ignoring code fences and front matter', () => {
+    const md = '---\ntitle: x\n---\n前置文字\n\n# 序\n\n內容\n\n```\n# 不是標題\n```\n\n# 第一章 開端\n\n正文';
+    const parts = splitMarkdown(md);
+    expect(parts).toHaveLength(2);
+    expect(chapterTitle(parts[0]!)).toBe('序');
+    expect(parts[0]).toContain('前置文字');
+    expect(parts[0]).toContain('# 不是標題');
+    expect(chapterTitle(parts[1]!)).toBe('第一章 開端');
+  });
+  it('uses the file name when there is no heading', () => {
+    expect(chapterTitle(splitMarkdown('只有正文', '後記')[0]!)).toBe('後記');
+  });
+  it('guesses front and back matter from the title', () => {
+    expect(guessKind('前言')).toBe('front');
+    expect(guessKind('自序')).toBe('front');
+    expect(guessKind('参考文献')).toBe('back');
+    expect(guessKind('附錄一')).toBe('back');
+    expect(guessKind('第一章 緒論')).toBe('body');
+  });
+  it('keeps the author’s own chapter number and skips numbering for introductions', () => {
+    expect(splitOwnNumber('第一章 文献概述')).toEqual({ label: '第一章', title: '文献概述' });
+    expect(splitOwnNumber('Chapter 3: Methods')).toEqual({ label: 'Chapter 3', title: 'Methods' });
+    expect(splitOwnNumber('第一章')).toBeNull();
+    expect(isUnnumbered('绪论')).toBe(true);
+    expect(isUnnumbered('绪论与方法')).toBe(false);
+  });
+  it('counts CJK characters and Latin words', () => {
+    expect(wordCount('# 標題\n\n中文 **粗體** and some words.[^1]\n\n[^1]: 注')).toBe(2 + 2 + 2 + 3 + 1);
+  });
+});
+
+describe('markdown blocks', () => {
+  const md = `# 第一章 轉化鏈
+
+> 題詞一句。
+
+## 問題的提出
+
+第一段，含注釋[^1]與*強調*，
+換行接續。
+
+![示意圖](images/Fig-1.PNG){width=60%}
+
+表 1 指標
+
+| 環節 | 指標 |
+| :--- | ---: |
+| 目標 | 量化 |
+| 資源 | 投入 |
+
+- 甲
+  - 乙
+1. 一
+2. 二
+
+***
+
+<!-- pagebreak -->
+
+[^1]: 注釋內容。
+`;
+  const ch = parseChapter(md);
+  it('reads the title, epigraph and headings', () => {
+    expect(ch.titleText).toBe('第一章 轉化鏈');
+    expect(ch.blocks[0]).toMatchObject({ type: 'para', role: 'epigraph' });
+    expect(ch.blocks[1]).toMatchObject({ type: 'heading', level: 2 });
+  });
+  it('joins CJK lines without a space and parses inline marks and footnotes', () => {
+    const p = ch.blocks[2]!;
+    expect(p.type).toBe('para');
+    if (p.type !== 'para') return;
+    expect(runsText(p.runs)).toBe('第一段，含注釋與強調，換行接續。');
+    expect(p.runs.some((r) => r.fn === '1')).toBe(true);
+    expect(p.runs.some((r) => r.i && r.t === '強調')).toBe(true);
+    expect(runsText(ch.notes.get('1')!)).toBe('注釋內容。');
+  });
+  it('reads figures with width, tables with captions and alignment, lists, rules and page breaks', () => {
+    const types = ch.blocks.map((b) => b.type);
+    expect(types).toEqual(['para', 'heading', 'para', 'figure', 'table', 'para', 'para', 'para', 'para', 'rule', 'pagebreak']);
+    expect(ch.blocks[3]).toMatchObject({ type: 'figure', src: 'images/Fig-1.PNG', width: 60 });
+    const t = ch.blocks[4]!;
+    if (t.type !== 'table') throw new Error('not a table');
+    expect(runsText(t.caption)).toBe('指標');
+    expect(t.align).toEqual(['left', 'right']);
+    expect(t.rows).toHaveLength(2);
+    expect(ch.blocks.slice(5, 9).map((b) => (b.type === 'para' ? [b.marker, b.depth] : null))).toEqual([['•', 0], ['◦', 1], ['1.', 0], ['2.', 0]]);
+  });
+  it('treats a paragraph starting with 表 as text unless it looks like a caption', () => {
+    const c = parseChapter('# t\n\n表明了一個觀點。\n\n| a | b |\n| - | - |\n| 1 | 2 |');
+    expect(c.blocks[0]).toMatchObject({ type: 'para' });
+    expect(c.blocks[1]).toMatchObject({ type: 'table' });
+  });
+  it('supports inline notes, links, sup and escapes', () => {
+    const ctx = { notes: new Map(), inlineCount: { n: 0 } };
+    const runs = parseInline('見[連結](http://x)^[行內注] 與 H~2~O、x^2^、\\*不是強調\\*', ctx);
+    expect(runsText(runs)).toBe('見連結 與 H2O、x2、*不是強調*');
+    expect(ctx.notes.size).toBe(1);
+    expect(runs.find((r) => r.sub)?.t).toBe('2');
+  });
+});
+
+describe('rendering helpers', () => {
+  it('writes Chinese and Roman numerals', () => {
+    expect([1, 10, 11, 20, 21, 105, 110].map(cnNumber)).toEqual(['一', '十', '十一', '二十', '二十一', '一百零五', '一百一十']);
+    expect([1, 4, 9, 14, 40].map(roman)).toEqual(['i', 'iv', 'ix', 'xiv', 'xl']);
+  });
+  it('numbers headings in the Chinese or decimal style', () => {
+    expect(headingLabel(3, [2], 2, 'cn', 'tc')).toBe('第二節');
+    expect(headingLabel(3, [2, 1], 3, 'cn', 'sc')).toBe('一、');
+    expect(headingLabel(3, [2, 1, 4], 4, 'cn', 'sc')).toBe('（四）');
+    expect(headingLabel(3, [2, 1], 3, 'en', 'sc')).toBe('3.2.1');
+  });
+  it('slices runs by character, keeping footnote markers atomic', () => {
+    const runs = parseInline('甲乙**丙丁**[^a]戊');
+    expect(unitCount(runs)).toBe(6);
+    expect(runsText(sliceRuns(runs, 1, 3))).toBe('乙丙');
+    expect(sliceRuns(runs, 4, 5)[0]?.fn).toBe('a');
+  });
+  it('escapes text and marks continued paragraphs and tables', () => {
+    const ctx = { images: [], script: 'tc' as const, en: false, label: () => '①' };
+    const p = parseChapter('# t\n\n<script>x</script>a<b>粗</b>').blocks[0]!;
+    expect(blockHTML(p, ctx)).not.toContain('<script>');
+    expect(blockHTML(p, ctx, 1, Infinity, true)).toContain('ip-cont');
+    const t = parseChapter('# t\n\n| a |\n| - |\n| 1 |\n| 2 |').blocks[0]!;
+    if (t.type === 'table') t.label = '表 1-1';
+    expect(blockHTML(t, ctx, 1, 2, true)).toContain('表 1-1（續）');
+    const fig = parseChapter('# t\n\n![說明](missing.png)').blocks[0]!;
+    expect(blockHTML(fig, ctx)).toContain('缺圖');
+  });
+});
+
+describe('interior data', () => {
+  it('matches images by file name regardless of folder and case', () => {
+    const images = [{ id: '1', name: 'Fig-1.png', src: '', width: 1, height: 1 }];
+    expect(imageKey('./images/FIG-1.png?x=1')).toBe('fig-1.png');
+    expect(findImage(images, 'images/fig-1.PNG')?.id).toBe('1');
+    expect(findImage(images, 'fig-1')?.id).toBe('1');
+    expect(findImage(images, 'fig-2.png')).toBeUndefined();
+  });
+  it('survives a project file round trip and drops invalid values', () => {
+    const p = createProject('sample');
+    p.volumes.push({ ...p.volumes[0]!, id: 'v2' });
+    const it = defaultInterior('tc');
+    it.chapters.push({ id: 'c1', kind: 'body', volume: 1, md: '# 一' });
+    it.images.push({ id: 'i1', name: 'a.png', src: 'data:image/png;base64,AAAA', width: 10, height: 10 });
+    it.paging.v2 = { startPage: null };
+    it.layout.columns = 2;
+    p.interior = it;
+    const back = parseProject(serializeProject(p));
+    expect(back.interior).toEqual(it);
+    const bad = parseInterior({ layout: { fontSize: 99, template: 'nope', columns: 3 }, chapters: [{ md: 'x', volume: 7 }], images: [{ src: 'javascript:alert(1)' }] }, 'sc', 2)!;
+    expect(bad.layout.template).toBe('classic');
+    expect(bad.layout.fontSize).toBe(10.5);
+    expect(bad.chapters[0]!.volume).toBe(1);
+    expect(bad.images).toHaveLength(0);
+    expect(parseProject(serializeProject(createProject('blank'))).interior).toBeUndefined();
+  });
+  it('orders chapters by kind within a volume and numbers body chapters across volumes', () => {
+    const it = defaultInterior();
+    const add = (id: string, kind: 'front' | 'body' | 'back', volume: number, title: string) => it.chapters.push({ id, kind, volume, md: `# ${title}` });
+    add('a', 'back', 0, '後記');
+    add('b', 'body', 0, '緒論');
+    add('c', 'body', 0, '甲');
+    add('d', 'front', 0, '序');
+    add('e', 'body', 1, '乙');
+    expect(volumeChapters(it, 0).map((c) => c.id)).toEqual(['d', 'b', 'c', 'a']);
+    const n = chapterNumbers(it, 2);
+    expect([n.get('b'), n.get('c'), n.get('e')]).toEqual([undefined, 1, 2]);
+  });
+});

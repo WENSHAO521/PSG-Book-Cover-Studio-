@@ -137,6 +137,10 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
         <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
         <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
       </div>
+      <nav className="studio-switch" aria-label="切換工作區">
+        <a href={`#/book/${encodeURIComponent(project.id)}/cover`} aria-current="page">封面</a>
+        <a href={`#/layout/${encodeURIComponent(project.id)}/text`}>內文</a>
+      </nav>
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
       <div className="topbar-actions">
         <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>
@@ -160,7 +164,7 @@ function TopBar({ project, errors, warnings, onExport, onVersions }: { project: 
 }
 
 /** 頂列的分冊切換：畫布、封底書號與開本都跟著目前分冊。 */
-function VolumeSwitcher({ project }: { project: Project }) {
+export function VolumeSwitcher({ project }: { project: Project }) {
   const volume = useEditor((s) => s.volume);
   const setVolume = useEditor((s) => s.setVolume);
   const count = project.volumes.length;
@@ -376,7 +380,7 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host);
 }
 
-function useAutosave(project: Project) {
+export function useAutosave(project: Project) {
   const first = useRef(true);
   useEffect(() => {
     if (first.current) {
@@ -389,7 +393,7 @@ function useAutosave(project: Project) {
   useEffect(() => () => void flushSave(), []);
 }
 
-function useShortcuts() {
+export function useShortcuts() {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (!(e.metaKey || e.ctrlKey)) return;

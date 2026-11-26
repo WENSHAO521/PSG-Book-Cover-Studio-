@@ -1,0 +1,140 @@
+import { useEffect, useMemo, useState } from 'react';
+import { chapterTitle, findImage, interiorOf, isUnnumbered } from '../core/interior';
+import type { Chapter, Interior, Project } from '../core/types';
+import { composeVolume } from './compose';
+import type { ComposedVolume } from './compose';
+import { loadFonts, Measurer, paginateChapter, prepareChapter } from './engine';
+import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
+
+export interface Typeset {
+  running: boolean;
+  /** 0–1 */
+  progress: number;
+  result: ComposedVolume | null;
+  /** 排出結果所用的開本 */
+  size: PageSize;
+  /** 各冊排完的頁數（只有排過的冊才有） */
+  totals: Record<number, { pages: number; first: number; last: number }>;
+}
+
+const KIND_ORDER = { front: 0, body: 1, back: 2 } as const;
+
+/** 本冊章節，依書前、正文、書後排序（同類保持原順序）。 */
+export function volumeChapters(interior: Interior, volume: number): Chapter[] {
+  return interior.chapters
+    .map((c, i) => ({ c, i }))
+    .filter(({ c }) => c.volume === volume)
+    .sort((a, b) => KIND_ORDER[a.c.kind] - KIND_ORDER[b.c.kind] || a.i - b.i)
+    .map(({ c }) => c);
+}
+
+/** 正文章序跨冊連續：上冊排到第九章，下冊從第十章開始。 */
+export function chapterNumbers(interior: Interior, volumeCount: number): Map<string, number> {
+  const out = new Map<string, number>();
+  let n = 0;
+  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) if (c.kind === 'body' && !isUnnumbered(chapterTitle(c.md))) out.set(c.id, ++n);
+  return out;
+}
+
+// 各章排版結果快取：只要章節原文、章號、版式、開本與用到的圖片不變，就不必重排。
+const cache = new Map<string, ChapterLayout>();
+const CACHE_LIMIT = 600;
+const remember = (k: string, v: ChapterLayout) => {
+  cache.set(k, v);
+  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+};
+
+let fontsCss: Promise<unknown> | null = null;
+const ensureFontCss = () => (fontsCss ??= import('../styles/fonts.css').catch(() => undefined));
+
+const sizeOf = (p: Project, v: number): PageSize => {
+  const spec = p.volumes[Math.min(v, p.volumes.length - 1)]!.spec;
+  return { width: spec.trimWidth, height: spec.trimHeight };
+};
+
+/** 起始頁碼：自訂，或接續上一冊。回傳需要先排的最早一冊。 */
+function chainStart(p: Project, interior: Interior, v: number): number {
+  let k = v;
+  while (k > 0 && interior.paging[p.volumes[k]!.id]?.startPage === null) k--;
+  return k;
+}
+
+export function useTypeset(project: Project, volume: number): Typeset {
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
+  const size = sizeOf(project, volume);
+  const [state, setState] = useState<Typeset>({ running: true, progress: 0, result: null, size, totals: {} });
+
+  // 版權頁與扉頁會用到的書稿資料
+  const { content, volumes } = project;
+  useEffect(() => {
+    let alive = true;
+    const timer = setTimeout(() => {
+      void run();
+    }, 220);
+    const run = async () => {
+      setState((s) => ({ ...s, running: true }));
+      await ensureFontCss();
+      await (document.fonts?.ready ?? Promise.resolve());
+      if (!alive) return;
+      const p = project;
+      const layout = interior.layout;
+      const numbers = chapterNumbers(interior, p.volumes.length);
+      const first = chainStart(p, interior, volume);
+      const totals: Typeset['totals'] = {};
+      let startPage = 1;
+      let result: ComposedVolume | null = null;
+      const all = Array.from({ length: volume - first + 1 }, (_, i) => volumeChapters(interior, first + i));
+      const total = all.reduce((n, l) => n + l.length, 0) || 1;
+      let done = 0;
+      for (let v = first; v <= volume; v++) {
+        const vsize = sizeOf(p, v);
+        const m = new Measurer(layout, vsize);
+        try {
+          const paging = interior.paging[p.volumes[v]!.id];
+          if (v === first) startPage = paging?.startPage ?? 1;
+          const chapters = all[v - first]!;
+          const prepared: PreparedChapter[] = [];
+          const layouts = new Map<string, ChapterLayout>();
+          for (const ch of chapters) {
+            const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images);
+            prepared.push(pc);
+            const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [findImage(interior.images, b.src)?.id ?? `missing:${b.src}`] : [])).join(',');
+            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig]);
+            let l = cache.get(key);
+            if (!l) {
+              await loadFonts(layout, pc.text);
+              if (!alive) return;
+              l = paginateChapter(pc, m, layout, interior.images);
+              remember(key, l);
+              // 讓出主執行緒，打字不卡
+              await new Promise((r) => setTimeout(r, 0));
+              if (!alive) return;
+            }
+            layouts.set(ch.id, l);
+            done++;
+            setState((s) => ({ ...s, progress: done / total }));
+          }
+          const composed = composeVolume({ project: p, interior, volume: v, chapters: prepared, layouts, startPage, measurer: m });
+          totals[v] = { pages: composed.pages.length, first: composed.bodyFirst, last: composed.bodyLast };
+          if (v === volume) result = composed;
+          // 下一冊若接續本冊
+          startPage = composed.bodyLast + 1;
+          const nextPaging = p.volumes[v + 1] ? interior.paging[p.volumes[v + 1]!.id] : undefined;
+          if (v + 1 <= volume && nextPaging?.startPage != null) startPage = nextPaging.startPage;
+        } finally {
+          m.destroy();
+        }
+      }
+      if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals });
+    };
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+    // project 只在相關部分變動時重排
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interior, content, volumes, volume]);
+
+  return state;
+}

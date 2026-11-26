@@ -1,0 +1,471 @@
+/**
+ * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
+ * 放不下就切開段落、表格或程式碼，換到下一欄或下一頁。量測和輸出用同一套 HTML 與 CSS，
+ * 螢幕預覽與 PDF 的分頁一致。
+ */
+import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } from '../core/types';
+import { findImage, splitOwnNumber } from '../core/interior';
+import { parseChapter, runsText } from './markdown';
+import type { Block, Run } from './markdown';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, noteHTML, runsHTML, tableWord, unitChars } from './render';
+import type { RenderCtx } from './render';
+
+// ---------- 字型與頁面變數 ----------
+
+const STACKS: Record<FontRole, Record<'sc' | 'tc', string[]>> = {
+  serif: { sc: ['Noto Serif SC', 'Noto Serif TC'], tc: ['Noto Serif TC', 'Noto Serif SC'] },
+  sans: { sc: ['Noto Sans SC', 'Noto Sans TC'], tc: ['Noto Sans TC', 'Noto Sans SC'] },
+  kai: { sc: ['LXGW WenKai TC', 'Noto Serif SC'], tc: ['LXGW WenKai TC', 'Noto Serif TC'] },
+};
+const LATIN: Record<FontRole, string> = { serif: 'Noto Serif', sans: 'Noto Sans', kai: 'Noto Serif' };
+const WORLD = ['Noto Serif JP', 'Noto Serif KR', 'Noto Naskh Arabic', 'Noto Serif Thai', 'Noto Serif Tibetan', 'Noto Sans Mongolian'];
+
+/** 字族堆疊：中文書中文字族在前（標點用全形），西文模板西文字族在前。 */
+export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
+  const cjk = STACKS[role][layout.script];
+  const latin = LATIN[role];
+  const list = layout.template === 'western' ? [latin, ...cjk] : [...cjk, latin];
+  return [...list, ...WORLD];
+}
+const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}"`), generic].join(', ');
+
+export const PX_PER_MM = 96 / 25.4;
+export const PX_PER_PT = 96 / 72;
+
+export interface PageSize {
+  width: number;
+  height: number;
+}
+
+/** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
+export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
+  return {
+    '--pw': `${size.width}mm`,
+    '--ph': `${size.height}mm`,
+    '--mt': `${layout.marginTop}mm`,
+    '--mb': `${layout.marginBottom}mm`,
+    '--mi': `${layout.marginInner}mm`,
+    '--mo': `${layout.marginOuter}mm`,
+    '--fs': `${layout.fontSize}pt`,
+    '--lh': String(layout.leading),
+    '--f-body': cssStack(fontStack(layout.bodyFont, layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
+    '--f-head': cssStack(fontStack(layout.headFont, layout), layout.headFont === 'sans' ? 'sans-serif' : 'serif'),
+    '--f-kai': cssStack(fontStack('kai', layout), 'serif'),
+    '--f-sans': cssStack(fontStack('sans', layout), 'sans-serif'),
+    '--f-mono': '"IBM Plex Mono", "Noto Sans SC", monospace',
+  };
+}
+
+export const bookClass = (layout: InteriorLayout) =>
+  `ip-book tpl-${layout.template} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}`;
+
+export const bookLang = (layout: InteriorLayout) => (layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
+
+/** 預先下載用到的字型切片，量測才準。 */
+export async function loadFonts(layout: InteriorLayout, text: string): Promise<void> {
+  if (typeof document === 'undefined' || !document.fonts?.load) return;
+  const size = `${layout.fontSize}pt`;
+  const sample = text.length > 60000 ? text.slice(0, 60000) : text || '永';
+  const jobs: Promise<unknown>[] = [];
+  const roles = new Set<FontRole>([layout.bodyFont, layout.headFont, 'kai', 'sans']);
+  for (const role of roles) {
+    const families = fontStack(role, layout).slice(0, 3);
+    for (const weight of [400, 700]) {
+      jobs.push(document.fonts.load(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, sample).catch(() => undefined));
+    }
+  }
+  jobs.push(document.fonts.load(`400 ${size} "IBM Plex Mono"`, 'abc').catch(() => undefined));
+  await Promise.all(jobs);
+}
+
+// ---------- 章節預處理 ----------
+
+export interface PreparedChapter {
+  id: string;
+  kind: ChapterKind;
+  /** 正文章序（1 起），書前書後為 0 */
+  number: number;
+  label: string;
+  title: string;
+  titleRuns: Run[];
+  blocks: Block[];
+  notes: Map<string, Run[]>;
+  warnings: string[];
+  text: string;
+}
+
+export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[]): PreparedChapter {
+  const parsed = parseChapter(ch.md);
+  const en = layout.template === 'western';
+  const own = splitOwnNumber(parsed.titleText);
+  // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
+  const label = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
+  const warnings: string[] = [];
+  const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
+  const titleRuns = own ? [{ t: own.title }] : parsed.title;
+  if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
+  let fig = 0;
+  let tbl = 0;
+  const counters = [0, 0, 0];
+  const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  const blocks = parsed.blocks.map((b): Block => {
+    if (b.type === 'figure') {
+      fig++;
+      if (!findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
+      return { ...b, label: `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
+    }
+    if (b.type === 'table') {
+      tbl++;
+      return { ...b, label: `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+    }
+    if (b.type === 'heading' && layout.headingNumbers) {
+      const i = b.level - 2;
+      counters[i] = (counters[i] ?? 0) + 1;
+      for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
+      return { ...b, num: headingLabel(ch.kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
+    }
+    return b;
+  });
+  for (const b of blocks) {
+    for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
+  }
+  const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? b.rows.flat().map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  return { id: ch.id, kind: ch.kind, number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text };
+}
+
+export function chapterHeadHTML(c: PreparedChapter): string {
+  const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${esc(c.label)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
+  const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title);
+  return `<header class="ip-chead kind-${c.kind}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+}
+
+// ---------- 頁面資料 ----------
+
+export type PageKind = 'opening' | 'body' | 'blank' | 'title' | 'colophon' | 'toc' | 'toc-first';
+
+export interface PageData {
+  kind: PageKind;
+  span?: string;
+  frames: string[][];
+  notes: string[];
+  /** 整頁自訂內容（扉頁、版權頁） */
+  html?: string;
+  chapter?: string;
+  overflow?: boolean;
+}
+
+export interface HeadingMark {
+  level: 1 | 2 | 3;
+  text: string;
+  num: string;
+  /** 在本章第幾頁（0 起） */
+  page: number;
+}
+
+export interface ChapterLayout {
+  pages: PageData[];
+  headings: HeadingMark[];
+  warnings: string[];
+}
+
+// ---------- 量測 ----------
+
+const NO_START = new Set([...'，。、；：？！）」』】》〉〕］｝’”…—·・%‰,.;:?!)]}ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ\uFFFC']);
+const NO_END = new Set([...'（「『【《〈〔［｛‘“([{']);
+const LATIN_WORD = /[A-Za-z0-9À-ɏ'’-]/;
+
+export class Measurer {
+  readonly host: HTMLDivElement;
+  private page!: HTMLDivElement;
+  frames: HTMLDivElement[] = [];
+  notes!: HTMLDivElement;
+  readonly lineH: number;
+
+  constructor(layout: InteriorLayout, size: PageSize) {
+    this.host = document.createElement('div');
+    this.host.className = 'ip-measure';
+    this.host.setAttribute('aria-hidden', 'true');
+    const book = document.createElement('div');
+    book.className = bookClass(layout);
+    book.lang = bookLang(layout);
+    for (const [k, v] of Object.entries(bookVars(layout, size))) book.style.setProperty(k, v);
+    this.host.appendChild(book);
+    document.body.appendChild(this.host);
+    this.lineH = layout.fontSize * PX_PER_PT * layout.leading;
+    this.book = book;
+  }
+  private book: HTMLDivElement;
+
+  reset(kind: PageKind, cols: number, span?: string) {
+    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div><div class="ip-notes"></div></div></div>`;
+    this.page = this.book.firstElementChild as HTMLDivElement;
+    this.frames = [...this.page.querySelectorAll<HTMLDivElement>('.ip-frame')];
+    this.notes = this.page.querySelector('.ip-notes')!;
+  }
+
+  append(parent: HTMLElement, html: string): HTMLElement | null {
+    if (!html) return null;
+    parent.insertAdjacentHTML('beforeend', html);
+    return parent.lastElementChild as HTMLElement;
+  }
+
+  /** 第 upto 欄以前（含）的內容都在欄內，頁面也沒有被注釋撐破。 */
+  fits(upto: number): boolean {
+    for (let j = 0; j <= upto; j++) {
+      const f = this.frames[j]!;
+      const last = f.lastElementChild as HTMLElement | null;
+      if (last && last.offsetTop + last.offsetHeight > f.clientHeight + 0.5) return false;
+    }
+    return true;
+  }
+
+  remaining(fi: number): number {
+    const f = this.frames[fi]!;
+    const last = f.lastElementChild as HTMLElement | null;
+    return f.clientHeight - (last ? last.offsetTop + last.offsetHeight : 0);
+  }
+
+  destroy() {
+    this.host.remove();
+  }
+}
+
+// ---------- 分頁 ----------
+
+interface Slice { html: string; noteIds: string[] }
+
+export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
+  const cols = layout.columns;
+  const en = layout.template === 'western';
+  const pages: PageData[] = [];
+  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0 }];
+  const warnings = [...c.warnings];
+  let page: PageData;
+  let fi = 0;
+  const chapterNotes = new Map<string, number>();
+  const deferred: Block[] = [];
+
+  // 注釋編號：每頁重新編號，或每章連續
+  const pageNoteIds = () => page.notes.length;
+  const placedNotes = new Set<string>();
+  let pageNoteOrder: string[] = [];
+  const makeLabel = (pending: string[]) => (id: string) => {
+    if (layout.noteNumbering === 'chapter') {
+      const n = chapterNotes.get(id) ?? chapterNotes.size + 1 + [...new Set(pending.filter((x) => !chapterNotes.has(x)))].indexOf(id);
+      return String(n);
+    }
+    const idx = pageNoteOrder.indexOf(id);
+    if (idx >= 0) return circled(idx + 1);
+    return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
+  };
+  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending) });
+  const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (layout.noteNumbering === 'chapter' ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
+  const notesHTML = (ids: string[]) => {
+    const label = makeLabel(ids);
+    const ctx = ctxFor([]);
+    return newNotes(ids).map((id) => noteHTML(label(id), c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }], { ...ctx, label: () => '' }));
+  };
+  const commitNotes = (ids: string[]) => {
+    for (const id of newNotes(ids)) {
+      placedNotes.add(id);
+      pageNoteOrder.push(id);
+      if (!chapterNotes.has(id)) chapterNotes.set(id, chapterNotes.size + 1);
+    }
+  };
+  void pageNoteIds;
+
+  const startPage = (opening: boolean) => {
+    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    pages.push(page);
+    pageNoteOrder = [];
+    m.reset(page.kind, cols, page.span);
+    fi = 0;
+  };
+  const frameEmpty = () => !m.frames[fi]!.firstElementChild;
+  const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild;
+
+  /** 試放一段；放得下就保留在量測頁上並寫入頁面資料。 */
+  const tryPlace = (s: Slice, force = false): boolean => {
+    const el = m.append(m.frames[fi]!, s.html);
+    const notes = notesHTML(s.noteIds);
+    const noteEls = notes.map((h) => m.append(m.notes, h));
+    if (force || m.fits(fi)) {
+      page.frames[fi]!.push(s.html);
+      page.notes.push(...notes);
+      commitNotes(s.noteIds);
+      if (force && !m.fits(fi)) {
+        page.overflow = true;
+        warnings.push(`「${c.title}」有內容超出版心（第 ${pages.length} 頁），請縮小圖片或拆開表格`);
+      }
+      return true;
+    }
+    el?.remove();
+    noteEls.forEach((e) => e?.remove());
+    return false;
+  };
+  const measureHeight = (s: Slice): { fits: boolean; height: number } => {
+    const el = m.append(m.frames[fi]!, s.html);
+    const noteEls = notesHTML(s.noteIds).map((h) => m.append(m.notes, h));
+    const fits = m.fits(fi);
+    const height = el?.offsetHeight ?? 0;
+    el?.remove();
+    noteEls.forEach((e) => e?.remove());
+    return { fits, height };
+  };
+
+  const nextFrame = () => {
+    if (fi < cols - 1) fi++;
+    else startPage(false);
+    placeDeferred();
+  };
+
+  const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean): Slice => {
+    const ids = blockNoteIds(b, from, to);
+    return { html: blockHTML(b, ctxFor(ids), from, to, cont, split), noteIds: ids };
+  };
+
+  const placeAtom = (b: Block, allowDefer: boolean) => {
+    const s = sliceOf(b, 0, Infinity, false, false);
+    if (tryPlace(s)) return;
+    if (allowDefer && b.type === 'figure' && layout.floatFigures && !frameEmpty()) {
+      deferred.push(b);
+      return;
+    }
+    if (!frameEmpty()) {
+      nextFrame();
+      if (tryPlace(s)) return;
+    }
+    tryPlace(s, true);
+  };
+
+  function placeDeferred() {
+    while (deferred.length) {
+      const b = deferred[0]!;
+      const s = sliceOf(b, 0, Infinity, false, false);
+      if (tryPlace(s)) {
+        deferred.shift();
+        continue;
+      }
+      if (frameEmpty()) {
+        deferred.shift();
+        tryPlace(s, true);
+        continue;
+      }
+      break;
+    }
+  }
+
+  const adjustBreak = (b: Block, from: number, k: number): number => {
+    if (b.type !== 'para') return k;
+    const chars = unitChars(b.runs);
+    let cut = from + k;
+    const min = from + 1;
+    // 避頭尾：下一頁不以句讀開頭，本頁不以開引號結尾
+    while (cut > min && (NO_START.has(chars[cut] ?? '') || NO_END.has(chars[cut - 1] ?? ''))) cut--;
+    // 西文不在單字中間斷開
+    if (LATIN_WORD.test(chars[cut] ?? '') && LATIN_WORD.test(chars[cut - 1] ?? '')) {
+      let j = cut;
+      while (j > min && cut - j < 40 && !/\s/.test(chars[j - 1] ?? '')) j--;
+      if (j > min && cut - j < 40) cut = j;
+    }
+    return Math.max(1, cut - from);
+  };
+
+  const placeSplittable = (b: Block) => {
+    const n = blockUnits(b);
+    let from = 0;
+    let cont = false;
+    let guard = 0;
+    while (from < n && guard++ < 5000) {
+      const whole = sliceOf(b, from, n, cont, false);
+      if (tryPlace(whole)) return;
+      // 二分搜尋最多放得下幾個單位
+      let lo = 0;
+      let hi = n - from - 1;
+      while (lo < hi) {
+        const mid = Math.ceil((lo + hi) / 2);
+        if (measureHeight(sliceOf(b, from, from + mid, cont, true)).fits) lo = mid;
+        else hi = mid - 1;
+      }
+      let k = lo;
+      if (k > 0) k = adjustBreak(b, from, k);
+      // 孤行：段落第一行單獨留在頁底就整段移到下一頁
+      if (k > 0 && b.type === 'para' && !cont) {
+        const { height } = measureHeight(sliceOf(b, from, from + k, cont, true));
+        if (height < m.lineH * 1.6 && !frameEmpty()) k = 0;
+      }
+      if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
+      if (k > 0) {
+        tryPlace(sliceOf(b, from, from + k, cont, true), true);
+        from += k;
+        cont = true;
+        nextFrame();
+        continue;
+      }
+      if (frameEmpty() && pageEmpty()) {
+        tryPlace(whole, true);
+        return;
+      }
+      nextFrame();
+    }
+  };
+
+  startPage(true);
+  c.blocks.forEach((b, i) => {
+    if (b.type === 'pagebreak') {
+      if (!pageEmpty() || deferred.length) startPage(false);
+      placeDeferred();
+      return;
+    }
+    if (b.type === 'heading') {
+      const s = sliceOf(b, 0, Infinity, false, false);
+      const isLast = i === c.blocks.length - 1;
+      if (!frameEmpty() && tryPlace(s)) {
+        // 標題後至少要留兩行正文，否則整個標題移到下一欄
+        if (!isLast && m.remaining(fi) < m.lineH * 2.2) {
+          m.frames[fi]!.lastElementChild?.remove();
+          page.frames[fi]!.pop();
+          nextFrame();
+          tryPlace(s, true);
+        }
+      } else {
+        if (!frameEmpty()) nextFrame();
+        tryPlace(s, true);
+      }
+      if (b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
+      return;
+    }
+    if (blockUnits(b) > 0) placeSplittable(b);
+    else placeAtom(b, true);
+  });
+  // 章末還沒放的圖
+  let guard = 0;
+  while (deferred.length && guard++ < 200) {
+    nextFrame();
+  }
+  return { pages, headings, warnings };
+}
+
+/** 依序排放已經寫好的 HTML（目錄條目），放不下就換頁；第一頁有跨欄標題。 */
+export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, span: string, atoms: string[]): PageData[] {
+  const pages: PageData[] = [];
+  let page!: PageData;
+  const start = (first: boolean) => {
+    page = { kind: first ? firstKind : restKind, span: first ? span : undefined, frames: [[]], notes: [] };
+    pages.push(page);
+    m.reset(page.kind, 1, page.span);
+  };
+  start(true);
+  for (const html of atoms) {
+    const el = m.append(m.frames[0]!, html);
+    if (m.fits(0)) {
+      page.frames[0]!.push(html);
+      continue;
+    }
+    el?.remove();
+    start(false);
+    m.append(m.frames[0]!, html);
+    page.frames[0]!.push(html);
+  }
+  return pages;
+}

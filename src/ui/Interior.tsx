@@ -1,0 +1,933 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import { autoSpineValue } from '../core/geometry';
+import { chapterTitle, createChapter, ensureInterior, interiorOf, LAYOUT_RANGE, layoutFor, thousandWords, wordCount } from '../core/interior';
+import { volumeName } from '../core/project';
+import { loadProject } from '../core/storage';
+import type { Chapter, ChapterKind, Interior, InteriorLayout, Project } from '../core/types';
+import type { ComposedVolume } from '../interior/compose';
+import { pageHTML } from '../interior/compose';
+import { bookClass, bookLang, bookVars, PX_PER_MM } from '../interior/engine';
+import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
+import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
+import { useTypeset, volumeChapters } from '../interior/useTypeset';
+import type { Typeset } from '../interior/useTypeset';
+import { download } from './download';
+import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fields';
+import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
+import { navigate } from './route';
+import type { InteriorTab } from './route';
+import { useEditor } from './store';
+import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
+
+const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼' };
+const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
+
+export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
+  const project = useEditor((s) => s.project);
+  const open = useEditor((s) => s.open);
+  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
+  useEffect(() => {
+    if (useEditor.getState().project?.id === id) {
+      setState('ready');
+      return;
+    }
+    let alive = true;
+    loadProject(id)
+      .then((p) => {
+        if (!alive) return;
+        if (p) {
+          open(p);
+          setState('ready');
+        } else setState('missing');
+      })
+      .catch(() => alive && setState('error'));
+    return () => {
+      alive = false;
+    };
+  }, [id, open]);
+  if (state === 'loading' || !project || project.id !== id) {
+    if (state === 'missing' || state === 'error') {
+      return (
+        <div className="empty-page">
+          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
+          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
+          <a className="btn btn-primary" href="#/">回到書庫</a>
+        </div>
+      );
+    }
+    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
+  }
+  return <InteriorWorkbench project={project} tab={tab} />;
+}
+
+type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
+
+function useEditInterior(): EditInterior {
+  const edit = useEditor((s) => s.edit);
+  return (key, recipe) => edit(`interior.${key}`, (p) => recipe(ensureInterior(p), p));
+}
+
+function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTab }) {
+  const rawVolume = useEditor((s) => s.volume);
+  const volume = Math.min(rawVolume, project.volumes.length - 1);
+  const interior = useMemo(() => interiorOf(project), [project]);
+  const ts = useTypeset(project, volume);
+  const [chapterId, setChapterId] = useState<string | null>(null);
+  const [printing, setPrinting] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+  const [dragging, setDragging] = useState(false);
+  const editInterior = useEditInterior();
+  useAutosave(project);
+  useShortcuts();
+
+  useEffect(() => setChapterId(null), [volume]);
+  useEffect(() => {
+    if (!notice) return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
+
+  const go = (t: InteriorTab) => navigate({ view: 'interior', id: project.id, tab: t }, true);
+
+  const runImport = async (files: File[]) => {
+    if (!files.length) return;
+    setNotice('正在匯入…');
+    const r = await importFiles(files);
+    if (!r.chapters.length && !r.images.length) {
+      setNotice(r.errors[0] ?? '沒有可以匯入的 Markdown 或圖片檔案。');
+      return;
+    }
+    let firstNew: string | null = null;
+    editInterior('import', (it) => {
+      for (const img of r.images) {
+        const i = it.images.findIndex((x) => x.name.toLowerCase() === img.name.toLowerCase());
+        if (i >= 0) it.images[i] = { ...img, id: it.images[i]!.id };
+        else it.images.push(img);
+      }
+      for (const md of r.chapters) {
+        const c = createChapter(md, volume);
+        firstNew ??= c.id;
+        it.chapters.push(c);
+      }
+    });
+    const parts = [r.chapters.length ? `${r.chapters.length} 章` : '', r.images.length ? `${r.images.length} 張圖片` : ''].filter(Boolean).join('、');
+    setNotice(`已匯入 ${parts}${r.skipped.length ? `；略過 ${r.skipped.length} 個不支援的檔案` : ''}${r.errors.length ? `；${r.errors.length} 張圖片讀取失敗` : ''}`);
+    if (r.chapters.length && tab !== 'text') go('text');
+    if (firstNew && r.chapters.length === 1) setChapterId(firstNew);
+  };
+
+  const pickChapter = (id: string) => {
+    setChapterId(id);
+    if (tab !== 'text') go('text');
+  };
+
+  return (
+    <div
+      className={`interior${dragging ? ' is-dragging' : ''}`}
+      onDragOver={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(true);
+      }}
+      onDragLeave={(e) => {
+        if (e.currentTarget === e.target || !e.currentTarget.contains(e.relatedTarget as Node)) setDragging(false);
+      }}
+      onDrop={(e) => {
+        if (![...e.dataTransfer.types].includes('Files')) return;
+        e.preventDefault();
+        setDragging(false);
+        void droppedFiles(e.dataTransfer).then(runImport);
+      }}
+    >
+      <InteriorTopBar project={project} ts={ts} onPrint={() => setPrinting(true)} />
+      <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
+        <nav className="tabs" aria-label="內文分頁">
+          {(Object.keys(TAB_LABEL) as InteriorTab[]).map((t) => (
+            <a key={t} className="tab" href={`#/layout/${encodeURIComponent(project.id)}/${t}`} aria-current={t === tab ? 'page' : undefined}
+              onClick={(e) => { e.preventDefault(); go(t); }}>
+              {TAB_LABEL[t]}
+              {t === 'text' && interior.chapters.length > 0 && <span className="tab-count num">{volumeChapters(interior, volume).length}</span>}
+              {t === 'images' && interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}
+            </a>
+          ))}
+        </nav>
+        <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
+          {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}
+          {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} />}
+          {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} />}
+          {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
+        </div>
+      </aside>
+      <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0} />
+      {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={interior.layout} onClose={() => setPrinting(false)} />}
+      {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
+      {notice && <div className="toast" role="status"><span>{notice}</span></div>}
+    </div>
+  );
+}
+
+function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typeset; onPrint: () => void }) {
+  const edit = useEditor((s) => s.edit);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
+  const saveState = useEditor((s) => s.saveState);
+  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
+  const pages = ts.result?.pages.length ?? 0;
+  return (
+    <header className="topbar">
+      <a className="wordmark" href="#/" aria-label="回到書庫">
+        <Icon name="back" />
+        <Wordmark />
+      </a>
+      <div className="topbar-doc">
+        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
+        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
+      </div>
+      <nav className="studio-switch" aria-label="切換工作區">
+        <a href={`#/book/${encodeURIComponent(project.id)}/cover`}>封面</a>
+        <a href={`#/layout/${encodeURIComponent(project.id)}/text`} aria-current="page">內文</a>
+      </nav>
+      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
+      <div className="topbar-actions">
+        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>
+        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}><Icon name="redo" /></button>
+        <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
+          {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
+        </span>
+        <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0} onClick={onPrint}>輸出 PDF</button>
+      </div>
+    </header>
+  );
+}
+
+// ---------- 稿件 ----------
+
+function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onImport }: {
+  project: Project; interior: Interior; volume: number; ts: Typeset; chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void;
+}) {
+  const chapter = chapterId ? interior.chapters.find((c) => c.id === chapterId) : undefined;
+  useEffect(() => {
+    if (chapterId && !chapter) setChapterId(null);
+  }, [chapterId, chapter, setChapterId]);
+  if (chapter) return <ChapterEditor project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
+  return <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />;
+}
+
+function ImportButtons({ onImport, images }: { onImport: (f: File[]) => void; images?: boolean }) {
+  const files = useRef<HTMLInputElement>(null);
+  const folder = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    folder.current?.setAttribute('webkitdirectory', '');
+  }, []);
+  const take = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const list = [...(e.target.files ?? [])];
+    e.target.value = '';
+    onImport(list);
+  };
+  return (
+    <div className="btn-row ip-import">
+      <button type="button" className="btn btn-outline btn-sm" onClick={() => files.current?.click()}>{images ? '上傳圖片' : '匯入 Markdown 與圖片'}</button>
+      <button type="button" className="btn btn-quiet btn-sm" onClick={() => folder.current?.click()}>匯入資料夾</button>
+      <input ref={files} type="file" multiple hidden accept={images ? 'image/*' : '.md,.markdown,.mdown,.txt,text/markdown,text/plain,image/*'} onChange={take} />
+      <input ref={folder} type="file" multiple hidden onChange={take} />
+    </div>
+  );
+}
+
+function pageRanges(result: ComposedVolume | null): Map<string, [string, string]> {
+  const out = new Map<string, [string, string]>();
+  if (!result) return out;
+  result.pages.forEach((p) => {
+    if (!p.chapter) return;
+    const r = out.get(p.chapter);
+    if (r) r[1] = p.folio;
+    else out.set(p.chapter, [p.folio, p.folio]);
+  });
+  return out;
+}
+
+function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
+  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void;
+}) {
+  const editInterior = useEditInterior();
+  const list = volumeChapters(interior, volume);
+  const ranges = pageRanges(ts.result);
+  const multi = project.volumes.length > 1;
+  const words = list.reduce((n, c) => n + wordCount(c.md), 0);
+
+  const addChapter = () => {
+    const c = createChapter(`# ${project.style.script === 'tc' ? '新章節' : '新章节'}\n\n`, volume, 'body');
+    editInterior('add', (it) => { it.chapters.push(c); });
+    onOpen(c.id);
+  };
+  const loadSample = () => {
+    const img = sampleChart(SAMPLE_FIGURE, interior.layout.script);
+    editInterior('sample', (it) => {
+      if (!it.images.some((i) => i.name === SAMPLE_FIGURE)) it.images.push(img);
+      for (const md of SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
+    });
+  };
+  /** 同一冊、同一類內上下移動（書前、正文、書後各自分組） */
+  const moveChapter = (c: Chapter, dir: -1 | 1) => {
+    const peers = list.filter((x) => x.kind === c.kind);
+    const j = peers.findIndex((x) => x.id === c.id) + dir;
+    const other = peers[j];
+    if (!other) return;
+    editInterior('move', (it) => {
+      const a = it.chapters.findIndex((x) => x.id === c.id);
+      const b = it.chapters.findIndex((x) => x.id === other.id);
+      [it.chapters[a], it.chapters[b]] = [it.chapters[b]!, it.chapters[a]!];
+    });
+  };
+
+  return (
+    <>
+      <section className="group">
+        <h2 className="group-title">{multi ? `${volumeName(project, volume)}的稿件` : '稿件'}</h2>
+        <ImportButtons onImport={onImport} />
+        <p className="note">也可以把 .md 檔、圖片或整個資料夾拖進視窗。一個檔案有多個「# 標題」會自動切成多章，圖片依檔名對應到 <code>![圖說](檔名.png)</code>。</p>
+      </section>
+      {list.length === 0 ? (
+        <div className="callout ip-empty">
+          <p><b>這{multi ? '一冊' : '本書'}還沒有內文。</b>匯入 Markdown 後會自動排成書頁：扉頁、版權頁、目錄、章首、書眉、頁碼、頁下注與圖表編號都會自動產生。</p>
+          <div className="btn-row">
+            <button type="button" className="btn btn-primary btn-sm" onClick={loadSample}>載入範例內文</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={addChapter}><Icon name="plus" /> 新增空白章節</button>
+          </div>
+        </div>
+      ) : (
+        <section className="group">
+          <div className="ch-head">
+            <h2 className="group-title">章節</h2>
+            <span className="muted num ch-sum">{list.length} 章 · {words.toLocaleString('zh-Hant')} 字</span>
+          </div>
+          <ol className="ch-list">
+            {list.map((c, i) => {
+              const peers = list.filter((x) => x.kind === c.kind);
+              const pi = peers.findIndex((x) => x.id === c.id);
+              const r = ranges.get(c.id);
+              const title = chapterTitle(c.md) || '（沒有章名）';
+              const prevKind = list[i - 1]?.kind;
+              return (
+                <li key={c.id} className={`ch-item kind-${c.kind}`}>
+                  {c.kind !== prevKind && <p className="ch-group">{KIND_LABEL[c.kind]}</p>}
+                  <div className="ch-row">
+                    <button type="button" className="ch-open" onClick={() => onOpen(c.id)}>
+                      <span className="ch-title">{title}</span>
+                      <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
+                    </button>
+                    <RowActions index={pi} count={peers.length} label={title}
+                      onMove={(to) => moveChapter(c, to < pi ? -1 : 1)}
+                      onRemove={() => editInterior('remove', (it) => { it.chapters = it.chapters.filter((x) => x.id !== c.id); })} />
+                  </div>
+                </li>
+              );
+            })}
+          </ol>
+          <div className="btn-row">
+            <button type="button" className="btn btn-quiet btn-sm" onClick={addChapter}><Icon name="plus" /> 新增章節</button>
+          </div>
+        </section>
+      )}
+      <MarkdownHelp />
+    </>
+  );
+}
+
+function MarkdownHelp() {
+  return (
+    <details className="md-help">
+      <summary>Markdown 寫法</summary>
+      <dl>
+        <dt><code># 章名</code></dt><dd>每章第一行，一個檔案多個 # 會切成多章</dd>
+        <dt><code>## 節</code> <code>### 小節</code></dt><dd>正文標題，會進目錄（目錄深度在「書前與頁碼」）</dd>
+        <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
+        <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度</dd>
+        <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
+        <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
+        <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
+        <dt><code>***</code></dt><dd>分隔符號</dd>
+        <dt><code>{'<!-- pagebreak -->'}</code></dt><dd>強制換頁</dd>
+      </dl>
+    </details>
+  );
+}
+
+const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) => { text: string; line?: boolean; note?: string } }[] = [
+  { label: 'B', title: '粗體', make: (s) => ({ text: `**${s || '粗體'}**` }) },
+  { label: '強調', title: '強調（中文用楷體）', make: (s) => ({ text: `*${s || '強調'}*` }) },
+  { label: '節', title: '二級標題', make: (s) => ({ text: `## ${s || '節標題'}`, line: true }) },
+  { label: '小節', title: '三級標題', make: (s) => ({ text: `### ${s || '小節標題'}`, line: true }) },
+  { label: '引文', title: '引文', make: (s) => ({ text: `> ${s || '引文'}`, line: true }) },
+  { label: '清單', title: '項目清單', make: (s) => ({ text: (s || '項目').split('\n').map((l) => `- ${l}`).join('\n'), line: true }) },
+  { label: '注', title: '頁下注', make: (_s, n) => ({ text: `[^${n}]`, note: `[^${n}]: 注釋內容` }) },
+  { label: '表', title: '表格', make: () => ({ text: '表 1 表格標題\n\n| 項目 | 數值 | 說明 |\n| :--- | ---: | :--- |\n| 甲 | 1 | 說明 |\n| 乙 | 2 | 說明 |', line: true }) },
+  { label: '分隔', title: '分隔符號', make: () => ({ text: '***', line: true }) },
+  { label: '換頁', title: '強制換頁', make: () => ({ text: '<!-- pagebreak -->', line: true }) },
+];
+
+function ChapterEditor({ project, interior, chapter, onBack }: { project: Project; interior: Interior; chapter: Chapter; onBack: () => void }) {
+  const editInterior = useEditInterior();
+  const area = useRef<HTMLTextAreaElement>(null);
+  const multi = project.volumes.length > 1;
+  const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
+    const c = it.chapters.find((x) => x.id === chapter.id);
+    if (c) c.md = md;
+  });
+  const insert = (text: string, line = false, note?: string) => {
+    const el = area.current;
+    const md = chapter.md;
+    const a = el?.selectionStart ?? md.length;
+    const b = el?.selectionEnd ?? md.length;
+    let before = md.slice(0, a);
+    let after = md.slice(b);
+    let t = text;
+    if (line) {
+      if (before && !before.endsWith('\n\n')) t = (before.endsWith('\n') ? '\n' : '\n\n') + t;
+      if (!after.startsWith('\n\n')) t += after.startsWith('\n') ? '\n' : '\n\n';
+    }
+    if (note) after = `${after.replace(/\s*$/, '')}\n\n${note}\n`;
+    const next = before + t + after;
+    before = '';
+    setMd(next);
+    const caret = a + t.length;
+    requestAnimationFrame(() => {
+      el?.focus();
+      el?.setSelectionRange(caret, caret);
+    });
+  };
+  const nextNote = () => {
+    const used = [...chapter.md.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
+    return used.length ? Math.max(...used) + 1 : 1;
+  };
+  const title = chapterTitle(chapter.md) || '（沒有章名）';
+  return (
+    <div className="ce">
+      <div className="ce-head">
+        <button type="button" className="btn btn-quiet btn-sm ce-back" onClick={onBack}><Icon name="back" /> 全部章節</button>
+        <span className="ce-title" title={title}>{title}</span>
+      </div>
+      <div className="ce-options">
+        <div className="segmented" role="radiogroup" aria-label="章節種類">
+          {(Object.keys(KIND_LABEL) as ChapterKind[]).map((k) => (
+            <button key={k} type="button" role="radio" aria-checked={chapter.kind === k} className="segment"
+              onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.kind = k; })}>
+              {KIND_LABEL[k]}
+            </button>
+          ))}
+        </div>
+        {multi && (
+          <label className="ce-vol">
+            <span className="visually-hidden">所屬分冊</span>
+            <select className="vol-select" value={chapter.volume}
+              onChange={(e) => editInterior('volume', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.volume = Number(e.target.value); })}>
+              {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
+            </select>
+          </label>
+        )}
+      </div>
+      <div className="ce-tools" role="toolbar" aria-label="插入">
+        {SNIPPETS.map((s) => (
+          <button key={s.label} type="button" className="chip" title={s.title}
+            onClick={() => {
+              const el = area.current;
+              const sel = el ? chapter.md.slice(el.selectionStart, el.selectionEnd) : '';
+              const r = s.make(sel, nextNote());
+              insert(r.text, r.line, r.note);
+            }}>
+            {s.label}
+          </button>
+        ))}
+        {interior.images.length > 0 && (
+          <select className="chip ce-img" value="" aria-label="插入圖片"
+            onChange={(e) => {
+              const img = interior.images.find((i) => i.id === e.target.value);
+              if (img) insert(`![圖說](${img.name})`, true);
+            }}>
+            <option value="">插入圖片…</option>
+            {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+          </select>
+        )}
+      </div>
+      <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={chapter.md} onChange={(e) => setMd(e.target.value)} />
+      <p className="note ce-foot num">{wordCount(chapter.md).toLocaleString('zh-Hant')} 字 · 改動後約半秒自動重排右側版面</p>
+    </div>
+  );
+}
+
+// ---------- 圖片 ----------
+
+function ImagesPanel({ project, interior, volume, onImport }: { project: Project; interior: Interior; volume: number; onImport: (f: File[]) => void }) {
+  const editInterior = useEditInterior();
+  const [copied, setCopied] = useState<string | null>(null);
+  const spec = project.volumes[volume]!.spec;
+  const l = interior.layout;
+  const textW = (spec.trimWidth - l.marginInner - l.marginOuter - (l.columns === 2 ? 6 : 0)) / l.columns;
+  const refs = (name: string) => interior.chapters.reduce((n, c) => n + (c.md.toLowerCase().split(name.toLowerCase()).length - 1), 0);
+  const replace = async (id: string, f: File) => {
+    const img = await readInteriorImage(f);
+    editInterior('image.replace', (it) => {
+      const i = it.images.findIndex((x) => x.id === id);
+      if (i >= 0) it.images[i] = { ...img, id, name: it.images[i]!.name };
+    });
+  };
+  return (
+    <>
+      <section className="group">
+        <h2 className="group-title">插圖</h2>
+        <ImportButtons onImport={onImport} images />
+        <p className="note">Markdown 以檔名引用圖片，例如 <code>![圖說](fig-1.png)</code>，大小寫與資料夾路徑不影響對應。圖片在書稿裡壓縮保存，長邊最多 4000 像素。</p>
+      </section>
+      {interior.images.length === 0 ? (
+        <p className="muted">還沒有圖片。</p>
+      ) : (
+        <ul className="img-list">
+          {interior.images.map((img) => {
+            const ppi = Math.round(img.width / (textW / 25.4));
+            const n = refs(img.name);
+            return (
+              <li key={img.id} className="img-item">
+                <img src={img.src} alt="" className="img-thumb" loading="lazy" />
+                <div className="img-info">
+                  <input className="input img-name" aria-label="圖片檔名" value={img.name}
+                    onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
+                  <p className="img-meta num">
+                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {n ? `引用 ${n} 次` : '未使用'}
+                  </p>
+                  <div className="img-actions">
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
+                      void navigator.clipboard?.writeText(`![圖說](${img.name})`).then(() => { setCopied(img.id); setTimeout(() => setCopied(null), 1500); });
+                    }}>{copied === img.id ? '已複製' : '複製引用'}</button>
+                    <label className="btn btn-quiet btn-sm">
+                      替換
+                      <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replace(img.id, f); }} />
+                    </label>
+                    <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('image.remove', (it) => { it.images = it.images.filter((x) => x.id !== img.id); })}>刪除</button>
+                  </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+      <p className="note">印刷建議 300 ppi 以上；「滿版」指圖片寬度等於版心寬度（{textW.toFixed(0)} mm），圖片設成 <code>{'{width=60%}'}</code> 時實際解析度會更高。</p>
+    </>
+  );
+}
+
+// ---------- 版式 ----------
+
+const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
+
+function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <Field name={`layout.${label}`} label={label}>
+      {() => (
+        <div className="segmented segmented-wrap" role="radiogroup" aria-label={label}>
+          {options.map(([v, text]) => (
+            <button key={String(v)} type="button" role="radio" aria-checked={value === v} className="segment" onClick={() => onChange(v)}>{text}</button>
+          ))}
+        </div>
+      )}
+    </Field>
+  );
+}
+
+function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: ReactNode }) {
+  return (
+    <div className="toggle-field">
+      <label className="toggle">
+        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        {label}
+      </label>
+      {hint && <p className="field-hint">{hint}</p>}
+    </div>
+  );
+}
+
+const MINI_HTML = (script: 'sc' | 'tc') => {
+  const t = script === 'tc';
+  return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
+};
+
+function TemplateCard({ id, layout, size, current, onPick }: { id: string; layout: InteriorLayout; size: { width: number; height: number }; current: boolean; onPick: () => void }) {
+  const t = interiorTemplate(id);
+  const l: InteriorLayout = { ...layoutFor(id, layout.script), columns: 1 };
+  const scale = 0.14;
+  return (
+    <button type="button" role="radio" aria-checked={current} className="gallery-item ip-tpl" onClick={onPick} title={t.note}>
+      <span className="ip-tpl-thumb" style={{ width: size.width * PX_PER_MM * scale, height: size.height * PX_PER_MM * scale }}>
+        <span className={bookClass(l)} lang={bookLang(l)} style={{ ...(bookVars(l, size) as CSSProperties), transform: `scale(${scale})` } as CSSProperties}
+          dangerouslySetInnerHTML={{ __html: MINI_HTML(layout.script) }} />
+      </span>
+      <span className="gallery-name">{t.name}</span>
+    </button>
+  );
+}
+
+function DesignPanel({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
+  const editInterior = useEditInterior();
+  const l = interior.layout;
+  const spec = project.volumes[volume]!.spec;
+  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
+  const size = { width: spec.trimWidth, height: spec.trimHeight };
+  const textW = spec.trimWidth - l.marginInner - l.marginOuter;
+  const textH = spec.trimHeight - l.marginTop - l.marginBottom;
+  const colW = l.columns === 2 ? (textW - 6) / 2 : textW;
+  const charMm = (l.fontSize * 25.4) / 72;
+  const perLine = Math.floor(colW / charMm);
+  const lines = Math.floor(textH / (charMm * l.leading));
+  const tpl = interiorTemplate(l.template);
+  const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => tpl.defaults[k] !== l[k]);
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">版式模板</legend>
+        <div className="gallery ip-gallery" role="radiogroup" aria-label="版式模板">
+          {INTERIOR_TEMPLATES.map((t) => (
+            <TemplateCard key={t.id} id={t.id} layout={l} size={size} current={t.id === l.template}
+              onPick={() => editInterior('template', (it) => { it.layout = layoutFor(t.id, it.layout.script); })} />
+          ))}
+        </div>
+        <p className="note">{tpl.name}：{tpl.note}。換模板會把下方設定換成該模板的預設值。</p>
+        {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })}>恢復模板預設值</button>}
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">文字</legend>
+        <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
+        <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
+        <Segmented label="中文字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; if (it.front.tocTitle === '目录' || it.front.tocTitle === '目錄') it.front.tocTitle = v === 'tc' ? '目錄' : '目录'; })} />
+        <div className="field-pair">
+          <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
+          <NumberInput name="layout.leading" label="行距" unit="倍" value={l.leading} step={0.05} min={LAYOUT_RANGE.leading.min} max={LAYOUT_RANGE.leading.max} onChange={(v) => set('leading', Math.round(v * 100) / 100)} />
+        </div>
+        <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />
+        <Toggle label="段首縮排兩字" checked={l.indent} onChange={(v) => set('indent', v)} />
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">版心</legend>
+        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, '雙欄']]} onChange={(v) => set('columns', v)} />
+        <div className="field-pair">
+          <NumberInput name="layout.marginTop" label="天頭" value={l.marginTop} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginTop', v)} />
+          <NumberInput name="layout.marginBottom" label="地腳" value={l.marginBottom} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginBottom', v)} />
+          <NumberInput name="layout.marginInner" label="訂口" value={l.marginInner} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginInner', v)} hint="靠書脊一側" />
+          <NumberInput name="layout.marginOuter" label="切口" value={l.marginOuter} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginOuter', v)} />
+        </div>
+        <dl className="readout">
+          <dt>開本</dt><dd className="num">{spec.trimWidth} × {spec.trimHeight} mm（取自{project.volumes.length > 1 ? `${volumeName(project, volume)}的` : ''}封面開本）</dd>
+          <dt>版心</dt><dd className="num">{textW.toFixed(1)} × {textH.toFixed(1)} mm</dd>
+          <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行</dd>
+        </dl>
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">章節與注釋</legend>
+        <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
+        <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
+        <Toggle label="每章從右頁開始" checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在右頁時，自動插入空白頁" />
+        <Segmented label="注釋編號" value={l.noteNumbering} options={[['page', '每頁 ①②'], ['chapter', '每章 1 2 3']]} onChange={(v) => set('noteNumbering', v)} />
+        <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">書眉與頁碼</legend>
+        <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
+        <Segmented label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['top-outer', '上方外側']]} onChange={(v) => set('folio', v)} />
+      </fieldset>
+    </>
+  );
+}
+
+// ---------- 書前與頁碼 ----------
+
+function PagesPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
+  const editInterior = useEditInterior();
+  const edit = useEditor((s) => s.edit);
+  const f = interior.front;
+  const r = ts.result;
+  const multi = project.volumes.length > 1;
+  const spec = project.volumes[volume]!.spec;
+  const total = r?.pages.length ?? 0;
+  const even = total + (total % 2);
+  const words = interior.chapters.reduce((n, c) => n + wordCount(c.md), 0);
+  const volWords = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
+  const setFront = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => editInterior(`front.${k}`, (it) => { it.front[k] = v; });
+
+  const writePages = () =>
+    edit(`volumes.${volume}.spec.pages`, (p) => {
+      const s = p.volumes[volume]!.spec;
+      s.pages = even;
+      if (s.autoSpine) {
+        const v = autoSpineValue(s);
+        if (v !== null) s.spine = v;
+      }
+    });
+  const exportMd = () => {
+    const md = volumeChapters(interior, volume).map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
+    download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
+  };
+
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">書前頁</legend>
+        <Toggle label="扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
+        <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="CIP 與版權資訊取自封面工作區的「版權頁」" />
+        <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
+        {f.toc && (
+          <>
+            <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
+            <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+          </>
+        )}
+        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在右頁。</p>
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">{multi ? '各冊正文起始頁碼' : '正文起始頁碼'}</legend>
+        {project.volumes.map((v, i) => {
+          const paging = interior.paging[v.id];
+          const mode = paging?.startPage === null && i > 0 ? 'continue' : paging && paging.startPage !== 1 ? 'custom' : 'one';
+          const setPaging = (startPage: number | null) => editInterior(`paging.${v.id}`, (it) => { it.paging[v.id] = { startPage }; });
+          const t = ts.totals[i];
+          return (
+            <div key={v.id} className={`paging-row${i === volume ? ' is-current' : ''}`}>
+              {multi && <p className="paging-name">{volumeName(project, i)}{t ? <span className="muted num">{'\u3000'}{t.pages} 頁，正文 {t.first}–{t.last}</span> : null}</p>}
+              <div className="segmented segmented-wrap" role="radiogroup" aria-label={`${volumeName(project, i)}的起始頁碼`}>
+                <button type="button" role="radio" aria-checked={mode === 'one'} className="segment" onClick={() => setPaging(1)}>從 1 起</button>
+                {i > 0 && <button type="button" role="radio" aria-checked={mode === 'continue'} className="segment" onClick={() => setPaging(null)}>接續上一冊</button>}
+                <button type="button" role="radio" aria-checked={mode === 'custom'} className="segment" onClick={() => setPaging(paging?.startPage && paging.startPage !== 1 ? paging.startPage : 2)}>自訂</button>
+              </div>
+              {mode === 'custom' && (
+                <NumberInput name={`paging.${v.id}`} label="正文第一頁的頁碼" unit="" step={1} min={1} max={9999} value={paging?.startPage ?? 1} onChange={(n) => setPaging(Math.round(n))} />
+              )}
+            </div>
+          );
+        })}
+        {multi && <p className="note">選「接續上一冊」時，會先排好前面各冊再接著編頁碼；切換到某一冊才會排那一冊。</p>}
+      </fieldset>
+      <fieldset className="group">
+        <legend className="group-title">{multi ? `${volumeName(project, volume)}統計` : '統計'}</legend>
+        {r ? (
+          <dl className="readout">
+            <dt>書前</dt><dd className="num">{r.frontCount} 頁{r.frontCount ? `（i–${r.pages[r.frontCount - 1]?.folio ?? ''}）` : ''}</dd>
+            <dt>正文與書後</dt><dd className="num">{total - r.frontCount} 頁{total > r.frontCount ? `（${r.bodyFirst}–${r.bodyLast}）` : ''}</dd>
+            <dt>共計</dt><dd className="num">{total} 頁{total % 2 ? `，印刷時補成 ${even} 頁` : ''}{even % 16 ? `；湊滿 16 頁一帖需 ${Math.ceil(even / 16) * 16} 頁` : ''}</dd>
+            <dt>字數</dt><dd className="num">{volWords.toLocaleString('zh-Hant')}{multi ? `（全書 ${words.toLocaleString('zh-Hant')}）` : ''}</dd>
+          </dl>
+        ) : <p className="muted">排版中…</p>}
+        <div className="btn-row">
+          <button type="button" className="btn btn-outline btn-sm" disabled={!r || spec.pages === even} onClick={writePages}>
+            {spec.pages === even ? '頁數已寫入開本' : `把 ${even} 頁寫入開本`}
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" disabled={!words} onClick={() => edit('content.colophon.wordCount', (p) => { p.content.colophon.wordCount = thousandWords(words, interior.layout.script); })}>
+            字數寫入版權頁
+          </button>
+          <button type="button" className="btn btn-quiet btn-sm" disabled={!volWords} onClick={exportMd}>下載 Markdown</button>
+        </div>
+        <p className="note">寫入開本後，封面的書脊試算{spec.autoSpine ? '會自動更新書脊寬度' : '會用這個頁數；在封面「開本」開啟「自動書脊」即可自動算寬度'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
+      </fieldset>
+    </>
+  );
+}
+
+// ---------- 預覽 ----------
+
+function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
+  const scroller = useRef<HTMLDivElement>(null);
+  const [spread, setSpread] = useState(true);
+  const [zoom, setZoom] = useState<number | 'fit'>('fit');
+  const [fit, setFit] = useState(0.6);
+  const [showWarn, setShowWarn] = useState(false);
+  const r = ts.result;
+  const pw = ts.size.width * PX_PER_MM;
+  const ph = ts.size.height * PX_PER_MM;
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    const ro = new ResizeObserver(() => {
+      const w = el.clientWidth - 64;
+      setFit(Math.max(0.2, Math.min(1.4, w / ((spread ? 2 : 1) * pw + (spread ? 0 : 0)))));
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pw, spread]);
+  const z = zoom === 'fit' ? fit : zoom;
+  const html = useMemo(() => r?.pages.map((p, i) => pageHTML(p, i)) ?? [], [r]);
+  const groups = useMemo(() => {
+    const idx = html.map((_, i) => i);
+    if (!spread) return idx.map((i) => [i]);
+    const out: (number | null)[][] = [[null, 0]];
+    for (let i = 1; i < idx.length; i += 2) out.push([i, i + 1 < idx.length ? i + 1 : null]);
+    return idx.length ? out : [];
+  }, [html, spread]);
+  // 選取章節時捲到該章第一頁
+  useEffect(() => {
+    if (!selected || !r) return;
+    const start = r.chapterStart[selected];
+    if (start === undefined) return;
+    scroller.current?.querySelector(`[data-index="${start}"]`)?.closest('.pv-page')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [selected, r]);
+  const warnings = [...new Set(r?.warnings ?? [])];
+  const step = (d: number) => setZoom(Math.min(2, Math.max(0.2, Math.round((z + d) * 10) / 10)));
+  return (
+    <section className="ip-preview" aria-label="版面預覽">
+      <div className="pv-bar">
+        <div className="pv-status">
+          {ts.running && <span className="pv-progress" style={{ '--p': ts.progress } as CSSProperties} aria-hidden="true" />}
+          {r && <span className="readout-inline num">{r.pages.length} 頁 · {ts.size.width} × {ts.size.height} mm</span>}
+          {warnings.length > 0 && (
+            <button type="button" className="check-chip is-warn pv-warn" aria-expanded={showWarn} onClick={() => setShowWarn(!showWarn)}>
+              {warnings.length} 項提醒
+            </button>
+          )}
+        </div>
+        <div className="canvas-tools">
+          <div className="segmented pv-view" role="radiogroup" aria-label="檢視">
+            <button type="button" role="radio" aria-checked={spread} className="segment" onClick={() => setSpread(true)}>對頁</button>
+            <button type="button" role="radio" aria-checked={!spread} className="segment" onClick={() => setSpread(false)}>單頁</button>
+          </div>
+          <div className="zoom">
+            <button type="button" className="icon-btn" aria-label="縮小" onClick={() => step(-0.1)}><Icon name="minus" /></button>
+            <output className="num">{Math.round(z * 100)}%</output>
+            <button type="button" className="icon-btn" aria-label="放大" onClick={() => step(0.1)}><Icon name="plus" /></button>
+            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>符合寬度</button>
+          </div>
+        </div>
+      </div>
+      {showWarn && warnings.length > 0 && (
+        <ul className="pv-warnings" role="list">
+          {warnings.map((w) => <li key={w}>{w}</li>)}
+        </ul>
+      )}
+      <div className="pv-scroll" ref={scroller}>
+        {empty && !r?.pages.length ? (
+          <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
+        ) : (
+          <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
+            <div className={`pv-stage${spread ? ' is-spread' : ''}`} style={{ zoom: z } as CSSProperties}
+              onClick={(e) => {
+                const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
+                if (id) onPick(id);
+              }}>
+              {groups.map((g, gi) => (
+                <div key={gi} className="pv-spread" style={{ containIntrinsicSize: `${pw * g.length}px ${ph + 40}px` }}>
+                  {g.map((i, k) => (
+                    i === null ? <div key={`e${k}`} className="pv-page is-void" style={{ width: pw, height: ph }} /> : (
+                      <div key={i} className={`pv-page${r!.pages[i]!.chapter && r!.pages[i]!.chapter === selected ? ' is-selected' : ''}`}>
+                        <div dangerouslySetInnerHTML={{ __html: html[i]! }} />
+                        <span className="pv-label num">{r!.pages[i]!.folio}{r!.pages[i]!.kind === 'blank' ? '（空白頁）' : ''}</span>
+                      </div>
+                    )
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ---------- 輸出 ----------
+
+const SLUG = 12;
+
+function PrintDialog({ project, volume, ts, layout, onClose }: { project: Project; volume: number; ts: Typeset; layout: InteriorLayout; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const [crop, setCrop] = useState(false);
+  const [go, setGo] = useState(false);
+  const r = ts.result!;
+  const size = ts.size;
+  const overflow = r.pages.filter((p) => p.overflow).length;
+  useEffect(() => {
+    const d = ref.current;
+    if (d && !d.open) d.showModal();
+  }, []);
+  useEffect(() => {
+    if (!go) return;
+    const style = document.getElementById('page-rule');
+    const w = size.width + (crop ? SLUG * 2 : 0);
+    const h = size.height + (crop ? SLUG * 2 : 0);
+    const before = style?.textContent ?? '';
+    if (style) style.textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
+    const title = document.title;
+    document.title = `${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}`;
+    let done = false;
+    const restore = () => {
+      if (done) return;
+      done = true;
+      document.title = title;
+      if (style) style.textContent = before;
+      window.removeEventListener('afterprint', restore);
+      setGo(false);
+      onClose();
+    };
+    window.addEventListener('afterprint', restore);
+    ref.current?.close();
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print());
+    }));
+    return () => window.removeEventListener('afterprint', restore);
+  }, [go, crop, size, project, volume, onClose]);
+  return (
+    <>
+      <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
+        <form method="dialog" className="dialog-body" onSubmit={(e) => e.preventDefault()}>
+          <h2 id="ip-print-title">輸出內文 PDF</h2>
+          <div className="mode-list" role="radiogroup" aria-label="輸出版本">
+            <button type="button" role="radio" aria-checked={!crop} className="mode" onClick={() => setCrop(false)}>
+              <span className="mode-name">成品尺寸</span>
+              <span className="mode-detail">{size.width} × {size.height} mm，每頁一張，交印廠或做電子書</span>
+            </button>
+            <button type="button" role="radio" aria-checked={crop} className="mode" onClick={() => setCrop(true)}>
+              <span className="mode-name">加裁切線</span>
+              <span className="mode-detail">四周各留 {SLUG} mm 並畫上裁切線，方便核對與手工裁切</span>
+            </button>
+          </div>
+          <dl className="readout">
+            <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
+            <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
+          </dl>
+          {overflow > 0 && <p className="dialog-alert" role="alert">有 {overflow} 頁內容超出版心（預覽中以紅框標示），建議先調整圖片寬度或拆開表格。</p>}
+          <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
+          <div className="dialog-actions">
+            <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
+            <button type="button" className="btn btn-primary" onClick={() => setGo(true)}>列印為 PDF</button>
+          </div>
+        </form>
+      </dialog>
+      {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}
+    </>
+  );
+}
+
+function InteriorPrint({ result, layout, size, crop }: { result: ComposedVolume; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean }) {
+  const host = document.getElementById('print-root');
+  if (!host) return null;
+  const pages = result.pages.map((p, i) => pageHTML(p, i));
+  const marks = (() => {
+    // 裁切線：離成品邊 3 mm 起畫 6 mm
+    const o = SLUG;
+    const W = size.width;
+    const H = size.height;
+    const s = 'position:absolute;background:#000;';
+    const hz = (x: number, y: number) => `<i style="${s}left:${x}mm;top:${y}mm;width:6mm;height:0.25pt"></i>`;
+    const vt = (x: number, y: number) => `<i style="${s}left:${x}mm;top:${y}mm;width:0.25pt;height:6mm"></i>`;
+    return [
+      hz(o - 9, o), hz(o + W + 3, o), hz(o - 9, o + H), hz(o + W + 3, o + H),
+      vt(o, o - 9), vt(o + W, o - 9), vt(o, o + H + 3), vt(o + W, o + H + 3),
+    ].join('');
+  })();
+  const body = crop
+    ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
+    : pages.join('');
+  return createPortal(
+    <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
+    host,
+  );
+}

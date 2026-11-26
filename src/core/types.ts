@@ -212,6 +212,92 @@ export interface Project {
   content: Content;
   style: Style;
   volumes: Volume[];
+  /** 內文排版（正文、目錄、圖表）。舊專案沒有這一項，讀檔時補上預設值。 */
+  interior?: Interior;
+}
+
+// ---------- 內文排版 ----------
+
+/** 章節種類：書前（序、前言，用羅馬數字頁碼）、正文、書後（後記、參考文獻、附錄）。 */
+export type ChapterKind = 'front' | 'body' | 'back';
+
+/** 一章：Markdown 原文，第一個「# 標題」就是章名。 */
+export interface Chapter {
+  id: string;
+  kind: ChapterKind;
+  /** 所屬分冊（從 0 起算） */
+  volume: number;
+  md: string;
+}
+
+/** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */
+export interface InteriorImage {
+  id: string;
+  name: string;
+  src: string;
+  width: number;
+  height: number;
+}
+
+export type FontRole = 'serif' | 'sans' | 'kai';
+export type ChapterNumbering = 'cn' | 'arabic' | 'en' | 'none';
+export type FolioPosition = 'bottom-center' | 'bottom-outer' | 'top-outer';
+export type RunningHead = 'both' | 'chapter' | 'none';
+
+/** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
+export interface InteriorLayout {
+  template: string;
+  bodyFont: FontRole;
+  headFont: FontRole;
+  fontSize: number;
+  /** 行距倍數 */
+  leading: number;
+  marginTop: number;
+  marginBottom: number;
+  /** 訂口（靠書脊一側） */
+  marginInner: number;
+  /** 切口 */
+  marginOuter: number;
+  columns: 1 | 2;
+  /** 每章從右頁（奇數頁）開始 */
+  chapterRecto: boolean;
+  chapterNumbering: ChapterNumbering;
+  /** 正文小標自動編號：第一節、一、（一） */
+  headingNumbers: boolean;
+  /** 注釋編號：每頁重新編號（①②），或每章連續（1、2、3） */
+  noteNumbering: 'page' | 'chapter';
+  runningHead: RunningHead;
+  folio: FolioPosition;
+  justify: boolean;
+  indent: boolean;
+  /** 放不下的圖往後挪到下一欄頂端，文字先補上空位 */
+  floatFigures: boolean;
+  script: ChineseScript;
+}
+
+/** 書前頁與目錄。 */
+export interface FrontMatter {
+  titlePage: boolean;
+  colophon: boolean;
+  toc: boolean;
+  /** 目錄收到第幾級標題：1 只有章名，2 含節，3 含小節 */
+  tocDepth: 1 | 2 | 3;
+  tocTitle: string;
+}
+
+/** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */
+export interface VolumePaging {
+  /** null 代表接續上一冊的最後一頁 */
+  startPage: number | null;
+}
+
+export interface Interior {
+  chapters: Chapter[];
+  images: InteriorImage[];
+  layout: InteriorLayout;
+  front: FrontMatter;
+  /** 依分冊 id */
+  paging: Record<string, VolumePaging>;
 }
 
 /** 某一冊實際要排版的全部資料。 */

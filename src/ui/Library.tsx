@@ -168,6 +168,7 @@ export function Library() {
                     <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
                     <td className="row-tools">
+                      <a className="btn btn-quiet btn-sm" href={`#/layout/${encodeURIComponent(p.id)}/text`} onClick={() => open(p)}>內文排版</a>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
                     </td>
