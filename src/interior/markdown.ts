@@ -27,8 +27,8 @@ export type Align = 'left' | 'center' | 'right' | '';
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string; id?: string }
+  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   | { type: 'rule' }
   | { type: 'pagebreak' };
@@ -273,6 +273,12 @@ const FIGURE = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["']([^"']*)["'])?\s*\)\s
 const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
 const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
 const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
+/** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
+const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*)[\s\u3000]*[:：.．]?[\s\u3000]*/i;
+export const takeOwnNumber = (text: string): { text: string; own?: string } => {
+  const m = OWN_NUMBER.exec(text.trim());
+  return m && m[0].length < text.trim().length ? { text: text.trim().slice(m[0].length), own: m[1]!.replace(/\s+/g, ' ').trim() } : { text };
+};
 const TABLE_CAPTION_AFTER = /^(?:Table:|:)\s+(.+)$/i;
 
 /** 交叉引用的錨點：標題、表題行尾的 {#名稱}，或圖片屬性裡的 {#名稱 width=60%}。 */
@@ -421,11 +427,12 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (fig || htmlImg) {
       flushPara();
       if (fig) {
-        const caption = (fig[3] || fig[1] || '').trim();
+        const rawCaption = (fig[3] || fig[1] || '').trim();
+        const { text: caption, own: figOwn } = takeOwnNumber(rawCaption);
         const captionRuns = parseInline(caption, ctx);
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt, ...(id ? { id } : {}) });
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
@@ -438,13 +445,20 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       // 表格前一段若是「表 1 標題」就當表題
       let caption: Run[] = [];
       let tableId: string | undefined;
+      let tableOwn: string | undefined;
       const cap = (text: string) => {
         const a = takeAnchor(text);
         tableId ??= a.id;
         return a.text;
       };
+      // 表題前若寫了表號（表0-1），記下來照用
+      const own = (whole: string, rest: string) => {
+        const o = takeOwnNumber(whole);
+        if (o.own) tableOwn ??= o.own;
+        return rest;
+      };
       if (para.length === 1 && TABLE_CAPTION_BEFORE.test(para[0]!.trim())) {
-        caption = parseInline(cap(TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!), ctx);
+        caption = parseInline(cap(own(para[0]!.trim(), TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!)), ctx);
         para = [];
       } else {
         flushPara();
@@ -453,7 +467,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const m = prev?.type === 'para' && !prev.role ? TABLE_CAPTION_BEFORE.exec(runsText(prev.runs).trim()) : null;
         if (m && prev?.type === 'para') {
           blocks.pop();
-          caption = prev.runs.length === 1 ? parseInline(cap(m[1]!), ctx) : [{ t: cap(m[1]!) }];
+          const rest = own(runsText(prev.runs).trim(), m[1]!);
+          caption = prev.runs.length === 1 ? parseInline(cap(rest), ctx) : [{ t: cap(rest) }];
         }
       }
       const head = splitRow(line);
@@ -470,11 +485,13 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       while (j < lines.length && !lines[j]!.trim()) j++;
       const after = j < lines.length ? TABLE_CAPTION_AFTER.exec(lines[j]!.trim()) : null;
       if (after && !caption.length) {
-        caption = parseInline(cap(after[1]!), ctx);
+        const o = takeOwnNumber(after[1]!);
+        if (o.own) tableOwn ??= o.own;
+        caption = parseInline(cap(o.text), ctx);
         i = j;
       } else i--;
       const headRuns = head.every((c) => !c) ? null : head.map((c) => parseInline(c, ctx));
-      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}) });
+      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}), ...(tableOwn ? { own: tableOwn } : {}) });
       continue;
     }
     // 引文

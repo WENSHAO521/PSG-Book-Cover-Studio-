@@ -6,6 +6,29 @@ const MAX_EDGE = 4000;
 const IMAGE_EXT = /\.(png|jpe?g|webp|gif|svg|bmp|avif)$/i;
 const TEXT_EXT = /\.(md|markdown|mdown|mkd|txt)$/i;
 
+/** 抽樣判斷是不是線稿：幾乎全是灰階，而且大多是接近純白或純黑的像素。 */
+export function isLineArt(ctx: CanvasRenderingContext2D, width: number, height: number): boolean {
+  const data = ctx.getImageData(0, 0, width, height).data;
+  return isLineArtPixels(data);
+}
+
+export function isLineArtPixels(data: Uint8ClampedArray | number[]): boolean {
+  const px = data.length / 4;
+  const step = Math.max(1, Math.floor(px / 40000));
+  let n = 0;
+  let extreme = 0;
+  for (let i = 0; i < px; i += step) {
+    const r = data[i * 4]!;
+    const g = data[i * 4 + 1]!;
+    const b = data[i * 4 + 2]!;
+    if (Math.max(r, g, b) - Math.min(r, g, b) > 24) return false;
+    n++;
+    const y = (r + g + b) / 3;
+    if (y > 235 || y < 40) extreme++;
+  }
+  return n > 0 && extreme / n > 0.9;
+}
+
 export async function readInteriorImage(file: File, name = file.name): Promise<InteriorImage> {
   const url = URL.createObjectURL(file);
   try {
@@ -39,7 +62,8 @@ export async function readInteriorImage(file: File, name = file.name): Promise<I
       const step = Math.max(4, Math.floor(data.length / 4 / 20000) * 4);
       for (let i = 3; i < data.length; i += step) if (data[i]! < 250) { hasAlpha = true; break; }
     }
-    const src = hasAlpha ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+    // 黑白線稿、圖表用 PNG：JPEG 會在細線與文字邊緣產生雜點
+    const src = hasAlpha || isLineArt(ctx, width, height) ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
     return createImage(name, src, width, height);
   } finally {
     URL.revokeObjectURL(url);

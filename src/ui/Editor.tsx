@@ -421,6 +421,10 @@ export function useShortcuts() {
       } else if (k === 'y') {
         e.preventDefault();
         useEditor.getState().redo();
+      } else if (k === 's') {
+        // 已經自動儲存；Ctrl+S 立即寫入，不跳出瀏覽器的「另存網頁」
+        e.preventDefault();
+        void flushSave();
       }
     };
     window.addEventListener('keydown', on);

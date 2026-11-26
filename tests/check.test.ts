@@ -83,3 +83,18 @@ describe('交叉引用', () => {
     expect(h.type === 'heading' && h.runs.map((r) => r.t).join('')).toBe('小節');
   });
 });
+
+describe('稿件自己寫的圖表號', () => {
+  const layout = layoutFor(DEFAULT_INTERIOR_TEMPLATE, 'sc');
+  it('表0-1 照用，不自動改成表 1', async () => {
+    const { prepareChapter } = await import('../src/interior/engine');
+    const ch = { ...createChapter('# 导论\n\n表0-1　本书的研究问题\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n表 二 自动\n\n| a | b |\n| - | - |\n| 1 | 2 |\n\n![图0-2 研究框架](f.png)\n', 0), kind: 'front' as const };
+    const pc = prepareChapter(ch, 0, layout, []);
+    const tables = pc.blocks.filter((b) => b.type === 'table');
+    expect(tables[0]!.type === 'table' && tables[0]!.label).toBe('表0-1');
+    expect(tables[0]!.type === 'table' && tables[0]!.caption.map((r) => r.t).join('')).toBe('本书的研究问题');
+    const fig = pc.blocks.find((b) => b.type === 'figure');
+    expect(fig?.type === 'figure' && fig.label).toBe('图0-2');
+    expect(fig?.type === 'figure' && fig.caption.map((r) => r.t).join('')).toBe('研究框架');
+  });
+});

@@ -123,11 +123,11 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
   return (b) => {
     if (b.type === 'figure') {
       fig++;
-      return { ...b, label: `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
+      return { ...b, label: b.own ?? `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
     }
     if (b.type === 'table') {
       tbl++;
-      return { ...b, label: `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+      return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
     }
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;

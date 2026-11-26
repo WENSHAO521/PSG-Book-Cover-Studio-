@@ -4,6 +4,7 @@ import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, s
 import { deleteProject, listProjects, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence } from '../core/storage';
 import type { Project } from '../core/types';
 import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
+import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
 import { Icon, Wordmark } from './fields';
 import { navigate } from './route';
@@ -218,7 +219,13 @@ export function Library() {
             {usage && usage.quota > 0 ? `。已用 ${formatBytes(usage.usage)}，可用約 ${formatBytes(usage.quota)}` : ''}
             {lastBackup ? `。上次備份：${dateFmt.format(lastBackup)}` : ''}。換電腦時下載備份，到新環境用「匯入專案檔」讀回。
           </p>
-          {items.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={exportAll}>下載全部書稿（{items.length} 本）</button>}
+          {items.length > 0 && (
+            <div className="btn-row">
+              <button type="button" className="btn btn-quiet btn-sm" onClick={exportAll}>下載全部書稿（{items.length} 本）</button>
+              <button type="button" className="btn btn-quiet btn-sm" title="每冊一行，Excel 可直接開啟" onClick={() => download('全景印務書目.csv', bibCsv(items), 'text/csv')}>書目 CSV</button>
+              <button type="button" className="btn btn-quiet btn-sm" title="ONIX 3.0，給發行通路與電商；只含已填 ISBN 的分冊" onClick={() => download('全景印務書目.onix.xml', onix(items, items[0]?.content.publisherZh ?? ''), 'application/xml')}>書目 ONIX</button>
+            </div>
+          )}
         </div>
       </main>
       {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
