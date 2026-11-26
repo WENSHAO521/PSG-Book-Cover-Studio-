@@ -150,7 +150,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (cont) cls.push('ip-cont');
       if (split) cls.push('ip-split');
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
-      const mk = b.role === 'li' && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
+      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label)}</p>`;
     }
     case 'figure': {

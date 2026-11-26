@@ -189,3 +189,17 @@ export function pageHTML(p: ComposedPage, index: number): string {
       : `<div class="ip-body"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
   return `<div class="${cls}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${head}${body}${folio}</div>`;
 }
+
+/** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */
+export function findPageIndex(pages: { folio: string }[], query: string): number {
+  const q = query.trim().toLowerCase().replace(/^(第|p\.?\s*)/, '').replace(/頁$|页$/, '').trim();
+  if (!q) return -1;
+  if (q.startsWith('#')) {
+    const n = Number(q.slice(1));
+    return Number.isInteger(n) && n >= 1 && n <= pages.length ? n - 1 : -1;
+  }
+  const exact = pages.findIndex((p) => p.folio.toLowerCase() === q);
+  if (exact >= 0) return exact;
+  const n = Number(q);
+  return Number.isInteger(n) && n >= 1 && n <= pages.length ? n - 1 : -1;
+}

@@ -108,7 +108,10 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   let tbl = 0;
   const counters = [0, 0, 0];
   const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  // 參考文獻：段落用懸掛縮排
+  const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
   const blocks = parsed.blocks.map((b): Block => {
+    if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
     if (b.type === 'figure') {
       fig++;
       if (!findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
@@ -245,12 +248,13 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
   const chapterNotes = new Map<string, number>();
   const deferred: Block[] = [];
 
-  // 注釋編號：每頁重新編號，或每章連續
-  const pageNoteIds = () => page.notes.length;
+  // 注釋編號：頁下注每頁重新編號、每章連續，或章末尾注（每章連續）
+  const continuous = layout.noteNumbering !== 'page';
+  const endnotes = layout.noteNumbering === 'endnote';
   const placedNotes = new Set<string>();
   let pageNoteOrder: string[] = [];
   const makeLabel = (pending: string[]) => (id: string) => {
-    if (layout.noteNumbering === 'chapter') {
+    if (continuous) {
       const n = chapterNotes.get(id) ?? chapterNotes.size + 1 + [...new Set(pending.filter((x) => !chapterNotes.has(x)))].indexOf(id);
       return String(n);
     }
@@ -259,8 +263,9 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending) });
-  const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (layout.noteNumbering === 'chapter' ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
+  const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
   const notesHTML = (ids: string[]) => {
+    if (endnotes) return [];
     const label = makeLabel(ids);
     const ctx = ctxFor([]);
     return newNotes(ids).map((id) => noteHTML(label(id), c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }], { ...ctx, label: () => '' }));
@@ -272,7 +277,6 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
       if (!chapterNotes.has(id)) chapterNotes.set(id, chapterNotes.size + 1);
     }
   };
-  void pageNoteIds;
 
   const startPage = (opening: boolean) => {
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
@@ -411,7 +415,8 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
   };
 
   startPage(true);
-  c.blocks.forEach((b, i) => {
+  // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
+  const place = (b: Block, i: number, list: Block[], toc = true) => {
     if (b.type === 'pagebreak') {
       if (!pageEmpty() || deferred.length) startPage(false);
       placeDeferred();
@@ -419,7 +424,7 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     }
     if (b.type === 'heading') {
       const s = sliceOf(b, 0, Infinity, false, false);
-      const isLast = i === c.blocks.length - 1;
+      const isLast = i === list.length - 1;
       if (!frameEmpty() && tryPlace(s)) {
         // 標題後至少要留兩行正文，否則整個標題移到下一欄
         if (!isLast && m.remaining(fi) < m.lineH * 2.2) {
@@ -432,16 +437,25 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
         if (!frameEmpty()) nextFrame();
         tryPlace(s, true);
       }
-      if (b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
+      if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
       return;
     }
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);
-  });
+  };
+  c.blocks.forEach((b, i) => place(b, i, c.blocks));
   // 章末還沒放的圖
   let guard = 0;
   while (deferred.length && guard++ < 200) {
     nextFrame();
+  }
+  if (endnotes && chapterNotes.size) {
+    const title = en ? 'Notes' : layout.script === 'tc' ? '註釋' : '注释';
+    const tail: Block[] = [
+      { type: 'heading', level: 3, runs: [{ t: title }] },
+      ...[...chapterNotes.entries()].sort((a, b) => a[1] - b[1]).map(([id, n]): Block => ({ type: 'para', role: 'endnote', marker: `${n}`, runs: (c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }]).filter((r) => !r.fn) })),
+    ];
+    tail.forEach((b, i) => place(b, i, tail, false));
   }
   return { pages, headings, warnings };
 }

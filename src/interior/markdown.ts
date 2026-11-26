@@ -23,7 +23,7 @@ export type Align = 'left' | 'center' | 'right' | '';
 
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center'; marker?: string; depth?: number }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string }
   | { type: 'code'; lines: string[] }

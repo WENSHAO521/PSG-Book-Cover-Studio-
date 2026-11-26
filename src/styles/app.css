@@ -527,7 +527,7 @@ input[type="number"].input { text-align: right; }
 .img-actions { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin-left: calc(-1 * var(--space-sm)); }
 .img-actions label { cursor: pointer; }
 
-.ip-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; gap: var(--space-sm) var(--space-xs); }
+.ip-gallery { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; max-height: none; gap: var(--space-sm) var(--space-xs); }
 .ip-tpl .ip-tpl-thumb { margin-inline: auto; }
 .ip-tpl { padding: 6px 2px; }
 .ip-tpl-thumb { display: block; overflow: hidden; box-shadow: 0 0 0 1px var(--color-rule), 0 6px 12px -8px var(--color-scrim); background: #fff; pointer-events: none; max-width: 100%; }
@@ -583,3 +583,26 @@ input[type="number"].input { text-align: right; }
 @media (prefers-reduced-motion: reduce) {
   .ip-tpl-thumb, .pv-progress::after { transition: none; }
 }
+
+/* 查找與替換 */
+.ip-find-body { display: grid; gap: var(--space-sm); padding-top: var(--space-sm); }
+.ip-find-opts { display: flex; flex-wrap: wrap; gap: var(--space-sm) var(--space-md); font-size: var(--text-sm); }
+.ip-find-opts label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+.ip-find-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-sm); max-height: 320px; overflow: auto; }
+.ip-find-list > li { padding: 6px 8px; border: 1px solid var(--color-rule); border-radius: 6px; background: var(--color-paper); }
+.ip-find-row { display: flex; align-items: center; gap: var(--space-sm); }
+.ip-find-title { flex: 1; min-width: 0; text-align: left; background: none; border: 0; padding: 0; font: inherit; font-weight: 600; color: inherit; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ip-find-title:hover { text-decoration: underline; }
+.ip-find-row .num { font-size: var(--text-xs); }
+.ip-find-ctx { margin: 4px 0 0; font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; }
+.ip-find-ctx mark { background: #fde68a; color: inherit; padding: 0 1px; border-radius: 2px; }
+.note.is-warn { color: var(--color-error); }
+
+/* 預覽跳頁 */
+.pv-jump { display: inline-flex; align-items: center; gap: 6px; font-size: var(--text-sm); position: relative; }
+.pv-jump input { width: 4.5em; height: 28px; padding: 0 6px; border: 1px solid var(--color-rule); border-radius: 6px; background: var(--color-paper); font: inherit; color: inherit; }
+.pv-jump.is-miss input { border-color: var(--color-error); }
+.pv-jump-miss { font-size: var(--text-xs); color: var(--color-error); }
+.pv-page.is-flash { animation: pv-flash 1.2s ease-out; }
+@keyframes pv-flash { 0%, 30% { outline: 3px solid #f59e0b; outline-offset: 2px; } 100% { outline: 3px solid transparent; outline-offset: 2px; } }
+@media (prefers-reduced-motion: reduce) { .pv-page.is-flash { animation: none; outline: 3px solid #f59e0b; } }

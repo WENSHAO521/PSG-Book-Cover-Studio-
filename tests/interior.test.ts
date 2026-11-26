@@ -176,3 +176,29 @@ describe('interior data', () => {
     expect([n.get('b'), n.get('c'), n.get('e')]).toEqual([undefined, 1, 2]);
   });
 });
+
+describe('find, replace and page jump', () => {
+  it('finds plain text with escaping, case options and regex groups', async () => {
+    const { findPattern, countMatches, replaceMatches, matchContext } = await import('../src/core/interior');
+    const plain = findPattern('a.b', { matchCase: false, regex: false })!;
+    expect(countMatches('a.b A.B axb', plain)).toBe(2);
+    expect(replaceMatches('a.b A.B', plain, '$1', false)).toBe('$1 $1');
+    const cased = findPattern('a.b', { matchCase: true, regex: false })!;
+    expect(countMatches('a.b A.B', cased)).toBe(1);
+    const rx = findPattern('(\\d+)年', { matchCase: false, regex: true })!;
+    expect(replaceMatches('2024年與2025年', rx, '$1 年', true)).toBe('2024 年與2025 年');
+    expect(findPattern('a*', { matchCase: false, regex: true })).toBeNull();
+    expect(findPattern('(', { matchCase: false, regex: true })).toBeNull();
+    expect(matchContext('前文前文關鍵詞後文', findPattern('關鍵詞', { matchCase: false, regex: false })!)[0]).toEqual({ before: '前文前文', match: '關鍵詞', after: '後文' });
+  });
+  it('jumps by printed folio first, then by sheet number', async () => {
+    const { findPageIndex } = await import('../src/interior/compose');
+    const pages = ['', 'ii', 'iii', '1', '2', '3'].map((folio) => ({ folio }));
+    expect(findPageIndex(pages, 'iii')).toBe(2);
+    expect(findPageIndex(pages, '2')).toBe(4);
+    expect(findPageIndex(pages, '第 3 頁')).toBe(5);
+    expect(findPageIndex(pages, '#2')).toBe(1);
+    expect(findPageIndex(pages, '6')).toBe(5);
+    expect(findPageIndex(pages, '99')).toBe(-1);
+  });
+});

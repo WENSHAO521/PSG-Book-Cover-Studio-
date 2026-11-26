@@ -47,6 +47,12 @@
 .ip-epigraph { margin: 0 0 1.2em 32%; font-family: var(--f-kai); font-size: 0.92em; line-height: 1.7; text-align: right !important; color: var(--soft); }
 .ip-li { position: relative; padding-left: calc(2em + var(--depth, 0) * 1.6em); }
 .ip-mk { position: absolute; left: calc(var(--depth, 0) * 1.6em); width: 1.8em; text-align: center; }
+.ip-p.ip-endnote { position: relative; padding-left: 2.2em; text-indent: 0; font-size: 0.86em; line-height: 1.65; }
+.ip-endnote .ip-mk { left: 0; width: 1.6em; text-align: right; }
+.ip-endnote + .ip-endnote { margin-top: 0.15em; }
+.ip-p.ip-ref { padding-left: 2em; text-indent: -2em; }
+.ip-p.ip-ref.ip-cont { text-indent: 0; }
+.ip-ref + .ip-ref { margin-top: 0.2em; }
 .ip-book em { font-style: normal; font-family: var(--f-kai); }
 .ip-book strong { font-weight: 700; }
 .ip-book code { font-family: var(--f-mono); font-size: 0.88em; }
@@ -266,3 +272,167 @@
   #print-root .ip-sheet .ip-page { break-after: auto; }
   #print-root .ip-page.is-overflow { outline: none; }
 }
+
+/* 黑白極簡 */
+.tpl-mono { --accent: #111; }
+.tpl-mono .ip-chead { text-align: left; padding: 8mm 0 12mm; }
+.tpl-mono .ip-cnum { font-family: var(--f-sans); font-size: 0.85em; letter-spacing: 0.3em; color: var(--soft); }
+.tpl-mono .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.4em; line-height: 1.2; letter-spacing: -0.01em; }
+.tpl-mono .ip-corn { display: none; }
+.tpl-mono .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: 0.3em; color: var(--soft); }
+.tpl-mono .ip-folio { font-family: var(--f-sans); font-weight: 700; }
+.tpl-mono .ip-h2 { font-weight: 900; }
+.tpl-mono .ip-h3 { font-weight: 500; color: var(--soft); }
+.tpl-mono .ip-quote { font-family: var(--f-sans); font-weight: 300; border-left: 2pt solid #111; padding-left: 1em; margin-left: 0; }
+.tpl-mono .ip-rule span::before { content: "—"; }
+
+/* 政策報告 */
+.tpl-report { --accent: #1e3a5f; }
+.tpl-report .ip-chead { margin: calc(-1 * var(--mt)) 0 7mm; padding: calc(var(--mt) + 10mm) 0 8mm 0; text-align: left; border-bottom: 4pt solid var(--accent); }
+.tpl-report .ip-cnum { display: inline-block; margin: 0 0 3mm; padding: 1mm 3mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.85em; letter-spacing: 0.15em; }
+.tpl-report .ip-ctitle { font-family: var(--f-sans); color: var(--accent); }
+.tpl-report .ip-corn { display: none; }
+.tpl-report .kind-toc.ip-chead { margin-top: 0; padding-top: 6mm; }
+.tpl-report .ip-h { font-family: var(--f-sans); color: var(--accent); }
+.tpl-report .ip-h2 { padding-bottom: 0.2em; border-bottom: 0.6pt solid var(--accent); }
+.tpl-report .ip-tbl th { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
+.tpl-report .ip-tbl tbody tr:nth-child(even) td { background: var(--tint); }
+.tpl-report .ip-cl { color: var(--accent); }
+.tpl-report .ip-rh { border-bottom-color: var(--accent); font-family: var(--f-sans); color: var(--accent); }
+.tpl-report .ip-quote { font-family: var(--f-body); background: var(--tint); padding: 0.5em 0.9em; margin-left: 0; }
+
+/* 雜誌專欄 */
+.tpl-magazine { --accent: #dc2626; }
+.tpl-magazine .ip-chead { text-align: left; padding: 2mm 0 6mm; margin-bottom: 4mm; border-bottom: 1.6pt solid #111; }
+.tpl-magazine .ip-cnum { display: inline-block; padding: 0.6mm 2.5mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.8em; font-weight: 700; letter-spacing: 0.2em; }
+.tpl-magazine .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.3em; line-height: 1.2; }
+.tpl-magazine .ip-corn { display: none; }
+.tpl-magazine .ip-h { font-family: var(--f-sans); font-weight: 900; }
+.tpl-magazine .ip-h2 { color: var(--accent); font-size: 1.15em; }
+.tpl-magazine .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-weight: 700; color: var(--accent); letter-spacing: 0.2em; }
+.tpl-magazine .ip-folio { font-family: var(--f-sans); font-weight: 900; }
+.tpl-magazine .ip-quote { font-family: var(--f-sans); font-weight: 700; font-size: 1.1em; color: var(--accent); margin: 0.6em 0; padding: 0.4em 0; border-top: 1pt solid; border-bottom: 1pt solid; }
+
+/* 法規條文 */
+.tpl-legal { --accent: #374151; }
+.tpl-legal .ip-chead { padding: 12mm 0 8mm; }
+.tpl-legal .ip-cnum { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.6em; }
+.tpl-legal .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 1.6em; letter-spacing: 0.2em; }
+.tpl-legal .ip-corn { display: none; }
+.tpl-legal .ip-h { font-family: var(--f-body); text-align: center; }
+.tpl-legal .ip-h2 { letter-spacing: 0.3em; font-size: 1.15em; }
+.tpl-legal .ip-h3 { text-align: left; }
+.tpl-legal .ip-rh { justify-content: center !important; border-bottom-width: 0.3pt; }
+.tpl-legal .ip-p strong { font-family: var(--f-sans); }
+
+/* 史書典藏 */
+.tpl-annals { --accent: #9f1239; }
+.tpl-annals .ip-chead { padding: 14mm 0 10mm; }
+.tpl-annals .ip-cnum { display: inline-grid; place-items: center; width: 14mm; height: 14mm; margin-bottom: 5mm; padding: 1mm; background: var(--accent); color: #fff; font-family: var(--f-body); font-weight: 900; font-size: 0.95em; letter-spacing: 0; line-height: 1.15; border-radius: 1mm; }
+.tpl-annals .ip-ctitle { display: inline-block; padding: 3mm 8mm; border: 1.2pt solid var(--ink); outline: 0.4pt solid var(--ink); outline-offset: 1.2mm; font-family: var(--f-body); font-weight: 900; letter-spacing: 0.25em; }
+.tpl-annals .ip-corn { display: none; }
+.tpl-annals .ip-h { font-family: var(--f-body); font-weight: 900; }
+.tpl-annals .ip-h2 { color: var(--accent); }
+.tpl-annals .ip-h2 .ip-ht::before { content: "■"; margin-right: 0.5em; font-size: 0.6em; vertical-align: 0.2em; }
+.tpl-annals .ip-rh { border-bottom: 0.8pt solid var(--accent); color: var(--accent); letter-spacing: 0.3em; }
+.tpl-annals .ip-folio { color: var(--accent); font-weight: 700; }
+.tpl-annals .ip-cl { color: var(--accent); }
+
+/* 水墨楷韻 */
+.tpl-ink { --accent: #3f3f46; }
+.tpl-ink .ip-chead { padding: 26mm 0 14mm; background: radial-gradient(ellipse 60% 40% at 50% 46%, rgb(0 0 0 / 0.09), transparent 70%); }
+.tpl-ink .ip-cnum { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.5em; color: var(--soft); }
+.tpl-ink .ip-ctitle { font-family: var(--f-kai); font-size: 2.3em; letter-spacing: 0.15em; }
+.tpl-ink .ip-corn { width: 3mm; height: 3mm; border: 0; border-radius: 50%; background: #b91c1c; margin-top: 6mm; }
+.tpl-ink .ip-h { font-family: var(--f-kai); }
+.tpl-ink .ip-h2 { font-size: 1.35em; letter-spacing: 0.08em; }
+.tpl-ink .ip-rh { border-bottom: 0; justify-content: center !important; font-family: var(--f-kai); letter-spacing: 0.4em; color: var(--soft); }
+.tpl-ink .ip-folio { font-family: var(--f-kai); }
+.tpl-ink .ip-rule span::before { content: "〇"; color: var(--soft); }
+.tpl-ink .ip-rule { letter-spacing: 0; padding: 0; }
+
+/* 書卷框線 */
+.tpl-scroll { --accent: #78350f; }
+.tpl-scroll .ip-page:not(.kind-title):not(.kind-colophon):not(.kind-blank)::before,
+.tpl-scroll .ip-page:not(.kind-title):not(.kind-colophon):not(.kind-blank)::after { content: ""; position: absolute; left: var(--mo); right: var(--mo); border-top: 0.5pt solid var(--accent); box-shadow: 0 1mm 0 -0.75mm var(--accent); }
+.tpl-scroll .ip-page::before { top: calc(var(--mt) - 4mm); }
+.tpl-scroll .ip-page::after { bottom: calc(var(--mb) - 4mm); }
+.tpl-scroll .ip-rh { border-bottom: 0; top: max(3mm, calc(var(--mt) - 11mm)); color: var(--accent); letter-spacing: 0.3em; }
+.tpl-scroll .ip-folio { bottom: max(4mm, calc(var(--mb) - 13mm)); }
+.tpl-scroll .ip-folio span::before { content: "— "; }
+.tpl-scroll .ip-folio span::after { content: " —"; }
+.tpl-scroll .ip-cnum { color: var(--accent); letter-spacing: 0.4em; }
+.tpl-scroll .ip-ctitle { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.12em; }
+.tpl-scroll .ip-corn { border-top-color: var(--accent); width: 24mm; }
+.tpl-scroll .ip-h { font-family: var(--f-body); text-align: center; }
+.tpl-scroll .ip-cl { color: var(--accent); }
+
+/* 學位論文 */
+.tpl-thesis { --accent: #111827; }
+.tpl-thesis .ip-chead { padding: 6mm 0 8mm; }
+.tpl-thesis .ip-cnum { display: inline; margin: 0; font-size: 1.45em; letter-spacing: 0; font-weight: 700; }
+.tpl-thesis .ip-cnum::after { content: "　"; }
+.tpl-thesis .ip-ctitle { display: inline; font-size: 1.45em; }
+.tpl-thesis .ip-corn { display: none; }
+.tpl-thesis .ip-h { font-weight: 700; }
+.tpl-thesis .ip-h2 { text-align: center; font-size: 1.15em; }
+.tpl-thesis .ip-h3 { font-size: 1.05em; }
+.tpl-thesis .ip-rh { justify-content: center !important; border-bottom: 1.5pt solid; box-shadow: 0 0.9mm 0 -0.6mm #111; font-size: 8pt; }
+.tpl-thesis .ip-fig figcaption, .tpl-thesis .ip-tcap { font-size: 0.85em; font-family: var(--f-head); }
+
+/* 童趣圓潤 */
+.tpl-kids { --accent: #16a34a; }
+.tpl-kids .ip-chead { padding: 10mm 0 10mm; }
+.tpl-kids .ip-cnum { display: inline-grid; place-items: center; min-width: 16mm; height: 16mm; padding: 0 3mm; border-radius: 8mm; background: var(--accent); color: #fff; letter-spacing: 0; }
+.tpl-kids .ip-cnum-t { display: none; }
+.tpl-kids .ip-cnum-n { display: block; font-family: var(--f-sans); font-weight: 900; font-size: 1.6em; }
+.tpl-kids .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: var(--accent); }
+.tpl-kids .ip-corn { width: 30mm; height: 2.5mm; border: 0; border-radius: 2mm; background: #fde047; }
+.tpl-kids .ip-h2 { display: inline-block; padding: 0.15em 0.7em; border-radius: 1em; background: #fef9c3; }
+.tpl-kids .ip-h3 { color: var(--accent); }
+.tpl-kids .ip-fig img { border-radius: 3mm; }
+.tpl-kids .ip-folio span { display: inline-grid; place-items: center; min-width: 7mm; height: 7mm; border-radius: 50%; background: var(--accent); color: #fff; font-family: var(--f-sans); font-weight: 700; }
+.tpl-kids .ip-quote { font-family: var(--f-sans); background: #f0fdf4; border-radius: 2mm; padding: 0.5em 0.9em; margin-left: 0; }
+
+/* 詩集置中 */
+.tpl-poetry { --accent: #57534e; }
+.tpl-poetry .ip-p:not(.ip-li):not(.ip-ref):not(.ip-endnote) { text-align: center !important; text-align-last: center !important; }
+.tpl-poetry .ip-p + .ip-p { margin-top: 0.9em; }
+.tpl-poetry .ip-chead { padding: 34mm 0 14mm; }
+.tpl-poetry .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.3em; font-size: 1.8em; }
+.tpl-poetry .ip-corn { width: auto; border: 0; }
+.tpl-poetry .ip-corn::before { content: "·"; color: var(--soft); font-size: 1.4em; }
+.tpl-poetry .ip-h { text-align: center; font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.2em; }
+.tpl-poetry .ip-rule span::before { content: "·　·　·"; }
+.tpl-poetry .ip-rule { letter-spacing: 0; padding: 0; }
+.tpl-poetry .ip-folio { color: var(--soft); font-size: 8pt; }
+
+/* 科技手冊 */
+.tpl-tech { --accent: #0369a1; }
+.tpl-tech .ip-chead { text-align: left; padding: 6mm 0 8mm; border-left: 3pt solid var(--accent); padding-left: 5mm; }
+.tpl-tech .ip-cnum { font-family: var(--f-mono); font-size: 0.9em; letter-spacing: 0.05em; color: var(--accent); }
+.tpl-tech .ip-cnum-t::before { content: "// "; }
+.tpl-tech .ip-ctitle { font-family: var(--f-sans); font-size: 1.8em; }
+.tpl-tech .ip-corn { display: none; }
+.tpl-tech .ip-h .ip-hn { font-family: var(--f-mono); color: var(--accent); }
+.tpl-tech .ip-h2 { padding-bottom: 0.2em; border-bottom: 0.5pt solid #cbd5e1; }
+.tpl-tech .ip-code { background: #0f172a; color: #e2e8f0; border-left: 0; border-radius: 1mm; }
+.tpl-tech .ip-book code, .tpl-tech code { background: #f1f5f9; padding: 0 0.2em; }
+.tpl-tech .ip-code code { background: none; }
+.tpl-tech .ip-rh { border-bottom: 0; font-family: var(--f-mono); font-size: 7pt; color: var(--soft); }
+.tpl-tech .ip-folio { font-family: var(--f-mono); color: var(--accent); }
+.tpl-tech .ip-quote { font-family: var(--f-sans); background: #f0f9ff; border-left: 2pt solid var(--accent); padding: 0.5em 0.9em; margin-left: 0; }
+.tpl-tech .ip-cl { color: var(--accent); font-family: var(--f-sans); }
+
+/* 北歐留白 */
+.tpl-nordic { --accent: #0d9488; }
+.tpl-nordic .ip-chead { text-align: left; padding: 30mm 0 12mm; }
+.tpl-nordic .ip-cnum { font-family: var(--f-sans); font-weight: 300; font-size: 0.9em; letter-spacing: 0.3em; color: var(--soft); }
+.tpl-nordic .ip-ctitle { font-family: var(--f-sans); font-weight: 300; font-size: 2.1em; letter-spacing: 0.04em; }
+.tpl-nordic .ip-corn { margin: 6mm 0 0; width: 2.4mm; height: 2.4mm; border: 0; border-radius: 50%; background: var(--accent); }
+.tpl-nordic .ip-h { font-weight: 500; }
+.tpl-nordic .ip-h2 { font-size: 1.2em; }
+.tpl-nordic .ip-h2::before { content: ""; display: inline-block; width: 1.6mm; height: 1.6mm; margin-right: 0.6em; border-radius: 50%; background: var(--accent); vertical-align: 0.25em; }
+.tpl-nordic .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-weight: 300; letter-spacing: 0.25em; color: var(--soft); }
+.tpl-nordic .ip-folio { font-family: var(--f-sans); font-weight: 300; color: var(--accent); }
+.tpl-nordic .ip-quote { font-family: var(--f-sans); font-weight: 300; color: var(--soft); }

@@ -264,8 +264,8 @@ export interface InteriorLayout {
   chapterNumbering: ChapterNumbering;
   /** 正文小標自動編號：第一節、一、（一） */
   headingNumbers: boolean;
-  /** 注釋編號：每頁重新編號（①②），或每章連續（1、2、3） */
-  noteNumbering: 'page' | 'chapter';
+  /** 注釋：頁下注每頁重新編號（①②）、頁下注每章連續（1、2、3），或集中在章末（尾注） */
+  noteNumbering: 'page' | 'chapter' | 'endnote';
   runningHead: RunningHead;
   folio: FolioPosition;
   justify: boolean;

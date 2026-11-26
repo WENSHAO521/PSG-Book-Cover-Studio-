@@ -2,12 +2,12 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
-import { chapterTitle, createChapter, ensureInterior, interiorOf, LAYOUT_RANGE, layoutFor, thousandWords, wordCount } from '../core/interior';
+import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { Chapter, ChapterKind, Interior, InteriorLayout, Project } from '../core/types';
 import type { ComposedVolume } from '../interior/compose';
-import { pageHTML } from '../interior/compose';
+import { findPageIndex, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, PX_PER_MM } from '../interior/engine';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
@@ -113,7 +113,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
       }
     });
     const parts = [r.chapters.length ? `${r.chapters.length} 章` : '', r.images.length ? `${r.images.length} 張圖片` : ''].filter(Boolean).join('、');
-    setNotice(`已匯入 ${parts}${r.skipped.length ? `；略過 ${r.skipped.length} 個不支援的檔案` : ''}${r.errors.length ? `；${r.errors.length} 張圖片讀取失敗` : ''}`);
+    setNotice(`已匯入 ${parts}${r.skipped.length ? `；略過 ${r.skipped.length} 個不支援的檔案` : ''}${r.errors.length ? `；${r.errors[0]}${r.errors.length > 1 ? ` 等 ${r.errors.length} 項` : ''}` : ''}`);
     if (r.chapters.length && tab !== 'text') go('text');
     if (firstNew && r.chapters.length === 1) setChapterId(firstNew);
   };
@@ -230,9 +230,9 @@ function ImportButtons({ onImport, images }: { onImport: (f: File[]) => void; im
   };
   return (
     <div className="btn-row ip-import">
-      <button type="button" className="btn btn-outline btn-sm" onClick={() => files.current?.click()}>{images ? '上傳圖片' : '匯入 Markdown 與圖片'}</button>
+      <button type="button" className="btn btn-outline btn-sm" onClick={() => files.current?.click()}>{images ? '上傳圖片' : '匯入 Markdown、Word 與圖片'}</button>
       <button type="button" className="btn btn-quiet btn-sm" onClick={() => folder.current?.click()}>匯入資料夾</button>
-      <input ref={files} type="file" multiple hidden accept={images ? 'image/*' : '.md,.markdown,.mdown,.txt,text/markdown,text/plain,image/*'} onChange={take} />
+      <input ref={files} type="file" multiple hidden accept={images ? 'image/*' : '.md,.markdown,.mdown,.txt,.docx,text/markdown,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,image/*'} onChange={take} />
       <input ref={folder} type="file" multiple hidden onChange={take} />
     </div>
   );
@@ -289,7 +289,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
       <section className="group">
         <h2 className="group-title">{multi ? `${volumeName(project, volume)}的稿件` : '稿件'}</h2>
         <ImportButtons onImport={onImport} />
-        <p className="note">也可以把 .md 檔、圖片或整個資料夾拖進視窗。一個檔案有多個「# 標題」會自動切成多章，圖片依檔名對應到 <code>![圖說](檔名.png)</code>。</p>
+        <p className="note">也可以把 .md、.docx、圖片或整個資料夾拖進視窗。Word 會保留標題、粗斜體、清單、表格、圖片與注釋。一個檔案有多個「# 標題」會自動切成多章，圖片依檔名對應到 <code>![圖說](檔名.png)</code>。</p>
       </section>
       {list.length === 0 ? (
         <div className="callout ip-empty">
@@ -333,8 +333,75 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
           </div>
         </section>
       )}
+      {interior.chapters.length > 0 && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} />}
       <MarkdownHelp />
     </>
+  );
+}
+
+/** 全書查找與替換：可限本冊或全書，列出每章的匹配數與前後文，點章名打開該章。 */
+function FindReplace({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
+  const editInterior = useEditInterior();
+  const multi = project.volumes.length > 1;
+  const [query, setQuery] = useState('');
+  const [repl, setRepl] = useState('');
+  const [matchCase, setMatchCase] = useState(false);
+  const [regex, setRegex] = useState(false);
+  const [whole, setWhole] = useState(false);
+  const [done, setDone] = useState<string | null>(null);
+  const re = findPattern(query, { matchCase, regex });
+  const bad = !!query && !re;
+  const scope = multi && whole ? interior.chapters : volumeChapters(interior, volume);
+  const hits = re ? scope.map((c) => ({ c, n: countMatches(c.md, re) })).filter((h) => h.n > 0) : [];
+  const total = hits.reduce((n, h) => n + h.n, 0);
+  const replace = (ids: string[]) => {
+    if (!re) return;
+    const set = new Set(ids);
+    const n = hits.filter((h) => set.has(h.c.id)).reduce((k, h) => k + h.n, 0);
+    editInterior('replace', (it) => {
+      for (const c of it.chapters) if (set.has(c.id)) c.md = replaceMatches(c.md, re, repl, regex);
+    });
+    setDone(`已替換 ${n} 處，可按 ⌘Z／Ctrl+Z 復原`);
+  };
+  return (
+    <details className="md-help ip-find" onToggle={() => setDone(null)}>
+      <summary>查找與替換</summary>
+      <div className="ip-find-body">
+        <TextInput name="ip-find" label="查找" value={query} onChange={(v) => { setQuery(v); setDone(null); }} placeholder={regex ? '正則表達式，例如 (\\d+)年' : '要找的文字'} />
+        <TextInput name="ip-replace" label="替換為" value={repl} onChange={setRepl} placeholder={regex ? '可用 $1 引用分組' : '留空表示刪除'} />
+        <div className="ip-find-opts">
+          <label><input type="checkbox" checked={matchCase} onChange={(e) => setMatchCase(e.target.checked)} /> 區分大小寫</label>
+          <label><input type="checkbox" checked={regex} onChange={(e) => setRegex(e.target.checked)} /> 正則表達式</label>
+          {multi && <label><input type="checkbox" checked={whole} onChange={(e) => setWhole(e.target.checked)} /> 搜尋全書各冊</label>}
+        </div>
+        {bad && <p className="note is-warn">正則表達式寫法有誤，或會匹配空字串。</p>}
+        {re && (
+          <p className="note num">{total ? `${hits.length} 章共 ${total} 處` : '沒有找到'}</p>
+        )}
+        {hits.length > 0 && (
+          <ul className="ip-find-list" role="list">
+            {hits.map(({ c, n }) => (
+              <li key={c.id}>
+                <div className="ip-find-row">
+                  <button type="button" className="ip-find-title" onClick={() => onOpen(c.id)}>
+                    {multi && whole && <span className="muted">{volumeName(project, c.volume)} · </span>}{chapterTitle(c.md) || '（沒有章名）'}
+                  </button>
+                  <span className="num muted">{n} 處</span>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => replace([c.id])}>替換本章</button>
+                </div>
+                {matchContext(c.md, re!).map((m, k) => (
+                  <p key={k} className="ip-find-ctx">…{m.before}<mark>{m.match}</mark>{m.after}…</p>
+                ))}
+              </li>
+            ))}
+          </ul>
+        )}
+        <div className="btn-row">
+          <button type="button" className="btn btn-outline btn-sm" disabled={!total} onClick={() => replace(hits.map((h) => h.c.id))}>全部替換{total ? `（${total} 處）` : ''}</button>
+        </div>
+        {done && <p className="note" role="status">{done}</p>}
+      </div>
+    </details>
   );
 }
 
@@ -630,7 +697,7 @@ function DesignPanel({ project, interior, volume }: { project: Project; interior
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label="每章從右頁開始" checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在右頁時，自動插入空白頁" />
-        <Segmented label="注釋編號" value={l.noteNumbering} options={[['page', '每頁 ①②'], ['chapter', '每章 1 2 3']]} onChange={(v) => set('noteNumbering', v)} />
+        <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </fieldset>
       <fieldset className="group">
@@ -771,6 +838,20 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
     if (start === undefined) return;
     scroller.current?.querySelector(`[data-index="${start}"]`)?.closest('.pv-page')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
   }, [selected, r]);
+  const [jump, setJump] = useState('');
+  const [jumpMiss, setJumpMiss] = useState(false);
+  const goPage = () => {
+    if (!r) return;
+    const i = findPageIndex(r.pages, jump);
+    setJumpMiss(i < 0);
+    if (i < 0) return;
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-index="${i}"]`)?.closest<HTMLElement>('.pv-page');
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+  };
   const warnings = [...new Set(r?.warnings ?? [])];
   const step = (d: number) => setZoom(Math.min(2, Math.max(0.2, Math.round((z + d) * 10) / 10)));
   return (
@@ -786,6 +867,15 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           )}
         </div>
         <div className="canvas-tools">
+          {r && r.pages.length > 1 && (
+            <form className={`pv-jump${jumpMiss ? ' is-miss' : ''}`} onSubmit={(e) => { e.preventDefault(); goPage(); }}>
+              <label htmlFor="pv-jump">跳到</label>
+              <input id="pv-jump" className="num" value={jump} placeholder="頁碼" inputMode="text" autoComplete="off"
+                title="輸入頁面上印的頁碼，如 12 或 iii；#12 表示第 12 張"
+                onChange={(e) => { setJump(e.target.value); setJumpMiss(false); }} />
+              {jumpMiss && <span className="pv-jump-miss" role="status">沒有這一頁</span>}
+            </form>
+          )}
           <div className="segmented pv-view" role="radiogroup" aria-label="檢視">
             <button type="button" role="radio" aria-checked={spread} className="segment" onClick={() => setSpread(true)}>對頁</button>
             <button type="button" role="radio" aria-checked={!spread} className="segment" onClick={() => setSpread(false)}>單頁</button>

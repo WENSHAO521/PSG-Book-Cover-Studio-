@@ -62,7 +62,17 @@ export async function importFiles(files: File[]): Promise<ImportResult> {
   const sorted = [...files].sort((a, b) => collator.compare(pathOf(a), pathOf(b)));
   for (const f of sorted) {
     if (f.name.startsWith('.')) continue;
-    if (TEXT_EXT.test(f.name) || f.type === 'text/markdown') {
+    if (/\.docx$/i.test(f.name)) {
+      try {
+        const { docxToMarkdown } = await import('./docx');
+        const r = await docxToMarkdown(f);
+        result.chapters.push(...splitMarkdown(r.md, f.name.replace(/\.[^.]+$/, '')));
+        result.images.push(...r.images);
+        result.errors.push(...r.warnings);
+      } catch {
+        result.errors.push(`無法讀取 Word 檔 ${f.name}（只支援 .docx，舊版 .doc 請先另存新檔）`);
+      }
+    } else if (TEXT_EXT.test(f.name) || f.type === 'text/markdown') {
       const text = await f.text();
       result.chapters.push(...splitMarkdown(text, f.name.replace(/\.[^.]+$/, '')));
     } else if (IMAGE_EXT.test(f.name) || f.type.startsWith('image/')) {

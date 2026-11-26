@@ -176,7 +176,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     chapterRecto: typeof l.chapterRecto === 'boolean' ? l.chapterRecto : d.chapterRecto,
     chapterNumbering: pick(l.chapterNumbering, ['cn', 'arabic', 'en', 'none'] as const, d.chapterNumbering),
     headingNumbers: typeof l.headingNumbers === 'boolean' ? l.headingNumbers : d.headingNumbers,
-    noteNumbering: pick(l.noteNumbering, ['page', 'chapter'] as const, d.noteNumbering),
+    noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
     runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
     folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer'] as const, d.folio),
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
@@ -212,4 +212,49 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     }
   }
   return { chapters, images, layout, front, paging };
+}
+
+// ---------- 查找與替換 ----------
+
+export interface FindOptions {
+  /** 區分大小寫（只影響拉丁字母） */
+  matchCase: boolean;
+  /** 把查找字串當正則表達式 */
+  regex: boolean;
+}
+
+/** 依選項建立全域查找用的正則；正則寫錯或查找字串為空時回傳 null。 */
+export function findPattern(query: string, opts: FindOptions): RegExp | null {
+  if (!query) return null;
+  try {
+    const src = opts.regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(src, `g${opts.matchCase ? '' : 'i'}u`);
+    // 會匹配空字串的正則（如 a*）沒有意義，而且會在每個字之間替換
+    if (re.test('')) return null;
+    re.lastIndex = 0;
+    return re;
+  } catch {
+    return null;
+  }
+}
+
+export const countMatches = (md: string, re: RegExp) => (md.match(new RegExp(re.source, re.flags)) ?? []).length;
+
+/** 替換全部；正則模式下替換字串可用 $1、$2 引用分組。 */
+export function replaceMatches(md: string, re: RegExp, replacement: string, regex: boolean): string {
+  const r = new RegExp(re.source, re.flags);
+  return regex ? md.replace(r, replacement) : md.replace(r, () => replacement);
+}
+
+/** 匹配處前後各取一小段，給查找結果預覽用。 */
+export function matchContext(md: string, re: RegExp, max = 3, span = 14): { before: string; match: string; after: string }[] {
+  const out: { before: string; match: string; after: string }[] = [];
+  const r = new RegExp(re.source, re.flags);
+  let m: RegExpExecArray | null;
+  while ((m = r.exec(md)) && out.length < max) {
+    const clean = (s: string) => s.replace(/\s+/g, ' ');
+    out.push({ before: clean(md.slice(Math.max(0, m.index - span), m.index)), match: clean(m[0]), after: clean(md.slice(m.index + m[0].length, m.index + m[0].length + span)) });
+    if (m[0] === '') r.lastIndex++;
+  }
+  return out;
 }
