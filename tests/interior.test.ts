@@ -250,9 +250,9 @@ describe('body tables', () => {
   const md = '| 地區 | 年份 | 說明 |\n| --- | --- | --- |\n| 北京 | 2020 | 城鄉居民基本養老保險覆蓋率持續提升，財政補助標準逐年提高 |\n| 黑龍江省 | 2021 | 恢復增長 |';
   const ctx = { images: [], script: 'tc' as const, en: false, label: () => '' };
 
-  it('sets table text at 0.88 of the body size, never below 8pt', () => {
-    expect(tableFontPt(10.5)).toBeCloseTo(9.24);
-    expect(tableFontPt(9)).toBe(8);
+  it('sets table text at 0.8 of the body size, never below 7.5pt', () => {
+    expect(tableFontPt(10.5)).toBeCloseTo(8.4);
+    expect(tableFontPt(9)).toBe(7.5);
   });
 
   it('keeps short columns on one line and gives the long column the rest', () => {

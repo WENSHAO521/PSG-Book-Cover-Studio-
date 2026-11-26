@@ -242,8 +242,8 @@ export interface RenderCtx {
   tableMeasure?: number;
 }
 
-/** 表格字號：正文的 0.88 倍（五號正文配小五），最小 8pt。interior.css 的 .ip-tbl 用同一公式。 */
-export const tableFontPt = (bodyPt: number) => Math.max(bodyPt * 0.88, 8);
+/** 表內文字字號：正文的 0.8 倍，最小 7.5pt。interior.css 的 .ip-tbl table 用同一公式。 */
+export const tableFontPt = (bodyPt: number) => Math.max(bodyPt * 0.8, 7.5);
 
 /** 表格內距（左右合計，表格字寬）；與 interior.css 的 padding-inline 一致 */
 const CELL_PAD = 1.1;
@@ -369,9 +369,9 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
         const t = short[k];
         const fit = t != null && cellWidth(c) <= t + 0.01;
         const min = t == null ? longMin : fit ? 0 : t;
+        // 表頭與內容一律置中（不跟 Markdown 的對齊標記）
         const cls = fit ? ' class="ip-nw"' : '';
-        const style = b.align[k] ? ` style="text-align:${b.align[k]}"` : '';
-        return `<${tag}${cls}${style}>${min ? `<div class="ip-cm" style="min-inline-size:${(min + 0.05).toFixed(2)}em">${html}</div>` : html}</${tag}>`;
+        return `<${tag}${cls}>${min ? `<div class="ip-cm" style="min-inline-size:${(min + 0.05).toFixed(2)}em">${html}</div>` : html}</${tag}>`;
       };
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);

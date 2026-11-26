@@ -81,14 +81,14 @@
 .ip-missing { display: grid; place-items: center; margin: 0 auto; aspect-ratio: 4 / 3; max-height: 40cqh; padding: 1em; border: 1px dashed #b3261e; color: #b3261e; background: #fff6f5; font-size: 0.82em; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* 表：學術三線表。
-   表文、表題同一字號：正文的 0.88 倍（五號正文配小五），最小 8pt（render.ts tableFontPt 同一公式）。
-   表前表後各空約 0.6 行正文；表頭線下、底線上各多留一點，列與列之間不擠。 */
+   表題：正文的 0.88 倍，最小 8pt；表內文字（表頭與內容）：正文的 0.8 倍，最小 7.5pt（render.ts tableFontPt 同一公式）。
+   表頭與內容一律置中。表前表後各空約 0.6 行正文；表頭線下、底線上各多留一點，列與列之間不擠。 */
 .ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.6) 0; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; }
 .ip-tcap { margin: 0 0 0.45em; line-height: 1.5; text-indent: 0 !important; text-align: center !important; }
-.ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink); }
-.ip-tbl th, .ip-tbl td { padding-block: 0.3em; padding-inline: 0.55em; text-indent: 0; }
+.ip-tbl table { width: 100%; border-collapse: collapse; font-size: max(calc(var(--fs) * 0.8), 7.5pt); line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink); }
+.ip-tbl th, .ip-tbl td { padding-block: 0.3em; padding-inline: 0.55em; text-indent: 0; text-align: center; }
 .ip-tbl th { padding-block: 0.45em 0.4em; border-bottom: 0.6pt solid var(--ink); font-weight: 700; text-align: center; vertical-align: bottom; }
-.ip-tbl td { vertical-align: top; }
+.ip-tbl td { vertical-align: middle; }
 .ip-tbl tbody tr:first-child td { padding-block-start: 0.5em; }
 .ip-tbl tbody tr:last-child td { padding-block-end: 0.5em; }
 .ip-tbl tr > :first-child { padding-inline-start: 0.25em; }
