@@ -206,20 +206,13 @@ export function Icon({ name }: { name: keyof typeof PATHS | string }) {
 }
 
 /** 網站標誌：攤平的書封（勒口、封底、書脊、封面、勒口），與分頁圖示同一個圖形。 */
+/** 全景印務標誌「出血長卷」：紅色方印被一條白色長卷橫穿，長卷超出印章兩側如同印刷出血，墨線是一筆山水。 */
 export function LogoMark({ size = 28 }: { size?: number }) {
   return (
     <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect className="lm-bg" width="64" height="64" rx="14" />
-      <g transform="translate(0 2)">
-        <rect className="lm-flap" x="7" y="16" width="6" height="28" />
-        <rect className="lm-panel" x="14" y="16" width="15" height="28" />
-        <rect className="lm-spine" x="30" y="16" width="5" height="28" />
-        <rect className="lm-front" x="36" y="16" width="15" height="28" />
-        <rect className="lm-flap" x="52" y="16" width="6" height="28" />
-        <rect className="lm-title" x="39" y="22" width="9" height="3" />
-        <rect className="lm-title" x="39" y="27" width="6" height="2" />
-        <rect className="lm-code" x="17" y="35" width="6" height="5" />
-      </g>
+      <rect className="lm-seal" x="8" y="4" width="48" height="56" rx="5" />
+      <rect className="lm-scroll" x="2" y="24" width="60" height="16" />
+      <path className="lm-ridge" d="M2 36.5C10 36.5 13 30 19 30S26 34.5 32 34.5 40 27 46 27 55 33 62 33" fill="none" strokeWidth="3.2" />
     </svg>
   );
 }
