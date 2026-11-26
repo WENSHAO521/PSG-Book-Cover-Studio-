@@ -509,9 +509,30 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
         const { height } = measureHeight(sliceOf(b, from, from + k, cont, true));
         if (height < m.lineH * 1.6 && !frameEmpty()) k = 0;
       }
+      // 段落要在行尾斷開：切點被注釋或避頭尾往前推時，本頁最後一行沒排滿，
+      // 兩端對齊會把它硬撐開。這時退回上一行的行尾，整行留到下一頁。
+      let justifyLast = true;
+      if (k > 0 && b.type === 'para' && from + k < n) {
+        const h = measureHeight(sliceOf(b, from, from + k, cont, false)).height;
+        const full = measureHeight(sliceOf(b, from, from + k + 1, cont, false)).height > h + 0.5;
+        if (!full) {
+          let lo2 = 0;
+          let hi2 = k - 1;
+          while (lo2 < hi2) {
+            const mid = Math.ceil((lo2 + hi2) / 2);
+            if (measureHeight(sliceOf(b, from, from + mid, cont, false)).height < h - 0.5) lo2 = mid;
+            else hi2 = mid - 1;
+          }
+          if (lo2 > 0) {
+            k = lo2;
+            // 退回後只剩一行：同樣遵守孤行規則
+            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
+          } else justifyLast = false;
+        }
+      }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
       if (k > 0) {
-        tryPlace(sliceOf(b, from, from + k, cont, true), true);
+        tryPlace(sliceOf(b, from, from + k, cont, justifyLast), true);
         from += k;
         cont = true;
         nextFrame();
