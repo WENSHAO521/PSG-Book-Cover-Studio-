@@ -272,7 +272,24 @@ export interface InteriorLayout {
   indent: boolean;
   /** 放不下的圖往後挪到下一欄頂端，文字先補上空位 */
   floatFigures: boolean;
+  /** 排列方向：橫排，或直排（由上而下、由右而左，書口在左、右翻） */
+  direction: TextDirection;
   script: ChineseScript;
+}
+
+export type TextDirection = 'horizontal' | 'vertical';
+
+/** 書末索引。詞條可在稿件裡用 [[詞]] 手動標記，也可在詞表列出後自動標記全書出現處。 */
+export interface IndexSettings {
+  enabled: boolean;
+  title: string;
+  /** 排序：筆畫（繁體慣例）或漢語拼音（簡體慣例） */
+  sort: 'stroke' | 'pinyin';
+  columns: 1 | 2;
+  /** 多冊時：每冊書末各附本冊索引，或全書索引集中在最後一冊 */
+  scope: 'volume' | 'book';
+  /** 自動標記的詞表，一行一個；「孔丘 = 孔子」把別名歸入索引詞，「改革!農村」為子詞條 */
+  terms: string;
 }
 
 /** 書前頁與目錄。 */
@@ -298,6 +315,7 @@ export interface Interior {
   front: FrontMatter;
   /** 依分冊 id */
   paging: Record<string, VolumePaging>;
+  index: IndexSettings;
 }
 
 /** 某一冊實際要排版的全部資料。 */

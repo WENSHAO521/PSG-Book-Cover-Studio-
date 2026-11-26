@@ -58,7 +58,7 @@ export const continuedWord = (script: ChineseScript, en: boolean) => (en ? '(con
 
 // ---------- 行內 ----------
 
-const isAtom = (r: Run) => !!r.fn || !!r.br;
+const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix;
 const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
 export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
 
@@ -68,6 +68,7 @@ export function unitChars(runs: Run[]): string[] {
   for (const r of runs) {
     if (r.fn) out.push('\uFFFC');
     else if (r.br) out.push('\n');
+    else if (r.ix) out.push('\u200B');
     else out.push(...r.t);
   }
   return out;
@@ -89,12 +90,34 @@ export function sliceRuns(runs: Run[], from: number, to: number): Run[] {
 
 export const noteIds = (runs: Run[]) => runs.filter((r) => r.fn).map((r) => r.fn!);
 
-export function runsHTML(runs: Run[], label: (id: string) => string = () => '*'): string {
+const CJK_CHAR = /[\u2e80-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+
+/**
+ * 直排用的文字：彎引號換成直角引號（“”→「」，中文旁的‘’→『』），
+ * 一兩位數字直立合字（縱中橫），三四位數字逐字直立，其餘西文照常側轉。回傳已跳脫的 HTML。
+ */
+export function verticalText(text: string): string {
+  const chars = [...text];
+  let s = '';
+  chars.forEach((ch, i) => {
+    if (ch === '“') s += '「';
+    else if (ch === '”') s += '」';
+    else if ((ch === '‘' || ch === '’') && (CJK_CHAR.test(chars[i - 1] ?? '') || CJK_CHAR.test(chars[i + 1] ?? ''))) s += ch === '‘' ? '『' : '』';
+    else s += ch;
+  });
+  return esc(s).replace(/(?<![0-9A-Za-z]|\d[.,:])\d{1,4}(?![0-9A-Za-z]|[.,:]\d)/g, (m) => (m.length <= 2 ? `<span class="ip-tcy">${m}</span>` : `<span class="ip-up">${m}</span>`));
+}
+
+/** 一般文字的 HTML；直排時套用 verticalText。 */
+export const textHTML = (t: string, vertical = false) => (vertical ? verticalText(t) : esc(t));
+
+export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false): string {
   return runs
     .map((r) => {
       if (r.br) return '<br>';
       if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
-      let h = esc(r.t);
+      if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
+      let h = r.code ? esc(r.t) : textHTML(r.t, vertical);
       if (r.code) h = `<code>${h}</code>`;
       if (r.sup) h = `<sup>${h}</sup>`;
       if (r.sub) h = `<sub>${h}</sub>`;
@@ -112,6 +135,7 @@ export interface RenderCtx {
   script: ChineseScript;
   en: boolean;
   label: (id: string) => string;
+  vertical?: boolean;
 }
 
 /** 可切開的區塊有多少單位：段落為字數，表格為列數，程式碼為行數；其他區塊不切。 */
@@ -142,7 +166,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   switch (b.type) {
     case 'heading': {
       const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
-      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn))}</span></h${b.level + 1}>`;
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical)}</span></h${b.level + 1}>`;
     }
     case 'para': {
       const cls = ['ip-p'];
@@ -151,16 +175,20 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (split) cls.push('ip-split');
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
-      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label)}</p>`;
+      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical)}</p>`;
     }
     case 'figure': {
       const img = findImage(ctx.images, b.src);
       const cap = b.caption.length || b.label
-        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label)}</figcaption>`
+        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical)}</figcaption>`
         : '';
       const w = b.width ?? 100;
       if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
       const ratio = img.width / img.height;
+      if (ctx.vertical) {
+        // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
+        return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
+      }
       // 寬度不超過版心，高度不超過欄高的 72%
       return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
@@ -169,12 +197,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const align = (k: number) => (b.align[k] ? ` style="text-align:${b.align[k]}"` : '');
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
-      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label)}</th>`).join('')}</tr></thead>` : '';
-      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label)}</td>`).join('')}</tr>`).join('');
+      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label, ctx.vertical)}</th>`).join('')}</tr></thead>` : '';
+      const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label, ctx.vertical)}</td>`).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
-        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label)}</p>` : '';
+        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical)}</p>` : '';
       return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table></div>`;
     }
     case 'code':
@@ -186,4 +214,4 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   }
 }
 
-export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label)}</p>`;
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical)}</p>`;

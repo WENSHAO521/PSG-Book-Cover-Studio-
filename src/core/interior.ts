@@ -1,5 +1,5 @@
 import { DEFAULT_INTERIOR_TEMPLATE, INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
-import type { Chapter, ChapterKind, ChineseScript, FrontMatter, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
+import type { Chapter, ChapterKind, ChineseScript, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -19,16 +19,23 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
 
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录' });
 
+/** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
+export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', columns: 2, scope: 'book', terms: '' });
+
 export function defaultInterior(script: ChineseScript = 'sc'): Interior {
-  return { chapters: [], images: [], layout: layoutFor(DEFAULT_INTERIOR_TEMPLATE, script), front: defaultFront(script), paging: {} };
+  return { chapters: [], images: [], layout: layoutFor(DEFAULT_INTERIOR_TEMPLATE, script), front: defaultFront(script), paging: {}, index: defaultIndex(script) };
 }
 
 /** 讀出書稿的內文排版設定；舊專案沒有時給預設值（不寫回）。 */
 export const interiorOf = (p: Project): Interior => p.interior ?? defaultInterior(p.style.script);
 
+/** 讀出索引設定（PR #4 之前存的書稿沒有這一項）。 */
+export const indexOf = (it: Interior): IndexSettings => it.index ?? defaultIndex(it.layout.script);
+
 /** 編輯前確保書稿有內文排版設定。 */
 export function ensureInterior(p: Project): Interior {
   if (!p.interior) p.interior = defaultInterior(p.style.script);
+  if (!p.interior.index) p.interior.index = defaultIndex(p.interior.layout.script);
   return p.interior;
 }
 
@@ -133,6 +140,8 @@ const CJK = /[㐀-鿿豈-﫿\u{20000}-\u{3134f}]/u;
 export function wordCount(md: string): number {
   const text = md
     .replace(/```[\s\S]*?```/g, ' ')
+    // 索引標記只算顯示的文字：[[詞]]、[[顯示|索引詞]]、[[|只標記]]
+    .replace(/\[\[([^\]|]*)(?:\|[^\]]*)?\]\]/g, '$1')
     .replace(/!\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?/g, '$1')
     .replace(/\[\^[^\]]+\]:?/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -182,6 +191,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
     floatFigures: typeof l.floatFigures === 'boolean' ? l.floatFigures : d.floatFigures,
+    direction: pick(l.direction, ['horizontal', 'vertical'] as const, d.direction),
     script: l.script === 'tc' ? 'tc' : l.script === 'sc' ? 'sc' : script,
   };
   const f = isObj(raw.front) ? raw.front : {};
@@ -211,7 +221,17 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
       paging[k] = { startPage: v.startPage === null ? null : num(v.startPage, 1, 1, 9999) };
     }
   }
-  return { chapters, images, layout, front, paging };
+  const x = isObj(raw.index) ? raw.index : {};
+  const di = defaultIndex(layout.script);
+  const index: IndexSettings = {
+    enabled: typeof x.enabled === 'boolean' ? x.enabled : di.enabled,
+    title: str(x.title, di.title),
+    sort: pick(x.sort, ['stroke', 'pinyin'] as const, di.sort),
+    columns: x.columns === 1 ? 1 : x.columns === 2 ? 2 : di.columns,
+    scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
+    terms: str(x.terms).slice(0, 200000),
+  };
+  return { chapters, images, layout, front, paging, index };
 }
 
 // ---------- 查找與替換 ----------
