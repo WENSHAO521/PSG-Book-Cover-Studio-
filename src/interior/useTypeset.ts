@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { chapterTitle, findImage, interiorOf, isUnnumbered } from '../core/interior';
-import type { Chapter, Interior, Project } from '../core/types';
+import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
 import { composeVolume } from './compose';
 import type { ComposedVolume } from './compose';
 import { loadFonts, Measurer, paginateChapter, prepareChapter } from './engine';
@@ -15,11 +15,19 @@ export interface Typeset {
   size: PageSize;
   /** 各冊排完的頁數（只有排過的冊才有） */
   totals: Record<number, { pages: number; first: number; last: number }>;
+  /** 結果是否對應目前的稿件、版式與分冊（排版中或剛改動時為 false，不能輸出） */
+  fresh: boolean;
 }
+
+type Inputs = readonly unknown[];
+const sameInputs = (a: Inputs | null, b: Inputs) => !!a && a.length === b.length && a.every((x, i) => x === b[i]);
 
 const KIND_ORDER = { front: 0, body: 1, back: 2 } as const;
 
 /** 本冊章節，依書前、正文、書後排序（同類保持原順序）。 */
+/** 圖片簽名：替換圖片時 id 不變，所以要帶上尺寸與內容摘要，快取才會失效。 */
+const imageSig = (img: InteriorImage | undefined) => (img ? `${img.id}:${img.width}x${img.height}:${img.src.length}:${img.src.slice(-32)}` : undefined);
+
 export function volumeChapters(interior: Interior, volume: number): Chapter[] {
   return interior.chapters
     .map((c, i) => ({ c, i }))
@@ -63,12 +71,14 @@ export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const size = sizeOf(project, volume);
-  const [state, setState] = useState<Typeset>({ running: true, progress: 0, result: null, size, totals: {} });
+  const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, inputs: null });
 
   // 版權頁與扉頁會用到的書稿資料
   const { content, volumes } = project;
+  const inputs: Inputs = [interior, content, volumes, volume];
   useEffect(() => {
     let alive = true;
+    const runInputs = inputs;
     const timer = setTimeout(() => {
       void run();
     }, 220);
@@ -99,7 +109,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
           for (const ch of chapters) {
             const pc = prepareChapter(ch, numbers.get(ch.id) ?? 0, layout, interior.images);
             prepared.push(pc);
-            const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [findImage(interior.images, b.src)?.id ?? `missing:${b.src}`] : [])).join(',');
+            const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
             const key = JSON.stringify([layout, vsize, pc.number, ch.kind, ch.md, imgSig]);
             let l = cache.get(key);
             if (!l) {
@@ -126,7 +136,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
           m.destroy();
         }
       }
-      if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals });
+      if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals, inputs: runInputs });
     };
     return () => {
       alive = false;
@@ -136,5 +146,6 @@ export function useTypeset(project: Project, volume: number): Typeset {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [interior, content, volumes, volume]);
 
-  return state;
+  const { inputs: done, ...rest } = state;
+  return { ...rest, fresh: !state.running && sameInputs(done, inputs) };
 }

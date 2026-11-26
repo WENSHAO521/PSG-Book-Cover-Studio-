@@ -45,6 +45,9 @@ export function VersionsDialog({ project, onClose }: { project: Project; onClose
       p.content = structuredClone(s.project.content);
       p.style = structuredClone(s.project.style);
       p.volumes = structuredClone(s.project.volumes);
+      // 內文（稿件、圖片、版式）也一起還原；舊版本沒有內文就清空，目前狀態已先自動備份
+      if (s.project.interior) p.interior = structuredClone(s.project.interior);
+      else delete p.interior;
     });
     setMessage(`已還原「${s.label}」。目前狀態已自動備份，也可以按「復原」撤回。`);
     refresh();

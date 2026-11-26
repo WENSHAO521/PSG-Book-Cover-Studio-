@@ -202,3 +202,41 @@ describe('find, replace and page jump', () => {
     expect(findPageIndex(pages, '99')).toBe(-1);
   });
 });
+
+describe('review fixes', () => {
+  it('rejects image data URLs with anything after the base64 payload', () => {
+    const it = parseInterior({ images: [
+      { id: 'a', name: 'a.png', src: 'data:image/png;base64,AAAA" onerror="alert(1)', width: 1, height: 1 },
+      { id: 'b', name: 'b.png', src: 'data:image/png;base64,AAAA', width: 1, height: 1 },
+    ] }, 'sc', 1)!;
+    expect(it.images.map((i) => i.id)).toEqual(['b']);
+  });
+  it('keeps footnote-like lines inside code fences', () => {
+    const c = parseChapter('# t\n\n正文[^1]\n\n```\n[^1]: literal\n```\n\n[^1]: 真注釋');
+    const code = c.blocks.find((b) => b.type === 'code');
+    expect(code && code.type === 'code' ? code.lines : []).toEqual(['[^1]: literal']);
+    expect(runsText(c.notes.get('1')!)).toBe('真注釋');
+  });
+  it('drops note markers from a repeated table header on continuation pages', () => {
+    const t = parseChapter('# t\n\n| 項目[^h] |\n| - |\n| 1 |\n| 2 |\n\n[^h]: 注').blocks[0]!;
+    const ctx = { images: [], script: 'tc' as const, en: false, label: () => '①' };
+    expect(blockHTML(t, ctx, 0, 1)).toContain('ip-fnref');
+    expect(blockHTML(t, ctx, 1, 2, true)).not.toContain('ip-fnref');
+  });
+  it('keeps chapters with their volume when volumes are added, moved or removed', async () => {
+    const { remapChapterVolumes } = await import('../src/core/interior');
+    const p = createProject('sample');
+    p.volumes = ['a', 'b', 'c'].map((id) => ({ ...p.volumes[0]!, id }));
+    const it = defaultInterior();
+    it.chapters = [0, 1, 2].map((v) => ({ id: `c${v}`, kind: 'body' as const, volume: v, md: '# x' }));
+    p.interior = it;
+    let before = p.volumes.map((v) => v.id);
+    p.volumes = [p.volumes[2]!, p.volumes[0]!, p.volumes[1]!];
+    remapChapterVolumes(p, before);
+    expect(it.chapters.map((c) => c.volume)).toEqual([1, 2, 0]);
+    before = p.volumes.map((v) => v.id);
+    p.volumes.splice(1, 1); // 刪掉 a
+    remapChapterVolumes(p, before);
+    expect(it.chapters.map((c) => c.volume)).toEqual([0, 1, 0]);
+  });
+});

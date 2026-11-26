@@ -285,8 +285,12 @@ export function parseChapter(md: string): ParsedChapter {
   const lines = md.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');
   // 先收集注釋定義（可以寫在任何地方）
   const body: string[] = [];
+  let fence: string | null = null;
   for (let i = 0; i < lines.length; i++) {
-    const m = FOOTDEF.exec(lines[i]!);
+    // 程式碼區塊裡的內容原樣保留，不當注釋定義
+    const f = /^\s*(`{3,}|~{3,})/.exec(lines[i]!);
+    if (f && (!fence || f[1]!.startsWith(fence))) fence = fence ? null : f[1]!;
+    const m = fence || f ? null : FOOTDEF.exec(lines[i]!);
     if (!m) {
       body.push(lines[i]!);
       continue;

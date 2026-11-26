@@ -162,12 +162,14 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
       const ratio = img.width / img.height;
       // 寬度不超過版心，高度不超過欄高的 72%
-      return `<figure class="ip-fig"><img src="${img.src}" alt="" style="aspect-ratio:${img.width}/${img.height};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
     case 'table': {
       const rows = b.rows.slice(from, to);
       const align = (k: number) => (b.align[k] ? ` style="text-align:${b.align[k]}"` : '');
-      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(c, ctx.label)}</th>`).join('')}</tr></thead>` : '';
+      // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
+      const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
+      const head = b.head ? `<thead><tr>${b.head.map((c, k) => `<th${align(k)}>${runsHTML(headRuns(c), ctx.label)}</th>`).join('')}</tr></thead>` : '';
       const body = rows.map((r) => `<tr>${r.map((c, k) => `<td${align(k)}>${runsHTML(c, ctx.label)}</td>`).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont

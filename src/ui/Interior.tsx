@@ -198,7 +198,7 @@ function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typese
         <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
           {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
         </span>
-        <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0} onClick={onPrint}>輸出 PDF</button>
+        <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
       </div>
     </header>
   );
@@ -987,7 +987,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" onClick={() => setGo(true)}>列印為 PDF</button>
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh} onClick={() => setGo(true)}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
           </div>
         </form>
       </dialog>

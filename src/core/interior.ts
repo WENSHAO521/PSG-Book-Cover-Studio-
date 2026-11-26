@@ -154,7 +154,7 @@ const str = (v: unknown, fallback = '') => (typeof v === 'string' ? v : fallback
 const num = (v: unknown, fallback: number, min: number, max: number) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
 const pick = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
-const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,/;
+const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
   if (!isObj(raw)) return undefined;
@@ -257,4 +257,18 @@ export function matchContext(md: string, re: RegExp, max = 3, span = 14): { befo
     if (m[0] === '') r.lastIndex++;
   }
   return out;
+}
+
+/**
+ * 分冊增刪或調整順序後，依分冊 id 重新對應每章所屬的冊（章節以冊的序號記錄）。
+ * 被刪掉那一冊的章節併入前一冊（沒有前一冊就併入第一冊），不會遺失。
+ */
+export function remapChapterVolumes(p: Project, before: string[]): void {
+  if (!p.interior) return;
+  const after = p.volumes.map((v) => v.id);
+  for (const c of p.interior.chapters) {
+    let j = after.indexOf(before[c.volume] ?? '');
+    for (let k = c.volume - 1; j < 0 && k >= 0; k--) j = after.indexOf(before[k] ?? '');
+    c.volume = Math.max(0, Math.min(j, after.length - 1));
+  }
 }
