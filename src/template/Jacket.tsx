@@ -1,3 +1,4 @@
+import { mentionsQjyw, QjywMark } from './QjywMark';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
@@ -93,7 +94,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   );
 
   return (
-    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
+    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-script={style.script} lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
           {panelArt('backFlap')}
@@ -144,7 +145,10 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
           {style.booksLogo && <BooksLogo light={backDark} />}
           <div className="meta" data-field="meta">
             {c.meta.map((m, i) => (
-              <div key={i}>{m}</div>
+              <div key={i} className={style.qjywMark && mentionsQjyw(m) ? 'meta-qjyw' : undefined}>
+                {style.qjywMark && mentionsQjyw(m) && <QjywMark className="qjyw-inline" />}
+                {m}
+              </div>
             ))}
             {book.price.trim() && (
               <div className="price" data-field="price">
@@ -223,7 +227,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
             className="wm"
             data-pos={style.wm.position}
             data-field="watermark"
-            style={{ fontFamily: `"${wm.family}", serif`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
+            style={{ fontFamily: `"${wm.family}", var(--psg-serif)`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
           >
             {spread(c.watermark)}
           </div>

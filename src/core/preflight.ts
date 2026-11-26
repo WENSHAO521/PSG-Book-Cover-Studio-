@@ -1,5 +1,5 @@
 import { flaps, suggestedSpine } from './geometry';
-import { fontLoadedFor } from './fonts';
+import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
 import type { OutputMode, Project } from './types';
@@ -123,29 +123,40 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
   }
 
   if (fonts) {
-    // 中文網路字型依字元切片載入，所以按版面上實際的字族、字重與文字逐一檢查
-    const groups = new Map<string, { family: string; weight: number; style: string; text: string }>();
+    // 中文網路字型依字元切片載入，所以按版面上實際的字族堆疊、字重與文字逐字檢查
+    const groups = new Map<string, { families: string[]; weight: number; style: string; text: string }>();
     const view = jacket.ownerDocument.defaultView;
     jacket.querySelectorAll<HTMLElement>('*').forEach((el) => {
       const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
       if (!own || !view) return;
       const cs = view.getComputedStyle(el);
-      const family = cs.fontFamily.split(',')[0]?.trim().replace(/^["']|["']$/g, '') ?? '';
-      if (!family || GENERIC.has(family)) return;
+      const families = cs.fontFamily.split(',').map(unquote).filter((f) => f && !GENERIC.has(f));
+      if (!families.length) return;
       const style = cs.fontStyle || 'normal';
       const weight = Number(cs.fontWeight) || 400;
-      const key = `${family}|${weight}|${style}`;
-      const g = groups.get(key) ?? { family, weight, style, text: '' };
+      const key = `${families.join(',')}|${weight}|${style}`;
+      const g = groups.get(key) ?? { families, weight, style, text: '' };
       g.text += own;
       groups.set(key, g);
     });
     const faces = [...fonts];
-    const missing = [...new Set([...groups.values()].filter((g) => fontLoadedFor(faces, g.family, g.weight, g.style, g.text) === false).map((g) => fontName(g.family)))];
+    const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
+    for (const g of groups.values()) checkTextFonts(faces, g.families, g.weight, g.style, g.text, report);
+    const missing = [...new Set([...report.notLoaded].map(fontName))];
     out.push(
       missing.length
         ? { id: 'fonts', severity: 'warning', title: '部分字型未載入', detail: `${missing.join('、')} 尚未載入，輸出時可能以系統字型代替。請確認網路連線後重新檢查。` }
         : { id: 'fonts', severity: 'pass', title: '字型已載入', detail: '字型由本站提供，輸出 PDF 時會以向量嵌入。' },
     );
+    if (report.uncovered.size) {
+      const chars = [...report.uncovered];
+      out.push({
+        id: 'glyphs',
+        severity: 'warning',
+        title: `有 ${chars.length} 個字沒有對應字型`,
+        detail: `「${chars.slice(0, 12).join(' ')}${chars.length > 12 ? ' …' : ''}」不在本站提供的字型裡，畫面與 PDF 會改用系統字型，換電腦可能顯示成方塊。請改用常見寫法，或告訴我們需要加入哪種文字的字型。`,
+      });
+    }
   }
   return out;
 }

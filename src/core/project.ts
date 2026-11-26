@@ -27,6 +27,7 @@ export const FONT_NAMES: Record<string, string> = {
   'Noto Serif SC': '思源宋体',
   'Noto Sans SC': '思源黑体',
   'Noto Serif TC': '思源宋體',
+  'Noto Sans TC': '思源黑體',
   'Noto Serif': 'Noto Serif',
   'IBM Plex Mono': 'IBM Plex Mono',
 };
@@ -72,7 +73,7 @@ export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
 export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
 
 export const DEFAULT_STYLE: Style = {
-  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true,
+  template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true,
   art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...ORIGINAL_PALETTE },
 };
 
@@ -117,7 +118,7 @@ export function sampleContent(): Content {
       '全书融合理论阐释、制度分析、政策研究与实践案例，旨在为理解中国式现代化的战略逻辑、推进“十五五”规划实施以及面向2035年的长期发展提供学术参考与实践启示。',
     ],
     keywords: ['“十五五”规划', '中国式现代化', '体制机制改革', '发展战略与政策实践'],
-    meta: ['出版发行 全景學術集團有限公司', '装帧设计 东方典藏印前工作室', '上架建议 政治·经济／学术专著'],
+    meta: ['出版发行 全景學術集團有限公司', '装帧设计 全景印務', '上架建议 政治·经济／学术专著'],
     intro: [
       '本书立足“十五五”时期中国经济社会发展的历史方位，以体制机制改革为主线，围绕国家治理、经济发展、文化建设、健康与人口、教育及人工智能六大领域展开研究。',
       '全书构建“转化链”分析框架，系统考察国家战略目标向制度能力、发展动能与民生福祉转化的内在机制，分析不同领域的现实制约与改革需求，探索中国式现代化的政策实施机制与实践路径。',
@@ -186,7 +187,7 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
   const def = templateDef(template);
-  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
+  return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
 }
 
 /** 取出某一冊實際要排版的資料。 */
@@ -225,7 +226,7 @@ const HEX = /^#[0-9a-f]{6}$/i;
 
 export class ProjectFileError extends Error {}
 
-/** 讀入 .psg.json。結構錯誤時丟出 ProjectFileError；個別欄位不合法時以預設值補上。 */
+/** 讀入專案檔（.qjyw.json，舊版 .psg.json 也相容）。結構錯誤時丟出 ProjectFileError；個別欄位不合法時以預設值補上。 */
 export function parseProject(raw: string | unknown, { keepId = true } = {}): Project {
   let data: unknown = raw;
   if (typeof raw === 'string') {
@@ -236,7 +237,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     }
   }
   if (!isObj(data) || (data.app !== 'psg-book-cover-studio' && data.schema !== 1 && data.schema !== 2)) {
-    throw new ProjectFileError('這不是 全景印務的專案檔。');
+    throw new ProjectFileError('這不是全景印務的專案檔。');
   }
   const body = isObj(data.project) ? data.project : data;
   if (body.schema !== 1 && body.schema !== 2) throw new ProjectFileError('不支援的專案檔版本。');
@@ -315,6 +316,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     volumeMark,
     logoTone: st.logoTone === 'dark' || st.logoTone === 'light' ? st.logoTone : 'auto',
     booksLogo: st.booksLogo !== false,
+    script: st.script === 'tc' ? 'tc' : 'sc',
+    qjywMark: st.qjywMark !== false,
     art: parseArt(st.art),
     spineArt: parseSpineArt(st.spineArt),
     palette: {

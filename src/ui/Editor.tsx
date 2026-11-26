@@ -283,6 +283,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const targets = scope === 'all' ? all : [volume];
   const errors = targets.reduce((n, i) => n + (i === volume ? pre.errors : (summaries[i]?.errors ?? 0)), 0);
   const warnings = targets.reduce((n, i) => n + (i === volume ? pre.warnings : (summaries[i]?.warnings ?? 0)), 0);
+  const checking = mode !== 'digital' && pre.pending;
   const blocked = mode !== 'digital' && errors > 0;
   const sizes = [...new Set(targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return `${g.page.width} × ${g.page.height}`; }))];
 
@@ -341,11 +342,11 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.psg.json`, serializeProject(project), 'application/json')}>
+          <button type="button" className="btn btn-outline" onClick={() => download(`${project.name || 'book'}.qjyw.json`, serializeProject(project), 'application/json')}>
             下載專案檔
           </button>
-          <button type="button" className="btn btn-primary" disabled={blocked} onClick={print}>
-            列印為 PDF
+          <button type="button" className="btn btn-primary" disabled={blocked || checking} onClick={print}>
+            {checking ? '檢查中' : '列印為 PDF'}
           </button>
         </div>
         <ImageExport project={project} volume={volume} />

@@ -1,3 +1,4 @@
+import { QjywMark } from '../template/QjywMark';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useEditor } from './store';
@@ -207,21 +208,7 @@ export function Icon({ name }: { name: keyof typeof PATHS | string }) {
 
 /** 網站標誌：攤平的書封（勒口、封底、書脊、封面、勒口），與分頁圖示同一個圖形。 */
 export function LogoMark({ size = 28 }: { size?: number }) {
-  return (
-    <svg className="logo-mark" width={size} height={size} viewBox="0 0 64 64" aria-hidden="true">
-      <rect className="lm-bg" width="64" height="64" rx="14" />
-      <g transform="translate(0 2)">
-        <rect className="lm-flap" x="7" y="16" width="6" height="28" />
-        <rect className="lm-panel" x="14" y="16" width="15" height="28" />
-        <rect className="lm-spine" x="30" y="16" width="5" height="28" />
-        <rect className="lm-front" x="36" y="16" width="15" height="28" />
-        <rect className="lm-flap" x="52" y="16" width="6" height="28" />
-        <rect className="lm-title" x="39" y="22" width="9" height="3" />
-        <rect className="lm-title" x="39" y="27" width="6" height="2" />
-        <rect className="lm-code" x="17" y="35" width="6" height="5" />
-      </g>
-    </svg>
-  );
+  return <QjywMark className="logo-mark" size={size} decorative />;
 }
 
 export function Wordmark() {

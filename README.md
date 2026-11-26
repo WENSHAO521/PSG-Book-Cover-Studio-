@@ -15,12 +15,12 @@ npm run build    # 輸出 dist/
 npm test         # 單元與模板測試
 ```
 
-- **書庫**：書稿存在目前這個瀏覽器裡，換電腦時用專案檔搬移。可新建空白書稿、從範例新建、匯入 `.psg.json`、複製與刪除（刪除後 8 秒內可復原）。
+- **書庫**：書稿存在目前這個瀏覽器裡，換電腦時用專案檔搬移。可新建空白書稿、從範例新建、匯入專案檔（`.qjyw.json`，舊的 `.psg.json` 也能匯入）、複製與刪除（刪除後 8 秒內可復原）。
 - **編輯**：左側分頁為封面、書脊、封底、勒口、分冊、開本、樣式、版權頁。點畫布上的文字會跳到對應欄位。支援復原與重做（Ctrl+Z／Ctrl+Shift+Z），自動儲存。
 - **印前檢查**：ISBN 格式與校驗位、書名與作者、出血、書脊與頁數是否相符、文字溢出、字型是否載入。點檢查項目可跳到要修改的欄位。
 - **輸出**：
   - 列印為 PDF：在列印視窗選「另存為 PDF」，頁面尺寸已由檔案指定。
-  - 下載專案檔：`.psg.json`，換電腦或備份時使用。
+  - 下載專案檔：`.qjyw.json`（全景印務縮寫），換電腦或備份時使用。
   - 印刷版與校樣版在印前檢查有錯誤時不能輸出；電子版不受限制。
   - 預覽圖：封面、展開圖、套書書架圖，JPG 或 PNG，給網站與社群使用。
 - **封面圖片與底紋**：封面可放照片（滿版、上半、下半或跨封面封底），9 種底紋；印刷模式會檢查圖片解析度（300 ppi 以上）。
@@ -31,6 +31,14 @@ npm test         # 單元與模板測試
 ## 字型
 
 所有字型都隨網站一起部署（Fontsource 的 woff2 切片，見 `src/styles/fonts.css`），從本站載入，不依賴 Google Fonts，在連不上 Google 的網路環境也能正常顯示與輸出。瀏覽器依 unicode-range 只下載畫面上用到的字。新增字族或字重時，請同步更新 `fonts.css` 與 `tests/fonts.test.ts`。
+
+全部字型都是開源字型，採 SIL Open Font License 1.1，可免費商用、嵌入 PDF 與隨網站散布：
+
+- 中文：思源黑體／思源宋體（Noto Sans/Serif SC、TC）、霞鶩文楷、龍藏體、志莽行書、劉建毛草
+- 其他語言：Noto Sans/Serif JP、KR，Noto Sans、Noto Serif（拉丁、希臘、西里爾），Noto Sans Arabic、Noto Naskh Arabic（含維吾爾文），Noto Sans/Serif Thai，Noto Serif Tibetan，Noto Sans Mongolian
+- 數字與等寬：IBM Plex Mono、Chivo Mono
+
+介面與封面都不使用系統字型；封面「中文字形」可切換簡體或繁體字形優先。
 
 ## 尺寸
 
