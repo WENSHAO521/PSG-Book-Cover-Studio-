@@ -84,8 +84,6 @@
 /* 「第一節」與節名之間空一個全形字；「一、」「（一）」本身帶標點，不再加空 */
 .ip-h2 .ip-hn { margin-right: 1em; }
 .ip-h4 .ip-hn, .script-sc .ip-h3 .ip-hn, .script-tc .ip-h3 .ip-hn { margin-right: 0; }
-/* 學術經典（預設）：節名置中，像一般學術專著 */
-.tpl-classic .ip-h2 { text-align: center; }
 
 /* 圖 */
 .ip-fig { margin: 0.9em 0; text-align: center; }
@@ -125,12 +123,12 @@
 .ip-rule span::before { content: "＊＊＊"; }
 
 /* 章首（跨欄） */
-.ip-chead { padding: 16mm 0 9mm; text-align: center; }
+.ip-chead { padding: var(--sink, 24mm) 0 var(--sink-b, 10mm); text-align: center; }
 .ip-cnum { margin: 0 0 0.6em; font-family: var(--f-head); font-size: 1.05em; letter-spacing: 0.25em; line-height: 1.3; }
 .ip-cnum-n { display: none; }
 .ip-ctitle { margin: 0; font-family: var(--f-head); font-size: 1.95em; font-weight: 700; line-height: 1.35; letter-spacing: 0.02em; text-wrap: balance; }
 .ip-corn { display: block; width: 14mm; margin: 5mm auto 0; border-top: 0.8pt solid var(--accent); }
-.kind-toc.ip-chead { padding: 10mm 0 7mm; }
+.kind-toc.ip-chead, .kind-index.ip-chead { --sink: 10mm; --sink-b: 7mm; }
 
 /* 書眉與頁碼 */
 .ip-rh { position: absolute; top: max(3mm, calc(var(--mt) - 9mm)); height: 6mm; display: flex; align-items: flex-end; padding-bottom: 1.2mm; border-bottom: var(--hair) solid var(--ink); font-size: 7.5pt; line-height: 1.2; letter-spacing: 0.08em; color: var(--ink); white-space: nowrap; overflow: hidden; }
@@ -177,120 +175,116 @@
 
 /* ============ 模板 ============ */
 
-/* 學術經典：預設樣式即是 */
-.tpl-classic { --accent: #8a1c1c; }
-.tpl-classic .ip-cnum { color: var(--accent); }
+/* 經典學術｜參照：商務印書館、社會科學文獻出版社的學術專著。章名沉到版心約四分之一處，章號宋體疏排，章名黑體，節名置中，書眉細線 */
+.tpl-classic { --accent: #8a1c1c; --sink: 30mm; --sink-b: 12mm; }
+.tpl-classic .ip-cnum { font-family: var(--f-body); font-weight: 400; letter-spacing: 0.4em; color: var(--accent); }
+.tpl-classic .ip-ctitle { font-size: 2em; letter-spacing: 0.06em; }
+.tpl-classic .ip-corn { width: 10mm; margin-top: 7mm; border-top: 0.6pt solid var(--accent); }
+.tpl-classic .ip-h2 { text-align: center; }
 
-/* 現代簡約 */
-.tpl-modern { --accent: #1d4ed8; }
-.tpl-modern .ip-chead { text-align: left; padding: 12mm 0 10mm; }
-.tpl-modern .ip-cnum { margin-bottom: 3mm; }
-.tpl-modern .ip-cnum-t { display: none; }
-.tpl-modern .ip-cnum-n { display: block; font-family: var(--f-sans); font-size: 3.6em; font-weight: 900; line-height: 1; letter-spacing: -0.02em; color: var(--accent); }
-.tpl-modern .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 1.9em; }
-.tpl-modern .ip-corn { margin: 5mm 0 0; width: 12mm; border-top: 2.2pt solid var(--accent); }
+/* 現代學術｜參照：理想國、上海人民出版社的當代人文社科書。章號用細黑體阿拉伯數字，章名靠左，下接一條通欄細線；全書只用黑與一個深藍 */
+.tpl-modern { --accent: #2b4c7e; --sink: 34mm; --sink-b: 12mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-modern .ip-chead { text-align: left; }
+.tpl-modern .ip-cnum { margin-bottom: 4mm; }
+.tpl-modern .ip-cnum-t { display: block; font-family: var(--f-sans); font-size: 0.72em; font-weight: 500; letter-spacing: 0.3em; color: var(--soft); }
+.tpl-modern .ip-cnum-n { display: block; margin-top: 1mm; font-family: var(--f-sans); font-size: 3.2em; font-weight: 300; line-height: 1; color: var(--accent); }
+.tpl-modern .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.9em; letter-spacing: 0.02em; }
+.tpl-modern .ip-corn { margin: 8mm 0 0; width: 100%; border-top: var(--hair) solid var(--ink); }
 .tpl-modern .ip-h { font-family: var(--f-sans); }
-.tpl-modern .ip-h2 { padding-left: 0.6em; border-left: 2.4pt solid var(--accent); line-height: 1.3; }
-.tpl-modern .ip-h3 { color: var(--accent); }
-.tpl-modern .ip-rh { border-bottom: 0; font-family: var(--f-sans); color: var(--soft); letter-spacing: 0.12em; }
-.tpl-modern .ip-folio { font-family: var(--f-sans); font-weight: 700; }
-.tpl-modern .ip-cl, .tpl-modern .ip-tcap .ip-cl { color: var(--accent); }
+.tpl-modern .ip-h3 { font-weight: 500; }
+.tpl-modern .ip-h4 { font-family: var(--f-body); font-weight: 700; }
+.tpl-modern .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-size: 7pt; color: var(--soft); letter-spacing: 0.2em; }
+.tpl-modern .ip-folio { font-family: var(--f-sans); font-weight: 500; }
+.tpl-modern .ip-cl, .tpl-modern .ip-tcap .ip-cl { font-family: var(--f-sans); }
 .tpl-modern .ip-toc.l1 { font-family: var(--f-sans); }
-.tpl-modern .ip-rule span::before { content: ""; display: inline-block; width: 18mm; border-top: 0.8pt solid var(--accent); vertical-align: middle; }
-.tpl-modern .ip-quote { border-left: 1pt solid var(--accent); padding-left: 1em; margin-left: 1em; }
+.tpl-modern .ip-quote { margin-left: 2em; padding-left: 1em; border-left: var(--hair) solid var(--ink); }
 
-/* 文楷雅致 */
-.tpl-literary { --accent: #6b4f2a; }
-.tpl-literary .kind-opening .ip-chead { padding: 34mm 0 14mm; }
-.tpl-literary .ip-cnum { font-family: var(--f-kai); letter-spacing: 0.4em; color: var(--accent); font-weight: 400; }
-.tpl-literary .ip-ctitle { font-family: var(--f-kai); font-weight: 700; letter-spacing: 0.12em; }
-.tpl-literary .ip-corn { width: auto; border: 0; }
-.tpl-literary .ip-corn::before { content: "◇"; color: var(--accent); font-size: 0.9em; }
-.tpl-literary .ip-h { font-family: var(--f-kai); text-align: center; }
-.tpl-literary .ip-rh { border-bottom: 0; justify-content: center !important; font-family: var(--f-kai); color: var(--soft); letter-spacing: 0.3em; }
-.tpl-literary .ip-rule span::before { content: "◇　◇　◇"; color: var(--accent); }
-.tpl-literary .ip-rule { letter-spacing: 0; padding: 0; }
+/* 文楷雅致｜參照：三聯書店、理想國的隨筆與文學書。章名沉到版心三分之一處，全用楷體，不用色塊與符號，書眉置中疏排不加線 */
+.tpl-literary { --accent: #6b4f2a; --sink: 46mm; --sink-b: 16mm; --h2: 1.25em; --h3: 1.08em; }
+.tpl-literary .ip-cnum { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.6em; color: var(--soft); }
+.tpl-literary .ip-ctitle { font-family: var(--f-kai); font-weight: 700; font-size: 1.9em; letter-spacing: 0.16em; }
+.tpl-literary .ip-corn { width: 5mm; margin-top: 8mm; border-top: 0.5pt solid var(--soft); }
+.tpl-literary .ip-h { font-family: var(--f-kai); }
+.tpl-literary .ip-h2 { text-align: center; letter-spacing: 0.12em; }
+.tpl-literary .ip-rh { border-bottom: 0; justify-content: center !important; font-family: var(--f-kai); color: var(--soft); letter-spacing: 0.4em; }
+.tpl-literary .ip-rule span::before { content: "·　·　·"; }
+.tpl-literary .ip-rule { letter-spacing: 0; padding: 0; color: var(--soft); }
 .tpl-literary .ip-quote { color: var(--soft); }
 .tpl-literary .ip-folio { font-family: var(--f-kai); }
 
-/* 古雅版心 */
-.tpl-guji { --accent: #b4232a; }
-.tpl-guji .ip-rh { border-bottom: 1.4pt solid var(--ink); box-shadow: 0 1.1mm 0 -0.75mm var(--ink); padding-bottom: 1.4mm; letter-spacing: 0.25em; }
+/* 古雅版心｜參照：中華書局古籍點校本。書眉粗細雙線、魚尾頁碼是古籍版心的元素；章名宋體重字疏排，上下兩道細線，不用彩色 */
+.tpl-guji { --accent: #9b1c1c; --sink: 26mm; --sink-b: 12mm; --h2: 1.3em; }
+.tpl-guji .ip-rh { border-bottom: 1.2pt solid var(--ink); box-shadow: 0 1mm 0 -0.7mm var(--ink); padding-bottom: 1.4mm; letter-spacing: 0.3em; }
 .tpl-guji .ip-folio { gap: 1.2mm; }
 .tpl-guji .ip-folio::before { content: ""; width: 2.2mm; height: 2.4mm; align-self: center; background: var(--ink); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 62%, 0 100%); }
 .tpl-guji .is-verso > .ip-folio { flex-direction: row-reverse; }
-.tpl-guji .ip-chead { padding: 18mm 0 10mm; }
-.tpl-guji .ip-cnum { color: var(--accent); letter-spacing: 0.5em; }
-.tpl-guji .ip-cnum-t::before { content: "【"; } .tpl-guji .ip-cnum-t::after { content: "】"; }
-.tpl-guji .ip-ctitle { color: var(--accent); font-family: var(--f-body); font-weight: 900; letter-spacing: 0.2em; padding: 3mm 0; border-top: 1.4pt solid var(--accent); border-bottom: 1.4pt solid var(--accent); box-shadow: 0 -1.2mm 0 -0.85mm var(--accent), 0 1.2mm 0 -0.85mm var(--accent); display: inline-block; min-width: 50%; }
+.tpl-guji .ip-cnum { font-family: var(--f-body); font-weight: 400; letter-spacing: 0.6em; }
+.tpl-guji .ip-ctitle { display: inline-block; min-width: 46%; padding: 3.5mm 0; font-family: var(--f-body); font-weight: 900; letter-spacing: 0.3em; border-top: 0.6pt solid var(--ink); border-bottom: 0.6pt solid var(--ink); }
 .tpl-guji .ip-corn { display: none; }
 .tpl-guji .ip-h { font-family: var(--f-body); font-weight: 900; }
-.tpl-guji .ip-h2 { text-align: center; letter-spacing: 0.15em; }
-.tpl-guji .ip-h2::before, .tpl-guji .ip-h2::after { content: "◆"; color: var(--accent); font-size: 0.5em; vertical-align: 0.35em; margin: 0 0.8em; }
-.tpl-guji .ip-cl { color: var(--accent); }
-.tpl-guji .ip-rule span::before { content: "◆　◆　◆"; color: var(--accent); font-size: 0.6em; }
+.tpl-guji .ip-h2 { text-align: center; letter-spacing: 0.25em; }
+.tpl-guji .ip-h4 { font-weight: 700; }
+.tpl-guji .ip-rule span::before { content: "○　○　○"; }
 .tpl-guji .ip-rule { letter-spacing: 0; padding: 0; }
 
-/* 期刊雙欄 */
-.tpl-journal { --accent: #0f766e; }
-.tpl-journal .ip-chead { text-align: left; padding: 4mm 0 6mm; margin-bottom: 4mm; border-top: 2.4pt solid var(--accent); border-bottom: var(--hair) solid var(--ink); }
-.tpl-journal .ip-cnum { margin: 2.5mm 0 1.5mm; font-family: var(--f-sans); font-size: 0.9em; letter-spacing: 0.15em; color: var(--accent); font-weight: 700; }
-.tpl-journal .ip-ctitle { font-size: 1.85em; font-family: var(--f-sans); font-weight: 700; }
+/* 學術論文集｜參照：大學學報、研究年鑑。雙欄、章首靠左在頁頂，上粗下細兩道線框住章名；小標一律黑色 */
+.tpl-journal { --accent: #0f5f58; --sink: 2mm; --sink-b: 5mm; --h2: 1.2em; --h3: 1.06em; }
+.tpl-journal .ip-chead { text-align: left; margin-bottom: 5mm; border-top: 1.6pt solid var(--ink); border-bottom: var(--hair) solid var(--ink); }
+.tpl-journal .ip-cnum { margin: 3mm 0 1.5mm; font-family: var(--f-sans); font-size: 0.82em; font-weight: 500; letter-spacing: 0.25em; color: var(--accent); }
+.tpl-journal .ip-ctitle { font-size: 1.75em; font-family: var(--f-sans); font-weight: 700; }
 .tpl-journal .ip-corn { display: none; }
 .tpl-journal .ip-h { font-family: var(--f-sans); }
-.tpl-journal { --h2: 1.24em; --h3: 1.08em; }
-.tpl-journal .ip-h2 { color: var(--accent); }
+.tpl-journal .ip-h3 { font-weight: 500; }
+.tpl-journal .ip-h4 { font-family: var(--f-body); }
 .tpl-journal .ip-rh { font-family: var(--f-sans); font-size: 7pt; color: var(--soft); }
-.tpl-journal .ip-folio { font-family: var(--f-sans); font-weight: 700; }
-.tpl-journal .ip-cl { color: var(--accent); }
-.tpl-journal .kind-toc .ip-chead, .tpl-journal .kind-toc.ip-chead { border-top-width: 2.4pt; }
+.tpl-journal .ip-folio { font-family: var(--f-sans); font-weight: 500; }
+.tpl-journal .ip-cl { font-family: var(--f-sans); }
 
-/* 教材講義 */
-.tpl-textbook { --accent: #c2410c; }
-.tpl-textbook .ip-chead { margin: calc(-1 * var(--mt)) 0 8mm; padding: calc(var(--mt) + 14mm) 0 10mm; text-align: left; background: var(--accent); color: #fff; box-shadow: 0 0 0 0 var(--accent), 40mm 0 0 0 var(--accent), -40mm 0 0 0 var(--accent); }
-.tpl-textbook .ip-cnum { font-family: var(--f-sans); letter-spacing: 0.1em; opacity: 0.9; }
-.tpl-textbook .ip-cnum-t { display: none; }
-.tpl-textbook .ip-cnum-n { display: block; font-family: var(--f-sans); font-size: 3.4em; font-weight: 900; line-height: 1; }
-.tpl-textbook .ip-ctitle { font-family: var(--f-sans); font-weight: 900; }
+/* 大學教材｜參照：高等教育出版社的大學教材。大號章號用主色，章名黑色，下接主色粗線；節號主色、引文與重點淡底，功能用色但不滿版 */
+.tpl-textbook { --accent: #b4410f; --sink: 22mm; --sink-b: 10mm; --h2: 1.32em; --h3: 1.1em; }
+.tpl-textbook .ip-chead { text-align: left; padding-bottom: 6mm; border-bottom: 2pt solid var(--accent); margin-bottom: 8mm; }
+.tpl-textbook .ip-cnum-t { display: block; font-family: var(--f-sans); font-size: 0.8em; font-weight: 700; letter-spacing: 0.2em; color: var(--accent); }
+.tpl-textbook .ip-cnum-n { display: block; font-family: var(--f-sans); font-size: 3.6em; font-weight: 900; line-height: 1; color: var(--accent); }
+.tpl-textbook .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 1.9em; }
 .tpl-textbook .ip-corn { display: none; }
-.tpl-textbook .kind-toc.ip-chead { margin-top: 0; padding: 6mm 0; box-shadow: none; padding-left: 4mm; }
 .tpl-textbook .ip-h { font-family: var(--f-sans); }
-.tpl-textbook .ip-h2 { display: flex; align-items: baseline; gap: 0.5em; padding-bottom: 0.25em; border-bottom: 1pt solid var(--accent); }
-.tpl-textbook .ip-h2 .ip-hn { margin: 0; padding: 0.05em 0.45em; background: var(--accent); color: #fff; font-size: 0.85em; }
-.tpl-textbook .ip-h3 { color: var(--accent); }
-.tpl-textbook .ip-cl { color: var(--accent); }
+.tpl-textbook .ip-h2 { padding-bottom: 0.2em; border-bottom: 0.6pt solid var(--accent); }
+.tpl-textbook .ip-h2 .ip-hn, .tpl-textbook .ip-h3 { color: var(--accent); }
+.tpl-textbook .ip-h4 { font-family: var(--f-body); }
+.tpl-textbook .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 .tpl-textbook .ip-tbl th { background: var(--tint); }
-.tpl-textbook .ip-quote { margin-left: 0; padding: 0.5em 0.9em; background: var(--tint); font-family: var(--f-body); }
+.tpl-textbook .ip-quote { margin-left: 0; margin-right: 0; padding: 0.5em 1em; background: var(--tint); font-family: var(--f-body); }
 .tpl-textbook .ip-quote + .ip-quote { padding-top: 0; }
 .tpl-textbook .ip-rh { border-bottom-color: var(--accent); font-family: var(--f-sans); }
-.tpl-textbook .ip-folio { font-family: var(--f-sans); font-weight: 900; color: var(--accent); }
+.tpl-textbook .ip-folio { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }
 .tpl-textbook .ip-mk { color: var(--accent); }
 
-/* 西文學術 */
-.tpl-western { --accent: #1f2937; }
+/* 西文學術｜參照：芝加哥大學出版社、普林斯頓大學出版社的學術書。章號小型大寫疏排、章名正體不加粗，小標小型大寫與斜體，段首縮 1.5em、標題後段落不縮 */
+.tpl-western { --accent: #1f2937; --sink: 38mm; --sink-b: 14mm; --h2: 1.15em; --h3: 1em; --h4: 1em; }
 .tpl-western .ip-book, .tpl-western { hanging-punctuation: first allow-end last; }
 .tpl-western em { font-family: inherit; font-style: italic; font-synthesis: style; }
 .tpl-western.is-indent .ip-p { text-indent: 1.5em; }
 .tpl-western .ip-h + .ip-p, .tpl-western .ip-fig + .ip-p, .tpl-western .ip-tbl + .ip-p, .tpl-western .ip-frame > .ip-p:first-child:not(.ip-cont) { text-indent: 0; }
-.tpl-western .ip-cnum { font-family: var(--f-body); font-variant-caps: all-small-caps; letter-spacing: 0.25em; font-size: 1.1em; }
-.tpl-western .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 2.1em; }
-.tpl-western .ip-corn { width: 8mm; border-top-color: var(--ink); }
+.tpl-western .ip-cnum { font-family: var(--f-body); font-weight: 400; font-variant-caps: all-small-caps; letter-spacing: 0.3em; font-size: 1.1em; }
+.tpl-western .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 2.1em; letter-spacing: 0; }
+.tpl-western .ip-corn { width: 8mm; border-top: 0.5pt solid var(--ink); }
 .tpl-western .ip-h { font-family: var(--f-body); }
-.tpl-western .ip-h2 { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: 0.08em; font-size: 1.2em; }
+.tpl-western .ip-h2 { font-weight: 600; font-variant-caps: all-small-caps; letter-spacing: 0.1em; }
 .tpl-western .ip-h3 { font-style: italic; font-synthesis: style; font-weight: 400; }
+.tpl-western .ip-h4 { padding-left: 0; font-style: italic; font-synthesis: style; font-weight: 400; }
 .tpl-western .ip-rh { border-bottom: 0; font-variant-caps: all-small-caps; letter-spacing: 0.15em; font-size: 8pt; }
-.tpl-western .ip-quote { font-family: inherit; font-size: 0.93em; margin: 0.6em 2em; }
+.tpl-western .ip-quote { font-family: inherit; font-size: 0.93em; }
 .tpl-western .ip-rule span::before { content: "*  *  *"; }
 .tpl-western .ip-cl { font-weight: 600; }
 
-/* 疏朗大字 */
-.tpl-airy { --accent: #334155; }
-.tpl-airy .kind-opening .ip-chead { padding: 30mm 0 14mm; }
-.tpl-airy .ip-cnum { font-weight: 400; color: var(--soft); letter-spacing: 0.5em; }
-.tpl-airy .ip-ctitle { font-weight: 500; letter-spacing: 0.1em; }
-.tpl-airy .ip-corn { width: 6mm; border-top-width: 0.6pt; border-top-color: var(--soft); }
+/* 疏朗大字｜參照：大字版與通俗讀物。章名沉到版心三分之一，字重放輕，書眉置中疏排，不用線與色 */
+.tpl-airy { --accent: #334155; --sink: 44mm; --sink-b: 16mm; --h2: 1.3em; }
+.tpl-airy .ip-cnum { font-weight: 400; color: var(--soft); letter-spacing: 0.6em; }
+.tpl-airy .ip-ctitle { font-weight: 500; letter-spacing: 0.12em; }
+.tpl-airy .ip-corn { width: 6mm; border-top: 0.5pt solid var(--soft); }
 .tpl-airy .ip-rh { border-bottom: 0; justify-content: center !important; color: var(--soft); letter-spacing: 0.4em; }
 .tpl-airy .ip-h { font-weight: 500; }
+.tpl-airy .ip-h2 { text-align: center; letter-spacing: 0.1em; }
 
 /* ============ 列印 ============ */
 .ip-sheet { position: relative; break-after: page; }
@@ -305,86 +299,82 @@
   #print-root .ip-page.is-overflow { outline: none; }
 }
 
-/* 黑白極簡 */
-.tpl-mono { --accent: #111; }
-.tpl-mono .ip-chead { text-align: left; padding: 8mm 0 12mm; }
-.tpl-mono .ip-cnum { font-family: var(--f-sans); font-size: 0.85em; letter-spacing: 0.3em; color: var(--soft); }
-.tpl-mono .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.4em; line-height: 1.2; letter-spacing: -0.01em; }
+/* 黑白極簡｜參照：設計與藝術類圖書。全黑體，章名特大靠左，只用黑灰兩色，不用線 */
+.tpl-mono { --accent: #111; --sink: 30mm; --sink-b: 14mm; --h2: 1.35em; --h3: 1.08em; }
+.tpl-mono .ip-chead { text-align: left; }
+.tpl-mono .ip-cnum { font-family: var(--f-sans); font-size: 0.8em; letter-spacing: 0.35em; color: var(--soft); }
+.tpl-mono .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.6em; line-height: 1.18; letter-spacing: -0.01em; }
 .tpl-mono .ip-corn { display: none; }
 .tpl-mono .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: 0.3em; color: var(--soft); }
 .tpl-mono .ip-folio { font-family: var(--f-sans); font-weight: 700; }
 .tpl-mono .ip-h2 { font-weight: 900; }
-.tpl-mono .ip-h3 { font-weight: 500; color: var(--soft); }
-.tpl-mono .ip-quote { font-family: var(--f-sans); font-weight: 300; border-left: 2pt solid #111; padding-left: 1em; margin-left: 0; }
+.tpl-mono .ip-h3 { font-weight: 500; }
+.tpl-mono .ip-h4 { font-family: var(--f-sans); font-weight: 500; color: var(--soft); }
+.tpl-mono .ip-quote { font-family: var(--f-sans); font-weight: 300; border-left: 1.5pt solid #111; padding-left: 1em; margin-left: 0; }
 .tpl-mono .ip-rule span::before { content: "—"; }
 
-/* 政策報告 */
-.tpl-report { --accent: #1e3a5f; }
-.tpl-report .ip-chead { margin: calc(-1 * var(--mt)) 0 7mm; padding: calc(var(--mt) + 10mm) 0 8mm 0; text-align: left; border-bottom: 4pt solid var(--accent); }
-.tpl-report .ip-cnum { display: inline-block; margin: 0 0 3mm; padding: 1mm 3mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.85em; letter-spacing: 0.15em; }
-.tpl-report .ip-ctitle { font-family: var(--f-sans); color: var(--accent); }
+/* 政策研究｜參照：國務院發展研究中心、社科院藍皮書類研究報告。章首在頁頂，深藍章號標籤與粗線，小標深藍黑體，表頭深藍 */
+.tpl-report { --accent: #1e3a5f; --sink: 8mm; --sink-b: 7mm; --h2: 1.3em; --h3: 1.1em; }
+.tpl-report .ip-chead { text-align: left; margin-bottom: 7mm; border-bottom: 2.4pt solid var(--accent); }
+.tpl-report .ip-cnum { display: inline-block; margin: 0 0 3mm; padding: 1mm 3mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.82em; font-weight: 500; letter-spacing: 0.15em; }
+.tpl-report .ip-ctitle { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }
 .tpl-report .ip-corn { display: none; }
-.tpl-report .kind-toc.ip-chead { margin-top: 0; padding-top: 6mm; }
-.tpl-report .ip-h { font-family: var(--f-sans); color: var(--accent); }
-.tpl-report .ip-h2 { padding-bottom: 0.2em; border-bottom: 0.6pt solid var(--accent); }
+.tpl-report .ip-h { font-family: var(--f-sans); }
+.tpl-report .ip-h2 { color: var(--accent); padding-bottom: 0.2em; border-bottom: 0.5pt solid var(--accent); }
+.tpl-report .ip-h4 { font-family: var(--f-body); }
 .tpl-report .ip-tbl th { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
 .tpl-report .ip-tbl tbody tr:nth-child(even) td { background: var(--tint); }
-.tpl-report .ip-cl { color: var(--accent); }
+.tpl-report .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 .tpl-report .ip-rh { border-bottom-color: var(--accent); font-family: var(--f-sans); color: var(--accent); }
-.tpl-report .ip-quote { font-family: var(--f-body); background: var(--tint); padding: 0.5em 0.9em; margin-left: 0; }
+.tpl-report .ip-quote { font-family: var(--f-body); background: var(--tint); padding: 0.5em 1em; margin-left: 0; margin-right: 0; }
 
-/* 雜誌專欄 */
-.tpl-magazine { --accent: #dc2626; }
-.tpl-magazine .ip-chead { text-align: left; padding: 2mm 0 6mm; margin-bottom: 4mm; border-bottom: 1.6pt solid #111; }
-.tpl-magazine .ip-cnum { display: inline-block; padding: 0.6mm 2.5mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.8em; font-weight: 700; letter-spacing: 0.2em; }
+/* 雜誌與文集｜參照：《三聯生活週刊》《讀書》合訂本。雙欄，章首在頁頂，紅色欄目標籤、粗黑章名、粗線分隔 */
+.tpl-magazine { --accent: #c81e1e; --sink: 2mm; --sink-b: 6mm; --h2: 1.28em; }
+.tpl-magazine .ip-chead { text-align: left; margin-bottom: 5mm; border-bottom: 1.6pt solid #111; }
+.tpl-magazine .ip-cnum { display: inline-block; padding: 0.6mm 2.5mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-size: 0.78em; font-weight: 700; letter-spacing: 0.2em; }
 .tpl-magazine .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.3em; line-height: 1.2; }
 .tpl-magazine .ip-corn { display: none; }
 .tpl-magazine .ip-h { font-family: var(--f-sans); font-weight: 900; }
-.tpl-magazine .ip-h2 { color: var(--accent); font-size: 1.28em; }
+.tpl-magazine .ip-h2 { color: var(--accent); }
+.tpl-magazine .ip-h4 { font-weight: 700; }
 .tpl-magazine .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-weight: 700; color: var(--accent); letter-spacing: 0.2em; }
 .tpl-magazine .ip-folio { font-family: var(--f-sans); font-weight: 900; }
 .tpl-magazine .ip-quote { font-family: var(--f-sans); font-weight: 700; font-size: 1.1em; color: var(--accent); margin: 0.6em 0; padding: 0.4em 0; border-top: 1pt solid; border-bottom: 1pt solid; }
 
-/* 法規條文 */
-.tpl-legal { --accent: #374151; }
-.tpl-legal .ip-chead { padding: 12mm 0 8mm; }
+/* 法律與制度｜參照：法律出版社的法規彙編。章、節一律宋體加粗置中疏排，條文號黑體；書眉置中細線 */
+.tpl-legal { --accent: #374151; --sink: 22mm; --sink-b: 10mm; --h2: 1.22em; --h3: 1.06em; }
 .tpl-legal .ip-cnum { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.6em; }
-.tpl-legal .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 1.6em; letter-spacing: 0.2em; }
+.tpl-legal .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 1.6em; letter-spacing: 0.25em; }
 .tpl-legal .ip-corn { display: none; }
-.tpl-legal .ip-h { font-family: var(--f-body); text-align: center; }
-.tpl-legal .ip-h2 { letter-spacing: 0.3em; font-size: 1.25em; }
-.tpl-legal .ip-h3 { text-align: left; }
+.tpl-legal .ip-h { font-family: var(--f-body); }
+.tpl-legal .ip-h2 { text-align: center; letter-spacing: 0.35em; }
 .tpl-legal .ip-rh { justify-content: center !important; border-bottom-width: 0.3pt; }
 .tpl-legal .ip-p strong { font-family: var(--f-sans); }
 
-/* 史書典藏 */
-.tpl-annals { --accent: #9f1239; }
-.tpl-annals .ip-chead { padding: 14mm 0 10mm; }
-.tpl-annals .ip-cnum { display: inline-grid; place-items: center; width: 14mm; height: 14mm; margin-bottom: 5mm; padding: 1mm; background: var(--accent); color: #fff; font-family: var(--f-body); font-weight: 900; font-size: 0.95em; letter-spacing: 0; line-height: 1.15; border-radius: 1mm; }
-.tpl-annals .ip-ctitle { display: inline-block; padding: 3mm 8mm; border: 1.2pt solid var(--ink); outline: 0.4pt solid var(--ink); outline-offset: 1.2mm; font-family: var(--f-body); font-weight: 900; letter-spacing: 0.25em; }
-.tpl-annals .ip-corn { display: none; }
+/* 史書典藏｜參照：中華書局、上海古籍出版社的史學精裝本。章號做成小朱印，章名宋體重字疏排；正文只用墨色，朱色只留給印與書眉線 */
+.tpl-annals { --accent: #9f1239; --sink: 30mm; --sink-b: 12mm; --h2: 1.3em; }
+.tpl-annals .ip-cnum { display: inline-grid; place-items: center; width: 10.5mm; height: 10.5mm; margin-bottom: 7mm; padding: 0.8mm; background: var(--accent); color: #fff; font-family: var(--f-body); font-weight: 700; font-size: 0.78em; letter-spacing: 0; line-height: 1.1; border-radius: 0.6mm; }
+.tpl-annals .ip-ctitle { font-family: var(--f-body); font-weight: 900; font-size: 2em; letter-spacing: 0.3em; }
+.tpl-annals .ip-corn { width: 26mm; margin-top: 7mm; border-top: 0.5pt solid var(--ink); box-shadow: 0 1mm 0 -0.7mm var(--ink); }
 .tpl-annals .ip-h { font-family: var(--f-body); font-weight: 900; }
-.tpl-annals .ip-h2 { color: var(--accent); }
-.tpl-annals .ip-h2 .ip-ht::before { content: "■"; margin-right: 0.5em; font-size: 0.6em; vertical-align: 0.2em; }
-.tpl-annals .ip-rh { border-bottom: 0.8pt solid var(--accent); color: var(--accent); letter-spacing: 0.3em; }
-.tpl-annals .ip-folio { color: var(--accent); font-weight: 700; }
-.tpl-annals .ip-cl { color: var(--accent); }
+.tpl-annals .ip-h2 { text-align: center; letter-spacing: 0.2em; }
+.tpl-annals .ip-h4 { font-weight: 700; }
+.tpl-annals .ip-rh { border-bottom: 0.6pt solid var(--accent); letter-spacing: 0.3em; }
 
-/* 水墨楷韻 */
-.tpl-ink { --accent: #3f3f46; }
-.tpl-ink .ip-chead { padding: 26mm 0 14mm; background: radial-gradient(ellipse 60% 40% at 50% 46%, rgb(0 0 0 / 0.09), transparent 70%); }
-.tpl-ink .ip-cnum { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.5em; color: var(--soft); }
-.tpl-ink .ip-ctitle { font-family: var(--f-kai); font-size: 2.3em; letter-spacing: 0.15em; }
-.tpl-ink .ip-corn { width: 3mm; height: 3mm; border: 0; border-radius: 50%; background: #b91c1c; margin-top: 6mm; }
+/* 水墨楷韻｜參照：書畫與傳統文化圖書。楷體章名沉到版心三分之一，下方一枚小朱點如鈐印；不用底紋 */
+.tpl-ink { --accent: #3f3f46; --sink: 46mm; --sink-b: 16mm; --h2: 1.3em; }
+.tpl-ink .ip-cnum { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.6em; color: var(--soft); }
+.tpl-ink .ip-ctitle { font-family: var(--f-kai); font-weight: 700; font-size: 2.2em; letter-spacing: 0.18em; }
+.tpl-ink .ip-corn { width: 2.6mm; height: 2.6mm; border: 0; border-radius: 50%; background: #a61b1b; margin-top: 8mm; }
 .tpl-ink .ip-h { font-family: var(--f-kai); }
-.tpl-ink .ip-h2 { font-size: 1.35em; letter-spacing: 0.08em; }
+.tpl-ink .ip-h2 { text-align: center; letter-spacing: 0.12em; }
 .tpl-ink .ip-rh { border-bottom: 0; justify-content: center !important; font-family: var(--f-kai); letter-spacing: 0.4em; color: var(--soft); }
 .tpl-ink .ip-folio { font-family: var(--f-kai); }
 .tpl-ink .ip-rule span::before { content: "〇"; color: var(--soft); }
 .tpl-ink .ip-rule { letter-spacing: 0; padding: 0; }
 
-/* 書卷框線 */
-.tpl-scroll { --accent: #78350f; }
+/* 書卷框線｜參照：人民文學出版社的文學經典再版本。版心上下各一道細雙線，頁碼「— 12 —」；章名宋體，節名置中 */
+.tpl-scroll { --accent: #6b3410; --sink: 34mm; --sink-b: 14mm; --h2: 1.28em; }
 .tpl-scroll .ip-page:not(.kind-title):not(.kind-colophon):not(.kind-blank)::before,
 .tpl-scroll .ip-page:not(.kind-title):not(.kind-colophon):not(.kind-blank)::after { content: ""; position: absolute; left: var(--mo); right: var(--mo); border-top: 0.5pt solid var(--accent); box-shadow: 0 1mm 0 -0.75mm var(--accent); }
 .tpl-scroll .ip-page::before { top: calc(var(--mt) - 4mm); }
@@ -393,243 +383,240 @@
 .tpl-scroll .ip-folio { bottom: max(4mm, calc(var(--mb) - 13mm)); }
 .tpl-scroll .ip-folio span::before { content: "— "; }
 .tpl-scroll .ip-folio span::after { content: " —"; }
-.tpl-scroll .ip-cnum { color: var(--accent); letter-spacing: 0.4em; }
-.tpl-scroll .ip-ctitle { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.12em; }
-.tpl-scroll .ip-corn { border-top-color: var(--accent); width: 24mm; }
-.tpl-scroll .ip-h { font-family: var(--f-body); text-align: center; }
-.tpl-scroll .ip-cl { color: var(--accent); }
+.tpl-scroll .ip-cnum { font-family: var(--f-body); color: var(--accent); letter-spacing: 0.5em; }
+.tpl-scroll .ip-ctitle { font-family: var(--f-body); font-weight: 700; letter-spacing: 0.15em; }
+.tpl-scroll .ip-corn { border-top-color: var(--accent); width: 20mm; }
+.tpl-scroll .ip-h { font-family: var(--f-body); }
+.tpl-scroll .ip-h2 { text-align: center; letter-spacing: 0.1em; }
 
-/* 學位論文 */
-.tpl-thesis { --accent: #111827; }
-.tpl-thesis .ip-chead { padding: 6mm 0 8mm; }
-.tpl-thesis .ip-cnum { display: inline; margin: 0; font-size: 1.45em; letter-spacing: 0; font-weight: 700; }
+/* 學位論文｜參照：GB/T 7713.1 學位論文編寫規則。章題「第 1 章　標題」同一行置中，節題靠左，條題靠左；書眉置中、下加粗細雙線 */
+.tpl-thesis { --accent: #111827; --sink: 6mm; --sink-b: 9mm; --h2: 1.24em; --h3: 1.1em; }
+.tpl-thesis .ip-cnum { display: inline; margin: 0; font-family: var(--f-head); font-size: 1.5em; letter-spacing: 0; font-weight: 700; }
 .tpl-thesis .ip-cnum::after { content: "　"; }
-.tpl-thesis .ip-ctitle { display: inline; font-size: 1.45em; }
+.tpl-thesis .ip-ctitle { display: inline; font-size: 1.5em; letter-spacing: 0; }
 .tpl-thesis .ip-corn { display: none; }
-.tpl-thesis .ip-h { font-weight: 700; }
-.tpl-thesis .ip-h2 { text-align: center; font-size: 1.3em; }
-.tpl-thesis .ip-h3 { font-size: 1.12em; }
+.tpl-thesis .ip-h4 { font-family: var(--f-head); }
 .tpl-thesis .ip-rh { justify-content: center !important; border-bottom: 1.5pt solid; box-shadow: 0 0.9mm 0 -0.6mm #111; font-size: 8pt; }
 .tpl-thesis .ip-fig figcaption, .tpl-thesis .ip-tcap { font-family: var(--f-head); }
 
-/* 童趣圓潤 */
-.tpl-kids { --accent: #16a34a; }
-.tpl-kids .ip-chead { padding: 10mm 0 10mm; }
-.tpl-kids .ip-cnum { display: inline-grid; place-items: center; min-width: 16mm; height: 16mm; padding: 0 3mm; border-radius: 8mm; background: var(--accent); color: #fff; letter-spacing: 0; }
+/* 少兒與科普｜參照：少兒科普讀物。大字黑體、圓形章號、寬行距；顏色只用一綠一黃，標題不加底色 */
+.tpl-kids { --accent: #15803d; --sink: 18mm; --sink-b: 12mm; --h2: 1.4em; --h3: 1.15em; }
+.tpl-kids .ip-cnum { display: inline-grid; place-items: center; min-width: 15mm; height: 15mm; padding: 0 3mm; margin-bottom: 4mm; border-radius: 7.5mm; background: var(--accent); color: #fff; letter-spacing: 0; }
 .tpl-kids .ip-cnum-t { display: none; }
-.tpl-kids .ip-cnum-n { display: block; font-family: var(--f-sans); font-weight: 900; font-size: 1.6em; }
+.tpl-kids .ip-cnum-n { display: block; font-family: var(--f-sans); font-weight: 900; font-size: 1.5em; }
 .tpl-kids .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: var(--accent); }
-.tpl-kids .ip-corn { width: 30mm; height: 2.5mm; border: 0; border-radius: 2mm; background: #fde047; }
-.tpl-kids .ip-h2 { display: inline-block; padding: 0.15em 0.7em; border-radius: 1em; background: #fef9c3; }
-.tpl-kids .ip-h3 { color: var(--accent); }
+.tpl-kids .ip-corn { width: 24mm; height: 2mm; margin-top: 6mm; border: 0; border-radius: 1mm; background: #facc15; }
+.tpl-kids .ip-h { font-family: var(--f-sans); }
+.tpl-kids .ip-h2 { color: var(--accent); }
+.tpl-kids .ip-h2 .ip-ht { background: linear-gradient(transparent 62%, #fde68a 62%); }
+.tpl-kids .ip-h4 { font-family: var(--f-sans); }
 .tpl-kids .ip-fig img { border-radius: 3mm; }
 .tpl-kids .ip-folio span { display: inline-grid; place-items: center; min-width: 7mm; height: 7mm; border-radius: 50%; background: var(--accent); color: #fff; font-family: var(--f-sans); font-weight: 700; }
-.tpl-kids .ip-quote { font-family: var(--f-sans); background: #f0fdf4; border-radius: 2mm; padding: 0.5em 0.9em; margin-left: 0; }
+.tpl-kids .ip-quote { font-family: var(--f-sans); background: #f0fdf4; border-radius: 2mm; padding: 0.5em 0.9em; margin-left: 0; margin-right: 0; }
 
-/* 詩集置中 */
-.tpl-poetry { --accent: #57534e; }
+/* 詩集雅韻｜參照：人民文學出版社、北嶽文藝的詩集。詩行置中、不縮排、段間空行；章名楷體疏排沉到版心三分之一 */
+.tpl-poetry { --accent: #57534e; --sink: 50mm; --sink-b: 18mm; --h2: 1.2em; --h3: 1.05em; }
 .tpl-poetry .ip-p:not(.ip-li):not(.ip-ref):not(.ip-endnote):not(.ip-right) { text-align: center !important; text-align-last: center !important; }
 .tpl-poetry .ip-p + .ip-p { margin-top: 0.9em; }
-.tpl-poetry .ip-chead { padding: 34mm 0 14mm; }
-.tpl-poetry .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.3em; font-size: 1.8em; }
-.tpl-poetry .ip-corn { width: auto; border: 0; }
-.tpl-poetry .ip-corn::before { content: "·"; color: var(--soft); font-size: 1.4em; }
-.tpl-poetry .ip-h { text-align: center; font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.2em; }
+.tpl-poetry .ip-cnum { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.6em; color: var(--soft); }
+.tpl-poetry .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.35em; font-size: 1.8em; }
+.tpl-poetry .ip-corn { display: none; }
+.tpl-poetry .ip-h { text-align: center; font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.25em; padding-left: 0; }
+.tpl-poetry .ip-rh { border-bottom: 0; justify-content: center !important; color: var(--soft); letter-spacing: 0.4em; }
 .tpl-poetry .ip-rule span::before { content: "·　·　·"; }
 .tpl-poetry .ip-rule { letter-spacing: 0; padding: 0; }
 .tpl-poetry .ip-folio { color: var(--soft); font-size: 8pt; }
 
-/* 科技手冊 */
-.tpl-tech { --accent: #0369a1; }
-.tpl-tech .ip-chead { text-align: left; padding: 6mm 0 8mm; border-left: 3pt solid var(--accent); padding-left: 5mm; }
-.tpl-tech .ip-cnum { font-family: var(--f-mono); font-size: 0.9em; letter-spacing: 0.05em; color: var(--accent); }
-.tpl-tech .ip-cnum-t::before { content: "// "; }
-.tpl-tech .ip-ctitle { font-family: var(--f-sans); font-size: 1.8em; }
+/* 科技手冊｜參照：人民郵電出版社圖靈系列、O'Reilly 的技術書。章首靠左、章號等寬字，程式碼深色底；小標黑體，節號用主色 */
+.tpl-tech { --accent: #0369a1; --sink: 20mm; --sink-b: 10mm; --h2: 1.3em; --h3: 1.1em; }
+.tpl-tech .ip-chead { text-align: left; padding-bottom: 6mm; border-bottom: var(--hair) solid var(--ink); margin-bottom: 6mm; }
+.tpl-tech .ip-cnum { font-family: var(--f-mono); font-size: 0.88em; letter-spacing: 0.08em; color: var(--accent); }
+.tpl-tech .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.85em; }
 .tpl-tech .ip-corn { display: none; }
+.tpl-tech .ip-h { font-family: var(--f-sans); }
 .tpl-tech .ip-h .ip-hn { font-family: var(--f-mono); color: var(--accent); }
-.tpl-tech .ip-h2 { padding-bottom: 0.2em; border-bottom: 0.5pt solid #cbd5e1; }
+.tpl-tech .ip-h4 { font-family: var(--f-sans); font-weight: 500; }
 .tpl-tech .ip-code { background: #0f172a; color: #e2e8f0; border-left: 0; border-radius: 1mm; }
 .tpl-tech .ip-book code, .tpl-tech code { background: #f1f5f9; padding: 0 0.2em; }
 .tpl-tech .ip-code code { background: none; }
 .tpl-tech .ip-rh { border-bottom: 0; font-family: var(--f-mono); font-size: 7pt; color: var(--soft); }
-.tpl-tech .ip-folio { font-family: var(--f-mono); color: var(--accent); }
-.tpl-tech .ip-quote { font-family: var(--f-sans); background: #f0f9ff; border-left: 2pt solid var(--accent); padding: 0.5em 0.9em; margin-left: 0; }
+.tpl-tech .ip-folio { font-family: var(--f-mono); }
+.tpl-tech .ip-quote { font-family: var(--f-sans); background: #f0f9ff; border-left: 2pt solid var(--accent); padding: 0.5em 0.9em; margin-left: 0; margin-right: 0; }
 .tpl-tech .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 
-/* 北歐留白 */
-.tpl-nordic { --accent: #0d9488; }
-.tpl-nordic .ip-chead { text-align: left; padding: 30mm 0 12mm; }
-.tpl-nordic .ip-cnum { font-family: var(--f-sans); font-weight: 300; font-size: 0.9em; letter-spacing: 0.3em; color: var(--soft); }
-.tpl-nordic .ip-ctitle { font-family: var(--f-sans); font-weight: 300; font-size: 2.1em; letter-spacing: 0.04em; }
-.tpl-nordic .ip-corn { margin: 6mm 0 0; width: 2.4mm; height: 2.4mm; border: 0; border-radius: 50%; background: var(--accent); }
-.tpl-nordic .ip-h { font-weight: 500; }
-.tpl-nordic .ip-h2 { font-size: 1.2em; }
-.tpl-nordic .ip-h2::before { content: ""; display: inline-block; width: 1.6mm; height: 1.6mm; margin-right: 0.6em; border-radius: 50%; background: var(--accent); vertical-align: 0.25em; }
+/* 北歐留白｜參照：生活與設計類圖書。細黑體章名靠左沉到版心三分之一，一枚青色小圓點；小標細黑體，大量留白 */
+.tpl-nordic { --accent: #0d9488; --sink: 48mm; --sink-b: 14mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-nordic .ip-chead { text-align: left; }
+.tpl-nordic .ip-cnum { font-family: var(--f-sans); font-weight: 300; font-size: 0.85em; letter-spacing: 0.35em; color: var(--soft); }
+.tpl-nordic .ip-ctitle { font-family: var(--f-sans); font-weight: 300; font-size: 2.2em; letter-spacing: 0.04em; }
+.tpl-nordic .ip-corn { margin: 7mm 0 0; width: 2.2mm; height: 2.2mm; border: 0; border-radius: 50%; background: var(--accent); }
+.tpl-nordic .ip-h { font-family: var(--f-sans); font-weight: 500; }
+.tpl-nordic .ip-h3 { font-weight: 400; }
+.tpl-nordic .ip-h4 { font-family: var(--f-sans); font-weight: 400; color: var(--soft); }
 .tpl-nordic .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-weight: 300; letter-spacing: 0.25em; color: var(--soft); }
-.tpl-nordic .ip-folio { font-family: var(--f-sans); font-weight: 300; color: var(--accent); }
+.tpl-nordic .ip-folio { font-family: var(--f-sans); font-weight: 300; }
 .tpl-nordic .ip-quote { font-family: var(--f-sans); font-weight: 300; color: var(--soft); }
 
 /* ============ TS-1 新增橫排模板（2026-11） ============ */
 
-/* 高密度學術專著：細線、緊湊、無裝飾 */
-.tpl-compact { --accent: #334155; }
-.tpl-compact .ip-chead { text-align: left; padding: 6mm 0 6mm; border-bottom: var(--hair) solid var(--ink); margin-bottom: 5mm; }
-.tpl-compact .ip-cnum { font-size: 0.85em; letter-spacing: 0.3em; color: var(--soft); margin-bottom: 1.5mm; }
-.tpl-compact .ip-ctitle { font-size: 1.6em; }
+/* 高密度學術專著｜參照：中國社會科學出版社的大部頭專著與文集。章首在頁頂靠左、一道細線，字小行密，無裝飾 */
+.tpl-compact { --accent: #334155; --sink: 6mm; --sink-b: 6mm; --h2: 1.22em; --h3: 1.06em; }
+.tpl-compact .ip-chead { text-align: left; border-bottom: var(--hair) solid var(--ink); margin-bottom: 6mm; }
+.tpl-compact .ip-cnum { font-family: var(--f-body); font-size: 0.85em; letter-spacing: 0.35em; color: var(--soft); margin-bottom: 1.5mm; }
+.tpl-compact .ip-ctitle { font-size: 1.65em; }
 .tpl-compact .ip-corn { display: none; }
-.tpl-compact .ip-h2 { font-size: 1.22em; }
-.tpl-compact .ip-h3 { font-size: 1.06em; }
 .tpl-compact .ip-notes { font-size: 0.82em; line-height: 1.45; }
 .tpl-compact .ip-rh { font-size: 7.5pt; }
 
-/* 跨學科研究：阿拉伯章號色塊、寬切口 */
-.tpl-interdisciplinary { --accent: #0e7490; }
-.tpl-interdisciplinary .ip-chead { text-align: left; padding: 14mm 0 9mm; }
+/* 跨學科研究｜參照：格致出版社、上海三聯的社科譯叢。阿拉伯章號放在主色方塊裡，章名黑體靠左；正文小標一律黑色，圖表說明黑體 */
+.tpl-interdisciplinary { --accent: #0e7490; --sink: 28mm; --sink-b: 11mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-interdisciplinary .ip-chead { text-align: left; }
 .tpl-interdisciplinary .ip-cnum-t { display: none; }
-.tpl-interdisciplinary .ip-cnum-n { display: inline-block; min-width: 11mm; padding: 1.5mm 2.5mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-weight: 900; font-size: 1.5em; line-height: 1; text-align: center; }
-.tpl-interdisciplinary .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; margin-top: 4mm; }
+.tpl-interdisciplinary .ip-cnum-n { display: inline-block; min-width: 11mm; padding: 1.5mm 2.5mm; background: var(--accent); color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: 1.4em; line-height: 1; text-align: center; }
+.tpl-interdisciplinary .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.85em; margin-top: 5mm; }
 .tpl-interdisciplinary .ip-corn { display: none; }
 .tpl-interdisciplinary .ip-h { font-family: var(--f-sans); }
-.tpl-interdisciplinary .ip-h2 { color: var(--accent); }
-.tpl-interdisciplinary .ip-h .ip-hn { color: var(--accent); margin-right: 0.4em; }
+.tpl-interdisciplinary .ip-h .ip-hn { color: var(--accent); }
+.tpl-interdisciplinary .ip-h4 { font-family: var(--f-body); }
 .tpl-interdisciplinary .ip-fig figcaption, .tpl-interdisciplinary .ip-tcap { font-family: var(--f-sans); }
 .tpl-interdisciplinary .ip-cl { color: var(--accent); font-weight: 700; }
-.tpl-interdisciplinary .ip-rh { border-bottom: 0; font-family: var(--f-sans); color: var(--soft); }
+.tpl-interdisciplinary .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: 0.15em; color: var(--soft); }
 
-/* 注釋型學術專著：注釋區更大、更清楚 */
-.tpl-annotated { --accent: #7c2d12; }
-.tpl-annotated .ip-chead { padding: 22mm 0 12mm; }
-.tpl-annotated .ip-cnum { letter-spacing: 0.4em; color: var(--accent); }
-.tpl-annotated .ip-corn { width: 8mm; border-top: 0.6pt solid var(--accent); }
+/* 注釋型學術專著｜參照：北京大學出版社、三聯「哈佛燕京學術系列」。章名置中沉到版心四分之一，節名置中；頁下注通欄細線、字號放大 */
+.tpl-annotated { --accent: #7c2d12; --sink: 30mm; --sink-b: 12mm; }
+.tpl-annotated .ip-cnum { font-family: var(--f-body); letter-spacing: 0.45em; color: var(--accent); }
+.tpl-annotated .ip-ctitle { letter-spacing: 0.06em; }
+.tpl-annotated .ip-corn { width: 8mm; border-top: 0.5pt solid var(--accent); }
 .tpl-annotated .ip-h2 { text-align: center; }
 .tpl-annotated .ip-notes { font-size: 0.81em; line-height: 1.6; margin-top: 1em; padding-top: 0.7em; }
 .tpl-annotated .ip-notes::before { width: 100%; border-top-width: 0.4pt; }
 .tpl-annotated .ip-note + .ip-note { margin-top: 0.15em; }
-.tpl-annotated .ip-fnref { color: var(--accent); }
 
-/* 公共治理：左側章號線、宋體標題 */
-.tpl-governance { --accent: #1e40af; }
-.tpl-governance .ip-chead { text-align: left; padding: 12mm 0 10mm 6mm; border-left: 2.4pt solid var(--accent); }
-.tpl-governance .ip-cnum { color: var(--accent); letter-spacing: 0.25em; font-size: 0.95em; }
-.tpl-governance .ip-ctitle { font-weight: 900; font-size: 1.85em; }
+/* 公共治理｜參照：中國人民大學出版社「公共行政與公共管理經典譯叢」。章首左側一道主色直線，章名宋體重字；節名下細線，其餘黑色 */
+.tpl-governance { --accent: #1e40af; --sink: 26mm; --sink-b: 11mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-governance .ip-chead { text-align: left; padding-left: 6mm; border-left: 2pt solid var(--accent); }
+.tpl-governance .ip-cnum { font-family: var(--f-body); color: var(--accent); letter-spacing: 0.3em; font-size: 0.92em; }
+.tpl-governance .ip-ctitle { font-family: var(--f-body); font-weight: 900; font-size: 1.9em; }
 .tpl-governance .ip-corn { display: none; }
+.tpl-governance .ip-h { font-family: var(--f-body); font-weight: 900; }
 .tpl-governance .ip-h2 { padding-bottom: 0.15em; border-bottom: 0.5pt solid var(--accent); }
-.tpl-governance .ip-h3 { color: var(--accent); }
-.tpl-governance .ip-tbl th { border-bottom-color: var(--accent); color: var(--accent); }
-.tpl-governance .ip-cl { color: var(--accent); }
+.tpl-governance .ip-h4 { font-weight: 700; }
+.tpl-governance .ip-tbl th { border-bottom-color: var(--accent); }
 
-/* 經濟與管理：等寬數字、表格加強 */
-.tpl-economics { --accent: #166534; }
-.tpl-economics .ip-chead { text-align: left; padding: 8mm 0 8mm; border-top: 1.6pt solid var(--accent); }
-.tpl-economics .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-weight: 700; font-size: 0.9em; color: var(--accent); }
-.tpl-economics .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.75em; }
+/* 經濟與管理｜參照：格致出版社「當代經濟學系列」、中國人民大學出版社「經濟科學譯叢」。章首上方主色線，章名黑體靠左；表格數字等寬 */
+.tpl-economics { --accent: #166534; --sink: 24mm; --sink-b: 10mm; --h2: 1.28em; --h3: 1.08em; }
+.tpl-economics .ip-chead { text-align: left; padding-top: calc(var(--sink) - 6mm); border-top: 1.4pt solid var(--accent); }
+.tpl-economics .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-weight: 500; font-size: 0.85em; letter-spacing: 0.2em; color: var(--accent); }
+.tpl-economics .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; }
 .tpl-economics .ip-corn { display: none; }
 .tpl-economics .ip-h { font-family: var(--f-sans); }
+.tpl-economics .ip-h4 { font-family: var(--f-body); }
 .tpl-economics .ip-tbl { font-variant-numeric: tabular-nums lining-nums; }
 .tpl-economics .ip-tbl th { background: #f0fdf4; }
-.tpl-economics .ip-tcap .ip-cl, .tpl-economics .ip-cl { color: var(--accent); }
+.tpl-economics .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 .tpl-economics .ip-folio { font-family: var(--f-sans); }
 
-/* 智庫與研究報告：整寬色帶、重點摘要框 */
-.tpl-thinktank { --accent: #9a3412; }
-.tpl-thinktank .ip-chead { text-align: left; margin: 0 0 8mm; padding: 10mm 6mm 8mm; background: var(--accent); color: #fff; }
-.tpl-thinktank .ip-cnum { font-weight: 700; font-size: 0.9em; letter-spacing: 0.15em; opacity: 0.85; }
-.tpl-thinktank .ip-ctitle { font-weight: 900; font-size: 1.8em; }
+/* 智庫與研究報告｜參照：智庫年度報告。章首一塊主色版頭，章名反白；小標主色，重點摘要框 */
+.tpl-thinktank { --accent: #8a3410; --sink: 0mm; --sink-b: 0mm; --h2: 1.3em; --h3: 1.1em; }
+.tpl-thinktank .ip-chead { text-align: left; margin: 0 0 8mm; padding: 12mm 7mm 9mm; background: var(--accent); color: #fff; }
+.tpl-thinktank .ip-cnum { font-family: var(--f-sans); font-weight: 500; font-size: 0.85em; letter-spacing: 0.2em; opacity: 0.85; }
+.tpl-thinktank .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 1.85em; }
 .tpl-thinktank .ip-corn { display: none; }
+.tpl-thinktank .ip-h { font-family: var(--f-sans); }
 .tpl-thinktank .ip-h2 { color: var(--accent); }
-.tpl-thinktank .ip-h .ip-hn { color: var(--accent); }
-.tpl-thinktank .ip-quote { margin: 0.8em 0; padding: 0.7em 1em; background: #fff7ed; border-left: 3pt solid var(--accent); }
+.tpl-thinktank .ip-h4 { font-family: var(--f-body); }
+.tpl-thinktank .ip-quote { margin: 0.8em 0; padding: 0.7em 1em; background: #fff7ed; border-left: 2.4pt solid var(--accent); }
 .tpl-thinktank .ip-tbl th { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
-.tpl-thinktank .ip-rh { border-bottom: 0; color: var(--accent); font-weight: 700; }
+.tpl-thinktank .ip-rh { border-bottom: 0; font-family: var(--f-sans); color: var(--accent); font-weight: 700; }
 
-/* 英式經典學術：章號字距疏朗、小型大寫書眉 */
-.tpl-british { --accent: #1f2937; }
-.tpl-british .ip-chead { padding: 28mm 0 12mm; }
-.tpl-british .ip-cnum { letter-spacing: 0.6em; font-size: 0.85em; font-weight: 400; }
-.tpl-british .ip-ctitle { font-weight: 400; font-size: 1.7em; letter-spacing: 0.08em; }
+/* 英式經典學術｜參照：牛津、劍橋大學出版社的人文學術書。章名正體不加粗、疏排，節名置中疏排不加粗，小節斜體；書眉小型大寫無線 */
+.tpl-british { --accent: #1f2937; --sink: 42mm; --sink-b: 14mm; --h2: 1.2em; --h3: 1.05em; }
+.tpl-british .ip-cnum { font-family: var(--f-body); letter-spacing: 0.6em; font-size: 0.85em; font-weight: 400; }
+.tpl-british .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 1.8em; letter-spacing: 0.1em; }
 .tpl-british .ip-corn { width: 6mm; border-top: 0.5pt solid var(--ink); }
-.tpl-british .ip-h { font-weight: 400; }
-.tpl-british .ip-h2 { text-align: center; letter-spacing: 0.15em; font-size: 1.22em; }
-.tpl-british .ip-h3 { font-style: italic; }
-.tpl-british .ip-rh { border-bottom: 0; font-variant: small-caps; letter-spacing: 0.12em; }
+.tpl-british .ip-h { font-family: var(--f-body); font-weight: 500; }
+.tpl-british .ip-h2 { text-align: center; letter-spacing: 0.18em; }
+.tpl-british .ip-h3 { font-style: italic; font-synthesis: style; }
+.tpl-british .ip-rh { border-bottom: 0; font-variant: small-caps; letter-spacing: 0.15em; }
 
-/* 美式研究學術：大號章號靠左、黑體小標 */
-.tpl-american { --accent: #9f1239; }
-.tpl-american .ip-chead { text-align: left; padding: 16mm 0 10mm; }
+/* 美式研究學術｜參照：哈佛、耶魯大學出版社的社科書。大號細體章號靠左、章名黑體，下接通欄細線；書眉小字灰色，頁碼置中 */
+.tpl-american { --accent: #8f1d34; --sink: 28mm; --sink-b: 11mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-american .ip-chead { text-align: left; }
 .tpl-american .ip-cnum { margin-bottom: 2mm; }
-.tpl-american .ip-cnum-t { font-family: var(--f-sans); font-size: 0.7em; letter-spacing: 0.2em; color: var(--accent); }
+.tpl-american .ip-cnum-t { font-family: var(--f-sans); font-size: 0.7em; letter-spacing: 0.25em; color: var(--accent); }
 .tpl-american .ip-cnum-n { display: block; font-family: var(--f-sans); font-weight: 300; font-size: 3em; line-height: 1; color: var(--accent); }
 .tpl-american .ip-ctitle { font-family: var(--f-sans); font-weight: 700; }
-.tpl-american .ip-corn { margin: 5mm 0 0; width: 100%; border-top: var(--hair) solid var(--ink); }
+.tpl-american .ip-corn { margin: 6mm 0 0; width: 100%; border-top: var(--hair) solid var(--ink); }
 .tpl-american .ip-h { font-family: var(--f-sans); }
+.tpl-american .ip-h4 { font-family: var(--f-body); }
 .tpl-american .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-size: 7.5pt; color: var(--soft); }
 
-/* 德式理性排印：一律靠左、只用細線 */
-.tpl-german { --accent: #111827; }
-.tpl-german .ip-chead { text-align: left; padding: 20mm 0 12mm; }
-.tpl-german .ip-cnum { font-size: 0.9em; font-weight: 400; letter-spacing: 0.1em; }
-.tpl-german .ip-ctitle { font-weight: 700; font-size: 1.6em; }
-.tpl-german .ip-corn { margin: 4mm 0 0; width: 100%; border-top: var(--hair) solid var(--ink); }
-.tpl-german .ip-h { text-align: left; }
-.tpl-german .ip-h2 { font-size: 1.24em; }
+/* 德式理性排印｜參照：Suhrkamp、德國學術出版的理性版面。標題一律靠左、只用細線，章首沉到版心三分之一 */
+.tpl-german { --accent: #111827; --sink: 40mm; --sink-b: 12mm; --h2: 1.24em; --h3: 1.06em; }
+.tpl-german .ip-chead { text-align: left; }
+.tpl-german .ip-cnum { font-family: var(--f-body); font-size: 0.9em; font-weight: 400; letter-spacing: 0.15em; }
+.tpl-german .ip-ctitle { font-weight: 700; font-size: 1.7em; }
+.tpl-german .ip-corn { margin: 5mm 0 0; width: 100%; border-top: var(--hair) solid var(--ink); }
 .tpl-german .ip-rh { border-bottom: var(--hair) solid var(--ink); justify-content: flex-start !important; }
-.tpl-german .ip-quote { margin-left: 2em; }
 
-/* 瑞士網格：超大粗章名、數字作裝飾 */
-.tpl-swiss { --accent: #dc2626; }
-.tpl-swiss .ip-chead { text-align: left; padding: 4mm 0 8mm; border-top: 4pt solid var(--ink); }
+/* 瑞士網格｜參照：國際主義風格的設計書。全黑體、雙欄，章首頂部粗黑線、特大紅色章號；數字是唯一裝飾 */
+.tpl-swiss { --accent: #dc2626; --sink: 0mm; --sink-b: 8mm; --h2: 1.3em; --h3: 1.08em; }
+.tpl-swiss .ip-chead { text-align: left; padding-top: 4mm; border-top: 4pt solid var(--ink); }
 .tpl-swiss .ip-cnum-t { display: none; }
 .tpl-swiss .ip-cnum-n { display: block; margin-top: 2mm; font-family: var(--f-sans); font-weight: 900; font-size: 4em; line-height: 0.9; color: var(--accent); }
 .tpl-swiss .ip-ctitle { font-family: var(--f-sans); font-weight: 900; font-size: 2.1em; line-height: 1.15; }
 .tpl-swiss .ip-corn { display: none; }
 .tpl-swiss .ip-h { font-family: var(--f-sans); font-weight: 900; }
 .tpl-swiss .ip-h2 { border-top: 1pt solid var(--ink); padding-top: 0.25em; }
+.tpl-swiss .ip-h4 { font-weight: 700; }
 .tpl-swiss .ip-rh { border-bottom: 0; font-family: var(--f-sans); font-weight: 700; }
 .tpl-swiss .ip-folio { font-family: var(--f-sans); font-weight: 900; }
 
-/* 日式精細組版：小標前方塊、極細書眉 */
-.tpl-japanese { --accent: #b91c1c; }
-.tpl-japanese .ip-chead { padding: 20mm 0 12mm; }
-.tpl-japanese .ip-cnum { letter-spacing: 0.5em; font-size: 0.9em; }
-.tpl-japanese .ip-ctitle { font-weight: 700; letter-spacing: 0.12em; }
-.tpl-japanese .ip-corn { width: 2mm; height: 2mm; border: 0; background: var(--accent); }
-.tpl-japanese .ip-h2::before { content: "■"; color: var(--accent); font-size: 0.75em; margin-right: 0.45em; vertical-align: 0.1em; }
-.tpl-japanese .ip-h3::before { content: "□"; font-size: 0.75em; margin-right: 0.45em; vertical-align: 0.1em; }
-.tpl-japanese .ip-rh { border-bottom-width: 0.25pt; font-size: 7pt; letter-spacing: 0.2em; }
+/* 日式精細組版｜參照：岩波書店、みすず書房的學術書（日本語組版處理の要件）。節名佔三行、縮三字，小節佔兩行、縮兩字；書眉極細，全書不用符號與色 */
+.tpl-japanese { --accent: #8b1a1a; --sink: 36mm; --sink-b: 14mm; --h2: 1.25em; --h3: 1.06em; }
+.tpl-japanese .ip-cnum { font-family: var(--f-body); font-weight: 400; letter-spacing: 0.6em; font-size: 0.9em; }
+.tpl-japanese .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 1.85em; letter-spacing: 0.15em; }
+.tpl-japanese .ip-corn { display: none; }
+.tpl-japanese .ip-h { font-family: var(--f-body); font-weight: 700; }
+.tpl-japanese .ip-h2 { padding-left: 3em; margin-block: calc(var(--ln) * 1.2) calc(var(--ln) * 0.8); }
+.tpl-japanese .ip-h3 { padding-left: 2em; margin-block: calc(var(--ln) * 0.6) calc(var(--ln) * 0.4); }
+.tpl-japanese .ip-rh { border-bottom-width: 0.25pt; font-size: 7pt; letter-spacing: 0.25em; }
 
-/* 文獻考據：原文楷體加框 */
-.tpl-critical { --accent: #78350f; }
-.tpl-critical .ip-chead { padding: 20mm 0 10mm; }
-.tpl-critical .ip-cnum { color: var(--accent); letter-spacing: 0.45em; }
+/* 文獻考據｜參照：中華書局「新編諸子集成」、上海古籍的校注本。章號六角括號、章名宋體重字；原文（引文區塊）楷體細框，校記與注每章連續 */
+.tpl-critical { --accent: #78350f; --sink: 28mm; --sink-b: 12mm; --h2: 1.28em; }
+.tpl-critical .ip-cnum { font-family: var(--f-body); color: var(--accent); letter-spacing: 0.45em; }
 .tpl-critical .ip-cnum-t::before { content: "〔"; } .tpl-critical .ip-cnum-t::after { content: "〕"; }
+.tpl-critical .ip-ctitle { font-family: var(--f-body); font-weight: 900; letter-spacing: 0.15em; }
 .tpl-critical .ip-corn { width: 14mm; border-top: 0.5pt solid var(--accent); box-shadow: 0 1mm 0 -0.6mm var(--accent); }
+.tpl-critical .ip-h { font-family: var(--f-body); font-weight: 900; }
+.tpl-critical .ip-h2 { text-align: center; letter-spacing: 0.15em; }
+.tpl-critical .ip-h4 { font-weight: 700; }
 .tpl-critical .ip-quote { font-family: var(--f-kai); margin: 0.8em 0; padding: 0.6em 1em; border: 0.5pt solid var(--accent); }
-.tpl-critical .ip-h2 { color: var(--accent); text-align: center; }
-.tpl-critical .ip-fnref { color: var(--accent); }
 .tpl-critical .ip-notes { line-height: 1.6; }
 
-/* 科學與工程：黑體大章號、等寬程式碼 */
-.tpl-science { --accent: #1d4ed8; }
-.tpl-science .ip-chead { text-align: left; padding: 10mm 0 8mm; border-bottom: 0.8pt solid var(--accent); margin-bottom: 6mm; }
-.tpl-science .ip-cnum-t { font-family: var(--f-sans); font-size: 0.75em; letter-spacing: 0.2em; color: var(--soft); }
-.tpl-science .ip-cnum-n { font-family: var(--f-sans); font-weight: 900; color: var(--accent); font-size: 1.3em; }
-.tpl-science .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.75em; }
+/* 科學與工程｜參照：科學出版社、高等教育出版社的理工教材與專著。章首靠左，章號黑體主色，小節號等寬；程式碼淺底左線 */
+.tpl-science { --accent: #1d4ed8; --sink: 20mm; --sink-b: 8mm; --h2: 1.3em; --h3: 1.1em; }
+.tpl-science .ip-chead { text-align: left; padding-bottom: 6mm; border-bottom: 0.6pt solid var(--ink); margin-bottom: 6mm; }
+.tpl-science .ip-cnum-t { font-family: var(--f-sans); font-size: 0.78em; font-weight: 500; letter-spacing: 0.2em; color: var(--accent); }
+.tpl-science .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; }
 .tpl-science .ip-corn { display: none; }
 .tpl-science .ip-h { font-family: var(--f-sans); }
 .tpl-science .ip-h .ip-hn { font-family: var(--f-mono); color: var(--accent); }
-.tpl-science .ip-code { background: #f8fafc; border-left: 2pt solid var(--accent); }
+.tpl-science .ip-h4 { font-family: var(--f-body); }
+.tpl-science .ip-code { background: #f8fafc; border-left: 1.5pt solid var(--accent); }
 .tpl-science .ip-cl { color: var(--accent); font-family: var(--f-sans); font-weight: 700; }
 
-/* 醫學與健康科學：細色帶章首、小標淡底 */
-.tpl-medical { --accent: #0f766e; }
-.tpl-medical .ip-chead { text-align: left; padding: 6mm 0 8mm; border-top: 3pt solid var(--accent); }
-.tpl-medical .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-size: 0.85em; font-weight: 700; color: var(--accent); letter-spacing: 0.1em; }
-.tpl-medical .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.7em; }
+/* 醫學與健康科學｜參照：人民衛生出版社的醫學教材與專著。章首上方主色線、章名黑體；節名主色加細線，表頭主色；不用底色塊 */
+.tpl-medical { --accent: #0f766e; --sink: 18mm; --sink-b: 9mm; --h2: 1.28em; --h3: 1.08em; }
+.tpl-medical .ip-chead { text-align: left; padding-top: calc(var(--sink) - 6mm); border-top: 2.4pt solid var(--accent); }
+.tpl-medical .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-size: 0.85em; font-weight: 500; color: var(--accent); letter-spacing: 0.15em; }
+.tpl-medical .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; }
 .tpl-medical .ip-corn { display: none; }
 .tpl-medical .ip-h { font-family: var(--f-sans); }
-.tpl-medical .ip-h2 { padding: 0.2em 0.5em; background: #f0fdfa; color: var(--accent); }
+.tpl-medical .ip-h2 { color: var(--accent); padding-bottom: 0.15em; border-bottom: 0.5pt solid var(--accent); }
+.tpl-medical .ip-h4 { font-family: var(--f-body); }
 .tpl-medical .ip-tbl th { background: var(--accent); color: #fff; border-bottom-color: var(--accent); }
-.tpl-medical .ip-cl { color: var(--accent); }
+.tpl-medical .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 .tpl-medical .ip-rh { border-bottom-color: var(--accent); font-family: var(--f-sans); }
 
 /* ============ 索引 ============ */
@@ -753,9 +740,9 @@
 
 /* 直排經典 */
 .tpl-v-classic { --accent: #8a1c1c; }
-.ip-book.tpl-v-classic .ip-ctitle { font-size: 2.1em; letter-spacing: 0.25em; }
-.ip-book.tpl-v-classic .ip-chead { padding-inline-start: 3.2em; }
-.ip-book.tpl-v-classic .ip-chead::after { content: ""; display: block; inline-size: 12mm; margin-block-start: 3mm; margin-inline-start: 0.2em; border-block-start: 0.8pt solid var(--accent); }
+.ip-book.tpl-v-classic .ip-ctitle { font-size: 2.1em; letter-spacing: 0.3em; }
+.ip-book.tpl-v-classic .ip-cnum { font-family: var(--f-body); letter-spacing: 0.5em; }
+.ip-book.tpl-v-classic .ip-chead { padding-inline-start: 4em; margin-block-end: 9mm; }
 .ip-book.tpl-v-classic .ip-h2 { font-size: 1.3em; }
 
 /* 直排古籍：四周雙邊版框 */
@@ -763,8 +750,9 @@
 .tpl-v-guji .ip-page.kind-opening > .ip-body, .tpl-v-guji .ip-page.kind-body > .ip-body, .tpl-v-guji .ip-page.kind-toc > .ip-body, .tpl-v-guji .ip-page.kind-toc-first > .ip-body,
 .tpl-v-guji .ip-page.kind-index > .ip-body, .tpl-v-guji .ip-page.kind-index-first > .ip-body { outline: 1.4pt solid var(--ink); outline-offset: 3mm; box-shadow: 0 0 0 calc(3mm - 2.2pt) #fff, 0 0 0 calc(3mm - 1.6pt) var(--ink); }
 .ip-book.tpl-v-guji .ip-cnum { color: var(--ink); letter-spacing: 0.5em; }
-.ip-book.tpl-v-guji .ip-ctitle { color: var(--accent); font-weight: 900; letter-spacing: 0.35em; }
-.ip-book.tpl-v-guji .ip-h { color: var(--accent); }
+.ip-book.tpl-v-guji .ip-ctitle { font-weight: 900; letter-spacing: 0.4em; }
+.ip-book.tpl-v-guji .ip-chead { padding-inline-start: 3em; }
+.ip-book.tpl-v-guji .ip-h { font-family: var(--f-body); font-weight: 900; }
 .ip-book.tpl-v-guji .ip-rh { letter-spacing: 0.4em; }
 .tpl-v-guji .ip-folio span::before { content: "〔"; } .tpl-v-guji .ip-folio span::after { content: "〕"; }
 
@@ -773,9 +761,8 @@
 .ip-book.tpl-v-literary .ip-chead { padding-inline-start: 5.5em; margin-block-end: 10mm; }
 .ip-book.tpl-v-literary .ip-cnum { font-family: var(--f-kai); letter-spacing: 0.5em; font-weight: 400; }
 .ip-book.tpl-v-literary .ip-ctitle { font-family: var(--f-kai); letter-spacing: 0.3em; }
-.ip-book.tpl-v-literary .ip-chead::after { content: "◇"; display: block; margin-block-start: 3mm; margin-inline-start: 0.4em; color: var(--accent); font-size: 0.9em; }
 .ip-book.tpl-v-literary .ip-rh { font-family: var(--f-kai); color: var(--soft); }
-.tpl-v-literary .ip-rule span::before { content: "◇　◇　◇"; color: var(--accent); }
+.tpl-v-literary .ip-rule span::before { content: "·　·　·"; color: var(--soft); }
 .tpl-v-literary .ip-rule { letter-spacing: 0; }
 
 /* 直排詩詞 */
@@ -790,10 +777,9 @@
 
 /* 直排學術專著：小標編號、細線章首 */
 .tpl-v-academic { --accent: #1f2937; }
-.ip-book.tpl-v-academic .ip-chead { padding-inline-start: 3em; }
+.ip-book.tpl-v-academic .ip-chead { padding-inline-start: 3em; margin-block-end: 8mm; }
 .ip-book.tpl-v-academic .ip-cnum { letter-spacing: 0.4em; color: var(--soft); }
 .ip-book.tpl-v-academic .ip-ctitle { font-size: 1.9em; letter-spacing: 0.2em; font-weight: 900; }
-.ip-book.tpl-v-academic .ip-chead::after { content: ""; display: block; block-size: 100%; margin-inline-start: 0.5em; border-inline-start: var(--hair) solid var(--ink); }
 .ip-book.tpl-v-academic .ip-h2 { font-size: 1.28em; }
 .ip-book.tpl-v-academic .ip-h .ip-hn { margin-block-end: 0.5em; }
 
@@ -803,7 +789,7 @@
 .ip-book.tpl-v-commentary .ip-ctitle { color: var(--accent); letter-spacing: 0.35em; font-weight: 900; }
 .ip-book.tpl-v-commentary .ip-cnum { letter-spacing: 0.5em; }
 .ip-book.tpl-v-commentary .ip-quote { font-size: 0.8em; line-height: 1.8; color: #44403c; margin-block: 0.4em; padding-block-start: 1em; }
-.ip-book.tpl-v-commentary .ip-h { color: var(--accent); }
+.ip-book.tpl-v-commentary .ip-h { font-family: var(--f-body); font-weight: 900; }
 .tpl-v-commentary .ip-folio span::before { content: "〔"; } .tpl-v-commentary .ip-folio span::after { content: "〕"; }
 
 /* ============ 編首頁（TS-2） ============
