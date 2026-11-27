@@ -1,6 +1,7 @@
 import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
+import { runsText } from './markdown';
 import { isHan, isLatinWord } from './typography';
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -242,8 +243,12 @@ export interface RenderCtx {
   tableMeasure?: number;
 }
 
-/** 表內文字字號：正文的 0.8 倍，最小 7.5pt。interior.css 的 .ip-tbl table 用同一公式。 */
-export const tableFontPt = (bodyPt: number) => Math.max(bodyPt * 0.8, 7.5);
+/**
+ * 表格字號（表題、表頭、表內文字、表注同一號）：比正文小一號，取正文的 0.86 倍、最小 7.5pt，
+ * 相當於五號正文配小五號表格、小四正文配五號表格。interior.css 的 .ip-tbl 用同一公式。
+ */
+export const TABLE_SCALE = 0.86;
+export const tableFontPt = (bodyPt: number) => Math.max(bodyPt * TABLE_SCALE, 7.5);
 
 /** 表格內距（左右合計，表格字寬）；與 interior.css 的 padding-inline 一致 */
 const CELL_PAD = 1.1;
@@ -265,6 +270,9 @@ export function cellWidth(runs: Run[]): number {
   }
   return w;
 }
+
+/** 純數字的格子：數字、小數點、千分位、正負號、百分號 */
+const NUMERIC_CELL = /^[-+−–—]?[\d.,，%‰\s]*\d[\d.,，%‰\s]*$/;
 
 /** 西文、數字只在空白處換行：最長一個詞的寬度 */
 const longestToken = (runs: Run[]) => Math.max(0, ...unitChars(runs).join('').split(/\s+/).map((w) => cellWidth([{ t: w }])));
@@ -320,6 +328,7 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
     const ids = from === 0 ? noteIds(b.caption) : [];
     if (b.head && from === 0) for (const c of b.head) ids.push(...noteIds(c));
     for (const row of b.rows.slice(from, to)) for (const c of row) ids.push(...noteIds(c));
+    if (to >= b.rows.length) for (const n of b.note ?? []) ids.push(...noteIds(n));
     return ids;
   }
   if (b.type === 'figure') return noteIds(b.caption);
@@ -370,8 +379,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
         const fit = t != null && cellWidth(c) <= t + 0.01;
         const min = t == null ? longMin : fit ? 0 : t;
         // 表頭與內容一律置中（不跟 Markdown 的對齊標記）
-        const cls = fit ? ' class="ip-nw"' : '';
-        return `<${tag}${cls}>${min ? `<div class="ip-cm" style="min-inline-size:${(min + 0.05).toFixed(2)}em">${html}</div>` : html}</${tag}>`;
+        // 直排時純數字的格子（年份、小數、百分比）一律側轉，免得同一欄裡「2021」直立、「12.35」側躺
+        const num = ctx.vertical && NUMERIC_CELL.test(runsText(c).trim());
+        const cls = [fit ? 'ip-nw' : '', num ? 'ip-num' : ''].filter(Boolean).join(' ');
+        // 會換行的格子：整塊置中，塊內各行靠齊（多行置中會參差不齊）
+        const wrap = !fit;
+        return `<${tag}${cls ? ` class="${cls}"` : ''}>${wrap ? `<div class="ip-cm"${min ? ` style="min-inline-size:${(min + 0.05).toFixed(2)}em"` : ''}>${html}</div>` : html}</${tag}>`;
       };
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
@@ -381,7 +394,9 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
-      return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table></div>`;
+      // 表注只排在表格最後一段的下面
+      const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';
+      return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
     }
     case 'code':
       return `<pre class="ip-code${cont ? ' ip-cont' : ''}">${esc(b.lines.slice(from, to).join('\n'))}</pre>`;

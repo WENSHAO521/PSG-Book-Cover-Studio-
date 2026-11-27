@@ -28,7 +28,7 @@ export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
+  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   | { type: 'rule' }
   | { type: 'pagebreak' };
@@ -315,6 +315,23 @@ function figureWidth(attrs: string | undefined): number | undefined {
   return w >= 10 && w <= 100 ? w : undefined;
 }
 
+/** 表注的開頭：注、說明、資料來源、Note、Source 等，後接冒號 */
+const TABLE_NOTE = /^(?:注|註|附注|附註|说明|說明|资料来源|資料來源|数据来源|數據來源|来源|來源|Notes?|Sources?)\s*\d*\s*[:：]/i;
+
+/** 表格後緊接的「注：」「資料來源：」段落併入表格，排成表注（一律在表下、比正文小、靠左）。 */
+function attachTableNotes(blocks: Block[]) {
+  for (let i = 0; i < blocks.length; i++) {
+    const t = blocks[i]!;
+    if (t.type !== 'table') continue;
+    while (true) {
+      const next = blocks[i + 1];
+      if (next?.type !== 'para' || next.role || !TABLE_NOTE.test(runsText(next.runs).trim())) break;
+      (t.note ??= []).push(next.runs);
+      blocks.splice(i + 1, 1);
+    }
+  }
+}
+
 export function parseChapter(md: string): ParsedChapter {
   const ctx: InlineCtx = { notes: new Map(), inlineCount: { n: 0 } };
   const lines = md.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');
@@ -353,6 +370,7 @@ export function parseChapter(md: string): ParsedChapter {
       j++;
     }
   }
+  attachTableNotes(blocks);
   return { title, titleText, titleId, blocks, notes: ctx.notes };
 }
 

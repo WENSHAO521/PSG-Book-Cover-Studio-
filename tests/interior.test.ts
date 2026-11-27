@@ -250,9 +250,29 @@ describe('body tables', () => {
   const md = '| 地區 | 年份 | 說明 |\n| --- | --- | --- |\n| 北京 | 2020 | 城鄉居民基本養老保險覆蓋率持續提升，財政補助標準逐年提高 |\n| 黑龍江省 | 2021 | 恢復增長 |';
   const ctx = { images: [], script: 'tc' as const, en: false, label: () => '' };
 
-  it('sets table text at 0.8 of the body size, never below 7.5pt', () => {
-    expect(tableFontPt(10.5)).toBeCloseTo(8.4);
-    expect(tableFontPt(9)).toBe(7.5);
+  it('sets table text one size below the body (0.86×), never below 7.5pt', () => {
+    expect(tableFontPt(10.5)).toBeCloseTo(9.03);
+    expect(tableFontPt(12)).toBeCloseTo(10.32);
+    expect(tableFontPt(8)).toBe(7.5);
+  });
+
+  it('turns 注／資料來源 paragraphs right after a table into table notes under the last slice', () => {
+    const b = table(`${md}\n\n資料來源：國家統計局。\n\n注：2021 年起口徑調整。\n\n下一段正文。`);
+    expect(b.note?.map((n) => n.map((r) => r.t).join(''))).toEqual(['資料來源：國家統計局。', '注：2021 年起口徑調整。']);
+    const blocks = parseChapter(`${md}\n\n資料來源：國家統計局。\n\n下一段正文。`).blocks;
+    expect(blocks.map((x) => x.type)).toEqual(['table', 'para']);
+    expect(blockHTML(b, ctx)).toContain('<div class="ip-tnote"><p>資料來源：國家統計局。</p>');
+    expect(blockHTML(b, ctx, 0, 1)).not.toContain('ip-tnote');
+    // 不是緊接在表格後面的「注：」照常是正文
+    expect(parseChapter('正文。\n\n注：說明。').blocks[0]?.type).toBe('para');
+  });
+
+  it('turns every number in a vertical table sideways, so years and decimals match', () => {
+    const b = table('| 年份 | 值 |\n| --- | --- |\n| 2021 | 12.35 |\n| 合計 | 共 2021 項 |');
+    const html = blockHTML(b, { ...ctx, vertical: true });
+    expect(html).toContain('<td class="ip-nw ip-num"><span class="ip-up">2021</span></td>');
+    expect(html).not.toContain('ip-num"><span>共');
+    expect(html).toMatch(/<td class="ip-nw">共 ?<span class="ip-up">2021<\/span>/);
   });
 
   it('keeps short columns on one line and gives the long column the rest', () => {
