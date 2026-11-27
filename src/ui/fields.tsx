@@ -186,6 +186,7 @@ const PATHS: Record<string, string> = {
   up: 'M4 10l4-4 4 4',
   down: 'M4 6l4 4 4-4',
   remove: 'M4 4l8 8M12 4l-8 8',
+  grip: 'M6 3.5v1M10 3.5v1M6 7.5v1M10 7.5v1M6 11.5v1M10 11.5v1',
   undo: 'M5 4L2 7l3 3M2 7h8a4 4 0 010 8H7',
   redo: 'M11 4l3 3-3 3M14 7H6a4 4 0 000 8h3',
   plus: 'M8 3v10M3 8h10',
