@@ -1,5 +1,5 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
-import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -167,6 +167,12 @@ export function wordCount(md: string): number {
   return n + (latin?.length ?? 0);
 }
 
+/** 章首頁章號、章名字號的可調範圍（pt） */
+export const CHAPTER_SIZE = { label: { min: 6, max: 24 }, title: { min: 12, max: 48 } } as const;
+
+/** 章首插畫的預設設定 */
+export const DEFAULT_OPENING_ART: OpeningArt = { mode: 'default', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
+
 /** 版權頁慣用的「千字」寫法。 */
 export const thousandWords = (n: number, script: ChineseScript) => `${Math.max(1, Math.round(n / 1000))} ${script === 'tc' ? '千字' : '千字'}`;
 
@@ -192,6 +198,20 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (['center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
   if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
+  if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
+  if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
+  if (isObj(l.art)) {
+    const a = l.art;
+    out.art = {
+      mode: pick(a.mode, ['default', 'off', 'custom'] as const, 'default'),
+      ...(typeof a.imageId === 'string' && a.imageId ? { imageId: a.imageId } : {}),
+      opacity: num(a.opacity, 100, 10, 100),
+      scale: num(a.scale, 100, 50, 150),
+      x: num(a.x, 0, -50, 50),
+      y: num(a.y, 0, -50, 50),
+      fit: pick(a.fit, ['cover', 'contain'] as const, 'cover'),
+    };
+  }
   return out;
 }
 

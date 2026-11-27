@@ -2,7 +2,8 @@ import { parseChapter, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
-import type { PageSize } from './engine';
+import { usesMasterOpening, type PageSize } from './engine';
+import { artPPI, openingArtFrame } from './masters';
 import type { ComposedVolume } from './compose';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
@@ -102,7 +103,20 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
 
+  // 母版章首的自訂插畫：依插畫框的印刷尺寸檢查解析度
+  const art = layout.art;
+  if (art?.mode === 'custom' && usesMasterOpening(layout)) {
+    const img = art.imageId ? images.find((i) => i.id === art.imageId) : undefined;
+    const frame = openingArtFrame(layout.template, size, art.scale);
+    if (!img) out.push({ id: 'art-missing', severity: 'warning', title: '章首插畫還沒選圖片', detail: '版式設定的「章首插畫」選了自訂圖片，但沒有選圖或圖片已刪除；章首頁暫時印母版插畫。' });
+    else if (frame) {
+      const ppi = artPPI(img, frame, art.fit);
+      if (ppi < 300) out.push({ id: 'art-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首插畫 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` });
+    }
+  }
+
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
+  if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });

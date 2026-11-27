@@ -70,6 +70,9 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--paren-scale': `${layout.parenScale}em`,
     '--f-lq': `"${LATIN[layout.bodyFont]}", serif`,
     ...(isMasterId(layout.template) ? masterVars(layout.template) : {}),
+    ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
+    ...(layout.chapterTitleSize ? { '--c-title': `${layout.chapterTitleSize}pt` } : {}),
+    ...(layout.art && layout.art.opacity < 100 ? { '--art-opacity': String(layout.art.opacity / 100) } : {}),
   };
 }
 
@@ -552,7 +555,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
-    if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, c.number, c.label);
+    if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
     pages.push(page);
     pageNoteOrder = [];
     m.reset(page.kind, cols, page.span);
