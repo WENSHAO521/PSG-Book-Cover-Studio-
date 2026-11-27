@@ -78,11 +78,13 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   for (const c of chapters) {
     if (!c.md.includes('$')) continue;
     const title = chapterTitle(c.md) || '未命名章節';
-    const { blocks, notes } = parseChapter(c.md);
+    const { blocks, notes, title: titleRuns } = parseChapter(c.md);
     const list: [string, boolean][] = [];
     const scan = (runs: Run[] | null | undefined) => { for (const r of runs ?? []) if (r.math !== undefined) list.push([r.math, false]); };
-    // 段落、標題、圖說、表題、表頭、表格內文、表注與注釋裡的行內公式都要檢查
+    // 章名、段落、標題、框題、圖說、表題、表頭、表格內文、表注與注釋裡的行內公式都要檢查
+    scan(titleRuns);
     for (const b of blocks) {
+      if ('box' in b && b.box?.title) scan(b.box.title);
       if (b.type === 'math') list.push([b.tex, true]);
       else if (b.type === 'para' || b.type === 'heading') scan(b.runs);
       else if (b.type === 'figure') scan(b.caption);
