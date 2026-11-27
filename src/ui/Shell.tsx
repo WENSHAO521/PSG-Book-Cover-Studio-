@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadProject } from '../core/storage';
 import type { Project } from '../core/types';
 import { Icon, Wordmark } from './fields';
@@ -9,6 +9,7 @@ import { volumeName } from '../core/project';
 import { flushSave, scheduleSave } from './saver';
 import { VersionsDialog } from './Versions';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
+import { useLayoutPrefs } from './layoutPrefs';
 
 export const WORKSPACE_LABEL: Record<Workspace, string> = {
   info: '出版資訊',
@@ -77,12 +78,23 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
     return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
   }
   return (
-    <div className="shell">
+    <ShellFrame>
       <GlobalNav project={project} current={route.ws} />
       <div className="shell-main">
         <Session project={project} />
         {children(project)}
       </div>
+    </ShellFrame>
+  );
+}
+
+/** 外框套上面板寬度與專注模式。 */
+function ShellFrame({ children }: { children: ReactNode }) {
+  const panelW = useLayoutPrefs((s) => s.panelW);
+  const focus = useLayoutPrefs((s) => s.focus);
+  return (
+    <div className={`shell${focus ? ' is-focus' : ''}`} style={panelW ? ({ '--panel-w': `${panelW}px` } as CSSProperties) : undefined}>
+      {children}
     </div>
   );
 }
@@ -155,6 +167,8 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const [versions, setVersions] = useState(false);
+  const focus = useLayoutPrefs((s) => s.focus);
+  const toggleFocus = useLayoutPrefs((s) => s.toggleFocus);
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
@@ -175,6 +189,9 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         </button>
         <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={() => setVersions(true)}>
           <Icon name="history" />
+        </button>
+        <button type="button" className="icon-btn" aria-label="專注模式" aria-pressed={focus} title={focus ? '顯示面板' : '專注模式：收起面板，只看畫布或書頁'} onClick={toggleFocus}>
+          <Icon name="focus" />
         </button>
         {children}
       </div>

@@ -9,6 +9,7 @@ import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
 import { COVER_SECTIONS, fieldRoute, navigate, projectRoute, routeHref, takeAction } from './route';
 import { ProjectHeader } from './Shell';
+import { PanelResizer } from './PanelResizer';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { ImageExport } from './ImageExport';
@@ -59,6 +60,7 @@ export function CoverWorkbench({ project, section }: { project: Project; section
     <div className="workbench">
       <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
       <aside className="panel panel-edit" aria-label="編輯">
+        <PanelResizer />
         <nav className="tabs" aria-label="編輯分頁">
           {COVER_SECTIONS.map((s) => (
             <a key={s} className="tab" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}

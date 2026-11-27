@@ -27,6 +27,8 @@ import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
 import { ProjectHeader } from './Shell';
+import { PanelResizer } from './PanelResizer';
+import { Fold } from './Fold';
 import { MissingImages, StructureTree } from './manuscript/Structure';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -129,6 +131,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     >
       <InteriorTopBar project={project} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
+        <PanelResizer />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
           {tabs.map((t) => (
             <a key={t} className="tab" href={routeHref(interiorTabRoute(project.id, t))} aria-current={t === tab ? 'page' : undefined}
@@ -795,8 +798,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />
         <Toggle label="段首縮排兩字" checked={l.indent} onChange={(v) => set('indent', v)} />
       </fieldset>
-      <fieldset className="group">
-        <legend className="group-title">標點與中英混排</legend>
+      <Fold id="layout.punct" title="標點與中英混排">
         <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
           hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
         {l.punct && (
@@ -808,7 +810,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         {l.parenFont !== 'none' && (
           <NumberInput name="layout.parenScale" label="括號內字號" unit="倍" value={l.parenScale} step={0.05} min={0.7} max={1.2} onChange={(v) => set('parenScale', Math.round(v * 100) / 100)} hint="全形括號（）裡的文字換成上面選的字體與大小，括號本身照正文字體" />
         )}
-      </fieldset>
+      </Fold>
       <fieldset className="group">
         <legend className="group-title">版心</legend>
         <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
@@ -824,19 +826,17 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
           <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行{vertical ? '（直行）' : ''}</dd>
         </dl>
       </fieldset>
-      <fieldset className="group">
-        <legend className="group-title">章節與注釋</legend>
+      <Fold id="layout.chapters" title="章節與注釋">
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
-      </fieldset>
-      <fieldset className="group">
-        <legend className="group-title">書眉與頁碼</legend>
+      </Fold>
+      <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
         <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
         <Segmented label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['top-outer', '上方外側']]} onChange={(v) => set('folio', v)} />
-      </fieldset>
+      </Fold>
     </>
   );
 }

@@ -5,6 +5,7 @@ import { Canvas } from './Canvas';
 import { fieldRoute, navigate, type SectionId } from './route';
 import { SectionPanel, sectionOf } from './Sections';
 import { InfoTabs, ProjectHeader } from './Shell';
+import { PanelResizer } from './PanelResizer';
 import { useEditor } from './store';
 
 type FormPanel = 'book' | 'volumes' | 'spec';
@@ -28,6 +29,7 @@ export function InfoWorkbench({ project, panel }: { project: Project; panel: For
     <div className="workbench info-bench">
       <ProjectHeader project={project} title="出版資訊" />
       <aside className="panel panel-edit" aria-label="出版資訊">
+        <PanelResizer />
         <InfoTabs project={project} current={panel} />
         <div className="panel-scroll">
           <SectionPanel project={project} book={book} section={panel} />
