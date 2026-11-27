@@ -83,7 +83,7 @@
 /* 表：學術三線表。
    字號：表題、表頭、表內文字、表注同一號，比正文小一號（正文的 0.86 倍，最小 7.5pt；render.ts tableFontPt 同一公式）。
    行距 1.45；每列上下各 0.3 字；欄與欄之間約 1.1 字（render.ts CELL_PAD）；頂線、底線 1pt，欄目線 0.5pt。
-   表前表後各空約 0.7 行正文。表格、圖、表題、圖說、表注、格內文字（含換行的多行）一律置中。 */
+   表前表後各空約 0.7 行正文。表格、圖、表題、圖說、格內文字（含換行的多行）一律置中；表注靠左。 */
 .ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.7) 0; font-size: max(calc(var(--fs) * 0.86), 7.5pt); line-height: 1.45; text-indent: 0; }
 .ip-tcap { margin: 0 0 0.5em; line-height: 1.45; text-indent: 0 !important; text-align: center !important; }
 .ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
@@ -98,8 +98,8 @@
 .ip-tbl .ip-nw { white-space: nowrap; }
 /* 會換行的格子：各行置中；text-wrap: pretty 讓各行長短接近，避免末行只剩一個字 */
 .ip-tbl .ip-cm { display: inline-block; max-inline-size: 100%; text-align: center; text-wrap: pretty; vertical-align: middle; }
-/* 表注：表下置中、與表格同號 */
-.ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: center; text-wrap: pretty; }
+/* 表注：表下靠左、與表格同號 */
+.ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; text-align-last: start; }
 .ip-tnote p { margin: 0; text-indent: 0; }
 /* 寬表放不進單欄時跨欄排在頁首 */
 .ip-span .ip-tbl:first-child { margin-block-start: 0; }
