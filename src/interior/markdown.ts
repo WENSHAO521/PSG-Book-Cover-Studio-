@@ -380,7 +380,7 @@ export function parseChapter(md: string): ParsedChapter {
   return { title, titleText, titleId, blocks, notes: ctx.notes };
 }
 
-function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string) => boolean): Block[] {
+function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string) => boolean, nested = false): Block[] {
   const blocks: Block[] = [];
   let para: string[] = [];
   const flushPara = () => {
@@ -391,8 +391,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     para = [];
   };
   let i = 0;
-  // 首行的 YAML front matter
-  if (lines[0]?.trim() === '---') {
+  // 首行的 YAML front matter（只看整份稿件開頭，不看引文、對齊區塊裡面）
+  if (!nested && lines[0]?.trim() === '---') {
     const end = lines.findIndex((l, j) => j > 0 && (l.trim() === '---' || l.trim() === '...'));
     if (end > 0 && lines.slice(1, end).every((l) => /^\s*[\w-]+\s*:|^\s*$|^\s+-/.test(l))) i = end + 1;
   }
@@ -523,9 +523,15 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (div) {
       flushPara();
       const inner: string[] = [];
-      while (++i < lines.length && !DIV_CLOSE.test(lines[i]!.trim())) inner.push(lines[i]!);
+      // 區塊裡的程式碼可以有字面上的 :::，不當結尾
+      let code: string | null = null;
+      while (++i < lines.length && (code || !DIV_CLOSE.test(lines[i]!.trim()))) {
+        const f = /^(`{3,}|~{3,})/.exec(lines[i]!.trim());
+        if (f && (!code || f[1]!.startsWith(code))) code = code ? null : f[1]!;
+        inner.push(lines[i]!);
+      }
       const role = /center/i.test(div[1]!) ? 'center' : 'right';
-      for (const b of parseBlocks(inner, ctx)) blocks.push(b.type === 'para' && !b.role ? { ...b, role } : b);
+      for (const b of parseBlocks(inner, ctx, undefined, true)) blocks.push(b.type === 'para' && !b.role ? { ...b, role } : b);
       continue;
     }
     // 落單的 ::: 不排出來
@@ -542,7 +548,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         i++;
       }
       i--;
-      for (const b of parseBlocks(quote, ctx)) {
+      for (const b of parseBlocks(quote, ctx, undefined, true)) {
         if (b.type === 'para') blocks.push({ ...b, role: b.role ?? 'quote' });
         else blocks.push(b);
       }
