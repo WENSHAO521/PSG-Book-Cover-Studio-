@@ -77,21 +77,34 @@ export const bookClass = (layout: InteriorLayout) =>
 
 export const bookLang = (layout: InteriorLayout) => (layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
-/** 預先下載用到的字型切片，量測才準。 */
+/** 各字型描述已經載入過的字元：同一個字只載入一次 */
+const loadedChars = new Map<string, Set<string>>();
+
+/**
+ * 預先下載用到的字型切片，量測才準。
+ * 只把還沒載入過的字交給 document.fonts.load：一章幾萬字時，每次重排都整章丟進去會卡住主執行緒好幾百毫秒，
+ * 打字時每停一下就頓一次。
+ */
 export async function loadFonts(layout: InteriorLayout, text: string): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return;
   const size = `${layout.fontSize}pt`;
-  const sample = text.length > 60000 ? text.slice(0, 60000) : text || '永';
+  const unique = new Set(text || '永');
   const jobs: Promise<unknown>[] = [];
   const roles = new Set<FontRole>([layout.bodyFont, layout.headFont, 'kai', 'sans']);
   if (layout.parenFont !== 'none') roles.add(layout.parenFont);
+  const want = (font: string, chars: Iterable<string>) => {
+    let seen = loadedChars.get(font);
+    if (!seen) loadedChars.set(font, (seen = new Set()));
+    let fresh = '';
+    for (const ch of chars) if (!seen.has(ch)) { seen.add(ch); fresh += ch; }
+    if (!fresh) return;
+    jobs.push(document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); }));
+  };
   for (const role of roles) {
     const families = fontStack(role, layout).slice(0, 4);
-    for (const weight of [400, 700]) {
-      jobs.push(document.fonts.load(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, sample).catch(() => undefined));
-    }
+    for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);
   }
-  jobs.push(document.fonts.load(`400 ${size} "IBM Plex Mono"`, 'abc').catch(() => undefined));
+  want(`400 ${size} "IBM Plex Mono"`, 'abc');
   await Promise.all(jobs);
 }
 
@@ -178,7 +191,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     parsed.blocks = parsed.blocks.map((b): Block => {
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
       if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
-      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))) };
+      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
       return b;
     });
     for (const [id, runs] of parsed.notes) parsed.notes.set(id, markRuns(runs, terms));
@@ -198,7 +211,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     parsed.blocks = parsed.blocks.map((b): Block => {
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
       if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
-      if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)) };
+      if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
       return b;
     });
     for (const [id, runs] of parsed.notes) parsed.notes.set(id, fix(runs));
@@ -222,7 +235,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? b.rows.flat().map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   return { id: ch.id, kind: ch.kind, number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
@@ -300,6 +313,17 @@ export class Measurer {
     this.notes = this.page.querySelector('.ip-notes')!;
   }
 
+  /** 頁首跨欄區（章首標題、跨欄表格） */
+  get span(): HTMLDivElement {
+    return this.page.querySelector('.ip-span')!;
+  }
+
+  /** 版心在排列方向上的長度（橫排為高，直排為寬） */
+  get bodySize(): number {
+    const b = this.page.querySelector<HTMLElement>('.ip-body')!;
+    return this.vertical ? b.clientWidth : b.clientHeight;
+  }
+
   append(parent: HTMLElement, html: string): HTMLElement | null {
     if (!html) return null;
     parent.insertAdjacentHTML('beforeend', html);
@@ -339,7 +363,41 @@ export class Measurer {
 
 interface Slice { html: string; noteIds: string[] }
 
+/** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
+  const g = paginateSteps(c, m, layout, images);
+  let r = g.next();
+  while (!r.done) r = g.next();
+  return r.value;
+}
+
+/** 讓出主執行緒（比 setTimeout(0) 快，不受 4ms 下限影響） */
+const yieldToMain = () => new Promise<void>((resolve) => {
+  const ch = new MessageChannel();
+  ch.port1.onmessage = () => resolve();
+  ch.port2.postMessage(null);
+});
+
+/**
+ * 排一章，每排約 budget 毫秒就讓出主執行緒，打字、捲動不會被長章節卡住。
+ * alive() 回傳 false（稿件又改了）就中途放棄，回傳 null。
+ */
+export async function paginateChapterAsync(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[], alive: () => boolean, budget = 10): Promise<ChapterLayout | null> {
+  const g = paginateSteps(c, m, layout, images);
+  let t = performance.now();
+  let r = g.next();
+  while (!r.done) {
+    if (performance.now() - t > budget) {
+      await yieldToMain();
+      if (!alive()) return null;
+      t = performance.now();
+    }
+    r = g.next();
+  }
+  return r.value;
+}
+
+function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): Generator<void, ChapterLayout> {
   const cols = layout.columns;
   const en = layout.template === 'western';
   const pages: PageData[] = [];
@@ -384,6 +442,17 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     }
   };
 
+  // 多欄時放不進一欄的寬表：跨欄排在下一頁的頁首，正文照常接排
+  const spanQueue: Slice[] = [];
+  let spanMeasure: number | undefined;
+  const putSpan = (s: Slice) => {
+    page.span = s.html;
+    m.reset(page.kind, cols, page.span);
+    const notes = notesHTML(s.noteIds);
+    for (const h of notes) m.append(m.notes, h);
+    page.notes.push(...notes);
+    commitNotes(s.noteIds);
+  };
   const startPage = (opening: boolean) => {
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     pages.push(page);
@@ -394,7 +463,10 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
       const f = m.frames[0]!;
       const px = vertical ? f.clientHeight : f.clientWidth;
       if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+      const sp = vertical ? m.span.parentElement!.clientHeight : m.span.parentElement!.clientWidth;
+      if (sp > 0) spanMeasure = sp / (tableFontPt(layout.fontSize) * PX_PER_PT);
     }
+    if (!opening && spanQueue.length) putSpan(spanQueue.shift()!);
   };
   const frameEmpty = () => !m.frames[fi]!.firstElementChild;
   const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild;
@@ -486,6 +558,30 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
     return Math.max(1, cut - from);
   };
 
+  /** 多欄排版裡的寬表：一欄放不下（欄寬撐破）而整頁寬放得下時，改為跨欄，排在本頁（空白頁）或下一頁的頁首。 */
+  const spanTable = (b: Block): boolean => {
+    if (cols < 2 || b.type !== 'table' || spanMeasure === undefined) return false;
+    const narrow = sliceOf(b, 0, Infinity, false, false);
+    const el = m.append(m.frames[fi]!, narrow.html);
+    const t = el?.querySelector('table');
+    const f = m.frames[fi]!;
+    const wide = !!t && (vertical ? t.offsetHeight > f.clientHeight + 1 : t.offsetWidth > f.clientWidth + 1);
+    el?.remove();
+    if (!wide) return false;
+    const keep = tableMeasure;
+    tableMeasure = spanMeasure;
+    const s = sliceOf(b, 0, Infinity, false, false);
+    tableMeasure = keep;
+    // 跨欄後至少還要留三行正文的地方，否則照常排（會拆開或標示超出版心）
+    const probe = m.append(m.span, s.html);
+    const size = m.blockSize(probe);
+    probe?.remove();
+    if (size > m.bodySize - m.lineH * 3) return false;
+    if (pageEmpty() && !page.span && !spanQueue.length) putSpan(s);
+    else spanQueue.push(s);
+    return true;
+  };
+
   const placeSplittable = (b: Block) => {
     const n = blockUnits(b);
     let from = 0;
@@ -530,6 +626,12 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
           } else justifyLast = false;
         }
       }
+      // 表格：本頁至少留三列（六列以內的小表不拆），續頁至少兩列，否則整個表移到下一欄
+      if (b.type === 'table' && k > 0 && from + k < n) {
+        const left = n - from;
+        if (!frameEmpty() && k < (left <= 6 ? left : 3)) k = 0;
+        else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
+      }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
       if (k > 0) {
         tryPlace(sliceOf(b, from, from + k, cont, justifyLast), true);
@@ -572,15 +674,21 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
       if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
       return;
     }
+    if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);
   };
-  c.blocks.forEach((b, i) => place(b, i, c.blocks));
+  for (let i = 0; i < c.blocks.length; i++) {
+    place(c.blocks[i]!, i, c.blocks);
+    yield;
+  }
   // 章末還沒放的圖
   let guard = 0;
   while (deferred.length && guard++ < 200) {
     nextFrame();
   }
+  // 章末還沒排的跨欄表
+  while (spanQueue.length && guard++ < 400) startPage(false);
   if (endnotes && chapterNotes.size) {
     const title = en ? 'Notes' : layout.script === 'tc' ? '註釋' : '注释';
     const tail: Block[] = [

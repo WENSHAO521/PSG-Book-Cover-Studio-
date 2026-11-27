@@ -7,7 +7,7 @@ import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
-import { collectAnchors, loadFonts, Measurer, paginateChapter, prepareChapter, resolveRefs } from './engine';
+import { collectAnchors, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -155,7 +155,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
             if (!l) {
               await loadFonts(layout, pc.text);
               if (!alive) return;
-              l = paginateChapter(pc, m, layout, interior.images);
+              // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
+              const laid = await paginateChapterAsync(pc, m, layout, interior.images, () => alive);
+              if (!laid || !alive) return;
+              l = laid;
               remember(key, l);
               // 讓出主執行緒，打字不卡
               await new Promise((r) => setTimeout(r, 0));
