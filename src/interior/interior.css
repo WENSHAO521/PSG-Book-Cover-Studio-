@@ -83,7 +83,7 @@
 /* 表：學術三線表。
    字號：表題、表頭、表內文字、表注同一號，比正文小一號（正文的 0.86 倍，最小 7.5pt；render.ts tableFontPt 同一公式）。
    行距 1.45；每列上下各 0.3 字；欄與欄之間約 1.1 字（render.ts CELL_PAD）；頂線、底線 1pt，欄目線 0.5pt。
-   表前表後各空約 0.7 行正文。單行的格子置中；會換行的格子整塊置中、塊內各行靠左。 */
+   表前表後各空約 0.7 行正文。表格、圖、表題、圖說、格內文字（含換行的多行）一律置中；表注靠左。 */
 .ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.7) 0; font-size: max(calc(var(--fs) * 0.86), 7.5pt); line-height: 1.45; text-indent: 0; }
 .ip-tcap { margin: 0 0 0.5em; line-height: 1.45; text-indent: 0 !important; text-align: center !important; }
 .ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
@@ -96,10 +96,10 @@
 .ip-tbl tr > :last-child { padding-inline-end: 0.25em; }
 /* 短欄（兩到六個字）不換行，免得被擠成一字一行 */
 .ip-tbl .ip-nw { white-space: nowrap; }
-/* 會換行的格子：整塊在格內置中，塊內各行靠左（不兩端對齊，窄格裡字距不會被拉開）；text-wrap: pretty 避免末行只剩一個字 */
-.ip-tbl .ip-cm { display: inline-block; max-inline-size: 100%; text-align: start; text-wrap: pretty; vertical-align: middle; }
-/* 表注：表下、靠左、與表格同號 */
-.ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; }
+/* 會換行的格子：各行置中；text-wrap: pretty 讓各行長短接近，避免末行只剩一個字 */
+.ip-tbl .ip-cm { display: inline-block; max-inline-size: 100%; text-align: center; text-wrap: pretty; vertical-align: middle; }
+/* 表注：表下靠左、與表格同號 */
+.ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; text-align-last: start; }
 .ip-tnote p { margin: 0; text-indent: 0; }
 /* 寬表放不進單欄時跨欄排在頁首 */
 .ip-span .ip-tbl:first-child { margin-block-start: 0; }
@@ -520,13 +520,13 @@
 /* 圖：圖片不旋轉，圖說直排在左 */
 .ip-book.is-vertical .ip-fig { margin: 0; margin-block: 0.9em; }
 .ip-book.is-vertical .ip-fig img { margin: 0; margin-inline: auto; max-width: none; max-height: 100%; }
-.ip-book.is-vertical .ip-fig figcaption { margin: 0; margin-block-start: 0.5em; }
+.ip-book.is-vertical .ip-fig figcaption { margin: 0; margin-block-start: 0.5em; text-align: center; }
 .ip-book.is-vertical .ip-missing { width: 32cqw !important; height: 45cqh; aspect-ratio: auto; max-height: none; margin: 0; margin-inline: auto; }
 
 /* 表：直排表格，表頭在右，三線改為直線 */
 .ip-book.is-vertical .ip-tbl { margin: 0; margin-block: calc(var(--fs) * var(--lh) * 0.7); }
-.ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.45em; text-align: start !important; }
-.ip-book.is-vertical .ip-tbl table { width: auto; inline-size: auto; max-inline-size: 100%; border: 0; border-block-start: 1pt solid var(--ink); border-block-end: 1pt solid var(--ink); }
+.ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.45em; text-align: center !important; }
+.ip-book.is-vertical .ip-tbl table { width: auto; inline-size: auto; max-inline-size: 100%; margin-inline: auto; border: 0; border-block-start: 1pt solid var(--ink); border-block-end: 1pt solid var(--ink); }
 .ip-book.is-vertical .ip-tbl th { border: 0; border-block-end: 0.5pt solid var(--ink); vertical-align: middle; }
 .ip-book.is-vertical .ip-tbl td { vertical-align: middle; }
 .ip-book.is-vertical .ip-tbl .ip-num .ip-up { text-orientation: mixed; }
