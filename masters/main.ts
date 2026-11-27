@@ -510,6 +510,7 @@ function render() {
     const fsel = b.dataset.f!;
     document.querySelectorAll<HTMLElement>('.series').forEach((sec) => { sec.hidden = !(fsel === 'all' || fsel === 'sample' || sec.dataset.series === fsel); });
     document.querySelectorAll<HTMLElement>('.m-card').forEach((c) => { c.hidden = fsel === 'sample'; });
+    if (document.body.dataset.ready === '1') snapFrames();
   }));
   for (const id of ['mono', 'nodeco', 'paper']) {
     document.getElementById(id)!.addEventListener('change', (e) => document.body.classList.toggle(id, (e.target as HTMLInputElement).checked));
@@ -522,6 +523,8 @@ function render() {
 /** 版心高度取整到行距的整數倍，避免最後一行被切半 */
 function snapFrames() {
   document.querySelectorAll<HTMLElement>('.flow').forEach((el) => {
+    // Hidden series have no layout box; leave them for the next snap when they become visible.
+    if (!el.getClientRects().length) return;
     el.style.height = '';
     const lh = parseFloat(getComputedStyle(el).lineHeight);
     const h = el.getBoundingClientRect().height / (window.devicePixelRatio ? 1 : 1);

@@ -26,6 +26,7 @@ html, body { margin: 0; background: var(--bg); color: var(--fg); font-family: va
 .s-h small { margin-left: auto; font: 400 13px var(--ui); color: var(--muted); }
 
 .m-full, .m-card { background: #faf9f6; border: 1px solid var(--line); margin: 0 0 22px; padding: 18px 20px; }
+.m-full[hidden], .m-card[hidden], .series[hidden] { display: none; }
 .m-card { display: inline-block; vertical-align: top; width: calc(50% - 12px); margin-right: 12px; padding: 14px 16px; }
 .m-full header, .m-card header { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
 .m-full header .no, .m-card header .no { font: 600 20px var(--ui-serif); color: var(--brand); }
@@ -63,7 +64,7 @@ code { font-family: 'IBM Plex Mono', monospace; font-size: .92em; background: #0
 .page.verso { --L: var(--mo); --R: var(--mi); }
 .page.verso::after { content: ''; position: absolute; top: 0; bottom: 0; right: 0; width: 10mm; background: linear-gradient(90deg, #0000, #00000010); pointer-events: none; }
 .page.recto::after { content: ''; position: absolute; top: 0; bottom: 0; left: 0; width: 8mm; background: linear-gradient(270deg, #0000, #0000000c); pointer-events: none; }
-body.paper .page { background: #fbf8f1; }
+body.paper .page:not(.dark) { background: #fbf8f1; }
 
 .rh { position: absolute; top: calc(var(--mt) - 9mm); left: var(--L); right: var(--R); font-size: 7.5pt; line-height: 1; display: flex; gap: 2em; padding-bottom: 1.6mm; letter-spacing: .08em; color: var(--ink); }
 .verso .rh { justify-content: flex-start; }
@@ -374,7 +375,7 @@ body.shot .spreads { overflow: visible; }
 .latin .flow h2 { font-family: 'QJ Latin Serif', 'Noto Serif TC', serif; font-weight: 600; }
 .rh-no { margin-right: 0; }
 .page.paper.k-circle, .page[data-master='psg-shuyuan'].opening { background: #fff; }
-body.paper .page[data-master='psg-shuyuan'] { background: #f7f1e3; }
+body.paper .page[data-master='psg-shuyuan']:not(.dark) { background: #f7f1e3; }
 body.nodeco .g-title * { color: var(--ink) !important; }
 .g-vtext { top: 30mm; padding: 6mm 0; background: var(--accent); }
 .g-title .lab-latin { font: italic 400 13pt/1 'QJ Latin Serif', 'Noto Serif', serif; letter-spacing: .02em; }
