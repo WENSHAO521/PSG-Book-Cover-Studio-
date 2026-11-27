@@ -16,7 +16,7 @@ import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { Field, Icon, NumberInput, RowActions, TextInput, Wordmark } from './fields';
+import { Field, Icon, NumberInput, TextInput, Wordmark } from './fields';
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { navigate } from './route';
 import type { InteriorTab } from './route';
@@ -285,18 +285,27 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
       for (const md of SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
     });
   };
-  /** 同一冊、同一類內上下移動（書前、正文、書後各自分組） */
-  const moveChapter = (c: Chapter, dir: -1 | 1) => {
-    const peers = list.filter((x) => x.kind === c.kind);
-    const j = peers.findIndex((x) => x.id === c.id) + dir;
-    const other = peers[j];
-    if (!other) return;
+  /** 把章節移到同一冊、同一類（書前、正文、書後各自分組）裡另一章的前面或後面，只記一次修改、只重排一次 */
+  const placeChapter = (id: string, targetId: string, after: boolean) => {
+    if (id === targetId) return;
     editInterior('move', (it) => {
-      const a = it.chapters.findIndex((x) => x.id === c.id);
-      const b = it.chapters.findIndex((x) => x.id === other.id);
-      [it.chapters[a], it.chapters[b]] = [it.chapters[b]!, it.chapters[a]!];
+      const from = it.chapters.findIndex((x) => x.id === id);
+      if (from < 0) return;
+      const [moved] = it.chapters.splice(from, 1);
+      const to = it.chapters.findIndex((x) => x.id === targetId);
+      if (to < 0 || !moved) { if (moved) it.chapters.splice(from, 0, moved); return; }
+      it.chapters.splice(after ? to + 1 : to, 0, moved);
     });
   };
+  /** 鍵盤：在拖曳把手上按 ↑／↓ 移一格 */
+  const stepChapter = (c: Chapter, dir: -1 | 1) => {
+    const peers = list.filter((x) => x.kind === c.kind);
+    const other = peers[peers.findIndex((x) => x.id === c.id) + dir];
+    if (other) placeChapter(c.id, other.id, dir > 0);
+  };
+  const [drag, setDrag] = useState<{ id: string; kind: ChapterKind } | null>(null);
+  const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
+  const endDrag = () => { setDrag(null); setOver(null); };
 
   return (
     <>
@@ -322,21 +331,52 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
           <ol className="ch-list">
             {list.map((c, i) => {
               const peers = list.filter((x) => x.kind === c.kind);
-              const pi = peers.findIndex((x) => x.id === c.id);
               const r = ranges.get(c.id);
               const title = chapterTitle(c.md) || '（沒有章名）';
               const prevKind = list[i - 1]?.kind;
               return (
-                <li key={c.id} className={`ch-item kind-${c.kind}`}>
+                <li key={c.id}
+                  className={`ch-item kind-${c.kind}${drag?.id === c.id ? ' is-dragging' : ''}${over?.id === c.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
+                  onDragOver={(e) => {
+                    if (!drag || drag.kind !== c.kind || drag.id === c.id) return;
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    const box = e.currentTarget.getBoundingClientRect();
+                    const after = e.clientY > box.top + box.height / 2;
+                    if (over?.id !== c.id || over.after !== after) setOver({ id: c.id, after });
+                  }}
+                  onDragLeave={(e) => { if (over?.id === c.id && !e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); }}
+                  onDrop={(e) => {
+                    if (!drag || drag.kind !== c.kind) return;
+                    e.preventDefault();
+                    if (over?.id === c.id) placeChapter(drag.id, c.id, over.after);
+                    endDrag();
+                  }}>
                   {c.kind !== prevKind && <p className="ch-group">{KIND_LABEL[c.kind]}</p>}
-                  <div className="ch-row">
+                  <div className="ch-row" draggable={peers.length > 1}
+                    onDragStart={(e) => {
+                      e.dataTransfer.effectAllowed = 'move';
+                      e.dataTransfer.setData('text/plain', title);
+                      setDrag({ id: c.id, kind: c.kind });
+                    }}
+                    onDragEnd={endDrag}>
+                    <button type="button" className="ch-grip" aria-label={`${title}：拖曳排序，或按上下方向鍵移動`} title="拖曳調整順序"
+                      disabled={peers.length < 2}
+                      onKeyDown={(e) => {
+                        if (e.key !== 'ArrowUp' && e.key !== 'ArrowDown') return;
+                        e.preventDefault();
+                        stepChapter(c, e.key === 'ArrowUp' ? -1 : 1);
+                      }}>
+                      <Icon name="grip" />
+                    </button>
                     <button type="button" className="ch-open" onClick={() => onOpen(c.id)}>
                       <span className="ch-title">{title}</span>
                       <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
                     </button>
-                    <RowActions index={pi} count={peers.length} label={title}
-                      onMove={(to) => moveChapter(c, to < pi ? -1 : 1)}
-                      onRemove={() => editInterior('remove', (it) => { it.chapters = it.chapters.filter((x) => x.id !== c.id); })} />
+                    <button type="button" className="icon-btn" aria-label={`刪除${title}`}
+                      onClick={() => editInterior('remove', (it) => { it.chapters = it.chapters.filter((x) => x.id !== c.id); })}>
+                      <Icon name="remove" />
+                    </button>
                   </div>
                 </li>
               );
