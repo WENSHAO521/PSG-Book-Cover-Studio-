@@ -2,8 +2,9 @@ import '../src/styles/fonts.css';
 import './masters.css';
 import { CATALOG, SERIES, type CatalogEntry } from './catalog';
 import { SPECS, type MasterSpec } from './specs';
+import { inkLandscape, plumBranch, waveEngraving, nebula, skyline, leafPlate, specimenPlate, dunhuangPlate, abstractWork, artLayer } from './paint';
 import { PARAS, QUOTE, QUOTE_SRC, NOTES, TOC, TABLE } from './content';
-import { assetSlot, seal, huizhouElevation, caisson, chartRose, starChart, abstractComposition, sampleChart, PENDING_ASSETS } from './art';
+import { seal, huizhouElevation, caisson, chartRose, starChart, abstractComposition, sampleChart, } from './art';
 
 /* ---------------- 版面幾何 ---------------- */
 
@@ -121,6 +122,28 @@ function tocList(s: MasterSpec): string {
   return `<ul class="toc toc-${s.toc}">${rows.join('')}</ul>`;
 }
 
+
+/** PSG 原創程序插畫：編號 → 生成器與成品尺寸（mm） */
+const ARTS: Record<string, { name: string; w: number; h: number; make: (w: number, h: number) => string }> = {
+  'A01-wenheng-landscape': { name: '朱墨雙色淡山', w: 170, h: 96, make: (w, h) => inkLandscape(w, h, { seed: 12, layers: 5, vermilion: '#b4473a', far: '#b9bcc0', top: 0.1, peak: 0.72 }) },
+  'A17-qingxu-plum': { name: '朱色梅枝', w: 124, h: 104, make: (w, h) => plumBranch(w, h, { seed: 8 }) },
+  'A41-ink-landscape-opening': { name: '水墨遠山雲霧', w: 165, h: 146, make: (w, h) => inkLandscape(w, h, { seed: 3, layers: 6, top: 0.12, base: 1.02, peak: 0.3 }) },
+  'A41-ink-landscape-spread': { name: '水墨跨頁', w: 330, h: 235, make: (w, h) => inkLandscape(w, h, { seed: 27, layers: 7, top: 0.22, base: 1.0, peak: 0.22 }) },
+  'A43-dunhuang-mural': { name: '敦煌紋樣原創圖版', w: 185, h: 260, make: (w, h) => dunhuangPlate(w, h) },
+  'A44-maritime-wave': { name: '靛藍浪紋（雕版線）', w: 185, h: 260, make: (w, h) => waveEngraving(w, h) },
+  'A45-cosmic-nebula': { name: '星雲與山脊', w: 185, h: 260, make: (w, h) => nebula(w, h) },
+  'A46-urban-skyline': { name: '城市天際線', w: 200, h: 138, make: (w, h) => skyline(w, h, { seed: 41 }) },
+  'A46-urban-street': { name: '街區近景', w: 166, h: 92, make: (w, h) => skyline(w, h, { seed: 77, near: true }) },
+  'A47-arts-artwork': { name: '抽象作品（原創）', w: 210, h: 270, make: (w, h) => abstractWork(w, h) },
+  'A48-natural-leaf': { name: '葉片與葉脈', w: 190, h: 162, make: (w, h) => leafPlate(w, h, { seed: 51 }) },
+  'A48-natural-specimen': { name: '葉形標本線圖', w: 152, h: 150, make: (w, h) => specimenPlate(w, h) },
+};
+
+function art(id: string, style: string): string {
+  const a = ARTS[id]!;
+  return artLayer(a.make(a.w, a.h), style, id);
+}
+
 /* ---------------- 各母版：章首頁構圖 ---------------- */
 
 function opening(s: MasterSpec): string {
@@ -137,7 +160,7 @@ function opening(s: MasterSpec): string {
           <i class="rule"></i>
           ${abs}
         </div>
-        ${assetSlot({ id: 'A01-wenheng-landscape', name: '朱墨雙色淡山（章首下緣）', brief: '朱紅與淡墨兩色的遠山、雲氣，上緣漸隱入紙白，主體偏右', w: 170, h: 96, kind: '連續調插畫', bleed: true }, 'left:0;right:0;bottom:0;height:96mm')}` });
+        ${art('A01-wenheng-landscape', 'left:0;right:0;bottom:0;height:96mm')}` });
     case 'psg-jingwei': {
       const mini = TOC.filter((e) => e.kind === 'sec').slice(0, 2).concat([{ kind: 'sec', title: '第三節\u3000小結', page: '38' }]);
       return page(s, 'verso', { cls: 'opening', free: `
@@ -154,7 +177,7 @@ function opening(s: MasterSpec): string {
     }
     case 'psg-qingxu':
       return page(s, 'verso', { cls: 'opening', free: `
-        ${assetSlot({ id: 'A17-qingxu-plum', name: '朱色梅枝（自左上斜出）', brief: '一枝老梅自左上角斜入，枝幹淡墨、花朵朱紅，留出右下大片空白', w: 78, h: 100, kind: '連續調插畫', bleed: true }, 'left:0;top:0;width:78mm;height:100mm')}
+        ${art('A17-qingxu-plum', 'left:0;top:0;width:124mm;height:104mm')}
         <div class="op-qingxu">
           <div class="lab">${esc(c.label)}</div>
           <h1>${title}</h1>
@@ -162,7 +185,7 @@ function opening(s: MasterSpec): string {
         </div>` });
     case 'psg-ink-landscape':
       return page(s, 'verso', { cls: 'opening', free: `
-        ${assetSlot({ id: 'A41-ink-landscape-opening', name: '水墨遠山雲霧（章首上部）', brief: '高品質水墨山水，遠山層疊、雲霧留白，墨色由濃至淡，下緣自然化入紙白', w: 165, h: 146, kind: '連續調插畫', bleed: true }, 'left:0;right:0;top:0;height:146mm')}
+        ${art('A41-ink-landscape-opening', 'left:0;right:0;top:0;height:146mm')}
         <div class="op-ink">
           <div class="lab">${esc(c.label)}</div>
           <h1>${title}${seal('問', 6.5)}</h1>
@@ -203,7 +226,7 @@ function opening(s: MasterSpec): string {
         </div>` });
     case 'psg-urban':
       return page(s, 'verso', { cls: 'opening', free: `
-        ${assetSlot({ id: 'A46-urban-skyline', name: '城市天際線（攝影式灰調插畫）', brief: '高密度城市天際線，灰調、晨霧，建築輪廓精確可信，上緣留白', w: 200, h: 138, kind: '攝影式插畫', bleed: true }, 'left:0;right:0;top:0;height:138mm')}
+        ${art('A46-urban-skyline', 'left:0;right:0;top:0;height:138mm')}
         <div class="op-urban">
           <div class="num">${esc(c.num)}</div>
           <div class="txt"><div class="lab">${esc(c.label)}</div><h1>${title}</h1>${abs}</div>
@@ -214,7 +237,7 @@ function opening(s: MasterSpec): string {
         <div class="op-arts"><div class="num">${esc(c.num)}</div><h1>${title}</h1></div>` });
     case 'psg-natural-sciences':
       return page(s, 'verso', { cls: 'opening', free: `
-        ${assetSlot({ id: 'A48-natural-leaf', name: '葉片特寫（植物學圖譜風格）', brief: '單片闊葉近景，葉脈網絡清晰，鼠尾草綠至墨綠，科學圖譜的準確度', w: 190, h: 162, kind: '連續調插畫', bleed: true }, 'left:0;right:0;top:0;height:162mm')}
+        ${art('A48-natural-leaf', 'left:0;right:0;top:0;height:162mm')}
         <div class="op-natural">
           <div class="lab">${esc(c.label)}</div>
           <h1>${title}</h1>
@@ -277,17 +300,17 @@ function figureVerso(s: MasterSpec): string {
     case 'psg-huizhou':
       return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="plate">${huizhouElevation(Math.min(geometry(s).mainW, 116), 66)}${cap('圖 1-2', '五疊式馬頭牆正立面測繪示意', 'PSG 原創線圖；尺寸為樣張示意，非實測資料')}</figure>${paras(3, 3)}`, side: sideNotes(0, 1) });
     case 'psg-dunhuang':
-      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A43-dunhuang-mural', name: '壁畫風格原創插畫（滿版圖版頁）', brief: '赭紅、石青、石綠、暖金的原創壁畫風格人物與紋樣；必須是原創插畫，不可描摹真實壁畫，不可冒充文物照片', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${art('A43-dunhuang-mural', 'inset:0')}` });
     case 'psg-maritime':
-      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A44-maritime-wave', name: '靛藍浪濤（原創，滿版圖版頁）', brief: '靛藍與米白的海浪，浪峰捲起、浪花細密；原創構圖，不可模仿任何知名浮世繪作品', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${art('A44-maritime-wave', 'inset:0')}` });
     case 'psg-cosmic':
-      return page(s, 'verso', { cls: 'plate-page dark', folio: '', free: `${assetSlot({ id: 'A45-cosmic-nebula', name: '星雲與星軌（深色圖版頁）', brief: '深藍至紫的星雲，細密星場；不可使用帶版權的天文照片，可用公有領域資料重繪或原創', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+      return page(s, 'verso', { cls: 'plate-page dark', folio: '', free: `${art('A45-cosmic-nebula', 'inset:0')}` });
     case 'psg-urban':
-      return page(s, 'verso', { rh: s.book, folio: '30', free: assetSlot({ id: 'A46-urban-street', name: '街道公共空間（跨欄攝影式插畫）', brief: '高密度街區的人行空間，平視角度，灰調；跨主欄與側欄', w: 166, h: 92, kind: '攝影式插畫' }, `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:92mm`), body: `<div style="height:96mm"></div>${cap('圖 1-2', '高密度街區的人行空間', '攝影式插畫，待美術提供')}${paras(4, 3)}`, side: '' });
+      return page(s, 'verso', { rh: s.book, folio: '30', free: art('A46-urban-street', `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:92mm`), body: `<div style="height:96mm"></div>${cap('圖 1-2', '高密度街區的人行空間', '攝影式插畫，待美術提供')}${paras(4, 3)}`, side: '' });
     case 'psg-creative-arts':
-      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A47-arts-artwork', name: '藝術作品圖版（滿版）', brief: '作品圖像須取得授權，或使用 PSG 原創作品；圖錄頁另附作品資料', w: 210, h: 270, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${art('A47-arts-artwork', 'inset:0')}` });
     case 'psg-natural-sciences':
-      return page(s, 'verso', { rh: s.book, folio: '30', cls: 'specimen', free: assetSlot({ id: 'A48-natural-specimen', name: '植物標本畫（模組化圖版）', brief: '單株植物標本畫：葉、花、果與解剖細部分格排列，白底，科學準確', w: 152, h: 150, kind: '連續調插畫' }, `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:150mm`), body: `<div style="height:154mm"></div>
+      return page(s, 'verso', { rh: s.book, folio: '30', cls: 'specimen', free: art('A48-natural-specimen', `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:150mm`), body: `<div style="height:154mm"></div>
         <div class="label-card"><div class="lc-h">標本標籤（樣張示意）</div><dl><dt>學名</dt><dd><i>Quercus</i> sp.</dd><dt>中文名</dt><dd>櫟屬一種</dd><dt>採集地</dt><dd>示意地點</dd><dt>日期</dt><dd>2026-05-12</dd><dt>編號</dt><dd>PSG-0001</dd></dl>
         <div class="scale"><i></i><span>10 mm</span></div></div>` });
     case 'psg-jingwei':
@@ -299,7 +322,7 @@ function figureVerso(s: MasterSpec): string {
 
 function spreadFigure(s: MasterSpec): string {
   if (s.id === 'psg-ink-landscape') {
-    return `<div class="spread" data-kind="figure"><div class="imgspread" style="${vars(s)}">${assetSlot({ id: 'A41-ink-landscape-spread', name: '水墨跨頁（ImageSpread）', brief: '橫幅水墨山水跨兩頁，中縫避開主峰與題字；右下留出題跋位置', w: 330, h: 235, kind: '連續調插畫', bleed: true }, 'inset:0')}<div class="colophon-note"><p class="epi">樣張示意題跋：<br>雲山無盡，筆墨有時。</p>${seal('全景', 6)}</div></div></div>`;
+    return `<div class="spread" data-kind="figure"><div class="imgspread" style="${vars(s)}">${art('A41-ink-landscape-spread', 'inset:0')}<div class="colophon-note"><p class="epi">樣張示意題跋：<br>雲山無盡，筆墨有時。</p>${seal('全景', 6)}</div></div></div>`;
   }
   const special: Record<string, string> = {
     'psg-dunhuang': `<div class="objdata"><h5>圖版 1\u3000藻井復原示意</h5><table><tr><th>編號</th><td>PSG-DH-01（樣張示意）</td></tr><tr><th>性質</th><td>PSG 原創插畫，非文物照片</td></tr><tr><th>參照</th><td>斗四套疊式藻井形制</td></tr><tr><th>尺寸</th><td>圖版 185×260 mm</td></tr></table></div>`,
@@ -377,10 +400,9 @@ function render() {
     const items = CATALOG.filter((c) => c.series === sr.id);
     return `<section class="series" data-series="${sr.id}"><h2 class="s-h"><span>${sr.no}</span>${sr.name}<em>${sr.en}</em><small>${items[0]!.no}–${items[items.length - 1]!.no}</small></h2>${items.map(masterSection).join('')}</section>`;
   }).join('');
-  const assets = Object.values(PENDING_ASSETS);
   const assetList = `<section class="assets" id="assets"><h2 class="s-h"><span>附</span>美術資源清單<em>Asset Register</em></h2>
-    <p>以下為第一批樣張中標記「美術素材待補」的繪畫性素材。向量圖（印章、測繪線圖、藻井紋樣、海圖羅盤、星圖坐標網、幾何構成、統計圖）已由 PSG 原創繪製，不列於此。</p>
-    <table class="spec wide"><thead><tr><th>編號</th><th>名稱</th><th>構圖要求</th><th>成品尺寸</th><th>類型</th></tr></thead><tbody>${assets.map((a) => `<tr><td><code>${a.id}</code></td><td>${esc(a.name)}</td><td>${esc(a.brief)}</td><td>${a.w}×${a.h} mm${a.bleed ? '＋出血' : ''}</td><td>${a.kind}</td></tr>`).join('')}</tbody></table></section>`;
+    <p>第一批 11 款的插畫全部為 PSG 原創程序插畫（v1）：以分形地形、可重現亂數與 SVG 濾鏡生成，不描摹任何既有作品。每幅都可替換、關閉、調透明度與裁切；若日後取得更高品質的手繪原作，可按編號直接替換。印章、測繪線圖、藻井、海圖羅盤、星圖、幾何構成另列於 <code>masters/art.ts</code>。</p>
+    <table class="spec wide"><thead><tr><th>編號</th><th>名稱</th><th>成品尺寸</th><th>形式</th></tr></thead><tbody>${Object.entries(ARTS).map(([id, a]) => `<tr><td><code>${id}</code></td><td>${esc(a.name)}</td><td>${a.w}×${a.h} mm</td><td>SVG 向量＋濾鏡（印刷輸出時依成品尺寸以 ≥300 PPI 點陣化或保留向量）</td></tr>`).join('')}</tbody></table></section>`;
   app.innerHTML = `${nav}${bySeries}${assetList}`;
 
   document.querySelectorAll<HTMLButtonElement>('.filters button').forEach((b) => b.addEventListener('click', () => {

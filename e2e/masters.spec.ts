@@ -9,8 +9,9 @@ test('PSG Editorial Masters 樣張庫', async ({ page }) => {
   await expect(page.locator('article.m-full .spread')).toHaveCount(44);
   // 章名是可選取的文字，不是圖片
   await expect(page.locator('#psg-wenheng .op-wenheng h1')).toContainText('制度文本的');
-  // 待補素材有明確標記
-  expect(await page.locator('.asset[data-asset]').count()).toBeGreaterThan(0);
+  // 插畫為 PSG 原創程序插畫，不留待補框
+  expect(await page.locator('.art[data-art]').count()).toBeGreaterThanOrEqual(12);
+  await expect(page.locator('.asset[data-asset]')).toHaveCount(0);
   // 系列篩選
   await page.getByRole('button', { name: '特色出版' }).click();
   await expect(page.locator('section.series[data-series="classic"]')).toBeHidden();

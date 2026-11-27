@@ -325,3 +325,8 @@ body.nodeco .op-band * { color: var(--ink) !important; }
 .blend > * { mix-blend-mode: multiply; }
 body.shot .filters, body.shot .lib-head { display: none; }
 body.shot .spreads { overflow: visible; }
+
+/* 原創插畫層 */
+.art { position: absolute; overflow: hidden; }
+.art > svg { width: 100%; height: 100%; }
+.imgspread .art { inset: 0; }
