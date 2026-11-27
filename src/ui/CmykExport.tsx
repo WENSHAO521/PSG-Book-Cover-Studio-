@@ -34,7 +34,7 @@ type State =
  * CMYK 交印 PDF：把印刷版印張在本機點陣化，以印廠的 ICC 設定檔（Little CMS）轉成 CMYK，
  * 寫成 PDF/X-1a 結構（OutputIntent、TrimBox、BleedBox）。全部在瀏覽器裡完成，不經過伺服器。
  */
-export function CmykExport({ project, volumes, blocked }: { project: Project; volumes: number[]; blocked: boolean }) {
+export function CmykExport({ project, volumes, part, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; blocked: boolean }) {
   const [profiles, setProfiles] = useState<IccMeta[]>([]);
   const [pref, setPref] = useState<Pref>(readPref);
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -75,7 +75,7 @@ export function CmykExport({ project, volumes, blocked }: { project: Project; vo
       const pages: RasterPage[] = [];
       let maxInk = 0, over = 0;
       for (const [n, i] of volumes.entries()) {
-        const book = bookOf(project, i);
+        const book = bookOf(project, i, part);
         const g = geometry(book.spec, 'print');
         const label = volumes.length > 1 ? `第 ${n + 1}／${volumes.length} 冊：` : '';
         setState({ kind: 'busy', text: `${label}點陣化（${pref.dpi} dpi）…` });
@@ -109,7 +109,7 @@ export function CmykExport({ project, volumes, blocked }: { project: Project; vo
       const bytes = await buildRasterPdf({
         pages,
         profile: { bytes: profile.bytes, name: profile.name },
-        title: `${fullTitle(project.content) || project.name}（封面）`,
+        title: `${fullTitle(project.content) || project.name}（${part === 'case' ? '書殼' : '封面'}）`,
         author: authorNames(project.content).join('、'),
         subject: project.content.subtitle,
         keywords: project.content.keywords,
@@ -117,7 +117,7 @@ export function CmykExport({ project, volumes, blocked }: { project: Project; vo
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileTitle(project, 'print', volumes)}_CMYK_PDFX-1a.pdf`;
+      a.download = `${fileTitle(project, 'print', volumes, part)}_CMYK_PDFX-1a.pdf`;
       document.body.append(a);
       a.click();
       a.remove();

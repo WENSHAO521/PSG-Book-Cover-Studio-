@@ -7,6 +7,7 @@ import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import { HardcoverGroup } from './HardcoverGroup';
 import { ColophonSection, CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
@@ -252,7 +253,8 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
 }
 
 function SpecSection({ project, book }: { project: Project; book: Book }) {
-  const spec = book.spec;
+  // 編輯的是書芯開本；精裝時封面排版另用書殼尺寸
+  const spec = book.block;
   const editVol = useVolumeEdit(book.volumeIndex);
   const edit = useEditor((s) => s.edit);
   // 自動書脊打開時，頁數、紙厚或預留一改就重算書脊
@@ -264,7 +266,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
     }
   });
   const paper = PAPERS.find((pp) => pp.thickness === spec.paperThickness);
-  const g = geometry(spec, 'print');
+  const g = geometry(book.spec, 'print');
   const suggested = suggestedSpine(spec);
   const suggestedOk = suggested !== null && suggested >= SPINE_RANGE.min && suggested <= SPINE_RANGE.max;
   const multi = project.volumes.length > 1;
@@ -316,6 +318,7 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
           <dd className="num">{g.bleedBox.width} × {g.bleedBox.height} mm</dd>
         </dl>
       </Group>
+      <HardcoverGroup spec={spec} onChange={(hc) => editVol('spec.hardcover', (x) => { x.spec.hardcover = hc; })} />
       <Group title="書脊厚度試算">
         <label className="toggle toggle-field">
           <input type="checkbox" name="autoSpine" checked={spec.autoSpine}

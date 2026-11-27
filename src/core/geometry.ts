@@ -31,6 +31,9 @@ export interface Geometry {
   /** 淨尺寸左上角在頁面上的位置 */
   offset: number;
   bleed: number;
+  /** 精裝書殼：書槽寬與灰板厚（其他情況沒有） */
+  hinge?: number;
+  board?: number;
 }
 
 export function flaps(spec: Spec) {
@@ -66,6 +69,7 @@ export function geometry(spec: Spec, mode: OutputMode = 'print'): Geometry {
     page: { width: round(trim.width + 2 * offset, 4), height: round(trim.height + 2 * offset, 4) },
     offset,
     bleed,
+    ...(spec.caseHinge !== undefined ? { hinge: spec.caseHinge, board: spec.caseBoard } : {}),
   };
 }
 

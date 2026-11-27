@@ -1,5 +1,6 @@
 import { parseBookSet, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
+import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
@@ -193,16 +194,20 @@ export function styleFor(template: string, watermark: WatermarkStyleId = 'longca
 }
 
 /** 取出某一冊實際要排版的資料。 */
-export function bookOf(p: Project, index = 0): Book {
+export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
   const i = Math.min(Math.max(0, index), p.volumes.length - 1);
   const v = p.volumes[i]!;
-  const spines = p.volumes.map((x) => x.spec.spine);
+  const hc = hardcoverOf(v.spec);
+  const which = hc ? (v.spec.binding === 'flapped' ? (part ?? 'jacket') : 'case') : null;
+  const spines = p.volumes.map((x) => effectiveSpec(x.spec, which ?? undefined).spine);
   return {
     spineOffset: spines.slice(0, i).reduce((n, w) => n + w, 0),
     spineTotal: spines.reduce((n, w) => n + w, 0),
     content: p.content,
     style: p.style,
-    spec: v.spec,
+    spec: which ? effectiveSpec(v.spec, which) : v.spec,
+    block: v.spec,
+    part: which,
     isbn: v.isbn,
     price: v.price,
     volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
@@ -363,6 +368,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
     autoSpine: s.autoSpine === true,
+    ...(s.hardcover ? { hardcover: parseHardcover(s.hardcover) } : {}),
   };
 }
 

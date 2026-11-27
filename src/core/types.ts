@@ -21,6 +21,29 @@ export interface Spec {
   bindingAllowance: number;
   /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */
   autoSpine: boolean;
+  /** 精裝書殼；沒有或未啟用時為平裝 */
+  hardcover?: Hardcover;
+  /** 只出現在精裝書殼的排版開本裡：書槽寬與灰板厚，畫校樣標記用 */
+  caseHinge?: number;
+  caseBoard?: number;
+}
+
+/** 精裝書殼參數（毫米）。 */
+export interface Hardcover {
+  enabled: boolean;
+  /** 灰板厚 */
+  board: number;
+  /** 飄口：書殼比書芯多出的寬度（上、下、切口） */
+  square: number;
+  /** 書槽寬 */
+  hinge: number;
+  /** 包邊：封面材料折到灰板背面的寬度 */
+  wrap: number;
+  /** 灰板離書脊的退讓（書芯寬減去的量） */
+  setback: number;
+  shape: 'square' | 'round';
+  /** 圓脊時書脊板另加的寬度 */
+  roundExtra: number;
 }
 
 export interface Author {
@@ -405,7 +428,12 @@ export interface Book {
   spineTotal: number;
   content: Content;
   style: Style;
+  /** 排版用的開本（精裝時為護封或書殼尺寸） */
   spec: Spec;
+  /** 書芯開本（分冊設定的原值，頁數與書脊試算用） */
+  block: Spec;
+  /** 精裝時這一份是護封還是書殼；平裝為 null */
+  part: 'jacket' | 'case' | null;
   isbn: string;
   price: string;
   volumeLabel: string;

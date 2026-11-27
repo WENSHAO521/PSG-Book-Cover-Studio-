@@ -21,6 +21,8 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
   const out: Finding[] = [];
   const book = bookOf(p, volume);
   const { content: c, spec } = book;
+  // 頁數與書脊試算看書芯；精裝時排版開本的書脊另含灰板
+  const block = book.block;
 
   out.push(...checkImages(book, mode));
 
@@ -49,17 +51,17 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
 
   const typesetPages = typeset[p.volumes[volume]?.id ?? ''];
   if (typesetPages !== undefined) {
-    const f = checkTypesetPages(spec, typesetPages, mode);
+    const f = checkTypesetPages(block, typesetPages, mode);
     if (f) out.push(f);
   }
 
-  const suggested = suggestedSpine(spec);
-  if (suggested !== null && Math.abs(suggested - spec.spine) > 1) {
+  const suggested = suggestedSpine(block);
+  if (suggested !== null && Math.abs(suggested - block.spine) > 1) {
     out.push({
       id: 'spine-calc',
       severity: 'warning',
       title: `書脊與頁數不符`,
-      detail: `依 ${spec.pages} 頁、紙厚 ${spec.paperThickness} mm 試算約 ${suggested} mm，目前設定 ${spec.spine} mm。`,
+      detail: `依 ${block.pages} 頁、紙厚 ${block.paperThickness} mm 試算約 ${suggested} mm，目前設定 ${block.spine} mm${book.part ? '（書芯厚）' : ''}。`,
       field: 'spine',
     });
   }

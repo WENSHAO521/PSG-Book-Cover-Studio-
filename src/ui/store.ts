@@ -30,6 +30,9 @@ interface EditorState {
   /** 列印的是封面印張還是版權頁 */
   printKind: 'jacket' | 'colophon';
   setPrintKind: (k: 'jacket' | 'colophon') => void;
+  /** 精裝帶護封時：輸出護封或書殼 */
+  printPart: 'jacket' | 'case';
+  setPrintPart: (k: 'jacket' | 'case') => void;
   open: (p: Project) => void;
   close: () => void;
   edit: (key: string, recipe: (draft: Project) => void) => void;
@@ -56,6 +59,8 @@ export const useEditor = create<EditorState>((set, get) => ({
   guides: false,
   printKind: 'jacket',
   setPrintKind: (printKind) => set({ printKind }),
+  printPart: 'jacket',
+  setPrintPart: (printPart) => set({ printPart }),
   volume: 0,
   printVolumes: [0],
   open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, saveState: 'saved', volume: 0, printVolumes: [0] }),
