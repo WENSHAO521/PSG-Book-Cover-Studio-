@@ -474,6 +474,7 @@ function MarkdownHelp() {
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
         <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
         <dt><code>[[詞]]</code> <code>[[顯示|索引詞]]</code></dt><dd>索引標記，書末自動排出索引與頁碼（詳見「索引」分頁）</dd>
+        <dt><code>::: right</code> … <code>:::</code></dt><dd>中間的段落靠右、不縮排，用於署名與日期落款；<code>::: center</code> 置中</dd>
         <dt><code>***</code></dt><dd>分隔符號</dd>
         <dt><code>{'<!-- pagebreak -->'}</code></dt><dd>強制換頁</dd>
       </dl>

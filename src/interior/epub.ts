@@ -297,6 +297,7 @@ p { margin: 0; text-indent: 2em; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
+.ip-right { text-align: right; text-indent: 0; }
 .ip-li { text-indent: 0; margin-inline-start: 2em; }
 .ip-mk { display: inline-block; min-width: 1.6em; margin-inline-start: -1.6em; }
 .ip-ref, .ip-endnote { text-indent: -2em; margin-inline-start: 2em; margin-bottom: .3em; }

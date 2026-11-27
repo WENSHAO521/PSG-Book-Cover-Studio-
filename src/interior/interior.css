@@ -47,7 +47,9 @@
 .is-indent .ip-p { text-indent: 2em; }
 .is-justify .ip-p { text-align: justify; }
 .is-justify .ip-split { text-align-last: justify; }
-.ip-p.ip-cont, .ip-p.ip-li, .ip-p.ip-center, .ip-p.ip-epigraph { text-indent: 0; }
+.ip-p.ip-cont, .ip-p.ip-li, .ip-p.ip-center, .ip-p.ip-right, .ip-p.ip-epigraph { text-indent: 0; }
+.ip-p.ip-center { text-align: center !important; text-align-last: auto; }
+.ip-p.ip-right { text-align: right !important; text-align-last: auto; }
 .ip-quote { margin: 0.4em 0 0.4em 2em; font-family: var(--f-kai); }
 .is-indent .ip-quote { text-indent: 2em; }
 .ip-quote + .ip-quote { margin-top: 0; }

@@ -4,7 +4,8 @@
  * 支援：# 章名、## ### #### 標題、段落、**粗體**、*強調*、`程式碼`、^上標^、~下標~、
  * 引文（>）、清單（- 1.）、表格（| |）、獨立一行的圖片 ![圖說](檔名){width=60%}、
  * 注釋 [^1] 與 [^1]: 內容、行內注 ^[內容]、分隔線（---）、分頁（<!-- pagebreak --> 或 \newpage）、程式碼區塊、
- * 索引標記 [[詞]]、[[顯示文字|索引詞]]、[[|只標記不顯示]]（索引詞可寫「主詞!子詞」或「別名→參見詞」）。
+ * 索引標記 [[詞]]、[[顯示文字|索引詞]]、[[|只標記不顯示]]（索引詞可寫「主詞!子詞」或「別名→參見詞」）、
+ * 對齊區塊 ::: right … :::（也可寫 ::: center、::: {.right}，與 Pandoc 的 fenced div 相容），用於署名、落款。
  */
 
 export interface Run {
@@ -26,7 +27,7 @@ export type Align = 'left' | 'center' | 'right' | '';
 
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'endnote' | 'ref'; marker?: string; depth?: number }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref'; marker?: string; depth?: number }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
@@ -271,10 +272,13 @@ const LIST = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const FIGURE = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["']([^"']*)["'])?\s*\)\s*(\{[^}]*\})?$/;
 const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
+/** 對齊區塊的開頭：::: right、::: {.right}、:::{.center} */
+const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-center)\s*\}?\s*$/i;
+const DIV_CLOSE = /^:{3,}\s*$/;
 const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
-const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
-/** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
-const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*)[\s\u3000]*[:：.．]?[\s\u3000]*/i;
+const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[⺀-鿿][-－]\d+\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
+/** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「表结-1 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
+const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*(?:[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*|[⺀-鿿](?:[-－.．·]\d+)+))[\s\u3000]*[:：.．]?[\s\u3000]*/i;
 export const takeOwnNumber = (text: string): { text: string; own?: string } => {
   const m = OWN_NUMBER.exec(text.trim());
   return m && m[0].length < text.trim().length ? { text: text.trim().slice(m[0].length), own: m[1]!.replace(/\s+/g, ' ').trim() } : { text };
@@ -371,6 +375,8 @@ export function parseChapter(md: string): ParsedChapter {
     }
   }
   attachTableNotes(blocks);
+  // 稿件自己給表格編號時，沒有表題的表格（例如專欄、引文裡的表）不再自動編號，以免和稿件的編號混在一起
+  if (blocks.some((b) => b.type === 'table' && b.own)) for (const b of blocks) if (b.type === 'table' && !b.own && !b.caption.length) b.own = '';
   return { title, titleText, titleId, blocks, notes: ctx.notes };
 }
 
@@ -510,6 +516,21 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       } else i--;
       const headRuns = head.every((c) => !c) ? null : head.map((c) => parseInline(c, ctx));
       blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}), ...(tableOwn ? { own: tableOwn } : {}) });
+      continue;
+    }
+    // 對齊區塊：::: right … :::，裡面的段落靠右（或置中）、不縮排
+    const div = DIV_OPEN.exec(line);
+    if (div) {
+      flushPara();
+      const inner: string[] = [];
+      while (++i < lines.length && !DIV_CLOSE.test(lines[i]!.trim())) inner.push(lines[i]!);
+      const role = /center/i.test(div[1]!) ? 'center' : 'right';
+      for (const b of parseBlocks(inner, ctx)) blocks.push(b.type === 'para' && !b.role ? { ...b, role } : b);
+      continue;
+    }
+    // 落單的 ::: 不排出來
+    if (DIV_CLOSE.test(line)) {
+      flushPara();
       continue;
     }
     // 引文
