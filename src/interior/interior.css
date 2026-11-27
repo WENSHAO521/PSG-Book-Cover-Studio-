@@ -15,6 +15,8 @@
 /* 全形括號裡的文字換字體（版式設定「括號內文字」） */
 .ip-pa { font-family: var(--f-paren); font-size: var(--paren-scale); }
 .ip-pa .ip-pa { font-size: 1em; }
+/* 網址、DOI 等長西文串可在任一字元後斷行，不會整串擠到下一行、把上一行的字距撐開 */
+.ip-url { word-break: break-all; overflow-wrap: anywhere; }
 /* 英文語境的彎引號與撇號用西文字體，排成半形 */
 .ip-lq { font-family: var(--f-lq); }
 /* 擋掉介面的全域標題與段落樣式 */

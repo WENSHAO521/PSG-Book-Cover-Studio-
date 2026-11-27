@@ -107,7 +107,11 @@ export function verticalText(text: string): string {
     else if ((ch === '‘' || ch === '’') && (CJK_CHAR.test(chars[i - 1] ?? '') || CJK_CHAR.test(chars[i + 1] ?? ''))) s += ch === '‘' ? '『' : '』';
     else s += ch;
   });
-  return esc(s).replace(/(?<![0-9A-Za-z]|\d[.,:])\d{1,4}(?![0-9A-Za-z]|[.,:]\d)/g, (m) => (m.length <= 2 ? `<span class="ip-tcy">${m}</span>` : `<span class="ip-up">${m}</span>`));
+  // 網址裡的數字跟著西文側轉，不直立
+  return s
+    .split(/(\uE0B0[^\uE0B1]*(?:\uE0B1|$))/)
+    .map((x) => (x.startsWith(URL_OPEN) ? esc(x) : esc(x).replace(/(?<![0-9A-Za-z]|\d[.,:])\d{1,4}(?![0-9A-Za-z]|[.,:]\d)/g, (m) => (m.length <= 2 ? `<span class="ip-tcy">${m}</span>` : `<span class="ip-up">${m}</span>`))))
+    .join('');
 }
 
 /** 一般文字的 HTML；直排時套用 verticalText。 */
@@ -134,7 +138,16 @@ export function autospace(t: string, prev = ''): string {
   let s = '';
   let p = prev;
   for (const ch of t) {
-    if ((isHan(p) && isLatinWord(ch)) || (isLatinWord(p) && isHan(ch))) s += AUTOSPACE;
+    // 網址標記不算字
+    if (ch === URL_OPEN || ch === URL_CLOSE) {
+      s += ch;
+      continue;
+    }
+    if ((isHan(p) && isLatinWord(ch)) || (isLatinWord(p) && isHan(ch))) {
+      // 間距放在網址外面
+      if (s.endsWith(URL_OPEN)) s = s.slice(0, -1) + AUTOSPACE + URL_OPEN;
+      else s += AUTOSPACE;
+    }
     s += ch;
     p = ch;
   }
@@ -207,9 +220,42 @@ function decoText(t: string, vertical: boolean, deco: Deco, st: DecoState): stri
   return s;
 }
 
+// ---------- 網址斷行 ----------
+
+/** 網址開頭、結尾的暫用字元（私用區），HTML 組好後換成 <span class="ip-url"> 與 </span> */
+export const URL_OPEN = '\uE0B0';
+export const URL_CLOSE = '\uE0B1';
+/** 網址、DOI、檔案路徑等不含空白的長西文串 */
+const LONG_TOKEN = /(?:https?:\/\/|ftp:\/\/|www\.)[!-~]+|[!-~]{10,}/g;
+
+/**
+ * 把網址等長西文串標出來，排版時可在任一字元後斷行（interior.css 的 .ip-url）。
+ * 不標的話整串網址不能拆，只好整串擠到下一行，上一行的字距就被撐得很開；
+ * 只在 / . _ - 處斷也不夠，剩下的一段仍可能比行尾空位長。中文書排網址照字逐格斷，行尾才能齊。
+ * 只改 HTML，不影響分頁用的字數，複製出來的網址也不會多出字元。
+ */
+export function markUrls(t: string): string {
+  if (!/[!-~]{10}|https?:|www\./.test(t)) return t;
+  return t.replace(LONG_TOKEN, (tok) => {
+    // 句首配對符號與句末西文標點留在網址外，先剝除再判斷是否為網址／路徑
+    const [, lead = '', core = '', trail = ''] = /^([(['"]*)(.*?)([.,;:!?)\]'"]*)$/.exec(tok) ?? [];
+    // 一般長英文字、長數字（沒有分隔符或沒有字母），或剝掉標點後已不夠長，照舊
+    if (
+      (!/^(?:https?:\/\/|ftp:\/\/|www\.)/.test(core) && core.length < 10) ||
+      !/[A-Za-z]/.test(core) ||
+      !/[/._\-?#&=%@~:]/.test(core)
+    ) {
+      return tok;
+    }
+    return lead + URL_OPEN + core + URL_CLOSE + trail;
+  });
+}
+
+const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<span class="ip-url">').replaceAll(URL_CLOSE, '</span>') : h);
+
 export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
   const st: DecoState = { depth, prev: '' };
-  return runs
+  return urlHTML(runs
     .map((r) => {
       if (r.br) {
         st.prev = '';
@@ -217,7 +263,8 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       }
       if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
-      let h = r.code ? esc(r.t) : deco ? decoText(r.t, vertical, deco, st) : textHTML(r.t, vertical);
+      const t = markUrls(r.t);
+      let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
       st.prev = [...r.t].pop() ?? st.prev;
       if (r.code) h = `<code>${h}</code>`;
       if (r.sup) h = `<sup>${h}</sup>`;
@@ -226,7 +273,7 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       if (r.b) h = `<strong>${h}</strong>`;
       return h;
     })
-    .join('');
+    .join(''));
 }
 
 // ---------- 區塊 ----------
