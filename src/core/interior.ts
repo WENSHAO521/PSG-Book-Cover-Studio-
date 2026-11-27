@@ -20,7 +20,7 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录' });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
-export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', columns: 2, scope: 'book', terms: '' });
+export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
 
 export function defaultInterior(script: ChineseScript = 'sc'): Interior {
   return { chapters: [], images: [], layout: layoutFor(DEFAULT_INTERIOR_TEMPLATE, script), front: defaultFront(script), paging: {}, index: defaultIndex(script) };
@@ -234,6 +234,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     enabled: typeof x.enabled === 'boolean' ? x.enabled : di.enabled,
     title: str(x.title, di.title),
     sort: pick(x.sort, ['stroke', 'pinyin'] as const, di.sort),
+    strokeOrder: pick(x.strokeOrder, ['cns', 'icu'] as const, di.strokeOrder),
     columns: x.columns === 1 ? 1 : x.columns === 2 ? 2 : di.columns,
     scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
     terms: str(x.terms).slice(0, 200000),

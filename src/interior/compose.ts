@@ -183,7 +183,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const indexGroupsFor = (own: Map<string, IndexHit[]>) => {
     const all = new Map<string, IndexHit[]>();
     for (const src of [ixIn?.prior, own]) for (const [k, v] of src ?? []) all.set(k, [...(all.get(k) ?? []), ...v]);
-    return buildIndex(all, ixIn?.refs ?? [], ix.sort, layout.script, en);
+    return buildIndex(all, ixIn?.refs ?? [], ix.sort, layout.script, en, ix.strokeOrder ?? 'cns');
   };
   // 索引放在書末，不影響前面的頁碼；排目錄時先用一頁佔位，算出索引從第幾頁開始
   const placeholder: PageData[] = [{ kind: 'index-first', frames: [[]], notes: [] }];

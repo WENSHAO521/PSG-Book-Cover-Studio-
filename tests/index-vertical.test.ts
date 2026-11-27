@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { defaultInterior, parseInterior, wordCount } from '../src/core/interior';
-import { buildIndex, folioList, markRuns, parseTerms, pinyinLetter, strokes, termMatcher } from '../src/interior/indexer';
+import { buildIndex, cnsRank, compareTerms, folioList, markRuns, parseTerms, pinyinLetter, strokes, termMatcher } from '../src/interior/indexer';
 import type { IndexHit } from '../src/interior/indexer';
 import { parseInline, runsText } from '../src/interior/markdown';
 import { verticalText } from '../src/interior/render';
@@ -99,5 +99,25 @@ describe('vertical layout', () => {
     const old = parseInterior({ layout: { template: 'classic' } }, 'sc', 1)!;
     expect(old.layout.direction).toBe('horizontal');
     expect(old.index.sort).toBe('pinyin');
+  });
+});
+
+describe('index stroke order (CNS11643)', () => {
+  it('orders same-stroke characters by first stroke: horizontal, vertical, left-falling, dot, turning', () => {
+    const hits = new Map([['之', [hit(1)]], ['川', [hit(2)]], ['三', [hit(3)]], ['山', [hit(4)]]]);
+    const g = buildIndex(hits, [], 'stroke', 'tc');
+    const flat = g.flatMap((x) => x.entries.map((e) => e.term));
+    // 三 111、山 252、川 322 同為三畫；之在全字庫是四畫（4134）
+    expect(flat).toEqual(['三', '山', '川', '之']);
+    expect(g.map((x) => x.label)).toEqual(['三畫', '四畫']);
+  });
+  it('compares stroke by stroke after the first stroke', () => {
+    expect(compareTerms('王', '井', 'stroke')).toBeLessThan(0); // 1121 < 1132
+    expect(cnsRank('王')).toBeGreaterThan(0);
+    expect(cnsRank('A')).toBe(0);
+  });
+  it('can fall back to the browser stroke collation', () => {
+    const hits = new Map([['山', [hit(1)]], ['三', [hit(2)]]]);
+    expect(buildIndex(hits, [], 'stroke', 'tc', false, 'icu').flatMap((x) => x.entries.map((e) => e.term))).toHaveLength(2);
   });
 });

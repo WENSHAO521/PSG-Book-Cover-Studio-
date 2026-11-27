@@ -961,7 +961,16 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
           <>
             <TextInput name="index.title" label="索引標題" value={ix.title} onChange={(v) => set('title', v)} />
             <Segmented label="排序" value={ix.sort} options={[['stroke', '筆畫'], ['pinyin', '漢語拼音']]} onChange={(v) => set('sort', v)} />
-            <p className="field-hint">{ix.sort === 'stroke' ? '依首字筆畫分組（一畫、二畫…），同筆畫依 Unicode 筆畫字序；西文條目排在最後。' : '依拼音首字母分組（A、B、C…），同音依聲調；西文條目併入同字母。'}</p>
+            {ix.sort === 'stroke' && (
+              <Segmented label="同筆畫" value={ix.strokeOrder ?? 'cns'} options={[['cns', '依起筆（全字庫筆順）'], ['icu', 'Unicode 筆畫字序']]} onChange={(v) => set('strokeOrder', v)} />
+            )}
+            <p className="field-hint">
+              {ix.sort === 'pinyin'
+                ? '依拼音首字母分組（A、B、C…），同音依聲調；西文條目併入同字母。'
+                : (ix.strokeOrder ?? 'cns') === 'cns'
+                  ? '依首字筆畫分組（一畫、二畫…）；同筆畫先比起筆（橫、豎、撇、點、折），再逐筆比。筆畫與筆順取自 CNS11643 全字庫（臺灣標準字形，政府資料開放授權）；簡體書的部分字形筆順和大陸規範不同，請核對。西文條目排在最後。'
+                  : '依首字筆畫分組（一畫、二畫…），同筆畫依瀏覽器內建的 Unicode 筆畫字序；西文條目排在最後。'}
+            </p>
             <Segmented label="欄數" value={ix.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
             {multi && (
               <Segmented label="分冊" value={ix.scope} options={[['book', '全書索引放在最後一冊'], ['volume', '每冊各附本冊索引']]} onChange={(v) => set('scope', v)} />

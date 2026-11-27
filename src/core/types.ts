@@ -322,6 +322,8 @@ export interface InteriorLayout {
   script: ChineseScript;
 }
 
+export type StrokeOrder = 'cns' | 'icu';
+
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
 
 export type TextDirection = 'horizontal' | 'vertical';
@@ -332,6 +334,8 @@ export interface IndexSettings {
   title: string;
   /** 排序：筆畫（繁體慣例）或漢語拼音（簡體慣例） */
   sort: 'stroke' | 'pinyin';
+  /** 同筆畫時的次序：cns 依全字庫筆順（先比起筆橫豎撇點折，再逐筆比），icu 依瀏覽器內建的 Unicode 筆畫字序 */
+  strokeOrder: StrokeOrder;
   columns: 1 | 2;
   /** 多冊時：每冊書末各附本冊索引，或全書索引集中在最後一冊 */
   scope: 'volume' | 'book';

@@ -6,10 +6,11 @@
  * - 「改革!農村改革」：主詞條「改革」下的子詞條
  * - 「陶淵明→陶潛」：參見條目，不列頁碼
  */
-import type { ChineseScript, IndexSettings } from '../core/types';
+import type { ChineseScript, IndexSettings, StrokeOrder } from '../core/types';
 import type { Run } from './markdown';
 import { cnNumber, esc, textHTML } from './render';
 import { STROKE_DATA, STROKE_FROM } from './strokes';
+import { ORDER_ALPHABET, ORDER_DATA, ORDER_FROM, STROKE_BOUNDS } from './strokeorder';
 
 // ---------- 詞表 ----------
 
@@ -152,11 +153,40 @@ export interface IndexHit {
 
 // ---------- 排序與分組 ----------
 
-const strokeOf = (ch: string): number => {
+const unihanStrokes = (ch: string): number => {
   const cp = ch.codePointAt(0) ?? 0;
   const i = cp - STROKE_FROM;
   if (i < 0 || i >= STROKE_DATA.length) return 0;
   return Number.parseInt(STROKE_DATA[i]!, 36) || 0;
+};
+
+const ALPHA_VALUE = new Map([...ORDER_ALPHABET].map((c, i) => [c, i]));
+
+/** 全字庫筆順名次（依筆畫數、筆順 1橫 2豎 3撇 4點 5折排序）；全字庫沒有這個字時為 0。 */
+export function cnsRank(ch: string): number {
+  const cp = ch.codePointAt(0) ?? 0;
+  const i = (cp - ORDER_FROM) * 3;
+  if (i < 0 || i + 3 > ORDER_DATA.length) return 0;
+  return (ALPHA_VALUE.get(ORDER_DATA[i]!)! << 12) | (ALPHA_VALUE.get(ORDER_DATA[i + 1]!)! << 6) | ALPHA_VALUE.get(ORDER_DATA[i + 2]!)!;
+}
+
+/** 由全字庫名次推回筆畫數。 */
+function cnsStrokes(rank: number): number {
+  let lo = 0, hi = STROKE_BOUNDS.length - 1, n = 0;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    if (STROKE_BOUNDS[mid]! <= rank) { n = mid + 1; lo = mid + 1; } else hi = mid - 1;
+  }
+  return n;
+}
+
+/** 筆畫數：全字庫有的字用全字庫筆順的筆數（和起筆排序一致），其餘用 Unihan。 */
+const strokeOf = (ch: string, order: StrokeOrder = 'cns'): number => {
+  if (order === 'cns') {
+    const r = cnsRank(ch);
+    if (r) return cnsStrokes(r);
+  }
+  return unihanStrokes(ch);
 };
 
 /** 漢字筆畫數；沒有資料（罕用字、非漢字）時為 0。 */
@@ -194,7 +224,7 @@ interface Group {
 
 const firstChar = (s: string) => [...s.trim()][0] ?? '';
 
-function groupOf(term: string, sort: IndexSettings['sort'], script: ChineseScript, en: boolean): Group {
+function groupOf(term: string, sort: IndexSettings['sort'], script: ChineseScript, en: boolean, order: StrokeOrder): Group {
   const ch = firstChar(term);
   if (/[A-Za-z]/.test(ch)) {
     const u = ch.toUpperCase();
@@ -206,23 +236,30 @@ function groupOf(term: string, sort: IndexSettings['sort'], script: ChineseScrip
       const l = pinyinLetter(ch);
       return { order: l.charCodeAt(0), label: l };
     }
-    const n = strokeOf(ch);
+    const n = strokeOf(ch, order);
     if (!n) return { order: 999, label: en ? 'Other' : script === 'tc' ? '其他' : '其他' };
     return { order: n, label: `${cnNumber(n)}${script === 'tc' ? '畫' : '画'}` };
   }
   return { order: -1, label: en ? 'Symbols' : script === 'tc' ? '符號與數字' : '符号与数字' };
 }
 
-/** 筆畫排序：逐字比筆畫數，同筆畫再依 ICU 筆畫排序與碼位。 */
-function compareStroke(a: string, b: string): number {
+/**
+ * 筆畫排序：逐字比筆畫數；同筆畫時，cns 依全字庫筆順逐筆比（先比起筆：橫、豎、撇、點、折），
+ * icu 依瀏覽器內建的 Unicode 筆畫字序。都分不出時比碼位。
+ */
+function compareStroke(a: string, b: string, order: StrokeOrder = 'cns'): number {
   const A = [...a];
   const B = [...b];
   const c = collator('stroke');
   for (let i = 0; i < Math.min(A.length, B.length); i++) {
     if (A[i] === B[i]) continue;
-    const sa = isHan(A[i]!) ? strokeOf(A[i]!) : 0;
-    const sb = isHan(B[i]!) ? strokeOf(B[i]!) : 0;
+    const sa = isHan(A[i]!) ? strokeOf(A[i]!, order) : 0;
+    const sb = isHan(B[i]!) ? strokeOf(B[i]!, order) : 0;
     if (sa !== sb) return sa - sb;
+    if (order === 'cns') {
+      const ra = cnsRank(A[i]!), rb = cnsRank(B[i]!);
+      if (ra && rb) return ra - rb;
+    }
     const k = c.compare(A[i]!, B[i]!);
     if (k) return k;
     return A[i]!.codePointAt(0)! - B[i]!.codePointAt(0)!;
@@ -230,8 +267,8 @@ function compareStroke(a: string, b: string): number {
   return A.length - B.length;
 }
 
-export function compareTerms(a: string, b: string, sort: IndexSettings['sort']): number {
-  if (sort === 'stroke') return compareStroke(a, b);
+export function compareTerms(a: string, b: string, sort: IndexSettings['sort'], order: StrokeOrder = 'cns'): number {
+  if (sort === 'stroke') return compareStroke(a, b, order);
   return collator('pinyin').compare(a, b) || (a < b ? -1 : a > b ? 1 : 0);
 }
 
@@ -250,7 +287,7 @@ export interface IndexGroup {
 }
 
 /** 把各詞的出現頁與參見條目整理成分組、排序好的索引。 */
-export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: IndexSettings['sort'], script: ChineseScript, en = false): IndexGroup[] {
+export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: IndexSettings['sort'], script: ChineseScript, en = false, order: StrokeOrder = 'cns'): IndexGroup[] {
   const main = new Map<string, IndexEntry>();
   const entry = (t: string) => {
     let e = main.get(t);
@@ -286,15 +323,15 @@ export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: 
   for (const e of main.values()) {
     e.hits = dedupe(e.hits);
     for (const s of e.subs) s.hits = dedupe(s.hits);
-    e.subs.sort((a, b) => compareTerms(a.term, b.term, sort));
-    const g = groupOf(e.term, sort, script, en);
+    e.subs.sort((a, b) => compareTerms(a.term, b.term, sort, order));
+    const g = groupOf(e.term, sort, script, en, order);
     const slot = groups.get(g.label) ?? { g, entries: [] };
     slot.entries.push(e);
     groups.set(g.label, slot);
   }
   return [...groups.values()]
     .sort((a, b) => a.g.order - b.g.order)
-    .map(({ g, entries }) => ({ label: g.label, entries: entries.sort((a, b) => compareTerms(a.term, b.term, sort)) }));
+    .map(({ g, entries }) => ({ label: g.label, entries: entries.sort((a, b) => compareTerms(a.term, b.term, sort, order)) }));
 }
 
 const dedupe = (list: IndexHit[]) => {
