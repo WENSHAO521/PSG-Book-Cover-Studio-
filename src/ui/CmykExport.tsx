@@ -7,14 +7,14 @@ import type { Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
-import { importProfile, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
+import { importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
 
 /** 這個瀏覽器記住的 CMYK 輸出選項（ICC 本身也存在瀏覽器，不在書稿裡）。 */
 const PREF = 'qjyw-cmyk-pref';
 interface Pref { icc: string; intent: RenderIntent; dpi: number; neutralK: boolean; tac: number }
-const DEFAULT_PREF: Pref = { icc: '', intent: 'relative', dpi: 400, neutralK: true, tac: 300 };
+const DEFAULT_PREF: Pref = { icc: 'eci-PSOcoated_v3', intent: 'relative', dpi: 400, neutralK: true, tac: 300 };
 const readPref = (): Pref => {
   try {
     return { ...DEFAULT_PREF, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') };
@@ -59,10 +59,17 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     if (!files?.length) return;
     try {
       let last: IccMeta | null = null;
-      for (const f of [...files]) last = await importProfile(f);
+      const names: string[] = [];
+      const skipped: string[] = [];
+      for (const f of [...files]) {
+        const r = await importProfiles(f);
+        names.push(...r.added.map((x) => x.name));
+        skipped.push(...r.skipped);
+        last = r.added[0] ?? last;
+      }
       setProfiles(await listProfiles());
       if (last) update({ icc: last.id });
-      setState({ kind: 'idle' });
+      setState({ kind: 'done', warn: false, text: `已匯入 ${names.join('、')}${skipped.length ? `；略過非 CMYK 的 ${skipped.join('、')}` : ''}。` });
     } catch (e) {
       setState({ kind: 'error', text: e instanceof Error ? e.message : '匯入失敗。' });
     }
@@ -70,9 +77,10 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
 
   const run = async () => {
     if (!chosen) return;
-    const profile = await loadProfile(chosen.id);
-    if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
     try {
+      setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
+      const profile = await loadProfile(chosen.id);
+      if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
       const pages: RasterPage[] = [];
       let maxInk = 0, over = 0;
       for (const [n, i] of volumes.entries()) {
@@ -142,7 +150,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     <section className="cmyk-export" aria-labelledby="cmyk-title">
       <h3 id="cmyk-title" className="group-title">CMYK 交印 PDF（PDF/X-1a）</h3>
       <p className="note">
-        在本機把印刷版點陣化後，以印廠的 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。文字也會點陣化，建議 400 dpi 以上。
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。已內建 ECI 標準設定檔；印廠另給的設定檔可以匯入。文字也會點陣化，建議 400 dpi 以上。
       </p>
       {profiles.length ? (
         <div className="cmyk-grid">
@@ -150,7 +158,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             <span className="field-label">色彩設定檔</span>
             <select className="input" value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
               {profiles.map((p) => (
-                <option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>
+                <option key={p.id} value={p.id}>{p.builtin ? `${p.name}｜${p.hint}` : `${p.name}（自行匯入：${p.fileName}）`}</option>
               ))}
             </select>
           </label>
@@ -179,11 +187,11 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
           </label>
         </div>
       ) : (
-        <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm），常見的有 PSO Coated v3（FOGRA51，銅版紙）、PSO Uncoated v3（FOGRA52，非塗佈紙），可在 eci.org 免費下載。</p>
+        <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
       )}
       <div className="dialog-actions">
-        <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入 ICC 設定檔</button>
-        {chosen && (
+        <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
+        {chosen && !chosen.builtin && (
           <button
             type="button"
             className="btn btn-quiet"
@@ -197,7 +205,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
           {busy ? '產生中' : '產生 CMYK PDF'}
         </button>
       </div>
-      <input ref={input} type="file" accept=".icc,.icm,application/vnd.iccprofile" multiple hidden onChange={(e) => { void onImport(e.target.files); e.target.value = ''; }} />
+      <input ref={input} type="file" accept=".icc,.icm,.zip,application/vnd.iccprofile,application/zip" multiple hidden onChange={(e) => { void onImport(e.target.files); e.target.value = ''; }} />
       {state.kind === 'busy' && <p className="note" role="status">{state.text}</p>}
       {state.kind === 'done' && <p className={`note${state.warn ? ' is-warn' : ''}`} role="status">{state.text}</p>}
       {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}

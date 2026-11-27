@@ -38,6 +38,9 @@ export interface RasterPdfOptions {
 
 /** 常見印刷條件：ICC 描述對應到 ICC 登錄的輸出條件代號，其餘寫 Custom。 */
 const REGISTERED: [RegExp, string, string][] = [
+  // 覆膜補充設定檔不是 ICC 登錄的標準條件
+  [/laminate/i, 'Custom', ''],
+  [/eciCMYK\s*v2/i, 'FOGRA53', 'Characterization data for eciCMYK v2 (FOGRA53)'],
   [/PSO\s*Coated\s*v3/i, 'FOGRA51', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 1 or 2 = premium coated'],
   [/PSO\s*Uncoated\s*v3/i, 'FOGRA52', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 5 = wood-free uncoated'],
   [/ISO\s*Coated\s*v2\s*300/i, 'FOGRA39L', 'Offset printing, ISO 12647-2:2004, paper type 1 or 2, TAC 300%'],
@@ -50,7 +53,7 @@ const REGISTERED: [RegExp, string, string][] = [
 ];
 
 export function outputCondition(name: string): { id: string; info: string; registered: boolean } {
-  for (const [re, id, info] of REGISTERED) if (re.test(name)) return { id, info, registered: true };
+  for (const [re, id, info] of REGISTERED) if (re.test(name)) return id === 'Custom' ? { id, info: name, registered: false } : { id, info, registered: true };
   return { id: 'Custom', info: name || 'Custom CMYK', registered: false };
 }
 

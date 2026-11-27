@@ -2,8 +2,10 @@ import { createStore, del, get, keys, set } from 'idb-keyval';
 import { iccColorSpace, isIccProfile } from '../core/pdfx';
 
 /**
- * 印刷色彩設定檔（ICC）。檔案存在這個瀏覽器的 IndexedDB，不放進書稿，
- * 書稿只記住用哪一個；換電腦時要重新匯入印廠給的 .icc／.icm。
+ * 印刷色彩設定檔（ICC）。
+ * 內建：src/icc 的 ECI 設定檔，隨網站部署、用到時才下載。ECI 授權允許嵌入 PDF，但不得另行散布，
+ * 所以只能放在私有儲存庫、由 Cloudflare Access 保護的內部網站；倉庫或網站公開前必須先移除。
+ * 匯入：印廠另給的 .icc／.icm 存在這個瀏覽器的 IndexedDB，不放進書稿。
  */
 const store = typeof indexedDB !== 'undefined' ? createStore('qjyw-icc', 'profiles') : undefined;
 
@@ -18,23 +20,102 @@ export interface IccProfile {
   addedAt: number;
 }
 
-export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number };
+export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string };
 
+/** 內建設定檔的檔案網址（Vite 打包後才決定）。 */
+const BUILTIN_URLS = import.meta.glob<string>('../icc/*.icc', { query: '?url', import: 'default' });
+
+/** 內建順序：常用的放前面。 */
+export const BUILTIN_PROFILES: { file: string; name: string; hint: string }[] = [
+  { file: 'PSOcoated_v3.icc', name: 'PSO Coated v3', hint: '銅版紙、雪銅（FOGRA51）' },
+  { file: 'PSOuncoated_v3_FOGRA52.icc', name: 'PSO Uncoated v3 (FOGRA52)', hint: '道林紙、模造紙等非塗佈紙' },
+  { file: 'PSO_Coated_v3_Matte_laminate.icc', name: 'PSO Coated v3 Matte laminate', hint: '銅版紙上霧膜' },
+  { file: 'PSO_Coated_v3_Glossy_laminate.icc', name: 'PSO Coated v3 Glossy laminate', hint: '銅版紙上亮膜' },
+  { file: 'eciCMYK_v2.icc', name: 'eciCMYK v2', hint: '通用交換色域（FOGRA53），印刷條件未定時' },
+  { file: 'ISOcoated_v2_eci.icc', name: 'ISO Coated v2 (ECI)', hint: '舊版銅版紙標準（FOGRA39），印廠仍用舊標準時' },
+  { file: 'ISOcoated_v2_300_eci.icc', name: 'ISO Coated v2 300% (ECI)', hint: 'FOGRA39，總墨量 300%' },
+  { file: 'PSO_Uncoated_ISO12647_eci.icc', name: 'PSO Uncoated ISO12647 (ECI)', hint: '舊版非塗佈紙標準（FOGRA47）' },
+];
+
+const builtinId = (file: string) => `eci-${file.replace(/\.icc$/i, '')}`;
+const builtinUrl = (file: string) => BUILTIN_URLS[`../icc/${file}`];
+
+export function builtinProfiles(): IccMeta[] {
+  return BUILTIN_PROFILES.filter((b) => builtinUrl(b.file)).map((b) => ({
+    id: builtinId(b.file),
+    name: b.name,
+    fileName: b.file,
+    space: 'CMYK',
+    addedAt: 0,
+    size: 0,
+    builtin: true,
+    hint: b.hint,
+  }));
+}
+
+/** 內建在前，自己匯入的依名稱排序在後。 */
 export async function listProfiles(): Promise<IccMeta[]> {
-  if (!store) return [];
+  const builtin = builtinProfiles();
+  if (!store) return builtin;
   const all = await keys(store);
   const items = await Promise.all(all.map((k) => get<IccProfile>(k, store)));
-  return items
+  const own = items
     .filter((p): p is IccProfile => !!p)
     .map(({ bytes, ...m }) => ({ ...m, size: bytes.byteLength }))
     .sort((a, b) => a.name.localeCompare(b.name));
+  return [...builtin, ...own];
 }
 
-export const loadProfile = async (id: string) => (store ? (await get<IccProfile>(id, store)) ?? null : null);
+const cache = new Map<string, Promise<IccProfile | null>>();
+
+export async function loadProfile(id: string): Promise<IccProfile | null> {
+  const b = BUILTIN_PROFILES.find((x) => builtinId(x.file) === id);
+  if (b) {
+    const url = builtinUrl(b.file);
+    if (!url) return null;
+    let p = cache.get(id);
+    if (!p) {
+      p = (async () => {
+        const res = await fetch(await url());
+        if (!res.ok) throw new Error(`下載 ${b.file} 失敗（${res.status}）`);
+        const bytes = new Uint8Array(await res.arrayBuffer());
+        return { id, name: b.name, fileName: b.file, space: 'CMYK', bytes, addedAt: 0 };
+      })();
+      cache.set(id, p);
+      p.catch(() => cache.delete(id));
+    }
+    return p;
+  }
+  return store ? ((await get<IccProfile>(id, store)) ?? null) : null;
+}
 
 export const removeProfile = async (id: string) => {
-  if (store) await del(id, store);
+  if (store && !id.startsWith('eci-')) await del(id, store);
 };
+
+/**
+ * 匯入 .icc／.icm，或 eci.org 下載的 .zip（取出其中的 CMYK 設定檔，RGB 與說明檔略過）。
+ * 回傳匯入的設定檔與略過的檔名。
+ */
+export async function importProfiles(file: File): Promise<{ added: IccMeta[]; skipped: string[] }> {
+  if (!/\.zip$/i.test(file.name)) return { added: [await importProfile(file)], skipped: [] };
+  const { default: JSZip } = await import('jszip');
+  const zip = await JSZip.loadAsync(await file.arrayBuffer());
+  const added: IccMeta[] = [];
+  const skipped: string[] = [];
+  for (const entry of Object.values(zip.files)) {
+    const base = entry.name.split('/').pop() ?? '';
+    if (entry.dir || entry.name.includes('__MACOSX/') || base.startsWith('._') || !/\.(icc|icm)$/i.test(base)) continue;
+    const bytes = await entry.async('uint8array');
+    try {
+      added.push(await importProfile(new File([bytes as BlobPart], base)));
+    } catch {
+      skipped.push(base);
+    }
+  }
+  if (!added.length) throw new Error(`${file.name} 裡沒有 CMYK 設定檔${skipped.length ? `（略過 ${skipped.join('、')}）` : ''}。`);
+  return { added, skipped };
+}
 
 /** 匯入 .icc／.icm：檢查檔頭，讀出描述與色彩空間。只接受 CMYK 輸出設定檔。 */
 export async function importProfile(file: File): Promise<IccMeta> {
