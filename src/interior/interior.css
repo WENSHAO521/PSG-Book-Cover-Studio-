@@ -494,8 +494,11 @@
 
 /* 公共治理｜參照：中國人民大學出版社「公共行政與公共管理經典譯叢」。章首左側一道主色直線，章名宋體重字；節名下細線，其餘黑色 */
 .tpl-governance { --accent: #1e40af; --sink: 26mm; --sink-b: 11mm; --h2: 1.3em; --h3: 1.08em; }
-.tpl-governance .ip-chead { text-align: left; padding-left: 6mm; border-left: 2pt solid var(--accent); }
-.tpl-governance .ip-cnum { font-family: var(--f-body); color: var(--accent); letter-spacing: 0.3em; font-size: 0.92em; }
+.tpl-governance .ip-chead { text-align: left; }
+/* 直線只陪著章號與章名，不延伸到章首上方的留白 */
+.tpl-governance .ip-cnum, .tpl-governance .ip-ctitle { padding-left: 5mm; border-left: 2pt solid var(--accent); }
+.tpl-governance .ip-cnum { margin-bottom: 0; padding-bottom: 2mm; padding-top: 0.5mm; font-family: var(--f-body); color: var(--accent); letter-spacing: 0.3em; font-size: 0.92em; }
+.tpl-governance .ip-ctitle { padding-bottom: 0.5mm; }
 .tpl-governance .ip-ctitle { font-family: var(--f-body); font-weight: 900; font-size: 1.9em; }
 .tpl-governance .ip-corn { display: none; }
 .tpl-governance .ip-h { font-family: var(--f-body); font-weight: 900; }
@@ -505,7 +508,7 @@
 
 /* 經濟與管理｜參照：格致出版社「當代經濟學系列」、中國人民大學出版社「經濟科學譯叢」。章首上方主色線，章名黑體靠左；表格數字等寬 */
 .tpl-economics { --accent: #166534; --sink: 24mm; --sink-b: 10mm; --h2: 1.28em; --h3: 1.08em; }
-.tpl-economics .ip-chead { text-align: left; padding-top: calc(var(--sink) - 6mm); border-top: 1.4pt solid var(--accent); }
+.tpl-economics .ip-chead { text-align: left; margin-top: calc(var(--sink) - 6mm); padding-top: 3mm; border-top: 1.4pt solid var(--accent); }
 .tpl-economics .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-weight: 500; font-size: 0.85em; letter-spacing: 0.2em; color: var(--accent); }
 .tpl-economics .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; }
 .tpl-economics .ip-corn { display: none; }
@@ -608,7 +611,7 @@
 
 /* 醫學與健康科學｜參照：人民衛生出版社的醫學教材與專著。章首上方主色線、章名黑體；節名主色加細線，表頭主色；不用底色塊 */
 .tpl-medical { --accent: #0f766e; --sink: 18mm; --sink-b: 9mm; --h2: 1.28em; --h3: 1.08em; }
-.tpl-medical .ip-chead { text-align: left; padding-top: calc(var(--sink) - 6mm); border-top: 2.4pt solid var(--accent); }
+.tpl-medical .ip-chead { text-align: left; margin-top: calc(var(--sink) - 6mm); padding-top: 3mm; border-top: 2.4pt solid var(--accent); }
 .tpl-medical .ip-cnum { margin-top: 3mm; font-family: var(--f-sans); font-size: 0.85em; font-weight: 500; color: var(--accent); letter-spacing: 0.15em; }
 .tpl-medical .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; }
 .tpl-medical .ip-corn { display: none; }
