@@ -51,3 +51,23 @@ describe('編首頁設定', () => {
     expect(same.blocks[0]?.type).toBe('para');
   });
 });
+
+describe('小標自動編號不和作者自寫的編號重複', () => {
+  it('recognises numbers the author already wrote', async () => {
+    const { hasOwnHeadingNumber } = await import('../src/interior/engine');
+    for (const t of ['第二節 研究方法', '二、既有研究', '（一）早期設計', '(2) 晚近', '1.2 方法', '1.2.3 資料', '3. 結果', '1 引言', '① 甲', 'A. Intro'])
+      expect(hasOwnHeadingNumber(t), t).toBe(true);
+    for (const t of ['研究背景', '2024年的改革', '3D列印的應用', '一國兩制', '十分重要的問題', '1.5倍的增長', '20%的人口'])
+      expect(hasOwnHeadingNumber(t), t).toBe(false);
+  });
+  it('does not print 一、一、 when headings already carry numbers', async () => {
+    const { makeLabeler } = await import('../src/interior/engine');
+    const { layoutFor } = await import('../src/core/interior');
+    const label = makeLabeler('body', 1, { ...layoutFor('textbook', 'tc'), headingNumbers: true });
+    const h = (level: 2 | 3 | 4, t: string) => label({ type: 'heading', level, runs: [{ t }] });
+    expect(h(2, '第一節 背景')).not.toHaveProperty('num');
+    expect(h(3, '研究方法')).toMatchObject({ num: '一、' });
+    expect(h(3, '二、資料')).not.toHaveProperty('num');
+    expect(h(3, '分析')).toMatchObject({ num: '三、' });
+  });
+});

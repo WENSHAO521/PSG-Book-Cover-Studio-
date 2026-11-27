@@ -129,6 +129,20 @@ export interface PreparedChapter {
   fixes: number;
 }
 
+const CN_NUM = '[一二三四五六七八九十百零〇两兩]+';
+/** 作者自己寫在小標前的編號：第一節、一、（一）、(1)、1.、1.2、①、A. 等；有的話不再加自動編號，免得印成「一、一、」。 */
+const OWN_HEADING_NUM = new RegExp([
+  `第\\s*(?:${CN_NUM}|\\d+)\\s*[節节章條条款項项部]`,
+  `${CN_NUM}\\s*[、．.]`,
+  `[（(]\\s*(?:${CN_NUM}|\\d+|[a-zA-Z])\\s*[）)]`,
+  `\\d+(?:\\.\\d+)+\\.?(?=[\\s\\u3000])`,
+  `\\d+\\s*[、．.](?!\\d)`,
+  `\\d+(?=[\\s\\u3000])(?!\\s*[年月日%％])`,
+  '[①-⑳⑴-⒇]',
+  '[A-Za-z][.、．](?=\\s)',
+].map((x) => `(?:${x})`).join('|').replace(/^/, '^(?:') + ')');
+export const hasOwnHeadingNumber = (text: string) => OWN_HEADING_NUM.test(text.trim().replace(/^[\s\u3000]+/, ''));
+
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
 export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
   const en = layout.template === 'western';
@@ -161,6 +175,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
+      if (hasOwnHeadingNumber(runsText(b.runs))) return b;
       return { ...b, num: headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
     }
     return b;
