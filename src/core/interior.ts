@@ -1,5 +1,5 @@
 import { DEFAULT_INTERIOR_TEMPLATE, INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
-import type { Chapter, ChapterKind, ChineseScript, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -21,6 +21,19 @@ export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ ti
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
 export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
+
+/** 參考文獻的預設值：GB/T 7714—2025 順序編碼制，只列有引用的條目，自動放在書末。 */
+export const defaultBib = (script: ChineseScript = 'sc'): BibSettings => ({
+  entries: [],
+  style: 'gb2025-numeric',
+  customStyles: [],
+  locale: 'auto',
+  title: script === 'tc' ? '參考文獻' : '参考文献',
+  include: 'cited',
+  placement: 'auto',
+});
+
+export const bibOf = (it: Interior): BibSettings => it.bib ?? defaultBib(it.layout.script);
 
 export function defaultInterior(script: ChineseScript = 'sc'): Interior {
   return { chapters: [], images: [], layout: layoutFor(DEFAULT_INTERIOR_TEMPLATE, script), front: defaultFront(script), paging: {}, index: defaultIndex(script) };
@@ -239,7 +252,26 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
     terms: str(x.terms).slice(0, 200000),
   };
-  return { chapters, images, layout, front, paging, index };
+  const bib = parseBib(raw.bib, layout.script);
+  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}) };
+}
+
+function parseBib(raw: unknown, script: ChineseScript): BibSettings | undefined {
+  if (!isObj(raw)) return undefined;
+  const d = defaultBib(script);
+  const entries = (Array.isArray(raw.entries) ? raw.entries : []).filter(isObj).filter((e) => typeof e.id === 'string' && e.id).slice(0, 5000) as CslItem[];
+  const customStyles = (Array.isArray(raw.customStyles) ? raw.customStyles : []).filter(isObj).flatMap((c) =>
+    typeof c.xml === 'string' && typeof c.id === 'string' ? [{ id: c.id, name: str(c.name, c.id), xml: c.xml.slice(0, 2_000_000) }] : [],
+  );
+  return {
+    entries,
+    style: str(raw.style, d.style),
+    customStyles,
+    locale: pick(raw.locale, ['auto', 'zh-CN', 'zh-TW', 'en-US'] as const, d.locale),
+    title: str(raw.title, d.title),
+    include: pick(raw.include, ['cited', 'all'] as const, d.include),
+    placement: pick(raw.placement, ['auto', 'manual'] as const, d.placement),
+  };
 }
 
 // ---------- 查找與替換 ----------

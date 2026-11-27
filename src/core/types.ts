@@ -359,7 +359,36 @@ export interface VolumePaging {
   startPage: number | null;
 }
 
+/** CSL-JSON 書目條目（Citation Style Language 的資料格式），只列出程式會讀的欄位。 */
+export interface CslItem {
+  id: string;
+  type?: string;
+  title?: string;
+  language?: string;
+  author?: { family?: string; given?: string; literal?: string }[];
+  issued?: { 'date-parts'?: (number | string)[][] };
+  'container-title'?: string;
+  [key: string]: unknown;
+}
+
+/** 參考文獻：書目資料與 CSL 樣式。 */
+export interface BibSettings {
+  entries: CslItem[];
+  /** 內建樣式 id，或匯入的 .csl（customStyles 裡的 id） */
+  style: string;
+  customStyles: { id: string; name: string; xml: string }[];
+  /** auto：中文標準用 zh-CN／zh-TW（依字形），其餘用 en-US */
+  locale: 'auto' | 'zh-CN' | 'zh-TW' | 'en-US';
+  title: string;
+  /** cited 只列有引用的條目，all 列出全部 */
+  include: 'cited' | 'all';
+  /** auto：稿件沒有 {{參考文獻}} 時，在最後一冊書末自動加一章 */
+  placement: 'auto' | 'manual';
+}
+
 export interface Interior {
+  /** 參考文獻；舊專案沒有 */
+  bib?: BibSettings;
   chapters: Chapter[];
   images: InteriorImage[];
   layout: InteriorLayout;

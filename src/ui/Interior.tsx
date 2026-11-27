@@ -2,10 +2,11 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
-import { chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
-import type { Chapter, ChapterKind, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
+import type { BibSettings, Chapter, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
+import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
@@ -29,7 +30,7 @@ import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 
-const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', index: '索引', check: '檢查' };
+const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
 
 export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
@@ -163,6 +164,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
               {TAB_LABEL[t]}
               {t === 'text' && interior.chapters.length > 0 && <span className="tab-count num">{volumeChapters(interior, volume).length}</span>}
               {t === 'images' && interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}
+              {t === 'refs' && (interior.bib?.entries.length ?? 0) > 0 && <span className="tab-count num">{interior.bib!.entries.length}</span>}
             </a>
           ))}
         </nav>
@@ -171,6 +173,7 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
           {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} />}
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
+          {tab === 'refs' && <RefsPanel project={project} interior={interior} ts={ts} />}
           {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
@@ -446,6 +449,7 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
   { label: '清單', title: '項目清單', make: (s) => ({ text: (s || '項目').split('\n').map((l) => `- ${l}`).join('\n'), line: true }) },
   { label: '注', title: '頁下注', make: (_s, n) => ({ text: `[^${n}]`, note: `[^${n}]: 注釋內容` }) },
   { label: '索引', title: '把選取的詞標記為索引詞條', make: (s) => ({ text: `[[${s || '詞條'}]]` }) },
+  { label: '文獻', title: '引用參考文獻（[@鍵]，鍵見「文獻」分頁）', make: (s) => ({ text: `[@${s || '鍵'}]` }) },
   { label: '表', title: '表格', make: () => ({ text: '表 1 表格標題\n\n| 項目 | 數值 | 說明 |\n| :--- | ---: | :--- |\n| 甲 | 1 | 說明 |\n| 乙 | 2 | 說明 |', line: true }) },
   { label: '分隔', title: '分隔符號', make: () => ({ text: '***', line: true }) },
   { label: '換頁', title: '強制換頁', make: () => ({ text: '<!-- pagebreak -->', line: true }) },
@@ -1035,6 +1039,175 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
 }
 
 // ---------- 預覽 ----------
+
+// ---------- 參考文獻 ----------
+
+const entryLine = (e: CslItem) => {
+  const names = (e.author ?? []).map((a) => a.literal ?? [a.family, a.given].filter(Boolean).join(HAN_RE.test(a.family ?? '') ? '' : ', ')).filter(Boolean);
+  const year = e.issued?.['date-parts']?.[0]?.[0];
+  return [names.slice(0, 3).join('、') + (names.length > 3 ? ' 等' : ''), year, e.title].filter(Boolean).join('．');
+};
+const HAN_RE = /\p{Script=Han}/u;
+
+function RefsPanel({ project, interior, ts }: { project: Project; interior: Interior; ts: Typeset }) {
+  const editInterior = useEditInterior();
+  const bib = bibOf(interior);
+  const script = interior.layout.script;
+  const set = <K extends keyof BibSettings>(k: K, v: BibSettings[K]) => editInterior(`bib.${k}`, (it) => { it.bib = { ...bibOf(it), [k]: v }; });
+  const [paste, setPaste] = useState('');
+  const [msg, setMsg] = useState<{ text: string; warn?: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [filter, setFilter] = useState('');
+  const fileInput = useRef<HTMLInputElement>(null);
+  const cslInput = useRef<HTMLInputElement>(null);
+  const info = styleInfo(bib);
+  const cited = useMemo(() => {
+    const ids = new Set(bib.entries.map((e) => e.id));
+    const out = new Map<string, number>();
+    for (const c of interior.chapters) for (const f of findCitations(c.md, (id) => ids.has(id))) for (const it of f.items) out.set(it.id, (out.get(it.id) ?? 0) + 1);
+    return out;
+  }, [interior.chapters, bib.entries]);
+  void project;
+
+  const add = async (text: string, from: string) => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      const items = await parseReferences(text, script);
+      if (!items.length) throw new Error('empty');
+      let r = { added: 0, replaced: 0 };
+      editInterior('bib.entries', (it) => {
+        const b = bibOf(it);
+        const m = mergeEntries(b.entries, items);
+        r = m;
+        it.bib = { ...b, entries: m.entries };
+      });
+      setMsg({ text: `${from}：新增 ${r.added} 條${r.replaced ? `，更新 ${r.replaced} 條同鍵條目` : ''}。` });
+      return true;
+    } catch (e) {
+      const net = e instanceof Error && /fetch|network|Failed/i.test(e.message);
+      setMsg({ text: net ? '查不到 DOI：需要連上 doi.org，請確認網路後再試。' : `讀不懂${from}的內容。支援 BibTeX、BibLaTeX、RIS、CSL-JSON，或一行一個 DOI。`, warn: true });
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const importFiles = async (files: FileList | null) => {
+    if (!files?.length) return;
+    for (const f of [...files]) await add(await f.text(), f.name);
+  };
+
+  const importCsl = async (files: FileList | null) => {
+    const f = files?.[0];
+    if (!f) return;
+    const xml = await f.text();
+    const meta = cslMeta(xml);
+    if (!meta) return setMsg({ text: `${f.name} 不是 CSL 樣式檔（.csl）。`, warn: true });
+    const id = `custom-${Date.now().toString(36)}`;
+    editInterior('bib.style', (it) => {
+      const b = bibOf(it);
+      it.bib = { ...b, customStyles: [...b.customStyles, { id, name: meta.title || f.name, xml }], style: id };
+    });
+    setMsg({ text: `已加入樣式「${meta.title || f.name}」並套用。` });
+  };
+
+  const q = filter.trim().toLowerCase();
+  const shown = bib.entries.filter((e) => !q || e.id.toLowerCase().includes(q) || entryLine(e).toLowerCase().includes(q));
+  const missing = ts.result?.warnings?.filter((w) => w.includes('引用文獻要先')) ?? [];
+  return (
+    <>
+      <fieldset className="group">
+        <legend className="group-title">引文與參考文獻</legend>
+        <Field name="bib.style" label="樣式">
+          {(id) => (
+            <select id={id} className="input" value={bib.style} onChange={(e) => set('style', e.target.value)}>
+              <optgroup label="中文">
+                {CSL_STYLES.filter((s) => s.lang === 'zh').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              </optgroup>
+              <optgroup label="西文">
+                {CSL_STYLES.filter((s) => s.lang === 'en').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
+              </optgroup>
+              {bib.customStyles.length > 0 && (
+                <optgroup label="匯入的樣式">
+                  {bib.customStyles.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
+                </optgroup>
+              )}
+            </select>
+          )}
+        </Field>
+        <p className="field-hint">{info.kind === 'numeric' ? '順序編碼：依第一次引用的先後編號，正文排成上標［1］。' : info.kind === 'note' ? '腳注：每次引用排成一條頁下注（依「版式」的注釋編號方式）。' : '著者-出版年：正文排成（作者，年份）。'}</p>
+        <Segmented label="語系" value={bib.locale} options={[['auto', '依樣式'], ['zh-CN', '簡體中文'], ['zh-TW', '繁體中文'], ['en-US', 'English']]} onChange={(v) => set('locale', v)} />
+        <Segmented label="列出" value={bib.include} options={[['cited', '只列有引用的'], ['all', '全部條目']]} onChange={(v) => set('include', v)} />
+        <Segmented label="位置" value={bib.placement} options={[['auto', '最後一冊書末自動加一章'], ['manual', '只放在 {{參考文獻}} 那一行']]} onChange={(v) => set('placement', v)} />
+        {bib.placement === 'auto' && <TextInput name="bib.title" label="章名" value={bib.title} onChange={(v) => set('title', v)} />}
+        <div className="row-actions-inline">
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => cslInput.current?.click()}>匯入 .csl 樣式</button>
+          {bib.customStyles.some((s) => s.id === bib.style) && (
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('bib.style', (it) => { const b = bibOf(it); it.bib = { ...b, customStyles: b.customStyles.filter((s) => s.id !== b.style), style: 'gb2025-numeric' }; })}>移除這個樣式</button>
+          )}
+        </div>
+        <input ref={cslInput} type="file" accept=".csl,.xml" hidden onChange={(e) => { void importCsl(e.target.files); e.target.value = ''; }} />
+      </fieldset>
+
+      <section className="group">
+        <h2 className="group-title">書目資料</h2>
+        <p className="note">從 Zotero、EndNote、知網或 Google 學術匯出 BibTeX、RIS 或 CSL-JSON；也可以貼上 DOI（一行一個，需連上 doi.org 查詢）。</p>
+        <div className="row-actions-inline">
+          <button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={() => fileInput.current?.click()}>匯入檔案</button>
+        </div>
+        <input ref={fileInput} type="file" accept=".bib,.bibtex,.ris,.json,.txt,.nbib,.enw" multiple hidden onChange={(e) => { void importFiles(e.target.files); e.target.value = ''; }} />
+        <label className="field-label" htmlFor="bib-paste">或貼上</label>
+        <textarea id="bib-paste" className="input ix-terms" rows={5} spellCheck={false} value={paste} placeholder={'@book{zhang2020,\n  author = {张三},\n  title = {书名},\n  year = {2020}\n}\n\n或 10.1000/xyz123'} onChange={(e) => setPaste(e.target.value)} />
+        <div className="row-actions-inline">
+          <button type="button" className="btn btn-outline btn-sm" disabled={busy || !paste.trim()} onClick={async () => { if (await add(paste, '貼上的內容')) setPaste(''); }}>{busy ? '處理中' : '加入'}</button>
+        </div>
+        {msg && <p className={`note${msg.warn ? ' is-warn' : ''}`} role="status">{msg.text}</p>}
+      </section>
+
+      <section className="group">
+        <div className="ch-head">
+          <h2 className="group-title">條目 <span className="num">{bib.entries.length}</span></h2>
+          {bib.entries.length > 0 && (
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => download(`${(fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_')}_書目.json`, JSON.stringify(bib.entries, null, 2), 'application/json')}>下載 CSL-JSON</button>
+          )}
+        </div>
+        {bib.entries.length > 6 && <TextInput name="bib-filter" label="篩選" value={filter} onChange={setFilter} placeholder="鍵、作者或標題" />}
+        {bib.entries.length === 0 ? (
+          <p className="note">還沒有條目。匯入後，在稿件裡寫 <code>[@鍵]</code> 引用。</p>
+        ) : (
+          <ul className="bib-list">
+            {shown.map((e) => (
+              <li key={e.id}>
+                <div>
+                  <code className="bib-key">{e.id}</code>
+                  <span className={`bib-count${cited.get(e.id) ? '' : ' is-zero'}`}>{cited.get(e.id) ? `引用 ${cited.get(e.id)} 次` : '未引用'}</span>
+                </div>
+                <p className="bib-line">{entryLine(e)}</p>
+                <button type="button" className="btn btn-quiet btn-sm" aria-label={`刪除 ${e.id}`}
+                  onClick={() => editInterior('bib.entries', (it) => { const b = bibOf(it); it.bib = { ...b, entries: b.entries.filter((x) => x.id !== e.id) }; })}>刪除</button>
+              </li>
+            ))}
+          </ul>
+        )}
+        {missing.length > 0 && <p className="note is-warn">{missing.length} 處引用找不到條目，詳見「檢查」。</p>}
+      </section>
+
+      <details className="md-help">
+        <summary>在稿件裡引用</summary>
+        <dl>
+          <dt><code>[@zhang2020]</code></dt><dd>引用一筆</dd>
+          <dt><code>[@zhang2020, 第45页]</code></dt><dd>加頁碼（也可寫 <code>p. 45</code>、<code>pp. 45-47</code>）</dd>
+          <dt><code>[@zhang2020; @smith2019]</code></dt><dd>同一處引用多筆</dd>
+          <dt><code>[-@zhang2020]</code></dt><dd>正文已寫作者時省略作者</dd>
+          <dt><code>{'{{参考文献}}'}</code></dt><dd>單獨一行：書目排在這裡（例如某章末尾）</dd>
+        </dl>
+        <p className="note">鍵和圖表錨點同名時，當作圖表的交叉引用。</p>
+      </details>
+      <p className="note">{CITE_CREDIT}</p>
+    </>
+  );
+}
 
 function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
