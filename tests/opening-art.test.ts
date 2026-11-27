@@ -44,6 +44,14 @@ describe('章首插畫設定', () => {
   });
 });
 
+describe('章首大數字', () => {
+  it('章號為 0（不編號）時不印裝飾大數字，色帶照留', () => {
+    expect(openingDecoHTML('psg-lixing', 0)).not.toMatch(/psg-num/);
+    expect(openingDecoHTML('psg-lunzheng', 0)).toContain('psg-split');
+    expect(openingDecoHTML('psg-lunzheng', 0)).not.toContain('<span>');
+  });
+});
+
 describe('章首字號', () => {
   it('預設跟著母版，填了就覆蓋', () => {
     expect(masterHeadSizes('psg-wenheng')).toEqual({ label: 10.5, title: 24 });
