@@ -214,7 +214,14 @@ export interface Style {
   art: CoverArt;
   spineArt: SpineArt;
   palette: Palette;
+  /** 特殊工藝：哪些元素要燙金、燙銀、局部 UV、擊凸或壓凹；舊專案沒有 */
+  finishes?: Partial<Record<FinishTarget, FinishProcess[]>>;
 }
+
+export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';
+export type FinishTarget =
+  | 'title' | 'subtitle' | 'author' | 'pinyin' | 'volume' | 'watermark' | 'ornament' | 'image'
+  | 'frontPress' | 'spineTitle' | 'spineAuthor' | 'spinePress';
 
 /** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
 export interface Volume {

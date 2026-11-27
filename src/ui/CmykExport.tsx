@@ -6,6 +6,7 @@ import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
+import type { Plate } from '../template/finishes';
 import { importProfile, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
@@ -34,7 +35,7 @@ type State =
  * CMYK 交印 PDF：把印刷版印張在本機點陣化，以印廠的 ICC 設定檔（Little CMS）轉成 CMYK，
  * 寫成 PDF/X-1a 結構（OutputIntent、TrimBox、BleedBox）。全部在瀏覽器裡完成，不經過伺服器。
  */
-export function CmykExport({ project, volumes, part, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; blocked: boolean }) {
+export function CmykExport({ project, volumes, part, plate, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; plate?: Plate | null; blocked: boolean }) {
   const [profiles, setProfiles] = useState<IccMeta[]>([]);
   const [pref, setPref] = useState<Pref>(readPref);
   const [state, setState] = useState<State>({ kind: 'idle' });
@@ -79,9 +80,9 @@ export function CmykExport({ project, volumes, part, blocked }: { project: Proje
         const g = geometry(book.spec, 'print');
         const label = volumes.length > 1 ? `第 ${n + 1}／${volumes.length} 冊：` : '';
         setState({ kind: 'busy', text: `${label}點陣化（${pref.dpi} dpi）…` });
-        const canvas = await renderToCanvas(<Sheet book={book} mode="print" />, {
+        const canvas = await renderToCanvas(<Sheet book={book} mode="print" plate={plate ?? undefined} />, {
           pixelRatio: pref.dpi / 96,
-          background: book.style.palette.paper,
+          background: plate ? '#ffffff' : book.style.palette.paper,
           select: (h) => h.querySelector('.psg-sheet'),
         });
         const ctx = canvas.getContext('2d', { willReadFrequently: true });
@@ -90,7 +91,8 @@ export function CmykExport({ project, volumes, part, blocked }: { project: Proje
         const rgba = ctx.getImageData(0, 0, width, height).data;
         canvas.width = canvas.height = 0;
         const { cmyk, rgb } = await rgbaToCmyk(rgba, profile.bytes, pref.intent, (d) => setState({ kind: 'busy', text: `${label}轉換 CMYK ${Math.round(d * 100)}%` }));
-        if (pref.neutralK) neutralToK(rgb, cmyk);
+        // 工藝版一律只用黑版
+        if (pref.neutralK || plate) neutralToK(rgb, cmyk);
         const ink = inkCoverage(cmyk, pref.tac);
         maxInk = Math.max(maxInk, ink.max);
         over = Math.max(over, ink.over);
@@ -117,7 +119,7 @@ export function CmykExport({ project, volumes, part, blocked }: { project: Proje
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileTitle(project, 'print', volumes, part)}_CMYK_PDFX-1a.pdf`;
+      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK_PDFX-1a.pdf`;
       document.body.append(a);
       a.click();
       a.remove();

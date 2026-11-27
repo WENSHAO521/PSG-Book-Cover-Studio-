@@ -8,6 +8,7 @@ import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import { HardcoverGroup } from './HardcoverGroup';
+import { FinishGroup } from './FinishGroup';
 import { ColophonSection, CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
@@ -398,6 +399,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
         </button>
       </Group>
       <CoverArtGroups project={project} />
+      <FinishGroup project={project} />
       <Group title="中文字形">
         <Field name="script" label="封面字形" hint="同一個字在簡體與繁體字型裡寫法不同（例如「說」「骨」）。繁體書請選繁體，封面會改用思源黑體與思源宋體的繁體版">
           {(id) => (

@@ -4,7 +4,7 @@ import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -336,6 +336,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       band: color(pal.band, fb.band),
       price: color(pal.price, fb.price),
     },
+    ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);
@@ -374,4 +375,16 @@ function parseSpec(s: Record<string, unknown>): Spec {
 
 export function serializeProject(p: Project): string {
   return JSON.stringify({ app: 'psg-book-cover-studio', schema: 2, project: p }, null, 2);
+}
+
+const FINISH_TARGET_IDS: FinishTarget[] = ['title', 'subtitle', 'author', 'pinyin', 'volume', 'watermark', 'ornament', 'image', 'frontPress', 'spineTitle', 'spineAuthor', 'spinePress'];
+const FINISH_PROCESS_IDS: FinishProcess[] = ['gold', 'silver', 'uv', 'emboss', 'deboss'];
+
+function parseFinishes(raw: Record<string, unknown>): Partial<Record<FinishTarget, FinishProcess[]>> {
+  const out: Partial<Record<FinishTarget, FinishProcess[]>> = {};
+  for (const t of FINISH_TARGET_IDS) {
+    const list = Array.isArray(raw[t]) ? (raw[t] as unknown[]).filter((x): x is FinishProcess => FINISH_PROCESS_IDS.includes(x as FinishProcess)) : [];
+    if (list.length) out[t] = [...new Set(list)];
+  }
+  return out;
 }

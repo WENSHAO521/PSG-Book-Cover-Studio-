@@ -107,7 +107,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const notes = order.map((id) => {
       const runs = c.notes.get(id) ?? [];
       const n = noteNo.get(id)!;
-      return `<aside epub:type="footnote" role="doc-footnote" id="fn-${n}"><p><a href="#fnref-${n}" role="doc-backlink">${n}</a> ${blockHTML({ type: 'para', runs }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}</p></aside>`;
+      return `<aside epub:type="footnote" role="doc-footnote" id="fn-${n}"><p><a href="#fnref-${n}" role="doc-backlink">${n}</a>\u2002${blockHTML({ type: 'para', runs }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}</p></aside>`;
     });
     noteTotal += notes.length;
     const seen = new Set<number>();
@@ -130,7 +130,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const authors = authorNames(p.content);
   const titleDoc: Doc = {
     file: 'text/title.xhtml', id: 'titlepage', title: fullName, toc: [],
-    html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}<p class="tp-author">${esc(authors.join('　'))}${p.content.authorRole ? ` ${esc(p.content.authorRole)}` : ''}</p><p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
+    html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}<p class="tp-author">${esc(authors.join('\u3000'))}${p.content.authorRole ? ` ${esc(p.content.authorRole)}` : ''}</p><p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
   };
   const col = colophonText(p, volume);
   const colDoc: Doc = {
@@ -312,7 +312,7 @@ thead th { border-bottom: 1px solid; }
 .ip-nw { white-space: nowrap; }
 pre { white-space: pre-wrap; font-size: .85em; text-indent: 0; }
 hr.rule { border: 0; text-align: center; margin: 1.5em 0; }
-hr.rule::after { content: "＊　＊　＊"; }
+hr.rule::after { content: "＊\\3000＊\\3000＊"; }
 a[epub|type~="noteref"] { text-decoration: none; }
 sup { font-size: .7em; line-height: 0; }
 section.notes { margin-top: 2.5em; border-top: 1px solid #999; padding-top: .8em; font-size: .9em; }

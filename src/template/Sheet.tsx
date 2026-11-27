@@ -3,12 +3,14 @@ import type { Geometry } from '../core/geometry';
 import type { Book, OutputMode } from '../core/types';
 import { Jacket } from './Jacket';
 import { templateDef } from './templates';
+import { plateCss, plateLabel } from './finishes';
+import type { Plate } from './finishes';
 
 /** 書脊色帶在設計畫布上高 40 px，換算成毫米。 */
 const BAND_MM = 40 / PX_PER_MM;
 
 /** 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。 */
-export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page?: string }) {
+export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMode; page?: string; plate?: Plate }) {
   const g = geometry(book.spec, mode);
   const spine = g.panels.find((p) => p.key === 'spine');
   const tpl = templateDef(book.style.template);
@@ -17,8 +19,10 @@ export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page
     <div
       className="psg-sheet"
       data-mode={mode}
-      style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: book.style.palette.paper, page } as React.CSSProperties}
+      data-plate={plate}
+      style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: plate ? '#ffffff' : book.style.palette.paper, page } as React.CSSProperties}
     >
+      {plate && <style>{plateCss(book.style, plate)}</style>}
       {mode !== 'digital' && tpl.spineBand && spine && g.bleed > 0 && (
         <div
           className="psg-bleed-band"
@@ -36,7 +40,8 @@ export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page
           <Jacket book={book} />
         </div>
       </div>
-      {mode === 'proof' && <ProofMarks g={g} />}
+      {(mode === 'proof' || plate === 'dieline') && <ProofMarks g={g} />}
+      {plate && plate !== 'dieline' && mode === 'proof' && <PlateTag text={plateLabel(plate)} g={g} />}
     </div>
   );
 }
@@ -126,5 +131,14 @@ function CaseMarks({ g }: { g: Geometry }) {
     <g stroke="#7B3FA0" strokeWidth={0.22} strokeDasharray="2,1">
       {xs.map((x) => <line key={x} x1={x} y1={y0} x2={x} y2={y1} />)}
     </g>
+  );
+}
+
+/** 校樣版的工藝版標示。 */
+function PlateTag({ text, g }: { text: string; g: Geometry }) {
+  return (
+    <svg className="psg-proof" viewBox={`0 0 ${g.page.width} ${g.page.height}`} width={`${g.page.width}mm`} height={`${g.page.height}mm`} aria-hidden="true">
+      <text x={g.page.width - 4} y={g.page.height - 3} textAnchor="end" fontSize={3} fontFamily='"Noto Sans TC", sans-serif' fill="#000">{text}（100% K）</text>
+    </svg>
   );
 }
