@@ -87,17 +87,18 @@
 .ip-tbl { margin: calc(var(--fs) * var(--lh) * 0.7) 0; font-size: max(calc(var(--fs) * 0.86), 7.5pt); line-height: 1.45; text-indent: 0; }
 .ip-tcap { margin: 0 0 0.5em; line-height: 1.45; text-indent: 0 !important; text-align: center !important; }
 .ip-tbl table { width: 100%; border-collapse: collapse; font-size: 1em; line-height: inherit; font-variant-numeric: tabular-nums; border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
-.ip-tbl th, .ip-tbl td { padding-block: 0.3em; padding-inline: 0.55em; text-indent: 0; text-align: center; }
-.ip-tbl th { padding-block: 0.4em 0.35em; border-bottom: 0.5pt solid var(--ink); font-weight: 700; text-align: center; vertical-align: bottom; }
-.ip-tbl td { vertical-align: middle; }
+/* 表頭與內容格都垂直置中（直排時是左右置中）：同一列裡換成多行的格子撐高，短的格子排在正中 */
+.ip-tbl th, .ip-tbl td { padding-block: 0.3em; padding-inline: 0.55em; text-indent: 0; text-align: center; vertical-align: middle; }
+.ip-tbl th { padding-block: 0.4em 0.35em; border-bottom: 0.5pt solid var(--ink); font-weight: 700; text-align: center; }
 .ip-tbl tbody tr:first-child td { padding-block-start: 0.45em; }
 .ip-tbl tbody tr:last-child td { padding-block-end: 0.45em; }
 .ip-tbl tr > :first-child { padding-inline-start: 0.25em; }
 .ip-tbl tr > :last-child { padding-inline-end: 0.25em; }
 /* 短欄（兩到六個字）不換行，免得被擠成一字一行 */
 .ip-tbl .ip-nw { white-space: nowrap; }
-/* 會換行的格子：各行置中；text-wrap: pretty 讓各行長短接近，避免末行只剩一個字 */
-.ip-tbl .ip-cm { display: inline-block; max-inline-size: 100%; text-align: center; text-wrap: pretty; vertical-align: middle; }
+/* 會換行的格子：各行置中；text-wrap: pretty 讓各行長短接近，避免末行只剩一個字。
+   用區塊（不是行內塊）放在格子正中，垂直置中才不會被外面那一行的行高推偏 */
+.ip-tbl .ip-cm { display: block; inline-size: fit-content; max-inline-size: 100%; margin-inline: auto; text-align: center; text-wrap: pretty; }
 /* 表注：表下靠左、與表格同號 */
 .ip-tnote { margin-block-start: 0.4em; padding-inline: 0.25em; text-align: justify; text-align-last: start; }
 .ip-tnote p { margin: 0; text-indent: 0; }
@@ -527,8 +528,7 @@
 .ip-book.is-vertical .ip-tbl { margin: 0; margin-block: calc(var(--fs) * var(--lh) * 0.7); }
 .ip-book.is-vertical .ip-tcap { margin: 0; margin-block-end: 0.45em; text-align: center !important; }
 .ip-book.is-vertical .ip-tbl table { width: auto; inline-size: auto; max-inline-size: 100%; margin-inline: auto; border: 0; border-block-start: 1pt solid var(--ink); border-block-end: 1pt solid var(--ink); }
-.ip-book.is-vertical .ip-tbl th { border: 0; border-block-end: 0.5pt solid var(--ink); vertical-align: middle; }
-.ip-book.is-vertical .ip-tbl td { vertical-align: middle; }
+.ip-book.is-vertical .ip-tbl th { border: 0; border-block-end: 0.5pt solid var(--ink); }
 .ip-book.is-vertical .ip-tbl .ip-num .ip-up { text-orientation: mixed; }
 .ip-book.is-vertical .ip-tbl .ip-num .ip-tcy { text-combine-upright: none; }
 .ip-book.is-vertical .ip-tnote { margin: 0; margin-block-start: 0.4em; }
