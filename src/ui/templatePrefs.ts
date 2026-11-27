@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { resolveTemplateId } from '../interior/templates';
 
 /** 正文模板的收藏與最近使用（存在這台電腦的瀏覽器，不進專案檔）。 */
 const KEY = 'qjyw.templates';
@@ -8,7 +9,8 @@ interface Saved { favorites: string[]; recent: string[] }
 function load(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    const ids = (x: unknown) => (Array.isArray(x) ? x.filter((s): s is string => typeof s === 'string') : []);
+    // 舊模板 ID 換成對應的新母版，重複的只留一個
+    const ids = (x: unknown) => [...new Set((Array.isArray(x) ? x : []).map(resolveTemplateId).filter((s): s is string => !!s))];
     return { favorites: ids(v.favorites), recent: ids(v.recent) };
   } catch {
     return { favorites: [], recent: [] };
@@ -44,4 +46,4 @@ export const useTemplatePrefs = create<TemplatePrefs>((set, get) => ({
 }));
 
 /** 沒有最近使用時顯示的常用模板。 */
-export const COMMON_TEMPLATES = ['classic', 'modern', 'journal', 'report', 'literary', 'v-classic'];
+export const COMMON_TEMPLATES = ['psg-wenheng', 'psg-jingwei', 'psg-qingxu', 'psg-shuju', 'psg-guancha', 'psg-collegiate'];

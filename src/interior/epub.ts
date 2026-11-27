@@ -11,7 +11,7 @@ import { findImage } from '../core/interior';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Interior, Project } from '../core/types';
 import { applyCitations } from './cite';
-import { collectAnchors, isVertical, prepareChapter, resolveRefs } from './engine';
+import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
 import { blockHTML, esc, runsHTML } from './render';
@@ -53,8 +53,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = source.layout;
   const vertical = isVertical(layout);
-  const lang = layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
-  const en = layout.template === 'western';
+  const lang = isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
+  const en = isEnglishLayout(layout);
   const numbers = chapterNumbers(source, p.volumes.length);
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
     ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)

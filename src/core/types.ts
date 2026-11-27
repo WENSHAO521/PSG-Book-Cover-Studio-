@@ -350,6 +350,11 @@ export interface InteriorLayout {
   partIntro?: 'same' | 'next';
   /** 編首頁印頁碼（預設不印，但照樣計數） */
   partFolio?: boolean;
+  /** 母版章首頁的章號、章名字號（pt）；沒填用母版預設 */
+  chapterLabelSize?: number;
+  chapterTitleSize?: number;
+  /** 母版章首插畫：用預設、關閉，或換成圖片庫的圖；沒有這一項就用母版預設 */
+  art?: OpeningArt;
   /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
   folioPrefix?: string;
   folioSuffix?: string;
@@ -375,6 +380,23 @@ export interface InteriorLayout {
 }
 
 export type StrokeOrder = 'cns' | 'icu';
+
+/** 母版章首插畫的設定（每本書一份，套在所有正文章的章首頁）。 */
+export interface OpeningArt {
+  /** default 母版原創插畫；off 不印插畫（色帶、大數字等排印裝飾照留）；custom 換成圖片庫裡的圖 */
+  mode: 'default' | 'off' | 'custom';
+  /** custom 時用的圖片（圖片庫 ID） */
+  imageId?: string;
+  /** 不透明度（%）10–100 */
+  opacity: number;
+  /** 大小（%）50–150，以插畫框中心縮放 */
+  scale: number;
+  /** 水平、垂直位移（插畫框寬高的 %）-50–50 */
+  x: number;
+  y: number;
+  /** 自訂圖片：cover 填滿插畫框（多出的裁掉）；contain 整張放進框裡 */
+  fit: 'cover' | 'contain';
+}
 
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
 

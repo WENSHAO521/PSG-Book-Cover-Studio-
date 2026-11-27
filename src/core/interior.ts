@@ -1,5 +1,5 @@
-import { DEFAULT_INTERIOR_TEMPLATE, INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
-import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
+import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
+import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -167,6 +167,12 @@ export function wordCount(md: string): number {
   return n + (latin?.length ?? 0);
 }
 
+/** 章首頁章號、章名字號的可調範圍（pt） */
+export const CHAPTER_SIZE = { label: { min: 6, max: 24 }, title: { min: 12, max: 48 } } as const;
+
+/** 章首插畫的預設設定 */
+export const DEFAULT_OPENING_ART: OpeningArt = { mode: 'default', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
+
 /** 版權頁慣用的「千字」寫法。 */
 export const thousandWords = (n: number, script: ChineseScript) => `${Math.max(1, Math.round(n / 1000))} ${script === 'tc' ? '千字' : '千字'}`;
 
@@ -192,13 +198,31 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (['center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
   if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
+  if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
+  if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
+  if (isObj(l.art)) {
+    const a = l.art;
+    out.art = {
+      mode: pick(a.mode, ['default', 'off', 'custom'] as const, 'default'),
+      ...(typeof a.imageId === 'string' && a.imageId ? { imageId: a.imageId } : {}),
+      opacity: num(a.opacity, 100, 10, 100),
+      scale: num(a.scale, 100, 50, 150),
+      x: num(a.x, 0, -50, 50),
+      y: num(a.y, 0, -50, 50),
+      fit: pick(a.fit, ['cover', 'contain'] as const, 'cover'),
+    };
+  }
   return out;
 }
 
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
   if (!isObj(raw)) return undefined;
-  const l = isObj(raw.layout) ? raw.layout : {};
-  const template = INTERIOR_TEMPLATES.some((t) => t.id === l.template) ? String(l.template) : DEFAULT_INTERIOR_TEMPLATE;
+  const stored = isObj(raw.layout) ? raw.layout : {};
+  const template = resolveTemplateId(stored.template) ?? DEFAULT_INTERIOR_TEMPLATE;
+  // 舊模板（2026-11 以前的 40 款）一律換成對應的新母版並套用新版預設值；
+  // 只保留排列方向（直排書仍直排）與字形（繁簡），其餘版式設定重設。
+  const migrated = typeof stored.template === 'string' && stored.template !== template;
+  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : stored;
   const d = layoutFor(template, script);
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {

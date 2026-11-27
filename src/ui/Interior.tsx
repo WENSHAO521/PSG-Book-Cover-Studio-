@@ -2,20 +2,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
-import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
-import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
+import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { artPPI, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { Field, Icon, NumberInput, TextInput } from './fields';
+import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
@@ -684,6 +685,93 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
 
 const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
 
+/**
+ * 母版章首：章號與章名字號、章首插畫（預設、關閉或換成自己的圖，透明度、大小、位置），
+ * 自訂圖片依插畫框的印刷尺寸算出有效解析度，低於 300 ppi 提醒。
+ */
+function OpeningSettings({ interior, size }: { interior: Interior; size: { width: number; height: number } }) {
+  const editInterior = useEditInterior();
+  const l = interior.layout;
+  const [busy, setBusy] = useState(false);
+  if (!usesMasterOpening(l)) return null;
+  const sizes = masterHeadSizes(l.template);
+  const art = l.art ?? DEFAULT_OPENING_ART;
+  const hasArt = !!openingOf(l.template)?.art;
+  const setArt = (patch: Partial<OpeningArt>) => editInterior('layout.art', (it) => { it.layout.art = { ...(it.layout.art ?? DEFAULT_OPENING_ART), ...patch }; });
+  const img = art.imageId ? interior.images.find((i) => i.id === art.imageId) : undefined;
+  const frame = openingArtFrame(l.template, size, art.scale);
+  const ppi = img && frame ? artPPI(img, frame, art.fit) : null;
+  const upload = async (f: File | undefined) => {
+    if (!f) return;
+    setBusy(true);
+    try {
+      const im = await readInteriorImage(f);
+      editInterior('layout.art', (it) => {
+        it.images.push(im);
+        it.layout.art = { ...(it.layout.art ?? DEFAULT_OPENING_ART), mode: 'custom', imageId: im.id };
+      });
+    } finally {
+      setBusy(false);
+    }
+  };
+  const artName = openingOf(l.template)?.art ?? '';
+  return (
+    <fieldset className="group">
+      <legend className="group-title">章首</legend>
+      <div className="field-pair">
+        <NumberInput name="layout.chapterLabelSize" label="章號字號" unit="pt" value={l.chapterLabelSize ?? sizes.label} step={0.5} min={CHAPTER_SIZE.label.min} max={CHAPTER_SIZE.label.max}
+          onChange={(v) => editInterior('layout.chapterLabelSize', (it) => { it.layout.chapterLabelSize = v; })} hint={`「第一章」；母版預設 ${sizes.label} pt`} />
+        <NumberInput name="layout.chapterTitleSize" label="章名字號" unit="pt" value={l.chapterTitleSize ?? sizes.title} step={0.5} min={CHAPTER_SIZE.title.min} max={CHAPTER_SIZE.title.max}
+          onChange={(v) => editInterior('layout.chapterTitleSize', (it) => { it.layout.chapterTitleSize = v; })} hint={`母版預設 ${sizes.title} pt`} />
+      </div>
+      {(l.chapterLabelSize !== undefined || l.chapterTitleSize !== undefined) && (
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復母版預設</button>
+      )}
+      {hasArt && (
+        <>
+          <Segmented label="章首插畫" value={art.mode} options={[['default', '母版插畫'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
+          {art.mode === 'default' && <p className="note">PSG 原創插畫 {artName}，每章章首頁相同。</p>}
+          {art.mode === 'custom' && (
+            <>
+              <Field name="layout.art.image" label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
+                {(id) => (
+                  <div className="btn-row">
+                    <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
+                      <option value="">（未選）</option>
+                      {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                    </select>
+                    <label className="btn btn-outline btn-sm">
+                      {busy ? '讀取中…' : '上傳圖片'}
+                      <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+                    </label>
+                  </div>
+                )}
+              </Field>
+              {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用母版插畫。</p>}
+              {img && frame && ppi !== null && (
+                <p className={`note${ppi < 300 ? ' is-warn' : ''}`}>
+                  {img.width} × {img.height} 像素印成約 {Math.round(frame.w)} × {Math.round(frame.h)} mm，約 {ppi} ppi
+                  {ppi < 300 ? `。印刷建議 300 ppi 以上，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` : '，足夠印刷。'}
+                </p>
+              )}
+              <Segmented label="放法" value={art.fit} options={[['cover', '填滿裁切'], ['contain', '完整顯示']]} onChange={(v) => setArt({ fit: v })} />
+            </>
+          )}
+          {art.mode !== 'off' && (
+            <>
+              <RangeInput name="layout.art.opacity" label="不透明度" value={art.opacity} min={10} max={100} onChange={(v) => setArt({ opacity: v })} />
+              <RangeInput name="layout.art.scale" label="大小" value={art.scale} min={50} max={150} onChange={(v) => setArt({ scale: v })} />
+              <RangeInput name="layout.art.x" label="左右位置" value={art.x} min={-50} max={50} onChange={(v) => setArt({ x: v })} />
+              <RangeInput name="layout.art.y" label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
+            </>
+          )}
+          {l.art && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.art', (it) => { delete it.layout.art; })}>插畫恢復母版預設</button>}
+        </>
+      )}
+    </fieldset>
+  );
+}
+
 function Segmented<T extends string | number>({ label, value, options, onChange }: { label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
   return (
     <Field name={`layout.${label}`} label={label}>
@@ -742,15 +830,16 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const lines = Math.floor((vertical ? textW : textH) / (charMm * l.leading));
   const tpl = interiorTemplate(l.template);
   const hasParts = interior.chapters.some((c) => chapterRole(c) === 'part');
-  const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => tpl.defaults[k] !== l[k]);
+  const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => k !== 'direction' && tpl.defaults[k] !== l[k]);
   return (
     <>
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = layoutFor(id, it.layout.script); })}
-          onReset={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })} />
+          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
+      <OpeningSettings interior={interior} size={size} />
       <fieldset className="group">
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
@@ -1030,7 +1119,7 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
   const onCommit = useMemo(() => (v: string) => commitTerms.current(v), []);
   const r = ts.result;
   const groups = r?.index ?? [];
-  const en = interior.layout.template === 'western';
+  const en = isEnglishLayout(interior.layout);
   const entries = groups.reduce((n, g) => n + g.entries.reduce((k, e) => k + 1 + e.subs.length, 0), 0);
   const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
   const terms = parseTerms(ix.terms);

@@ -1,6 +1,6 @@
 /**
- * 第一批 11 款母版的排印規格（毫米、點）。
- * 這是美術審閱用的規格草案；審閱通過後才進正式模板註冊表（src/interior/registry.ts）。
+ * 48 款母版的排印規格（毫米、點）：樣張庫與組版引擎共用的唯一來源。
+ * 第一批 11 款寫在這裡，其餘 37 款在 specs2.ts。
  */
 
 export type FontRole = 'serif' | 'serif-light' | 'sans' | 'kai';
@@ -55,6 +55,8 @@ export interface Layout {
   bandText?: string;
   /** 大數字樣式 */
   numFont?: 'serif' | 'sans' | 'light';
+  /** 深色章首頁（滿版底色，文字反白） */
+  dark?: boolean;
 }
 
 import { SPECS2 } from './specs2';

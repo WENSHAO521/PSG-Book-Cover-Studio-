@@ -2,14 +2,16 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { layoutFor } from '../core/interior';
 import type { InteriorLayout } from '../core/types';
-import { bookClass, bookLang, bookVars, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { openingDecoHTML } from '../interior/masters';
 import { COLOR_LABEL, filterTemplates, TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, templateInfo, type ColorMode, type TemplateFilter, type TemplateInfo } from '../interior/registry';
 import { interiorTemplate } from '../interior/templates';
 import { Icon } from './fields';
 import { COMMON_TEMPLATES, useTemplatePrefs } from './templatePrefs';
 
-const MINI_HTML = (script: 'sc' | 'tc') => {
+const MINI_HTML = (script: 'sc' | 'tc', deco = '') => {
   const t = script === 'tc';
+  if (deco) return `<div class="ip-page is-recto kind-opening has-deco">${deco}<div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"></div></div></div></div>`;
   return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 };
 
@@ -41,7 +43,7 @@ function TemplateThumb({ id, script, size, maxH }: { id: string; script: 'sc' | 
       {scale > 0 && (
         <span className="ip-tpl-thumb" style={{ width: pageW * scale, height: pageH * scale }}>
           <span className={bookClass(l)} lang={bookLang(l)} style={{ ...(bookVars(l, size) as CSSProperties), transform: `scale(${scale})` } as CSSProperties}
-            dangerouslySetInnerHTML={{ __html: MINI_HTML(script) }} />
+            dangerouslySetInnerHTML={{ __html: MINI_HTML(script, usesMasterOpening(l) ? openingDecoHTML(l.template, 1) : '') }} />
         </span>
       )}
     </span>
@@ -72,7 +74,7 @@ function FavButton({ id, name }: { id: string; name: string }) {
 
 /**
  * 正文版式的樣式中心：側欄只放目前模板、最近使用（或常用）與收藏；
- * 全部 40 套在「瀏覽全部模板」對話框裡，可分類、篩選、搜尋、收藏與並排比較。
+ * 全部 48 款 PSG 編輯母版在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
  */
 export function TemplatePicker({ layout, size, onPick, onReset, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; differs: boolean }) {
   const [browsing, setBrowsing] = useState(false);
@@ -94,10 +96,10 @@ export function TemplatePicker({ layout, size, onPick, onReset, differs }: { lay
             <span>{cur.name}</span>
             <FavButton id={cur.id} name={cur.name} />
           </p>
-          <p className="muted tpl-meta">{catName(cur)}・{cur.direction === 'vertical' ? '直排' : '橫排'}・{cur.columns === 2 ? '雙欄' : '單欄'}・{COLOR_LABEL[cur.color]}</p>
+          <p className="muted tpl-meta">{String(cur.no).padStart(2, '0')}・{cur.sub}・{catName(cur)}・{cur.columns === 2 ? '雙欄' : '單欄'}・{COLOR_LABEL[cur.color]}{layout.direction === 'vertical' ? '・直排' : ''}</p>
           <p className="note">{cur.note}</p>
           <div className="tpl-current-actions">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setBrowsing(true)}>瀏覽全部 {TEMPLATE_REGISTRY.length} 套模板</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => setBrowsing(true)}>瀏覽全部 {TEMPLATE_REGISTRY.length} 款母版</button>
             {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={onReset}>恢復模板預設值</button>}
           </div>
         </div>
@@ -135,7 +137,9 @@ const FONT: Record<string, string> = { serif: '宋體', sans: '黑體', kai: '�
 const COMPARE_ROWS: [string, (t: TemplateInfo) => string][] = [
   ['分類', catName],
   ['適用', (t) => t.kinds.join('、')],
-  ['方向與欄數', (t) => `${t.direction === 'vertical' ? '直排' : '橫排'}・${t.columns === 2 ? '雙欄' : '單欄'}`],
+  ['系列與編號', (t) => `${catName(t)}・${String(t.no).padStart(2, '0')} ${t.sub}`],
+  ['欄數', (t) => (t.columns === 2 ? '雙欄' : '單欄')],
+  ['章首插畫', (t) => (t.art ? `${t.art}（可替換、可關閉）` : '排印構圖，無插畫')],
   ['正文／標題字體', (t) => `${FONT[t.defaults.bodyFont]}／${FONT[t.defaults.headFont]}`],
   ['字號與行距', (t) => `${t.defaults.fontSize} pt・${t.defaults.leading} 倍`],
   ['天頭／地腳／訂口／切口', (t) => `${t.defaults.marginTop}／${t.defaults.marginBottom}／${t.defaults.marginInner}／${t.defaults.marginOuter} mm`],
@@ -156,33 +160,27 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
   const { favorites, recent } = useTemplatePrefs();
   const [q, setQ] = useState('');
   const [category, setCategory] = useState<Cat>('all');
-  const [direction, setDirection] = useState<'' | 'horizontal' | 'vertical'>('');
   const [columns, setColumns] = useState<'' | '1' | '2'>('');
   const [color, setColor] = useState<'' | ColorMode>('');
   const [compare, setCompare] = useState<string[]>([]);
   const list = useMemo(
-    () => filterTemplates(TEMPLATE_REGISTRY, { q, category, direction: direction || undefined, columns: columns ? (Number(columns) as 1 | 2) : undefined, color: color || undefined }, favorites, recent),
-    [q, category, direction, columns, color, favorites, recent],
+    () => filterTemplates(TEMPLATE_REGISTRY, { q, category, columns: columns ? (Number(columns) as 1 | 2) : undefined, color: color || undefined }, favorites, recent),
+    [q, category, columns, color, favorites, recent],
   );
   const count = (c: Cat) => filterTemplates(TEMPLATE_REGISTRY, { category: c }, favorites, recent).length;
   const cats: [Cat, string][] = [['all', '全部'], ['favorites', '收藏'], ['recent', '最近使用'], ...TEMPLATE_CATEGORIES.map((c) => [c.id, c.name] as [Cat, string])];
   const toggleCompare = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= COMPARE_MAX ? c : [...c, id]));
   const compared = compare.map((id) => TEMPLATE_REGISTRY.find((t) => t.id === id)!).filter(Boolean);
-  const reset = () => { setQ(''); setCategory('all'); setDirection(''); setColumns(''); setColor(''); };
+  const reset = () => { setQ(''); setCategory('all'); setColumns(''); setColor(''); };
   return (
     <dialog ref={ref} className="dialog dialog-wide tpl-browser" aria-labelledby="tpl-browser-title" onClose={onClose}>
       <div className="dialog-body">
         <div className="tpl-browser-head">
-          <h2 id="tpl-browser-title">正文版式模板</h2>
+          <h2 id="tpl-browser-title">PSG 編輯母版</h2>
           <button type="button" className="icon-btn" aria-label="關閉" onClick={() => ref.current?.close()}><Icon name="remove" /></button>
         </div>
         <div className="tpl-filters">
-          <input className="input" type="search" placeholder="搜尋名稱、適用類型，例如：法律、雙欄、Swiss" aria-label="搜尋模板" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="tpl-filter">方向
-            <select className="input" value={direction} onChange={(e) => setDirection(e.target.value as typeof direction)}>
-              <option value="">全部</option><option value="horizontal">橫排</option><option value="vertical">直排</option>
-            </select>
-          </label>
+          <input className="input" type="search" placeholder="搜尋名稱、適用類型，例如：法律、敦煌、雙欄、Collegiate" aria-label="搜尋模板" value={q} onChange={(e) => setQ(e.target.value)} />
           <label className="tpl-filter">欄數
             <select className="input" value={columns} onChange={(e) => setColumns(e.target.value as typeof columns)}>
               <option value="">全部</option><option value="1">單欄</option><option value="2">雙欄</option>
@@ -202,7 +200,7 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
             </button>
           ))}
         </div>
-        <p className="muted tpl-count" aria-live="polite">{list.length} 套{compare.length > 0 ? `・已選 ${compare.length} 套比較（最多 ${COMPARE_MAX} 套）` : '・勾選「比較」可並排看兩三套的規格'}</p>
+        <p className="muted tpl-count" aria-live="polite">{list.length} 款{compare.length > 0 ? `・已選 ${compare.length} 款比較（最多 ${COMPARE_MAX} 款）` : '・勾選「比較」可並排看兩三款的規格'}</p>
         {list.length === 0 ? (
           <div className="tpl-empty">
             <p>沒有符合條件的模板。</p>
@@ -213,7 +211,7 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
             {list.map((t) => (
               <div key={t.id} className="tpl-cell">
                 <TemplateCard id={t.id} script={layout.script} size={size} current={t.id === layout.template} onPick={() => onPick(t.id)} maxH={170} />
-                <p className="tpl-cell-meta muted">{catName(t)}{t.added ? '・新' : ''}</p>
+                <p className="tpl-cell-meta muted">{String(t.no).padStart(2, '0')}・{t.sub}・{catName(t)}</p>
                 <div className="tpl-cell-actions">
                   <FavButton id={t.id} name={t.name} />
                   <label className="tpl-compare">
