@@ -417,13 +417,13 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
-      // 稿件裡多空的行：留一行空白
-      if (b.role === 'blank') return '<p class="ip-p ip-blank" aria-hidden="true"><br></p>';
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
       if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
       if (cont) cls.push('ip-cont');
       if (split) cls.push('ip-split');
+      // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
+      if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true"><br></p>`;
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>`
         : b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';

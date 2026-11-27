@@ -102,6 +102,13 @@ describe('markdown blocks', () => {
     // 章首、區塊結尾的空行不留白
     expect(parseChapter('# t\n\n\n\n正文\n\n\n').blocks).toHaveLength(1);
   });
+  it('keeps epigraphs and box headers across extra blank lines', () => {
+    const e = parseChapter('# t\n\n> 第一段\n>\n>\n> 第二段\n\n正文');
+    expect(e.blocks.map((b) => (b.type === 'para' ? b.role ?? '' : b.type))).toEqual(['epigraph', 'blank', 'epigraph', '']);
+    const t = parseChapter('# t\n\n::: 定理 中值定理\n\n\n內容。\n\n\n第二段。\n\n\n:::');
+    const paras = t.blocks.filter((b) => b.type === 'para');
+    expect(paras.map((b) => (b.type === 'para' ? [b.role ?? '', !!b.box?.first, !!b.box?.last, !!b.box?.title] : null))).toEqual([['', true, false, true], ['blank', false, false, false], ['', false, true, false]]);
+  });
   it('treats a paragraph starting with 表 as text unless it looks like a caption', () => {
     const c = parseChapter('# t\n\n表明了一個觀點。\n\n| a | b |\n| - | - |\n| 1 | 2 |');
     expect(c.blocks[0]).toMatchObject({ type: 'para' });

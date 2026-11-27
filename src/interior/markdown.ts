@@ -478,8 +478,9 @@ export function parseChapter(md: string): ParsedChapter {
   const first = blocks[0];
   if (first?.type === 'para' && first.role === 'quote') {
     let j = 0;
-    while (blocks[j]?.type === 'para' && (blocks[j] as { role?: string }).role === 'quote') {
-      (blocks[j] as { role?: string }).role = 'epigraph';
+    // 題詞裡多空的行（blank）不打斷題詞
+    while (blocks[j]?.type === 'para' && ['quote', 'blank'].includes((blocks[j] as { role?: string }).role ?? '')) {
+      if ((blocks[j] as { role?: string }).role === 'quote') (blocks[j] as { role?: string }).role = 'epigraph';
       j++;
     }
   }
@@ -692,15 +693,20 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         if (f && (!code || f[1]!.startsWith(code))) code = code ? null : f[1]!;
         inner.push(lines[i]!);
       }
+      const isBlank = (b: Block) => b.type === 'para' && b.role === 'blank';
+      // 區塊頭尾的空行不留（框線與標題跟著第一、最後一段有字的段落）
       const parsed = parseBlocks(inner, ctx, undefined, true);
+      while (parsed.length && isBlank(parsed[0]!)) parsed.shift();
+      while (parsed.length && isBlank(parsed[parsed.length - 1]!)) parsed.pop();
       const paras = parsed.filter((b) => b.type === 'para');
       if (!paras.length) parsed.unshift({ type: 'para', runs: [] });
       const info = { kind: box.kind, word: box.word };
       const title = box.title ? parseInline(box.title, ctx) : undefined;
       let seen = 0;
-      const total = parsed.filter((b) => b.type === 'para').length;
+      const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
       for (const b of parsed) {
         if (b.type !== 'para') { blocks.push(b); continue; }
+        if (isBlank(b)) { blocks.push({ ...b, box: { ...info } }); continue; }
         seen++;
         blocks.push({ ...b, box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
       }
