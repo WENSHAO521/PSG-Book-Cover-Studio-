@@ -5,6 +5,7 @@
  * 以 JSZip（MIT）打包；建議再用 W3C EPUBCheck 驗證後上架。
  */
 import { colophonText } from '../core/colophon';
+import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Interior, Project } from '../core/types';
@@ -135,7 +136,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const col = colophonText(p, volume);
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: layout.script === 'tc' ? '版權頁' : '版权页', toc: [],
-    html: `<section epub:type="copyright-page" class="colophon"><table>${col.rows.filter(([k]) => !/印张|印張|开本|開本|印次|印数|印數/.test(k)).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${col.notice ? `<p>${esc(col.notice)}</p>` : ''}</section>`,
+    html: `<section epub:type="copyright-page" class="colophon"><table>${col.rows.filter(([k]) => !/印张|印張|开本|開本|印次|印数|印數/.test(k)).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(col.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
