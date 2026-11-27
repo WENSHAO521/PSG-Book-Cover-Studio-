@@ -232,7 +232,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     kind: pick(c.kind, ['front', 'body', 'back'] as const, 'body'),
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
-    ...(isObj(c.tocRoles) ? { tocRoles: Object.fromEntries(Object.entries(c.tocRoles).filter(([k, v]) => k.length <= 500 && roles.includes(v as typeof roles[number]))) } : {}),
+    ...(isObj(c.tocRoles) ? { tocRoles: Object.fromEntries(Object.entries(c.tocRoles).filter(([k, v]) => k.length <= 500 && roles.includes(v as typeof roles[number]))) as Record<string, typeof roles[number]> } : {}),
   }));
   const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
     typeof i.src === 'string' && IMAGE_URL.test(i.src)
