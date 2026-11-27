@@ -289,8 +289,11 @@ export class Measurer {
   readonly lineH: number;
   /** 直排：欄內由右而左排，溢出看左邊界 */
   readonly vertical: boolean;
+  /** 版式與開本的簽名：同一簽名量出來的結果可以共用 */
+  readonly sig: string;
 
   constructor(layout: InteriorLayout, size: PageSize) {
+    this.sig = JSON.stringify([layout, size]);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -715,6 +718,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
  * 依序排放已經寫好的 HTML（目錄、索引條目），放不下就換欄或換頁；第一頁有跨欄標題。
  * keep 的條目（索引的分組標題）不會單獨留在欄尾。
  */
+const flowCache = new Map<string, PageData[]>();
+
 export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, span: string, atoms: (string | { html: string; keep?: boolean })[], cols: 1 | 2 = 1): PageData[] {
   const pages: PageData[] = [];
   let page!: PageData;
@@ -731,30 +736,63 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
   };
   start(true);
   const list = atoms.map((a) => (typeof a === 'string' ? { html: a } : a));
-  for (let i = 0; i < list.length; i++) {
-    const { html } = list[i]!;
-    const el = m.append(m.frames[fi]!, html);
-    if (m.fits(fi)) {
-      page.frames[fi]!.push(html);
-      // 分組標題後面一條放不下時，標題一起移到下一欄
-      if (list[i]!.keep && list[i + 1] && page.frames[fi]!.length > 1) {
-        const probe = m.append(m.frames[fi]!, list[i + 1]!.html);
-        const ok = m.fits(fi);
-        probe?.remove();
-        if (!ok) {
-          el?.remove();
-          page.frames[fi]!.pop();
-          next();
-          m.append(m.frames[fi]!, html);
-          page.frames[fi]!.push(html);
-        }
+  // 目錄與索引每次組冊都要排好幾輪，內容沒變就直接用上次的結果
+  const key = `${m.sig}\u0001${firstKind}\u0001${restKind}\u0001${cols}\u0001${span}\u0001${list.map((a) => (a.keep ? '!' : '') + a.html).join('\u0002')}`;
+  const hit = flowCache.get(key);
+  if (hit) return hit.map((p) => ({ ...p, frames: p.frames.map((f) => [...f]) }));
+  // 一次放一批再量（每次量都會觸發排版，逐條量在幾百條的目錄或索引上很慢）
+  let i = 0;
+  let chunk = 48;
+  while (i < list.length) {
+    const frame = m.frames[fi]!;
+    const before = frame.childElementCount;
+    const batch = list.slice(i, i + chunk);
+    frame.insertAdjacentHTML('beforeend', batch.map((a) => a.html).join(''));
+    const els = [...frame.children].slice(before) as HTMLElement[];
+    if (els.length !== batch.length) {
+      // 有條目不是剛好一個元素：退回逐條量
+      if (batch.length > 1) {
+        for (const el of els) el.remove();
+        chunk = 1;
+        continue;
       }
+      const fits = !els.length || m.fits(fi);
+      if (fits || before === 0) {
+        page.frames[fi]!.push(batch[0]!.html);
+        i++;
+        if (!fits && i < list.length) next();
+        continue;
+      }
+      for (const el of els) el.remove();
+      next();
       continue;
     }
-    el?.remove();
-    if (page.frames[fi]!.length) next();
-    m.append(m.frames[fi]!, html);
-    page.frames[fi]!.push(html);
+    // 找第一條超出欄的（同一輪只讀版面，不改 DOM，只排版一次）
+    const limit = frame.clientHeight + 0.5;
+    let k = els.findIndex((el) => (m.vertical ? el.offsetLeft < -0.5 : el.offsetTop + el.offsetHeight > limit));
+    if (k < 0) {
+      for (const a of batch) page.frames[fi]!.push(a.html);
+      i += batch.length;
+      chunk = Math.min(chunk * 2, 400);
+      continue;
+    }
+    // 欄是空的時，第一條放不下也照放（不然永遠排不完）
+    if (k === 0 && before === 0) k = 1;
+    // 上一批最後一條是分組標題、這一批第一條就放不下：標題一起移到下一欄
+    else if (k === 0 && before > 1 && list[i - 1]?.keep) {
+      els[0]!.previousElementSibling?.remove();
+      page.frames[fi]!.pop();
+      i--;
+    }
+    // 分組標題（keep）不單獨留在欄尾
+    else if (k > 0 && batch[k - 1]!.keep && before + k - 1 > 0) k--;
+    for (const el of els.slice(k)) el.remove();
+    for (const a of batch.slice(0, k)) page.frames[fi]!.push(a.html);
+    i += k;
+    chunk = 48;
+    if (i < list.length) next();
   }
+  flowCache.set(key, pages.map((p) => ({ ...p, frames: p.frames.map((f) => [...f]) })));
+  if (flowCache.size > 48) flowCache.delete(flowCache.keys().next().value!);
   return pages;
 }

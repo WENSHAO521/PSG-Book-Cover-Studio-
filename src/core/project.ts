@@ -301,6 +301,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     isbn: str(v.isbn),
     price: str(v.price),
     spec: parseSpec(isObj(v.spec) ? v.spec : {}),
+    ...(typeof v.wordCount === 'string' && v.wordCount.trim() ? { wordCount: v.wordCount } : {}),
   }));
   if (volumes.length === 0) volumes.push(createVolume());
   const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;
