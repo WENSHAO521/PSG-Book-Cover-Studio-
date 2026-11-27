@@ -6,6 +6,7 @@ import { InfoWorkbench } from './Info';
 import { InteriorWorkbench } from './Interior';
 import { Library } from './Library';
 import { useRoute, type InteriorTab, type Route, type SectionId } from './route';
+import { CoverCheck, QualityCenter } from './Quality';
 import { SetWorkbench } from './SetPage';
 import { ProjectFrame } from './Shell';
 import type { Project } from '../core/types';
@@ -35,6 +36,8 @@ function WorkspaceView({ project, route }: { project: Project; route: Extract<Ro
     case 'deliver':
       return <DeliverWorkspace project={project} />;
     case 'check':
+      if (route.panel === 'overview') return <QualityCenter project={project} />;
+      if (route.panel === 'cover') return <CoverCheck project={project} />;
       return <InteriorWorkbench project={project} ws="check" tab="check" />;
     default:
       return <InteriorWorkbench project={project} ws={route.ws} tab={route.panel as InteriorTab} />;

@@ -13,7 +13,7 @@ const OLD_COVER_SECTIONS = ['cover', 'spine', 'back', 'flaps', 'volumes', 'spec'
 export type Workspace = 'info' | 'manuscript' | 'cover' | 'layout' | 'check' | 'deliver';
 
 export type InfoPanel = 'book' | 'volumes' | 'spec' | 'colophon' | 'set';
-export type CheckPanel = 'interior' | 'cover';
+export type CheckPanel = 'overview' | 'interior' | 'cover';
 
 /** 各工作區有哪些子面板；第一個是預設。 */
 export const WORKSPACE_PANELS: Record<Workspace, readonly string[]> = {
@@ -21,7 +21,7 @@ export const WORKSPACE_PANELS: Record<Workspace, readonly string[]> = {
   manuscript: ['text', 'images'] satisfies InteriorTab[],
   cover: COVER_SECTIONS,
   layout: ['design', 'pages', 'refs', 'index'] satisfies InteriorTab[],
-  check: ['interior', 'cover'] satisfies CheckPanel[],
+  check: ['overview', 'interior', 'cover'] satisfies CheckPanel[],
   deliver: ['all'],
 };
 

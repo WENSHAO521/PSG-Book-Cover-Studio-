@@ -5,8 +5,12 @@ import { download } from './download';
 import { downloadProject } from './SaveStatus';
 import { navigate, projectRoute, requestAction, type PendingAction, type Workspace } from './route';
 import { ProjectHeader } from './Shell';
+import { LEVEL_LABEL, levelOf, useQuality } from './Quality';
+import { routeHref } from './route';
 
 interface Output {
+  /** 對應的檢查項目（QualityArea.id 的前綴） */
+  areas: string[];
   name: string;
   what: string;
   open: { ws: Workspace; panel?: string; action: PendingAction; label: string };
@@ -15,16 +19,19 @@ interface Output {
 /** 交付物各自的輸出流程沒有改動，這裡把入口集中，並列出每冊的印刷規格。 */
 const OUTPUTS: Output[] = [
   {
+    areas: ['cover-'],
     name: '封面',
     what: '封面印刷 PDF（含出血與裁切標記）、校樣、電子版、精裝書殼與護封、燙金／燙銀／UV／擊凸等特殊工藝版、CMYK 轉換、預覽圖片、印製規格單',
     open: { ws: 'cover', action: 'cover-export', label: '開啟封面輸出' },
   },
   {
+    areas: ['interior-', 'interior-pages-'],
     name: '正文',
     what: '正文印刷 PDF、校樣、電子版 PDF（含書籤）、EPUB 3',
     open: { ws: 'layout', panel: 'design', action: 'interior-print', label: '開啟正文輸出' },
   },
   {
+    areas: [],
     name: '版權頁',
     what: '單獨列印的版權頁 PDF（與封面、正文共用同一份資料）',
     open: { ws: 'info', panel: 'colophon', action: 'colophon-print', label: '列印版權頁' },
@@ -35,6 +42,14 @@ const BINDING_LABEL: Record<string, string> = { flapped: '平裝帶勒口', pape
 
 export function DeliverWorkspace({ project }: { project: Project }) {
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
+  const q = useQuality(project);
+  const status = (o: Output) => {
+    const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p) && a.level !== 'not-run'));
+    if (!hit.length) return null;
+    const e = hit.reduce((n, a) => n + a.errors, 0);
+    const w = hit.reduce((n, a) => n + a.warnings, 0);
+    return levelOf(e, w);
+  };
   const go = (o: Output['open']) => {
     requestAction(o.action);
     navigate(projectRoute(project.id, o.ws, o.panel));
@@ -47,6 +62,15 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           <h1>出版交付</h1>
           <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。各項輸出前仍會顯示該項的檢查結果與色彩限制；瀏覽器輸出的是 RGB 向量 PDF，印廠要求 CMYK 或 PDF/X 時，請在 Acrobat Pro 等專業工具轉換並預檢。</p>
         </header>
+
+        <section className={`q-banner q-${levelOf(q.errors, q.warnings)}`} aria-label="交付前檢查">
+          <p>
+            <strong>交付前檢查：</strong>
+            {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}
+            {q.notRun ? `；${q.notRun} 項要在對應工作區開啟後才會檢查` : ''}。
+          </p>
+          <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>開啟品質檢查</a>
+        </section>
 
         <section className="deliver-group" aria-labelledby="dl-spec">
           <h2 id="dl-spec" className="group-title">印刷規格</h2>
@@ -81,7 +105,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
             {OUTPUTS.map((o) => (
               <li key={o.name} className="deliver-row">
                 <div>
-                  <h3>{o.name}</h3>
+                  <h3>{o.name}{(() => { const s = status(o); return s && <span className={`check-badge q-${s}`}>{LEVEL_LABEL[s]}</span>; })()}</h3>
                   <p className="note">{o.what}</p>
                 </div>
                 <button type="button" className="btn btn-outline" onClick={() => go(o.open)}>{o.open.label}</button>

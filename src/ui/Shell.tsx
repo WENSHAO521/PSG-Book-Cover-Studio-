@@ -25,7 +25,7 @@ const WORKSPACE_HINT: Record<Workspace, string> = {
   manuscript: '各章稿件、插圖、查找與替換',
   cover: '封面、書脊、封底、勒口與樣式（點畫布區域即切到對應分頁）',
   layout: '版式模板、書前與頁碼、文獻、索引',
-  check: '正文檢查；封面印前檢查在封面設計右側',
+  check: '封面、正文與校對的檢查總覽',
   deliver: '印刷 PDF、EPUB、圖片、書目與專案檔',
 };
 

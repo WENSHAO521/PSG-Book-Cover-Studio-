@@ -134,16 +134,17 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
         <PanelResizer />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
+          {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>總覽</a>}
           {tabs.map((t) => (
             <a key={t} className="tab" href={routeHref(interiorTabRoute(project.id, t))} aria-current={t === tab ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); go(t); }}>
-              {t === 'check' ? '正文檢查' : TAB_LABEL[t]}
+              {t === 'check' ? '正文' : TAB_LABEL[t]}
               {t === 'text' && interior.chapters.length > 0 && <span className="tab-count num">{volumeChapters(interior, volume).length}</span>}
               {t === 'images' && interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}
               {t === 'refs' && (interior.bib?.entries.length ?? 0) > 0 && <span className="tab-count num">{interior.bib!.entries.length}</span>}
             </a>
           ))}
-          {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'cover'))} title="封面印前檢查顯示在封面設計的右側">封面印前檢查</a>}
+          {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'cover'))}>封面</a>}
         </nav>
         <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
           {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}

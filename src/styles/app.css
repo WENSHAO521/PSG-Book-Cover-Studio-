@@ -870,3 +870,29 @@ select.input { appearance: auto; }
   .tpl-filters > .input { grid-column: 1 / -1; }
   .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
+
+/* ---------- 品質檢查中心 ---------- */
+.quality > * { max-width: 72rem; margin-inline: auto; }
+.q-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); list-style: none; padding: 0; margin-bottom: var(--space-xl); }
+.q-total { display: grid; gap: 2px; padding: var(--space-sm) var(--space-md); border-top: var(--rule-bar) solid var(--color-rule); font-size: var(--text-sm); color: var(--color-ink-2); }
+.q-total .num { font-size: var(--text-2xl); font-weight: 700; color: var(--color-ink); line-height: 1.1; }
+.q-total.q-error { border-top-color: var(--color-error); }
+.q-total.q-warning { border-top-color: var(--color-accent-2); }
+.q-total.q-suggestion { border-top-color: var(--color-accent); }
+.q-row { flex-wrap: nowrap; align-items: flex-start; }
+.q-row > .check-badge { margin-top: 2px; min-width: 4.5em; text-align: center; }
+.q-row > .btn { flex: none; }
+.check-badge.q-error { background: var(--color-error); border-color: var(--color-error); color: var(--color-accent-ink); }
+.check-badge.q-warning { background: var(--color-accent-2); border-color: var(--color-ink); color: var(--color-on-accent-2); }
+.check-badge.q-suggestion { color: var(--color-accent); }
+.check-badge.q-not-run { color: var(--color-muted); border-style: dashed; }
+.check-badge.q-pass { color: var(--color-success); }
+.deliver-row h3 .check-badge { margin-left: var(--space-xs); vertical-align: 2px; }
+.q-banner { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-sm); padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-xl); border-left: var(--rule-bar) solid var(--color-success); background: var(--color-paper-2); }
+.q-banner p { margin: 0; }
+.q-banner.q-error { border-left-color: var(--color-error); background: var(--color-error-wash); }
+.q-banner.q-warning { border-left-color: var(--color-accent-2); }
+@media (max-width: 40rem) {
+  .q-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .q-row { flex-wrap: wrap; }
+}
