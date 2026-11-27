@@ -172,3 +172,13 @@ describe('shared colophon page', () => {
     expect(colophonBlockHTML(p, 0)).not.toContain('cp-mark');
   });
 });
+
+describe('colophon notice', () => {
+  it('keeps each line the user typed as its own line', async () => {
+    const { createProject } = await import('../src/core/project');
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const p = createProject('sample');
+    p.content.colophon.notice = '© 2027 宋成文\n\n版权所有，侵权必究。';
+    expect(colophonBlockHTML(p, 0)).toContain('<div class="cp-notice"><p>© 2027 宋成文</p><p>版权所有，侵权必究。</p></div>');
+  });
+});
