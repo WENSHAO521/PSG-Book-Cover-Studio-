@@ -8,7 +8,7 @@ import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
 import { findImage, splitOwnNumber } from '../core/interior';
 import { chapterRole } from '../core/structure';
-import { parseChapter, runsText } from './markdown';
+import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
@@ -134,6 +134,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
   const en = layout.template === 'western';
   let fig = 0;
   let tbl = 0;
+  const boxes: Partial<Record<string, number>> = {};
   const counters = [0, 0, 0];
   const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
   return (b) => {
@@ -144,6 +145,12 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     if (b.type === 'table') {
       tbl++;
       return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+    }
+    if (b.type === 'para' && b.box?.first) {
+      const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
+      if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
+      const n = (boxes[word] = (boxes[word] ?? 0) + 1);
+      return { ...b, box: { ...b.box, label: `${word} ${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;
@@ -240,7 +247,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 

@@ -298,6 +298,18 @@ p { margin: 0; text-indent: 2em; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
 .ip-right { text-align: right; text-indent: 0; }
+.ip-box { padding: 0 .8em; }
+.ip-box.is-box-first { margin-top: .8em; padding-top: .4em; text-indent: 0; }
+.ip-box.is-box-last { margin-bottom: .8em; padding-bottom: .4em; }
+.ip-box-l, .ip-box-t { font-weight: bold; margin-inline-end: .6em; }
+.ip-box-t::before { content: "（"; } .ip-box-t::after { content: "）"; }
+.ip-box-definition, .ip-box-case { background: #f4f4f2; }
+.ip-box-theorem, .ip-box-proposition, .ip-box-hypothesis { border-inline-start: 2px solid #555; }
+.ip-box-proof.is-box-last::after { content: "∎"; margin-inline-start: .5em; }
+.ip-box-editor, .ip-box-note, .ip-box-source { font-size: .92em; }
+.ip-box-exercise, .ip-box-summary { border-inline: 1px solid #555; }
+.ip-box-exercise.is-box-first, .ip-box-summary.is-box-first { border-top: 1px solid #555; }
+.ip-box-exercise.is-box-last, .ip-box-summary.is-box-last { border-bottom: 1px solid #555; }
 .ip-li { text-indent: 0; margin-inline-start: 2em; }
 .ip-mk { display: inline-block; min-width: 1.6em; margin-inline-start: -1.6em; }
 .ip-ref, .ip-endnote { text-indent: -2em; margin-inline-start: 2em; margin-bottom: .3em; }
