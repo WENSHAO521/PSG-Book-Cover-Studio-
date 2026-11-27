@@ -22,6 +22,7 @@ export async function renderToImage(element: ReactElement, opts: { width: number
     await document.fonts?.ready;
     const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
+    inlineSvgStyles(node);
     const pixelRatio = opts.width / node.offsetWidth;
     const fontEmbedCSS = await fontCssFor(node);
     const shot = { pixelRatio, backgroundColor: opts.background, cacheBust: false, quality: 0.92, fontEmbedCSS };
@@ -48,12 +49,34 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     await document.fonts?.ready;
     const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
+    inlineSvgStyles(node);
     const fontEmbedCSS = await fontCssFor(node);
     return await toCanvas(node, { pixelRatio: opts.pixelRatio, backgroundColor: opts.background, cacheBust: false, fontEmbedCSS, width: node.offsetWidth, height: node.offsetHeight });
   } finally {
     root.unmount();
     host.remove();
   }
+}
+
+// ---------- SVG 樣式內嵌 ----------
+// html-to-image 會整棵複製 <svg>，卻只把計算後樣式寫到 <svg> 本身，裡面的 rect、path、text
+// 靠 class 套的 fill、字型等全部遺失（例如 QR Code 的白底與黑點都變成預設的黑色，整塊塗黑）。
+// 擷取前把這些屬性寫成行內樣式；畫面外的這份渲染擷取完就丟掉，改動不影響編輯畫面。
+const SVG_PROPS = [
+  'fill', 'fill-opacity', 'fill-rule', 'stroke', 'stroke-width', 'stroke-opacity', 'stroke-dasharray',
+  'stroke-linecap', 'stroke-linejoin', 'opacity', 'visibility', 'display',
+  'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'text-anchor', 'dominant-baseline',
+];
+
+export function inlineSvgStyles(root: HTMLElement) {
+  root.querySelectorAll('svg *').forEach((el) => {
+    if (!(el instanceof SVGElement)) return;
+    const cs = getComputedStyle(el);
+    for (const name of SVG_PROPS) {
+      const v = cs.getPropertyValue(name);
+      if (v) el.style.setProperty(name, v);
+    }
+  });
 }
 
 export async function downloadDataUrl(name: string, dataUrl: string) {
