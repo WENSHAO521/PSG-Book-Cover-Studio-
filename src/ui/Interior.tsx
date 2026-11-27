@@ -430,6 +430,7 @@ function MarkdownHelp() {
       <dl>
         <dt><code># 章名</code></dt><dd>每章第一行，一個檔案多個 # 會切成多章</dd>
         <dt><code>## 節</code> <code>### 小節</code></dt><dd>正文標題，會進目錄（目錄深度在「書前與頁碼」）</dd>
+        <dt>回車、空行</dt><dd>按一次回車就是換行；空一行另起一段；再多空的每一行，排出來都留一行空白（署名與日期之間等）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
         <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>

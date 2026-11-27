@@ -2,6 +2,7 @@
  * 內文用的 Markdown 解析：只做排書需要的子集，輸出排版引擎直接使用的區塊。
  *
  * 支援：# 章名、## ### #### 標題、段落、**粗體**、*強調*、`程式碼`、^上標^、~下標~、
+ * 段落內按回車即換行、多空的行留空白，
  * 引文（>）、清單（- 1.）、表格（| |）、獨立一行的圖片 ![圖說](檔名){width=60%}、
  * 注釋 [^1] 與 [^1]: 內容、行內注 ^[內容]、分隔線（---）、分頁（<!-- pagebreak --> 或 \newpage）、程式碼區塊、
  * 索引標記 [[詞]]、[[顯示文字|索引詞]]、[[|只標記不顯示]]（索引詞可寫「主詞!子詞」或「別名→參見詞」）、
@@ -70,7 +71,7 @@ export interface BoxInfo {
 
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref'; marker?: string; depth?: number; box?: BoxInfo }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
@@ -337,20 +338,17 @@ export const runsText = (runs: Run[]) => runs.map((r) => (r.br ? ' ' : r.math !=
 
 // ---------- 區塊 ----------
 
-const CJK_END = /[⺀-鿿豈-﫿＀-￯\u3000-〿]$/;
-const CJK_START = /^[⺀-鿿豈-﫿＀-￯\u3000-〿]/;
 
-/** 段落內換行：中文之間直接相接，西文之間補一個空格；行尾兩個空格或反斜線為強制換行。 */
+/**
+ * 段落內換行：稿件裡按一次回車就是換行（排出來照樣換行），不必在行尾加兩個空格或反斜線（舊寫法仍然有效）。
+ * 空一行才是另起一段。
+ */
 function joinLines(lines: string[]): string {
   let out = '';
   lines.forEach((raw, i) => {
-    const hard = / {2,}$/.test(raw) || /\\$/.test(raw);
     const line = raw.replace(/\\$/, '').trim();
-    if (i > 0 && out && !out.endsWith('<br>')) {
-      if (!(CJK_END.test(out) || CJK_START.test(line))) out += ' ';
-    }
+    if (i > 0 && out && !/<br\s*\/?>$/i.test(out)) out += '<br>';
     out += line;
-    if (hard && i < lines.length - 1) out += '<br>';
   });
   return out;
 }
@@ -501,6 +499,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     }
     para = [];
   };
+  // 連續的空行：空一行是分段，多空的每一行都在排版上留一行空白（署名與日期之間的空行等）
+  let blank = 0;
   let i = 0;
   // 首行的 YAML front matter（只看整份稿件開頭，不看引文、對齊區塊裡面）
   if (!nested && lines[0]?.trim() === '---') {
@@ -512,8 +512,14 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     const line = raw.trim();
     if (!line) {
       flushPara();
+      blank++;
       continue;
     }
+    // 對齊區塊、引文裡開頭的空行也算（「::: right」後空一行再署名）；章首與區塊結尾的空行不留
+    if (blank > 1 && (blocks.length || nested) && !DIV_CLOSE.test(line)) {
+      for (let k = 1; k < blank; k++) blocks.push({ type: 'para', role: 'blank', runs: [] });
+    }
+    blank = 0;
     // 程式碼區塊
     const fence = /^(```|~~~)/.exec(line);
     if (fence) {

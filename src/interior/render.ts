@@ -417,6 +417,8 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
+      // 稿件裡多空的行：留一行空白
+      if (b.role === 'blank') return '<p class="ip-p ip-blank" aria-hidden="true"><br></p>';
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
       if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
