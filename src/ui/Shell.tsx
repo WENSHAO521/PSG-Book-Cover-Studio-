@@ -1,0 +1,270 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { loadProject } from '../core/storage';
+import type { Project } from '../core/types';
+import { Icon, Wordmark } from './fields';
+import { routeHref, WORKSPACE_PANELS, WORKSPACES, type Route, type Workspace } from './route';
+import { SaveStatus } from './SaveStatus';
+import { useEditor } from './store';
+import { volumeName } from '../core/project';
+import { flushSave, scheduleSave } from './saver';
+import { VersionsDialog } from './Versions';
+import { THEME_LABEL, nextTheme, useTheme } from './theme';
+
+export const WORKSPACE_LABEL: Record<Workspace, string> = {
+  info: '出版資訊',
+  manuscript: '稿件管理',
+  cover: '封面設計',
+  layout: '正文排版',
+  check: '品質檢查',
+  deliver: '出版交付',
+};
+
+const WORKSPACE_HINT: Record<Workspace, string> = {
+  info: '版權頁、全套書號與定價',
+  manuscript: '各章稿件、插圖、查找與替換',
+  cover: '封面、書脊、封底、勒口與樣式',
+  layout: '版式模板、書前與頁碼、文獻、索引',
+  check: '正文檢查；封面印前檢查在封面設計右側',
+  deliver: '印刷 PDF、EPUB、圖片、書目與專案檔',
+};
+
+/** 每個工作區最後停留的面板，切換工作區再回來時回到原處。 */
+const lastPanel = new Map<string, string>();
+
+/**
+ * 書稿工作區的共用外框：只載入一次書稿，自動儲存與快捷鍵只掛一次，
+ * 左側是全局導航，右側是目前的工作區。切換工作區不會重新讀取書稿。
+ */
+export function ProjectFrame({ route, children }: { route: Extract<Route, { view: 'project' }>; children: (project: Project) => ReactNode }) {
+  const project = useEditor((s) => s.project);
+  const open = useEditor((s) => s.open);
+  const id = route.id;
+  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
+  useEffect(() => {
+    lastPanel.set(`${route.id}/${route.ws}`, route.panel);
+  }, [route.id, route.ws, route.panel]);
+  useEffect(() => {
+    if (useEditor.getState().project?.id === id) {
+      setState('ready');
+      return;
+    }
+    let alive = true;
+    setState('loading');
+    loadProject(id)
+      .then((p) => {
+        if (!alive) return;
+        if (p) {
+          open(p);
+          setState('ready');
+        } else setState('missing');
+      })
+      .catch(() => alive && setState('error'));
+    return () => {
+      alive = false;
+    };
+  }, [id, open]);
+
+  if (state === 'loading' || !project || project.id !== id) {
+    if (state === 'missing' || state === 'error') {
+      return (
+        <div className="empty-page">
+          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
+          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
+          <a className="btn btn-primary" href="#/">回到書庫</a>
+        </div>
+      );
+    }
+    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
+  }
+  return (
+    <div className="shell">
+      <GlobalNav project={project} current={route.ws} />
+      <div className="shell-main">
+        <Session project={project} />
+        {children(project)}
+      </div>
+    </div>
+  );
+}
+
+/** 自動儲存與快捷鍵：整個書稿只掛一次。 */
+function Session({ project }: { project: Project }) {
+  useAutosave(project);
+  useShortcuts();
+  return null;
+}
+
+export function workspaceHref(projectId: string, ws: Workspace) {
+  const panel = lastPanel.get(`${projectId}/${ws}`) ?? WORKSPACE_PANELS[ws][0]!;
+  return routeHref({ view: 'project', id: projectId, ws, panel });
+}
+
+const NAV_ICON: Record<Workspace | 'library', string> = {
+  library: 'M2.5 3h3v10h-3zM6.5 3h3v10h-3zM10.5 3.6l2.8-.8 2.2 9.6-2.8.8z',
+  info: 'M3 2h10v12H3zM5.5 5h5M5.5 8h5M5.5 11h3',
+  manuscript: 'M4 2h6l3 3v9H4zM10 2v3h3M6 8h5M6 11h5',
+  cover: 'M2 3h12v10H2zM7 3v10M9 3v10',
+  layout: 'M3 2h10v12H3zM5 5h6M5 7.5h6M5 10h4',
+  check: 'M2.5 8.5l3 3 8-8',
+  deliver: 'M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 12v1.5h11V12',
+};
+
+function NavIcon({ d }: { d: string }) {
+  return (
+    <svg className="icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" aria-hidden="true">
+      <path d={d} />
+    </svg>
+  );
+}
+
+/** 左側的全局導航：書庫與六個書稿工作區，底下是介面主題。 */
+export function GlobalNav({ project, current }: { project: Project; current: Workspace }) {
+  const [theme, setTheme] = useTheme();
+  return (
+    <nav className="gnav" aria-label="工作區">
+      <a className="gnav-item gnav-home" href="#/" title="回到書庫">
+        <NavIcon d={NAV_ICON.library} />
+        <span>書庫</span>
+      </a>
+      <ul className="gnav-list">
+        {WORKSPACES.map((ws) => (
+          <li key={ws}>
+            <a className="gnav-item" href={workspaceHref(project.id, ws)} aria-current={ws === current ? 'page' : undefined} title={WORKSPACE_HINT[ws]}>
+              <NavIcon d={NAV_ICON[ws]} />
+              <span>{WORKSPACE_LABEL[ws]}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <button type="button" className="gnav-item gnav-theme" onClick={() => setTheme(nextTheme(theme))} title={`介面主題：${THEME_LABEL[theme]}（紙張預覽一律為白紙）`}>
+        <NavIcon d={theme === 'dark' ? 'M10.5 2.5a5.5 5.5 0 103 9.8A6 6 0 0110.5 2.5z' : theme === 'light' ? 'M8 5a3 3 0 100 6 3 3 0 000-6zM8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3' : 'M2 3h12v8H2zM6 14h4M8 11v3'} />
+        <span>{THEME_LABEL[theme]}</span>
+      </button>
+    </nav>
+  );
+}
+
+/**
+ * 各工作區共用的頂列：標誌、書稿名稱、儲存狀態、分冊切換、復原、重做與版本快照；
+ * 工作區自己的主要操作（輸出、檢查狀態等）放在 children。
+ */
+export function ProjectHeader({ project, title, children }: { project: Project; title: string; children?: ReactNode }) {
+  const edit = useEditor((s) => s.edit);
+  const undo = useEditor((s) => s.undo);
+  const redo = useEditor((s) => s.redo);
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
+  const [versions, setVersions] = useState(false);
+  return (
+    <header className="topbar">
+      <a className="wordmark" href="#/" aria-label="回到書庫">
+        <Wordmark />
+      </a>
+      <div className="topbar-doc">
+        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
+        <span className="topbar-ws" aria-hidden="true">{title}</span>
+        <SaveStatus project={project} />
+      </div>
+      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
+      <div className="topbar-actions">
+        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>
+          <Icon name="undo" />
+        </button>
+        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}>
+          <Icon name="redo" />
+        </button>
+        <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={() => setVersions(true)}>
+          <Icon name="history" />
+        </button>
+        {children}
+      </div>
+      {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
+    </header>
+  );
+}
+
+/** 工作區內的子面板分頁（例如出版資訊的「版權頁／全套書號與定價」）。 */
+export function WorkspaceTabs({ label, items }: { label: string; items: { href: string; label: ReactNode; current: boolean; onClick?: () => void }[] }) {
+  return (
+    <nav className="tabs" aria-label={label}>
+      {items.map((it) => (
+        <a key={it.href} className="tab" href={it.href} aria-current={it.current ? 'page' : undefined}
+          onClick={it.onClick ? (e) => { e.preventDefault(); it.onClick!(); } : undefined}>
+          {it.label}
+        </a>
+      ))}
+    </nav>
+  );
+}
+
+/** 頂列的分冊切換：畫布、封底書號與開本都跟著目前分冊。 */
+export function VolumeSwitcher({ project }: { project: Project }) {
+  const volume = useEditor((s) => s.volume);
+  const setVolume = useEditor((s) => s.setVolume);
+  const count = project.volumes.length;
+  return (
+    <div className="vol-switch" role="group" aria-label="切換分冊">
+      <button type="button" className="icon-btn" aria-label="上一冊" disabled={volume === 0} onClick={() => setVolume(volume - 1)}>
+        <Icon name="back" />
+      </button>
+      <label className="visually-hidden" htmlFor="vol-select">目前分冊</label>
+      <select id="vol-select" className="vol-select" value={volume} onChange={(e) => setVolume(Number(e.target.value))}>
+        {project.volumes.map((v, i) => (
+          <option key={v.id} value={i}>{volumeName(project, i)}</option>
+        ))}
+      </select>
+      <span className="vol-of num">{volume + 1}/{count}</span>
+      <button type="button" className="icon-btn" aria-label="下一冊" disabled={volume === count - 1} onClick={() => setVolume(volume + 1)}>
+        <Icon name="chevron" />
+      </button>
+    </div>
+  );
+}
+
+
+export function useAutosave(project: Project) {
+  const first = useRef(true);
+  useEffect(() => {
+    if (first.current) {
+      first.current = false;
+      return;
+    }
+    scheduleSave(project);
+  }, [project]);
+  // 離開編輯器時立刻寫入，不等排程
+  useEffect(() => () => void flushSave(), []);
+}
+
+export function useShortcuts() {
+  useEffect(() => {
+    const on = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey)) return;
+      const k = e.key.toLowerCase();
+      if (k === 'z') {
+        e.preventDefault();
+        if (e.shiftKey) useEditor.getState().redo();
+        else useEditor.getState().undo();
+      } else if (k === 'y') {
+        e.preventDefault();
+        useEditor.getState().redo();
+      } else if (k === 's') {
+        // 已經自動儲存；Ctrl+S 立即寫入，不跳出瀏覽器的「另存網頁」
+        e.preventDefault();
+        void flushSave();
+      }
+    };
+    window.addEventListener('keydown', on);
+    return () => window.removeEventListener('keydown', on);
+  }, []);
+}
+
+/** 出版資訊工作區的子面板。 */
+export function InfoTabs({ project, current }: { project: Project; current: 'colophon' | 'set' }) {
+  const href = (panel: 'colophon' | 'set') => routeHref({ view: 'project', id: project.id, ws: 'info', panel });
+  return (
+    <WorkspaceTabs label="出版資訊分頁" items={[
+      { href: href('colophon'), label: '版權頁', current: current === 'colophon' },
+      { href: href('set'), label: '全套書號與定價', current: current === 'set' },
+    ]} />
+  );
+}

@@ -1,0 +1,121 @@
+import { bibCsv, onix } from '../core/metadata';
+import { bookOf, fullTitle, volumeName } from '../core/project';
+import type { Project } from '../core/types';
+import { download } from './download';
+import { downloadProject } from './SaveStatus';
+import { navigate, projectRoute, requestAction, type PendingAction, type Workspace } from './route';
+import { ProjectHeader } from './Shell';
+
+interface Output {
+  name: string;
+  what: string;
+  open: { ws: Workspace; panel?: string; action: PendingAction; label: string };
+}
+
+/** 交付物各自的輸出流程沒有改動，這裡把入口集中，並列出每冊的印刷規格。 */
+const OUTPUTS: Output[] = [
+  {
+    name: '封面',
+    what: '封面印刷 PDF（含出血與裁切標記）、校樣、電子版、精裝書殼與護封、燙金／燙銀／UV／擊凸等特殊工藝版、CMYK 轉換、預覽圖片、印製規格單',
+    open: { ws: 'cover', action: 'cover-export', label: '開啟封面輸出' },
+  },
+  {
+    name: '正文',
+    what: '正文印刷 PDF、校樣、電子版 PDF（含書籤）、EPUB 3',
+    open: { ws: 'layout', panel: 'design', action: 'interior-print', label: '開啟正文輸出' },
+  },
+  {
+    name: '版權頁',
+    what: '單獨列印的版權頁 PDF（與封面、正文共用同一份資料）',
+    open: { ws: 'info', panel: 'colophon', action: 'colophon-print', label: '列印版權頁' },
+  },
+];
+
+const BINDING_LABEL: Record<string, string> = { flapped: '平裝帶勒口', paperback: '平裝' };
+
+export function DeliverWorkspace({ project }: { project: Project }) {
+  const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
+  const go = (o: Output['open']) => {
+    requestAction(o.action);
+    navigate(projectRoute(project.id, o.ws, o.panel));
+  };
+  return (
+    <div className="setpage">
+      <ProjectHeader project={project} title="出版交付" />
+      <main className="set-main deliver">
+        <header className="set-head">
+          <h1>出版交付</h1>
+          <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。各項輸出前仍會顯示該項的檢查結果與色彩限制；瀏覽器輸出的是 RGB 向量 PDF，印廠要求 CMYK 或 PDF/X 時，請在 Acrobat Pro 等專業工具轉換並預檢。</p>
+        </header>
+
+        <section className="deliver-group" aria-labelledby="dl-spec">
+          <h2 id="dl-spec" className="group-title">印刷規格</h2>
+          <div className="table-scroll">
+            <table className="deliver-table">
+              <thead>
+                <tr><th scope="col">分冊</th><th scope="col">成品尺寸</th><th scope="col">裝幀</th><th scope="col">頁數</th><th scope="col">書脊</th><th scope="col">ISBN</th><th scope="col">定價</th></tr>
+              </thead>
+              <tbody>
+                {project.volumes.map((v, i) => {
+                  const b = bookOf(project, i);
+                  return (
+                    <tr key={v.id}>
+                      <th scope="row">{project.volumes.length > 1 ? volumeName(project, i) : '本書'}</th>
+                      <td className="num">{b.block.trimWidth} × {b.block.trimHeight} mm</td>
+                      <td>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}</td>
+                      <td className="num">{b.block.pages}</td>
+                      <td className="num">{b.block.spine} mm</td>
+                      <td className="num">{b.isbn || <span className="muted">未填</span>}</td>
+                      <td className="num">{b.price || <span className="muted">未填</span>}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section className="deliver-group" aria-labelledby="dl-print">
+          <h2 id="dl-print" className="group-title">印刷與電子出版</h2>
+          <ul className="deliver-list">
+            {OUTPUTS.map((o) => (
+              <li key={o.name} className="deliver-row">
+                <div>
+                  <h3>{o.name}</h3>
+                  <p className="note">{o.what}</p>
+                </div>
+                <button type="button" className="btn btn-outline" onClick={() => go(o.open)}>{o.open.label}</button>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <section className="deliver-group" aria-labelledby="dl-bib">
+          <h2 id="dl-bib" className="group-title">書目資料</h2>
+          <ul className="deliver-list">
+            <li className="deliver-row">
+              <div>
+                <h3>書目 CSV</h3>
+                <p className="note">每冊一行，Excel 可直接開啟。</p>
+              </div>
+              <button type="button" className="btn btn-outline" onClick={() => download(`${title}_書目.csv`, bibCsv([project]), 'text/csv')}>下載</button>
+            </li>
+            <li className="deliver-row">
+              <div>
+                <h3>ONIX 3.0</h3>
+                <p className="note">給發行通路與電商；只含已填 ISBN 的分冊。</p>
+              </div>
+              <button type="button" className="btn btn-outline" onClick={() => download(`${title}.onix.xml`, onix([project], project.content.publisherZh), 'application/xml')}>下載</button>
+            </li>
+          </ul>
+        </section>
+
+        <section className="deliver-group deliver-backup" aria-labelledby="dl-backup">
+          <h2 id="dl-backup" className="group-title">專案備份</h2>
+          <p className="note">備份不是交付物：專案檔只用來在另一台電腦或瀏覽器還原這本書，含封面、內文、圖片與版本快照。全部書稿一次備份在書庫頁。</p>
+          <button type="button" className="btn btn-quiet" onClick={() => downloadProject(project)}>下載這本書的專案檔（.qjyw.json）</button>
+        </section>
+      </main>
+    </div>
+  );
+}

@@ -1,58 +1,17 @@
-import { useEffect, useState } from 'react';
 import { bookSetOf, cnCount, defaultBookSet, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
 import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
-import { loadProject } from '../core/storage';
 import type { BookSet, Project, SetShow } from '../core/types';
 import { ColophonCard } from './ColophonStudio';
-import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
-import { Icon, TextInput, Wordmark } from './fields';
+import { InfoTabs, ProjectHeader } from './Shell';
+import { Icon, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
-import { StudioSwitch } from './StudioSwitch';
 import { BackThumb } from './Thumbs';
 
 /** 「全套」頁：多卷本的全套書號與全套定價，以及各冊書號、定價一覽。 */
-export function SetPage({ id }: { id: string }) {
-  const project = useEditor((s) => s.project);
-  const open = useEditor((s) => s.open);
-  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
-  useEffect(() => {
-    if (useEditor.getState().project?.id === id) {
-      setState('ready');
-      return;
-    }
-    let alive = true;
-    loadProject(id)
-      .then((p) => {
-        if (!alive) return;
-        if (p) {
-          open(p);
-          setState('ready');
-        } else setState('missing');
-      })
-      .catch(() => alive && setState('error'));
-    return () => {
-      alive = false;
-    };
-  }, [id, open]);
-  if (state === 'loading' || !project || project.id !== id) {
-    if (state === 'missing' || state === 'error') {
-      return (
-        <div className="empty-page">
-          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
-          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
-          <a className="btn btn-primary" href="#/">回到書庫</a>
-        </div>
-      );
-    }
-    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
-  }
-  return <SetWorkbench project={project} />;
-}
-
 function useEditSet() {
   const edit = useEditor((s) => s.edit);
   return <K extends keyof BookSet>(k: K, v: BookSet[K]) =>
@@ -62,16 +21,15 @@ function useEditSet() {
     });
 }
 
-function SetWorkbench({ project }: { project: Project }) {
+export function SetWorkbench({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
-  useAutosave(project);
-  useShortcuts();
   const multi = project.volumes.length > 1;
   return (
     <div className="setpage">
-      <SetTopBar project={project} />
+      <ProjectHeader project={project} title="出版資訊" />
       <main className="set-main">
+        <InfoTabs project={project} current="set" />
         <header className="set-head">
           <h1>全套書號與定價</h1>
           <p className="note">
@@ -81,34 +39,6 @@ function SetWorkbench({ project }: { project: Project }) {
         {multi ? <SetEditor project={project} volume={volume} /> : <SingleVolume project={project} />}
       </main>
     </div>
-  );
-}
-
-function SetTopBar({ project }: { project: Project }) {
-  const edit = useEditor((s) => s.edit);
-  const undo = useEditor((s) => s.undo);
-  const redo = useEditor((s) => s.redo);
-  const canUndo = useEditor((s) => s.past.length > 0);
-  const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
-  return (
-    <header className="topbar">
-      <a className="wordmark" href="#/" aria-label="回到書庫">
-        <Icon name="back" />
-        <Wordmark />
-      </a>
-      <div className="topbar-doc">
-        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
-      </div>
-      <StudioSwitch project={project} current="set" />
-      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
-      <div className="topbar-actions">
-        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>
-        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}><Icon name="redo" /></button>
-      </div>
-    </header>
   );
 }
 

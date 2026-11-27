@@ -132,8 +132,8 @@ describe('set on the back cover and colophon', () => {
 });
 
 describe('set route', () => {
-  it('has its own page', () => {
-    expect(parseRoute('#/set/abc')).toEqual({ view: 'set', id: 'abc' });
-    expect(routeHref({ view: 'set', id: 'a b' })).toBe('#/set/a%20b');
+  it('lives in the publishing-info workspace; the old link still opens it', () => {
+    expect(parseRoute('#/set/abc')).toEqual({ view: 'project', id: 'abc', ws: 'info', panel: 'set' });
+    expect(routeHref({ view: 'project', id: 'a b', ws: 'info', panel: 'set' })).toBe('#/p/a%20b/info/set');
   });
 });

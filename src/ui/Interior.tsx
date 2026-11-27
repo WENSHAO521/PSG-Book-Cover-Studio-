@@ -1,10 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
 import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
-import { loadProject } from '../core/storage';
 import type { BibSettings, Chapter, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
@@ -16,9 +15,9 @@ import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { Field, Icon, NumberInput, TextInput, Wordmark } from './fields';
+import { Field, Icon, NumberInput, TextInput } from './fields';
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
-import { navigate } from './route';
+import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
 import { checkInterior } from '../interior/check';
 import { proofread, type ProofHit } from '../interior/proof';
@@ -26,51 +25,11 @@ import { signatureFill } from '../core/specsheet';
 import { saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
-import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
-import { StudioSwitch } from './StudioSwitch';
-import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
+import { ProjectHeader } from './Shell';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
-
-export function InteriorPage({ id, tab }: { id: string; tab: InteriorTab }) {
-  const project = useEditor((s) => s.project);
-  const open = useEditor((s) => s.open);
-  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
-  useEffect(() => {
-    if (useEditor.getState().project?.id === id) {
-      setState('ready');
-      return;
-    }
-    let alive = true;
-    loadProject(id)
-      .then((p) => {
-        if (!alive) return;
-        if (p) {
-          open(p);
-          setState('ready');
-        } else setState('missing');
-      })
-      .catch(() => alive && setState('error'));
-    return () => {
-      alive = false;
-    };
-  }, [id, open]);
-  if (state === 'loading' || !project || project.id !== id) {
-    if (state === 'missing' || state === 'error') {
-      return (
-        <div className="empty-page">
-          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
-          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
-          <a className="btn btn-primary" href="#/">回到書庫</a>
-        </div>
-      );
-    }
-    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
-  }
-  return <InteriorWorkbench project={project} tab={tab} />;
-}
 
 type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
 
@@ -79,7 +38,11 @@ function useEditInterior(): EditInterior {
   return (key, recipe) => edit(`interior.${key}`, (p) => recipe(ensureInterior(p), p));
 }
 
-function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTab }) {
+const WS_TITLE = { manuscript: '稿件管理', layout: '正文排版', check: '品質檢查' } as const;
+type InteriorWs = keyof typeof WS_TITLE;
+
+/** 稿件管理、正文排版與品質檢查共用的內文工作台；各工作區只顯示自己的分頁。 */
+export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: InteriorWs; tab: InteriorTab }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const interior = useMemo(() => interiorOf(project), [project]);
@@ -94,8 +57,6 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const editInterior = useEditInterior();
-  useAutosave(project);
-  useShortcuts();
 
   useEffect(() => setChapterId(null), [volume]);
   useEffect(() => {
@@ -104,7 +65,16 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
     return () => clearTimeout(t);
   }, [notice]);
 
-  const go = (t: InteriorTab) => navigate({ view: 'interior', id: project.id, tab: t }, true);
+  const go = (t: InteriorTab) => {
+    const r = interiorTabRoute(project.id, t);
+    navigate(r, r.view === 'project' && r.ws === ws);
+  };
+  const tabs: InteriorTab[] = ws === 'check' ? ['check'] : (WORKSPACE_PANELS[ws] as InteriorTab[]);
+  // 從出版交付中心過來時，排版完成就打開輸出視窗
+  const ready = !!ts.result && ts.fresh && (ts.result?.pages.length ?? 0) > 0;
+  useEffect(() => {
+    if (ready && takeAction('interior-print')) setPrinting(true);
+  }, [ready]);
 
   const runImport = async (files: File[]) => {
     if (!files.length) return;
@@ -156,18 +126,19 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
         void droppedFiles(e.dataTransfer).then(runImport);
       }}
     >
-      <InteriorTopBar project={project} ts={ts} onPrint={() => setPrinting(true)} />
+      <InteriorTopBar project={project} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
-        <nav className="tabs" aria-label="內文分頁">
-          {(Object.keys(TAB_LABEL) as InteriorTab[]).map((t) => (
-            <a key={t} className="tab" href={`#/layout/${encodeURIComponent(project.id)}/${t}`} aria-current={t === tab ? 'page' : undefined}
+        <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
+          {tabs.map((t) => (
+            <a key={t} className="tab" href={routeHref(interiorTabRoute(project.id, t))} aria-current={t === tab ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); go(t); }}>
-              {TAB_LABEL[t]}
+              {t === 'check' ? '正文檢查' : TAB_LABEL[t]}
               {t === 'text' && interior.chapters.length > 0 && <span className="tab-count num">{volumeChapters(interior, volume).length}</span>}
               {t === 'images' && interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}
               {t === 'refs' && (interior.bib?.entries.length ?? 0) > 0 && <span className="tab-count num">{interior.bib!.entries.length}</span>}
             </a>
           ))}
+          {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'cover'))} title="封面印前檢查顯示在封面設計的右側">封面印前檢查</a>}
         </nav>
         <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
           {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}
@@ -187,34 +158,15 @@ function InteriorWorkbench({ project, tab }: { project: Project; tab: InteriorTa
   );
 }
 
-function InteriorTopBar({ project, ts, onPrint }: { project: Project; ts: Typeset; onPrint: () => void }) {
-  const edit = useEditor((s) => s.edit);
-  const undo = useEditor((s) => s.undo);
-  const redo = useEditor((s) => s.redo);
-  const canUndo = useEditor((s) => s.past.length > 0);
-  const canRedo = useEditor((s) => s.future.length > 0);
+function InteriorTopBar({ project, title, ts, onPrint }: { project: Project; title: string; ts: Typeset; onPrint: () => void }) {
   const pages = ts.result?.pages.length ?? 0;
   return (
-    <header className="topbar">
-      <a className="wordmark" href="#/" aria-label="回到書庫">
-        <Icon name="back" />
-        <Wordmark />
-      </a>
-      <div className="topbar-doc">
-        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <SaveStatus project={project} />
-      </div>
-      <StudioSwitch project={project} current="interior" />
-      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
-      <div className="topbar-actions">
-        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>
-        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}><Icon name="redo" /></button>
-        <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
-          {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
-        </span>
-        <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
-      </div>
-    </header>
+    <ProjectHeader project={project} title={title}>
+      <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
+        {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
+      </span>
+      <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
+    </ProjectHeader>
   );
 }
 
@@ -747,15 +699,40 @@ const MINI_HTML = (script: 'sc' | 'tc') => {
   return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 };
 
+/** 量測元素的內容寬度（容器變寬變窄時跟著更新）。 */
+function useContentWidth<T extends HTMLElement>(): [RefObject<T>, number] {
+  const ref = useRef<T>(null);
+  const [w, setW] = useState(0);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const ro = new ResizeObserver(([e]) => setW(Math.floor(e!.contentRect.width)));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, w];
+}
+
+/** 縮圖最高多少像素（直式開本以寬度為準，扁的開本以高度為準）。 */
+const THUMB_MAX_H = 180;
+
 function TemplateCard({ id, layout, size, current, onPick }: { id: string; layout: InteriorLayout; size: { width: number; height: number }; current: boolean; onPick: () => void }) {
   const t = interiorTemplate(id);
-  const l: InteriorLayout = { ...layoutFor(id, layout.script), columns: 1 };
-  const scale = 0.14;
+  // 用模板真正的欄數與目前分冊的開本，縮放比例由卡片可用寬度與開本比例決定
+  const l: InteriorLayout = layoutFor(id, layout.script);
+  const [slot, slotW] = useContentWidth<HTMLSpanElement>();
+  const pageW = size.width * PX_PER_MM;
+  const pageH = size.height * PX_PER_MM;
+  const scale = slotW > 0 ? Math.min(slotW / pageW, THUMB_MAX_H / pageH) : 0;
   return (
     <button type="button" role="radio" aria-checked={current} className="gallery-item ip-tpl" onClick={onPick} title={t.note}>
-      <span className="ip-tpl-thumb" style={{ width: size.width * PX_PER_MM * scale, height: size.height * PX_PER_MM * scale }}>
-        <span className={bookClass(l)} lang={bookLang(l)} style={{ ...(bookVars(l, size) as CSSProperties), transform: `scale(${scale})` } as CSSProperties}
-          dangerouslySetInnerHTML={{ __html: MINI_HTML(layout.script) }} />
+      <span ref={slot} className="ip-tpl-slot" style={{ aspectRatio: `${size.width} / ${size.height}`, maxHeight: THUMB_MAX_H }}>
+        {scale > 0 && (
+          <span className="ip-tpl-thumb" style={{ width: pageW * scale, height: pageH * scale }}>
+            <span className={bookClass(l)} lang={bookLang(l)} style={{ ...(bookVars(l, size) as CSSProperties), transform: `scale(${scale})` } as CSSProperties}
+              dangerouslySetInnerHTML={{ __html: MINI_HTML(layout.script) }} />
+          </span>
+        )}
       </span>
       <span className="gallery-name">{t.name}</span>
     </button>

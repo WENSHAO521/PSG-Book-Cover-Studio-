@@ -1,17 +1,39 @@
 import { ColophonStudio } from './ColophonStudio';
-import { Editor } from './Editor';
+import { CoverWorkbench } from './Editor';
+import { DeliverWorkspace } from './Deliver';
 import { Global } from './Global';
-import { InteriorPage } from './Interior';
+import { InteriorWorkbench } from './Interior';
 import { Library } from './Library';
-import { useRoute } from './route';
-import { SetPage } from './SetPage';
+import { useRoute, type InteriorTab, type Route, type SectionId } from './route';
+import { SetWorkbench } from './SetPage';
+import { ProjectFrame } from './Shell';
+import type { Project } from '../core/types';
 
 export function App() {
   const route = useRoute();
-  const page = route.view === 'editor' ? <Editor id={route.id} section={route.section} />
-    : route.view === 'interior' ? <InteriorPage id={route.id} tab={route.tab} />
-    : route.view === 'set' ? <SetPage id={route.id} />
-    : route.view === 'colophon' ? <ColophonStudio id={route.id} />
-    : <Library />;
-  return <>{page}<Global /></>;
+  return (
+    <>
+      {route.view === 'library' ? <Library /> : <ProjectFrame route={route}>{(p) => <WorkspaceView project={p} route={route} />}</ProjectFrame>}
+      <Global />
+    </>
+  );
+}
+
+/**
+ * 工作區對應到現有的編輯器。稿件管理、正文排版與品質檢查共用同一個內文工作台，
+ * 切換時不重新排版，也保留選中的章節。
+ */
+function WorkspaceView({ project, route }: { project: Project; route: Extract<Route, { view: 'project' }> }) {
+  switch (route.ws) {
+    case 'cover':
+      return <CoverWorkbench project={project} section={route.panel as SectionId} />;
+    case 'info':
+      return route.panel === 'set' ? <SetWorkbench project={project} /> : <ColophonStudio project={project} />;
+    case 'deliver':
+      return <DeliverWorkspace project={project} />;
+    case 'check':
+      return <InteriorWorkbench project={project} ws="check" tab="check" />;
+    default:
+      return <InteriorWorkbench project={project} ws={route.ws} tab={route.panel as InteriorTab} />;
+  }
 }

@@ -8,7 +8,7 @@ import { DEFAULT_TEMPLATE, templateDef } from '../template/templates';
 import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
 import { Icon, Wordmark } from './fields';
-import { navigate } from './route';
+import { navigate, projectRoute, routeHref } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { useEditor } from './store';
@@ -58,7 +58,7 @@ export function Library() {
       return;
     }
     open(p);
-    navigate({ view: 'editor', id: p.id, section: 'cover' });
+    navigate(projectRoute(p.id, 'cover'));
   };
 
   const duplicate = async (p: Project) => {
@@ -191,7 +191,7 @@ export function Library() {
                   <tr key={p.id}>
                     <td className="thumb-cell"><FrontThumb book={bookOf(p, 0)} height={80} /></td>
                     <td>
-                      <a className="book-link" href={`#/book/${encodeURIComponent(p.id)}/cover`} onClick={() => open(p)}>
+                      <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>
                         {p.name || '未命名書稿'}
                       </a>
                       {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
@@ -202,7 +202,7 @@ export function Library() {
                     <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
                     <td className="row-tools">
-                      <a className="btn btn-quiet btn-sm" href={`#/layout/${encodeURIComponent(p.id)}/text`} onClick={() => open(p)}>內文排版</a>
+                      <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
                     </td>
