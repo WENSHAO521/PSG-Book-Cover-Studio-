@@ -41,10 +41,10 @@ export function structureToc(entries: RawTocEntry[]): TocEntry[] {
   let inPart = false;
   return entries.map(({ kind, override, ...entry }) => {
     const explicit = namedTocRole(entry.text) ?? namedTocRole(entry.num);
-    const role = override ?? (entry.key === 'title' && kind !== 'body' ? 'standalone' : explicit)
+    const role = override ?? (entry.level === 1 && kind !== 'body' ? 'standalone' : explicit)
       ?? (entry.level === 1 ? 'chapter' : entry.level === 2 ? 'section' : 'subsection');
     if (role === 'part') inPart = true;
-    else if (role === 'standalone' && entry.level === 1) inPart = false;
+    else if (role === 'standalone') inPart = false;
     const level = (role === 'section' || role === 'partIntro' ? 2 : role === 'subsection' ? 3 : 1) as 1 | 2 | 3;
     return { ...entry, level, role, inPart: inPart && role !== 'part' };
   });

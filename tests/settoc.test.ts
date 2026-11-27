@@ -53,13 +53,13 @@ describe('目錄語意結構', () => {
     const entries = structureToc([
       raw('前言', 1, { kind: 'front', folio: 'ix' }), raw('導論：問題', 1),
       raw('第一編 國家治理', 1), raw('編首語 制度', 2), raw('第一章 治理', 1),
-      raw('第一節 政策', 2), raw('第二章 法治', 2), raw('第一節 法律', 3), raw('參考文獻', 1, { kind: 'back' }),
+      raw('第一節 政策', 2), raw('第二章 法治', 2), raw('第一節 法律', 3), raw('參考文獻', 1, { kind: 'back' }), raw('索引', 1, { kind: 'back', key: 'index' }),
     ]);
     expect(entries.map((e) => [e.role, e.level, e.inPart])).toEqual([
       ['standalone', 1, false], ['standalone', 1, false], ['part', 1, false], ['partIntro', 2, true],
-      ['chapter', 1, true], ['section', 2, true], ['chapter', 1, true], ['section', 2, true], ['standalone', 1, false],
+      ['chapter', 1, true], ['section', 2, true], ['chapter', 1, true], ['section', 2, true], ['standalone', 1, false], ['standalone', 1, false],
     ]);
-    expect(entries.filter((e) => e.level <= 1).map((e) => e.text)).toEqual(['前言', '導論：問題', '第一編 國家治理', '第一章 治理', '第二章 法治', '參考文獻']);
+    expect(entries.filter((e) => e.level <= 1).map((e) => e.text)).toEqual(['前言', '導論：問題', '第一編 國家治理', '第一章 治理', '第二章 法治', '參考文獻', '索引']);
     expect(entries[0]!.folio).toBe('ix');
   });
   it('does not turn ordinary chapters into parts merely because they have sections', () => {
