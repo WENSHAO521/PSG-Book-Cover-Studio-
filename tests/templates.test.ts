@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { INTERIOR_TEMPLATES } from '../src/interior/templates';
-import { LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
+import { filterTemplates, LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
@@ -38,5 +38,26 @@ describe('正文模板註冊表', () => {
 
   it('每套模板都有自己的樣式規則', () => {
     for (const t of INTERIOR_TEMPLATES) expect(css.includes(`.tpl-${t.id} {`), t.id).toBe(true);
+  });
+});
+
+describe('模板篩選', () => {
+  it('依分類、方向、欄數、色彩篩選', () => {
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'policy' })).toHaveLength(5);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { direction: 'vertical' })).toHaveLength(6);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { columns: 2 }).map((t) => t.id).sort()).toEqual(['journal', 'magazine', 'swiss']);
+    for (const t of filterTemplates(TEMPLATE_REGISTRY, { color: 'mono' })) expect(t.color).toBe('mono');
+  });
+
+  it('搜尋名稱、英文名、適用類型與分類名，不分大小寫與空白', () => {
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'swiss' }).map((t) => t.id)).toEqual(['swiss']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '智庫' }).map((t) => t.id)).toContain('thinktank');
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '東亞直排' })).toHaveLength(6);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'zzz-none' })).toHaveLength(0);
+  });
+
+  it('收藏與最近使用依傳入順序，略過不存在的 ID', () => {
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'favorites' }, ['swiss', 'gone', 'classic']).map((t) => t.id)).toEqual(['swiss', 'classic']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'recent', direction: 'vertical' }, [], ['classic', 'v-guji']).map((t) => t.id)).toEqual(['v-guji']);
   });
 });

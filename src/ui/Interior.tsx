@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
 import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
@@ -11,7 +11,7 @@ import { findPageIndex, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
 import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
-import { INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
+import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
@@ -29,6 +29,7 @@ import { useEditor } from './store';
 import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
 import { Fold } from './Fold';
+import { TemplatePicker } from './StyleCenter';
 import { MissingImages, StructureTree } from './manuscript/Structure';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -704,51 +705,6 @@ function Toggle({ label, checked, onChange, hint }: { label: string; checked: bo
   );
 }
 
-const MINI_HTML = (script: 'sc' | 'tc') => {
-  const t = script === 'tc';
-  return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
-};
-
-/** 量測元素的內容寬度（容器變寬變窄時跟著更新）。 */
-function useContentWidth<T extends HTMLElement>(): [RefObject<T>, number] {
-  const ref = useRef<T>(null);
-  const [w, setW] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const ro = new ResizeObserver(([e]) => setW(Math.floor(e!.contentRect.width)));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return [ref, w];
-}
-
-/** 縮圖最高多少像素（直式開本以寬度為準，扁的開本以高度為準）。 */
-const THUMB_MAX_H = 180;
-
-function TemplateCard({ id, layout, size, current, onPick }: { id: string; layout: InteriorLayout; size: { width: number; height: number }; current: boolean; onPick: () => void }) {
-  const t = interiorTemplate(id);
-  // 用模板真正的欄數與目前分冊的開本，縮放比例由卡片可用寬度與開本比例決定
-  const l: InteriorLayout = layoutFor(id, layout.script);
-  const [slot, slotW] = useContentWidth<HTMLSpanElement>();
-  const pageW = size.width * PX_PER_MM;
-  const pageH = size.height * PX_PER_MM;
-  const scale = slotW > 0 ? Math.min(slotW / pageW, THUMB_MAX_H / pageH) : 0;
-  return (
-    <button type="button" role="radio" aria-checked={current} className="gallery-item ip-tpl" onClick={onPick} title={t.note}>
-      <span ref={slot} className="ip-tpl-slot" style={{ aspectRatio: `${size.width} / ${size.height}`, maxHeight: THUMB_MAX_H }}>
-        {scale > 0 && (
-          <span className="ip-tpl-thumb" style={{ width: pageW * scale, height: pageH * scale }}>
-            <span className={bookClass(l)} lang={bookLang(l)} style={{ ...(bookVars(l, size) as CSSProperties), transform: `scale(${scale})` } as CSSProperties}
-              dangerouslySetInnerHTML={{ __html: MINI_HTML(layout.script) }} />
-          </span>
-        )}
-      </span>
-      <span className="gallery-name">{t.name}</span>
-    </button>
-  );
-}
-
 function DesignPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
   const l = interior.layout;
@@ -770,19 +726,9 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
     <>
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
-        {([['horizontal', '橫排'], ['vertical', '直排']] as const).map(([dir, name]) => (
-          <div key={dir} className="ip-gallery-group">
-            <p className="ip-gallery-label">{name}<span className="muted num">{INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === dir).length} 套</span></p>
-            <div className="gallery ip-gallery" role="radiogroup" aria-label={`${name}版式模板`}>
-              {INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === dir).map((t) => (
-                <TemplateCard key={t.id} id={t.id} layout={l} size={size} current={t.id === l.template}
-                  onPick={() => editInterior('template', (it) => { it.layout = layoutFor(t.id, it.layout.script); })} />
-              ))}
-            </div>
-          </div>
-        ))}
-        <p className="note">{tpl.name}：{tpl.note}。換模板會把下方設定換成該模板的預設值。</p>
-        {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })}>恢復模板預設值</button>}
+        <TemplatePicker layout={l} size={size} differs={differs}
+          onPick={(id) => editInterior('template', (it) => { it.layout = layoutFor(id, it.layout.script); })}
+          onReset={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })} />
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">文字</legend>

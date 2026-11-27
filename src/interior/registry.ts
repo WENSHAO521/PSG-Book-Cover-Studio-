@@ -115,3 +115,31 @@ export function templateInfo(t: InteriorTemplate): TemplateInfo {
 }
 
 export const TEMPLATE_REGISTRY: TemplateInfo[] = INTERIOR_TEMPLATES.map(templateInfo);
+
+/** 樣式中心的篩選條件；空值表示不篩。 */
+export interface TemplateFilter {
+  q?: string;
+  category?: TemplateCategory | 'all' | 'favorites' | 'recent';
+  direction?: 'horizontal' | 'vertical';
+  columns?: 1 | 2;
+  color?: ColorMode;
+}
+
+const norm = (s: string) => s.toLowerCase().replace(/\s+/g, '');
+
+/** 依分類、方向、欄數、色彩與關鍵詞篩選模板；收藏與最近使用依傳入的 ID 順序排列。 */
+export function filterTemplates(list: TemplateInfo[], f: TemplateFilter, favorites: string[] = [], recent: string[] = []): TemplateInfo[] {
+  let out = list;
+  if (f.category === 'favorites') out = favorites.map((id) => list.find((t) => t.id === id)).filter((t): t is TemplateInfo => !!t);
+  else if (f.category === 'recent') out = recent.map((id) => list.find((t) => t.id === id)).filter((t): t is TemplateInfo => !!t);
+  else if (f.category && f.category !== 'all') out = out.filter((t) => t.category === f.category);
+  if (f.direction) out = out.filter((t) => t.direction === f.direction);
+  if (f.columns) out = out.filter((t) => t.columns === f.columns);
+  if (f.color) out = out.filter((t) => t.color === f.color);
+  const q = norm(f.q ?? '');
+  if (q) {
+    const cat = (id: TemplateCategory) => TEMPLATE_CATEGORIES.find((c) => c.id === id)!.name;
+    out = out.filter((t) => [t.id, t.name, t.nameEn, t.note, cat(t.category), ...t.kinds].some((s) => norm(s).includes(q)));
+  }
+  return out;
+}
