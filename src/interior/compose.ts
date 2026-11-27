@@ -289,7 +289,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       ...(mark ? { folioMark: mark } : {}),
       head,
       showHead: !!head,
-      showFolio: !special && !(opening && folioTop),
+      showFolio: !special && !(opening && folioTop) && !(p.kind === 'opening' && !!p.chapter && partOf.has(p.chapter) && !layout.partFolio),
     };
   });
   const bodyCount = pages.length - r.bodyStart;

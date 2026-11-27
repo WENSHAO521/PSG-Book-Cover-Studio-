@@ -189,6 +189,9 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (l.folioStyle === 'roman' || l.folioStyle === 'arabic') out.folioStyle = l.folioStyle;
   if (typeof l.folioPrefix === 'string') out.folioPrefix = l.folioPrefix.slice(0, 8);
   if (typeof l.folioSuffix === 'string') out.folioSuffix = l.folioSuffix.slice(0, 8);
+  if (['center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
+  if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
+  if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
   return out;
 }
 

@@ -798,13 +798,30 @@
 .tpl-v-commentary .ip-folio span::before { content: "〔"; } .tpl-v-commentary .ip-folio span::after { content: "〕"; }
 
 /* ============ 編首頁（TS-2） ============
-   編不佔章號，標題排在版心約三分之一處；配色與字體沿用各模板的章首規則。 */
-.ip-book .ip-chead.kind-part { padding-top: 46mm; padding-bottom: 12mm; text-align: center; }
+   編不佔章號；版式由 part-* 類決定，配色與字體沿用各模板的章首規則。
+   --th：版心高。 */
+.ip-book { --th: calc(var(--ph) - var(--mt) - var(--mb)); --tw: calc(var(--pw) - var(--mi) - var(--mo)); }
+.ip-book .ip-chead.kind-part { padding-top: calc(var(--th) * 0.3); padding-bottom: 12mm; text-align: center; }
 .ip-book .ip-chead.kind-part .ip-cnum { letter-spacing: 0.5em; }
 .ip-book .ip-chead.kind-part .ip-cnum-n { display: none; }
 .ip-book .ip-chead.kind-part .ip-cnum-t { display: inline; }
 .ip-book .ip-chead.kind-part .ip-ctitle { font-size: 2.2em; letter-spacing: 0.15em; }
-.ip-book.is-vertical .ip-chead.kind-part { padding: 0; padding-inline-start: 34%; text-align: start; }
+/* 頂部：編名在版心上方 */
+.ip-book.part-top .ip-chead.kind-part { padding-top: 12mm; }
+/* 半頁：編名佔上半頁，編首語接在下半頁 */
+.ip-book.part-half .ip-chead.kind-part { padding-top: calc(var(--th) * 0.12); padding-bottom: calc(var(--th) * 0.12); margin-bottom: 6mm; border-bottom: var(--hair) solid var(--ink); }
+/* 靠左：編號與編名靠左，下方一條長線 */
+.ip-book.part-left .ip-chead.kind-part { text-align: left; padding-top: calc(var(--th) * 0.32); }
+.ip-book.part-left .ip-chead.kind-part .ip-corn { display: block; width: 100%; margin: 5mm 0 0; border-top: 0.8pt solid var(--accent); }
+/* 大字編號：編號放大成主角，編名在下 */
+.ip-book.part-number .ip-chead.kind-part { text-align: left; padding-top: calc(var(--th) * 0.22); }
+.ip-book.part-number .ip-chead.kind-part .ip-cnum { letter-spacing: 0.1em; font-size: 3.4em; line-height: 1.1; font-weight: 900; color: var(--accent); margin-bottom: 4mm; }
+.ip-book.part-number .ip-chead.kind-part .ip-corn { display: none; }
+/* 編首語：比正文略小、置中排在編名下方（直排時靠在編名左側） */
+.ip-book .kind-opening:has(.kind-part) .ip-frame > .ip-p { font-size: 0.95em; }
+.ip-book.is-vertical .ip-chead.kind-part { padding: 0; padding-inline-start: calc(var(--tw) * 0.3); text-align: start; border: 0; }
+.ip-book.is-vertical.part-top .ip-chead.kind-part { padding-inline-start: 3em; }
+.ip-book.is-vertical.part-half .ip-chead.kind-part { padding-inline-start: 2em; padding-inline-end: 2em; margin-inline-end: 4mm; border-inline-end: var(--hair) solid var(--ink); }
 .ip-toc.is-part { margin-top: 0.9em; font-family: var(--f-head); font-weight: 900; letter-spacing: 0.1em; }
 .ip-toc.is-part .ip-toc-d, .ip-toc.is-part .ip-toc-p { visibility: hidden; }
 .ip-frame > .ip-toc.is-part:first-child { margin-top: 0; }

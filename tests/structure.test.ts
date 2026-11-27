@@ -36,3 +36,18 @@ describe('稿件結構辨識', () => {
     expect(it.chapters.map((c) => n.get(c.id) ?? 0)).toEqual([0, 1, 2, 0, 3]);
   });
 });
+
+describe('編首頁設定', () => {
+  it('編首語另頁時，編名後面先強制換頁；章不受影響', async () => {
+    const { prepareChapter } = await import('../src/interior/engine');
+    const { layoutFor } = await import('../src/core/interior');
+    const l = { ...layoutFor('classic', 'tc'), partIntro: 'next' as const };
+    const part = prepareChapter(createChapter('# 第一編 理論\n\n編首語。'), 0, l, []);
+    expect(part.part).toBe(true);
+    expect(part.blocks[0]).toEqual({ type: 'pagebreak', force: true });
+    const ch = prepareChapter(createChapter('# 問題\n\n正文。'), 1, l, []);
+    expect(ch.blocks[0]?.type).toBe('para');
+    const same = prepareChapter(createChapter('# 第一編 理論\n\n編首語。'), 0, layoutFor('classic', 'tc'), []);
+    expect(same.blocks[0]?.type).toBe('para');
+  });
+});

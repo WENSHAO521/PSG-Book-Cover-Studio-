@@ -30,6 +30,7 @@ import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
 import { Fold } from './Fold';
 import { TemplatePicker } from './StyleCenter';
+import { chapterRole } from '../core/structure';
 import { MissingImages, StructureTree } from './manuscript/Structure';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -738,6 +739,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const perLine = Math.floor(colW / charMm);
   const lines = Math.floor((vertical ? textW : textH) / (charMm * l.leading));
   const tpl = interiorTemplate(l.template);
+  const hasParts = interior.chapters.some((c) => chapterRole(c) === 'part');
   const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => tpl.defaults[k] !== l[k]);
   return (
     <>
@@ -795,6 +797,12 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
+      </Fold>
+      <Fold id="layout.parts" title="編首頁">
+        <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
+        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
+        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { if (v === 'same') delete it.layout.partIntro; else it.layout.partIntro = v; })} />
+        <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
       </Fold>
       <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
         <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"

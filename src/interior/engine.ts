@@ -74,7 +74,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
 export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book tpl-${layout.template} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book tpl-${layout.template} part-${layout.partStyle ?? 'center'} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -239,6 +239,8 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const labeler = makeLabeler(ch.kind, number, layout);
   // 參考文獻：段落用懸掛縮排
   const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
+  // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
+  if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
     if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
     if (b.type === 'figure' && !findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
@@ -680,7 +682,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const place = (b: Block, i: number, list: Block[], toc = true) => {
     if (b.type === 'pagebreak') {
       // 頁首的跨欄表也算本頁內容（章首標題不算）
-      if (!pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
+      if (b.force || !pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
       placeDeferred();
       return;
     }

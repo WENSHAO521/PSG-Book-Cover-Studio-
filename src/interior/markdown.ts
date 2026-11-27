@@ -71,7 +71,7 @@ export type Block =
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   | { type: 'rule' }
-  | { type: 'pagebreak' };
+  | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean };
 
 export interface ParsedChapter {
   title: Run[];
