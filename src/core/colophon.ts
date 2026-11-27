@@ -20,7 +20,7 @@ const plainPrice = (price: string) => price.replace(/^\s*定\s*[价價]\s*[:：]
 
 export function colophonText(p: Project, volume = 0): ColophonText {
   const book = bookOf(p, volume);
-  const { content: c, spec } = book;
+  const { content: c, block: spec } = book;
   const col = c.colophon;
   const title = fullTitle(c) || p.name;
   const titleWithVol = book.volumeLabel ? `${title}．${book.volumeLabel}` : title;

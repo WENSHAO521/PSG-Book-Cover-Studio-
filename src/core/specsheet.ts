@@ -1,3 +1,4 @@
+import { caseDims, effectiveSpec, hardcoverOf } from './hardcover';
 import { geometry, PAPERS } from './geometry';
 import { authorNames, fullTitle, volumeName } from './project';
 import type { Project, Spec } from './types';
@@ -40,10 +41,26 @@ export function specSheet(p: Project, today = new Date()): string {
     add('內文頁數', s.pages > 0 ? `${s.pages} 頁${fill.blanks ? `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖，含 ${fill.blanks} 頁補白）` : `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖）`}` : '');
     add('印張', s.pages > 0 ? `${Math.round((s.pages / col.sheetsPerSheet) * 100) / 100}` : '');
     add('內文用紙', paperLabel(s));
-    add('裝訂', s.binding === 'flapped' ? `平裝帶勒口（前勒口 ${s.frontFlap} mm，後勒口 ${s.backFlap} mm）` : '平裝無勒口');
-    add('書脊厚度', `${s.spine} mm`);
-    add('封面展開（淨）', `${g.trim.width} × ${g.trim.height} mm`);
-    add('封面含出血', `${g.bleedBox.width} × ${g.bleedBox.height} mm（出血 ${s.bleed} mm）`);
+    const hc = hardcoverOf(s);
+    if (hc) {
+      const d = caseDims(s, hc);
+      const cg = geometry(effectiveSpec(s, 'case'), 'print');
+      add('裝訂', `精裝${hc.shape === 'round' ? '圓脊' : '方脊'}${s.binding === 'flapped' ? `，帶護封（前勒口 ${s.frontFlap} mm，後勒口 ${s.backFlap} mm）` : ''}`);
+      add('書芯厚度', `${s.spine} mm`);
+      add('灰板', `${hc.board} mm 厚，${d.boardWidth} × ${d.boardHeight} mm 兩片`);
+      add('書脊板', `${d.spine} mm`);
+      add('書槽／飄口／包邊', `${hc.hinge} / ${hc.square} / ${hc.wrap} mm`);
+      add('書殼展開（含包邊）', `${cg.bleedBox.width} × ${cg.bleedBox.height} mm`);
+      if (s.binding === 'flapped') {
+        const jg = geometry(effectiveSpec(s, 'jacket'), 'print');
+        add('護封展開（淨）', `${jg.trim.width} × ${jg.trim.height} mm，含出血 ${jg.bleedBox.width} × ${jg.bleedBox.height} mm`);
+      }
+    } else {
+      add('裝訂', s.binding === 'flapped' ? `平裝帶勒口（前勒口 ${s.frontFlap} mm，後勒口 ${s.backFlap} mm）` : '平裝無勒口');
+      add('書脊厚度', `${s.spine} mm`);
+      add('封面展開（淨）', `${g.trim.width} × ${g.trim.height} mm`);
+      add('封面含出血', `${g.bleedBox.width} × ${g.bleedBox.height} mm（出血 ${s.bleed} mm）`);
+    }
     lines.push('');
   });
   lines.push('請補填：');

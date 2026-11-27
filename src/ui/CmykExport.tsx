@@ -1,0 +1,215 @@
+import { useEffect, useRef, useState } from 'react';
+import { geometry } from '../core/geometry';
+import { buildRasterPdf, deflate, inkCoverage, neutralToK, outputCondition } from '../core/pdfx';
+import type { RasterPage } from '../core/pdfx';
+import { authorNames, bookOf, fullTitle } from '../core/project';
+import type { Project } from '../core/types';
+import { Sheet } from '../template/Sheet';
+import { fileTitle } from '../template/output';
+import type { Plate } from '../template/finishes';
+import { importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
+import type { IccMeta, RenderIntent } from './icc';
+import { renderToCanvas } from './snapshot';
+
+/** 這個瀏覽器記住的 CMYK 輸出選項（ICC 本身也存在瀏覽器，不在書稿裡）。 */
+const PREF = 'qjyw-cmyk-pref';
+interface Pref { icc: string; intent: RenderIntent; dpi: number; neutralK: boolean; tac: number }
+const DEFAULT_PREF: Pref = { icc: 'eci-PSOcoated_v3', intent: 'relative', dpi: 400, neutralK: true, tac: 300 };
+const readPref = (): Pref => {
+  try {
+    return { ...DEFAULT_PREF, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') };
+  } catch {
+    return DEFAULT_PREF;
+  }
+};
+
+const DPIS = [300, 400, 600];
+
+type State =
+  | { kind: 'idle' }
+  | { kind: 'busy'; text: string }
+  | { kind: 'done'; text: string; warn: boolean }
+  | { kind: 'error'; text: string };
+
+/**
+ * CMYK 交印 PDF：把印刷版印張在本機點陣化，以印廠的 ICC 設定檔（Little CMS）轉成 CMYK，
+ * 寫成 PDF/X-1a 結構（OutputIntent、TrimBox、BleedBox）。全部在瀏覽器裡完成，不經過伺服器。
+ */
+export function CmykExport({ project, volumes, part, plate, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; plate?: Plate | null; blocked: boolean }) {
+  const [profiles, setProfiles] = useState<IccMeta[]>([]);
+  const [pref, setPref] = useState<Pref>(readPref);
+  const [state, setState] = useState<State>({ kind: 'idle' });
+  const input = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void listProfiles().then(setProfiles);
+  }, []);
+  const update = (p: Partial<Pref>) => {
+    const next = { ...pref, ...p };
+    setPref(next);
+    try {
+      localStorage.setItem(PREF, JSON.stringify(next));
+    } catch {
+      /* 無痕模式下存不了，只影響下次的預設值 */
+    }
+  };
+  const chosen = profiles.find((p) => p.id === pref.icc) ?? profiles[0] ?? null;
+
+  const onImport = async (files: FileList | null) => {
+    if (!files?.length) return;
+    try {
+      let last: IccMeta | null = null;
+      const names: string[] = [];
+      const skipped: string[] = [];
+      for (const f of [...files]) {
+        const r = await importProfiles(f);
+        names.push(...r.added.map((x) => x.name));
+        skipped.push(...r.skipped);
+        last = r.added[0] ?? last;
+      }
+      setProfiles(await listProfiles());
+      if (last) update({ icc: last.id });
+      setState({ kind: 'done', warn: false, text: `已匯入 ${names.join('、')}${skipped.length ? `；略過非 CMYK 的 ${skipped.join('、')}` : ''}。` });
+    } catch (e) {
+      setState({ kind: 'error', text: e instanceof Error ? e.message : '匯入失敗。' });
+    }
+  };
+
+  const run = async () => {
+    if (!chosen) return;
+    try {
+      setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
+      const profile = await loadProfile(chosen.id);
+      if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
+      const pages: RasterPage[] = [];
+      let maxInk = 0, over = 0;
+      for (const [n, i] of volumes.entries()) {
+        const book = bookOf(project, i, part);
+        const g = geometry(book.spec, 'print');
+        const label = volumes.length > 1 ? `第 ${n + 1}／${volumes.length} 冊：` : '';
+        setState({ kind: 'busy', text: `${label}點陣化（${pref.dpi} dpi）…` });
+        const canvas = await renderToCanvas(<Sheet book={book} mode="print" plate={plate ?? undefined} />, {
+          pixelRatio: pref.dpi / 96,
+          background: plate ? '#ffffff' : book.style.palette.paper,
+          select: (h) => h.querySelector('.psg-sheet'),
+        });
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) throw new Error('canvas');
+        const { width, height } = canvas;
+        const rgba = ctx.getImageData(0, 0, width, height).data;
+        canvas.width = canvas.height = 0;
+        const { cmyk, rgb } = await rgbaToCmyk(rgba, profile.bytes, pref.intent, (d) => setState({ kind: 'busy', text: `${label}轉換 CMYK ${Math.round(d * 100)}%` }));
+        // 工藝版一律只用黑版
+        if (pref.neutralK || plate) neutralToK(rgb, cmyk);
+        const ink = inkCoverage(cmyk, pref.tac);
+        maxInk = Math.max(maxInk, ink.max);
+        over = Math.max(over, ink.over);
+        setState({ kind: 'busy', text: `${label}壓縮影像…` });
+        const deflated = await deflate(cmyk);
+        const b = g.bleed;
+        pages.push({
+          widthMm: g.page.width,
+          heightMm: g.page.height,
+          trim: { x: b, y: b, width: g.trim.width, height: g.trim.height },
+          bleed: { x: 0, y: 0, width: g.page.width, height: g.page.height },
+          image: { width, height, components: 4, deflated },
+        });
+      }
+      setState({ kind: 'busy', text: '寫入 PDF…' });
+      const bytes = await buildRasterPdf({
+        pages,
+        profile: { bytes: profile.bytes, name: profile.name },
+        title: `${fullTitle(project.content) || project.name}（${part === 'case' ? '書殼' : '封面'}）`,
+        author: authorNames(project.content).join('、'),
+        subject: project.content.subtitle,
+        keywords: project.content.keywords,
+      });
+      const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK_PDFX-1a.pdf`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+      const cond = outputCondition(profile.name);
+      const warn = maxInk > pref.tac;
+      setState({
+        kind: 'done',
+        warn,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。最大總墨量 ${maxInk}%${warn ? `，超過 ${pref.tac}% 的面積約 ${(over * 100).toFixed(1)}%，請和印廠確認或改用感知式意圖` : ''}。`,
+      });
+    } catch (e) {
+      const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
+      setState({ kind: 'error', text: mem ? '記憶體不夠，請改用較低的解析度，或一次只輸出一冊。' : '輸出失敗。請確認字型都已載入後再試一次。' });
+    }
+  };
+
+  const busy = state.kind === 'busy';
+  return (
+    <section className="cmyk-export" aria-labelledby="cmyk-title">
+      <h3 id="cmyk-title" className="group-title">CMYK 交印 PDF（PDF/X-1a）</h3>
+      <p className="note">
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。已內建 ECI 標準設定檔；印廠另給的設定檔可以匯入。文字也會點陣化，建議 400 dpi 以上。
+      </p>
+      {profiles.length ? (
+        <div className="cmyk-grid">
+          <label className="field">
+            <span className="field-label">色彩設定檔</span>
+            <select className="input" value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
+              {profiles.map((p) => (
+                <option key={p.id} value={p.id}>{p.builtin ? `${p.name}｜${p.hint}` : `${p.name}（自行匯入：${p.fileName}）`}</option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">轉換意圖</span>
+            <select className="input" value={pref.intent} onChange={(e) => update({ intent: e.target.value as RenderIntent })} disabled={busy}>
+              <option value="relative">相對色度（加黑點補償）</option>
+              <option value="perceptual">感知式（照片多時）</option>
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">解析度</span>
+            <select className="input" value={pref.dpi} onChange={(e) => update({ dpi: Number(e.target.value) })} disabled={busy}>
+              {DPIS.map((d) => <option key={d} value={d}>{d} dpi{d === 600 ? '（較吃記憶體）' : ''}</option>)}
+            </select>
+          </label>
+          <label className="field">
+            <span className="field-label">總墨量上限</span>
+            <select className="input" value={pref.tac} onChange={(e) => update({ tac: Number(e.target.value) })} disabled={busy}>
+              {[260, 280, 300, 320, 340].map((t) => <option key={t} value={t}>{t}%</option>)}
+            </select>
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={pref.neutralK} onChange={(e) => update({ neutralK: e.target.checked })} disabled={busy} />
+            黑色與中性灰只用黑版（K100），小字與條碼不四色套印
+          </label>
+        </div>
+      ) : (
+        <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
+      )}
+      <div className="dialog-actions">
+        <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
+        {chosen && !chosen.builtin && (
+          <button
+            type="button"
+            className="btn btn-quiet"
+            disabled={busy}
+            onClick={async () => { await removeProfile(chosen.id); setProfiles(await listProfiles()); }}
+          >
+            移除這個設定檔
+          </button>
+        )}
+        <button type="button" className="btn btn-outline" disabled={!chosen || busy || blocked} onClick={run}>
+          {busy ? '產生中' : '產生 CMYK PDF'}
+        </button>
+      </div>
+      <input ref={input} type="file" accept=".icc,.icm,.zip,application/vnd.iccprofile,application/zip" multiple hidden onChange={(e) => { void onImport(e.target.files); e.target.value = ''; }} />
+      {state.kind === 'busy' && <p className="note" role="status">{state.text}</p>}
+      {state.kind === 'done' && <p className={`note${state.warn ? ' is-warn' : ''}`} role="status">{state.text}</p>}
+      {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}
+      <p className="note">色彩轉換使用 Little CMS（MIT 授權）。是否符合 PDF/X 與印廠規範，仍請以 Acrobat 預檢或印廠回覆為準；ICC 設定檔只存在這個瀏覽器。</p>
+    </section>
+  );
+}

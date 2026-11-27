@@ -1,3 +1,4 @@
+import { finishPreviewCss } from '../template/finishes';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
@@ -74,6 +75,7 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
             <div className="canvas-jacket" id="canvas-jacket">
               <Jacket book={book} screen />
               {guides && <ScreenGuides book={book} />}
+              {guides && <style>{finishPreviewCss(book.style, '#canvas-jacket')}</style>}
             </div>
           </div>
         </div>
@@ -120,6 +122,9 @@ function ScreenGuides({ book }: { book: Book }) {
       })}
       {g.panels.slice(1).map((p) => (
         <line key={p.key} className="guide-fold" x1={p.x} y1={0} x2={p.x} y2={g.trim.height} />
+      ))}
+      {g.hinge !== undefined && g.panels.filter((p) => p.key === 'spine').flatMap((p) => [p.x - g.hinge!, p.x + p.width + g.hinge!]).map((x) => (
+        <line key={`h${x}`} className="guide-fold guide-hinge" x1={x} y1={0} x2={x} y2={g.trim.height} />
       ))}
     </svg>
   );

@@ -21,6 +21,29 @@ export interface Spec {
   bindingAllowance: number;
   /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */
   autoSpine: boolean;
+  /** 精裝書殼；沒有或未啟用時為平裝 */
+  hardcover?: Hardcover;
+  /** 只出現在精裝書殼的排版開本裡：書槽寬與灰板厚，畫校樣標記用 */
+  caseHinge?: number;
+  caseBoard?: number;
+}
+
+/** 精裝書殼參數（毫米）。 */
+export interface Hardcover {
+  enabled: boolean;
+  /** 灰板厚 */
+  board: number;
+  /** 飄口：書殼比書芯多出的寬度（上、下、切口） */
+  square: number;
+  /** 書槽寬 */
+  hinge: number;
+  /** 包邊：封面材料折到灰板背面的寬度 */
+  wrap: number;
+  /** 灰板離書脊的退讓（書芯寬減去的量） */
+  setback: number;
+  shape: 'square' | 'round';
+  /** 圓脊時書脊板另加的寬度 */
+  roundExtra: number;
 }
 
 export interface Author {
@@ -191,7 +214,14 @@ export interface Style {
   art: CoverArt;
   spineArt: SpineArt;
   palette: Palette;
+  /** 特殊工藝：哪些元素要燙金、燙銀、局部 UV、擊凸或壓凹；舊專案沒有 */
+  finishes?: Partial<Record<FinishTarget, FinishProcess[]>>;
 }
+
+export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';
+export type FinishTarget =
+  | 'title' | 'subtitle' | 'author' | 'pinyin' | 'volume' | 'watermark' | 'ornament' | 'image'
+  | 'frontPress' | 'spineTitle' | 'spineAuthor' | 'spinePress';
 
 /** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
 export interface Volume {
@@ -322,6 +352,8 @@ export interface InteriorLayout {
   script: ChineseScript;
 }
 
+export type StrokeOrder = 'cns' | 'icu';
+
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
 
 export type TextDirection = 'horizontal' | 'vertical';
@@ -332,6 +364,8 @@ export interface IndexSettings {
   title: string;
   /** 排序：筆畫（繁體慣例）或漢語拼音（簡體慣例） */
   sort: 'stroke' | 'pinyin';
+  /** 同筆畫時的次序：cns 依全字庫筆順（先比起筆橫豎撇點折，再逐筆比），icu 依瀏覽器內建的 Unicode 筆畫字序 */
+  strokeOrder: StrokeOrder;
   columns: 1 | 2;
   /** 多冊時：每冊書末各附本冊索引，或全書索引集中在最後一冊 */
   scope: 'volume' | 'book';
@@ -355,7 +389,36 @@ export interface VolumePaging {
   startPage: number | null;
 }
 
+/** CSL-JSON 書目條目（Citation Style Language 的資料格式），只列出程式會讀的欄位。 */
+export interface CslItem {
+  id: string;
+  type?: string;
+  title?: string;
+  language?: string;
+  author?: { family?: string; given?: string; literal?: string }[];
+  issued?: { 'date-parts'?: (number | string)[][] };
+  'container-title'?: string;
+  [key: string]: unknown;
+}
+
+/** 參考文獻：書目資料與 CSL 樣式。 */
+export interface BibSettings {
+  entries: CslItem[];
+  /** 內建樣式 id，或匯入的 .csl（customStyles 裡的 id） */
+  style: string;
+  customStyles: { id: string; name: string; xml: string }[];
+  /** auto：中文標準用 zh-CN／zh-TW（依字形），其餘用 en-US */
+  locale: 'auto' | 'zh-CN' | 'zh-TW' | 'en-US';
+  title: string;
+  /** cited 只列有引用的條目，all 列出全部 */
+  include: 'cited' | 'all';
+  /** auto：稿件沒有 {{參考文獻}} 時，在最後一冊書末自動加一章 */
+  placement: 'auto' | 'manual';
+}
+
 export interface Interior {
+  /** 參考文獻；舊專案沒有 */
+  bib?: BibSettings;
   chapters: Chapter[];
   images: InteriorImage[];
   layout: InteriorLayout;
@@ -372,7 +435,12 @@ export interface Book {
   spineTotal: number;
   content: Content;
   style: Style;
+  /** 排版用的開本（精裝時為護封或書殼尺寸） */
   spec: Spec;
+  /** 書芯開本（分冊設定的原值，頁數與書脊試算用） */
+  block: Spec;
+  /** 精裝時這一份是護封還是書殼；平裝為 null */
+  part: 'jacket' | 'case' | null;
   isbn: string;
   price: string;
   volumeLabel: string;

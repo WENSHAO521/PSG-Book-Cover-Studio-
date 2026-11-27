@@ -63,7 +63,7 @@ export function bibRecords(p: Project): BibRecord[] {
       width: v.spec.trimWidth,
       height: v.spec.trimHeight,
       pages: v.spec.pages,
-      binding: v.spec.binding === 'flapped' ? '平裝（勒口）' : '平裝',
+      binding: v.spec.hardcover?.enabled ? (v.spec.binding === 'flapped' ? '精裝（護封）' : '精裝') : v.spec.binding === 'flapped' ? '平裝（勒口）' : '平裝',
       spine: v.spec.spine,
       description: c.abstract.join('\n').trim(),
       setIsbn: multi && p.set?.enabled ? p.set.isbn.replace(/[^\dX]/gi, '') : '',
@@ -105,7 +105,7 @@ export function onix(projects: Project[], sender: string, now = new Date()): str
     <ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>${r.isbn}</IDValue></ProductIdentifier>
     <DescriptiveDetail>
       <ProductComposition>00</ProductComposition>
-      <ProductForm>BC</ProductForm>
+      <ProductForm>${r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>
       <Measure><MeasureType>01</MeasureType><Measurement>${r.height}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>02</MeasureType><Measurement>${r.width}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>03</MeasureType><Measurement>${r.spine}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>${r.setIsbn.length === 13 ? `

@@ -6,6 +6,7 @@ import { parseTerms, termMatcher } from './indexer';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume } from './compose';
+import { applyCitations, BIB_PLACEHOLDER } from './cite';
 import { collectAnchors, loadFonts, Measurer, paginateChapter, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
@@ -84,6 +85,7 @@ export const continuousPaging = (p: Project, interior: Interior) => p.volumes.ev
 export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
+  const source = interior;
   const size = sizeOf(project, volume);
   const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
 
@@ -102,12 +104,18 @@ export function useTypeset(project: Project, volume: number): Typeset {
       await (document.fonts?.ready ?? Promise.resolve());
       if (!alive) return;
       const p = project;
-      const layout = interior.layout;
-      const numbers = chapterNumbers(interior, p.volumes.length);
+      const layout = source.layout;
+      const numbers = chapterNumbers(source, p.volumes.length);
       // 交叉引用：有 [@名稱] 時才掃全書的錨點
-      const anchors = interior.chapters.some((c) => c.md.includes('[@'))
-        ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(interior, v)), numbers, layout)
+      const anchors = source.chapters.some((c) => c.md.includes('[@'))
+        ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
         : new Map<string, string>();
+      // 引文與參考文獻（CSL）：換掉 [@書目鍵]，書目放進 {{參考文獻}} 或書末
+      const cited = source.bib?.entries.length || source.chapters.some((c) => BIB_PLACEHOLDER.test(c.md))
+        ? await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters)
+        : { interior: source, warnings: [] as string[] };
+      if (!alive) return;
+      const interior = cited.interior;
       const ix = indexOf(interior);
       const terms = ix.enabled ? parseTerms(ix.terms) : { rules: [], refs: [] };
       const matcher = termMatcher(terms.rules);
@@ -137,7 +145,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const missingRefs: string[] = [];
             const md = resolveRefs(ch.md, anchors, missingRefs);
             const pc = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
-            for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」引用了找不到的錨點 [@${id}]（要在圖、表或標題後面加 {#${id}}）`);
+            for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」的 [@${id}] 找不到：交叉引用要在圖、表或標題後面加 {#${id}}；引用文獻要先在「文獻」分頁匯入鍵為 ${id} 的條目`);
+            if (ch === chapters[0] && v === volume) pc.warnings.push(...cited.warnings);
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');

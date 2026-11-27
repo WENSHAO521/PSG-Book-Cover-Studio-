@@ -19,6 +19,9 @@ import { ColophonPage } from './SectionsExtra';
 import { specSheet } from '../core/specsheet';
 import { download } from './download';
 import { PdfFinish } from './PdfFinish';
+import { CmykExport } from './CmykExport';
+import { hardcoverOf } from '../core/hardcover';
+import { plateLabel, usedProcesses } from '../template/finishes';
 import { downloadProject, SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
@@ -278,6 +281,12 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const volume = useEditor((s) => s.volume);
   const printVolumes = useEditor((s) => s.printVolumes);
   const setPrintVolumes = useEditor((s) => s.setPrintVolumes);
+  const printPart = useEditor((s) => s.printPart);
+  const setPrintPart = useEditor((s) => s.setPrintPart);
+  const printPlate = useEditor((s) => s.printPlate);
+  const setPrintPlate = useEditor((s) => s.setPrintPlate);
+  const processes = usedProcesses(project.style);
+  const plate = mode !== 'digital' && printPlate && (printPlate === 'dieline' || processes.includes(printPlate)) ? printPlate : null;
   const pre = usePreflight(project, mode, volume);
   const summaries = useVolumeSummaries(project, mode);
   const multi = project.volumes.length > 1;
@@ -290,7 +299,11 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const warnings = targets.reduce((n, i) => n + (i === volume ? pre.warnings : (summaries[i]?.warnings ?? 0)), 0);
   const checking = mode !== 'digital' && pre.pending;
   const blocked = mode !== 'digital' && errors > 0;
-  const sizes = [...new Set(targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return `${g.page.width} × ${g.page.height}`; }))];
+  // 精裝：有勒口的是護封，另可輸出書殼；無勒口精裝只有書殼
+  const hardcover = targets.some((i) => hardcoverOf(project.volumes[i]!.spec));
+  const withJacket = targets.some((i) => hardcoverOf(project.volumes[i]!.spec) && project.volumes[i]!.spec.binding === 'flapped');
+  const part = withJacket ? printPart : undefined;
+  const sizes = [...new Set(targets.map((i) => { const g = geometry(bookOf(project, i, part).spec, mode); return `${g.page.width} × ${g.page.height}`; }))];
 
   useEffect(() => {
     const d = ref.current;
@@ -300,7 +313,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const print = () => {
     setPrintVolumes(targets);
     const title = document.title;
-    document.title = fileTitle(project, mode, targets);
+    document.title = fileTitle(project, mode, targets, part, plate);
     const restore = () => {
       document.title = title;
       window.removeEventListener('afterprint', restore);
@@ -323,6 +336,25 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             </button>
           ))}
         </div>
+        {withJacket && (
+          <div className="segmented" role="radiogroup" aria-label="精裝輸出">
+            <button type="button" role="radio" aria-checked={printPart === 'jacket'} className="segment" onClick={() => setPrintPart('jacket')}>護封（帶勒口）</button>
+            <button type="button" role="radio" aria-checked={printPart === 'case'} className="segment" onClick={() => setPrintPart('case')}>書殼（包邊、書槽）</button>
+          </div>
+        )}
+        {mode !== 'digital' && (
+          <div className="segmented segmented-wrap" role="radiogroup" aria-label="印刷內容">
+            <button type="button" role="radio" aria-checked={!plate} className="segment" onClick={() => setPrintPlate(null)}>彩色印刷</button>
+            {processes.map((p) => (
+              <button key={p} type="button" role="radio" aria-checked={plate === p} className="segment" onClick={() => setPrintPlate(p)}>{plateLabel(p)}</button>
+            ))}
+            <button type="button" role="radio" aria-checked={plate === 'dieline'} className="segment" onClick={() => setPrintPlate('dieline')}>刀模版</button>
+          </div>
+        )}
+        {plate && mode !== 'digital' && (
+          <p className="note">{plate === 'dieline' ? '刀模與加工參考版：只有裁切線、出血線、折線（精裝另有書槽），與封面同尺寸，給印廠核對。' : `${plateLabel(plate)}：要加工的元素印成 100% 黑，其餘留白，尺寸與位置和彩色版完全相同。CMYK 輸出時只用黑版。`}</p>
+        )}
+        {hardcover && !withJacket && <p className="note">精裝無護封：輸出的是書殼，四周出血為包邊寬，校樣版另標出書槽。</p>}
         {multi && (
           <div className="segmented" role="radiogroup" aria-label="輸出範圍">
             <button type="button" role="radio" aria-checked={scope === 'one'} className="segment" onClick={() => setPrintVolumes([volume])}>
@@ -359,9 +391,9 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
         </div>
         {mode !== 'digital' && (
           <PdfFinish
-            filename={`${fileTitle(project, mode, targets)}_交印.pdf`}
+            filename={`${fileTitle(project, mode, targets, part, plate)}_交印.pdf`}
             options={{
-              targets: targets.map((i) => { const g = geometry(bookOf(project, i).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}封面` }; }),
+              targets: targets.map((i) => { const g = geometry(bookOf(project, i, part).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}${part === 'case' ? '書殼' : '封面'}` }; }),
               title: `${fullTitle(project.content) || project.name}（封面）`,
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,
@@ -369,6 +401,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             }}
           />
         )}
+        {mode === 'print' && <CmykExport project={project} volumes={targets} part={part} plate={plate} blocked={blocked || checking} />}
         <ImageExport project={project} volume={volume} />
       </form>
     </dialog>
@@ -383,17 +416,19 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const count = project.volumes.length;
   const volumes = useMemo(() => (chosen.length > 1 ? chosen.filter((i) => i < count) : [volume]), [chosen, count, volume]);
   const kind = useEditor((s) => s.printKind);
+  const printPart = useEditor((s) => s.printPart);
+  const printPlate = useEditor((s) => s.printPlate);
   useEffect(() => {
     const style = document.getElementById('page-rule');
     if (!style) return;
     if (kind === 'colophon') {
-      const spec = bookOf(project, volume).spec;
+      const spec = bookOf(project, volume).block;
       style.textContent = `@page colophon{size:${spec.trimWidth}mm ${spec.trimHeight}mm;margin:0}`;
-    } else style.textContent = pageRules(project, mode, volumes);
-  }, [project, mode, volumes, kind, volume]);
+    } else style.textContent = pageRules(project, mode, volumes, printPart);
+  }, [project, mode, volumes, kind, volume, printPart]);
   if (!host) return null;
   if (kind === 'colophon') return createPortal(<ColophonPage project={project} volume={volume} />, host);
-  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i)} mode={mode} page={`vol${i}`} />), host);
+  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
 }
 
 export function useAutosave(project: Project) {

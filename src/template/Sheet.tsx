@@ -3,12 +3,14 @@ import type { Geometry } from '../core/geometry';
 import type { Book, OutputMode } from '../core/types';
 import { Jacket } from './Jacket';
 import { templateDef } from './templates';
+import { plateCss, plateLabel } from './finishes';
+import type { Plate } from './finishes';
 
 /** 書脊色帶在設計畫布上高 40 px，換算成毫米。 */
 const BAND_MM = 40 / PX_PER_MM;
 
 /** 物理尺寸的輸出印張：頁面、出血延伸與校樣標記都以毫米定位。 */
-export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page?: string }) {
+export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMode; page?: string; plate?: Plate }) {
   const g = geometry(book.spec, mode);
   const spine = g.panels.find((p) => p.key === 'spine');
   const tpl = templateDef(book.style.template);
@@ -17,8 +19,10 @@ export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page
     <div
       className="psg-sheet"
       data-mode={mode}
-      style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: book.style.palette.paper, page } as React.CSSProperties}
+      data-plate={plate}
+      style={{ width: `${g.page.width}mm`, height: `${g.page.height}mm`, background: plate ? '#ffffff' : book.style.palette.paper, page } as React.CSSProperties}
     >
+      {plate && <style>{plateCss(book.style, plate)}</style>}
       {mode !== 'digital' && tpl.spineBand && spine && g.bleed > 0 && (
         <div
           className="psg-bleed-band"
@@ -36,7 +40,8 @@ export function Sheet({ book, mode, page }: { book: Book; mode: OutputMode; page
           <Jacket book={book} />
         </div>
       </div>
-      {mode === 'proof' && <ProofMarks g={g} />}
+      {(mode === 'proof' || plate === 'dieline') && <ProofMarks g={g} />}
+      {plate && plate !== 'dieline' && mode === 'proof' && <PlateTag text={plateLabel(plate)} g={g} />}
     </div>
   );
 }
@@ -95,6 +100,7 @@ export function ProofMarks({ g, className = 'psg-proof' }: { g: Geometry; classN
           <line key={x} x1={x} y1={by0 - 5.2} x2={x} y2={by0 - 2.8} />
         ))}
       </g>
+      {g.hinge !== undefined && <CaseMarks g={g} />}
       <g fontFamily='"IBM Plex Mono", "Noto Sans TC", sans-serif' fontSize={2.5} fill="#33251E" textAnchor="middle">
         {g.panels.map((p) => (
           <text key={p.key} x={o + p.x + p.width / 2} y={by0 - 5}>
@@ -102,12 +108,37 @@ export function ProofMarks({ g, className = 'psg-proof' }: { g: Geometry; classN
           </text>
         ))}
         <text x={bx0 - 5} y={(y0 + y1) / 2} transform={`rotate(-90 ${bx0 - 5} ${(y0 + y1) / 2})`}>
-          成品高 {trim.height}mm，四邊出血 {bleed}mm
+          {g.hinge !== undefined ? `書殼板高 ${trim.height}mm，四邊包邊 ${bleed}mm` : `成品高 ${trim.height}mm，四邊出血 ${bleed}mm`}
         </text>
       </g>
       <text x={x0} y={y1 + bleed + 5.5} fontFamily='"IBM Plex Mono", "Noto Sans TC", sans-serif' fontSize={2.1} fill="#7A7269">
-        展開淨尺寸 {trim.width}×{trim.height}mm，含出血 {g.bleedBox.width}×{g.bleedBox.height}mm。青框為裁切線，品紅虛線為出血線，棕虛線為折線，內虛框為安全區。
+        {g.hinge !== undefined
+          ? `書殼展開 ${trim.width}×${trim.height}mm，含包邊 ${g.bleedBox.width}×${g.bleedBox.height}mm。青框為灰板外緣（包邊折線），品紅虛線為裁切線，紫虛線為書槽，棕虛線為書脊板邊。`
+          : `展開淨尺寸 ${trim.width}×${trim.height}mm，含出血 ${g.bleedBox.width}×${g.bleedBox.height}mm。青框為裁切線，品紅虛線為出血線，棕虛線為折線，內虛框為安全區。`}
       </text>
+    </svg>
+  );
+}
+
+/** 精裝書殼的書槽線：書脊板兩側各一條書槽外緣。 */
+function CaseMarks({ g }: { g: Geometry }) {
+  const spine = g.panels.find((p) => p.key === 'spine');
+  if (!spine || g.hinge === undefined) return null;
+  const o = g.offset;
+  const y0 = o - g.bleed - 7, y1 = o + g.trim.height + g.bleed + 7;
+  const xs = [o + spine.x - g.hinge, o + spine.x + spine.width + g.hinge];
+  return (
+    <g stroke="#7B3FA0" strokeWidth={0.22} strokeDasharray="2,1">
+      {xs.map((x) => <line key={x} x1={x} y1={y0} x2={x} y2={y1} />)}
+    </g>
+  );
+}
+
+/** 校樣版的工藝版標示。 */
+function PlateTag({ text, g }: { text: string; g: Geometry }) {
+  return (
+    <svg className="psg-proof" viewBox={`0 0 ${g.page.width} ${g.page.height}`} width={`${g.page.width}mm`} height={`${g.page.height}mm`} aria-hidden="true">
+      <text x={g.page.width - 4} y={g.page.height - 3} textAnchor="end" fontSize={3} fontFamily='"Noto Sans TC", sans-serif' fill="#000">{text}（100% K）</text>
     </svg>
   );
 }

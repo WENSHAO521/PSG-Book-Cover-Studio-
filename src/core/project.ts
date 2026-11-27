@@ -1,9 +1,10 @@
 import { parseBookSet, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
+import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -193,16 +194,20 @@ export function styleFor(template: string, watermark: WatermarkStyleId = 'longca
 }
 
 /** 取出某一冊實際要排版的資料。 */
-export function bookOf(p: Project, index = 0): Book {
+export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
   const i = Math.min(Math.max(0, index), p.volumes.length - 1);
   const v = p.volumes[i]!;
-  const spines = p.volumes.map((x) => x.spec.spine);
+  const hc = hardcoverOf(v.spec);
+  const which = hc ? (v.spec.binding === 'flapped' ? (part ?? 'jacket') : 'case') : null;
+  const spines = p.volumes.map((x) => effectiveSpec(x.spec, which ?? undefined).spine);
   return {
     spineOffset: spines.slice(0, i).reduce((n, w) => n + w, 0),
     spineTotal: spines.reduce((n, w) => n + w, 0),
     content: p.content,
     style: p.style,
-    spec: v.spec,
+    spec: which ? effectiveSpec(v.spec, which) : v.spec,
+    block: v.spec,
+    part: which,
     isbn: v.isbn,
     price: v.price,
     volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
@@ -331,6 +336,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       band: color(pal.band, fb.band),
       price: color(pal.price, fb.price),
     },
+    ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);
@@ -363,9 +369,22 @@ function parseSpec(s: Record<string, unknown>): Spec {
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
     autoSpine: s.autoSpine === true,
+    ...(s.hardcover ? { hardcover: parseHardcover(s.hardcover) } : {}),
   };
 }
 
 export function serializeProject(p: Project): string {
   return JSON.stringify({ app: 'psg-book-cover-studio', schema: 2, project: p }, null, 2);
+}
+
+const FINISH_TARGET_IDS: FinishTarget[] = ['title', 'subtitle', 'author', 'pinyin', 'volume', 'watermark', 'ornament', 'image', 'frontPress', 'spineTitle', 'spineAuthor', 'spinePress'];
+const FINISH_PROCESS_IDS: FinishProcess[] = ['gold', 'silver', 'uv', 'emboss', 'deboss'];
+
+function parseFinishes(raw: Record<string, unknown>): Partial<Record<FinishTarget, FinishProcess[]>> {
+  const out: Partial<Record<FinishTarget, FinishProcess[]>> = {};
+  for (const t of FINISH_TARGET_IDS) {
+    const list = Array.isArray(raw[t]) ? (raw[t] as unknown[]).filter((x): x is FinishProcess => FINISH_PROCESS_IDS.includes(x as FinishProcess)) : [];
+    if (list.length) out[t] = [...new Set(list)];
+  }
+  return out;
 }

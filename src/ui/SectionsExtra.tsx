@@ -260,7 +260,7 @@ export function ColophonPage({ project, volume }: { project: Project; volume: nu
   const text = colophonText(project, volume);
   const markOn = project.content.colophon.mark;
   return (
-    <div className="colophon-page" style={{ width: `${book.spec.trimWidth}mm`, height: `${book.spec.trimHeight}mm` }}>
+    <div className="colophon-page" style={{ width: `${book.block.trimWidth}mm`, height: `${book.block.trimHeight}mm` }}>
       <div className="colophon-cip">
         {text.cip.map((line, i) => <p key={i} className={i === 0 ? 'cip-head' : undefined}>{line}</p>)}
       </div>

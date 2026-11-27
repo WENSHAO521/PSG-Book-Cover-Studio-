@@ -689,3 +689,29 @@ input[type="number"].input { text-align: right; }
 .snapshot-diff ul { margin: var(--space-xs) 0 0; padding-left: 1.2em; }
 .series-list { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
 .series-list li { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2xs, 4px) 0; border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
+
+/* CMYK 交印 PDF */
+.cmyk-export { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); display: grid; gap: var(--space-xs); }
+.cmyk-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 var(--space-sm); }
+.cmyk-grid .field { margin-inline: 0; }
+.cmyk-grid .toggle { grid-column: 1 / -1; }
+select.input { appearance: auto; }
+
+/* 參考文獻 */
+.row-actions-inline { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin: var(--space-2xs) 0 var(--space-xs); }
+.bib-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+.bib-list li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 2px var(--space-xs); padding: 6px 0; border-bottom: 1px solid var(--color-rule); }
+.bib-list li > div { display: flex; gap: var(--space-xs); align-items: baseline; min-width: 0; }
+.bib-list .bib-line { grid-column: 1; margin: 0; font-size: var(--text-xs); color: var(--color-muted); overflow-wrap: anywhere; }
+.bib-list .btn { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.bib-key { font-size: var(--text-sm); overflow-wrap: anywhere; }
+.bib-count { font-size: var(--text-xs); color: var(--color-success); white-space: nowrap; }
+.bib-count.is-zero { color: var(--color-muted); }
+
+/* 特殊工藝 */
+.finish-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); margin: var(--space-xs) 0; }
+.finish-table th, .finish-table td { padding: 4px 2px; border-bottom: 1px solid var(--color-rule); text-align: center; font-weight: 500; }
+.finish-table tbody th { text-align: start; font-weight: 400; }
+.finish-table input { width: 16px; height: 16px; accent-color: var(--color-accent); margin: 0; }
+.finish-dot { display: block; width: 8px; height: 8px; border-radius: 50%; margin: 0 auto 2px; }
+.screen-guides .guide-hinge { stroke: #7B3FA0; }
