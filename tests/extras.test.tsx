@@ -156,3 +156,19 @@ describe('全景印務 mark', () => {
     expect(container.querySelector('.qjyw-inline')).toBeNull();
   });
 });
+
+describe('shared colophon page', () => {
+  it('the cover and the interior render the same colophon HTML', async () => {
+    const { createProject } = await import('../src/core/project');
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const { colophonPageHTML } = await import('../src/interior/compose');
+    const p = createProject('sample');
+    p.content.colophon.printer = '北京全景印務有限公司';
+    const html = colophonBlockHTML(p, 0);
+    expect(colophonPageHTML(p, 0)).toBe(html);
+    expect(html).toContain('class="cp-rows"');
+    expect(html).toContain('cp-mark');
+    p.content.colophon.mark = false;
+    expect(colophonBlockHTML(p, 0)).not.toContain('cp-mark');
+  });
+});

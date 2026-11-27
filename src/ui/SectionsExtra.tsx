@@ -1,11 +1,9 @@
 import { useRef, useState } from 'react';
-import { colophonPlain, colophonText } from '../core/colophon';
-import { mentionsQjyw, QjywMark } from '../template/QjywMark';
 import { PLACEMENTS, SPINE_SOURCES, TEXTURES } from '../core/extras';
-import { bookOf, volumeName } from '../core/project';
-import type { Book, Colophon, CoverArt, CoverImage, Project, QrSettings, SpineArt } from '../core/types';
+import { bookOf } from '../core/project';
+import type { CoverArt, CoverImage, Project, QrSettings, SpineArt } from '../core/types';
 import { textureCss } from '../template/art';
-import { Field, Icon, ListInput, NumberInput, RangeInput, TextArea, TextInput } from './fields';
+import { Field, RangeInput, TextInput } from './fields';
 import { ImageError, readImage } from './images';
 import { Group } from './Sections';
 import { useEditor } from './store';
@@ -168,108 +166,3 @@ export function QrGroup({ qr, onFlap }: { qr: QrSettings; onFlap: boolean }) {
   );
 }
 
-/** 「版權頁」分頁：CIP 資料與版權頁。 */
-export function ColophonSection({ project, book }: { project: Project; book: Book }) {
-  const edit = useEditor((s) => s.edit);
-  const setPrintKind = useEditor((s) => s.setPrintKind);
-  const col = project.content.colophon;
-  const set = <K extends keyof Colophon>(k: K, v: Colophon[K]) => edit(`content.colophon.${k}`, (p) => { p.content.colophon[k] = v; });
-  const text = colophonText(project, book.volumeIndex);
-  const markOn = project.content.colophon.mark;
-  const [copied, setCopied] = useState(false);
-  const copy = async () => {
-    try {
-      await navigator.clipboard.writeText(colophonPlain(text));
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-  const print = () => {
-    setPrintKind('colophon');
-    const reset = () => {
-      setPrintKind('jacket');
-      window.removeEventListener('afterprint', reset);
-    };
-    window.addEventListener('afterprint', reset);
-    // 版權頁的文字不在畫面上，先按內容把宋體切片下載完再列印
-    const loads = document.fonts ? Promise.all(['400', '700'].map((w) => document.fonts.load(`${w} 12px "Noto Serif SC"`, colophonPlain(text)))) : Promise.resolve();
-    requestAnimationFrame(() => requestAnimationFrame(() => { void loads.catch(() => null).then(() => window.print()); }));
-  };
-  return (
-    <>
-      <p className="note">書名、作者、出版社、ISBN、定價、開本與頁數直接取自書稿{project.volumes.length > 1 ? `，目前顯示「${volumeName(project, book.volumeIndex)}」` : ''}。CIP 資料以國家圖書館核發的內容為準，這裡提供格式範本。</p>
-      <div className="colophon-preview" aria-label="版權頁預覽">
-        <div className="colophon-cip">
-          {text.cip.map((line, i) => <p key={i} className={i === 0 ? 'cip-head' : undefined}>{line}</p>)}
-        </div>
-        <dl className="colophon-rows">
-          {text.rows.map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd>{markOn && mentionsQjyw(v) && <QjywMark className="qjyw-inline" />}{v}</dd></div>
-          ))}
-        </dl>
-        {text.notice && <p className="colophon-notice">{text.notice}</p>}
-      </div>
-      <div className="btn-row">
-        <button type="button" className="btn btn-outline btn-sm" onClick={copy}>
-          <Icon name={copied ? 'check' : 'copy'} /> {copied ? '已複製' : '複製文字'}
-        </button>
-        <button type="button" className="btn btn-outline btn-sm" onClick={print}>
-          列印版權頁 PDF
-        </button>
-      </div>
-      <Group title="CIP 資料">
-        <div className="field-pair">
-          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(v) => set('place', v)} />
-          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(v) => set('date', v)} placeholder="2026.1" />
-        </div>
-        <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(v) => set('subjects', v)} hint="例如：发展战略—研究—中国" />
-        <div className="field-pair">
-          <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(v) => set('clc', v)} placeholder="D601" />
-          <TextInput name="colophon.cipNumber" label="CIP 核字號" value={col.cipNumber} onChange={(v) => set('cipNumber', v)} placeholder="（2026）第 012345 号" />
-        </div>
-      </Group>
-      <Group title="版權頁">
-        <div className="field-pair">
-          <TextInput name="colophon.editor" label="責任編輯" value={col.editor} onChange={(v) => set('editor', v)} />
-          <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(v) => set('designer', v)} />
-        </div>
-        <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(v) => set('printer', v)} />
-        <label className="toggle toggle-field">
-          <input type="checkbox" name="colophon.mark" checked={col.mark} onChange={(e) => set('mark', e.target.checked)} />
-          <span>提到全景印務的那一行旁邊放全景印務標誌</span>
-        </label>
-        <div className="field-pair">
-          <NumberInput name="colophon.sheetsPerSheet" label="開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(v) => set('sheetsPerSheet', v)} hint="用來算印張" />
-          <TextInput name="colophon.wordCount" label="字數" value={col.wordCount} onChange={(v) => set('wordCount', v)} placeholder="320 千字" />
-        </div>
-        <div className="field-pair">
-          <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(v) => set('edition', v)} />
-          <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(v) => set('printing', v)} />
-        </div>
-        <TextArea name="colophon.notice" label="版權聲明" rows={2} value={col.notice} onChange={(v) => set('notice', v)} />
-      </Group>
-    </>
-  );
-}
-
-/** 列印用的版權頁，成品尺寸。 */
-export function ColophonPage({ project, volume }: { project: Project; volume: number }) {
-  const book = bookOf(project, volume);
-  const text = colophonText(project, volume);
-  const markOn = project.content.colophon.mark;
-  return (
-    <div className="colophon-page" style={{ width: `${book.block.trimWidth}mm`, height: `${book.block.trimHeight}mm` }}>
-      <div className="colophon-cip">
-        {text.cip.map((line, i) => <p key={i} className={i === 0 ? 'cip-head' : undefined}>{line}</p>)}
-      </div>
-      <dl className="colophon-rows">
-        {text.rows.map(([k, v]) => (
-          <div key={k}><dt>{k}</dt><dd>{markOn && mentionsQjyw(v) && <QjywMark className="qjyw-inline" />}{v}</dd></div>
-        ))}
-      </dl>
-      {text.notice && <p className="colophon-notice">{text.notice}</p>}
-    </div>
-  );
-}
