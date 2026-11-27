@@ -1,4 +1,4 @@
-import { parseChapter } from './markdown';
+import { parseChapter, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
@@ -78,12 +78,22 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   for (const c of chapters) {
     if (!c.md.includes('$')) continue;
     const title = chapterTitle(c.md) || '未命名章節';
-    const { blocks } = parseChapter(c.md);
+    const { blocks, notes } = parseChapter(c.md);
     const list: [string, boolean][] = [];
+    const scan = (runs: Run[] | null | undefined) => { for (const r of runs ?? []) if (r.math !== undefined) list.push([r.math, false]); };
+    // 段落、標題、圖說、表題、表頭、表格內文、表注與注釋裡的行內公式都要檢查
     for (const b of blocks) {
       if (b.type === 'math') list.push([b.tex, true]);
-      else if (b.type === 'para' || b.type === 'heading') for (const r of b.runs) if (r.math !== undefined) list.push([r.math, false]);
+      else if (b.type === 'para' || b.type === 'heading') scan(b.runs);
+      else if (b.type === 'figure') scan(b.caption);
+      else if (b.type === 'table') {
+        scan(b.caption);
+        b.head?.forEach(scan);
+        b.rows.forEach((row) => row.forEach(scan));
+        b.note?.forEach(scan);
+      }
     }
+    for (const runs of notes.values()) scan(runs);
     for (const [tex, display] of list) {
       const err = mathError(tex, display);
       if (err) out.push({ id: `math-${c.id}-${tex}`, severity: 'error', title: `公式有誤：${tex.length > 30 ? `${tex.slice(0, 30)}…` : tex}`, detail: `「${title}」：${err}。排版時這段會照原文標紅。`, chapter: c.id });

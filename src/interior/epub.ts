@@ -296,6 +296,9 @@ h5 { font-size: 1em; margin: 1.2em 0 .4em; }
 .ip-hn { margin-inline-end: .5em; }
 p { margin: 0; text-indent: 2em; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
+.ip-wari { display: inline-block; font-size: .5em; line-height: 1.1; vertical-align: middle; text-indent: 0; }
+.ip-wari-r { display: block; }
+.ip-wari.is-long { display: inline; font-size: .75em; line-height: inherit; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
 .ip-right { text-align: right; text-indent: 0; }

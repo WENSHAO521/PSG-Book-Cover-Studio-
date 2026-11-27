@@ -870,7 +870,8 @@
 
 /* ============ 公式（KaTeX） ============ */
 .ip-book .katex { font-size: 1.05em; text-indent: 0; }
-.ip-mi { white-space: nowrap; }
+/* 行內公式可在關係符號、運算符號後換行（KaTeX 的 .base 之間），太長的公式不會被版心裁掉 */
+.ip-mi { white-space: normal; }
 .ip-math { position: relative; margin: 0.6em 0; text-indent: 0; }
 .ip-math .katex-display { margin: 0; }
 .ip-math.has-num { padding-inline: 3.2em; }
