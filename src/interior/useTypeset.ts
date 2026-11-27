@@ -1,4 +1,5 @@
 import { chapterRole } from '../core/structure';
+import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState } from 'react';
 import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
@@ -179,6 +180,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);
+              if (md.includes('$')) await loadMathFonts();
               if (!alive) return;
               // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
               const out = await paginateChapterAsync(pc, m, layout, interior.images, () => alive);

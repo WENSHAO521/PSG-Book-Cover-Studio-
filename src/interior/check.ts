@@ -1,3 +1,5 @@
+import { parseChapter } from './markdown';
+import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
 import type { PageSize } from './engine';
@@ -71,6 +73,22 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
   out.push(...missing, ...lowRes.values());
+
+  // 寫錯的公式（排版時照原文標紅）
+  for (const c of chapters) {
+    if (!c.md.includes('$')) continue;
+    const title = chapterTitle(c.md) || '未命名章節';
+    const { blocks } = parseChapter(c.md);
+    const list: [string, boolean][] = [];
+    for (const b of blocks) {
+      if (b.type === 'math') list.push([b.tex, true]);
+      else if (b.type === 'para' || b.type === 'heading') for (const r of b.runs) if (r.math !== undefined) list.push([r.math, false]);
+    }
+    for (const [tex, display] of list) {
+      const err = mathError(tex, display);
+      if (err) out.push({ id: `math-${c.id}-${tex}`, severity: 'error', title: `公式有誤：${tex.length > 30 ? `${tex.slice(0, 30)}…` : tex}`, detail: `「${title}」：${err}。排版時這段會照原文標紅。`, chapter: c.id });
+    }
+  }
 
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   const unused = images.filter((i) => !used.has(i.id));

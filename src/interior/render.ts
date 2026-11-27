@@ -2,6 +2,7 @@ import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/typ
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
 import { runsText } from './markdown';
+import { mathHTML } from './math';
 import { isHan, isLatinWord } from './typography';
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -60,7 +61,7 @@ export const continuedWord = (script: ChineseScript, en: boolean) => (en ? '(con
 
 // ---------- 行內 ----------
 
-const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix;
+const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined;
 const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
 export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
 
@@ -71,6 +72,7 @@ export function unitChars(runs: Run[]): string[] {
     if (r.fn) out.push('\uFFFC');
     else if (r.br) out.push('\n');
     else if (r.ix) out.push('\u200B');
+    else if (r.math !== undefined) out.push('x');
     else out.push(...r.t);
   }
   return out;
@@ -263,6 +265,10 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       }
       if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
+      if (r.math !== undefined) {
+        st.prev = 'x';
+        return mathHTML(r.math, false);
+      }
       const t = markUrls(r.t);
       let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
       st.prev = [...r.t].pop() ?? st.prev;
@@ -388,6 +394,8 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
  */
 export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
   switch (b.type) {
+    case 'math':
+      return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
       const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
       return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;

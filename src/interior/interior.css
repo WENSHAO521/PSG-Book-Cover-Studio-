@@ -864,3 +864,16 @@
 .ip-box-exercise.is-box-first, .ip-box-summary.is-box-first { border-block-start: var(--hair) solid var(--ink); }
 .ip-box-exercise.is-box-last, .ip-box-summary.is-box-last { border-block-end: var(--hair) solid var(--ink); }
 .ip-box-summary.is-box-first { border-block-start: 1.6pt solid var(--accent); }
+
+/* ============ 公式（KaTeX） ============ */
+.ip-book .katex { font-size: 1.05em; text-indent: 0; }
+.ip-mi { white-space: nowrap; }
+.ip-math { position: relative; margin: 0.6em 0; text-indent: 0; }
+.ip-math .katex-display { margin: 0; }
+.ip-math.has-num { padding-inline: 3.2em; }
+.ip-eqn { position: absolute; inset-inline-end: 0; top: 50%; transform: translateY(-50%); font-variant-numeric: tabular-nums; }
+.ip-math-error { color: #b91c1c; font-family: var(--f-mono, monospace); font-size: 0.9em; }
+/* 直排：公式橫向放在直行裡，不旋轉 */
+.ip-book.is-vertical .ip-mi { display: inline-block; writing-mode: horizontal-tb; vertical-align: middle; }
+.ip-book.is-vertical .ip-math { writing-mode: horizontal-tb; margin: 0 0.6em; width: max-content; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.3em; }
+.ip-book.is-vertical .ip-eqn { position: static; transform: none; display: block; text-align: center; }

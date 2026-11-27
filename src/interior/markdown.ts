@@ -23,6 +23,8 @@ export interface Run {
   br?: boolean;
   /** 索引標記：索引詞，t 為空；排版後依所在頁產生書末索引 */
   ix?: string;
+  /** 行內公式：LaTeX 原文，t 為空；整個公式不拆行 */
+  math?: string;
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
@@ -70,6 +72,8 @@ export type Block =
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
+  /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
+  | { type: 'math'; tex: string; id?: string; label?: string }
   | { type: 'rule' }
   | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean };
 
@@ -127,6 +131,17 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       buf += s[i + 1];
       i += 2;
       continue;
+    }
+    // 行內公式 $…$：開頭 $ 後不是空白、結尾 $ 前不是空白且後面不接數字（$100、US$5 不會被當成公式）
+    if (c === '$' && s[i + 1] && !/[\s$]/.test(s[i + 1]!)) {
+      let j = i + 1;
+      while (j < s.length && s[j] !== '$') j += s[j] === '\\' ? 2 : 1;
+      if (j < s.length && !/\s/.test(s[j - 1]!) && !/\d/.test(s[j + 1] ?? '')) {
+        flush();
+        out.push({ t: '', ...flags, math: s.slice(i + 1, j) });
+        i = j + 1;
+        continue;
+      }
     }
     if (c === '`') {
       const end = s.indexOf('`', i + 1);
@@ -276,8 +291,8 @@ function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     const last = out[out.length - 1];
-    if (last && sameFlags(last, r)) last.t += r.t;
-    else if (r.t || r.fn || r.br || r.ix) out.push({ ...r });
+    if (last && r.math === undefined && last.math === undefined && sameFlags(last, r)) last.t += r.t;
+    else if (r.t || r.fn || r.br || r.ix || r.math !== undefined) out.push({ ...r });
   }
   return out;
 }
@@ -471,6 +486,26 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       while (++i < lines.length && !lines[i]!.trim().startsWith(fence[1]!)) code.push(lines[i]!.replace(/\t/g, '    '));
       blocks.push({ type: 'code', lines: code.length ? code : [''] });
       continue;
+    }
+    // 獨立公式：$$ … $$（可跨行），後面可加 {#eq:名稱}
+    if (line.startsWith('$$')) {
+      const tex: string[] = [];
+      let rest = line.slice(2);
+      let j = i;
+      let end = rest.indexOf('$$');
+      while (end < 0 && j + 1 < lines.length) {
+        tex.push(rest);
+        rest = lines[++j]!.trim();
+        end = rest.indexOf('$$');
+      }
+      if (end >= 0) {
+        flushPara();
+        tex.push(rest.slice(0, end));
+        const id = /^\s*\{#([^}\s]+)\}\s*$/.exec(rest.slice(end + 2))?.[1];
+        blocks.push({ type: 'math', tex: tex.join('\n').trim(), ...(id ? { id } : {}) });
+        i = j;
+        continue;
+      }
     }
     if (PAGEBREAK.test(line)) {
       flushPara();

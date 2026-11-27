@@ -439,6 +439,7 @@ function MarkdownHelp() {
         <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
         <dt><code>[[詞]]</code> <code>[[顯示|索引詞]]</code></dt><dd>索引標記，書末自動排出索引與頁碼（詳見「索引」分頁）</dd>
         <dt><code>::: right</code> … <code>:::</code></dt><dd>中間的段落靠右、不縮排，用於署名與日期落款；<code>::: center</code> 置中</dd>
+        <dt><code>$E=mc^2$</code>、<code>$$ … $$ {'{#eq:名稱}'}</code></dt><dd>LaTeX 公式（KaTeX）：行內與獨立公式；獨立公式加 <code>{'{#eq:名稱}'}</code> 依章編號（式 2.1），用 <code>[@eq:名稱]</code> 引用。金額 $100 不會被當成公式；要印 $ 本身寫 <code>\$</code>。直排時公式以橫排嵌入</dd>
         <dt><code>::: 定理 標題</code> … <code>:::</code></dt><dd>學術區塊：定義、定理、命題、研究假設依章編號（定理 2.1）；另有證明、案例（政策案例、研究案例、臨床案例）、編者按、說明、資料來源、課後練習、本章小結。標題可省略，跨頁時照常分頁</dd>
         <dt><code>***</code></dt><dd>分隔符號</dd>
         <dt><code>{'<!-- pagebreak -->'}</code></dt><dd>強制換頁</dd>

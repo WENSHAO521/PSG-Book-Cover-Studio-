@@ -135,6 +135,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
   let fig = 0;
   let tbl = 0;
   const boxes: Partial<Record<string, number>> = {};
+  let eq = 0;
   const counters = [0, 0, 0];
   const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
   return (b) => {
@@ -145,6 +146,10 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     if (b.type === 'table') {
       tbl++;
       return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+    }
+    if (b.type === 'math' && b.id) {
+      eq++;
+      return { ...b, label: `(${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${eq})` };
     }
     if (b.type === 'para' && b.box?.first) {
       const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
@@ -177,6 +182,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
       if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      else if (b.type === 'math') out.set(b.id, en ? `Eq. ${b.label ?? ''}` : `式${(b.label ?? '').replace('(', '（').replace(')', '）')}`);
       else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
     }
   }
