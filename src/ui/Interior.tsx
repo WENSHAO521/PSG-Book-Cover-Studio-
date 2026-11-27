@@ -1373,7 +1373,7 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           {warnings.map((w) => <li key={w}>{w}</li>)}
         </ul>
       )}
-      <div className="pv-scroll" ref={scroller}>
+      <div className="pv-scroll" ref={scroller} tabIndex={0} role="region" aria-label="書頁預覽">
         {empty && !r?.pages.length ? (
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
