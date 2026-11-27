@@ -8,7 +8,7 @@ import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSetti
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM } from '../interior/engine';
 import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { interiorTemplate } from '../interior/templates';
@@ -742,14 +742,14 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const lines = Math.floor((vertical ? textW : textH) / (charMm * l.leading));
   const tpl = interiorTemplate(l.template);
   const hasParts = interior.chapters.some((c) => chapterRole(c) === 'part');
-  const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => tpl.defaults[k] !== l[k]);
+  const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => k !== 'direction' && tpl.defaults[k] !== l[k]);
   return (
     <>
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = layoutFor(id, it.layout.script); })}
-          onReset={() => editInterior('template', (it) => { it.layout = layoutFor(l.template, l.script); })} />
+          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">文字</legend>
@@ -1030,7 +1030,7 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
   const onCommit = useMemo(() => (v: string) => commitTerms.current(v), []);
   const r = ts.result;
   const groups = r?.index ?? [];
-  const en = interior.layout.template === 'western';
+  const en = isEnglishLayout(interior.layout);
   const entries = groups.reduce((n, g) => n + g.entries.reduce((k, e) => k + 1 + e.subs.length, 0), 0);
   const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
   const terms = parseTerms(ix.terms);

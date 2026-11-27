@@ -94,13 +94,12 @@ describe('parentheses font', () => {
     expect(blockHTML(b, ctx, 3)).toContain('<span class="ip-pa">丙丁</span>）戊');
   });
   it('is configurable per template and saved with the project', () => {
-    expect(layoutFor('classic').parenFont).toBe('kai');
-    expect(layoutFor('literary').parenFont).toBe('serif');
-    expect(layoutFor('western').parenFont).toBe('none');
-    const it2 = parseInterior({ layout: { template: 'classic', parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false } }, 'tc', 1)!;
+    expect(layoutFor('psg-wenheng').parenFont).toBe('kai');
+    expect(layoutFor('psg-collegiate').parenFont).toBe('none');
+    const it2 = parseInterior({ layout: { template: 'psg-wenheng', parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false } }, 'tc', 1)!;
     expect(it2.layout).toMatchObject({ parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false, autospace: true, latinFont: 'match' });
-    // 舊檔沒有這些欄位時用模板預設值
-    expect(parseInterior({ layout: { template: 'guji' } }, 'tc', 1)!.layout).toMatchObject({ punct: true, quotes: 'auto', parenFont: 'kai', parenScale: 0.9 });
+    // 舊模板的書稿換成新母版，版式設定改用新母版的預設值
+    expect(parseInterior({ layout: { template: 'guji', parenFont: 'sans', parenScale: 0.8 } }, 'tc', 1)!.layout).toMatchObject({ template: 'psg-yunzhang', punct: true, quotes: 'auto', parenFont: 'kai', parenScale: 1 });
   });
 });
 

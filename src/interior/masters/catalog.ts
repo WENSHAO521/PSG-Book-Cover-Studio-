@@ -1,9 +1,9 @@
 /**
  * PSG Editorial Masters：48 款母版總目錄（第一階段，美術樣張庫用）。
  *
- * - `id` 一律加 `psg-` 前綴，與現有 40 款正文模板 ID（classic、modern…）不衝突；
- *   舊 ID 全部保留，新母版不會覆蓋或刪除任何舊模板。
- * - `legacy` 列出「最接近的舊模板」，只作遷移建議；既有書稿開啟時仍用原模板，不自動升級。
+ * - `id` 一律加 `psg-` 前綴。2026-11-27 起 48 款母版取代原有 40 款正文模板。
+ * - `legacy` 列出對應的舊模板：舊書稿開啟時換成第一個列出該舊 ID 的母版並套用新預設值；
+ *   第一個橫排舊 ID 也是正文細部（表格、方框）沿用的排印底層，直排書用第一個 v- 舊 ID。
  * - `stage` 標記這款在第一階段的進度：sample = 已做完整樣張待美術審閱；planned = 待審閱通過後製作。
  */
 
@@ -28,7 +28,7 @@ export interface CatalogEntry {
   series: SeriesId;
   /** 概念圖要點（逐款讀圖所得，見 docs/masters/concept-mapping.md） */
   concept: string;
-  /** 最接近的舊模板 ID（僅建議，舊 ID 不刪） */
+  /** 對應的舊模板 ID（遷移與排印底層） */
   legacy: string[];
   stage: 'sample' | 'planned';
 }

@@ -1,4 +1,4 @@
-import { DEFAULT_INTERIOR_TEMPLATE, INTERIOR_TEMPLATES, interiorTemplate } from '../interior/templates';
+import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, Project, VolumePaging } from './types';
 
 const uid = () =>
@@ -197,8 +197,12 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
 
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
   if (!isObj(raw)) return undefined;
-  const l = isObj(raw.layout) ? raw.layout : {};
-  const template = INTERIOR_TEMPLATES.some((t) => t.id === l.template) ? String(l.template) : DEFAULT_INTERIOR_TEMPLATE;
+  const stored = isObj(raw.layout) ? raw.layout : {};
+  const template = resolveTemplateId(stored.template) ?? DEFAULT_INTERIOR_TEMPLATE;
+  // 舊模板（2026-11 以前的 40 款）一律換成對應的新母版並套用新版預設值；
+  // 只保留排列方向（直排書仍直排）與字形（繁簡），其餘版式設定重設。
+  const migrated = typeof stored.template === 'string' && stored.template !== template;
+  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : stored;
   const d = layoutFor(template, script);
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {

@@ -85,10 +85,11 @@ describe('vertical layout', () => {
     expect(verticalText('第3章，2024年')).toBe('第<span class="ip-tcy">3</span>章，<span class="ip-up">2024</span>年');
     expect(verticalText('3.14 與 v2')).toBe('3.14 與 v2');
   });
-  it('offers vertical templates and keeps the direction through a file round trip', () => {
-    const vertical = INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'vertical');
-    expect(vertical.length).toBeGreaterThanOrEqual(4);
-    expect(INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'horizontal')).toHaveLength(34);
+  it('keeps the direction through a file round trip and when an old vertical template is migrated', () => {
+    // 母版預設橫排；排列方向是書稿自己的設定
+    expect(INTERIOR_TEMPLATES.every((t) => t.defaults.direction === 'horizontal')).toBe(true);
+    const migrated = parseInterior({ layout: { template: 'v-guji', direction: 'vertical', fontSize: 14 } }, 'tc', 1)!;
+    expect(migrated.layout).toMatchObject({ template: 'psg-yunzhang', direction: 'vertical', fontSize: 10.5 });
     const it0 = defaultInterior('tc');
     expect(it0.index.sort).toBe('stroke');
     const raw = JSON.parse(JSON.stringify({ ...it0, layout: { ...it0.layout, direction: 'vertical' }, index: { ...it0.index, terms: '孔子', scope: 'volume', columns: 3 } }));

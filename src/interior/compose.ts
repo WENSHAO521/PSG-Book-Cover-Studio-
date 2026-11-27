@@ -4,7 +4,7 @@ import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
 import { indexOf } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
-import { flowAtoms, isVertical } from './engine';
+import { flowAtoms, isEnglishLayout, isVertical } from './engine';
 import { buildIndex, indexAtoms, marksIn } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
@@ -137,7 +137,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const { layout, front } = interior;
   const ix = indexOf(interior);
   const vertical = isVertical(layout);
-  const en = layout.template === 'western';
+  const en = isEnglishLayout(layout);
   const bookTitle = fullTitle(project.content) || project.name;
   const fronts = chapters.filter((c) => c.kind === 'front');
   const mains = chapters.filter((c) => c.kind !== 'front');
@@ -349,7 +349,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     : p.kind === 'blank'
       ? ''
       : `<div class="ip-body"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
-  return `<div class="${cls}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${head}${body}${folio}</div>`;
+  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
 /** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */

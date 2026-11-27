@@ -1,63 +1,113 @@
 import { describe, expect, it } from 'vitest';
-import { INTERIOR_TEMPLATES } from '../src/interior/templates';
+import { INTERIOR_TEMPLATES, interiorTemplate, resolveTemplateId } from '../src/interior/templates';
 import { filterTemplates, LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
-import { readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
+import { ARTS, CATALOG, LEGACY_TO_MASTER, openingDecoHTML, openingOf, SPECS } from '../src/interior/masters';
+import { layoutFor, parseInterior } from '../src/core/interior';
+import { bookClass, bookVars } from '../src/interior/engine';
 
-const css = readFileSync(resolve(process.cwd(), 'src/interior/interior.css'), 'utf8');
+/** 2026-11 以前的 40 款模板 */
+const OLD_40 = [
+  'classic', 'modern', 'literary', 'guji', 'journal', 'textbook', 'western', 'airy', 'mono', 'report', 'magazine', 'legal', 'annals',
+  'ink', 'scroll', 'thesis', 'kids', 'poetry', 'tech', 'nordic', 'v-classic', 'v-guji', 'v-literary', 'v-poetry',
+  'compact', 'interdisciplinary', 'annotated', 'governance', 'economics', 'thinktank', 'british', 'american', 'german', 'swiss', 'japanese',
+  'critical', 'science', 'medical', 'v-academic', 'v-commentary',
+];
 
-describe('正文模板註冊表', () => {
-  it('共 40 套：34 套橫排、6 套直排', () => {
-    expect(INTERIOR_TEMPLATES).toHaveLength(40);
-    expect(TEMPLATE_REGISTRY.filter((t) => t.direction === 'horizontal')).toHaveLength(34);
-    expect(TEMPLATE_REGISTRY.filter((t) => t.direction === 'vertical')).toHaveLength(6);
-  });
-
-  it('ID 不重複，每套都有中繼資料', () => {
+describe('PSG 編輯母版註冊表', () => {
+  it('48 款母版取代舊模板，ID 一律 psg- 開頭、不重複', () => {
+    expect(INTERIOR_TEMPLATES).toHaveLength(48);
     const ids = INTERIOR_TEMPLATES.map((t) => t.id);
-    expect(new Set(ids).size).toBe(ids.length);
-    for (const id of ids) expect(TEMPLATE_META[id], id).toBeDefined();
+    expect(new Set(ids).size).toBe(48);
+    for (const id of ids) {
+      expect(id.startsWith('psg-'), id).toBe(true);
+      expect(TEMPLATE_META[id], id).toBeDefined();
+      expect(SPECS[id], id).toBeDefined();
+    }
     expect(Object.keys(TEMPLATE_META).sort()).toEqual([...ids].sort());
   });
 
-  it('原有 24 套 ID 全部保留，新增 16 套', () => {
-    expect(LEGACY_TEMPLATE_IDS).toHaveLength(24);
-    const ids = new Set(INTERIOR_TEMPLATES.map((t) => t.id));
-    for (const id of LEGACY_TEMPLATE_IDS) expect(ids.has(id), id).toBe(true);
-    const added = TEMPLATE_REGISTRY.filter((t) => t.added);
-    expect(added).toHaveLength(16);
-    for (const t of added) expect((LEGACY_TEMPLATE_IDS as readonly string[]).includes(t.id)).toBe(false);
+  it('預設值取自母版規格（毫米、點）', () => {
+    for (const t of INTERIOR_TEMPLATES) {
+      const s = SPECS[t.id]!;
+      expect(t.defaults.fontSize, t.id).toBe(s.body.size);
+      expect(t.defaults.leading * s.body.size, t.id).toBeCloseTo(s.body.lead, 1);
+      expect([t.defaults.marginTop, t.defaults.marginBottom, t.defaults.marginInner, t.defaults.marginOuter], t.id).toEqual([s.m.t, s.m.b, s.m.i, s.m.o]);
+      expect(t.defaults.columns, t.id).toBe(s.cols === 2 ? 2 : 1);
+      expect(TEMPLATE_META[t.id]!.trims[0], t.id).toEqual(s.trim);
+    }
   });
 
-  it('七大分類各有模板，直排分類只放直排', () => {
+  it('舊 40 款 ID 全部對應到新母版', () => {
+    expect([...LEGACY_TEMPLATE_IDS].sort()).toEqual([...OLD_40].sort());
+    for (const old of OLD_40) {
+      const id = LEGACY_TO_MASTER[old]!;
+      expect(id, old).toMatch(/^psg-/);
+      expect(resolveTemplateId(old)).toBe(id);
+      expect(interiorTemplate(old).id).toBe(id);
+    }
+    expect(resolveTemplateId('psg-qingxu')).toBe('psg-qingxu');
+    expect(resolveTemplateId('nope')).toBeUndefined();
+  });
+
+  it('舊書稿開啟時換成新母版並套用新預設值，保留直排與字形', () => {
+    const l = parseInterior({ layout: { template: 'classic', fontSize: 14, marginTop: 40, columns: 2, script: 'tc' } }, 'sc', 1)!.layout;
+    expect(l).toEqual({ ...layoutFor('psg-wenheng', 'tc') });
+    const v = parseInterior({ layout: { template: 'v-poetry', direction: 'vertical' } }, 'tc', 1)!.layout;
+    expect(v).toMatchObject({ template: 'psg-shiyi', direction: 'vertical' });
+    // 新母版的書稿照常保留使用者的調整
+    expect(parseInterior({ layout: { template: 'psg-wenheng', fontSize: 12 } }, 'sc', 1)!.layout.fontSize).toBe(12);
+  });
+
+  it('七個系列各有母版：常規 40 款、特色 8 款', () => {
     expect(TEMPLATE_CATEGORIES).toHaveLength(7);
     const count = Object.fromEntries(TEMPLATE_CATEGORIES.map((c) => [c.id, TEMPLATE_REGISTRY.filter((t) => t.category === c.id).length]));
-    expect(count).toEqual({ academic: 8, policy: 5, international: 5, humanities: 5, textbook: 5, literary: 6, vertical: 6 });
-    for (const t of TEMPLATE_REGISTRY) expect(t.category === 'vertical', t.id).toBe(t.direction === 'vertical');
+    expect(count).toEqual({ classic: 8, modern: 8, humanities: 8, international: 8, eastasia: 4, applied: 4, signature: 8 });
   });
 
-  it('每套模板都有自己的樣式規則', () => {
-    for (const t of INTERIOR_TEMPLATES) expect(css.includes(`.tpl-${t.id} {`), t.id).toBe(true);
+  it('每款都有章首構圖；插畫編號都在登記表裡', () => {
+    for (const c of CATALOG) {
+      const L = openingOf(c.id);
+      expect(L, c.id).toBeDefined();
+      if (L!.art) expect(ARTS[L!.art], `${c.id} ${L!.art}`).toBeDefined();
+    }
+  });
+
+  it('章首裝飾層：插畫按頁面百分比定位，大數字印本章章號', () => {
+    const html = openingDecoHTML('psg-wenheng', 3);
+    expect(html).toContain('data-art="A01-wenheng-landscape"');
+    expect(html).toMatch(/height:40%/);
+    expect(openingDecoHTML('psg-lixing', 7)).toContain('>07<');
+    expect(openingDecoHTML('psg-dunhuang', 1)).toContain('psg-bg');
+  });
+
+  it('引擎套用母版：底層模板、母版 class 與顏色變數；直排書不用章首構圖', () => {
+    const l = layoutFor('psg-wenheng');
+    expect(bookClass(l)).toContain('tpl-classic');
+    expect(bookClass(l)).toContain('psg mk-bottom-art');
+    expect(bookVars(l, { width: 170, height: 240 })['--accent']).toBe(SPECS['psg-wenheng']!.accent);
+    const v = bookClass({ ...l, direction: 'vertical' });
+    expect(v).toContain('tpl-v-classic');
+    expect(v).not.toContain(' psg ');
   });
 });
 
 describe('模板篩選', () => {
-  it('依分類、方向、欄數、色彩篩選', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'policy' })).toHaveLength(5);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { direction: 'vertical' })).toHaveLength(6);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { columns: 2 }).map((t) => t.id).sort()).toEqual(['journal', 'magazine', 'swiss']);
+  it('依系列、欄數、色彩篩選', () => {
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'signature' })).toHaveLength(8);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { columns: 2 }).map((t) => t.id).sort()).toEqual(['psg-comparative', 'psg-international', 'psg-maritime', 'psg-shuju']);
     for (const t of filterTemplates(TEMPLATE_REGISTRY, { color: 'mono' })) expect(t.color).toBe('mono');
   });
 
-  it('搜尋名稱、英文名、適用類型與分類名，不分大小寫與空白', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'swiss' }).map((t) => t.id)).toEqual(['swiss']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '智庫' }).map((t) => t.id)).toContain('thinktank');
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '東亞直排' })).toHaveLength(6);
+  it('搜尋名稱、副名、英文名、適用類型與系列名，不分大小寫與空白', () => {
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'collegiate' }).map((t) => t.id)).toEqual(['psg-collegiate']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '敦煌' }).map((t) => t.id)).toContain('psg-dunhuang');
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '典雅雲山' }).map((t) => t.id)).toEqual(['psg-wenheng']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '特色出版' })).toHaveLength(8);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'zzz-none' })).toHaveLength(0);
   });
 
   it('收藏與最近使用依傳入順序，略過不存在的 ID', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'favorites' }, ['swiss', 'gone', 'classic']).map((t) => t.id)).toEqual(['swiss', 'classic']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'recent', direction: 'vertical' }, [], ['classic', 'v-guji']).map((t) => t.id)).toEqual(['v-guji']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'favorites' }, ['psg-qingxu', 'gone', 'psg-wenheng']).map((t) => t.id)).toEqual(['psg-qingxu', 'psg-wenheng']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'recent', columns: 2 }, [], ['psg-wenheng', 'psg-maritime']).map((t) => t.id)).toEqual(['psg-maritime']);
   });
 });
