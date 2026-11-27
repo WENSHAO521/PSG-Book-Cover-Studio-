@@ -80,6 +80,15 @@ export function parseInline(src, ctx = { notes: new Map(), inlineCount: { n: 0 }
                 continue;
             }
         }
+        if (c === '{' && s[i + 1] === '{') {
+            const m = /^\{\{[夾夹]注[:：]([^\n]*?)\}\}/.exec(rest);
+            if (m && m[1].trim()) {
+                flush();
+                out.push({ t: '', wari: m[1].trim() });
+                i += m[0].length;
+                continue;
+            }
+        }
         if (c === '`') {
             const end = s.indexOf('`', i + 1);
             if (end > i) {
@@ -228,9 +237,9 @@ function mergeRuns(runs) {
     const out = [];
     for (const r of runs) {
         const last = out[out.length - 1];
-        if (last && r.math === undefined && last.math === undefined && sameFlags(last, r))
+        if (last && r.math === undefined && last.math === undefined && r.wari === undefined && last.wari === undefined && sameFlags(last, r))
             last.t += r.t;
-        else if (r.t || r.fn || r.br || r.ix || r.math !== undefined)
+        else if (r.t || r.fn || r.br || r.ix || r.math !== undefined || r.wari !== undefined)
             out.push({ ...r });
     }
     return out;

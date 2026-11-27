@@ -25,6 +25,8 @@ export interface Run {
   ix?: string;
   /** 行內公式：LaTeX 原文，t 為空；整個公式不拆行 */
   math?: string;
+  /** 雙行夾注：注文，t 為空；短注排成一行高的兩行小字，整段不拆行 */
+  wari?: string;
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
@@ -140,6 +142,15 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
         flush();
         out.push({ t: '', ...flags, math: s.slice(i + 1, j) });
         i = j + 1;
+        continue;
+      }
+    }
+    if (c === '{' && s[i + 1] === '{') {
+      const m = /^\{\{[夾夹]注[:：]([^\n]*?)\}\}/.exec(rest);
+      if (m && m[1]!.trim()) {
+        flush();
+        out.push({ t: '', wari: m[1]!.trim() });
+        i += m[0].length;
         continue;
       }
     }
@@ -291,8 +302,8 @@ function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     const last = out[out.length - 1];
-    if (last && r.math === undefined && last.math === undefined && sameFlags(last, r)) last.t += r.t;
-    else if (r.t || r.fn || r.br || r.ix || r.math !== undefined) out.push({ ...r });
+    if (last && r.math === undefined && last.math === undefined && r.wari === undefined && last.wari === undefined && sameFlags(last, r)) last.t += r.t;
+    else if (r.t || r.fn || r.br || r.ix || r.math !== undefined || r.wari !== undefined) out.push({ ...r });
   }
   return out;
 }

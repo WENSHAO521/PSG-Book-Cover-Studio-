@@ -61,7 +61,19 @@ export const continuedWord = (script: ChineseScript, en: boolean) => (en ? '(con
 
 // ---------- 行內 ----------
 
-const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined;
+/** 雙行夾注超過這個字數就不排成兩行（一行放不下會撐開版面），改排成可換行的小字。 */
+export const WARI_MAX = 24;
+
+/** 雙行夾注：前一半排上（直排為右）行、後一半排下（左）行，合起來佔一個正文字高。 */
+export function wariHTML(text: string, vertical: boolean): string {
+  const chars = [...text];
+  if (chars.length > WARI_MAX) return `<span class="ip-wari is-long">${textHTML(text, vertical)}</span>`;
+  const half = Math.ceil(chars.length / 2);
+  const row = (cs: string[]) => `<span class="ip-wari-r">${textHTML(cs.join(''), vertical)}</span>`;
+  return `<span class="ip-wari">${row(chars.slice(0, half))}${row(chars.slice(half))}</span>`;
+}
+
+const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined;
 const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
 export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
 
@@ -72,7 +84,7 @@ export function unitChars(runs: Run[]): string[] {
     if (r.fn) out.push('\uFFFC');
     else if (r.br) out.push('\n');
     else if (r.ix) out.push('\u200B');
-    else if (r.math !== undefined) out.push('x');
+    else if (r.math !== undefined || r.wari !== undefined) out.push('x');
     else out.push(...r.t);
   }
   return out;
@@ -268,6 +280,10 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       if (r.math !== undefined) {
         st.prev = 'x';
         return mathHTML(r.math, false);
+      }
+      if (r.wari !== undefined) {
+        st.prev = 'x';
+        return wariHTML(r.wari, vertical);
       }
       const t = markUrls(r.t);
       let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
