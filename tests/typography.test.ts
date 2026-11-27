@@ -156,3 +156,27 @@ describe('review follow-ups', () => {
     expect(runs.filter((r) => r.ix).length).toBe(2);
   });
 });
+
+describe('long URLs', () => {
+  const U = (u: string) => `<span class="ip-url">${u}</span>`;
+  it('marks URLs so they can break anywhere instead of jumping to the next line', () => {
+    expect(runsHTML([{ t: '中国政府网，https://www.gov.cn/zhengce/202310/content_6908396.htm。' }])).toBe(
+      `中国政府网，${U('https://www.gov.cn/zhengce/202310/content_6908396.htm')}。`,
+    );
+    expect(runsHTML([{ t: 'See https://example.com/a.' }])).toBe(`See ${U('https://example.com/a')}.`);
+  });
+  it('marks DOIs and paths but leaves ordinary words, numbers and short tokens alone', () => {
+    expect(runsHTML([{ t: 'doi:10.1000/xyz123abc' }])).toBe(U('doi:10.1000/xyz123abc'));
+    expect(runsHTML([{ t: 'internationalization 1234567890.5 e.g. U.S.' }])).toBe('internationalization 1234567890.5 e.g. U.S.');
+  });
+  it('keeps escaping, vertical text and autospace intact', () => {
+    const html = runsHTML([{ t: '見http://a.example.com/?q=1&r=2' }], undefined, false, { paren: true, space: true });
+    expect(html).toBe(`見${AUTOSPACE}${U('http://a.example.com/?q=1&amp;r=2')}`);
+    expect(html).not.toMatch(/[\uE0B0\uE0B1]/);
+    expect(runsHTML([{ t: '網址https://www.gov.cn/a' }], undefined, true)).toBe(`網址${U('https://www.gov.cn/a')}`);
+    // 直排：網址裡的數字不直立，網址外的照舊
+    expect(runsHTML([{ t: '2022年https://www.gov.cn/2022-09/15/a.htm' }], undefined, true)).toBe(
+      `<span class="ip-up">2022</span>年${U('https://www.gov.cn/2022-09/15/a.htm')}`,
+    );
+  });
+});
