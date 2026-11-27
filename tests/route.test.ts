@@ -16,6 +16,7 @@ describe('workspace routes', () => {
   });
 
   it('falls back to the first panel of a workspace', () => {
+    expect(parseRoute('#/p/x/info')).toEqual({ view: 'project', id: 'x', ws: 'info', panel: 'book' });
     expect(parseRoute('#/p/x/layout')).toEqual({ view: 'project', id: 'x', ws: 'layout', panel: 'design' });
     expect(parseRoute('#/p/x/layout/nope')).toEqual({ view: 'project', id: 'x', ws: 'layout', panel: 'design' });
     expect(parseRoute('#/p/x/nope')).toEqual({ view: 'project', id: 'x', ws: 'cover', panel: 'cover' });
@@ -26,7 +27,10 @@ describe('workspace routes', () => {
   it('maps every old link to the same panel in its new workspace', () => {
     const old: [string, string][] = [
       ['#/book/x/cover', '#/p/x/cover/cover'],
-      ['#/book/x/volumes', '#/p/x/cover/volumes'],
+      ['#/book/x/volumes', '#/p/x/info/volumes'],
+      ['#/book/x/spec', '#/p/x/info/spec'],
+      ['#/book/x/colophon', '#/p/x/info/colophon'],
+      ['#/book/x/style', '#/p/x/cover/style'],
       ['#/book/x', '#/p/x/cover/cover'],
       ['#/layout/x/text', '#/p/x/manuscript/text'],
       ['#/layout/x/images', '#/p/x/manuscript/images'],

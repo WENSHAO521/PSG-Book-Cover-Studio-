@@ -780,3 +780,14 @@ select.input { appearance: auto; }
 .deliver-table thead th { font-size: var(--text-xs); color: var(--color-muted); font-weight: 500; border-bottom: var(--rule-bar) solid var(--color-ink); }
 .deliver-table .muted { color: var(--color-muted); }
 .deliver-backup { padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); }
+
+/* ---------- 出版資訊（欄位 + 封面即時預覽，沒有檢查欄） ---------- */
+.workbench.info-bench { grid-template-areas: "top top" "edit canvas"; grid-template-columns: var(--panel-edit) minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr); }
+.info-bench .panel-edit .tabs .tab { font-size: var(--text-xs); }
+@media (max-width: 75rem) {
+  .workbench.info-bench { grid-template-areas: "top top" "edit canvas"; grid-template-columns: 320px minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr); }
+}
+@media (max-width: 60rem) {
+  .workbench.info-bench { height: auto; grid-template-areas: "top" "canvas" "edit"; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 50vh auto; }
+}
+.info-bench .panel-scroll > .note:first-child { margin-bottom: var(--space-md); }

@@ -7,7 +7,7 @@ import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
-import { navigate, projectRoute, routeHref, takeAction } from './route';
+import { COVER_SECTIONS, fieldRoute, navigate, projectRoute, routeHref, takeAction } from './route';
 import { ProjectHeader } from './Shell';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
@@ -23,7 +23,6 @@ import { downloadProject } from './SaveStatus';
 import { useEditor } from './store';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
-const SECTIONS = Object.keys(SECTION_LABEL) as SectionId[];
 
 export function CoverWorkbench({ project, section }: { project: Project; section: SectionId }) {
   const select = useEditor((s) => s.select);
@@ -49,10 +48,11 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   }, []);
   const pick = (field: string) => {
     select(field);
-    // 全套書號與定價在獨立的「全套」頁
-    if (field.startsWith('set.')) return navigate(projectRoute(project.id, 'info', 'set'));
-    const target = sectionOf(field, flaps(book.spec).back > 0);
-    if (target !== section) go(target);
+    // 分冊、開本、版權頁與全套書號在出版資訊
+    const target = field.startsWith('set.') ? 'set' : sectionOf(field, flaps(book.spec).back > 0);
+    if (target === section) return;
+    if (COVER_SECTIONS.includes(target as SectionId)) go(target as SectionId);
+    else navigate(fieldRoute(project.id, target));
   };
 
   return (
@@ -60,11 +60,10 @@ export function CoverWorkbench({ project, section }: { project: Project; section
       <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
       <aside className="panel panel-edit" aria-label="編輯">
         <nav className="tabs" aria-label="編輯分頁">
-          {SECTIONS.map((s) => (
+          {COVER_SECTIONS.map((s) => (
             <a key={s} className="tab" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); go(s); }}>
               {SECTION_LABEL[s]}
-              {s === 'volumes' && project.volumes.length > 1 && <span className="tab-count num">{project.volumes.length}</span>}
             </a>
           ))}
         </nav>

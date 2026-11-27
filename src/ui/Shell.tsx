@@ -20,9 +20,9 @@ export const WORKSPACE_LABEL: Record<Workspace, string> = {
 };
 
 const WORKSPACE_HINT: Record<Workspace, string> = {
-  info: '版權頁、全套書號與定價',
+  info: '書目、分冊、開本與裝幀、版權頁、全套書號與定價',
   manuscript: '各章稿件、插圖、查找與替換',
-  cover: '封面、書脊、封底、勒口與樣式',
+  cover: '封面、書脊、封底、勒口與樣式（點畫布區域即切到對應分頁）',
   layout: '版式模板、書前與頁碼、文獻、索引',
   check: '正文檢查；封面印前檢查在封面設計右側',
   deliver: '印刷 PDF、EPUB、圖片、書目與專案檔',
@@ -259,12 +259,14 @@ export function useShortcuts() {
 }
 
 /** 出版資訊工作區的子面板。 */
-export function InfoTabs({ project, current }: { project: Project; current: 'colophon' | 'set' }) {
-  const href = (panel: 'colophon' | 'set') => routeHref({ view: 'project', id: project.id, ws: 'info', panel });
+export const INFO_LABEL = { book: '書目', volumes: '分冊', spec: '開本與裝幀', colophon: '版權頁', set: '全套書號與定價' } as const;
+export function InfoTabs({ project, current }: { project: Project; current: keyof typeof INFO_LABEL }) {
+  const multi = project.volumes.length > 1;
   return (
-    <WorkspaceTabs label="出版資訊分頁" items={[
-      { href: href('colophon'), label: '版權頁', current: current === 'colophon' },
-      { href: href('set'), label: '全套書號與定價', current: current === 'set' },
-    ]} />
+    <WorkspaceTabs label="出版資訊分頁" items={(Object.keys(INFO_LABEL) as (keyof typeof INFO_LABEL)[]).map((panel) => ({
+      href: routeHref({ view: 'project', id: project.id, ws: 'info', panel }),
+      label: <>{INFO_LABEL[panel]}{panel === 'volumes' && multi && <span className="tab-count num">{project.volumes.length}</span>}</>,
+      current: current === panel,
+    }))} />
   );
 }

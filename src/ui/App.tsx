@@ -2,6 +2,7 @@ import { ColophonStudio } from './ColophonStudio';
 import { CoverWorkbench } from './Editor';
 import { DeliverWorkspace } from './Deliver';
 import { Global } from './Global';
+import { InfoWorkbench } from './Info';
 import { InteriorWorkbench } from './Interior';
 import { Library } from './Library';
 import { useRoute, type InteriorTab, type Route, type SectionId } from './route';
@@ -28,7 +29,9 @@ function WorkspaceView({ project, route }: { project: Project; route: Extract<Ro
     case 'cover':
       return <CoverWorkbench project={project} section={route.panel as SectionId} />;
     case 'info':
-      return route.panel === 'set' ? <SetWorkbench project={project} /> : <ColophonStudio project={project} />;
+      if (route.panel === 'set') return <SetWorkbench project={project} />;
+      if (route.panel === 'colophon') return <ColophonStudio project={project} />;
+      return <InfoWorkbench project={project} panel={route.panel as 'book' | 'volumes' | 'spec'} />;
     case 'deliver':
       return <DeliverWorkspace project={project} />;
     case 'check':

@@ -1,23 +1,25 @@
 import { useEffect, useState } from 'react';
 
-export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style' | 'colophon';
+export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style' | 'colophon' | 'book';
 
 export type InteriorTab = 'text' | 'images' | 'design' | 'pages' | 'refs' | 'index' | 'check';
 export const INTERIOR_TABS: InteriorTab[] = ['text', 'images', 'design', 'pages', 'refs', 'index', 'check'];
 
-const SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'volumes', 'spec', 'style', 'colophon'];
+/** 封面設計的分頁；分冊、開本、書目與版權頁在出版資訊。 */
+export const COVER_SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'style'];
+const OLD_COVER_SECTIONS = ['cover', 'spine', 'back', 'flaps', 'volumes', 'spec', 'style', 'colophon'];
 
 /** 書稿的七個工作區（書庫另計）。 */
 export type Workspace = 'info' | 'manuscript' | 'cover' | 'layout' | 'check' | 'deliver';
 
-export type InfoPanel = 'colophon' | 'set';
+export type InfoPanel = 'book' | 'volumes' | 'spec' | 'colophon' | 'set';
 export type CheckPanel = 'interior' | 'cover';
 
 /** 各工作區有哪些子面板；第一個是預設。 */
 export const WORKSPACE_PANELS: Record<Workspace, readonly string[]> = {
-  info: ['colophon', 'set'] satisfies InfoPanel[],
+  info: ['book', 'volumes', 'spec', 'colophon', 'set'] satisfies InfoPanel[],
   manuscript: ['text', 'images'] satisfies InteriorTab[],
-  cover: SECTIONS,
+  cover: COVER_SECTIONS,
   layout: ['design', 'pages', 'refs', 'index'] satisfies InteriorTab[],
   check: ['interior', 'cover'] satisfies CheckPanel[],
   deliver: ['all'],
@@ -52,7 +54,10 @@ export function parseRoute(hash: string): Route {
     return projectRoute(id, ws, parts[3]);
   }
   // 舊網址
-  if (parts[0] === 'book') return projectRoute(id, 'cover', SECTIONS.includes(parts[2] as SectionId) ? parts[2] : 'cover');
+  if (parts[0] === 'book') {
+    const sec = OLD_COVER_SECTIONS.includes(parts[2] ?? '') ? parts[2]! : 'cover';
+    return sec === 'volumes' || sec === 'spec' || sec === 'colophon' ? projectRoute(id, 'info', sec) : projectRoute(id, 'cover', sec);
+  }
   if (parts[0] === 'layout') return interiorTabRoute(id, INTERIOR_TABS.includes(parts[2] as InteriorTab) ? (parts[2] as InteriorTab) : 'text');
   if (parts[0] === 'set') return projectRoute(id, 'info', 'set');
   if (parts[0] === 'colophon') return projectRoute(id, 'info', 'colophon');
@@ -84,6 +89,12 @@ export function useRoute(): Route {
     if (route.view === 'project' && location.hash !== canonical) history.replaceState(null, '', canonical);
   }, [route]);
   return route;
+}
+
+/** 畫布或檢查項目點到的欄位該到哪裡編輯：分冊、開本、版權頁與全套在出版資訊，其餘在封面設計。 */
+export function fieldRoute(projectId: string, section: SectionId | 'set'): Route {
+  if (section === 'set' || section === 'volumes' || section === 'spec' || section === 'colophon' || section === 'book') return projectRoute(projectId, 'info', section);
+  return projectRoute(projectId, 'cover', section);
 }
 
 /**
