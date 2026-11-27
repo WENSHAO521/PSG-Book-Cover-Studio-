@@ -890,7 +890,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
       <fieldset className="group">
         <legend className="group-title">書前頁</legend>
         <Toggle label="扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
-        <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="CIP 與版權資訊取自封面工作區的「版權頁」" />
+        <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在頂列的「版權頁」頁面填寫" />
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
         {f.toc && (
           <>

@@ -9,7 +9,8 @@ import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSett
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
-import { ColophonSection, CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
+import { ColophonSummary } from './ColophonStudio';
+import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
@@ -66,7 +67,7 @@ export function SectionPanel({ project, book, section }: { project: Project; boo
     case 'volumes': return <VolumesSection project={project} book={book} />;
     case 'spec': return <SpecSection project={project} book={book} />;
     case 'style': return <StyleSection project={project} book={book} />;
-    case 'colophon': return <ColophonSection project={project} book={book} />;
+    case 'colophon': return <ColophonSummary project={project} volume={book.volumeIndex} />;
   }
 }
 

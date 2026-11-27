@@ -6,6 +6,7 @@ import './template/jacket.css';
 import './template/templates.css';
 import './template/volume-marks.css';
 import './interior/interior.css';
+import './styles/colophon.css';
 import './styles/app.css';
 import { App } from './ui/App';
 

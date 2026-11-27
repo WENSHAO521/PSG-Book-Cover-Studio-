@@ -145,16 +145,7 @@
 .ip-t-role { margin-left: 0.9em; }
 .ip-t-pub { margin: 1.3em 0 4%; font-size: 0.95em; letter-spacing: 0.15em; }
 
-/* 版權頁 */
-.ip-colophon { margin-top: auto; font-family: var(--f-body); font-size: 7.6pt; line-height: 1.85; }
-.ip-colophon p { margin: 0; }
-.ip-cip { padding-bottom: 2.5mm; margin-bottom: 2.5mm; border-bottom: var(--hair) solid var(--ink); }
-.ip-cip-head { font-weight: 700; }
-.ip-crows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.2mm 4mm; margin: 0; }
-.ip-crows > div { display: contents; }
-.ip-crows dt { white-space: nowrap; }
-.ip-crows dd { margin: 0; overflow-wrap: anywhere; }
-.ip-cnotice { margin-top: 2.5mm !important; padding-top: 2mm; border-top: var(--hair) solid var(--ink); }
+/* 版權頁：排法在 src/styles/colophon.css，與封面工作區共用 */
 
 /* 目錄 */
 .ip-toc { display: flex; align-items: baseline; gap: 0.35em; margin: 0; text-indent: 0; line-height: 1.85; }

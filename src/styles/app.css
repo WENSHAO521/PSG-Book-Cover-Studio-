@@ -428,18 +428,16 @@ input[type="number"].input { text-align: right; }
 .image-target-sizes { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 
 /* ---------- 版權頁 ---------- */
-.colophon-preview { display: grid; gap: var(--space-sm); padding: var(--space-md); background: var(--color-paper-3); box-shadow: 0 0 0 1px var(--color-rule), 0 6px 12px -8px var(--color-scrim); font-family: var(--font-colophon); font-size: var(--text-xs); line-height: 1.75; color: var(--color-ink); }
-.colophon-cip { display: grid; gap: var(--space-3xs); padding-bottom: var(--space-sm); border-bottom: 1px solid currentColor; }
-.colophon-cip p { margin: 0; overflow-wrap: anywhere; }
-.cip-head { font-weight: 700; }
-.colophon-rows { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-3xs) var(--space-sm); margin: 0; }
-.colophon-rows dt { white-space: nowrap; }
-.colophon-rows dd { margin: 0; overflow-wrap: anywhere; }
-.colophon-rows .qjyw-inline { display: inline-block; width: 1.4em; height: 1.4em; margin-right: 0.3em; vertical-align: -0.35em; }
-.colophon-notice { margin: 0; padding-top: var(--space-xs); border-top: 1px solid currentColor; }
-.colophon-page { box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; gap: 4mm; padding: 20mm 18mm 24mm; background: var(--color-print); color: var(--color-print-ink); font-family: var(--font-colophon); font-size: 8.5pt; line-height: 1.8; page: colophon; }
-.colophon-page .colophon-cip { padding-bottom: 3mm; }
-.colophon-page .colophon-rows { gap: 0.6mm 4mm; }
+.cp-summary { display: grid; gap: var(--space-sm); justify-items: start; }
+.cp-summary .cp-card { justify-self: stretch; }
+.cp-card { padding: var(--space-md); background: var(--color-print); box-shadow: 0 0 0 1px var(--color-rule), 0 6px 12px -8px var(--color-scrim); }
+.cp-card .cp { zoom: 1.12; }
+.cp-grid { grid-template-columns: minmax(0, 1fr) auto; }
+.cp-preview { position: sticky; top: 0; display: grid; gap: var(--space-sm); justify-items: start; }
+.cp-preview-page { box-shadow: var(--shadow-card); zoom: 0.82; }
+.cp-links a { color: inherit; }
+@media (max-width: 64rem) { .cp-preview { position: static; } .cp-preview-page { zoom: 0.62; } }
+@media (max-width: 40rem) { .cp-preview-page { zoom: 0.46; } }
 
 /* ---------- 版本快照 ---------- */
 .snapshot-new { display: flex; gap: var(--space-xs); }
@@ -460,7 +458,7 @@ input[type="number"].input { text-align: right; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-root .psg-sheet { break-after: page; }
   #print-root .psg-sheet:last-child { break-after: auto; }
-  #print-root .colophon-page { break-after: auto; }
+  #print-root .cp-page { break-after: auto; }
 }
 @media (max-width: 40rem) {
   .check-chip { display: none; }

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react';
 import { bookSetOf, cnCount, defaultBookSet, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
-import { colophonText } from '../core/colophon';
 import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
 import type { BookSet, Project, SetShow } from '../core/types';
-import { mentionsQjyw, QjywMark } from '../template/QjywMark';
+import { ColophonCard } from './ColophonStudio';
 import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
 import { Icon, TextInput, Wordmark } from './fields';
 import { Group } from './Sections';
@@ -322,8 +321,6 @@ function MiniBarcode({ isbn }: { isbn: string }) {
 /** 右側預覽：目前分冊的封底與版權頁。 */
 function SetPreview({ project, volume }: { project: Project; volume: number }) {
   const book = bookOf(project, volume);
-  const text = colophonText(project, volume);
-  const markOn = project.content.colophon.mark;
   const id = encodeURIComponent(project.id);
   return (
     <aside className="set-preview" aria-label="預覽">
@@ -332,20 +329,11 @@ function SetPreview({ project, volume }: { project: Project; volume: number }) {
         <BackThumb book={book} height={420} />
       </a>
       <h2 className="set-preview-title">{volumeName(project, volume)}的版權頁</h2>
-      <div className="colophon-preview" aria-label="版權頁預覽">
-        <div className="colophon-cip">
-          {text.cip.map((line, i) => <p key={i} className={i === 0 ? 'cip-head' : undefined}>{line}</p>)}
-        </div>
-        <dl className="colophon-rows">
-          {text.rows.map(([k, v]) => (
-            <div key={k}><dt>{k}</dt><dd>{markOn && mentionsQjyw(v) && <QjywMark className="qjyw-inline" />}{v}</dd></div>
-          ))}
-        </dl>
-      </div>
+      <ColophonCard project={project} volume={volume} />
       <p className="note">
-        版權頁其他欄位在封面的
-        <a href={`#/book/${id}/colophon`}>「版權頁」分頁</a>
-        填寫；內文排版的版權頁也會一起更新。
+        版權頁其他欄位在
+        <a href={`#/colophon/${id}`}>「版權頁」頁面</a>
+        填寫；封面與內文排版用的是同一張版權頁。
       </p>
     </aside>
   );

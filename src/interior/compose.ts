@@ -1,5 +1,5 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
-import { colophonText } from '../core/colophon';
+import { colophonBlockHTML } from '../core/colophonPage';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import { indexOf } from '../core/interior';
 import type { Interior, Project } from '../core/types';
@@ -61,14 +61,8 @@ ${book.volumeLabel ? `<p class="ip-t-vol">${esc(book.volumeLabel)}</p>` : ''}
 </div>`;
 }
 
-export function colophonPageHTML(project: Project, volume: number): string {
-  const t = colophonText(project, volume);
-  return `<div class="ip-colophon">
-<div class="ip-cip">${t.cip.map((l, i) => `<p${i === 0 ? ' class="ip-cip-head"' : ''}>${esc(l)}</p>`).join('')}</div>
-<dl class="ip-crows">${t.rows.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join('')}</dl>
-${t.notice ? `<p class="ip-cnotice">${esc(t.notice)}</p>` : ''}
-</div>`;
-}
+/** 版權頁與封面工作區用同一套排法（src/core/colophonPage.ts）。 */
+export const colophonPageHTML = (project: Project, volume: number): string => colophonBlockHTML(project, volume);
 
 const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
   `<p class="ip-toc l${e.level}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;

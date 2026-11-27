@@ -15,7 +15,7 @@ import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
 import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
-import { ColophonPage } from './SectionsExtra';
+import { ColophonSheet } from './ColophonStudio';
 import { specSheet } from '../core/specsheet';
 import { download } from './download';
 import { PdfFinish } from './PdfFinish';
@@ -427,7 +427,7 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
     } else style.textContent = pageRules(project, mode, volumes, printPart);
   }, [project, mode, volumes, kind, volume, printPart]);
   if (!host) return null;
-  if (kind === 'colophon') return createPortal(<ColophonPage project={project} volume={volume} />, host);
+  if (kind === 'colophon') return createPortal(<ColophonSheet project={project} volume={volume} />, host);
   return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
 }
 
