@@ -237,11 +237,17 @@ const LONG_TOKEN = /(?:https?:\/\/|ftp:\/\/|www\.)[!-~]+|[!-~]{10,}/g;
 export function markUrls(t: string): string {
   if (!/[!-~]{10}|https?:|www\./.test(t)) return t;
   return t.replace(LONG_TOKEN, (tok) => {
-    // 一般長英文字、長數字（沒有分隔符或沒有字母）照舊
-    if (!/[A-Za-z]/.test(tok) || !/[/._\-?#&=%@~:]/.test(tok)) return tok;
-    // 句末的西文標點留在網址外
-    const m = /^(.*?)([.,;:!?)\]'"]*)$/.exec(tok)!;
-    return URL_OPEN + m[1] + URL_CLOSE + m[2];
+    // 句首配對符號與句末西文標點留在網址外，先剝除再判斷是否為網址／路徑
+    const [, lead = '', core = '', trail = ''] = /^([(['"]*)(.*?)([.,;:!?)\]'"]*)$/.exec(tok) ?? [];
+    // 一般長英文字、長數字（沒有分隔符或沒有字母），或剝掉標點後已不夠長，照舊
+    if (
+      (!/^(?:https?:\/\/|ftp:\/\/|www\.)/.test(core) && core.length < 10) ||
+      !/[A-Za-z]/.test(core) ||
+      !/[/._\-?#&=%@~:]/.test(core)
+    ) {
+      return tok;
+    }
+    return lead + URL_OPEN + core + URL_CLOSE + trail;
   });
 }
 

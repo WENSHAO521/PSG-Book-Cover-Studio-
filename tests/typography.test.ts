@@ -164,10 +164,14 @@ describe('long URLs', () => {
       `中国政府网，${U('https://www.gov.cn/zhengce/202310/content_6908396.htm')}。`,
     );
     expect(runsHTML([{ t: 'See https://example.com/a.' }])).toBe(`See ${U('https://example.com/a')}.`);
+    expect(runsHTML([{ t: '(https://example.com/a).' }])).toBe(`(${U('https://example.com/a')}).`);
   });
   it('marks DOIs and paths but leaves ordinary words, numbers and short tokens alone', () => {
     expect(runsHTML([{ t: 'doi:10.1000/xyz123abc' }])).toBe(U('doi:10.1000/xyz123abc'));
     expect(runsHTML([{ t: 'internationalization 1234567890.5 e.g. U.S.' }])).toBe('internationalization 1234567890.5 e.g. U.S.');
+    expect(runsHTML([{ t: 'internationalization. Introduction: questionable? (internationalization) a.b.c.....' }])).toBe(
+      'internationalization. Introduction: questionable? (internationalization) a.b.c.....',
+    );
   });
   it('keeps escaping, vertical text and autospace intact', () => {
     const html = runsHTML([{ t: '見http://a.example.com/?q=1&r=2' }], undefined, false, { paren: true, space: true });
