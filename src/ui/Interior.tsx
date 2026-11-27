@@ -25,6 +25,7 @@ import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
+import { EpubExport } from './EpubExport';
 import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
@@ -1408,6 +1409,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
             }}
           />
+          <EpubExport project={project} volume={volume} />
         </form>
       </dialog>
       {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}

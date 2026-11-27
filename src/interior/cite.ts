@@ -317,6 +317,9 @@ export const bibParagraph = (s: string) => s.replace(/^(\d{1,3})([.)])/, '$1\\$2
 
 export const BIB_CHAPTER_ID = '__bibliography';
 
+const REFS_TITLE = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|bibliography|references|works cited)/i;
+const chapterHeading = (md: string) => /^\s*#\s+(.+)$/m.exec(md)?.[1]?.trim() ?? '';
+
 /**
  * 把引文與書目套進內文：回傳換好引文的內文設定（不改原書稿）。
  * 書目放在稿件裡 {{參考文獻}} 那一行；沒有時（自動模式）在最後一冊書末加一章。
@@ -342,6 +345,13 @@ export async function applyCitations(interior: Interior, volumeCount: number, sc
     return md === c.md ? c : { ...c, md };
   });
   if (!placed && bib.placement === 'auto' && r.bibliography.length) {
+    // 已有「參考文獻」章（例如手寫的書目）就接在那一章後面，不再另開一章
+    const last = Math.max(0, volumeCount - 1);
+    const own = chapters.findIndex((c) => c.kind === 'back' && c.volume === last && REFS_TITLE.test(chapterHeading(c.md)));
+    if (own >= 0) {
+      chapters[own] = { ...chapters[own]!, md: `${chapters[own]!.md.trimEnd()}\n\n${list}` };
+      return { interior: { ...interior, chapters }, warnings: [] };
+    }
     chapters.push({ id: BIB_CHAPTER_ID, kind: 'back', volume: Math.max(0, volumeCount - 1), md: `# ${bib.title || '参考文献'}\n\n${list}` });
   }
   return { interior: { ...interior, chapters }, warnings: [] };
