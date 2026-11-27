@@ -1,4 +1,5 @@
 import { chapterRole } from '../core/structure';
+import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState } from 'react';
 import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
@@ -91,7 +92,7 @@ export const hasSetToc = (p: Project, interior: Interior, v: number) =>
 
 /** 由各冊排好的結果整理出總目錄的各組條目。 */
 export const setTocGroups = (p: Project, composed: ComposedVolume[]): SetTocGroup[] =>
-  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, num, text, folio }) => ({ level, num, text, folio })) }));
+  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, part, inPart, num, text, folio }) => ({ level, num, text, folio, ...(part ? { part } : {}), ...(inPart ? { inPart } : {}) })) }));
 
 const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -179,6 +180,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);
+              if (md.includes('$')) await loadMathFonts();
               if (!alive) return;
               // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
               const out = await paginateChapterAsync(pc, m, layout, interior.images, () => alive);

@@ -4,6 +4,7 @@
  * 但不分頁：頁下注改成章末注並互相連結，書末索引因為沒有頁碼而不收。
  * 以 JSZip（MIT）打包；建議再用 W3C EPUBCheck 驗證後上架。
  */
+import { mathToMathML } from './math';
 import { colophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
@@ -122,7 +123,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const sec = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? (/參考|参考|bibliograph|reference/i.test(c.title) ? 'bibliography' : 'backmatter') : 'bodymatter chapter';
     const role = sec === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
-    docs.push({ file, id: `ch${k + 1}`, title: c.title, html: xhtmlFix(html), toc });
+    docs.push({ file, id: `ch${k + 1}`, title: c.title, html: xhtmlFix(mathToMathML(html)), toc });
   });
 
   // ---------- 書名頁與版權頁 ----------
@@ -172,7 +173,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="css" href="style.css" media-type="text/css"/>',
     opt.cover ? '<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>' : '',
-    ...all.map((d) => `<item id="${d.id}" href="${d.file}" media-type="application/xhtml+xml"/>`),
+    ...all.map((d) => `<item id="${d.id}" href="${d.file}" media-type="application/xhtml+xml"${d.html.includes('<math') ? ' properties="mathml"' : ''}/>`),
     ...[...files.values()].map((f, i) => `<item id="img${i + 1}" href="${f.name}" media-type="${f.type}"/>`),
   ].filter(Boolean);
   const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) => `<itemref idref="${d.id}"${d.id === 'nav' ? ' linear="yes"' : ''}/>`);
@@ -295,6 +296,9 @@ h5 { font-size: 1em; margin: 1.2em 0 .4em; }
 .ip-hn { margin-inline-end: .5em; }
 p { margin: 0; text-indent: 2em; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
+.ip-wari { display: inline-block; font-size: .5em; line-height: 1.1; vertical-align: middle; text-indent: 0; }
+.ip-wari-r { display: block; }
+.ip-wari.is-long { display: inline; font-size: .75em; line-height: inherit; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
 .ip-right { text-align: right; text-indent: 0; }

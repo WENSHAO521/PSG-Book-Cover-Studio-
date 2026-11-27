@@ -82,7 +82,7 @@ export const INTERIOR_TEMPLATES: InteriorTemplate[] = [
   { id: 'v-literary', name: '直排文學', note: '霞鶩文楷正文、寬行距、章首留白，適合散文、小說與隨筆', accent: '#6b4f2a', defaults: { ...vbase, bodyFont: 'kai', headFont: 'kai', fontSize: 11, leading: 2, marginTop: 26, marginBottom: 24, runningHead: 'both', parenFont: 'serif' } },
   { id: 'v-poetry', name: '直排詩詞', note: '楷體大字、不縮排、詩行之間空一行，適合詩詞、對聯與短章', accent: '#57534e', defaults: { ...vbase, bodyFont: 'kai', headFont: 'kai', fontSize: 12, leading: 2.1, justify: false, indent: false, marginTop: 30, marginBottom: 28, marginInner: 24, marginOuter: 24, chapterNumbering: 'none', runningHead: 'none', folio: 'bottom-center', parenFont: 'serif' } },
   { id: 'v-academic', name: '直排學術專著', note: '直排宋體、小標編號、注號每章連續、書眉左書名右章名，適合直排的現代學術著作', accent: '#1f2937', defaults: { ...vbase, fontSize: 10.5, leading: 1.8, headingNumbers: true, noteNumbering: 'chapter', runningHead: 'both', folio: 'bottom-outer' } },
-  { id: 'v-commentary', name: '直排經典注疏', note: '大字正文、引文區塊排成小一號的注疏、寬行距，適合經典原文與傳統注疏（雙行夾注尚未支援）', accent: '#7f1d1d', defaults: { ...vbase, fontSize: 12, leading: 2, marginTop: 26, marginBottom: 24, marginInner: 22, marginOuter: 24, runningHead: 'chapter', folio: 'bottom-center', chapterNumbering: 'cn', parenScale: 0.85 } },
+  { id: 'v-commentary', name: '直排經典注疏', note: '大字正文、引文區塊排成小一號的注疏、寬行距，適合經典原文與傳統注疏，可用 {{夾注:…}} 排雙行夾注', accent: '#7f1d1d', defaults: { ...vbase, fontSize: 12, leading: 2, marginTop: 26, marginBottom: 24, marginInner: 22, marginOuter: 24, runningHead: 'chapter', folio: 'bottom-center', chapterNumbering: 'cn', parenScale: 0.85 } },
 ];
 
 export const DEFAULT_INTERIOR_TEMPLATE = 'classic';

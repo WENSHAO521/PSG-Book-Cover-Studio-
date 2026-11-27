@@ -22,6 +22,8 @@ export interface ComposedPage extends PageData {
 export interface TocEntry {
   level: 1 | 2 | 3;
   part?: boolean;
+  /** 在某一編之下（編之後、書後資料之前的正文章節），目錄裡縮排一級 */
+  inPart?: boolean;
   num: string;
   text: string;
   folio: string;
@@ -84,8 +86,23 @@ ${book.volumeLabel ? `<p class="ip-t-vol">${esc(book.volumeLabel)}</p>` : ''}
 /** 版權頁與封面工作區用同一套排法（src/core/colophonPage.ts）。 */
 export const colophonPageHTML = (project: Project, volume: number): string => colophonBlockHTML(project, volume);
 
+/**
+ * 目錄層級：編之後的正文章節（含編首頁本身的小節）歸在該編之下，目錄裡縮排一級；
+ * 書前書後資料、不編章號的緒論與結論和編同級，也結束前一編。
+ */
+export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 'part' | 'number'>[]): Set<string> {
+  const out = new Set<string>();
+  let inPart = false;
+  for (const c of chapters) {
+    if (c.part) inPart = true;
+    else if (c.kind !== 'body' || c.number === 0) inPart = false;
+    if (inPart) out.add(c.id);
+  }
+  return out;
+}
+
 const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : ''}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
 
 const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
   `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
@@ -174,14 +191,17 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
 
   const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth): TocEntry[] => {
     const out: TocEntry[] = [];
+    const nested = chaptersInParts(chapters);
     for (const c of chapters) {
+      const inPart = nested.has(c.id);
       const l = layouts.get(c.id);
       const start = r.chapterStart[c.id];
       if (!l || start === undefined) continue;
       for (const h of l.headings) {
         if (h.level > depth) continue;
         const page = start + h.page;
-        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}) });
+        const under = inPart && !h.part;
+        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(under ? { inPart: true } : {}) });
       }
     }
     if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '' });
@@ -289,7 +309,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       ...(mark ? { folioMark: mark } : {}),
       head,
       showHead: !!head,
-      showFolio: !special && !(opening && folioTop),
+      showFolio: !special && !(p.kind === 'opening' && !!p.chapter && partOf.has(p.chapter) ? !layout.partFolio : opening && folioTop),
     };
   });
   const bodyCount = pages.length - r.bodyStart;

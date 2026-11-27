@@ -74,7 +74,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
 export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book tpl-${layout.template} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book tpl-${layout.template} part-${layout.partStyle ?? 'center'} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (layout.template === 'western' ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -129,12 +129,45 @@ export interface PreparedChapter {
   fixes: number;
 }
 
+const CN_NUM = '[一二三四五六七八九十百零〇两兩]+';
+/** 作者自己寫在小標前的編號：第一節、一、（一）、(1)、1.、1.2、①、A. 等；有的話不再加自動編號，免得印成「一、一、」。 */
+const OWN_HEADING_NUM = new RegExp([
+  `第\\s*(?:${CN_NUM}|\\d+)\\s*[節节章條条款項项部]`,
+  `${CN_NUM}\\s*[、．.]`,
+  `[（(]\\s*(?:${CN_NUM}|\\d+|[a-zA-Z])\\s*[）)]`,
+  `\\d+(?:\\.\\d+)+\\.?(?=[\\s\\u3000])`,
+  `\\d+\\s*[、．.](?!\\d)`,
+  `\\d+(?=[\\s\\u3000])(?!\\s*[年月日%％])`,
+  '[①-⑳⑴-⒇]',
+  '[A-Za-z][.、．](?=\\s)',
+].map((x) => `(?:${x})`).join('|').replace(/^/, '^(?:') + ')');
+export const hasOwnHeadingNumber = (text: string) => OWN_HEADING_NUM.test(text.trim().replace(/^[\s\u3000]+/, ''));
+
+/** 去掉 runs 開頭的 n 個字（作者自寫的章號），保留後面的公式、粗體等格式。 */
+function dropLeading(runs: Run[], n: number): Run[] {
+  const out: Run[] = [];
+  for (const r of runs) {
+    if (n > 0 && !r.fn && !r.ix && r.math === undefined && r.wari === undefined) {
+      const cs = [...r.t];
+      const k = Math.min(n, cs.length);
+      n -= k;
+      const t = cs.slice(k).join('').replace(n === 0 ? /^[\s\u3000]+/ : /^/, '');
+      if (t) out.push({ ...r, t });
+      continue;
+    }
+    if (n > 0 && (r.math !== undefined || r.wari !== undefined)) n -= runsText([r]).length;
+    else out.push(r);
+  }
+  return out;
+}
+
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
 export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
   const en = layout.template === 'western';
   let fig = 0;
   let tbl = 0;
   const boxes: Partial<Record<string, number>> = {};
+  let eq = 0;
   const counters = [0, 0, 0];
   const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
   return (b) => {
@@ -146,6 +179,10 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       tbl++;
       return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
     }
+    if (b.type === 'math' && b.id) {
+      eq++;
+      return { ...b, label: `(${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${eq})` };
+    }
     if (b.type === 'para' && b.box?.first) {
       const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
       if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
@@ -156,6 +193,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
+      if (hasOwnHeadingNumber(runsText(b.runs))) return b;
       return { ...b, num: headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
     }
     return b;
@@ -177,6 +215,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
       if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      else if (b.type === 'math') out.set(b.id, en ? `Eq. ${b.label ?? ''}` : `式${(b.label ?? '').replace('(', '（').replace(')', '）')}`);
       else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
     }
   }
@@ -234,11 +273,13 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const label = own ? own.label : ch.kind === 'body' && !part ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
-  const titleRuns = markRuns(own ? [{ t: own.title }] : parsed.title, terms);
+  const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
   const labeler = makeLabeler(ch.kind, number, layout);
   // 參考文獻：段落用懸掛縮排
   const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
+  // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
+  if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
     if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
     if (b.type === 'figure' && !findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
@@ -680,7 +721,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const place = (b: Block, i: number, list: Block[], toc = true) => {
     if (b.type === 'pagebreak') {
       // 頁首的跨欄表也算本頁內容（章首標題不算）
-      if (!pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
+      if (b.force || !pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
       placeDeferred();
       return;
     }

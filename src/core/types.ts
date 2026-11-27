@@ -344,6 +344,12 @@ export interface InteriorLayout {
   folio: FolioPosition;
   /** 正文頁碼用阿拉伯數字（預設）或小寫羅馬數字；書前一律羅馬數字 */
   folioStyle?: 'arabic' | 'roman';
+  /** 編首頁版式：置中（版心三分之一處）、頂部、半頁、靠左、大字編號 */
+  partStyle?: 'center' | 'top' | 'half' | 'left' | 'number';
+  /** 編首語（編名後的文字）與編名同頁或另起一頁 */
+  partIntro?: 'same' | 'next';
+  /** 編首頁印頁碼（預設不印，但照樣計數） */
+  partFolio?: boolean;
   /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
   folioPrefix?: string;
   folioSuffix?: string;
