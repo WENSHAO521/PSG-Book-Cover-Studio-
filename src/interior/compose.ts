@@ -87,6 +87,20 @@ const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
 const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
   `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
 
+/** 總目錄的「編」：僅作分組標籤，不帶引線與頁碼 */
+const setTocGroupLabelHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
+  `<p class="ip-toc ip-toc-g">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span></p>`;
+
+/**
+ * 總目錄單條 HTML：有「編」層（hasGroups）時，l1（編）降為組標、l2（章）升為主目、l3（節）升一格；
+ * 純章結構（無「編」層）則與分冊目錄相同。
+ */
+const setEntryHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, hasGroups: boolean, vertical: boolean): string => {
+  if (hasGroups && e.level === 1) return setTocGroupLabelHTML(e, vertical);
+  const level = (hasGroups ? e.level - 1 : e.level) as 1 | 2 | 3;
+  return tocHTML({ ...e, level }, vertical);
+};
+
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
   /** 本冊要不要排索引頁（全書索引只排在最後一冊） */
@@ -222,7 +236,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
       if (!list.length) return [];
       // 冊名與下一行綁在一起，不留在頁末
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...list.map((e) => tocHTML(e, vertical))];
+      const hasGroups = list.some((e) => e.level >= 2);
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...list.map((e) => setEntryHTML(e, hasGroups, vertical))];
     });
   };
   let tocPages: PageData[] = [];
