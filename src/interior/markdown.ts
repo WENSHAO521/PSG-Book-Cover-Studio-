@@ -114,6 +114,14 @@ function findClose(s: string, from: number, marker: string): number {
       i++;
       continue;
     }
+    // 行內程式碼裡的 $、* 和 _ 照原文，不是公式也不是強調的結尾
+    if (s[i] === '`') {
+      const end = s.indexOf('`', i + 1);
+      if (end > i) {
+        i = end;
+        continue;
+      }
+    }
     // 公式裡的 * 和 _（$a*b$、$x_i$）不是強調的結尾
     const me = mathEnd(s, i);
     if (me > 0) {

@@ -528,6 +528,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const s = spanSlice(b);
     page.span = s.html;
     m.reset(page.kind, cols, page.span);
+    if (s.html.includes('--mw:') && mathOverflow(m.span, m.span)) {
+      warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比版心寬，超出部分會被裁切；請用 aligned 等環境拆成多行`);
+    }
     const notes = notesHTML(s.noteIds);
     for (const h of notes) m.append(m.notes, h);
     page.notes.push(...notes);

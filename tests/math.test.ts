@@ -97,6 +97,11 @@ describe('公式：收尾修正', () => {
     const c = parseInline('**粗體 $a**b$ 結束**');
     expect(c.filter((r) => r.math !== undefined).map((r) => r.math)).toEqual(['a**b']);
     expect(c.every((r) => r.b)).toBe(true);
+    // 行內程式碼裡的 $ 不當成公式開頭
+    const d = parseInline('*寫 `$x`* 或 `$y`。');
+    expect(d.filter((r) => r.code).map((r) => r.t)).toEqual(['$x', '$y']);
+    expect(d.find((r) => r.code && r.t === '$x')!.i).toBe(true);
+    expect(d.some((r) => r.t.includes('*'))).toBe(false);
     // 不是公式的 $ 不影響強調
     expect(parseInline('*價格 $100*').every((r) => r.i)).toBe(true);
   });

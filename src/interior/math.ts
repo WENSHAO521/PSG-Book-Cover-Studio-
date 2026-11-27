@@ -51,8 +51,11 @@ function naturalWidth(key: string, html: string, display: boolean): number {
   let px = 0;
   if (display) px = probe.getBoundingClientRect().width;
   else for (const b of probe.querySelectorAll('.katex-html > .base')) px = Math.max(px, b.getBoundingClientRect().width);
+  // 探針在 .ip-book 外面，.katex 用的是 KaTeX 預設字級（1.21em）；換算回書裡的 1.05em
+  const k = probe.querySelector<HTMLElement>('.katex');
+  const katexPx = k ? parseFloat(getComputedStyle(k).fontSize) : 0;
+  const em = katexPx > 0 ? (px / katexPx) * KATEX_EM : (px / PROBE_PX) * KATEX_EM;
   probe.innerHTML = '';
-  const em = (px / PROBE_PX) * KATEX_EM;
   const ready = !document.fonts || document.fonts.check(`1em KaTeX_Main`);
   if (ready) {
     widths.set(key, em);
