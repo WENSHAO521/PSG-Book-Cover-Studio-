@@ -1,4 +1,4 @@
-import { toJpeg, toPng } from 'html-to-image';
+import { toCanvas, toJpeg, toPng } from 'html-to-image';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -26,6 +26,30 @@ export async function renderToImage(element: ReactElement, opts: { width: number
     const fontEmbedCSS = await fontCssFor(node);
     const shot = { pixelRatio, backgroundColor: opts.background, cacheBust: false, quality: 0.92, fontEmbedCSS };
     return opts.format === 'png' ? await toPng(node, shot) : await toJpeg(node, shot);
+  } finally {
+    root.unmount();
+    host.remove();
+  }
+}
+
+/**
+ * 在畫面外渲染並轉成畫布（印刷用的高解析度點陣）。pixelRatio 為輸出像素與 CSS 像素之比，
+ * 例如 300 dpi 是 300 / 96。select 挑出要擷取的節點。
+ */
+export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; select?: (root: HTMLElement) => HTMLElement | null }): Promise<HTMLCanvasElement> {
+  const host = document.createElement('div');
+  host.setAttribute('aria-hidden', 'true');
+  host.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;';
+  document.body.appendChild(host);
+  const root = createRoot(host);
+  try {
+    root.render(createElement('div', { className: 'snapshot-host' }, element));
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    await document.fonts?.ready;
+    const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
+    if (!node) throw new Error('沒有可輸出的內容');
+    const fontEmbedCSS = await fontCssFor(node);
+    return await toCanvas(node, { pixelRatio: opts.pixelRatio, backgroundColor: opts.background, cacheBust: false, fontEmbedCSS, width: node.offsetWidth, height: node.offsetHeight });
   } finally {
     root.unmount();
     host.remove();

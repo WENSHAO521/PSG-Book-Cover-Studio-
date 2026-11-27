@@ -18,6 +18,11 @@
     "lint": "eslint ."
   },
   "dependencies": {
+    "@citation-js/core": "^0.9.0",
+    "@citation-js/plugin-bibtex": "^0.9.0",
+    "@citation-js/plugin-csl": "^0.9.0",
+    "@citation-js/plugin-doi": "^0.9.0",
+    "@citation-js/plugin-ris": "^0.9.0",
     "@fontsource/chivo-mono": "^5.3.0",
     "@fontsource/ibm-plex-mono": "^5.3.0",
     "@fontsource/liu-jian-mao-cao": "^5.3.0",
@@ -43,6 +48,8 @@
     "html-to-image": "^1.11.13",
     "idb-keyval": "^6.3.0",
     "immer": "^11.2.10",
+    "jszip": "^3.10.1",
+    "lcms-wasm": "^1.0.5",
     "mammoth": "^1.13.0",
     "pdf-lib": "^1.17.1",
     "qrcode-generator": "^2.0.4",

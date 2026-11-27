@@ -19,6 +19,7 @@ import { ColophonPage } from './SectionsExtra';
 import { specSheet } from '../core/specsheet';
 import { download } from './download';
 import { PdfFinish } from './PdfFinish';
+import { CmykExport } from './CmykExport';
 import { downloadProject, SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { StudioSwitch } from './StudioSwitch';
@@ -369,6 +370,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             }}
           />
         )}
+        {mode === 'print' && <CmykExport project={project} volumes={targets} blocked={blocked || checking} />}
         <ImageExport project={project} volume={volume} />
       </form>
     </dialog>
