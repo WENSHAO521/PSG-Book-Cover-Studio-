@@ -13,6 +13,7 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
 import type { RenderCtx } from './render';
+import { namedTocRole } from './toc';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -142,7 +143,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       tbl++;
       return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
     }
-    if (b.type === 'heading' && layout.headingNumbers) {
+    if (b.type === 'heading' && layout.headingNumbers && !namedTocRole(runsText(b.runs))) {
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
@@ -264,6 +265,7 @@ export interface HeadingMark {
   level: 1 | 2 | 3;
   text: string;
   num: string;
+  id?: string;
   /** 在本章第幾頁（0 起） */
   page: number;
 }
@@ -685,7 +687,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         if (!frameEmpty()) nextFrame();
         tryPlace(s, true);
       }
-      if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
+      if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1, ...(b.id ? { id: b.id } : {}) });
       return;
     }
     if (spanTable(b)) return;
@@ -776,16 +778,22 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
       chunk = Math.min(chunk * 2, 400);
       continue;
     }
-    // 欄是空的時，第一條放不下也照放（不然永遠排不完）
-    if (k === 0 && before === 0) k = 1;
-    // 上一批最後一條是分組標題、這一批第一條就放不下：標題一起移到下一欄
-    else if (k === 0 && before > 1 && list[i - 1]?.keep) {
-      els[0]!.previousElementSibling?.remove();
-      page.frames[fi]!.pop();
-      i--;
+    // 冊名、編名與首條內容可能連續綁定，跨批次也一起回退。
+    const frameStart = i - before;
+    let split = i + k;
+    while (split > frameStart && list[split - 1]?.keep) split--;
+    const canMoveWholeFirstFrame = split === frameStart && pages.length === 1 && !!span && before + k > 0;
+    if (split < i + k && (split > frameStart || canMoveWholeFirstFrame)) {
+      const remove = Math.max(0, i - split);
+      for (let n = 0; n < remove; n++) {
+        frame.children[before - 1 - n]?.remove();
+        page.frames[fi]!.pop();
+      }
+      if (split < i) { i = split; k = 0; }
+      else k = split - i;
     }
-    // 分組標題（keep）不單獨留在欄尾
-    else if (k > 0 && batch[k - 1]!.keep && before + k - 1 > 0) k--;
+    // 太長的連續群組仍需能換頁，避免無限循環。
+    if (k === 0 && before === 0 && !canMoveWholeFirstFrame) k = 1;
     for (const el of els.slice(k)) el.remove();
     for (const a of batch.slice(0, k)) page.frames[fi]!.push(a.html);
     i += k;

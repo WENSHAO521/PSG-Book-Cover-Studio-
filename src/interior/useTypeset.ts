@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
+import { chapterTitle, findImage, indexOf, interiorOf } from '../core/interior';
 import { volumeName } from '../core/project';
 import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
 import { parseTerms, termMatcher } from './indexer';
@@ -9,6 +9,7 @@ import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
 import { collectAnchors, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
+import { namedTocRole } from './toc';
 
 export interface Typeset {
   running: boolean;
@@ -46,7 +47,11 @@ export function volumeChapters(interior: Interior, volume: number): Chapter[] {
 export function chapterNumbers(interior: Interior, volumeCount: number): Map<string, number> {
   const out = new Map<string, number>();
   let n = 0;
-  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) if (c.kind === 'body' && !isUnnumbered(chapterTitle(c.md))) out.set(c.id, ++n);
+  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) {
+    const title = chapterTitle(c.md);
+    const role = c.tocRoles?.title ?? namedTocRole(title);
+    if (c.kind === 'body' && (!role || role === 'chapter')) out.set(c.id, ++n);
+  }
   return out;
 }
 
@@ -90,7 +95,7 @@ export const hasSetToc = (p: Project, interior: Interior, v: number) =>
 
 /** 由各冊排好的結果整理出總目錄的各組條目。 */
 export const setTocGroups = (p: Project, composed: ComposedVolume[]): SetTocGroup[] =>
-  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, num, text, folio }) => ({ level, num, text, folio })) }));
+  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, num, text, folio, role, inPart }) => ({ level, num, text, folio, role, inPart })) }));
 
 const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -216,14 +221,13 @@ export function useTypeset(project: Project, volume: number): Typeset {
         };
         let composed = composeAll(null);
         if (needAll) {
-          // 總目錄只影響書前的羅馬數字頁碼；各冊都排總目錄時，再排一輪讓書前章節的頁碼一致
-          // 只有第一冊排總目錄時，別冊的頁碼不受影響，排一輪就夠
-          const passes = interior.front.setToc === 'every' ? 3 : 1;
-          for (let pass = 0; pass < passes; pass++) {
+          let stable = false;
+          for (let pass = 0; pass < 8; pass++) {
             const groups = setTocGroups(p, composed);
             composed = composeAll(groups);
-            if (sameGroups(groups.filter((_, i) => i !== volume), setTocGroups(p, composed).filter((_, i) => i !== volume))) break;
+            if (sameGroups(groups, setTocGroups(p, composed))) { stable = true; break; }
           }
+          if (!stable) composed[volume - first]?.warnings.push('跨冊目錄頁碼尚未穩定，請檢查後再輸出。');
         }
         composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
         const result = composed[volume - first] ?? null;

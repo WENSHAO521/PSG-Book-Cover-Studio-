@@ -8,6 +8,9 @@ import { flowAtoms, isVertical } from './engine';
 import { buildIndex, indexAtoms, marksIn } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
+import { structureToc } from './toc';
+import type { RawTocEntry, TocEntry } from './toc';
+export type { TocEntry } from './toc';
 
 export interface ComposedPage extends PageData {
   recto: boolean;
@@ -15,15 +18,6 @@ export interface ComposedPage extends PageData {
   head: string;
   showFolio: boolean;
   showHead: boolean;
-}
-
-export interface TocEntry {
-  level: 1 | 2 | 3;
-  num: string;
-  text: string;
-  folio: string;
-  page: number;
-  chapter: string;
 }
 
 export interface ComposedVolume {
@@ -54,7 +48,7 @@ export interface SetTocGroup {
   /** 冊名，例如「上冊」 */
   label: string;
   /** 本冊在總目錄裡的條目；排本冊時用本冊即時的頁碼取代 */
-  entries: Omit<TocEntry, 'page' | 'chapter'>[];
+  entries: Omit<TocEntry, 'page' | 'chapter' | 'key'>[];
 }
 
 /** 總目錄的輸入：各冊的標題與頁碼（排本冊前先排過一輪全書）。 */
@@ -81,25 +75,18 @@ ${book.volumeLabel ? `<p class="ip-t-vol">${esc(book.volumeLabel)}</p>` : ''}
 /** 版權頁與封面工作區用同一套排法（src/core/colophonPage.ts）。 */
 export const colophonPageHTML = (project: Project, volume: number): string => colophonBlockHTML(project, volume);
 
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
-  `<p class="ip-toc l${e.level}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
+type TocDisplay = Omit<TocEntry, 'page' | 'chapter' | 'key'>;
+const tocHTML = (e: TocDisplay, vertical: boolean) =>
+  `<p class="ip-toc l${e.level} role-${e.role}${e.inPart ? ' in-part' : ''}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
 
 const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
   `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
 
-/** 總目錄的「編」：僅作分組標籤，不帶引線與頁碼 */
-const setTocGroupLabelHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
-  `<p class="ip-toc ip-toc-g">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span></p>`;
-
-/**
- * 總目錄單條 HTML：有「編」層（hasGroups）時，l1（編）降為組標、l2（章）升為主目、l3（節）升一格；
- * 純章結構（無「編」層）則與分冊目錄相同。
- */
-const setEntryHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, hasGroups: boolean, vertical: boolean): string => {
-  if (hasGroups && e.level === 1) return setTocGroupLabelHTML(e, vertical);
-  const level = (hasGroups ? e.level - 1 : e.level) as 1 | 2 | 3;
-  return tocHTML({ ...e, level }, vertical);
-};
+const tocAtoms = (entries: TocDisplay[], vertical: boolean) => entries.map((e, i) => {
+  const next = entries[i + 1];
+  const keep = !!next && ((e.role === 'part' && next.inPart) || (e.role === 'chapter' && next.level > e.level));
+  return { html: tocHTML(e, vertical), keep };
+});
 
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
@@ -184,19 +171,24 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : String(startPage + idx - bodyStart));
 
   const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth): TocEntry[] => {
-    const out: TocEntry[] = [];
+    const out: RawTocEntry[] = [];
     for (const c of chapters) {
       const l = layouts.get(c.id);
       const start = r.chapterStart[c.id];
       if (!l || start === undefined) continue;
-      for (const h of l.headings) {
-        if (h.level > depth) continue;
+      const seen = new Map<string, number>();
+      const roles = interior.chapters.find((x) => x.id === c.id)?.tocRoles;
+      for (const [i, h] of l.headings.entries()) {
+        const base = h.id ? `id:${h.id}` : `text:${h.level}:${h.text}`;
+        const n = seen.get(base) ?? 0;
+        seen.set(base, n + 1);
+        const key = i === 0 ? 'title' : `${base}:${n}`;
         const page = start + h.page;
-        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id });
+        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, key, kind: c.kind, override: roles?.[key] });
       }
     }
-    if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '' });
-    return out;
+    if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '', key: 'index', kind: 'back' });
+    return structureToc(out).filter((e) => e.level <= depth);
   };
 
   /** 掃描各頁的索引標記（目錄與索引頁本身不算）。 */
@@ -235,9 +227,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const current = i === volume;
       const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
       if (!list.length) return [];
-      // 冊名與下一行綁在一起，不留在頁末
-      const hasGroups = list.some((e) => e.level >= 2);
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...list.map((e) => setEntryHTML(e, hasGroups, vertical))];
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocAtoms(list, vertical)];
     });
   };
   let tocPages: PageData[] = [];
@@ -248,15 +238,17 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   let toc: TocEntry[] = [];
   if (wantToc || wantSet) {
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
-    for (let pass = 0; pass < 4; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, entriesFor(r).map((e) => tocHTML(e, vertical))) : [];
+    let stable = false;
+    for (let pass = 0; pass < 8; pass++) {
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocAtoms(entriesFor(r), vertical)) : [];
       const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
       tocPages = nextToc;
       setPages = nextSet;
       r = build(tocPages, slot, setPages);
-      if (!changed && pass > 0) break;
+      if (!changed && pass > 0) { stable = true; break; }
     }
+    if (!stable) warnings.push('目錄分頁尚未穩定，請檢查頁碼後再輸出。');
     if (wantToc) toc = entriesFor(r);
   }
   const indexHits = hitsOf(r);

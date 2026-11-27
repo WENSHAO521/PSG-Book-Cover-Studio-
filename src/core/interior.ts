@@ -17,7 +17,7 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults };
 }
 
-export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 2 });
+export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
 export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
@@ -75,7 +75,7 @@ const FRONT = /^(序|序言|自序|代序|總序|总序|前言|引言|緒言|绪
 const BACK = /^(後記|后记|跋|參考文獻|参考文献|參考書目|参考书目|附錄|附录|索引|注釋|注释|名詞對照|名词对照|bibliography|references|appendix|index|afterword)/i;
 
 /** 不編章號的正文章節：緒論、導論、結語等。 */
-const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|結論|结论|餘論|余论|總論|总论|introduction|conclusion)\s*$/i;
+const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|結論|结论|餘論|余论|總論|总论|introduction|conclusion)(?=$|[\s:：—-])/i;
 export const isUnnumbered = (title: string) => UNNUMBERED.test(title.trim().replace(/^[\s\u3000]+/, ''));
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
@@ -226,11 +226,13 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     setTocTitle: str(f.setTocTitle, df.setTocTitle),
     setTocDepth: f.setTocDepth === 2 || f.setTocDepth === 3 ? f.setTocDepth : 1,
   };
+  const roles = ['part', 'chapter', 'section', 'subsection', 'partIntro', 'standalone'] as const;
   const chapters: Chapter[] = (Array.isArray(raw.chapters) ? raw.chapters : []).filter(isObj).map((c) => ({
     id: str(c.id) || uid(),
     kind: pick(c.kind, ['front', 'body', 'back'] as const, 'body'),
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
+    ...(isObj(c.tocRoles) ? { tocRoles: Object.fromEntries(Object.entries(c.tocRoles).filter(([k, v]) => k.length <= 500 && roles.includes(v as typeof roles[number]))) } : {}),
   }));
   const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
     typeof i.src === 'string' && IMAGE_URL.test(i.src)

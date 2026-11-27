@@ -286,6 +286,9 @@ export interface BookSetInfo {
 /** 章節種類：書前（序、前言，用羅馬數字頁碼）、正文、書後（後記、參考文獻、附錄）。 */
 export type ChapterKind = 'front' | 'body' | 'back';
 
+/** 目錄的語意層級；與 Markdown 的 # 數量分開。 */
+export type TocRole = 'part' | 'chapter' | 'section' | 'subsection' | 'partIntro' | 'standalone';
+
 /** 一章：Markdown 原文，第一個「# 標題」就是章名。 */
 export interface Chapter {
   id: string;
@@ -293,6 +296,8 @@ export interface Chapter {
   /** 所屬分冊（從 0 起算） */
   volume: number;
   md: string;
+  /** 手動修正個別標題的目錄類型；沒有設定時自動辨識。 */
+  tocRoles?: Record<string, TocRole>;
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */

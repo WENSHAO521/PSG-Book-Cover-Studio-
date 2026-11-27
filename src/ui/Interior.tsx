@@ -5,7 +5,7 @@ import { autoSpineValue } from '../core/geometry';
 import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import { loadProject } from '../core/storage';
-import type { BibSettings, Chapter, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
+import type { BibSettings, Chapter, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project, TocRole } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, pageHTML } from '../interior/compose';
@@ -921,7 +921,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         {f.toc && (
           <>
             <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
-            <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+            <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '編與章'], [2, '到節'], [3, '到小節']]} onChange={(v) => setFront('tocDepth', v)} />
           </>
         )}
         {multi && (
@@ -930,13 +930,38 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             {f.setToc !== 'off' && (
               <>
                 <TextInput name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} onChange={(v) => setFront('setTocTitle', v)} />
-                <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
+                <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '編與章'], [2, '到節'], [3, '到小節']]} onChange={(v) => setFront('setTocDepth', v)} />
                 <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
               </>
             )}
           </>
         )}
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
+        <details className="md-help toc-roles">
+          <summary>修正本冊目錄層級</summary>
+          <p className="note">標題會自動辨識；若分類不正確，可在這裡調整。沒有錨點的下級標題在改名後需重新確認分類。</p>
+          {!ts.fresh && <p className="note">排版完成後可調整各標題。</p>}
+          {ts.fresh && (ts.result?.contents ?? []).filter((e) => e.chapter).map((e) => {
+            const role = interior.chapters.find((c) => c.id === e.chapter)?.tocRoles?.[e.key] ?? 'auto';
+            const title = `${e.num ? `${e.num} ` : ''}${e.text}`;
+            return <label key={`${e.chapter}:${e.key}`} className="toc-role-row">
+              <span>{title}</span>
+              <select className="vol-select" aria-label={`${title}的目錄層級`} value={role} onChange={(event) => {
+                const value = event.target.value as TocRole | 'auto';
+                editInterior(`tocRole.${e.chapter}`, (it) => {
+                  const c = it.chapters.find((x) => x.id === e.chapter);
+                  if (!c) return;
+                  if (value === 'auto') { if (c.tocRoles) delete c.tocRoles[e.key]; }
+                  else c.tocRoles = { ...c.tocRoles, [e.key]: value };
+                });
+              }}>
+                <option value="auto">自動辨識</option><option value="part">編</option><option value="chapter">章</option>
+                <option value="partIntro">編首語</option><option value="section">節</option><option value="subsection">小節</option>
+                <option value="standalone">前言、導論或書後</option>
+              </select>
+            </label>;
+          })}
+        </details>
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">{multi ? '各冊正文起始頁碼' : '正文起始頁碼'}</legend>

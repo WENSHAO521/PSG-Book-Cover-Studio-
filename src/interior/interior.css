@@ -161,11 +161,11 @@
 .ip-toc-vol { margin-top: 1.8em; font-family: var(--f-head); font-weight: 700; font-size: 1.15em; letter-spacing: 0.12em; border-bottom: 0.6pt solid currentColor; padding-bottom: 0.2em; }
 .ip-frame > .ip-toc-vol:first-child { margin-top: 0; }
 .ip-toc-vol + .ip-toc.l1 { margin-top: 0.6em; }
-.ip-toc-vol + .ip-toc.ip-toc-g { margin-top: 0.5em; }
-/* 總目錄「編」：退為分組標籤（灰色小字、無引線無頁碼），讓「章」成為主目 */
-.ip-toc.ip-toc-g { margin-top: 0.9em; font-size: 0.88em; font-weight: 400; font-family: inherit; opacity: 0.55; }
-.ip-frame > .ip-toc.ip-toc-g:first-child { margin-top: 0; }
-.ip-toc.ip-toc-g + .ip-toc.l1 { margin-top: 0.1em; }
+.ip-toc.role-part { margin-top: 1em; font-size: 1.04em; font-weight: 700; }
+.ip-frame > .ip-toc.role-part:first-child { margin-top: 0; }
+.ip-toc.role-chapter.in-part, .ip-toc.role-partIntro.in-part { padding-left: 1.5em; }
+.ip-toc.role-section.in-part { padding-left: 3em; }
+.ip-toc.role-subsection.in-part { padding-left: 4.5em; }
 .ip-toc-n { flex: none; margin-right: 0.35em; }
 .ip-toc-t { flex: 0 1 auto; min-width: 0; }
 .ip-toc-d { flex: 1 1 0; min-width: 1.5em; align-self: baseline; height: 0.2em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) left center / 0.5em 0.2em repeat-x; opacity: 0.7; }
@@ -561,9 +561,11 @@
 .ip-book.is-vertical .ip-toc.l3 { padding: 0; padding-inline-start: 4em; }
 .ip-book.is-vertical .ip-toc-vol { margin: 0; margin-block-start: 1.8em; margin-block-end: 0.35em; padding: 0; padding-block-end: 0.3em; border: 0; border-block-end: 0.6pt solid currentColor; }
 .ip-book.is-vertical .ip-frame > .ip-toc-vol:first-child { margin-block-start: 0; }
-.ip-book.is-vertical .ip-toc-vol + .ip-toc.ip-toc-g { margin-block-start: 0.5em; }
-.ip-book.is-vertical .ip-toc.ip-toc-g { margin: 0; margin-block-start: 0.9em; }
-.ip-book.is-vertical .ip-toc.ip-toc-g + .ip-toc.l1 { margin-block-start: 0.1em; }
+.ip-book.is-vertical .ip-toc.role-part { margin: 0; margin-block-start: 1em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.role-part:first-child { margin-block-start: 0; }
+.ip-book.is-vertical .ip-toc.role-chapter.in-part, .ip-book.is-vertical .ip-toc.role-partIntro.in-part { padding: 0; padding-inline-start: 1.5em; }
+.ip-book.is-vertical .ip-toc.role-section.in-part { padding: 0; padding-inline-start: 3em; }
+.ip-book.is-vertical .ip-toc.role-subsection.in-part { padding: 0; padding-inline-start: 4.5em; }
 .ip-book.is-vertical .ip-toc-n { margin: 0; margin-inline-end: 0.35em; }
 .ip-book.is-vertical .ip-toc-d { align-self: stretch; width: auto; height: auto; min-width: 0; min-height: 1.5em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) center top / 0.2em 0.5em repeat-y; }
 .ip-book.is-vertical .ip-toc-p { min-width: 0; min-height: 1.5em; text-align: end; }
