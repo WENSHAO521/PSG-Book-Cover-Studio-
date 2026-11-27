@@ -3,6 +3,7 @@ import './masters.css';
 import { CATALOG, SERIES, type CatalogEntry } from './catalog';
 import { SPECS, type MasterSpec } from './specs';
 import { inkLandscape, plumBranch, waveEngraving, nebula, skyline, leafPlate, specimenPlate, dunhuangPlate, abstractWork, artLayer } from './paint';
+import { patternBand, rubbing, hall, gate, bamboo, leafCluster, dotMatrix, isoCube, flowLines, arcs, gridBlock, worldDots, globe, softRidges } from './paint2';
 import { PARAS, QUOTE, QUOTE_SRC, NOTES, TOC, TABLE } from './content';
 import { seal, huizhouElevation, caisson, chartRose, starChart, abstractComposition, sampleChart, } from './art';
 
@@ -84,7 +85,7 @@ function page(s: MasterSpec, side: Side, o: PageOpt): string {
       <div class="main"><div class="flow">${o.body}</div>${o.notes ? `<div class="fn">${o.notes}</div>` : ''}</div>
       ${o.side !== undefined ? `<div class="sidecol">${o.side}</div>` : ''}
     </div>` : '';
-  return `<section class="page ${side} ${o.cls ?? ''}" data-master="${ce.id}">${o.free ?? ''}${rh}${block}${folio}</section>`;
+  return `<section class="page ${side} ${o.cls ?? ''} ${s.tone ?? ''} ${s.cols === 2 ? 'cols-2' : ''}" data-master="${ce.id}">${o.free ?? ''}${rh}${block}${folio}</section>`;
 }
 
 function paras(from = 0, n = PARAS.length, indentFirst = true): string {
@@ -137,6 +138,34 @@ const ARTS: Record<string, { name: string; w: number; h: number; make: (w: numbe
   'A47-arts-artwork': { name: '抽象作品（原創）', w: 210, h: 270, make: (w, h) => abstractWork(w, h) },
   'A48-natural-leaf': { name: '葉片與葉脈', w: 190, h: 162, make: (w, h) => leafPlate(w, h, { seed: 51 }) },
   'A48-natural-specimen': { name: '葉形標本線圖', w: 152, h: 150, make: (w, h) => specimenPlate(w, h) },
+  'A02-yunzhang-band': { name: '深青回紋直條', w: 26, h: 240, make: (w, h) => patternBand(w, h, 'meander', '#d9cfb4', '#1f4e5a') },
+  'A03-shuyuan-circle': { name: '圓窗淡墨山水', w: 70, h: 70, make: (w, h) => inkLandscape(w, h, { seed: 5, layers: 4, top: 0.22, base: 1.05, peak: 0.6 }) },
+  'A04-jinshi-rubbing': { name: '拓片紋理條', w: 18, h: 240, make: (w, h) => rubbing(w, h) },
+  'A06-gezhi-landscape': { name: '淡藍山水', w: 170, h: 70, make: (w, h) => inkLandscape(w, h, { seed: 61, layers: 4, far: '#c9d6e6', ink: '#3d6a98', top: 0.12, peak: 0.18 }) },
+  'A07-boya-ridges': { name: '淡墨遠山', w: 176, h: 58, make: (w, h) => inkLandscape(w, h, { seed: 70, layers: 4, far: '#d3cfc8', ink: '#6d6a64', top: 0.1, peak: 0.55, trees: false }) },
+  'A08-xueyuan-hall': { name: '學院殿堂線描', w: 128, h: 62, make: (w, h) => hall(w, h, { ink: '#1b3a6b', style: 'academy', bays: 7 }) },
+  'A12-guancha-arcs': { name: '暖灰同心弧', w: 185, h: 120, make: (w, h) => arcs(w, h, ['#efe6d8', '#e6d9c4', '#dccbb0', '#cdb894'], { cx: 1.05, cy: 1.35, band: 9 }) },
+  'A14-celue-grid': { name: '幾何網格與斜塊', w: 185, h: 92, make: (w, h) => gridBlock(w, h, '#2c6fb7') },
+  'A15-pinggu-dots': { name: '朱色點陣', w: 92, h: 92, make: (w, h) => dotMatrix(w, h, '#b23a2a') },
+  'A16-moxing-cube': { name: '線框立方體', w: 46, h: 46, make: (w, h) => isoCube(w, h, '#222831') },
+  'A18-modian-landscape': { name: '淡墨遠山（墨典）', w: 150, h: 92, make: (w, h) => inkLandscape(w, h, { seed: 44, layers: 5, top: 0.15, peak: 0.4 }) },
+  'A19-yaji-bamboo': { name: '墨竹', w: 72, h: 120, make: (w, h) => bamboo(w, h) },
+  'A20-cangshu-band': { name: '深朱錢紋條', w: 30, h: 240, make: (w, h) => patternBand(w, h, 'coin', '#c9a45c', '#7f1d1d') },
+  'A21-fengwu-landscape': { name: '山川與聚落', w: 185, h: 130, make: (w, h) => inkLandscape(w, h, { seed: 18, layers: 6, far: '#bccbc3', ink: '#2e4a3f', top: 0.1, peak: 0.62 }) },
+  'A22-boya-flower': { name: '淡紫花枝', w: 110, h: 100, make: (w, h) => plumBranch(w, h, { seed: 22, blossom: '#8e7cc3', ink: '#5b5560' }) },
+  'A23-shiyi-vine': { name: '米色卷草條', w: 20, h: 210, make: (w, h) => patternBand(w, h, 'vine', '#a88a5a', '#f1e9d8') },
+  'A24-shilun-hall': { name: '殿堂水墨立面', w: 170, h: 78, make: (w, h) => hall(w, h, { wash: true, ink: '#2a2826' }) },
+  'A26-eh-ridges': { name: '藍色淡山', w: 156, h: 60, make: (w, h) => inkLandscape(w, h, { seed: 9, layers: 4, far: '#cfd9e7', ink: '#2c4f80', top: 0.1, trees: false }) },
+  'A28-ma-arcs': { name: '藍色同心弧帶', w: 170, h: 110, make: (w, h) => arcs(w, h, ['#1f4e8c', '#2a6fb0', '#5d93c9', '#a9c6e4'], { cx: 1.0, cy: 1.3, band: 8 }) },
+  'A30-global-map': { name: '世界陸地點陣', w: 170, h: 66, make: (w, h) => worldDots(w, h, '#3e6d8e') },
+  'A31-inter-flow': { name: '灰色流線', w: 176, h: 120, make: (w, h) => flowLines(w, h, '#5a6b7a') },
+  'A32-intl-globe': { name: '線描地球', w: 92, h: 92, make: (w, h) => globe(w, h, '#3b5b7a') },
+  'A33-hexu-gate': { name: '朱色鳥居', w: 64, h: 48, make: (w, h) => gate(w, h) },
+  'A34-dongya-plum': { name: '朱色短梅枝', w: 100, h: 96, make: (w, h) => plumBranch(w, h, { seed: 34, scale: 0.85 }) },
+  'A36-choson-hall': { name: '韓式殿堂立面', w: 170, h: 72, make: (w, h) => hall(w, h, { style: 'kr', ink: '#2a2a2a' }) },
+  'A38-keji-flow': { name: '光點流線', w: 185, h: 110, make: (w, h) => flowLines(w, h, '#6fa8ff', { count: 26, amp: 8, dots: '#cfe6ff' }) },
+  'A39-shengtai-leaves': { name: '綠葉疊印', w: 110, h: 100, make: (w, h) => leafCluster(w, h, ['#7fb069', '#a7c957', '#4f8a3c', '#c5d86d']) },
+  'A40-zonghe-ridges': { name: '淡紫山形', w: 170, h: 80, make: (w, h) => softRidges(w, h, ['#ebe6f4', '#d6cdea', '#bcaedd', '#9b8bc8']) },
 };
 
 function art(id: string, style: string): string {
@@ -144,9 +173,79 @@ function art(id: string, style: string): string {
   return artLayer(a.make(a.w, a.h), style, id);
 }
 
+
+/* ---------------- 常規母版：參數化章首構圖 ---------------- */
+
+function genericOpening(s: MasterSpec): string {
+  const L = s.layout!;
+  const c = s.chapter;
+  const [W, H] = s.trim;
+  const A = (id: string | undefined) => (id ? ARTS[id] : undefined);
+  const latinLab = /^[A-Za-z]/.test(c.label);
+  const lab = c.label ? `<div class="lab${latinLab ? ' lab-latin' : ''}">${esc(c.label)}${latinLab ? ` <b>${esc(c.num)}</b>` : ''}</div>` : '';
+  const en = c.en ? `<div class="en">${esc(c.en)}</div>` : '';
+  const extra = (c.abstract ? `<p class="abs">${esc(c.abstract)}</p>` : '') + (c.epigraph ? `<p class="epi">${br(c.epigraph)}</p>` : '');
+  const title = (style: string, cls = '') => `<div class="g-title ${cls}" style="${style}">${lab}<h1>${esc(c.title)}</h1>${en}${extra}</div>`;
+  const sz = L.size ?? 60;
+  let free = '';
+  let cls = 'opening';
+  switch (L.kind) {
+    case 'bottom-art':
+      free = `${title(`top:34mm;left:var(--L);right:var(--R)`)}${art(L.art!, `left:0;right:0;bottom:0;height:${sz}mm`)}`;
+      break;
+    case 'band': {
+      const band = L.band === 'art' ? art(L.art!, `left:0;top:0;bottom:0;width:${sz}mm`) : `<div class="g-band deco" style="width:${sz}mm">${L.bandText || sz < 15 || !/^\d+$/.test(c.num) ? '' : `<span class="g-band-no">${esc(c.num)}</span>`}</div>`;
+      const vt = L.bandText ? `<div class="g-vtext" style="width:${sz}mm">${esc(L.bandText)}</div>` : '';
+      const tail = L.band === 'solid' && L.art ? art(L.art, `right:0;bottom:0;width:${A(L.art)!.w}mm;height:${A(L.art)!.h}mm`) : '';
+      free = `${band}${vt}${tail}${title(`top:40mm;left:calc(${sz}mm + 14mm);right:var(--R)`)}`;
+      break;
+    }
+    case 'giant':
+      free = `${sz > 0 && sz < 10 ? `<div class="g-strip deco" style="width:${sz}mm"></div>` : ''}<div class="g-num nf-${L.numFont ?? 'serif'}">${esc(c.num)}</div>${title(`top:84mm;left:var(--L);right:var(--R)`)}`;
+      break;
+    case 'object':
+      free = `${art(L.art!, `left:calc(50% - ${sz / 2}mm);top:42mm;width:${sz}mm;height:${sz}mm`)}${title(`top:${42 + sz + 14}mm;left:var(--L);right:var(--R)`, 'center')}`;
+      break;
+    case 'split':
+      free = `<div class="g-split deco" style="width:${sz}mm"><span>${esc(c.num)}</span></div>${title(`top:${H * 0.42}mm;left:calc(${sz}mm + 12mm);right:var(--R)`)}`;
+      break;
+    case 'dark':
+      cls = 'opening dark';
+      free = `${art(L.art!, `left:0;right:0;bottom:0;height:${sz}mm`)}${title(`top:40mm;left:var(--L);right:var(--R)`, 'on-dark')}`;
+      break;
+    case 'corner': {
+      const a = A(L.art)!;
+      free = `${art(L.art!, `left:0;top:0;width:${a.w}mm;height:${a.h}mm`)}${title(`top:${Math.max(a.h + 8, H * 0.5)}mm;left:calc(var(--L) + 2em);right:var(--R)`)}`;
+      break;
+    }
+    case 'circle':
+      free = `${title(`top:36mm;left:var(--L);right:var(--R)`, 'center')}<div class="g-circle deco" style="left:calc(50% - ${sz / 2}mm);top:${H - sz - 46}mm;width:${sz}mm;height:${sz}mm">${ARTS[L.art!]!.make(sz, sz)}</div>`;
+      break;
+    case 'disc':
+      free = `<div class="g-disc deco" style="left:calc(50% - ${sz / 2}mm);top:34mm;width:${sz}mm;height:${sz}mm"></div>${title(`top:${34 + sz + 16}mm;left:var(--L);right:var(--R)`, 'center')}`;
+      break;
+    case 'english':
+      free = `${title(`top:40mm;left:var(--L);right:var(--R)`, 'latin')}${L.art ? art(L.art, `left:0;right:0;bottom:0;height:${sz}mm`) : ''}`;
+      break;
+    case 'top-art': {
+      const a = A(L.art)!;
+      free = `${art(L.art!, `left:calc(50% - ${a.w / 2}mm);top:22mm;width:${a.w}mm;height:${a.h}mm`)}${title(`top:${22 + a.h + 20}mm;left:var(--L);right:var(--R)`)}`;
+      break;
+    }
+    case 'torii': {
+      const a = A(L.art)!;
+      free = `<i class="g-vrule deco" style="left:var(--L);top:36mm;height:52mm"></i>${title(`top:36mm;left:calc(var(--L) + 7mm);right:var(--R)`)}${art(L.art!, `left:calc(50% - ${a.w / 2}mm);bottom:22mm;width:${a.w}mm;height:${a.h}mm`)}`;
+      break;
+    }
+  }
+  void W;
+  return page(s, 'verso', { cls: `${cls} g-op k-${L.kind}`, free });
+}
+
 /* ---------------- 各母版：章首頁構圖 ---------------- */
 
 function opening(s: MasterSpec): string {
+  if (s.layout) return genericOpening(s);
   const c = s.chapter;
   const title = (c.titleLines ?? [c.title]).map(esc).join('<br>');
   const abs = c.abstract ? `<p class="abs">${esc(c.abstract)}</p>` : '';
@@ -252,7 +351,7 @@ function opening(s: MasterSpec): string {
 
 function sideOrAside(s: MasterSpec, k: number): string | undefined {
   if (s.cols === 'side') return sideNotes(k, 2);
-  if (s.cols === 'aside') return `<aside class="box"><h5>案例\u3000${s.id === 'psg-creative-arts' ? '作品並置' : '四城比較'}</h5><p>${esc(PARAS[3]!.slice(0, 92))}……</p><dl><dt>研究時段</dt><dd>2010–2022（示意）</dd><dt>資料</dt><dd>規劃文件、實地觀察</dd></dl></aside>`;
+  if (s.cols === 'aside') return `<aside class="box"><h5>${s.asideTitle ?? `案例\u3000${s.id === 'psg-creative-arts' ? '作品並置' : '四城比較'}`}</h5><p>${esc(PARAS[3]!.slice(0, 92))}……</p><dl><dt>研究時段</dt><dd>2010–2022（示意）</dd><dt>資料</dt><dd>規劃文件、實地觀察</dd></dl></aside>`;
   return undefined;
 }
 
@@ -316,6 +415,7 @@ function figureVerso(s: MasterSpec): string {
     case 'psg-jingwei':
       return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="chartfig">${sampleChart(geometry(s).mainW, 62, s.accent2!, s.accent)}${cap('圖 1-1', '樣張示意圖表：年度案件數與處理率', '資料純屬示意')}</figure>${paras(3, 4)}`, side: sideNotes(0, 1) });
     default:
+      if (s.figure?.kind === 'art') { const fa = ARTS[s.figure.art]!; return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="plate"><div class="plate-art" style="height:${s.figure.h}mm">${fa.make(geometry(s).mainW, s.figure.h)}</div>${cap('圖 1-1', s.figure.caption)}</figure>${paras(3, 4)}`, side: sideOrAside(s, 1) }); }
       return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="chartfig">${sampleChart(geometry(s).mainW, 60, '#b9b6b0', s.accent)}${cap('圖 1-1', '樣張示意圖表：年度案件數與處理率', '資料純屬示意')}</figure>${paras(3, 4)}` });
   }
 }
@@ -370,7 +470,7 @@ function masterSection(ce: CatalogEntry): string {
     </article>`;
   }
   return `<article class="m-full" data-series="${ce.series}" id="${ce.id}">
-    <header><span class="no">${String(ce.no).padStart(2, '0')}</span><h2>${esc(ce.name)} · ${esc(ce.sub)}</h2><span class="en">${esc(ce.en)}</span><span class="badge ok">第一批樣張 · 待美術審閱</span></header>
+    <header><span class="no">${String(ce.no).padStart(2, '0')}</span><h2>${esc(ce.name)} · ${esc(ce.sub)}</h2><span class="en">${esc(ce.en)}</span><span class="badge ok">${ce.stage === 'sample' ? '第一批' : '第二批'}樣張 · 待審閱</span></header>
     <div class="m-row">
       ${concept}
       <div class="m-meta">

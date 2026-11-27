@@ -94,8 +94,8 @@ sup.fr { font-size: .62em; line-height: 0; vertical-align: .55em; margin-left: .
 .sidecol .mn b { color: var(--accent); margin-right: .4em; font-family: 'QJ Latin Sans', sans-serif; }
 
 /* 雙欄 */
-.page[data-master='psg-maritime'] .flow { column-count: 2; column-gap: var(--gut); column-fill: auto; }
-.page[data-master='psg-maritime'] .flow h2, .page[data-master='psg-maritime'] .flow figure, .page[data-master='psg-maritime'] .flow .legend { column-span: all; }
+.page.cols-2 .flow { column-count: 2; column-gap: var(--gut); column-fill: auto; }
+.page.cols-2 .flow h2, .page.cols-2 .flow figure, .page.cols-2 .flow .legend { column-span: all; }
 
 /* 圖、表 */
 figure { margin: 0; }
@@ -330,3 +330,53 @@ body.shot .spreads { overflow: visible; }
 .art { position: absolute; overflow: hidden; }
 .art > svg { width: 100%; height: 100%; }
 .imgspread .art { inset: 0; }
+
+/* ---------------- 常規母版：參數化章首 ---------------- */
+.g-title { position: absolute; font-family: var(--f-head); }
+.g-title .lab { color: var(--accent); font-size: 10pt; letter-spacing: .5em; font-weight: 500; }
+.g-title .lab b { font-weight: 600; letter-spacing: 0; }
+.g-title h1 { margin: 6mm 0 0; font: 700 22pt/1.4 var(--f-head); letter-spacing: .08em; color: var(--ink); }
+.g-title .en { margin-top: 2mm; font: italic 400 11pt/1.4 'QJ Latin Serif', serif; color: var(--accent); }
+.g-title .abs { margin: 7mm 0 0; max-width: 112mm; font: 400 9pt/1.85 var(--f-body); color: #4a4a4a; }
+.g-title .epi { margin: 12mm 0 0 24mm; font: 400 9pt/2 'LXGW WenKai TC', serif; color: #555; }
+.g-title.center { text-align: center; }
+.g-title.center .abs { margin-left: auto; margin-right: auto; }
+.g-title.center .epi { margin-left: 0; }
+.g-title.on-dark h1 { color: #fff; font-weight: 300; }
+.g-title.on-dark .abs { color: #b9c6dc; }
+.g-title.on-dark .lab { color: #8fb3e0; }
+.g-title.latin .lab { font: italic 400 15pt/1 'QJ Latin Serif', 'Noto Serif', serif; letter-spacing: .02em; }
+.g-title.latin h1 { font: 400 24pt/1.25 'QJ Latin Serif', 'Noto Serif', serif; letter-spacing: 0; }
+.g-title.latin .en { font: 500 10.5pt/1.5 'Noto Serif TC', serif; font-style: normal; color: #555; letter-spacing: .2em; margin-top: 4mm; }
+.g-band { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.g-band-no { position: absolute; left: 0; right: 0; top: 34mm; text-align: center; color: #fff; font: 300 28pt/1 'QJ Latin Sans', 'Noto Sans TC', sans-serif; }
+.g-vtext { position: absolute; left: 0; top: 34mm; writing-mode: vertical-rl; display: flex; align-items: center; color: #f6efe0; font: 600 12pt/1 'Noto Serif TC', serif; letter-spacing: .6em; }
+.g-strip { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.g-num { position: absolute; left: var(--L); top: 30mm; color: var(--accent); line-height: 1; }
+.g-num.nf-serif { font: 400 76pt/1 'QJ Latin Serif', 'Noto Serif', serif; }
+.g-num.nf-light { font: 200 96pt/1 'QJ Latin Sans', 'Noto Sans', sans-serif; color: var(--ink); }
+.g-num.nf-light::after { content: ''; display: block; width: 18mm; border-top: .4pt solid var(--ink); margin-top: 6mm; }
+.g-split { position: absolute; left: 0; top: 0; bottom: 0; background: var(--accent); }
+.g-split span { position: absolute; left: 0; right: 0; bottom: 30mm; text-align: center; color: #fff; font: 300 54pt/1 'QJ Latin Sans', 'Noto Sans TC', sans-serif; }
+.g-circle { position: absolute; border-radius: 50%; overflow: hidden; box-shadow: 0 0 0 .4pt var(--accent), 0 0 0 2.4mm #fff, 0 0 0 2.8mm var(--accent); }
+.g-circle svg { width: 100%; height: 100%; display: block; }
+.g-disc { position: absolute; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #f3e6c4, #dcc28a 70%, #cfb276); opacity: .85; }
+.g-vrule { position: absolute; width: 0; border-left: 1.2pt solid var(--accent); }
+.page.dark.k-dark { background: var(--accent2); }
+.plate-art { position: relative; overflow: hidden; margin-bottom: 1mm; }
+.plate-art svg { width: 100%; height: 100%; display: block; }
+
+/* 細部語氣 */
+.left-heads .flow h2 { text-align: left; }
+.center-heads .flow h3 { text-align: center; }
+.tight .fn { font-size: 7.5pt; line-height: 11.5pt; }
+.latin .rh { font-variant: small-caps; letter-spacing: .14em; }
+.latin .flow h2 { font-family: 'QJ Latin Serif', 'Noto Serif TC', serif; font-weight: 600; }
+.rh-no { margin-right: 0; }
+.page.paper.k-circle, .page[data-master='psg-shuyuan'].opening { background: #fff; }
+body.paper .page[data-master='psg-shuyuan'] { background: #f7f1e3; }
+body.nodeco .g-title * { color: var(--ink) !important; }
+.g-vtext { top: 30mm; padding: 6mm 0; background: var(--accent); }
+.g-title .lab-latin { font: italic 400 13pt/1 'QJ Latin Serif', 'Noto Serif', serif; letter-spacing: .02em; }
+.latin .g-title h1 { font: 400 24pt/1.25 'QJ Latin Serif', 'Noto Serif', serif; letter-spacing: 0; }
+.latin .g-title .en { font: 500 10.5pt/1.5 'Noto Serif TC', serif; font-style: normal; color: #555; letter-spacing: .2em; margin-top: 4mm; }

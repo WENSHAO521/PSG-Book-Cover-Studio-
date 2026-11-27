@@ -32,7 +32,32 @@ export interface MasterSpec {
   decisions: string[];
   /** 研究參照（排印原理，不複製） */
   refs: string[];
+  /** 常規母版用的章首構圖參數（特色母版各自寫在 main.ts） */
+  layout?: Layout;
+  /** 側欄方塊標題（cols 為 aside 時） */
+  asideTitle?: string;
+  /** 專業圖文對頁左頁：chart 統計圖；art 插畫圖版（指定 ARTS 編號） */
+  figure?: { kind: 'chart' } | { kind: 'art'; art: string; caption: string; h: number };
+  /** 額外的 CSS class，用於標題、書眉等細部 */
+  tone?: string;
 }
+
+export type LayoutKind = 'bottom-art' | 'band' | 'giant' | 'object' | 'split' | 'dark' | 'corner' | 'circle' | 'disc' | 'english' | 'top-art' | 'torii';
+export interface Layout {
+  kind: LayoutKind;
+  /** 插畫編號（ARTS） */
+  art?: string;
+  /** 插畫高（mm），或色帶寬 */
+  size?: number;
+  /** 色帶內容：純色或插畫 */
+  band?: 'solid' | 'art';
+  /** 色帶內反白直書文字 */
+  bandText?: string;
+  /** 大數字樣式 */
+  numFont?: 'serif' | 'sans' | 'light';
+}
+
+import { SPECS2 } from './specs2';
 
 export const SPECS: Record<string, MasterSpec> = {
   'psg-wenheng': {
@@ -182,4 +207,5 @@ export const SPECS: Record<string, MasterSpec> = {
     ],
     refs: ['植物誌與博物圖譜的圖版、標本標籤與分類索引體例', '自然科普圖書的模組化圖文'],
   },
+  ...SPECS2,
 };

@@ -8,10 +8,10 @@
  */
 
 let uid = 0;
-const nid = (p: string) => `${p}${++uid}`;
-const f = (n: number) => +n.toFixed(2);
+export const nid = (p: string) => `${p}${++uid}`;
+export const f = (n: number) => +n.toFixed(2);
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0;
   return () => {
     a = (a + 0x6d2b79f5) >>> 0;
@@ -23,7 +23,7 @@ function rng(seed: number) {
 }
 
 /** 一維中點位移分形：回傳 2^n+1 個點，值約在 -1..1 */
-function fractal(n: number, rough: number, r: () => number): number[] {
+export function fractal(n: number, rough: number, r: () => number): number[] {
   const N = 2 ** n;
   const a = new Array<number>(N + 1).fill(0);
   a[0] = r() * 2 - 1;
@@ -39,11 +39,11 @@ function fractal(n: number, rough: number, r: () => number): number[] {
   return a;
 }
 
-const svg = (w: number, h: number, body: string, cls = 'deco paint') =>
+export const svg = (w: number, h: number, body: string, cls = 'deco paint') =>
   `<svg class="${cls}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;display:block" aria-hidden="true">${body}</svg>`;
 
 /** 紙上墨色：邊緣滲化＋濃淡不均 */
-function inkFilter(id: string, disp = 1.6, freq = 0.05, seed = 3) {
+export function inkFilter(id: string, disp = 1.6, freq = 0.05, seed = 3) {
   return `<filter id="${id}" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
     <feTurbulence type="fractalNoise" baseFrequency="${freq}" numOctaves="4" seed="${seed}" result="n"/>
     <feDisplacementMap in="SourceGraphic" in2="n" scale="${disp}" xChannelSelector="R" yChannelSelector="G" result="d"/>
@@ -422,7 +422,7 @@ export function skyline(w: number, h: number, o: { seed?: number; near?: boolean
 
 interface LeafOpt { seed?: number; fill?: boolean; color?: string; dark?: string; vein?: string; ratio?: number; lobes?: number }
 
-function leafShape(cx: number, cy: number, L: number, ang: number, o: LeafOpt) {
+export function leafShape(cx: number, cy: number, L: number, ang: number, o: LeafOpt) {
   const r = rng(o.seed ?? 51);
   const ratio = o.ratio ?? 0.42;
   const ca = Math.cos(ang);
@@ -450,7 +450,7 @@ function leafShape(cx: number, cy: number, L: number, ang: number, o: LeafOpt) {
   return { outline, P, half, mid, r, L };
 }
 
-function leafVeins(s: ReturnType<typeof leafShape>, vein: string, scale: number) {
+export function leafVeins(s: ReturnType<typeof leafShape>, vein: string, scale: number) {
   const { P, half, r, L } = s;
   const out: string[] = [];
   // 中肋（漸細）
