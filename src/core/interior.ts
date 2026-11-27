@@ -79,7 +79,7 @@ const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|�
 export const isUnnumbered = (title: string) => UNNUMBERED.test(title.trim().replace(/^[\s\u3000]+/, ''));
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
-const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*[章篇編编部卷講讲課课])|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
+const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
 export function splitOwnNumber(title: string): { label: string; title: string } | null {
   const m = OWN_NUMBER.exec(title.trim());
   if (!m || m[0].trim().length >= title.trim().length) return null;
@@ -179,6 +179,19 @@ const num = (v: unknown, fallback: number, min: number, max: number) =>
 const pick = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
+const HEAD_SOURCES = ['book', 'volume', 'part', 'chapter', 'section', 'custom', 'none'] as const;
+/** 書眉與頁碼的進階設定：舊書稿沒有這些欄位，就不寫進去，排版結果不變。 */
+function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
+  const out: Partial<InteriorLayout> = {};
+  if (HEAD_SOURCES.includes(l.headVerso as never)) out.headVerso = l.headVerso as InteriorLayout['headVerso'];
+  if (HEAD_SOURCES.includes(l.headRecto as never)) out.headRecto = l.headRecto as InteriorLayout['headRecto'];
+  if (typeof l.headCustom === 'string') out.headCustom = l.headCustom.slice(0, 80);
+  if (l.folioStyle === 'roman' || l.folioStyle === 'arabic') out.folioStyle = l.folioStyle;
+  if (typeof l.folioPrefix === 'string') out.folioPrefix = l.folioPrefix.slice(0, 8);
+  if (typeof l.folioSuffix === 'string') out.folioSuffix = l.folioSuffix.slice(0, 8);
+  return out;
+}
+
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
   if (!isObj(raw)) return undefined;
   const l = isObj(raw.layout) ? raw.layout : {};
@@ -201,7 +214,8 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     headingNumbers: typeof l.headingNumbers === 'boolean' ? l.headingNumbers : d.headingNumbers,
     noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
     runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
-    folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer'] as const, d.folio),
+    folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer', 'bottom-inner', 'top-inner'] as const, d.folio),
+    ...optionalHeads(l),
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
     floatFigures: typeof l.floatFigures === 'boolean' ? l.floatFigures : d.floatFigures,
@@ -231,6 +245,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     kind: pick(c.kind, ['front', 'body', 'back'] as const, 'body'),
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
+    ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
   }));
   const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
     typeof i.src === 'string' && IMAGE_URL.test(i.src)

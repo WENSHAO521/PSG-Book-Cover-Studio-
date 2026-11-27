@@ -7,6 +7,7 @@ import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } fr
 import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
 import { findImage, splitOwnNumber } from '../core/interior';
+import { chapterRole } from '../core/structure';
 import { parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
@@ -113,6 +114,8 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
 export interface PreparedChapter {
   id: string;
   kind: ChapterKind;
+  /** 編首頁：不佔章號，標題排成整頁 */
+  part?: boolean;
   /** 正文章序（1 起），書前書後為 0 */
   number: number;
   label: string;
@@ -219,7 +222,9 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const en = layout.template === 'western';
   const own = splitOwnNumber(parsed.titleText);
   // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
-  const label = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
+  const part = chapterRole(ch) === 'part';
+  // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
+  const label = own ? own.label : ch.kind === 'body' && !part ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? [{ t: own.title }] : parsed.title, terms);
@@ -236,13 +241,13 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
   const text = [title, label, ...blocks.map((b) => (b.type === 'para' || b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
-  return { id: ch.id, kind: ch.kind, number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
+  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
 export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
-  return `<header class="ip-chead kind-${c.kind}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
 // ---------- 頁面資料 ----------
@@ -266,6 +271,8 @@ export interface HeadingMark {
   num: string;
   /** 在本章第幾頁（0 起） */
   page: number;
+  /** 編名（目錄裡排得比章名醒目） */
+  part?: boolean;
 }
 
 export interface ChapterLayout {
@@ -409,7 +416,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cols = layout.columns;
   const en = layout.template === 'western';
   const pages: PageData[] = [];
-  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0 }];
+  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
   let page: PageData;
   let fi = 0;

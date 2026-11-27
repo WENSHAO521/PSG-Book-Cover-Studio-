@@ -4,10 +4,10 @@ import { createPortal } from 'react-dom';
 import { autoSpineValue } from '../core/geometry';
 import { bibOf, chapterTitle, countMatches, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
-import type { BibSettings, Chapter, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
+import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedVolume } from '../interior/compose';
-import { findPageIndex, pageHTML } from '../interior/compose';
+import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
 import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
@@ -694,6 +694,21 @@ function Segmented<T extends string | number>({ label, value, options, onChange 
   );
 }
 
+const HEAD_OPTIONS: [HeadSource, string][] = [['book', '書名'], ['volume', '冊名'], ['part', '編名'], ['chapter', '章名'], ['section', '節名'], ['custom', '自訂文字'], ['none', '不要書眉']];
+const FOLIO_MARKS: [string, string][] = [['|', '只有數字'], ['— | —', '— 12 —'], ['- | -', '- 12 -'], ['〔|〕', '〔12〕'], ['第 | 頁', '第 12 頁']];
+
+function SelectField<T extends string>({ name, label, value, options, onChange }: { name: string; label: string; value: T; options: [T, string][]; onChange: (v: T) => void }) {
+  return (
+    <Field name={name} label={label}>
+      {(id) => (
+        <select id={id} className="input" value={value} onChange={(e) => onChange(e.target.value as T)}>
+          {options.map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+      )}
+    </Field>
+  );
+}
+
 function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: ReactNode }) {
   return (
     <div className="toggle-field">
@@ -781,8 +796,30 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>
       <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
-        <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
-        <Segmented label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['top-outer', '上方外側']]} onChange={(v) => set('folio', v)} />
+        <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"
+          onChange={(on) => editInterior('layout.heads', (it) => {
+            const [v, r] = headSources(it.layout);
+            if (on) { it.layout.headVerso = v === 'none' ? 'book' : v; it.layout.headRecto = r === 'none' ? 'chapter' : r; }
+            else { delete it.layout.headVerso; delete it.layout.headRecto; }
+          })} />
+        {l.headVerso || l.headRecto ? (
+          <>
+            <div className="field-pair">
+              <SelectField name="layout.headVerso" label="偶數頁（左）書眉" value={l.headVerso ?? 'book'} options={HEAD_OPTIONS} onChange={(v) => set('headVerso', v)} />
+              <SelectField name="layout.headRecto" label="奇數頁（右）書眉" value={l.headRecto ?? 'chapter'} options={HEAD_OPTIONS} onChange={(v) => set('headRecto', v)} />
+            </div>
+            {(l.headVerso === 'custom' || l.headRecto === 'custom') && <TextInput name="layout.headCustom" label="自訂書眉文字" value={l.headCustom ?? ''} onChange={(v) => set('headCustom', v)} placeholder="例如：叢書名" />}
+          </>
+        ) : (
+          <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
+        )}
+        <SelectField name="layout.folio" label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['bottom-inner', '下方內側'], ['top-outer', '上方外側'], ['top-inner', '上方內側']]} onChange={(v) => set('folio', v)} />
+        <div className="field-pair">
+          <SelectField name="layout.folioStyle" label="正文頁碼" value={l.folioStyle ?? 'arabic'} options={[['arabic', '阿拉伯數字 1 2 3'], ['roman', '羅馬數字 i ii iii']]} onChange={(v) => editInterior('layout.folioStyle', (it) => { if (v === 'arabic') delete it.layout.folioStyle; else it.layout.folioStyle = v; })} />
+          <SelectField name="layout.folioMark" label="頁碼符號" value={`${l.folioPrefix ?? ''}|${l.folioSuffix ?? ''}`} options={FOLIO_MARKS}
+            onChange={(v) => editInterior('layout.folioMark', (it) => { const [a, b] = v.split('|'); if (a) it.layout.folioPrefix = a; else delete it.layout.folioPrefix; if (b) it.layout.folioSuffix = b; else delete it.layout.folioSuffix; })} />
+        </div>
+        <p className="field-hint">頁碼符號只加在頁面上，目錄與索引照樣只寫數字。章首頁與目錄首頁在頁碼放上方時不印頁碼，但照樣計數。</p>
       </Fold>
     </>
   );

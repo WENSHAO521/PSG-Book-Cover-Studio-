@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { chapterTitle, findImage, wordCount } from '../../core/interior';
+import { chapterTitle, ensureInterior, findImage, wordCount } from '../../core/interior';
+import { chapterRole, detectRole, firstTitle, roleStatus } from '../../core/structure';
 import { volumeName } from '../../core/project';
-import type { ChapterKind, Interior, Project } from '../../core/types';
+import type { Chapter, ChapterKind, Interior, Project } from '../../core/types';
 import { figureRefs } from '../../interior/check';
 import { useEditor } from '../store';
 
@@ -24,9 +25,18 @@ export function sectionHeadings(md: string): string[] {
 /**
  * 全書結構：冊 → 書前／正文／書後 → 章 → 節。
  * 點章節打開稿件；其他冊的章節先切到那一冊。
+ * 正文的一級標題可能是編或章：自動判定只採用有明確編號的編，說不準的標「待確認」，可手動指定（不改原稿標題）。
  */
 export function StructureTree({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
   const setVolume = useEditor((s) => s.setVolume);
+  const edit = useEditor((s) => s.edit);
+  const setRole = (c: Chapter, role: '' | 'part' | 'chapter') => edit(`interior.role.${c.id}`, (p) => {
+    const ch = ensureInterior(p).chapters.find((x) => x.id === c.id);
+    if (!ch) return;
+    if (role) ch.role = role;
+    else delete ch.role;
+  });
+  const pending = interior.chapters.filter((c) => roleStatus(c) === 'pending').length;
   const volumes = useMemo(() => project.volumes.map((v, i) => {
     const chapters = interior.chapters.filter((c) => c.volume === i);
     return { id: v.id, i, chapters, words: chapters.reduce((n, c) => n + wordCount(c.md), 0) };
@@ -35,7 +45,7 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
   const total = volumes.reduce((n, v) => n + v.words, 0);
   return (
     <details className="group ms-tree" open={!multi || undefined}>
-      <summary className="group-title">書籍結構 <span className="muted num">{interior.chapters.length} 章 · {total.toLocaleString('zh-Hant')} 字</span></summary>
+      <summary className="group-title">書籍結構 <span className="muted num">{interior.chapters.length} 章 · {total.toLocaleString('zh-Hant')} 字</span>{pending > 0 && <span className="ms-pending">{pending} 處待確認</span>}</summary>
       <ol className="ms-vols">
         {volumes.map((v) => (
           <li key={v.id} className={v.i === volume ? 'is-current' : undefined}>
@@ -49,10 +59,26 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
                 {v.chapters.map((c, k) => {
                   const heads = sectionHeadings(c.md);
                   const kindStart = v.chapters[k - 1]?.kind !== c.kind;
+                  const role = chapterRole(c);
+                  const status = roleStatus(c);
+                  const inPart = c.kind === 'body' && role === 'chapter' && v.chapters.slice(0, k).some((x) => x.kind === 'body' && chapterRole(x) === 'part');
+                  const title = chapterTitle(c.md) || '（沒有章名）';
                   return (
-                    <li key={c.id}>
+                    <li key={c.id} className={`${role === 'part' ? 'ms-part' : ''}${inPart ? ' ms-in-part' : ''}`}>
                       {kindStart && <p className="ms-kind">{KIND_LABEL[c.kind]}</p>}
-                      <button type="button" className="link-btn ms-ch" onClick={() => onOpen(c.id)}>{chapterTitle(c.md) || '（沒有章名）'}</button>
+                      <div className="ms-row">
+                        <button type="button" className="link-btn ms-ch" onClick={() => onOpen(c.id)}>{title}</button>
+                        {c.kind === 'body' && (
+                          <>
+                            {status === 'pending' && <span className="ms-pending" title={detectRole(firstTitle(c.md)).reason}>待確認</span>}
+                            <select className="ms-role" aria-label={`${title}的結構`} value={c.role ?? ''} onChange={(e) => setRole(c, e.target.value as '' | 'part' | 'chapter')}>
+                              <option value="">自動（{role === 'part' ? '編' : '章'}）</option>
+                              <option value="part">編</option>
+                              <option value="chapter">章</option>
+                            </select>
+                          </>
+                        )}
+                      </div>
                       {heads.length > 0 && (
                         <ul className="ms-heads">
                           {heads.map((h, j) => <li key={j}>{h}</li>)}

@@ -1,3 +1,4 @@
+import { chapterRole } from '../core/structure';
 import { useEffect, useMemo, useState } from 'react';
 import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
@@ -46,7 +47,7 @@ export function volumeChapters(interior: Interior, volume: number): Chapter[] {
 export function chapterNumbers(interior: Interior, volumeCount: number): Map<string, number> {
   const out = new Map<string, number>();
   let n = 0;
-  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) if (c.kind === 'body' && !isUnnumbered(chapterTitle(c.md))) out.set(c.id, ++n);
+  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) if (c.kind === 'body' && chapterRole(c) !== 'part' && !isUnnumbered(chapterTitle(c.md))) out.set(c.id, ++n);
   return out;
 }
 
@@ -161,7 +162,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const missingRefs: string[] = [];
             const md = resolveRefs(ch.md, anchors, missingRefs);
             // 解析與標點整理也有快取：改一章時其他章不必重新解析
-            const pkey = JSON.stringify([layout, ch.id, ch.kind, numbers.get(ch.id) ?? 0, md, termsSig, imagesSig]);
+            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig]);
             let base = prepCache.get(pkey);
             if (!base) {
               base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
@@ -174,7 +175,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, md, imgSig, termsSig]);
+            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig]);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);

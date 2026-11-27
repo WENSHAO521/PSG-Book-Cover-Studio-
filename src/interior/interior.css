@@ -796,3 +796,27 @@
 .ip-book.tpl-v-commentary .ip-quote { font-size: 0.8em; line-height: 1.8; color: #44403c; margin-block: 0.4em; padding-block-start: 1em; }
 .ip-book.tpl-v-commentary .ip-h { color: var(--accent); }
 .tpl-v-commentary .ip-folio span::before { content: "〔"; } .tpl-v-commentary .ip-folio span::after { content: "〕"; }
+
+/* ============ 編首頁（TS-2） ============
+   編不佔章號，標題排在版心約三分之一處；配色與字體沿用各模板的章首規則。 */
+.ip-book .ip-chead.kind-part { padding-top: 46mm; padding-bottom: 12mm; text-align: center; }
+.ip-book .ip-chead.kind-part .ip-cnum { letter-spacing: 0.5em; }
+.ip-book .ip-chead.kind-part .ip-cnum-n { display: none; }
+.ip-book .ip-chead.kind-part .ip-cnum-t { display: inline; }
+.ip-book .ip-chead.kind-part .ip-ctitle { font-size: 2.2em; letter-spacing: 0.15em; }
+.ip-book.is-vertical .ip-chead.kind-part { padding: 0; padding-inline-start: 34%; text-align: start; }
+.ip-toc.is-part { margin-top: 0.9em; font-family: var(--f-head); font-weight: 900; letter-spacing: 0.1em; }
+.ip-toc.is-part .ip-toc-d, .ip-toc.is-part .ip-toc-p { visibility: hidden; }
+.ip-frame > .ip-toc.is-part:first-child { margin-top: 0; }
+
+/* ============ 頁碼內側（TS-3） ============ */
+.folio-bottom-inner .is-recto > .ip-folio { left: var(--mi); }
+.folio-bottom-inner .is-verso > .ip-folio { right: var(--mi); }
+.folio-top-inner .ip-folio { top: max(3mm, calc(var(--mt) - 9mm)); bottom: auto; height: 6mm; display: flex; align-items: flex-end; padding-bottom: 1.2mm; }
+.folio-top-inner .is-recto > .ip-folio { left: var(--mi); }
+.folio-top-inner .is-verso > .ip-folio { right: var(--mi); }
+.folio-top-inner .ip-rh { justify-content: center !important; }
+.folio-top-inner .kind-opening > .ip-folio, .folio-top-inner .kind-toc-first > .ip-folio { display: none; }
+.ip-book.is-vertical.folio-bottom-inner .is-recto > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-recto > .ip-folio { right: var(--mi); left: auto; }
+.ip-book.is-vertical.folio-bottom-inner .is-verso > .ip-folio, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-folio { left: var(--mi); right: auto; }
+.ip-book.is-vertical.folio-top-inner .is-recto > .ip-rh, .ip-book.is-vertical.folio-top-inner .is-verso > .ip-rh { top: calc(var(--mt) + 2mm); }

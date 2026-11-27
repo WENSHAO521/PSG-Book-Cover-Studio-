@@ -896,3 +896,10 @@ select.input { appearance: auto; }
   .q-totals { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .q-row { flex-wrap: wrap; }
 }
+.ms-row { display: flex; align-items: center; gap: var(--space-2xs); min-width: 0; }
+.ms-row .ms-ch { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-role { flex: none; max-width: 7.5em; min-height: 28px; padding: 0 2px; border: 1px solid var(--color-rule); background: var(--color-paper); color: var(--color-ink-2); font: inherit; font-size: var(--text-xs); }
+.ms-part > .ms-row .ms-ch { font-weight: 700; }
+.ms-in-part { padding-left: var(--space-sm); }
+.ms-pending { flex: none; padding: 0 6px; border: 1px dashed var(--color-accent); color: var(--color-accent); font-size: 11px; font-weight: 500; line-height: 18px; }
+.ms-tree > summary .ms-pending { margin-left: auto; }
