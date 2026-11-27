@@ -371,11 +371,16 @@ export function paginateChapter(c: PreparedChapter, m: Measurer, layout: Interio
   return r.value;
 }
 
-/** 讓出主執行緒（比 setTimeout(0) 快，不受 4ms 下限影響） */
+/** 讓出主執行緒（比 setTimeout(0) 快，不受 4ms 下限影響）；共用一個 MessageChannel，不留下沒關的連接埠 */
+let yieldChannel: MessageChannel | null = null;
+const yieldWaiters: (() => void)[] = [];
 const yieldToMain = () => new Promise<void>((resolve) => {
-  const ch = new MessageChannel();
-  ch.port1.onmessage = () => resolve();
-  ch.port2.postMessage(null);
+  if (!yieldChannel) {
+    yieldChannel = new MessageChannel();
+    yieldChannel.port1.onmessage = () => yieldWaiters.shift()?.();
+  }
+  yieldWaiters.push(resolve);
+  yieldChannel.port2.postMessage(null);
 });
 
 /**
@@ -443,9 +448,18 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
   // 多欄時放不進一欄的寬表：跨欄排在下一頁的頁首，正文照常接排
-  const spanQueue: Slice[] = [];
+  const spanQueue: Block[] = [];
   let spanMeasure: number | undefined;
-  const putSpan = (s: Slice) => {
+  /** 跨欄表的 HTML：用整頁寬算欄寬；放上頁面時才產生，注號才會和本頁的注釋編號一致 */
+  const spanSlice = (b: Block): Slice => {
+    const keep = tableMeasure;
+    tableMeasure = spanMeasure;
+    const s = sliceOf(b, 0, Infinity, false, false);
+    tableMeasure = keep;
+    return s;
+  };
+  const putSpan = (b: Block) => {
+    const s = spanSlice(b);
     page.span = s.html;
     m.reset(page.kind, cols, page.span);
     const notes = notesHTML(s.noteIds);
@@ -568,17 +582,13 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const wide = !!t && (vertical ? t.offsetHeight > f.clientHeight + 1 : t.offsetWidth > f.clientWidth + 1);
     el?.remove();
     if (!wide) return false;
-    const keep = tableMeasure;
-    tableMeasure = spanMeasure;
-    const s = sliceOf(b, 0, Infinity, false, false);
-    tableMeasure = keep;
     // 跨欄後至少還要留三行正文的地方，否則照常排（會拆開或標示超出版心）
-    const probe = m.append(m.span, s.html);
+    const probe = m.append(m.span, spanSlice(b).html);
     const size = m.blockSize(probe);
     probe?.remove();
     if (size > m.bodySize - m.lineH * 3) return false;
-    if (pageEmpty() && !page.span && !spanQueue.length) putSpan(s);
-    else spanQueue.push(s);
+    if (pageEmpty() && !page.span && !spanQueue.length) putSpan(b);
+    else spanQueue.push(b);
     return true;
   };
 
@@ -652,7 +662,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const place = (b: Block, i: number, list: Block[], toc = true) => {
     if (b.type === 'pagebreak') {
-      if (!pageEmpty() || deferred.length) startPage(false);
+      // 頁首的跨欄表也算本頁內容（章首標題不算）
+      if (!pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
       placeDeferred();
       return;
     }
