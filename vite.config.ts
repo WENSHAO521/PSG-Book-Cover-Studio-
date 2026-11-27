@@ -23,6 +23,10 @@ function woff2Only(): Plugin {
 
 export default defineConfig({
   plugins: [react(), woff2Only()],
-  build: { target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0 },
+  build: {
+    target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
+    // 第二個入口：PSG Editorial Masters 美術樣張庫（/masters/），與主程式分開打包
+    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html' } },
+  },
   test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: false },
 });

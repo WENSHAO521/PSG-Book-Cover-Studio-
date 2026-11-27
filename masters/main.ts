@@ -1,0 +1,417 @@
+import '../src/styles/fonts.css';
+import './masters.css';
+import { CATALOG, SERIES, type CatalogEntry } from './catalog';
+import { SPECS, type MasterSpec } from './specs';
+import { PARAS, QUOTE, QUOTE_SRC, NOTES, TOC, TABLE } from './content';
+import { assetSlot, seal, huizhouElevation, caisson, chartRose, starChart, abstractComposition, sampleChart, PENDING_ASSETS } from './art';
+
+/* ---------------- 版面幾何 ---------------- */
+
+const PT = 25.4 / 72; // 1 pt = 0.3528 mm
+type Side = 'verso' | 'recto';
+
+interface Geo {
+  W: number; H: number;
+  /** 正文主欄寬（mm，按整字數取整） */
+  mainW: number;
+  chars: number;
+  lines: number;
+  colW?: number;
+  colChars?: number;
+}
+
+export function geometry(s: MasterSpec): Geo {
+  const [W, H] = s.trim;
+  const TW = W - s.m.i - s.m.o;
+  const size = s.body.size;
+  let avail = TW;
+  if (s.cols === 'side' || s.cols === 'aside') avail = TW - (s.sideW ?? 0) - (s.gutter ?? 0);
+  const g: Geo = { W, H, mainW: 0, chars: 0, lines: Math.floor((H - s.m.t - s.m.b) / (s.body.lead * PT)) };
+  if (s.cols === 2) {
+    const cw = (TW - (s.gutter ?? 6)) / 2;
+    g.colChars = Math.floor(cw / (size * PT));
+    g.colW = g.colChars * size * PT;
+    g.mainW = g.colW * 2 + (s.gutter ?? 6);
+    g.chars = g.colChars;
+  } else {
+    g.chars = Math.floor(avail / (size * PT));
+    g.mainW = g.chars * size * PT;
+  }
+  return g;
+}
+
+const FONT: Record<string, string> = {
+  serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
+  'serif-light': "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
+  sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
+  kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+};
+
+function vars(s: MasterSpec): string {
+  const g = geometry(s);
+  return [
+    `--W:${g.W}mm`, `--H:${g.H}mm`, `--mt:${s.m.t}mm`, `--mb:${s.m.b}mm`, `--mi:${s.m.i}mm`, `--mo:${s.m.o}mm`,
+    `--mainW:${g.mainW.toFixed(2)}mm`, `--fs:${s.body.size}pt`, `--lh:${s.body.lead}pt`,
+    `--f-body:${FONT[s.body.font]}`, `--fw-body:${s.body.font === 'serif-light' ? 300 : 400}`, `--f-head:${FONT[s.head]}`,
+    `--accent:${s.accent}`, `--accent2:${s.accent2 ?? s.accent}`, `--ink:${s.ink}`,
+    `--sideW:${s.sideW ?? 0}mm`, `--gut:${s.gutter ?? 0}mm`,
+  ].join(';');
+}
+
+const esc = (t: string) => t.replace(/&/g, '&amp;').replace(/</g, '&lt;');
+const br = (t: string) => esc(t).replace(/\n/g, '<br>');
+
+/* ---------------- 頁面組件 ---------------- */
+
+interface PageOpt {
+  rh?: string; // 書眉文字（空則不印）
+  folio?: string; // 頁碼（空＝暗碼）
+  cls?: string;
+  /** 直接放在頁面座標的內容（出血插畫、章首構圖） */
+  free?: string;
+  /** 版心內容 */
+  body?: string;
+  notes?: string;
+  side?: string;
+}
+
+function page(s: MasterSpec, side: Side, o: PageOpt): string {
+  const ce = CATALOG.find((c) => c.id === s.id)!;
+  const rh = o.rh ? `<div class="rh">${s.rh === 'grid' && side === 'recto' ? `<span class="rh-no">${esc(s.chapter.num)}</span>` : ''}<span>${esc(o.rh)}</span>${s.folio === 'top-outer' && o.folio ? `<span class="rh-folio">${o.folio}</span>` : ''}</div>` : '';
+  const folio = o.folio && s.folio !== 'top-outer' ? `<div class="folio">${o.folio}</div>` : '';
+  const block = o.body !== undefined ? `<div class="blk">
+      <div class="main"><div class="flow">${o.body}</div>${o.notes ? `<div class="fn">${o.notes}</div>` : ''}</div>
+      ${o.side !== undefined ? `<div class="sidecol">${o.side}</div>` : ''}
+    </div>` : '';
+  return `<section class="page ${side} ${o.cls ?? ''}" data-master="${ce.id}">${o.free ?? ''}${rh}${block}${folio}</section>`;
+}
+
+function paras(from = 0, n = PARAS.length, indentFirst = true): string {
+  const out: string[] = [];
+  for (let k = 0; k < n; k++) out.push(`<p${!indentFirst && k === 0 ? ' class="ni"' : ''}>${esc(PARAS[(from + k) % PARAS.length]!)}</p>`);
+  return out.join('');
+}
+const h2 = (t: string) => `<h2>${esc(t)}</h2>`;
+const h3 = (t: string) => `<h3>${esc(t)}</h3>`;
+const h4 = (t: string) => (t ? `<h4>${esc(t)}</h4>` : '');
+const quote = () => `<blockquote><p>${esc(QUOTE)}</p><cite>${esc(QUOTE_SRC)}</cite></blockquote>`;
+const fnref = (n: number) => `<sup class="fr">${n}</sup>`;
+const notes = (from: number, n: number) => `<ol start="${from + 1}">${NOTES.slice(from, from + n).map((t) => `<li>${esc(t)}</li>`).join('')}</ol>`;
+const sideNotes = (from: number, n: number) => NOTES.slice(from, from + n).map((t, k) => `<p class="mn"><b>${from + k + 1}</b>${esc(t)}</p>`).join('');
+
+function withRef(p: string, n: number): string {
+  return p.replace('。', `。${fnref(n)}`);
+}
+
+function table(caption: string, cls = ''): string {
+  return `<figure class="tbl ${cls}"><figcaption><b>表 1-1</b>${esc(caption)}</figcaption>
+    <table><thead><tr>${TABLE.head.map((c) => `<th>${c}</th>`).join('')}</tr></thead>
+    <tbody>${TABLE.rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="src">資料來源：樣張示意資料，非真實統計。</p></figure>`;
+}
+
+const CN_NUM: Record<string, string> = { 一: '01', 二: '02', 三: '03', 四: '04', 五: '05' };
+function tocList(s: MasterSpec): string {
+  const rows = TOC.map((e) => {
+    if (e.kind === 'part') return `<li class="t-part"><span class="t">${esc(e.title)}</span></li>`;
+    if (e.kind === 'ch') return `<li class="t-ch"><span class="no">${s.toc === 'grid' ? CN_NUM[e.no!.replace('第', '').replace('章', '')] ?? '' : esc(e.no!)}</span><span class="t">${esc(e.title)}</span><span class="ld"></span><span class="pg">${e.page}</span></li>`;
+    if (e.kind === 'sec') return `<li class="t-sec"><span class="t">${esc(e.title)}</span><span class="ld"></span><span class="pg">${e.page}</span></li>`;
+    return `<li class="t-fb"><span class="t">${esc(e.title)}</span><span class="ld"></span><span class="pg">${e.page}</span></li>`;
+  });
+  return `<ul class="toc toc-${s.toc}">${rows.join('')}</ul>`;
+}
+
+/* ---------------- 各母版：章首頁構圖 ---------------- */
+
+function opening(s: MasterSpec): string {
+  const c = s.chapter;
+  const title = (c.titleLines ?? [c.title]).map(esc).join('<br>');
+  const abs = c.abstract ? `<p class="abs">${esc(c.abstract)}</p>` : '';
+  const epi = c.epigraph ? `<p class="epi">${br(c.epigraph)}</p>` : '';
+  switch (s.id) {
+    case 'psg-wenheng':
+      return page(s, 'verso', { cls: 'opening', free: `
+        <div class="op-wenheng">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}</h1>
+          <i class="rule"></i>
+          ${abs}
+        </div>
+        ${assetSlot({ id: 'A01-wenheng-landscape', name: '朱墨雙色淡山（章首下緣）', brief: '朱紅與淡墨兩色的遠山、雲氣，上緣漸隱入紙白，主體偏右', w: 170, h: 96, kind: '連續調插畫', bleed: true }, 'left:0;right:0;bottom:0;height:96mm')}` });
+    case 'psg-jingwei': {
+      const mini = TOC.filter((e) => e.kind === 'sec').slice(0, 2).concat([{ kind: 'sec', title: '第三節\u3000小結', page: '38' }]);
+      return page(s, 'verso', { cls: 'opening', free: `
+        <div class="op-jingwei">
+          <div class="num">${esc(c.num)}</div>
+          <div class="lab">${esc(c.label)}\u3000${esc(c.en ?? '')}</div>
+          <h1>${title}</h1>
+          ${abs}
+        </div>
+        <div class="op-band"><div class="band-in">
+          <span class="band-h">本章內容</span>
+          ${mini.map((e, k) => `<span class="band-i"><b>1.${k + 1}</b>${esc(e.title.replace(/^第.節\u3000/, ''))}<em>${e.page}</em></span>`).join('')}
+        </div></div>` });
+    }
+    case 'psg-qingxu':
+      return page(s, 'verso', { cls: 'opening', free: `
+        ${assetSlot({ id: 'A17-qingxu-plum', name: '朱色梅枝（自左上斜出）', brief: '一枝老梅自左上角斜入，枝幹淡墨、花朵朱紅，留出右下大片空白', w: 78, h: 100, kind: '連續調插畫', bleed: true }, 'left:0;top:0;width:78mm;height:100mm')}
+        <div class="op-qingxu">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}</h1>
+          ${epi}
+        </div>` });
+    case 'psg-ink-landscape':
+      return page(s, 'verso', { cls: 'opening', free: `
+        ${assetSlot({ id: 'A41-ink-landscape-opening', name: '水墨遠山雲霧（章首上部）', brief: '高品質水墨山水，遠山層疊、雲霧留白，墨色由濃至淡，下緣自然化入紙白', w: 165, h: 146, kind: '連續調插畫', bleed: true }, 'left:0;right:0;top:0;height:146mm')}
+        <div class="op-ink">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}${seal('問', 6.5)}</h1>
+          ${epi}
+        </div>` });
+    case 'psg-huizhou':
+      return page(s, 'verso', { cls: 'opening', free: `
+        <div class="op-huizhou-art">${huizhouElevation(146, 76)}<p class="cap">示意：五疊式馬頭牆正立面（PSG 原創線圖，尺寸為樣張示意）</p></div>
+        <div class="op-huizhou">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}</h1>
+          <i class="rule"></i>
+          ${abs}
+        </div>` });
+    case 'psg-dunhuang':
+      return page(s, 'verso', { cls: 'opening dark', free: `
+        <div class="op-dunhuang-art">${caisson(112)}</div>
+        <div class="op-dunhuang">
+          <div class="lab"><i></i>${esc(c.label)}<i></i></div>
+          <h1>${title}</h1>
+          ${abs}
+        </div>` });
+    case 'psg-maritime':
+      return page(s, 'verso', { cls: 'opening paper', free: `
+        <div class="op-maritime-art">${chartRose(185, 260)}</div>
+        <div class="op-maritime">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}</h1>
+          ${abs}
+        </div>` });
+    case 'psg-cosmic':
+      return page(s, 'verso', { cls: 'opening dark', free: `
+        <div class="op-cosmic-art">${starChart(185, 260)}</div>
+        <div class="op-cosmic">
+          <div class="lab">${esc(c.label)} <b>${esc(c.num)}</b></div>
+          <h1>${title}</h1>
+          ${abs}
+        </div>` });
+    case 'psg-urban':
+      return page(s, 'verso', { cls: 'opening', free: `
+        ${assetSlot({ id: 'A46-urban-skyline', name: '城市天際線（攝影式灰調插畫）', brief: '高密度城市天際線，灰調、晨霧，建築輪廓精確可信，上緣留白', w: 200, h: 138, kind: '攝影式插畫', bleed: true }, 'left:0;right:0;top:0;height:138mm')}
+        <div class="op-urban">
+          <div class="num">${esc(c.num)}</div>
+          <div class="txt"><div class="lab">${esc(c.label)}</div><h1>${title}</h1>${abs}</div>
+        </div>` });
+    case 'psg-creative-arts':
+      return page(s, 'verso', { cls: 'opening', free: `
+        <div class="op-arts-art">${abstractComposition(210, 270)}</div>
+        <div class="op-arts"><div class="num">${esc(c.num)}</div><h1>${title}</h1></div>` });
+    case 'psg-natural-sciences':
+      return page(s, 'verso', { cls: 'opening', free: `
+        ${assetSlot({ id: 'A48-natural-leaf', name: '葉片特寫（植物學圖譜風格）', brief: '單片闊葉近景，葉脈網絡清晰，鼠尾草綠至墨綠，科學圖譜的準確度', w: 190, h: 162, kind: '連續調插畫', bleed: true }, 'left:0;right:0;top:0;height:162mm')}
+        <div class="op-natural">
+          <div class="lab">${esc(c.label)}</div>
+          <h1>${title}</h1>
+          <div class="en">${esc(c.en ?? '')}</div>
+          ${abs}
+        </div>` });
+  }
+  return '';
+}
+
+/* ---------------- 四組對頁 ---------------- */
+
+function sideOrAside(s: MasterSpec, k: number): string | undefined {
+  if (s.cols === 'side') return sideNotes(k, 2);
+  if (s.cols === 'aside') return `<aside class="box"><h5>案例\u3000${s.id === 'psg-creative-arts' ? '作品並置' : '四城比較'}</h5><p>${esc(PARAS[3]!.slice(0, 92))}……</p><dl><dt>研究時段</dt><dd>2010–2022（示意）</dd><dt>資料</dt><dd>規劃文件、實地觀察</dd></dl></aside>`;
+  return undefined;
+}
+
+function hasFootnotes(s: MasterSpec) {
+  return s.cols !== 'side';
+}
+
+function spreadOpening(s: MasterSpec): string {
+  const rec = page(s, 'recto', {
+    rh: s.chapter.title, folio: '15',
+    body: `${h2(s.sections[0])}${h3(s.sections[1])}${withRef(PARAS[0]!, 1)}`.replace(/^/, '') + paras(1, 6).replace('<p>', `<p>`) ,
+    notes: hasFootnotes(s) ? notes(0, 1) : undefined,
+    side: sideOrAside(s, 0),
+  });
+  return `<div class="spread" data-kind="opening">${opening(s)}${rec}</div>`;
+}
+
+function spreadBody(s: MasterSpec): string {
+  const left = page(s, 'verso', {
+    rh: s.book, folio: '22',
+    body: `${paras(2, 2)}${quote()}<p>${withRef(PARAS[4]!, 2)}</p>${h3(s.sections[1].replace('一', '二').replace('1.1.1', '1.1.2'))}${paras(5, 4)}`,
+    notes: hasFootnotes(s) ? notes(1, 1) : undefined,
+    side: sideOrAside(s, 1),
+  });
+  const right = page(s, 'recto', {
+    rh: s.chapter.title, folio: '23',
+    body: `${h2(s.sections[0].replace('一', '二').replace('1.1', '1.2').replace('起草與討論', '修訂的脈絡'))}${h3(s.sections[1])}${h4(s.sections[2])}${paras(6, 2)}<p>${withRef(PARAS[8]!, 3)}</p>${paras(0, 3)}`,
+    notes: hasFootnotes(s) ? notes(2, 1) : undefined,
+    side: sideOrAside(s, 2),
+  });
+  return `<div class="spread" data-kind="body">${left.replace(/<p>/, '<p class="cont">')}${right}</div>`;
+}
+
+function spreadToc(s: MasterSpec): string {
+  const left = page(s, 'verso', { cls: 'tocpage', folio: 'vi', free: `<div class="toc-h"><span>目錄</span><em>Contents</em></div>`, body: tocList(s) });
+  const right = page(s, 'recto', { cls: 'tocpage', folio: 'vii', free: `<div class="toc-h"><span>序</span><em>Preface</em></div>`, body: `${paras(4, 2)}${paras(8, 1)}${paras(0, 3)}` });
+  return `<div class="spread" data-kind="toc">${left}${right}</div>`;
+}
+
+function figureVerso(s: MasterSpec): string {
+  const cap = (no: string, t: string, note = '') => `<figcaption><b>${no}</b>${esc(t)}${note ? `<span class="fig-note">${esc(note)}</span>` : ''}</figcaption>`;
+  switch (s.id) {
+    case 'psg-ink-landscape':
+      return '';
+    case 'psg-huizhou':
+      return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="plate">${huizhouElevation(Math.min(geometry(s).mainW, 116), 66)}${cap('圖 1-2', '五疊式馬頭牆正立面測繪示意', 'PSG 原創線圖；尺寸為樣張示意，非實測資料')}</figure>${paras(3, 3)}`, side: sideNotes(0, 1) });
+    case 'psg-dunhuang':
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A43-dunhuang-mural', name: '壁畫風格原創插畫（滿版圖版頁）', brief: '赭紅、石青、石綠、暖金的原創壁畫風格人物與紋樣；必須是原創插畫，不可描摹真實壁畫，不可冒充文物照片', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+    case 'psg-maritime':
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A44-maritime-wave', name: '靛藍浪濤（原創，滿版圖版頁）', brief: '靛藍與米白的海浪，浪峰捲起、浪花細密；原創構圖，不可模仿任何知名浮世繪作品', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+    case 'psg-cosmic':
+      return page(s, 'verso', { cls: 'plate-page dark', folio: '', free: `${assetSlot({ id: 'A45-cosmic-nebula', name: '星雲與星軌（深色圖版頁）', brief: '深藍至紫的星雲，細密星場；不可使用帶版權的天文照片，可用公有領域資料重繪或原創', w: 185, h: 260, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+    case 'psg-urban':
+      return page(s, 'verso', { rh: s.book, folio: '30', free: assetSlot({ id: 'A46-urban-street', name: '街道公共空間（跨欄攝影式插畫）', brief: '高密度街區的人行空間，平視角度，灰調；跨主欄與側欄', w: 166, h: 92, kind: '攝影式插畫' }, `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:92mm`), body: `<div style="height:96mm"></div>${cap('圖 1-2', '高密度街區的人行空間', '攝影式插畫，待美術提供')}${paras(4, 3)}`, side: '' });
+    case 'psg-creative-arts':
+      return page(s, 'verso', { cls: 'plate-page', folio: '', free: `${assetSlot({ id: 'A47-arts-artwork', name: '藝術作品圖版（滿版）', brief: '作品圖像須取得授權，或使用 PSG 原創作品；圖錄頁另附作品資料', w: 210, h: 270, kind: '連續調插畫', bleed: true }, 'inset:0')}` });
+    case 'psg-natural-sciences':
+      return page(s, 'verso', { rh: s.book, folio: '30', cls: 'specimen', free: assetSlot({ id: 'A48-natural-specimen', name: '植物標本畫（模組化圖版）', brief: '單株植物標本畫：葉、花、果與解剖細部分格排列，白底，科學準確', w: 152, h: 150, kind: '連續調插畫' }, `left:${s.m.o}mm;right:${s.m.i}mm;top:${s.m.t}mm;height:150mm`), body: `<div style="height:154mm"></div>
+        <div class="label-card"><div class="lc-h">標本標籤（樣張示意）</div><dl><dt>學名</dt><dd><i>Quercus</i> sp.</dd><dt>中文名</dt><dd>櫟屬一種</dd><dt>採集地</dt><dd>示意地點</dd><dt>日期</dt><dd>2026-05-12</dd><dt>編號</dt><dd>PSG-0001</dd></dl>
+        <div class="scale"><i></i><span>10 mm</span></div></div>` });
+    case 'psg-jingwei':
+      return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="chartfig">${sampleChart(geometry(s).mainW, 62, s.accent2!, s.accent)}${cap('圖 1-1', '樣張示意圖表：年度案件數與處理率', '資料純屬示意')}</figure>${paras(3, 4)}`, side: sideNotes(0, 1) });
+    default:
+      return page(s, 'verso', { rh: s.book, folio: '30', body: `<figure class="chartfig">${sampleChart(geometry(s).mainW, 60, '#b9b6b0', s.accent)}${cap('圖 1-1', '樣張示意圖表：年度案件數與處理率', '資料純屬示意')}</figure>${paras(3, 4)}` });
+  }
+}
+
+function spreadFigure(s: MasterSpec): string {
+  if (s.id === 'psg-ink-landscape') {
+    return `<div class="spread" data-kind="figure"><div class="imgspread" style="${vars(s)}">${assetSlot({ id: 'A41-ink-landscape-spread', name: '水墨跨頁（ImageSpread）', brief: '橫幅水墨山水跨兩頁，中縫避開主峰與題字；右下留出題跋位置', w: 330, h: 235, kind: '連續調插畫', bleed: true }, 'inset:0')}<div class="colophon-note"><p class="epi">樣張示意題跋：<br>雲山無盡，筆墨有時。</p>${seal('全景', 6)}</div></div></div>`;
+  }
+  const special: Record<string, string> = {
+    'psg-dunhuang': `<div class="objdata"><h5>圖版 1\u3000藻井復原示意</h5><table><tr><th>編號</th><td>PSG-DH-01（樣張示意）</td></tr><tr><th>性質</th><td>PSG 原創插畫，非文物照片</td></tr><tr><th>參照</th><td>斗四套疊式藻井形制</td></tr><tr><th>尺寸</th><td>圖版 185×260 mm</td></tr></table></div>`,
+    'psg-maritime': `<div class="legend"><h5>圖例</h5><ul><li><i class="lg-route"></i>主要航線</li><li><i class="lg-port"></i>港口</li><li><i class="lg-wind"></i>季風方向</li></ul></div>`,
+    'psg-cosmic': `<div class="formula"><span class="eq">χ² = Σ<sub>i</sub> (O<sub>i</sub> − E<sub>i</sub>)² ⁄ E<sub>i</sub></span><span class="eqno">(1.1)</span></div>`,
+    'psg-creative-arts': `<div class="objdata arts"><h5>圖 1-1</h5><dl><dt>作者</dt><dd>（待授權作品）</dd><dt>年代</dt><dd>—</dd><dt>媒材</dt><dd>—</dd><dt>尺寸</dt><dd>—</dd><dt>收藏</dt><dd>—</dd></dl></div>`,
+    'psg-natural-sciences': `<div class="taxo"><h5>分類索引（樣張示意）</h5><ul><li><i>Quercus</i>\u3000櫟屬 ……… 31</li><li><i>Acer</i>\u3000槭屬 ……… 44</li><li><i>Ginkgo</i>\u3000銀杏屬 ……… 52</li></ul></div>`,
+  };
+  const right = page(s, 'recto', {
+    rh: s.chapter.title, folio: '31',
+    body: `${special[s.id] ?? ''}${table(TABLE.caption)}${paras(5, 6)}`,
+    notes: hasFootnotes(s) ? notes(2, 1) : undefined,
+    side: sideOrAside(s, 2),
+  });
+  return `<div class="spread" data-kind="figure">${figureVerso(s)}${right}</div>`;
+}
+
+/* ---------------- 頁面總裝 ---------------- */
+
+function specTable(s: MasterSpec): string {
+  const g = geometry(s);
+  const fam = { serif: '思源宋體 400', 'serif-light': '思源宋體 300', sans: '思源黑體 400', kai: '霞鶩文楷' }[s.body.font];
+  const head = { serif: '思源宋體 700', 'serif-light': '思源宋體', sans: '思源黑體 700', kai: '霞鶩文楷' }[s.head];
+  const colDesc = s.cols === 1 ? '單欄' : s.cols === 2 ? `雙欄，欄距 ${s.gutter} mm，每欄 ${g.colChars} 字` : s.cols === 'side' ? `正文＋切口旁註欄 ${s.sideW} mm` : `主欄＋側欄 ${s.sideW} mm`;
+  const rows: [string, string][] = [
+    ['開本', `${s.trim[0]} × ${s.trim[1]} mm`],
+    ['邊距（天／地／訂／切）', `${s.m.t} / ${s.m.b} / ${s.m.i} / ${s.m.o} mm，奇偶頁鏡像`],
+    ['正文', `${fam}\u3000${s.body.size} pt ／ 行距 ${s.body.lead} pt（${(s.body.lead / s.body.size).toFixed(2)}）`],
+    ['文字網格', `${g.chars} 字 × ${g.lines} 行${s.cols === 2 ? '（每欄）' : ''}；主欄寬 ${g.mainW.toFixed(1)} mm`],
+    ['欄式', colDesc],
+    ['標題字體', head],
+    ['色彩', `${s.color}\u3000<i class="sw" style="background:${s.accent}"></i>${s.accent}${s.accent2 ? `\u3000<i class="sw" style="background:${s.accent2}"></i>${s.accent2}` : ''}`],
+    ['頁碼／書眉', `${{ 'bottom-outer': '地腳切口', 'bottom-center': '地腳居中', 'top-outer': '天頭切口（與書眉同列）' }[s.folio]}；書眉 ${{ rule: '細線', quiet: '居中無線', grid: '網格對齊', none: '不印' }[s.rh]}`],
+  ];
+  return `<table class="spec">${rows.map(([k, v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join('')}</table>`;
+}
+
+function masterSection(ce: CatalogEntry): string {
+  const s = SPECS[ce.id];
+  const concept = `<figure class="concept"><img src="/masters/concept/m${String(ce.no).padStart(2, '0')}.png" alt="概念圖第 ${ce.no} 款縮圖"><figcaption>概念圖（僅供對照，不用於版面）</figcaption></figure>`;
+  if (!s) {
+    return `<article class="m-card planned" data-series="${ce.series}" id="${ce.id}">
+      <header><span class="no">${String(ce.no).padStart(2, '0')}</span><h3>${esc(ce.name)} · ${esc(ce.sub)}</h3><span class="en">${esc(ce.en)}</span><span class="badge">待第一批審閱後製作</span></header>
+      <div class="m-row">${concept}<div class="m-meta"><p><b>概念圖要點</b>\u3000${esc(ce.concept)}</p><p><b>相容入口</b>\u3000舊模板 ${ce.legacy.map((l) => `<code>${l}</code>`).join('、')} 保留不變</p></div></div>
+    </article>`;
+  }
+  return `<article class="m-full" data-series="${ce.series}" id="${ce.id}">
+    <header><span class="no">${String(ce.no).padStart(2, '0')}</span><h2>${esc(ce.name)} · ${esc(ce.sub)}</h2><span class="en">${esc(ce.en)}</span><span class="badge ok">第一批樣張 · 待美術審閱</span></header>
+    <div class="m-row">
+      ${concept}
+      <div class="m-meta">
+        <p><b>概念圖要點</b>\u3000${esc(ce.concept)}</p>
+        ${specTable(s)}
+        <p><b>相容入口</b>\u3000舊模板 ${ce.legacy.map((l) => `<code>${l}</code>`).join('、')} 保留不變；新 ID <code>${ce.id}</code></p>
+      </div>
+      <div class="m-dec"><b>設計決策</b><ol>${s.decisions.map((d) => `<li>${esc(d)}</li>`).join('')}</ol><b>排印研究參照</b><ul>${s.refs.map((d) => `<li>${esc(d)}</li>`).join('')}</ul></div>
+    </div>
+    <div class="spreads" style="${vars(s)}">
+      <h4>章首對頁</h4>${spreadOpening(s)}
+      <h4>正文對頁（多級標題、引文、注釋）</h4>${spreadBody(s)}
+      <h4>目錄</h4>${spreadToc(s)}
+      <h4>專業圖文對頁</h4>${spreadFigure(s)}
+    </div>
+  </article>`;
+}
+
+function render() {
+  const app = document.getElementById('app')!;
+  const nav = `<nav class="filters"><button data-f="all" class="on">全部 48 款</button>${SERIES.map((x) => `<button data-f="${x.id}">${x.name}</button>`).join('')}<button data-f="sample">第一批樣張</button>
+    <span class="sep"></span>
+    <label><input type="checkbox" id="mono"> 黑白印刷預覽</label>
+    <label><input type="checkbox" id="nodeco"> 隱藏裝飾與插畫</label>
+    <label><input type="checkbox" id="paper"> 螢幕紙色</label></nav>`;
+  const bySeries = SERIES.map((sr) => {
+    const items = CATALOG.filter((c) => c.series === sr.id);
+    return `<section class="series" data-series="${sr.id}"><h2 class="s-h"><span>${sr.no}</span>${sr.name}<em>${sr.en}</em><small>${items[0]!.no}–${items[items.length - 1]!.no}</small></h2>${items.map(masterSection).join('')}</section>`;
+  }).join('');
+  const assets = Object.values(PENDING_ASSETS);
+  const assetList = `<section class="assets" id="assets"><h2 class="s-h"><span>附</span>美術資源清單<em>Asset Register</em></h2>
+    <p>以下為第一批樣張中標記「美術素材待補」的繪畫性素材。向量圖（印章、測繪線圖、藻井紋樣、海圖羅盤、星圖坐標網、幾何構成、統計圖）已由 PSG 原創繪製，不列於此。</p>
+    <table class="spec wide"><thead><tr><th>編號</th><th>名稱</th><th>構圖要求</th><th>成品尺寸</th><th>類型</th></tr></thead><tbody>${assets.map((a) => `<tr><td><code>${a.id}</code></td><td>${esc(a.name)}</td><td>${esc(a.brief)}</td><td>${a.w}×${a.h} mm${a.bleed ? '＋出血' : ''}</td><td>${a.kind}</td></tr>`).join('')}</tbody></table></section>`;
+  app.innerHTML = `${nav}${bySeries}${assetList}`;
+
+  document.querySelectorAll<HTMLButtonElement>('.filters button').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('.filters button').forEach((x) => x.classList.toggle('on', x === b));
+    const fsel = b.dataset.f!;
+    document.querySelectorAll<HTMLElement>('.series').forEach((sec) => { sec.hidden = !(fsel === 'all' || fsel === 'sample' || sec.dataset.series === fsel); });
+    document.querySelectorAll<HTMLElement>('.m-card').forEach((c) => { c.hidden = fsel === 'sample'; });
+  }));
+  for (const id of ['mono', 'nodeco', 'paper']) {
+    document.getElementById(id)!.addEventListener('change', (e) => document.body.classList.toggle(id, (e.target as HTMLInputElement).checked));
+  }
+  const q = new URLSearchParams(location.search);
+  if (q.has('shot')) document.body.classList.add('shot');
+  for (const id of ['mono', 'nodeco', 'paper']) if (q.has(id)) { document.body.classList.add(id); (document.getElementById(id) as HTMLInputElement).checked = true; }
+}
+
+/** 版心高度取整到行距的整數倍，避免最後一行被切半 */
+function snapFrames() {
+  document.querySelectorAll<HTMLElement>('.flow').forEach((el) => {
+    el.style.height = '';
+    const lh = parseFloat(getComputedStyle(el).lineHeight);
+    const h = el.getBoundingClientRect().height / (window.devicePixelRatio ? 1 : 1);
+    const scale = el.offsetHeight ? el.getBoundingClientRect().height / el.offsetHeight : 1;
+    const css = h / scale;
+    if (lh > 0) el.style.height = `${Math.floor(css / lh) * lh}px`;
+    el.style.flex = 'none';
+  });
+}
+
+render();
+document.fonts.ready.then(() => {
+  snapFrames();
+  document.body.dataset.ready = '1';
+});
