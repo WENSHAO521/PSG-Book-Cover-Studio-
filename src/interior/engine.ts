@@ -143,6 +143,24 @@ const OWN_HEADING_NUM = new RegExp([
 ].map((x) => `(?:${x})`).join('|').replace(/^/, '^(?:') + ')');
 export const hasOwnHeadingNumber = (text: string) => OWN_HEADING_NUM.test(text.trim().replace(/^[\s\u3000]+/, ''));
 
+/** 去掉 runs 開頭的 n 個字（作者自寫的章號），保留後面的公式、粗體等格式。 */
+function dropLeading(runs: Run[], n: number): Run[] {
+  const out: Run[] = [];
+  for (const r of runs) {
+    if (n > 0 && !r.fn && !r.ix && r.math === undefined && r.wari === undefined) {
+      const cs = [...r.t];
+      const k = Math.min(n, cs.length);
+      n -= k;
+      const t = cs.slice(k).join('').replace(n === 0 ? /^[\s\u3000]+/ : /^/, '');
+      if (t) out.push({ ...r, t });
+      continue;
+    }
+    if (n > 0 && (r.math !== undefined || r.wari !== undefined)) n -= runsText([r]).length;
+    else out.push(r);
+  }
+  return out;
+}
+
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
 export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
   const en = layout.template === 'western';
@@ -255,7 +273,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const label = own ? own.label : ch.kind === 'body' && !part ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
-  const titleRuns = markRuns(own ? [{ t: own.title }] : parsed.title, terms);
+  const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
   const labeler = makeLabeler(ch.kind, number, layout);
   // 參考文獻：段落用懸掛縮排

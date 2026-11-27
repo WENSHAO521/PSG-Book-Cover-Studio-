@@ -59,3 +59,29 @@ describe('LaTeX 公式', () => {
     expect(f.some((x) => x.severity === 'error' && x.title.startsWith('公式有誤'))).toBe(true);
   });
 });
+
+describe('公式：審查修正', () => {
+  it('標題裡的公式留在純文字與章名裡', async () => {
+    const { runsText } = await import('../src/interior/markdown');
+    const { prepareChapter } = await import('../src/interior/engine');
+    expect(runsText(parseInline('關於 $E=mc^2$'))).toBe('關於 E=mc^2');
+    const ch = createChapter('# 第一章 關於 $E=mc^2$\n\n正文。');
+    const p = prepareChapter(ch, 1, layoutFor('classic', 'tc'), []);
+    expect(p.label).toBe('第一章');
+    expect(p.titleRuns.some((r) => r.math === 'E=mc^2')).toBe(true);
+    expect(p.titleRuns.map((r) => r.t).join('')).toBe('關於 ');
+  });
+
+  it('獨立公式後同一行的文字不會丟', () => {
+    const { blocks } = parseChapter('$$x$$，因此成立。');
+    expect(blocks[0]).toMatchObject({ type: 'math', tex: 'x' });
+    expect(blocks[1]).toMatchObject({ type: 'para' });
+    expect(blocks[1]!.type === 'para' && blocks[1]!.runs.map((r) => r.t).join('')).toBe('，因此成立。');
+  });
+
+  it('表格、圖說與注釋裡寫錯的公式也列為需修正', () => {
+    const ch = createChapter('# 章\n\n| 甲 | 乙 |\n| --- | --- |\n| $\\frac{1}{$ | 2 |\n\n正文[^1]。\n\n[^1]: 注 $\\sqrt{$。');
+    const f = checkInterior({ chapters: [ch], allChapters: [ch], images: [], layout: layoutFor('classic', 'tc'), size: { width: 170, height: 240 }, result: null });
+    expect(f.filter((x) => x.title.startsWith('公式有誤')).length).toBe(2);
+  });
+});

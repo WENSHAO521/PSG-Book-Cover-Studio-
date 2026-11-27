@@ -308,7 +308,8 @@ function mergeRuns(runs: Run[]): Run[] {
   return out;
 }
 
-export const runsText = (runs: Run[]) => runs.map((r) => (r.br ? ' ' : r.t)).join('');
+/** 純文字：目錄、EPUB 標題、索引等用；公式取 LaTeX 原文，夾注取注文。 */
+export const runsText = (runs: Run[]) => runs.map((r) => (r.br ? ' ' : r.math !== undefined ? r.math : r.wari !== undefined ? `（${r.wari}）` : r.t)).join('');
 
 // ---------- 區塊 ----------
 
@@ -512,8 +513,11 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       if (end >= 0) {
         flushPara();
         tex.push(rest.slice(0, end));
-        const id = /^\s*\{#([^}\s]+)\}\s*$/.exec(rest.slice(end + 2))?.[1];
+        const after = rest.slice(end + 2);
+        const id = /^\s*\{#([^}\s]+)\}\s*$/.exec(after)?.[1];
         blocks.push({ type: 'math', tex: tex.join('\n').trim(), ...(id ? { id } : {}) });
+        // 公式後面同一行還有字（例如「$$x$$，因此成立。」）：接著排成一段，不丟字
+        if (!id && after.trim()) blocks.push({ type: 'para', runs: parseInline(after.trim(), ctx) });
         i = j;
         continue;
       }
