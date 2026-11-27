@@ -525,9 +525,16 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const inner: string[] = [];
       // 區塊裡的程式碼可以有字面上的 :::，不當結尾
       let code: string | null = null;
-      while (++i < lines.length && (code || !DIV_CLOSE.test(lines[i]!.trim()))) {
-        const f = /^(`{3,}|~{3,})/.exec(lines[i]!.trim());
-        if (f && (!code || f[1]!.startsWith(code))) code = code ? null : f[1]!;
+      let comment = false;
+      while (++i < lines.length && (code || comment || !DIV_CLOSE.test(lines[i]!.trim()))) {
+        const t = lines[i]!.trim();
+        // 與下面的區塊解析一致：多行 HTML 注釋裡的內容不算程式碼圍欄
+        if (comment) comment = !t.includes('-->');
+        else if (!code && t.startsWith('<!--')) comment = !t.includes('-->');
+        else {
+          const f = /^(`{3,}|~{3,})/.exec(t);
+          if (f && (!code || f[1]!.startsWith(code))) code = code ? null : f[1]!;
+        }
         inner.push(lines[i]!);
       }
       const role = /center/i.test(div[1]!) ? 'center' : 'right';
