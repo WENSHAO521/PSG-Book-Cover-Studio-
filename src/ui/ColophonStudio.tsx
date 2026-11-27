@@ -161,7 +161,7 @@ function ColophonWorkbench({ project }: { project: Project }) {
         </header>
         <div className="set-grid cp-grid">
           <div className="set-form">
-            <ColophonFields project={project} />
+            <ColophonFields project={project} volume={volume} />
             <p className="note cp-links">
               書名、作者與出版社在封面的<a href={`#/book/${id}/cover`}>「封面」</a>、ISBN 與定價在<a href={`#/book/${id}/back`}>「封底」</a>{multi ? <>與<a href={`#/set/${id}`}>「全套」</a></> : null}、開本與頁數在<a href={`#/book/${id}/spec`}>「開本」</a>修改。
               內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={`#/layout/${id}/pages`}>關閉了版權頁</a></>}。
@@ -206,9 +206,12 @@ function ColophonTopBar({ project }: { project: Project }) {
   );
 }
 
-/** 版權頁欄位（全書共用，不分冊）。 */
-export function ColophonFields({ project }: { project: Project }) {
+/** 版權頁欄位（全書共用，只有字數可以分冊）。 */
+export function ColophonFields({ project, volume = 0 }: { project: Project; volume?: number }) {
   const edit = useEditor((s) => s.edit);
+  const multi = project.volumes.length > 1;
+  const v = Math.min(volume, project.volumes.length - 1);
+  const setVolWords = (w: string) => edit(`volumes.${v}.wordCount`, (p) => { const vol = p.volumes[v]!; if (w.trim()) vol.wordCount = w; else delete vol.wordCount; });
   const col = project.content.colophon;
   const set = <K extends keyof Colophon>(k: K, v: Colophon[K]) => edit(`content.colophon.${k}`, (p) => { p.content.colophon[k] = v; });
   return (
@@ -236,8 +239,14 @@ export function ColophonFields({ project }: { project: Project }) {
         </label>
         <div className="field-pair">
           <NumberInput name="colophon.sheetsPerSheet" label="開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(v) => set('sheetsPerSheet', v)} hint="用來算印張" />
-          <TextInput name="colophon.wordCount" label="字數" value={col.wordCount} onChange={(v) => set('wordCount', v)} placeholder="320 千字" />
+          {!multi && <TextInput name="colophon.wordCount" label="字數" value={col.wordCount} onChange={(w) => set('wordCount', w)} placeholder="320 千字" />}
         </div>
+        {multi && (
+          <div className="field-pair">
+            <TextInput name="volumes.wordCount" label={`字數（${volumeName(project, v)}）`} value={project.volumes[v]!.wordCount ?? ''} onChange={setVolWords} placeholder={col.wordCount || '296 千字'} hint="本冊字數；留空時只印全套字數" />
+            <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(w) => set('wordCount', w)} placeholder="394 千字" hint="各冊都填了本冊字數時，另印一行全套字數" />
+          </div>
+        )}
         <div className="field-pair">
           <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(v) => set('edition', v)} />
           <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(v) => set('printing', v)} />

@@ -18,6 +18,10 @@ const SP = '\u3000';
 
 const plainPrice = (price: string) => price.replace(/^\s*定\s*[价價]\s*[:：]?\s*/, '').trim();
 
+/** 版權頁的字數：分冊有各自的字數就用本冊的，否則用全書共用的。 */
+export const volumeWords = (p: Project, volume: number) =>
+  (p.volumes.length > 1 ? p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() : '') || p.content.colophon.wordCount;
+
 export function colophonText(p: Project, volume = 0): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
@@ -54,8 +58,11 @@ export function colophonText(p: Project, volume = 0): ColophonText {
     col.cipNumber.trim() ? `中国版本图书馆 CIP 数据核字 ${col.cipNumber.trim()}` : '',
   ].filter(Boolean);
 
+  const hasVolumeWords = p.volumes.length > 1 && !!p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() && !!col.wordCount.trim();
   const sheets = col.sheetsPerSheet;
   const printSheets = spec.pages > 0 ? Math.round((spec.pages / sheets) * 100) / 100 : null;
+  const volPages = p.volumes.map((_, i) => bookOf(p, i).block.pages);
+  const setSheets = p.volumes.length > 1 && volPages.every((n) => n > 0) ? Math.round((volPages.reduce((a, n) => a + n, 0) / sheets) * 100) / 100 : null;
   const rows: [string, string][] = [
     ['书名', titleWithVol],
     ['著者', names.length ? `${names.join(SP)}${SP}${role}` : ''],
@@ -66,7 +73,11 @@ export function colophonText(p: Project, volume = 0): ColophonText {
     ['印刷', col.printer],
     ['开本', `${spec.trimWidth} mm × ${spec.trimHeight} mm${SP}1/${sheets}`],
     ['印张', printSheets !== null ? String(printSheets) : ''],
-    ['字数', col.wordCount],
+    // 多冊：各冊頁數都有了才算全套印張
+    ...(setSheets !== null ? ([['全套印张', String(setSheets)]] as [string, string][]) : []),
+    ['字数', volumeWords(p, volume)],
+    // 多冊且本冊有自己的字數時，另列全套字數
+    ...(hasVolumeWords ? ([['全套字数', col.wordCount]] as [string, string][]) : []),
     ['版次', col.edition],
     ['印次', col.printing],
     ['书号', hideVolIsbn ? '' : isbnText],

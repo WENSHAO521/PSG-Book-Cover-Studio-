@@ -231,6 +231,8 @@ export interface Volume {
   isbn: string;
   price: string;
   spec: Spec;
+  /** 本冊字數（版權頁用），例如「296 千字」；沒有時用版權頁的全書字數 */
+  wordCount?: string;
 }
 
 export interface Project {
@@ -381,6 +383,11 @@ export interface FrontMatter {
   /** 目錄收到第幾級標題：1 只有章名，2 含節，3 含小節 */
   tocDepth: 1 | 2 | 3;
   tocTitle: string;
+  /** 多冊時的總目錄（列出各冊章節與頁碼）：不排、只排在第一冊、每冊都排 */
+  setToc: 'off' | 'first' | 'every';
+  setTocTitle: string;
+  /** 總目錄收到第幾級標題 */
+  setTocDepth: 1 | 2 | 3;
 }
 
 /** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */

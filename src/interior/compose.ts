@@ -43,6 +43,23 @@ export interface ComposedVolume {
   index: IndexGroup[];
   /** 索引第一頁在本冊的位置，沒有索引時為 -1 */
   indexStart: number;
+  /** 本冊所有章節標題（到 ### 為止）與頁碼，不受目錄開關與收錄層級影響，供總目錄使用 */
+  contents: TocEntry[];
+  /** 總目錄第一頁在本冊的位置，沒有總目錄時為 -1 */
+  setTocStart: number;
+}
+
+/** 總目錄裡的一冊。 */
+export interface SetTocGroup {
+  /** 冊名，例如「上冊」 */
+  label: string;
+  /** 本冊在總目錄裡的條目；排本冊時用本冊即時的頁碼取代 */
+  entries: Omit<TocEntry, 'page' | 'chapter'>[];
+}
+
+/** 總目錄的輸入：各冊的標題與頁碼（排本冊前先排過一輪全書）。 */
+export interface SetTocInput {
+  groups: SetTocGroup[];
 }
 
 export function titlePageHTML(project: Project, volume: number, vertical = false): string {
@@ -67,6 +84,9 @@ export const colophonPageHTML = (project: Project, volume: number): string => co
 const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
   `<p class="ip-toc l${e.level}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
 
+const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
+  `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
+
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
   /** 本冊要不要排索引頁（全書索引只排在最後一冊） */
@@ -89,9 +109,11 @@ export interface ComposeInput {
   startPage: number;
   measurer: Measurer;
   index?: IndexInput;
+  /** 本冊要排總目錄時帶入 */
+  setToc?: SetTocInput;
 }
 
-export function composeVolume({ project, interior, volume, chapters, layouts, startPage, measurer, index: ixIn }: ComposeInput): ComposedVolume {
+export function composeVolume({ project, interior, volume, chapters, layouts, startPage, measurer, index: ixIn, setToc: setIn }: ComposeInput): ComposedVolume {
   const { layout, front } = interior;
   const ix = indexOf(interior);
   const vertical = isVertical(layout);
@@ -101,7 +123,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const mains = chapters.filter((c) => c.kind !== 'front');
   const warnings = chapters.flatMap((c) => layouts.get(c.id)?.warnings ?? []);
 
-  const build = (tocPages: PageData[], indexPages: PageData[] = []) => {
+  const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = []) => {
     const pages: (PageData & { title?: string })[] = [];
     const blank = (): PageData => ({ kind: 'blank', frames: [], notes: [] });
     const toRecto = () => {
@@ -120,6 +142,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       chapterStart[c.id] = pages.length;
       for (const p of layouts.get(c.id)?.pages ?? []) pages.push({ ...p, title: c.title });
     };
+    let setTocStart = -1;
+    if (setPages.length) {
+      toRecto();
+      setTocStart = pages.length;
+      for (const p of setPages) pages.push({ ...p, title: front.setTocTitle });
+    }
     let tocStart = -1;
     if (tocPages.length) {
       toRecto();
@@ -136,19 +164,19 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       indexStart = pages.length;
       for (const p of indexPages) pages.push({ ...p, title: ix.title });
     }
-    return { pages, chapterStart, bodyStart, tocStart, indexStart };
+    return { pages, chapterStart, bodyStart, tocStart, indexStart, setTocStart };
   };
 
   const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : String(startPage + idx - bodyStart));
 
-  const entriesFor = (r: ReturnType<typeof build>): TocEntry[] => {
+  const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth): TocEntry[] => {
     const out: TocEntry[] = [];
     for (const c of chapters) {
       const l = layouts.get(c.id);
       const start = r.chapterStart[c.id];
       if (!l || start === undefined) continue;
       for (const h of l.headings) {
-        if (h.level > front.tocDepth) continue;
+        if (h.level > depth) continue;
         const page = start + h.page;
         out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id });
       }
@@ -183,31 +211,45 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const placeholder: PageData[] = [{ kind: 'index-first', frames: [[]], notes: [] }];
 
   const tocSpan = `<header class="ip-chead kind-toc"><h1 class="ip-ctitle">${textHTML(front.tocTitle, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  const setSpan = `<header class="ip-chead kind-toc kind-settoc"><h1 class="ip-ctitle">${textHTML(front.setTocTitle, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  const wantToc = front.toc && chapters.length > 0;
+  const wantSet = !!setIn && setIn.groups.length > 0;
+  /** 總目錄條目：本冊用即時頁碼，其他冊用帶入的頁碼。 */
+  const setAtoms = (rr: ReturnType<typeof build>) => {
+    const own = entriesFor(rr, front.setTocDepth);
+    return (setIn?.groups ?? []).flatMap((g, i) => {
+      const current = i === volume;
+      const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
+      if (!list.length) return [];
+      // 冊名與下一行綁在一起，不留在頁末
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...list.map((e) => tocHTML(e, vertical))];
+    });
+  };
   let tocPages: PageData[] = [];
+  let setPages: PageData[] = [];
   const withIndex = wantIndex(hitsOf(build([])));
   const slot = withIndex ? placeholder : [];
   let r = build([], slot);
   let toc: TocEntry[] = [];
-  if (front.toc && chapters.length) {
-    // 目錄頁數會影響後面的頁碼，排兩到三輪直到穩定
-    for (let pass = 0; pass < 3; pass++) {
-      toc = entriesFor(r);
-      const next = flowAtoms(measurer, 'toc-first', 'toc', tocSpan, toc.map((e) => tocHTML(e, vertical)));
-      const changed = next.length !== tocPages.length;
-      tocPages = next;
-      r = build(tocPages, slot);
-      if (!changed) break;
+  if (wantToc || wantSet) {
+    // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
+    for (let pass = 0; pass < 4; pass++) {
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, entriesFor(r).map((e) => tocHTML(e, vertical))) : [];
+      const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
+      const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
+      tocPages = nextToc;
+      setPages = nextSet;
+      r = build(tocPages, slot, setPages);
+      if (!changed && pass > 0) break;
     }
-    toc = entriesFor(r);
-    tocPages = flowAtoms(measurer, 'toc-first', 'toc', tocSpan, toc.map((e) => tocHTML(e, vertical)));
-    r = build(tocPages, slot);
+    if (wantToc) toc = entriesFor(r);
   }
   const indexHits = hitsOf(r);
   let index: IndexGroup[] = [];
   if (withIndex) {
     index = indexGroupsFor(indexHits);
     const atoms = indexAtoms(index, { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
-    r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns));
+    r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages);
   }
 
   const pages: ComposedPage[] = r.pages.map((p, idx) => {
@@ -238,6 +280,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     indexHits,
     index,
     indexStart: r.indexStart,
+    contents: entriesFor(r, 3),
+    setTocStart: r.setTocStart,
   };
 }
 

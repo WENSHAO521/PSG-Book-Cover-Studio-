@@ -802,7 +802,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊。“彎引號”自動改為「直角引號」，一兩位數字直立合字，圖片不旋轉。</p>}
         <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
         <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
-        <Segmented label="中文字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; if (it.front.tocTitle === '目录' || it.front.tocTitle === '目錄') it.front.tocTitle = v === 'tc' ? '目錄' : '目录'; })} />
+        <Segmented label="中文字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; if (it.front.tocTitle === '目录' || it.front.tocTitle === '目錄') it.front.tocTitle = v === 'tc' ? '目錄' : '目录'; if (it.front.setTocTitle === '总目录' || it.front.setTocTitle === '總目錄') it.front.setTocTitle = v === 'tc' ? '總目錄' : '总目录'; })} />
         <div className="field-pair">
           <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
           <NumberInput name="layout.leading" label="行距" unit="倍" value={l.leading} step={0.05} min={LAYOUT_RANGE.leading.min} max={LAYOUT_RANGE.leading.max} onChange={(v) => set('leading', Math.round(v * 100) / 100)} />
@@ -867,8 +867,33 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const spec = project.volumes[volume]!.spec;
   const total = r?.pages.length ?? 0;
   const even = total + (total % 2);
-  const words = interior.chapters.reduce((n, c) => n + wordCount(c.md), 0);
-  const volWords = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
+  // 字數要掃過全書原文，只在稿件改動時重算
+  const perVolume = useMemo(() => project.volumes.map((_, i) => volumeChapters(interior, i).reduce((n, c) => n + wordCount(c.md), 0)), [interior, project.volumes]);
+  const words = perVolume.reduce((n, w) => n + w, 0);
+  const volWords = perVolume[volume] ?? 0;
+  const script = interior.layout.script;
+  const allTyped = project.volumes.every((_, i) => ts.totals[i]);
+  const writeWords = () =>
+    edit('content.colophon.wordCount', (p) => {
+      p.content.colophon.wordCount = thousandWords(words, script);
+      if (multi) p.volumes[volume]!.wordCount = thousandWords(volWords, script);
+    });
+  /** 各冊頁數寫入開本、各冊字數寫入版權頁（還沒排過的冊只寫字數）。 */
+  const writeAll = () =>
+    edit('volumes.stats', (p) => {
+      p.content.colophon.wordCount = thousandWords(words, script);
+      p.volumes.forEach((v, i) => {
+        v.wordCount = thousandWords(perVolume[i] ?? 0, script);
+        const t = ts.totals[i];
+        if (!t) return;
+        v.spec.pages = t.pages + (t.pages % 2);
+        if (v.spec.autoSpine) {
+          const w = autoSpineValue(v.spec);
+          if (w !== null) v.spec.spine = w;
+        }
+      });
+    });
+  const written = multi && project.volumes.every((v, i) => (!ts.totals[i] || v.spec.pages === ts.totals[i]!.pages + (ts.totals[i]!.pages % 2)) && v.wordCount === thousandWords(perVolume[i] ?? 0, script));
   const setFront = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => editInterior(`front.${k}`, (it) => { it.front[k] = v; });
 
   const writePages = () =>
@@ -896,6 +921,18 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <>
             <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
             <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+          </>
+        )}
+        {multi && (
+          <>
+            <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />
+            {f.setToc !== 'off' && (
+              <>
+                <TextInput name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} onChange={(v) => setFront('setTocTitle', v)} />
+                <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
+                <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
+              </>
+            )}
           </>
         )}
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
@@ -937,11 +974,37 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <button type="button" className="btn btn-outline btn-sm" disabled={!r || spec.pages === even} onClick={writePages}>
             {spec.pages === even ? '頁數已寫入開本' : `把 ${even} 頁寫入開本`}
           </button>
-          <button type="button" className="btn btn-quiet btn-sm" disabled={!words} onClick={() => edit('content.colophon.wordCount', (p) => { p.content.colophon.wordCount = thousandWords(words, interior.layout.script); })}>
-            字數寫入版權頁
+          <button type="button" className="btn btn-quiet btn-sm" disabled={!words} onClick={writeWords}>
+            {multi ? '本冊字數寫入版權頁' : '字數寫入版權頁'}
           </button>
           <button type="button" className="btn btn-quiet btn-sm" disabled={!volWords} onClick={exportMd}>下載 Markdown</button>
         </div>
+        {multi && (
+          <>
+            <p className="field-label vol-stats-title">各冊一覽</p>
+            <table className="vol-stats num">
+              <thead><tr><th>冊次</th><th>頁數</th><th>字數</th></tr></thead>
+              <tbody>
+                {project.volumes.map((v, i) => (
+                  <tr key={v.id} className={i === volume ? 'is-current' : undefined}>
+                    <td>{volumeName(project, i)}</td>
+                    <td>{ts.totals[i] ? ts.totals[i]!.pages : '—'}</td>
+                    <td>{(perVolume[i] ?? 0).toLocaleString('zh-Hant')}</td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr><td>全套</td><td>{allTyped ? project.volumes.reduce((n, _, i) => n + ts.totals[i]!.pages, 0) : '—'}</td><td>{words.toLocaleString('zh-Hant')}</td></tr>
+              </tfoot>
+            </table>
+            <div className="btn-row">
+              <button type="button" className="btn btn-outline btn-sm" disabled={!words || !ts.fresh || written} onClick={writeAll}>
+                {written ? '各冊頁數與字數已寫入' : '各冊頁數與字數全部寫入'}
+              </button>
+            </div>
+            <p className="note">頁數寫入各冊開本（書脊、印張跟著算），字數寫入各冊版權頁，全書字數另存一份。{!allTyped && '「—」是還沒排過的冊，這次只寫字數；切換到那一冊排好後再按一次。'}</p>
+          </>
+        )}
         <p className="note">寫入開本後，封面的書脊試算{spec.autoSpine ? '會自動更新書脊寬度' : '會用這個頁數；在封面「開本」開啟「自動書脊」即可自動算寬度'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
       </fieldset>
     </>

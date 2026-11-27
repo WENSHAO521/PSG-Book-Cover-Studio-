@@ -17,7 +17,7 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults };
 }
 
-export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录' });
+export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
 export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
@@ -222,6 +222,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
     tocTitle: str(f.tocTitle, df.tocTitle),
+    setToc: pick(f.setToc, ['off', 'first', 'every'] as const, df.setToc),
+    setTocTitle: str(f.setTocTitle, df.setTocTitle),
+    setTocDepth: f.setTocDepth === 2 || f.setTocDepth === 3 ? f.setTocDepth : 1,
   };
   const chapters: Chapter[] = (Array.isArray(raw.chapters) ? raw.chapters : []).filter(isObj).map((c) => ({
     id: str(c.id) || uid(),
