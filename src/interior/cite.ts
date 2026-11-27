@@ -182,8 +182,25 @@ function locator(s: string): Pick<CiteItem, 'locator' | 'label' | 'suffix'> {
 }
 
 /** 稿件文字裡（程式碼除外）找出所有引文，依出現順序。 */
-export function findCitations(md: string, known: (id: string) => boolean): { start: number; end: number; items: CiteItem[] }[] {
-  const out: { start: number; end: number; items: CiteItem[] }[] = [];
+/** 注釋內容的範圍：[^x]: 定義段落與行內注 ^[…]。 */
+function noteRanges(md: string): [number, number][] {
+  const r: [number, number][] = [];
+  for (const m of md.matchAll(/^\[\^[^\]\n]+\]:[^\n]*(?:\n(?![ \t]*\n)(?!\[\^)[^\n]*)*/gm)) r.push([m.index!, m.index! + m[0].length]);
+  for (let i = md.indexOf('^['); i >= 0; i = md.indexOf('^[', i + 2)) {
+    let depth = 0;
+    for (let j = i + 1; j < md.length; j++) {
+      const c = md[j];
+      if (c === '\\') { j++; continue; }
+      if (c === '[') depth++;
+      else if (c === ']' && --depth === 0) { r.push([i, j + 1]); break; }
+    }
+  }
+  return r;
+}
+
+export function findCitations(md: string, known: (id: string) => boolean): { start: number; end: number; items: CiteItem[]; inNote: boolean }[] {
+  const out: { start: number; end: number; items: CiteItem[]; inNote: boolean }[] = [];
+  const notes = noteRanges(md);
   const skip: [number, number][] = [];
   for (const m of md.matchAll(/```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`/g)) skip.push([m.index!, m.index! + m[0].length]);
   for (const m of md.matchAll(CITE)) {
@@ -192,7 +209,7 @@ export function findCitations(md: string, known: (id: string) => boolean): { sta
     // [^注] 與 ![圖] 不是引文
     if (md[at + 1] === '^' || md[at - 1] === '!' || md[at - 1] === '[' || md[at + m[0].length] === '(') continue;
     const items = parseCitation(m[1]!, known);
-    if (items) out.push({ start: at, end: at + m[0].length, items });
+    if (items) out.push({ start: at, end: at + m[0].length, items, inNote: notes.some(([a, b]) => at >= a && at < b) });
   }
   return out;
 }
@@ -243,9 +260,7 @@ export interface CiteResult {
 }
 
 type Engine = {
-  updateItems(ids: string[]): void;
-  updateUncitedItems(ids: string[]): void;
-  appendCitationCluster(c: unknown): [number, string, string][];
+  rebuildProcessorState(citations: unknown[], mode: string, uncited: string[]): [string, number, string][];
   makeBibliography(): [unknown, string[]] | false;
 };
 
@@ -269,33 +284,43 @@ export async function citeBook(chapters: { id: string; md: string }[], bib: BibS
   const ids = new Set(bib.entries.map((e) => e.id));
   const known = (id: string) => ids.has(id) && !anchors.has(id);
   const data = bib.entries.map((e) => withLanguage(e, script));
-  // citeproc 會快取同一份資料的引擎；每次都給新的陣列，避免沿用上次的引用順序
+  // citeproc 會依樣式快取引擎，舊的引用會留在裡面；全部收齊後用 rebuildProcessorState 一次重建，
+  // 也讓後面的引文改寫前面的引文（例如同作者同年加 a、b）
   const engine = config.engine(data.map((d) => ({ ...d })), styleKey, lang, 'html');
-  engine.updateItems([]);
-  const out = new Map<string, string>();
-  let noteIndex = 0;
+  const clusters: { citationID: string; citationItems: unknown[]; properties: { noteIndex: number } }[] = [];
+  const plan: { id: string; parts: (string | { i: number; wrap: boolean })[] }[] = [];
   const cited = new Set<string>();
   for (const ch of chapters) {
     const found = findCitations(ch.md, known);
     if (!found.length) continue;
-    let md = '';
+    const parts: (string | { i: number; wrap: boolean })[] = [];
     let last = 0;
     for (const f of found) {
-      noteIndex++;
       for (const it of f.items) cited.add(it.id);
-      const cluster = {
+      const i = clusters.length;
+      clusters.push({
+        citationID: `qjyw-cite-${i}`,
         citationItems: f.items.map((it) => ({ id: it.id, locator: it.locator, label: it.label, prefix: it.prefix, suffix: it.suffix, 'suppress-author': it.suppressAuthor })),
-        properties: { noteIndex },
-      };
-      const res = engine.appendCitationCluster(cluster);
-      const mine = res[res.length - 1]?.[1] ?? '';
-      const text = htmlToMd(mine);
-      md += ch.md.slice(last, f.start) + (info.kind === 'note' ? `^[${text}]` : text);
+        properties: { noteIndex: i + 1 },
+      });
+      // 已經在注釋裡的引文直接放進該注，不再另開一個注
+      parts.push(ch.md.slice(last, f.start), { i, wrap: info.kind === 'note' && !f.inNote });
       last = f.end;
     }
-    out.set(ch.id, md + ch.md.slice(last));
+    parts.push(ch.md.slice(last));
+    plan.push({ id: ch.id, parts });
   }
-  if (bib.include === 'all') engine.updateUncitedItems(bib.entries.map((e) => e.id).filter((id) => !cited.has(id)));
+  const uncited = bib.include === 'all' ? bib.entries.map((e) => e.id).filter((id) => !cited.has(id)) : [];
+  const texts = new Map<string, string>();
+  for (const [cid, , html] of engine.rebuildProcessorState(clusters, 'html', uncited)) texts.set(cid, html);
+  const out = new Map<string, string>();
+  for (const { id, parts } of plan) {
+    out.set(id, parts.map((p) => {
+      if (typeof p === 'string') return p;
+      const text = htmlToMd(texts.get(`qjyw-cite-${p.i}`) ?? '');
+      return p.wrap ? `^[${text}]` : text;
+    }).join(''));
+  }
   let bibliography: string[] = [];
   if (cited.size || bib.include === 'all') {
     const made = engine.makeBibliography();

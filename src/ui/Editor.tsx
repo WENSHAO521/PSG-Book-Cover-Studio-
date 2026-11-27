@@ -286,7 +286,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const printPlate = useEditor((s) => s.printPlate);
   const setPrintPlate = useEditor((s) => s.setPrintPlate);
   const processes = usedProcesses(project.style);
-  const plate = printPlate && (printPlate === 'dieline' || processes.includes(printPlate)) ? printPlate : null;
+  const plate = mode !== 'digital' && printPlate && (printPlate === 'dieline' || processes.includes(printPlate)) ? printPlate : null;
   const pre = usePreflight(project, mode, volume);
   const summaries = useVolumeSummaries(project, mode);
   const multi = project.volumes.length > 1;
@@ -428,7 +428,7 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   }, [project, mode, volumes, kind, volume, printPart]);
   if (!host) return null;
   if (kind === 'colophon') return createPortal(<ColophonPage project={project} volume={volume} />, host);
-  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
+  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
 }
 
 export function useAutosave(project: Project) {

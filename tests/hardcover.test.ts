@@ -4,6 +4,7 @@ import { caseDims, DEFAULT_HARDCOVER, effectiveSpec } from '../src/core/hardcove
 import { bookOf, createProject, parseProject, serializeProject } from '../src/core/project';
 import { checkContent } from '../src/core/preflight';
 import { specSheet } from '../src/core/specsheet';
+import { colophonText } from '../src/core/colophon';
 
 const hardcoverProject = (binding: 'flapped' | 'paperback') => {
   const p = createProject('sample');
@@ -13,6 +14,10 @@ const hardcoverProject = (binding: 'flapped' | 'paperback') => {
 };
 
 describe('hardcover case', () => {
+  it('colophon reports the book trim size, not the case panels', () => {
+    const p = hardcoverProject('paperback');
+    expect(colophonText(p).rows.find(([k]) => k === '开本')![1]).toMatch(/^170 mm × 240 mm/);
+  });
   it('computes boards, spine board and the case spread', () => {
     const p = hardcoverProject('paperback');
     const d = caseDims(p.volumes[0]!.spec, p.volumes[0]!.spec.hardcover!);

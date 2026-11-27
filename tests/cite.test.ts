@@ -55,6 +55,23 @@ describe('CSL bibliography', () => {
     expect(r.interior.chapters.some((c) => c.id === BIB_CHAPTER_ID)).toBe(false);
     expect(r.interior.chapters.find((c) => c.id === 'c1')!.md).toContain('Smith, John, and Jane Doe.');
   });
+  it('puts a citation inside an existing footnote straight into that note', async () => {
+    const it = await book('chicago-notes', ['# One\n\nText[^a] and more^[See [@zhang2020].].\n\n[^a]: See [@smith2019, p. 50].']);
+    const md = (await applyCitations(it, 1, 'sc', new Set(), volumeChapters)).interior.chapters.find((c) => c.id === 'c0')!.md;
+    expect(md).toMatch(/\[\^a\]: See John Smith and Jane Doe, .*50/);
+    expect(md).toMatch(/more\^\[See 张三/);
+    expect(md).not.toContain('^[^[');
+    expect(md).not.toMatch(/See \^\[/);
+  });
+  it('applies citeproc updates to earlier citations (same author, same year)', async () => {
+    const it = defaultInterior('sc');
+    it.chapters = [{ id: 'c0', kind: 'body', volume: 0, md: '# A\n\nFirst [@w1].' }, { id: 'c1', kind: 'body', volume: 0, md: '# B\n\nSecond [@w2].' }];
+    const refs = `@book{w1, author={Wang, Li}, title={Alpha}, publisher={P}, year={2020}}\n@book{w2, author={Wang, Li}, title={Beta}, publisher={P}, year={2020}}`;
+    it.bib = { ...defaultBib('sc'), style: 'apa', entries: await parseReferences(refs, 'sc') };
+    const out = (await applyCitations(it, 1, 'sc', new Set(), volumeChapters)).interior.chapters;
+    expect(out.find((c) => c.id === 'c0')!.md).toMatch(/2020a/);
+    expect(out.find((c) => c.id === 'c1')!.md).toMatch(/2020b/);
+  });
   it('keeps bibliography settings through save and load', async () => {
     const it = await book('apa', ['# A']);
     const back = parseInterior(JSON.parse(JSON.stringify(it)), 'sc', 1);
