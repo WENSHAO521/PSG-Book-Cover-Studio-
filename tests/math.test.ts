@@ -85,3 +85,35 @@ describe('公式：審查修正', () => {
     expect(f.filter((x) => x.title.startsWith('公式有誤')).length).toBe(2);
   });
 });
+
+describe('公式：收尾修正', () => {
+  it('強調裡的公式：$a*b$、$x_i$ 的 * 和 _ 不會提早結束強調', () => {
+    const a = parseInline('*計算 $a*b$ 現在*');
+    expect(a.filter((r) => r.math !== undefined).map((r) => r.math)).toEqual(['a*b']);
+    expect(a.every((r) => r.i)).toBe(true);
+    const b = parseInline('_數值 $x_i$ 在此_');
+    expect(b.filter((r) => r.math !== undefined).map((r) => r.math)).toEqual(['x_i']);
+    expect(b.every((r) => r.i)).toBe(true);
+    const c = parseInline('**粗體 $a**b$ 結束**');
+    expect(c.filter((r) => r.math !== undefined).map((r) => r.math)).toEqual(['a**b']);
+    expect(c.every((r) => r.b)).toBe(true);
+    // 不是公式的 $ 不影響強調
+    expect(parseInline('*價格 $100*').every((r) => r.i)).toBe(true);
+  });
+
+  it('章名與框題裡寫錯的公式也列為需修正', () => {
+    const ch = createChapter('# 第一章 關於 $\\frac{1}{$\n\n::: 定理 中值 $\\sqrt{$\n內容。\n:::\n\n正文。');
+    const f = checkInterior({ chapters: [ch], allChapters: [ch], images: [], layout: layoutFor('classic', 'tc'), size: { width: 170, height: 240 }, result: null });
+    expect(f.filter((x) => x.title.startsWith('公式有誤')).map((x) => x.title)).toEqual(['公式有誤：\\frac{1}{', '公式有誤：\\sqrt{']);
+  });
+
+  it('超寬公式記下自然寬度後，EPUB 仍能換成純 MathML', () => {
+    // jsdom 量不到寬度，不加縮放資訊
+    expect(mathHTML('x+y', false)).toMatch(/^<span class="ip-mi" data-tex=/);
+    const h = mathHTML('\\sqrt{x}', true).replace('class="ip-mathd"', 'class="ip-mathd" style="--mw:42.10"');
+    const out = mathToMathML(`<div class="ip-math">${h}</div>`);
+    expect(out).toContain('<math');
+    expect(out).not.toContain('katex-html');
+    expect(out).not.toContain('--mw');
+  });
+});

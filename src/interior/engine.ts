@@ -419,6 +419,14 @@ export class Measurer {
 
 // ---------- 分頁 ----------
 
+/** 橫排：元素裡的公式（KaTeX 不可斷開的段落）右緣超出欄框，表示縮到下限仍放不下。直排不檢查。 */
+function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
+  if (frame.closest('.is-vertical')) return false;
+  const right = frame.getBoundingClientRect().right + 1;
+  for (const b of el.querySelectorAll('.katex-html > .base, .katex-html > .tag')) if (b.getBoundingClientRect().right > right) return true;
+  return false;
+}
+
 interface Slice { html: string; noteIds: string[] }
 
 /** 排一章（同步）。 */
@@ -552,6 +560,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       page.frames[fi]!.push(s.html);
       page.notes.push(...notes);
       commitNotes(s.noteIds);
+      if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
+        warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
+      }
       if (force && !m.fits(fi)) {
         page.overflow = true;
         warnings.push(`「${c.title}」有內容超出版心（第 ${pages.length} 頁），請縮小圖片或拆開表格`);
@@ -630,14 +641,22 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return Math.max(1, cut - from);
   };
 
-  /** 多欄排版裡的寬表：一欄放不下（欄寬撐破）而整頁寬放得下時，改為跨欄，排在本頁（空白頁）或下一頁的頁首。 */
+  /**
+   * 多欄排版裡的寬表與寬公式：一欄放不下（表格撐破欄寬，或獨立公式縮到一半仍比欄寬寬）而整頁寬放得下時，
+   * 改為跨欄，排在本頁（空白頁）或下一頁的頁首。
+   */
   const spanTable = (b: Block): boolean => {
-    if (cols < 2 || b.type !== 'table' || spanMeasure === undefined) return false;
+    if (cols < 2 || spanMeasure === undefined) return false;
+    if (b.type !== 'table' && !(b.type === 'math' && !vertical)) return false;
     const narrow = sliceOf(b, 0, Infinity, false, false);
     const el = m.append(m.frames[fi]!, narrow.html);
-    const t = el?.querySelector('table');
     const f = m.frames[fi]!;
-    const wide = !!t && (vertical ? t.offsetHeight > f.clientHeight + 1 : t.offsetWidth > f.clientWidth + 1);
+    let wide: boolean;
+    if (b.type === 'math') wide = !!el && mathOverflow(el, f);
+    else {
+      const t = el?.querySelector('table');
+      wide = !!t && (vertical ? t.offsetHeight > f.clientHeight + 1 : t.offsetWidth > f.clientWidth + 1);
+    }
     el?.remove();
     if (!wide) return false;
     // 跨欄後至少還要留三行正文的地方，否則照常排（會拆開或標示超出版心）

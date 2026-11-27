@@ -875,6 +875,11 @@
 .ip-book .katex { font-size: 1.05em; text-indent: 0; }
 /* 行內公式可在關係符號、運算符號後換行（KaTeX 的 .base 之間），太長的公式不會被版心裁掉 */
 .ip-mi { white-space: normal; }
+/* 沒有斷點又比欄寬還寬的公式：依自然寬度 --mw（em）把字級縮到放得下（99cqw 留一點捨入餘量），最多縮到一半 */
+.ip-mi[style], .ip-mathd[style] { font-size: clamp(0.5em, 99cqw / var(--mw), 1em); }
+.ip-math.has-num .ip-mathd[style] { font-size: clamp(0.5em, (99cqw - 6.4em) / var(--mw), 1em); }
+/* 章首標題與注釋區不在欄框裡，給它們自己的寬度容器，cqw 才量得到版心寬（直排不設，避免影響直排的高度計算） */
+.ip-book:not(.is-vertical) .ip-span, .ip-book:not(.is-vertical) .ip-notes { container-type: inline-size; }
 .ip-math { position: relative; margin: 0.6em 0; text-indent: 0; }
 .ip-math .katex-display { margin: 0; }
 .ip-math.has-num { padding-inline: 3.2em; }

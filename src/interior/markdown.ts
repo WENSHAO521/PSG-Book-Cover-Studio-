@@ -97,10 +97,27 @@ interface InlineCtx {
 
 type Flags = Omit<Run, 't' | 'fn' | 'br' | 'ix'>;
 
+/**
+ * 行內公式 $…$ 在 i 的結尾位置（結尾 $ 的索引），不是公式回傳 -1。
+ * 開頭 $ 後不是空白、結尾 $ 前不是空白且後面不接數字（$100、US$5 不會被當成公式）。
+ */
+function mathEnd(s: string, i: number): number {
+  if (s[i] !== '$' || !s[i + 1] || /[\s$]/.test(s[i + 1]!)) return -1;
+  let j = i + 1;
+  while (j < s.length && s[j] !== '$') j += s[j] === '\\' ? 2 : 1;
+  return j < s.length && !/\s/.test(s[j - 1]!) && !/\d/.test(s[j + 1] ?? '') ? j : -1;
+}
+
 function findClose(s: string, from: number, marker: string): number {
   for (let i = from; i < s.length; i++) {
     if (s[i] === '\\') {
       i++;
+      continue;
+    }
+    // 公式裡的 * 和 _（$a*b$、$x_i$）不是強調的結尾
+    const me = mathEnd(s, i);
+    if (me > 0) {
+      i = me;
       continue;
     }
     if (s.startsWith(marker, i)) {
@@ -134,11 +151,10 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       i += 2;
       continue;
     }
-    // 行內公式 $…$：開頭 $ 後不是空白、結尾 $ 前不是空白且後面不接數字（$100、US$5 不會被當成公式）
-    if (c === '$' && s[i + 1] && !/[\s$]/.test(s[i + 1]!)) {
-      let j = i + 1;
-      while (j < s.length && s[j] !== '$') j += s[j] === '\\' ? 2 : 1;
-      if (j < s.length && !/\s/.test(s[j - 1]!) && !/\d/.test(s[j + 1] ?? '')) {
+    // 行內公式 $…$
+    if (c === '$') {
+      const j = mathEnd(s, i);
+      if (j > 0) {
         flush();
         out.push({ t: '', ...flags, math: s.slice(i + 1, j) });
         i = j + 1;

@@ -14,7 +14,7 @@ import { applyCitations } from './cite';
 import { collectAnchors, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
-import { blockHTML, esc } from './render';
+import { blockHTML, esc, runsHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 
@@ -119,7 +119,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const head = `<header class="ch-head">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${esc(c.title)}</h1></header>`;
+    const head = `<header class="ch-head">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1></header>`;
     const sec = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? (/參考|参考|bibliograph|reference/i.test(c.title) ? 'bibliography' : 'backmatter') : 'bodymatter chapter';
     const role = sec === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;

@@ -59,3 +59,23 @@ describe('EPUB 3', () => {
     expect(xhtmlFix('<p>a<br>b<span class="ip-ix" data-ix="x"></span><img src="a.png" alt=""></p>')).toBe('<p>a<br/>b<img src="a.png" alt=""/></p>');
   });
 });
+
+describe('EPUB 章名公式', () => {
+  it('章名裡的公式換成 MathML，不留 $ 原文；目錄仍用純文字', async () => {
+    const p = createProject('blank');
+    const it2 = defaultInterior('tc');
+    it2.chapters = [createChapter('# 第一章 關於 $E=mc^2$\n\n正文。', 0)];
+    p.interior = it2;
+    const r = await buildEpub({ project: p, interior: it2, volume: 0, cover: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
+    const zip = await JSZip.loadAsync(r.bytes);
+    const name = Object.keys(zip.files).find((n) => /text\/ch\d+\.xhtml$/.test(n))!;
+    const xh = await zip.file(name)!.async('string');
+    const h1 = /<h1>([\s\S]*?)<\/h1>/.exec(xh)![1]!;
+    expect(h1).toContain('<math');
+    expect(h1).not.toContain('$');
+    expect(h1).not.toContain('katex-html');
+    const nav = await zip.file('OEBPS/nav.xhtml')!.async('string');
+    expect(nav).toContain('E=mc^2');
+    expect(nav).not.toContain('<math');
+  });
+});
