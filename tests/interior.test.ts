@@ -322,3 +322,14 @@ describe('稿件自編表號', () => {
     expect(tables.map((t) => (t.type === 'table' ? [t.own, runsText(t.caption)] : null))).toEqual([['表结-1', '各章斷點'], ['', '']]);
   });
 });
+
+describe('對齊區塊邊界', () => {
+  it('區塊裡的 --- 不當 front matter，程式碼裡的 ::: 不當結尾', () => {
+    const a = parseChapter('# 序\n\n::: center\n---\n作者: 甲\n---\n:::').blocks;
+    expect(a.some((b) => (b.type === 'para' || b.type === 'heading') && runsText(b.runs).includes('作者'))).toBe(true);
+    const b = parseChapter('# 序\n\n::: right\n```\n:::\n```\n\n署名\n:::\n\n後文').blocks;
+    expect(b.map((x) => (x.type === 'para' ? `${runsText(x.runs)}:${x.role ?? ''}` : x.type))).toEqual(['code', '署名:right', '後文:']);
+    const c = parseChapter('# 序\n\n::: right\n<!--\n```\n-->\n署名\n:::\n\n後文').blocks;
+    expect(c.map((x) => (x.type === 'para' ? `${runsText(x.runs)}:${x.role ?? ''}` : x.type))).toEqual(['署名:right', '後文:']);
+  });
+});

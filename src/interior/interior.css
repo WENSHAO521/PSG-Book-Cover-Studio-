@@ -417,7 +417,7 @@
 
 /* 詩集置中 */
 .tpl-poetry { --accent: #57534e; }
-.tpl-poetry .ip-p:not(.ip-li):not(.ip-ref):not(.ip-endnote) { text-align: center !important; text-align-last: center !important; }
+.tpl-poetry .ip-p:not(.ip-li):not(.ip-ref):not(.ip-endnote):not(.ip-right) { text-align: center !important; text-align-last: center !important; }
 .tpl-poetry .ip-p + .ip-p { margin-top: 0.9em; }
 .tpl-poetry .ip-chead { padding: 34mm 0 14mm; }
 .tpl-poetry .ip-ctitle { font-family: var(--f-kai); font-weight: 400; letter-spacing: 0.3em; font-size: 1.8em; }
