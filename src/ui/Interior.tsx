@@ -27,6 +27,7 @@ import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
 import { ProjectHeader } from './Shell';
+import { MissingImages, StructureTree } from './manuscript/Structure';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
@@ -142,7 +143,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         </nav>
         <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
           {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}
-          {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} />}
+          {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} onOpen={pickChapter} />}
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'refs' && <RefsPanel project={project} interior={interior} ts={ts} />}
@@ -180,7 +181,12 @@ function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onI
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
   if (chapter) return <ChapterEditor project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
-  return <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />;
+  return (
+    <>
+      <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />
+      {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
+    </>
+  );
 }
 
 function ImportButtons({ onImport, images }: { onImport: (f: File[]) => void; images?: boolean }) {
@@ -606,7 +612,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
 
 // ---------- 圖片 ----------
 
-function ImagesPanel({ project, interior, volume, onImport }: { project: Project; interior: Interior; volume: number; onImport: (f: File[]) => void }) {
+function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project: Project; interior: Interior; volume: number; onImport: (f: File[]) => void; onOpen: (id: string) => void }) {
   const editInterior = useEditInterior();
   const [copied, setCopied] = useState<string | null>(null);
   const spec = project.volumes[volume]!.spec;
@@ -627,6 +633,7 @@ function ImagesPanel({ project, interior, volume, onImport }: { project: Project
         <ImportButtons onImport={onImport} images />
         <p className="note">Markdown 以檔名引用圖片，例如 <code>![圖說](fig-1.png)</code>，大小寫與資料夾路徑不影響對應。圖片在書稿裡壓縮保存，長邊最多 4000 像素。</p>
       </section>
+      <MissingImages interior={interior} onOpen={onOpen} />
       {interior.images.length === 0 ? (
         <p className="muted">還沒有圖片。</p>
       ) : (
