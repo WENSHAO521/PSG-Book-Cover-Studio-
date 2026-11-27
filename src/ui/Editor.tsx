@@ -3,17 +3,15 @@ import { createPortal } from 'react-dom';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
 import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
-import { loadProject } from '../core/storage';
 import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
-import { Icon, Wordmark } from './fields';
-import { navigate } from './route';
-import { flushSave, scheduleSave } from './saver';
+import { COVER_SECTIONS, fieldRoute, navigate, projectRoute, routeHref, takeAction } from './route';
+import { ProjectHeader } from './Shell';
+import { PanelResizer } from './PanelResizer';
 import type { SectionId } from './route';
 import { SECTION_LABEL, SectionPanel, sectionOf } from './Sections';
-import { VersionsDialog } from './Versions';
 import { ImageExport } from './ImageExport';
 import { ColophonSheet } from './ColophonStudio';
 import { specSheet } from '../core/specsheet';
@@ -22,57 +20,12 @@ import { PdfFinish } from './PdfFinish';
 import { CmykExport } from './CmykExport';
 import { hardcoverOf } from '../core/hardcover';
 import { plateLabel, usedProcesses } from '../template/finishes';
-import { downloadProject, SaveStatus } from './SaveStatus';
+import { downloadProject } from './SaveStatus';
 import { useEditor } from './store';
-import { StudioSwitch } from './StudioSwitch';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
-const SECTIONS = Object.keys(SECTION_LABEL) as SectionId[];
 
-export function Editor({ id, section }: { id: string; section: SectionId }) {
-  const project = useEditor((s) => s.project);
-  const open = useEditor((s) => s.open);
-  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
-
-  useEffect(() => {
-    if (useEditor.getState().project?.id === id) {
-      setState('ready');
-      return;
-    }
-    let alive = true;
-    setState('loading');
-    loadProject(id)
-      .then((p) => {
-        if (!alive) return;
-        if (p) {
-          open(p);
-          setState('ready');
-        } else setState('missing');
-      })
-      .catch(() => alive && setState('error'));
-    return () => {
-      alive = false;
-    };
-  }, [id, open]);
-
-  if (state === 'loading' || !project || project.id !== id) {
-    if (state === 'missing' || state === 'error') {
-      return (
-        <div className="empty-page">
-          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
-          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
-          <a className="btn btn-primary" href="#/">
-            回到書庫
-          </a>
-        </div>
-      );
-    }
-    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
-  }
-  return <Workbench project={project} section={section} />;
-}
-
-function Workbench({ project, section }: { project: Project; section: SectionId }) {
+export function CoverWorkbench({ project, section }: { project: Project; section: SectionId }) {
   const select = useEditor((s) => s.select);
   const outputMode = useEditor((s) => s.outputMode);
   const volume = useEditor((s) => s.volume);
@@ -80,9 +33,6 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
   const pre = usePreflight(project, outputMode, book.volumeIndex);
   const summaries = useVolumeSummaries(project, outputMode);
   const [exporting, setExporting] = useState(false);
-  const [versions, setVersions] = useState(false);
-  useAutosave(project);
-  useShortcuts();
 
   const openExport = () => {
     // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
@@ -91,25 +41,31 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
     if (!all) setPrintVolumes([book.volumeIndex]);
     setExporting(true);
   };
-  const go = (s: SectionId) => navigate({ view: 'editor', id: project.id, section: s }, true);
+  const go = (s: SectionId) => navigate(projectRoute(project.id, 'cover', s), true);
+  // 從出版交付中心過來時直接打開輸出視窗
+  useEffect(() => {
+    if (takeAction('cover-export')) openExport();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const pick = (field: string) => {
     select(field);
-    // 全套書號與定價在獨立的「全套」頁
-    if (field.startsWith('set.')) return navigate({ view: 'set', id: project.id });
-    const target = sectionOf(field, flaps(book.spec).back > 0);
-    if (target !== section) go(target);
+    // 分冊、開本、版權頁與全套書號在出版資訊
+    const target = field.startsWith('set.') ? 'set' : sectionOf(field, flaps(book.spec).back > 0);
+    if (target === section) return;
+    if (COVER_SECTIONS.includes(target as SectionId)) go(target as SectionId);
+    else navigate(fieldRoute(project.id, target));
   };
 
   return (
     <div className="workbench">
-      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} onVersions={() => setVersions(true)} />
+      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
       <aside className="panel panel-edit" aria-label="編輯">
+        <PanelResizer />
         <nav className="tabs" aria-label="編輯分頁">
-          {SECTIONS.map((s) => (
-            <a key={s} className="tab" href={`#/book/${encodeURIComponent(project.id)}/${s}`} aria-current={s === section ? 'page' : undefined}
+          {COVER_SECTIONS.map((s) => (
+            <a key={s} className="tab" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}
               onClick={(e) => { e.preventDefault(); go(s); }}>
               {SECTION_LABEL[s]}
-              {s === 'volumes' && project.volumes.length > 1 && <span className="tab-count num">{project.volumes.length}</span>}
             </a>
           ))}
         </nav>
@@ -122,72 +78,21 @@ function Workbench({ project, section }: { project: Project; section: SectionId 
         <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>
       {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
-      {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
       <PrintRoot project={project} mode={outputMode} />
     </div>
   );
 }
 
-function TopBar({ project, errors, warnings, onExport, onVersions }: { project: Project; errors: number; warnings: number; onExport: () => void; onVersions: () => void }) {
-  const edit = useEditor((s) => s.edit);
-  const undo = useEditor((s) => s.undo);
-  const redo = useEditor((s) => s.redo);
-  const canUndo = useEditor((s) => s.past.length > 0);
-  const canRedo = useEditor((s) => s.future.length > 0);
+function TopBar({ project, errors, warnings, onExport }: { project: Project; errors: number; warnings: number; onExport: () => void }) {
   return (
-    <header className="topbar">
-      <a className="wordmark" href="#/" aria-label="回到書庫">
-        <Icon name="back" />
-        <Wordmark />
-      </a>
-      <div className="topbar-doc">
-        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <SaveStatus project={project} />
-      </div>
-      <StudioSwitch project={project} current="cover" />
-      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
-      <div className="topbar-actions">
-        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>
-          <Icon name="undo" />
-        </button>
-        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}>
-          <Icon name="redo" />
-        </button>
-        <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={onVersions}>
-          <Icon name="history" />
-        </button>
-        <span className={`check-chip${errors ? ' is-error' : warnings ? ' is-warn' : ''}`}>
-          {errors ? `${errors} 項需修正` : warnings ? `${warnings} 項提醒` : '印前檢查通過'}
-        </span>
-        <button type="button" className="btn btn-primary" onClick={onExport}>
-          輸出
-        </button>
-      </div>
-    </header>
-  );
-}
-
-/** 頂列的分冊切換：畫布、封底書號與開本都跟著目前分冊。 */
-export function VolumeSwitcher({ project }: { project: Project }) {
-  const volume = useEditor((s) => s.volume);
-  const setVolume = useEditor((s) => s.setVolume);
-  const count = project.volumes.length;
-  return (
-    <div className="vol-switch" role="group" aria-label="切換分冊">
-      <button type="button" className="icon-btn" aria-label="上一冊" disabled={volume === 0} onClick={() => setVolume(volume - 1)}>
-        <Icon name="back" />
+    <ProjectHeader project={project} title="封面設計">
+      <span className={`check-chip${errors ? ' is-error' : warnings ? ' is-warn' : ''}`}>
+        {errors ? `${errors} 項需修正` : warnings ? `${warnings} 項提醒` : '印前檢查通過'}
+      </span>
+      <button type="button" className="btn btn-primary" onClick={onExport}>
+        輸出
       </button>
-      <label className="visually-hidden" htmlFor="vol-select">目前分冊</label>
-      <select id="vol-select" className="vol-select" value={volume} onChange={(e) => setVolume(Number(e.target.value))}>
-        {project.volumes.map((v, i) => (
-          <option key={v.id} value={i}>{volumeName(project, i)}</option>
-        ))}
-      </select>
-      <span className="vol-of num">{volume + 1}/{count}</span>
-      <button type="button" className="icon-btn" aria-label="下一冊" disabled={volume === count - 1} onClick={() => setVolume(volume + 1)}>
-        <Icon name="chevron" />
-      </button>
-    </div>
+    </ProjectHeader>
   );
 }
 
@@ -431,38 +336,3 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
 }
 
-export function useAutosave(project: Project) {
-  const first = useRef(true);
-  useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    scheduleSave(project);
-  }, [project]);
-  // 離開編輯器時立刻寫入，不等排程
-  useEffect(() => () => void flushSave(), []);
-}
-
-export function useShortcuts() {
-  useEffect(() => {
-    const on = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
-      const k = e.key.toLowerCase();
-      if (k === 'z') {
-        e.preventDefault();
-        if (e.shiftKey) useEditor.getState().redo();
-        else useEditor.getState().undo();
-      } else if (k === 'y') {
-        e.preventDefault();
-        useEditor.getState().redo();
-      } else if (k === 's') {
-        // 已經自動儲存；Ctrl+S 立即寫入，不跳出瀏覽器的「另存網頁」
-        e.preventDefault();
-        void flushSave();
-      }
-    };
-    window.addEventListener('keydown', on);
-    return () => window.removeEventListener('keydown', on);
-  }, []);
-}

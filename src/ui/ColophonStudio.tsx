@@ -3,13 +3,12 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText } from '../core/colophon';
 import { colophonBlockHTML } from '../core/colophonPage';
 import { bookOf, volumeName } from '../core/project';
-import { loadProject } from '../core/storage';
 import type { Colophon, Project } from '../core/types';
-import { useAutosave, useShortcuts, VolumeSwitcher } from './Editor';
-import { Icon, ListInput, NumberInput, TextArea, TextInput, Wordmark } from './fields';
+import { InfoTabs, ProjectHeader } from './Shell';
+import { takeAction } from './route';
+import { Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
-import { StudioSwitch } from './StudioSwitch';
 
 /** 版權頁內容。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
 export function ColophonBlock({ project, volume }: { project: Project; volume: number }) {
@@ -91,7 +90,7 @@ function ColophonButtons({ project, volume }: { project: Project; volume: number
 
 /** 封面工作區「版權頁」分頁：預覽，欄位在「版權頁」頁面填寫。 */
 export function ColophonSummary({ project, volume }: { project: Project; volume: number }) {
-  const href = `#/colophon/${encodeURIComponent(project.id)}`;
+  const href = `#/p/${encodeURIComponent(project.id)}/info/colophon`;
   return (
     <div className="cp-summary">
       <p className="note">封面與內文共用同一張版權頁：在「版權頁」頁面填寫一次，這裡、內文排版的書頁和列印 PDF 都會一起更新。</p>
@@ -103,56 +102,23 @@ export function ColophonSummary({ project, volume }: { project: Project; volume:
 }
 
 /** 「版權頁」頁面：封面與內文共用的版權頁，左邊填寫，右邊是成品尺寸的頁面。 */
-export function ColophonStudio({ id }: { id: string }) {
-  const project = useEditor((s) => s.project);
-  const open = useEditor((s) => s.open);
-  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
-  useEffect(() => {
-    if (useEditor.getState().project?.id === id) {
-      setState('ready');
-      return;
-    }
-    let alive = true;
-    loadProject(id)
-      .then((p) => {
-        if (!alive) return;
-        if (p) {
-          open(p);
-          setState('ready');
-        } else setState('missing');
-      })
-      .catch(() => alive && setState('error'));
-    return () => {
-      alive = false;
-    };
-  }, [id, open]);
-  if (state === 'loading' || !project || project.id !== id) {
-    if (state === 'missing' || state === 'error') {
-      return (
-        <div className="empty-page">
-          <h1>{state === 'missing' ? '找不到這本書' : '書稿讀取失敗'}</h1>
-          <p>{state === 'missing' ? '它可能已被刪除，或存在另一個瀏覽器裡。' : '書稿讀取失敗，請重新整理後再試。'}</p>
-          <a className="btn btn-primary" href="#/">回到書庫</a>
-        </div>
-      );
-    }
-    return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
-  }
-  return <ColophonWorkbench project={project} />;
-}
-
-function ColophonWorkbench({ project }: { project: Project }) {
+export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
-  useAutosave(project);
-  useShortcuts();
+  const { print } = useColophonActions(project, volume);
+  // 從出版交付中心過來時直接列印
+  useEffect(() => {
+    if (takeAction('colophon-print')) print();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const id = encodeURIComponent(project.id);
   const multi = project.volumes.length > 1;
   const interiorOn = project.interior?.front.colophon ?? true;
   return (
     <div className="setpage">
-      <ColophonTopBar project={project} />
+      <ProjectHeader project={project} title="出版資訊" />
       <main className="set-main">
+        <InfoTabs project={project} current="colophon" />
         <header className="set-head">
           <h1>版權頁</h1>
           <p className="note">
@@ -175,34 +141,6 @@ function ColophonWorkbench({ project }: { project: Project }) {
       </main>
       <ColophonPrintRoot project={project} volume={volume} />
     </div>
-  );
-}
-
-function ColophonTopBar({ project }: { project: Project }) {
-  const edit = useEditor((s) => s.edit);
-  const undo = useEditor((s) => s.undo);
-  const redo = useEditor((s) => s.redo);
-  const canUndo = useEditor((s) => s.past.length > 0);
-  const canRedo = useEditor((s) => s.future.length > 0);
-  const saveState = useEditor((s) => s.saveState);
-  const saveText = { idle: '', saving: '儲存中', saved: '已儲存', error: '無法儲存，請下載專案檔備份' }[saveState];
-  return (
-    <header className="topbar">
-      <a className="wordmark" href="#/" aria-label="回到書庫">
-        <Icon name="back" />
-        <Wordmark />
-      </a>
-      <div className="topbar-doc">
-        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className={`save-state${saveState === 'error' ? ' is-error' : ''}`} role="status">{saveText}</span>
-      </div>
-      <StudioSwitch project={project} current="colophon" />
-      {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
-      <div className="topbar-actions">
-        <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}><Icon name="undo" /></button>
-        <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}><Icon name="redo" /></button>
-      </div>
-    </header>
   );
 }
 

@@ -25,6 +25,7 @@ export const SECTION_LABEL: Record<SectionId, string> = {
   spec: '開本',
   style: '樣式',
   colophon: '版權頁',
+  book: '書目',
 };
 
 /** 畫布上被點選的元素屬於哪一個編輯分頁。 */
@@ -68,6 +69,7 @@ export function SectionPanel({ project, book, section }: { project: Project; boo
     case 'spec': return <SpecSection project={project} book={book} />;
     case 'style': return <StyleSection project={project} book={book} />;
     case 'colophon': return <ColophonSummary project={project} volume={book.volumeIndex} />;
+    case 'book': return <BiblioSection project={project} book={book} />;
   }
 }
 
@@ -90,7 +92,7 @@ function WatermarkToggle({ on }: { on: boolean }) {
   );
 }
 
-function CoverSection({ c, book }: { c: Content; book: Book }) {
+function TitleGroups({ c }: { c: Content }) {
   const set = useContent();
   return (
     <>
@@ -107,6 +109,15 @@ function CoverSection({ c, book }: { c: Content; book: Book }) {
         <AuthorsField c={c} />
         <TextInput name="authorRole" label="著作方式" value={c.authorRole} onChange={(v) => set('authorRole', v)} hint="例如：著、编著、主编、译" />
       </Group>
+    </>
+  );
+}
+
+function CoverSection({ c, book }: { c: Content; book: Book }) {
+  const set = useContent();
+  return (
+    <>
+      <TitleGroups c={c} />
       <Group title="水印">
         <WatermarkToggle on={book.style.wm.show} />
         {book.style.wm.show && (
@@ -158,12 +169,6 @@ function SpineSection({ c }: { c: Content }) {
 function BackSection({ project, book }: { project: Project; book: Book }) {
   const c = project.content;
   const set = useContent();
-  const editVol = useVolumeEdit(book.volumeIndex);
-  const isbn = validateIsbn(book.isbn);
-  const multi = project.volumes.length > 1;
-  const vol = multi ? `（${volumeName(project, book.volumeIndex)}）` : '';
-  const isbnError =
-    isbn.status === 'format' ? 'ISBN-13 應為 978 或 979 開頭的 13 位數字' : isbn.status === 'checksum' ? `校驗位應為 ${isbn.expected}` : null;
   return (
     <>
       <Group title="內容提要">
@@ -171,16 +176,7 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
         <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} />
         <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} />
       </Group>
-      <Group title={`書號與定價${vol}`}>
-        <TextInput name="isbn" label="ISBN" mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
-          hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
-        <TextInput name="price" label="定價" value={book.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="定价 128.00 元" />
-        {multi && (
-          <p className="note">
-            全套書號與全套定價在<a href={`#/set/${encodeURIComponent(project.id)}`}>「全套」頁</a>填寫，也可以在那裡一次改完各冊的書號與定價。
-          </p>
-        )}
-      </Group>
+      <IsbnGroup project={project} book={book} />
       <Group title="出版資訊">
         <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
       </Group>
@@ -189,6 +185,50 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
       ) : (
         <QrGroup qr={c.qr} onFlap={false} />
       )}
+    </>
+  );
+}
+
+/** 本冊書號與定價：封底與出版資訊共用同一組欄位。 */
+function IsbnGroup({ project, book }: { project: Project; book: Book }) {
+  const editVol = useVolumeEdit(book.volumeIndex);
+  const isbn = validateIsbn(book.isbn);
+  const multi = project.volumes.length > 1;
+  const vol = multi ? `（${volumeName(project, book.volumeIndex)}）` : '';
+  const isbnError =
+    isbn.status === 'format' ? 'ISBN-13 應為 978 或 979 開頭的 13 位數字' : isbn.status === 'checksum' ? `校驗位應為 ${isbn.expected}` : null;
+  return (
+      <Group title={`書號與定價${vol}`}>
+        <TextInput name="isbn" label="ISBN" mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
+          hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
+        <TextInput name="price" label="定價" value={book.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="定价 128.00 元" />
+        {multi && (
+          <p className="note">
+            全套書號與全套定價在<a href={`#/p/${encodeURIComponent(project.id)}/info/set`}>出版資訊的「全套書號與定價」</a>填寫，也可以在那裡一次改完各冊的書號與定價。
+          </p>
+        )}
+      </Group>
+  );
+}
+
+/**
+ * 出版資訊的「書目」：書名、作者、本冊書號與定價、出版資訊。
+ * 封面、書脊、封底、勒口、扉頁與版權頁都讀這一份資料；封面設計裡的同名欄位是同一份資料的快捷入口。
+ */
+function BiblioSection({ project, book }: { project: Project; book: Book }) {
+  const c = project.content;
+  const set = useContent();
+  return (
+    <>
+      <p className="note">這裡是正式書目資料。封面、書脊、封底、勒口、扉頁與版權頁都從這裡讀取，改一次全部同步。</p>
+      <TitleGroups c={c} />
+      <IsbnGroup project={project} book={book} />
+      <Group title="出版社">
+        <TextInput name="publisher" label="出版社" value={c.publisherZh} onChange={(v) => set('publisherZh', v)} />
+      </Group>
+      <Group title="出版資訊">
+        <ListInput name="meta" label="封底出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
+      </Group>
     </>
   );
 }

@@ -88,7 +88,7 @@ describe('vertical layout', () => {
   it('offers vertical templates and keeps the direction through a file round trip', () => {
     const vertical = INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'vertical');
     expect(vertical.length).toBeGreaterThanOrEqual(4);
-    expect(INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'horizontal')).toHaveLength(20);
+    expect(INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'horizontal')).toHaveLength(34);
     const it0 = defaultInterior('tc');
     expect(it0.index.sort).toBe('stroke');
     const raw = JSON.parse(JSON.stringify({ ...it0, layout: { ...it0.layout, direction: 'vertical' }, index: { ...it0.index, terms: '孔子', scope: 'volume', columns: 3 } }));

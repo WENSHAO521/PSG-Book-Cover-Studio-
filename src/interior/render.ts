@@ -395,10 +395,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     case 'para': {
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
+      if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
       if (cont) cls.push('ip-cont');
       if (split) cls.push('ip-split');
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
-      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
+      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>`
+        : b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
       return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {

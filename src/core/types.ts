@@ -293,6 +293,8 @@ export interface Chapter {
   /** 所屬分冊（從 0 起算） */
   volume: number;
   md: string;
+  /** 結構：編或章。不填時依標題自動判定（src/core/structure.ts）；判定不了的在稿件管理標為待確認 */
+  role?: 'part' | 'chapter';
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */
@@ -306,7 +308,9 @@ export interface InteriorImage {
 
 export type FontRole = 'serif' | 'sans' | 'kai';
 export type ChapterNumbering = 'cn' | 'arabic' | 'en' | 'none';
-export type FolioPosition = 'bottom-center' | 'bottom-outer' | 'top-outer';
+export type FolioPosition = 'bottom-center' | 'bottom-outer' | 'top-outer' | 'bottom-inner' | 'top-inner';
+/** 書眉內容：書名、冊名、編名、章名、節名（本頁或之前最近的二級標題）、自訂文字，或不要書眉 */
+export type HeadSource = 'book' | 'volume' | 'part' | 'chapter' | 'section' | 'custom' | 'none';
 export type RunningHead = 'both' | 'chapter' | 'none';
 
 /** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
@@ -332,7 +336,17 @@ export interface InteriorLayout {
   /** 注釋：頁下注每頁重新編號（①②）、頁下注每章連續（1、2、3），或集中在章末（尾注） */
   noteNumbering: 'page' | 'chapter' | 'endnote';
   runningHead: RunningHead;
+  /** 奇偶頁分開設定書眉（偶數頁＝左頁、奇數頁＝右頁）；不填時依 runningHead */
+  headVerso?: HeadSource;
+  headRecto?: HeadSource;
+  /** 書眉選「自訂文字」時的內容 */
+  headCustom?: string;
   folio: FolioPosition;
+  /** 正文頁碼用阿拉伯數字（預設）或小寫羅馬數字；書前一律羅馬數字 */
+  folioStyle?: 'arabic' | 'roman';
+  /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
+  folioPrefix?: string;
+  folioSuffix?: string;
   justify: boolean;
   indent: boolean;
   /** 放不下的圖往後挪到下一欄頂端，文字先補上空位 */

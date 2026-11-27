@@ -6,6 +6,8 @@
  * 注釋 [^1] 與 [^1]: 內容、行內注 ^[內容]、分隔線（---）、分頁（<!-- pagebreak --> 或 \newpage）、程式碼區塊、
  * 索引標記 [[詞]]、[[顯示文字|索引詞]]、[[|只標記不顯示]]（索引詞可寫「主詞!子詞」或「別名→參見詞」）、
  * 對齊區塊 ::: right … :::（也可寫 ::: center、::: {.right}，與 Pandoc 的 fenced div 相容），用於署名、落款。
+ * 學術區塊 ::: 定理 標題 … :::（定義、定理、命題、研究假設、證明、案例、編者按、說明、資料來源、課後練習、本章小結；
+ * 也可寫 ::: {.theorem}）。區塊裡的段落各自帶著區塊資訊，照一般段落分頁，跨頁時兩邊都保留框線與底色。
  */
 
 export interface Run {
@@ -25,9 +27,46 @@ export interface Run {
 
 export type Align = 'left' | 'center' | 'right' | '';
 
+export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary';
+
+/** 學術區塊的名稱（稿件寫哪個詞就印哪個詞）。前四種依章編號。 */
+export const BOX_WORDS: Record<BoxKind, string[]> = {
+  definition: ['定義', '定义', 'Definition'],
+  theorem: ['定理', 'Theorem'],
+  proposition: ['命題', '命题', 'Proposition'],
+  hypothesis: ['研究假設', '研究假设', '假設', '假设', 'Hypothesis'],
+  proof: ['證明', '证明', 'Proof'],
+  case: ['政策案例', '研究案例', '臨床案例', '临床案例', '案例', 'Case'],
+  editor: ['編者按', '编者按', "Editor's note"],
+  note: ['說明', '说明', 'Note'],
+  source: ['資料來源', '资料来源', 'Source'],
+  exercise: ['課後練習', '课后练习', '練習', '练习', '思考題', '思考题', 'Exercises', 'Exercise'],
+  summary: ['章末總結', '章末总结', '本章小結', '本章小结', '本章總結', '本章总结', 'Summary'],
+};
+export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis'];
+/** ::: {.theorem} 寫法沒有寫出名稱時用的預設名稱（繁、簡、英） */
+export const BOX_DEFAULT: Record<BoxKind, [string, string, string]> = {
+  definition: ['定義', '定义', 'Definition'], theorem: ['定理', '定理', 'Theorem'], proposition: ['命題', '命题', 'Proposition'],
+  hypothesis: ['研究假設', '研究假设', 'Hypothesis'], proof: ['證明', '证明', 'Proof'], case: ['案例', '案例', 'Case'],
+  editor: ['編者按', '编者按', "Editor's note"], note: ['說明', '说明', 'Note'], source: ['資料來源', '资料来源', 'Source'],
+  exercise: ['練習', '练习', 'Exercises'], summary: ['本章小結', '本章小结', 'Summary'],
+};
+
+export interface BoxInfo {
+  kind: BoxKind;
+  /** 印出來的名稱，例如「政策案例」 */
+  word: string;
+  first?: boolean;
+  last?: boolean;
+  /** 區塊標題（::: 案例 標題） */
+  title?: Run[];
+  /** 編號後的名稱，例如「定理 2.1」；排版時加上 */
+  label?: string;
+}
+
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref'; marker?: string; depth?: number }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref'; marker?: string; depth?: number; box?: BoxInfo }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
@@ -275,6 +314,27 @@ const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
 /** 對齊區塊的開頭：::: right、::: {.right}、:::{.center} */
 const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-center)\s*\}?\s*$/i;
 const DIV_CLOSE = /^:{3,}\s*$/;
+const BOX_ALIASES = Object.entries(BOX_WORDS).flatMap(([k, ws]) => ws.map((w) => [w, k as BoxKind] as const)).sort((a, b) => b[0].length - a[0].length);
+const BOX_CLASS = /^:{3,}\s*\{\s*\.([a-z-]+)\s*\}\s*(.*)$/i;
+/** 學術區塊的開頭：::: 定理 標題、::: {.theorem} 標題。回傳種類、印出的名稱與標題。 */
+export function boxOpen(line: string): { kind: BoxKind; word: string; title: string } | null {
+  const c = BOX_CLASS.exec(line);
+  if (c) {
+    const kind = c[1]!.toLowerCase() as BoxKind;
+    if (!(kind in BOX_WORDS)) return null;
+    return { kind, word: '', title: c[2]!.trim() };
+  }
+  const m = /^:{3,}\s*(.+?)\s*$/.exec(line);
+  if (!m) return null;
+  for (const [w, kind] of BOX_ALIASES) {
+    if (m[1]!.toLowerCase().startsWith(w.toLowerCase())) {
+      const rest = m[1]!.slice(w.length);
+      if (rest && !/^[\s\u3000:：]/.test(rest)) continue;
+      return { kind, word: m[1]!.slice(0, w.length), title: rest.replace(/^[\s\u3000:：]+/, '') };
+    }
+  }
+  return null;
+}
 const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
 const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[⺀-鿿][-－]\d+\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
 /** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「表结-1 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
@@ -539,6 +599,31 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       }
       const role = /center/i.test(div[1]!) ? 'center' : 'right';
       for (const b of parseBlocks(inner, ctx, undefined, true)) blocks.push(b.type === 'para' && !b.role ? { ...b, role } : b);
+      continue;
+    }
+    // 學術區塊：::: 定理 … :::，段落帶上區塊資訊，照一般段落分頁
+    const box = !DIV_CLOSE.test(line) ? boxOpen(line) : null;
+    if (box) {
+      flushPara();
+      const inner: string[] = [];
+      let code: string | null = null;
+      while (++i < lines.length && (code || !DIV_CLOSE.test(lines[i]!.trim()))) {
+        const f = /^(`{3,}|~{3,})/.exec(lines[i]!.trim());
+        if (f && (!code || f[1]!.startsWith(code))) code = code ? null : f[1]!;
+        inner.push(lines[i]!);
+      }
+      const parsed = parseBlocks(inner, ctx, undefined, true);
+      const paras = parsed.filter((b) => b.type === 'para');
+      if (!paras.length) parsed.unshift({ type: 'para', runs: [] });
+      const info = { kind: box.kind, word: box.word };
+      const title = box.title ? parseInline(box.title, ctx) : undefined;
+      let seen = 0;
+      const total = parsed.filter((b) => b.type === 'para').length;
+      for (const b of parsed) {
+        if (b.type !== 'para') { blocks.push(b); continue; }
+        seen++;
+        blocks.push({ ...b, box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
+      }
       continue;
     }
     // 落單的 ::: 不排出來

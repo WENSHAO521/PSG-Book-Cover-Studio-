@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+import { newBook } from './helpers';
+
+test('七個工作區都能開啟，舊網址導到新工作區', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  const id = await newBook(page);
+  for (const [path, heading] of [
+    ['info/book', '出版資訊'], ['manuscript/text', '稿件管理'], ['cover/cover', '封面設計'], ['layout/design', '正文排版'],
+    ['check/overview', '品質檢查'], ['deliver/all', '出版交付'],
+  ] as const) {
+    await page.goto(`/#/p/${id}/${path}`);
+    await expect(page.locator('.topbar-ws').first()).toHaveText(heading);
+  }
+  await page.goto(`/#/layout/${id}/check`);
+  await expect(page).toHaveURL(new RegExp(`#/p/${id}/check/interior$`));
+  await page.goto(`/#/set/${id}`);
+  await expect(page).toHaveURL(new RegExp(`#/p/${id}/info/set$`));
+  expect(errors).toEqual([]);
+});
+
+test('樣式中心：分類、搜尋、比較與套用模板', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await page.getByRole('button', { name: /瀏覽全部 40 套模板/ }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(40);
+  await dialog.getByRole('button', { name: /東亞直排出版/ }).click();
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
+  await dialog.getByRole('button', { name: /^全部/ }).click();
+  await dialog.getByLabel('搜尋模板').fill('雙欄');
+  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['學術論文集', '雜誌與文集', '瑞士網格']);
+  await dialog.getByLabel('搜尋模板').fill('');
+  await dialog.getByLabel('比較瑞士網格', { exact: true }).check();
+  await dialog.getByLabel('比較經典學術', { exact: true }).check();
+  await expect(dialog.locator('.tpl-compare-table')).toBeVisible();
+  await dialog.getByRole('button', { name: '套用瑞士網格' }).click();
+  await expect(page.locator('.tpl-current-name')).toContainText('瑞士網格');
+});
+
+test('品質檢查與出版交付互相連通', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/check`);
+  await expect(page).toHaveURL(new RegExp(`/check/overview$`));
+  await expect(page.locator('.q-row')).not.toHaveCount(0);
+  await page.goto(`/#/p/${id}/deliver/all`);
+  await page.getByRole('link', { name: '開啟品質檢查' }).click();
+  await expect(page).toHaveURL(new RegExp(`/check/overview$`));
+  await page.goto(`/#/p/${id}/deliver/all`);
+  await page.getByRole('button', { name: '開啟正文輸出' }).click();
+  await expect(page).toHaveURL(new RegExp(`/layout/design$`));
+});
+
+test('編章辨識、編首頁與學術區塊', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/manuscript/text`);
+  const md = '# 第一編 理論\n\n# 問題的提出\n\n正文。\n\n::: 定理 標題\n內容。\n:::\n\n# 第一部分 背景\n\n正文。\n';
+  await page.locator('input[type=file]').first().setInputFiles({ name: 'book.md', mimeType: 'text/markdown', buffer: Buffer.from(md) });
+  await expect(page.locator('.ms-ch')).toHaveText(['第一編 理論', '問題的提出', '第一部分 背景']);
+  await expect(page.locator('.ms-row .ms-pending')).toHaveCount(1);
+  await expect(page.locator('.ip-chead.kind-part')).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator('.ip-box-l').first()).toHaveText('定理 1.1');
+  // 手動把待確認的「第一部分」指定為編
+  await page.getByLabel('第一部分 背景的結構').selectOption('part');
+  await expect(page.locator('.ip-chead.kind-part')).toHaveCount(2, { timeout: 20_000 });
+  await expect(page.locator('.ms-row .ms-pending')).toHaveCount(0);
+});

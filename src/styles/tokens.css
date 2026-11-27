@@ -1,7 +1,7 @@
 /* Wayfind 色票（platform），介面字體改用 Noto Sans TC，數字與尺寸用 Chivo Mono。 */
 :root {
   --color-canvas: oklch(88% 0.01 250); --color-print: #ffffff; --color-error-wash: oklch(95% 0.03 27); --color-select: oklch(51% 0.22 264 / 0.14); --color-scrim: oklch(16% 0.014 262 / 0.45);
-  --panel-edit: 360px; --panel-check: 300px; --bar: 56px;
+  --panel-edit: 360px; --panel-check: 300px; --bar: 56px; --gnav: 76px;
   color-scheme: light;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
@@ -14,9 +14,33 @@
   --color-paper: oklch(95.5% 0.006 250); --color-paper-2: oklch(91% 0.009 250); --color-paper-3: oklch(99.5% 0.005 250);
   --color-ink: oklch(16% 0.014 262); --color-ink-2: oklch(29% 0.014 262); --color-muted: oklch(47% 0.016 260);
   --color-rule: oklch(80% 0.011 250); --color-ink-rule: oklch(34% 0.014 262);
-  --color-accent: oklch(51% 0.22 264); --color-accent-2: oklch(81% 0.16 82); --color-accent-ink: oklch(99.5% 0.003 250); --color-focus: oklch(51% 0.22 264);
+  --color-accent: oklch(51% 0.22 264); --color-accent-2: oklch(81% 0.16 82); --color-accent-ink: oklch(99.5% 0.003 250); --color-on-accent-2: oklch(16% 0.014 262); --color-focus: oklch(51% 0.22 264);
   --font-display: "Noto Sans TC", "Noto Sans SC", sans-serif; --font-body: var(--font-display); --font-outlier: "Chivo Mono", ui-monospace, monospace; --font-colophon: "Noto Serif SC", "Noto Serif TC", serif; --color-print-ink: #111111; --color-spine-seam: oklch(0% 0 0 / 0.18);
   --radius-card: 0; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
   --shadow-card: 0 24px 40px -24px oklch(8% 0.01 260 / 0.6);
   --tracking-display: 0; --display-weight: 700;
+}
+
+/* 深色介面：只換介面色，紙張預覽（封面、書頁、版權頁）各自的樣式表不用這些變數，仍是白紙黑字。 */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
+    --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
+    --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
+    --color-rule: oklch(34% 0.012 255); --color-ink-rule: oklch(70% 0.012 255);
+    --color-accent: oklch(68% 0.16 264); --color-accent-2: oklch(78% 0.14 82); --color-accent-ink: oklch(15% 0.01 260); --color-focus: oklch(72% 0.16 264);
+    --color-error: oklch(68% 0.17 27); --color-success: oklch(72% 0.13 150);
+    --shadow-card: 0 24px 40px -24px oklch(0% 0 0 / 0.8);
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
+  --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
+  --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
+  --color-rule: oklch(34% 0.012 255); --color-ink-rule: oklch(70% 0.012 255);
+  --color-accent: oklch(68% 0.16 264); --color-accent-2: oklch(78% 0.14 82); --color-accent-ink: oklch(15% 0.01 260); --color-focus: oklch(72% 0.16 264);
+  --color-error: oklch(68% 0.17 27); --color-success: oklch(72% 0.13 150);
+  --shadow-card: 0 24px 40px -24px oklch(0% 0 0 / 0.8);
 }
