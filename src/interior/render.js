@@ -1,0 +1,468 @@
+import { findImage } from '../core/interior';
+import { runsText } from './markdown';
+import { mathHTML } from './math';
+import { isHan, isLatinWord } from './typography';
+export const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+// ---------- 數字 ----------
+const CN_DIGITS = '零一二三四五六七八九';
+/** 中文數字（1–999）：一、十、十一、二十、一百零五 */
+export function cnNumber(n) {
+    if (n <= 0 || n >= 1000)
+        return String(n);
+    const h = Math.floor(n / 100);
+    const t = Math.floor((n % 100) / 10);
+    const o = n % 10;
+    let s = '';
+    if (h)
+        s += `${CN_DIGITS[h]}百`;
+    if (t)
+        s += `${h || t > 1 ? CN_DIGITS[t] : ''}十`;
+    else if (h && o)
+        s += '零';
+    if (o)
+        s += CN_DIGITS[o];
+    return s;
+}
+export function roman(n) {
+    if (n <= 0)
+        return String(n);
+    const map = [[1000, 'm'], [900, 'cm'], [500, 'd'], [400, 'cd'], [100, 'c'], [90, 'xc'], [50, 'l'], [40, 'xl'], [10, 'x'], [9, 'ix'], [5, 'v'], [4, 'iv'], [1, 'i']];
+    let s = '';
+    for (const [v, r] of map)
+        while (n >= v) {
+            s += r;
+            n -= v;
+        }
+    return s;
+}
+const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
+export const circled = (n) => CIRCLED[n - 1] ?? `(${n})`;
+/** 章號：第一章、第 1 章、Chapter 1。 */
+export function chapterLabel(n, style) {
+    if (style === 'none' || n <= 0)
+        return '';
+    if (style === 'cn')
+        return `第${cnNumber(n)}章`;
+    if (style === 'arabic')
+        return `第 ${n} 章`;
+    return `Chapter ${n}`;
+}
+/** 正文小標編號。中文章號：第一節、一、（一）；其他：1.1、1.1.1、1.1.1.1。 */
+export function headingLabel(chapter, counters, level, style, script) {
+    const n = counters[level - 2] ?? 1;
+    if (style === 'cn') {
+        if (level === 2)
+            return `第${cnNumber(n)}${script === 'tc' ? '節' : '节'}`;
+        if (level === 3)
+            return `${cnNumber(n)}、`;
+        return `（${cnNumber(n)}）`;
+    }
+    const parts = [chapter > 0 ? String(chapter) : '', ...counters.slice(0, level - 1).map(String)].filter(Boolean);
+    return parts.join('.');
+}
+export const figureWord = (script, en) => (en ? 'Figure' : script === 'tc' ? '圖' : '图');
+export const tableWord = (en) => (en ? 'Table' : '表');
+export const continuedWord = (script, en) => (en ? '(continued)' : script === 'tc' ? '（續）' : '（续）');
+// ---------- 行內 ----------
+const isAtom = (r) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined;
+const runUnits = (r) => (isAtom(r) ? 1 : [...r.t].length);
+export const unitCount = (runs) => runs.reduce((n, r) => n + runUnits(r), 0);
+/** 每個單位對應的字元（注釋引用記為 U+FFFC，換行記為 \n），用來調整斷頁位置。 */
+export function unitChars(runs) {
+    const out = [];
+    for (const r of runs) {
+        if (r.fn)
+            out.push('\uFFFC');
+        else if (r.br)
+            out.push('\n');
+        else if (r.ix)
+            out.push('\u200B');
+        else if (r.math !== undefined)
+            out.push('x');
+        else
+            out.push(...r.t);
+    }
+    return out;
+}
+export function sliceRuns(runs, from, to) {
+    const out = [];
+    let pos = 0;
+    for (const r of runs) {
+        const n = runUnits(r);
+        const a = Math.max(from, pos);
+        const b = Math.min(to, pos + n);
+        if (a < b)
+            out.push(isAtom(r) ? r : { ...r, t: [...r.t].slice(a - pos, b - pos).join('') });
+        pos += n;
+        if (pos >= to)
+            break;
+    }
+    return out;
+}
+export const noteIds = (runs) => runs.filter((r) => r.fn).map((r) => r.fn);
+const CJK_CHAR = /[\u2e80-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
+/**
+ * 直排用的文字：彎引號換成直角引號（“”→「」，中文旁的‘’→『』），
+ * 一兩位數字直立合字（縱中橫），三四位數字逐字直立，其餘西文照常側轉。回傳已跳脫的 HTML。
+ */
+export function verticalText(text) {
+    const chars = [...text];
+    let s = '';
+    chars.forEach((ch, i) => {
+        if (ch === '“')
+            s += '「';
+        else if (ch === '”')
+            s += '」';
+        else if ((ch === '‘' || ch === '’') && (CJK_CHAR.test(chars[i - 1] ?? '') || CJK_CHAR.test(chars[i + 1] ?? '')))
+            s += ch === '‘' ? '『' : '』';
+        else
+            s += ch;
+    });
+    // 網址裡的數字跟著西文側轉，不直立
+    return s
+        .split(/(\uE0B0[^\uE0B1]*(?:\uE0B1|$))/)
+        .map((x) => (x.startsWith(URL_OPEN) ? esc(x) : esc(x).replace(/(?<![0-9A-Za-z]|\d[.,:])\d{1,4}(?![0-9A-Za-z]|[.,:]\d)/g, (m) => (m.length <= 2 ? `<span class="ip-tcy">${m}</span>` : `<span class="ip-up">${m}</span>`))))
+        .join('');
+}
+/** 一般文字的 HTML；直排時套用 verticalText。 */
+export const textHTML = (t, vertical = false) => (vertical ? verticalText(t) : esc(t));
+let native;
+/** 瀏覽器是否支援 CSS text-autospace（支援時由 CSS 自動加中英間距） */
+export const nativeAutospace = () => (native ??= typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('text-autospace', 'normal'));
+/** 中英文之間的窄空白（六分之一字寬，接近瀏覽器 text-autospace 的八分之一字寬） */
+export const AUTOSPACE = '\u2006';
+/** 在漢字與英文字母、數字之間插入窄空白。prev 是前一段文字的最後一個字。 */
+export function autospace(t, prev = '') {
+    let s = '';
+    let p = prev;
+    for (const ch of t) {
+        // 網址標記不算字
+        if (ch === URL_OPEN || ch === URL_CLOSE) {
+            s += ch;
+            continue;
+        }
+        if ((isHan(p) && isLatinWord(ch)) || (isLatinWord(p) && isHan(ch))) {
+            // 間距放在網址外面
+            if (s.endsWith(URL_OPEN))
+                s = s.slice(0, -1) + AUTOSPACE + URL_OPEN;
+            else
+                s += AUTOSPACE;
+        }
+        s += ch;
+        p = ch;
+    }
+    return s;
+}
+const LATIN_CH = /[A-Za-z0-9\u00c0-\u024f]/;
+const LATIN_AFTER = /[A-Za-z0-9\u00c0-\u024f.,;:!?)]/;
+/**
+ * 英文語境的彎引號與撇號（“Hello”、it’s）用西文字體排成半形，其餘引號照中文全形。回傳已跳脫的 HTML。
+ */
+export function latinQuotes(t) {
+    const chars = [...t];
+    let s = '';
+    let buf = '';
+    chars.forEach((ch, i) => {
+        const p = chars[i - 1] ?? '';
+        const q = chars[i + 1] ?? '';
+        const before = !p || /\s/.test(p) || LATIN_CH.test(p) || p === '(';
+        const after = !q || /\s/.test(q) || LATIN_AFTER.test(q);
+        const latin = ((ch === '“' || ch === '‘') && before && LATIN_CH.test(q)) ||
+            ((ch === '”' || ch === '’') && LATIN_AFTER.test(p) && !/[)]/.test(p) && after);
+        if (latin) {
+            s += esc(buf) + `<span class="ip-lq">${ch}</span>`;
+            buf = '';
+        }
+        else
+            buf += ch;
+    });
+    return s + esc(buf);
+}
+/** 括號層數：這些 runs 之後（例如段落接續上一頁時）停在第幾層括號裡。程式碼裡的括號不算，和 runsHTML 一致。 */
+export function parenDepth(runs) {
+    let d = 0;
+    for (const ch of runs.filter((r) => !r.code && !r.fn && !r.ix && !r.br).map((r) => r.t).join('')) {
+        if (ch === '（')
+            d++;
+        else if (ch === '）' && d > 0)
+            d--;
+    }
+    return d;
+}
+function decoText(t, vertical, deco, st) {
+    const text = deco.space ? autospace(t, st.prev) : t;
+    const piece = (x) => (vertical ? verticalText(x) : latinQuotes(x));
+    if (!deco.paren)
+        return piece(text);
+    let s = st.depth > 0 ? '<span class="ip-pa">' : '';
+    let buf = '';
+    for (const ch of text) {
+        if (ch === '（') {
+            if (st.depth === 0) {
+                s += piece(buf) + '（<span class="ip-pa">';
+                buf = '';
+            }
+            else
+                buf += ch;
+            st.depth++;
+        }
+        else if (ch === '）' && st.depth > 0) {
+            st.depth--;
+            if (st.depth === 0) {
+                s += piece(buf) + '</span>）';
+                buf = '';
+            }
+            else
+                buf += ch;
+        }
+        else
+            buf += ch;
+    }
+    s += piece(buf);
+    if (st.depth > 0)
+        s += '</span>';
+    return s;
+}
+// ---------- 網址斷行 ----------
+/** 網址開頭、結尾的暫用字元（私用區），HTML 組好後換成 <span class="ip-url"> 與 </span> */
+export const URL_OPEN = '\uE0B0';
+export const URL_CLOSE = '\uE0B1';
+/** 網址、DOI、檔案路徑等不含空白的長西文串 */
+const LONG_TOKEN = /(?:https?:\/\/|ftp:\/\/|www\.)[!-~]+|[!-~]{10,}/g;
+/**
+ * 把網址等長西文串標出來，排版時可在任一字元後斷行（interior.css 的 .ip-url）。
+ * 不標的話整串網址不能拆，只好整串擠到下一行，上一行的字距就被撐得很開；
+ * 只在 / . _ - 處斷也不夠，剩下的一段仍可能比行尾空位長。中文書排網址照字逐格斷，行尾才能齊。
+ * 只改 HTML，不影響分頁用的字數，複製出來的網址也不會多出字元。
+ */
+export function markUrls(t) {
+    if (!/[!-~]{10}|https?:|www\./.test(t))
+        return t;
+    return t.replace(LONG_TOKEN, (tok) => {
+        // 句首配對符號與句末西文標點留在網址外，先剝除再判斷是否為網址／路徑
+        const [, lead = '', core = '', trail = ''] = /^([(['"]*)(.*?)([.,;:!?)\]'"]*)$/.exec(tok) ?? [];
+        // 一般長英文字、長數字（沒有分隔符或沒有字母），或剝掉標點後已不夠長，照舊
+        if ((!/^(?:https?:\/\/|ftp:\/\/|www\.)/.test(core) && core.length < 10) ||
+            !/[A-Za-z]/.test(core) ||
+            !/[/._\-?#&=%@~:]/.test(core)) {
+            return tok;
+        }
+        return lead + URL_OPEN + core + URL_CLOSE + trail;
+    });
+}
+const urlHTML = (h) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<span class="ip-url">').replaceAll(URL_CLOSE, '</span>') : h);
+export function runsHTML(runs, label = () => '*', vertical = false, deco, depth = 0) {
+    const st = { depth, prev: '' };
+    return urlHTML(runs
+        .map((r) => {
+        if (r.br) {
+            st.prev = '';
+            return '<br>';
+        }
+        if (r.fn)
+            return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
+        if (r.ix)
+            return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
+        if (r.math !== undefined) {
+            st.prev = 'x';
+            return mathHTML(r.math, false);
+        }
+        const t = markUrls(r.t);
+        let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
+        st.prev = [...r.t].pop() ?? st.prev;
+        if (r.code)
+            h = `<code>${h}</code>`;
+        if (r.sup)
+            h = `<sup>${h}</sup>`;
+        if (r.sub)
+            h = `<sub>${h}</sub>`;
+        if (r.i)
+            h = `<em>${h}</em>`;
+        if (r.b)
+            h = `<strong>${h}</strong>`;
+        return h;
+    })
+        .join(''));
+}
+/**
+ * 表格字號（表題、表頭、表內文字、表注同一號）：比正文小一號，取正文的 0.86 倍、最小 7.5pt，
+ * 相當於五號正文配小五號表格、小四正文配五號表格。interior.css 的 .ip-tbl 用同一公式。
+ */
+export const TABLE_SCALE = 0.86;
+export const tableFontPt = (bodyPt) => Math.max(bodyPt * TABLE_SCALE, 7.5);
+/** 表格內距（左右合計，表格字寬）；與 interior.css 的 padding-inline 一致 */
+const CELL_PAD = 1.1;
+/** 這麼寬以內的儲存格不換行（表格字寬） */
+const SHORT_CELL = 6;
+/** 有長儲存格的欄至少要留的寬度 */
+const LONG_COL_MIN = 4;
+/** 長欄最小寬度的上限 */
+const LONG_COL_MAX = 8;
+/** 估計一格文字的寬度（以字寬計）：漢字與全形符號 1，西文與數字約半個字寬。 */
+export function cellWidth(runs) {
+    let w = 0;
+    for (const ch of unitChars(runs)) {
+        if (ch === '\uFFFC')
+            w += 0.5;
+        else if (ch === '\u200B')
+            continue;
+        else if (ch === '\n')
+            return Infinity;
+        else
+            w += ch.codePointAt(0) < 0x2e80 ? 0.55 : 1;
+    }
+    return w;
+}
+/** 純數字的格子：數字、小數點、千分位、正負號、百分號 */
+const NUMERIC_CELL = /^[-+−–—]?[\d.,，%‰\s]*\d[\d.,，%‰\s]*$/;
+/** 西文、數字只在空白處換行：最長一個詞的寬度 */
+const longestToken = (runs) => Math.max(0, ...unitChars(runs).join('').split(/\s+/).map((w) => cellWidth([{ t: w }])));
+const hasHan = (runs) => unitChars(runs).some((ch) => ch.codePointAt(0) >= 0x2e80);
+/**
+ * 每欄的短格寬度（字寬）：整欄正文格都在 SHORT_CELL 字寬以內才算短欄，不夠寬的格子不換行，
+ * 免得「地區」「黑龍江省」這類兩到四字的格子被擠成一字一行。長欄為 null，照常換行。
+ * 所有短欄加上長欄的最小寬度超過欄寬時，從最寬的含漢字短欄開始減半，最少留兩個字寬；
+ * 純數字、西文的格子只能在空白處換行，最多縮到最長一個詞的寬度。
+ */
+export function tableColumnWidths(b, measure = Infinity) {
+    const n = Math.max(b.head?.length ?? 0, ...b.rows.map((r) => r.length));
+    const target = [];
+    const floor = [];
+    for (let k = 0; k < n; k++) {
+        const cells = b.rows.map((r) => r[k] ?? []);
+        const widths = cells.map(cellWidth);
+        const dataMax = Math.max(0, ...widths);
+        const hc = b.head?.[k];
+        const head = hc ? cellWidth(hc) : 0;
+        target.push(dataMax <= SHORT_CELL ? Math.max(dataMax, head <= SHORT_CELL ? head : 0) : null);
+        floor.push(Math.max(2, ...cells.map((c) => (hasHan(c) ? 0 : longestToken(c)))));
+    }
+    const need = () => target.reduce((sum, t) => sum + CELL_PAD + (t ?? LONG_COL_MIN), 0);
+    for (let guard = 0; guard < 4 * n && need() > measure; guard++) {
+        let pick = -1;
+        for (let k = 0; k < n; k++) {
+            const t = target[k];
+            if (t != null && t > floor[k] && (pick < 0 || t > target[pick]))
+                pick = k;
+        }
+        if (pick < 0)
+            break;
+        target[pick] = Math.max(floor[pick], Math.ceil(target[pick] / 2));
+    }
+    // 長欄平分短欄用剩的寬度當最小寬（最多 8 字），免得被短欄擠成兩三字一行
+    const long = target.filter((t) => t == null).length;
+    const rest = measure - target.reduce((sum, t) => sum + CELL_PAD + (t ?? 0), 0) - long * CELL_PAD;
+    const share = long && Number.isFinite(rest) ? Math.min(LONG_COL_MAX, rest / long - 0.3) : 0;
+    return { short: target, longMin: share >= 2 ? share : 0 };
+}
+/** 可切開的區塊有多少單位：段落為字數，表格為列數，程式碼為行數；其他區塊不切。 */
+export function blockUnits(b) {
+    if (b.type === 'para')
+        return unitCount(b.runs);
+    if (b.type === 'table')
+        return b.rows.length;
+    if (b.type === 'code')
+        return b.lines.length;
+    return 0;
+}
+export function blockNoteIds(b, from = 0, to = Infinity) {
+    if (b.type === 'para')
+        return noteIds(sliceRuns(b.runs, from, to));
+    if (b.type === 'table') {
+        const ids = from === 0 ? noteIds(b.caption) : [];
+        if (b.head && from === 0)
+            for (const c of b.head)
+                ids.push(...noteIds(c));
+        for (const row of b.rows.slice(from, to))
+            for (const c of row)
+                ids.push(...noteIds(c));
+        if (to >= b.rows.length)
+            for (const n of b.note ?? [])
+                ids.push(...noteIds(n));
+        return ids;
+    }
+    if (b.type === 'figure')
+        return noteIds(b.caption);
+    return [];
+}
+/**
+ * 區塊（或區塊的一段）的 HTML。from/to 為單位範圍；cont 表示接續上一頁（段落不縮排、清單不重複符號、表格標「續」）；
+ * split 表示這段之後還有下文（兩端對齊時最後一行也撐滿）。
+ */
+export function blockHTML(b, ctx, from = 0, to = Infinity, cont = false, split = false) {
+    switch (b.type) {
+        case 'math':
+            return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
+        case 'heading': {
+            const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
+            return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
+        }
+        case 'para': {
+            const cls = ['ip-p'];
+            if (b.role)
+                cls.push(`ip-${b.role}`);
+            if (b.box)
+                cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
+            if (cont)
+                cls.push('ip-cont');
+            if (split)
+                cls.push('ip-split');
+            const style = b.depth ? ` style="--depth:${b.depth}"` : '';
+            const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>`
+                : b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
+            return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
+        }
+        case 'figure': {
+            const img = findImage(ctx.images, b.src);
+            const cap = b.caption.length || b.label
+                ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</figcaption>`
+                : '';
+            const w = b.width ?? 100;
+            if (!img)
+                return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
+            const ratio = img.width / img.height;
+            if (ctx.vertical) {
+                // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
+                return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
+            }
+            // 寬度不超過版心，高度不超過欄高的 72%
+            return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+        }
+        case 'table': {
+            const rows = b.rows.slice(from, to);
+            const { short, longMin } = tableColumnWidths(b, ctx.tableMeasure);
+            // 短欄：放得下的格子整格不換行；欄寬被縮過時，放不下的格子給最小寬度，至少兩個字一行。長欄給最小寬度。
+            // 最小寬度放在格內的區塊上（表格格子本身的 min-width 瀏覽器不理會）
+            const cell = (tag, k, c, html) => {
+                const t = short[k];
+                const fit = t != null && cellWidth(c) <= t + 0.01;
+                const min = t == null ? longMin : fit ? 0 : t;
+                // 表頭與內容一律置中（不跟 Markdown 的對齊標記）
+                // 直排時純數字的格子（年份、小數、百分比）一律側轉，免得同一欄裡「2021」直立、「12.35」側躺
+                const num = ctx.vertical && NUMERIC_CELL.test(runsText(c).trim());
+                const cls = [fit ? 'ip-nw' : '', num ? 'ip-num' : ''].filter(Boolean).join(' ');
+                // 會換行的格子：整塊置中，塊內各行靠齊（多行置中會參差不齊）
+                const wrap = !fit;
+                return `<${tag}${cls ? ` class="${cls}"` : ''}>${wrap ? `<div class="ip-cm"${min ? ` style="min-inline-size:${(min + 0.05).toFixed(2)}em"` : ''}>${html}</div>` : html}</${tag}>`;
+            };
+            // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
+            const headRuns = (c) => (from > 0 ? c.filter((r) => !r.fn) : c);
+            const head = b.head ? `<thead><tr>${b.head.map((c, k) => cell('th', k, c, runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco))).join('')}</tr></thead>` : '';
+            const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco))).join('')}</tr>`).join('');
+            const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
+            const cap = cont
+                ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
+                : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
+            // 表注只排在表格最後一段的下面
+            const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';
+            return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
+        }
+        case 'code':
+            return `<pre class="ip-code${cont ? ' ip-cont' : ''}">${esc(b.lines.slice(from, to).join('\n'))}</pre>`;
+        case 'rule':
+            return '<p class="ip-rule" aria-hidden="true"><span></span></p>';
+        case 'pagebreak':
+            return '';
+    }
+}
+export const noteHTML = (label, runs, ctx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;

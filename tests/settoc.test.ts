@@ -2,7 +2,7 @@ import { colophonText } from '../src/core/colophon';
 import { describe, expect, it } from 'vitest';
 import { defaultInterior, parseInterior } from '../src/core/interior';
 import { createProject } from '../src/core/project';
-import type { ComposedVolume } from '../src/interior/compose';
+import { chaptersInParts, type ComposedVolume } from '../src/interior/compose';
 import { hasSetToc, setTocGroups } from '../src/interior/useTypeset';
 
 describe('總目錄 (set table of contents)', () => {
@@ -57,5 +57,23 @@ describe('版權頁：分冊字數、全套字數與全套印張', () => {
     // 刪到只剩一冊時，舊的分冊字數不再蓋過全書字數
     p.volumes = [p.volumes[0]!];
     expect(rows(0)['字数']).toBe('394 千字');
+  });
+});
+
+describe('總目錄與目錄的層級', () => {
+  it('nests chapters under the preceding 編, but not front/back matter or 緒論、結論', () => {
+    const ch = (id: string, kind: 'front' | 'body' | 'back', number: number, part = false) => ({ id, kind, number, part });
+    const set = chaptersInParts([ch('序', 'front', 0), ch('緒論', 'body', 0), ch('編一', 'body', 0, true), ch('一', 'body', 1), ch('二', 'body', 2), ch('編二', 'body', 0, true), ch('三', 'body', 3), ch('結論', 'body', 0), ch('參考', 'back', 0)]);
+    expect([...set]).toEqual(['編一', '一', '二', '編二', '三']);
+    expect(chaptersInParts([ch('一', 'body', 1), ch('二', 'body', 2)]).size).toBe(0);
+  });
+  it('keeps the part flags when other volumes’ entries are carried into the set TOC', () => {
+    const p = createProject('blank');
+    p.volumes = [{ ...p.volumes[0]!, id: 'a', label: '上冊' }];
+    const vol = { contents: [{ level: 1, part: true, num: '', text: '第三編 政策', folio: '1', page: 0, chapter: 'p' }, { level: 1, inPart: true, num: '第四章', text: '評估', folio: '3', page: 2, chapter: 'c' }] } as unknown as ComposedVolume;
+    expect(setTocGroups(p, [vol])[0]!.entries).toEqual([
+      { level: 1, part: true, num: '', text: '第三編 政策', folio: '1' },
+      { level: 1, inPart: true, num: '第四章', text: '評估', folio: '3' },
+    ]);
   });
 });

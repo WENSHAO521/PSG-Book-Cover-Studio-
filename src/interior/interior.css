@@ -825,6 +825,14 @@
 .ip-toc.is-part { margin-top: 0.9em; font-family: var(--f-head); font-weight: 900; letter-spacing: 0.1em; }
 .ip-toc.is-part .ip-toc-d, .ip-toc.is-part .ip-toc-p { visibility: hidden; }
 .ip-frame > .ip-toc.is-part:first-child { margin-top: 0; }
+/* 編之下的章節縮排一級；書前、書後資料與編同級 */
+.ip-toc.in-part.l1 { padding-left: 2em; }
+.ip-toc.in-part.l2 { padding-left: 4em; }
+.ip-toc.in-part.l3 { padding-left: 6em; }
+.ip-book.is-vertical .ip-toc.in-part.l1 { padding: 0; padding-inline-start: 2em; }
+.ip-book.is-vertical .ip-toc.in-part.l2 { padding: 0; padding-inline-start: 4em; }
+.ip-book.is-vertical .ip-toc.in-part.l3 { padding: 0; padding-inline-start: 6em; }
+.ip-book.is-vertical .ip-toc.is-part { margin: 0; margin-block-start: 0.9em; }
 
 /* ============ 頁碼內側（TS-3） ============ */
 .folio-bottom-inner .is-recto > .ip-folio { left: var(--mi); }
