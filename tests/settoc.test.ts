@@ -54,5 +54,8 @@ describe('版權頁：分冊字數、全套字數與全套印張', () => {
     expect(rows(0)).toMatchObject({ 字数: '296 千字', 全套字数: '394 千字', 印张: '27', 全套印张: '37' });
     p.volumes[1]!.spec.pages = 0;
     expect(rows(0)['全套印张']).toBeUndefined();
+    // 刪到只剩一冊時，舊的分冊字數不再蓋過全書字數
+    p.volumes = [p.volumes[0]!];
+    expect(rows(0)['字数']).toBe('394 千字');
   });
 });

@@ -19,7 +19,8 @@ const SP = '\u3000';
 const plainPrice = (price: string) => price.replace(/^\s*定\s*[价價]\s*[:：]?\s*/, '').trim();
 
 /** 版權頁的字數：分冊有各自的字數就用本冊的，否則用全書共用的。 */
-export const volumeWords = (p: Project, volume: number) => p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() || p.content.colophon.wordCount;
+export const volumeWords = (p: Project, volume: number) =>
+  (p.volumes.length > 1 ? p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() : '') || p.content.colophon.wordCount;
 
 export function colophonText(p: Project, volume = 0): ColophonText {
   const book = bookOf(p, volume);

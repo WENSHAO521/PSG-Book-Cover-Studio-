@@ -136,9 +136,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const imagesSig = interior.images.map(imageSig).join(',');
       const bookIndex = bookIndexIn(p, interior, volume);
       const setTocAt = (v: number) => hasSetToc(p, interior, v);
-      // 本冊有總目錄時要排完全書，才知道各冊的章節頁碼
-      const needAll = setTocAt(volume);
-      const first = bookIndex || needAll ? 0 : chainStart(p, interior, volume);
+      // 本冊或要先排的前面各冊有總目錄時，要排完全書才知道各冊的章節頁碼（總目錄會改變那一冊的頁數與書前頁碼）
+      const chainFirst = bookIndex ? 0 : chainStart(p, interior, volume);
+      const needAll = Array.from({ length: volume - chainFirst + 1 }, (_, i) => chainFirst + i).some(setTocAt);
+      const first = needAll ? 0 : chainFirst;
       const last = needAll ? p.volumes.length - 1 : volume;
       const volumeLabel = ix.scope === 'book' && !continuousPaging(p, interior) ? (v: number) => volumeName(p, v) : undefined;
       const totals: Typeset['totals'] = {};
