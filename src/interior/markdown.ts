@@ -276,9 +276,9 @@ const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
 const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-center)\s*\}?\s*$/i;
 const DIV_CLOSE = /^:{3,}\s*$/;
 const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
-const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
-/** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
-const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*)[\s\u3000]*[:：.．]?[\s\u3000]*/i;
+const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[⺀-鿿][-－]\d+\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
+/** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「表结-1 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
+const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*(?:[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*|[⺀-鿿](?:[-－.．·]\d+)+))[\s\u3000]*[:：.．]?[\s\u3000]*/i;
 export const takeOwnNumber = (text: string): { text: string; own?: string } => {
   const m = OWN_NUMBER.exec(text.trim());
   return m && m[0].length < text.trim().length ? { text: text.trim().slice(m[0].length), own: m[1]!.replace(/\s+/g, ' ').trim() } : { text };
@@ -375,6 +375,8 @@ export function parseChapter(md: string): ParsedChapter {
     }
   }
   attachTableNotes(blocks);
+  // 稿件自己給表格編號時，沒有表題的表格（例如專欄、引文裡的表）不再自動編號，以免和稿件的編號混在一起
+  if (blocks.some((b) => b.type === 'table' && b.own)) for (const b of blocks) if (b.type === 'table' && !b.own && !b.caption.length) b.own = '';
   return { title, titleText, titleId, blocks, notes: ctx.notes };
 }
 

@@ -314,3 +314,11 @@ describe('對齊區塊', () => {
     expect(roles).toEqual(['正文。:', '宋成文　吴梦舟:right', '2026年10月:right', '置中:center', '後文。:']);
   });
 });
+
+describe('稿件自編表號', () => {
+  it('認得「表结-1」，自編表號的章裡無表題的表格不自動編號', () => {
+    const md = '# 結語\n\n表结-1　各章斷點\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n> | c | d |\n> |---|---|\n> | 3 | 4 |\n';
+    const tables = parseChapter(md).blocks.filter((b) => b.type === 'table');
+    expect(tables.map((t) => (t.type === 'table' ? [t.own, runsText(t.caption)] : null))).toEqual([['表结-1', '各章斷點'], ['', '']]);
+  });
+});
