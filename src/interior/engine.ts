@@ -785,6 +785,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
       return;
     }
+    // 稿件裡多空的行：只在欄中間留白，排到欄首或本欄放不下就略去，不把空白帶到下一頁
+    if (b.type === 'para' && b.role === 'blank') {
+      if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
+      return;
+    }
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);

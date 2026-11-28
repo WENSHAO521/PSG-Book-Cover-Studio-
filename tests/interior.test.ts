@@ -73,11 +73,12 @@ describe('markdown blocks', () => {
     expect(ch.blocks[0]).toMatchObject({ type: 'para', role: 'epigraph' });
     expect(ch.blocks[1]).toMatchObject({ type: 'heading', level: 2 });
   });
-  it('joins CJK lines without a space and parses inline marks and footnotes', () => {
+  it('keeps a single Enter as a line break and parses inline marks and footnotes', () => {
     const p = ch.blocks[2]!;
     expect(p.type).toBe('para');
     if (p.type !== 'para') return;
-    expect(runsText(p.runs)).toBe('第一段，含注釋與強調，換行接續。');
+    expect(p.runs.filter((r) => r.br)).toHaveLength(1);
+    expect(p.runs.filter((r) => !r.br).map((r) => r.t).join('')).toBe('第一段，含注釋與強調，換行接續。');
     expect(p.runs.some((r) => r.fn === '1')).toBe(true);
     expect(p.runs.some((r) => r.i && r.t === '強調')).toBe(true);
     expect(runsText(ch.notes.get('1')!)).toBe('注釋內容。');
@@ -92,6 +93,21 @@ describe('markdown blocks', () => {
     expect(t.align).toEqual(['left', 'right']);
     expect(t.rows).toHaveLength(2);
     expect(ch.blocks.slice(5, 9).map((b) => (b.type === 'para' ? [b.marker, b.depth] : null))).toEqual([['•', 0], ['◦', 1], ['1.', 0], ['2.', 0]]);
+  });
+  it('turns each extra blank line into an empty line, also inside ::: right', () => {
+    const c = parseChapter('# t\n\n正文。\n\n::: right\n\n\n宋成文　吳夢舟\n\n\n\n2026年10月\n:::\n\n下一段\n第二行');
+    expect(c.blocks.map((b) => (b.type === 'para' ? b.role ?? '' : b.type))).toEqual(['', 'blank', 'right', 'blank', 'blank', 'right', '']);
+    const last = c.blocks[6]!;
+    expect(last.type === 'para' && last.runs.some((r) => r.br)).toBe(true);
+    // 章首、區塊結尾的空行不留白
+    expect(parseChapter('# t\n\n\n\n正文\n\n\n').blocks).toHaveLength(1);
+  });
+  it('keeps epigraphs and box headers across extra blank lines', () => {
+    const e = parseChapter('# t\n\n> 第一段\n>\n>\n> 第二段\n\n正文');
+    expect(e.blocks.map((b) => (b.type === 'para' ? b.role ?? '' : b.type))).toEqual(['epigraph', 'blank', 'epigraph', '']);
+    const t = parseChapter('# t\n\n::: 定理 中值定理\n\n\n內容。\n\n\n第二段。\n\n\n:::');
+    const paras = t.blocks.filter((b) => b.type === 'para');
+    expect(paras.map((b) => (b.type === 'para' ? [b.role ?? '', !!b.box?.first, !!b.box?.last, !!b.box?.title] : null))).toEqual([['', true, false, true], ['blank', false, false, false], ['', false, true, false]]);
   });
   it('treats a paragraph starting with 表 as text unless it looks like a caption', () => {
     const c = parseChapter('# t\n\n表明了一個觀點。\n\n| a | b |\n| - | - |\n| 1 | 2 |');

@@ -52,6 +52,7 @@
 .ip-p.ip-cont, .ip-p.ip-li, .ip-p.ip-center, .ip-p.ip-right, .ip-p.ip-epigraph { text-indent: 0; }
 .ip-p.ip-center { text-align: center !important; text-align-last: auto; }
 .ip-p.ip-right { text-align: right !important; text-align-last: auto; }
+.ip-p.ip-blank { text-indent: 0; }
 .ip-quote { margin: calc(var(--ln) * 0.4) 2em; font-family: var(--f-kai); }
 .is-indent .ip-quote { text-indent: 2em; }
 .ip-quote + .ip-quote { margin-top: 0; }
