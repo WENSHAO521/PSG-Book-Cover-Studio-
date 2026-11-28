@@ -14,10 +14,14 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+      # 建置產物只在 main 上留存，保留 3 天；儲存額度用完時不讓檢查變紅（建置本身已在上一步通過）
       - uses: actions/upload-artifact@v4
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        continue-on-error: true
         with:
           name: PSG-Book-Cover-Studio-build
           path: dist
+          retention-days: 3
   e2e:
     runs-on: ubuntu-latest
     steps:
