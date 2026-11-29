@@ -48,6 +48,23 @@ describe('EPUB 3', () => {
     expect(bibs).toHaveLength(1);
     expect(bibs[0]).toContain('Smith J');
   });
+  it('uses the EPUB product ISBN and retains the print ISBN as a source only', async () => {
+    const project = await sampleBook();
+    project.volumes[0]!.isbn = '978-7-01-026817-0';
+    project.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    const options = { project, interior: project.interior!, volume: 0 };
+    const result = await buildEpub(options);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const opf = await zip.file('OEBPS/content.opf')!.async('string');
+    expect(opf).toContain('<dc:identifier id="uid">urn:isbn:9781108948081</dc:identifier>');
+    expect(opf).toContain('<dc:source>urn:isbn:9787010268170</dc:source>');
+    const colophon = await zip.file('OEBPS/text/colophon.xhtml')!.async('string');
+    expect(colophon).toContain('978-1-108-94808-1');
+    expect(colophon).not.toContain('978-7-01-026817-0');
+    project.volumes[0]!.epubIsbn = '9787010268170';
+    await expect(buildEpub(options)).rejects.toThrow('EPUB ISBN 須與印刷版 ISBN 分開編配。');
+  });
+
   it('sets right-to-left page progression for vertical books', async () => {
     const p = await sampleBook(true);
     const r = await buildEpub({ project: p, interior: p.interior!, volume: 0 });

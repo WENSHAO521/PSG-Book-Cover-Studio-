@@ -116,10 +116,13 @@ export interface QrSettings {
   caption: string;
 }
 
+export type { ColophonTemplate, PublishingJurisdiction } from './publishingRules';
+
 export type PublicationLanguage = 'zh-Hans' | 'zh-Hant' | 'en';
 export type CatalogMode = 'publisher' | 'official' | 'custom' | 'none';
 
 export interface CatalogSettings {
+  confirmed?: boolean;
   mode: CatalogMode;
   text: string;
   customText: string;
@@ -132,6 +135,9 @@ export type LicenseMode = 'reserved' | 'cc' | 'custom';
 export type CreativeCommons = 'BY' | 'BY-SA' | 'BY-ND' | 'BY-NC' | 'BY-NC-SA' | 'BY-NC-ND' | 'CC0';
 
 export interface CopyrightSettings {
+  workConfirmed?: boolean;
+  editionConfirmed?: boolean;
+  licenseConfirmed?: boolean;
   mode: LicenseMode;
   workYear: string;
   workHolder: string;
@@ -144,6 +150,7 @@ export interface CopyrightSettings {
 }
 
 export interface ColophonLayout {
+  template?: import('./publishingRules').ColophonTemplate;
   fontSize: number;
   leading: number;
   paragraphGap: number;
@@ -156,6 +163,13 @@ export interface ColophonLayout {
 
 /** 版權頁與 CIP 資料。書名、作者、ISBN、定價、開本與頁數取自書稿與分冊。 */
 export interface Colophon {
+  jurisdiction: import('./publishingRules').PublishingJurisdiction;
+  imprint?: string;
+  firstPublishedPlace?: string;
+  printingPlace?: string;
+  distributionMarkets?: string;
+  contractLaw?: string;
+  isbnAgency?: string;
   language: PublicationLanguage;
   catalog: CatalogSettings;
   rights: CopyrightSettings;
@@ -267,6 +281,7 @@ export type FinishTarget =
 
 /** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
 export interface Volume {
+  epubIsbn?: string;
   id: string;
   /** 例如「上册」「第一卷」，單冊時通常留空 */
   label: string;

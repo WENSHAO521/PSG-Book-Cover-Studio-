@@ -18,11 +18,13 @@ export function seriesSeed(p: Project): Project {
   content.qr = { ...c.qr };
   content.colophon = { ...content.colophon, place: c.colophon.place, designer: c.colophon.designer, printer: c.colophon.printer, mark: c.colophon.mark, sheetsPerSheet: c.colophon.sheetsPerSheet, notice: c.colophon.notice, edition: c.colophon.edition, printing: c.colophon.printing };
   content.colophon.language = c.colophon.language;
+  content.colophon.jurisdiction = c.colophon.jurisdiction;
+  content.colophon.imprint = c.colophon.imprint;
   content.colophon.catalog.mode = c.colophon.catalog.mode === 'official' ? 'publisher' : c.colophon.catalog.mode;
   content.colophon.catalog.customTitle = c.colophon.catalog.customTitle;
   content.colophon.layout = { ...c.colophon.layout };
   content.colophon.rights = {
-    ...c.colophon.rights, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
+    ...c.colophon.rights, workConfirmed: false, editionConfirmed: false, licenseConfirmed: false, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
   };
   const spec = { ...p.volumes[0]!.spec, pages: 0 };
   const seed: Project = {

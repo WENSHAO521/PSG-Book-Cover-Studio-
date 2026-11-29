@@ -72,14 +72,26 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByLabel('匯入 CIP 原文（UTF-8 文字檔）').setInputFiles({
     name: 'cip.txt', mimeType: 'text/plain', buffer: Buffer.from('核發原文\n\nOfficial text'),
   });
+  await expect(preview.locator('.cp-cip')).toHaveCount(0);
+  await page.getByLabel('編目機構').fill('Fixture Library');
+  await page.getByLabel('來源資訊').fill('https://example.org/catalog/1');
+  await page.getByLabel('確認核發來源與編目原文').check();
   await expect(preview.locator('.cp-cip')).toContainText('Official text');
+  await expect(page.getByLabel('官方 CIP 原文')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('none');
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
   await page.getByLabel('作品許可方式').selectOption('reserved');
   await expect(preview.locator('.cp-notice')).not.toContainText('作品著作权 ©');
-  await page.getByRole('button', { name: '確認以目前作者名單填入著作權人' }).click();
-  await page.getByLabel('確認由版權頁出版社持有版本排印編排版權').check();
+  await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
+  await page.getByLabel('作品著作權年份').fill('2027');
+  await page.getByLabel('確認作品權利人與版權年份').check();
+  await page.getByLabel('版本首次出版年份').fill('2027');
+  await page.getByRole('button', { name: '以法定出版者填入版本權利人欄位' }).click();
+  await page.getByLabel('確認版本權利適用、權利人與首次出版年份').check();
+  await page.getByRole('button', { name: '使用 PSG 版權與授權政策網址' }).click();
+  await page.getByLabel('版權頁母版').selectOption('international');
+  await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
   await expect(preview.locator('.cp-notice p')).toHaveCount(4);

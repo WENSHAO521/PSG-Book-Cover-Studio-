@@ -307,6 +307,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     id: str(v.id) || uid(),
     label: str(v.label),
     isbn: str(v.isbn),
+    epubIsbn: typeof v.epubIsbn === 'string' && v.epubIsbn.trim() ? v.epubIsbn : undefined,
     price: str(v.price),
     ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),
     ...(typeof v.format === 'number' && Number.isInteger(v.format) && v.format >= 1 && v.format <= 128 ? { format: v.format } : {}),
