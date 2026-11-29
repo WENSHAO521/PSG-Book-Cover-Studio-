@@ -1,20 +1,26 @@
-/* 版權頁：封面工作區、內文排版、「版權頁」頁面共用的唯一排法（src/core/colophonPage.ts） */
+/* 封面、內文、全套、獨立版權頁與列印共用。 */
 .cp {
-  margin-top: auto;
+  box-sizing: border-box; flex: none; min-width: 0; margin-top: auto;
   font-family: "QJ Latin Serif", "Noto Serif SC", "Noto Serif TC", serif;
-  font-size: 7.8pt; line-height: 1.85; color: #141414; font-variant-numeric: tabular-nums;
-  text-align: left; text-indent: 0; letter-spacing: 0; writing-mode: horizontal-tb;
+  font-size: var(--cp-size, 9pt); line-height: var(--cp-leading, 1.55);
+  color: #141414; font-variant-numeric: tabular-nums;
+  text-align: left; text-indent: 0; letter-spacing: 0; text-autospace: no-autospace;
+  writing-mode: horizontal-tb; overflow-wrap: anywhere;
 }
-.cp p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
-.cp-cip { padding-bottom: 2.4mm; margin-bottom: 2.6mm; border-bottom: 0.4pt solid currentColor; }
-.cp-cip-head { font-weight: 700; margin-bottom: 0.6mm !important; }
-.cp-rows { display: grid; grid-template-columns: 4em minmax(0, 1fr); gap: 0.15mm 1.4em; margin: 0; }
+.cp[lang="zh-Hant"] { font-family: "QJ Latin Serif", "Noto Serif TC", "Noto Serif SC", serif; }
+.cp p, .ip-book .cp p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
+.cp-cip { padding-bottom: var(--cp-gap); margin-bottom: var(--cp-gap); border-bottom: var(--cp-rule); }
+.cp .cp-cip-head { font-weight: 700; margin-bottom: 0.6mm; }
+.cp-rows { display: grid; grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr); gap: 0.15mm 1.2em; margin: 0; }
+.cp[lang="en"] .cp-rows { grid-template-columns: minmax(0, 8em) minmax(0, 1fr); }
 .cp-rows > div { display: contents; }
-/* 項目名撐滿四字寬：「书　　名」與「责任编辑」對齊 */
-.cp-rows dt { text-align: justify; text-align-last: justify; }
-.cp-rows dd { margin: 0; overflow-wrap: anywhere; }
+.cp-rows dd { margin: 0; white-space: pre-wrap; }
 .cp-mark { display: inline-block; width: 1.3em; height: 1.3em; margin-right: 0.3em; vertical-align: -0.3em; }
-.cp-notice { margin-top: 2.6mm !important; padding-top: 2.2mm; border-top: 0.4pt solid currentColor; }
+.cp-mono .cp-mark rect:first-child { fill: #252525; }
+.cp-notice { margin-top: var(--cp-gap); padding-top: var(--cp-gap); border-top: var(--cp-rule); }
+.cp .cp-notice p + p { margin-top: var(--cp-gap); }
+.cp-cip p, .cp-notice p { white-space: pre-wrap; }
 
-/* 單獨一頁（封面工作區列印、「版權頁」頁面）：成品尺寸，內容貼齊版心下緣 */
-.cp-page { box-sizing: border-box; display: flex; flex-direction: column; padding: 20mm 18mm 24mm; background: #fff; color: #141414; page: colophon; }
+.cp-page { box-sizing: border-box; display: flex; flex-direction: column; background: #fff; color: #141414; page: colophon; }
+.cp-page > .cp, .kind-colophon > .ip-body > .cp { padding: var(--cp-top) var(--cp-side) var(--cp-bottom); }
+.ip-book .ip-page.kind-colophon > .ip-body { inset: 0; }

@@ -1,4 +1,4 @@
-import type { Colophon, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
+import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
 
 /** 書稿的延伸設定：封面圖片與底紋、套書書脊連圖、封底 QR Code、版權頁。 */
 
@@ -38,7 +38,39 @@ export const defaultArt = (): CoverArt => ({ image: null, placement: 'front', op
 export const defaultSpineArt = (): SpineArt => ({ source: 'none', image: null, opacity: 100 });
 export const defaultQr = (url = ''): QrSettings => ({ show: false, url, caption: '掃碼瞭解本書' });
 
+export const PUBLICATION_LANGUAGES = [
+  { id: 'zh-Hans', label: '簡體中文' },
+  { id: 'zh-Hant', label: '繁體中文' },
+  { id: 'en', label: '英文' },
+] satisfies { id: PublicationLanguage; label: string }[];
+
+export const CATALOG_MODES = [
+  { id: 'publisher', label: '出版者編目' }, { id: 'official', label: '官方 CIP' },
+  { id: 'custom', label: '自訂編目' }, { id: 'none', label: '不顯示' },
+] satisfies { id: CatalogMode; label: string }[];
+
+export const CC_LICENSES: CreativeCommons[] = ['BY', 'BY-SA', 'BY-ND', 'BY-NC', 'BY-NC-SA', 'BY-NC-ND', 'CC0'];
+
+export const COLOPHON_LAYOUT_RANGE = {
+  fontSize: [7, 16], leading: [1, 3], paragraphGap: [0, 10],
+  marginTop: [0, 70], marginSide: [0, 70], marginBottom: [0, 70],
+} as const;
+
+export const defaultColophonLayout = (): ColophonLayout => ({
+  fontSize: 9, leading: 1.55, paragraphGap: 2, marginTop: 20,
+  marginSide: 18, marginBottom: 24, rules: true, markTone: 'mono',
+});
+
+export const defaultRights = (): CopyrightSettings => ({
+  mode: 'reserved', workYear: '', workHolder: '', editionYear: '', editionHolder: '',
+  editionUsesPublisher: false, publisher: '', url: '', cc: 'BY',
+});
+
 export const defaultColophon = (sample = false): Colophon => ({
+  language: 'zh-Hans',
+  catalog: { mode: 'publisher', text: '', customText: '', customTitle: '', agency: '', source: '' },
+  rights: defaultRights(),
+  layout: defaultColophonLayout(),
   place: '香港',
   date: sample ? '2026.1' : '',
   clc: sample ? 'D601' : '',
@@ -52,7 +84,7 @@ export const defaultColophon = (sample = false): Colophon => ({
   wordCount: '',
   edition: sample ? '2026 年 1 月第 1 版' : '',
   printing: sample ? '2026 年 1 月第 1 次印刷' : '',
-  notice: '版权所有 侵权必究',
+  notice: '',
 });
 
 // ---------- 讀檔驗證 ----------
@@ -97,15 +129,49 @@ export function parseQr(v: unknown, fbUrl: string): QrSettings {
   return { show: v.show === true, url: str(v.url, d.url).slice(0, 300), caption: str(v.caption, d.caption) };
 }
 
-export function parseColophon(v: unknown): Colophon {
+export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 'zh-Hans'): Colophon {
   const d = defaultColophon();
   if (!isObj(v)) return d;
+  const catalog = isObj(v.catalog) ? v.catalog : {};
+  const rights = isObj(v.rights) ? v.rights : {};
+  const layout = isObj(v.layout) ? v.layout : {};
+  const cipNumber = str(v.cipNumber);
+  const notice = str(v.notice);
+  const number = (key: keyof typeof COLOPHON_LAYOUT_RANGE) => {
+    const [min, max] = COLOPHON_LAYOUT_RANGE[key];
+    return num(layout[key], d.layout[key], min, max);
+  };
   return {
+    language: pick(v.language, PUBLICATION_LANGUAGES, legacyLanguage),
+    catalog: {
+      mode: pick(catalog.mode, CATALOG_MODES, cipNumber.trim() ? 'official' : d.catalog.mode),
+      text: str(catalog.text),
+      customText: str(catalog.customText, catalog.mode === 'custom' ? str(catalog.text) : ''),
+      customTitle: str(catalog.customTitle),
+      agency: str(catalog.agency, !isObj(v.catalog) && cipNumber.trim() ? '中国版本图书馆' : ''),
+      source: str(catalog.source),
+    },
+    rights: {
+      mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
+      workYear: str(rights.workYear),
+      workHolder: str(rights.workHolder),
+      editionYear: str(rights.editionYear),
+      editionHolder: str(rights.editionHolder),
+      editionUsesPublisher: rights.editionUsesPublisher === true,
+      publisher: str(rights.publisher),
+      url: str(rights.url),
+      cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,
+    },
+    layout: {
+      fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),
+      marginTop: number('marginTop'), marginSide: number('marginSide'), marginBottom: number('marginBottom'),
+      rules: layout.rules !== false, markTone: layout.markTone === 'color' ? 'color' : 'mono',
+    },
     place: str(v.place, d.place),
     date: str(v.date),
     clc: str(v.clc),
     subjects: Array.isArray(v.subjects) ? v.subjects.filter((x): x is string => typeof x === 'string') : [],
-    cipNumber: str(v.cipNumber),
+    cipNumber,
     editor: str(v.editor),
     designer: str(v.designer),
     printer: str(v.printer),
@@ -114,6 +180,6 @@ export function parseColophon(v: unknown): Colophon {
     wordCount: str(v.wordCount),
     edition: str(v.edition),
     printing: str(v.printing),
-    notice: str(v.notice, d.notice),
+    notice,
   };
 }

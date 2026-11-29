@@ -38,6 +38,7 @@ export function parseBookSet(raw: unknown): BookSet | undefined {
     isbn: str(raw.isbn),
     autoPrice: raw.autoPrice !== false,
     price: str(raw.price),
+    ...(typeof raw.currency === 'string' && /^[A-Z]{3}$/.test(raw.currency) ? { currency: raw.currency } : {}),
     countNote: raw.countNote !== false,
     backPrice: show(raw.backPrice, d.backPrice),
     backBarcode: show(raw.backBarcode, d.backBarcode),
@@ -67,6 +68,32 @@ export function parsePrice(text: string): ParsedPrice | null {
   return { before: t.slice(0, m.index), value, decimals: m[2]?.length ?? 0, after: t.slice(m.index + m[0].length) };
 }
 
+/** 裸寫「元」、「¥」或「$」時不推斷幣別。 */
+export function currencyOf(price: string): string {
+  const code = /\b([A-Z]{3})\s*(?:\p{Sc}\s*)?(?=\d)|\d\s*([A-Z]{3})\b/iu.exec(price);
+  if (code) {
+    const currency = (code[1] ?? code[2] ?? '').toUpperCase();
+    return currency === 'RMB' ? 'CNY' : currency;
+  }
+  if (/HK\$|港[幣币元]/i.test(price)) return 'HKD';
+  if (/NT\$|新[臺台][幣币]/i.test(price)) return 'TWD';
+  if (/US\$|美元/i.test(price)) return 'USD';
+  if (/€|[歐欧]元/.test(price)) return 'EUR';
+  if (/£|英鎊|英镑/.test(price)) return 'GBP';
+  if (/人民[幣币]/.test(price)) return 'CNY';
+  return '';
+}
+
+export function priceWithCurrency(price: string, currency?: string): string {
+  if (!price.trim() || !currency || currencyOf(price) === currency) return price;
+  const amount = parsePrice(price);
+  if (!amount) return price;
+  const label = /^\s*(?:全套\s*)?定\s*[价價]\s*[:：]?\s*/.exec(price)?.[0] ?? '';
+  const trimmed = price.trim();
+  const number = trimmed.slice(amount.before.length, trimmed.length - amount.after.length);
+  return `${label}${currency} ${number}${amount.after.match(/（全[^）]+）$/)?.[0] ?? ''}`.trim();
+}
+
 const CN_DIGITS = '〇一二三四五六七八九';
 /** 冊數的中文寫法：三、十二、二十四。 */
 export function cnCount(n: number): string {
@@ -92,8 +119,9 @@ export function sumPrices(prices: string[], script: ChineseScript, countNote: bo
   const missing = parsed.flatMap((x, i) => (x ? [] : [i]));
   const ok = parsed.filter((x): x is ParsedPrice => !!x);
   const unit = (x: ParsedPrice) => `${x.before.replace(/定\s*[价價]\s*[:：]?/g, '').trim()}|${x.after.trim()}`;
-  const mixed = new Set(ok.map(unit)).size > 1;
-  if (missing.length || !ok.length) return { total: null, missing, mixed, text: '' };
+  const currencies = prices.map(currencyOf);
+  const mixed = new Set(ok.map(unit)).size > 1 && !(currencies[0] && currencies.every((code) => code === currencies[0]));
+  if (missing.length || !ok.length || mixed) return { total: null, missing, mixed, text: '' };
   const decimals = Math.max(...ok.map((x) => x.decimals));
   const cents = ok.reduce((n, x) => n + Math.round(x.value * 100), 0);
   const total = cents / 100;
@@ -108,8 +136,8 @@ export function sumPrices(prices: string[], script: ChineseScript, countNote: bo
 /** 封底與版權頁實際使用的全套定價。 */
 export function setPriceText(p: Project): string {
   const s = bookSetOf(p);
-  if (!s.autoPrice) return s.price.trim();
-  return sumPrices(p.volumes.map((v) => v.price), p.style.script, s.countNote).text;
+  if (!s.autoPrice) return priceWithCurrency(s.price.trim(), s.currency);
+  return sumPrices(p.volumes.map((v) => priceWithCurrency(v.price, v.currency)), p.style.script, s.countNote).text;
 }
 
 /** 某一冊排版用的全套資料；單冊或未啟用時為 null。 */

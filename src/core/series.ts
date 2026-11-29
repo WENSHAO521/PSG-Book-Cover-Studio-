@@ -17,11 +17,18 @@ export function seriesSeed(p: Project): Project {
   content.meta = [...c.meta];
   content.qr = { ...c.qr };
   content.colophon = { ...content.colophon, place: c.colophon.place, designer: c.colophon.designer, printer: c.colophon.printer, mark: c.colophon.mark, sheetsPerSheet: c.colophon.sheetsPerSheet, notice: c.colophon.notice, edition: c.colophon.edition, printing: c.colophon.printing };
+  content.colophon.language = c.colophon.language;
+  content.colophon.catalog.mode = c.colophon.catalog.mode === 'official' ? 'publisher' : c.colophon.catalog.mode;
+  content.colophon.catalog.customTitle = c.colophon.catalog.customTitle;
+  content.colophon.layout = { ...c.colophon.layout };
+  content.colophon.rights = {
+    ...c.colophon.rights, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
+  };
   const spec = { ...p.volumes[0]!.spec, pages: 0 };
   const seed: Project = {
     ...structuredClone(p),
     content,
-    volumes: [createVolume(spec)],
+    volumes: [{ ...createVolume(spec), format: p.volumes[0]?.format, pagesPerSheet: p.volumes[0]?.pagesPerSheet }],
     set: undefined,
   };
   if (p.interior) seed.interior = { chapters: [], images: [], layout: structuredClone(p.interior.layout), front: structuredClone(p.interior.front), paging: {}, index: { ...structuredClone(p.interior.index), terms: '' } };

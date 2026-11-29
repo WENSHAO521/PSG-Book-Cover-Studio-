@@ -1,4 +1,4 @@
-import { parseBookSet, setInfoOf } from './bookset';
+import { parseBookSet, priceWithCurrency, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
@@ -209,7 +209,7 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
     block: v.spec,
     part: which,
     isbn: v.isbn,
-    price: v.price,
+    price: priceWithCurrency(v.price, v.currency),
     volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
     volumeIndex: i,
     volumeCount: p.volumes.length,
@@ -220,6 +220,14 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
 export const volumeName = (p: Project, i: number) => p.volumes[i]?.label.trim() || (p.volumes.length > 1 ? `第 ${i + 1} 冊` : '單冊');
 
 export const fullTitle = (c: Content) => `${c.titleLine1}${c.titleConnector}${c.titleLine2}`.trim();
+
+/** 書目與版權頁的完整題名；封面、書脊和 ONIX 主書名仍獨立處理副書名。 */
+export function bibliographicTitle(c: Content, fallback: string): string {
+  const title = fullTitle(c) || fallback;
+  const subtitle = c.subtitle.trim().replace(/^\s*[—–]+\s*/, '');
+  if (!subtitle || title.includes(subtitle)) return title;
+  return c.colophon.language === 'en' ? `${title}: ${subtitle}` : `${title}——${subtitle}`;
+}
 export const spineTitle = (c: Content) => c.spineTitle.trim() || fullTitle(c);
 export const authorNames = (c: Content) => c.authors.map((a) => a.name.trim()).filter(Boolean);
 
@@ -291,7 +299,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       readers: str(h.readers, base.headings.readers),
     },
     qr: parseQr(c.qr, base.qr.url),
-    colophon: parseColophon(c.colophon),
+    colophon: parseColophon(c.colophon, st.script === 'tc' ? 'zh-Hant' : 'zh-Hans'),
   };
   // 第 1 版專案只有一冊：開本在 spec，書號與定價在 content
   const rawVolumes = body.schema === 1 ? [{ label: '', isbn: c.isbn, price: c.price, spec: body.spec }] : Array.isArray(body.volumes) ? body.volumes : [];
@@ -300,6 +308,9 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     label: str(v.label),
     isbn: str(v.isbn),
     price: str(v.price),
+    ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),
+    ...(typeof v.format === 'number' && Number.isInteger(v.format) && v.format >= 1 && v.format <= 128 ? { format: v.format } : {}),
+    ...(typeof v.pagesPerSheet === 'number' && Number.isInteger(v.pagesPerSheet) && v.pagesPerSheet >= 1 && v.pagesPerSheet <= 256 ? { pagesPerSheet: v.pagesPerSheet } : {}),
     spec: parseSpec(isObj(v.spec) ? v.spec : {}),
     ...(typeof v.wordCount === 'string' && v.wordCount.trim() ? { wordCount: v.wordCount } : {}),
   }));

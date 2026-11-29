@@ -10,7 +10,7 @@ export type IsbnStatus = 'empty' | 'format' | 'checksum' | 'valid';
 
 export function validateIsbn(value: string): { digits: string; status: IsbnStatus; expected?: number } {
   const digits = isbnDigits(value);
-  if (!digits) return { digits, status: 'empty' };
+  if (!value.trim()) return { digits, status: 'empty' };
   if (!/^97[89]\d{10}$/.test(digits)) return { digits, status: 'format' };
   const expected = checkDigit(digits.slice(0, 12));
   return expected === Number(digits[12]) ? { digits, status: 'valid' } : { digits, status: 'checksum', expected };

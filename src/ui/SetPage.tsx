@@ -1,10 +1,10 @@
-import { bookSetOf, cnCount, defaultBookSet, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
+import { bookSetOf, cnCount, defaultBookSet, priceWithCurrency, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
 import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
 import type { BookSet, Project, SetShow } from '../core/types';
-import { ColophonCard } from './ColophonStudio';
+import { ColophonCard, CurrencyInput } from './ColophonStudio';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { Icon, TextInput } from './fields';
 import { Group } from './Sections';
@@ -65,7 +65,7 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
   // 有後勒口的冊次，QR Code 印在勒口上，不佔封底高度
   const hasBackFlap = project.volumes.every((v) => flaps(v.spec).back > 0);
   const script = project.style.script;
-  const sum = sumPrices(project.volumes.map((v) => v.price), script, set.countNote);
+  const sum = sumPrices(project.volumes.map((v) => priceWithCurrency(v.price, v.currency)), script, set.countNote);
   const clashes = setIsbnClashes(project);
   const setIsbn = validateIsbn(set.isbn);
   const findings = checkSet(project).filter((f) => f.severity !== 'pass');
@@ -124,9 +124,9 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
               <div className="set-sum" data-field-wrap="set.price">
                 <p className="set-sum-value">{sum.text || '—'}</p>
                 <p className="field-hint">
-                  {sum.total === null
+                  {sum.mixed ? '各冊幣別不一致，請統一幣別或手動填寫全套定價。' : sum.total === null
                     ? `${sum.missing.map((i) => volumeName(project, i)).join('、')}還沒有定價，補上後自動加總。`
-                    : `${project.volumes.map((v) => v.price.trim()).join(' ＋ ')}`}
+                    : `${project.volumes.map((v) => priceWithCurrency(v.price, v.currency).trim()).join(' ＋ ')}`}
                 </p>
                 <label className="toggle">
                   <input type="checkbox" name="set.countNote" checked={set.countNote} onChange={(e) => editSet('countNote', e.target.checked)} />
@@ -134,9 +134,11 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
                 </label>
               </div>
             ) : (
-              <TextInput name="set.price" label="全套定價" value={set.price} placeholder={sum.text || (script === 'tc' ? '全套定價 368.00 元' : '全套定价 368.00 元')}
+              <><TextInput name="set.price" label="全套定價" value={set.price} placeholder={sum.text || (script === 'tc' ? '全套定價 368.00 元' : '全套定价 368.00 元')}
                 hint={sum.total !== null ? `各冊合計 ${sum.text}。全套優惠價可以低於合計。` : '各冊定價尚未填齊，無法提供合計。'}
                 onChange={(v) => editSet('price', v)} />
+                <CurrencyInput name="set.currency" price={set.price} value={set.currency} onChange={(v) => editSet('currency', v)} />
+              </>
             )}
           </Group>
 

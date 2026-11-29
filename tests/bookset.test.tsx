@@ -117,7 +117,7 @@ describe('set on the back cover and colophon', () => {
     expect(t.rows).toContainEqual(['全套书号', `ISBN ${SET_ISBN}`]);
     expect(t.rows).toContainEqual(['全套定价', '334.50 元（全三册）']);
     p.set!.colophon = false;
-    expect(colophonText(p, 1).rows.some(([k]) => k.startsWith('全套'))).toBe(false);
+    expect(colophonText(p, 1).rows.some(([k]) => k === '全套书号' || k === '全套定价')).toBe(false);
   });
   it('hides an empty volume ISBN when the set ISBN is filled', () => {
     const p = threeVolumes();
@@ -135,5 +135,44 @@ describe('set route', () => {
   it('lives in the publishing-info workspace; the old link still opens it', () => {
     expect(parseRoute('#/set/abc')).toEqual({ view: 'project', id: 'abc', ws: 'info', panel: 'set' });
     expect(routeHref({ view: 'project', id: 'a b', ws: 'info', panel: 'set' })).toBe('#/p/a%20b/info/set');
+  });
+});
+
+describe('set-only ISBN and per-volume production', () => {
+  it('shows the set barcode on a volume with no ISBN and reports malformed values', () => {
+    const p = threeVolumes();
+    p.volumes[0]!.isbn = '';
+    const { container } = render(<Jacket book={bookOf(p, 0)} />);
+    expect(container.querySelector('[data-panel="back"] .code')?.getAttribute('data-field')).toBe('set.isbn');
+    p.volumes[0]!.isbn = '---';
+    expect(checkContent(p, 'print').find((finding) => finding.id === 'isbn')?.severity).toBe('error');
+  });
+
+  it('records whole-set words independently and totals print sheets using each volume’s settings', () => {
+    const p = threeVolumes();
+    p.content.colophon.wordCount = '420 千字';
+    Object.assign(p.volumes[0]!, { format: 24, pagesPerSheet: 20 });
+    p.volumes[0]!.spec.pages = 160;
+    p.volumes[1]!.spec.pages = 200;
+    p.volumes[2]!.spec.pages = 160;
+    const reopened = parseProject(serializeProject(p));
+    const rows = colophonText(reopened).rows;
+    expect(rows).toContainEqual(['开本', '1/24']);
+    expect(rows).toContainEqual(['页数', '160']);
+    expect(rows).toContainEqual(['印张', '8']);
+    expect(rows).toContainEqual(['全套印张', '30.5']);
+    expect(rows).toContainEqual(['全套字数', '420 千字']);
+    expect(rows.find(([name]) => name === '本册字数')).toBeUndefined();
+    reopened.volumes[0]!.wordCount = '120 千字';
+    expect(colophonText(reopened).rows).toContainEqual(['本册字数', '120 千字']);
+  });
+
+  it('does not add different currencies', () => {
+    const p = threeVolumes();
+    p.volumes[0]!.currency = 'CNY';
+    p.volumes[1]!.currency = 'HKD';
+    p.volumes[2]!.currency = 'CNY';
+    expect(setPriceText(p)).toBe('');
+    expect(checkContent(p, 'print').find((finding) => finding.id === 'set-price')?.title).toContain('幣別不一致');
   });
 });

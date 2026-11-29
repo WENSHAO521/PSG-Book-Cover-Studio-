@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { volumePrintSpec } from '../core/colophon';
+import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
+import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
@@ -946,7 +949,9 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const writeWords = () =>
     edit('content.colophon.wordCount', (p) => {
       p.content.colophon.wordCount = thousandWords(words, script);
-      if (multi) p.volumes[volume]!.wordCount = thousandWords(volWords, script);
+      const current = p.volumes[volume]!;
+      // 曾經分冊的書稿仍優先讀本冊字數，寫入時同步更新。
+      if (multi || current.wordCount !== undefined) current.wordCount = thousandWords(volWords, script);
     });
   /** 各冊頁數寫入開本、各冊字數寫入版權頁（還沒排過的冊只寫字數）。 */
   const writeAll = () =>
@@ -1514,7 +1519,9 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const r = ts.result!;
   const size = ts.size;
   const overflow = r.pages.filter((p) => p.overflow).length;
-  const fill = signatureFill(r.pages.length, project.content.colophon.sheetsPerSheet);
+  const hasColophon = r.pages.some((page) => page.kind === 'colophon');
+  const colophonOverflow = useColophonOverflow(project, volume, hasColophon);
+  const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -1565,11 +1572,18 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
             <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
+          {colophonOverflow && <p className="dialog-alert" role="alert">版權頁超出版心。請在出版資訊的「版權頁」調整內容或版式。</p>}
           {overflow > 0 && <p className="dialog-alert" role="alert">有 {overflow} 頁內容超出版心（預覽中以紅框標示），建議先調整圖片寬度或拆開表格。</p>}
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" disabled={!ts.fresh} onClick={() => setGo(true)}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh || colophonOverflow} onClick={async () => {
+              if (hasColophon) {
+                await loadColophonFonts(project, volume).catch(() => undefined);
+                if (colophonOverflows(project, volume)) return;
+              }
+              setGo(true);
+            }}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
           </div>
           <PdfFinish
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}

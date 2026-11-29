@@ -47,8 +47,9 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   const set = book.set;
   const showVolPrice = !set || set.backPrice !== 'set';
   const showSetPrice = !!set && set.backPrice !== 'volume';
-  const volBarcode = !set || set.backBarcode !== 'set';
-  const setBarcode = !!set && set.backBarcode !== 'volume';
+  const setOnlyIsbn = !book.isbn.trim() && !!set && validateIsbn(set.isbn).status === 'valid';
+  const volBarcode = !setOnlyIsbn && (!set || set.backBarcode !== 'set');
+  const setBarcode = !!set && (set.backBarcode !== 'volume' || setOnlyIsbn);
   const barcodes =
     volBarcode && setBarcode ? (
       <div className="code-pair">

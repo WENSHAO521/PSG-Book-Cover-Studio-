@@ -1,3 +1,5 @@
+import { priceWithCurrency } from './bookset';
+import { volumePrintSpec } from './colophon';
 import { caseDims, effectiveSpec, hardcoverOf } from './hardcover';
 import { geometry, PAPERS } from './geometry';
 import { authorNames, fullTitle, volumeName } from './project';
@@ -7,8 +9,8 @@ import type { Project, Spec } from './types';
 export const signaturePages = (sheetsPerSheet: number) => (sheetsPerSheet === 8 || sheetsPerSheet === 32 ? sheetsPerSheet : 16);
 
 /** 頁數湊成整帖還差幾頁空白。 */
-export function signatureFill(pages: number, sheetsPerSheet: number): { signature: number; signatures: number; blanks: number } {
-  const signature = signaturePages(sheetsPerSheet);
+export function signatureFill(pages: number, sheetsPerSheet: number, signatureOverride?: number): { signature: number; signatures: number; blanks: number } {
+  const signature = signatureOverride ?? signaturePages(sheetsPerSheet);
   const signatures = pages > 0 ? Math.ceil(pages / signature) : 0;
   return { signature, signatures, blanks: signatures * signature - Math.max(0, pages) };
 }
@@ -20,7 +22,6 @@ const BLANK = '＿＿＿＿＿＿';
 /** 給印廠的印製規格單（純文字，可貼進郵件或另存）。空白欄由使用者補上。 */
 export function specSheet(p: Project, today = new Date()): string {
   const c = p.content;
-  const col = c.colophon;
   const lines: string[] = [];
   const add = (k: string, v: string) => lines.push(`${k}：${v || BLANK}`);
   lines.push('印製規格單', '');
@@ -33,13 +34,15 @@ export function specSheet(p: Project, today = new Date()): string {
   p.volumes.forEach((v, i) => {
     const s = v.spec;
     const g = geometry(s, 'print');
-    const fill = signatureFill(s.pages, col.sheetsPerSheet);
+    const print = volumePrintSpec(p, i);
+    const fill = signatureFill(s.pages, print.format, v.pagesPerSheet);
     if (p.volumes.length > 1) lines.push(`【${volumeName(p, i)}】`);
     add('ISBN', v.isbn);
-    add('定價', v.price);
-    add('成品尺寸', `${s.trimWidth} × ${s.trimHeight} mm（1/${col.sheetsPerSheet} 開）`);
+    add('定價', priceWithCurrency(v.price, v.currency));
+    add('成品尺寸', `${s.trimWidth} × ${s.trimHeight} mm`);
+    add('開數', `1/${print.format}`);
     add('內文頁數', s.pages > 0 ? `${s.pages} 頁${fill.blanks ? `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖，含 ${fill.blanks} 頁補白）` : `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖）`}` : '');
-    add('印張', s.pages > 0 ? `${Math.round((s.pages / col.sheetsPerSheet) * 100) / 100}` : '');
+    add('印張', s.pages > 0 ? `${Math.round((print.sheets ?? 0) * 100) / 100}` : '');
     add('內文用紙', paperLabel(s));
     const hc = hardcoverOf(s);
     if (hc) {
