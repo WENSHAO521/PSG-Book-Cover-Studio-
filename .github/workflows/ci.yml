@@ -39,9 +39,9 @@ jobs:
         run: |
           git fetch --no-tags --depth=1 origin "$BASE_SHA"
           git worktree add --detach "$RUNNER_TEMP/colophon-base" "$BASE_SHA"
-          ln -s "$GITHUB_WORKSPACE/node_modules" "$RUNNER_TEMP/colophon-base/node_modules"
           cd "$RUNNER_TEMP/colophon-base"
-          "$GITHUB_WORKSPACE/node_modules/.bin/vite" --port 5175 --strictPort > "$RUNNER_TEMP/colophon-base.log" 2>&1 &
+          npm ci --prefer-offline
+          ./node_modules/.bin/vite --port 5175 --strictPort > "$RUNNER_TEMP/colophon-base.log" 2>&1 &
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
@@ -55,6 +55,10 @@ jobs:
             pdftotext "$proof" "$RUNNER_TEMP/$name.txt"
             grep -Fq "ISBN" "$RUNNER_TEMP/$name.txt"
           done
+          chapter="$(find test-results -name 'chapter-rights.pdf' -print -quit)"
+          test -s "$chapter"
+          pdftotext "$chapter" "$RUNNER_TEMP/chapter-rights.txt"
+          grep -Fq 'Revised chapter credit' "$RUNNER_TEMP/chapter-rights.txt"
           for name in colophon-before-screen colophon-after-screen; do
             screenshot="$(find test-results -name "$name.png" -print -quit)"
             test -s "$screenshot"
@@ -69,5 +73,6 @@ jobs:
             test-results/**/colophon-*.pdf
             test-results/**/colophon-*.png
             test-results/**/single-volume-words.pdf
+            test-results/**/chapter-rights.pdf
           if-no-files-found: ignore
           retention-days: 14

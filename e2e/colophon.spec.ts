@@ -37,7 +37,7 @@ async function openFixture(page: Page, origin: string, reducedToOne = false) {
     reducedToOne, projects: '/src/core/project.ts', booksets: '/src/core/bookset.ts', interiors: '/src/core/interior.ts', storage: '/src/core/storage.ts',
   });
   await page.goto(origin + '/#/p/' + id + '/info/colophon');
-  await expect(page.locator('.cp-preview .cp-page')).toBeVisible();
+  await expect(page.locator('.cp-preview .cp-page')).toBeVisible({ timeout: 15_000 });
   return id;
 }
 
@@ -139,7 +139,7 @@ test('權利聲明可從版權頁設定連結到章首並隨權利變更重排',
   await page.getByLabel('權利人', { exact: true }).fill('作者');
   await page.getByLabel('授權來源或合同依據').fill('私人合同');
   await page.getByLabel('聲明位置').selectOption({ label: '章節 · 上册 · 研究导论' });
-  await page.getByLabel('公開聲明').fill('Chapter © Author');
+  await page.getByLabel('公開聲明', { exact: true }).fill('Chapter © Author');
   await page.getByLabel('確認權利紀錄與公開聲明').check();
   await expect(page.locator('.cp-preview .cp')).not.toContainText('Chapter © Author');
   await page.goto(url + '/layout/design');
@@ -147,7 +147,7 @@ test('權利聲明可從版權頁設定連結到章首並隨權利變更重排',
   await expect(credit).toHaveText('Chapter © Author', { timeout: 20_000 });
   await page.goto(url + '/info/colophon');
   await page.getByLabel('顯示專業出版欄位').check();
-  await page.getByLabel('公開聲明').fill('Revised chapter credit');
+  await page.getByLabel('公開聲明', { exact: true }).fill('Revised chapter credit');
   await page.getByLabel('確認權利紀錄與公開聲明').check();
   await page.goto(url + '/layout/design');
   await expect(credit).toHaveText('Revised chapter credit', { timeout: 20_000 });
