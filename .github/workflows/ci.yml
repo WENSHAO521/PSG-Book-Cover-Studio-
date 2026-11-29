@@ -45,7 +45,22 @@ jobs:
           curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
           echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
+      - name: Verify searchable proof PDFs
+        if: github.event_name == 'pull_request'
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          for name in colophon-before colophon-after colophon-interior; do
+            proof="$(find test-results -name "$name.pdf" -print -quit)"
+            test -s "$proof"
+            pdftotext "$proof" "$RUNNER_TEMP/$name.txt"
+            grep -Fq "ISBN" "$RUNNER_TEMP/$name.txt"
+          done
+          for name in colophon-before-screen colophon-after-screen; do
+            screenshot="$(find test-results -name "$name.png" -print -quit)"
+            test -s "$screenshot"
+          done
       - name: Upload copyright page proofs
+        continue-on-error: true
         if: always() && github.event_name == 'pull_request'
         uses: actions/upload-artifact@v4
         with:
