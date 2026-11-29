@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { PDFDocument } from 'pdf-lib';
 
-async function openFixture(page: Page, origin: string) {
+async function openFixture(page: Page, origin: string, reducedToOne = false) {
   await page.goto(origin + '/');
-  const id = await page.evaluate(async ({ projects, booksets, interiors, storage }) => {
+  const id = await page.evaluate(async ({ projects, booksets, interiors, storage, reducedToOne }) => {
     const { createProject, createVolume } = (await import(projects)) as typeof import('../src/core/project');
     const { defaultBookSet } = (await import(booksets)) as typeof import('../src/core/bookset');
     const { createChapter, ensureInterior } = (await import(interiors)) as typeof import('../src/core/interior');
@@ -22,6 +22,11 @@ async function openFixture(page: Page, origin: string) {
     first.spec.pages = 160;
     project.volumes.push(createVolume(first.spec, '下册'));
     project.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', autoPrice: false, price: 'HKD 298' };
+    if (reducedToOne) {
+      project.volumes.pop();
+      first.wordCount = '296 千字';
+      project.content.colophon.wordCount = '394 千字';
+    }
     const interior = ensureInterior(project);
     interior.chapters = [createChapter('# 研究导论\n\n本章討論中國公共政策與現代化。Public administration.', 0)];
     interior.front.toc = false;
@@ -29,7 +34,7 @@ async function openFixture(page: Page, origin: string) {
     await saveProject(project);
     return project.id;
   }, {
-    projects: '/src/core/project.ts', booksets: '/src/core/bookset.ts', interiors: '/src/core/interior.ts', storage: '/src/core/storage.ts',
+    reducedToOne, projects: '/src/core/project.ts', booksets: '/src/core/bookset.ts', interiors: '/src/core/interior.ts', storage: '/src/core/storage.ts',
   });
   await page.goto(origin + '/#/p/' + id + '/info/colophon');
   await expect(page.locator('.cp-preview .cp-page')).toBeVisible();
@@ -110,6 +115,20 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   expect(interior.pages).toBeGreaterThan(1);
   expect(Math.abs(interior.width - single.width)).toBeLessThan(2);
   expect(Math.abs(interior.height - single.height)).toBeLessThan(2);
+});
+
+test('多冊改成單冊後，內文統計更新版權頁和 PDF 字數', async ({ page, baseURL }, info) => {
+  const origin = new URL(baseURL!).origin;
+  const id = await openFixture(page, origin, true);
+  const colophon = origin + '/#/p/' + id + '/info/colophon';
+  const row = page.locator('.cp-preview .cp-rows > div').filter({ has: page.getByText('字数', { exact: true }) }).locator('dd');
+  await expect(row).toHaveText('296 千字');
+  await page.goto(origin + '/#/p/' + id + '/layout/pages');
+  await page.getByRole('button', { name: '字數寫入版權頁', exact: true }).click();
+  await page.goto(colophon);
+  await expect(row).toHaveText('1 千字');
+  const proof = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('single-volume-words.pdf'));
+  expect(proof.contents).toContain('<dt>字数</dt><dd>1 千字</dd>');
 });
 
 test('整改前同一書稿的 PDF 校樣', async ({ page }, info) => {

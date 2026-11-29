@@ -70,7 +70,7 @@ export function parsePrice(text: string): ParsedPrice | null {
 
 /** 裸寫「元」、「¥」或「$」時不推斷幣別。 */
 export function currencyOf(price: string): string {
-  const code = /\b([A-Z]{3})\s*(?=\d)|\d\s*([A-Z]{3})\b/i.exec(price);
+  const code = /\b([A-Z]{3})\s*(?:\p{Sc}\s*)?(?=\d)|\d\s*([A-Z]{3})\b/iu.exec(price);
   if (code) {
     const currency = (code[1] ?? code[2] ?? '').toUpperCase();
     return currency === 'RMB' ? 'CNY' : currency;

@@ -9,6 +9,9 @@ describe('書目匯出', () => {
     expect(currencyOf('定价 98.00 元')).toBe('');
     expect(currencyOf('CNY 98.00')).toBe('CNY');
     expect(currencyOf('HK$ 180')).toBe('HKD');
+    expect(currencyOf('USD $100')).toBe('USD');
+    expect(currencyOf('CNY ￥98.00')).toBe('CNY');
+    expect(currencyOf('$100')).toBe('');
     expect(currencyOf('NT$ 450')).toBe('TWD');
   });
   it('CSV 每冊一行並加 BOM', () => {
@@ -16,6 +19,14 @@ describe('書目匯出', () => {
     const csv = bibCsv([p]);
     expect(csv.startsWith('﻿ISBN,書名')).toBe(true);
     expect(csv.trim().split('\r\n')).toHaveLength(2);
+  });
+  it('書目與 ONIX 保留代碼後帶貨幣符號的定價', () => {
+    const p = createProject('sample');
+    p.volumes[0]!.price = 'USD $100';
+    expect(bibRecords(p)[0]).toMatchObject({ currency: 'USD', amount: 100 });
+    const xml = onix([p], '出版社');
+    expect(xml).toContain('<PriceAmount>100.00</PriceAmount>');
+    expect(xml).toContain('<CurrencyCode>USD</CurrencyCode>');
   });
   it('ONIX 含書號與尺寸', () => {
     const p = createProject('sample');

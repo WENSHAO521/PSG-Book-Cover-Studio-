@@ -949,7 +949,9 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const writeWords = () =>
     edit('content.colophon.wordCount', (p) => {
       p.content.colophon.wordCount = thousandWords(words, script);
-      if (multi) p.volumes[volume]!.wordCount = thousandWords(volWords, script);
+      const current = p.volumes[volume]!;
+      // 曾經分冊的書稿仍優先讀本冊字數，寫入時同步更新。
+      if (multi || current.wordCount !== undefined) current.wordCount = thousandWords(volWords, script);
     });
   /** 各冊頁數寫入開本、各冊字數寫入版權頁（還沒排過的冊只寫字數）。 */
   const writeAll = () =>
