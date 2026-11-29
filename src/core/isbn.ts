@@ -16,6 +16,15 @@ export function validateIsbn(value: string): { digits: string; status: IsbnStatu
   return expected === Number(digits[12]) ? { digits, status: 'valid' } : { digits, status: 'checksum', expected };
 }
 
+export function epubIsbnError(value: string, printIsbns: string[]): string | null {
+  const isbn = validateIsbn(value);
+  if (isbn.status === 'empty') return null;
+  if (isbn.status !== 'valid') return '請修正 EPUB ISBN。';
+  return printIsbns.some((print) => isbnDigits(print) === isbn.digits)
+    ? 'EPUB ISBN 須與印刷版 ISBN 分開編配。'
+    : null;
+}
+
 /** 條碼下方的人眼可讀行，例如「9 787010 268156 ＞」。 */
 export const humanReadable = (d: string) => `${d[0]} ${d.slice(1, 7)} ${d.slice(7)} ＞`;
 

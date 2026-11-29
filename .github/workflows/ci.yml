@@ -32,4 +32,47 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npx playwright install --with-deps chromium
+      - name: Start base branch proof server
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          git fetch --no-tags --depth=1 origin "$BASE_SHA"
+          git worktree add --detach "$RUNNER_TEMP/colophon-base" "$BASE_SHA"
+          cd "$RUNNER_TEMP/colophon-base"
+          npm ci --prefer-offline
+          ./node_modules/.bin/vite --port 5175 --strictPort > "$RUNNER_TEMP/colophon-base.log" 2>&1 &
+          curl --fail --retry 30 --retry-connrefused --retry-delay 1 http://localhost:5175/ > /dev/null
+          echo "PSG_COLOPHON_BASELINE=http://localhost:5175" >> "$GITHUB_ENV"
       - run: npm run e2e
+      - name: Verify searchable proof PDFs
+        if: github.event_name == 'pull_request'
+        run: |
+          command -v pdftotext || (sudo apt-get update && sudo apt-get install -y poppler-utils)
+          for name in colophon-before colophon-after colophon-interior; do
+            proof="$(find test-results -name "$name.pdf" -print -quit)"
+            test -s "$proof"
+            pdftotext "$proof" "$RUNNER_TEMP/$name.txt"
+            grep -Fq "ISBN" "$RUNNER_TEMP/$name.txt"
+          done
+          chapter="$(find test-results -name 'chapter-rights.pdf' -print -quit)"
+          test -s "$chapter"
+          pdftotext "$chapter" "$RUNNER_TEMP/chapter-rights.txt"
+          grep -Fq 'Revised chapter credit' "$RUNNER_TEMP/chapter-rights.txt"
+          for name in colophon-before-screen colophon-after-screen; do
+            screenshot="$(find test-results -name "$name.png" -print -quit)"
+            test -s "$screenshot"
+          done
+      - name: Upload copyright page proofs
+        continue-on-error: true
+        if: always() && github.event_name == 'pull_request'
+        uses: actions/upload-artifact@v4
+        with:
+          name: copyright-page-proofs
+          path: |
+            test-results/**/colophon-*.pdf
+            test-results/**/colophon-*.png
+            test-results/**/single-volume-words.pdf
+            test-results/**/chapter-rights.pdf
+          if-no-files-found: ignore
+          retention-days: 14

@@ -37,7 +37,7 @@ async function openFixture(page: Page, origin: string, reducedToOne = false) {
     reducedToOne, projects: '/src/core/project.ts', booksets: '/src/core/bookset.ts', interiors: '/src/core/interior.ts', storage: '/src/core/storage.ts',
   });
   await page.goto(origin + '/#/p/' + id + '/info/colophon');
-  await expect(page.locator('.cp-preview .cp-page')).toBeVisible();
+  await expect(page.locator('.cp-preview .cp-page')).toBeVisible({ timeout: 15_000 });
   return id;
 }
 
@@ -72,14 +72,26 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByLabel('匯入 CIP 原文（UTF-8 文字檔）').setInputFiles({
     name: 'cip.txt', mimeType: 'text/plain', buffer: Buffer.from('核發原文\n\nOfficial text'),
   });
+  await expect(preview.locator('.cp-cip')).toHaveCount(0);
+  await page.getByLabel('編目機構').fill('Fixture Library');
+  await page.getByLabel('來源資訊').fill('https://example.org/catalog/1');
+  await page.getByLabel('確認核發來源與編目原文').check();
   await expect(preview.locator('.cp-cip')).toContainText('Official text');
+  await expect(page.getByLabel('官方 CIP 原文')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('none');
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
   await page.getByLabel('作品許可方式').selectOption('reserved');
-  await expect(preview.locator('.cp-notice')).not.toContainText('作品著作权 ©');
-  await page.getByRole('button', { name: '確認以目前作者名單填入著作權人' }).click();
-  await page.getByLabel('確認由版權頁出版社持有版本排印編排版權').check();
+  await expect(preview.locator('.cp-notice')).toHaveCount(0);
+  await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
+  await page.getByLabel('作品著作權年份').fill('2027');
+  await page.getByLabel('確認作品權利人與版權年份').check();
+  await page.getByLabel('版本首次出版年份').fill('2027');
+  await page.getByRole('button', { name: '以法定出版者填入版本權利人欄位' }).click();
+  await page.getByLabel('確認版本權利適用、權利人與首次出版年份').check();
+  await page.getByRole('button', { name: '使用 PSG 版權與授權政策網址' }).click();
+  await page.getByLabel('版權頁母版').selectOption('international');
+  await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
   await expect(preview.locator('.cp-notice p')).toHaveCount(4);
@@ -117,6 +129,34 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   expect(Math.abs(interior.height - single.height)).toBeLessThan(2);
 });
 
+test('權利聲明可從版權頁設定連結到章首並隨權利變更重排', async ({ page, baseURL }, info) => {
+  const origin = new URL(baseURL!).origin;
+  const id = await openFixture(page, origin);
+  const url = origin + '/#/p/' + id;
+  await page.getByLabel('顯示專業出版欄位').check();
+  await page.getByRole('button', { name: '新增權利紀錄' }).click();
+  await page.getByLabel('章節或材料').fill('研究導論');
+  await page.getByLabel('權利人', { exact: true }).fill('作者');
+  await page.getByLabel('授權來源或合同依據').fill('私人合同');
+  await page.getByLabel('聲明位置').selectOption({ label: '章節 · 上册 · 研究导论' });
+  await page.getByLabel('公開聲明', { exact: true }).fill('Chapter © Author');
+  await page.getByLabel('確認權利紀錄與公開聲明').check();
+  await expect(page.locator('.cp-preview .cp')).not.toContainText('Chapter © Author');
+  await page.goto(url + '/layout/design');
+  const credit = page.locator('.ip-preview .ip-chead .ip-rights-credit');
+  await expect(credit).toHaveText('Chapter © Author', { timeout: 20_000 });
+  await page.goto(url + '/info/colophon');
+  await page.getByLabel('顯示專業出版欄位').check();
+  await page.getByLabel('公開聲明', { exact: true }).fill('Revised chapter credit');
+  await page.getByLabel('確認權利紀錄與公開聲明').check();
+  await page.goto(url + '/layout/design');
+  await expect(credit).toHaveText('Revised chapter credit', { timeout: 20_000 });
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  const proof = await printProof(page, '列印為 PDF', '.ip-chead', info.outputPath('chapter-rights.pdf'));
+  expect(proof.contents).toContain('Revised chapter credit');
+  expect(proof.contents).not.toContain('私人合同');
+});
+
 test('多冊改成單冊後，內文統計更新版權頁和 PDF 字數', async ({ page, baseURL }, info) => {
   const origin = new URL(baseURL!).origin;
   const id = await openFixture(page, origin, true);
@@ -135,7 +175,7 @@ test('整改前同一書稿的 PDF 校樣', async ({ page }, info) => {
   const baseline = process.env.PSG_COLOPHON_BASELINE;
   test.skip(!baseline, '只有提供基準開發伺服器時才產生整改前校樣');
   await openFixture(page, baseline!);
-  await expect(page.locator('.cp-preview .cp-cip-head')).toContainText('CIP');
+  await expect(page.locator('.cp-preview .cp-cip-head')).toHaveText('出版者编目');
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-before-screen.png') });
   const proof = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('colophon-before.pdf'));

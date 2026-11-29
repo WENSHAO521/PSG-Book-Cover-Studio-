@@ -195,7 +195,9 @@ describe('professional colophon settings', () => {
     expect(reopened.schema).toBe(2);
     expect(defaultColophon().catalog.mode).toBe('publisher');
     expect(reopened.content.colophon).toMatchObject({ cipNumber: '原核字號', catalog: { mode: 'official' }, rights: { mode: 'custom' }, notice: oldNotice });
-    expect(colophonText(reopened).cip.join('\n')).toContain('原核字號');
+    expect(colophonText(reopened).cip).toEqual(['编目资料待确认', 'CIP 核字号：原核字號']);
+    const { publishingOutputErrors } = await import('../src/core/publishingRules');
+    expect(publishingOutputErrors(reopened.content.colophon)).toHaveLength(1);
     expect(colophonBlockHTML(reopened, 0)).toContain('<p>原聲明<br>仍在同一段</p><p>下一段</p>');
   });
 
@@ -209,7 +211,9 @@ describe('professional colophon settings', () => {
     col.catalog.text = '核發書目\n\n機構原文 <不可視為 HTML>';
     col.catalog.agency = '核發機構';
     col.catalog.source = 'https://example.org/record/1';
-    expect(colophonText(p).cip).toEqual(['圖書在版編目（CIP）資料', '核發書目', '', '機構原文 <不可視為 HTML>', '編目機構：核發機構', '來源：https://example.org/record/1']);
+    expect(colophonText(p).cip).toEqual([]);
+    col.catalog.confirmed = true;
+    expect(colophonText(p).cip).toEqual(['核發書目', '', '機構原文 <不可視為 HTML>']);
     expect(colophonBlockHTML(p, 0)).toContain('&lt;不可視為 HTML&gt;');
     col.catalog.mode = 'custom';
     col.catalog.customText = 'My classification';
@@ -231,17 +235,57 @@ describe('professional colophon settings', () => {
     expect(fullTitle(p.content)).not.toContain('獨立副書名');
     expect(t.notice).not.toContain('作品著作权 ©');
     col.rights.workHolder = '已確認權利人';
-    col.rights.editionUsesPublisher = true;
-    col.rights.publisher = '版權頁出版者';
+    col.rights.workYear = '2027';
+    col.rights.workConfirmed = true;
+    col.rights.editionHolder = '版權頁出版者';
     col.rights.editionYear = '2028';
     expect(colophonText(p).notice).toContain('作品著作权 © 2027 已確認權利人');
-    expect(colophonText(p).notice).toContain('出版版本排印编排版权 © 2028 版權頁出版者');
+    expect(colophonText(p).notice).not.toContain('排印编排版权');
+    col.rights.editionConfirmed = true;
+    expect(colophonText(p).notice).toContain('排印编排版权 © 2028 版權頁出版者');
+    col.jurisdiction = 'CN';
+    expect(colophonText(p).notice).toContain('出版者版式设计权 © 2028 版權頁出版者');
+    col.jurisdiction = 'US';
+    expect(colophonText(p).notice).not.toContain('版權頁出版者');
+    col.jurisdiction = 'HK';
+    expect(colophonText(p, 0, 'epub').notice).not.toContain('排印编排版权');
     col.rights.mode = 'cc';
     col.rights.cc = 'BY-NC-SA';
+    col.rights.licenseConfirmed = true;
     col.rights.url = 'https://example.org/permissions';
     expect(colophonText(p).notice).toContain('https://creativecommons.org/licenses/by-nc-sa/4.0/');
     expect(colophonText(p).notice).toContain('https://example.org/permissions');
     expect(colophonText(p).notice).not.toContain('版权所有。');
+  });
+
+  it('publishes only the confirmed, medium-specific public statement for a third-party item', async () => {
+    const { emptySupplementalRight, publishingOutputErrors } = await import('../src/core/publishingRules');
+    const p = createProject('sample');
+    const col = p.content.colophon;
+    const right = {
+      ...emptySupplementalRight('fixture-right'), medium: 'print' as const, subject: '圖 1', holder: 'Test artist',
+      basis: 'Confidential contract', publicText: '圖 1 經授權使用。',
+    };
+    col.rights.supplemental = [right];
+    expect(colophonText(p).notice).not.toContain(right.publicText);
+    expect(publishingOutputErrors(col)).toHaveLength(1);
+    right.confirmed = true;
+    const reopened = parseProject(serializeProject(p));
+    expect(colophonText(reopened).notice).toContain(right.publicText);
+    expect(colophonText(reopened).notice).not.toContain(right.basis);
+    expect(colophonText(reopened, 0, 'epub').notice).not.toContain(right.publicText);
+    expect(publishingOutputErrors(reopened.content.colophon)).toEqual([]);
+  });
+
+  it('round-trips legal deposit separately from public bibliographic and colophon data', async () => {
+    const { depositIssues } = await import('../src/core/publishingRules');
+    const p = createProject('sample');
+    p.volumes[0]!.legalDeposit = { status: 'required', due: '2027-01-31', submitted: '', copies: 0, receipt: 'Internal receipt' };
+    const reopened = parseProject(serializeProject(p));
+    const deposit = reopened.volumes[0]!.legalDeposit!;
+    expect(deposit).toEqual(p.volumes[0]!.legalDeposit);
+    expect(depositIssues(deposit, 5, '2027-02-01')).toContain('已超過所記錄的送存期限。');
+    expect(colophonText(reopened).rows.flat().join(' ')).not.toContain('Internal receipt');
   });
 
   it('retains layout and language settings in the series template', async () => {
@@ -252,6 +296,6 @@ describe('professional colophon settings', () => {
     p.content.colophon.catalog.mode = 'official';
     p.content.colophon.catalog.text = 'Issued for this title only';
     const next = fromSeries(seriesSeed(p), 'New title');
-    expect(next.content.colophon).toMatchObject({ language: 'en', layout: { fontSize: 10, rules: false, markTone: 'color' }, catalog: { mode: 'publisher', text: '' } });
+    expect(next.content.colophon).toMatchObject({ jurisdiction: 'HK', language: 'en', layout: { fontSize: 10, rules: false, markTone: 'color' }, catalog: { mode: 'publisher', text: '' }, rights: { workConfirmed: false, editionConfirmed: false, licenseConfirmed: false } });
   });
 });

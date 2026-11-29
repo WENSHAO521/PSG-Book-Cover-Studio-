@@ -1,4 +1,5 @@
 import { plainSetPrice } from './bookset';
+import { COPYRIGHT_YEAR, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
 import type { Colophon, Project } from './types';
@@ -29,7 +30,7 @@ const LABELS = {
     words: '字數', volumeWords: '本冊字數', setWords: '全套字數', edition: '版次', printing: '印次',
     isbn: '書號', setIsbn: '全套書號', price: '定價', setPrice: '全套定價', set: '全套',
     pending: 'ISBN（待填）', agency: '編目機構', control: 'CIP 核字號', source: '來源',
-    subjects: '主題詞', classification: '中圖分類號', work: '作品著作權', typography: '出版版本排印編排版權', license: '版權與授權',
+    subjects: '主題詞', classification: '中圖分類號', work: '作品版權', typography: '出版版本排印編排版權', license: '版權與授權',
     reserved: '版權所有。除適用法律或相關許可另有規定外，未經相關權利人或其授權方書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
   },
   en: {
@@ -40,7 +41,7 @@ const LABELS = {
     words: 'Word count', volumeWords: 'Volume word count', setWords: 'Set word count', edition: 'Edition', printing: 'Printing',
     isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
     pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
-    subjects: 'Subjects', classification: 'CLC classification', work: 'Work copyright', typography: 'Edition typography and layout copyright', license: 'Copyright and permissions',
+    subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Edition typography and layout copyright', license: 'Rights and permissions',
     reserved: 'All rights reserved. Except as permitted by applicable law or license, no part of this book may be reproduced, distributed, adapted, translated or transmitted without prior written permission from the relevant rights holder or its authorized representative.',
   },
 };
@@ -76,25 +77,36 @@ export function copyrightDefaults(p: Project) {
   };
 }
 
-function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>): string {
+function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub'): string {
   const label = LABELS[col.language];
   const r = col.rights;
-  const editionHolder = r.editionHolder.trim() || (r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const legacy = col.jurisdiction === 'legacy';
+  const editionRule = publicationRules(col.jurisdiction).profile?.edition;
+  const workHolder = r.workHolder.trim();
+  const editionHolder = r.editionHolder.trim() || (legacy && r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const workConfirmed = legacy || (r.workConfirmed && COPYRIGHT_YEAR.test(r.workYear.trim()));
+  const editionConfirmed = legacy || (r.editionConfirmed && COPYRIGHT_YEAR.test(r.editionYear.trim()));
   const copyright = (kind: string, year: string, holder: string) =>
-    holder ? [kind, '©', year.trim() || auto.year, holder].filter(Boolean).join(' ') : '';
+    holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
   const cc = r.cc === 'CC0' ? 'CC0 1.0' : 'CC ' + r.cc + ' 4.0';
   const ccUrl = r.cc === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : 'https://creativecommons.org/licenses/' + r.cc.toLowerCase() + '/4.0/';
-  const url = r.url.trim() || (r.mode === 'custom' ? '' : auto.url);
+  const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
   const ccText = col.language === 'en' ? 'Work license' : col.language === 'zh-Hant' ? '作品授權' : '作品许可';
   return [
-    copyright(label.work, r.workYear, r.workHolder.trim()),
-    copyright(label.typography, r.editionYear, editionHolder),
-    r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc' ? ccText + ' · ' + cc + '\n' + ccUrl : label.reserved,
+    workConfirmed ? copyright(label.work, r.workYear, workHolder) : '',
+    medium === 'print' && editionConfirmed && (legacy || editionRule)
+      ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
+    r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
+      ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
+      : (legacy || (workConfirmed && workHolder) ? label.reserved : ''),
+    ...(r.supplemental ?? [])
+      .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
+      .map((right) => right.publicText.trim()),
     url ? label.license + (col.language === 'en' ? ': ' : '：') + url : '',
   ].filter(Boolean).join('\n\n');
 }
 
-export function colophonText(p: Project, volume = 0): ColophonText {
+export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print'): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
   const col = c.colophon;
@@ -116,7 +128,10 @@ export function colophonText(p: Project, volume = 0): ColophonText {
   const catalog = col.catalog;
   const field = (key: string, value: string) => value.trim() ? key + (en ? ': ' : '：') + value.trim() : '';
   const imprint = [col.place.trim(), publisher].filter(Boolean).join(en ? ': ' : '：');
-  const officialLines = catalog.text.trim() ? catalog.text.trim().split(/\r?\n/) : [];
+  const legacy = col.jurisdiction === 'legacy';
+  const officialLines = catalog.text.trim() ? catalog.text.split(/\r?\n/) : [];
+  const officialConfirmed = catalog.confirmed && officialCatalogReady(col);
+  const unconfirmedHeading = en ? 'Cataloging data pending verification' : col.language === 'zh-Hant' ? '編目資料待確認' : '编目资料待确认';
   const cip = ({
     none: [],
     publisher: [
@@ -127,8 +142,8 @@ export function colophonText(p: Project, volume = 0): ColophonText {
       field(label.subjects, col.subjects.map((s) => s.trim()).filter(Boolean).join(en ? '; ' : '；')),
       field(label.classification, col.clc),
     ].filter(Boolean),
-    official: catalog.text.trim() || col.cipNumber.trim() ? [
-      ...(officialLines[0] === label.official ? [] : [label.official]), ...officialLines,
+    official: officialConfirmed && !legacy ? officialLines : legacy && (officialLines.length || col.cipNumber.trim()) ? [
+      unconfirmedHeading, ...officialLines,
       ...[field(label.agency, catalog.agency), field(label.control, col.cipNumber), field(label.source, catalog.source)].filter(Boolean),
     ] : [],
     custom: catalog.customText.trim() ? [catalog.customTitle.trim() || label.custom, ...catalog.customText.trim().split(/\r?\n/)] : [],
@@ -139,7 +154,7 @@ export function colophonText(p: Project, volume = 0): ColophonText {
   const setSheets = multi && allSheets.every((n) => n !== null) ? allSheets.reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
   const rows: [string, string][] = [
     [label.title, titleWithVol], [label.author, byline], [label.editor, col.editor], [label.designer, col.designer],
-    [label.publisher, publisher], [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.printer, col.printer],
+    [label.publisher, publisher], [en ? 'Imprint' : '出版品牌', col.imprint ?? ''], [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.printer, col.printer],
     [label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], [label.format, '1/' + print.format],
     [label.pages, spec.pages > 0 ? String(spec.pages) : ''],
     [label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
@@ -149,7 +164,17 @@ export function colophonText(p: Project, volume = 0): ColophonText {
     [label.isbn, volumeIsbn], [label.price, plainPrice(book.price)],
     [label.setIsbn, setIsbn], [label.setPrice, set ? plainSetPrice(set.price) : ''],
   ];
-  return { cip, rows: rows.filter(([, v]) => v.trim()), notice: copyrightNotice(col, auto) };
+  const epubIsbn = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
+  const electronicRows: [string, string][] = [
+    [label.title, titleWithVol], [label.author, byline], [label.publisher, publisher], [en ? 'Imprint' : '出版品牌', col.imprint ?? ''],
+    [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.edition, col.edition],
+    ['ISBN', validateIsbn(epubIsbn).status === 'valid' ? epubIsbn.trim() : ''],
+  ];
+  return {
+    cip: medium === 'print' ? cip : [],
+    rows: (medium === 'print' ? rows : electronicRows).filter(([, value]) => value.trim()),
+    notice: copyrightNotice(col, auto, medium),
+  };
 }
 
 export function colophonPlain(t: ColophonText): string {

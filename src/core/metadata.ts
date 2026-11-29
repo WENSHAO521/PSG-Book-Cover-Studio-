@@ -16,6 +16,8 @@ export interface BibRecord {
   currency: string;
   amount: number | null;
   publisher: string;
+  imprint: string;
+  edition: string;
   place: string;
   date: string;
   clc: string;
@@ -29,6 +31,7 @@ export interface BibRecord {
   description: string;
   setIsbn: string;
   language: PublicationLanguage;
+  epub?: true;
   parts?: { isbn: string; form: 'BB' | 'BC' }[];
 }
 
@@ -59,6 +62,8 @@ export function bibRecords(p: Project): BibRecord[] {
       currency: v.currency ?? currencyOf(priceText),
       amount: price?.value ?? null,
       publisher,
+      imprint: c.colophon.imprint?.trim() ?? '',
+      edition: c.colophon.edition.trim(),
       place: c.colophon.place.trim(),
       date: c.colophon.date.trim(),
       clc: c.colophon.clc.trim(),
@@ -83,7 +88,18 @@ export function bibRecords(p: Project): BibRecord[] {
       parts: records.map((r) => ({ isbn: r.isbn, form: r.binding.startsWith('精裝') ? 'BB' : 'BC' })),
     });
   }
-  return records;
+  const printIsbns = new Set(records.map((record) => record.isbn));
+  const electronic = p.volumes.flatMap((volume, i): BibRecord[] => {
+    const isbn = extractIsbn(volume.epubIsbn ?? '');
+    const print = records[i];
+    if (!isbn || !print || printIsbns.has(isbn)) return [];
+    return [{
+      ...print, isbn, epub: true, binding: 'EPUB', width: 0, height: 0, spine: 0, pages: 0,
+      price: '', currency: '', amount: null, date: '', setIsbn: '',
+    }];
+  });
+  const duplicates = new Set(electronic.filter((record, i) => electronic.findIndex((other) => other.isbn === record.isbn) !== i).map((record) => record.isbn));
+  return [...records, ...electronic.filter((record) => !duplicates.has(record.isbn))];
 }
 
 const csvCell = (v: string | number | null) => {
@@ -96,8 +112,9 @@ const HEAD: [string, (r: BibRecord) => string | number | null][] = [
   ['作者', (r) => r.authors.join('；')], ['著作方式', (r) => r.role], ['出版者', (r) => r.publisher], ['出版地', (r) => r.place],
   ['出版年月', (r) => r.date], ['定價', (r) => r.price], ['幣別', (r) => r.currency], ['金額', (r) => r.amount],
   ['開本寬（mm）', (r) => r.width || null], ['開本高（mm）', (r) => r.height || null], ['頁數', (r) => r.pages || null], ['裝訂', (r) => r.binding],
-  ['書脊（mm）', (r) => r.parts ? null : r.spine], ['中圖分類號', (r) => r.clc], ['主題詞', (r) => r.subjects.join('；')], ['關鍵詞', (r) => r.keywords.join('；')],
-  ['全套 ISBN', (r) => r.setIsbn], ['內容簡介', (r) => r.description], ['產品類型', (r) => r.parts ? '全套' : r.volume ? '分冊' : '單冊'],
+  ['書脊（mm）', (r) => r.parts || r.epub ? null : r.spine], ['中圖分類號', (r) => r.clc], ['主題詞', (r) => r.subjects.join('；')], ['關鍵詞', (r) => r.keywords.join('；')],
+  ['全套 ISBN', (r) => r.setIsbn], ['內容簡介', (r) => r.description], ['產品類型', (r) => r.epub ? 'EPUB' : r.parts ? '全套' : r.volume ? '分冊' : '單冊'],
+  ['出版品牌', (r) => r.imprint], ['版次', (r) => r.edition],
 ];
 
 /** CSV，開頭加 BOM，Excel 直接打開不會亂碼。 */
@@ -127,7 +144,8 @@ export function onix(projects: Project[], sender: string, now = new Date()): str
     <ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>${r.isbn}</IDValue></ProductIdentifier>
     <DescriptiveDetail>
       <ProductComposition>${r.parts ? '10' : '00'}</ProductComposition>
-      <ProductForm>${r.parts ? 'SA' : r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>${r.parts ? `
+      <ProductForm>${r.parts ? 'SA' : r.epub ? 'ED' : r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>${r.epub ? `
+      <ProductFormDetail>E101</ProductFormDetail>` : r.parts ? `
       ${parts.join('\n      ')}` : `
       <Measure><MeasureType>01</MeasureType><Measurement>${r.height}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>02</MeasureType><Measurement>${r.width}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
@@ -148,15 +166,15 @@ ${r.authors.map((a, i) => `      <Contributor><SequenceNumber>${i + 1}</Sequence
     </DescriptiveDetail>${r.description ? `
     <CollateralDetail><TextContent><TextType>03</TextType><ContentAudience>00</ContentAudience><Text>${xml(r.description)}</Text></TextContent></CollateralDetail>` : ''}
     <PublishingDetail>
-      <Publisher><PublishingRole>01</PublishingRole><PublisherName>${xml(r.publisher)}</PublisherName></Publisher>${r.place ? `
+      ${r.imprint ? `<Imprint><ImprintName>${xml(r.imprint)}</ImprintName></Imprint>\n      ` : ''}<Publisher><PublishingRole>01</PublishingRole><PublisherName>${xml(r.publisher)}</PublisherName></Publisher>${r.place ? `
       <CityOfPublication>${xml(r.place)}</CityOfPublication>` : ''}
-      <PublishingStatus>04</PublishingStatus>${pub ? `
+      <PublishingStatus>00</PublishingStatus>${pub ? `
       <PublishingDate><PublishingDateRole>01</PublishingDateRole><Date dateformat="${pub.length === 6 ? '01' : '05'}">${pub}</Date></PublishingDate>` : ''}
     </PublishingDetail>${r.amount !== null && r.currency ? `
     <ProductSupply>
       <SupplyDetail>
         <Supplier><SupplierRole>01</SupplierRole><SupplierName>${xml(r.publisher)}</SupplierName></Supplier>
-        <ProductAvailability>20</ProductAvailability>
+        <ProductAvailability>99</ProductAvailability>
         <Price><PriceType>01</PriceType><PriceAmount>${r.amount.toFixed(2)}</PriceAmount><CurrencyCode>${r.currency}</CurrencyCode></Price>
       </SupplyDetail>
     </ProductSupply>` : ''}

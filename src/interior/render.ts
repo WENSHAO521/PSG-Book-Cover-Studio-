@@ -7,6 +7,9 @@ import { isHan, isLatinWord } from './typography';
 
 export const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+export const rightsCreditHTML = (credits: string[] | undefined) =>
+  (credits ?? []).map((text) => '<span class="ip-rights-credit">' + esc(text) + '</span>').join('');
+
 // ---------- 數字 ----------
 
 const CN_DIGITS = '零一二三四五六七八九';
@@ -431,8 +434,8 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     }
     case 'figure': {
       const img = findImage(ctx.images, b.src);
-      const cap = b.caption.length || b.label
-        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</figcaption>`
+      const cap = b.caption.length || b.label || b.credits?.length
+        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}${rightsCreditHTML(b.credits)}</figcaption>`
         : '';
       const w = b.width ?? 100;
       if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;

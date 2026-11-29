@@ -3,8 +3,11 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, volumePrintSpec } from '../core/colophon';
 import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
+import { chapterTitle, interiorOf } from '../core/interior';
+import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { authorNames, bookOf, volumeName } from '../core/project';
+import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { takeAction } from './route';
@@ -50,6 +53,11 @@ export function useColophonActions(project: Project, volume: number) {
     }
   };
   const print = async () => {
+    const errors = publishingOutputErrors(project.content.colophon);
+    if (errors.length) {
+      window.alert(errors.join('\n'));
+      return;
+    }
     await loadColophonFonts(project, volume).catch(() => undefined);
     if (colophonOverflows(project, volume)) {
       window.alert('版權頁文字超出版心，請調整內容或版式後再列印。');
@@ -126,7 +134,7 @@ export function ColophonStudio({ project }: { project: Project }) {
         <header className="set-head">
           <h1>版權頁</h1>
           <p className="note">
-            封面與內文共用版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
+            封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
           </p>
         </header>
         <div className="set-grid cp-grid">
@@ -223,22 +231,84 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const vol = project.volumes[v]!;
   const col = project.content.colophon;
   const { catalog, rights, layout } = col;
+  const { profile, sources } = publicationRules(col.jurisdiction);
+  const legacy = col.jurisdiction === 'legacy';
+  const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '版本排印編排版權';
+  const issues = publishingIssues(col);
+  const [professional, setProfessional] = useState(false);
   const auto = copyrightDefaults(project);
   const authors = authorNames(project.content).join(col.language === 'en' ? ', ' : '、');
   const [importError, setImportError] = useState(false);
   const print = volumePrintSpec(project, v);
-  const set = <K extends keyof Colophon>(key: K, value: Colophon[K]) => edit('content.colophon.' + key, (p) => { p.content.colophon[key] = value; });
+  const set = <K extends keyof Colophon>(key: K, value: Colophon[K]) => edit('content.colophon.' + key, (p) => {
+    const c = p.content.colophon;
+    c[key] = value;
+    if (key === 'jurisdiction') {
+      c.catalog.confirmed = false;
+      c.rights.editionConfirmed = false;
+    }
+  });
   const setCatalog = <K extends keyof Colophon['catalog']>(key: K, value: Colophon['catalog'][K]) =>
     edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
   const setRights = <K extends keyof Colophon['rights']>(key: K, value: Colophon['rights'][K]) =>
-    edit('content.colophon.rights.' + key, (p) => { p.content.colophon.rights[key] = value; });
+    edit('content.colophon.rights.' + key, (p) => {
+      const next = p.content.colophon.rights;
+      next[key] = value;
+      if (key === 'workHolder' || key === 'workYear') next.workConfirmed = false;
+      if (key === 'editionHolder' || key === 'editionYear') next.editionConfirmed = false;
+      if (key === 'mode' || key === 'cc') next.licenseConfirmed = false;
+    });
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
-  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency'>(key: K, value: Volume[K]) =>
+  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency' | 'epubIsbn'>(key: K, value: Volume[K]) =>
     edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
+  const deposit = vol.legalDeposit ?? defaultLegalDeposit();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Hong_Kong', dateStyle: 'short' }).format();
+  const setDeposit = <K extends keyof LegalDepositRecord>(key: K, value: LegalDepositRecord[K]) =>
+    edit('volumes.' + v + '.legalDeposit.' + key, (p) => {
+      const target = p.volumes[v]!;
+      const next = target.legalDeposit ?? defaultLegalDeposit();
+      next[key] = value;
+      target.legalDeposit = next;
+    });
   const autoHint = (manual: string, fallback: string) => manual ? '人工覆寫' : fallback ? '自動帶入：' + fallback : '未填寫';
   return (
     <>
+      <Group title="出版地區與規則">
+        <Select name="colophon.jurisdiction" label="出版法域" value={col.jurisdiction} choices={JURISDICTION_CHOICES} onChange={(value) => set('jurisdiction', value)} />
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={professional} onChange={(e) => setProfessional(e.target.checked)} /> <span>顯示專業出版欄位</span>
+        </label>
+        {professional && <>
+          <TextInput name="colophon.firstPublishedPlace" label="首次出版地" value={col.firstPublishedPlace ?? ''} onChange={(value) => set('firstPublishedPlace', value)} />
+          <TextInput name="colophon.printingPlace" label="印刷地" value={col.printingPlace ?? ''} onChange={(value) => set('printingPlace', value)} />
+          <TextInput name="colophon.distributionMarkets" label="發行市場" value={col.distributionMarkets ?? ''} onChange={(value) => set('distributionMarkets', value)} />
+          <TextInput name="colophon.contractLaw" label="出版合同適用法律" value={col.contractLaw ?? ''} onChange={(value) => set('contractLaw', value)} />
+          <TextInput name="colophon.isbnAgency" label="ISBN 編配機構" value={col.isbnAgency ?? ''} onChange={(value) => set('isbnAgency', value)} />
+          {sources.map((source) => <p className="field-hint" key={source.url}>
+            <a href={source.url} target="_blank" rel="noreferrer">{source.name} {source.provision}</a> · 核查日期 {source.reviewed}
+          </p>)}
+          {profile?.deposit && <p className="field-hint">
+            {profile.deposit.conditions} 期限為 {profile.deposit.months} 個月，交付 {profile.deposit.copies} 份至{profile.deposit.agency}。
+          </p>}
+        </>}
+        {sources.length > 0 && <p className="field-hint">已核查本配置列出的規則，其他出版要求需逐項核對。</p>}
+        {issues.length > 0 && <ul className="note">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
+      </Group>
+      {professional && profile?.deposit && <Group title="書刊註冊與法定送存">
+        <p className="field-hint">{multi ? volumeName(project, v) + ' · ' : ''}{profile.deposit.agency}</p>
+        <Select name="volumes.legalDeposit.status" label="送存狀態" value={deposit.status} choices={DEPOSIT_STATES} onChange={(value) => setDeposit('status', value)} />
+        <div className="field-pair">
+          {(['due', 'submitted'] as const).map((key) => <Field key={key} name={'volumes.legalDeposit.' + key}
+            label={key === 'due' ? '核定送存期限' : '送存日期'}>
+            {(id) => <input id={id} className="input" type="date" value={deposit[key]} onChange={(e) => setDeposit(key, e.target.value)} />}
+          </Field>)}
+          <NumberInput name="volumes.legalDeposit.copies" label="已送存份數" value={deposit.copies} min={0} max={999} step={1} unit="份"
+            onChange={(value) => setDeposit('copies', Math.round(value))} />
+          <TextInput name="volumes.legalDeposit.receipt" label="註冊確認或豁免依據" value={deposit.receipt} onChange={(value) => setDeposit('receipt', value)} />
+        </div>
+        {depositIssues(deposit, profile.deposit.copies, today).map((issue) => <p className="note is-warn" key={issue}>{issue}</p>)}
+      </Group>}
       <Group title="書目編目">
         <div className="field-pair">
           <Select name="colophon.language" label="出版物語言" value={col.language} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
@@ -251,6 +321,11 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
           <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(value) => set('clc', value)} />
         </>}
         {catalog.mode === 'official' && <>
+          {!legacy && <label className="toggle toggle-field">
+            <input type="checkbox" checked={catalog.confirmed === true} disabled={!catalog.confirmed && !officialCatalogReady(col)}
+              onChange={(e) => setCatalog('confirmed', e.target.checked)} /> <span>確認核發來源與編目原文</span>
+          </label>}
+          {!legacy && catalog.confirmed ? <pre className="note" style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{catalog.text}</pre> : <>
           <TextArea name="colophon.catalog.text" label="官方 CIP 原文" rows={5} value={catalog.text} onChange={(value) => setCatalog('text', value)} hint="貼上或匯入核發機構提供的編目原文。" />
           <Field name="colophon.catalog.file" label="匯入 CIP 原文（UTF-8 文字檔）" error={importError ? '無法讀取檔案，請確認文字編碼。' : null}>
             {(id) => <input id={id} type="file" className="input" accept=".txt,text/plain" aria-describedby={id + '-hint'} onChange={async (event) => {
@@ -261,7 +336,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
               try {
                 const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
                 edit('content.colophon.catalog.text', (p) => {
-                  if (p.id === project.id) p.content.colophon.catalog.text = text;
+                  if (p.id === project.id && !p.content.colophon.catalog.confirmed) p.content.colophon.catalog.text = text;
                 });
                 setImportError(false);
               } catch { setImportError(true); }
@@ -272,6 +347,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             <TextInput name="colophon.cipNumber" label="CIP 核字號" value={col.cipNumber} onChange={(value) => set('cipNumber', value)} />
           </div>
           <TextInput name="colophon.catalog.source" label="來源資訊" value={catalog.source} onChange={(value) => setCatalog('source', value)} />
+          </>}
         </>}
         {catalog.mode === 'custom' && <>
           <TextInput name="colophon.catalog.customTitle" label="編目標題" value={catalog.customTitle} onChange={(value) => setCatalog('customTitle', value)} />
@@ -301,6 +377,10 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             value={multi ? vol.wordCount ?? '' : vol.wordCount ?? col.wordCount}
             onChange={(value) => { if (multi || vol.wordCount !== undefined) setVol('wordCount', value); else set('wordCount', value); }} />
           {multi && <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(value) => set('wordCount', value)} />}
+          {professional && <TextInput name="volumes.epubIsbn" label="本冊 EPUB ISBN" value={vol.epubIsbn ?? ''} mono
+            hint="填寫已編配給本冊 EPUB 的 ISBN-13。"
+            error={vol.epubIsbn?.trim() && validateIsbn(vol.epubIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
+            onChange={(value) => setVol('epubIsbn', value || undefined)} />}
           <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />
         </div>
         <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
@@ -310,28 +390,50 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </div>
       </Group>
       <Group title="版權授權">
-        <TextInput name="colophon.rights.publisher" label="版權頁出版社" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
+        <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
+        <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
         <div className="field-pair">
-          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={autoHint(rights.workYear, auto.year)} onChange={(value) => setRights('workYear', value)} />
+          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={legacy ? auto.year : "2027"} hint={legacy ? autoHint(rights.workYear, auto.year) : "依權利資料填寫年份。"} onChange={(value) => setRights('workYear', value)} />
           <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="請依權利歸屬確認後填寫。" />
         </div>
-        {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>確認以目前作者名單填入著作權人</button>}
+        {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>以作者名單填入權利人欄位</button>}
+        {!legacy && <label className="toggle toggle-field">
+          <input type="checkbox" checked={rights.workConfirmed === true}
+            disabled={!rights.workConfirmed && (!rights.workHolder.trim() || !COPYRIGHT_YEAR.test(rights.workYear.trim()))}
+            onChange={(e) => setRights('workConfirmed', e.target.checked)} /> <span>確認作品權利人與版權年份</span>
+        </label>}
+        {(legacy || profile?.edition) && <>
         <div className="field-pair">
-          <TextInput name="colophon.rights.editionYear" label="版本排印編排版權年份" value={rights.editionYear} placeholder={auto.year} hint={autoHint(rights.editionYear, auto.year)} onChange={(value) => setRights('editionYear', value)} />
-          <TextInput name="colophon.rights.editionHolder" label="版本排印編排權利人" value={rights.editionHolder} placeholder={rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
-            hint={autoHint(rights.editionHolder, rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
+          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={legacy ? auto.year : "2027"} hint={legacy ? autoHint(rights.editionYear, auto.year) : "依本版本首次出版資料填寫年份。"} onChange={(value) => setRights('editionYear', value)} />
+          <TextInput name="colophon.rights.editionHolder" label={editionTerm + '持有人'} value={rights.editionHolder} placeholder={legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
+            hint={autoHint(rights.editionHolder, legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
         </div>
-        <label className="toggle toggle-field">
-          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>確認由版權頁出版社持有版本排印編排版權</span>
-        </label>
+        {!legacy && auto.publisher && <button type="button" className="btn btn-outline btn-sm"
+          onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
+        {legacy ? <label className="toggle toggle-field">
+          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有版本排印編排版權</span>
+        </label> : <label className="toggle toggle-field">
+          <input type="checkbox" checked={rights.editionConfirmed === true}
+            disabled={!rights.editionConfirmed && (!rights.editionHolder.trim() || !COPYRIGHT_YEAR.test(rights.editionYear.trim()))}
+            onChange={(e) => setRights('editionConfirmed', e.target.checked)} /> <span>確認版本權利適用、權利人與首次出版年份</span>
+        </label>}
+        </>}
         <Select name="colophon.rights.mode" label="作品許可方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
+        {!legacy && rights.mode === 'cc' && <label className="toggle toggle-field">
+          <input type="checkbox" checked={rights.licenseConfirmed === true} onChange={(e) => setRights('licenseConfirmed', e.target.checked)} /> <span>確認作品內容適用此 Creative Commons 授權</span>
+        </label>}
         {rights.mode === 'custom' && <TextArea name="colophon.notice" label="自訂版權聲明" rows={4} value={col.notice} onChange={(value) => set('notice', value)} />}
         <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
-          placeholder={rights.mode === 'custom' ? undefined : auto.url} hint={autoHint(rights.url, rights.mode === 'custom' ? '' : auto.url)} onChange={(value) => setRights('url', value)} />
+          placeholder={legacy && rights.mode !== 'custom' ? auto.url : undefined} onChange={(value) => setRights('url', value)} />
+        {col.jurisdiction === 'HK' && <button type="button" className="btn btn-outline btn-sm"
+          onClick={() => setRights('url', PSG_PERMISSIONS)}>使用 PSG 版權與授權政策網址</button>}
       </Group>
+      {professional && !legacy && <SupplementalRights project={project} />}
       <Group title="版式設定">
+        <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
+          onChange={(value) => setLayout('template', value)} />
         <div className="field-pair">
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}
@@ -347,4 +449,74 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       </Group>
     </>
   );
+}
+
+const GRANTS = [
+  { id: 'unspecified', label: '未指定' }, { id: 'non-exclusive', label: '非專有' }, { id: 'exclusive', label: '專有' },
+] as const;
+
+function SupplementalRights({ project }: { project: Project }) {
+  const edit = useEditor((state) => state.edit);
+  const rights = project.content.colophon.rights.supplemental ?? [];
+  const interior = interiorOf(project);
+  const targets: { id: string; label: string; target?: SupplementalRight['target'] }[] = [
+    { id: 'colophon', label: '版權頁', target: undefined },
+    ...interior.chapters.map((chapter) => ({
+      id: 'chapter:' + chapter.id,
+      label: '章節 · ' + [volumeName(project, chapter.volume), chapterTitle(chapter.md) || '未命名章節'].filter(Boolean).join(' · '),
+      target: { kind: 'chapter' as const, id: chapter.id },
+    })),
+    ...interior.images.map((image) => ({
+      id: 'image:' + image.id, label: '圖說 · ' + image.name, target: { kind: 'image' as const, id: image.id },
+    })),
+  ];
+  const change = (right: SupplementalRight) => edit('content.colophon.rights.supplemental.' + right.id, (p) => {
+    p.content.colophon.rights.supplemental = (p.content.colophon.rights.supplemental ?? []).map((item) =>
+      item.id === right.id ? right : item);
+  });
+  return <Group title="分章、第三方材料與補充權利">
+    <p className="field-hint">依材料或合同記錄權利。可將已確認的公開聲明放在版權頁、章首或插圖圖說。</p>
+    {rights.map((right) => {
+      const name = 'colophon.rights.supplemental.' + right.id;
+      const targetId = right.target ? right.target.kind + ':' + right.target.id : 'colophon';
+      const targetExists = targets.some(({ id }) => id === targetId);
+      const choices = targetExists ? targets : [{ id: targetId, label: '原章節或圖片已移除' }, ...targets];
+      const set = <K extends keyof SupplementalRight>(key: K, value: SupplementalRight[K]) =>
+        change({ ...right, [key]: value, confirmed: false });
+      return <fieldset key={right.id}>
+        <legend>{right.subject || '補充權利紀錄'}</legend>
+        <div className="field-pair">
+          <Select name={name + '.type'} label="權利類型" value={right.type} choices={SUPPLEMENTAL_RIGHTS} onChange={(value) => set('type', value)} />
+          <Select name={name + '.medium'} label="適用出版形式" value={right.medium} choices={RIGHTS_MEDIA} onChange={(value) => set('medium', value)} />
+          <TextInput name={name + '.subject'} label="章節或材料" value={right.subject} onChange={(value) => set('subject', value)} />
+          <TextInput name={name + '.holder'} label="權利人" value={right.holder} onChange={(value) => set('holder', value)} />
+          <TextInput name={name + '.basis'} label="授權來源或合同依據" value={right.basis} onChange={(value) => set('basis', value)} />
+          <TextInput name={name + '.territory'} label="授權地區" value={right.territory} onChange={(value) => set('territory', value)} />
+          <TextInput name={name + '.language'} label="授權語言" value={right.language} onChange={(value) => set('language', value)} />
+          {(['start', 'end'] as const).map((key) => <Field key={key} name={name + '.' + key} label={key === 'start' ? '授權生效日期' : '授權屆滿日期'}>
+            {(id) => <input id={id} className="input" type="date" value={right[key]} onChange={(e) => set(key, e.target.value)} />}
+          </Field>)}
+          <Select name={name + '.grant'} label="授權性質" value={right.grant} choices={GRANTS} onChange={(value) => set('grant', value)} />
+        </div>
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={right.sublicense} onChange={(e) => set('sublicense', e.target.checked)} /> <span>允許轉授權</span>
+        </label>
+        <Select name={name + '.target'} label="聲明位置" value={targetId} choices={choices}
+          onChange={(id) => set('target', targets.find((choice) => choice.id === id)?.target)} />
+        <TextArea name={name + '.publicText'} label="公開聲明" value={right.publicText} onChange={(value) => set('publicText', value)}
+          hint="可填寫版權署名、材料來源或開放許可排除範圍。連結插圖後，同一圖片的每次引用都會附上聲明。" />
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={right.confirmed} disabled={!right.confirmed && (!targetExists || !supplementalRightReady(right))}
+            onChange={(e) => change({ ...right, confirmed: e.target.checked })} /> <span>確認權利紀錄與公開聲明</span>
+        </label>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => edit(name, (p) => {
+          p.content.colophon.rights.supplemental = (p.content.colophon.rights.supplemental ?? []).filter((item) => item.id !== right.id);
+        })}>移除權利紀錄</button>
+      </fieldset>;
+    })}
+    <button type="button" className="btn btn-outline btn-sm" onClick={() => edit('content.colophon.rights.supplemental', (p) => {
+      const next = p.content.colophon.rights.supplemental ?? [];
+      p.content.colophon.rights.supplemental = [...next, emptySupplementalRight(uid())];
+    })}>新增權利紀錄</button>
+  </Group>;
 }
