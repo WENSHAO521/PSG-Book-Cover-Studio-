@@ -28,7 +28,8 @@ for (const revision of [1, 2] as const) {
 
       const sheet = document.createElement('section');
       sheet.id = 'editorial-audit';
-      sheet.style.cssText = 'position:relative;z-index:2147483647;background:#e9ecef;color:#151515;padding:12px;display:grid;grid-template-columns:repeat(4,max-content);gap:12px;filter:grayscale(1)';
+      sheet.style.cssText = 'position:relative;z-index:2147483647;background:#e9ecef;color:#151515;padding:12px;display:grid;width:max-content;gap:12px;filter:grayscale(1)';
+      sheet.style.gridTemplateColumns = 'repeat(' + (revision === 2 ? 2 : 4) + ', max-content)';
       document.body.replaceChildren(sheet);
 
       const rows = [];
