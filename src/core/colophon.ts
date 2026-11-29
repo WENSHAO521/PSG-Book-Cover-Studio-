@@ -2,7 +2,7 @@ import { plainSetPrice } from './bookset';
 import { copyrightRecordReady, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
-import type { Colophon, Project } from './types';
+import type { Colophon, CreativeCommons, Project } from './types';
 
 export interface ColophonText {
   cip: string[];
@@ -79,6 +79,27 @@ export function copyrightDefaults(p: Project) {
 
 export const standardCopyrightStatement = (language: Colophon['language']): string => LABELS[language].reserved;
 
+const CC_STATEMENTS = {
+  'zh-Hans': {
+    license: (name: string) => `本书内容采用知识共享 ${name} 许可协议授权，另有标示的材料依其所列条款使用。`,
+    zero: '本书内容依据知识共享 CC0 1.0 通用公共领域贡献声明，在法律允许的范围内贡献至公共领域。另有标示的材料依其所列条款使用。',
+  },
+  'zh-Hant': {
+    license: (name: string) => `本書內容採用 Creative Commons ${name} 授權，另有標示的材料依其所列條款使用。`,
+    zero: '本書內容依 Creative Commons CC0 1.0 通用公眾領域貢獻聲明，在法律准許的範圍內貢獻至公眾領域。另有標示的材料依其所列條款使用。',
+  },
+  en: {
+    license: (name: string) => `The contents of this book are licensed under a Creative Commons ${name} licence. Material credited separately is subject to the terms stated in its credit line.`,
+    zero: 'The contents of this book are dedicated to the public domain under Creative Commons CC0 1.0 Universal to the extent permitted by law. Material credited separately is subject to the terms stated in its credit line.',
+  },
+};
+
+export function creativeCommonsStatement(language: Colophon['language'], license: CreativeCommons): string {
+  const messages = CC_STATEMENTS[language];
+  if (license === 'CC0') return messages.zero + '\nhttps://creativecommons.org/publicdomain/zero/1.0/';
+  return messages.license(license + ' 4.0') + '\nhttps://creativecommons.org/licenses/' + license.toLowerCase() + '/4.0/';
+}
+
 function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub'): string {
   const label = LABELS[col.language];
   const r = col.rights;
@@ -90,16 +111,13 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const editionReady = legacy || copyrightRecordReady(editionHolder, r.editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
     holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
-  const cc = r.cc === 'CC0' ? 'CC0 1.0' : 'CC ' + r.cc + ' 4.0';
-  const ccUrl = r.cc === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : 'https://creativecommons.org/licenses/' + r.cc.toLowerCase() + '/4.0/';
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
-  const ccText = col.language === 'en' ? 'Work license' : col.language === 'zh-Hant' ? '作品授權' : '作品许可';
   return [
     workReady ? copyright(label.work, r.workYear, workHolder) : '',
     medium === 'print' && editionReady && (legacy || editionRule)
       ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
     r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
-      ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
+      ? (legacy || r.licenseConfirmed ? creativeCommonsStatement(col.language, r.cc) : '')
       : (legacy || (workReady && workHolder) ? standardCopyrightStatement(col.language) : ''),
     ...(r.supplemental ?? [])
       .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
