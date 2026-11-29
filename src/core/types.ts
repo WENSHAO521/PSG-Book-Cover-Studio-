@@ -135,6 +135,7 @@ export type LicenseMode = 'reserved' | 'cc' | 'custom';
 export type CreativeCommons = 'BY' | 'BY-SA' | 'BY-ND' | 'BY-NC' | 'BY-NC-SA' | 'BY-NC-ND' | 'CC0';
 
 export interface CopyrightSettings {
+  supplemental?: import('./publishingRules').SupplementalRight[];
   workConfirmed?: boolean;
   editionConfirmed?: boolean;
   licenseConfirmed?: boolean;

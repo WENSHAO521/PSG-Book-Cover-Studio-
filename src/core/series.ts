@@ -26,6 +26,7 @@ export function seriesSeed(p: Project): Project {
   content.colophon.rights = {
     ...c.colophon.rights, workConfirmed: false, editionConfirmed: false, licenseConfirmed: false, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
   };
+  delete content.colophon.rights.supplemental;
   const spec = { ...p.volumes[0]!.spec, pages: 0 };
   const seed: Project = {
     ...structuredClone(p),

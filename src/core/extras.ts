@@ -1,6 +1,6 @@
 import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
 
-import { COLOPHON_TEMPLATES, JURISDICTION_CHOICES } from './publishingRules';
+import { COLOPHON_TEMPLATES, emptySupplementalRight, JURISDICTION_CHOICES, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS } from './publishingRules';
 
 /** 書稿的延伸設定：封面圖片與底紋、套書書脊連圖、封底 QR Code、版權頁。 */
 
@@ -132,6 +132,24 @@ export function parseQr(v: unknown, fbUrl: string): QrSettings {
   return { show: v.show === true, url: str(v.url, d.url).slice(0, 300), caption: str(v.caption, d.caption) };
 }
 
+function parseSupplementalRights(value: unknown) {
+  if (!Array.isArray(value)) return [];
+  const ids = new Set<string>();
+  return value.filter(isObj).flatMap((record) => {
+    const id = str(record.id).trim();
+    if (!id || ids.has(id)) return [];
+    ids.add(id);
+    const right = emptySupplementalRight(id);
+    right.type = pick(record.type, [...SUPPLEMENTAL_RIGHTS], right.type);
+    right.medium = pick(record.medium, [...RIGHTS_MEDIA], right.medium);
+    for (const key of ['subject', 'holder', 'basis', 'territory', 'language', 'start', 'end', 'publicText'] as const) right[key] = str(record[key]);
+    right.grant = record.grant === 'non-exclusive' || record.grant === 'exclusive' ? record.grant : 'unspecified';
+    right.sublicense = record.sublicense === true;
+    right.confirmed = record.confirmed === true && supplementalRightReady(right);
+    return [right];
+  });
+}
+
 export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 'zh-Hans'): Colophon {
   const d = defaultColophon();
   if (!isObj(v)) return d;
@@ -163,6 +181,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       source: str(catalog.source),
     },
     rights: {
+      ...(Array.isArray(rights.supplemental) ? { supplemental: parseSupplementalRights(rights.supplemental) } : {}),
       mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
       workConfirmed: rights.workConfirmed === true,
       editionConfirmed: rights.editionConfirmed === true,

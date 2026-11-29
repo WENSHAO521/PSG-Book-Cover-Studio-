@@ -258,6 +258,25 @@ describe('professional colophon settings', () => {
     expect(colophonText(p).notice).not.toContain('版权所有。');
   });
 
+  it('publishes only the confirmed, medium-specific public statement for a third-party item', async () => {
+    const { emptySupplementalRight, publishingOutputErrors } = await import('../src/core/publishingRules');
+    const p = createProject('sample');
+    const col = p.content.colophon;
+    const right = {
+      ...emptySupplementalRight('fixture-right'), medium: 'print' as const, subject: '圖 1', holder: 'Test artist',
+      basis: 'Confidential contract', publicText: '圖 1 經授權使用。',
+    };
+    col.rights.supplemental = [right];
+    expect(colophonText(p).notice).not.toContain(right.publicText);
+    expect(publishingOutputErrors(col)).toHaveLength(1);
+    right.confirmed = true;
+    const reopened = parseProject(serializeProject(p));
+    expect(colophonText(reopened).notice).toContain(right.publicText);
+    expect(colophonText(reopened).notice).not.toContain(right.basis);
+    expect(colophonText(reopened, 0, 'epub').notice).not.toContain(right.publicText);
+    expect(publishingOutputErrors(reopened.content.colophon)).toEqual([]);
+  });
+
   it('round-trips legal deposit separately from public bibliographic and colophon data', async () => {
     const { depositIssues } = await import('../src/core/publishingRules');
     const p = createProject('sample');

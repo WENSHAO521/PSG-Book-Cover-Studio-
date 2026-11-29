@@ -1,5 +1,5 @@
 import { plainSetPrice } from './bookset';
-import { COPYRIGHT_YEAR, officialCatalogReady, publicationRules } from './publishingRules';
+import { COPYRIGHT_YEAR, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
 import type { Colophon, Project } from './types';
@@ -30,7 +30,7 @@ const LABELS = {
     words: '字數', volumeWords: '本冊字數', setWords: '全套字數', edition: '版次', printing: '印次',
     isbn: '書號', setIsbn: '全套書號', price: '定價', setPrice: '全套定價', set: '全套',
     pending: 'ISBN（待填）', agency: '編目機構', control: 'CIP 核字號', source: '來源',
-    subjects: '主題詞', classification: '中圖分類號', work: '作品著作權', typography: '出版版本排印編排版權', license: '版權與授權',
+    subjects: '主題詞', classification: '中圖分類號', work: '作品版權', typography: '出版版本排印編排版權', license: '版權與授權',
     reserved: '版權所有。除適用法律或相關許可另有規定外，未經相關權利人或其授權方書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
   },
   en: {
@@ -41,7 +41,7 @@ const LABELS = {
     words: 'Word count', volumeWords: 'Volume word count', setWords: 'Set word count', edition: 'Edition', printing: 'Printing',
     isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
     pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
-    subjects: 'Subjects', classification: 'CLC classification', work: 'Work copyright', typography: 'Edition typography and layout copyright', license: 'Copyright and permissions',
+    subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Edition typography and layout copyright', license: 'Rights and permissions',
     reserved: 'All rights reserved. Except as permitted by applicable law or license, no part of this book may be reproduced, distributed, adapted, translated or transmitted without prior written permission from the relevant rights holder or its authorized representative.',
   },
 };
@@ -99,6 +99,9 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
     r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
       ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
       : (legacy || (workConfirmed && workHolder) ? label.reserved : ''),
+    ...(r.supplemental ?? [])
+      .filter((right) => right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
+      .map((right) => right.publicText.trim()),
     url ? label.license + (col.language === 'en' ? ': ' : '：') + url : '',
   ].filter(Boolean).join('\n\n');
 }

@@ -5,8 +5,8 @@ import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors } from '../core/publishingRules';
-import { authorNames, bookOf, volumeName } from '../core/project';
+import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { takeAction } from './route';
@@ -291,6 +291,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             {profile.deposit.conditions} 期限為 {profile.deposit.months} 個月，交付 {profile.deposit.copies} 份至{profile.deposit.agency}。
           </p>}
         </>}
+        {sources.length > 0 && <p className="field-hint">已核查本配置列出的規則，其他出版要求需逐項核對。</p>}
         {issues.length > 0 && <ul className="note">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
       </Group>
       {professional && profile?.deposit && <Group title="書刊註冊與法定送存">
@@ -428,6 +429,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         {col.jurisdiction === 'HK' && <button type="button" className="btn btn-outline btn-sm"
           onClick={() => setRights('url', PSG_PERMISSIONS)}>使用 PSG 版權與授權政策網址</button>}
       </Group>
+      {professional && !legacy && <SupplementalRights project={project} />}
       <Group title="版式設定">
         <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
           onChange={(value) => setLayout('template', value)} />
@@ -446,4 +448,57 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       </Group>
     </>
   );
+}
+
+const GRANTS = [
+  { id: 'unspecified', label: '未指定' }, { id: 'non-exclusive', label: '非專有' }, { id: 'exclusive', label: '專有' },
+] as const;
+
+function SupplementalRights({ project }: { project: Project }) {
+  const edit = useEditor((state) => state.edit);
+  const rights = project.content.colophon.rights.supplemental ?? [];
+  const change = (right: SupplementalRight) => edit('content.colophon.rights.supplemental.' + right.id, (p) => {
+    p.content.colophon.rights.supplemental = (p.content.colophon.rights.supplemental ?? []).map((item) =>
+      item.id === right.id ? right : item);
+  });
+  return <Group title="分章、第三方材料與補充權利">
+    <p className="field-hint">依各項材料或合同記錄權利。版權頁只使用已確認的公開聲明。</p>
+    {rights.map((right) => {
+      const name = 'colophon.rights.supplemental.' + right.id;
+      const set = <K extends keyof SupplementalRight>(key: K, value: SupplementalRight[K]) =>
+        change({ ...right, [key]: value, confirmed: false });
+      return <fieldset key={right.id}>
+        <legend>{right.subject || '補充權利紀錄'}</legend>
+        <div className="field-pair">
+          <Select name={name + '.type'} label="權利類型" value={right.type} choices={SUPPLEMENTAL_RIGHTS} onChange={(value) => set('type', value)} />
+          <Select name={name + '.medium'} label="適用出版形式" value={right.medium} choices={RIGHTS_MEDIA} onChange={(value) => set('medium', value)} />
+          <TextInput name={name + '.subject'} label="章節或材料" value={right.subject} onChange={(value) => set('subject', value)} />
+          <TextInput name={name + '.holder'} label="權利人" value={right.holder} onChange={(value) => set('holder', value)} />
+          <TextInput name={name + '.basis'} label="授權來源或合同依據" value={right.basis} onChange={(value) => set('basis', value)} />
+          <TextInput name={name + '.territory'} label="授權地區" value={right.territory} onChange={(value) => set('territory', value)} />
+          <TextInput name={name + '.language'} label="授權語言" value={right.language} onChange={(value) => set('language', value)} />
+          {(['start', 'end'] as const).map((key) => <Field key={key} name={name + '.' + key} label={key === 'start' ? '授權生效日期' : '授權屆滿日期'}>
+            {(id) => <input id={id} className="input" type="date" value={right[key]} onChange={(e) => set(key, e.target.value)} />}
+          </Field>)}
+          <Select name={name + '.grant'} label="授權性質" value={right.grant} choices={GRANTS} onChange={(value) => set('grant', value)} />
+        </div>
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={right.sublicense} onChange={(e) => set('sublicense', e.target.checked)} /> <span>允許轉授權</span>
+        </label>
+        <TextArea name={name + '.publicText'} label="公開聲明" value={right.publicText} onChange={(value) => set('publicText', value)}
+          hint="可填寫分章版權署名、材料來源或開放許可排除範圍。留空則不刊載於版權頁。" />
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={right.confirmed} disabled={!right.confirmed && !supplementalRightReady(right)}
+            onChange={(e) => change({ ...right, confirmed: e.target.checked })} /> <span>確認權利紀錄與公開聲明</span>
+        </label>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => edit(name, (p) => {
+          p.content.colophon.rights.supplemental = (p.content.colophon.rights.supplemental ?? []).filter((item) => item.id !== right.id);
+        })}>移除權利紀錄</button>
+      </fieldset>;
+    })}
+    <button type="button" className="btn btn-outline btn-sm" onClick={() => edit('content.colophon.rights.supplemental', (p) => {
+      const next = p.content.colophon.rights.supplemental ?? [];
+      p.content.colophon.rights.supplemental = [...next, emptySupplementalRight(uid())];
+    })}>新增權利紀錄</button>
+  </Group>;
 }

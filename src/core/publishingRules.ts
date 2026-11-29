@@ -28,7 +28,7 @@ export const JURISDICTIONS = [
   {
     id: 'HK', label: '中國香港',
     edition: { terms: typography, source: {
-      name: '香港《版權條例》（第528章）', provision: '第10、11、13、20條',
+      name: '香港《版權條例》（第528章）', provision: '第10、11、13、21條',
       url: 'https://www.elegislation.gov.hk/hk/cap528', kind: 'law',
     } },
     deposit: { copies: 5, months: 1, agency: '香港公共圖書館書刊註冊組',
@@ -101,6 +101,43 @@ export function depositIssues(record: LegalDepositRecord, requiredCopies: number
   return issues;
 }
 
+export const SUPPLEMENTAL_RIGHTS = [
+  { id: 'chapter', label: '分章版權' }, { id: 'third-party', label: '第三方材料' },
+  { id: 'cover', label: '封面或插畫' }, { id: 'translation', label: '翻譯或衍生作品' },
+  { id: 'compilation', label: '選編或彙編' }, { id: 'moral', label: '作者精神權利' },
+  { id: 'licence', label: '出版或傳播許可' }, { id: 'assignment', label: '權利轉讓' },
+] as const;
+export const RIGHTS_MEDIA = [
+  { id: 'all', label: '所有形式' }, { id: 'print', label: '印刷版' }, { id: 'epub', label: 'EPUB' },
+] as const;
+
+export interface SupplementalRight {
+  id: string;
+  type: (typeof SUPPLEMENTAL_RIGHTS)[number]['id'];
+  medium: (typeof RIGHTS_MEDIA)[number]['id'];
+  subject: string;
+  holder: string;
+  basis: string;
+  territory: string;
+  language: string;
+  start: string;
+  end: string;
+  grant: 'unspecified' | 'non-exclusive' | 'exclusive';
+  sublicense: boolean;
+  publicText: string;
+  confirmed: boolean;
+}
+
+export const emptySupplementalRight = (id: string): SupplementalRight => ({
+  id, type: 'third-party', medium: 'all', subject: '', holder: '', basis: '', territory: '', language: '',
+  start: '', end: '', grant: 'unspecified', sublicense: false, publicText: '', confirmed: false,
+});
+
+export function supplementalRightReady(right: SupplementalRight): boolean {
+  return Boolean(right.subject.trim() && right.holder.trim() && right.basis.trim())
+    && !(right.start && right.end && right.end < right.start);
+}
+
 export const COPYRIGHT_YEAR = /^[1-9]\d{3}$/;
 
 export function officialCatalogReady(col: Colophon): boolean {
@@ -123,6 +160,9 @@ export function publishingIssues(col: Colophon): string[] {
     issues.push('出版版本權利人與首次出版年份待確認。');
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) issues.push('Creative Commons 授權待確認。');
+  if (col.rights.supplemental?.some((right) => !right.confirmed || !supplementalRightReady(right))) {
+    issues.push('有補充權利紀錄待確認。');
+  }
   return issues;
 }
 
@@ -144,6 +184,10 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
   if (publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
       && !(rights.editionConfirmed && rights.editionHolder.trim() && COPYRIGHT_YEAR.test(rights.editionYear.trim()))) {
     errors.push('輸出前請確認出版版本權利人與首次出版年份。');
+  }
+  if (rights.supplemental?.some((right) => (right.medium === 'all' || right.medium === medium) && right.publicText.trim()
+      && !(right.confirmed && supplementalRightReady(right)))) {
+    errors.push('輸出前請確認需要列入版權頁的補充權利聲明。');
   }
   return errors;
 }
