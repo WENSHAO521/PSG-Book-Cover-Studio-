@@ -1,5 +1,5 @@
 import { plainSetPrice } from './bookset';
-import { COPYRIGHT_YEAR, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
+import { copyrightRecordReady, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
 import type { Colophon, Project } from './types';
@@ -86,8 +86,8 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const editionRule = publicationRules(col.jurisdiction).profile?.edition;
   const workHolder = r.workHolder.trim();
   const editionHolder = r.editionHolder.trim() || (legacy && r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
-  const workConfirmed = legacy || (r.workConfirmed && COPYRIGHT_YEAR.test(r.workYear.trim()));
-  const editionConfirmed = legacy || (r.editionConfirmed && COPYRIGHT_YEAR.test(r.editionYear.trim()));
+  const workReady = legacy || copyrightRecordReady(workHolder, r.workYear);
+  const editionReady = legacy || copyrightRecordReady(editionHolder, r.editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
     holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
   const cc = r.cc === 'CC0' ? 'CC0 1.0' : 'CC ' + r.cc + ' 4.0';
@@ -95,12 +95,12 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
   const ccText = col.language === 'en' ? 'Work license' : col.language === 'zh-Hant' ? '作品授權' : '作品许可';
   return [
-    workConfirmed ? copyright(label.work, r.workYear, workHolder) : '',
-    medium === 'print' && editionConfirmed && (legacy || editionRule)
+    workReady ? copyright(label.work, r.workYear, workHolder) : '',
+    medium === 'print' && editionReady && (legacy || editionRule)
       ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
     r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
       ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
-      : (legacy || (workConfirmed && workHolder) ? standardCopyrightStatement(col.language) : ''),
+      : (legacy || (workReady && workHolder) ? standardCopyrightStatement(col.language) : ''),
     ...(r.supplemental ?? [])
       .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
       .map((right) => right.publicText.trim()),

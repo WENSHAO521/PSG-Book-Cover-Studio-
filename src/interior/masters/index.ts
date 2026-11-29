@@ -242,6 +242,8 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
   return `<div class="psg-deco k-${L.kind}" aria-hidden="true">${html}</div>`;
 }
 
+export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((part) => typeof part !== 'string');
+
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
 export function openingArtFrame(id: string, page: { width: number; height: number }, scale = 100): { w: number; h: number } | undefined {
   const s = SPECS[id];

@@ -88,10 +88,12 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await page.getByLabel('作品著作權年份').fill('2027');
-  await page.getByLabel('確認作品權利人與版權年份').check();
+  await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
+  await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await page.getByLabel('版本首次出版年份').fill('2027');
   await page.getByRole('button', { name: '以法定出版者填入版本權利人欄位' }).click();
-  await page.getByLabel('確認版本權利適用、權利人與首次出版年份').check();
+  await expect(preview.locator('.cp-notice')).toContainText('排印编排版权 © 2027');
+  await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
   await page.getByRole('button', { name: '使用 PSG 版權與授權政策網址' }).click();
   await page.getByLabel('版權頁母版').selectOption('international');
   await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');

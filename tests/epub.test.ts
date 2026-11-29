@@ -113,12 +113,38 @@ describe('EPUB 3', () => {
     await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('請確認章節或插圖的權利聲明：地圖');
   });
 
-  it('allows EPUB export while print edition rights are awaiting confirmation', async () => {
+  it('checks custom chapter-opening artwork only where the printed layout uses it', () => {
+    const project = createProject('blank');
+    const interior = defaultInterior();
+    interior.images = [{ id: 'art', name: 'opening.png', src: PNG, width: 1, height: 1 }];
+    interior.chapters = [
+      { ...createChapter('# 編首', 0), role: 'part' },
+      createChapter('# 第一章\n\n正文。', 1),
+    ];
+    interior.layout = { ...interior.layout, template: 'psg-wenheng', direction: 'horizontal',
+      art: { mode: 'custom', imageId: 'art', fit: 'cover', opacity: 100, scale: 100, x: 0, y: 0 } };
+    const col = project.content.colophon;
+    const right = {
+      ...emptySupplementalRight('opener'), subject: '章首插畫', holder: '作者', basis: '出版授權',
+      publicText: '插畫來源：作者', target: { kind: 'image' as const, id: 'art' },
+    };
+    col.rights.supplemental = [right];
+    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
+    expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual([]);
+    interior.layout.template = 'psg-jingwei';
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
+    interior.layout.template = 'psg-wenheng';
+    right.confirmed = true;
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
+  });
+
+  it('allows EPUB export while the print edition rights record is incomplete', async () => {
     const project = await sampleBook();
     const col = project.content.colophon;
     col.jurisdiction = 'HK';
     col.rights.editionHolder = 'Pending print rights holder';
-    expect(publishingOutputErrors(col, 'print')).toContain('輸出前請確認出版版本權利人與首次出版年份。');
+    expect(publishingOutputErrors(col, 'print')).toContain('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
     await expect(buildEpub({ project, interior: project.interior!, volume: 0 })).resolves.toHaveProperty('bytes');
   });
 
