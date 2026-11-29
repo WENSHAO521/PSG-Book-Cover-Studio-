@@ -41,7 +41,7 @@ const LABELS = {
     isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
     pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
     subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Typographical arrangement', license: 'Rights and permissions',
-    reserved: 'All rights reserved. Except as permitted by applicable law or license, no part of this book may be reproduced, distributed, adapted, translated or transmitted without prior written permission from the relevant rights holder or its authorized representative.',
+    reserved: 'All rights reserved. Except as permitted by applicable law or licence, no part of this publication may be reproduced, distributed, adapted, translated or transmitted without the prior written permission of the relevant rights holder or its authorised representative.',
   },
 };
 

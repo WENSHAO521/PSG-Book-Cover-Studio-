@@ -278,7 +278,7 @@ describe('copyright notice templates', () => {
       expect(blocks[0]).toBe(attribution);
       expect(blocks[2]).toBe(permissions + 'https://books.panorama-sg.com/');
     }
-    expect(colophonText(p).notice).toContain('applicable law or licence, no part of this publication');
+    expect(colophonText(p).notice.split('\n\n')[1]).toBe('All rights reserved. Except as permitted by applicable law or licence, no part of this publication may be reproduced, distributed, adapted, translated or transmitted without the prior written permission of the relevant rights holder or its authorised representative.');
     col.rights.showEdition = false;
     col.rights.editionHolder = '保留但暫不顯示的權利人';
     expect(colophonText(p).notice).not.toContain('Typographical arrangement');
