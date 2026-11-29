@@ -3,7 +3,7 @@ import { PDFDocument } from 'pdf-lib';
 
 async function openFixture(page: Page, origin: string) {
   await page.goto(origin + '/');
-  const id = await page.evaluate(async ([projects, booksets, interiors, storage]) => {
+  const id = await page.evaluate(async ({ projects, booksets, interiors, storage }) => {
     const { createProject, createVolume } = (await import(projects)) as typeof import('../src/core/project');
     const { defaultBookSet } = (await import(booksets)) as typeof import('../src/core/bookset');
     const { createChapter, ensureInterior } = (await import(interiors)) as typeof import('../src/core/interior');
@@ -28,7 +28,9 @@ async function openFixture(page: Page, origin: string) {
     interior.front.setToc = 'off';
     await saveProject(project);
     return project.id;
-  }, ['/src/core/project.ts', '/src/core/bookset.ts', '/src/core/interior.ts', '/src/core/storage.ts']);
+  }, {
+    projects: '/src/core/project.ts', booksets: '/src/core/bookset.ts', interiors: '/src/core/interior.ts', storage: '/src/core/storage.ts',
+  });
   await page.goto(origin + '/#/p/' + id + '/info/colophon');
   await expect(page.locator('.cp-preview .cp-page')).toBeVisible();
   return id;

@@ -1,5 +1,6 @@
 import { currencyOf, parsePrice, priceWithCurrency, setInfoOf } from './bookset';
 import { authorNames, fullTitle, volumeName } from './project';
+import { copyrightDefaults } from './colophon';
 import { validateIsbn } from './isbn';
 import type { Project, PublicationLanguage } from './types';
 
@@ -41,6 +42,7 @@ const extractIsbn = (value: string) => {
 export function bibRecords(p: Project): BibRecord[] {
   const c = p.content;
   const multi = p.volumes.length > 1;
+  const publisher = c.colophon.rights.publisher.trim() || copyrightDefaults(p).publisher;
   const set = setInfoOf(p);
   const setIsbn = extractIsbn(set?.isbn ?? '');
   const records: BibRecord[] = p.volumes.map((v, i) => {
@@ -56,7 +58,7 @@ export function bibRecords(p: Project): BibRecord[] {
       price: priceText,
       currency: v.currency ?? currencyOf(priceText),
       amount: price?.value ?? null,
-      publisher: c.colophon.rights.publisher.trim() || (c.colophon.language === 'en' ? c.publisherEn.trim() || c.publisherZh.trim() : c.publisherZh.trim() || c.publisherEn.trim()),
+      publisher,
       place: c.colophon.place.trim(),
       date: c.colophon.date.trim(),
       clc: c.colophon.clc.trim(),
@@ -112,9 +114,13 @@ export function onix(projects: Project[], sender: string, now = new Date()): str
   const products = projects.flatMap(bibRecords).filter((r) => r.isbn.length === 13).map((r) => {
     const date = /(\d{4})\D*(\d{1,2})?/.exec(r.date);
     const pub = date ? `${date[1]}${date[2] ? date[2].padStart(2, '0') : ''}` : '';
-    const parts = r.parts?.map((part) =>
-      '<ProductPart>' + (part.isbn ? '<ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>' + part.isbn + '</IDValue></ProductIdentifier>' : '') +
-      '<ProductForm>' + part.form + '</ProductForm>' + (part.isbn ? '<NumberOfCopies>1</NumberOfCopies>' : '<NumberOfItemsOfThisForm>1</NumberOfItemsOfThisForm>') + '</ProductPart>').join('\n      ');
+    const unnamed = new Map<string, number>();
+    const parts = r.parts?.flatMap((part) => {
+      if (part.isbn) return ['<ProductPart><ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>' + part.isbn + '</IDValue></ProductIdentifier><ProductForm>' + part.form + '</ProductForm><NumberOfCopies>1</NumberOfCopies></ProductPart>'];
+      unnamed.set(part.form, (unnamed.get(part.form) ?? 0) + 1);
+      return [];
+    }) ?? [];
+    for (const [form, count] of unnamed) parts.push('<ProductPart><ProductForm>' + form + '</ProductForm><NumberOfItemsOfThisForm>' + count + '</NumberOfItemsOfThisForm></ProductPart>');
     return `  <Product>
     <RecordReference>${xml(r.isbn)}</RecordReference>
     <NotificationType>03</NotificationType>
@@ -122,7 +128,7 @@ export function onix(projects: Project[], sender: string, now = new Date()): str
     <DescriptiveDetail>
       <ProductComposition>${r.parts ? '10' : '00'}</ProductComposition>
       <ProductForm>${r.parts ? 'SA' : r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>${r.parts ? `
-      ${parts}` : `
+      ${parts.join('\n      ')}` : `
       <Measure><MeasureType>01</MeasureType><Measurement>${r.height}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>02</MeasureType><Measurement>${r.width}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>03</MeasureType><Measurement>${r.spine}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>`}${r.setIsbn.length === 13 ? `

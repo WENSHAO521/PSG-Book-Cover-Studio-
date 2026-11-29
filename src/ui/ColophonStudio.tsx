@@ -259,7 +259,10 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
               input.value = '';
               if (!file) return;
               try {
-                setCatalog('text', new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+                const text = new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer());
+                edit('content.colophon.catalog.text', (p) => {
+                  if (p.id === project.id) p.content.colophon.catalog.text = text;
+                });
                 setImportError(false);
               } catch { setImportError(true); }
             }} />}

@@ -89,7 +89,9 @@ export function priceWithCurrency(price: string, currency?: string): string {
   const amount = parsePrice(price);
   if (!amount) return price;
   const label = /^\s*(?:全套\s*)?定\s*[价價]\s*[:：]?\s*/.exec(price)?.[0] ?? '';
-  return `${label}${currency} ${amount.value.toFixed(amount.decimals)}${amount.after.match(/（全[^）]+）$/)?.[0] ?? ''}`.trim();
+  const trimmed = price.trim();
+  const number = trimmed.slice(amount.before.length, trimmed.length - amount.after.length);
+  return `${label}${currency} ${number}${amount.after.match(/（全[^）]+）$/)?.[0] ?? ''}`.trim();
 }
 
 const CN_DIGITS = '〇一二三四五六七八九';

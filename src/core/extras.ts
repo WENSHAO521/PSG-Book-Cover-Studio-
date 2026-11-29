@@ -137,7 +137,10 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
   const layout = isObj(v.layout) ? v.layout : {};
   const cipNumber = str(v.cipNumber);
   const notice = str(v.notice);
-  const number = (key: keyof typeof COLOPHON_LAYOUT_RANGE) => num(layout[key], d.layout[key], ...COLOPHON_LAYOUT_RANGE[key]);
+  const number = (key: keyof typeof COLOPHON_LAYOUT_RANGE) => {
+    const [min, max] = COLOPHON_LAYOUT_RANGE[key];
+    return num(layout[key], d.layout[key], min, max);
+  };
   return {
     language: pick(v.language, PUBLICATION_LANGUAGES, legacyLanguage),
     catalog: {
@@ -149,7 +152,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       source: str(catalog.source),
     },
     rights: {
-      mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : notice.trim() ? 'custom' : d.rights.mode,
+      mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
       workYear: str(rights.workYear),
       workHolder: str(rights.workHolder),
       editionYear: str(rights.editionYear),
