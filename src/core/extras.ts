@@ -145,6 +145,10 @@ function parseSupplementalRights(value: unknown) {
     for (const key of ['subject', 'holder', 'basis', 'territory', 'language', 'start', 'end', 'publicText'] as const) right[key] = str(record[key]);
     right.grant = record.grant === 'non-exclusive' || record.grant === 'exclusive' ? record.grant : 'unspecified';
     right.sublicense = record.sublicense === true;
+    const target = record.target;
+    if (isObj(target) && (target.kind === 'chapter' || target.kind === 'image') && str(target.id).trim()) {
+      right.target = { kind: target.kind, id: str(target.id).trim() };
+    }
     right.confirmed = record.confirmed === true && supplementalRightReady(right);
     return [right];
   });

@@ -1,4 +1,4 @@
-import type { Colophon, PublicationLanguage } from './types';
+import type { Colophon, Interior, PublicationLanguage } from './types';
 
 type Labels = Record<PublicationLanguage, string>;
 
@@ -125,6 +125,7 @@ export interface SupplementalRight {
   grant: 'unspecified' | 'non-exclusive' | 'exclusive';
   sublicense: boolean;
   publicText: string;
+  target?: { kind: 'chapter' | 'image'; id: string };
   confirmed: boolean;
 }
 
@@ -136,6 +137,40 @@ export const emptySupplementalRight = (id: string): SupplementalRight => ({
 export function supplementalRightReady(right: SupplementalRight): boolean {
   return Boolean(right.subject.trim() && right.holder.trim() && right.basis.trim())
     && !(right.start && right.end && right.end < right.start);
+}
+
+type PublicationMedium = 'print' | 'epub';
+
+function appliesTo(right: SupplementalRight, medium: PublicationMedium): boolean {
+  return right.medium === 'all' || right.medium === medium;
+}
+
+export function linkedRights(col: Colophon, medium: PublicationMedium) {
+  const credits = { chapter: new Map<string, string[]>(), image: new Map<string, string[]>() };
+  for (const right of col.rights.supplemental ?? []) {
+    const text = right.publicText.trim();
+    if (!right.target || !text || !right.confirmed || !supplementalRightReady(right) || !appliesTo(right, medium)) continue;
+    const map = credits[right.target.kind];
+    const existing = map.get(right.target.id) ?? [];
+    if (!existing.includes(text)) map.set(right.target.id, [...existing, text]);
+  }
+  return credits;
+}
+
+export function linkedRightsErrors(col: Colophon, interior: Interior, medium: PublicationMedium, volume: number): string[] {
+  const errors: string[] = [];
+  for (const right of col.rights.supplemental ?? []) {
+    const target = right.target;
+    if (!target || !right.publicText.trim() || !appliesTo(right, medium)) continue;
+    const chapter = target.kind === 'chapter' ? interior.chapters.find(({ id }) => id === target.id) : undefined;
+    const exists = target.kind === 'chapter' ? Boolean(chapter) : interior.images.some(({ id }) => id === target.id);
+    const subject = right.subject.trim() || '未命名紀錄';
+    if (!exists) errors.push('找不到權利聲明的章節或插圖：' + subject);
+    else if ((!chapter || chapter.volume === volume) && !(right.confirmed && supplementalRightReady(right))) {
+      errors.push('請確認章節或插圖的權利聲明：' + subject);
+    }
+  }
+  return errors;
 }
 
 export const COPYRIGHT_YEAR = /^[1-9]\d{3}$/;
@@ -185,7 +220,7 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
       && !(rights.editionConfirmed && rights.editionHolder.trim() && COPYRIGHT_YEAR.test(rights.editionYear.trim()))) {
     errors.push('輸出前請確認出版版本權利人與首次出版年份。');
   }
-  if (rights.supplemental?.some((right) => (right.medium === 'all' || right.medium === medium) && right.publicText.trim()
+  if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()
       && !(right.confirmed && supplementalRightReady(right)))) {
     errors.push('輸出前請確認需要列入版權頁的補充權利聲明。');
   }

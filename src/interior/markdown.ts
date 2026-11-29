@@ -72,7 +72,7 @@ export interface BoxInfo {
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'figure'; src: string; caption: Run[]; credits?: string[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */

@@ -897,3 +897,12 @@
 .ip-wari.is-long { display: inline; font-size: 0.72em; line-height: inherit; vertical-align: baseline; white-space: normal; margin: 0 0.1em; }
 .ip-book.is-vertical .ip-wari { vertical-align: middle; margin: 0; margin-block: 0.15em; }
 .ip-book.is-vertical .ip-wari.is-long { margin: 0; }
+
+.ip-book .ip-rights-credit {
+  display: block;
+  font-size: .85em;
+  line-height: 1.4;
+  margin-block-start: .25em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}

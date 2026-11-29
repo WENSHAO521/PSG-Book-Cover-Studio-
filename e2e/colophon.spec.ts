@@ -129,6 +129,34 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   expect(Math.abs(interior.height - single.height)).toBeLessThan(2);
 });
 
+test('權利聲明可從版權頁設定連結到章首並隨權利變更重排', async ({ page, baseURL }, info) => {
+  const origin = new URL(baseURL!).origin;
+  const id = await openFixture(page, origin);
+  const url = origin + '/#/p/' + id;
+  await page.getByLabel('顯示專業出版欄位').check();
+  await page.getByRole('button', { name: '新增權利紀錄' }).click();
+  await page.getByLabel('章節或材料').fill('研究導論');
+  await page.getByLabel('權利人', { exact: true }).fill('作者');
+  await page.getByLabel('授權來源或合同依據').fill('私人合同');
+  await page.getByLabel('聲明位置').selectOption({ label: '章節 · 上册 · 研究导论' });
+  await page.getByLabel('公開聲明').fill('Chapter © Author');
+  await page.getByLabel('確認權利紀錄與公開聲明').check();
+  await expect(page.locator('.cp-preview .cp')).not.toContainText('Chapter © Author');
+  await page.goto(url + '/layout/design');
+  const credit = page.locator('.ip-preview .ip-chead .ip-rights-credit');
+  await expect(credit).toHaveText('Chapter © Author', { timeout: 20_000 });
+  await page.goto(url + '/info/colophon');
+  await page.getByLabel('顯示專業出版欄位').check();
+  await page.getByLabel('公開聲明').fill('Revised chapter credit');
+  await page.getByLabel('確認權利紀錄與公開聲明').check();
+  await page.goto(url + '/layout/design');
+  await expect(credit).toHaveText('Revised chapter credit', { timeout: 20_000 });
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  const proof = await printProof(page, '列印為 PDF', '.ip-chead', info.outputPath('chapter-rights.pdf'));
+  expect(proof.contents).toContain('Revised chapter credit');
+  expect(proof.contents).not.toContain('私人合同');
+});
+
 test('多冊改成單冊後，內文統計更新版權頁和 PDF 字數', async ({ page, baseURL }, info) => {
   const origin = new URL(baseURL!).origin;
   const id = await openFixture(page, origin, true);

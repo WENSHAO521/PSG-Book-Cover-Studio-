@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, volumePrintSpec } from '../core/colophon';
 import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
+import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
 import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
@@ -457,14 +458,29 @@ const GRANTS = [
 function SupplementalRights({ project }: { project: Project }) {
   const edit = useEditor((state) => state.edit);
   const rights = project.content.colophon.rights.supplemental ?? [];
+  const interior = interiorOf(project);
+  const targets: { id: string; label: string; target?: SupplementalRight['target'] }[] = [
+    { id: 'colophon', label: '版權頁', target: undefined },
+    ...interior.chapters.map((chapter) => ({
+      id: 'chapter:' + chapter.id,
+      label: '章節 · ' + [volumeName(project, chapter.volume), chapterTitle(chapter.md) || '未命名章節'].filter(Boolean).join(' · '),
+      target: { kind: 'chapter' as const, id: chapter.id },
+    })),
+    ...interior.images.map((image) => ({
+      id: 'image:' + image.id, label: '圖說 · ' + image.name, target: { kind: 'image' as const, id: image.id },
+    })),
+  ];
   const change = (right: SupplementalRight) => edit('content.colophon.rights.supplemental.' + right.id, (p) => {
     p.content.colophon.rights.supplemental = (p.content.colophon.rights.supplemental ?? []).map((item) =>
       item.id === right.id ? right : item);
   });
   return <Group title="分章、第三方材料與補充權利">
-    <p className="field-hint">依各項材料或合同記錄權利。版權頁只使用已確認的公開聲明。</p>
+    <p className="field-hint">依材料或合同記錄權利。可將已確認的公開聲明放在版權頁、章首或插圖圖說。</p>
     {rights.map((right) => {
       const name = 'colophon.rights.supplemental.' + right.id;
+      const targetId = right.target ? right.target.kind + ':' + right.target.id : 'colophon';
+      const targetExists = targets.some(({ id }) => id === targetId);
+      const choices = targetExists ? targets : [{ id: targetId, label: '原章節或圖片已移除' }, ...targets];
       const set = <K extends keyof SupplementalRight>(key: K, value: SupplementalRight[K]) =>
         change({ ...right, [key]: value, confirmed: false });
       return <fieldset key={right.id}>
@@ -485,10 +501,12 @@ function SupplementalRights({ project }: { project: Project }) {
         <label className="toggle toggle-field">
           <input type="checkbox" checked={right.sublicense} onChange={(e) => set('sublicense', e.target.checked)} /> <span>允許轉授權</span>
         </label>
+        <Select name={name + '.target'} label="聲明位置" value={targetId} choices={choices}
+          onChange={(id) => set('target', targets.find((choice) => choice.id === id)?.target)} />
         <TextArea name={name + '.publicText'} label="公開聲明" value={right.publicText} onChange={(value) => set('publicText', value)}
-          hint="可填寫分章版權署名、材料來源或開放許可排除範圍。留空則不刊載於版權頁。" />
+          hint="可填寫版權署名、材料來源或開放許可排除範圍。連結插圖後，同一圖片的每次引用都會附上聲明。" />
         <label className="toggle toggle-field">
-          <input type="checkbox" checked={right.confirmed} disabled={!right.confirmed && !supplementalRightReady(right)}
+          <input type="checkbox" checked={right.confirmed} disabled={!right.confirmed && (!targetExists || !supplementalRightReady(right))}
             onChange={(e) => change({ ...right, confirmed: e.target.checked })} /> <span>確認權利紀錄與公開聲明</span>
         </label>
         <button type="button" className="btn btn-outline btn-sm" onClick={() => edit(name, (p) => {

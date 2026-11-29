@@ -100,7 +100,7 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
       ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
       : (legacy || (workConfirmed && workHolder) ? label.reserved : ''),
     ...(r.supplemental ?? [])
-      .filter((right) => right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
+      .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
       .map((right) => right.publicText.trim()),
     url ? label.license + (col.language === 'en' ? ': ' : '：') + url : '',
   ].filter(Boolean).join('\n\n');

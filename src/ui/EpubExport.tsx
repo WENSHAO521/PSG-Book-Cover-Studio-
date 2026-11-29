@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { publishingOutputErrors } from '../core/publishingRules';
+import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
 import { epubIsbnError } from '../core/isbn';
 import { interiorOf } from '../core/interior';
 import { bookOf, fullTitle, volumeName } from '../core/project';
@@ -11,7 +11,9 @@ import { renderToImage } from './snapshot';
 export function EpubExport({ project, volume }: { project: Project; volume: number }) {
   const [state, setState] = useState<{ kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'done'; text: string } | { kind: 'error'; text: string }>({ kind: 'idle' });
   const book = bookOf(project, volume);
-  const errors = publishingOutputErrors(project.content.colophon, 'epub');
+  const interior = interiorOf(project);
+  const colophon = project.content.colophon;
+  const errors = [...publishingOutputErrors(colophon, 'epub'), ...linkedRightsErrors(colophon, interior, 'epub', book.volumeIndex)];
   const isbnError = epubIsbnError(project.volumes[book.volumeIndex]?.epubIsbn ?? '',
     [...project.volumes.map((item) => item.isbn), project.set?.isbn ?? '']);
   if (isbnError) errors.push(isbnError);
@@ -27,7 +29,7 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
       }
       setState({ kind: 'busy', text: '整理章節與圖片…' });
       const { buildEpub } = await import('../interior/epub');
-      const r = await buildEpub({ project, interior: interiorOf(project), volume, cover });
+      const r = await buildEpub({ project, interior, volume, cover });
       const name = `${(fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_')}${project.volumes.length > 1 ? `_${volumeName(project, volume)}` : ''}.epub`;
       const href = URL.createObjectURL(new Blob([r.bytes as BlobPart], { type: 'application/epub+zip' }));
       const a = document.createElement('a');

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { publishingOutputErrors } from '../core/publishingRules';
+import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
 import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
@@ -1522,7 +1522,11 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const overflow = r.pages.filter((p) => p.overflow).length;
   const hasColophon = r.pages.some((page) => page.kind === 'colophon');
   const colophonOverflow = useColophonOverflow(project, volume, hasColophon);
-  const colophonErrors = hasColophon ? publishingOutputErrors(project.content.colophon) : [];
+  const colophon = project.content.colophon;
+  const colophonErrors = [
+    ...(hasColophon ? publishingOutputErrors(colophon) : []),
+    ...linkedRightsErrors(colophon, interiorOf(project), 'print', volume),
+  ];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
     const d = ref.current;
