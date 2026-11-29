@@ -15,6 +15,7 @@ import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
+import { editorialBodyProfile } from './masters/bodyProfiles';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -71,6 +72,7 @@ export interface PageSize {
 
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
+  const profile = editorialBodyProfile(layout);
   return {
     '--pw': `${size.width}mm`,
     '--ph': `${size.height}mm`,
@@ -83,6 +85,18 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     ...(layout.masterRevision === 2 ? {
       '--body-weight': String(masterBodyWeight(layout)),
       '--col-gap': `${masterColumnGap(layout)}mm`,
+    } : {}),
+    ...(profile ? {
+      '--ed-indent': `${profile.indent}em`,
+      '--ed-paragraph-gap': String(profile.paragraphGap),
+      '--ed-section-before': String(profile.sectionBefore),
+      '--ed-section-after': String(profile.sectionAfter),
+      '--ed-heading-align': profile.headingAlign,
+      '--ed-quote-inset': `${profile.quoteInset}em`,
+      '--ed-quote-rule': profile.quoteStyle === 'edge' ? '0.4pt solid currentColor' : 'none',
+      '--ed-note-size': `${profile.noteSize}%`,
+      '--ed-note-rule': `${profile.noteRuleWidth}%`,
+      '--ed-head-rule': profile.runningHead === 'rule' ? 'var(--hair) solid currentColor' : 'none',
     } : {}),
     '--f-body': cssStack(bodyFontStack(layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-head': cssStack(fontStack(layout.headFont, layout), layout.headFont === 'sans' ? 'sans-serif' : 'serif'),
@@ -112,7 +126,7 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
 export const usesMasterOpening = (layout: InteriorLayout) => isMasterId(layout.template) && !isVertical(layout) && !!openingOf(layout.template);
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${layout.partStyle ?? 'center'} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${layout.partStyle ?? 'center'} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 

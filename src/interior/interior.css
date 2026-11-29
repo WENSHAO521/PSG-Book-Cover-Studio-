@@ -897,3 +897,38 @@
 .ip-wari.is-long { display: inline; font-size: 0.72em; line-height: inherit; vertical-align: baseline; white-space: normal; margin: 0 0.1em; }
 .ip-book.is-vertical .ip-wari { vertical-align: middle; margin: 0; margin-block: 0.15em; }
 .ip-book.is-vertical .ip-wari.is-long { margin: 0; }
+
+/* 第二版普通正文。量測、預覽與列印都使用 bookVars()/bookClass()。 */
+.ip-book.psg-editorial-body.is-indent .kind-body .ip-frame > .ip-p:where(:not(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-blank, .ip-quote, .ip-endnote, .ip-ref, .ip-box)) {
+  text-indent: var(--ed-indent);
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-p:where(:not(.ip-blank, .ip-quote, .ip-epigraph, .ip-box, .ip-endnote, .ip-ref, .ip-li, .ip-center, .ip-right))
+  + .ip-p:where(:not(.ip-cont, .ip-blank, .ip-quote, .ip-epigraph, .ip-box, .ip-endnote, .ip-ref, .ip-li, .ip-center, .ip-right)) {
+  margin-block-start: calc(var(--ln) * var(--ed-paragraph-gap));
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-h2 {
+  text-align: var(--ed-heading-align);
+  margin-block: calc(var(--ln) * var(--ed-section-before)) calc(var(--ln) * var(--ed-section-after));
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-h3 {
+  text-align: start;
+  margin-block: calc(var(--ln) * var(--ed-section-before) * 0.62) calc(var(--ln) * var(--ed-section-after) * 0.58);
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-h4 {
+  margin-block: calc(var(--ln) * var(--ed-section-before) * 0.4) calc(var(--ln) * var(--ed-section-after) * 0.3);
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-quote {
+  margin: 0;
+  margin-block: calc(var(--ln) * 0.45);
+  margin-inline: var(--ed-quote-inset);
+  padding: 0;
+  padding-inline-start: 0.55em;
+  border: 0;
+  border-inline-start: var(--ed-quote-rule);
+  text-indent: 0;
+}
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-quote + .ip-quote { margin-block-start: 0; }
+.ip-book.psg-editorial-body .kind-body .ip-frame > .ip-quote:has(+ .ip-quote) { margin-block-end: 0; }
+.ip-book.psg-editorial-body .kind-body .ip-notes { font-size: var(--ed-note-size); }
+.ip-book.psg-editorial-body .kind-body .ip-notes::before { inline-size: var(--ed-note-rule); }
+.ip-book.psg-editorial-body .kind-body > .ip-rh { border-block-end: var(--ed-head-rule); }

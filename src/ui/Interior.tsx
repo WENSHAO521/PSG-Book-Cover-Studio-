@@ -842,8 +842,8 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <TemplatePicker layout={l} size={size} differs={differs}
           onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, masterRevision: it.layout.masterRevision }; })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, masterRevision: l.masterRevision }; })} />
-        <Toggle label="試用 2.0 正文欄距與字重" checked={l.masterRevision === 2} onChange={(on) => set('masterRevision', on ? 2 : undefined)}
-          hint="啟用目前母版的雙欄欄距及細宋字重。變更會重新分頁。" />
+        <Toggle label="試用 2.0 正文排印" checked={l.masterRevision === 2} onChange={(on) => set('masterRevision', on ? 2 : undefined)}
+          hint="依母版套用段落、節標題、引文、頁下注、書眉及雙欄欄距。變更會重新分頁。" />
       </fieldset>
       <OpeningSettings interior={interior} size={size} />
       <fieldset className="group">
