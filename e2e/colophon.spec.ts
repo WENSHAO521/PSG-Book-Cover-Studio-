@@ -82,7 +82,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
   await page.getByLabel('作品許可方式').selectOption('reserved');
-  await expect(preview.locator('.cp-notice')).not.toContainText('作品著作权 ©');
+  await expect(preview.locator('.cp-notice')).toHaveCount(0);
   await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
   await page.getByLabel('作品著作權年份').fill('2027');
   await page.getByLabel('確認作品權利人與版權年份').check();
@@ -147,7 +147,7 @@ test('整改前同一書稿的 PDF 校樣', async ({ page }, info) => {
   const baseline = process.env.PSG_COLOPHON_BASELINE;
   test.skip(!baseline, '只有提供基準開發伺服器時才產生整改前校樣');
   await openFixture(page, baseline!);
-  await expect(page.locator('.cp-preview .cp-cip-head')).toContainText('CIP');
+  await expect(page.locator('.cp-preview .cp-cip-head')).toHaveText('出版者编目');
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-before-screen.png') });
   const proof = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('colophon-before.pdf'));

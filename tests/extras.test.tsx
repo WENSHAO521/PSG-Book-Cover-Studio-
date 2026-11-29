@@ -258,6 +258,17 @@ describe('professional colophon settings', () => {
     expect(colophonText(p).notice).not.toContain('版权所有。');
   });
 
+  it('round-trips legal deposit separately from public bibliographic and colophon data', async () => {
+    const { depositIssues } = await import('../src/core/publishingRules');
+    const p = createProject('sample');
+    p.volumes[0]!.legalDeposit = { status: 'required', due: '2027-01-31', submitted: '', copies: 0, receipt: 'Internal receipt' };
+    const reopened = parseProject(serializeProject(p));
+    const deposit = reopened.volumes[0]!.legalDeposit!;
+    expect(deposit).toEqual(p.volumes[0]!.legalDeposit);
+    expect(depositIssues(deposit, 5, '2027-02-01')).toContain('已超過所記錄的送存期限。');
+    expect(colophonText(reopened).rows.flat().join(' ')).not.toContain('Internal receipt');
+  });
+
   it('retains layout and language settings in the series template', async () => {
     const { fromSeries, seriesSeed } = await import('../src/core/series');
     const p = createProject('sample');

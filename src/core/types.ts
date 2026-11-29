@@ -282,6 +282,7 @@ export type FinishTarget =
 /** 分冊：各冊共用書稿文字與樣式，書號、定價與開本各自獨立。 */
 export interface Volume {
   epubIsbn?: string;
+  legalDeposit?: import('./publishingRules').LegalDepositRecord;
   id: string;
   /** 例如「上册」「第一卷」，單冊時通常留空 */
   label: string;

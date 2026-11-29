@@ -68,6 +68,39 @@ export function publicationRules(id: PublishingJurisdiction) {
   return { profile, sources };
 }
 
+export const DEPOSIT_STATES = [
+  { id: 'review', label: '待評估' }, { id: 'required', label: '適用，待交付' },
+  { id: 'submitted', label: '已交付，待確認' }, { id: 'registered', label: '已確認註冊' },
+  { id: 'exempt', label: '經核對可豁免' },
+] as const;
+
+export type DepositStatus = (typeof DEPOSIT_STATES)[number]['id'];
+
+export interface LegalDepositRecord {
+  status: DepositStatus;
+  due: string;
+  submitted: string;
+  copies: number;
+  receipt: string;
+}
+export const defaultLegalDeposit = (): LegalDepositRecord => ({
+  status: 'review', due: '', submitted: '', copies: 0, receipt: '',
+});
+
+export function depositIssues(record: LegalDepositRecord, requiredCopies: number, today: string): string[] {
+  const issues: string[] = [];
+  if (record.status === 'required' && !record.due) issues.push('請核定法定送存期限。');
+  if (record.status === 'required' && record.due && record.due < today) issues.push('已超過所記錄的送存期限。');
+  if (record.status === 'submitted' || record.status === 'registered') {
+    if (!record.submitted) issues.push('請記錄送存日期。');
+    if (record.copies < requiredCopies) issues.push('記錄的送存份數低於目前配置的要求。');
+  }
+  if ((record.status === 'registered' || record.status === 'exempt') && !record.receipt.trim()) {
+    issues.push('請記錄註冊確認或豁免依據。');
+  }
+  return issues;
+}
+
 export const COPYRIGHT_YEAR = /^[1-9]\d{3}$/;
 
 export function officialCatalogReady(col: Colophon): boolean {

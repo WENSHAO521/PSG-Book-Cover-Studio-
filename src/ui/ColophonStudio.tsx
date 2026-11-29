@@ -5,7 +5,7 @@ import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, JURISDICTION_CHOICES, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors } from '../core/publishingRules';
+import { COLOPHON_TEMPLATES, COPYRIGHT_YEAR, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors } from '../core/publishingRules';
 import { authorNames, bookOf, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
@@ -261,6 +261,15 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
   const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency' | 'epubIsbn'>(key: K, value: Volume[K]) =>
     edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
+  const deposit = vol.legalDeposit ?? defaultLegalDeposit();
+  const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Hong_Kong', dateStyle: 'short' }).format();
+  const setDeposit = <K extends keyof LegalDepositRecord>(key: K, value: LegalDepositRecord[K]) =>
+    edit('volumes.' + v + '.legalDeposit.' + key, (p) => {
+      const target = p.volumes[v]!;
+      const next = target.legalDeposit ?? defaultLegalDeposit();
+      next[key] = value;
+      target.legalDeposit = next;
+    });
   const autoHint = (manual: string, fallback: string) => manual ? '人工覆寫' : fallback ? '自動帶入：' + fallback : '未填寫';
   return (
     <>
@@ -284,6 +293,20 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </>}
         {issues.length > 0 && <ul className="note">{issues.map((issue) => <li key={issue}>{issue}</li>)}</ul>}
       </Group>
+      {professional && profile?.deposit && <Group title="書刊註冊與法定送存">
+        <p className="field-hint">{multi ? volumeName(project, v) + ' · ' : ''}{profile.deposit.agency}</p>
+        <Select name="volumes.legalDeposit.status" label="送存狀態" value={deposit.status} choices={DEPOSIT_STATES} onChange={(value) => setDeposit('status', value)} />
+        <div className="field-pair">
+          {(['due', 'submitted'] as const).map((key) => <Field key={key} name={'volumes.legalDeposit.' + key}
+            label={key === 'due' ? '核定送存期限' : '送存日期'}>
+            {(id) => <input id={id} className="input" type="date" value={deposit[key]} onChange={(e) => setDeposit(key, e.target.value)} />}
+          </Field>)}
+          <NumberInput name="volumes.legalDeposit.copies" label="已送存份數" value={deposit.copies} min={0} max={999} step={1} unit="份"
+            onChange={(value) => setDeposit('copies', Math.round(value))} />
+          <TextInput name="volumes.legalDeposit.receipt" label="註冊確認或豁免依據" value={deposit.receipt} onChange={(value) => setDeposit('receipt', value)} />
+        </div>
+        {depositIssues(deposit, profile.deposit.copies, today).map((issue) => <p className="note is-warn" key={issue}>{issue}</p>)}
+      </Group>}
       <Group title="書目編目">
         <div className="field-pair">
           <Select name="colophon.language" label="出版物語言" value={col.language} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />

@@ -59,19 +59,19 @@ export const COLOPHON_LAYOUT_RANGE = {
 } as const;
 
 export const defaultColophonLayout = (): ColophonLayout => ({
-  fontSize: 9, leading: 1.55, paragraphGap: 2, marginTop: 20,
+  template: 'hong-kong', fontSize: 9, leading: 1.55, paragraphGap: 2, marginTop: 20,
   marginSide: 18, marginBottom: 24, rules: true, markTone: 'mono',
 });
 
 export const defaultRights = (): CopyrightSettings => ({
-  mode: 'reserved', workYear: '', workHolder: '', editionYear: '', editionHolder: '',
+  mode: 'reserved', workConfirmed: false, editionConfirmed: false, licenseConfirmed: false, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
   editionUsesPublisher: false, publisher: '', url: '', cc: 'BY-NC-ND',
 });
 
 export const defaultColophon = (sample = false): Colophon => ({
-  jurisdiction: 'HK',
+  jurisdiction: 'HK', imprint: '', firstPublishedPlace: '', printingPlace: '', distributionMarkets: '', contractLaw: '', isbnAgency: '',
   language: 'zh-Hans',
-  catalog: { mode: 'publisher', text: '', customText: '', customTitle: '', agency: '', source: '' },
+  catalog: { mode: 'publisher', confirmed: false, text: '', customText: '', customTitle: '', agency: '', source: '' },
   rights: defaultRights(),
   layout: defaultColophonLayout(),
   place: '香港',
@@ -177,7 +177,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,
     },
     layout: {
-      template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id,
+      template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id ?? d.layout.template,
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),
       marginTop: number('marginTop'), marginSide: number('marginSide'), marginBottom: number('marginBottom'),
       rules: layout.rules !== false, markTone: layout.markTone === 'color' ? 'color' : 'mono',
