@@ -1,12 +1,14 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { colophonPlain, colophonText } from '../core/colophon';
-import { colophonBlockHTML } from '../core/colophonPage';
-import { bookOf, volumeName } from '../core/project';
-import type { Colophon, Project } from '../core/types';
+import { colophonPlain, colophonText, copyrightDefaults, volumePrintSpec } from '../core/colophon';
+import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core/colophonPage';
+import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
+import { currencyOf } from '../core/bookset';
+import { authorNames, bookOf, volumeName } from '../core/project';
+import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { takeAction } from './route';
-import { Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
+import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
 
@@ -47,18 +49,19 @@ export function useColophonActions(project: Project, volume: number) {
       setCopied(false);
     }
   };
-  const print = () => {
+  const print = async () => {
+    await loadColophonFonts(project, volume).catch(() => undefined);
+    if (colophonOverflows(project, volume)) {
+      window.alert('版權頁文字超出版心，請調整內容或版式後再列印。');
+      return;
+    }
     setPrintKind('colophon');
     const reset = () => {
       setPrintKind('jacket');
       window.removeEventListener('afterprint', reset);
     };
     window.addEventListener('afterprint', reset);
-    // 版權頁的文字可能還沒顯示過，先按內容把宋體切片下載完再列印
-    const loads = document.fonts
-      ? Promise.all(['400', '700'].flatMap((w) => ['Noto Serif SC', 'QJ Latin Serif'].map((f) => document.fonts.load(`${w} 12px "${f}"`, colophonPlain(text)))))
-      : Promise.resolve();
-    requestAnimationFrame(() => requestAnimationFrame(() => { void loads.catch(() => null).then(() => window.print()); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
   };
   return { copied, copy, print };
 }
@@ -106,9 +109,10 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
+  const overflow = useColophonOverflow(project, volume);
   // 從出版交付中心過來時直接列印
   useEffect(() => {
-    if (takeAction('colophon-print')) print();
+    if (takeAction('colophon-print')) void print();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const id = encodeURIComponent(project.id);
@@ -122,7 +126,7 @@ export function ColophonStudio({ project }: { project: Project }) {
         <header className="set-head">
           <h1>版權頁</h1>
           <p className="note">
-            封面工作區與內文排版共用這一張版權頁：同一份資料、同一種排法。書名、作者、出版社、ISBN、定價、開本與頁數直接取自書稿{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}；CIP 資料以國家圖書館核發的內容為準。
+            封面與內文共用版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
           </p>
         </header>
         <div className="set-grid cp-grid">
@@ -135,6 +139,7 @@ export function ColophonStudio({ project }: { project: Project }) {
           </div>
           <aside className="cp-preview" aria-label="版權頁預覽">
             <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} /></div>
+            {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
             <ColophonButtons project={project} volume={volume} />
           </aside>
         </div>
@@ -144,52 +149,198 @@ export function ColophonStudio({ project }: { project: Project }) {
   );
 }
 
-/** 版權頁欄位（全書共用，只有字數可以分冊）。 */
+export function useColophonOverflow(project: Project, volume: number, enabled = true): boolean {
+  const [fit, setFit] = useState<{ project: Project; volume: number; overflow: boolean }>();
+  useEffect(() => {
+    if (!enabled) return;
+    let active = true;
+    const measure = () => {
+      if (active) setFit({ project, volume, overflow: colophonOverflows(project, volume) });
+    };
+    measure();
+    void loadColophonFonts(project, volume).catch(() => undefined).then(measure);
+    return () => { active = false; };
+  }, [project, volume, enabled]);
+  return enabled && fit?.project === project && fit.volume === volume && fit.overflow;
+}
+
+function Select<T extends string>({ name, label, value, choices, onChange, hint }: {
+  name: string; label: string; value: T; choices: ReadonlyArray<{ id: T; label: string }>;
+  onChange: (value: T) => void; hint?: string;
+}) {
+  return (
+    <Field name={name} label={label} hint={hint}>
+      {(id) => <select id={id} name={name} className="input" value={value} aria-describedby={id + '-hint'}
+        onChange={(e) => { const choice = choices.find(({ id }) => id === e.target.value); if (choice) onChange(choice.id); }}>
+        {choices.map((choice) => <option value={choice.id} key={choice.id}>{choice.label}</option>)}
+      </select>}
+    </Field>
+  );
+}
+
+const LICENSE_MODES = [
+  { id: 'reserved', label: '保留所有權利' }, { id: 'cc', label: 'Creative Commons' }, { id: 'custom', label: '自訂聲明' },
+] as const;
+
+const MARK_MODES = [
+  { id: 'none', label: '不顯示' }, { id: 'mono', label: '單色' }, { id: 'color', label: '彩色' },
+] as const;
+
+const LAYOUT_FIELDS = [
+  { id: 'fontSize', label: '字號', step: 0.5, unit: 'pt' },
+  { id: 'leading', label: '行距', step: 0.05, unit: '倍' },
+  { id: 'paragraphGap', label: '段距', step: 0.5, unit: 'mm' },
+  { id: 'marginTop', label: '上邊距', step: 1, unit: 'mm' },
+  { id: 'marginSide', label: '左右邊距', step: 1, unit: 'mm' },
+  { id: 'marginBottom', label: '下邊距', step: 1, unit: 'mm' },
+] as const;
+
+export function CurrencyInput({ name, price, value, onChange }: {
+  name: string; price: string; value: string | undefined; onChange: (value: string | undefined) => void;
+}) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const typed = (draft ?? value ?? '').trim().toUpperCase();
+  const valid = !typed || /^[A-Z]{3}$/.test(typed);
+  const source = currencyOf(price);
+  return <Field name={name} label="定價幣別" hint={value ? '人工覆寫' : source ? '自動帶入：' + source : '輸入 ISO 4217 代碼，例如 HKD、CNY、USD。'} error={valid ? null : '請輸入三個英文字母'}>
+    {(id) => <input id={id} name={name} className="input num" value={draft ?? value ?? ''} maxLength={3}
+      placeholder={source || 'HKD'} aria-describedby={id + '-hint'} aria-invalid={!valid}
+      onChange={(e) => {
+        const next = e.target.value.toUpperCase();
+        setDraft(next);
+        if (!next || /^[A-Z]{3}$/.test(next)) onChange(next || undefined);
+      }}
+      onBlur={() => setDraft(null)} />}
+  </Field>;
+}
+
+/** 書目、製作、授權與版式沿用同一份書稿資料。 */
 export function ColophonFields({ project, volume = 0 }: { project: Project; volume?: number }) {
   const edit = useEditor((s) => s.edit);
   const multi = project.volumes.length > 1;
-  const v = Math.min(volume, project.volumes.length - 1);
-  const setVolWords = (w: string) => edit(`volumes.${v}.wordCount`, (p) => { const vol = p.volumes[v]!; if (w.trim()) vol.wordCount = w; else delete vol.wordCount; });
+  const book = bookOf(project, volume);
+  const v = book.volumeIndex;
+  const vol = project.volumes[v]!;
   const col = project.content.colophon;
-  const set = <K extends keyof Colophon>(k: K, v: Colophon[K]) => edit(`content.colophon.${k}`, (p) => { p.content.colophon[k] = v; });
+  const { catalog, rights, layout } = col;
+  const auto = copyrightDefaults(project);
+  const authors = authorNames(project.content).join(col.language === 'en' ? ', ' : '、');
+  const [importError, setImportError] = useState(false);
+  const print = volumePrintSpec(project, v);
+  const set = <K extends keyof Colophon>(key: K, value: Colophon[K]) => edit('content.colophon.' + key, (p) => { p.content.colophon[key] = value; });
+  const setCatalog = <K extends keyof Colophon['catalog']>(key: K, value: Colophon['catalog'][K]) =>
+    edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
+  const setRights = <K extends keyof Colophon['rights']>(key: K, value: Colophon['rights'][K]) =>
+    edit('content.colophon.rights.' + key, (p) => { p.content.colophon.rights[key] = value; });
+  const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
+    edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
+  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency'>(key: K, value: Volume[K]) =>
+    edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
+  const autoHint = (manual: string, fallback: string) => manual ? '人工覆寫' : fallback ? '自動帶入：' + fallback : '未填寫';
   return (
     <>
-      <Group title="CIP 資料">
+      <Group title="書目編目">
         <div className="field-pair">
-          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(v) => set('place', v)} />
-          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(v) => set('date', v)} placeholder="2026.1" />
+          <Select name="colophon.language" label="出版物語言" value={col.language} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
+          <Select name="colophon.catalog.mode" label="編目模式" value={catalog.mode} choices={CATALOG_MODES} onChange={(value) => setCatalog('mode', value)} />
+          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(value) => set('place', value)} />
+          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(value) => set('date', value)} placeholder="2027.1" />
         </div>
-        <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(v) => set('subjects', v)} hint="例如：发展战略—研究—中国" />
+        {catalog.mode === 'publisher' && <>
+          <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(value) => set('subjects', value)} />
+          <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(value) => set('clc', value)} />
+        </>}
+        {catalog.mode === 'official' && <>
+          <TextArea name="colophon.catalog.text" label="官方 CIP 原文" rows={5} value={catalog.text} onChange={(value) => setCatalog('text', value)} hint="貼上或匯入核發機構提供的編目原文。" />
+          <Field name="colophon.catalog.file" label="匯入 CIP 原文（UTF-8 文字檔）" error={importError ? '無法讀取檔案，請確認文字編碼。' : null}>
+            {(id) => <input id={id} type="file" className="input" accept=".txt,text/plain" aria-describedby={id + '-hint'} onChange={async (event) => {
+              const input = event.currentTarget;
+              const file = input.files?.[0];
+              input.value = '';
+              if (!file) return;
+              try {
+                setCatalog('text', new TextDecoder('utf-8', { fatal: true }).decode(await file.arrayBuffer()));
+                setImportError(false);
+              } catch { setImportError(true); }
+            }} />}
+          </Field>
+          <div className="field-pair">
+            <TextInput name="colophon.catalog.agency" label="編目機構" value={catalog.agency} onChange={(value) => setCatalog('agency', value)} />
+            <TextInput name="colophon.cipNumber" label="CIP 核字號" value={col.cipNumber} onChange={(value) => set('cipNumber', value)} />
+          </div>
+          <TextInput name="colophon.catalog.source" label="來源資訊" value={catalog.source} onChange={(value) => setCatalog('source', value)} />
+        </>}
+        {catalog.mode === 'custom' && <>
+          <TextInput name="colophon.catalog.customTitle" label="編目標題" value={catalog.customTitle} onChange={(value) => setCatalog('customTitle', value)} />
+          <TextArea name="colophon.catalog.customText" label="自訂編目原文" rows={5} value={catalog.customText} onChange={(value) => setCatalog('customText', value)} />
+        </>}
+      </Group>
+      <Group title="出版製作">
         <div className="field-pair">
-          <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(v) => set('clc', v)} placeholder="D601" />
-          <TextInput name="colophon.cipNumber" label="CIP 核字號" value={col.cipNumber} onChange={(v) => set('cipNumber', v)} placeholder="（2026）第 012345 号" />
+          <TextInput name="colophon.editor" label="責任編輯" value={col.editor} onChange={(value) => set('editor', value)} />
+          <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(value) => set('designer', value)} />
+        </div>
+        <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(value) => set('printer', value)} />
+        <NumberInput name="colophon.sheetsPerSheet" label="全書預設開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(value) => set('sheetsPerSheet', Math.round(value))} />
+        <div className="field-pair" key={vol.id}>
+          {(['format', 'pagesPerSheet'] as const).map((key) => (
+            <Field key={key} name={'volumes.' + key} label={key === 'format' ? '本冊開數' : '本冊每印張頁數'}
+              hint={vol[key] ? '人工覆寫' : '自動帶入：' + print[key]}>
+              {(id) => <input type="number" id={id} className="input num" min={1} max={key === 'format' ? 128 : 256} step={1}
+                value={vol[key] ?? ''} placeholder={String(print[key])} aria-describedby={id + '-hint'}
+                onChange={(e) => {
+                  if (!e.target.value) setVol(key, undefined);
+                  else if (e.target.validity.valid) setVol(key, e.target.valueAsNumber);
+                }} />}
+            </Field>
+          ))}
+          <TextInput name="volumes.wordCount" label={multi ? '本冊字數（' + volumeName(project, v) + '）' : '字數'}
+            value={multi ? vol.wordCount ?? '' : vol.wordCount ?? col.wordCount}
+            onChange={(value) => { if (multi || vol.wordCount !== undefined) setVol('wordCount', value); else set('wordCount', value); }} />
+          {multi && <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(value) => set('wordCount', value)} />}
+          <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />
+        </div>
+        <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
+        <div className="field-pair">
+          <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(value) => set('edition', value)} />
+          <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(value) => set('printing', value)} />
         </div>
       </Group>
-      <Group title="版權頁">
+      <Group title="版權授權">
+        <TextInput name="colophon.rights.publisher" label="版權頁出版社" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <div className="field-pair">
-          <TextInput name="colophon.editor" label="責任編輯" value={col.editor} onChange={(v) => set('editor', v)} />
-          <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(v) => set('designer', v)} />
+          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={autoHint(rights.workYear, auto.year)} onChange={(value) => setRights('workYear', value)} />
+          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="請依權利歸屬確認後填寫。" />
         </div>
-        <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(v) => set('printer', v)} />
+        {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>確認以目前作者名單填入著作權人</button>}
+        <div className="field-pair">
+          <TextInput name="colophon.rights.editionYear" label="版本排印編排版權年份" value={rights.editionYear} placeholder={auto.year} hint={autoHint(rights.editionYear, auto.year)} onChange={(value) => setRights('editionYear', value)} />
+          <TextInput name="colophon.rights.editionHolder" label="版本排印編排權利人" value={rights.editionHolder} placeholder={rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
+            hint={autoHint(rights.editionHolder, rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
+        </div>
         <label className="toggle toggle-field">
-          <input type="checkbox" name="colophon.mark" checked={col.mark} onChange={(e) => set('mark', e.target.checked)} />
-          <span>提到全景印務的那一行旁邊放全景印務標誌</span>
+          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>確認由版權頁出版社持有版本排印編排版權</span>
         </label>
+        <Select name="colophon.rights.mode" label="作品許可方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
+        {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
+          choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
+        {rights.mode === 'custom' && <TextArea name="colophon.notice" label="自訂版權聲明" rows={4} value={col.notice} onChange={(value) => set('notice', value)} />}
+        <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
+          placeholder={rights.mode === 'custom' ? undefined : auto.url} hint={autoHint(rights.url, rights.mode === 'custom' ? '' : auto.url)} onChange={(value) => setRights('url', value)} />
+      </Group>
+      <Group title="版式設定">
         <div className="field-pair">
-          <NumberInput name="colophon.sheetsPerSheet" label="開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(v) => set('sheetsPerSheet', v)} hint="用來算印張" />
-          {!multi && <TextInput name="colophon.wordCount" label="字數" value={col.wordCount} onChange={(w) => set('wordCount', w)} placeholder="320 千字" />}
+          {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
+            value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}
         </div>
-        {multi && (
-          <div className="field-pair">
-            <TextInput name="volumes.wordCount" label={`字數（${volumeName(project, v)}）`} value={project.volumes[v]!.wordCount ?? ''} onChange={setVolWords} placeholder={col.wordCount || '296 千字'} hint="本冊字數；留空時只印全套字數" />
-            <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(w) => set('wordCount', w)} placeholder="394 千字" hint="各冊都填了本冊字數時，另印一行全套字數" />
-          </div>
-        )}
-        <div className="field-pair">
-          <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(v) => set('edition', v)} />
-          <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(v) => set('printing', v)} />
-        </div>
-        <TextArea name="colophon.notice" label="版權聲明" rows={2} value={col.notice} onChange={(v) => set('notice', v)} />
+        <label className="toggle toggle-field">
+          <input type="checkbox" checked={layout.rules} onChange={(e) => setLayout('rules', e.target.checked)} /> <span>顯示分隔線</span>
+        </label>
+        <Select name="colophon.mark" label="全景印務標誌" value={col.mark ? layout.markTone : 'none'} choices={MARK_MODES}
+          onChange={(value) => edit('content.colophon.mark', (p) => {
+            p.content.colophon.mark = value !== 'none';
+            if (value !== 'none') p.content.colophon.layout.markTone = value;
+          })} />
       </Group>
     </>
   );

@@ -1,0 +1,122 @@
+import { expect, test, type Page } from '@playwright/test';
+import { PDFDocument } from 'pdf-lib';
+
+async function openFixture(page: Page, origin: string) {
+  await page.goto(origin + '/');
+  const id = await page.evaluate(async ([projects, booksets, interiors, storage]) => {
+    const { createProject, createVolume } = (await import(projects)) as typeof import('../src/core/project');
+    const { defaultBookSet } = (await import(booksets)) as typeof import('../src/core/bookset');
+    const { createChapter, ensureInterior } = (await import(interiors)) as typeof import('../src/core/interior');
+    const { saveProject } = (await import(storage)) as typeof import('../src/core/storage');
+    const project = createProject('sample');
+    project.content.titleLine1 = '中国发展战略与政策实践';
+    project.content.titleLine2 = '多卷本学术出版示例';
+    project.content.titleConnector = '与';
+    project.content.subtitle = '“十五五”时期的体制机制改革与现代化路径探索';
+    project.content.authors = ['宋成文', '吴梦舟', '王昕萌', '徐荣利', '陈霏霏'].map((name, i) => ({ id: 'a' + i, name, bio: '' }));
+    project.content.colophon.date = '2027.1';
+    project.content.colophon.notice = '版权所有，侵权必究。';
+    const first = project.volumes[0]!;
+    first.label = '上册';
+    first.isbn = '';
+    first.spec.pages = 160;
+    project.volumes.push(createVolume(first.spec, '下册'));
+    project.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', autoPrice: false, price: 'HKD 298' };
+    const interior = ensureInterior(project);
+    interior.chapters = [createChapter('# 研究导论\n\n本章討論中國公共政策與現代化。Public administration.', 0)];
+    interior.front.toc = false;
+    interior.front.setToc = 'off';
+    await saveProject(project);
+    return project.id;
+  }, ['/src/core/project.ts', '/src/core/bookset.ts', '/src/core/interior.ts', '/src/core/storage.ts']);
+  await page.goto(origin + '/#/p/' + id + '/info/colophon');
+  await expect(page.locator('.cp-preview .cp-page')).toBeVisible();
+  return id;
+}
+
+async function printProof(page: Page, button: string, block: string, path: string) {
+  await page.evaluate(() => { window.print = () => { document.body.dataset.proofPrint = 'ready'; }; });
+  await page.getByRole('button', { name: button, exact: true }).click();
+  const printBlock = page.locator('#print-root ' + block);
+  await expect(printBlock).toHaveCount(1);
+  await expect(page.locator('body')).toHaveAttribute('data-proof-print', 'ready');
+  const contents = await printBlock.innerHTML();
+  const pdf = await PDFDocument.load(await page.pdf({ path, printBackground: true, preferCSSPageSize: true }));
+  const size = pdf.getPage(0).getSize();
+  await page.evaluate(() => {
+    delete document.body.dataset.proofPrint;
+    window.dispatchEvent(new Event('afterprint'));
+  });
+  return { contents, pages: pdf.getPageCount(), ...size };
+}
+
+test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資料', async ({ page, baseURL }, info) => {
+  const origin = new URL(baseURL!).origin;
+  const id = await openFixture(page, origin);
+  const preview = page.locator('.cp-preview .cp');
+  await expect(preview.locator('.cp-cip-head')).toHaveText('出版者编目');
+  await page.getByLabel('出版物語言').selectOption('zh-Hant');
+  await expect(preview.locator('.cp-cip-head')).toHaveText('出版者編目');
+  await page.getByLabel('出版物語言').selectOption('en');
+  await expect(preview.locator('.cp-cip-head')).toHaveText("Publisher's cataloging data");
+  await page.getByLabel('出版物語言').selectOption('zh-Hans');
+  await page.getByLabel('編目模式').selectOption('official');
+  await expect(preview.locator('.cp-cip')).toHaveCount(0);
+  await page.getByLabel('匯入 CIP 原文（UTF-8 文字檔）').setInputFiles({
+    name: 'cip.txt', mimeType: 'text/plain', buffer: Buffer.from('核發原文\n\nOfficial text'),
+  });
+  await expect(preview.locator('.cp-cip')).toContainText('Official text');
+  await page.getByLabel('編目模式').selectOption('none');
+  await expect(preview.locator('.cp-cip')).toHaveCount(0);
+  await page.getByLabel('編目模式').selectOption('publisher');
+  await page.getByLabel('作品許可方式').selectOption('reserved');
+  await expect(preview.locator('.cp-notice')).not.toContainText('作品著作权 ©');
+  await page.getByRole('button', { name: '確認以目前作者名單填入著作權人' }).click();
+  await page.getByLabel('確認由版權頁出版社持有版本排印編排版權').check();
+  await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
+  await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
+  await expect(preview.locator('.cp-notice p')).toHaveCount(4);
+
+  await page.getByLabel('作品許可方式').selectOption('custom');
+  const notice = page.getByLabel('自訂版權聲明');
+  await notice.fill(('測試文字 Long text for testing. '.repeat(12) + '\n\n').repeat(25));
+  await expect(page.getByRole('alert')).toContainText('超出版心');
+  await notice.fill('版权所有，侵权必究。');
+  await page.getByLabel('作品許可方式').selectOption('reserved');
+  await expect(page.getByRole('alert')).toHaveCount(0);
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-after-screen.png') });
+
+  const expected = await preview.innerHTML();
+  const single = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('colophon-after.pdf'));
+  expect(single.contents).toBe(expected);
+  expect(single.pages).toBe(1);
+  expect(single.width).toBeGreaterThan(200);
+  expect(single.height).toBeGreaterThan(single.width);
+
+  await page.goto(origin + '/#/p/' + id + '/cover/back');
+  await expect(page.locator('[data-panel="back"] .code[data-field="set.isbn"]').first()).toBeVisible();
+  await page.goto(origin + '/#/p/' + id + '/info/set');
+  await expect(page.locator('.cp-card .cp')).toHaveCount(1);
+  expect(await page.locator('.cp-card .cp').innerHTML()).toBe(expected);
+  await page.goto(origin + '/#/p/' + id + '/layout/design');
+  await expect(page.locator('.ip-preview .kind-colophon .cp')).toHaveCount(1, { timeout: 20_000 });
+  expect(await page.locator('.ip-preview .kind-colophon .cp').innerHTML()).toBe(expected);
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  const interior = await printProof(page, '列印為 PDF', '.kind-colophon .cp', info.outputPath('colophon-interior.pdf'));
+  expect(interior.contents).toBe(expected);
+  expect(interior.pages).toBeGreaterThan(1);
+  expect(Math.abs(interior.width - single.width)).toBeLessThan(2);
+  expect(Math.abs(interior.height - single.height)).toBeLessThan(2);
+});
+
+test('整改前同一書稿的 PDF 校樣', async ({ page }, info) => {
+  const baseline = process.env.PSG_COLOPHON_BASELINE;
+  test.skip(!baseline, '只有提供基準開發伺服器時才產生整改前校樣');
+  await openFixture(page, baseline!);
+  await expect(page.locator('.cp-preview .cp-cip-head')).toContainText('CIP');
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-before-screen.png') });
+  const proof = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('colophon-before.pdf'));
+  expect(proof.pages).toBe(1);
+});

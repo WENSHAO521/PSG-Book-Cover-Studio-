@@ -1,93 +1,157 @@
 import { plainSetPrice } from './bookset';
 import { validateIsbn } from './isbn';
-import { authorNames, bookOf, fullTitle } from './project';
-import type { Project } from './types';
+import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
+import type { Colophon, Project } from './types';
 
-/** 版權頁與 CIP 資料的文字。書名、作者、ISBN、定價、開本與頁數一律取自書稿，不另外輸入。 */
 export interface ColophonText {
   cip: string[];
   rows: [string, string][];
   notice: string;
 }
 
-const ROMAN = ['Ⅰ', 'Ⅱ', 'Ⅲ', 'Ⅳ'];
-const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩';
+const LABELS = {
+  'zh-Hans': {
+    publisherCatalog: '出版者编目', official: '图书在版编目（CIP）数据', custom: '自订编目',
+    title: '书名', author: '著者', publisher: '出版发行', website: '网址',
+    editor: '责任编辑', designer: '封面设计', printer: '印刷', place: '出版地', date: '出版年月',
+    size: '成品尺寸', format: '开本', pages: '页数', sheets: '印张', setSheets: '全套印张',
+    words: '字数', volumeWords: '本册字数', setWords: '全套字数', edition: '版次', printing: '印次',
+    isbn: '书号', setIsbn: '全套书号', price: '定价', setPrice: '全套定价', set: '全套',
+    pending: 'ISBN（待填）', agency: '编目机构', control: 'CIP 核字号', source: '来源',
+    subjects: '主题词', classification: '中图分类号', work: '作品著作权', typography: '出版版本排印编排版权', license: '版权与授权',
+    reserved: '版权所有。除适用法律或相关许可另有规定外，未经相关权利人或其授权方书面许可，不得复制、发行、改编、翻译或传播本书的全部或部分内容。',
+  },
+  'zh-Hant': {
+    publisherCatalog: '出版者編目', official: '圖書在版編目（CIP）資料', custom: '自訂編目',
+    title: '書名', author: '著者', publisher: '出版發行', website: '網址',
+    editor: '責任編輯', designer: '封面設計', printer: '印刷', place: '出版地', date: '出版年月',
+    size: '成品尺寸', format: '開本', pages: '頁數', sheets: '印張', setSheets: '全套印張',
+    words: '字數', volumeWords: '本冊字數', setWords: '全套字數', edition: '版次', printing: '印次',
+    isbn: '書號', setIsbn: '全套書號', price: '定價', setPrice: '全套定價', set: '全套',
+    pending: 'ISBN（待填）', agency: '編目機構', control: 'CIP 核字號', source: '來源',
+    subjects: '主題詞', classification: '中圖分類號', work: '作品著作權', typography: '出版版本排印編排版權', license: '版權與授權',
+    reserved: '版權所有。除適用法律或相關許可另有規定外，未經相關權利人或其授權方書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
+  },
+  en: {
+    publisherCatalog: "Publisher's cataloging data", official: 'Cataloging-in-Publication Data', custom: 'Cataloging data',
+    title: 'Title', author: 'Authors', publisher: 'Publisher', website: 'Website',
+    editor: 'Editor', designer: 'Cover design', printer: 'Printer', place: 'Place', date: 'Publication date',
+    size: 'Trim size', format: 'Format', pages: 'Pages', sheets: 'Print sheets', setSheets: 'Set print sheets',
+    words: 'Word count', volumeWords: 'Volume word count', setWords: 'Set word count', edition: 'Edition', printing: 'Printing',
+    isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
+    pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
+    subjects: 'Subjects', classification: 'CLC classification', work: 'Work copyright', typography: 'Edition typography and layout copyright', license: 'Copyright and permissions',
+    reserved: 'All rights reserved. Except as permitted by applicable law or license, no part of this book may be reproduced, distributed, adapted, translated or transmitted without prior written permission from the relevant rights holder or its authorized representative.',
+  },
+};
 
-/** 全形空格，版權頁項目與內容之間的間隔 */
 const SP = '\u3000';
-
 const plainPrice = (price: string) => price.replace(/^\s*定\s*[价價]\s*[:：]?\s*/, '').trim();
+const rounded = (n: number) => String(Math.round(n * 100) / 100);
 
-/** 版權頁的字數：分冊有各自的字數就用本冊的，否則用全書共用的。 */
-export const volumeWords = (p: Project, volume: number) =>
-  (p.volumes.length > 1 ? p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() : '') || p.content.colophon.wordCount;
+export function volumeWords(p: Project, volume: number): string {
+  const words = p.volumes[bookOf(p, volume).volumeIndex]?.wordCount?.trim() ?? '';
+  return words || (p.volumes.length === 1 ? p.content.colophon.wordCount.trim() : '');
+}
+
+export function volumePrintSpec(p: Project, volume: number) {
+  const book = bookOf(p, volume);
+  const v = p.volumes[book.volumeIndex]!;
+  const format = v.format ?? p.content.colophon.sheetsPerSheet;
+  const pagesPerSheet = v.pagesPerSheet ?? format;
+  return { format, pagesPerSheet, sheets: book.block.pages > 0 ? book.block.pages / pagesPerSheet : null };
+}
+
+const isbnLine = (value: string, pending: string) => {
+  const { status } = validateIsbn(value);
+  return status === 'valid' ? 'ISBN ' + value.trim() : status === 'empty' ? pending : '';
+};
+
+export function copyrightDefaults(p: Project) {
+  const c = p.content;
+  return {
+    year: c.colophon.date.match(/\b[12]\d{3}\b/)?.[0] ?? '',
+    publisher: (c.colophon.language === 'en' ? c.publisherEn.trim() || c.publisherZh.trim() : c.publisherZh.trim() || c.publisherEn.trim()),
+    url: c.publisherUrl.trim(),
+  };
+}
+
+function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>): string {
+  const label = LABELS[col.language];
+  const r = col.rights;
+  const editionHolder = r.editionHolder.trim() || (r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const copyright = (kind: string, year: string, holder: string) =>
+    holder ? [kind, '©', year.trim() || auto.year, holder].filter(Boolean).join(' ') : '';
+  const cc = r.cc === 'CC0' ? 'CC0 1.0' : 'CC ' + r.cc + ' 4.0';
+  const ccUrl = r.cc === 'CC0' ? 'https://creativecommons.org/publicdomain/zero/1.0/' : 'https://creativecommons.org/licenses/' + r.cc.toLowerCase() + '/4.0/';
+  const url = r.url.trim() || (r.mode === 'custom' ? '' : auto.url);
+  const ccText = col.language === 'en' ? 'Work license' : col.language === 'zh-Hant' ? '作品授權' : '作品许可';
+  return [
+    copyright(label.work, r.workYear, r.workHolder.trim()),
+    copyright(label.typography, r.editionYear, editionHolder),
+    r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc' ? ccText + ' · ' + cc + '\n' + ccUrl : label.reserved,
+    url ? label.license + (col.language === 'en' ? ': ' : '：') + url : '',
+  ].filter(Boolean).join('\n\n');
+}
 
 export function colophonText(p: Project, volume = 0): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
   const col = c.colophon;
-  const title = fullTitle(c) || p.name;
-  const titleWithVol = book.volumeLabel ? `${title}．${book.volumeLabel}` : title;
+  const label = LABELS[col.language];
+  const en = col.language === 'en';
+  const multi = p.volumes.length > 1;
+  const title = bibliographicTitle(c, p.name);
+  const vol = multi ? volumeName(p, book.volumeIndex) : book.volumeLabel;
+  const titleWithVol = vol ? title + (en ? ' · ' : '．') + vol : title;
   const names = authorNames(c);
-  const byline = names.length > 3 ? `${names[0]}等` : names.join('，');
   const role = c.authorRole.trim();
-  const isbn = validateIsbn(book.isbn);
-  const isbnText = isbn.status === 'valid' ? `ISBN ${book.isbn.trim()}` : book.isbn.trim() ? `ISBN ${book.isbn.trim()}` : 'ISBN（待填）';
-  // 多卷本：版權頁另列全套書號與全套定價，CIP 的書號行標出本冊與全套
+  const byline = [names.join(en ? ', ' : '，'), role].filter(Boolean).join(en ? ' · ' : SP);
   const set = book.set?.colophon ? book.set : null;
-  const setIsbnText = set ? (set.isbn.trim() ? `ISBN ${set.isbn.trim()}` : 'ISBN（待填）') : '';
-  const volTag = book.volumeLabel ? `（${book.volumeLabel}）` : '';
-  // 只用全套書號、分冊沒有各自書號時，不印分冊的「ISBN（待填）」
-  const hideVolIsbn = !!set?.isbn.trim() && !book.isbn.trim();
+  const volumeIsbn = !book.isbn.trim() && set?.isbn.trim() ? '' : isbnLine(book.isbn, label.pending);
+  const setIsbn = set ? isbnLine(set.isbn, label.pending) : '';
+  const isbnTag = (text: string, tag: string) => text && tag ? text + (en ? ' (' + tag + ')' : '（' + tag + '）') : text;
+  const auto = copyrightDefaults(p);
+  const publisher = col.rights.publisher.trim() || auto.publisher;
+  const catalog = col.catalog;
+  const field = (key: string, value: string) => value.trim() ? key + (en ? ': ' : '：') + value.trim() : '';
+  const imprint = [col.place.trim(), publisher].filter(Boolean).join(en ? ': ' : '：');
+  const officialLines = catalog.text.trim() ? catalog.text.trim().split(/\r?\n/) : [];
+  const cip = ({
+    none: [],
+    publisher: [
+      label.publisherCatalog,
+      [titleWithVol, byline].filter(Boolean).join(en ? ' / ' : '／'),
+      [imprint, col.date.trim()].filter(Boolean).join(en ? ', ' : '，'),
+      isbnTag(volumeIsbn, vol), isbnTag(setIsbn, label.set),
+      field(label.subjects, col.subjects.map((s) => s.trim()).filter(Boolean).join(en ? '; ' : '；')),
+      field(label.classification, col.clc),
+    ].filter(Boolean),
+    official: catalog.text.trim() || col.cipNumber.trim() ? [
+      ...(officialLines[0] === label.official ? [] : [label.official]), ...officialLines,
+      ...[field(label.agency, catalog.agency), field(label.control, col.cipNumber), field(label.source, catalog.source)].filter(Boolean),
+    ] : [],
+    custom: catalog.customText.trim() ? [catalog.customTitle.trim() || label.custom, ...catalog.customText.trim().split(/\r?\n/)] : [],
+  }[catalog.mode]);
 
-  const parts: string[] = [];
-  const first = (s: string) => ([...s.trim()][0] ?? '');
-  if (title) parts.push(`${ROMAN[0]}.${CIRCLED[0]}${first(title)}…`);
-  if (names[0]) parts.push(`${ROMAN[1]}.${CIRCLED[0]}${first(names[0])}…`);
-  const subjects = col.subjects.map((x) => x.trim()).filter(Boolean);
-  if (subjects.length) parts.push(`${ROMAN[2]}.${subjects.map((x, i) => `${CIRCLED[i] ?? ''}${x}`).join(' ')}`);
-  if (col.clc.trim()) parts.push(`${ROMAN[3]}.${CIRCLED[0]}${col.clc.trim()}`);
-
-  const imprint = [col.place.trim(), c.publisherZh.trim()].filter(Boolean).join('：');
-  const cip = [
-    '图书在版编目（CIP）数据',
-    `${titleWithVol}／${byline}${role}.—${imprint}${col.date.trim() ? `，${col.date.trim()}` : ''}`,
-    hideVolIsbn ? '' : set ? `${isbnText}${volTag}` : isbnText,
-    set ? `${setIsbnText}（全套）` : '',
-    parts.join('  '),
-    col.cipNumber.trim() ? `中国版本图书馆 CIP 数据核字 ${col.cipNumber.trim()}` : '',
-  ].filter(Boolean);
-
-  const hasVolumeWords = p.volumes.length > 1 && !!p.volumes[Math.min(Math.max(0, volume), p.volumes.length - 1)]?.wordCount?.trim() && !!col.wordCount.trim();
-  const sheets = col.sheetsPerSheet;
-  const printSheets = spec.pages > 0 ? Math.round((spec.pages / sheets) * 100) / 100 : null;
-  const volPages = p.volumes.map((_, i) => bookOf(p, i).block.pages);
-  const setSheets = p.volumes.length > 1 && volPages.every((n) => n > 0) ? Math.round((volPages.reduce((a, n) => a + n, 0) / sheets) * 100) / 100 : null;
+  const print = volumePrintSpec(p, volume);
+  const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
+  const setSheets = multi && allSheets.every((n) => n !== null) ? allSheets.reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
   const rows: [string, string][] = [
-    ['书名', titleWithVol],
-    ['著者', names.length ? `${names.join(SP)}${SP}${role}` : ''],
-    ['责任编辑', col.editor],
-    ['封面设计', col.designer],
-    ['出版发行', c.publisherZh],
-    ['网址', c.publisherUrl],
-    ['印刷', col.printer],
-    ['开本', `${spec.trimWidth} mm × ${spec.trimHeight} mm${SP}1/${sheets}`],
-    ['印张', printSheets !== null ? String(printSheets) : ''],
-    // 多冊：各冊頁數都有了才算全套印張
-    ...(setSheets !== null ? ([['全套印张', String(setSheets)]] as [string, string][]) : []),
-    ['字数', volumeWords(p, volume)],
-    // 多冊且本冊有自己的字數時，另列全套字數
-    ...(hasVolumeWords ? ([['全套字数', col.wordCount]] as [string, string][]) : []),
-    ['版次', col.edition],
-    ['印次', col.printing],
-    ['书号', hideVolIsbn ? '' : isbnText],
-    ['定价', plainPrice(book.price)],
-    ...(set ? ([['全套书号', setIsbnText], ['全套定价', plainSetPrice(set.price)]] as [string, string][]) : []),
+    [label.title, titleWithVol], [label.author, byline], [label.editor, col.editor], [label.designer, col.designer],
+    [label.publisher, publisher], [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.printer, col.printer],
+    [label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], [label.format, '1/' + print.format],
+    [label.pages, spec.pages > 0 ? String(spec.pages) : ''],
+    [label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
+    [label.setSheets, setSheets === null ? '' : rounded(setSheets)],
+    [multi ? label.volumeWords : label.words, volumeWords(p, volume)], [label.setWords, multi ? col.wordCount : ''],
+    [label.edition, col.edition], [label.printing, col.printing],
+    [label.isbn, volumeIsbn], [label.price, plainPrice(book.price)],
+    [label.setIsbn, setIsbn], [label.setPrice, set ? plainSetPrice(set.price) : ''],
   ];
-  return { cip, rows: rows.filter(([, v]) => v.trim()), notice: col.notice.trim() };
+  return { cip, rows: rows.filter(([, v]) => v.trim()), notice: copyrightNotice(col, auto) };
 }
 
-/** 純文字版，給「複製」用。 */
 export function colophonPlain(t: ColophonText): string {
-  return [...t.cip, '', ...t.rows.map(([k, v]) => `${k}${SP}${v}`), '', t.notice].join('\n').trim();
+  return [t.cip.join('\n'), t.rows.map(([k, v]) => k + SP + v).join('\n'), t.notice].filter(Boolean).join('\n\n');
 }

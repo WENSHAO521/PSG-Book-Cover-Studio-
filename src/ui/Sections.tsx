@@ -9,7 +9,7 @@ import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSett
 import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
-import { ColophonSummary } from './ColophonStudio';
+import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
 import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
@@ -200,8 +200,10 @@ function IsbnGroup({ project, book }: { project: Project; book: Book }) {
   return (
       <Group title={`書號與定價${vol}`}>
         <TextInput name="isbn" label="ISBN" mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
-          hint={isbn.status === 'valid' ? '校驗通過，封底會產生 EAN-13 條碼' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
-        <TextInput name="price" label="定價" value={book.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="定价 128.00 元" />
+          hint={isbn.status === 'valid' ? '校驗通過，可產生 EAN-13 條碼。正式編配請核對書號紀錄。' : multi ? '每一冊各有書號，切換分冊後分別填寫' : '可含連字號'} />
+        <TextInput name="price" label="定價" value={project.volumes[book.volumeIndex]!.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="HKD 128.00" />
+        <CurrencyInput name="currency" price={project.volumes[book.volumeIndex]!.price} value={project.volumes[book.volumeIndex]!.currency}
+          onChange={(v) => editVol('currency', (x) => { x.currency = v; })} />
         {multi && (
           <p className="note">
             全套書號與全套定價在<a href={`#/p/${encodeURIComponent(project.id)}/info/set`}>出版資訊的「全套書號與定價」</a>填寫，也可以在那裡一次改完各冊的書號與定價。
@@ -602,7 +604,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
     const src = vols[current]!;
     edit('volumes.add', (p) => {
       const v = createVolume(src.spec, '');
-      if (copy) v.price = src.price;
+      if (copy) { v.price = src.price; v.currency = src.currency; v.format = src.format; v.pagesPerSheet = src.pagesPerSheet; }
       const before = p.volumes.map((x) => x.id);
       p.volumes.splice(current + 1, 0, v);
       remapChapterVolumes(p, before);

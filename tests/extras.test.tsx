@@ -114,7 +114,7 @@ describe('colophon', () => {
   it('builds CIP lines and data rows from the project', () => {
     const p = createProject('sample');
     const t = colophonText(p);
-    expect(t.cip[0]).toMatch(/CIP/);
+    expect(t.cip[0]).toBe('出版者编目');
     expect(t.rows.some(([k, v]) => k.includes('ISBN') || v.includes('ISBN'))).toBe(true);
     expect(colophonPlain(t)).toContain(p.content.publisherZh.trim());
   });
@@ -178,7 +178,80 @@ describe('colophon notice', () => {
     const { createProject } = await import('../src/core/project');
     const { colophonBlockHTML } = await import('../src/core/colophonPage');
     const p = createProject('sample');
+    p.content.colophon.rights.mode = 'custom';
     p.content.colophon.notice = '© 2027 宋成文\n\n版权所有，侵权必究。';
     expect(colophonBlockHTML(p, 0)).toContain('<div class="cp-notice"><p>© 2027 宋成文</p><p>版权所有，侵权必究。</p></div>');
+  });
+});
+
+describe('professional colophon settings', () => {
+  it('migrates an old schema 2 record without discarding CIP number or notice paragraphs', async () => {
+    const { defaultColophon, parseColophon } = await import('../src/core/extras');
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const p = createProject('blank');
+    const oldNotice = '原聲明\n仍在同一段\n\n下一段';
+    p.content.colophon = parseColophon({ place: '北京', cipNumber: '原核字號', notice: oldNotice });
+    const reopened = parseProject(serializeProject(p));
+    expect(reopened.schema).toBe(2);
+    expect(defaultColophon().catalog.mode).toBe('publisher');
+    expect(reopened.content.colophon).toMatchObject({ cipNumber: '原核字號', catalog: { mode: 'official' }, rights: { mode: 'custom' }, notice: oldNotice });
+    expect(colophonText(reopened).cip.join('\n')).toContain('原核字號');
+    expect(colophonBlockHTML(reopened, 0)).toContain('<p>原聲明<br>仍在同一段</p><p>下一段</p>');
+  });
+
+  it('renders official text as submitted and removes the catalog container in hidden mode', async () => {
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const p = createProject('sample');
+    const col = p.content.colophon;
+    col.language = 'zh-Hant';
+    col.catalog.mode = 'official';
+    expect(colophonText(p).cip).toEqual([]);
+    col.catalog.text = '核發書目\n\n機構原文 <不可視為 HTML>';
+    col.catalog.agency = '核發機構';
+    col.catalog.source = 'https://example.org/record/1';
+    expect(colophonText(p).cip).toEqual(['圖書在版編目（CIP）資料', '核發書目', '', '機構原文 <不可視為 HTML>', '編目機構：核發機構', '來源：https://example.org/record/1']);
+    expect(colophonBlockHTML(p, 0)).toContain('&lt;不可視為 HTML&gt;');
+    col.catalog.mode = 'custom';
+    col.catalog.customText = 'My classification';
+    col.language = 'en';
+    expect(colophonText(p).cip).toEqual(['Cataloging data', 'My classification']);
+    col.catalog.mode = 'none';
+    expect(colophonBlockHTML(p, 0)).not.toContain('cp-cip');
+    expect(parseProject(serializeProject(p)).content.colophon.catalog.text).toBe(col.catalog.text);
+  });
+
+  it('uses the subtitle only in the bibliographic title and requires confirmation of the work holder', async () => {
+    const { fullTitle } = await import('../src/core/project');
+    const p = createProject('sample');
+    p.content.subtitle = '獨立副書名';
+    const col = p.content.colophon;
+    col.date = '2027.1';
+    const t = colophonText(p);
+    expect(t.rows[0]?.[1]).toContain('——獨立副書名');
+    expect(fullTitle(p.content)).not.toContain('獨立副書名');
+    expect(t.notice).not.toContain('作品著作权 ©');
+    col.rights.workHolder = '已確認權利人';
+    col.rights.editionUsesPublisher = true;
+    col.rights.publisher = '版權頁出版者';
+    col.rights.editionYear = '2028';
+    expect(colophonText(p).notice).toContain('作品著作权 © 2027 已確認權利人');
+    expect(colophonText(p).notice).toContain('出版版本排印编排版权 © 2028 版權頁出版者');
+    col.rights.mode = 'cc';
+    col.rights.cc = 'BY-NC-SA';
+    col.rights.url = 'https://example.org/permissions';
+    expect(colophonText(p).notice).toContain('https://creativecommons.org/licenses/by-nc-sa/4.0/');
+    expect(colophonText(p).notice).toContain('https://example.org/permissions');
+    expect(colophonText(p).notice).not.toContain('版权所有。');
+  });
+
+  it('retains layout and language settings in the series template', async () => {
+    const { fromSeries, seriesSeed } = await import('../src/core/series');
+    const p = createProject('sample');
+    Object.assign(p.content.colophon.layout, { fontSize: 10, rules: false, markTone: 'color' });
+    p.content.colophon.language = 'en';
+    p.content.colophon.catalog.mode = 'official';
+    p.content.colophon.catalog.text = 'Issued for this title only';
+    const next = fromSeries(seriesSeed(p), 'New title');
+    expect(next.content.colophon).toMatchObject({ language: 'en', layout: { fontSize: 10, rules: false, markTone: 'color' }, catalog: { mode: 'publisher', text: '' } });
   });
 });

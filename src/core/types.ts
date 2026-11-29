@@ -116,8 +116,50 @@ export interface QrSettings {
   caption: string;
 }
 
+export type PublicationLanguage = 'zh-Hans' | 'zh-Hant' | 'en';
+export type CatalogMode = 'publisher' | 'official' | 'custom' | 'none';
+
+export interface CatalogSettings {
+  mode: CatalogMode;
+  text: string;
+  customText: string;
+  customTitle: string;
+  agency: string;
+  source: string;
+}
+
+export type LicenseMode = 'reserved' | 'cc' | 'custom';
+export type CreativeCommons = 'BY' | 'BY-SA' | 'BY-ND' | 'BY-NC' | 'BY-NC-SA' | 'BY-NC-ND' | 'CC0';
+
+export interface CopyrightSettings {
+  mode: LicenseMode;
+  workYear: string;
+  workHolder: string;
+  editionYear: string;
+  editionHolder: string;
+  editionUsesPublisher: boolean;
+  publisher: string;
+  url: string;
+  cc: CreativeCommons;
+}
+
+export interface ColophonLayout {
+  fontSize: number;
+  leading: number;
+  paragraphGap: number;
+  marginTop: number;
+  marginSide: number;
+  marginBottom: number;
+  rules: boolean;
+  markTone: 'mono' | 'color';
+}
+
 /** 版權頁與 CIP 資料。書名、作者、ISBN、定價、開本與頁數取自書稿與分冊。 */
 export interface Colophon {
+  language: PublicationLanguage;
+  catalog: CatalogSettings;
+  rights: CopyrightSettings;
+  layout: ColophonLayout;
   /** 出版地，例如「香港」「北京」 */
   place: string;
   /** 出版年月，例如「2026.1」 */
@@ -231,7 +273,11 @@ export interface Volume {
   isbn: string;
   price: string;
   spec: Spec;
-  /** 本冊字數（版權頁用），例如「296 千字」；沒有時用版權頁的全書字數 */
+  currency?: string;
+  /** 本冊開數與每印張頁數；留空時沿用全書開數。 */
+  format?: number;
+  pagesPerSheet?: number;
+  /** 本冊字數（版權頁用），例如「296 千字」。 */
   wordCount?: string;
 }
 
@@ -260,6 +306,7 @@ export interface BookSet {
   isbn: string;
   /** 全套定價依各冊定價自動加總 */
   autoPrice: boolean;
+  currency?: string;
   /** 手動填寫的全套定價，例如「全套定价 368.00 元（全三册）」 */
   price: string;
   /** 自動加總時在後面加上「（全三册）」 */
