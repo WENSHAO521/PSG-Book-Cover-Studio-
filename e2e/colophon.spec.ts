@@ -81,9 +81,12 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByLabel('編目模式').selectOption('none');
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
-  await page.getByLabel('作品許可方式').selectOption('reserved');
+  await page.getByLabel('版權聲明方式').selectOption('reserved');
   await expect(preview.locator('.cp-notice')).toHaveCount(0);
+  await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
+  await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
   await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
+  await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await page.getByLabel('作品著作權年份').fill('2027');
   await page.getByLabel('確認作品權利人與版權年份').check();
   await page.getByLabel('版本首次出版年份').fill('2027');
@@ -95,13 +98,20 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
   await expect(preview.locator('.cp-notice p')).toHaveCount(4);
+  await expect(preview.locator('.cp-notice')).toContainText('除适用法律允许或现有许可授权的使用外');
 
-  await page.getByLabel('作品許可方式').selectOption('custom');
+  await page.getByLabel('版權聲明方式').selectOption('custom');
   const notice = page.getByLabel('自訂版權聲明');
+  await expect(notice).toHaveValue('版权所有，侵权必究。');
+  await notice.fill('');
+  await page.getByRole('button', { name: '帶入標準聲明供修改' }).click();
+  await expect(notice).toHaveValue(/除适用法律允许或现有许可授权的使用外/);
   await notice.fill(('測試文字 Long text for testing. '.repeat(12) + '\n\n').repeat(25));
   await expect(page.getByRole('alert')).toContainText('超出版心');
   await notice.fill('版权所有，侵权必究。');
-  await page.getByLabel('作品許可方式').selectOption('reserved');
+  await expect(preview.locator('.cp-notice')).toContainText('版权所有，侵权必究。');
+  await expect(preview.locator('.cp-notice')).not.toContainText('除适用法律允许或现有许可授权的使用外');
+  await page.getByLabel('版權聲明方式').selectOption('reserved');
   await expect(page.getByRole('alert')).toHaveCount(0);
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-after-screen.png') });
