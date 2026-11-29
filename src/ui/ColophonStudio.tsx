@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { colophonPlain, colophonText, copyrightDefaults, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
+import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
 import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
@@ -253,8 +253,12 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
     edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
   const setRights = <K extends keyof Colophon['rights']>(key: K, value: Colophon['rights'][K]) =>
     edit('content.colophon.rights.' + key, (p) => {
-      const next = p.content.colophon.rights;
+      const colophon = p.content.colophon;
+      const next = colophon.rights;
       next[key] = value;
+      if (key === 'mode' && value === 'custom' && !colophon.notice.trim()) {
+        colophon.notice = standardCopyrightStatement(colophon.language);
+      }
       if (key === 'mode' || key === 'cc') next.licenseConfirmed = false;
     });
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
@@ -418,6 +422,11 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
+        {rights.mode === 'cc' && <Field name="colophon.rights.ccStatement" label="Creative Commons 聲明正文"
+          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '確認授權適用後，這段條款會出現在版權頁。'}>
+          {(id) => <textarea id={id} className="input" rows={5} readOnly value={creativeCommonsStatement(col.language, rights.cc)}
+            lang={col.language} aria-describedby={id + '-hint'} />}
+        </Field>}
         {!legacy && rights.mode === 'cc' && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.licenseConfirmed === true} onChange={(e) => setRights('licenseConfirmed', e.target.checked)} /> <span>確認作品內容適用此 Creative Commons 授權</span>
         </label>}
