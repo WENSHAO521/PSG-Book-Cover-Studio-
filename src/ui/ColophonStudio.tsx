@@ -432,7 +432,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             onChange={(value) => set('notice', value)} />
           {!col.notice.trim() && <button type="button" className="btn btn-outline btn-sm"
             onClick={() => set('notice', standardCopyrightStatement(col.language))}>帶入標準聲明供修改</button>}
-        </>
+        </>}
         <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
           placeholder={legacy && rights.mode !== 'custom' ? auto.url : undefined} onChange={(value) => setRights('url', value)} />
         {col.jurisdiction === 'HK' && <button type="button" className="btn btn-outline btn-sm"
