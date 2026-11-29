@@ -27,14 +27,3 @@ npx playwright test e2e/editorial-masters.spec.ts --project=desktop
 ## 版面邊界
 
 本次用 `Measurer` 與 `pageHTML()` 共用的 CSS 參數，正文頁、實際量測、工作區預覽及列印使用相同規則。獨立章首頁與既有書前組頁不套用這套普通正文樣式。這仍是設計試排。側欄與旁註的錨點和跨頁續排、不等寬或模組網格、逐款目錄、專業圖版、直排實頁與逐款 PDF／EPUB 複核仍需各自驗收。
-
-## HTML／CSS 章首插畫
-
-「章首 → 章首插畫 → HTML／CSS 插畫」以 48 款各自的形態、疊層和留白填入原插畫框。純章首構圖使用頁腳的小型構圖框。原插畫、自訂圖、關閉插畫及透明度、縮放、位移控制均沿用現有入口。構圖不載入遠端圖片。插畫存為獨立設定，可與 2.0 正文排印分開選用。
-
-- 大英圖書館 [《金剛經》卷首](https://idp.bl.uk/blog/the-diamond-sutra-on-display-frontispiece-2/) 的圖像分區與邊框可供敦煌典藏的題材構圖參考。TOC、內文和圖像仍各用原有閱讀順序。
-- 大英圖書館 [敦煌星圖](https://artsandculture.google.com/asset/ygEthUJvRUR44Q) 的星點、邊界和分區可供星空科技考察圖形與負空間。CSS 星點沒有地理或天文資料含義。
-- 史密森尼圖書館 [蘭科植物圖版](https://library.si.edu/donate/adopt-a-book/second-century-orchidaceous-plants) 的主體留白與葉脈層次可供自然科學的圖框參考。
-- 美國國會圖書館 [Elmira 城市鳥瞰圖](https://commons.wikimedia.org/wiki/File:Elmira,_N.Y._-_1873_LOC_99447822.jpg) 的檔案說明可供城市與社會研究街廓與天際線的分層。原館入口受限，使用數位副本索引核對來源。
-
-程式中的輪廓與幾何均為本專案新繪。測試以正式章首 HTML、CSS 及開本產生 48 款接觸表，核對實際尺寸、不同構圖、關閉插畫及舊插畫入口。章首功能沿用現有橫排路徑，直排章首插畫仍待驗收。

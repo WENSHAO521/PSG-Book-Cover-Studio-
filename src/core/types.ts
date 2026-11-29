@@ -433,7 +433,7 @@ export type StrokeOrder = 'cns' | 'icu';
 /** 母版章首插畫的設定（每本書一份，套在所有正文章的章首頁）。 */
 export interface OpeningArt {
   /** default 母版原創插畫；off 不印插畫（色帶、大數字等排印裝飾照留）；custom 換成圖片庫裡的圖 */
-  mode: 'default' | 'off' | 'custom' | 'css';
+  mode: 'default' | 'off' | 'custom';
   /** custom 時用的圖片（圖片庫 ID） */
   imageId?: string;
   /** 不透明度（%）10–100 */

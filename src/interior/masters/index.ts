@@ -9,7 +9,6 @@ import type { InteriorLayout } from '../../core/types';
 import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
-import { cssArtHTML } from './cssArt';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -108,7 +107,7 @@ export interface ArtImage {
 
 /** 插畫設定（與 core/types 的 OpeningArt 同形，這裡只取用到的欄位，避免循環引用） */
 export interface ArtSetting {
-  mode: 'default' | 'off' | 'custom' | 'css';
+  mode: 'default' | 'off' | 'custom';
   opacity: number;
   scale: number;
   x: number;
@@ -118,7 +117,7 @@ export interface ArtSetting {
 
 const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
 
-function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage, cssArtwork?: string): string {
+function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
   const custom = set?.mode === 'custom' && image;
   const box = { ...slot.box };
@@ -126,8 +125,8 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage, cssArtwork?
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
   const inner = custom
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
-    : cssArtwork ?? artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : cssArtwork ? ' is-css' : ''}" data-art="${custom ? 'custom' : cssArtwork ? 'css:' + slot.art : slot.art}" style="${style}">${inner}</div>`;
+    : artSVG(slot.art);
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {
@@ -251,12 +250,7 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
 export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSetting, image?: ArtImage): string {
   const L = openingOf(id);
   if (!L) return '';
-  const parts = layoutDeco(id, num, label);
-  const artwork = set?.mode === 'css' ? cssArtHTML(id) : '';
-  if (artwork && !parts.some((p) => typeof p !== 'string')) {
-    parts.push({ art: id, cls: 'psg-css-inset', box: { left: '12%', right: '12%', bottom: '4%', height: '19%' }, w: 0, h: 0 });
-  }
-  const html = parts.map((p) => typeof p === 'string' ? p : slotHTML(p, set, image, artwork || undefined)).join('');
+  const html = layoutDeco(id, num, label).map((p) => (typeof p === 'string' ? p : slotHTML(p, set, image))).join('');
   return `<div class="psg-deco k-${L.kind}" aria-hidden="true">${html}</div>`;
 }
 
