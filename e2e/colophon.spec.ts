@@ -61,11 +61,16 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   const origin = new URL(baseURL!).origin;
   const id = await openFixture(page, origin);
   const preview = page.locator('.cp-preview .cp');
+  const standardStatement = page.getByLabel('標準聲明正文');
+  await expect(standardStatement).toHaveValue(/^版权所有。/);
+  await expect(standardStatement).toHaveAttribute('readonly', '');
   await expect(preview.locator('.cp-cip-head')).toHaveText('出版者编目');
   await page.getByLabel('出版物語言').selectOption('zh-Hant');
   await expect(preview.locator('.cp-cip-head')).toHaveText('出版者編目');
+  await expect(standardStatement).toHaveValue(/^版權所有。/);
   await page.getByLabel('出版物語言').selectOption('en');
   await expect(preview.locator('.cp-cip-head')).toHaveText("Publisher's cataloging data");
+  await expect(standardStatement).toHaveValue(/^All rights reserved\./);
   await page.getByLabel('出版物語言').selectOption('zh-Hans');
   await page.getByLabel('編目模式').selectOption('official');
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
@@ -103,6 +108,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-notice')).toContainText('除适用法律允许或现有许可授权的使用外');
 
   await page.getByLabel('版權聲明方式').selectOption('custom');
+  await expect(standardStatement).toHaveCount(0);
   const notice = page.getByLabel('自訂版權聲明');
   await expect(notice).toHaveValue('版权所有，侵权必究。');
   await notice.fill('');

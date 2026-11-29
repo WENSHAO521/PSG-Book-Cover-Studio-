@@ -6,7 +6,7 @@ import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGE
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { COLOPHON_TEMPLATES, copyrightRecordReady, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
@@ -409,6 +409,13 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </label>}
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
+        {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
+          hint={legacy || copyrightRecordReady(rights.workHolder, rights.workYear)
+            ? '聲明隨出版物語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
+            : '填寫作品權利人與四位數版權年份後，這段條款會出現在右側版權頁預覽。'}>
+          {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(col.language)}
+            lang={col.language} aria-describedby={id + '-hint'} />}
+        </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
         {!legacy && rights.mode === 'cc' && <label className="toggle toggle-field">
