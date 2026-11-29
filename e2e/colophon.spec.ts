@@ -79,10 +79,10 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByLabel('作品許可方式').selectOption('reserved');
   await expect(preview.locator('.cp-notice')).not.toContainText('作品著作权 ©');
   await page.getByRole('button', { name: '確認以目前作者名單填入著作權人' }).click();
-  await page.getByLabel('確認由版權頁出版社持有版本排印編排版權').check();
+  await page.getByLabel('確認權利歸屬並顯示版式設計版權').check();
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
-  await expect(preview.locator('.cp-notice p')).toHaveCount(4);
+  await expect(preview.locator('.cp-notice p')).toHaveCount(3);
 
   await page.getByLabel('作品許可方式').selectOption('custom');
   const notice = page.getByLabel('自訂版權聲明');
@@ -129,6 +129,39 @@ test('多冊改成單冊後，內文統計更新版權頁和 PDF 字數', async 
   await expect(row).toHaveText('1 千字');
   const proof = await printProof(page, '列印版權頁 PDF', '.cp', info.outputPath('single-volume-words.pdf'));
   expect(proof.contents).toContain('<dt>字数</dt><dd>1 千字</dd>');
+});
+
+test('本冊可覆寫版權，權利人可排序，標準模板切換保留自訂聲明', async ({ page, baseURL }, info) => {
+  const id = await openFixture(page, new URL(baseURL!).origin);
+  const notice = page.locator('.cp-preview .cp-notice');
+  await page.getByRole('button', { name: '確認以目前作者名單填入著作權人' }).click();
+  await page.getByRole('button', { name: '作品著作權人 2 上移' }).click();
+  await expect(notice).toContainText('吴梦舟、宋成文');
+  await page.getByRole('button', { name: '新增著作權人', exact: true }).click();
+  await page.getByRole('textbox', { name: '作品著作權人 6', exact: true }).fill('共同權利人');
+  await expect(notice).toContainText('共同權利人');
+  await page.getByRole('button', { name: '刪除作品著作權人 6' }).click();
+  await expect(notice).not.toContainText('共同權利人');
+
+  await page.getByLabel('版權設定範圍').selectOption('volume');
+  await page.getByLabel('作品著作權年份').fill('2040');
+  await page.getByLabel('確認權利歸屬並顯示版式設計版權').check();
+  await page.getByLabel('版式設計權利人').fill('本冊版式權利人');
+  await page.getByLabel('作品許可方式').selectOption('custom');
+  await page.getByLabel('自訂版權聲明').fill('本冊自訂條款');
+  await expect(notice).toContainText('本冊自訂條款');
+  await page.getByRole('button', { name: '套用新版標準聲明' }).click();
+  await expect(notice).toContainText('作品著作权 © 2040');
+  await expect(notice).toContainText('版式设计版权 © 2027 本冊版式權利人');
+  const proof = await printProof(page, '列印版權頁 PDF', '.cp-notice', info.outputPath('volume-copyright.pdf'));
+  expect(proof.contents).toContain('版式设计版权 © 2027 本冊版式權利人');
+  await page.getByLabel('作品許可方式').selectOption('custom');
+  await expect(page.getByLabel('自訂版權聲明')).toHaveValue('本冊自訂條款');
+  await page.getByRole('button', { name: '清除本冊版權覆寫' }).click();
+  await expect(notice).toContainText('作品著作权 © 2027');
+  await expect(notice).not.toContainText('本冊版式權利人');
+  await page.goto('/#/p/' + id + '/info/set');
+  await expect(page.locator('.cp-card .cp-notice')).toContainText('吴梦舟、宋成文');
 });
 
 test('整改前同一書稿的 PDF 校樣', async ({ page }, info) => {

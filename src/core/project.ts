@@ -2,7 +2,7 @@ import { parseBookSet, priceWithCurrency, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
-import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
+import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseCopyrightOverride, parseQr, parseSpineArt } from './extras';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
@@ -308,6 +308,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     label: str(v.label),
     isbn: str(v.isbn),
     price: str(v.price),
+    copyright: parseCopyrightOverride(v.copyright),
     ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),
     ...(typeof v.format === 'number' && Number.isInteger(v.format) && v.format >= 1 && v.format <= 128 ? { format: v.format } : {}),
     ...(typeof v.pagesPerSheet === 'number' && Number.isInteger(v.pagesPerSheet) && v.pagesPerSheet >= 1 && v.pagesPerSheet <= 256 ? { pagesPerSheet: v.pagesPerSheet } : {}),

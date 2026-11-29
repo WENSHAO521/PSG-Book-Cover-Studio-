@@ -22,7 +22,8 @@ export function seriesSeed(p: Project): Project {
   content.colophon.catalog.customTitle = c.colophon.catalog.customTitle;
   content.colophon.layout = { ...c.colophon.layout };
   content.colophon.rights = {
-    ...c.colophon.rights, workYear: '', workHolder: '', editionYear: '', editionHolder: '',
+    ...c.colophon.rights, workYear: '', workHolder: '', workHolders: undefined, editionYear: '', editionHolder: '',
+    showEdition: !c.colophon.rights.editionHolder.trim() && (c.colophon.rights.showEdition ?? c.colophon.rights.editionUsesPublisher),
   };
   const spec = { ...p.volumes[0]!.spec, pages: 0 };
   const seed: Project = {

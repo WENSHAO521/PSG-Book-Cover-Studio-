@@ -17,7 +17,7 @@
 .cp-rows dd { margin: 0; white-space: pre-wrap; }
 .cp-mark { display: inline-block; width: 1.3em; height: 1.3em; margin-right: 0.3em; vertical-align: -0.3em; }
 .cp-mono .cp-mark rect:first-child { fill: #252525; }
-.cp-notice { margin-top: var(--cp-gap); padding-top: var(--cp-gap); border-top: var(--cp-rule); }
+.cp-notice { line-break: strict; word-break: normal; margin-top: var(--cp-gap); padding-top: var(--cp-gap); border-top: var(--cp-rule); }
 .cp .cp-notice p + p { margin-top: var(--cp-gap); }
 .cp-cip p, .cp-notice p { white-space: pre-wrap; }
 

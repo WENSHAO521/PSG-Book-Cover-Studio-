@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { colophonPlain, colophonText, copyrightDefaults, volumePrintSpec } from '../core/colophon';
+import { colophonPlain, colophonText, copyrightDefaults, copyrightHolders, copyrightOf, showEditionCopyright, volumePrintSpec } from '../core/colophon';
 import { colophonBlockHTML, colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { currencyOf } from '../core/bookset';
 import { authorNames, bookOf, volumeName } from '../core/project';
-import type { Colophon, Project, Volume } from '../core/types';
+import type { Colophon, CopyrightOverride, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { takeAction } from './route';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
@@ -179,7 +179,7 @@ function Select<T extends string>({ name, label, value, choices, onChange, hint 
 }
 
 const LICENSE_MODES = [
-  { id: 'reserved', label: '保留所有權利' }, { id: 'cc', label: 'Creative Commons' }, { id: 'custom', label: '自訂聲明' },
+  { id: 'reserved', label: '保留所有權利' }, { id: 'cc', label: '開放獲取（Creative Commons）' }, { id: 'custom', label: '自訂聲明' },
 ] as const;
 
 const MARK_MODES = [
@@ -222,16 +222,30 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const v = book.volumeIndex;
   const vol = project.volumes[v]!;
   const col = project.content.colophon;
-  const { catalog, rights, layout } = col;
+  const { catalog, layout } = col;
+  const [scope, setScope] = useState<'book' | 'volume'>('book');
+  const volumeScope = scope === 'volume' && (multi || !!vol.copyright);
+  const { rights, notice } = volumeScope ? copyrightOf(project, v) : col;
+  const showEdition = showEditionCopyright(rights);
   const auto = copyrightDefaults(project);
-  const authors = authorNames(project.content).join(col.language === 'en' ? ', ' : '、');
+  const authors = authorNames(project.content);
   const [importError, setImportError] = useState(false);
   const print = volumePrintSpec(project, v);
   const set = <K extends keyof Colophon>(key: K, value: Colophon[K]) => edit('content.colophon.' + key, (p) => { p.content.colophon[key] = value; });
   const setCatalog = <K extends keyof Colophon['catalog']>(key: K, value: Colophon['catalog'][K]) =>
     edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
-  const setRights = <K extends keyof Colophon['rights']>(key: K, value: Colophon['rights'][K]) =>
-    edit('content.colophon.rights.' + key, (p) => { p.content.colophon.rights[key] = value; });
+  const setRights = <K extends keyof CopyrightOverride>(key: K, value: CopyrightOverride[K]) => {
+    if (volumeScope) {
+      edit('volumes.' + v + '.copyright.' + key, (p) => {
+        (p.volumes[v]!.copyright ??= {})[key] = value;
+      });
+    } else {
+      edit('content.colophon.rights.' + key, (p) => {
+        if (key === 'notice') p.content.colophon.notice = String(value ?? '');
+        else Object.assign(p.content.colophon.rights, { [key]: value });
+      });
+    }
+  };
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
   const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency'>(key: K, value: Volume[K]) =>
@@ -310,26 +324,38 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </div>
       </Group>
       <Group title="版權授權">
-        <TextInput name="colophon.rights.publisher" label="版權頁出版社" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
-        <div className="field-pair">
-          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={autoHint(rights.workYear, auto.year)} onChange={(value) => setRights('workYear', value)} />
-          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="請依權利歸屬確認後填寫。" />
-        </div>
-        {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>確認以目前作者名單填入著作權人</button>}
-        <div className="field-pair">
-          <TextInput name="colophon.rights.editionYear" label="版本排印編排版權年份" value={rights.editionYear} placeholder={auto.year} hint={autoHint(rights.editionYear, auto.year)} onChange={(value) => setRights('editionYear', value)} />
-          <TextInput name="colophon.rights.editionHolder" label="版本排印編排權利人" value={rights.editionHolder} placeholder={rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
-            hint={autoHint(rights.editionHolder, rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
-        </div>
+        {(multi || vol.copyright) && <Select name="colophon.rights.scope" label="版權設定範圍" value={scope}
+          choices={[{ id: 'book', label: '全書共用設定' }, { id: 'volume', label: '本冊（' + volumeName(project, v) + '）' }]} onChange={setScope}
+          hint={vol.copyright ? '預覽優先採用本冊已覆寫的欄位。' : '本冊沿用全書設定，編輯本冊欄位可個別覆寫。'} />}
+        {volumeScope && vol.copyright && <button type="button" className="btn btn-outline btn-sm"
+          onClick={() => edit('volumes.' + v + '.copyright', (p) => { delete p.volumes[v]!.copyright; })}>清除本冊版權覆寫</button>}
+        {!volumeScope && <TextInput name="colophon.rights.publisher" label="版權頁出版社" value={col.rights.publisher}
+          placeholder={auto.publisher} hint={autoHint(col.rights.publisher, auto.publisher)}
+          onChange={(value) => set('rights', { ...col.rights, publisher: value })} />}
+        <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year}
+          hint={autoHint(rights.workYear, auto.year)} onChange={(value) => setRights('workYear', value)} />
+        <ListInput name="colophon.rights.workHolders" label="作品著作權人" items={copyrightHolders(rights)} single addLabel="新增著作權人"
+          hint="請確認權利歸屬後填寫，可逐筆增刪及排序。" onChange={(value) => setRights('workHolders', value)} />
+        {authors.length > 0 && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolders', authors)}>確認以目前作者名單填入著作權人</button>}
         <label className="toggle toggle-field">
-          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>確認由版權頁出版社持有版本排印編排版權</span>
+          <input type="checkbox" checked={showEdition} onChange={(e) => setRights('showEdition', e.target.checked)} /> <span>確認權利歸屬並顯示版式設計版權</span>
         </label>
+        {showEdition && <div className="field-pair">
+          <TextInput name="colophon.rights.editionYear" label="版式設計版權年份" value={rights.editionYear} placeholder={auto.year}
+            hint={autoHint(rights.editionYear, auto.year)} onChange={(value) => setRights('editionYear', value)} />
+          <TextInput name="colophon.rights.editionHolder" label="版式設計權利人" value={rights.editionHolder} placeholder={col.rights.publisher || auto.publisher}
+            hint={autoHint(rights.editionHolder, col.rights.publisher || auto.publisher)} onChange={(value) => setRights('editionHolder', value)} />
+        </div>}
         <Select name="colophon.rights.mode" label="作品許可方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
-        {rights.mode === 'custom' && <TextArea name="colophon.notice" label="自訂版權聲明" rows={4} value={col.notice} onChange={(value) => set('notice', value)} />}
+        {rights.mode === 'custom' && <>
+          <TextArea name="colophon.notice" label="自訂版權聲明" rows={4} value={notice} onChange={(value) => setRights('notice', value)} />
+          <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('mode', 'reserved')}>套用新版標準聲明</button>
+        </>}
         <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
-          placeholder={rights.mode === 'custom' ? undefined : auto.url} hint={autoHint(rights.url, rights.mode === 'custom' ? '' : auto.url)} onChange={(value) => setRights('url', value)} />
+          placeholder={rights.mode === 'custom' ? undefined : auto.url} hint={autoHint(rights.url, rights.mode === 'custom' ? '' : auto.url)}
+          onChange={(value) => setRights('url', value)} />
       </Group>
       <Group title="版式設定">
         <div className="field-pair">

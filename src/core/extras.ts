@@ -1,4 +1,4 @@
-import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
+import type { CatalogMode, Colophon, ColophonLayout, CopyrightOverride, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
 
 /** 書稿的延伸設定：封面圖片與底紋、套書書脊連圖、封底 QR Code、版權頁。 */
 
@@ -129,6 +129,24 @@ export function parseQr(v: unknown, fbUrl: string): QrSettings {
   return { show: v.show === true, url: str(v.url, d.url).slice(0, 300), caption: str(v.caption, d.caption) };
 }
 
+const isLicenseMode = (v: unknown): v is CopyrightSettings['mode'] => v === 'reserved' || v === 'cc' || v === 'custom';
+
+/** 缺省欄位不補值，使分冊繼續使用全書設定。 */
+export function parseCopyrightOverride(v: unknown): CopyrightOverride | undefined {
+  if (!isObj(v)) return undefined;
+  const rights: CopyrightOverride = {};
+  for (const key of ['workYear', 'workHolder', 'editionYear', 'editionHolder', 'url', 'notice'] as const) {
+    if (typeof v[key] === 'string') rights[key] = v[key];
+  }
+  if (Array.isArray(v.workHolders)) rights.workHolders = v.workHolders.filter((x): x is string => typeof x === 'string');
+  if (typeof v.editionUsesPublisher === 'boolean') rights.editionUsesPublisher = v.editionUsesPublisher;
+  if (typeof v.showEdition === 'boolean') rights.showEdition = v.showEdition;
+  if (isLicenseMode(v.mode)) rights.mode = v.mode;
+  const cc = CC_LICENSES.find((id) => id === v.cc);
+  if (cc) rights.cc = cc;
+  return rights;
+}
+
 export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 'zh-Hans'): Colophon {
   const d = defaultColophon();
   if (!isObj(v)) return d;
@@ -137,6 +155,9 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
   const layout = isObj(v.layout) ? v.layout : {};
   const cipNumber = str(v.cipNumber);
   const notice = str(v.notice);
+  const rightsFields = parseCopyrightOverride(rights);
+  // 自訂聲明存於既有的 colophon.notice。
+  if (rightsFields) delete rightsFields.notice;
   const number = (key: keyof typeof COLOPHON_LAYOUT_RANGE) => {
     const [min, max] = COLOPHON_LAYOUT_RANGE[key];
     return num(layout[key], d.layout[key], min, max);
@@ -152,15 +173,10 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       source: str(catalog.source),
     },
     rights: {
-      mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
-      workYear: str(rights.workYear),
-      workHolder: str(rights.workHolder),
-      editionYear: str(rights.editionYear),
-      editionHolder: str(rights.editionHolder),
-      editionUsesPublisher: rights.editionUsesPublisher === true,
+      ...d.rights,
+      ...rightsFields,
+      mode: rightsFields?.mode ?? (typeof v.notice === 'string' ? 'custom' : d.rights.mode),
       publisher: str(rights.publisher),
-      url: str(rights.url),
-      cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,
     },
     layout: {
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),

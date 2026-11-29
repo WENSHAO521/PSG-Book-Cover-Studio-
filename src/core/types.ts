@@ -135,13 +135,20 @@ export interface CopyrightSettings {
   mode: LicenseMode;
   workYear: string;
   workHolder: string;
+  /** 經確認的順序。省略時讀取舊版單一文字欄位。 */
+  workHolders?: string[];
   editionYear: string;
   editionHolder: string;
   editionUsesPublisher: boolean;
+  /** 省略時以舊設定判定是否顯示。 */
+  showEdition?: boolean;
   publisher: string;
   url: string;
   cc: CreativeCommons;
 }
+
+/** 本冊可以覆寫個別授權欄位；出版社仍是全書共用的書目資料。 */
+export type CopyrightOverride = Partial<Omit<CopyrightSettings, 'publisher'>> & { notice?: string };
 
 export interface ColophonLayout {
   fontSize: number;
@@ -274,6 +281,7 @@ export interface Volume {
   price: string;
   spec: Spec;
   currency?: string;
+  copyright?: CopyrightOverride;
   /** 本冊開數與每印張頁數；留空時沿用全書開數。 */
   format?: number;
   pagesPerSheet?: number;

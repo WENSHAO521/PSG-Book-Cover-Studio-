@@ -235,7 +235,7 @@ describe('professional colophon settings', () => {
     col.rights.publisher = '版權頁出版者';
     col.rights.editionYear = '2028';
     expect(colophonText(p).notice).toContain('作品著作权 © 2027 已確認權利人');
-    expect(colophonText(p).notice).toContain('出版版本排印编排版权 © 2028 版權頁出版者');
+    expect(colophonText(p).notice).toContain('版式设计版权 © 2028 版權頁出版者');
     col.rights.mode = 'cc';
     col.rights.cc = 'BY-NC-SA';
     col.rights.url = 'https://example.org/permissions';
@@ -253,5 +253,59 @@ describe('professional colophon settings', () => {
     p.content.colophon.catalog.text = 'Issued for this title only';
     const next = fromSeries(seriesSeed(p), 'New title');
     expect(next.content.colophon).toMatchObject({ language: 'en', layout: { fontSize: 10, rules: false, markTone: 'color' }, catalog: { mode: 'publisher', text: '' } });
+  });
+});
+
+describe('copyright notice templates', () => {
+  it('uses the selected language, official publisher name, and permissions site', () => {
+    const p = createProject('blank');
+    const col = p.content.colophon;
+    p.content.publisherZh = '某學術出版社';
+    p.content.publisherEn = '';
+    p.content.publisherUrl = 'https://publisher.example/';
+    col.date = '2031-04';
+    col.rights.workHolders = ['甲', '乙'];
+    col.rights.showEdition = true;
+    const notices = [
+      ['zh-Hans', '作品著作权 © 2031 甲、乙\n版式设计版权 © 2031 某學術出版社', '版权与授权：'],
+      ['zh-Hant', '作品著作權 © 2031 甲、乙\n版式設計版權 © 2031 某學術出版社', '版權與授權：'],
+      ['en', 'Copyright © 2031 甲, 乙\nTypographical arrangement © 2031 某學術出版社', 'Rights and permissions: '],
+    ] as const;
+    for (const [language, attribution, permissions] of notices) {
+      col.language = language;
+      const blocks = colophonText(p).notice.split('\n\n');
+      expect(blocks).toHaveLength(3);
+      expect(blocks[0]).toBe(attribution);
+      expect(blocks[2]).toBe(permissions + 'https://books.panorama-sg.com/');
+    }
+    expect(colophonText(p).notice).toContain('applicable law or licence, no part of this publication');
+    col.rights.showEdition = false;
+    col.rights.editionHolder = '保留但暫不顯示的權利人';
+    expect(colophonText(p).notice).not.toContain('Typographical arrangement');
+  });
+
+  it('inherits only unset volume fields and keeps custom notices across save and reopen', () => {
+    const p = createProject('blank');
+    p.volumes.push(createVolume(p.volumes[0]!.spec, '下冊'));
+    const col = p.content.colophon;
+    col.rights.workHolders = ['共用甲', '共用乙'];
+    col.rights.mode = 'custom';
+    col.notice = '全書自訂聲明\n原有文字';
+    p.volumes[1]!.copyright = {
+      mode: 'cc', cc: 'BY', workYear: '2040', workHolders: [], showEdition: true, editionHolder: '本冊版式設計者',
+      url: 'https://example.org/permissions', notice: '本冊舊聲明',
+    };
+    const reopened = parseProject(serializeProject(p));
+    expect(colophonText(reopened, 0).notice).toContain('全書自訂聲明\n原有文字');
+    expect(colophonText(reopened, 0).notice).not.toContain('books.panorama-sg.com');
+    const second = colophonText(reopened, 1).notice;
+    expect(second).toContain('https://creativecommons.org/licenses/by/4.0/');
+    expect(second).toContain('https://example.org/permissions');
+    expect(second).toContain('版式设计版权 © 本冊版式設計者');
+    expect(second).not.toMatch(/版权所有|共用甲|本冊舊聲明/);
+    reopened.volumes[1]!.copyright!.mode = 'custom';
+    expect(colophonText(reopened, 1).notice).toContain('本冊舊聲明');
+    delete reopened.volumes[1]!.copyright;
+    expect(colophonText(reopened, 1).notice).toBe(colophonText(reopened, 0).notice);
   });
 });
