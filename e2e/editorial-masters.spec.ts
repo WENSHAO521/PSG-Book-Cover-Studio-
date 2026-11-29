@@ -106,3 +106,48 @@ test('48 款母版以相同正文量測並輸出無插畫的黑白比較頁', as
     overflowMasters: rows.filter((r) => r.overflowPages).map((r) => r.id),
   }));
 });
+
+test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原有版式決定', async ({ page }) => {
+  await page.goto('/');
+  const results = await page.evaluate(async ({ engineURL, interiorURL, fontsURL }) => {
+    const { Measurer, loadFonts, PX_PER_MM } = (await import(engineURL)) as typeof import('../src/interior/engine');
+    const { layoutFor, parseInterior } = (await import(interiorURL)) as typeof import('../src/core/interior');
+    await import(fontsURL);
+    const layout = layoutFor('psg-comparative');
+    const versioned = parseInterior({ layout: { ...layout, masterRevision: 2 } }, 'sc', 1)!.layout;
+    const legacy = parseInterior({ layout }, 'sc', 1)!.layout;
+    const light = parseInterior({ layout: { ...layoutFor('psg-qingxu'), masterRevision: 2 } }, 'sc', 1)!.layout;
+    await loadFonts(light, '正文排印');
+
+    const sample = (config: typeof layout) => {
+      const m = new Measurer(config, { width: 170, height: 240 });
+      try {
+        m.reset('body', config.columns);
+        m.append(m.frames[0]!, '<p class="ip-p">正文排印</p>');
+        const style = getComputedStyle(m.frames[0]!.firstElementChild!);
+        return {
+          gap: parseFloat(getComputedStyle(m.frames[0]!.parentElement!).columnGap) / PX_PER_MM,
+          frame: m.frames[0]!.getBoundingClientRect().width,
+          weight: style.fontWeight, family: style.fontFamily,
+        };
+      } finally {
+        m.destroy();
+      }
+    };
+    const faces = Array.from(document.fonts).some((face) => face.family.includes('PSG Noto Serif SC') && face.weight === '300' && face.status === 'loaded');
+    const originalLight = parseInterior({ layout: layoutFor('psg-qingxu') }, 'sc', 1)!.layout;
+    return { v1: sample(legacy), v2: sample(versioned), light: sample(light), originalLight: sample(originalLight), faces, oldVersion: legacy.masterRevision, version: versioned.masterRevision };
+  }, {
+    engineURL: '/src/interior/engine.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
+  });
+  expect(results.oldVersion).toBeUndefined();
+  expect(results.version).toBe(2);
+  expect(results.v1.gap).toBeCloseTo(6);
+  expect(results.v2.gap).toBeCloseTo(7);
+  expect(results.v2.frame).toBeLessThan(results.v1.frame);
+  expect(results.light.weight).toBe('300');
+  expect(results.light.family).toContain('PSG Noto Serif SC');
+  expect(results.originalLight.weight).toBe('400');
+  expect(results.originalLight.family).not.toContain('PSG Noto Serif SC');
+  expect(results.faces).toBe(true);
+});

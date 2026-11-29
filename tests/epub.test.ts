@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { createChapter, defaultBib, defaultInterior } from '../src/core/interior';
+import { createChapter, defaultBib, defaultInterior, layoutFor } from '../src/core/interior';
 import { createProject } from '../src/core/project';
 import { parseReferences } from '../src/interior/cite';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
@@ -54,6 +54,16 @@ describe('EPUB 3', () => {
     const zip = await JSZip.loadAsync(r.bytes);
     expect(await zip.file('OEBPS/content.opf')!.async('string')).toContain('page-progression-direction="rtl"');
     expect(await zip.file('OEBPS/style.css')!.async('string')).toContain('writing-mode: vertical-rl');
+  });
+  it('keeps a selected light body weight in reflowable EPUB styles', async () => {
+    const p = await sampleBook();
+    const interior = p.interior!;
+    interior.layout = { ...layoutFor('psg-qingxu'), masterRevision: 2 };
+    const r = await buildEpub({ project: p, interior, volume: 0 });
+    const zip = await JSZip.loadAsync(r.bytes);
+    const css = await zip.file('OEBPS/style.css')!.async('string');
+    expect(css).toMatch(/body \{[^}]+font-weight: 300;/);
+    expect(css).not.toContain('column-gap');
   });
   it('turns layout HTML into XHTML', () => {
     expect(xhtmlFix('<p>a<br>b<span class="ip-ix" data-ix="x"></span><img src="a.png" alt=""></p>')).toBe('<p>a<br/>b<img src="a.png" alt=""/></p>');

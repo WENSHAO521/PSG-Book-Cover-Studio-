@@ -3,7 +3,7 @@ import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
 import { usesMasterOpening, type PageSize } from './engine';
-import { artPPI, openingArtFrame } from './masters';
+import { artPPI, masterColumnGap, openingArtFrame } from './masters';
 import type { ComposedVolume } from './compose';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
@@ -33,7 +33,7 @@ export function figureRefs(md: string): { src: string; width: number }[] {
 /** 圖片在版面上的寬度（毫米），以版心寬乘上指定百分比估算。 */
 const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number) => {
   const text = size.width - layout.marginInner - layout.marginOuter;
-  const col = layout.columns === 2 ? (text - 6) / 2 : text;
+  const col = layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
   return Math.max(10, (col * Math.min(100, Math.max(10, pct))) / 100);
 };
 

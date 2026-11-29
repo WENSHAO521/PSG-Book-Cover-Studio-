@@ -11,6 +11,7 @@ import { findImage } from '../core/interior';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Interior, Project } from '../core/types';
 import { applyCitations } from './cite';
+import { masterBodyWeight } from './masters';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
@@ -197,7 +198,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, uuid, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, layout.script));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
@@ -282,10 +283,10 @@ function ncx(items: { level: number; text: string; href: string }[], uuid: strin
 <ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:${esc(uuid)}"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>${points.join('')}</navMap></ncx>`;
 }
 
-function epubCss(vertical: boolean, script: 'sc' | 'tc'): string {
+function epubCss(vertical: boolean, bodyWeight: 300 | 400): string {
   return `@charset "UTF-8";
 html { ${vertical ? '-epub-writing-mode: vertical-rl; writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl;' : ''} }
-body { margin: 0 4%; line-height: 1.8; text-align: justify; font-family: serif; ${script === 'tc' ? '' : ''}}
+body { margin: 0 4%; line-height: 1.8; text-align: justify; font-family: serif; ${bodyWeight === 300 ? 'font-weight: 300; ' : ''}}
 h1 { font-size: 1.5em; line-height: 1.4; margin: 2em 0 1.5em; text-align: center; font-weight: bold; }
 .ch-head { margin-bottom: 2em; }
 .ch-num { text-align: center; margin: 2em 0 0; letter-spacing: .2em; color: #555; }

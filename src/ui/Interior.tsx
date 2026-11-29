@@ -12,7 +12,7 @@ import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseRef
 import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
-import { artPPI, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
+import { artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { interiorTemplate } from '../interior/templates';
@@ -829,7 +829,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const charMm = (l.fontSize * 25.4) / 72;
   // 直排：行長是版心高（分兩欄時上下各一半），行數由版心寬決定
   const lineLen = vertical ? textH : textW;
-  const colW = l.columns === 2 ? (lineLen - 6) / 2 : lineLen;
+  const colW = l.columns === 2 ? (lineLen - masterColumnGap(l)) / 2 : lineLen;
   const perLine = Math.floor(colW / charMm);
   const lines = Math.floor((vertical ? textW : textH) / (charMm * l.leading));
   const tpl = interiorTemplate(l.template);
@@ -840,8 +840,10 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
+          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, masterRevision: it.layout.masterRevision }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, masterRevision: l.masterRevision }; })} />
+        <Toggle label="試用 2.0 正文欄距與字重" checked={l.masterRevision === 2} onChange={(on) => set('masterRevision', on ? 2 : undefined)}
+          hint="啟用目前母版的雙欄欄距及細宋字重。變更會重新分頁。" />
       </fieldset>
       <OpeningSettings interior={interior} size={size} />
       <fieldset className="group">

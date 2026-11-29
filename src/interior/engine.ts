@@ -14,7 +14,7 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, isMasterId, masterBase, masterClasses, masterVars, openingDecoHTML, openingOf } from './masters';
+import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -39,6 +39,26 @@ export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [LATIN_ONLY[role], ...cjk, latin];
   return [...list, ...WORLD];
 }
+/** 細宋的字族隔離於已存書稿依賴的 Noto Serif SC 字重之外。 */
+const LIGHT_SC = 'PSG Noto Serif SC';
+let lightFontCss: Promise<void> | undefined;
+function ensureLightFontCss(): Promise<void> {
+  return lightFontCss ??= import('./masters/fonts-light.css?inline').then(({ default: css }) => {
+    const style = document.createElement('style');
+    style.textContent = css.replace(/font-family:\s*(?:["'])?Noto Serif SC(?:["'])?(?=\s*;)/g, 'font-family:"' + LIGHT_SC + '"');
+    document.head.append(style);
+  }).catch((error: unknown) => {
+    lightFontCss = undefined;
+    throw error;
+  });
+}
+
+function bodyFontStack(layout: InteriorLayout): string[] {
+  const base = fontStack(layout.bodyFont, layout);
+  return layout.script === 'sc' && masterBodyWeight(layout) === 300
+    ? base.flatMap((font) => font === 'Noto Serif SC' ? [LIGHT_SC, font] : [font])
+    : base;
+}
 const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}"`), generic].join(', ');
 
 export const PX_PER_MM = 96 / 25.4;
@@ -60,7 +80,11 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--mo': `${layout.marginOuter}mm`,
     '--fs': `${layout.fontSize}pt`,
     '--lh': String(layout.leading),
-    '--f-body': cssStack(fontStack(layout.bodyFont, layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
+    ...(layout.masterRevision === 2 ? {
+      '--body-weight': String(masterBodyWeight(layout)),
+      '--col-gap': `${masterColumnGap(layout)}mm`,
+    } : {}),
+    '--f-body': cssStack(bodyFontStack(layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-head': cssStack(fontStack(layout.headFont, layout), layout.headFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-kai': cssStack(fontStack('kai', layout), 'serif'),
     '--f-sans': cssStack(fontStack('sans', layout), 'sans-serif'),
@@ -102,6 +126,8 @@ const loadedChars = new Map<string, Set<string>>();
  */
 export async function loadFonts(layout: InteriorLayout, text: string): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return;
+  const bodyWeight = masterBodyWeight(layout);
+  if (bodyWeight === 300 && layout.script === 'sc') await ensureLightFontCss().catch(() => undefined);
   const size = `${layout.fontSize}pt`;
   const unique = new Set(text || '永');
   const jobs: Promise<unknown>[] = [];
@@ -118,6 +144,10 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
   for (const role of roles) {
     const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);
+  }
+  if (bodyWeight === 300) {
+    const family = layout.script === 'sc' ? LIGHT_SC : 'Noto Serif TC';
+    for (const weight of [300, 400, 700]) want(`${weight} ${size} "${family}"`, unique);
   }
   want(`400 ${size} "IBM Plex Mono"`, 'abc');
   await Promise.all(jobs);

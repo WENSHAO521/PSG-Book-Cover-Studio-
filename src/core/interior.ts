@@ -227,6 +227,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
+    ...(l.masterRevision === 2 ? { masterRevision: 2 } : {}),
     bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
     headFont: pick(l.headFont, fonts, d.headFont),
     fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),

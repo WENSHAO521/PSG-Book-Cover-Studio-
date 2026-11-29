@@ -5,6 +5,7 @@
  * - 舊書稿記錄的舊模板 ID 由 LEGACY_TO_MASTER 對應到新母版，開啟時改用新母版的預設值。
  * - 章首構圖：每款一種構圖（樣張庫同一套參數），插畫按頁面比例縮放，換開本也不變形。
  */
+import type { InteriorLayout } from '../../core/types';
 import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
@@ -33,6 +34,17 @@ export const MASTER_IDS = CATALOG.map((c) => c.id);
 export const isMasterId = (id: string) => ENTRY.has(id);
 export const masterEntry = (id: string): CatalogEntry | undefined => ENTRY.get(id);
 export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
+
+/** 只在已選用新版規則的書稿採用母版雙欄欄距。 */
+export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
+  const spec = SPECS[layout.template];
+  return layout.masterRevision === 2 && layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
+}
+
+/** 手動換成黑體／楷體時使用所選字族的常規字重。 */
+export function masterBodyWeight(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'bodyFont'>): 300 | 400 {
+  return layout.masterRevision === 2 && layout.bodyFont === 'serif' && SPECS[layout.template]?.body.font === 'serif-light' ? 300 : 400;
+}
 
 /** 章首構圖參數 */
 export function openingOf(id: string): Layout | undefined {

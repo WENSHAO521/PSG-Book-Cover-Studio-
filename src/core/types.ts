@@ -363,6 +363,8 @@ export type RunningHead = 'both' | 'chapter' | 'none';
 /** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
 export interface InteriorLayout {
   template: string;
+  /** 缺省為既有排印規則；2 由書稿明示選用。 */
+  masterRevision?: 2;
   bodyFont: FontRole;
   headFont: FontRole;
   fontSize: number;
