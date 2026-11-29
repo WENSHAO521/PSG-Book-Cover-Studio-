@@ -97,3 +97,90 @@
 .ip-book.psg .has-deco .ip-chead .ip-ctitle { font-size: var(--c-title); font-weight: var(--c-weight); letter-spacing: var(--c-track); }
 .ip-book.psg .ip-frame .ip-h2 { font-size: var(--h2); }
 .ip-book.psg .ip-frame .ip-h3 { font-size: var(--h3); }
+
+/* 第二種章首插畫來源：僅使用本機 HTML 與 CSS 幾何。 */
+.psg-css-art { position: absolute; inset: 0; display: block; color: var(--accent); }
+.is-recto .psg-art.at-outer > .psg-css-art { transform: scaleX(-1); }
+.psg-css-inset { color: var(--ink); }
+.psg-css-inset .psg-css-art { color: inherit; }
+.psg-css-mark {
+  position: absolute;
+  display: block;
+  transform: rotate(var(--mark-rotation, 0deg));
+  transform-origin: center;
+  box-sizing: border-box;
+  --mark-stroke: max(0.4pt, 1px);
+}
+.psg-css-mark.mark-line { background: currentColor; }
+.psg-css-mark.mark-frame { border: var(--mark-stroke) solid currentColor; }
+.psg-css-mark.mark-ring, .psg-css-mark.mark-orbit { border: var(--mark-stroke) solid currentColor; border-radius: 50%; }
+.psg-css-mark.mark-orbit { border-block-end-color: transparent; }
+.psg-css-mark.mark-sun {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 32% 25%, color-mix(in srgb, currentColor 28%, white), currentColor);
+}
+.psg-css-mark.mark-grid {
+  border: var(--mark-stroke) solid currentColor;
+  background: repeating-linear-gradient(90deg, transparent 0 24%, currentColor 24% 25%),
+    repeating-linear-gradient(0deg, transparent 0 24%, currentColor 24% 25%);
+}
+.psg-css-mark.mark-lines, .psg-css-mark.mark-columns {
+  background: repeating-linear-gradient(90deg, currentColor 0 3%, transparent 3% 16%);
+}
+.psg-css-mark.mark-dots {
+  background: radial-gradient(circle at center, currentColor 0 12%, transparent 17%) 0 0 / 10% 20%;
+}
+.psg-css-mark.mark-seal {
+  border: var(--mark-stroke) double currentColor;
+  background: repeating-linear-gradient(45deg, transparent 0 13%, currentColor 13% 16%);
+}
+.psg-css-mark.mark-branch {
+  background: currentColor;
+  clip-path: polygon(0 89%, 38% 56%, 26% 5%, 32% 5%, 46% 49%, 70% 35%, 63% 0, 69% 0, 77% 29%, 100% 12%, 100% 19%, 51% 58%, 67% 89%, 62% 95%, 43% 66%, 0 100%);
+}
+.psg-css-mark.mark-leaf {
+  border: var(--mark-stroke) solid currentColor;
+  border-radius: 86% 8% 83% 8%;
+  background: linear-gradient(155deg, transparent 47%, currentColor 48% 50%, transparent 51%),
+    repeating-linear-gradient(27deg, transparent 0 12%, color-mix(in srgb, currentColor 52%, transparent) 12% 14%);
+}
+.psg-css-mark.mark-blossom, .psg-css-mark.mark-rosette {
+  border-radius: 50%;
+  background: radial-gradient(ellipse at 50% 50%, currentColor 0 11%, transparent 14%),
+    repeating-conic-gradient(from 18deg, currentColor 0deg 15deg, transparent 15deg 45deg);
+}
+.psg-css-mark.mark-rosette {
+  border: 0.65pt double currentColor;
+  background: radial-gradient(ellipse at 50% 50%, transparent 0 34%, currentColor 35% 38%, transparent 39%),
+    repeating-conic-gradient(from 22deg, currentColor 0deg 9deg, transparent 9deg 30deg);
+}
+.psg-css-mark.mark-hill {
+  background: linear-gradient(170deg, currentColor 30%, color-mix(in srgb, currentColor 20%, transparent));
+  clip-path: polygon(0 84%, 10% 70%, 22% 40%, 34% 57%, 45% 20%, 52% 5%, 63% 36%, 71% 47%, 78% 34%, 87% 57%, 100% 73%, 100% 100%, 0 100%);
+}
+.psg-css-mark.mark-wave {
+  border-block-start: 0.8pt solid currentColor;
+  border-radius: 60% 36% 0 0;
+  background: linear-gradient(180deg, color-mix(in srgb, currentColor 58%, transparent), transparent 75%);
+  clip-path: polygon(0 83%, 13% 68%, 28% 47%, 45% 50%, 57% 33%, 71% 0, 86% 17%, 83% 39%, 91% 52%, 100% 68%, 100% 100%, 0 100%);
+}
+.psg-css-mark.mark-steps {
+  background: currentColor;
+  clip-path: polygon(0 82%, 18% 82%, 18% 60%, 42% 60%, 42% 35%, 66% 35%, 66% 13%, 100% 13%, 100% 100%, 0 100%);
+}
+.psg-css-mark.mark-roof {
+  background: currentColor;
+  clip-path: polygon(0 45%, 12% 36%, 28% 20%, 37% 27%, 50% 5%, 63% 27%, 72% 20%, 88% 36%, 100% 45%, 80% 43%, 80% 88%, 76% 88%, 76% 43%, 24% 43%, 24% 88%, 20% 88%, 20% 43%);
+}
+.psg-css-mark.mark-torii {
+  background: currentColor;
+  clip-path: polygon(0 7%, 10% 11%, 90% 11%, 100% 7%, 100% 19%, 78% 23%, 76% 39%, 91% 39%, 91% 49%, 75% 49%, 70% 100%, 63% 100%, 68% 49%, 32% 49%, 37% 100%, 30% 100%, 25% 49%, 9% 49%, 9% 39%, 24% 39%, 22% 23%, 0 19%, 0 7%, 29% 24%, 31% 39%, 69% 39%, 71% 24%, 29% 24%);
+}
+.psg-css-mark.mark-skyline {
+  background: linear-gradient(155deg, currentColor, color-mix(in srgb, currentColor 55%, transparent));
+  clip-path: polygon(0 100%, 0 70%, 9% 70%, 9% 43%, 16% 43%, 16% 58%, 23% 58%, 23% 25%, 32% 25%, 32% 66%, 40% 66%, 40% 43%, 48% 43%, 48% 7%, 57% 7%, 57% 37%, 67% 37%, 67% 19%, 75% 19%, 75% 58%, 83% 58%, 83% 35%, 91% 35%, 91% 64%, 100% 64%, 100% 100%);
+}
+.psg-css-mark.mark-bars {
+  background: repeating-linear-gradient(90deg, currentColor 0 10%, transparent 10% 21%);
+  clip-path: polygon(0 70%, 21% 70%, 21% 39%, 42% 39%, 42% 53%, 63% 53%, 63% 22%, 84% 22%, 84% 5%, 100% 5%, 100% 100%, 0 100%);
+}

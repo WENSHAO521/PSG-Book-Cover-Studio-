@@ -203,7 +203,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (isObj(l.art)) {
     const a = l.art;
     out.art = {
-      mode: pick(a.mode, ['default', 'off', 'custom'] as const, 'default'),
+      mode: pick(a.mode, ['default', 'off', 'custom', 'css'] as const, 'default'),
       ...(typeof a.imageId === 'string' && a.imageId ? { imageId: a.imageId } : {}),
       opacity: num(a.opacity, 100, 10, 100),
       scale: num(a.scale, 100, 50, 150),

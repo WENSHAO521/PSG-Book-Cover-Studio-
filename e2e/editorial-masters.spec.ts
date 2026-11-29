@@ -166,3 +166,54 @@ test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原�
   expect(results.originalLight.family).not.toContain('PSG Noto Serif SC');
   expect(results.faces).toBe(true);
 });
+
+test('48 款章首各有 HTML／CSS 構圖並保留舊插畫選項', async ({ page }, info) => {
+  await page.goto('/');
+  const rows = await page.evaluate(async ({ mastersURL, engineURL, interiorURL }) => {
+    const { CATALOG, openingDecoHTML } = (await import(mastersURL)) as typeof import('../src/interior/masters');
+    const { bookClass, bookVars } = (await import(engineURL)) as typeof import('../src/interior/engine');
+    const { DEFAULT_OPENING_ART, layoutFor, parseInterior } = (await import(interiorURL)) as typeof import('../src/core/interior');
+    const paper = { width: 170, height: 240 };
+    const sheet = document.createElement('section');
+    sheet.id = 'css-art-audit';
+    sheet.style.cssText = 'display:grid;width:max-content;grid-template-columns:repeat(6,max-content);gap:12px;padding:12px;background:#e9ecef';
+    document.body.replaceChildren(sheet);
+
+    return CATALOG.map(({ id, name }) => {
+      const saved = parseInterior({ layout: { ...layoutFor(id, 'tc'), art: { ...DEFAULT_OPENING_ART, mode: 'css' } } }, 'tc', 1)!;
+      const layout = saved.layout;
+      const book = document.createElement('div');
+      book.className = bookClass(layout);
+      book.style.zoom = '0.29';
+      for (const [key, value] of Object.entries(bookVars(layout, paper))) book.style.setProperty(key, value);
+      const element = document.createElement('article');
+      const label = document.createElement('p');
+      label.textContent = name;
+      label.style.cssText = 'font:600 13px sans-serif;margin:0 0 4px';
+      element.append(label, book);
+      sheet.append(element);
+      book.innerHTML = '<div class="ip-page is-recto has-deco">' + openingDecoHTML(id, 1, '第一章', layout.art) + '</div>';
+      const art = book.querySelector('.psg-css-art');
+      const shape = art?.querySelector<HTMLElement>('.psg-css-mark');
+      return {
+        id,
+        mode: layout.art?.mode,
+        drawing: art?.innerHTML,
+        markupOnly: !!art && !book.querySelector('svg, img'),
+        visible: !!shape && shape.getBoundingClientRect().width > 0 && shape.getBoundingClientRect().height > 0,
+        off: !openingDecoHTML(id, 1, '', { ...DEFAULT_OPENING_ART, mode: 'off' }).includes('psg-css-art'),
+        original: openingDecoHTML(id, 1),
+      };
+    });
+  }, {
+    mastersURL: '/src/interior/masters/index.ts', engineURL: '/src/interior/engine.ts', interiorURL: '/src/core/interior.ts',
+  });
+  expect(rows).toHaveLength(48);
+  expect(rows.filter((r) => r.mode !== 'css' || !r.markupOnly || !r.visible || !r.off)).toEqual([]);
+  expect(new Set(rows.map((r) => r.drawing)).size).toBe(48);
+  expect(rows.find((r) => r.id === 'psg-wenheng')?.original).toContain('<svg');
+  await info.attach('editorial-css-art-contact-sheet.png', {
+    body: await page.locator('#css-art-audit').screenshot(),
+    contentType: 'image/png',
+  });
+});

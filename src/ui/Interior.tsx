@@ -701,6 +701,12 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
   const sizes = masterHeadSizes(l.template);
   const art = l.art ?? DEFAULT_OPENING_ART;
   const hasArt = !!openingOf(l.template)?.art;
+  const artModes: [OpeningArt['mode'], string][] = [
+    ['default', hasArt ? '母版原插畫' : '原章首構圖'],
+    ['css', 'HTML／CSS 插畫'],
+    ['off', '不用插畫'],
+  ];
+  if (hasArt) artModes.splice(2, 0, ['custom', '自訂圖片']);
   const setArt = (patch: Partial<OpeningArt>) => editInterior('layout.art', (it) => { it.layout.art = { ...(it.layout.art ?? DEFAULT_OPENING_ART), ...patch }; });
   const img = art.imageId ? interior.images.find((i) => i.id === art.imageId) : undefined;
   const frame = openingArtFrame(l.template, size, art.scale);
@@ -731,47 +737,44 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
       {(l.chapterLabelSize !== undefined || l.chapterTitleSize !== undefined) && (
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復母版預設</button>
       )}
-      {hasArt && (
+      <Segmented label="章首插畫" value={art.mode} options={artModes} onChange={(v) => setArt({ mode: v })} />
+      {art.mode === 'css' && <p className="note">沿用母版插畫框，使用獨立繪製的 HTML／CSS 構圖。</p>}
+      {hasArt && art.mode === 'default' && <p className="note">PSG 原創插畫 {artName}，每章章首頁相同。</p>}
+      {art.mode === 'custom' && (
         <>
-          <Segmented label="章首插畫" value={art.mode} options={[['default', '母版插畫'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
-          {art.mode === 'default' && <p className="note">PSG 原創插畫 {artName}，每章章首頁相同。</p>}
-          {art.mode === 'custom' && (
-            <>
-              <Field name="layout.art.image" label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
-                {(id) => (
-                  <div className="btn-row">
-                    <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
-                      <option value="">（未選）</option>
-                      {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-                    </select>
-                    <label className="btn btn-outline btn-sm">
-                      {busy ? '讀取中…' : '上傳圖片'}
-                      <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
-                    </label>
-                  </div>
-                )}
-              </Field>
-              {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用母版插畫。</p>}
-              {img && frame && ppi !== null && (
-                <p className={`note${ppi < 300 ? ' is-warn' : ''}`}>
-                  {img.width} × {img.height} 像素印成約 {Math.round(frame.w)} × {Math.round(frame.h)} mm，約 {ppi} ppi
-                  {ppi < 300 ? `。印刷建議 300 ppi 以上，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` : '，足夠印刷。'}
-                </p>
-              )}
-              <Segmented label="放法" value={art.fit} options={[['cover', '填滿裁切'], ['contain', '完整顯示']]} onChange={(v) => setArt({ fit: v })} />
-            </>
+          <Field name="layout.art.image" label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
+            {(id) => (
+              <div className="btn-row">
+                <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
+                  <option value="">（未選）</option>
+                  {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+                </select>
+                <label className="btn btn-outline btn-sm">
+                  {busy ? '讀取中…' : '上傳圖片'}
+                  <input type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" hidden onChange={(e) => { void upload(e.target.files?.[0]); e.target.value = ''; }} />
+                </label>
+              </div>
+            )}
+          </Field>
+          {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用母版插畫。</p>}
+          {img && frame && ppi !== null && (
+            <p className={`note${ppi < 300 ? ' is-warn' : ''}`}>
+              {img.width} × {img.height} 像素印成約 {Math.round(frame.w)} × {Math.round(frame.h)} mm，約 {ppi} ppi
+              {ppi < 300 ? `。印刷建議 300 ppi 以上，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` : '，足夠印刷。'}
+            </p>
           )}
-          {art.mode !== 'off' && (
-            <>
-              <RangeInput name="layout.art.opacity" label="不透明度" value={art.opacity} min={10} max={100} onChange={(v) => setArt({ opacity: v })} />
-              <RangeInput name="layout.art.scale" label="大小" value={art.scale} min={50} max={150} onChange={(v) => setArt({ scale: v })} />
-              <RangeInput name="layout.art.x" label="左右位置" value={art.x} min={-50} max={50} onChange={(v) => setArt({ x: v })} />
-              <RangeInput name="layout.art.y" label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
-            </>
-          )}
-          {l.art && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.art', (it) => { delete it.layout.art; })}>插畫恢復母版預設</button>}
+          <Segmented label="放法" value={art.fit} options={[['cover', '填滿裁切'], ['contain', '完整顯示']]} onChange={(v) => setArt({ fit: v })} />
         </>
       )}
+      {art.mode !== 'off' && (
+        <>
+          <RangeInput name="layout.art.opacity" label="不透明度" value={art.opacity} min={10} max={100} onChange={(v) => setArt({ opacity: v })} />
+          <RangeInput name="layout.art.scale" label="大小" value={art.scale} min={50} max={150} onChange={(v) => setArt({ scale: v })} />
+          <RangeInput name="layout.art.x" label="左右位置" value={art.x} min={-50} max={50} onChange={(v) => setArt({ x: v })} />
+          <RangeInput name="layout.art.y" label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
+        </>
+      )}
+      {l.art && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.art', (it) => { delete it.layout.art; })}>插畫恢復母版預設</button>}
     </fieldset>
   );
 }
