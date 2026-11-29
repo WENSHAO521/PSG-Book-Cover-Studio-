@@ -1,3 +1,5 @@
+import { parseChapter } from '../interior/markdown';
+import { findImage } from './interior';
 import type { Colophon, Interior, PublicationLanguage } from './types';
 
 type Labels = Record<PublicationLanguage, string>;
@@ -159,14 +161,30 @@ export function linkedRights(col: Colophon, medium: PublicationMedium) {
 
 export function linkedRightsErrors(col: Colophon, interior: Interior, medium: PublicationMedium, volume: number): string[] {
   const errors: string[] = [];
+  let usedImages: Set<string> | undefined;
   for (const right of col.rights.supplemental ?? []) {
     const target = right.target;
     if (!target || !right.publicText.trim() || !appliesTo(right, medium)) continue;
     const chapter = target.kind === 'chapter' ? interior.chapters.find(({ id }) => id === target.id) : undefined;
     const exists = target.kind === 'chapter' ? Boolean(chapter) : interior.images.some(({ id }) => id === target.id);
     const subject = right.subject.trim() || '未命名紀錄';
-    if (!exists) errors.push('找不到權利聲明的章節或插圖：' + subject);
-    else if ((!chapter || chapter.volume === volume) && !(right.confirmed && supplementalRightReady(right))) {
+    if (!exists) {
+      errors.push('找不到權利聲明的章節或插圖：' + subject);
+      continue;
+    }
+    if (right.confirmed && supplementalRightReady(right)) continue;
+    if (target.kind === 'image' && !usedImages) {
+      usedImages = new Set();
+      for (const source of interior.chapters) {
+        if (source.volume !== volume) continue;
+        for (const block of parseChapter(source.md).blocks) {
+          if (block.type !== 'figure') continue;
+          const image = findImage(interior.images, block.src);
+          if (image) usedImages.add(image.id);
+        }
+      }
+    }
+    if (chapter?.volume === volume || (target.kind === 'image' && usedImages?.has(target.id))) {
       errors.push('請確認章節或插圖的權利聲明：' + subject);
     }
   }
@@ -216,7 +234,7 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
       && !(rights.workConfirmed && rights.workHolder.trim() && COPYRIGHT_YEAR.test(rights.workYear.trim()))) {
     errors.push('輸出前請確認作品權利人與版權年份。');
   }
-  if (publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
+  if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
       && !(rights.editionConfirmed && rights.editionHolder.trim() && COPYRIGHT_YEAR.test(rights.editionYear.trim()))) {
     errors.push('輸出前請確認出版版本權利人與首次出版年份。');
   }

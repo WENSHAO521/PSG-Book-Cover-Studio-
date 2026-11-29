@@ -1,8 +1,8 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultBib, defaultInterior } from '../src/core/interior';
-import { createProject, parseProject, serializeProject } from '../src/core/project';
-import { emptySupplementalRight } from '../src/core/publishingRules';
+import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
+import { emptySupplementalRight, linkedRightsErrors, publishingOutputErrors } from '../src/core/publishingRules';
 import { parseReferences } from '../src/interior/cite';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
 import { SAMPLE_CHAPTERS } from '../src/interior/sample';
@@ -91,6 +91,45 @@ describe('EPUB 3', () => {
     expect(colophon).not.toContain('978-7-01-026817-0');
     project.volumes[0]!.epubIsbn = '9787010268170';
     await expect(buildEpub(options)).rejects.toThrow('EPUB ISBN 須與印刷版 ISBN 分開編配。');
+  });
+
+  it('requires image attribution only in volumes that render the linked image', async () => {
+    const project = createProject('blank');
+    project.volumes.push(createVolume());
+    const interior = defaultInterior();
+    interior.images = [{ id: 'i1', name: 'map.png', src: PNG, width: 1, height: 1 }];
+    interior.chapters = [
+      createChapter('# 上冊\n\n正文。\n\n~~~md\n![示例](map.png)\n~~~', 0),
+      createChapter('# 下冊\n\n![地圖](images/MAP.PNG)', 1),
+    ];
+    const col = project.content.colophon;
+    col.rights.supplemental = [{
+      ...emptySupplementalRight('map'), subject: '地圖', publicText: '圖片來源：作者',
+      target: { kind: 'image', id: 'i1' },
+    }];
+    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：地圖']);
+    await expect(buildEpub({ project, interior, volume: 0 })).resolves.toHaveProperty('images', 0);
+    await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('請確認章節或插圖的權利聲明：地圖');
+  });
+
+  it('allows EPUB export while print edition rights are awaiting confirmation', async () => {
+    const project = await sampleBook();
+    const col = project.content.colophon;
+    col.jurisdiction = 'HK';
+    col.rights.editionHolder = 'Pending print rights holder';
+    expect(publishingOutputErrors(col, 'print')).toContain('輸出前請確認出版版本權利人與首次出版年份。');
+    await expect(buildEpub({ project, interior: project.interior!, volume: 0 })).resolves.toHaveProperty('bytes');
+  });
+
+  it('rejects matching EPUB ISBNs across volumes regardless of separators', async () => {
+    const project = await sampleBook();
+    project.volumes.push(createVolume());
+    project.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    project.volumes[1]!.epubIsbn = '9781108948081';
+    const interior = project.interior!;
+    await expect(buildEpub({ project, interior, volume: 0 })).rejects.toThrow('EPUB ISBN 與其他分冊重複');
+    await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('EPUB ISBN 與其他分冊重複');
   });
 
   it('sets right-to-left page progression for vertical books', async () => {

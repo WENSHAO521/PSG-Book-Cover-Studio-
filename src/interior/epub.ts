@@ -54,7 +54,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const book = bookOf(p, volume);
   const errors = [...publishingOutputErrors(p.content.colophon, 'epub'), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
-  const isbnError = epubIsbnError(epubValue, [...p.volumes.map((item) => item.isbn), p.set?.isbn ?? '']);
+  const isbnError = epubIsbnError(p, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
   if (errors.length) throw new Error(errors.join(' '));
   const epubIsbn = validateIsbn(epubValue);
