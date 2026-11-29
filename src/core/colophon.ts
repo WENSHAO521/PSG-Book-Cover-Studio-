@@ -1,5 +1,5 @@
 import { plainSetPrice } from './bookset';
-import { COPYRIGHT_YEAR, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
+import { copyrightRecordReady, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
 import type { Colophon, Project } from './types';
@@ -20,7 +20,7 @@ const LABELS = {
     isbn: '书号', setIsbn: '全套书号', price: '定价', setPrice: '全套定价', set: '全套',
     pending: 'ISBN（待填）', agency: '编目机构', control: 'CIP 核字号', source: '来源',
     subjects: '主题词', classification: '中图分类号', work: '作品著作权', typography: '出版版本排印编排版权', license: '版权与授权',
-    reserved: '版权所有。除适用法律或相关许可另有规定外，未经相关权利人或其授权方书面许可，不得复制、发行、改编、翻译或传播本书的全部或部分内容。',
+    reserved: '版权所有。除适用法律允许或现有许可授权的使用外，复制、发行、改编、翻译本书的全部或部分内容，或通过信息网络向公众传播，均须事先取得相关权利人或其授权代表的书面许可。',
   },
   'zh-Hant': {
     publisherCatalog: '出版者編目', official: '圖書在版編目（CIP）資料', custom: '自訂編目',
@@ -31,7 +31,7 @@ const LABELS = {
     isbn: '書號', setIsbn: '全套書號', price: '定價', setPrice: '全套定價', set: '全套',
     pending: 'ISBN（待填）', agency: '編目機構', control: 'CIP 核字號', source: '來源',
     subjects: '主題詞', classification: '中圖分類號', work: '作品版權', typography: '出版版本排印編排版權', license: '版權與授權',
-    reserved: '版權所有。除適用法律或相關許可另有規定外，未經相關權利人或其授權方書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
+    reserved: '版權所有。除適用法律准許或現有許可授權的使用外，複製、發行、改編、翻譯本書的全部或部分內容，或透過資訊網絡向公眾傳播，均須事先取得相關權利人或其獲授權代表的書面許可。',
   },
   en: {
     publisherCatalog: "Publisher's cataloging data", official: 'Cataloging-in-Publication Data', custom: 'Cataloging data',
@@ -42,7 +42,7 @@ const LABELS = {
     isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
     pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
     subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Edition typography and layout copyright', license: 'Rights and permissions',
-    reserved: 'All rights reserved. Except as permitted by applicable law or license, no part of this book may be reproduced, distributed, adapted, translated or transmitted without prior written permission from the relevant rights holder or its authorized representative.',
+    reserved: 'All rights reserved. Except as permitted by applicable law or an existing licence, the reproduction, distribution, adaptation, translation or communication to the public of all or part of this publication requires prior written permission from the relevant rights holder or their authorised representative.',
   },
 };
 
@@ -77,6 +77,8 @@ export function copyrightDefaults(p: Project) {
   };
 }
 
+export const standardCopyrightStatement = (language: Colophon['language']): string => LABELS[language].reserved;
+
 function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub'): string {
   const label = LABELS[col.language];
   const r = col.rights;
@@ -84,8 +86,8 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const editionRule = publicationRules(col.jurisdiction).profile?.edition;
   const workHolder = r.workHolder.trim();
   const editionHolder = r.editionHolder.trim() || (legacy && r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
-  const workConfirmed = legacy || (r.workConfirmed && COPYRIGHT_YEAR.test(r.workYear.trim()));
-  const editionConfirmed = legacy || (r.editionConfirmed && COPYRIGHT_YEAR.test(r.editionYear.trim()));
+  const workReady = legacy || copyrightRecordReady(workHolder, r.workYear);
+  const editionReady = legacy || copyrightRecordReady(editionHolder, r.editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
     holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
   const cc = r.cc === 'CC0' ? 'CC0 1.0' : 'CC ' + r.cc + ' 4.0';
@@ -93,12 +95,12 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
   const ccText = col.language === 'en' ? 'Work license' : col.language === 'zh-Hant' ? '作品授權' : '作品许可';
   return [
-    workConfirmed ? copyright(label.work, r.workYear, workHolder) : '',
-    medium === 'print' && editionConfirmed && (legacy || editionRule)
+    workReady ? copyright(label.work, r.workYear, workHolder) : '',
+    medium === 'print' && editionReady && (legacy || editionRule)
       ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
     r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
       ? (legacy || r.licenseConfirmed ? ccText + ' · ' + cc + '\n' + ccUrl : '')
-      : (legacy || (workConfirmed && workHolder) ? label.reserved : ''),
+      : (legacy || (workReady && workHolder) ? standardCopyrightStatement(col.language) : ''),
     ...(r.supplemental ?? [])
       .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
       .map((right) => right.publicText.trim()),

@@ -14,8 +14,7 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
   const interior = interiorOf(project);
   const colophon = project.content.colophon;
   const errors = [...publishingOutputErrors(colophon, 'epub'), ...linkedRightsErrors(colophon, interior, 'epub', book.volumeIndex)];
-  const isbnError = epubIsbnError(project.volumes[book.volumeIndex]?.epubIsbn ?? '',
-    [...project.volumes.map((item) => item.isbn), project.set?.isbn ?? '']);
+  const isbnError = epubIsbnError(project, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
   const run = async () => {
     try {

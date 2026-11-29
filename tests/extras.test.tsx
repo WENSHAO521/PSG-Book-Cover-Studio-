@@ -224,7 +224,7 @@ describe('professional colophon settings', () => {
     expect(parseProject(serializeProject(p)).content.colophon.catalog.text).toBe(col.catalog.text);
   });
 
-  it('uses the subtitle only in the bibliographic title and requires confirmation of the work holder', async () => {
+  it('uses the subtitle only in the bibliographic title and uses complete rights records without a separate confirmation', async () => {
     const { fullTitle } = await import('../src/core/project');
     const p = createProject('sample');
     p.content.subtitle = '獨立副書名';
@@ -235,13 +235,13 @@ describe('professional colophon settings', () => {
     expect(fullTitle(p.content)).not.toContain('獨立副書名');
     expect(t.notice).not.toContain('作品著作权 ©');
     col.rights.workHolder = '已確認權利人';
+    expect(colophonText(p).notice).not.toContain('作品著作权 ©');
     col.rights.workYear = '2027';
-    col.rights.workConfirmed = true;
     col.rights.editionHolder = '版權頁出版者';
-    col.rights.editionYear = '2028';
+    col.rights.editionYear = '28';
     expect(colophonText(p).notice).toContain('作品著作权 © 2027 已確認權利人');
     expect(colophonText(p).notice).not.toContain('排印编排版权');
-    col.rights.editionConfirmed = true;
+    col.rights.editionYear = '2028';
     expect(colophonText(p).notice).toContain('排印编排版权 © 2028 版權頁出版者');
     col.jurisdiction = 'CN';
     expect(colophonText(p).notice).toContain('出版者版式设计权 © 2028 版權頁出版者');

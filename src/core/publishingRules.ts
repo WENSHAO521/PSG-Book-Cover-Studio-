@@ -1,3 +1,8 @@
+import { usesMasterOpening } from '../interior/engine';
+import { hasOpeningArt } from '../interior/masters';
+import { chapterRole } from './structure';
+import { parseChapter } from '../interior/markdown';
+import { findImage } from './interior';
 import type { Colophon, Interior, PublicationLanguage } from './types';
 
 type Labels = Record<PublicationLanguage, string>;
@@ -159,14 +164,35 @@ export function linkedRights(col: Colophon, medium: PublicationMedium) {
 
 export function linkedRightsErrors(col: Colophon, interior: Interior, medium: PublicationMedium, volume: number): string[] {
   const errors: string[] = [];
+  let usedImages: Set<string> | undefined;
   for (const right of col.rights.supplemental ?? []) {
     const target = right.target;
     if (!target || !right.publicText.trim() || !appliesTo(right, medium)) continue;
     const chapter = target.kind === 'chapter' ? interior.chapters.find(({ id }) => id === target.id) : undefined;
     const exists = target.kind === 'chapter' ? Boolean(chapter) : interior.images.some(({ id }) => id === target.id);
     const subject = right.subject.trim() || '未命名紀錄';
-    if (!exists) errors.push('找不到權利聲明的章節或插圖：' + subject);
-    else if ((!chapter || chapter.volume === volume) && !(right.confirmed && supplementalRightReady(right))) {
+    if (!exists) {
+      errors.push('找不到權利聲明的章節或插圖：' + subject);
+      continue;
+    }
+    if (right.confirmed && supplementalRightReady(right)) continue;
+    if (target.kind === 'image' && !usedImages) {
+      usedImages = new Set();
+      const layout = interior.layout;
+      const art = layout.art;
+      const openingImageId = medium === 'print' && art?.mode === 'custom'
+        && usesMasterOpening(layout) && hasOpeningArt(layout.template) ? art.imageId : undefined;
+      for (const source of interior.chapters) {
+        if (source.volume !== volume) continue;
+        if (openingImageId && source.kind === 'body' && chapterRole(source) !== 'part') usedImages.add(openingImageId);
+        for (const block of parseChapter(source.md).blocks) {
+          if (block.type !== 'figure') continue;
+          const image = findImage(interior.images, block.src);
+          if (image) usedImages.add(image.id);
+        }
+      }
+    }
+    if (chapter?.volume === volume || (target.kind === 'image' && usedImages?.has(target.id))) {
       errors.push('請確認章節或插圖的權利聲明：' + subject);
     }
   }
@@ -174,6 +200,9 @@ export function linkedRightsErrors(col: Colophon, interior: Interior, medium: Pu
 }
 
 export const COPYRIGHT_YEAR = /^[1-9]\d{3}$/;
+
+export const copyrightRecordReady = (holder: string, year: string): boolean =>
+  Boolean(holder.trim()) && COPYRIGHT_YEAR.test(year.trim());
 
 export function officialCatalogReady(col: Colophon): boolean {
   return [col.catalog.text, col.catalog.agency, col.catalog.source].every((part) => part.trim().length > 0);
@@ -187,12 +216,12 @@ export function publishingIssues(col: Colophon): string[] {
   if (!sources.length) issues.push('此法域的出版規則待核查。');
   if (catalog.mode === 'official' && !(catalog.confirmed && officialCatalogReady(col))) issues.push('官方編目原文、機構及來源待確認。');
   if ((rights.mode === 'reserved' || rights.workHolder.trim())
-      && !(rights.workConfirmed && rights.workHolder.trim() && COPYRIGHT_YEAR.test(rights.workYear.trim()))) {
-    issues.push('作品權利人與版權年份待確認。');
+      && !copyrightRecordReady(rights.workHolder, rights.workYear)) {
+    issues.push('請填寫作品權利人及有效的四位數版權年份。');
   }
   if (profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !(rights.editionConfirmed && rights.editionHolder.trim() && COPYRIGHT_YEAR.test(rights.editionYear.trim()))) {
-    issues.push('出版版本權利人與首次出版年份待確認。');
+      && !copyrightRecordReady(rights.editionHolder, rights.editionYear)) {
+    issues.push('請填寫出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) issues.push('Creative Commons 授權待確認。');
   if (col.rights.supplemental?.some((right) => !right.confirmed || !supplementalRightReady(right))) {
@@ -213,12 +242,12 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) errors.push('輸出前請確認選定的 Creative Commons 授權。');
   if ((rights.workHolder.trim() || rights.workYear.trim())
-      && !(rights.workConfirmed && rights.workHolder.trim() && COPYRIGHT_YEAR.test(rights.workYear.trim()))) {
-    errors.push('輸出前請確認作品權利人與版權年份。');
+      && !copyrightRecordReady(rights.workHolder, rights.workYear)) {
+    errors.push('輸出前請補齊作品權利人及有效的四位數版權年份。');
   }
-  if (publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !(rights.editionConfirmed && rights.editionHolder.trim() && COPYRIGHT_YEAR.test(rights.editionYear.trim()))) {
-    errors.push('輸出前請確認出版版本權利人與首次出版年份。');
+  if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
+      && !copyrightRecordReady(rights.editionHolder, rights.editionYear)) {
+    errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()
       && !(right.confirmed && supplementalRightReady(right)))) {
