@@ -1290,3 +1290,18 @@
 .ip-book:not(.is-vertical) .ip-title-series .ip-t-main { font-size: 1.4em; font-weight: 500; }
 .ip-book:not(.is-vertical) .ip-title-volume .ip-t-main { font-size: 2em; }
 .ip-book.is-vertical .ip-title-preliminary .ip-t-main { font-size: 1.65em; }
+
+/* R6.4 automatic part composition is opt-in. Existing explicit styles,
+ * chapter artwork and body grids are unchanged. */
+.ip-book.part-auto .ip-chead.kind-part { box-sizing: border-box; max-inline-size: 100%; }
+.ip-book.part-auto .ip-chead.kind-part .ip-ctitle { overflow-wrap: anywhere; }
+.ip-book.part-auto.title-series-classic .ip-chead.kind-part .ip-ctitle { font-family: var(--f-head); font-weight: 700; }
+.ip-book.part-auto.title-series-humanities .ip-chead.kind-part { padding-top: calc(var(--th) * .36); }
+.ip-book.part-auto.title-series-humanities .ip-chead.kind-part .ip-ctitle { font-weight: 500; letter-spacing: .08em; }
+.ip-book.part-auto.title-series-modern .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 700; }
+.ip-book.part-auto.title-series-international .ip-chead.kind-part .ip-ctitle { letter-spacing: 0; font-weight: 600; }
+.ip-book.part-auto.title-series-eastasia .ip-chead.kind-part { padding-top: calc(var(--th) * .18); }
+.ip-book.part-auto.title-series-eastasia .ip-chead.kind-part .ip-ctitle { font-weight: 500; }
+.ip-book.part-auto.title-series-applied .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); letter-spacing: .02em; }
+.ip-book.part-auto.title-series-signature .ip-chead.kind-part { padding-top: calc(var(--th) * .38); }
+.ip-book.part-auto.title-series-signature .ip-chead.kind-part .ip-corn { display: block; width: 24mm; margin: 7mm auto 0; border-top: .5pt solid currentColor; }
