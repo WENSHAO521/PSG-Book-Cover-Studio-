@@ -67,6 +67,14 @@ export interface SetTocInput {
   groups: SetTocGroup[];
 }
 
+export type PreliminaryTitleKind = 'half' | 'series' | 'volume';
+
+export function preliminaryTitleHTML(project: Project, volume: number, kind: PreliminaryTitleKind, seriesTitle = '', vertical = false): string {
+  const main=fullTitle(project.content)||project.name;
+  const name=kind==='series'?seriesTitle.trim():kind==='volume'?bookOf(project,volume).volumeLabel:main;
+  return `<div class="ip-title ip-title-preliminary ip-title-${kind}"><h1 class="ip-t-main">${textHTML(name,vertical)}</h1>${kind==='volume'?`<p class="ip-t-sub">${textHTML(main,vertical)}</p>`:''}</div>`;
+}
+
 export function titlePageHTML(project: Project, volume: number, vertical = false): string {
   const esc = (t: string) => textHTML(t, vertical);
   const c = project.content;
@@ -159,6 +167,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const toRecto = () => {
       if (pages.length % 2 === 1) pages.push(blank());
     };
+    const preliminary = (kind: PreliminaryTitleKind) => {
+      toRecto();
+      pages.push({kind:'title',frames:[],notes:[],html:preliminaryTitleHTML(project,volume,kind,front.seriesTitle??'',vertical)});
+      pages.push(blank());
+    };
+    if(front.halfTitle)preliminary('half');
+    if(front.seriesTitle?.trim())preliminary('series');
+    if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
     if (front.titlePage) {
       pages.push({ kind: 'title', frames: [], notes: [], html: titlePageHTML(project, volume, vertical) });
       pages.push(front.colophon ? { kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) } : blank());
