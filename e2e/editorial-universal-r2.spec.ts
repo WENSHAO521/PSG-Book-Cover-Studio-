@@ -1,8 +1,8 @@
 import {expect,test} from '@playwright/test';
 
-test('Universal R2 A01–A06 real engine proofs',async({page},info)=>{
+test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
   test.setTimeout(360000);
-  const ids=['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi'];
+  const ids=['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian'];
   for(const id of ids){
     const master='psg-'+id;
     await page.goto('/masters/?master='+master+'&uniform');
@@ -35,7 +35,7 @@ test('Universal R2 A01–A06 real engine proofs',async({page},info)=>{
     const tocTitle=toc.locator('.ip-chead.kind-toc .ip-ctitle');
     await expect(tocTitle).toBeVisible();
     const tocStyle=await tocTitle.evaluate(el=>{const s=getComputedStyle(el);return {size:parseFloat(s.fontSize),align:s.textAlign};});
-    const expectedTitle:Record<string,number>={wenheng:24,yunzhang:23,shuyuan:24,jinshi:26,jingshi:24,gezhi:26};
+    const expectedTitle:Record<string,number>={wenheng:24,yunzhang:23,shuyuan:24,jinshi:26,jingshi:24,gezhi:26,modian:24};
     expect(headingStyle.align,master).toMatch(/^(start|left)$/);
     expect(headingStyle.weight,master).toBeGreaterThanOrEqual(600);
     expect(headingStyle.side>0,master).toBe(id==='jingshi');
