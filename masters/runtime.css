@@ -49,3 +49,13 @@ body { margin: 0; }
 .proof-comparing .proof-book { flex-direction:column; flex-wrap:nowrap; }
 .proof-comparison-note { padding:10px 0; border-bottom:1px solid #d5d2cb; }
 @media(max-width:680px){#proof-output.proof-comparing{grid-template-columns:repeat(2,minmax(280px,1fr));}}
+
+/* R8.3 — compact actual-leaf matrix. Each master is a row/card, not a second renderer. */
+#proof-output.proof-matrix{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;align-items:start}
+.proof-matrix .proof-lane{border:1px solid #d5d2cb;background:#f7f6f2;padding:10px;min-width:0}
+.proof-matrix .proof-book{gap:10px}
+.proof-matrix:not(.proof-actual) .proof-page>.ip-page{zoom:.34}
+.proof-matrix .proof-page-label{font-size:10px;max-width:220px}
+.proof-open-single{font:inherit;font-size:12px;color:#6e2929;border:1px solid #b9aaa0;border-radius:3px;background:#fff;padding:5px 8px;cursor:pointer}
+.proof-matrix .proof-lane-count{margin-block:6px}
+.proof-error{border-color:#ac4539!important}

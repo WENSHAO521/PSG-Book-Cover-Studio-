@@ -67,6 +67,7 @@ app.innerHTML = `<div class="proof-layout">
       <label><input type="checkbox" id="actual"> 原尺寸（100%）</label>
       <label><input type="checkbox" id="audit"> 全頁型驗收稿</label>
       <label for="proof-compare">對照母版</label><select id="proof-compare" aria-label="對照母版"><option value="">不對照</option>${SERIES.map(series=>`<optgroup label="${esc(series.name)}">${CATALOG.filter(c=>c.series===series.id).map(c=>`<option value="${c.id}">${String(c.no).padStart(2,"0")} ${esc(c.name)} · ${esc(c.en)}</option>`).join("")}</optgroup>`).join("")}</select>
+      <label for="proof-matrix">全量矩陣</label><select id="proof-matrix"><option value="">單款／雙款</option><option value="all">全部 48 款</option>${SERIES.map(series=>`<option value="${series.id}">${esc(series.name)}（${CATALOG.filter(c=>c.series===series.id).length} 款）</option>`).join("")}</select>
     </div>
     <div id="proof-summary"></div>
     <div id="proof-status" role="status" aria-live="polite"></div>
@@ -83,10 +84,27 @@ const count = document.querySelector<HTMLElement>('#proof-count')!;
 const compare = document.querySelector<HTMLSelectElement>('#proof-compare')!;
 compare.value=CATALOG.some(c=>c.id===query.get('compare'))?query.get('compare')!:'';
 compare.addEventListener('change',()=>void renderProof());
+const matrix=document.querySelector<HTMLSelectElement>('#proof-matrix')!;
+const matrixQuery=query.get('matrix');
+matrix.value=matrixQuery==='all'||SERIES.some(c=>c.id===matrixQuery)?matrixQuery!:'';
+matrix.addEventListener('change',()=>{
+  if(matrix.value&&focus.value==='all')focus.value='opening';
+  void renderProof();
+});
 let priorUniform: boolean|undefined;
+let priorAudit:boolean|undefined;
 function syncCompare() {
   const uniform=document.querySelector<HTMLInputElement>('#uniform')!;
-  if(compare.value){
+  const audit=document.querySelector<HTMLInputElement>('#audit')!;
+  compare.disabled=!!matrix.value;
+  if(matrix.value){
+    if(priorAudit===undefined)priorAudit=audit.checked;
+    audit.checked=true;audit.disabled=true;
+  }else{
+    if(priorAudit!==undefined)audit.checked=priorAudit;
+    priorAudit=undefined;audit.disabled=false;
+  }
+  if(compare.value||matrix.value){
     if(priorUniform===undefined)priorUniform=uniform.checked;
     uniform.checked=true;uniform.disabled=true;
   }else{
@@ -100,7 +118,7 @@ const pageFilters = [
   ['index','索引'],['blank','空白頁'],['overflow','溢出提示'],
 ] as const;
 for(const [value,label] of pageFilters)focus.add(new Option(label,value));
-focus.value=pageFilters.some(([v])=>v===query.get('focus'))?query.get('focus')!:'all';
+focus.value=pageFilters.some(([v])=>v===query.get('focus'))?query.get('focus')!:matrix.value?'opening':'all';
 focus.addEventListener('change',applyFocus);
 for (const id of ['uniform', 'mono', 'nodeco', 'actual', 'audit']) {
   const input = document.querySelector<HTMLInputElement>('#' + id)!;
@@ -142,7 +160,7 @@ function applyFocus() {
   }
   count.textContent=cards.length?('顯示 '+visible+' / '+cards.length+' 張'+(visible>matched?'（含完整對頁）':'')+(matched===0?'；此校樣沒有該頁型':'')):'';
 }
-function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number; height: number }, pages: ReturnType<typeof composeVolume>['pages'], target: HTMLElement) {
+function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number; height: number }, pages: ReturnType<typeof composeVolume>['pages'], target: HTMLElement, representatives=false) {
   const book = document.createElement('div');
   book.className = bookClass(layout) + ' proof-book';
   book.lang = bookLang(layout);
@@ -180,6 +198,24 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
       spread = undefined;
     } else { spread = undefined; book.append(card); }
   }
+  if(representatives){
+    // Select actual composed leaves, not a separate thumbnail layout.
+    // A leaf may represent several categories; retain its physical index once.
+    const cards=Array.from(book.querySelectorAll<HTMLElement>('.proof-page'));
+    const keep=new Set<HTMLElement>();
+    for(const [tag] of pageFilters){
+      if(tag==='all')continue;
+      const first=cards.find(card=>(card.dataset.proofTags??'').split(' ').includes(tag));
+      if(first){
+        keep.add(first);
+        if(first.parentElement?.classList.contains('proof-facing-spread')){
+          for(const partner of first.parentElement.querySelectorAll<HTMLElement>('.proof-page'))keep.add(partner);
+        }
+      }
+    }
+    for(const card of cards)if(!keep.has(card))card.remove();
+    for(const pair of book.querySelectorAll('.proof-facing-spread'))if(!pair.children.length)pair.remove();
+  }
   target.replaceChildren(book);
 }
 async function renderProof() {
@@ -188,19 +224,31 @@ async function renderProof() {
   delete document.body.dataset.ready;
   syncCompare();
   const primary = CATALOG.find(c => c.id === selected)!;
-  const secondary=CATALOG.find(c=>c.id===compare.value);
-  const comparing=!!secondary;
-  const masters=secondary?[primary,secondary]:[primary];
-  output.classList.toggle('proof-comparing',comparing);
+  const matrixActive=!!matrix.value;
+  const secondary=matrixActive?undefined:CATALOG.find(c=>c.id===compare.value);
+  const comparing=!!secondary||matrixActive;
+  const masters=matrixActive?CATALOG.filter(c=>matrix.value==='all'||c.series===matrix.value):secondary?[primary,secondary]:[primary];
+  output.classList.toggle('proof-comparing',!!secondary);
+  output.classList.toggle('proof-matrix',matrixActive);
   delete output.dataset.compare;
+  delete output.dataset.matrix;
+  delete output.dataset.matrixCount;
+  delete output.dataset.matrixErrors;
   summary.replaceChildren();
   output.replaceChildren();
   applyFocus();
   status.textContent='正在使用正式組版引擎生成校樣…';
   const panes:HTMLElement[]=[];
   const reports:string[]=[];
+  let errors=0;
+  if(matrixActive){
+    const note=document.createElement('p');note.className='proof-comparison-note';
+    note.textContent='全量矩陣：同一全頁型驗收稿、170 × 240 mm、同縮放。每種頁型選第一張實際組版頁，保留原頁碼；完整稿件請開啟單款校樣。';
+    summary.append(note);applyView();
+  }
   for(const master of masters){
     if(current!==ticket)return;
+    if(matrixActive)status.textContent='生成校樣 '+(panes.length+1)+' / '+masters.length+' · '+master.name;
   const spec = SPECS[master.id];
   if (!spec) { status.textContent = '缺少母版規格'; return; }
   document.querySelectorAll<HTMLButtonElement>('[data-master]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.master === selected)));
@@ -216,7 +264,7 @@ async function renderProof() {
   const description=document.createElement('section');
   description.className='proof-master-description';
   description.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
-  summary.append(description);
+  if(!matrixActive)summary.append(description);
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
   const useSpread = !comparing && ['psg-maritime','psg-creative-arts'].includes(master.id);
@@ -244,11 +292,16 @@ async function renderProof() {
     pane.dataset.fixture=comparing?'shared':master.id;
     const content=document.createElement('div');
     content.className='proof-lane-content';
-    renderBook(layout,size,volume.pages,content);
+    renderBook(layout,size,volume.pages,content,matrixActive);
     const title=document.createElement('h3');
     title.className='proof-lane-title';
     title.textContent=master.name+' · '+master.en+' · '+volume.pages.length+' 張';
+    pane.dataset.totalPages=String(volume.pages.length);
+    pane.dataset.warnings=String(volume.warnings.length);
     pane.append(title,content);
+    if(matrixActive){
+      const open=document.createElement('button');open.type='button';open.className='proof-open-single';open.dataset.openMaster=master.id;open.textContent='查看完整校樣';title.after(open);
+    }
     panes.push(pane);
     reports.push(master.name+'：'+volume.pages.length+' 張（含未顯示書前頁），'+volume.warnings.length+' 項排版提示');
     if (volume.warnings.length) {
@@ -264,33 +317,47 @@ async function renderProof() {
       notes.append(label, list);
       pane.append(notes);
     }
+    if(matrixActive){output.append(pane);applyFocus();}
 
   } catch (error) {
-    if (current === ticket) status.textContent = '校樣生成失敗：' + String(error);
-    return;
+    if(current!==ticket)return;
+    if(!matrixActive){status.textContent='校樣生成失敗：'+String(error);return;}
+    errors++;
+    const failed=document.createElement('section');failed.className='proof-lane proof-error';failed.dataset.proofMaster=master.id;failed.dataset.error='true';
+    const title=document.createElement('h3');title.textContent=master.name+' · 校樣生成失敗';
+    const reason=document.createElement('p');reason.textContent=String(error);failed.append(title,reason);
+    panes.push(failed);output.append(failed);
   } finally {
     measurer?.destroy();
   }
   }
   if(current!==ticket)return;
-  if(comparing){
+  if(secondary){
     const note=document.createElement('p');
     note.className='proof-comparison-note';
     note.textContent='同稿 · 170 × 240 mm · 同縮放；專項跨頁素材不加入對照稿。各自實際分頁，不作逐頁內容對齊。';
     summary.prepend(note);
   }
-  output.replaceChildren(...panes);
+  if(!matrixActive)output.replaceChildren(...panes);
   applyView();
   applyFocus();
-  status.textContent='正式組版完成 · '+reports.join('；');
+  status.textContent=matrixActive?'全量校樣完成 · '+(panes.length-errors)+' / '+masters.length+' 款 · '+errors+' 款生成失敗；各款保留實際總頁數及提示。':'正式組版完成 · '+reports.join('；');
   output.dataset.master=primary.id;
+  if(matrixActive){output.dataset.matrix=matrix.value;output.dataset.matrixCount=String(panes.length);output.dataset.matrixErrors=String(errors);}
   if(secondary)output.dataset.compare=secondary.id;
   document.body.dataset.ready='1';
 }
 app.addEventListener('click', event => {
+  const open=(event.target as Element).closest<HTMLButtonElement>('button[data-open-master]');
+  if(open?.dataset.openMaster){
+    selected=open.dataset.openMaster;
+    matrix.value='';compare.value='';focus.value='all';
+    void renderProof();return;
+  }
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-master]');
   if (!button?.dataset.master) return;
   selected = button.dataset.master;
+  if(matrix.value){matrix.value='';compare.value='';focus.value='all';}
   delete output.dataset.master;
   delete document.body.dataset.ready;
   void renderProof();
