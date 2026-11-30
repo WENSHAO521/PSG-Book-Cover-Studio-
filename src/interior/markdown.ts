@@ -72,7 +72,7 @@ export interface BoxInfo {
 export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'figure'; src: string; caption: Run[]; width?: number; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
@@ -421,6 +421,12 @@ function splitRow(line: string): string[] {
   return cells;
 }
 
+/** Author-facing syntax is one-based: tracks=3:8 means tracks 3 through 10. */
+export function figureTrackSpan(attrs: string | undefined): { start: number; count: number } | undefined {
+  const match = attrs && /(?:^|[\s{])tracks\s*=\s*["']?(\d{1,3}):(\d{1,3})(?:["']|[\s}]|$)/i.exec(attrs);
+  return match ? { start: Number(match[1]) - 1, count: Number(match[2]) } : undefined;
+}
+
 function figureWidth(attrs: string | undefined): number | undefined {
   const m = attrs && /width\s*=\s*["']?(\d{1,3})%/.exec(attrs);
   if (!m) return undefined;
@@ -597,7 +603,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const captionRuns = parseInline(caption, ctx);
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), tracks: figureTrackSpan(fig[4]), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
