@@ -38,9 +38,9 @@ export function parseTerms(text: string): TermList {
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
-    if (/→|->/.test(line)) {
-      const [a, b] = line.split(/→|->/).map((x) => x.trim());
-      if (a && b) refs.push(`${a}→${b}`);
+    if (/⇒|=>|→|->/.test(line)) {
+      const ref = parseIndexReference(line);
+      if (ref) refs.push(`${ref.from}${ref.also?'⇒':'→'}${ref.to}`);
       continue;
     }
     const eq = line.search(/[=＝]/);
@@ -58,6 +58,13 @@ export function parseTerms(text: string): TermList {
 }
 
 const normKey = (k: string) => k.split(/[!！]/).map((p) => p.replace(/\s+/g, ' ').trim()).filter(Boolean).join('!');
+
+function parseIndexReference(text: string): {from:string;to:string;also:boolean}|undefined {
+  const m=/^(.+?)(⇒|=>|→|->)(.+)$/.exec(text);
+  if(!m)return;
+  const from=normKey(m[1]!),to=normKey(m[3]!);
+  if(from&&to)return {from,to,also:m[2]==='⇒'||m[2]==='=>'};
+}
 
 const LATIN_EDGE = /[A-Za-z0-9]/;
 const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -274,12 +281,14 @@ export function compareTerms(a: string, b: string, sort: IndexSettings['sort'], 
 
 // ---------- 條目 ----------
 
-export interface IndexEntry {
+export interface IndexNode {
   term: string;
   hits: IndexHit[];
   see?: string;
-  subs: { term: string; hits: IndexHit[]; see?: string }[];
+  seeAlso?: string[];
+  subs?: IndexNode[];
 }
+export interface IndexEntry extends IndexNode { subs: IndexNode[] }
 
 export interface IndexGroup {
   label: string;
@@ -294,36 +303,45 @@ export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: 
     if (!e) main.set(t, (e = { term: t, hits: [], subs: [] }));
     return e;
   };
-  const sub = (e: IndexEntry, t: string) => {
-    let s = e.subs.find((x) => x.term === t);
-    if (!s) e.subs.push((s = { term: t, hits: [] }));
-    return s;
-  };
-  const add = (key: string, list: IndexHit[], see?: string) => {
-    const [m, ...rest] = key.split('!');
-    if (!m) return;
-    const e = entry(m);
-    const target = rest.length ? sub(e, rest.join('，')) : e;
-    target.hits.push(...list);
-    if (see) target.see = see;
-  };
-  for (const [key, list] of hits) {
-    if (key.includes('→')) {
-      const [a, b] = key.split('→');
-      if (a && b) add(normKey(a), [], b.trim());
-      continue;
+  const add = (key: string, list: IndexHit[], ref?: {to:string;also:boolean}) => {
+    const [m,...rest]=normKey(key).split('!');
+    if(!m)return;
+    let target:IndexNode=entry(m);
+    for(const term of rest){
+      const children=target.subs??(target.subs=[]);
+      let child=children.find(n=>n.term===term);
+      if(!child){child={term,hits:[]};children.push(child);}
+      target=child;
     }
-    add(normKey(key), list);
+    target.hits.push(...list);
+    if(ref){
+      if(ref.also){target.seeAlso=[...new Set([...(target.seeAlso??[]),ref.to])];}
+      else target.see=ref.to;
+    }
+  };
+  for(const [key,list] of hits){
+    const ref=parseIndexReference(key);
+    if(ref)add(ref.from,[],ref);
+    else add(key,list);
   }
-  for (const r of refs) {
-    const [a, b] = r.split('→');
-    if (a && b) add(normKey(a), [], b.trim());
+  for(const r of refs){
+    const ref=parseIndexReference(r);
+    if(ref)add(ref.from,[],ref);
   }
+  const normalize=(node:IndexNode)=>{
+    node.hits=dedupe(node.hits);
+    if(node.see&&(node.hits.length||node.subs?.length)){
+      // A substantive entry must keep its locators; treat a redirect as
+      // a related-entry reference rather than dropping either information.
+      node.seeAlso=[...new Set([...(node.seeAlso??[]),node.see])];
+      delete node.see;
+    }
+    node.subs?.forEach(normalize);
+    node.subs?.sort((a,b)=>compareTerms(a.term,b.term,sort,order));
+  };
   const groups = new Map<string, { g: Group; entries: IndexEntry[] }>();
   for (const e of main.values()) {
-    e.hits = dedupe(e.hits);
-    for (const s of e.subs) s.hits = dedupe(s.hits);
-    e.subs.sort((a, b) => compareTerms(a.term, b.term, sort, order));
+    normalize(e);
     const g = groupOf(e.term, sort, script, en, order);
     const slot = groups.get(g.label) ?? { g, entries: [] };
     slot.entries.push(e);
@@ -360,6 +378,7 @@ export function folioList(hits: IndexHit[], opts: { en: boolean; volumeLabel?: (
     parts.push(label + chunk.join(sep));
     chunk = [];
   };
+  hits=dedupe(hits);
   for (let i = 0; i < hits.length; i++) {
     const h = hits[i]!;
     if (h.volume !== v) {
@@ -367,7 +386,7 @@ export function folioList(hits: IndexHit[], opts: { en: boolean; volumeLabel?: (
       v = h.volume;
     }
     let j = i;
-    while (j + 1 < hits.length && hits[j + 1]!.volume === h.volume && hits[j + 1]!.page === hits[j]!.page + 1 && sameSystem(hits[j]!.folio, hits[j + 1]!.folio)) j++;
+    while (j + 1 < hits.length && hits[j + 1]!.volume === h.volume && hits[j + 1]!.page === hits[j]!.page + 1 && consecutiveFolios(hits[j]!.folio, hits[j + 1]!.folio)) j++;
     chunk.push(j > i ? `${h.folio}–${hits[j]!.folio}` : h.folio);
     i = j;
   }
@@ -377,7 +396,16 @@ export function folioList(hits: IndexHit[], opts: { en: boolean; volumeLabel?: (
 }
 
 /** 羅馬數字（書前）與阿拉伯數字（正文）頁碼不能合併成一個範圍。 */
-const sameSystem = (a: string, b: string) => /^\d+$/.test(a) === /^\d+$/.test(b);
+function romanValue(s:string): number {
+  if(!/^(?=[ivxlcdm]+$)m{0,4}(cm|cd|d?c{0,3})(xc|xl|l?x{0,3})(ix|iv|v?i{0,3})$/i.test(s))return NaN;
+  const values:Record<string,number>={i:1,v:5,x:10,l:50,c:100,d:500,m:1000};
+  const digits=Array.from(s.toLowerCase(),c=>values[c]!);
+  return digits.reduce((n,d,i)=>n+(d<(digits[i+1]??0)?-d:d),0);
+}
+export function consecutiveFolios(a:string,b:string):boolean {
+  if(/^\d+$/.test(a)&&/^\d+$/.test(b))return Number(b)===Number(a)+1;
+  return romanValue(b)===romanValue(a)+1;
+}
 
 export interface IndexAtom {
   html: string;
@@ -386,20 +414,21 @@ export interface IndexAtom {
 }
 
 export function indexAtoms(groups: IndexGroup[], opts: { en: boolean; script: ChineseScript; vertical: boolean; volumeLabel?: (v: number) => string }): IndexAtom[] {
-  const seeWord = opts.en ? 'see ' : opts.script === 'tc' ? '見' : '见';
-  const line = (cls: string, term: string, hits: IndexHit[], see?: string) => {
-    const pages = hits.length ? `<span class="ip-ixp">${folioList(hits, opts)}</span>` : '';
-    const ref = see ? `<span class="ip-ixs">${esc(seeWord)}${textHTML(see, opts.vertical)}</span>` : '';
-    return `<p class="ip-ixe ${cls}"><span class="ip-ixt">${textHTML(term, opts.vertical)}</span>${pages}${ref}</p>`;
+  const seeWord=opts.en?'see ':opts.script==='tc'?'參見':'参见';
+  const alsoWord=opts.en?'see also ':opts.script==='tc'?'另見':'另见';
+  const out:IndexAtom[]=[];
+  const target=(value:string)=>textHTML(value.split('!').join(opts.en?' — ':'／'),opts.vertical);
+  const visit=(node:IndexNode,depth:number)=>{
+    const pages=node.hits.length?`<span class="ip-ixp">${folioList(node.hits,opts)}</span>`:'';
+    const ref=node.see?`<span class="ip-ixs">${esc(seeWord)}${target(node.see)}</span>`:'';
+    const also=node.seeAlso?.length?`<span class="ip-ixs ip-ix-also">${esc(alsoWord)}${node.seeAlso.map(target).join(opts.en?'; ':'；')}</span>`:'';
+    out.push({html:`<p class="ip-ixe l${Math.min(depth,4)}" data-index-depth="${depth}"><span class="ip-ixt">${textHTML(node.term,opts.vertical)}</span>${pages}${ref}${also}</p>`,keep:!!node.subs?.length});
+    node.subs?.forEach(child=>visit(child,depth+1));
   };
-  const out: IndexAtom[] = [];
-  for (const g of groups) {
-    const label = opts.vertical && /^[A-Z]$/.test(g.label) ? `<span class="ip-up">${g.label}</span>` : textHTML(g.label, opts.vertical);
-    out.push({ html: `<p class="ip-ixg">${label}</p>`, keep: true });
-    for (const e of g.entries) {
-      out.push({ html: line('l1', e.term, e.hits, e.see), keep: e.subs.length > 0 && !e.hits.length && !e.see });
-      for (const s of e.subs) out.push({ html: line('l2', s.term, s.hits, s.see) });
-    }
+  for(const g of groups){
+    const label=opts.vertical&&/^[A-Z]$/.test(g.label)?`<span class="ip-up">${g.label}</span>`:textHTML(g.label,opts.vertical);
+    out.push({html:`<p class="ip-ixg">${label}</p>`,keep:true});
+    g.entries.forEach(e=>visit(e,1));
   }
   return out;
 }
