@@ -115,18 +115,18 @@ export function workspaceHref(projectId: string, ws: Workspace) {
 }
 
 const NAV_ICON: Record<Workspace | 'library', string> = {
-  library: 'M2.5 3h3v10h-3zM6.5 3h3v10h-3zM10.5 3.6l2.8-.8 2.2 9.6-2.8.8z',
-  info: 'M3 2h10v12H3zM5.5 5h5M5.5 8h5M5.5 11h3',
-  manuscript: 'M4 2h6l3 3v9H4zM10 2v3h3M6 8h5M6 11h5',
-  cover: 'M2 3h12v10H2zM7 3v10M9 3v10',
-  layout: 'M3 2h10v12H3zM5 5h6M5 7.5h6M5 10h4',
-  check: 'M2.5 8.5l3 3 8-8',
-  deliver: 'M8 2v8M4.5 6.5L8 10l3.5-3.5M2.5 12v1.5h11V12',
+  library: 'M4 4h4v16H4zM11 4h4v16h-4zM17 5.5l3.3-.8 2.8 14.5-3.3.8z',
+  info: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8.5 7.5h7M8.5 12h7M8.5 16.5h4',
+  manuscript: 'M6 3h8l5 5v12a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v5h5M8.5 12h7M8.5 16h7',
+  cover: 'M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zM10 5v14M14 5v14M5 9h2M17 9h2',
+  layout: 'M5 3h14a1 1 0 011 1v16a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 10.5h3M13 10.5h3M8 14h3M13 14h3M8 17.5h3M13 17.5h3',
+  check: 'M12 3l8 3v5c0 5-3.6 8.4-8 10-4.4-1.6-8-5-8-10V6zM8.5 11.5l2.5 2.5 4.5-4.5',
+  deliver: 'M4 16v4a1 1 0 001 1h14a1 1 0 001-1v-4M12 3v12M7 10l5 5 5-5',
 };
 
 function NavIcon({ d }: { d: string }) {
   return (
-    <svg className="icon" width="18" height="18" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="square" aria-hidden="true">
+    <svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d={d} />
     </svg>
   );
@@ -154,11 +154,11 @@ export function GlobalNav({ project, current }: { project: Project; current: Wor
         ))}
       </ul>
       <button type="button" className="gnav-item gnav-density" aria-label="緊湊導航" aria-pressed={navCompact} title={navCompact ? '展開導航' : '收窄導航'} onClick={toggleNavCompact}>
-        <NavIcon d="M2 3h12v10H2zM6 3v10M9 6l2 2-2 2" />
+        <NavIcon d={navCompact ? "M3 4h18v16H3zM9 4v16M13 9l3 3-3 3" : "M3 4h18v16H3zM9 4v16M16 9l-3 3 3 3"} />
         <span>{navCompact ? '展開' : '收窄'}</span>
       </button>
       <button type="button" className="gnav-item gnav-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))} title={`介面主題：${THEME_LABEL[theme]}（紙張預覽一律為白紙）`}>
-        <NavIcon d={theme === 'dark' ? 'M10.5 2.5a5.5 5.5 0 103 9.8A6 6 0 0110.5 2.5z' : theme === 'light' ? 'M8 5a3 3 0 100 6 3 3 0 000-6zM8 1v2M8 13v2M1 8h2M13 8h2M3 3l1.4 1.4M11.6 11.6L13 13M3 13l1.4-1.4M11.6 4.4L13 3' : 'M2 3h12v8H2zM6 14h4M8 11v3'} />
+        <NavIcon d={theme === 'dark' ? 'M20.5 14.5A8.5 8.5 0 019.5 3.5 9 9 0 1020.5 14.5z' : theme === 'light' ? 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' : 'M3 4h18v12H3zM8 21h8M12 16v5'} />
         <span>{THEME_LABEL[theme]}</span>
       </button>
     </nav>

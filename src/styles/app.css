@@ -1137,3 +1137,54 @@ select.input { appearance: auto; }
     height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr);
   }
 }
+
+/* PSG 2.0：導航選中狀態 A，短指示線而非整高描邊。 */
+@media screen {
+  .gnav-item {
+    border: 0;
+    border-radius: 6px;
+    min-height: 56px;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 500;
+    transition: background-color 120ms ease, color 120ms ease;
+  }
+  .gnav-item .icon { flex: none; width: 20px; height: 20px; }
+  .gnav-item[aria-current="page"], .gnav-item[aria-pressed="true"] {
+    background: var(--ui-nav-active);
+    color: #fff;
+  }
+  .gnav-item[aria-current="page"] .icon, .gnav-item[aria-pressed="true"] .icon { color: var(--ui-nav-active-icon); }
+  .gnav-item[aria-current="page"]::before {
+    content: "";
+    position: absolute;
+    inset-inline-start: 2px;
+    top: 50%;
+    width: 3px;
+    height: 24px;
+    border-radius: 3px;
+    background: var(--ui-nav-marker);
+    transform: translateY(-50%);
+    pointer-events: none;
+  }
+  .gnav-item:active { background: var(--ui-nav-active); }
+  .gnav-item:focus-visible { outline: 2px solid var(--ui-nav-marker); outline-offset: -2px; }
+}
+@media screen and (min-width: 60.01rem) {
+  .shell.is-nav-compact .gnav-item { min-height: 40px; gap: 0; }
+  .shell.is-nav-compact .gnav-item[aria-current="page"]::before { height: 20px; inset-inline-start: 1px; }
+}
+@media screen and (max-width: 60rem) {
+  .gnav-item { min-height: 52px; gap: 4px; }
+  .gnav-item[aria-current="page"]::before {
+    inset-inline-start: 50%;
+    top: auto;
+    bottom: 1px;
+    width: 24px;
+    height: 3px;
+    transform: translateX(-50%);
+  }
+}
+@media screen and (prefers-reduced-motion: reduce) {
+  .gnav-item { transition: none; }
+}

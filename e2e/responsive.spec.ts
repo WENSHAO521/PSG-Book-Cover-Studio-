@@ -31,3 +31,18 @@ test('手機書庫視圖、版權頁及封面專注模式保持可操作', async
   await page.getByRole('button', { name: '專注模式', exact: true }).click();
   await expect(page.locator('.panel-edit')).toBeVisible();
 });
+
+test('手機導航使用底部短指示線，切換工作區不溢出', async ({ page }) => {
+  await newBook(page);
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  const nav = page.getByRole('navigation', { name: '工作區' });
+  const layout = nav.getByRole('link', { name: '正文排版', exact: true });
+  await layout.click();
+  await expect(layout).toHaveAttribute('aria-current', 'page');
+  const marker = await layout.evaluate(el => {
+    const s = getComputedStyle(el, '::before');
+    return { width: s.width, height: s.height };
+  });
+  expect(marker).toEqual({ width: '24px', height: '3px' });
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});

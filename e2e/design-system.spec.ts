@@ -154,3 +154,32 @@ test('較窄桌面保留畫布空間，放大視窗恢復已設定面板寬度',
   await page.getByRole('button', { name: '專注模式', exact: true }).click();
   await expect(editor).toBeVisible();
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`導航選中短指示線與統一圖標：${theme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    await newBook(page);
+    const nav = page.getByRole('navigation', { name: '工作區' });
+    const cover = nav.getByRole('link', { name: '封面設計', exact: true });
+    const layout = nav.getByRole('link', { name: '正文排版', exact: true });
+    await expect(cover).toHaveAttribute('aria-current', 'page');
+    await expect(cover).toHaveCSS('border-left-width', '0px');
+    await expect(cover).toHaveCSS('border-radius', '6px');
+    await expect(cover.locator('svg')).toHaveCSS('width', '20px');
+    const marker = () => nav.locator('a[aria-current="page"]').evaluate(el => {
+      const s = getComputedStyle(el, '::before');
+      return { width: s.width, height: s.height, background: s.backgroundColor };
+    });
+    expect(await marker()).toEqual({ width: '3px', height: '24px', background: 'rgb(168, 201, 255)' });
+    await layout.hover();
+    await expect(layout).not.toHaveAttribute('aria-current', 'page');
+    await layout.click();
+    await expect(layout).toHaveAttribute('aria-current', 'page');
+    await expect(cover).not.toHaveAttribute('aria-current', 'page');
+    await layout.focus();
+    await expect(layout).toHaveCSS('outline-style', 'solid');
+    await nav.getByRole('button', { name: '緊湊導航' }).click();
+    await expect.poll(async () => (await marker()).height).toBe('20px');
+    await expect(layout.locator('svg')).toHaveCSS('width', '20px');
+  });
+}

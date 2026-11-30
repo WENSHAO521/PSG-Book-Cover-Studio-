@@ -26,6 +26,7 @@ for (const theme of ['light', 'dark'] as const) {
         await p.goto(`/#/p/${id}/${route}`);
         await expect(p.locator('.topbar-ws')).toBeVisible();
         await shot(name);
+        if (name === 'cover') await p.getByRole('navigation', { name: '工作區' }).screenshot({ path: info.outputPath(`ui-proof-${theme}-${version}-navigation.png`), animations: 'disabled' });
       }
       // 再取有真實書稿的工作台，而不只有空白畫布。
       await p.goto(`/#/p/${id}/manuscript/text`);
