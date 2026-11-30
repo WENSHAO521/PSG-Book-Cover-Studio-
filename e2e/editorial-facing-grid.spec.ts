@@ -23,7 +23,7 @@ test('facing texts align to physical leaves and remap actual contents and folios
       const volume=composeVolume({project:createProject('blank'),interior,volume:0,chapters:[chapter],layouts:new Map([[raw.id,result]]),startPage:8,measurer:m});
       const pairs=volume.pages.flatMap((p,i)=>p.facing==='source'?[{index:i,left:p.recto,right:volume.pages[i+1]?.recto,translation:volume.pages[i+1]?.facing==='translation',leftFolio:Number(p.folio),rightFolio:Number(volume.pages[i+1]?.folio)}]:[]);
       const heading=volume.contents.find(e=>e.text.includes('對頁後小節'));
-      const sectionPage=volume.pages.findIndex(p=>p.frames.flat().join('').includes('對頁後小節'));
+      const sectionPage=volume.pages.findIndex(p=>p.kind==='body' && p.frames.flat().join('').includes('對頁後小節'));
       const sourceIndex=volume.pages.findIndex(p=>p.facing==='source');
       const source=volume.pages[sourceIndex]!;
       book.innerHTML=pageHTML(source,sourceIndex);
