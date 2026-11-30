@@ -13,8 +13,8 @@ describe('R2 editorial design identity and scope', () => {
       expect(editorialDesignClass({ template: c.id, direction: 'horizontal', masterRevision: 2 })).toContain('psg-design-r2');
     }
   });
-  it('does not change the original revision or pretend to implement vertical design', () => {
-    expect(editorialDesignClass({ template: 'psg-wenheng', direction: 'horizontal' })).toBe('');
+  it('defaults to the current master and does not pretend to implement vertical design', () => {
+    expect(editorialDesignClass({ template: 'psg-wenheng', direction: 'horizontal' })).toContain('psg-design-r2');
     expect(editorialDesignClass({ template: 'psg-wenheng', direction: 'vertical', masterRevision: 2 })).toBe('');
     expect(editorialDesignClass({ template: 'unknown', direction: 'horizontal', masterRevision: 2 })).toBe('');
   });
