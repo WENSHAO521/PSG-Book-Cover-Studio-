@@ -402,7 +402,8 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
     if (to >= b.rows.length) for (const n of b.note ?? []) ids.push(...noteIds(n));
     return ids;
   }
-  if (b.type === 'figure' || b.type === 'diagram') return noteIds(b.caption);
+  if (b.type === 'figure') return [...noteIds(b.caption),...(b.record?.rows.flatMap(row=>row.flatMap(noteIds))??[])];
+  if (b.type === 'diagram') return noteIds(b.caption);
   return [];
 }
 
@@ -410,6 +411,12 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
  * 區塊（或區塊的一段）的 HTML。from/to 為單位範圍；cont 表示接續上一頁（段落不縮排、清單不重複符號、表格標「續」）；
  * split 表示這段之後還有下文（兩端對齊時最後一行也撐滿）。
  */
+export function plateRecordHTML(b: Extract<Block,{type:'figure'}>,ctx: RenderCtx,image: string): string {
+  const record=b.record;
+  if(!record)return image;
+  return '<section class="ip-plate ip-plate-'+record.kind+'"'+(b.id?' id="'+esc(b.id)+'"':'')+'>'+image+'<dl class="ip-plate-record">'+record.rows.map(([key,value])=>'<div><dt>'+runsHTML(key,ctx.label,ctx.vertical,ctx.deco)+'</dt><dd>'+runsHTML(value,ctx.label,ctx.vertical,ctx.deco)+'</dd></div>').join('')+'</dl></section>';
+}
+
 export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
   switch (b.type) {
     case 'parallel': {
@@ -441,6 +448,10 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
+      if(b.record){
+        const image=blockHTML({...b,record:undefined},ctx);
+        return plateRecordHTML(b,ctx,image);
+      }
       const img = findImage(ctx.images, b.src);
       const cap = b.caption.length || b.label
         ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</figcaption>`
