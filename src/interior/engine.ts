@@ -100,7 +100,7 @@ const caseKinds = new Set(['case', 'exercise', 'summary', 'note', 'editor']);
 /** Only complete text boxes may float; preserve mixed blocks and all note-bearing text inline. */
 export function caseGroup(blocks: Block[], index: number): Block[] | undefined {
   const start = blocks[index];
-  if (start?.type !== 'para' || !start.box?.first || !caseKinds.has(start.box.kind)) return;
+  if (start?.type !== 'para' || !start.box?.first || start.editorialGroup!==undefined || !caseKinds.has(start.box.kind)) return;
   const group: Block[] = [];
   for (let i = index; i < blocks.length; i++) {
     const b = blocks[i]!;
@@ -691,11 +691,17 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const lastBoxPage = new Map<number,PageData>();
   let activeBox: {id:number;label:string;title:string} | undefined;
   let boxSequence = 0;
+  const mixedGroups = new Map<number,{id:number;label:string;title:string}>();
   for(const block of c.blocks){
-    if(block.type!=='para'||!block.box)continue;
+    if(block.type!=='para'||!block.box){
+      const group=block.editorialGroup===undefined?undefined:mixedGroups.get(block.editorialGroup);
+      if(group&&['table','figure','math','code','rule'].includes(block.type))boxGroups.set(block,group);
+      continue;
+    }
     if(block.box.first){
       activeBox={id:++boxSequence,label:block.box.label??block.box.word,title:runsText((block.box.title??[]).filter(run=>!run.fn&&!run.ix))};
     }
+    if(activeBox&&block.editorialGroup!==undefined)mixedGroups.set(block.editorialGroup,activeBox);
     if(activeBox&&block.role!=='blank')boxGroups.set(block,activeBox);
     if(block.box.last)activeBox=undefined;
   }
@@ -914,7 +920,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         const heading=group.label+(group.title?' · '+group.title:'')+suffix;
         // Insert in the fragment itself, so probes and committed markup
         // use identical geometry; never duplicate title notes or anchors.
-        html=html.replace(/^<p[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
+        html=html.replace(/^<(?:p|div)[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
       }
     }
     return {html,noteIds:ids,...(group?{boxGroup:group.id}:{})};
@@ -923,7 +929,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const placeAtom = (b: Block, allowDefer: boolean) => {
     let s = sliceOf(b, 0, Infinity, false, false);
     if (tryPlace(s)) return;
-    if (allowDefer && b.type === 'figure' && layout.floatFigures && !frameEmpty()) {
+    if (allowDefer && b.type === 'figure' && b.editorialGroup===undefined && layout.floatFigures && !frameEmpty()) {
       deferred.push(b);
       return;
     }
@@ -974,6 +980,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
    */
   const spanTable = (b: Block): boolean => {
     if (cols < 2 || spanMeasure === undefined) return false;
+    // Mixed boxes stay in author order; never enqueue their content as a later float.
+    if(b.editorialGroup!==undefined)return false;
     if (b.type !== 'table' && !(b.type === 'math' && !vertical)) return false;
     const narrow = sliceOf(b, 0, Infinity, false, false);
     const el = m.append(m.frames[fi]!, narrow.html);
@@ -1272,11 +1280,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
       return;
     }
-    if (b.type === 'figure' && b.spread) {
+    if(b.type==='figure'&&b.editorialGroup!==undefined&&(b.spread||b.tracks))warnings.push('「'+c.title+'」學術區塊內圖像保留正文順序，不使用獨立跨頁或跨軌浮動。');
+    if (b.type === 'figure' && b.spread && b.editorialGroup===undefined) {
       if (placeSpreadFigure(b)) return;
       warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
     }
-    if (b.type === 'figure' && b.tracks && placeTrackFigure(b)) return;
+    if (b.type === 'figure' && b.tracks && b.editorialGroup===undefined && placeTrackFigure(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);
