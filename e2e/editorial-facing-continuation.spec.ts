@@ -38,7 +38,7 @@ test('long facing pairs preserve every run, physical order and exhausted-side ma
         if(p.facing==='source'){
           original+=text;
           parts.push(Number(side.dataset.facingPart));
-          aligned=aligned&&i%2===1&&!p.recto&&volume.pages[i+1]?.facing==='translation'&&volume.pages[i+1]?.recto;
+          aligned=aligned&&i%2===1&&!p.recto&&volume.pages[i+1]?.facing==='translation'&&volume.pages[i+1]?.recto===true;
         }else translated+=text;
         if(side.querySelector('.ip-facing-empty'))empty++;
         if(side.getBoundingClientRect().bottom>body.getBoundingClientRect().bottom+1)overflow=true;
