@@ -179,6 +179,7 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
     'psg-shuyuan': {top:.60,outer:out,inner:inn,align:'center'},
     'psg-jinshi': {top:.22,outer:72/170,inner:inn,align:'left'},
     'psg-gezhi': {top:.10,outer:out,inner:inn,align:'left'},
+    'psg-modian': {top:27/240,outer:26/170,inner:30/170,align:'left'},
   };
   if(universal[id])return universal[id];
   const type = TYPOGRAPHIC_OPENINGS[id];
@@ -241,6 +242,9 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
   }
   if(id==='psg-jinshi'){
     art(L.art,{top:'0',bottom:'0',width:'36.47%'},W*.3647,H,'at-outer');return parts;
+  }
+  if(id==='psg-modian'){
+    art(L.art,{left:'18%',right:'16%',bottom:'16%',height:'37.92%'},W*.66,H*.3792);return parts;
   }
   if(id==='psg-gezhi'){
     art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'36%'},W*.76,H*.36);return parts;
@@ -388,7 +392,7 @@ const HEAD_TYPE: Record<string, HeadType> = {
   'psg-moxing': T(9, 22, 500, 0.04),
   // 三 人文典藏：疏朗、輕字重、寬字距
   'psg-qingxu': T(9.5, 19, 500, 0.22, 1.2, 1.05),
-  'psg-modian': T(10, 24, 400, 0.3, 1.3, 1.1),
+  'psg-modian': T(15, 23, 700, 0.035, 1.5, 1.4),
   'psg-yaji': T(10, 20, 400, 0.25, 1.2, 1.05),
   'psg-cangshu': T(10.5, 24, 700, 0.15),
   'psg-fengwu': T(10, 26, 600, 0.1),
