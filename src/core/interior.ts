@@ -84,7 +84,7 @@ const SPECIAL: [SpecialChapterRole,RegExp][] = [
   ['acknowledgements',/^(致謝|致谢|acknowledg(?:e)?ments?)(?=$|[\s:：—–-])/i],
   ['dedication',/^(獻詞|献词|dedication)(?=$|[\s:：—–-])/i],
   ['bibliography',/^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|bibliography|references|works cited)(?=$|[\s:：—–-])/i],
-  ['appendix',/^(?:附錄|附录)(?:[一二三四五六七八九十百零〇兩两\d]+)?(?=$|[\s:：—–-])|^appendix(?:\s+[A-Z0-9]+)?(?=$|[\s:：—–-])/i],
+  ['appendix',/^(?:附錄|附录)(?:\s*[A-Z]|[一二三四五六七八九十百零〇兩两\d]+)?(?=$|[\s:：—–-])|^appendix(?:\s+[A-Z0-9]+)?(?=$|[\s:：—–-])/i],
   ['index',/^(索引|index)(?=$|[\s:：—–-])/i],
   ['notes',/^(注釋|注释|notes)(?=$|[\s:：—–-])/i],
   ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
@@ -93,6 +93,17 @@ export function specialChapterRole(title: string): SpecialChapterRole | undefine
   return SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
 }
 export const isUnnumbered = (title: string) => specialChapterRole(title)!==undefined;
+
+/** Explicit author appendix designator; do not invent a letter for an
+ * unnamed appendix or infer a sequence from its position. */
+export function appendixDesignator(title: string): string | undefined {
+  if(specialChapterRole(title)!=='appendix')return;
+  const t=title.trim();
+  const letter=/^(?:附錄|附录|appendix)\s*([A-Z])(?=$|[\s:：—–-])/i.exec(t);
+  if(letter)return letter[1]!.toUpperCase();
+  const number=/^(?:附錄|附录|appendix)\s*([一二三四五六七八九十百零〇兩两\d]+)(?=$|[\s:：—–-])/i.exec(t);
+  if(number)return /^appendix/i.test(t)?'App '+number[1]:t.slice(0,2)+number[1];
+}
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
 const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
