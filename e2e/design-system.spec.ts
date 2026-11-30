@@ -176,7 +176,11 @@ for (const theme of ['light', 'dark'] as const) {
     await layout.click();
     await expect(layout).toHaveAttribute('aria-current', 'page');
     await expect(cover).not.toHaveAttribute('aria-current', 'page');
-    await layout.focus();
+    // 點擊後焦點仍屬滑鼠模式；以真正的 Tab 導航驗證 :focus-visible。
+    await layout.press('Shift+Tab');
+    await expect(cover).toBeFocused();
+    await page.keyboard.press('Tab');
+    await expect(layout).toBeFocused();
     await expect(layout).toHaveCSS('outline-style', 'solid');
     await nav.getByRole('button', { name: '緊湊導航' }).click();
     await expect.poll(async () => (await marker()).height).toBe('20px');
