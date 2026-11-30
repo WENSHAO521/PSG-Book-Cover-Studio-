@@ -1029,3 +1029,12 @@
 .ip-aside-block > .ip-box:first-child { margin-block-start: 0; }
 .ip-case-anchor { margin: .15em 0 .35em; font-size: .85em; text-align: start; text-indent: 0; }
 .ip-case-anchor > a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
+
+/* Data Studies: one 7:5 proportional two-flow grid, same CSS for measurement
+ * and output. The divider follows the real gutter, not the page centre.
+ * Missing variables (narrow trim) preserve the equal-column fallback. */
+.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
+  grid-template-columns: minmax(0,var(--asym-first,1fr)) minmax(0,var(--asym-second,1fr));
+  background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat;
+}
+.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
