@@ -332,7 +332,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     if (b.type === 'para' && b.box?.first) {
       const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
       if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
-      const n = (boxes[word] = (boxes[word] ?? 0) + 1);
+      const n = (boxes[b.box.kind] = (boxes[b.box.kind] ?? 0) + 1);
       return { ...b, box: { ...b.box, label: `${word} ${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && layout.headingNumbers) {
@@ -361,6 +361,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
       if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      else if (b.type === 'para' && b.box?.first) out.set(b.id, b.box.label ?? b.box.word);
       else if (b.type === 'math') out.set(b.id, en ? `Eq. ${b.label ?? ''}` : `式${(b.label ?? '').replace('(', '（').replace(')', '）')}`);
       else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
     }
@@ -385,6 +386,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   if (terms) {
     parsed.blocks = parsed.blocks.map((b): Block => {
       if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
+      if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
       if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
       if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
@@ -406,6 +408,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     parsed.titleText = runsText(parsed.title).trim();
     parsed.blocks = parsed.blocks.map((b): Block => {
       if (b.type === 'parallel') return { ...b, left: fix(b.left), right: fix(b.right) };
+      if (b.type === 'para' && b.box?.title) return { ...b, runs: fix(b.runs), box: {...b.box,title:fix(b.box.title)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
       if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
       if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
