@@ -1109,3 +1109,17 @@
   display: flex; flex-direction: column; align-items: stretch;
 }
 .ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame > * { flex: none; }
+
+/* Semantic editorial components: restrained grayscale-readable structures. */
+.ip-box-policy-brief { border-inline-start: 1.2pt solid var(--accent); background: var(--box-bg); }
+.ip-box-legal-provision { border-inline-start: var(--hair) solid currentColor; font-family: var(--f-body); }
+.ip-box-judgment { border-inline-start: 1pt double currentColor; }
+.ip-box-historical-source { font-family: var(--f-kai); padding-inline: 1.4em; }
+.ip-box-apparatus { font-size: .88em; line-height: 1.6; border-inline-start: var(--hair) solid currentColor; }
+.ip-box-learning-objective { border-inline: var(--hair) solid currentColor; }
+.ip-box-learning-objective.is-box-first { border-block-start: var(--hair) solid currentColor; }
+.ip-box-learning-objective.is-box-last { border-block-end: var(--hair) solid currentColor; }
+.ip-box-catalogue-entry { padding-inline: .7em; }
+.ip-box-catalogue-entry.is-box-first { border-block-start: 1pt solid currentColor; }
+.ip-box-catalogue-entry .ip-box-l { font-variant-numeric: tabular-nums; }
+.ip-box-legal-provision .ip-box-l, .ip-box-judgment .ip-box-l, .ip-box-apparatus .ip-box-l { color: inherit; }
