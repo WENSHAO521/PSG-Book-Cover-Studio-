@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { deleteSnapshot, listSnapshots, saveSnapshot } from '../core/storage';
 import type { Snapshot } from '../core/storage';
@@ -62,7 +63,7 @@ export function VersionsDialog({ project, onClose }: { project: Project; onClose
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="versions-title" onClose={onClose}>
       <form method="dialog" className="dialog-body" onSubmit={(e) => { e.preventDefault(); void create(); }}>
-        <h2 id="versions-title">書稿快照</h2>
+        <DialogHeader id="versions-title" title="書稿快照" closeLabel="關閉書稿快照" onClose={() => ref.current?.close()} />
         <p className="note">在大改之前存一份，之後可以隨時還原。快照存在這個瀏覽器裡，每本書最多保留 30 份。</p>
         <div className="snapshot-new">
           <label className="visually-hidden" htmlFor="snap-label">快照名稱</label>

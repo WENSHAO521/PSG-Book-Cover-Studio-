@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -1588,7 +1589,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     <>
       <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
         <form method="dialog" className="dialog-body" onSubmit={(e) => e.preventDefault()}>
-          <h2 id="ip-print-title">輸出內文 PDF</h2>
+          <DialogHeader id="ip-print-title" title="輸出內文 PDF" closeLabel="關閉輸出內文 PDF" onClose={() => ref.current?.close()} />
           <div className="mode-list" role="radiogroup" aria-label="輸出版本">
             <button type="button" role="radio" aria-checked={!crop} className="mode" onClick={() => setCrop(false)}>
               <span className="mode-name">成品尺寸</span>

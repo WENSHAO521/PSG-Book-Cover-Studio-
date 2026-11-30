@@ -203,8 +203,8 @@ const PATHS: Record<string, string> = {
 
 export function Icon({ name }: { name: keyof typeof PATHS | string }) {
   return (
-    <svg className="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="square" aria-hidden="true">
-      <path d={PATHS[name] ?? ''} />
+    <svg className="icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path transform="scale(1.5)" vectorEffect="non-scaling-stroke" strokeWidth="1.5" d={PATHS[name] ?? ''} />
     </svg>
   );
 }
