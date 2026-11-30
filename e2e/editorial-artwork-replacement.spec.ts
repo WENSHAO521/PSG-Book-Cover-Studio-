@@ -10,12 +10,18 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
     await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
     const opening=page.locator('#proof-output .proof-book .ip-page.has-deco').first();
     await expect(opening).toBeVisible();
-    const art=opening.locator('.psg-art[data-medium="'+(id==='dongya'?'css':'svg')+'"]').first();
+    const art=opening.locator('.psg-art[data-medium="'+(['dongya','hexu'].includes(id)?'css':'svg')+'"]').first();
     await expect(art).toBeVisible();
     if(id==='dongya'){
       const petals=art.locator('.rosette-petal');
       await expect(petals).toHaveCount(8);
       const box=await art.locator('.ed-artwork-dongya-rosette').boundingBox();
+      expect(box?.width??0).toBeGreaterThan(10);
+      expect(box?.height??0).toBeGreaterThan(10);
+    }else if(id==='hexu'){
+      await expect(art.locator('.hexu-post')).toHaveCount(2);
+      await expect(art.locator('.hexu-cap')).toBeVisible();
+      const box=await art.locator('.ed-artwork-hexu-gate').boundingBox();
       expect(box?.width??0).toBeGreaterThan(10);
       expect(box?.height??0).toBeGreaterThan(10);
     }else{
