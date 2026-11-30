@@ -1266,3 +1266,27 @@
 .ip-book.psg-toc-r6.psg-design-r2.et-section-rule :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: .5pt solid currentColor; padding-block-start: .25em; }
 .ip-book.psg-toc-r6.psg-design-r2.et-catalogue :is(.kind-toc,.kind-toc-first) .ip-toc.is-part { border-block: .5pt solid currentColor; padding-block: .25em; }
 .ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 600; }
+
+/* R6.3 print title leaves: series typography and logical spacing. */
+.ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
+.ip-book:not(.is-vertical) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
+.ip-book:not(.is-vertical) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
+.ip-book:not(.is-vertical) .ip-title .ip-t-authors { line-height: 1.65; }
+.ip-book:not(.is-vertical).title-series-classic .ip-title { padding-block-start: 16%; }
+.ip-book:not(.is-vertical).title-series-modern .ip-title { align-items: flex-start; text-align: start; padding-block-start: 10%; }
+.ip-book:not(.is-vertical).title-series-modern .ip-t-main { font-family: var(--f-sans); font-weight: 700; border-block-start: 1pt solid currentColor; padding-block-start: .45em; }
+.ip-book:not(.is-vertical).title-series-humanities .ip-title { padding-block-start: 23%; }
+.ip-book:not(.is-vertical).title-series-humanities .ip-t-main { font-weight: 500; line-height: 1.5; }
+.ip-book:not(.is-vertical).title-series-international .ip-title { align-items: flex-start; text-align: start; padding-block-start: 16%; }
+.ip-book:not(.is-vertical).title-series-international .ip-t-main { font-size: 2.35em; letter-spacing: 0; }
+.ip-book:not(.is-vertical).title-series-eastasia .ip-title { padding-block-start: 20%; }
+.ip-book:not(.is-vertical).title-series-eastasia .ip-t-main { font-weight: 500; letter-spacing: .1em; }
+.ip-book:not(.is-vertical).title-series-applied .ip-title { align-items: flex-start; text-align: start; padding-block-start: 12%; }
+.ip-book:not(.is-vertical).title-series-applied .ip-t-main { border-inline-start: 1.5pt solid currentColor; padding-inline-start: .5em; }
+.ip-book:not(.is-vertical).title-series-signature .ip-title { padding-block-start: 26%; }
+.ip-book:not(.is-vertical).title-series-signature .ip-t-main { font-weight: 500; letter-spacing: .06em; }
+.ip-book:not(.is-vertical) .ip-title.ip-title-preliminary { padding-block-start: 26%; }
+.ip-book:not(.is-vertical) .ip-title-preliminary .ip-t-main { font-size: 1.65em; border: 0; padding: 0; }
+.ip-book:not(.is-vertical) .ip-title-series .ip-t-main { font-size: 1.4em; font-weight: 500; }
+.ip-book:not(.is-vertical) .ip-title-volume .ip-t-main { font-size: 2em; }
+.ip-book.is-vertical .ip-title-preliminary .ip-t-main { font-size: 1.65em; }
