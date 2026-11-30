@@ -1166,3 +1166,19 @@
 .ip-plate-record > div { padding-block: .38em; border-block-end: .35pt solid currentColor; overflow-wrap: anywhere; }
 .ip-plate-record dt { font-weight: 600; font-family: var(--f-head); }
 .ip-plate-record dd { margin: .12em 0 0; text-indent: 0; }
+
+/* Repeated editorial headings are measured inside the first continued
+ * paragraph on a physical page, including vertical writing. */
+.ip-box-continued {
+  display: block;
+  font-family: var(--f-head);
+  font-size: .88em;
+  font-weight: 600;
+  line-height: 1.45;
+  text-indent: 0;
+  text-align: start;
+  margin-block-end: .35em;
+  border-block-end: .35pt solid currentColor;
+  padding-block-end: .25em;
+  overflow-wrap: anywhere;
+}
