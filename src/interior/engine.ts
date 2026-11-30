@@ -17,7 +17,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
-import { resolveEditorialGrid, resolveModularGrid } from './masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
@@ -852,6 +852,31 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return true;
   };
 
+
+  /** Author-selected track range; first pilot supports a measured page-top
+   * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
+  const placeTrackFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    if (!b.tracks) return false;
+    const grid = m.modularGrid;
+    const rect = grid?.ok ? moduleSpanRect(grid.grid.tracks, b.tracks) : undefined;
+    const fallback = () => {
+      warnings.push(`「${c.title}」指定圖像軌道無法套用；保留原正文圖像。`);
+      return false;
+    };
+    if (!rect || page.kind !== 'body' || spanQueue.length || deferred.length || blockNoteIds(b).length) return fallback();
+    const raw = sliceOf(b, 0, Infinity, false, false);
+    const html = `<div class="ip-module-band"><div class="ip-module-figure" data-track-start="${b.tracks.start + 1}" data-track-count="${b.tracks.count}" style="grid-column:${b.tracks.start + 1} / span ${b.tracks.count};--span-image-width:${b.width ?? 100}%">${raw.html}</div></div>`;
+    const probe = m.append(m.span, html);
+    const height = m.blockSize(probe);
+    probe?.remove();
+    if (!height || height > m.bodySize - m.lineH * 3) return fallback();
+    // Keep manuscript order rather than queueing the figure past later text.
+    if (!pageEmpty() || page.span) startPage(false);
+    page.span = html;
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+    return true;
+  };
+
   const placeSplittable = (b: Block) => {
     const n = blockUnits(b);
     let from = 0;
@@ -952,6 +977,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
       return;
     }
+    if (b.type === 'figure' && b.tracks && placeTrackFigure(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);
