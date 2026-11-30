@@ -363,7 +363,7 @@ export type RunningHead = 'both' | 'chapter' | 'none';
 /** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
 export interface InteriorLayout {
   template: string;
-  /** 缺省為既有排印規則；2 由書稿明示選用。 */
+  /** 目前統一使用 2.0；保留欄位供舊書稿讀取，缺省亦按新版排印。 */
   masterRevision?: 2;
   bodyFont: FontRole;
   headFont: FontRole;
@@ -379,6 +379,8 @@ export interface InteriorLayout {
   columns: 1 | 2;
   /** 每章從右頁（奇數頁）開始 */
   chapterRecto: boolean;
+  /** 新版母版章首：獨立圖版頁（預設）或章題與正文同頁。 */
+  chapterOpening?: 'dedicated' | 'inline';
   chapterNumbering: ChapterNumbering;
   /** 正文小標自動編號：第一節、一、（一） */
   headingNumbers: boolean;
@@ -394,7 +396,11 @@ export interface InteriorLayout {
   /** 正文頁碼用阿拉伯數字（預設）或小寫羅馬數字；書前一律羅馬數字 */
   folioStyle?: 'arabic' | 'roman';
   /** 編首頁版式：置中（版心三分之一處）、頂部、半頁、靠左、大字編號 */
-  partStyle?: 'center' | 'top' | 'half' | 'left' | 'number';
+  partStyle?: 'auto' | 'center' | 'top' | 'half' | 'left' | 'number';
+  /** Optional independent part recto preference; otherwise inherit chapterRecto. */
+  partRecto?: boolean;
+  /** Start ordinary prose after a dedicated chapter opening on a recto leaf. */
+  chapterTextRecto?: boolean;
   /** 編首語（編名後的文字）與編名同頁或另起一頁 */
   partIntro?: 'same' | 'next';
   /** 編首頁印頁碼（預設不印，但照樣計數） */
@@ -469,6 +475,10 @@ export interface IndexSettings {
 /** 書前頁與目錄。 */
 export interface FrontMatter {
   titlePage: boolean;
+  /** Optional print-only preliminary recto leaves; absent in older projects. */
+  halfTitle?: boolean;
+  seriesTitle?: string;
+  volumeTitlePage?: boolean;
   colophon: boolean;
   toc: boolean;
   /** 目錄收到第幾級標題：1 只有章名，2 含節，3 含小節 */

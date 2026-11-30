@@ -13,7 +13,7 @@ import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
-import { folioList, parseTerms } from '../interior/indexer';
+import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
@@ -722,6 +722,8 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
   return (
     <fieldset className="group">
       <legend className="group-title">章首</legend>
+      {hasArt && <Segmented label="章首起排" value={l.chapterOpening ?? 'dedicated'} options={[['dedicated', '獨立章首頁'], ['inline', '章題與正文同頁']]} onChange={(v) => editInterior('layout.chapterOpening', (it) => { if (v === 'dedicated') delete it.layout.chapterOpening; else it.layout.chapterOpening = v; })} />}
+      {hasArt && l.chapterOpening==='inline' && <p className="field-hint">同頁起排不使用獨立圖版；保留母版文字排印規則。</p>}
       <div className="field-pair">
         <NumberInput name="layout.chapterLabelSize" label="章號字號" unit="pt" value={l.chapterLabelSize ?? sizes.label} step={0.5} min={CHAPTER_SIZE.label.min} max={CHAPTER_SIZE.label.max}
           onChange={(v) => editInterior('layout.chapterLabelSize', (it) => { it.layout.chapterLabelSize = v; })} hint={`「第一章」；母版預設 ${sizes.label} pt`} />
@@ -840,10 +842,8 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, masterRevision: it.layout.masterRevision }; })}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, masterRevision: l.masterRevision }; })} />
-        <Toggle label="試用 2.0 正文排印" checked={l.masterRevision === 2} onChange={(on) => set('masterRevision', on ? 2 : undefined)}
-          hint="依母版套用段落、節標題、引文、頁下注、書眉及雙欄欄距。變更會重新分頁。" />
+          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
       <OpeningSettings interior={interior} size={size} />
       <fieldset className="group">
@@ -892,12 +892,14 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
+        {usesMasterOpening(l) && l.chapterOpening!=='inline' && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>
       <Fold id="layout.parts" title="編首頁">
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
-        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
+        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依母版系列自動設計'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
+        <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
         <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { if (v === 'same') delete it.layout.partIntro; else it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
       </Fold>
@@ -991,7 +993,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
     <>
       <fieldset className="group">
         <legend className="group-title">書前頁</legend>
-        <Toggle label="扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
+        <Toggle label="半扉頁" checked={f.halfTitle === true} onChange={(v) => setFront('halfTitle', v)} hint="僅列主書名；獨立奇數頁，背面留白" />
+        <TextInput name="front.seriesTitle" label="叢書名稱（選填）" value={f.seriesTitle ?? ''} onChange={(v) => setFront('seriesTitle', v)} />
+        {multi && <Toggle label="獨立分冊扉頁" checked={f.volumeTitlePage === true} onChange={(v) => setFront('volumeTitlePage', v)} hint="使用現有分冊名稱；沒有分冊名稱時不新增頁面" />}
+        <Toggle label="正扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
         <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在頂列的「版權頁」頁面填寫" />
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
         {f.toc && (
@@ -1109,7 +1114,7 @@ function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string)
     <>
       <label className="field-label" htmlFor="ix-terms">自動標記的詞表</label>
       <textarea id="ix-terms" className="input ix-terms" spellCheck={false} rows={8} value={text}
-        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n陶淵明 → 陶潛'}
+        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n改革!農村改革!土地制度\n陶淵明 → 陶潛\n改革 ⇒ 治理'}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => { if (text !== latest.current) { latest.current = text; onCommit(text); } }} />
     </>
@@ -1128,7 +1133,11 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
   const r = ts.result;
   const groups = r?.index ?? [];
   const en = isEnglishLayout(interior.layout);
-  const entries = groups.reduce((n, g) => n + g.entries.reduce((k, e) => k + 1 + e.subs.length, 0), 0);
+  const flatten=(nodes:IndexNode[],depth=1,parent=''): {node:IndexNode;depth:number;key:string}[]=>nodes.flatMap(node=>{
+    const key=parent+node.term;
+    return [{node,depth,key},...flatten(node.subs??[],depth+1,key+'!')];
+  });
+  const entries=groups.reduce((n,g)=>n+flatten(g.entries).length,0);
   const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
   const terms = parseTerms(ix.terms);
   // 詞表裡在本冊找不到的詞
@@ -1168,7 +1177,7 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
           <section className="group">
             <h2 className="group-title">標記詞條</h2>
             <TermsEditor value={ix.terms} onCommit={onCommit} />
-            <p className="note">詞表裡的詞會在全書正文、標題、圖表說明與注釋中自動標記，不改動稿件。「別名 = 索引詞」把別名歸到同一條；「主詞!子詞」排成子條目；「甲 → 乙」產生「甲{"\u3000"}見乙」的參見條目；# 開頭為備註。</p>
+            <p className="note">詞表裡的詞會在全書正文、標題、圖表說明與注釋中自動標記，不改動稿件。「別名 = 索引詞」把別名歸到同一條；「主詞!子詞!細目」排成多級條目；「甲 → 乙」為參見；「甲 ⇒ 乙」為另見，保留頁碼；# 開頭為備註。</p>
             <details className="md-help">
               <summary>在稿件裡手動標記</summary>
               <dl>
@@ -1196,13 +1205,12 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
                   {groups.map((g) => (
                     <div key={g.label} className="ix-group">
                       <p className="ix-g">{g.label}</p>
-                      {g.entries.map((e) => (
-                        <div key={e.term}>
-                          <p className="ix-e"><span>{e.term}</span>{e.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(e.hits, { en, volumeLabel: label }) }} />}{e.see && <span className="muted">{en ? 'see ' : '見'}{e.see}</span>}</p>
-                          {e.subs.map((sub) => (
-                            <p key={sub.term} className="ix-e is-sub"><span>{sub.term}</span>{sub.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(sub.hits, { en, volumeLabel: label }) }} />}{sub.see && <span className="muted">{en ? 'see ' : '見'}{sub.see}</span>}</p>
-                          ))}
-                        </div>
+                      {flatten(g.entries).map(({node,depth,key})=>(
+                        <p key={key} className={'ix-e'+(depth>1?' is-sub':'')} style={{paddingInlineStart: depth>1?Math.min(depth-1,3)*1.1+'em':undefined}}>
+                          <span>{node.term}</span>{node.hits.length>0&&<span className="num muted" dangerouslySetInnerHTML={{__html:folioList(node.hits,{en,volumeLabel:label})}}/>}
+                          {node.see&&<span className="muted">{en?'see ':interior.layout.script==='tc'?'參見':'参见'}{node.see.replaceAll('!','／')}</span>}
+                          {node.seeAlso?.length&&<span className="muted">{en?'see also ':'另見'}{node.seeAlso.map(t=>t.replaceAll('!','／')).join('；')}</span>}
+                        </p>
                       ))}
                     </div>
                   ))}

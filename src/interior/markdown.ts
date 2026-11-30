@@ -1,3 +1,4 @@
+import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
 /**
  * 內文用的 Markdown 解析：只做排書需要的子集，輸出排版引擎直接使用的區塊。
  *
@@ -31,8 +32,10 @@ export interface Run {
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
+export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants' | 'research-model' | 'artwork-record' | 'edition-record';
+const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4,'research-model':4,'artwork-record':2,'edition-record':3};
 
-export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary';
+export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry';
 
 /** 學術區塊的名稱（稿件寫哪個詞就印哪個詞）。前四種依章編號。 */
 export const BOX_WORDS: Record<BoxKind, string[]> = {
@@ -46,15 +49,29 @@ export const BOX_WORDS: Record<BoxKind, string[]> = {
   note: ['說明', '说明', 'Note'],
   source: ['資料來源', '资料来源', 'Source'],
   exercise: ['課後練習', '课后练习', '練習', '练习', '思考題', '思考题', 'Exercises', 'Exercise'],
+  'policy-brief': ['政策摘要', 'Policy brief'],
+  'legal-provision': ['法條', '法条', 'Legal provision'],
+  judgment: ['判例', '裁判要旨', 'Judgment'],
+  'historical-source': ['史料', 'Historical source'],
+  apparatus: ['校勘記', '校勘记', 'Critical apparatus'],
+  'learning-objective': ['學習目標', '学习目标', 'Learning objectives'],
+  'catalogue-entry': ['作品著錄', '作品著录', 'Catalogue entry'],
   summary: ['章末總結', '章末总结', '本章小結', '本章小结', '本章總結', '本章总结', 'Summary'],
 };
-export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis'];
+export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis', 'catalogue-entry'];
 /** ::: {.theorem} 寫法沒有寫出名稱時用的預設名稱（繁、簡、英） */
 export const BOX_DEFAULT: Record<BoxKind, [string, string, string]> = {
   definition: ['定義', '定义', 'Definition'], theorem: ['定理', '定理', 'Theorem'], proposition: ['命題', '命题', 'Proposition'],
   hypothesis: ['研究假設', '研究假设', 'Hypothesis'], proof: ['證明', '证明', 'Proof'], case: ['案例', '案例', 'Case'],
   editor: ['編者按', '编者按', "Editor's note"], note: ['說明', '说明', 'Note'], source: ['資料來源', '资料来源', 'Source'],
   exercise: ['練習', '练习', 'Exercises'], summary: ['本章小結', '本章小结', 'Summary'],
+  'policy-brief': ['政策摘要','政策摘要','Policy brief'],
+  'legal-provision': ['法條','法条','Legal provision'],
+  judgment: ['判例','判例','Judgment'],
+  'historical-source': ['史料','史料','Historical source'],
+  apparatus: ['校勘記','校勘记','Critical apparatus'],
+  'learning-objective': ['學習目標','学习目标','Learning objectives'],
+  'catalogue-entry': ['作品著錄','作品著录','Catalogue entry'],
 };
 
 export interface BoxInfo {
@@ -69,16 +86,21 @@ export interface BoxInfo {
   label?: string;
 }
 
-export type Block =
+export interface PlateRecord { kind: 'artwork' | 'facsimile'; rows: [Run[],Run[]][] }
+
+export type Block = (
+  | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
+  | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
+  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
   | { type: 'math'; tex: string; id?: string; label?: string }
   | { type: 'rule' }
-  | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean };
+  | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean }
+) & { editorialGroup?: number; editorialKind?: BoxKind };
 
 export interface ParsedChapter {
   title: Run[];
@@ -94,6 +116,7 @@ export interface ParsedChapter {
 interface InlineCtx {
   notes: Map<string, Run[]>;
   inlineCount: { n: number };
+  boxCount?: number;
 }
 
 type Flags = Omit<Run, 't' | 'fn' | 'br' | 'ix'>;
@@ -421,6 +444,16 @@ function splitRow(line: string): string[] {
   return cells;
 }
 
+/** Author-facing syntax is one-based: tracks=3:8 means tracks 3 through 10. */
+export function figureSpread(attrs: string | undefined): boolean {
+  return /(?:^|[\s{])spread\s*=\s*["']?true(?:["']|[\s}]|$)/i.test(attrs ?? '');
+}
+
+export function figureTrackSpan(attrs: string | undefined): { start: number; count: number } | undefined {
+  const match = attrs && /(?:^|[\s{])tracks\s*=\s*["']?(\d{1,3}):(\d{1,3})(?:["']|[\s}]|$)/i.exec(attrs);
+  return match ? { start: Number(match[1]) - 1, count: Number(match[2]) } : undefined;
+}
+
 function figureWidth(attrs: string | undefined): number | undefined {
   const m = attrs && /width\s*=\s*["']?(\d{1,3})%/.exec(attrs);
   if (!m) return undefined;
@@ -597,7 +630,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const captionRuns = parseInline(caption, ctx);
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        const tracks = figureTrackSpan(fig[4]);
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
@@ -682,6 +716,86 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       for (const b of parseBlocks(inner, ctx, undefined, true)) blocks.push(b.type === 'para' && !b.role ? { ...b, role } : b);
       continue;
     }
+    // Explicit parallel pair: two non-empty plain-text paragraphs separated by ::: translation.
+    // Invalid/mixed syntax is left to ordinary parsing, not silently discarded.
+    if (/^:::\s*(?:parallel|對照|对照|facing|對頁|对页)\s*$/i.test(line)) {
+      const end = lines.findIndex((l, j) => j > i && DIV_CLOSE.test(l.trim()));
+      const inner = end > i ? lines.slice(i + 1, end) : [];
+      const split = inner.findIndex(l => /^:::\s*(?:translation|譯文|译文)\s*$/i.test(l.trim()));
+      const left = inner.slice(0, split).join(' ').trim();
+      const right = inner.slice(split + 1).join(' ').trim();
+      const plainSide = (part: string[]) => part.every(l => !/^\s*(?:#{1,6}\s|:::|!\[|\||```|~~~|\$\$|>|[-*+]\s|\d+[.)]\s|\[\^[^\]]+\]:)/.test(l));
+      if (split > 0 && left && right && plainSide(inner.slice(0, split)) && plainSide(inner.slice(split + 1))) {
+        flushPara();
+        blocks.push({ type: 'parallel', left: parseInline(left, ctx), right: parseInline(right, ctx), ...(/^:::\s*(?:facing|對頁|对页)\s*$/i.test(line) ? { facing: true } : {}) });
+        i = end;
+        continue;
+      }
+    }
+    // One explicitly associated figure and two-column descriptive records.
+    const plate = /^:::\s*(artwork-plate|facsimile-plate|藝術圖版|艺术图版|史料圖版|史料图版)(?:\s+(.*))?$/i.exec(line);
+    if (plate) {
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end).filter(l=>l.trim());
+      const fig=FIGURE.exec(inner[0]?.trim()??'');
+      const rows=inner.slice(1).map(splitRow);
+      const valid=end>=0&&!!fig&&rows.length>0&&inner.slice(1).every(l=>l.trim().startsWith('|'))&&rows.every(row=>row.length===2&&row[0]&&!TABLE_SEP.test(row.join('|')));
+      flushPara();
+      if(valid&&fig){
+        const title=takeAnchor(plate[2]??'');
+        const kind=/^(?:artwork-plate|藝術圖版|艺术图版)$/i.test(plate[1]!)?'artwork':'facsimile';
+        const alt=fig[1]??'';
+        const caption=parseInline(title.text ? [title.text,fig[3]].filter(Boolean).join(' — ') : fig[3]||alt,ctx);
+        const id=title.id??attrAnchor(fig[4]);
+        blocks.push({type:'figure',src:fig[2]!,caption,alt,width:figureWidth(fig[4]),...(id?{id}:{}),record:{kind,rows:rows.map(row=>[parseInline(row[0]!,ctx),parseInline(row[1]!,ctx)])}});
+      }else{
+        for(const source of [raw,...inner])if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+      }
+      i=end<0?lines.length:end;
+      continue;
+    }
+    const model = /^:::\s*(?:model-diagram|研究路徑圖|研究路径图)(?:\s+(.*))?$/i.exec(line);
+    if (model) {
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end);
+      const graph=end>=0?parseResearchDiagram(inner):undefined;
+      flushPara();
+      if(graph){
+        const title=takeAnchor(model[1]??'');
+        blocks.push({type:'diagram',graph,caption:parseInline(title.text,ctx),...(title.id?{id:title.id}:{})});
+      }else{
+        for(const source of [raw,...inner])if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+      }
+      i=end<0?lines.length:end;
+      continue;
+    }
+    // Explicit structured data tables: exact row arity, author-provided
+    // labels and source order. Malformed data stays visible rather than
+    // being truncated by the ordinary Markdown table parser.
+    const structured = /^:::\s*(policy-matrix|timeline|variants|research-model|artwork-record|edition-record|政策矩陣|政策矩阵|歷史年表|历史年表|異文表|异文表|研究模型|作品資料|作品资料|版本資料|版本资料)(?:\s+(.*))?$/i.exec(line);
+    if (structured) {
+      const aliases: Record<string,StructuredTableKind> = {'政策矩陣':'policy-matrix','政策矩阵':'policy-matrix','歷史年表':'timeline','历史年表':'timeline','異文表':'variants','异文表':'variants','研究模型':'research-model','作品資料':'artwork-record','作品资料':'artwork-record','版本資料':'edition-record','版本资料':'edition-record'};
+      const word=structured[1]!.toLowerCase();
+      const kind=aliases[word]??word as StructuredTableKind;
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end).filter(l=>l.trim());
+      const count=STRUCTURED_TABLE_COLUMNS[kind];
+      const cells=inner.map(splitRow);
+      const valid=end>=0 && inner.length>=3 && inner.every(l=>l.includes('|')) && TABLE_SEP.test(inner[1]!) &&
+        cells.every(row=>row.length===count) && cells[0]!.every(Boolean);
+      flushPara();
+      if(valid){
+        const title=takeAnchor(structured[2]??'');
+        blocks.push({type:'table',structured:kind,head:cells[0]!.map(c=>parseInline(c,ctx)),rows:cells.slice(2).map(row=>row.map(c=>parseInline(c,ctx))),align:Array<Align>(count).fill('left'),caption:parseInline(title.text,ctx),...(title.id?{id:title.id}:{})});
+      }else{
+        // Explicitly show invalid input line by line, preserving every cell.
+        for(const source of [raw,...lines.slice(i+1,end<0?lines.length:end)]) {
+          if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+        }
+      }
+      i=end<0?lines.length:end;
+      continue;
+    }
     // 學術區塊：::: 定理 … :::，段落帶上區塊資訊，照一般段落分頁
     const box = !DIV_CLOSE.test(line) ? boxOpen(line) : null;
     if (box) {
@@ -698,17 +812,21 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const parsed = parseBlocks(inner, ctx, undefined, true);
       while (parsed.length && isBlank(parsed[0]!)) parsed.shift();
       while (parsed.length && isBlank(parsed[parsed.length - 1]!)) parsed.pop();
-      const paras = parsed.filter((b) => b.type === 'para');
-      if (!paras.length) parsed.unshift({ type: 'para', runs: [] });
+      const mixed=parsed.some(b=>b.type!=='para');
+      if (!parsed.length || parsed[0]!.type!=='para') parsed.unshift({ type: 'para', runs: [] });
+      const group = mixed ? (ctx.boxCount=(ctx.boxCount??0)+1) : undefined;
+      const membership = group===undefined?{}:{editorialGroup:group,editorialKind:box.kind};
       const info = { kind: box.kind, word: box.word };
-      const title = box.title ? parseInline(box.title, ctx) : undefined;
+      const id = ANCHOR_TAIL.exec(box.title)?.[1];
+      const titleText = box.title.replace(ANCHOR_TAIL,'').trim();
+      const title = titleText ? parseInline(titleText, ctx) : undefined;
       let seen = 0;
       const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
-      for (const b of parsed) {
-        if (b.type !== 'para') { blocks.push(b); continue; }
-        if (isBlank(b)) { blocks.push({ ...b, box: { ...info } }); continue; }
+      for (const [position,b] of parsed.entries()) {
+        if (b.type !== 'para') { blocks.push({ ...b,...membership }); continue; }
+        if (isBlank(b)) { blocks.push({ ...b,...membership, box: { ...info } }); continue; }
         seen++;
-        blocks.push({ ...b, box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
+        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
       }
       continue;
     }

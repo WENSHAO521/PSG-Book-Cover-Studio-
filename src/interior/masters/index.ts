@@ -9,6 +9,8 @@ import type { InteriorLayout } from '../../core/types';
 import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
+import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
+import { approvedArtworkFor } from './approvedArtwork';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -35,15 +37,15 @@ export const isMasterId = (id: string) => ENTRY.has(id);
 export const masterEntry = (id: string): CatalogEntry | undefined => ENTRY.get(id);
 export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
 
-/** 只在已選用新版規則的書稿採用母版雙欄欄距。 */
+/** 母版雙欄欄距。 */
 export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
   const spec = SPECS[layout.template];
-  return layout.masterRevision === 2 && layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
+  return layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
 }
 
 /** 手動換成黑體／楷體時使用所選字族的常規字重。 */
 export function masterBodyWeight(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'bodyFont'>): 300 | 400 {
-  return layout.masterRevision === 2 && layout.bodyFont === 'serif' && SPECS[layout.template]?.body.font === 'serif-light' ? 300 : 400;
+  return layout.bodyFont === 'serif' && SPECS[layout.template]?.body.font === 'serif-light' ? 300 : 400;
 }
 
 /** 章首構圖參數 */
@@ -120,13 +122,16 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
   const custom = set?.mode === 'custom' && image;
+  const approved = custom ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
   const inner = custom
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
-    : artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" style="${style}">${inner}</div>`;
+    : approved
+      ? `<img src="${escAttr(approved.url)}" alt="" data-source-object="${approved.candidate.objectId}" style="width:100%;height:100%;display:block;object-fit:${approved.candidate.fit}">`
+      : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {
@@ -253,6 +258,12 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
   const html = layoutDeco(id, num, label).map((p) => (typeof p === 'string' ? p : slotHTML(p, set, image))).join('');
   return `<div class="psg-deco k-${L.kind}" aria-hidden="true">${html}</div>`;
 }
+
+/** Approved source for the default opening, if a locally reviewed image exists. */
+export const approvedOpeningArtwork = (id: string) => {
+  const slot = openingOf(id)?.art;
+  return slot ? approvedArtworkFor(slot) : undefined;
+};
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
 export function openingArtFrame(id: string, page: { width: number; height: number }, scale = 100): { w: number; h: number } | undefined {

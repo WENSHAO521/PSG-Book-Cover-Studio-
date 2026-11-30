@@ -1,18 +1,19 @@
 import { expect, test } from '@playwright/test';
 
-/** 第一階段美術樣張庫：48 款都列出，48 款各有 4 組對頁，版面文字是真實文字。 */
+/** 2.0 gallery: every identity selectable, actual pages instead of 192 hand-built mock spreads. */
 test('PSG Editorial Masters 樣張庫', async ({ page }) => {
+  test.setTimeout(120_000);
   await page.goto('/masters/');
-  await expect(page.locator('body[data-ready="1"]')).toBeAttached({ timeout: 60_000 });
-  await expect(page.locator('article.m-full')).toHaveCount(48);
-    await expect(page.locator('article.m-full .spread')).toHaveCount(192);
-  // 章名是可選取的文字，不是圖片
-  await expect(page.locator('#psg-wenheng .op-wenheng h1')).toContainText('制度文本的');
-  // 插畫為 PSG 原創程序插畫，不留待補框
-  expect(await page.locator('.art[data-art]').count()).toBeGreaterThanOrEqual(35);
-  await expect(page.locator('.asset[data-asset]')).toHaveCount(0);
-  // 系列篩選
-  await page.getByRole('button', { name: '特色出版' }).click();
-  await expect(page.locator('section.series[data-series="classic"]')).toBeHidden();
-  await expect(page.locator('section.series[data-series="signature"]')).toBeVisible();
+  await expect(page.locator('body[data-ready="1"]')).toBeAttached({ timeout: 60000 });
+  await expect(page.locator('button[data-master]')).toHaveCount(48);
+  const ids = await page.locator('button[data-master]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-master')));
+  expect(new Set(ids).size).toBe(48);
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-wenheng');
+  await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
+  await expect(page.locator('#proof-output .psg-art[data-art]')).toBeVisible();
+  await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
+  await page.locator('button[data-master="psg-ink-landscape"]').click();
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-ink-landscape', { timeout: 60000 });
+  await expect(page.locator('button[data-master="psg-ink-landscape"]')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
 });

@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const revision of [1, 2] as const) {
+for (const revision of [2] as const) {
   test('正文第 ' + revision + ' 版：48 款使用相同稿件的黑白比較', async ({ page }, info) => {
     test.setTimeout(120_000);
     await page.goto('/');
@@ -77,10 +77,12 @@ for (const revision of [1, 2] as const) {
           const probe = measurer.frames[0]!;
           measurer.append(probe, '<p class="ip-p">同一段落。</p><p class="ip-p">相鄰段落。</p><h3 class="ip-h ip-h2">節標題</h3>');
           const proseStyle = getComputedStyle(probe.children[1]!);
+          const design = book.classList.contains('psg-design-r2');
+          const renderedDesign = [...book.classList].filter(c => c.startsWith('ed-')).join('|');
           const headingStyle = getComputedStyle(probe.children[2]!);
           const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign].join('|');
           rows.push({
-            id, name, no, fingerprint, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
+            id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
             base: masterBase(id, false), verticalBase: masterBase(id, true),
             specFont: spec.body.font, bodyFont: layout.bodyFont, lineHeight: style.lineHeight,
             width: bodyBox.clientWidth, height: bodyBox.clientHeight,
@@ -106,6 +108,8 @@ for (const revision of [1, 2] as const) {
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
     expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 : 0);
     if (revision === 2) expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
+    expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 : 0);
+    if (revision === 2) expect(rows.every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();
     await info.attach('editorial-v' + revision + '-normal-body.png', { body: screenshot, contentType: 'image/png' });
@@ -122,7 +126,7 @@ for (const revision of [1, 2] as const) {
   });
 }
 
-test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原有版式決定', async ({ page }) => {
+test('母版 2.0 預設套用欄距與細宋，讀檔統一升級', async ({ page }) => {
   await page.goto('/');
   const results = await page.evaluate(async ({ engineURL, interiorURL, fontsURL }) => {
     const { Measurer, loadFonts, PX_PER_MM } = (await import(engineURL)) as typeof import('../src/interior/engine');
@@ -155,14 +159,14 @@ test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原�
   }, {
     engineURL: '/src/interior/engine.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
   });
-  expect(results.oldVersion).toBeUndefined();
+  expect(results.oldVersion).toBe(2);
   expect(results.version).toBe(2);
-  expect(results.v1.gap).toBeCloseTo(6);
+  expect(results.v1.gap).toBeCloseTo(7);
   expect(results.v2.gap).toBeCloseTo(7);
-  expect(results.v2.frame).toBeLessThan(results.v1.frame);
+  expect(results.v2.frame).toBeCloseTo(results.v1.frame);
   expect(results.light.weight).toBe('300');
   expect(results.light.family).toContain('PSG Noto Serif SC');
-  expect(results.originalLight.weight).toBe('400');
-  expect(results.originalLight.family).not.toContain('PSG Noto Serif SC');
+  expect(results.originalLight.weight).toBe('300');
+  expect(results.originalLight.family).toContain('PSG Noto Serif SC');
   expect(results.faces).toBe(true);
 });

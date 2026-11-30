@@ -1,9 +1,11 @@
-import { parseChapter, type Run } from './markdown';
+import { parseChapter, figureTrackSpan, figureSpread, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
-import { usesMasterOpening, type PageSize } from './engine';
-import { artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { asymmetricGrid, modularGrid, usesMasterOpening, type PageSize } from './engine';
+import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
+import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
@@ -23,17 +25,26 @@ const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{
 const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
 
 /** 稿件裡引用的圖片（含寬度百分比）。 */
-export function figureRefs(md: string): { src: string; width: number }[] {
-  const out: { src: string; width: number }[] = [];
-  for (const m of md.matchAll(FIG)) out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100) });
+type FigureRef = { src: string; width: number; spread?: boolean; tracks?: { start: number; count: number } };
+export function figureRefs(md: string): FigureRef[] {
+  const out: FigureRef[] = [];
+  for (const m of md.matchAll(FIG)) {
+    const tracks = figureTrackSpan(m[2]);
+    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}) });
+  }
   for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
   return out;
 }
 
 /** 圖片在版面上的寬度（毫米），以版心寬乘上指定百分比估算。 */
-const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number) => {
+const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number, tracks?: FigureRef['tracks']) => {
   const text = size.width - layout.marginInner - layout.marginOuter;
-  const col = layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
+  const modular = modularGrid(layout, size);
+  const asym = asymmetricGrid(layout, size) ?? modular;
+  const span = tracks && modular?.ok ? moduleSpanRect(modular.grid.tracks, tracks) : undefined;
+  // Conservative estimate before final placement: use the widest possible flow.
+  const flowWidth = asym?.ok ? Math.max(...asym.grid.body.map(frame => frame.width)) : layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
+  const col = span ? Math.max(span.width, flowWidth) : flowWidth;
   return Math.max(10, (col * Math.min(100, Math.max(10, pct))) / 100);
 };
 
@@ -55,13 +66,17 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {
     const title = chapterTitle(c.md) || '未命名章節';
+    const plateSources = new Set(parseChapter(c.md).blocks.flatMap(b=>b.type==='figure'&&b.record?[b.src]:[]));
     for (const ref of figureRefs(c.md)) {
       const img = findImage(images, ref.src);
       if (!img) {
         missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
         continue;
       }
-      const mm = printedWidth(layout, size, ref.width);
+      const normal = printedWidth(layout, size, ref.width, ref.tracks);
+      const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
+      const plateWidth = plateSources.has(ref.src) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
+      const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;
       lowRes.set(img.id, {
@@ -87,8 +102,9 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     for (const b of blocks) {
       if ('box' in b && b.box?.title) scan(b.box.title);
       if (b.type === 'math') list.push([b.tex, true]);
+      else if (b.type === 'parallel') { scan(b.left); scan(b.right); }
       else if (b.type === 'para' || b.type === 'heading') scan(b.runs);
-      else if (b.type === 'figure') scan(b.caption);
+      else if (b.type === 'figure' || b.type === 'diagram') { scan(b.caption); if(b.type==='figure'&&b.record)for(const row of b.record.rows)for(const cell of row)scan(cell); }
       else if (b.type === 'table') {
         scan(b.caption);
         b.head?.forEach(scan);
@@ -115,6 +131,20 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
 
+  // The default local museum artwork must meet the actual selected trim, not merely its original slot.
+  if (art?.mode !== 'off' && usesMasterOpening(layout) && !(art?.mode === 'custom' && art.imageId && images.some(i => i.id === art.imageId))) {
+    const approved = approvedOpeningArtwork(layout.template);
+    const frame = openingArtFrame(layout.template, size, art?.scale ?? 100);
+    if (approved && frame) {
+      const ppi = artworkEffectivePpi(approved.source, { width: frame.w, height: frame.h }, approved.candidate.fit);
+      if (ppi === undefined || ppi < 300) out.push({
+        id: 'art-museum-ppi', severity: ppi === undefined || ppi < 150 ? 'error' : 'warning',
+        title: '館藏章首插畫的有效解析度不足',
+        detail: `${approved.candidate.artist} — ${approved.candidate.title}（The Met #${approved.candidate.objectId}），目前約 ${ppi === undefined ? '無法計算' : Math.floor(ppi)} ppi。請縮小插畫或選擇更高解析度的自訂圖片。`,
+      });
+    }
+  }
+
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   const unused = images.filter((i) => !used.has(i.id));
@@ -124,7 +154,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
 
   if (result) {
     result.pages.forEach((p, i) => {
-      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: '圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
+      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':p.kind==='opening'?'編章首頁內容超出可用範圍，請檢查標題、圖表、字號及版心。':p.kind==='index'||p.kind==='index-first'?'索引詞條超出版心，請精簡詞條、增加欄寬或改用單欄。':p.kind==='toc'||p.kind==='toc-first'?'目錄條目超出版心，請調整長標題、字號或開本。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
     });
     let run = 0;
     result.pages.forEach((p, i) => {

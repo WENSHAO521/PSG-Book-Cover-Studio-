@@ -822,7 +822,7 @@
 .ip-book.is-vertical.part-top .ip-chead.kind-part { padding-inline-start: 3em; }
 .ip-book.is-vertical.part-half .ip-chead.kind-part { padding-inline-start: 2em; padding-inline-end: 2em; margin-inline-end: 4mm; border-inline-end: var(--hair) solid var(--ink); }
 .ip-toc.is-part { margin-top: 0.9em; font-family: var(--f-head); font-weight: 900; letter-spacing: 0.1em; }
-.ip-toc.is-part .ip-toc-d, .ip-toc.is-part .ip-toc-p { visibility: hidden; }
+.ip-toc.is-part .ip-toc-p { font-weight: 600; letter-spacing: normal; }
 .ip-frame > .ip-toc.is-part:first-child { margin-top: 0; }
 /* 編之下的章節縮排一級；書前、書後資料與編同級 */
 .ip-toc.in-part.l1 { padding-left: 2em; }
@@ -932,3 +932,428 @@
 .ip-book.psg-editorial-body .kind-body .ip-notes { font-size: var(--ed-note-size); }
 .ip-book.psg-editorial-body .kind-body .ip-notes::before { inline-size: var(--ed-note-rule); }
 .ip-book.psg-editorial-body .kind-body > .ip-rh { border-block-end: var(--ed-head-rule); }
+
+/* R2 — ordinary body and contents, never the opening artwork.
+ * Shared by measurement, preview and print. Explicitly scoped to horizontal revision 2. */
+.ip-book.psg-design-r2 .kind-body .ip-frame > .ip-h2 {
+  padding: 0; border: 0; background: none; color: var(--ink);
+  font-variant-caps: normal; text-align: start; letter-spacing: 0.035em;
+}
+.ip-book.psg-design-r2.ed-sec-center .kind-body .ip-frame > .ip-h2 { text-align: center; letter-spacing: 0.12em; }
+.ip-book.psg-design-r2.ed-sec-rule .kind-body .ip-frame > .ip-h2 { border-block-end: 0.4pt solid currentColor; padding-block-end: 0.25em; }
+.ip-book.psg-design-r2.ed-sec-paired-rule .kind-body .ip-frame > .ip-h2 {
+  border-block: 0.35pt solid currentColor; padding-block: 0.38em; text-align: center; letter-spacing: 0.1em;
+}
+.ip-book.psg-design-r2.ed-sec-edge .kind-body .ip-frame > .ip-h2 { border-inline-start: 1.2pt solid currentColor; padding-inline-start: 0.6em; }
+.ip-book.psg-design-r2.ed-sec-band .kind-body .ip-frame > .ip-h2 {
+  border-block-end: 0.6pt solid currentColor; background: #f1f1ef; padding: 0.35em 0.5em;
+}
+.ip-book.psg-design-r2 .kind-body .ip-frame > .ip-h3 { font-style: normal; font-weight: 600; letter-spacing: 0.025em; }
+.ip-book.psg-design-r2.ed-sub-serif .kind-body .ip-frame > .ip-h3 { font-family: var(--f-body); }
+.ip-book.psg-design-r2.ed-sub-sans .kind-body .ip-frame > .ip-h3 { font-family: var(--f-sans); }
+.ip-book.psg-design-r2.ed-sub-kai .kind-body .ip-frame > .ip-h3 { font-family: var(--f-kai); font-weight: 400; }
+.ip-book.psg-design-r2 .kind-body .ip-fig img { border-radius: 0; }
+.ip-book.psg-design-r2.ed-cap-start .kind-body .ip-fig figcaption,
+.ip-book.psg-design-r2.ed-cap-start .kind-body .ip-tcap { text-align: start !important; }
+.ip-book.psg-design-r2.ed-cap-center .kind-body .ip-fig figcaption,
+.ip-book.psg-design-r2.ed-cap-center .kind-body .ip-tcap { text-align: center !important; }
+.ip-book.psg-design-r2 .kind-body .ip-tbl th { background: transparent; color: var(--ink); border-bottom: 0.5pt solid var(--ink); }
+.ip-book.psg-design-r2 .kind-body .ip-tbl tbody td { background: transparent; }
+.ip-book.psg-design-r2.ed-table-ruled .kind-body .ip-tbl tbody tr + tr { border-top: 0.3pt solid #a0a0a0; }
+.ip-book.psg-design-r2.ed-table-compact .kind-body .ip-tbl th,
+.ip-book.psg-design-r2.ed-table-compact .kind-body .ip-tbl td { padding-block: 0.18em; }
+.ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl th { background: #ededeb; }
+.ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl tbody tr:nth-child(even) td { background: #f7f7f6; }
+.ip-book.psg-design-r2 .kind-body > .ip-rh {
+  box-shadow: none; color: var(--ink); font-variant-caps: normal; font-weight: 400; letter-spacing: 0.08em;
+}
+.ip-book.psg-design-r2.ed-head-serif .kind-body > .ip-rh { font-family: var(--f-body); }
+.ip-book.psg-design-r2.ed-head-sans .kind-body > .ip-rh { font-family: var(--f-sans); }
+.ip-book.psg-design-r2.ed-head-kai .kind-body > .ip-rh { font-family: var(--f-kai); letter-spacing: 0.18em; }
+.ip-book.psg-design-r2.ed-head-mono .kind-body > .ip-rh { font-family: var(--f-mono); letter-spacing: 0; }
+.ip-book.psg-design-r2.ed-head-align-center .kind-body > .ip-rh { justify-content: center !important; }
+.ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-recto > .ip-rh { justify-content: flex-end !important; }
+.ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-verso > .ip-rh { justify-content: flex-start !important; }
+/* Top-outer folio shares the head band: retain centered heads to avoid overlap. */
+.ip-book.psg-design-r2.folio-top-outer .kind-body > .ip-rh { justify-content: center !important; }
+.ip-book.psg-design-r2:is(.ed-toc-grid,.ed-toc-quiet,.ed-toc-chart) :is(.kind-toc,.kind-toc-first) .ip-toc-d { background: none; border-block-end: .35pt dotted currentColor; opacity: .65; }
+.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-d { border-block-end-style: solid; }
+.ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc-d { opacity: .4; }
+.ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-bottom: 0.35pt solid currentColor; }
+.ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
+.ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc { line-height: 2; }
+.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: 0.4pt solid currentColor; padding-block-start: 0.35em; }
+.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
+
+/* Version 2 marginal notes: same in-flow grid for the measuring and output DOMs.
+ * The note cell is not a second body column; empty notes still reserve the rail. */
+.ip-book.psg-editorial-body .ip-page.kind-body > .ip-body.is-margin-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--margin-note-width);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: var(--margin-note-gap);
+}
+.ip-book.psg-editorial-body .ip-page.kind-body.is-verso > .ip-body.is-margin-notes {
+  grid-template-columns: var(--margin-note-width) minmax(0, 1fr);
+}
+.ip-book.psg-editorial-body .is-margin-notes > .ip-span { grid-column: 1 / -1; grid-row: 1; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-cols { grid-column: 1; grid-row: 2; min-width: 0; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-notes {
+  display: block; grid-column: 2; grid-row: 2; min-width: 0; min-height: 0;
+  margin: 0; padding: 0; align-self: stretch; overflow: hidden;
+}
+.ip-book.psg-editorial-body .is-verso .is-margin-notes > .ip-cols { grid-column: 2; }
+.ip-book.psg-editorial-body .is-verso .is-margin-notes > .ip-notes { grid-column: 1; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-notes::before { content: none; }
+.ip-book.psg-editorial-body .is-margin-notes .ip-note + .ip-note { margin-top: 0.5em; }
+
+/* R4 case rail: measured separately from main text and ordinary footnotes.
+ * Only chapters with eligible real manuscript boxes reserve this grid. */
+.ip-book.psg-editorial-body .ip-page.kind-body > .ip-body.is-case-rail {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) var(--case-width);
+  grid-template-rows: auto minmax(0,1fr) auto;
+  column-gap: var(--case-gap);
+}
+.ip-book.psg-editorial-body .ip-page.kind-body.is-verso > .ip-body.is-case-rail {
+  grid-template-columns: var(--case-width) minmax(0,1fr);
+}
+.ip-book.psg-editorial-body .is-case-rail > .ip-span { grid-column: 1 / -1; grid-row: 1; }
+.ip-book.psg-editorial-body .is-case-rail > .ip-cols { grid-column: 1; grid-row: 2; min-width: 0; }
+.ip-book.psg-editorial-body .is-case-rail > .ip-aside { grid-column: 2; grid-row: 2; min-width: 0; min-height: 0; overflow: hidden; container-type: inline-size; font-size: .9em; line-height: 1.6; }
+.ip-book.psg-editorial-body .is-verso .is-case-rail > .ip-cols { grid-column: 2; }
+.ip-book.psg-editorial-body .is-verso .is-case-rail > .ip-aside { grid-column: 1; }
+.ip-book.psg-editorial-body .is-case-rail > .ip-notes { grid-column: 1 / -1; grid-row: 3; }
+.ip-aside-block { display: flow-root; border-block-start: .7pt solid var(--accent); padding-block-start: .35em; }
+.ip-aside-block + .ip-aside-block { margin-block-start: 1em; }
+.ip-aside-block > .ip-p { text-indent: 0; overflow-wrap: anywhere; }
+.ip-aside-block > .ip-box { padding-inline: .45em; }
+.ip-aside-block > .ip-box:first-child { margin-block-start: 0; }
+.ip-case-anchor { margin: .15em 0 .35em; font-size: .85em; text-align: start; text-indent: 0; }
+.ip-case-anchor > a { color: var(--ink); text-decoration: underline; text-underline-offset: .15em; }
+
+/* Data Studies: one 7:5 proportional two-flow grid, same CSS for measurement
+ * and output. The divider follows the real gutter, not the page centre.
+ * Missing variables (narrow trim) preserve the equal-column fallback. */
+.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
+  grid-template-columns: minmax(0,var(--asym-first,1fr)) minmax(0,var(--asym-second,1fr));
+  background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat;
+}
+.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+
+/* Maritime: twelve actual tracks, with 8+4 spans. Equal-column fallback
+ * when the geometry is rejected; no change to TOC or opening grids. */
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
+  grid-template-columns: var(--module-tracks,repeat(2,minmax(0,1fr)));
+  column-gap: var(--module-gap,var(--col-gap,6mm));
+  background: linear-gradient(#d2d2d2,#d2d2d2) var(--module-rule,50%) center / .4pt 100% no-repeat;
+}
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:first-child { grid-column: var(--module-first,auto); }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+
+/* Explicit figure bands use the same twelve-track grid as the body. The
+ * band consumes page height; body text continues underneath, not beside it. */
+.ip-module-band {
+  display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
+  column-gap: var(--module-gap,6mm); align-items: start; margin-block-end: .5em;
+}
+.ip-module-figure { min-width: 0; display: flow-root; }
+.ip-module-figure > .ip-fig { margin-block-start: 0; }
+.ip-module-figure > .ip-fig img {
+  width: var(--span-image-width,100%) !important;
+  height: auto; max-height: calc((var(--ph) - var(--mt) - var(--mb)) * .6);
+  object-fit: contain;
+}
+
+/* Comparative paired text: synchronized paragraph tops in full-width bands.
+ * Each band is measured before pagination; ordinary text resumes beneath. */
+.ip-parallel-band { display: flow-root; margin-block-end: .65em; }
+.ip-parallel-band .ip-parallel-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: var(--col-gap,7mm); align-items: start; border-block-start: .35pt solid currentColor; padding-block-start: .45em; }
+.ip-parallel-side { min-width: 0; overflow-wrap: anywhere; }
+.ip-parallel-label { margin: 0 0 .35em; font-family: var(--f-head); font-size: .78em; font-weight: 600; color: var(--accent); text-indent: 0; }
+.ip-parallel-text { margin: 0; text-indent: 0; text-align: start; }
+
+/* Pilot line rhythm: prevent adjacent margin collapse so measured advances
+ * remain exactly reproducible in both the workspace and printed page. */
+.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame {
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame > * {
+  flex: none;
+}
+
+/* Facing-page text uses the entire physical body width. The paired leaves
+ * remain separate print pages, with normal binding margins and folios. */
+.ip-facing-text { display: flow-root; padding-block-start: .5em; border-block-start: .35pt solid currentColor; }
+.ip-facing-prose { margin: 0; text-align: start; text-indent: 0; overflow-wrap: anywhere; }
+
+/* Complementary clips of one logical spread, with physical binding margins.
+ * No bleed or distortion; captions appear once on the right leaf. */
+.ip-spread-figure { margin: 0; text-align: center; }
+.ip-spread-panel { position: relative; width: 100%; overflow: hidden; }
+.ip-book .ip-spread-panel > img { position: absolute; top: 0; max-width: none; max-height: none; display: block; }
+.ip-spread-figure figcaption { margin-top: .55em; font-size: max(.88em,8pt); line-height: 1.5; }
+
+/* Dedicated continuation leaves reproduce the note probe's typography. */
+.ip-note-cont-title { margin: 0 0 .65em; font-weight: 600; text-indent: 0; }
+.ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
+.ip-note-continuation { overflow-wrap: anywhere; }
+.ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
+
+/* Vertical-rl line-box pilot. Inline tracks run top-to-bottom, while flex
+ * block progression is right-to-left. Missing geometry leaves legacy flow. */
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-cols {
+  grid-template-columns: var(--vertical-flow-tracks,none);
+  column-gap: var(--vertical-flow-gap,var(--col-gap,6mm));
+}
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame {
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame > * { flex: none; }
+
+/* Semantic editorial components: restrained grayscale-readable structures. */
+.ip-box-policy-brief { border-inline-start: 1.2pt solid var(--accent); background: var(--box-bg); }
+.ip-box-legal-provision { border-inline-start: var(--hair) solid currentColor; font-family: var(--f-body); }
+.ip-box-judgment { border-inline-start: 1pt double currentColor; }
+.ip-box-historical-source { font-family: var(--f-kai); padding-inline: 1.4em; }
+.ip-box-apparatus { font-size: .88em; line-height: 1.6; border-inline-start: var(--hair) solid currentColor; }
+.ip-box-learning-objective { border-inline: var(--hair) solid currentColor; }
+.ip-box-learning-objective.is-box-first { border-block-start: var(--hair) solid currentColor; }
+.ip-box-learning-objective.is-box-last { border-block-end: var(--hair) solid currentColor; }
+.ip-box-catalogue-entry { padding-inline: .7em; }
+.ip-box-catalogue-entry.is-box-first { border-block-start: 1pt solid currentColor; }
+.ip-box-catalogue-entry .ip-box-l { font-variant-numeric: tabular-nums; }
+.ip-box-legal-provision .ip-box-l, .ip-box-judgment .ip-box-l, .ip-box-apparatus .ip-box-l { color: inherit; }
+
+/* R5 structured text tables: source-defined order, wrapping and stable
+ * column ratios on every continuation. Ordinary tables remain unchanged. */
+.ip-book:not(.is-vertical) .ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants,.ip-structured-research-model,.ip-structured-artwork-record,.ip-structured-edition-record) table { table-layout: fixed; }
+.ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants,.ip-structured-research-model,.ip-structured-artwork-record,.ip-structured-edition-record) :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
+.ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants,.ip-structured-research-model,.ip-structured-artwork-record,.ip-structured-edition-record) tbody th { font-weight: 600; border-bottom: none; background: transparent; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(1) { width: 20%; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(2) { width: 26%; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(3) { width: 28%; }
+.ip-book:not(.is-vertical) .ip-structured-timeline thead th:nth-child(1) { width: 22%; }
+.ip-book:not(.is-vertical) .ip-structured-timeline thead th:nth-child(2) { width: 45%; }
+.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(1) { width: 18%; }
+.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(2),.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(3) { width: 24%; }
+.ip-structured-timeline tbody th { font-variant-numeric: tabular-nums; border-inline-end: .5pt solid currentColor; }
+.ip-structured-variants tbody tr + tr { border-block-start: .35pt solid currentColor; }
+
+/* R5 research paths and catalogue metadata. These are author-supplied
+ * data, not inferred hypotheses or automatically generated provenance. */
+.ip-book:not(.is-vertical) .ip-structured-research-model thead th:nth-child(1) { width: 13%; }
+.ip-book:not(.is-vertical) .ip-structured-research-model thead th:nth-child(2),
+.ip-book:not(.is-vertical) .ip-structured-research-model thead th:nth-child(3) { width: 31%; }
+.ip-structured-research-model tbody th { font-variant-numeric: tabular-nums; }
+.ip-structured-research-model tbody tr + tr { border-block-start: .35pt solid currentColor; }
+.ip-book:not(.is-vertical) .ip-structured-artwork-record thead th:first-child { width: 28%; }
+.ip-structured-artwork-record tbody th { font-family: var(--f-head); }
+.ip-book:not(.is-vertical) .ip-structured-edition-record thead th:nth-child(1) { width: 22%; }
+.ip-book:not(.is-vertical) .ip-structured-edition-record thead th:nth-child(2) { width: 48%; }
+.ip-structured-edition-record tbody th { border-inline-end: .35pt solid currentColor; }
+
+/* Author-defined research diagram: vector image and complete path legend. */
+.ip-research-diagram > svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+.ip-model-legend { margin: .65em 0 0; padding-inline-start: 2em; text-align: start; font-size: .88em; line-height: 1.55; }
+.ip-model-legend li { padding-inline-start: .2em; overflow-wrap: anywhere; text-indent: 0; }
+
+/* Plate and record share one measured physical band. The record does not
+ * depend on color to distinguish fields, and no image is stretched. */
+.ip-plate { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap: 5mm; align-items: start; margin-block: .6em; }
+.ip-plate-facsimile { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.ip-plate > .ip-fig { margin: 0; min-width: 0; }
+.ip-plate-record { margin: 0; font-size: max(.88em,8pt); line-height: 1.55; border-block-start: 1pt solid currentColor; }
+.ip-plate-record > div { padding-block: .38em; border-block-end: .35pt solid currentColor; overflow-wrap: anywhere; }
+.ip-plate-record dt { font-weight: 600; font-family: var(--f-head); }
+.ip-plate-record dd { margin: .12em 0 0; text-indent: 0; }
+
+/* Repeated editorial headings are measured inside the first continued
+ * paragraph on a physical page, including vertical writing. */
+.ip-box-continued {
+  display: block;
+  font-family: var(--f-head);
+  font-size: .88em;
+  font-weight: 600;
+  line-height: 1.45;
+  text-indent: 0;
+  text-align: start;
+  margin-block-end: .35em;
+  border-block-end: .35pt solid currentColor;
+  padding-block-end: .25em;
+  overflow-wrap: anywhere;
+}
+
+/* Mixed box members retain their own measured figures, equations and tables.
+ * A neutral rule preserves visual association without shrinking the content. */
+.ip-box-mixed { box-sizing: border-box; display: flow-root; border-inline-start: .35pt solid currentColor; padding-inline-start: .5em; margin-block: .2em; min-inline-size: 0; }
+.ip-box-mixed > :is(.ip-fig,.ip-tbl,.ip-math,.ip-code) { margin-block: .35em; }
+.ip-box-mixed > .ip-box-continued { margin-block-start: .25em; }
+
+/* R5: orthogonal master-specific component treatments. Shared measure/render
+ * classes ensure these physical differences participate in pagination. */
+.ip-book.psg-components-r5 .ip-box { padding-inline: var(--ec-padding); }
+.ip-book.psg-components-r5 .ip-box.is-box-first { margin-block-start: calc(.7em * var(--ec-rhythm)); }
+.ip-book.psg-components-r5 .ip-box.is-box-last { margin-block-end: calc(.7em * var(--ec-rhythm)); }
+.ip-book.psg-components-r5 .ip-box-mixed { padding-inline-start: calc(var(--ec-padding) * .6); }
+.ip-book.psg-components-r5 .ip-plate-artwork { grid-template-columns: minmax(0,var(--ec-image)) minmax(0,var(--ec-record)); }
+.ip-book.psg-components-r5.ec-plain .ip-box { background: transparent; border-inline: 0; }
+.ip-book.psg-components-r5.ec-plain .ip-box-l { color: inherit; }
+.ip-book.psg-components-r5.ec-rule .ip-box { border-inline-start: .75pt solid currentColor; background: transparent; }
+.ip-book.psg-components-r5.ec-frame .ip-box { border-inline: .35pt solid currentColor; background: transparent; }
+.ip-book.psg-components-r5.ec-frame .ip-box.is-box-first { border-block-start: .65pt solid currentColor; }
+.ip-book.psg-components-r5.ec-frame .ip-box.is-box-last { border-block-end: .35pt solid currentColor; }
+.ip-book.psg-components-r5.ec-band .ip-box.is-box-first { border-block-start: 1.2pt solid currentColor; }
+.ip-book.psg-components-r5.ec-band .ip-box-l { display: block; margin-block-end: .3em; }
+.ip-book.psg-components-r5.ec-archive .ip-box { background: transparent; border-inline-start: .35pt solid currentColor; }
+.ip-book.psg-components-r5.ec-archive .ip-box-l { color: inherit; font-family: var(--f-kai); }
+.ip-book.psg-components-r5.ec-focus-policy .ip-structured-policy-matrix tbody tr + tr,
+.ip-book.psg-components-r5.ec-focus-data .ip-structured-research-model tbody tr + tr { border-block-start: .5pt solid currentColor; }
+.ip-book.psg-components-r5.ec-focus-data [class*="ip-structured-"] :is(th,td),
+.ip-book.psg-components-r5.ec-focus-technical [class*="ip-structured-"] :is(th,td) { padding-block: .22em; }
+.ip-book.psg-components-r5.ec-focus-evidence .ip-box-historical-source,
+.ip-book.psg-components-r5.ec-focus-literature .ip-box-historical-source { font-family: var(--f-kai); padding-inline: calc(var(--ec-padding) + .4em); }
+.ip-book.psg-components-r5.ec-focus-catalogue .ip-plate-record dt { letter-spacing: .04em; }
+.ip-book.psg-components-r5.ec-focus-learning .ip-box-learning-objective .ip-box-l { display: block; }
+.ip-book.psg-components-r5.ec-focus-argument .ip-box-proof .ip-box-l { font-style: italic; }
+.ip-book.psg-components-r5.ec-legend-compact .ip-model-legend { font-size: .82em; line-height: 1.35; }
+
+/* R6: two levels of contents retain visible locators, even for part headings.
+ * Scope travels with every entry, including continuation leaves. */
+.ip-toc-t { overflow-wrap: anywhere; }
+.ip-toc-p { white-space: nowrap; }
+.ip-toc[data-toc-scope="set"].is-part { font-size: 1.06em; }
+.ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 600; }
+.ip-toc[data-toc-scope="volume"].l2,
+.ip-toc[data-toc-scope="volume"].l3 { font-weight: 400; }
+.ip-toc-vol.is-current { border-block-end-width: .8pt; }
+.ip-book:not(.is-vertical) .ip-toc[data-toc-scope="set"] .ip-toc-p { min-width: 2.6em; }
+
+/* R6.2: master-specific contents layout, with real folios and visible
+ * leaders on both scopes and every continuation leaf. */
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc {
+  line-height: var(--et-leading);
+  font-family: var(--et-font);
+}
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.l1 {
+  margin-block-start: var(--et-chapter-gap);
+  border: 0;
+  padding-block-start: 0;
+}
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
+  margin-block-start: var(--et-part-gap);
+  font-weight: 800;
+  letter-spacing: .04em;
+}
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start: 0; }
+.ip-book.psg-toc-r6 .ip-toc.l2,
+.ip-book.psg-toc-r6 .ip-toc.in-part.l1 { padding-inline-start: var(--et-indent); }
+.ip-book.psg-toc-r6 .ip-toc.l3,
+.ip-book.psg-toc-r6 .ip-toc.in-part.l2 { padding-inline-start: calc(2 * var(--et-indent)); }
+.ip-book.psg-toc-r6 .ip-toc.in-part.l3 { padding-inline-start: calc(3 * var(--et-indent)); }
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: var(--et-folio-width); }
+.ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-d {
+  background: none;
+  border-block-end: .35pt var(--et-leader) currentColor;
+  opacity: .72;
+  min-width: .75em;
+}
+.ip-book.psg-toc-r6.et-quiet .ip-toc-d { opacity: .5; }
+.ip-book.psg-toc-r6.et-num-aligned .ip-toc-n { min-width: 3em; font-variant-numeric: tabular-nums; }
+.ip-book.psg-toc-r6.et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 700; }
+.ip-book.psg-toc-r6.psg-design-r2.et-chapter-rule :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-end: .35pt solid currentColor; }
+.ip-book.psg-toc-r6.psg-design-r2.et-section-rule :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: .5pt solid currentColor; padding-block-start: .25em; }
+.ip-book.psg-toc-r6.psg-design-r2.et-catalogue :is(.kind-toc,.kind-toc-first) .ip-toc.is-part { border-block: .5pt solid currentColor; padding-block: .25em; }
+.ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 600; }
+
+/* R6.3 print title leaves: series typography and logical spacing. */
+.ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
+.ip-book:not(.is-vertical) .ip-title :is(.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub) { max-inline-size: 100%; overflow-wrap: anywhere; }
+.ip-book:not(.is-vertical) .ip-title .ip-t-main { font-size: 2.2em; letter-spacing: .035em; }
+.ip-book:not(.is-vertical) .ip-title .ip-t-authors { line-height: 1.65; }
+.ip-book:not(.is-vertical).title-series-classic .ip-title { padding-block-start: 16%; }
+.ip-book:not(.is-vertical).title-series-modern .ip-title { align-items: flex-start; text-align: start; padding-block-start: 10%; }
+.ip-book:not(.is-vertical).title-series-modern .ip-t-main { font-family: var(--f-sans); font-weight: 700; border-block-start: 1pt solid currentColor; padding-block-start: .45em; }
+.ip-book:not(.is-vertical).title-series-humanities .ip-title { padding-block-start: 23%; }
+.ip-book:not(.is-vertical).title-series-humanities .ip-t-main { font-weight: 500; line-height: 1.5; }
+.ip-book:not(.is-vertical).title-series-international .ip-title { align-items: flex-start; text-align: start; padding-block-start: 16%; }
+.ip-book:not(.is-vertical).title-series-international .ip-t-main { font-size: 2.35em; letter-spacing: 0; }
+.ip-book:not(.is-vertical).title-series-eastasia .ip-title { padding-block-start: 20%; }
+.ip-book:not(.is-vertical).title-series-eastasia .ip-t-main { font-weight: 500; letter-spacing: .1em; }
+.ip-book:not(.is-vertical).title-series-applied .ip-title { align-items: flex-start; text-align: start; padding-block-start: 12%; }
+.ip-book:not(.is-vertical).title-series-applied .ip-t-main { border-inline-start: 1.5pt solid currentColor; padding-inline-start: .5em; }
+.ip-book:not(.is-vertical).title-series-signature .ip-title { padding-block-start: 26%; }
+.ip-book:not(.is-vertical).title-series-signature .ip-t-main { font-weight: 500; letter-spacing: .06em; }
+.ip-book:not(.is-vertical) .ip-title.ip-title-preliminary { padding-block-start: 26%; }
+.ip-book:not(.is-vertical) .ip-title-preliminary .ip-t-main { font-size: 1.65em; border: 0; padding: 0; }
+.ip-book:not(.is-vertical) .ip-title-series .ip-t-main { font-size: 1.4em; font-weight: 500; }
+.ip-book:not(.is-vertical) .ip-title-volume .ip-t-main { font-size: 2em; }
+.ip-book.is-vertical .ip-title-preliminary .ip-t-main { font-size: 1.65em; }
+
+/* R6.4 automatic part composition is opt-in. Existing explicit styles,
+ * chapter artwork and body grids are unchanged. */
+.ip-book.part-auto .ip-chead.kind-part { box-sizing: border-box; max-inline-size: 100%; }
+.ip-book.part-auto .ip-chead.kind-part .ip-ctitle { overflow-wrap: anywhere; }
+.ip-book.part-auto.title-series-classic .ip-chead.kind-part .ip-ctitle { font-family: var(--f-head); font-weight: 700; }
+.ip-book.part-auto.title-series-humanities .ip-chead.kind-part { padding-top: calc(var(--th) * .36); }
+.ip-book.part-auto.title-series-humanities .ip-chead.kind-part .ip-ctitle { font-weight: 500; letter-spacing: .08em; }
+.ip-book.part-auto.title-series-modern .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 700; }
+.ip-book.part-auto.title-series-international .ip-chead.kind-part .ip-ctitle { letter-spacing: 0; font-weight: 600; }
+.ip-book.part-auto.title-series-eastasia .ip-chead.kind-part { padding-top: calc(var(--th) * .18); }
+.ip-book.part-auto.title-series-eastasia .ip-chead.kind-part .ip-ctitle { font-weight: 500; }
+.ip-book.part-auto.title-series-applied .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); letter-spacing: .02em; }
+.ip-book.part-auto.title-series-signature .ip-chead.kind-part { padding-top: calc(var(--th) * .38); }
+.ip-book.part-auto.title-series-signature .ip-chead.kind-part .ip-corn { display: block; width: 24mm; margin: 7mm auto 0; border-top: .5pt solid currentColor; }
+
+/* Inline chapter starts are an alternative in the new master, not a
+ * switch back to the old master. Measured and rendered with the same rules. */
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body {
+  position: relative; inset: auto; margin: 0 0 4mm; padding: 8mm 0 5mm;
+  background: none; color: var(--ink); border: 0; border-block-end: .35pt solid currentColor; box-shadow: none;
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-ctitle {
+  display: block; min-width: 0; padding: 0; border: 0; color: inherit;
+  font-size: var(--c-title, 1.95em); overflow-wrap: anywhere; line-height: 1.35;
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum {
+  position: static; transform: none; width: auto; height: auto; padding: 0; border: 0; background: none;
+  font-size: var(--c-label,1em); color: inherit; margin: 0 0 .6em; 
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-t { display: inline; position: static; writing-mode: horizontal-tb; color: inherit; background: none; }
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-n { display: none; }
+
+/* R6.5: semantic matter headings, independent of physical folio region.
+ * Do not inherit decorative chapter leaves or fabricate a numbered label. */
+.ip-book:not(.is-vertical) .kind-opening .ip-chead[class*="matter-"] {
+  position: relative; inset: auto; border: 0; box-shadow: none; background: none;
+  color: var(--ink); margin: 0 0 3mm; padding: 10mm 0 6mm; text-align: center;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead[class*="matter-"] .ip-ctitle {
+  display: block; padding: 0; border: 0; min-width: 0; color: inherit;
+  font-size: 1.85em; line-height: 1.45; letter-spacing: .06em; overflow-wrap: anywhere;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-introduction,.matter-conclusion) {
+  padding-block-start: 8mm; text-align: start; border-block-end: .35pt solid currentColor;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-preface,.matter-foreword,.matter-afterword) {
+  padding-block-start: 18mm;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-editor-note,.matter-acknowledgements,.matter-dedication) .ip-ctitle {
+  font-weight: 500; font-size: 1.65em;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead.matter-dedication { padding-block-start: 25mm; }
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-bibliography,.matter-appendix,.matter-index,.matter-notes,.matter-glossary) {
+  padding-block-start: 7mm; text-align: start; border-block-end: .35pt solid currentColor;
+}
+.ip-book:not(.is-vertical):is(.title-series-modern,.title-series-applied) .ip-chead[class*="matter-"] .ip-ctitle { font-family: var(--f-sans); }
+
+/* R6.7: deeper index levels use bounded logical indentation, leaving enough
+ * width for long locators in narrow columns and vertical text. */
+.ip-ixe.l3 { padding-left: 3.5em; }
+.ip-ixe.l4 { padding-left: 4.5em; }
+.ip-book.is-vertical .ip-ixe.l3 { padding-inline-start: 3.5em; }
+.ip-book.is-vertical .ip-ixe.l4 { padding-inline-start: 4.5em; }
+.ip-ixe .ip-ixs, .ip-ixe .ip-ixp { overflow-wrap: anywhere; }
+.ip-ixs + .ip-ixs::before { content: "；"; }
+.tpl-western .ip-ixs + .ip-ixs::before { content: "; "; }

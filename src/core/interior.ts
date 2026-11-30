@@ -14,7 +14,7 @@ export const LAYOUT_RANGE = {
 
 export function layoutFor(template: string, script: ChineseScript = 'sc'): InteriorLayout {
   const t = interiorTemplate(template);
-  return { template: t.id, script, ...t.defaults };
+  return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
 
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
@@ -71,12 +71,39 @@ export function chapterTitle(md: string): string {
   return '';
 }
 
-const FRONT = /^(序|序言|自序|代序|總序|总序|前言|引言|緒言|绪言|導言|导言|凡例|致謝|致谢|編者的話|编者的话|preface|foreword|acknowledg)/i;
-const BACK = /^(後記|后记|跋|參考文獻|参考文献|參考書目|参考书目|附錄|附录|索引|注釋|注释|名詞對照|名词对照|bibliography|references|appendix|index|afterword)/i;
+/** Semantic identity and physical placement are independent. Existing
+ * saved chapter.kind is never changed by this classifier. */
+export type SpecialChapterRole = 'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
+const SPECIAL: [SpecialChapterRole,RegExp][] = [
+  ['preface',/^(前言|自序|preface)(?=$|[\s:：—–-])/i],
+  ['foreword',/^(序言|代序|總序|总序|序|foreword)(?=$|[\s:：—–-])/i],
+  ['editor-note',/^(凡例|編者的話|编者的话|editor's note|editor’s note)(?=$|[\s:：—–-])/i],
+  ['introduction',/^(緒論|绪论|導論|导论|引論|引论|引言|緒言|绪言|導言|导言|introduction)(?=$|[\s:：—–-])/i],
+  ['conclusion',/^(結語|结语|結論|结论|餘論|余论|總論|总论|conclusion|epilogue)(?=$|[\s:：—–-])/i],
+  ['afterword',/^(後記|后记|跋文|跋|afterword)(?=$|[\s:：—–-])/i],
+  ['acknowledgements',/^(致謝|致谢|acknowledg(?:e)?ments?)(?=$|[\s:：—–-])/i],
+  ['dedication',/^(獻詞|献词|dedication)(?=$|[\s:：—–-])/i],
+  ['bibliography',/^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|bibliography|references|works cited)(?=$|[\s:：—–-])/i],
+  ['appendix',/^(?:附錄|附录)(?:\s*[A-Z]|[一二三四五六七八九十百零〇兩两\d]+)?(?=$|[\s:：—–-])|^appendix(?:\s+[A-Z0-9]+)?(?=$|[\s:：—–-])/i],
+  ['index',/^(索引|index)(?=$|[\s:：—–-])/i],
+  ['notes',/^(注釋|注释|notes)(?=$|[\s:：—–-])/i],
+  ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
+];
+export function specialChapterRole(title: string): SpecialChapterRole | undefined {
+  return SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
+}
+export const isUnnumbered = (title: string) => specialChapterRole(title)!==undefined;
 
-/** 不編章號的正文章節：緒論、導論、結語等。 */
-const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|結論|结论|餘論|余论|總論|总论|introduction|conclusion)\s*$/i;
-export const isUnnumbered = (title: string) => UNNUMBERED.test(title.trim().replace(/^[\s\u3000]+/, ''));
+/** Explicit author appendix designator; do not invent a letter for an
+ * unnamed appendix or infer a sequence from its position. */
+export function appendixDesignator(title: string): string | undefined {
+  if(specialChapterRole(title)!=='appendix')return;
+  const t=title.trim();
+  const letter=/^(?:附錄|附录|appendix)\s*([A-Z])(?=$|[\s:：—–-])/i.exec(t);
+  if(letter)return letter[1]!.toUpperCase();
+  const number=/^(?:附錄|附录|appendix)\s*([一二三四五六七八九十百零〇兩两\d]+)(?=$|[\s:：—–-])/i.exec(t);
+  if(number)return /^appendix/i.test(t)?'App '+number[1]:t.slice(0,2)+number[1];
+}
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
 const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
@@ -88,9 +115,9 @@ export function splitOwnNumber(title: string): { label: string; title: string } 
 
 /** 依章名猜測章節種類。 */
 export function guessKind(title: string): ChapterKind {
-  const t = title.replace(/^[\s\u3000]+/, '');
-  if (FRONT.test(t)) return 'front';
-  if (BACK.test(t)) return 'back';
+  const role=specialChapterRole(title);
+  if(role&&['preface','foreword','editor-note','acknowledgements','dedication'].includes(role))return 'front';
+  if(role&&['afterword','bibliography','appendix','index','notes','glossary'].includes(role))return 'back';
   return 'body';
 }
 
@@ -195,9 +222,12 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (l.folioStyle === 'roman' || l.folioStyle === 'arabic') out.folioStyle = l.folioStyle;
   if (typeof l.folioPrefix === 'string') out.folioPrefix = l.folioPrefix.slice(0, 8);
   if (typeof l.folioSuffix === 'string') out.folioSuffix = l.folioSuffix.slice(0, 8);
-  if (['center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
+  if (['auto', 'center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
   if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
+  if (l.chapterOpening === 'dedicated' || l.chapterOpening === 'inline') out.chapterOpening = l.chapterOpening;
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
+  if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
+  if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (isObj(l.art)) {
@@ -227,7 +257,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
-    ...(l.masterRevision === 2 ? { masterRevision: 2 } : {}),
+    masterRevision: 2,
     bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
     headFont: pick(l.headFont, fonts, d.headFont),
     fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),
@@ -260,6 +290,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const df = defaultFront(layout.script);
   const front: FrontMatter = {
     titlePage: typeof f.titlePage === 'boolean' ? f.titlePage : df.titlePage,
+    ...(typeof f.halfTitle==='boolean'?{halfTitle:f.halfTitle}:{}),
+    ...(typeof f.seriesTitle==='string'?{seriesTitle:f.seriesTitle}:{}),
+    ...(typeof f.volumeTitlePage==='boolean'?{volumeTitlePage:f.volumeTitlePage}:{}),
     colophon: typeof f.colophon === 'boolean' ? f.colophon : df.colophon,
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,

@@ -74,4 +74,4 @@ export const BODY_PROFILES: Readonly<Partial<Record<string, BodyProfile>>> = {
 };
 
 export const editorialBodyProfile = (layout: Pick<InteriorLayout, 'template' | 'masterRevision'>) =>
-  layout.masterRevision === 2 ? BODY_PROFILES[layout.template] : undefined;
+  BODY_PROFILES[layout.template];

@@ -5,7 +5,7 @@ import { indexOf } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
-import { buildIndex, indexAtoms, marksIn } from './indexer';
+import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
 
@@ -67,6 +67,14 @@ export interface SetTocInput {
   groups: SetTocGroup[];
 }
 
+export type PreliminaryTitleKind = 'half' | 'series' | 'volume';
+
+export function preliminaryTitleHTML(project: Project, volume: number, kind: PreliminaryTitleKind, seriesTitle = '', vertical = false): string {
+  const main=fullTitle(project.content)||project.name;
+  const name=kind==='series'?seriesTitle.trim():kind==='volume'?bookOf(project,volume).volumeLabel:main;
+  return `<div class="ip-title ip-title-preliminary ip-title-${kind}"><h1 class="ip-t-main">${textHTML(name,vertical)}</h1>${kind==='volume'?`<p class="ip-t-sub">${textHTML(main,vertical)}</p>`:''}</div>`;
+}
+
 export function titlePageHTML(project: Project, volume: number, vertical = false): string {
   const esc = (t: string) => textHTML(t, vertical);
   const c = project.content;
@@ -101,11 +109,21 @@ export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 
   return out;
 }
 
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean) =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
+const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume') =>
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
+
+/** A parent entry must not be stranded at the end of a TOC page.
+ * Keep only when the following item is a real child, not a peer. */
+export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume') {
+  return entries.map((entry,i)=>{
+    const next=entries[i+1];
+    const keep=!!next && (next.level>entry.level || (!!entry.part && !next.part && !!next.inPart));
+    return {html:tocHTML(entry,vertical,scope),keep};
+  });
+}
 
 const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
-  `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
+  `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}" data-toc-scope="set"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
 
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
@@ -149,6 +167,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const toRecto = () => {
       if (pages.length % 2 === 1) pages.push(blank());
     };
+    const preliminary = (kind: PreliminaryTitleKind) => {
+      toRecto();
+      pages.push({kind:'title',frames:[],notes:[],html:preliminaryTitleHTML(project,volume,kind,front.seriesTitle??'',vertical)});
+      pages.push(blank());
+    };
+    if(front.halfTitle)preliminary('half');
+    if(front.seriesTitle?.trim())preliminary('series');
+    if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
     if (front.titlePage) {
       pages.push({ kind: 'title', frames: [], notes: [], html: titlePageHTML(project, volume, vertical) });
       pages.push(front.colophon ? { kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) } : blank());
@@ -157,10 +183,22 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       pages.push({ kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) });
     }
     const chapterStart: Record<string, number> = {};
+    const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
-      if (layout.chapterRecto) toRecto();
+      if (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto) toRecto();
       chapterStart[c.id] = pages.length;
-      for (const p of layouts.get(c.id)?.pages ?? []) pages.push({ ...p, title: c.title });
+      const mapping: number[] = [];
+      const leaves=layouts.get(c.id)?.pages??[];
+      for (const [local,p] of leaves.entries()) {
+        if(local===1&&!c.part&&c.kind==='body'&&layout.chapterTextRecto&&leaves[0]?.deco&&p.kind==='body'&&!p.facing&&!p.spread&&!p.noteContinuation)toRecto();
+        // Absolute leaf order, not the user-visible folio numbering: left-bound
+        // horizontal books have verso on the left, then recto on the right.
+        if ((p.facing === 'source' || p.spread === 'left') && pages.length % 2 === 0) pages.push(blank());
+        mapping.push(pages.length);
+        pages.push({ ...p, title: c.title });
+      }
+      chapterPages[c.id] = mapping;
+      chapterStart[c.id] = mapping[0] ?? chapterStart[c.id]!;
     };
     let setTocStart = -1;
     if (setPages.length) {
@@ -184,7 +222,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       indexStart = pages.length;
       for (const p of indexPages) pages.push({ ...p, title: ix.title });
     }
-    return { pages, chapterStart, bodyStart, tocStart, indexStart, setTocStart };
+    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, setTocStart };
   };
 
   const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart));
@@ -199,7 +237,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       if (!l || start === undefined) continue;
       for (const h of l.headings) {
         if (h.level > depth) continue;
-        const page = start + h.page;
+        const page = r.chapterPages[c.id]?.[h.page] ?? start + h.page;
         const under = inPart && !h.part;
         out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(under ? { inPart: true } : {}) });
       }
@@ -213,7 +251,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const out = new Map<string, IndexHit[]>();
     rr.pages.forEach((p, idx) => {
       if (p.kind === 'toc' || p.kind === 'toc-first' || p.kind === 'index' || p.kind === 'index-first' || p.html) return;
-      const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + p.notes.join('');
+      const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + (p.aside ?? []).join('') + p.notes.join('');
       if (!html.includes('ip-ix')) return;
       for (const key of marksIn(html)) {
         const list = out.get(key) ?? [];
@@ -245,7 +283,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
       if (!list.length) return [];
       // 冊名與下一行綁在一起，不留在頁末
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...list.map((e) => tocHTML(e, vertical))];
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set')];
     });
   };
   let tocPages: PageData[] = [];
@@ -256,21 +294,24 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   let toc: TocEntry[] = [];
   if (wantToc || wantSet) {
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
-    for (let pass = 0; pass < 4; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, entriesFor(r).map((e) => tocHTML(e, vertical))) : [];
+    let settled=false;
+    for (let pass = 0; pass < 8; pass++) {
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume')) : [];
       const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
       tocPages = nextToc;
       setPages = nextSet;
       r = build(tocPages, slot, setPages);
-      if (!changed && pass > 0) break;
+      if (!changed && pass > 0) {settled=true;break;}
     }
+    if(!settled)warnings.push(en?'Contents pagination did not converge; review the printed folios.':'目錄分頁未達穩定，請核對實際頁碼。');
     if (wantToc) toc = entriesFor(r);
   }
   const indexHits = hitsOf(r);
   let index: IndexGroup[] = [];
   if (withIndex) {
     index = indexGroupsFor(indexHits);
+    warnings.push(...indexReferenceIssues(index));
     const atoms = indexAtoms(index, { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
     r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages);
   }
@@ -293,17 +334,22 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const section = () => {
         if (!inChapter) return own;
         const start = r.chapterStart[p.chapter!] ?? idx;
-        const hs = sectionsOf(p.chapter!).filter((h) => start + h.page <= idx);
+        const hs = sectionsOf(p.chapter!).filter((h) => (r.chapterPages[p.chapter!]?.[h.page] ?? start + h.page) <= idx);
         return hs.length ? hs[hs.length - 1]!.text : own;
       };
       head = src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
+    const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
+    if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
+    const openingOverflow=p.kind==='opening'&&!!p.span&&measurer.openingOverflow(pageHTML({...p,recto,folio:'',head:'',showHead:false,showFolio:false},idx));
+    if(openingOverflow)warnings.push(en?'Opening heading exceeds its available area; adjust title size or trim.':'編章首頁標題超出可用範圍，請調整字號或開本。');
     const special = p.kind === 'title' || p.kind === 'colophon' || p.kind === 'blank';
     const opening = p.kind === 'opening' || p.kind === 'toc-first' || p.kind === 'index-first';
     const folio = folioAt(idx, r.bodyStart);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     return {
       ...p,
+      ...(titleOverflow||openingOverflow?{overflow:true}:{}),
       recto,
       folio,
       ...(mark ? { folioMark: mark } : {}),
@@ -348,8 +394,8 @@ export function pageHTML(p: ComposedPage, index: number): string {
     ? `<div class="ip-body ip-special">${p.html}</div>`
     : p.kind === 'blank'
       ? ''
-      : `<div class="ip-body"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
-  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
+      : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}${p.caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div>${p.caseRail ? `<aside class="ip-aside">${(p.aside ?? []).join('')}</aside>` : ''}<div class="ip-notes">${p.notes.join('')}</div></div>`;
+  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.spread ? ` data-spread="${p.spread}"` : ''}${p.noteContinuation ? ' data-note-continuation="true"' : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
 /** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */
