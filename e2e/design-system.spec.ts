@@ -131,3 +131,26 @@ test('各工作區獨立記憶編輯面板寬度，重置不影響其他工作�
   await page.goto(`/#/p/${id}/cover/cover`);
   await expect(panel).toHaveAttribute('aria-valuenow', '280');
 });
+
+test('較窄桌面保留畫布空間，放大視窗恢復已設定面板寬度', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await newBook(page);
+  const handle = page.getByRole('separator', { name: '調整面板寬度' });
+  const editor = page.locator('.cover-bench .panel-edit');
+  const canvas = page.locator('.cover-bench .canvas');
+  await handle.focus();
+  await handle.press('End');
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.width)).toBe(640);
+  for (const width of [1366, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(async () => Math.round((await canvas.boundingBox())!.width), { message: `${width}px 下畫布保留空間` }).toBeGreaterThanOrEqual(318);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect.poll(async () => Math.round((await editor.boundingBox())!.width)).toBe(640);
+  await page.getByRole('button', { name: '專注模式', exact: true }).click();
+  await expect(editor).toBeHidden();
+  await expect(canvas).toBeVisible();
+  await page.getByRole('button', { name: '專注模式', exact: true }).click();
+  await expect(editor).toBeVisible();
+});

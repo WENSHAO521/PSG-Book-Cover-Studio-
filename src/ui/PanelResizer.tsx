@@ -30,8 +30,8 @@ export function PanelResizer() {
       aria-label="調整面板寬度"
       aria-valuemin={PANEL_MIN}
       aria-valuemax={PANEL_MAX}
-      aria-valuenow={panelW ?? measured}
-      aria-valuetext={`${panelW ?? measured} 像素`}
+      aria-valuenow={Math.min(PANEL_MAX, Math.max(PANEL_MIN, measured))}
+      aria-valuetext={`${measured} 像素`}
       tabIndex={0}
       title="拖曳調整寬度，雙擊恢復預設"
       onDoubleClick={() => setPanelW(null)}

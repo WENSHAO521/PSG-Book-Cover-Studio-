@@ -1098,3 +1098,42 @@ select.input { appearance: auto; }
   .quality .deliver-row { flex-wrap: wrap; }
   .quality .deliver-row > div { flex-basis: 65%; }
 }
+
+/* PSG 2.0：窄工作台保留畫布空間；不改使用者保存的理想寬度。 */
+@media screen and (min-width: 75.01rem) {
+  .shell:not(.is-focus) .cover-bench:not(.is-check-collapsed) {
+    grid-template-columns: min(var(--panel-w, var(--panel-edit)), max(280px, calc(100% - var(--panel-check) - 320px))) minmax(0, 1fr) var(--panel-check);
+  }
+}
+@media screen and (min-width: 60.01rem) {
+  .shell:not(.is-focus) .workbench.info-bench,
+  .shell:not(.is-focus) .interior,
+  .shell:not(.is-focus) .cover-bench.is-check-collapsed {
+    grid-template-columns: min(var(--panel-w, var(--panel-edit)), max(280px, calc(100% - 320px))) minmax(0, 1fr);
+  }
+  .shell:not(.is-focus) .interior {
+    grid-template-columns: min(var(--panel-w, 440px), max(280px, calc(100% - 320px))) minmax(0, 1fr);
+  }
+}
+@media screen and (min-width: 60.01rem) and (max-width: 75rem) {
+  .shell:not(.is-focus) .workbench {
+    grid-template-columns: min(var(--panel-w, 320px), max(280px, calc(100% - 320px))) minmax(0, 1fr);
+  }
+  .shell:not(.is-focus) .workbench.info-bench,
+  .shell:not(.is-focus) .cover-bench.is-check-collapsed {
+    grid-template-columns: min(var(--panel-w, 320px), max(280px, calc(100% - 320px))) minmax(0, 1fr);
+  }
+  .shell:not(.is-focus) .interior {
+    grid-template-columns: min(var(--panel-w, 380px), max(280px, calc(100% - 320px))) minmax(0, 1fr);
+  }
+}
+@media screen and (max-width: 60rem) {
+  .book-table td { min-width: 0; overflow-wrap: anywhere; }
+  .book-table .row-tools { display: flex; flex-wrap: wrap; white-space: normal; }
+  .book-table .nowrap { white-space: normal; }
+  .library .library-view-tools { max-width: 100%; }
+  .library .library-view-tools .input { max-width: 100%; }
+  .shell.is-focus .workbench, .shell.is-focus .workbench.info-bench, .shell.is-focus .interior {
+    height: 100dvh; min-height: 0; grid-template-rows: auto minmax(0, 1fr);
+  }
+}
