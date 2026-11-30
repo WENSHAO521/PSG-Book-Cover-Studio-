@@ -1421,6 +1421,22 @@ const PreviewLeaf = memo(function PreviewLeaf({ page, index }: { page: ComposedP
   return <div dangerouslySetInnerHTML={{ __html: html }} />;
 });
 
+// 滾動視窗變動只重繪進出可視範圍的對頁，不反覆建立所有書頁子樹。
+const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show, selected, width, height }: {
+  group: (number | null)[]; groupIndex: number; pages: ComposedPage[]; show: boolean; selected: string | null; width: number; height: number;
+}) {
+  return (
+    <div data-preview-group={groupIndex} className="pv-spread" style={{ containIntrinsicSize: `${width * group.length}px ${height + 40}px` }}>
+      {group.map((i, k) => i === null
+        ? <div key={`e${k}`} className="pv-page is-void" style={{ width, height }} />
+        : <div key={i} data-preview-index={i} className={`pv-page${pages[i]!.chapter && pages[i]!.chapter === selected ? ' is-selected' : ''}`}>
+            {show ? <PreviewLeaf page={pages[i]!} index={i} /> : <div className="pv-placeholder" aria-hidden="true" style={{ width, height }} />}
+            <span className="pv-label num">{pages[i]!.folio}{pages[i]!.kind === 'blank' ? '（空白頁）' : ''}</span>
+          </div>)}
+    </div>
+  );
+});
+
 function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [spread, setSpread] = useState(() => {
@@ -1552,16 +1568,7 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
                 if (id) onPick(id);
               }}>
               {groups.map((g, gi) => (
-                <div key={gi} data-preview-group={gi} className="pv-spread" style={{ containIntrinsicSize: `${pw * g.length}px ${ph + 40}px` }}>
-                  {g.map((i, k) => (
-                    i === null ? <div key={`e${k}`} className="pv-page is-void" style={{ width: pw, height: ph }} /> : (
-                      <div key={i} data-preview-index={i} className={`pv-page${r!.pages[i]!.chapter && r!.pages[i]!.chapter === selected ? ' is-selected' : ''}`}>
-                        {!lazy || visible.has(gi) ? <PreviewLeaf page={r!.pages[i]!} index={i} /> : <div className="pv-placeholder" aria-hidden="true" style={{ width: pw, height: ph }} />}
-                        <span className="pv-label num">{r!.pages[i]!.folio}{r!.pages[i]!.kind === 'blank' ? '（空白頁）' : ''}</span>
-                      </div>
-                    )
-                  ))}
-                </div>
+                <PreviewGroup key={gi} group={g} groupIndex={gi} pages={r!.pages} show={!lazy || visible.has(gi)} selected={selected} width={pw} height={ph} />
               ))}
             </div>
           </div>

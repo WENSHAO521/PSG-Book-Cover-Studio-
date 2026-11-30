@@ -1,4 +1,5 @@
-import { useRef, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
+import { applyCoverDraft, useCoverPreview } from './coverPreview';
 import { PLACEMENTS, SPINE_SOURCES, TEXTURES } from '../core/extras';
 import { bookOf } from '../core/project';
 import type { CoverArt, CoverImage, Project, QrSettings, SpineArt } from '../core/types';
@@ -115,7 +116,7 @@ export function SpineArtGroup({ project }: { project: Project }) {
   const edit = useEditor((s) => s.edit);
   const sa = project.style.spineArt;
   const setSa = <K extends keyof SpineArt>(k: K, v: SpineArt[K]) => edit(`style.spineArt.${k}`, (p) => { p.style.spineArt[k] = v; });
-  const books = project.volumes.map((_, i) => bookOf(project, i));
+  const books = useMemo(() => project.volumes.map((_, i) => bookOf(project, i)), [project]);
   return (
     <Group title="套書書脊連圖">
       <p className="note">一張橫向長圖依各冊書脊寬度切開，套書在書架上並排時會拼成完整畫面。書脊厚度不同也會自動對齊。</p>
@@ -135,13 +136,20 @@ export function SpineArtGroup({ project }: { project: Project }) {
           hint="橫向長圖，寬度涵蓋全部書脊。例如 5 冊各 30 mm，印刷約需 1800 × 2900 像素。" />
       )}
       {sa.source !== 'none' && (
-        <RangeInput name="spineArt.opacity" label="不透明度" value={sa.opacity} min={5} max={100} onChange={(v) => setSa('opacity', v)} hint="書脊文字在圖上方，太深時調低以保持可讀" />
+        <RangeInput name="spineArt.opacity" coverPreview="spineArt.opacity" label="不透明度" value={sa.opacity} min={5} max={100} onChange={(v) => setSa('opacity', v)} hint="書脊文字在圖上方，太深時調低以保持可讀" />
       )}
       <Field name="bookshelf" label={`書架預覽（${books.length} 冊）`}>
-        {() => <Bookshelf books={books} height={200} />}
+        {() => <SpineShelfPreview projectId={project.id} books={books} />}
       </Field>
     </Group>
   );
+}
+
+/** 書架只訂閱書脊透明度的暫態預覽，不重新建立整份 Project。 */
+function SpineShelfPreview({ projectId, books }: { projectId: string; books: ReturnType<typeof bookOf>[] }) {
+  const draft = useCoverPreview(s => s.draft?.key === 'spineArt.opacity' && s.draft.projectId === projectId ? s.draft : null);
+  const preview = useMemo(() => draft ? books.map(book => ({ ...book, style: applyCoverDraft(book.style, draft) })) : books, [books, draft]);
+  return <Bookshelf books={preview} height={200} />;
 }
 
 /** QR Code：有後勒口時放在「勒口」分頁（印在出版機構下方），平裝則在「封底」分頁（印在條碼旁）。 */

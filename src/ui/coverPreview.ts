@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Palette, Style } from '../core/types';
 
-export type CoverPreviewKey = `palette.${keyof Palette}` | 'wm.strength' | 'wm.size' | 'art.opacity' | 'art.focusY' | 'art.textureStrength';
+export type CoverPreviewKey = `palette.${keyof Palette}` | 'wm.strength' | 'wm.size' | 'art.opacity' | 'art.focusY' | 'art.textureStrength' | 'spineArt.opacity';
 export interface CoverDraft { owner: symbol; projectId: string; key: CoverPreviewKey; value: string | number }
 interface CoverPreviewState { draft: CoverDraft | null }
 export const useCoverPreview = create<CoverPreviewState>(() => ({ draft: null }));
@@ -20,6 +20,7 @@ export function applyCoverDraft(style: Style, draft: CoverDraft | null): Style {
     case 'art.opacity': return { ...style, art: { ...style.art, opacity: value } };
     case 'art.focusY': return { ...style, art: { ...style.art, focusY: value } };
     case 'art.textureStrength': return { ...style, art: { ...style.art, textureStrength: value } };
+    case 'spineArt.opacity': return { ...style, spineArt: { ...style.spineArt, opacity: value } };
     default: return style;
   }
 }
