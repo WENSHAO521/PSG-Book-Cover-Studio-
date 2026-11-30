@@ -1,8 +1,10 @@
 import {expect,test} from '@playwright/test';
+import { legacy } from './redesigned';
 
 test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
   test.setTimeout(360000);
-  const ids=['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian'];
+  // 已改用正文模板 3.0 的母版由 design-interior.spec.ts 驗收
+  const ids=['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian'].filter(id=>legacy('psg-'+id));
   for(const id of ids){
     const master='psg-'+id;
     await page.goto('/masters/?master='+master+'&uniform');

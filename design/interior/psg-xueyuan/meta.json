@@ -1,5 +1,13 @@
 {
   "id": "psg-xueyuan",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "大學出版社與學位論文：結構清楚、編號完整、方便引用，深藍為主色。書名頁上方整塊深藍、書名反白；章首頁訂口一側深藍寬條、白色大章號；節題「1.1」深藍黑體，書眉下深藍細線，頁碼旁一段深藍粗條。適合碩博論文出版與大學教研著作。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "folio": "bottom-outer",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

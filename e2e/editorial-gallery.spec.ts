@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { legacy } from './redesigned';
 
 test('the official master gallery uses real 2.0 pagination and artwork', async ({ page }, info) => {
   test.setTimeout(120_000);
@@ -11,12 +12,15 @@ test('the official master gallery uses real 2.0 pagination and artwork', async (
   await expect(page.locator('#proof-output .kind-opening .psg-art[data-medium="css"]')).toBeVisible();
   await expect(page.locator('#proof-output')).toContainText('正文完整性檢核');
   await info.attach('official-master-proof.png', { body: await page.locator('#proof-output').screenshot(), contentType: 'image/png' });
+  // 雲章已改用 3.0 設計（版口色帶取代錦紋插畫），錦紋檢查只在舊版時執行
   await page.locator('button[data-master="psg-yunzhang"]').click();
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-yunzhang', { timeout: 60000 });
+  if (legacy('psg-yunzhang')) {
   await expect(page.locator('#proof-output .kind-opening .psg-art[data-medium="css"] .u-yunzhang')).toBeVisible();
   await expect(page.locator('#proof-output .kind-opening .u-yunzhang .brocade')).toBeVisible();
   await expect(page.locator('#proof-output .kind-opening .u-yunzhang .medal')).toBeVisible();
   await expect(page.locator('#proof-output .kind-opening .u-yunzhang')).toHaveText('');
+  }
   await page.locator('#mono').check();
   await expect(page.locator('#proof-output')).toHaveClass(/proof-mono/);
   await page.locator('#nodeco').check();

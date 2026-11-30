@@ -1,0 +1,12 @@
+/* 正文模板 3.0 共用底層：只放各款都需要的機制，外觀寫在各款 template.css。 */
+
+/* 舊版母版的預設章首插畫不再沿用；使用者自訂的插畫（is-custom）照常排出 */
+.psg-v3 .psg-deco > :not(.psg-art.is-custom) { display: none; }
+
+/* 獨立章首頁：版心只有章首，章首區塊撐滿版心高度，方便各款用 flex 或絕對定位安排構圖 */
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-span { flex: 1 1 auto; display: flex; flex-direction: column; }
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-chead { flex: 1 1 auto; position: relative; display: flex; flex-direction: column; }
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-cols:has(> .ip-frame:empty:only-child) { display: none; }
+
+/* 3.0 的裝飾一律用 CSS 畫在頁面座標上 */
+.psg-v3 .ip-page { isolation: isolate; }

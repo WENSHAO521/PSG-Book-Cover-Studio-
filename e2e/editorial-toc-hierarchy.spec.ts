@@ -130,13 +130,15 @@ test('all contents profiles preserve their design contract, long titles and foli
             const borders=['border-top-width','border-bottom-width','border-left-width','border-right-width'].map(key=>parseFloat(style.getPropertyValue(key)));
             // Approved 4.2 HTML explicitly uses a .45pt top rule for part rows.
             // Chromium may quantize a positive subpixel border to one CSS pixel.
-            if(!(partRule?borders[0]!>0&&borders[0]!<=1.01&&borders.slice(1).every(n=>n===0):borders.every(n=>n===0)))fail('row borders',borders);
+            // 3.0 母版的目錄外觀由 template.css 決定；只檢查頁碼、溢出與完整性
+            const v3=book.classList.contains('psg-v3');
+            if(!v3&&!(partRule?borders[0]!>0&&borders[0]!<=1.01&&borders.slice(1).every(n=>n===0):borders.every(n=>n===0)))fail('row borders',borders);
             const folioStyle=getComputedStyle(folio),leaderStyle=getComputedStyle(leader);
             if(folioStyle.fontWeight!=='400'||folioStyle.visibility!=='visible')fail('folio', [folioStyle.fontWeight,folioStyle.visibility]);
             const leading=parseFloat(style.lineHeight)/fontSize;
-            if(Math.abs(leading-profile.leading)>=.02)fail('leading',{actual:leading,expected:profile.leading});
-            if(leaderStyle.borderBlockEndStyle!=='dotted'||profile.leader!=='dotted')fail('leader style',leaderStyle.borderBlockEndStyle);
-            if(leaderStyle.visibility!==(partRule?'hidden':'visible'))fail('leader visibility',leaderStyle.visibility);
+            if(!v3&&Math.abs(leading-profile.leading)>=.02)fail('leading',{actual:leading,expected:profile.leading});
+            if(!v3&&(leaderStyle.borderBlockEndStyle!=='dotted'||profile.leader!=='dotted'))fail('leader style',leaderStyle.borderBlockEndStyle);
+            if(!v3&&leaderStyle.visibility!==(partRule?'hidden':'visible'))fail('leader visibility',leaderStyle.visibility);
             if(row.getBoundingClientRect().bottom>frame.getBoundingClientRect().bottom+1)fail('row bottom overflow',row.getBoundingClientRect().bottom-frame.getBoundingClientRect().bottom);
             folios.push(folio.textContent??'');
             titles.push(row.querySelector('.ip-toc-t')?.textContent??'');

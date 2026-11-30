@@ -1,9 +1,10 @@
 import {expect,test} from '@playwright/test';
+import { legacy } from './redesigned';
 
 test('ten pure typographic designs render distinct opening compositions in the production proof',async({page},info)=>{
   test.setTimeout(240000);
   const cases=[['jingshi','edict'],['jingwei','module'],['lixing','silence'],['shuju','register'],['lunzheng','argument'],['collegiate','collegiate'],['english-theory','thesis'],['comparative','parallel'],['fengya','stillness'],['yanxiu','workbook']] as const;
-  for(const [id,motif] of cases){
+  for(const [id,motif] of cases.filter(([id])=>legacy('psg-'+id))){
     const master='psg-'+id;
     await page.goto('/masters/?master='+master+'&uniform&nodeco&mono');
     await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});

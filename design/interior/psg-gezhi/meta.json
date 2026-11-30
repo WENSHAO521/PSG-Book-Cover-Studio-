@@ -1,5 +1,12 @@
 {
   "id": "psg-gezhi",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "理論學術與科學史：古典科學圖譜的幾何語言，青色與古銅。書名頁與章首頁有一組同心圓與刻度環，章號等寬數字；定義、定理方框以青色細框成為正文主角；書眉是一條刻度尺。適合理論、哲學、科學史。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "folio": "bottom-outer",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

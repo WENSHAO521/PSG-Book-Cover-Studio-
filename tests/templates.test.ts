@@ -1,3 +1,4 @@
+import { DESIGN_META, isRedesigned } from '../src/interior/design';
 import { describe, expect, it } from 'vitest';
 import { INTERIOR_TEMPLATES, interiorTemplate, resolveTemplateId } from '../src/interior/templates';
 import { filterTemplates, LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
@@ -29,9 +30,11 @@ describe('PSG 編輯母版註冊表', () => {
   it('預設值取自母版規格（毫米、點）', () => {
     for (const t of INTERIOR_TEMPLATES) {
       const s = SPECS[t.id]!;
-      expect(t.defaults.fontSize, t.id).toBe(s.body.size);
-      expect(t.defaults.leading * s.body.size, t.id).toBeCloseTo(s.body.lead, 1);
-      expect([t.defaults.marginTop, t.defaults.marginBottom, t.defaults.marginInner, t.defaults.marginOuter], t.id).toEqual([s.m.t, s.m.b, s.m.i, s.m.o]);
+      // 3.0 新版可在 design/interior/<id>/meta.json 覆寫預設值
+      const o = isRedesigned(t.id) ? DESIGN_META[t.id]!.layout ?? {} : {};
+      expect(t.defaults.fontSize, t.id).toBe(o.fontSize ?? s.body.size);
+      if (o.leading === undefined && o.fontSize === undefined) expect(t.defaults.leading * s.body.size, t.id).toBeCloseTo(s.body.lead, 1);
+      expect([t.defaults.marginTop, t.defaults.marginBottom, t.defaults.marginInner, t.defaults.marginOuter], t.id).toEqual([o.marginTop ?? s.m.t, o.marginBottom ?? s.m.b, o.marginInner ?? s.m.i, o.marginOuter ?? s.m.o]);
       expect(t.defaults.columns, t.id).toBe(s.cols === 2 ? 2 : 1);
       expect(TEMPLATE_META[t.id]!.trims[0], t.id).toEqual(s.trim);
     }
@@ -96,19 +99,20 @@ describe('PSG 編輯母版註冊表', () => {
   });
 
   it('引擎套用母版：底層模板、母版 class 與顏色變數；A01 直排書也支援獨立章首構圖', () => {
-    const l = layoutFor('psg-wenheng');
-    expect(bookClass(l)).toContain('tpl-universal');
-    expect(bookClass(l)).not.toContain('tpl-classic');
-    for(const id of ['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian']){
+    // 舊版（legacy）母版：底層模板＋母版 class
+    for(const id of ['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian'].filter(id=>!isRedesigned('psg-'+id))){
       const classes = bookClass(layoutFor('psg-'+id)).split(/\s+/);
       expect(classes.filter(c=>c.startsWith('tpl-'))).toEqual(['tpl-universal','tpl-psg-'+id]);
     }
-    expect(bookClass(l)).toContain('psg mk-bottom-art');
+    const legacy = layoutFor('psg-jingwei');
+    expect(bookClass(legacy)).toContain('tpl-psg-jingwei');
+    expect(bookClass(legacy)).toContain(' psg ');
+    // 3.0 新版：只有 psg-v3 與自己的 tpl-，外觀交給 template.css；A01 直排書仍用獨立章首
+    const l = layoutFor('psg-wenheng');
+    expect(bookClass(l).split(/\s+/).filter(c=>c.startsWith('tpl-'))).toEqual(['tpl-psg-wenheng']);
+    expect(bookClass(l)).toContain('psg-v3');
     expect(bookVars(l, { width: 170, height: 240 })['--accent']).toBe(SPECS['psg-wenheng']!.accent);
-    const v = bookClass({ ...l, direction: 'vertical' });
-    expect(v).toContain('tpl-v-classic');
-    expect(v).toContain(' psg '); // A01 supports a dedicated horizontal title leaf in a vertical book.
-    expect(bookClass({...layoutFor('psg-yunzhang'),direction:'vertical'})).not.toContain(' psg ');
+    expect(bookClass({ ...l, direction: 'vertical' })).toContain('v3-master-opening');
   });
 });
 

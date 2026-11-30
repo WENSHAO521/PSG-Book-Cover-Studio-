@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { legacy } from './redesigned';
 
 test('scholarly component proof renders semantic components and six structured table families', async ({page})=>{
   test.setTimeout(120000);
@@ -47,6 +48,7 @@ test('master component treatments affect real composed scholarly text', async ({
     ['psg-lixing','plain',.35,'inline'],
     ['psg-celue','band',.9,'block'],
   ] as const){
+    if(!legacy(id))continue;
     await page.goto('/masters/?master='+id+'&components&uniform');
     await expect(page.locator('#proof-output')).toHaveAttribute('data-master',id,{timeout:60000});
     const book=page.locator('#proof-output .proof-book');

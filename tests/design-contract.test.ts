@@ -26,6 +26,18 @@ function selectors(css: string): string[] {
   return out;
 }
 
+/** 只在最外層的逗號切開（:is()、:has() 裡的逗號不算） */
+function splitTop(sel: string): string[] {
+  const out: string[] = [];
+  let depth = 0, cur = '';
+  for (const ch of sel) {
+    if (ch === '(') depth++;
+    if (ch === ')') depth--;
+    if (ch === ',' && depth === 0) { out.push(cur); cur = ''; } else cur += ch;
+  }
+  return [...out, cur];
+}
+
 describe('正文模板 3.0 設計資料夾', () => {
   it('48 款母版各有一個資料夾', () => {
     expect(dirs.sort()).toEqual(CATALOG.map((c) => c.id).sort());
@@ -43,7 +55,7 @@ describe('正文模板 3.0 設計資料夾', () => {
         if (meta.status === 'v3') expect(String(meta.character ?? '').length).toBeGreaterThan(10);
       });
       it('選擇器只寫自己的範圍', () => {
-        for (const sel of selectors(css)) for (const part of sel.split(',')) {
+        for (const sel of selectors(css)) for (const part of splitTop(sel)) {
           expect(part.trim().startsWith(`.psg-v3.tpl-${id}`), `${id}: ${part.trim()}`).toBe(true);
         }
       });

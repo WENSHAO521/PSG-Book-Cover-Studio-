@@ -374,7 +374,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && part && isPartIntroTitle(runsText(b.runs))) return { ...b, num: undefined };
-    if (b.type === 'heading' && layout.template === 'psg-wenheng' && (b.level===2 || b.level===3) && !b.num) {
+    if (b.type === 'heading' && (layout.template === 'psg-wenheng' || isRedesigned(layout.template)) && (b.level===2 || b.level===3) && !b.num) {
       const text=runsText(b.runs);
       const authored=OWN_HEADING_NUM.exec(text);
       if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined)) {
@@ -623,7 +623,8 @@ export class Measurer {
     this.book.append(page);
     try{
       const head=page.querySelector<HTMLElement>('.ip-chead');
-      const limit=page.classList.contains('has-deco')?page:page.querySelector<HTMLElement>('.ip-body');
+      // 3.0 母版可把編章標題排進版口色帶，只要不超出成品尺寸
+      const limit=page.classList.contains('has-deco')||this.book.classList.contains('psg-v3')?page:page.querySelector<HTMLElement>('.ip-body');
       if(!head||!limit)return false;
       const bounds=limit.getBoundingClientRect();
       const artwork = page.querySelector<HTMLElement>('.psg-art.is-custom');

@@ -84,7 +84,7 @@ for (const revision of [2] as const) {
           // Keep the original geometry metrics and add real monochrome typographic/edge treatments.
           const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign, proseStyle.fontFamily, proseStyle.lineHeight, headingStyle.fontFamily, headingStyle.fontSize, headingStyle.fontWeight, headingStyle.letterSpacing, headingStyle.borderInlineStartWidth, headingStyle.borderBlockEndWidth, headingStyle.paddingInlineStart].join('|');
           rows.push({
-            id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
+            id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), v3: book.classList.contains('psg-v3'), gridSpec: spec.cols, columns: first.frames.length,
             base: masterBase(id, false), verticalBase: masterBase(id, true),
             specFont: spec.body.font, bodyFont: layout.bodyFont, lineHeight: style.lineHeight,
             width: bodyBox.clientWidth, height: bodyBox.clientHeight,
@@ -108,14 +108,16 @@ for (const revision of [2] as const) {
     expect(rows.filter((r) => r.name === '博雅').map((r) => r.id)).toEqual(['psg-boya-research', 'psg-boya-humanities']);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
-    expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 : 0);
+    // 3.0 母版不再掛舊的 editorial／design 樣式層，外觀由 template.css 負責
+    const v3 = rows.filter((r) => r.v3).length;
+    expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 - v3 : 0);
     if (revision === 2) {
       const duplicates = rows.filter((r,i)=>rows.some((other,j)=>j!==i&&other.fingerprint===r.fingerprint)).map(r=>r.id);
       expect(duplicates,'Computed geometry and monochrome typographic treatments must remain distinct').toEqual([]);
       expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
     }
-    expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 : 0);
-    if (revision === 2) expect(rows.every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
+    expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 - v3 : 0);
+    if (revision === 2) expect(rows.filter(r => !r.v3).every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();
     await info.attach('editorial-v' + revision + '-normal-body.png', { body: screenshot, contentType: 'image/png' });

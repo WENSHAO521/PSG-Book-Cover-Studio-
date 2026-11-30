@@ -1,5 +1,11 @@
 {
   "id": "psg-jinshi",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "碑拓與印章：大面積墨色、反白文字與朱印。書名頁如碑額，整塊墨地反白直書；章首頁切口一側墨拓條、白色巨大章號；節號是墨地反白小牌；頁碼印在朱色小方印裡。黑白印刷仍成立。適合金石考古、大篇幅專著與工具書。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "folio": "bottom-outer",
+    "partIntro": "next"
+  }
 }

@@ -1,5 +1,13 @@
 {
   "id": "psg-jingshi",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "政策研究的白皮書氣質：黑體標題、宋體正文，朱色巨大阿拉伯章號、訂口朱色細條、章首下緣八格制度網格；節題「1.1」編號加通欄細線，表頭灰底、方框淡朱底，書眉與頁碼同在頁頂。適合公共政策、法律、制度研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "folio": "top-outer",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

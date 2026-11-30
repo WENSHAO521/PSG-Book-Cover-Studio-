@@ -1,5 +1,12 @@
 {
   "id": "psg-boya-research",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "大學出版社的綜合研究學術書：安靜、均衡、留白慷慨。細宋大字與寬字距，全書居中；中英雙語章號；書眉與頁碼都在頁腳居中，頁頂完全留白；不用色，只用墨的深淺。適合人文社科研究型專著。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "folio": "bottom-center",
+    "leading": 1.85,
+    "partIntro": "next"
+  }
 }

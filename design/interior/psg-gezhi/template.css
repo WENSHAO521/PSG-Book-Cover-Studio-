@@ -1,4 +1,89 @@
-/* psg-gezhi · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-gezhi 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-gezhi · 格致 · 正文模板 3.0
+ * 理論學術、科學史：古典科學圖譜的幾何語言。青色與古銅，圓、軌道與刻度。
+ * 書名頁與章首頁都有一組同心圓與刻度環；定理、定義方框成為正文的主角；節號用青色等寬數字。
  */
+.psg-v3.tpl-psg-gezhi { --accent: #24566e; --bronze: #9a6a3a; --ink: #1c2226; --soft: #56616a; --hair: .35pt; }
+
+/* 同心圓（::before）與刻度環（::after），純 CSS，可隨開本縮放 */
+.psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::before, .psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before,
+.psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::after, .psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::after {
+  content: ""; position: absolute; aspect-ratio: 1; border-radius: 50%; z-index: -1; pointer-events: none;
+}
+.psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::before, .psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before {
+  background: radial-gradient(circle, transparent 0 17.5%, var(--accent) 17.5% 17.9%, transparent 17.9% 30.8%, color-mix(in srgb, var(--accent) 45%, #fff) 30.8% 31.1%, transparent 31.1% 44.6%, var(--accent) 44.6% 45%, transparent 45% 49.3%, var(--bronze) 49.3% 49.7%, transparent 49.7%),
+              linear-gradient(var(--accent), var(--accent)) center / .3pt 100% no-repeat, linear-gradient(90deg, var(--accent), var(--accent)) center / 100% .3pt no-repeat;
+  opacity: .9;
+}
+.psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::after, .psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::after {
+  background: repeating-conic-gradient(from 0deg, var(--bronze) 0 .5deg, transparent .5deg 6deg);
+  -webkit-mask: radial-gradient(circle, transparent 0 45.6%, #000 45.6% 48.6%, transparent 48.6%);
+          mask: radial-gradient(circle, transparent 0 45.6%, #000 45.6% 48.6%, transparent 48.6%);
+}
+.psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::before, .psg-v3.tpl-psg-gezhi .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { width: 46%; left: 27%; top: 9%; }
+.psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before, .psg-v3.tpl-psg-gezhi .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::after { width: 78%; top: -12%; }
+.psg-v3.tpl-psg-gezhi .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::before, .psg-v3.tpl-psg-gezhi .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::after { right: -22%; }
+.psg-v3.tpl-psg-gezhi .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::before, .psg-v3.tpl-psg-gezhi .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::after { left: -22%; }
+
+/* ── 書名頁：同心圓中央是書名 ── */
+.psg-v3.tpl-psg-gezhi .ip-title:not(.ip-title-preliminary) { padding-top: 58%; }
+.psg-v3.tpl-psg-gezhi .ip-t-main { font-family: var(--f-body); font-weight: 700; font-size: 2.3em; letter-spacing: .15em; color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-t-sub { margin-top: 2.2em; font-size: 1em; letter-spacing: .1em; color: var(--bronze); }
+.psg-v3.tpl-psg-gezhi .ip-t-authors { letter-spacing: .2em; }
+.psg-v3.tpl-psg-gezhi .ip-t-pub { letter-spacing: .25em; color: var(--soft); }
+.psg-v3.tpl-psg-gezhi .ip-title-half .ip-t-main { font-size: 1.6em; }
+
+/* ── 章首頁：右上大圓的圓心附近是章號，章名在下半頁靠左，前有古銅短線 ── */
+.psg-v3.tpl-psg-gezhi .ip-chead:is(.kind-body, .kind-part) { padding: 0; text-align: left; justify-content: flex-end; padding-bottom: 12%; }
+.psg-v3.tpl-psg-gezhi .ip-chead:is(.kind-body, .kind-part) .ip-cnum { position: absolute; top: 4%; margin: 0; color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .kind-opening.is-recto .ip-chead:is(.kind-body, .kind-part) .ip-cnum { right: 6%; text-align: right; }
+.psg-v3.tpl-psg-gezhi .kind-opening.is-verso .ip-chead:is(.kind-body, .kind-part) .ip-cnum { left: 6%; }
+.psg-v3.tpl-psg-gezhi .ip-chead.kind-body .ip-cnum-n { display: block; font-family: var(--f-mono); font-size: 3.4em; font-weight: 400; letter-spacing: 0; line-height: 1; }
+.psg-v3.tpl-psg-gezhi .ip-chead.kind-body .ip-cnum-t { display: block; font-size: .9em; letter-spacing: .4em; color: var(--bronze); margin-top: 2mm; }
+.psg-v3.tpl-psg-gezhi .ip-chead.kind-part .ip-cnum { font-size: 1.3em; letter-spacing: .4em; }
+.psg-v3.tpl-psg-gezhi .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 2.3em; letter-spacing: .06em; line-height: 1.4; color: var(--ink); max-width: 82%; }
+.psg-v3.tpl-psg-gezhi .ip-chead:is(.kind-body, .kind-part) .ip-ctitle::before { content: ""; display: block; width: 18mm; border-top: 1.2pt solid var(--bronze); margin-bottom: 6mm; }
+.psg-v3.tpl-psg-gezhi .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 100%; height: 2.4mm; margin: 8mm 0 0; border: 0; background: repeating-linear-gradient(90deg, var(--accent) 0 .35pt, transparent .35pt 2mm) bottom / 100% 1.4mm no-repeat, linear-gradient(var(--accent), var(--accent)) bottom / 100% .35pt no-repeat; }
+
+/* 序、目錄、參考文獻、後記：左對齊，標題前一個小圓 */
+.psg-v3.tpl-psg-gezhi.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-gezhi.ip-book .ip-page .ip-chead.kind-toc { padding: 12mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-gezhi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-size: 1.8em; letter-spacing: .3em; color: var(--accent); font-family: var(--f-body); }
+.psg-v3.tpl-psg-gezhi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle::before { content: ""; display: inline-block; vertical-align: .05em; width: .7em; height: .7em; margin-right: .45em; border-radius: 50%; border: .8pt solid var(--bronze); }
+.psg-v3.tpl-psg-gezhi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { margin: 4mm 0 0; width: 100%; border-top: .35pt solid var(--accent); }
+
+/* ── 目錄：章號用等寬數字放左欄，章名後細點引線 ── */
+.psg-v3.tpl-psg-gezhi .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-gezhi .ip-toc.l1 { font-family: var(--f-body); }
+.psg-v3.tpl-psg-gezhi .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-gezhi .ip-toc-n { color: var(--accent); min-width: 4em; }
+.psg-v3.tpl-psg-gezhi .ip-toc.l2 { padding-left: 4.35em !important; font-size: .93em; }
+.psg-v3.tpl-psg-gezhi .ip-toc.l2 .ip-toc-n { color: var(--bronze); min-width: 3.6em; }
+.psg-v3.tpl-psg-gezhi .ip-toc.is-part { color: var(--accent); letter-spacing: .3em; margin-top: 1.1em; padding: 0 !important; }
+.psg-v3.tpl-psg-gezhi .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-gezhi .ip-toc.is-part .ip-toc-p { display: none; }
+.psg-v3.tpl-psg-gezhi .ip-toc.in-part.l1 { padding-left: 0; }
+.psg-v3.tpl-psg-gezhi .ip-toc-d { opacity: .5; }
+.psg-v3.tpl-psg-gezhi .ip-toc-p { font-family: var(--f-mono); font-size: .9em; color: var(--accent); }
+
+/* ── 正文：節題前古銅短線、青色節號；小節青色 ── */
+.psg-v3.tpl-psg-gezhi .ip-h { font-family: var(--f-body); }
+.psg-v3.tpl-psg-gezhi .ip-h2 { font-size: 1.28em; color: var(--ink); display: flex; align-items: baseline; }
+.psg-v3.tpl-psg-gezhi .ip-h2::before { content: ""; width: 6mm; border-top: 1pt solid var(--bronze); margin-right: 3mm; align-self: center; flex: none; }
+.psg-v3.tpl-psg-gezhi .ip-h2 .ip-hn { color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-h3 { font-size: 1.06em; color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-h4 { font-family: var(--f-kai); font-weight: 400; }
+/* 定義、定理：主角。青色細框、左上標籤 */
+.psg-v3.tpl-psg-gezhi .ip-box { background: none; border-inline: .6pt solid var(--accent); padding-inline: 1em; }
+.psg-v3.tpl-psg-gezhi .ip-box.is-box-first { border-top: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-box.is-box-last { border-bottom: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-box-l { color: var(--accent); font-family: var(--f-body); letter-spacing: .1em; }
+.psg-v3.tpl-psg-gezhi .ip-math { color: var(--ink); }
+.psg-v3.tpl-psg-gezhi .ip-quote { margin-inline: 2em; padding-left: 0; font-size: .95em; }
+.psg-v3.tpl-psg-gezhi .ip-epigraph { color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-tbl table { border-top: 1pt solid var(--accent); border-bottom: 1pt solid var(--accent); }
+.psg-v3.tpl-psg-gezhi .ip-notes::before { width: 22%; border-top: .5pt solid var(--bronze); }
+.psg-v3.tpl-psg-gezhi .ip-fnref { color: var(--accent); }
+
+/* ── 書眉：刻度線；頁碼等寬、外側 ── */
+.psg-v3.tpl-psg-gezhi .ip-rh { border-bottom: 0; color: var(--accent); letter-spacing: .2em; background: repeating-linear-gradient(90deg, var(--accent) 0 .3pt, transparent .3pt 3mm) bottom / 100% 1mm no-repeat, linear-gradient(var(--accent), var(--accent)) bottom / 100% .3pt no-repeat; padding-bottom: 2.2mm; }
+.psg-v3.tpl-psg-gezhi .ip-folio { font-family: var(--f-mono); color: var(--accent); font-size: 8.5pt; }
+.psg-v3.tpl-psg-gezhi .ip-li .ip-mk { color: var(--accent); }

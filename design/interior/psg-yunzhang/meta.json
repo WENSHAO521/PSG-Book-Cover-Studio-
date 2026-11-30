@@ -1,5 +1,13 @@
 {
   "id": "psg-yunzhang",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "中式典範：借古籍板框、書口與題簽的結構，黛青與古金兩色。書名頁是直書題簽；章首頁切口一側黛青長條、章名反白直書；正文頁四周細雙線板框、書口直排書眉。適合古典文化、歷史與禮制研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "marginOuter": 26,
+    "marginInner": 20,
+    "folio": "bottom-center",
+    "partIntro": "next"
+  }
 }
