@@ -17,6 +17,8 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
+import { resolveEditorialGrid } from './masters/gridGeometry';
+import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -71,10 +73,24 @@ export interface PageSize {
   height: number;
 }
 
+/** Horizontal outer note rail, respecting manually selected columns/endnotes.
+ * The geometry kernel rejects narrow trims; a warning accompanies the footnote fallback. */
+export function marginGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (isVertical(layout) || layout.columns !== 1 || layout.noteNumbering === 'endnote' || spec?.cols !== 'side') return undefined;
+  return resolveEditorialGrid(spec, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
+  });
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
   const profile = editorialBodyProfile(layout);
+  const grid = marginGrid(layout, size);
   return {
+    ...(grid?.ok && grid.grid.side ? { '--margin-note-width': `${grid.grid.side.rect.width}mm`, '--margin-note-gap': `${grid.grid.gutterMm}mm` } : {}),
     '--pw': `${size.width}mm`,
     '--ph': `${size.height}mm`,
     '--mt': `${layout.marginTop}mm`,
@@ -366,6 +382,8 @@ export interface PageData {
   span?: string;
   frames: string[][];
   notes: string[];
+  /** Outer note rail, measured and rendered using the same grid. */
+  marginNotes?: boolean;
   /** 整頁自訂內容（扉頁、版權頁） */
   html?: string;
   /** 章首構圖的裝飾層（插畫、色帶、大數字），放在頁面座標上 */
@@ -407,9 +425,11 @@ export class Measurer {
   readonly vertical: boolean;
   /** 版式與開本的簽名：同一簽名量出來的結果可以共用 */
   readonly sig: string;
+  readonly marginalGrid: ReturnType<typeof marginGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
+    this.marginalGrid = marginGrid(layout, size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -425,8 +445,8 @@ export class Measurer {
   }
   private book: HTMLDivElement;
 
-  reset(kind: PageKind, cols: number, span?: string) {
-    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div><div class="ip-notes"></div></div></div>`;
+  reset(kind: PageKind, cols: number, span?: string, marginNotes = false) {
+    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div><div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
     this.frames = [...this.page.querySelectorAll<HTMLDivElement>('.ip-frame')];
     this.notes = this.page.querySelector('.ip-notes')!;
@@ -449,8 +469,19 @@ export class Measurer {
     return parent.lastElementChild as HTMLElement;
   }
 
+  marginNotesFit(): boolean {
+    if (!this.notes.parentElement?.classList.contains('is-margin-notes')) return true;
+    const last = this.notes.lastElementChild;
+    return !last || last.getBoundingClientRect().bottom <= this.notes.getBoundingClientRect().bottom + 0.5;
+  }
+
+  useFootnotes(): void {
+    this.notes.parentElement?.classList.remove('is-margin-notes');
+  }
+
   /** 第 upto 欄以前（含）的內容都在欄內，頁面也沒有被注釋撐破。 */
   fits(upto: number): boolean {
+    if (!this.marginNotesFit()) return false;
     for (let j = 0; j <= upto; j++) {
       const f = this.frames[j]!;
       const last = f.lastElementChild as HTMLElement | null;
@@ -535,6 +566,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  if (m.marginalGrid && !m.marginalGrid.ok) warnings.push(`「${c.title}」旁註網格無法套用（${m.marginalGrid.reason}）；保留頁下注。`);
   let page: PageData;
   let fi = 0;
   const chapterNotes = new Map<string, number>();
@@ -589,7 +621,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const putSpan = (b: Block) => {
     const s = spanSlice(b);
     page.span = s.html;
-    m.reset(page.kind, cols, page.span);
+    m.reset(page.kind, cols, page.span, page.marginNotes);
     if (s.html.includes('--mw:') && mathOverflow(m.span, m.span)) {
       warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比版心寬，超出部分會被裁切；請用 aligned 等環境拆成多行`);
     }
@@ -601,11 +633,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const startPage = (opening: boolean) => {
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
+    if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     pages.push(page);
     pageNoteOrder = [];
-    m.reset(page.kind, cols, page.span);
+    m.reset(page.kind, cols, page.span, page.marginNotes);
     fi = 0;
-    if (tableMeasure === undefined) {
+    if (tableMeasure === undefined || m.marginalGrid?.ok) {
       const f = m.frames[0]!;
       const px = vertical ? f.clientHeight : f.clientWidth;
       if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
@@ -622,6 +655,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const el = m.append(m.frames[fi]!, s.html);
     const notes = notesHTML(s.noteIds);
     const noteEls = notes.map((h) => m.append(m.notes, h));
+    // An indivisible oversized note must be surfaced rather than clipped silently.
+    if (force && page.marginNotes && !m.marginNotesFit()) {
+      page.marginNotes = false;
+      m.useFootnotes();
+      warnings.push(`「${c.title}」第 ${pages.length} 頁旁註過長，改用頁下注；長注續排尚未支援。`);
+    }
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(s.html);
       page.notes.push(...notes);
