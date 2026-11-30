@@ -40,3 +40,17 @@ Data Studies (psg-shuju) uses a 7:5 proportional twelve-unit body flow on eligib
 CI #439 passed the complete earlier grid integration, including 7:5 Data Studies. CI #453 passed the Maritime twelve-track pilot and actual DOM geometry tests. The Maritime pilot now resolves twelve independent tracks with eleven physical gutters; the 8+4 flow partition shares the same geometry with measurement and output. Valid contiguous spans can be computed by moduleSpanRect. It uses the actual trim and effective margins, preserves left-to-right reading order, and falls back to equal-width columns with a warning when the narrower flow cannot hold twelve full-width ems. It does not change other masters' default flow geometry.
 
 The new explicit image syntax is `![圖說](figure.jpg){tracks=3:8 width=90%}`. Track indices in the manuscript are one-based; this means start on track 3 and span 8 tracks (3 through 10). For an eligible Maritime body page, a measured page-top band is placed in the real CSS grid and later body text continues underneath. The band may move to the next page to preserve manuscript order. An invalid span, unsupported template, pending floats, caption notes, or inadequate vertical space falls back to ordinary inline image layout and records a warning. Preflight uses the larger of possible inline and requested track widths as a conservative estimate. EPUB retains ordinary reflow figures. No arbitrary overlaps, side-wrapping around a partial band, multi-block regions, baseline snapping or spread-wide layout is implemented yet. New figure E2E checks geometry, order, invalid-span fallback and overflow; its CI is pending. No visual acceptance, full PDF/EPUB verification or deployment is claimed.
+
+## R4 — parallel-text comparison pilot
+
+CI #465 passed the preceding explicit modular image band changes, including the actual browser geometry and source order checks. The Comparative master now accepts explicit paired text using a fenced block:
+
+```markdown
+::: parallel
+Original paragraph.
+::: translation
+譯文段落。
+:::
+```
+
+Chinese aliases 對照/对照 and 譯文/译文 are supported. Each pair consists of two nonempty paragraphs with inline formatting. The parser does not silently consume malformed or mixed-content blocks. Paired bands are measured in the production page-top region, using equal widths and the actual seven-millimetre gutter. Consecutive pairs may share a page; ordinary body text continues below. If a pair cannot fit, contains note references, or the template/setting is unsupported, both source and translation are preserved as ordinary splittable paragraphs in original order with a warning. Both sides participate in font loading, indexing, punctuation and inline math checks. EPUB uses sequential labeled paragraphs. The comparison gallery includes a labeled additional fixture. This pilot does not implement synchronized splitting of a single long pair across pages, facing-page original/translation, arbitrary languages inferred from text, or mixed tables and figures inside pairs. Latest parser, rendering and E2E changes await integrated CI; no human proof or PDF/EPUB validation yet.
