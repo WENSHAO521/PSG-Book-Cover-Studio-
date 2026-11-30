@@ -56,3 +56,37 @@ export function artworkReleaseIssues(
   if (!source.visuallyReviewed) issues.push('visual-review');
   return issues;
 }
+
+/** Only curator-reviewed local image pairs may be selected, never a remote URL. */
+export function approvedArtworkIssues(candidate: ArtworkCandidate, source: ArtworkProvenance): string[] {
+  const issues: string[] = [];
+  if (source.objectId !== candidate.objectId || source.sourcePage !== metObjectPage(candidate.objectId)) issues.push('source');
+  if (!/^https:\/\/images\.metmuseum\.org\//.test(source.imageUrl)) issues.push('image-origin');
+  if (source.rights !== 'CC0-1.0' || source.isPublicDomain !== true) issues.push('rights');
+  if (!/^[a-f0-9]{64}$/.test(source.sha256)) issues.push('checksum');
+  if (!Number.isSafeInteger(source.width) || !Number.isSafeInteger(source.height) || source.width <= 0 || source.height <= 0) issues.push('dimensions');
+  if (source.visuallyReviewed !== true) issues.push('visual-review');
+  return issues;
+}
+
+/** Read JPEG dimensions from the actual encoded image (no EXIF or manifest trust). */
+export function jpegPixelSize(bytes: Uint8Array): { width: number; height: number } | undefined {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return;
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  for (let pos = 2; pos + 4 <= bytes.length;) {
+    if (bytes[pos++] !== 0xff) return;
+    while (bytes[pos] === 0xff) pos++;
+    const marker = bytes[pos++];
+    if (marker === 0xda || marker === 0xd9) return;
+    if (marker === 0x01 || (marker !== undefined && marker >= 0xd0 && marker <= 0xd7)) continue;
+    if (pos + 2 > bytes.length) return;
+    const len = view.getUint16(pos);
+    if (len < 2 || pos + len > bytes.length) return;
+    if (marker !== undefined && [0xc0,0xc1,0xc2,0xc3,0xc5,0xc6,0xc7,0xc9,0xca,0xcb,0xcd,0xce,0xcf].includes(marker) && len >= 8) {
+      const height = view.getUint16(pos + 3);
+      const width = view.getUint16(pos + 5);
+      return width && height ? { width, height } : undefined;
+    }
+    pos += len;
+  }
+}
