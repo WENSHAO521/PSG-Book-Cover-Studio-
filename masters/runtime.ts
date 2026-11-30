@@ -40,6 +40,7 @@ const recordsSample = [
   "::: 版本資料 虛構版本著錄校樣\n| 欄目 | 版本記錄 | 依據 |\n| --- | --- | --- |\n| 版本 | 校樣甲本 | 原稿記錄 |\n| 來源 | 作者提供 | 待核實 |\n:::"
 ].join('\n\n');
 const diagramSample = "::: 研究路徑圖 假設關係（非實證結果） {#proof-model}\nnode | X | 1 | 1 | 解釋變量\nnode | M | 2 | 1 | 中介變量\nnode | Y | 3 | 1 | 結果變量\nedge | X | M | H1：待檢驗\nedge | M | Y | H2：待檢驗\n:::";
+const plateSample = "::: 藝術圖版 虛構作品校樣 {#art-proof}\n![合成圖形，非館藏原作](proof-spread.svg)\n| 材質 | 示意圖形 |\n| 權利 | 僅供排印校樣 |\n:::\n\n::: 史料圖版 虛構影印與校記校樣 {#source-proof}\n![合成圖形，非史料原件](proof-spread.svg)\n| 版本 | 虛構資料 |\n| 校勘記 | 尚待考證 |\n:::";
 const sample = [
   '# 出版設計與研究方法', '## 第一節　問題與分析框架',
   ...Array.from({ length: 8 }, () => paragraph),
@@ -138,9 +139,9 @@ async function renderProof() {
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
   const useSpread = ['psg-maritime','psg-creative-arts'].includes(master.id);
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
-  const images = useSpread ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
+  const images = (useSpread || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
-  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
