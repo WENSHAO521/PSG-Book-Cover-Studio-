@@ -195,9 +195,11 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (l.folioStyle === 'roman' || l.folioStyle === 'arabic') out.folioStyle = l.folioStyle;
   if (typeof l.folioPrefix === 'string') out.folioPrefix = l.folioPrefix.slice(0, 8);
   if (typeof l.folioSuffix === 'string') out.folioSuffix = l.folioSuffix.slice(0, 8);
-  if (['center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
+  if (['auto', 'center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
   if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
+  if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
+  if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (isObj(l.art)) {
