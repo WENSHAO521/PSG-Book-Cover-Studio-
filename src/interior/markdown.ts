@@ -88,7 +88,7 @@ export interface BoxInfo {
 
 export interface PlateRecord { kind: 'artwork' | 'facsimile'; rows: [Run[],Run[]][] }
 
-export type Block =
+export type Block = (
   | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
@@ -99,7 +99,8 @@ export type Block =
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
   | { type: 'math'; tex: string; id?: string; label?: string }
   | { type: 'rule' }
-  | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean };
+  | { type: 'pagebreak'; /** 章首頁只有標題時也換頁（編首語另頁） */ force?: boolean }
+) & { editorialGroup?: number; editorialKind?: BoxKind };
 
 export interface ParsedChapter {
   title: Run[];
@@ -115,6 +116,7 @@ export interface ParsedChapter {
 interface InlineCtx {
   notes: Map<string, Run[]>;
   inlineCount: { n: number };
+  boxCount?: number;
 }
 
 type Flags = Omit<Run, 't' | 'fn' | 'br' | 'ix'>;
@@ -810,19 +812,21 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const parsed = parseBlocks(inner, ctx, undefined, true);
       while (parsed.length && isBlank(parsed[0]!)) parsed.shift();
       while (parsed.length && isBlank(parsed[parsed.length - 1]!)) parsed.pop();
-      const paras = parsed.filter((b) => b.type === 'para');
-      if (!paras.length) parsed.unshift({ type: 'para', runs: [] });
+      const mixed=parsed.some(b=>b.type!=='para');
+      if (!parsed.length || parsed[0]!.type!=='para') parsed.unshift({ type: 'para', runs: [] });
+      const group = mixed ? (ctx.boxCount=(ctx.boxCount??0)+1) : undefined;
+      const membership = group===undefined?{}:{editorialGroup:group,editorialKind:box.kind};
       const info = { kind: box.kind, word: box.word };
       const id = ANCHOR_TAIL.exec(box.title)?.[1];
       const titleText = box.title.replace(ANCHOR_TAIL,'').trim();
       const title = titleText ? parseInline(titleText, ctx) : undefined;
       let seen = 0;
       const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
-      for (const b of parsed) {
-        if (b.type !== 'para') { blocks.push(b); continue; }
-        if (isBlank(b)) { blocks.push({ ...b, box: { ...info } }); continue; }
+      for (const [position,b] of parsed.entries()) {
+        if (b.type !== 'para') { blocks.push({ ...b,...membership }); continue; }
+        if (isBlank(b)) { blocks.push({ ...b,...membership, box: { ...info } }); continue; }
         seen++;
-        blocks.push({ ...b, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
+        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
       }
       continue;
     }
