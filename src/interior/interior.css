@@ -31,8 +31,8 @@
 .ip-span { flex: none; }
 .ip-span:empty { display: none; }
 .ip-cols { flex: 1 1 auto; min-height: 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); column-gap: var(--col-gap, 6mm); }
-.cols-2 .ip-cols { background: linear-gradient(#d2d2d2, #d2d2d2) center / 0.4pt 100% no-repeat; }
-.cols-2 .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+.ip-cols { background: none; }
+.ip-book.has-column-rule:not(.is-vertical) .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2, #d2d2d2) center / 0.4pt 100% no-repeat; }
 .ip-frame { position: relative; min-width: 0; min-height: 0; overflow: hidden; display: flow-root; container-type: size; }
 .ip-frame > :first-child { margin-top: 0 !important; }
 
@@ -645,7 +645,7 @@
 .ip-book.is-vertical .is-recto > .ip-body { left: var(--mo); right: var(--mi); }
 .ip-book.is-vertical .is-verso > .ip-body { left: var(--mi); right: var(--mo); }
 .ip-book.is-vertical .ip-cols { min-width: 0; min-height: 0; }
-.ip-book.is-vertical.cols-2 .ip-cols { background: linear-gradient(#d2d2d2, #d2d2d2) center / 100% 0.4pt no-repeat; }
+.ip-book.has-column-rule.is-vertical .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2, #d2d2d2) center / 100% 0.4pt no-repeat; }
 .ip-book.is-vertical .ip-frame > :first-child { margin-block-start: 0 !important; }
 .ip-book.is-vertical .ip-tcy { text-combine-upright: all; }
 .ip-book.is-vertical .ip-up { text-orientation: upright; }
@@ -1046,20 +1046,18 @@
  * Missing variables (narrow trim) preserve the equal-column fallback. */
 .ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
   grid-template-columns: minmax(0,var(--asym-first,1fr)) minmax(0,var(--asym-second,1fr));
-  background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat;
 }
-.ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+.ip-book.has-column-rule.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat; }
 
 /* Maritime: twelve actual tracks, with 8+4 spans. Equal-column fallback
  * when the geometry is rejected; no change to TOC or opening grids. */
 .ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
   grid-template-columns: var(--module-tracks,repeat(2,minmax(0,1fr)));
   column-gap: var(--module-gap,var(--col-gap,6mm));
-  background: linear-gradient(#d2d2d2,#d2d2d2) var(--module-rule,50%) center / .4pt 100% no-repeat;
 }
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:first-child { grid-column: var(--module-first,auto); }
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
-.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) > .ip-frame:first-child { grid-column: var(--module-first,auto); }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
+.ip-book.has-column-rule.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:first-child:not(:empty) + .ip-frame:last-child:not(:empty)) { background: linear-gradient(#d2d2d2,#d2d2d2) var(--module-rule,50%) center / .4pt 100% no-repeat; }
 
 /* Explicit figure bands use the same twelve-track grid as the body. The
  * band consumes page height; body text continues underneath, not beside it. */

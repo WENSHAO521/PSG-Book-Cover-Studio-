@@ -425,7 +425,7 @@ export function mixedBoxHTML(b: Block, html: string): string {
   return '<div class="ip-box-mixed ip-box-mixed-'+b.editorialKind+'" data-editorial-group="'+b.editorialGroup+'">'+html+'</div>';
 }
 
-export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
+export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false, justifyLast = split): string {
   if(b.editorialGroup!==undefined&&b.editorialKind&&['table','figure','math','code','rule'].includes(b.type)){
     return mixedBoxHTML(b,blockHTML({...b,editorialGroup:undefined},ctx,from,to,cont,split));
   }
@@ -450,7 +450,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (b.role) cls.push(`ip-${b.role}`);
       if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
       if (cont) cls.push('ip-cont');
-      if (split) cls.push('ip-split');
+      if (split && justifyLast) cls.push('ip-split');
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
       if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true"><br></p>`;
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';

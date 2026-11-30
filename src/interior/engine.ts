@@ -13,6 +13,7 @@ import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
+import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
@@ -233,7 +234,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 }
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -531,11 +532,6 @@ export interface ChapterLayout {
 }
 
 // ---------- 量測 ----------
-
-const NO_START = new Set([...'，。、；：？！）」』】》〉〕］｝’”…—·・%‰,.;:?!)]}ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ\uFFFC']);
-// 索引標記（U+200B）不留在頁尾，跟著後面的詞換頁
-const NO_END = new Set([...'（「『【《〈〔［｛‘“([{\u200B']);
-const LATIN_WORD = /[A-Za-z0-9À-ɏ'’-]/;
 
 export class Measurer {
   readonly host: HTMLDivElement;
@@ -978,9 +974,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     placeDeferred();
   };
 
-  const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean): Slice => {
+  const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean, justifyLast=split): Slice => {
     const ids = blockNoteIds(b, from, to);
-    let html=blockHTML(b,ctxFor(ids),from,to,cont,split);
+    let html=blockHTML(b,ctxFor(ids),from,to,cont,split,justifyLast);
     const group=boxGroups.get(b);
     if(group){
       const previous=lastBoxPage.get(group.id);
@@ -1027,21 +1023,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
   }
 
-  const adjustBreak = (b: Block, from: number, k: number): number => {
-    if (b.type !== 'para') return k;
-    const chars = unitChars(b.runs);
-    let cut = from + k;
-    const min = from + 1;
-    // 避頭尾：下一頁不以句讀開頭，本頁不以開引號結尾
-    while (cut > min && (NO_START.has(chars[cut] ?? '') || NO_END.has(chars[cut - 1] ?? ''))) cut--;
-    // 西文不在單字中間斷開
-    if (LATIN_WORD.test(chars[cut] ?? '') && LATIN_WORD.test(chars[cut - 1] ?? '')) {
-      let j = cut;
-      while (j > min && cut - j < 40 && !/\s/.test(chars[j - 1] ?? '')) j--;
-      if (j > min && cut - j < 40) cut = j;
-    }
-    return Math.max(1, cut - from);
-  };
+  const adjustBreak = (b: Block, from: number, k: number): number =>
+    b.type === 'para' ? safeFlowCut(unitChars(b.runs),from,k) : k;
 
   /**
    * 多欄排版裡的寬表與寬公式：一欄放不下（表格撐破欄寬，或獨立公式縮到一半仍比欄寬寬）而整頁寬放得下時，
@@ -1126,8 +1109,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const n = blockUnits(b);
     let from = 0;
     let cont = false;
-    let guard = 0;
-    while (from < n && guard++ < 5000) {
+    while (from < n) {
       const whole = sliceOf(b, from, n, cont, false);
       if (tryPlace(whole)) return;
       // Keep a bibliography entry intact when it can fit an ordinary fresh
@@ -1166,7 +1148,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
             else hi2 = mid - 1;
           }
           if (lo2 > 0) {
-            k = lo2;
+            k = adjustBreak(b,from,lo2);
+            // 回退的切點也須再次符合禁則；不足一行不強制拉伸。
+            justifyLast = k === lo2;
             // 退回後只剩一行：同樣遵守孤行規則
             if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
           } else justifyLast = false;
@@ -1179,16 +1163,26 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
       }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
-      if (k > 0) {
-        tryPlace(sliceOf(b, from, from + k, cont, justifyLast), true);
-        from += k;
-        cont = true;
-        nextFrame();
+      // The final fragment can have different justification, notes and box
+      // geometry from the binary-search probe. Never force an ordinary cut.
+      if(k>0 && tryPlace(sliceOf(b,from,from+k,cont,from+k<n,justifyLast))){
+        from+=k;cont=true;
+        if(from<n)nextFrame();
         continue;
       }
-      if (frameEmpty() && pageEmpty()) {
-        tryPlace(whole, true);
-        return;
+      if(frameEmpty()&&pageEmpty()){
+        // A token longer than a whole empty frame may need an emergency
+        // break. Keep all source units; never force the entire remaining
+        // paragraph into a clipped frame or silently discard after a guard.
+        const emergency=Math.max(1,lo);
+        const count=Math.min(n-from,emergency);
+        const part=sliceOf(b,from,from+count,cont,from+count<n,false);
+        if(!tryPlace(part))tryPlace(part,true);
+        if(b.type==='para'&&safeFlowCut(unitChars(b.runs),from,count)!==count)
+          warnings.push(`「${c.title}」第 ${pages.length} 頁有過長詞串；已保留原文並在必要位置續排。`);
+        from+=count;cont=true;
+        if(from<n)nextFrame();
+        continue;
       }
       nextFrame();
     }
@@ -1235,7 +1229,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
           }
           if(!lo)return;
           count=adjustBreak(block,from,lo);
-          if(!fitsSide(htmlFor(count)))return;
+          if(!count||!fitsSide(htmlFor(count)))return;
         }
         chunks.push(htmlFor(count));
         from+=count;

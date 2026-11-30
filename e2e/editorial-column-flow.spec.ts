@@ -1,0 +1,78 @@
+import {expect,test} from '@playwright/test';
+
+test('double-column flow preserves mixed-script source and gutter rules follow occupied frames',async({page})=>{
+  test.setTimeout(150000);
+  await page.goto('/masters/?master=psg-shuju');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-shuju',{timeout:60000});
+  const results=await page.evaluate(async({engineURL,coreURL,composeURL,renderURL,breakURL})=>{
+    const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
+    const {unitChars}=(await import(renderURL)) as typeof import('../src/interior/render');
+    const {safeFlowCut}=(await import(breakURL)) as typeof import('../src/interior/flowBreak');
+    const results=[];
+    for(const [id,width] of [['psg-shuju',185],['psg-shuju',115],['psg-maritime',185],['psg-comparative',170]] as const){
+      const layout={...layoutFor(id,'tc'),columns:2 as const,chapterOpening:'inline' as const,autospace:false};
+      const size={width,height:160};
+      const prose=('制度研究（跨欄測試）與治理能力。 governance cross-cultural 12,345.67 administrative accountability 행정관리와 제도. 研究證據與政策。 ').repeat(90)+'終段唯一識別。';
+      const chapter=prepareChapter(createChapter('# 跨欄校樣\n\n'+prose,0,'body'),1,layout,[]);
+      const para=chapter.blocks.find(b=>b.type==='para');
+      if(!para||para.type!=='para')throw Error('missing paragraph');
+      const source=unitChars(para.runs);
+      await loadFonts(layout,chapter.text);
+      const m=new Measurer(layout,size);
+      const book=document.createElement('div');
+      book.className=bookClass(layout);book.lang=bookLang(layout);
+      book.style.cssText='position:absolute;left:-10000px;top:0';
+      for(const [k,v] of Object.entries(bookVars(layout,size)))book.style.setProperty(k,v);
+      document.body.append(book);
+      try{
+        const result=paginateChapter(chapter,m,layout,[]);
+        const pieces:string[]=[];
+        let clipped=false,defaultLines=false,full=false,ruleCorrect=true;
+        for(const [i,p] of result.pages.entries()){
+          book.innerHTML=pageHTML({...p,recto:i%2===0,head:'',folio:String(i+1),showHead:false,showFolio:false},i);
+          const cols=book.querySelector<HTMLElement>('.ip-cols')!;
+          const frames=Array.from(cols.querySelectorAll<HTMLElement>(':scope > .ip-frame'));
+          for(const f of frames){
+            const bounds=f.getBoundingClientRect();
+            for(const el of f.querySelectorAll<HTMLElement>(':scope > .ip-p')){
+              pieces.push(el.textContent??'');
+              const box=el.getBoundingClientRect();
+              if(box.bottom>bounds.bottom+1||box.right>bounds.right+1)clipped=true;
+            }
+          }
+          defaultLines ||= getComputedStyle(cols).backgroundImage!=='none';
+          book.classList.add('has-column-rule');
+          const occupied=frames.length===2&&frames.every(f=>f.childElementCount>0);
+          full ||= occupied;
+          ruleCorrect &&= (getComputedStyle(cols).backgroundImage!=='none')===occupied;
+          if(occupied){
+            frames[1]!.replaceChildren();
+            ruleCorrect &&=getComputedStyle(cols).backgroundImage==='none';
+          }
+          book.classList.remove('has-column-rule');
+        }
+        const norm=(s:string)=>s.replace(/\s+/g,'');
+        let offset=0,legal=true;
+        for(const piece of pieces){
+          const count=[...piece].length;
+          offset+=count;
+          if(offset<source.length)legal&&=safeFlowCut(source,0,offset)===offset;
+        }
+        results.push({id,width,complete:norm(pieces.join(''))===norm(source.join('')),legal,clipped,defaultLines,full,ruleCorrect,overflow:result.pages.some(p=>p.overflow)});
+      }finally{m.destroy();book.remove();}
+    }
+    return results;
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',renderURL:'/src/interior/render.ts',breakURL:'/src/interior/flowBreak.ts'});
+  for(const row of results){
+    const label=row.id+' '+row.width;
+    expect(row.complete,label).toBe(true);
+    expect(row.legal,label).toBe(true);
+    expect(row.clipped,label).toBe(false);
+    expect(row.overflow,label).toBe(false);
+    expect(row.defaultLines,label).toBe(false);
+    expect(row.full,label).toBe(true);
+    expect(row.ruleCorrect,label).toBe(true);
+  }
+});

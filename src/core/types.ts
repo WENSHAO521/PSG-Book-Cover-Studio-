@@ -394,6 +394,8 @@ export interface InteriorLayout {
   /** 切口 */
   marginOuter: number;
   columns: 1 | 2;
+  /** Show a gutter rule only between two occupied frames. Default off. */
+  columnRule?: boolean;
   /** 每章從右頁（奇數頁）開始 */
   chapterRecto: boolean;
   /** 新版母版章首：獨立圖版頁（預設）或章題與正文同頁。 */
