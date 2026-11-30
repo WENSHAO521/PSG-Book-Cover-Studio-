@@ -132,3 +132,14 @@ export function baselineAdvance(offset: number, step: number, tolerance = 0.08):
   if (Math.abs(offset - nearest) <= tolerance) return 0;
   return Math.max(0, Math.ceil(offset / step) * step - offset);
 }
+
+/** A continuous logical image across two equal body panels. Binding margins
+ * stay outside the image canvas; no bleed or gutter compensation is implied. */
+export function spreadImageGeometry(panelWidth: number, maxHeight: number, pixels: {width:number;height:number}, percent = 100) {
+  if (![panelWidth,maxHeight,pixels.width,pixels.height,percent].every(positive) || percent > 100) return;
+  const scale = Math.min(2 * panelWidth * percent / 100 / pixels.width, maxHeight / pixels.height);
+  const width = pixels.width * scale, height = pixels.height * scale;
+  if (!positive(width) || !positive(height)) return;
+  const offset = (2 * panelWidth - width) / 2;
+  return {width,height,offset,left:offset,right:offset-panelWidth};
+}
