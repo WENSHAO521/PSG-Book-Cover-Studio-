@@ -465,3 +465,156 @@
 .ip-book.tpl-psg-jingshi .ip-h2{font-family:var(--f-sans)}
 .ip-book.tpl-psg-jingshi .ip-h3{font-family:var(--f-sans)}
 .ip-book.tpl-psg-jinshi .has-deco .ip-ctitle{color:#262925}
+
+
+/* Universal HTML A01–A06 body and contents fidelity pass.
+ * Original Universal.html prototypes are the reference, not old R2 profiles.
+ * Scope to horizontal books; use engine text nodes, folios and measured flow.
+ * Author font size, trim, columns, note rails and pagination remain authoritative.
+ */
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) {
+  --u-h2-size:calc(var(--fs) * 1.5238095);
+  --u-h3-size:calc(var(--fs) * 1.1428571);
+  --u-h2-before:0mm; --u-h2-after:6mm;
+  --u-h3-before:5mm; --u-h3-after:3mm;
+  --u-paragraph-gap:3mm;
+  --u-h-weight:700; --u-h-track:.06em;
+  --u-h2-num-size:15pt; --u-h2-num-color:var(--accent);
+  --u-running-rule:#a5a99e; --u-running-width:.35pt; --u-running-track:.12em;
+  --u-toc-heading:24pt; --u-toc-align:center; --u-toc-track:.28em;
+  --u-toc-leading:2.15; --u-toc-part-size:13pt; --u-toc-part-before:8mm; --u-toc-part-after:3.5mm;
+  --u-toc-sub-indent:11mm; --u-toc-sub-color:#62665e; --u-toc-dot:#8a8d83;
+  --u-folio-size:9pt;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-yunzhang {
+  --u-h2-before:1mm; --u-paragraph-gap:3.1mm; --u-h-weight:600; --u-h-track:.08em;
+  --u-h2-num-size:11pt; --u-h2-num-color:#8a7449;
+  --u-running-rule:#b49a60; --u-running-width:.4pt; --u-running-track:.1em;
+  --u-toc-heading:23pt; --u-toc-track:.25em; --u-toc-leading:2.05;
+  --u-toc-part-after:3mm; --u-toc-sub-indent:15mm; --u-toc-sub-color:#69766e; --u-toc-dot:#a4a89a;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan {
+  --u-h2-before:7mm; --u-h2-after:5mm; --u-h-weight:600; --u-h2-num-size:12pt;
+  --u-running-rule:#a39a83; --u-running-track:.09em;
+  --u-toc-heading:24pt; --u-toc-track:.36em; --u-toc-leading:1.65;
+  --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
+  --u-toc-sub-indent:10mm; --u-toc-sub-color:#5f665b; --u-toc-dot:#9c9c8d; --u-folio-size:10pt;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi {
+  --u-h2-before:5mm; --u-h2-after:4mm; --u-h3-before:4mm; --u-h3-after:2.5mm;
+  --u-h-track:0; --u-h2-num-size:10pt;
+  --u-running-rule:var(--ink); --u-running-width:.4pt;
+  --u-toc-heading:26pt; --u-toc-align:start; --u-toc-track:.16em; --u-toc-leading:1.65;
+  --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
+  --u-toc-sub-color:#66685d; --u-toc-dot:#8f8b7d; --u-folio-size:10pt;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi {
+  --u-h-track:.02em; --u-running-rule:#59666a; --u-running-width:.65pt; --u-running-track:.03em;
+  --u-toc-align:start; --u-toc-track:.12em; --u-toc-leading:2.05; --u-toc-part-before:6mm;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi {
+  --u-h-weight:600; --u-h-track:0; --u-h2-num-size:16pt;
+  --u-running-rule:#78919a; --u-running-width:.4pt; --u-running-track:.08em;
+  --u-toc-heading:26pt; --u-toc-align:start; --u-toc-track:.23em;
+  --u-toc-part-size:12pt; --u-toc-part-before:7mm; --u-toc-part-after:3mm;
+  --u-toc-sub-indent:10mm; --u-toc-sub-color:#596b72; --u-toc-dot:#95a4a6;
+}
+
+/* Use exact prototype geometry at the default body size. Do not impose
+ * the sample manuscript, replace note layout or create a parallel renderer. */
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body .ip-frame > .ip-h2 {
+  text-align:start; font-size:var(--u-h2-size); line-height:1.5; font-weight:var(--u-h-weight);
+  letter-spacing:var(--u-h-track); padding:0; border:0; background:none;
+  margin-block:var(--u-h2-before) var(--u-h2-after);
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body .ip-h2 .ip-hn {
+  display:inline-block; font:400 var(--u-h2-num-size)/1.5 Georgia,var(--f-body);
+  color:var(--u-h2-num-color); margin-inline-end:3mm;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body .ip-frame > .ip-h3 {
+  font-size:var(--u-h3-size); font-weight:var(--u-h-weight); text-align:start;
+  margin-block:var(--u-h3-before) var(--u-h3-after); letter-spacing:.05em;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi).is-indent .kind-body .ip-frame > .ip-p:where(:not(.ip-cont,.ip-li,.ip-center,.ip-right,.ip-epigraph,.ip-blank,.ip-quote,.ip-endnote,.ip-ref,.ip-box)) { text-indent:2em; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body .ip-frame > .ip-p:where(:not(.ip-blank,.ip-quote,.ip-epigraph,.ip-box,.ip-endnote,.ip-ref,.ip-li,.ip-center,.ip-right)) + .ip-p:where(:not(.ip-cont,.ip-blank,.ip-quote,.ip-epigraph,.ip-box,.ip-endnote,.ip-ref,.ip-li,.ip-center,.ip-right)) { margin-block-start:var(--u-paragraph-gap); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-yunzhang,.tpl-psg-gezhi) .kind-body .ip-h2 .ip-hn { border-block-end:.65pt solid var(--accent2); padding-block-end:1mm; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .kind-body .ip-h2 .ip-hn { font-family:var(--f-kai); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi .kind-body .ip-h2 .ip-hn { font-family:var(--f-sans); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .kind-body .ip-frame > .ip-h2 { border-inline-start:2pt solid var(--accent);padding-inline-start:4mm;font-family:var(--f-sans); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .kind-body .ip-frame > .ip-h3 { font-family:var(--f-sans);letter-spacing:.02em; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .kind-body .ip-h2 .ip-hn { font-family:var(--f-sans);font-weight:600; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .kind-body .ip-h3 { color:var(--accent); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-shuyuan,.tpl-psg-jinshi) .kind-body .ip-h3::before {
+  content:'';display:inline-block;width:2.7mm;height:2.7mm;border:.6pt solid var(--accent);margin-inline-end:2.5mm;vertical-align:middle;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .kind-body .ip-h3::before { background:linear-gradient(90deg,transparent 43%,var(--accent) 43% 57%,transparent 57%); }
+
+/* Real quotations, not decorative dummy texts. */
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body .ip-frame > .ip-quote {
+  margin:5mm 0 4mm; padding:2.8mm 0 2.8mm 4mm; border:0; border-inline-start:1.2pt solid var(--accent);
+  font:9.5pt/1.75 var(--f-body);color:#4e534e; background:none;text-indent:0;
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-yunzhang .kind-body .ip-frame > .ip-quote { margin:5mm 0;padding:3.6mm 6mm;background:#f3f4ed;border-inline-start:1pt solid #b49a60;font:10pt/1.85 var(--f-kai);color:#405b52; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .kind-body .ip-frame > .ip-quote { margin:4mm 0;padding:3mm 4mm 3mm 7mm;background:#eeeee5;font:11pt/1.8 var(--f-kai);color:#51483b; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi .kind-body .ip-frame > .ip-quote { margin:4mm 0;padding:3mm 4mm 3mm 5mm;background:#f0eee5;border-inline-start:1.5pt solid #a39a83;font:10pt/1.75 var(--f-body); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .kind-body .ip-frame > .ip-quote { background:#f1f2f0;padding:3mm 4mm; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .kind-body .ip-frame > .ip-quote { margin-inline-start:5mm;padding:3mm 4mm 3mm 6mm;border-inline-start:.7pt solid var(--accent);background:linear-gradient(90deg,#e6eded,transparent 90%);line-height:1.8;color:#415860;position:relative; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .kind-body .ip-quote::before { content:'';position:absolute;inset-inline-start:-1.7mm;top:4mm;width:3mm;height:3mm;border:.5pt solid var(--accent);background:white;border-radius:50%; }
+
+/* Header and folio ornaments: no fixed words, no changes to the selected
+ * head source or folio location. Keep top folios/vertical layout native. */
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .kind-body > .ip-rh {
+  font:400 8pt/1.2 var(--f-body);letter-spacing:var(--u-running-track);border-block-end:var(--u-running-width) solid var(--u-running-rule);
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-shuyuan,.tpl-psg-jinshi):not(.folio-top-outer,.folio-top-inner) .kind-body > .ip-rh::after {
+  content:'';flex:none;margin-inline-start:auto;width:9mm;height:3mm;border:.45pt solid #a39a83;background:repeating-linear-gradient(90deg,transparent 0 22%,#a39a83 22% 25%);
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi:not(.folio-top-outer,.folio-top-inner) .kind-body > .ip-rh::after { width:4mm;height:4mm;border-color:var(--accent);background:var(--accent); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi).folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio {
+  display:flex;align-items:center;gap:3mm;font:400 var(--u-folio-size)/1 Georgia,var(--f-body);
+}
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi).folio-bottom-outer .is-verso > .ip-folio { flex-direction:row-reverse; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi).folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { content:'';display:block;flex:none;width:7mm;height:.4pt;background:var(--accent);border:0;clip-path:none; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-yunzhang.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:2mm;height:2mm;background:none;border:.5pt solid #b49a60;transform:rotate(45deg); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:5mm;height:2.5mm;background:none;border-block:.45pt solid #a39a83; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:2.7mm;height:2.7mm;clip-path:polygon(0 0,100% 0,100% 78%,81% 100%,0 100%); }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:3mm;height:3mm; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:3mm;height:3mm;border:.4pt solid var(--accent);border-radius:50%;background:radial-gradient(circle,var(--accent2) 0 15%,transparent 18%); }
+
+/* Contents: apply the prototype typography to both set and volume
+ * contents. Keep semantic chapter bold, part-intro and part-folio switches. */
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .ip-chead.kind-toc .ip-ctitle {
+  font-size:var(--u-toc-heading);text-align:var(--u-toc-align);letter-spacing:var(--u-toc-track);line-height:1.5;font-weight:600;
+}
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .ip-chead.kind-toc .ip-ctitle::after {
+  content:'';display:block;width:9mm;height:.6pt;margin:3mm auto 0;background:var(--accent);
+}
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-yunzhang .ip-chead.kind-toc .ip-ctitle::after { width:3mm;height:3mm;border:.5pt solid #b49a60;background:none;transform:rotate(45deg); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .ip-chead.kind-toc .ip-ctitle::after { width:44mm;height:.4pt;background:#a39a83; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-jinshi .ip-chead.kind-toc .ip-ctitle::after { content:none; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .ip-chead.kind-toc .ip-ctitle { font-family:var(--f-sans);font-weight:700; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .ip-chead.kind-toc .ip-ctitle::after { margin:3mm 0 0;width:24mm;height:1.2pt; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-chead.kind-toc .ip-ctitle { display:flex;align-items:center;gap:5mm;color:var(--accent);font-weight:500; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-chead.kind-toc .ip-ctitle::after { flex:1;min-width:8mm;height:7mm;margin:0;background:radial-gradient(circle at 50% 50%,transparent 0 2mm,#9cb2b7 2mm 2.15mm,transparent 2.15mm 3mm,#9cb2b7 3mm 3.15mm,transparent 3.15mm) right center/8mm 8mm no-repeat,linear-gradient(#9cb2b7,#9cb2b7) left center/calc(100% - 8mm) .4pt no-repeat; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc:not(.ip-toc-vol) {
+  font-family:var(--f-body);font-size:var(--fs);line-height:var(--u-toc-leading);gap:2mm;
+}
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
+  font-size:var(--u-toc-part-size);font-weight:700;margin-block:var(--u-toc-part-before) var(--u-toc-part-after);gap:3mm;
+}
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc:is(.l2,.l3):not(.is-part) { font-size:calc(var(--fs) * .9047619);color:var(--u-toc-sub-color); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l1 { padding-inline-start:3mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l2 { padding-inline-start:var(--u-toc-sub-indent); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l3 { padding-inline-start:calc(var(--u-toc-sub-indent) + 6mm); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc-d { border-block-end:.45pt dotted var(--u-toc-dot);opacity:1;min-width:3mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc-p { font:400 10pt/1.2 Georgia,var(--f-body);min-width:8mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-wenheng .ip-toc.is-part .ip-toc-n { font-size:10pt;color:var(--accent); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-yunzhang .ip-toc.is-part .ip-toc-n { font-size:9.5pt;font-weight:400;color:#fff8e6;background:#23494a;padding:1.5mm 2.5mm;outline:.35pt solid #b49a60;outline-offset:-1mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .ip-toc.is-part .ip-toc-n { background:#51483b;color:#fff9eb;padding:1mm 2mm;outline:.35pt solid #51483b;outline-offset:.65mm;font:400 10pt/1.4 var(--f-kai); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-jinshi .ip-toc.is-part .ip-toc-n { font:400 10pt/1.4 var(--f-sans);color:var(--accent); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-jingshi .ip-toc.is-part .ip-toc-n { font:600 10pt/1.5 var(--f-sans);color:var(--accent);border-inline-start:1.5pt solid var(--accent);padding-inline-start:2mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-toc.is-part { color:var(--accent); }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-toc.is-part .ip-toc-n { font:500 9pt/1.7 var(--f-sans);padding-inline:2mm;border:.45pt solid #91a7ac; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-toc-n { color:var(--accent); }
+/* Do not strand extra spacing at the top of a continuation leaf. */
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start:0; }
