@@ -409,3 +409,43 @@
 .ed-artwork-ink-scroll > .scroll-boat { left: 51%; bottom: 22%; width: 9%; height: 3%; background:#415647; border-radius: 0 0 50% 50%; }
 .ed-artwork-ink-scroll > .scroll-boat::before { content:''; position:absolute; left: 45%; bottom: 90%; width: .45pt; height: 6mm; background:#415647; }
 .ed-artwork-ink-scroll > .scroll-seal { right: 9%; top: 6%; width: 5%; aspect-ratio:.8; border:.5pt solid #a34538; background:repeating-linear-gradient(0deg,#a34538 0 16%,transparent 16% 30%); }
+
+
+/* R9 architectural plates: independent compositions, original decorative artwork. */
+.ed-artwork-shuyuan-medallion > .medallion-ring { inset: 6%; border: .65pt solid #867760; border-radius: 50%; background: radial-gradient(circle,#f8f5ed 0 60%,#e8e1d1 100%); }
+.ed-artwork-shuyuan-medallion > .medallion-inner { inset: 11%; border: .35pt solid #b9a78a; border-radius: 50%; }
+.ed-artwork-shuyuan-medallion > .academy-roof { inset: 24% 21% 48%; clip-path: polygon(0 88%,15% 72%,50% 0,85% 72%,100% 88%,97% 100%,3% 100%); background: repeating-linear-gradient(105deg,transparent 0 5%,#b9aa8b 5.5% 6%),linear-gradient(180deg,#716d5e,#a99c81); }
+.ed-artwork-shuyuan-medallion > .academy-wall { inset: 52% 27% 27%; border: .4pt solid #95856c; background: repeating-linear-gradient(90deg,#d5c9b0 0 3%,#f6f2e8 3% 22%,#8c7b61 22% 25%); }
+.ed-artwork-shuyuan-medallion > .academy-door { left: 45%; top: 53%; width:10%; height:20%; border: .5pt solid #786950; background:#c3b398; }
+.ed-artwork-shuyuan-medallion > .academy-steps { inset: 73% 20% 20%; background: repeating-linear-gradient(0deg,#a39377 0 .4pt,transparent .4pt 1.5pt); clip-path:polygon(8% 0,92% 0,100% 100%,0 100%); }
+.ed-artwork-shuyuan-medallion > .academy-tree { top:48%; width: 12%; height:24%; background:#969a7c; clip-path:polygon(50% 0,85% 45%,72% 45%,100% 75%,57% 75%,57% 100%,43% 100%,43% 75%,0 75%,28% 45%,15% 45%); }
+.ed-artwork-shuyuan-medallion > .academy-tree.left { left:14%; }
+.ed-artwork-shuyuan-medallion > .academy-tree.right { right:14%; }
+.ed-artwork-xueyuan-portico > .portico-pediment { inset: 4% 8% 65%; background:linear-gradient(180deg,#8c9eab,#c8d1d4); clip-path:polygon(0 100%,50% 0,100% 100%,94% 100%,50% 17%,6% 100%); }
+.ed-artwork-xueyuan-portico > .portico-frieze { inset:35% 10% 57%; border-block:.55pt solid #526b7b; background:repeating-linear-gradient(90deg,transparent 0 8%,#8b9eac 8% 9%,transparent 9% 12%); }
+.ed-artwork-xueyuan-portico > .portico-shadow { inset:43% 15% 18%; background:linear-gradient(90deg,#dce2e4,#f8f8f5 50%,#dce2e4); }
+.ed-artwork-xueyuan-portico > .portico-column { left:var(--x); top:43%; width:7%; height:39%; border:.45pt solid #657e8d; border-block:1pt solid #526b7b; background:repeating-linear-gradient(90deg,#f4f5f2 0 20%,#afbdc4 20% 28%,#edf0ef 28% 40%); }
+.ed-artwork-xueyuan-portico > .portico-stairs { inset:82% 5% 5%; background:repeating-linear-gradient(0deg,#627889 0 .45pt,transparent .45pt 2pt); clip-path:polygon(6% 0,94% 0,100% 100%,0 100%); }
+.ed-artwork-shilun-archive > .archive-frame { inset: 5%; border:.45pt solid #9b8f7c; background:repeating-linear-gradient(0deg,transparent 0 16%,#a69b8419 16% 16.5%),repeating-linear-gradient(90deg,transparent 0 12%,#a69b8419 12% 12.5%); }
+.ed-artwork-shilun-archive > .archive-axis { inset:10% 49.8% 12%; border-left:.35pt dashed #a69b84; }
+.ed-artwork-shilun-archive > .archive-roof { inset:17% 15% 48%; background:repeating-linear-gradient(100deg,#645d4e 0 1%,#c0b29a 1% 2%,#e8decb 2% 6%); clip-path:polygon(0 91%,15% 73%,28% 37%,50% 0,72% 37%,85% 73%,100% 91%,97% 100%,3% 100%); }
+.ed-artwork-shilun-archive > .archive-beam { inset:52% 20% 40%; border-block:.65pt solid #786c58; background:#d8cbb3; }
+.ed-artwork-shilun-archive > .archive-wall { inset:60% 23% 22%; border:.4pt solid #8e806b; background:repeating-linear-gradient(90deg,#796d59 0 1%,transparent 1% 15%,#796d59 15% 16%); }
+.ed-artwork-shilun-archive > .archive-base { inset:78% 16% 15%; border-block:.4pt solid #8e806b; background:linear-gradient(180deg,#ece4d7,#cabda5); }
+.ed-artwork-shilun-archive > .archive-measure { inset:90% 13% 7%; border-bottom:.4pt solid #8e806b; background:repeating-linear-gradient(90deg,#8e806b 0 .5%,transparent .5% 10%); }
+.ed-artwork-shilun-archive > .archive-seal { right:8%; top:8%; width:4%; aspect-ratio:.85; background:#a04a40; }
+.ed-artwork-choson-dancheong > .dancheong-roof { inset:5% 4% 57%; background:repeating-linear-gradient(105deg,transparent 0 5%,#9ca69d 5% 6%),linear-gradient(180deg,#849286,#334b42); clip-path:polygon(0 88%,16% 77%,28% 32%,38% 12%,50% 4%,62% 12%,72% 32%,84% 77%,100% 88%,97% 100%,3% 100%); }
+.ed-artwork-choson-dancheong > .dancheong-eaves { inset:43% 10% 49%; background:repeating-linear-gradient(90deg,#b58b51 0 2%,#426a57 2% 7%,#79948a 7% 9%); border-block:.45pt solid #385e50; }
+.ed-artwork-choson-dancheong > .dancheong-frieze { inset:51% 13% 40%; background:repeating-linear-gradient(90deg,#9e4336 0 5%,#e1b56b 5% 6%,#396b59 6% 11%,#e1b56b 11% 12%); }
+.ed-artwork-choson-dancheong > .dancheong-wall { inset:60% 17% 16%; border:.45pt solid #786f5c; background:repeating-linear-gradient(90deg,#e8e0cd 0 8%,#8c8b72 8% 9%,#e8e0cd 9% 12%),repeating-linear-gradient(0deg,transparent 0 18%,#7e826f 18% 20%); }
+.ed-artwork-choson-dancheong > .dancheong-post { left:var(--x); top:58%; width:3%; height:27%; background:linear-gradient(90deg,#743e36,#b05b48 45%,#7a4035); }
+.ed-artwork-choson-dancheong > .dancheong-base { inset:84% 11% 5%; background:repeating-linear-gradient(0deg,#958e80 0 .45pt,#d6cfc0 .45pt 2pt); clip-path:polygon(8% 0,92% 0,100% 100%,0 100%); }
+.ed-artwork-huizhou-houses > .huizhou-mist { inset:0; background:linear-gradient(180deg,transparent 15%,#e3e7df 65%,transparent 95%); }
+.ed-artwork-huizhou-houses > .huizhou-house { bottom:17%; width:37%; height:65%; background:linear-gradient(90deg,#dbddd4,#f5f2e9 35%,#e8e5db); clip-path:polygon(0 40%,18% 40%,18% 24%,36% 24%,36% 8%,54% 8%,54% 26%,72% 26%,72% 43%,100% 43%,100% 100%,0 100%); }
+.ed-artwork-huizhou-houses > .huizhou-house::before { content:''; position:absolute; inset:0; background:#48564f; clip-path:polygon(0 40%,18% 40%,18% 24%,36% 24%,36% 8%,54% 8%,54% 26%,72% 26%,72% 43%,100% 43%,100% 47%,68% 47%,68% 30%,50% 30%,50% 12%,40% 12%,40% 28%,22% 28%,22% 44%,0 44%); }
+.ed-artwork-huizhou-houses > .huizhou-house::after { content:''; position:absolute; left:40%; bottom:0; width:17%; height:29%; background:linear-gradient(90deg,#48564f 0 47%,#c5c2b4 47% 53%,#48564f 53%); }
+.ed-artwork-huizhou-houses > .huizhou-house.h0 { left:4%; height:53%; }
+.ed-artwork-huizhou-houses > .huizhou-house.h1 { left:31%; height:75%; }
+.ed-artwork-huizhou-houses > .huizhou-house.h2 { right:4%; height:60%; }
+.ed-artwork-huizhou-houses > .huizhou-ground { inset:83% 3% 10%; border-top:.5pt solid #819184; background:repeating-linear-gradient(0deg,transparent 0 35%,#9da99f 35% 39%); }
+.ed-artwork-huizhou-houses > .huizhou-seal { right:8%; top:9%; width:4%; aspect-ratio:.8; background:#a34a3d; }
