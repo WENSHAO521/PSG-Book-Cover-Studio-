@@ -1188,3 +1188,31 @@
 .ip-box-mixed { box-sizing: border-box; display: flow-root; border-inline-start: .35pt solid currentColor; padding-inline-start: .5em; margin-block: .2em; min-inline-size: 0; }
 .ip-box-mixed > :is(.ip-fig,.ip-tbl,.ip-math,.ip-code) { margin-block: .35em; }
 .ip-box-mixed > .ip-box-continued { margin-block-start: .25em; }
+
+/* R5: orthogonal master-specific component treatments. Shared measure/render
+ * classes ensure these physical differences participate in pagination. */
+.ip-book.psg-components-r5 .ip-box { padding-inline: var(--ec-padding); }
+.ip-book.psg-components-r5 .ip-box.is-box-first { margin-block-start: calc(.7em * var(--ec-rhythm)); }
+.ip-book.psg-components-r5 .ip-box.is-box-last { margin-block-end: calc(.7em * var(--ec-rhythm)); }
+.ip-book.psg-components-r5 .ip-box-mixed { padding-inline-start: calc(var(--ec-padding) * .6); }
+.ip-book.psg-components-r5 .ip-plate-artwork { grid-template-columns: minmax(0,var(--ec-image)) minmax(0,var(--ec-record)); }
+.ip-book.psg-components-r5.ec-plain .ip-box { background: transparent; border-inline: 0; }
+.ip-book.psg-components-r5.ec-plain .ip-box-l { color: inherit; }
+.ip-book.psg-components-r5.ec-rule .ip-box { border-inline-start: .75pt solid currentColor; background: transparent; }
+.ip-book.psg-components-r5.ec-frame .ip-box { border-inline: .35pt solid currentColor; background: transparent; }
+.ip-book.psg-components-r5.ec-frame .ip-box.is-box-first { border-block-start: .65pt solid currentColor; }
+.ip-book.psg-components-r5.ec-frame .ip-box.is-box-last { border-block-end: .35pt solid currentColor; }
+.ip-book.psg-components-r5.ec-band .ip-box.is-box-first { border-block-start: 1.2pt solid currentColor; }
+.ip-book.psg-components-r5.ec-band .ip-box-l { display: block; margin-block-end: .3em; }
+.ip-book.psg-components-r5.ec-archive .ip-box { background: transparent; border-inline-start: .35pt solid currentColor; }
+.ip-book.psg-components-r5.ec-archive .ip-box-l { color: inherit; font-family: var(--f-kai); }
+.ip-book.psg-components-r5.ec-focus-policy .ip-structured-policy-matrix tbody tr + tr,
+.ip-book.psg-components-r5.ec-focus-data .ip-structured-research-model tbody tr + tr { border-block-start: .5pt solid currentColor; }
+.ip-book.psg-components-r5.ec-focus-data [class*="ip-structured-"] :is(th,td),
+.ip-book.psg-components-r5.ec-focus-technical [class*="ip-structured-"] :is(th,td) { padding-block: .22em; }
+.ip-book.psg-components-r5.ec-focus-evidence .ip-box-historical-source,
+.ip-book.psg-components-r5.ec-focus-literature .ip-box-historical-source { font-family: var(--f-kai); padding-inline: calc(var(--ec-padding) + .4em); }
+.ip-book.psg-components-r5.ec-focus-catalogue .ip-plate-record dt { letter-spacing: .04em; }
+.ip-book.psg-components-r5.ec-focus-learning .ip-box-learning-objective .ip-box-l { display: block; }
+.ip-book.psg-components-r5.ec-focus-argument .ip-box-proof .ip-box-l { font-style: italic; }
+.ip-book.psg-components-r5.ec-legend-compact .ip-model-legend { font-size: .82em; line-height: 1.35; }
