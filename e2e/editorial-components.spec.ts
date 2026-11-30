@@ -92,5 +92,5 @@ test('modern opening structures render eight distinct chapter label treatments',
   expect(results[5]!.right).toBeGreaterThan(0);
   expect(results[6]!.numeric).toContain('tabular-nums');
   expect(results[7]!.font).toContain('IBM Plex Mono');
-  expect(new Set(results.map(({text,...style})=>JSON.stringify(style))).size).toBe(8);
+  expect(new Set(results.map(style=>JSON.stringify([style.top,style.bottom,style.left,style.right,style.font,style.weight,style.leading,style.numeric]))).size).toBe(8);
 });
