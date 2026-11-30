@@ -9,11 +9,11 @@ test('PSG Editorial Masters 樣張庫', async ({ page }) => {
   const ids = await page.locator('button[data-master]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-master')));
   expect(new Set(ids).size).toBe(48);
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-wenheng');
-  await expect(page.locator('#proof-output .ip-ctitle')).toContainText('出版設計');
+  await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
   await expect(page.locator('#proof-output .psg-art[data-art]')).toBeVisible();
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
   await page.locator('button[data-master="psg-ink-landscape"]').click();
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-ink-landscape', { timeout: 60000 });
   await expect(page.locator('button[data-master="psg-ink-landscape"]')).toHaveAttribute('aria-pressed', 'true');
-  await expect(page.locator('#proof-output .ip-ctitle')).toContainText('出版設計');
+  await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
 });
