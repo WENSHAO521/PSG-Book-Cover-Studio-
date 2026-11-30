@@ -111,7 +111,7 @@ export function moduleSpanRect(tracks: readonly GridRect[], span: ModuleSpan): G
 /** Twelve independent tracks and eleven physical gutters. The flow partition
  * must cover all tracks in order; other validated spans can be computed separately. */
 export function resolveModularGrid(input: EditorialGridInput, gutterMm: number, flows: readonly [number, number]): ModularGridResult {
-  const base = resolveEditorialGrid({ cols: 1 }, { ...input, minBodyWidthMm: 0 });
+  const base = resolveEditorialGrid({ cols: 1 }, input);
   if (!base.ok) return base;
   if (!nonnegative(gutterMm)) return { ok: false, reason: 'invalid-gutter' };
   if (!flows.every(n => Number.isInteger(n) && n > 0) || flows[0] + flows[1] !== 12) return { ok: false, reason: 'invalid-modules' };
