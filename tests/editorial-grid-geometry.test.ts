@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/interior/masters/catalog';
 import { SPECS } from '../src/interior/masters/specs';
-import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
 
 const input: EditorialGridInput = {
   width: 170, height: 240, margins: { t: 20, b: 25, i: 22, o: 18 },
@@ -127,5 +127,19 @@ describe('baseline line-box rhythm', () => {
     expect(baselineAdvance(47.5,24)).toBeCloseTo(.5);
     expect(baselineAdvance(12,0)).toBe(0);
     expect(baselineAdvance(-1,24)).toBe(0);
+  });
+});
+
+describe('continuous spread image geometry', () => {
+  it('preserves scale and complementary offsets across two body panels', () => {
+    const g=spreadImageGeometry(140,120,{width:2800,height:1000})!;
+    expect(g.width).toBeCloseTo(280);
+    expect(g.height).toBeCloseTo(100);
+    expect(g.left-g.right).toBeCloseTo(140);
+    const narrow=spreadImageGeometry(140,60,{width:2800,height:1000})!;
+    expect(narrow.width).toBeCloseTo(168);
+    expect(narrow.height).toBeCloseTo(60);
+    expect(narrow.left).toBeCloseTo(56);
+    expect(spreadImageGeometry(140,60,{width:0,height:1000})).toBeUndefined();
   });
 });
