@@ -42,3 +42,30 @@ test('nested index entries are measured and rendered in actual index leaves',asy
   expect(result.also).toBe(true);
   expect(result.volumes).toBe(true);
 });
+
+test('index redirects preserve all distinct targets and oversized entries are flagged',async({page})=>{
+  test.setTimeout(120000);
+  await page.goto('/masters/?master=psg-wenheng');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  const result=await page.evaluate(async({engineURL,coreURL,indexURL})=>{
+    const {Measurer,flowAtoms,loadFonts}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const {buildIndex,indexAtoms,indexReferenceIssues}=(await import(indexURL)) as typeof import('../src/interior/indexer');
+    const groups=buildIndex(new Map([['甲',[{volume:0,page:1,folio:'1'}]],['乙',[{volume:0,page:2,folio:'2'}]]]),['別名→甲','別名→乙','別名→甲','別名⇒乙'],'pinyin','tc');
+    const node=groups.flatMap(g=>g.entries).find(e=>e.term==='別名');
+    const layout=layoutFor('psg-wenheng','tc');
+    const longTerm='超長索引詞條'.repeat(500);
+    await loadFonts(layout,longTerm);
+    const m=new Measurer(layout,{width:120,height:180});
+    try{
+      const atoms=indexAtoms(buildIndex(new Map([[longTerm,[{volume:0,page:1,folio:'1'}]]]),[],'pinyin','tc'),{en:false,script:'tc',vertical:false});
+      const pages=flowAtoms(m,'index-first','index','<header class="ip-chead kind-index"><h1 class="ip-ctitle">索引</h1></header>',atoms);
+      return {primary:node?.see,also:node?.seeAlso,issues:indexReferenceIssues(groups),overflow:pages.some(p=>p.overflow),retained:pages.flatMap(p=>p.frames.flat()).join('').includes(longTerm)};
+    }finally{m.destroy();}
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',indexURL:'/src/interior/indexer.ts'});
+  expect(result.primary).toBe('甲');
+  expect(result.also).toEqual(['乙']);
+  expect(result.issues).toEqual([]);
+  expect(result.overflow).toBe(true);
+  expect(result.retained).toBe(true);
+});
