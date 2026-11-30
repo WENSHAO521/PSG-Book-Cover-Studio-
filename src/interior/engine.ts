@@ -718,7 +718,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const limit = m.bodySize * (rail ? .70 : .28);
     const measure = (html: string, mm: number) => {
       const node = m.append(m.span,'<div class="ip-notes ip-note-probe" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
-      const h = node?.getBoundingClientRect().height ?? 0;
+      const style = node ? getComputedStyle(node) : undefined;
+      const h = (node?.getBoundingClientRect().height ?? 0) + (parseFloat(style?.marginTop ?? '0') || 0) + (parseFloat(style?.marginBottom ?? '0') || 0);
       const wide = !!node && (node.scrollWidth > node.clientWidth + 1 || mathOverflow(node,node));
       node?.remove();
       return wide ? Infinity : h;
@@ -742,8 +743,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if(continuations.length>=256)return store({...ordinary,failed:true});
       const part=continuations.length+1;
       const content=(n:number)=>'<section class="ip-note-continuation" data-note-part="'+part+'"><p class="ip-note-cont-title">'+esc(continuedLabel+' '+label+' · '+part)+'</p>'+noteHTML(label,sliceRuns(runs,from,from+n),ctx)+'</section>';
-      const count=maximum(from,n=>measure(content(n),fullWidth)<=m.bodySize-4);
-      if(!count||measure(content(count),fullWidth)>m.bodySize-4)return store({...ordinary,failed:true});
+      const count=maximum(from,n=>measure(content(n),fullWidth)<=m.bodySize-m.lineH);
+      if(!count||measure(content(count),fullWidth)>m.bodySize-m.lineH)return store({...ordinary,failed:true});
       continuations.push('<div class="ip-notes ip-note-cont-page">'+content(count)+'</div>');
       from+=count;
     }
