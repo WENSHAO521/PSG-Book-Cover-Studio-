@@ -40,8 +40,8 @@ export const ARTWORK_PILOTS: Readonly<Partial<Record<string, ArtworkPilot>>> = {
   'A08-xueyuan-hall': { medium:'svg', provenance:'repository-original', render:()=>svg(
     '<g fill="none" stroke="#344f69" stroke-width=".48" stroke-linejoin="round"><path d="M8 55H120M11 52H117M14 49H114M18 20H110L64 4Z M21 20H107V24H21Z M24 25H104V28H24Z"/><path d="M34 18 64 8 94 18Z"/>'+Array.from({length:6},(_,i)=>'<g transform="translate('+(28+i*14.4)+' 0)"><path d="M-2 29H2V47H-2Z M-3 28H3M-3 48H3 M-.8 31V45 M.8 31V45"/></g>').join('')+'<path d="M55 49V33Q64 24 73 33V49M60 49V35Q64 31 68 35V49 M8 58H120"/></g>', '0 0 128 62') },
   // R7.5 — original, schematic East Asian motifs, not named buildings or reproductions.
-  'A33-hexu-gate': { medium:'svg', provenance:'repository-original', render:()=>svg(
-    '<g fill="none" stroke-linejoin="round"><circle cx="35" cy="12" r="7" fill="#e7d8c5"/><path d="M0 37Q12 28 23 36T50 34M0 41Q15 36 25 42T50 39" stroke="#a8afa3" stroke-width=".65"/><path d="M6 10Q25 15 44 10L45 7Q25 11 5 7Z" fill="#a63a30"/><path d="M9 17H41V20H9Z M13 12H17L16 43H12Z M33 12H37L38 43H34Z M23 13H27V19H23Z" fill="#a63a30"/><path d="M12 39h4M34 39h4" stroke="#493f37" stroke-width="1.2"/><path d="M17 50 23 43H27L33 50M20 47h10" stroke="#938879" stroke-width=".75"/></g>','0 0 50 50') },
+  'A33-hexu-gate': { medium:'css', provenance:'repository-original', render:()=>CSS('hexu-gate',
+    '<i class="hexu-sun"></i><i class="hexu-water"></i><i class="hexu-cap"></i><i class="hexu-beam"></i><i class="hexu-post left"></i><i class="hexu-post right"></i><i class="hexu-tablet"></i><i class="hexu-path"></i>') },
   'A34-dongya-plum': { medium:'css', provenance:'repository-original', render:()=>CSS('dongya-rosette',
     '<i class="rosette-ring"></i><i class="rosette-inner"></i>'+Array.from({length:8},(_,i)=>'<i class="rosette-petal" style="--angle:'+(i*45)+'deg"></i>').join('')+'<i class="rosette-heart"></i>') },
   'A36-choson-hall': { medium:'svg', provenance:'repository-original', render:()=>svg(
