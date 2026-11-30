@@ -1080,3 +1080,8 @@
 .ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame > * {
   flex: none;
 }
+
+/* Facing-page text uses the entire physical body width. The paired leaves
+ * remain separate print pages, with normal binding margins and folios. */
+.ip-facing-text { display: flow-root; padding-block-start: .5em; border-block-start: .35pt solid currentColor; }
+.ip-facing-prose { margin: 0; text-align: start; text-indent: 0; overflow-wrap: anywhere; }
