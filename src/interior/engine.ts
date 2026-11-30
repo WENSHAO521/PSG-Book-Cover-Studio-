@@ -393,6 +393,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
       if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
       if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
+      if(b.type==='figure'&&b.record)return {...b,caption:markRuns(b.caption,terms),record:{...b.record,rows:b.record.rows.map(([k,v])=>[markRuns(k,terms),markRuns(v,terms)])}};
       if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: markRuns(b.caption, terms) };
       if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
       return b;
@@ -415,6 +416,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
       if (b.type === 'parallel') return { ...b, left: fix(b.left), right: fix(b.right) };
       if (b.type === 'para' && b.box?.title) return { ...b, runs: fix(b.runs), box: {...b.box,title:fix(b.box.title)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
+      if(b.type==='figure'&&b.record)return {...b,caption:fix(b.caption),record:{...b.record,rows:b.record.rows.map(([k,v])=>[fix(k),fix(v)])}};
       if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: fix(b.caption) };
       if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
       return b;
@@ -444,7 +446,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
@@ -1192,7 +1194,26 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     placeSplittable({type:'para',runs:[{t:(b.label??'')+' '},...b.caption],...(b.id?{id:b.id}:{})});
     for(const line of diagramText(b.graph))placeSplittable({type:'para',runs:[{t:line}]});
   };
+  const placePlate = (b: Extract<Block,{type:'figure'}>) => {
+    const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=120&&findImage(images,b.src)&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+      const html=sliceOf(b,0,Infinity,false,false).html;
+      const probe=m.append(m.span,html);
+      const h=m.blockSize(probe);
+      probe?.remove();
+      if(h>0&&h<=m.bodySize-m.lineH*3){
+        if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
+        page.span=html;
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        return;
+      }
+    }
+    warnings.push('「'+c.title+'」圖版聯合排印空間或配置不足，依原順序排印圖像與著錄。');
+    placeAtom({...b,record:undefined},false);
+    for(const [key,value] of b.record!.rows)placeSplittable({type:'para',runs:[...key,{t:'：'},...value]});
+  };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    if(b.type==='figure'&&b.record){placePlate(b);return;}
     if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }
     if (b.type === 'pagebreak') {
