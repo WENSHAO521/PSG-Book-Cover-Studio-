@@ -1071,3 +1071,12 @@
 .ip-parallel-side { min-width: 0; overflow-wrap: anywhere; }
 .ip-parallel-label { margin: 0 0 .35em; font-family: var(--f-head); font-size: .78em; font-weight: 600; color: var(--accent); text-indent: 0; }
 .ip-parallel-text { margin: 0; text-indent: 0; text-align: start; }
+
+/* Pilot line rhythm: prevent adjacent margin collapse so measured advances
+ * remain exactly reproducible in both the workspace and printed page. */
+.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame {
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.ip-book:is(.tpl-psg-xueyuan,.tpl-psg-international):not(.is-vertical) .kind-body .ip-frame > * {
+  flex: none;
+}
