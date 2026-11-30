@@ -348,3 +348,11 @@
 .type-workbook > i:last-child { flex:1; height:45%; background:var(--accent); }
 .is-recto .type-workbook { right:calc(var(--pw) * var(--c-out)); }
 .is-verso .type-workbook { left:calc(var(--pw) * var(--c-out)); }
+
+
+/* Original East Asian rosette: physical artwork slot, pure HTML and CSS. */
+.ed-artwork-dongya-rosette { color: #813c39; }
+.ed-artwork-dongya-rosette > .rosette-ring { inset: 8%; border: .65pt solid #615449; border-radius: 50%; }
+.ed-artwork-dongya-rosette > .rosette-inner { inset: 13%; border: .35pt solid #b6a58c; border-radius: 50%; }
+.ed-artwork-dongya-rosette > .rosette-petal { left: 43%; top: 20%; width: 14%; height: 25%; border: .4pt solid #813c39; background: radial-gradient(ellipse at 50% 48%, #f1e8d8 0 19%, transparent 21%), #813c39; border-radius: 80% 0 80% 0; transform-origin: 50% 120%; transform: rotate(var(--angle)); }
+.ed-artwork-dongya-rosette > .rosette-heart { inset: 44%; border: .5pt solid #615449; border-radius: 50%; background: radial-gradient(circle, #f1e8d8 0 23%, #615449 25% 100%); }
