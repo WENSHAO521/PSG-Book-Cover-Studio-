@@ -174,7 +174,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="css" href="style.css" media-type="text/css"/>',
     opt.cover ? '<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>' : '',
-    ...all.map((d) => `<item id="${d.id}" href="${d.file}" media-type="application/xhtml+xml"${d.html.includes('<math') ? ' properties="mathml"' : ''}/>`),
+    ...all.map((d) => {
+      const properties = [d.html.includes('<math') ? 'mathml' : '',d.html.includes('<svg') ? 'svg' : ''].filter(Boolean).join(' ');
+      return `<item id="${d.id}" href="${d.file}" media-type="application/xhtml+xml"${properties ? ' properties="'+properties+'"' : ''}/>`;
+    }),
     ...[...files.values()].map((f, i) => `<item id="img${i + 1}" href="${f.name}" media-type="${f.type}"/>`),
   ].filter(Boolean);
   const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) => `<itemref idref="${d.id}"${d.id === 'nav' ? ' linear="yes"' : ''}/>`);
@@ -337,6 +340,8 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 [class*="ip-structured-"] table { width: 100%; table-layout: fixed; }
 [class*="ip-structured-"] :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 [class*="ip-structured-"] tbody th { font-weight: bold; }
+.ip-research-diagram > svg { display: block; max-width: 100%; height: auto; margin: auto; }
+.ip-model-legend { font-size: .9em; text-align: start; }
 table { border-collapse: collapse; margin: 0 auto; font-size: .9em; border-top: 2px solid; border-bottom: 2px solid; }
 th, td { padding: .3em .6em; text-align: center; vertical-align: middle; }
 thead th { border-bottom: 1px solid; }
