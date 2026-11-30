@@ -23,4 +23,10 @@ test('scholarly component proof renders semantic components and six structured t
   await expect(page.locator('#proof-output .ip-structured-research-model')).toContainText('待檢驗');
   await expect(page.locator('#proof-output .ip-structured-artwork-record')).toContainText('尚待確認');
   await expect(page.locator('#proof-output .ip-structured-edition-record')).toContainText('待核實');
+  const graph=page.locator('#proof-output .ip-research-diagram');
+  await expect(graph).toHaveCount(1);
+  await expect(graph.locator('svg')).toBeVisible();
+  await expect(graph.locator('svg rect')).toHaveCount(3);
+  await expect(graph.locator('.ip-model-legend li')).toHaveCount(2);
+  await expect(graph).toContainText('H2：待檢驗');
 });
