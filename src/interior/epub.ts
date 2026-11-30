@@ -120,9 +120,11 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const head = `<header class="ch-head">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1></header>`;
-    const sec = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? (/參考|参考|bibliograph|reference/i.test(c.title) ? 'bibliography' : 'backmatter') : 'bodymatter chapter';
-    const role = sec === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1></header>`;
+    const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
+    const semantic = c.specialRole === 'acknowledgements' ? 'acknowledgments' : c.specialRole === 'editor-note' ? '' : c.specialRole;
+    const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
+    const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
     docs.push({ file, id: `ch${k + 1}`, title: c.title, html: xhtmlFix(mathToMathML(html)), toc });
   });
@@ -294,6 +296,8 @@ h1 { font-size: 1.5em; line-height: 1.4; margin: 2em 0 1.5em; text-align: center
 .ch-head { margin-bottom: 2em; }
 .ch-num { text-align: center; margin: 2em 0 0; letter-spacing: .2em; color: #555; }
 .ch-head h1 { margin-top: .5em; }
+.ch-head:is(.matter-preface,.matter-foreword,.matter-afterword,.matter-dedication) { text-align: center; }
+.ch-head:is(.matter-introduction,.matter-conclusion) { border-bottom: 1px solid #888; }
 h3 { font-size: 1.25em; margin: 1.6em 0 .8em; }
 h4 { font-size: 1.1em; margin: 1.4em 0 .6em; }
 h5 { font-size: 1em; margin: 1.2em 0 .4em; }
