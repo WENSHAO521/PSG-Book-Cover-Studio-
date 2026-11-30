@@ -51,12 +51,23 @@ function woff2Only(): Plugin {
   };
 }
 
+/** design/interior/ 下的總覽頁與 48 款設計樣張 */
+function designPages(): Record<string, string> {
+  const root = 'design/interior';
+  const pages: Record<string, string> = { 'design-interior': `${root}/index.html` };
+  for (const d of readdirSync(root, { withFileTypes: true })) {
+    if (d.isDirectory() && !d.name.startsWith('_')) pages[`design-${d.name}`] = `${root}/${d.name}/index.html`;
+  }
+  return pages;
+}
+
 export default defineConfig({
   plugins: [react(), verifyApprovedArtwork(), woff2Only()],
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
     // 第二個入口：PSG Editorial Masters 美術樣張庫（/masters/），與主程式分開打包
-    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html' } },
+    // 第三組入口：正文模板 3.0 設計樣張（/design/interior/），總覽頁＋每款一頁
+    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html', ...designPages() } },
   },
   test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: false },
 });

@@ -1,4 +1,5 @@
 import type { InteriorLayout } from '../core/types';
+import { DESIGN_META, isRedesigned } from './design';
 import { CATALOG, ENGLISH_MASTERS, isMasterId, LEGACY_TO_MASTER, SPECS, type CatalogEntry } from './masters';
 
 /** 內文版式模板（PSG 編輯母版）：外觀由 masters.css 的 .tpl-<id> 與章首構圖決定，數值設定是套用模板時的預設值，之後可逐項調整。 */
@@ -70,6 +71,7 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
       folio: s.folio,
       quotes: en ? 'curly' : 'auto',
       parenFont: en || font(s.body.font) === 'kai' ? 'none' : 'kai',
+      ...(isRedesigned(c.id) ? DESIGN_META[c.id]!.layout : {}),
     },
   };
 }

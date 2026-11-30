@@ -1,6 +1,7 @@
 import '../src/styles/fonts.css';
 import '../src/interior/interior.css';
 import '../src/interior/masters/masters.css';
+import '../src/interior/design/styles';
 import './runtime.css';
 import { CATALOG, SERIES, SPECS, openingOf } from '../src/interior/masters';
 import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';

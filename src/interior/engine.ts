@@ -21,6 +21,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { isUniversalMaster } from './masters/universalR2';
+import { isRedesigned } from './design';
 import { editorialDesignClass, editorialComponentClass, editorialComponentVars, editorialTocClass, editorialTocVars } from './masters/editorialDesigns';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
@@ -155,15 +156,16 @@ export function verticalGrid(layout: InteriorLayout, size: PageSize) {
 
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
-  const profile = editorialBodyProfile(layout);
+  const v3 = isRedesigned(layout.template);
+  const profile = v3 ? undefined : editorialBodyProfile(layout);
   const grid = marginGrid(layout, size);
   const aside = caseGrid(layout, size);
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const upright = verticalGrid(layout,size);
   return {
-    ...editorialComponentVars(layout),
-    ...editorialTocVars(layout),
+    ...(v3 ? {} : editorialComponentVars(layout)),
+    ...(v3 ? {} : editorialTocVars(layout)),
     ...(upright?.ok ? { '--vertical-grid-step': `${upright.grid.baselineStepMm}mm`, '--vertical-flow-gap': `${upright.grid.gutterMm}mm`, '--vertical-flow-tracks': `repeat(${layout.columns},minmax(0,1fr))` } : {}),
     ...(modular?.ok ? { '--module-tracks': 'repeat(12,minmax(0,1fr))', '--module-first': '1 / span 8', '--module-second': '9 / span 4', '--module-gap': `${modular.grid.gutterMm}mm`, '--module-rule': `${modular.grid.body[0]!.width + modular.grid.gutterMm / 2}mm` } : {}),
     ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
@@ -234,7 +236,15 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
   }
 }
 
-export const bookClass = (layout: InteriorLayout) =>
+/** 排印機制需要的 class（各款共用，與外觀無關）。 */
+const mechanicsClass = (layout: InteriorLayout) =>
+  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+
+/** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
+const v3BookClass = (layout: InteriorLayout) =>
+  `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : ''}${mechanicsClass(layout)}`;
+
+export const bookClass = (layout: InteriorLayout) => isRedesigned(layout.template) ? v3BookClass(layout) :
   `ip-book ${layout.template==='psg-wenheng'?'wenheng-42 ':''}${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');

@@ -1,0 +1,4 @@
+/* psg-moxing · 正文模板 3.0
+ * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
+ * 選擇器一律以 .psg-v3.tpl-psg-moxing 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+ */

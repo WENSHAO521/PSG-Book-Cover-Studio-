@@ -1,0 +1,33 @@
+/* 設計樣張外框（不影響書頁本身） */
+:root { color-scheme: light; --zoom: .8; }
+body { margin: 0; background: #e7e5e0; color: #1d1d1b; font: 14px/1.6 system-ui, "Noto Sans TC", sans-serif; }
+.ds-head { position: sticky; top: 0; z-index: 5; background: #f7f6f3ee; backdrop-filter: blur(6px); border-bottom: 1px solid #d5d2cb; padding: 12px 24px; }
+.ds-head h1 { margin: 0; font-size: 22px; font-weight: 600; }
+.ds-head h1 small { font-size: 14px; font-weight: 400; color: #6b6963; margin-left: 8px; }
+.ds-crumb, .ds-spec { margin: 0; color: #6b6963; font-size: 12px; }
+.ds-crumb a { color: inherit; }
+.ds-char { margin: 4px 0; max-width: 70em; }
+.ds-tools { display: flex; flex-wrap: wrap; gap: 16px; align-items: center; margin-top: 6px; font-size: 13px; }
+.ds-status { color: #6b6963; }
+.ds-out { padding: 24px; }
+.ds-book.ip-book { display: flex; flex-direction: column; align-items: center; gap: calc(28px * var(--zoom)); }
+.ds-spread { display: flex; gap: 0; zoom: var(--zoom); }
+.ds-spread.is-rtl { flex-direction: row-reverse; }
+.ds-spread:first-child { padding-left: var(--pw); }
+.ds-spread.is-rtl:first-child { padding-left: 0; padding-right: var(--pw); }
+.is-single .ds-spread { flex-direction: column; gap: 16px; padding: 0 !important; }
+.ds-leaf { margin: 0; position: relative; box-shadow: 0 1px 3px #0003; background: #fff; }
+.ds-leaf figcaption { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font: 11px system-ui, sans-serif; color: #8a877f; padding-top: 4px; }
+.ds-spread { margin-bottom: 18px; }
+.is-mono .ds-leaf { filter: grayscale(1); }
+@media (max-width: 700px) { .ds-out { padding: 16px; } .ds-spread { flex-direction: column; padding: 0 !important; } }
+.ov section { max-width: 1100px; margin: 0 auto 28px; }
+.ov h2 { font-size: 17px; border-bottom: 1px solid #cfccc4; padding-bottom: 4px; }
+.ov h2 small { font-weight: 400; color: #8a877f; }
+.ov ol { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.ov li { background: #fff; border: 1px solid #dcd9d2; border-radius: 6px; padding: 10px 12px; }
+.ov li.is-v3 { border-color: #1d1d1b; }
+.ov li a { color: inherit; text-decoration: none; }
+.ov li a span { color: #8a877f; font-size: 12px; }
+.ov li p { margin: 4px 0; font-size: 13px; color: #45433f; }
+.ov li small { color: #8a877f; }
