@@ -445,6 +445,8 @@ export interface PageData {
   notes: string[];
   /** Outer note rail, measured and rendered using the same grid. */
   marginNotes?: boolean;
+  /** Consecutive pair; composition aligns source to verso independently of folio. */
+  facing?: 'source' | 'translation';
   /** The case rail contains original manuscript blocks, never sample text. */
   caseRail?: boolean;
   aside?: string[];
@@ -967,7 +969,31 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   if (masterOpening && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
+  const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
+    if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
+        blockNoteIds(b).length || deferred.length || spanQueue.length) return false;
+    const labels = en ? ['Source','Translation'] : layout.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
+    const html = [b.left,b.right].map((runs,i) => '<section class="ip-facing-text"><p class="ip-parallel-label">' + labels[i] + '</p><p class="ip-facing-prose">' + runsHTML(runs,ctxFor([]).label,vertical,deco) + '</p></section>');
+    // Both sides are measured independently against the complete physical body.
+    const heights = html.map(side => {
+      const el = m.append(m.span,side);
+      const h = m.blockSize(el);
+      el?.remove();
+      return h;
+    });
+    if (heights.some(h => h <= 0 || h > m.bodySize - 1)) return false;
+    if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+    page.span = html[0];
+    page.facing = 'source';
+    startPage(false);
+    page.span = html[1];
+    page.facing = 'translation';
+    startPage(false);
+    return true;
+  };
   const placeParallel = (b: Extract<Block, { type: 'parallel' }>) => {
+    if (b.facing && placeFacing(b)) return;
+    if (b.facing) warnings.push(`「${c.title}」對頁內容無法完整放入一對頁面；改用同頁對照或順序接排。`);
     // First pilot: full-width paired paragraphs, each pair kept together.
     // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
     // pairs remain in normal splittable reading order rather than clipping.
@@ -1066,6 +1092,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     ];
     tail.forEach((b, i) => place(b, i, tail, false));
   }
+  // A facing pair opens a fresh body page for following material; do not retain
+  // that placeholder when the pair is the last content of the chapter.
+  const last = pages[pages.length - 1];
+  if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && pages[pages.length - 2]?.facing === 'translation') pages.pop();
   return { pages, headings, warnings };
 }
 
