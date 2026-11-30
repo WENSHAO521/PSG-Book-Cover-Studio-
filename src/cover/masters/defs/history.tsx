@@ -57,8 +57,8 @@ export const chunqiu: MasterDef = {
     const step = (H - 60) / Math.max(1, ys.length - 1);
     return (
       <>
-        <Fit x={21} y={24} w={22} h={H * 0.55 - 12} max={30} min={10} lines={2} v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.1} lh={1.1} field="title">{c.t.title}</Fit>
-        <Fit x={50} y={24} w={10} h={H * 0.5} max={10} min={7} lines={2} v font="kai" color={c.p.accent} lh={1.3}>{c.t.subtitle}</Fit>
+        <Fit x={21} y={24} w={22} h={H * 0.55 - 12} max={30} min={10} lines={2} oneFirst v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.1} lh={1.1} field="title">{c.t.title}</Fit>
+        <Fit x={50} y={24} w={10} h={H * 0.5} max={10} min={7} lines={2} oneFirst v font="kai" color={c.p.accent} lh={1.3}>{c.t.subtitle}</Fit>
         {ys.map((y, i) => (
           <div key={y}>
             <div className="cm-b" style={{ left: W - 32 + 'mm', top: 18 + i * step + 'mm', width: '4mm', borderTop: `0.3mm solid ${c.p.ink}` }} />

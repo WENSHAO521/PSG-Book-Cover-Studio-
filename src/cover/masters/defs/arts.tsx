@@ -25,8 +25,8 @@ export const moyun: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={W - 23} y={16} w={11} h={H * 0.34} max={15} min={8} lines={2} v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title">{c.t.title}</Fit>
-        <Fit x={W - 32} y={22} w={8} h={H * 0.3} max={8} min={5.5} lines={2} v font="kai" color={c.p.mute} lh={1.1}>{c.t.subtitle}</Fit>
+        <Fit x={W - 23} y={16} w={11} h={H * 0.34} max={15} min={8} lines={2} oneFirst v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title">{c.t.title}</Fit>
+        <Fit x={W - 32} y={22} w={8} h={H * 0.3} max={8} min={5.5} lines={2} oneFirst v font="kai" color={c.p.mute} lh={1.1}>{c.t.subtitle}</Fit>
         <Fit x={W - 21} y={H * 0.5 + 14} w={9} h={H * 0.24} max={8.5} min={6} lines={1} v font="kai" color={c.p.ink} tracking={0.15} lh={1.1}>{authorLine(c.t, 3)}</Fit>
         <Txt x={14} y={H * 0.86 + 6} w={W * 0.7} size={6} color={c.p.mute}>Liu Yu〈Landscape〉（1680）局部 · 大都會藝術博物館藏 · CC0</Txt>
         <Txt x={14} y={H - 16} size={7} font="kai" tracking={0.3} color={c.p.ink}>{c.t.publisher}</Txt>

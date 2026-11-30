@@ -276,80 +276,47 @@ export const mingfan: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ top: 36, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
 };
 
-/* ---------- 07 書院：題簽＋建築立面線描 ---------- */
+/* ---------- 07 書院：粉牆門洞（HTML 色塊構圖） ---------- */
 
-/** 原創傳統建築立面：台基、柱列、斗栱帶、歇山頂。 */
-function hall(cx: number, ground: number, w: number, h: number, cols: number, color: string, sw: number) {
-  const base = h * 0.1;
-  const colH = h * 0.42;
-  const top = ground - base - colH;
-  const eaveY = top - h * 0.08;
-  const ov = w * 0.12;
-  const ridge = eaveY - h * 0.36;
-  const l = cx - w / 2;
-  const r = cx + w / 2;
-  const items = [];
-  items.push(<rect key="b" x={l - w * 0.04} y={ground - base} width={w * 1.08} height={base} />);
-  for (let i = 0; i < 4; i++) items.push(<line key={'s' + i} x1={l - w * 0.04} x2={r + w * 0.04} y1={ground - base + (base / 4) * i} y2={ground - base + (base / 4) * i} />);
-  for (let i = 0; i <= cols; i++) {
-    const cxi = l + (w / cols) * i;
-    items.push(<line key={'c' + i} x1={cxi} x2={cxi} y1={ground - base} y2={top} />);
-  }
-  items.push(<rect key="lintel" x={l} y={top - h * 0.04} width={w} height={h * 0.04} />);
-  for (let i = 0; i < cols * 3; i++) {
-    const bx = l + (w / (cols * 3)) * (i + 0.5);
-    items.push(<path key={'d' + i} d={`M${bx - 1.2},${top - h * 0.04} v${-h * 0.03} h2.4 v${h * 0.03}`} />);
-  }
-  items.push(
-    <path key="roof" d={`M${l - ov},${eaveY} Q${l - ov * 0.4},${eaveY + h * 0.01} ${l + w * 0.12},${eaveY - h * 0.12} L${l + w * 0.3},${ridge} L${r - w * 0.3},${ridge} L${r - w * 0.12},${eaveY - h * 0.12} Q${r + ov * 0.4},${eaveY + h * 0.01} ${r + ov},${eaveY} Z`} />,
-  );
-  items.push(<path key="eaveTip" d={`M${l - ov},${eaveY} q${-ov * 0.12},${-h * 0.05} ${-ov * 0.05},${-h * 0.08} M${r + ov},${eaveY} q${ov * 0.12},${-h * 0.05} ${ov * 0.05},${-h * 0.08}`} />);
-  for (let i = 1; i < 14; i++) {
-    const t = i / 14;
-    const xx = l + w * 0.12 + (r - w * 0.12 - (l + w * 0.12)) * t;
-    items.push(<line key={'t' + i} x1={xx} x2={xx + (t - 0.5) * w * 0.06} y1={eaveY - h * 0.12 + 0.5} y2={eaveY - 0.5} strokeWidth={sw * 0.5} />);
-  }
-  items.push(<line key="ridge" x1={l + w * 0.27} x2={r - w * 0.27} y1={ridge - 1} y2={ridge - 1} />);
-  items.push(<path key="gable" d={`M${l + w * 0.3},${ridge} L${l + w * 0.22},${eaveY - h * 0.2} M${r - w * 0.3},${ridge} L${r - w * 0.22},${eaveY - h * 0.2}`} />);
-  return <g fill="none" stroke={color} strokeWidth={sw} strokeLinejoin="round">{items}</g>;
-}
+const WALL = '#8f2e22';
+const TILE = '#2e2a26';
 
-function wall(x0: number, x1: number, ground: number, h: number, color: string, sw: number) {
-  const tiles = [];
-  for (let xx = x0; xx < x1; xx += 3) tiles.push(<line key={xx} x1={xx} x2={xx} y1={ground - h - 2} y2={ground - h} />);
+/** 花窗：以重複漸層排出方格窗櫺。 */
+function lattice(x: number, y: number, s: number, key: string) {
   return (
-    <g fill="none" stroke={color} strokeWidth={sw}>
-      <rect x={x0} y={ground - h} width={x1 - x0} height={h} />
-      <line x1={x0 - 1} x2={x1 + 1} y1={ground - h - 2} y2={ground - h - 2} />
-      {tiles}
-    </g>
+    <B key={key} x={x} y={y} w={s} h={s} style={{ background: '#efe7d6', border: `1.4mm solid ${TILE}`, backgroundImage: `repeating-linear-gradient(0deg, ${TILE} 0 0.6mm, transparent 0.6mm 5mm), repeating-linear-gradient(90deg, ${TILE} 0 0.6mm, transparent 0.6mm 5mm)`, backgroundPosition: '2.2mm 2.2mm' }} />
   );
 }
 
 export const shuyuan: MasterDef = {
   id: 'pcm-shuyuan', no: 7, zh: '書院', en: 'Academia', series: 'scholarly',
-  pal: { paper: '#ede6d6', ink: '#2a2622', accent: '#8a2b1f', mute: '#8c7f68' },
+  pal: { paper: '#efe7d6', ink: '#2a2622', accent: '#8f2e22', mute: '#8c7f68' },
   refs: ['D15', 'E12', 'E01'],
-  base: (c) => {
-    const { H, x } = c.g;
+  htmlBase: (c) => {
+    const { W, H, b, total, x } = c.g;
+    const top = H * 0.54;
+    const dw = W * 0.42;
     return (
       <>
-        <rect x={x.front + 14} y={14} width={20} height={H * 0.44} fill="#f6f0e2" stroke={c.p.accent} strokeWidth={0.45} />
-        <rect x={x.front + 15.2} y={15.2} width={17.6} height={H * 0.44 - 2.4} fill="none" stroke={c.p.accent} strokeWidth={0.15} />
-        <line x1={-c.g.b} x2={c.g.total + c.g.b} y1={H * 0.93} y2={H * 0.93} stroke={c.p.mute} strokeWidth={0.3} />
+        <B x={-b} y={top} w={total + 2 * b} h={H - top + b} style={{ background: WALL }} />
+        <B x={-b} y={top - 5} w={total + 2 * b} h={5} style={{ background: TILE }} />
+        <B x={-b} y={top - 7} w={total + 2 * b} h={2} style={{ background: `repeating-linear-gradient(90deg, ${TILE} 0 2.2mm, transparent 2.2mm 3.4mm)` }} />
+        <B x={-b} y={top} w={total + 2 * b} h={1.2} style={{ background: '#d9c9a8' }} />
+        <B x={x.front + (W - dw) / 2} y={H - dw * 1.3} w={dw} h={dw * 1.3 + b} style={{ background: c.p.paper, borderRadius: `${dw / 2}mm ${dw / 2}mm 0 0`, boxShadow: `inset 0 0 0 1.2mm #d9c9a8` }} />
+        <B x={x.front + 14} y={14} w={20} h={H * 0.44} style={{ background: '#f8f1e2', border: `0.45mm solid ${c.p.accent}`, outline: `0.15mm solid ${c.p.accent}`, outlineOffset: '-1.6mm' }} />
       </>
     );
   },
-  deco: (c) => {
-    const { W, H, S, x } = c.g;
-    const g = H * 0.93;
-    const col = c.p.mute;
+  htmlDeco: (c) => {
+    const { W, H, x } = c.g;
+    const dw = W * 0.42;
+    const dx = x.front + (W - dw) / 2;
     return (
       <>
-        {wall(-c.g.b, c.g.total + c.g.b, g, H * 0.07, col, 0.18)}
-        {hall(x.front + W * 0.56, g, W * 0.62, H * 0.42, 5, col, 0.25)}
-        {hall(x.back + W * 0.45, g, W * 0.5, H * 0.3, 4, col, 0.22)}
-        {hall(x.spine + S / 2, g, S + 16, H * 0.18, 2, col, 0.2)}
+        {[0, 1, 2].map((i) => <B key={i} x={dx + 6 + i * 4} y={H - 8 + i * 2.6 - 6} w={dw - 12 - i * 8} h={1.4} style={{ background: '#c9b48c' }} />)}
+        <B x={dx + dw * 0.18} y={H - dw * 1.3 + dw * 0.32} w={dw * 0.64} h={0.5} style={{ background: '#c9b48c' }} />
+        {lattice(x.back + W * 0.18, H * 0.66, 30, 'w1')}
+        {lattice(x.back + W * 0.6, H * 0.66, 30, 'w2')}
       </>
     );
   },
@@ -357,19 +324,21 @@ export const shuyuan: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={16} y={20} w={16} h={H * 0.44 - 12} max={22} min={9} lines={2} v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.12} lh={1.1} field="title">{c.t.title}</Fit>
-        <Fit x={W * 0.38} y={22} w={W * 0.62 - 14} h={36} max={22} min={11} lines={3} font="sans" weight={700} color={c.p.ink} lh={1.2}>{c.t.title}</Fit>
-        <Fit x={W * 0.38} y={60} w={W * 0.62 - 14} h={14} max={9} min={6.5} lines={2} font="sans" color={c.p.ink} lh={1.45}>{c.t.subtitle}</Fit>
-        <Fit x={W * 0.38} y={78} w={W * 0.62 - 14} h={10} max={9} min={6.5} lines={2} font="sans" weight={500} color={c.p.accent}>{authorLine(c.t)}</Fit>
-        <Txt x={W * 0.38} y={92} w={W * 0.62 - 14} size={7} font="sans" color={c.p.mute} tracking={0.2}>{c.t.publisher}</Txt>
+        <Fit x={16} y={20} w={16} h={H * 0.44 - 12} max={22} min={9} lines={2} oneFirst v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.12} lh={1.1} field="title">{c.t.title}</Fit>
+        <Fit x={W * 0.32} y={22} w={W * 0.68 - 14} h={40} max={26} min={11} lines={3} weight={700} color={c.p.ink} lh={1.2} field="title">{c.t.title}</Fit>
+        <Fit x={W * 0.32} y={64} w={W * 0.68 - 14} h={14} max={9.5} min={6.5} lines={2} color={c.p.ink} lh={1.45}>{c.t.subtitle}</Fit>
+        <Fit x={W * 0.32} y={82} w={W * 0.68 - 14} h={10} max={9.5} min={6.5} lines={2} weight={600} color={c.p.accent} tracking={0.08}>{authorLine(c.t)}</Fit>
+        <Txt x={W * 0.32} y={H * 0.54 - 18} w={W * 0.68 - 14} size={7} color={c.p.mute} tracking={0.3}>{c.t.series + '\u3000·\u3000' + c.t.publisher}</Txt>
+        <Logo x={W - 20} y={H - 20} s={7} color="#f3e6d0" red={false} />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 22, code: 'br', logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 22, size: 7.8, logo: false }} />,
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '3mm', top: '10mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.5 + 'mm', background: '#f6f0e2', outline: `0.3mm solid ${c.p.accent}` }} />
-      <StdSpine c={c} o={{ font: 'kai', top: 14, bottom: c.g.H * 0.5 + 6, authors: false, logo: false, volY: c.g.H * 0.52 + 12 }} />
+      <div className="cm-b" style={{ left: '3mm', top: '10mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.4 + 'mm', background: '#f8f1e2', outline: `0.3mm solid ${c.p.accent}` }} />
+      <StdSpine c={c} o={{ font: 'kai', top: 14, bottom: c.g.H * 0.4 + 6, authors: false, logo: false, volY: c.g.H * 0.6, volColor: '#f3e6d0' }} />
+      <Logo x={(c.g.S - 8) / 2} y={c.g.H - 22} s={8} color="#f3e6d0" red={false} />
     </>
   ),
 };

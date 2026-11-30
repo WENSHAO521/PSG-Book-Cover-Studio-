@@ -80,13 +80,15 @@ interface FitProps extends BoxProps {
   tracking?: number;
   /** 書名欄：超出容量時顯示「書名過長」 */
   field?: string;
+  /** 先以單行排到最小字級，仍放不下才換行 */
+  oneFirst?: boolean;
 }
 
 /**
  * 書名欄：依序縮小字級、換行，仍放不下時標示「書名過長」，不讓文字溢出。
  * 量測用 offset 尺寸，不受畫面縮放影響。
  */
-export function Fit({ x, y, w, h, max, min, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max, min, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, oneFirst = false, children, style, className }: FitProps) {
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   // 字型載入後重新渲染，觸發下方量測
@@ -98,16 +100,35 @@ export function Fit({ x, y, w, h, max, min, lines = 3, lh = 1.2, v = false, font
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
+    let limit = lines;
     const test = (s: number) => {
       e.style.fontSize = s + 'pt';
       const line = s * PT_PX * lh;
       const ext = v ? e.offsetWidth : e.offsetHeight;
-      if (Math.round(ext / line) > lines) return false;
+      if (Math.round(ext / line) > limit) return false;
       if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
       return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);
     };
+    const floor = min ?? Math.max(6, max * 0.45);
+    // 書脊等窄欄：先試單行（單列），放不下才允許換行
+    if (oneFirst && lines > 1) {
+      limit = 1;
+      if (test(max)) return setOver(false);
+      if (test(floor)) {
+        let lo1 = floor;
+        let hi1 = max;
+        while (hi1 - lo1 > 0.25) {
+          const m = (lo1 + hi1) / 2;
+          if (test(m)) lo1 = m;
+          else hi1 = m;
+        }
+        test(lo1);
+        return setOver(false);
+      }
+      limit = lines;
+    }
     if (test(max)) return setOver(false);
-    let lo = min ?? Math.max(6, max * 0.45);
+    let lo = floor;
     let hi = max;
     if (!test(lo)) return setOver(true);
     while (hi - lo > 0.25) {
@@ -270,11 +291,11 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const names = c.t.authors.length > 3 ? c.t.authors[0] + ' 等' : c.t.authors.join(' ');
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={9} lines={S >= 24 ? 2 : 1} v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
+      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={9} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
         {c.t.title}
       </Fit>
       {authors && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={volY - bottom - 12} max={9.5} min={6} lines={S >= 24 ? 2 : 1} v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
+        <Fit x={2} y={bottom + 6} w={S - 4} h={volY - bottom - 12} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
           {names}
         </Fit>
       )}

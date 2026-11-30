@@ -76,6 +76,10 @@ export interface MasterDef {
   base?(c: Ctx): ReactNode;
   /** 圖像與裝飾層：無裝飾模式下隱藏 */
   deco?(c: Ctx): ReactNode;
+  /** HTML 結構層（展開面座標，毫米，原點在左上裁切線）：無裝飾模式下保留 */
+  htmlBase?(c: Ctx): ReactNode;
+  /** HTML 裝飾層：無裝飾模式下隱藏 */
+  htmlDeco?(c: Ctx): ReactNode;
   front(c: Ctx): ReactNode;
   back?(c: Ctx): ReactNode;
   spine?(c: Ctx): ReactNode;

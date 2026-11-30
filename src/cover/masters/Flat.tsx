@@ -46,6 +46,12 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
         {def.base?.(c)}
         {!c.noArt && def.deco?.(c)}
       </svg>
+      {(def.htmlBase || def.htmlDeco) && (
+        <div className="cm-layer" style={{ left: b + 'mm', top: b + 'mm', width: g.total + 'mm', height: g.H + 'mm' }}>
+          {def.htmlBase?.(c)}
+          {!c.noArt && def.htmlDeco?.(c)}
+        </div>
+      )}
       {panel('backFlap', g.x.bf, g.F, def.flapB ? def.flapB(c) : <StdFlapB c={c} name={name} />)}
       {panel('back', g.x.back, g.W, def.back ? def.back(c) : <StdBack c={c} />)}
       {panel('spine', g.x.spine, g.S, def.spine ? def.spine(c) : <StdSpine c={c} />)}

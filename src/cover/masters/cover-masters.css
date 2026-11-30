@@ -4,6 +4,7 @@
 .cm-flat * { box-sizing: border-box; }
 .cm-svg { position: absolute; left: 0; top: 0; display: block; overflow: hidden; }
 .cm-panel { position: absolute; }
+.cm-layer { position: absolute; overflow: visible; }
 .cm-b { position: absolute; }
 .cm-fit-in { white-space: pre-line; text-wrap: balance; }
 .cm-v { writing-mode: vertical-rl; text-orientation: mixed; }

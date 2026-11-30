@@ -77,7 +77,7 @@ export const jingjie: MasterDef = {
       <>
         <Fit x={W - 20} y={16} w={12} h={H * 0.62} max={30} min={12} lines={1} v place="center" weight={700} color={c.p.ink} tracking={0.08} lh={1.05} field="title">{c.t.title}</Fit>
         <Fit x={W - 31} y={16} w={9} h={H * 0.62} max={11} min={6} lines={1} v place="center" font="sans" color={c.p.accent} lh={1.1}>{c.t.titleEn}</Fit>
-        <Fit x={W - 31} y={H * 0.62 + 24} w={22} h={H * 0.38 - 50} max={8.5} min={6} lines={2} v font="sans" color={c.p.ink} lh={1.35}>{authorLine(c.t, 3)}</Fit>
+        <Fit x={W - 31} y={H * 0.62 + 24} w={22} h={H * 0.38 - 50} max={8.5} min={6} lines={2} oneFirst v font="sans" color={c.p.ink} lh={1.35}>{authorLine(c.t, 3)}</Fit>
         <Logo x={W - 24} y={H - 20} s={7} color={c.p.ink} />
         <Fit x={14} y={H - 24} w={W - 60} h={10} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
       </>

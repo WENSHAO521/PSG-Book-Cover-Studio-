@@ -1,4 +1,4 @@
-import { authorLine, B, Fit, Logo, rect, rng, StdBack, StdSpine, Txt } from '../kit';
+import { authorLine, B, Fit, Logo, rng, StdBack, StdSpine, Txt } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 09 經世：12 欄可見網格＋制度方塊 ---------- */
@@ -54,66 +54,54 @@ export const jingshi: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
-/* ---------- 10 治道：資訊帶＋公共建築線稿 ---------- */
+/* ---------- 10 治道：資訊帶＋公共建築柱廊（HTML 色塊構圖） ---------- */
 
-function civic(c: Ctx, x0: number, w: number, ground: number, scale: number) {
-  const col = c.p.mute;
-  const r = rng(Math.round(x0 * 7) + 3);
-  const items = [];
-  // 天際線
-  let xx = x0;
-  while (xx < x0 + w) {
-    const bw = (6 + r() * 12) * scale;
-    const bh = (14 + r() * 38) * scale;
-    items.push(<rect key={'s' + xx} x={xx} y={ground - bh} width={bw} height={bh} />);
-    for (let k = 1; k < bh / (5 * scale); k++) items.push(<line key={'w' + xx + k} x1={xx + 1.5 * scale} x2={xx + bw - 1.5 * scale} y1={ground - k * 5 * scale} y2={ground - k * 5 * scale} strokeWidth={0.08} />);
-    xx += bw + (1 + r() * 4) * scale;
-  }
-  return <g fill="none" stroke={col} strokeWidth={0.18}>{items}</g>;
-}
+const STONE = '#d9dde1';
+const SLATE = '#33475c';
 
-function capitol(cx: number, ground: number, s: number, col: string, paper: string) {
-  const cols = 10;
-  const w = 90 * s;
+/** 柱廊立面：台階、柱列、額枋、山花，全部以色塊組成。 */
+function portico(key: string, cx: number, ground: number, w: number, colH: number, cols: number, pediment: boolean) {
+  const colW = (w / cols) * 0.46;
+  const gap = (w - colW * cols) / (cols - 1);
   const l = cx - w / 2;
-  const colH = 34 * s;
-  const items = [];
-  items.push(<rect key="plinth" x={l - 4 * s} y={ground - 6 * s} width={w + 8 * s} height={6 * s} />);
-  for (let i = 0; i < 3; i++) items.push(<line key={'st' + i} x1={l - 4 * s - i * 3 * s} x2={l + w + 4 * s + i * 3 * s} y1={ground - i * 2 * s} y2={ground - i * 2 * s} />);
-  for (let i = 0; i <= cols; i++) {
-    const xi = l + (w / cols) * i;
-    items.push(<line key={'c' + i} x1={xi} x2={xi} y1={ground - 6 * s} y2={ground - 6 * s - colH} />);
-    items.push(<line key={'c2' + i} x1={xi + 1.2 * s} x2={xi + 1.2 * s} y1={ground - 6 * s} y2={ground - 6 * s - colH} />);
-  }
-  const top = ground - 6 * s - colH;
-  items.push(<rect key="ent" x={l - 2 * s} y={top - 6 * s} width={w + 4 * s} height={6 * s} />);
-  items.push(<path key="ped" d={`M${l - 2 * s},${top - 6 * s} L${cx},${top - 22 * s} L${l + w + 2 * s},${top - 6 * s}`} />);
-  const dt = top - 24 * s;
-  items.push(<rect key="drum" x={cx - 18 * s} y={dt - 14 * s} width={36 * s} height={14 * s} fill={paper} />);
-  for (let i = 0; i <= 8; i++) items.push(<line key={'d' + i} x1={cx - 18 * s + i * 4.5 * s} x2={cx - 18 * s + i * 4.5 * s} y1={dt - 14 * s} y2={dt} />);
-  items.push(<path key="dome" d={`M${cx - 20 * s},${dt - 14 * s} A${20 * s},${18 * s} 0 0 1 ${cx + 20 * s},${dt - 14 * s} Z`} fill={paper} />);
-  items.push(<path key="ribs" d={`M${cx},${dt - 32 * s} Q${cx - 9 * s},${dt - 28 * s} ${cx - 12 * s},${dt - 14 * s} M${cx},${dt - 32 * s} Q${cx + 9 * s},${dt - 28 * s} ${cx + 12 * s},${dt - 14 * s} M${cx},${dt - 32 * s} V${dt - 14 * s}`} />);
-  items.push(<rect key="lantern" x={cx - 2.5 * s} y={dt - 40 * s} width={5 * s} height={8 * s} fill={paper} />);
-  return <g fill="none" stroke={col} strokeWidth={0.25}>{items}</g>;
+  const top = ground - 9 - colH;
+  const fluting = `repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 0.35mm, transparent 0.35mm ${colW / 4}mm)`;
+  return (
+    <div key={key}>
+      {[0, 1, 2].map((i) => <B key={i} x={l - 8 - i * 4} y={ground - 9 + i * 3} w={w + 16 + i * 8} h={3} style={{ background: i % 2 ? '#c4cad0' : STONE }} />)}
+      {Array.from({ length: cols }, (_, i) => (
+        <div key={'c' + i}>
+          <B x={l + i * (colW + gap) - 0.8} y={top - 2} w={colW + 1.6} h={2} style={{ background: SLATE }} />
+          <B x={l + i * (colW + gap)} y={top} w={colW} h={colH} style={{ background: STONE, backgroundImage: fluting }} />
+        </div>
+      ))}
+      <B x={l - 4} y={top - 10} w={w + 8} h={8} style={{ background: SLATE }} />
+      <B x={l - 4} y={top - 12} w={w + 8} h={1.2} style={{ background: STONE }} />
+      {pediment && <B x={l - 6} y={top - 12 - w * 0.2} w={w + 12} h={w * 0.2} style={{ background: SLATE, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />}
+    </div>
+  );
 }
 
 export const zhidao: MasterDef = {
   id: 'pcm-zhidao', no: 10, zh: '治道', en: 'Governance', series: 'governance',
   pal: { paper: '#f1efe9', ink: '#1b2a3a', accent: '#efe6cf', mute: '#7d8995' },
   refs: ['W03', 'D15', 'E10'],
-  base: (c) => {
-    const a = rect(c, 'all');
-    return <rect x={a.x} y={a.y} width={a.w} height={c.g.b + c.g.H * 0.3} fill={c.p.ink} />;
-  },
-  deco: (c) => {
-    const { W, H, x } = c.g;
-    const g = H * 0.93;
+  htmlBase: (c) => {
+    const { H, b, total } = c.g;
     return (
       <>
-        <line x1={-c.g.b} x2={c.g.total + c.g.b} y1={g} y2={g} stroke={c.p.mute} strokeWidth={0.3} />
-        {civic(c, x.back + 4, W * 2 + c.g.S - 8, g, 0.7)}
-        <rect x={x.front + W * 0.06} y={H * 0.42} width={W * 0.88} height={g - H * 0.42} fill={c.p.paper} />
-        {capitol(x.front + W / 2, g, 1.45, c.p.ink, c.p.paper)}
+        <B x={-b} y={-b} w={total + 2 * b} h={H * 0.3 + b} style={{ background: c.p.ink }} />
+        <B x={-b} y={H * 0.3} w={total + 2 * b} h={1.6} style={{ background: '#b89a5e' }} />
+        <B x={-b} y={H - 4} w={total + 2 * b} h={4 + b} style={{ background: SLATE }} />
+      </>
+    );
+  },
+  htmlDeco: (c) => {
+    const { W, H, x } = c.g;
+    return (
+      <>
+        {portico('f', x.front + W / 2, H - 4, W * 0.7, H * 0.26, 6, true)}
+        {portico('b', x.back + W / 2, H - 4, W * 0.62, H * 0.12, 8, false)}
       </>
     );
   },
@@ -121,55 +109,60 @@ export const zhidao: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Txt x={16} y={12} size={7} font="sans" tracking={0.4} color={c.p.accent}>{c.t.series}</Txt>
+        <Txt x={16} y={12} size={7} font="sans" tracking={0.4} color="#b89a5e">{c.t.series}</Txt>
         <Fit x={16} y={20} w={W - 32} h={H * 0.3 - 36} max={30} min={13} lines={2} font="sans" weight={700} color={c.p.accent} lh={1.15} place="end" field="title">{c.t.title}</Fit>
         <Fit x={16} y={H * 0.3 - 14} w={W - 32} h={10} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={16} y={H * 0.3 + 5} w={W - 32} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
+        <Fit x={16} y={H * 0.3 + 6} w={W - 32} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
+        <Logo x={W - 23} y={H * 0.3 + 5} s={7} color={c.p.ink} />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.36, font: 'sans', size: 8, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8, logo: false }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8, bottom: c.g.H * 0.72, authors: false, logoColor: c.p.ink }} />,
   flapF: (c) => (
     <B x={11} y={c.g.H * 0.34} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7 }}>
       <p className="cm-head">作者簡介</p>
-      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
+      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'　'}{b.bio}</p>)}
     </B>
   ),
 };
 
-/* ---------- 11 衡策：38% 縱切＋幾何天平 ---------- */
+/* ---------- 11 衡策：38% 縱切＋天平（HTML 色塊構圖） ---------- */
 
 export const hengce: MasterDef = {
   id: 'pcm-hengce', no: 11, zh: '衡策', en: 'Policy Balance', series: 'governance',
   pal: { paper: '#efe8dc', ink: '#4a1f24', accent: '#c9a45c', mute: '#d9cdb8' },
   refs: ['D03', 'W06', 'D13'],
-  base: (c) => {
-    const { W, x } = c.g;
-    const a = rect(c, 'all');
-    return <rect x={x.back + W * 0.62} y={a.y} width={W * 0.38 * 2 + c.g.S} height={a.h} fill={c.p.ink} />;
+  htmlBase: (c) => {
+    const { W, H, b, x } = c.g;
+    return <B x={x.back + W * 0.62} y={-b} w={W * 0.38 * 2 + c.g.S} h={H + 2 * b} style={{ background: c.p.ink }} />;
   },
-  deco: (c) => {
+  htmlDeco: (c) => {
     const { W, H, x } = c.g;
     const px = x.front + W * 0.38 + (W * 0.62) / 2;
-    const py = H * 0.4;
-    const L = W * 0.25;
-    const a = (-6 * Math.PI) / 180;
+    const py = H * 0.34;
+    const L = W * 0.2;
+    const deg = -6;
+    const a = (deg * Math.PI) / 180;
     const ax = px - L * Math.cos(a);
     const ay = py - L * Math.sin(a);
     const bx = px + L * Math.cos(a);
     const by = py + L * Math.sin(a);
+    const big = 26;
+    const small = 13;
+    const ground = H * 0.78;
     return (
-      <g stroke={c.p.ink} strokeWidth={0.5} fill="none">
-        <line x1={px} x2={px} y1={py} y2={H * 0.74} />
-        <path d={`M${px - 14},${H * 0.74} L${px + 14},${H * 0.74} L${px},${H * 0.68} Z`} fill={c.p.ink} />
-        <line x1={ax} y1={ay} x2={bx} y2={by} strokeWidth={0.9} />
-        <circle cx={px} cy={py} r={1.6} fill={c.p.paper} />
-        <line x1={ax} x2={ax} y1={ay} y2={ay + 30} strokeWidth={0.25} />
-        <line x1={bx} x2={bx} y1={by} y2={by + 22} strokeWidth={0.25} />
-        <circle cx={ax} cy={ay + 30 + 13} r={13} fill={c.p.ink} stroke="none" />
-        <circle cx={bx} cy={by + 22 + 7} r={7} fill="none" strokeWidth={0.9} stroke={c.p.accent} />
-      </g>
+      <>
+        <B x={px - 0.9} y={py} w={1.8} h={ground - py - 10} style={{ background: c.p.ink }} />
+        <B x={px - 16} y={ground - 11} w={32} h={11} style={{ background: c.p.ink, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />
+        <B x={px - 26} y={ground} w={52} h={1.4} style={{ background: c.p.ink }} />
+        <B x={px - L} y={py - 0.8} w={2 * L} h={1.6} style={{ background: c.p.ink, transform: `rotate(${deg}deg)`, backgroundImage: `repeating-linear-gradient(90deg, transparent 0 4.6mm, ${c.p.accent} 4.6mm 5mm)` }} />
+        <B x={px - 2.6} y={py - 2.6} w={5.2} h={5.2} style={{ background: c.p.accent, borderRadius: '50%', border: `0.6mm solid ${c.p.ink}` }} />
+        <B x={ax - 0.15} y={ay} w={0.3} h={22} style={{ background: c.p.ink }} />
+        <B x={bx - 0.15} y={by} w={0.3} h={30} style={{ background: c.p.ink }} />
+        <B x={ax - big / 2} y={ay + 22} w={big} h={big} style={{ background: c.p.ink, borderRadius: '50%' }} />
+        <B x={bx - small / 2} y={by + 30} w={small} h={small} style={{ borderRadius: '50%', border: `1.6mm solid ${c.p.accent}` }} />
+      </>
     );
   },
   front: (c) => {

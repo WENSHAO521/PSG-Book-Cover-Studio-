@@ -278,7 +278,7 @@ export const konggu: MasterDef = {
     const { W } = c.g;
     return (
       <>
-        <Fit x={W - 26} y={18} w={10} h={64} max={12} min={7} lines={2} v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title">{c.t.title}</Fit>
+        <Fit x={W - 26} y={18} w={10} h={64} max={12} min={7} lines={2} oneFirst v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title">{c.t.title}</Fit>
         <Fit x={W - 33} y={22} w={8} h={58} max={7.5} min={5.5} lines={1} v font="kai" color={c.p.mute} tracking={0.1} lh={1.1}>{authorLine(c.t, 2)}</Fit>
       </>
     );
