@@ -27,6 +27,13 @@ test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
     const body=book.locator('.ip-page.kind-body').first();
     const toc=book.locator('.ip-page.kind-toc-first').first();
     await expect(body).toBeVisible();
+    if(id==='modian'){
+      await expect(decoration.locator('.leaf')).toHaveCount(2);
+      await expect(decoration.locator('.blackmouth')).toBeVisible();
+      await expect(decoration.locator('.seal')).toBeVisible();
+      expect(await body.evaluate(el=>parseFloat(getComputedStyle(el,'::before').borderTopWidth))).toBeGreaterThan(0);
+      expect(await opening.locator('.ip-cnum-t').evaluate(el=>getComputedStyle(el).writingMode)).toBe('vertical-rl');
+    }
     await expect(toc).toBeVisible();
     // Check actual computed body and contents styling, not just the existence of the chapter artwork.
     const heading=book.locator('.kind-body .ip-h2').first();
