@@ -105,9 +105,9 @@
 .is-recto .psg-art.at-outer > .ed-artwork { transform: scaleX(-1); }
 .ed-artwork-strategy { background: #f5f7fa; }
 .ed-artwork-strategy > i:nth-child(1) { inset: 12% 7% 10%; border: 0.4pt solid #a4b4c3; background: repeating-linear-gradient(90deg, transparent 0 12.35%, #bcc9d4 12.35% 12.5%), repeating-linear-gradient(0deg, transparent 0 24.5%, #bcc9d4 24.5% 25%); }
-.ed-artwork-strategy > i:nth-child(2) { left: 7%; bottom: 10%; width: 37%; height: 34%; background: #274a70; }
-.ed-artwork-strategy > i:nth-child(3) { left: 44%; bottom: 10%; width: 25%; height: 59%; background: #7697b8; }
-.ed-artwork-strategy > i:nth-child(4) { left: 69%; bottom: 10%; width: 24%; height: 79%; border: 0.8pt solid #274a70; }
+.ed-artwork-strategy > i:nth-child(2) { left: 7%; top: 12%; width: 37%; height: 37%; background: #274a70; }
+.ed-artwork-strategy > i:nth-child(3) { left: 44%; bottom: 10%; width: 25%; height: 38%; background: #7697b8; }
+.ed-artwork-strategy > i:nth-child(4) { left: 69%; top: 12%; width: 24%; height: 38%; border: 0.8pt solid #274a70; }
 .ed-artwork-strategy > i:nth-child(5) { left: 7%; right: 7%; bottom: 10%; border-bottom: 0.7pt solid #274a70; }
 .ed-artwork-academic { background: #fff; }
 .ed-artwork-academic > i { border-radius: 50%; aspect-ratio: 1; width: 76%; right: -24%; bottom: -88%; border: 0.6pt solid #2a527d; }
