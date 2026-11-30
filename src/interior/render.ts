@@ -1,3 +1,4 @@
+import { diagramSVG, diagramText } from './researchDiagram';
 import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
@@ -401,7 +402,7 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
     if (to >= b.rows.length) for (const n of b.note ?? []) ids.push(...noteIds(n));
     return ids;
   }
-  if (b.type === 'figure') return noteIds(b.caption);
+  if (b.type === 'figure' || b.type === 'diagram') return noteIds(b.caption);
   return [];
 }
 
@@ -415,6 +416,10 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const labels = ctx.en ? ['Source','Translation'] : ctx.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
       return '<div class="ip-parallel-pair">' + [b.left,b.right].map((runs,i) =>
         '<section class="ip-parallel-side"><p class="ip-parallel-label">' + labels[i] + '</p><p class="ip-parallel-text">' + runsHTML(runs,ctx.label,ctx.vertical,ctx.deco) + '</p></section>').join('') + '</div>';
+    }
+    case 'diagram': {
+      const cap='<figcaption>'+(b.label?'<span class="ip-cl">'+esc(b.label)+'</span>':'')+runsHTML(b.caption,ctx.label,ctx.vertical,ctx.deco)+'</figcaption>';
+      return '<figure class="ip-fig ip-research-diagram"'+(b.id?' id="'+esc(b.id)+'"':'')+'>'+diagramSVG(b.graph)+cap+'<ol class="ip-model-legend">'+diagramText(b.graph).slice(b.graph.nodes.length).map(line=>'<li>'+esc(line.replace(/^\d+\. /,''))+'</li>').join('')+'</ol></figure>';
     }
     case 'math':
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
