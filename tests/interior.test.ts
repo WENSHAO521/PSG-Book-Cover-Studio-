@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chapterTitle, defaultInterior, findImage, guessKind, imageKey, isUnnumbered, parseInterior, splitMarkdown, splitOwnNumber, wordCount } from '../src/core/interior';
+import { chapterTitle, defaultInterior, findImage, guessKind, specialChapterRole, createChapter, imageKey, isUnnumbered, parseInterior, splitMarkdown, splitOwnNumber, wordCount } from '../src/core/interior';
 import { createProject, parseProject, serializeProject } from '../src/core/project';
 import { parseChapter, parseInline, runsText } from '../src/interior/markdown';
 import { blockHTML, cnNumber, headingLabel, roman, sliceRuns, tableColumnWidths, tableFontPt, unitCount } from '../src/interior/render';
@@ -347,5 +347,28 @@ describe('對齊區塊邊界', () => {
     expect(b.map((x) => (x.type === 'para' ? `${runsText(x.runs)}:${x.role ?? ''}` : x.type))).toEqual(['code', '署名:right', '後文:']);
     const c = parseChapter('# 序\n\n::: right\n<!--\n```\n-->\n署名\n:::\n\n後文').blocks;
     expect(c.map((x) => (x.type === 'para' ? `${runsText(x.runs)}:${x.role ?? ''}` : x.type))).toEqual(['署名:right', '後文:']);
+  });
+});
+
+describe('R6 special matter identity',()=>{
+  it('recognizes explicit headings but not ordinary words with similar prefixes',()=>{
+    expect(specialChapterRole('序言：研究背景')).toBe('foreword');
+    expect(specialChapterRole('序列分析')).toBeUndefined();
+    expect(specialChapterRole('绪论与方法')).toBeUndefined();
+    expect(specialChapterRole('Introduction: Scope')).toBe('introduction');
+    expect(specialChapterRole('附錄一')).toBe('appendix');
+    expect(specialChapterRole('Acknowledgements')).toBe('acknowledgements');
+    expect(guessKind('導論：研究問題')).toBe('body');
+    expect(guessKind('結語')).toBe('body');
+    expect(guessKind('跋文')).toBe('back');
+    expect(guessKind('獻詞')).toBe('front');
+    expect(isUnnumbered('結論：制度研究')).toBe(true);
+    expect(isUnnumbered('第一章 導論')).toBe(false);
+  });
+  it('respects explicit placement and preserves it on project round trip',()=>{
+    const p=createProject('sample'),it=defaultInterior('tc');
+    it.chapters=[createChapter('# 導論',0,'front'),createChapter('# 致謝',0,'back'),createChapter('# 序列分析',0)];
+    p.interior=it;
+    expect(parseProject(serializeProject(p)).interior?.chapters.map(c=>c.kind)).toEqual(['front','back','body']);
   });
 });
