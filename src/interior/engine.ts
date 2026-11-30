@@ -700,7 +700,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const notePlans = new Map<string, NotePlan>();
   const pendingNotePages: string[] = [];
   const continuedLabel = en ? 'Note continued' : layout.script === 'tc' ? '續注' : '续注';
-  const nextLabel = en ? ' (continued on the following note page)' : layout.script === 'tc' ? '（下頁續注）' : '（下页续注）';
+  const nextLabel = en ? ' (see continuation pages)' : layout.script === 'tc' ? '（見續注頁）' : '（见续注页）';
   // Probe in the existing full-width span; the initial note may instead use
   // the real marginal rail width. No probe mutates the committed page data.
   const notePlan = (id: string, label: string): NotePlan => {
@@ -754,11 +754,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const label = makeLabel(ids);
     return newNotes(ids).map(id => notePlan(id,label(id)).first);
   };
-  const commitNotes = (ids: string[]) => {
+  const commitNotes = (ids: string[], plans?: NotePlan[]) => {
     const label = makeLabel(ids);
+    let planIndex = 0;
     for (const id of newNotes(ids)) {
       if (!endnotes) {
-        const plan = notePlan(id,label(id));
+        const plan = plans?.[planIndex++] ?? notePlan(id,label(id));
         pendingNotePages.push(...plan.continuations);
         if (plan.failed) warnings.push('「'+c.title+'」長注無法安全切分，請拆分不可分割內容。');
       }
@@ -817,7 +818,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   /** 試放一段；放得下就保留在量測頁上並寫入頁面資料。 */
   const tryPlace = (s: Slice, force = false): boolean => {
     const el = m.append(m.frames[fi]!, s.html);
-    const notes = notesHTML(s.noteIds);
+    const plans = endnotes ? [] : newNotes(s.noteIds).map(id => notePlan(id,makeLabel(s.noteIds)(id)));
+    const notes = plans.map(plan=>plan.first);
     const noteEls = notes.map((h) => m.append(m.notes, h));
     // An indivisible oversized note must be surfaced rather than clipped silently.
     if (force && page.marginNotes && !m.marginNotesFit()) {
@@ -829,7 +831,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       page.notes.push(...notes);
-      commitNotes(s.noteIds);
+      commitNotes(s.noteIds,plans);
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
         warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
       }
