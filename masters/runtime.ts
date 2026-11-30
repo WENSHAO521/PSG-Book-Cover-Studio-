@@ -7,7 +7,7 @@ import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/edit
 import { approvedArtworkFor } from '../src/interior/masters/approvedArtwork';
 import { createProject } from '../src/core/project';
 import { createChapter, defaultInterior, layoutFor } from '../src/core/interior';
-import { Measurer, bookClass, bookLang, bookVars, loadFonts, marginGrid, caseGrid, asymmetricGrid, modularGrid, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
+import { Measurer, bookClass, bookLang, bookVars, loadFonts, marginGrid, caseGrid, asymmetricGrid, modularGrid, baselineEnabled, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
 import { composeVolume, pageHTML } from '../src/interior/compose';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -101,7 +101,7 @@ async function renderProof() {
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const gridLabel = modular?.ok ? '十二軌道（8＋4）' : modular ? '等寬雙欄（開本不足）' : asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
-  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
+  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   output.replaceChildren();
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
