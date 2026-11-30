@@ -1,6 +1,7 @@
 import type { Plate } from '../template/finishes';
 import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
+import { flushContinuousInputs } from './continuousInputs';
 import type { OutputMode, Project } from '../core/types';
 
 // 書稿可能帶著整本書的內文與圖片；用結構共享產生新版本，復原紀錄不必每一步都複製整份資料。
@@ -89,12 +90,14 @@ export const useEditor = create<EditorState>((set, get) => ({
     });
   },
   undo: () => {
+    flushContinuousInputs();
     const { project, past, future } = get();
     const prev = past[past.length - 1];
     if (!project || !prev) return;
     set({ project: prev, past: past.slice(0, -1), future: [project, ...future], lastKey: null, volume: Math.min(get().volume, prev.volumes.length - 1) });
   },
   redo: () => {
+    flushContinuousInputs();
     const { project, past, future } = get();
     const next = future[0];
     if (!project || !next) return;

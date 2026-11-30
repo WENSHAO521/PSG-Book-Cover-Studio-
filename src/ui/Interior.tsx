@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
@@ -10,7 +10,7 @@ import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, c
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
-import type { ComposedVolume } from '../interior/compose';
+import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -55,7 +55,8 @@ type InteriorWs = keyof typeof WS_TITLE;
 export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: InteriorWs; tab: InteriorTab }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
-  const interior = useMemo(() => interiorOf(project), [project]);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const ts = useTypeset(project, volume);
   const volumeId = project.volumes[volume]?.id;
   const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
@@ -569,6 +570,8 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     const used = [...chapter.md.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
     return used.length ? Math.max(...used) + 1 : 1;
   };
+  const deferredMd = useDeferredValue(chapter.md);
+  const words = useMemo(() => wordCount(deferredMd), [deferredMd]);
   const title = chapterTitle(chapter.md) || '（沒有章名）';
   return (
     <div className="ce">
@@ -620,7 +623,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
       <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={chapter.md} onChange={(e) => setMd(e.target.value)} />
-      <p className="note ce-foot num">{wordCount(chapter.md).toLocaleString('zh-Hant')} 字 · 改動後約半秒自動重排右側版面</p>
+      <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
   );
 }
@@ -658,7 +661,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
             const n = refs(img.name);
             return (
               <li key={img.id} className="img-item">
-                <img src={img.src} alt="" className="img-thumb" loading="lazy" />
+                <img src={img.src} alt="" className="img-thumb" loading="lazy" decoding="async" />
                 <div className="img-info">
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
@@ -1403,6 +1406,14 @@ function RefsPanel({ project, interior, ts }: { project: Project; interior: Inte
   );
 }
 
+// 長書保留全部實際頁碼與輕量占位，只建立視窗附近的完整書頁 DOM。
+// 正式輸出仍以完整 ComposedVolume 為資料來源，不使用此預覽。
+const LAZY_PREVIEW_LIMIT = 100;
+const PreviewLeaf = memo(function PreviewLeaf({ page, index }: { page: ComposedPage; index: number }) {
+  const html = useMemo(() => pageHTML(page, index), [page, index]);
+  return <div dangerouslySetInnerHTML={{ __html: html }} />;
+});
+
 function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const [spread, setSpread] = useState(() => {
@@ -1428,25 +1439,43 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
     return () => ro.disconnect();
   }, [pw, spread]);
   const z = zoom === 'fit' ? fit : zoom;
-  const html = useMemo(() => r?.pages.map((p, i) => pageHTML(p, i)) ?? [], [r]);
+  const pageCount = r?.pages.length ?? 0;
+  const lazy = pageCount > LAZY_PREVIEW_LIMIT && typeof IntersectionObserver !== 'undefined';
   const groups = useMemo(() => {
-    const idx = html.map((_, i) => i);
+    const idx = Array.from({ length: pageCount }, (_, i) => i);
     if (!spread) return idx.map((i) => [i]);
     const out: (number | null)[][] = [[null, 0]];
     for (let i = 1; i < idx.length; i += 2) out.push([i, i + 1 < idx.length ? i + 1 : null]);
     return idx.length ? out : [];
-  }, [html, spread]);
+  }, [pageCount, spread]);
+  const [visible, setVisible] = useState<Set<number>>(() => new Set([0, 1, 2, 3]));
+  useEffect(() => {
+    const root = scroller.current;
+    if (!lazy || !root) return;
+    const observer = new IntersectionObserver((entries) => {
+      setVisible(previous => {
+        const next = new Set(previous);
+        for (const entry of entries) {
+          const index = Number((entry.target as HTMLElement).dataset.previewGroup);
+          if (entry.isIntersecting) next.add(index); else next.delete(index);
+        }
+        return next.size === previous.size && [...next].every(i => previous.has(i)) ? previous : next;
+      });
+    }, { root, rootMargin: '1000px 0px' });
+    root.querySelectorAll('[data-preview-group]').forEach(el => observer.observe(el));
+    return () => observer.disconnect();
+  }, [lazy, groups]);
   // 選取章節時捲到該章第一頁
   useEffect(() => {
     if (!selected || !r) return;
     const start = r.chapterStart[selected];
     if (start === undefined) return;
-    scroller.current?.querySelector(`[data-index="${start}"]`)?.closest('.pv-page')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scroller.current?.querySelector(`[data-preview-index="${start}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selected, r]);
   const [jump, setJump] = useState('');
   const [jumpMiss, setJumpMiss] = useState(false);
   const scrollToPage = (i: number) => {
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-index="${i}"]`)?.closest<HTMLElement>('.pv-page');
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${i}"]`);
     if (!el) return;
     el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     el.classList.remove('is-flash');
@@ -1510,17 +1539,17 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}`} style={{ zoom: z } as CSSProperties}
               onClick={(e) => {
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
                 if (id) onPick(id);
               }}>
               {groups.map((g, gi) => (
-                <div key={gi} className="pv-spread" style={{ containIntrinsicSize: `${pw * g.length}px ${ph + 40}px` }}>
+                <div key={gi} data-preview-group={gi} className="pv-spread" style={{ containIntrinsicSize: `${pw * g.length}px ${ph + 40}px` }}>
                   {g.map((i, k) => (
                     i === null ? <div key={`e${k}`} className="pv-page is-void" style={{ width: pw, height: ph }} /> : (
-                      <div key={i} className={`pv-page${r!.pages[i]!.chapter && r!.pages[i]!.chapter === selected ? ' is-selected' : ''}`}>
-                        <div dangerouslySetInnerHTML={{ __html: html[i]! }} />
+                      <div key={i} data-preview-index={i} className={`pv-page${r!.pages[i]!.chapter && r!.pages[i]!.chapter === selected ? ' is-selected' : ''}`}>
+                        {!lazy || visible.has(gi) ? <PreviewLeaf page={r!.pages[i]!} index={i} /> : <div className="pv-placeholder" aria-hidden="true" style={{ width: pw, height: ph }} />}
                         <span className="pv-label num">{r!.pages[i]!.folio}{r!.pages[i]!.kind === 'blank' ? '（空白頁）' : ''}</span>
                       </div>
                     )

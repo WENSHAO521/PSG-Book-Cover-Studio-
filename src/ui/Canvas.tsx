@@ -1,5 +1,5 @@
 import { finishPreviewCss } from '../template/finishes';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
 import { Jacket } from '../template/Jacket';
@@ -17,7 +17,7 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
   const stage = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState<Zoom>('fit');
   const [fit, setFit] = useState(1);
-  const g = geometry(book.spec, 'print');
+  const g = useMemo(() => geometry(book.spec, 'print'), [book.spec]);
   const w = g.trim.width * PX_PER_MM;
   const h = g.trim.height * PX_PER_MM;
   const RULER = 28;

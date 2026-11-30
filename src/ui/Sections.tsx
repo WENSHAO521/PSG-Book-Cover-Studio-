@@ -12,7 +12,7 @@ import { FinishGroup } from './FinishGroup';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
-import { Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
+import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
 import { useEditor } from './store';
 
@@ -426,15 +426,8 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
       <Group title="配色">
         <div className="palette-grid">
           {(Object.keys(PALETTE_LABEL) as (keyof Palette)[]).map((k) => (
-            <Field key={k} name="palette" label={PALETTE_LABEL[k]}>
-              {(id) => (
-                <div className="color-row">
-                  <input id={id} type="color" className="swatch" value={style.palette[k]}
-                    onChange={(e) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = e.target.value; })} />
-                  <code className="num">{style.palette[k].toUpperCase()}</code>
-                </div>
-              )}
-            </Field>
+            <ColorInput key={k} label={PALETTE_LABEL[k]} value={style.palette[k]}
+              onChange={(v) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = v; })} />
           ))}
         </div>
         <button type="button" className="btn btn-outline" disabled={!changed} onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...tpl.palette }; })}>

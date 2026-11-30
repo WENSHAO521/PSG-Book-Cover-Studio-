@@ -35,7 +35,15 @@ const KIND_ORDER = { front: 0, body: 1, back: 2 } as const;
 
 /** 本冊章節，依書前、正文、書後排序（同類保持原順序）。 */
 /** 圖片簽名：替換圖片時 id 不變，所以要帶上尺寸與內容摘要，快取才會失效。 */
-const imageSig = (img: InteriorImage | undefined) => (img ? `${img.id}:${img.width}x${img.height}:${img.src.length}:${img.src.slice(-32)}` : undefined);
+// Immer 子物件的引用在未修改時穩定。新圖片物件必須失效，即使檔案長度與尾端完全相同。
+const imageVersions = new WeakMap<InteriorImage, number>();
+let nextImageVersion = 0;
+const imageSig = (img: InteriorImage | undefined) => {
+  if (!img) return undefined;
+  let v = imageVersions.get(img);
+  if (v === undefined) { v = ++nextImageVersion; imageVersions.set(img, v); }
+  return `${img.id}:${v}:${img.width}x${img.height}`;
+};
 
 export function volumeChapters(interior: Interior, volume: number): Chapter[] {
   return interior.chapters
@@ -195,6 +203,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const all = Array.from({ length: last - first + 1 }, (_, i) => volumeChapters(interior, first + i));
       const total = all.reduce((n, l) => n + l.length, 0) || 1;
       let done = 0;
+      let lastProgress = performance.now();
+      let lastYield = lastProgress;
       const laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string, ChapterLayout> }[] = [];
       try {
         // 第一步：各冊逐章排版（有快取）
@@ -239,7 +249,17 @@ export function useTypeset(project: Project, volume: number): Typeset {
             }
             layouts.set(ch.id, l);
             done++;
-            setState((s) => ({ ...s, progress: done / total }));
+            const now = performance.now();
+            if (done === total || now - lastProgress >= 80) {
+              lastProgress = now;
+              setState((s) => ({ ...s, progress: done / total }));
+            }
+            // 即使全部命中快取，長書的章節整理也不能持續佔用主執行緒。
+            if (now - lastYield >= 12) {
+              await new Promise((resolve) => setTimeout(resolve, 0));
+              lastYield = performance.now();
+              if (!alive) return;
+            }
           }
         }
         const composed=composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll);

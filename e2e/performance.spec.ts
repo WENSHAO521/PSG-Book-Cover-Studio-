@@ -62,3 +62,32 @@ test('面板拖曳只在結束時保存偏好', async ({ page }) => {
   await page.mouse.up();
   await expect.poll(writes).toBe(1);
 });
+
+test('長書預覽只掛載附近書頁，末頁與首頁定位不丟失', async ({ page }) => {
+  test.setTimeout(180_000);
+  await page.goto('/#/');
+  const id = await page.evaluate(async ({ projectURL, interiorURL, storageURL }) => {
+    const { createProject } = await import(projectURL) as typeof import('../src/core/project');
+    const { defaultInterior, createChapter } = await import(interiorURL) as typeof import('../src/core/interior');
+    const { saveProject } = await import(storageURL) as typeof import('../src/core/storage');
+    const project = createProject('blank');
+    project.interior = defaultInterior('tc');
+    project.interior.chapters = [createChapter('# 長書性能測試\n\n' + Array.from({ length: 115 }, (_, i) => '第 ' + (i + 1) + ' 頁。測試正文。').join('\n\n<!-- pagebreak -->\n\n'), 0)];
+    await saveProject(project);
+    return project.id;
+  }, { projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', storageURL: '/src/core/storage.ts' });
+  await page.goto(`/#/p/${id}/layout/design`);
+  const stage = page.locator('.pv-stage.is-windowed');
+  await expect(stage).toBeVisible({ timeout: 120_000 });
+  const leaves = stage.locator('[data-preview-index]');
+  const total = await leaves.count();
+  expect(total).toBeGreaterThan(100);
+  await expect.poll(() => stage.locator('.ip-page').count()).toBeGreaterThan(0);
+  await expect.poll(() => stage.locator('.ip-page').count()).toBeLessThan(total / 2);
+  await page.getByRole('button', { name: '末頁', exact: true }).click();
+  await expect(stage.locator(`[data-preview-index="${total - 1}"] .ip-page`)).toBeVisible({ timeout: 15_000 });
+  await expect.poll(() => stage.locator('.ip-page').count()).toBeLessThan(total / 2);
+  await page.getByRole('button', { name: '首頁', exact: true }).click();
+  await expect(stage.locator('[data-preview-index="0"] .ip-page')).toBeVisible({ timeout: 15_000 });
+  await expect(leaves).toHaveCount(total);
+});
