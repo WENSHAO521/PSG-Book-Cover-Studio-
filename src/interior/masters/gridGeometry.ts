@@ -93,3 +93,33 @@ export function resolveEditorialGrid(spec: EditorialGridSpec, input: EditorialGr
     side: { kind: spec.cols, rect: rect(left ? content.x : content.x + bodyWidth + gutterMm, sideWidth) },
   } };
 }
+
+/** Zero-based, half-open track range. Each span includes internal gutters only. */
+export interface ModuleSpan { start: number; count: number }
+export interface ModularGrid extends EditorialGrid {
+  tracks: GridRect[];
+}
+export type ModularGridResult = { ok: true; grid: ModularGrid } | { ok: false; reason: GridError };
+
+export function moduleSpanRect(tracks: readonly GridRect[], span: ModuleSpan): GridRect | undefined {
+  if (!Number.isInteger(span.start) || !Number.isInteger(span.count) || span.start < 0 || span.count < 1 || span.start + span.count > tracks.length) return;
+  const first = tracks[span.start]!;
+  const last = tracks[span.start + span.count - 1]!;
+  return { x: first.x, y: first.y, width: last.x + last.width - first.x, height: first.height };
+}
+
+/** Twelve independent tracks and eleven physical gutters. The flow partition
+ * must cover all tracks in order; other validated spans can be computed separately. */
+export function resolveModularGrid(input: EditorialGridInput, gutterMm: number, flows: readonly [number, number]): ModularGridResult {
+  const base = resolveEditorialGrid({ cols: 1 }, { ...input, minBodyWidthMm: 0 });
+  if (!base.ok) return base;
+  if (!nonnegative(gutterMm)) return { ok: false, reason: 'invalid-gutter' };
+  if (!flows.every(n => Number.isInteger(n) && n > 0) || flows[0] + flows[1] !== 12) return { ok: false, reason: 'invalid-modules' };
+  const content = base.grid.content;
+  const width = (content.width - 11 * gutterMm) / 12;
+  if (!positive(width)) return { ok: false, reason: 'insufficient-body-width' };
+  const tracks = Array.from({ length: 12 }, (_, i): GridRect => ({ ...content, x: content.x + i * (width + gutterMm), width }));
+  const body = [moduleSpanRect(tracks, { start: 0, count: flows[0] })!, moduleSpanRect(tracks, { start: flows[0], count: flows[1] })!];
+  if (body.some(rect => rect.width < (input.minBodyWidthMm ?? 0))) return { ok: false, reason: 'insufficient-body-width' };
+  return { ok: true, grid: { ...base.grid, kind: 2, gutterMm, tracks, body } };
+}
