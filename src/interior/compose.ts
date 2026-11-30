@@ -348,7 +348,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     ? `<div class="ip-body ip-special">${p.html}</div>`
     : p.kind === 'blank'
       ? ''
-      : `<div class="ip-body"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
+      : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
   return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
