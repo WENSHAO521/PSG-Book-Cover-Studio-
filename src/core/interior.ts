@@ -260,6 +260,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const df = defaultFront(layout.script);
   const front: FrontMatter = {
     titlePage: typeof f.titlePage === 'boolean' ? f.titlePage : df.titlePage,
+    halfTitle: f.halfTitle === true,
+    seriesTitle: str(f.seriesTitle, ''),
+    volumeTitlePage: f.volumeTitlePage === true,
     colophon: typeof f.colophon === 'boolean' ? f.colophon : df.colophon,
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
