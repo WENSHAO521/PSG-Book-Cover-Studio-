@@ -46,3 +46,23 @@ The author supplies every header and cell. No sorting, chronology normalization,
 ```
 
 The optional component proof now contains all three families. Unit tests cover row arity, source order, references and header repetition; E2E checks gallery DOM and a 65-row multipage chronology for text completeness, actual bounds and repeated headers. Latest CI pending. These are typed table structures, not standalone data databases or automatic charts. Oversized indivisible rows and mixed-content grouping still require further work. No PDF/EPUB physical-output or human proof acceptance claimed.
+
+## R5 — research relationships and catalogue records
+
+CI #605 passed all earlier structured table tests, including the 65-row chronology. Three additional strict table schemas share the production table pagination, numbering, anchor resolution, and EPUB renderer:
+
+| Directive | Required columns | Recommended author-supplied headers |
+| --- | ---: | --- |
+| research-model / 研究模型 | 4 | Hypothesis, explanatory variable, outcome variable, expected direction |
+| artwork-record / 作品資料 / 作品资料 | 2 | Field, recorded value |
+| edition-record / 版本資料 / 版本资料 | 3 | Field, edition description, evidence |
+
+Research paths retain the order and direction explicitly stated by the author. They are a structured relationship matrix, not a generated SEM diagram or a statistical analysis. Artwork records preserve original values, empty fields, and uncertain rights information. Edition records distinguish recorded facts from their supporting evidence; no ISBN, provenance, date or rights status is inferred. Incorrect column counts use the existing lossless visible-source fallback. Horizontal print tables apply dedicated proportions, first-column row headers and repeatable column headers; vertical behavior and EPUB reflow use the existing pipeline. All six structured families are available in the optional component gallery, with fictitious proof data. Unit tests and browser assertions are submitted; latest CI and physical output proof are pending.
+
+```markdown
+::: research-model Hypothesis paths {#model:1}
+| Hypothesis | Explanatory variable | Outcome | Direction |
+| --- | --- | --- | --- |
+| H1 | X | Y | To be tested |
+:::
+```
