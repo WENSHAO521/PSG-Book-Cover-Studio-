@@ -83,7 +83,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--mo': `${layout.marginOuter}mm`,
     '--fs': `${layout.fontSize}pt`,
     '--lh': String(layout.leading),
-    ...(layout.masterRevision === 2 ? {
+    ...(isMasterId(layout.template) ? {
       '--body-weight': String(masterBodyWeight(layout)),
       '--col-gap': `${masterColumnGap(layout)}mm`,
     } : {}),
