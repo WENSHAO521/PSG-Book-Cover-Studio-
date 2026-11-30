@@ -102,7 +102,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       if (b.type === 'math') list.push([b.tex, true]);
       else if (b.type === 'parallel') { scan(b.left); scan(b.right); }
       else if (b.type === 'para' || b.type === 'heading') scan(b.runs);
-      else if (b.type === 'figure') scan(b.caption);
+      else if (b.type === 'figure' || b.type === 'diagram') scan(b.caption);
       else if (b.type === 'table') {
         scan(b.caption);
         b.head?.forEach(scan);
