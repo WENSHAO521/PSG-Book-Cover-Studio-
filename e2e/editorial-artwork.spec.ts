@@ -37,7 +37,11 @@ test('R2 hybrid artwork uses the real opening renderer', async ({ page }, info) 
     }
     return rows;
   }, { engineURL: '/src/interior/engine.ts', composeURL: '/src/interior/compose.ts', coreURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css' });
-  expect(results.map(r => r.medium)).toEqual(['css', 'css', 'css', 'svg', 'svg', 'css', 'css', 'svg', 'svg']);
+  expect(Object.fromEntries(results.map(r => [r.id,r.medium]))).toEqual({
+    'psg-celue':'css', 'psg-modern-academic':'css', 'psg-zonghe':'css',
+    'psg-moxing':'svg', 'psg-creative-arts':'svg', 'psg-guancha':'css', 'psg-pinggu':'css',
+    'psg-yunzhang':'css', 'psg-cangshu':'svg',
+  });
   expect(results.every(r => r.width > 0 && r.height > 0 && r.title?.includes('出版設計'))).toBe(true);
   await info.attach('r2-artwork-proof.png', { body: await page.locator('#artwork-proof').screenshot(), contentType: 'image/png' });
 });

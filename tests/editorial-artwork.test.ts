@@ -11,9 +11,9 @@ describe('R2 hybrid artwork', () => {
   it.each([
     ['psg-celue', 'css'], ['psg-modern-academic', 'css'], ['psg-zonghe', 'css'],
     ['psg-moxing', 'svg'], ['psg-creative-arts', 'svg'],
-    ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'svg'], ['psg-cangshu', 'svg'],
-    ['psg-wenheng','svg'], ['psg-shuyuan','svg'], ['psg-jinshi','svg'],
-    ['psg-gezhi','svg'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
+    ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'css'], ['psg-cangshu', 'svg'],
+    ['psg-wenheng','css'], ['psg-shuyuan','css'], ['psg-jinshi','css'],
+    ['psg-gezhi','css'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
     ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
@@ -39,8 +39,8 @@ describe('R7.1 classic opening assets',()=>{
   it('keeps seven distinct illustrated compositions and one typographic opening',()=>{
     const ids=['psg-wenheng','psg-yunzhang','psg-shuyuan','psg-jinshi','psg-gezhi','psg-boya-research','psg-xueyuan'];
     const markup=ids.map(id=>openingDecoHTML(id,1,'第一章'));
-    expect(new Set(markup.map(s=>s.match(/<svg[\s\S]*?<\/svg>/)?.[0])).size).toBe(7);
-    for(const html of markup){expect(html).toContain('data-medium="svg"');expect(html).not.toContain('<image ');}
+    expect(new Set(markup).size).toBe(7);
+    for(const html of markup){expect(html).toMatch(/data-medium="(?:svg|css)"/);expect(html).not.toContain('<image ');}
     expect(openingDecoHTML('psg-jingshi',1,'第一章')).toContain('psg-num');
     expect(openingDecoHTML('psg-jingshi',1,'第一章')).not.toContain('psg-art');
   });
@@ -96,3 +96,22 @@ describe('pure typographic opening compositions',()=>{
     expect(motifs.size).toBe(10);
   });
 });
+
+ describe('Universal R2 A01–A06',()=>{
+  it.each(['wenheng','yunzhang','shuyuan','jinshi','gezhi'])('renders text-free CSS art for %s',id=>{
+    const master='psg-'+id;
+    const html=openingDecoHTML(master,7,'第七章');
+    expect(html).toContain('data-medium="css"');
+    expect(html).toContain('u-'+id);
+    expect(html).not.toMatch(/<svg|<canvas|<img|文衡|雲章|書院|金石之學|格致/);
+    expect(html.replace(/<[^>]*>/g,'').trim()).toBe('');
+    expect(openingDecoHTML(master,7,'第七章',{mode:'off',opacity:100,scale:100,x:0,y:0,fit:'cover'})).not.toContain('u-r2');
+  });
+  it('uses the actual chapter number for Jingshi, not a fixed sample number',()=>{
+    const html=openingDecoHTML('psg-jingshi',7,'第七章');
+    expect(html).toContain('>07<');
+    expect(html).toContain('data-composition="edict"');
+    expect(html.match(/<i><\/i>/g)).toHaveLength(8);
+    expect(openingDecoHTML('psg-jingshi',0,'')).not.toContain('psg-num');
+  });
+ });
