@@ -22,6 +22,6 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
     expect(result.viewWidth*result.viewHeight,id).toBeGreaterThan(0);
     expect(result.paths,id).toBeGreaterThan(2);
     await expect(opening.locator('.ip-ctitle')).toBeVisible();
-    await testInfo.attach(master+'-opening',{body:await opening.screenshot(),contentType:'image/png'});
+    await opening.screenshot({path:testInfo.outputPath('editorial-proof-'+master+'-opening.png')});
   }
 });
