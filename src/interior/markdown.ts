@@ -31,6 +31,8 @@ export interface Run {
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
+export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants';
+const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4};
 
 export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry';
 
@@ -88,7 +90,7 @@ export type Block =
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
+  | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
   | { type: 'math'; tex: string; id?: string; label?: string }
@@ -723,6 +725,33 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         i = end;
         continue;
       }
+    }
+    // Explicit structured data tables: exact row arity, author-provided
+    // labels and source order. Malformed data stays visible rather than
+    // being truncated by the ordinary Markdown table parser.
+    const structured = /^:::\s*(policy-matrix|timeline|variants|政策矩陣|政策矩阵|歷史年表|历史年表|異文表|异文表)(?:\s+(.*))?$/i.exec(line);
+    if (structured) {
+      const aliases: Record<string,StructuredTableKind> = {'政策矩陣':'policy-matrix','政策矩阵':'policy-matrix','歷史年表':'timeline','历史年表':'timeline','異文表':'variants','异文表':'variants'};
+      const word=structured[1]!.toLowerCase();
+      const kind=aliases[word]??word as StructuredTableKind;
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end).filter(l=>l.trim());
+      const count=STRUCTURED_TABLE_COLUMNS[kind];
+      const cells=inner.map(splitRow);
+      const valid=end>=0 && inner.length>=3 && inner.every(l=>l.includes('|')) && TABLE_SEP.test(inner[1]!) &&
+        cells.every(row=>row.length===count) && cells[0]!.every(Boolean);
+      flushPara();
+      if(valid){
+        const title=takeAnchor(structured[2]??'');
+        blocks.push({type:'table',structured:kind,head:cells[0]!.map(c=>parseInline(c,ctx)),rows:cells.slice(2).map(row=>row.map(c=>parseInline(c,ctx))),align:Array<Align>(count).fill('left'),caption:parseInline(title.text,ctx),...(title.id?{id:title.id}:{})});
+      }else{
+        // Explicitly show invalid input line by line, preserving every cell.
+        for(const source of [raw,...lines.slice(i+1,end<0?lines.length:end)]) {
+          if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+        }
+      }
+      i=end<0?lines.length:end;
+      continue;
     }
     // 學術區塊：::: 定理 … :::，段落帶上區塊資訊，照一般段落分頁
     const box = !DIV_CLOSE.test(line) ? boxOpen(line) : null;
