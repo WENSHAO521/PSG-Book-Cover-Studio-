@@ -1362,3 +1362,10 @@
 .ip-ixe .ip-ixs, .ip-ixe .ip-ixp { overflow-wrap: anywhere; }
 .ip-ixs + .ip-ixs::before { content: "；"; }
 .tpl-western .ip-ixs + .ip-ixs::before { content: "; "; }
+
+/* Contents 3: semantic chapter hierarchy across all 48 masters and both writing directions. */
+.ip-book .ip-toc.is-chapter-bold:not(.is-part) :is(.ip-toc-n,.ip-toc-t) { font-weight:600; }
+.ip-book.psg-toc-r6.et-catalogue .ip-toc.is-chapter-bold:not(.is-part) .ip-toc-t { font-weight:600; }
+.ip-book .ip-toc.is-part-intro :is(.ip-toc-n,.ip-toc-t) { font-weight:400; }
+.ip-book .ip-toc .ip-toc-p { font-weight:400; }
+.ip-book.psg-toc-r6 .ip-toc.is-part-intro.in-part { padding-inline-start:var(--et-indent); }
