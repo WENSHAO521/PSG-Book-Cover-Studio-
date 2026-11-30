@@ -508,6 +508,10 @@ export interface FrontMatter {
   tocDepth: 1 | 2 | 3;
   /** 分冊目錄是否列出編首頁碼及引線；未設定視為顯示。 */
   tocPartFolio?: boolean;
+  /** Whether to include unnumbered part introductions; default false. */
+  tocPartIntro?: boolean;
+  /** Whether chapter titles are bold; default true. */
+  tocChapterBold?: boolean;
   tocTitle: string;
   /** 多冊時的總目錄（列出各冊章節與頁碼）：不排、只排在第一冊、每冊都排 */
   setToc: 'off' | 'first' | 'every';
@@ -516,6 +520,8 @@ export interface FrontMatter {
   setTocDepth: 1 | 2 | 3;
   /** 總目錄是否列出編首頁碼及引線；未設定視為顯示。 */
   setTocPartFolio?: boolean;
+  setTocPartIntro?: boolean;
+  setTocChapterBold?: boolean;
 }
 
 /** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */
