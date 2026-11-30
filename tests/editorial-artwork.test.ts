@@ -14,11 +14,11 @@ describe('R2 hybrid artwork', () => {
     ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'svg'], ['psg-cangshu', 'svg'],
     ['psg-wenheng','svg'], ['psg-shuyuan','svg'], ['psg-jinshi','svg'],
     ['psg-gezhi','svg'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
-    ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
-    ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
+    ['psg-qingxu','css'], ['psg-modian','css'], ['psg-yaji','css'], ['psg-fengwu','svg'],
+    ['psg-boya-humanities','css'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','css'], ['psg-dongya','css'], ['psg-chosonhak','svg'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
-    ['psg-ink-landscape','svg'], ['psg-huizhou','svg'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
+    ['psg-ink-landscape','css'], ['psg-huizhou','svg'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
     const html = openingDecoHTML(id, 1, '第一章');
     expect(html).toContain('data-medium="' + medium + '"');
@@ -95,4 +95,14 @@ describe('pure typographic opening compositions',()=>{
     }
     expect(motifs.size).toBe(10);
   });
+});
+
+it('keeps the migrated cultural plates entirely HTML/CSS, without embedded SVG or image dependencies',()=>{
+  for(const id of ["qingxu","modian","yaji","boya-humanities","ink-landscape","hexu","dongya"]){
+    const slot=openingOf('psg-'+id)?.art;
+    const art=ARTWORK_PILOTS[slot!]!;
+    expect(art.medium,id).toBe('css');
+    expect(art.render(),id).toContain('ed-artwork');
+    expect(art.render(),id).not.toMatch(/<svg|<img|<canvas|url\s*\(/i);
+  }
 });
