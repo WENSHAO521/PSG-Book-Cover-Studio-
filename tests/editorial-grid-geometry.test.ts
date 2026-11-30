@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/interior/masters/catalog';
 import { SPECS } from '../src/interior/masters/specs';
-import { resolveEditorialGrid, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
 
 const input: EditorialGridInput = {
   width: 170, height: 240, margins: { t: 20, b: 25, i: 22, o: 18 },
@@ -89,5 +89,31 @@ describe('proportional modular flow', () => {
     expect(right.body[1]!.x-right.body[0]!.x-right.body[0]!.width).toBeCloseTo(6);
     expect(resolveEditorialGrid({...spec,modules:[8,5]},input)).toEqual({ok:false,reason:'invalid-modules'});
     expect(resolveEditorialGrid(spec,{...input,minBodyWidthMm:55})).toEqual({ok:false,reason:'insufficient-body-width'});
+  });
+});
+
+describe('twelve independent physical tracks', () => {
+  it('has eleven physical gutters and resolves arbitrary contiguous spans', () => {
+    const result = resolveModularGrid(input, 3, [8,4]);
+    if (!result.ok) throw new Error(result.reason);
+    const {tracks,body,content} = result.grid;
+    expect(tracks).toHaveLength(12);
+    for (let i=1;i<tracks.length;i++) expect(tracks[i]!.x-tracks[i-1]!.x-tracks[i-1]!.width).toBeCloseTo(3);
+    expect(tracks[11]!.x+tracks[11]!.width).toBeCloseTo(content.x+content.width);
+    expect(body[1]!.x-body[0]!.x-body[0]!.width).toBeCloseTo(3);
+    expect(moduleSpanRect(tracks,{start:0,count:12})?.width).toBeCloseTo(content.width);
+    expect(moduleSpanRect(tracks,{start:2,count:6})?.width).toBeCloseTo(6*tracks[0]!.width+15);
+    expect(moduleSpanRect(tracks,{start:10,count:3})).toBeUndefined();
+    expect(moduleSpanRect(tracks,{start:0,count:0})).toBeUndefined();
+    const verso=resolveModularGrid({...input,outerEdge:'left'},3,[8,4]);
+    if(!verso.ok) throw new Error(verso.reason);
+    expect(verso.grid.body[0]!.width).toBeCloseTo(body[0]!.width);
+    expect(verso.grid.body[0]!.x).toBe(input.margins.o);
+  });
+  it('rejects excessive gutters, invalid spans and narrow body tracks', () => {
+    expect(resolveModularGrid(input, 12, [8,4])).toEqual({ok:false,reason:'insufficient-body-width'});
+    expect(resolveModularGrid(input, -1, [8,4])).toEqual({ok:false,reason:'invalid-gutter'});
+    expect(resolveModularGrid(input, 3, [8,5])).toEqual({ok:false,reason:'invalid-modules'});
+    expect(resolveModularGrid({...input,minBodyWidthMm:50},3,[8,4])).toEqual({ok:false,reason:'insufficient-body-width'});
   });
 });
