@@ -393,7 +393,7 @@ export function blockUnits(b: Block): number {
 
 export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
   if (b.type === 'parallel') return [...noteIds(b.left), ...noteIds(b.right)];
-  if (b.type === 'para') return noteIds(sliceRuns(b.runs, from, to));
+  if (b.type === 'para') return [...(from === 0 && b.box?.first ? noteIds(b.box.title ?? []) : []), ...noteIds(sliceRuns(b.runs, from, to))];
   if (b.type === 'table') {
     const ids = from === 0 ? noteIds(b.caption) : [];
     if (b.head && from === 0) for (const c of b.head) ids.push(...noteIds(c));
@@ -431,9 +431,9 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
       if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true"><br></p>`;
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
-      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>`
-        : b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
+      const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
+      const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
+      return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
       const img = findImage(ctx.images, b.src);
