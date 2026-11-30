@@ -982,3 +982,25 @@
 .ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc { line-height: 2; }
 .ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: 0.4pt solid currentColor; padding-block-start: 0.35em; }
 .ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
+
+/* Version 2 marginal notes: same in-flow grid for the measuring and output DOMs.
+ * The note cell is not a second body column; empty notes still reserve the rail. */
+.ip-book.psg-editorial-body .ip-page.kind-body > .ip-body.is-margin-notes {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--margin-note-width);
+  grid-template-rows: auto minmax(0, 1fr);
+  column-gap: var(--margin-note-gap);
+}
+.ip-book.psg-editorial-body .ip-page.kind-body.is-verso > .ip-body.is-margin-notes {
+  grid-template-columns: var(--margin-note-width) minmax(0, 1fr);
+}
+.ip-book.psg-editorial-body .is-margin-notes > .ip-span { grid-column: 1 / -1; grid-row: 1; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-cols { grid-column: 1; grid-row: 2; min-width: 0; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-notes {
+  display: block; grid-column: 2; grid-row: 2; min-width: 0; min-height: 0;
+  margin: 0; padding: 0; align-self: stretch; overflow: hidden;
+}
+.ip-book.psg-editorial-body .is-verso .is-margin-notes > .ip-cols { grid-column: 2; }
+.ip-book.psg-editorial-body .is-verso .is-margin-notes > .ip-notes { grid-column: 1; }
+.ip-book.psg-editorial-body .is-margin-notes > .ip-notes::before { content: none; }
+.ip-book.psg-editorial-body .is-margin-notes .ip-note + .ip-note { margin-top: 0.5em; }
