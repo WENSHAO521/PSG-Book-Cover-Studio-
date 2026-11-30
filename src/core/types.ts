@@ -354,6 +354,8 @@ export type ChapterKind = 'front' | 'body' | 'back';
 export interface Chapter {
   id: string;
   kind: ChapterKind;
+  /** 使用者明確指定書前／正文／書後，避免自動分類覆蓋出版社的排印選擇。 */
+  kindManual?: boolean;
   /** 所屬分冊（從 0 起算） */
   volume: number;
   md: string;
