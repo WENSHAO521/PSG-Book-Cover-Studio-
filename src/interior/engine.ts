@@ -8,7 +8,7 @@ import { diagramText } from './researchDiagram';
 import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } from '../core/types';
 import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
-import { findImage, splitOwnNumber } from '../core/interior';
+import { findImage, splitOwnNumber, specialChapterRole, type SpecialChapterRole } from '../core/interior';
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
@@ -276,6 +276,7 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
 // ---------- 章節預處理 ----------
 
 export interface PreparedChapter {
+  specialRole?: SpecialChapterRole;
   id: string;
   kind: ChapterKind;
   /** 編首頁：不佔章號，標題排成整頁 */
@@ -376,7 +377,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout);
     for (const raw of parsed.blocks) {
@@ -445,7 +446,8 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
   const part = chapterRole(ch) === 'part';
   // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
-  const label = own ? own.label : ch.kind === 'body' && !part ? chapterLabel(number, layout.chapterNumbering) : '';
+  const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
+  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
@@ -464,13 +466,13 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
   const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
-  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
+  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
 export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
-  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
 // ---------- 頁面資料 ----------
@@ -787,7 +789,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part;
+  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
