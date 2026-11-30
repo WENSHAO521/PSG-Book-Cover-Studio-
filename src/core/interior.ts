@@ -287,6 +287,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
     runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
     folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer', 'bottom-inner', 'top-inner'] as const, d.folio),
+    ...(template === 'psg-wenheng' ? { partIntro:d.partIntro, chapterOpening:d.chapterOpening, partFolio:d.partFolio, chapterFolio:d.chapterFolio, balanceLastColumns:typeof l.balanceLastColumns==='boolean'?l.balanceLastColumns:d.balanceLastColumns } : {}),
     ...optionalHeads(l),
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,

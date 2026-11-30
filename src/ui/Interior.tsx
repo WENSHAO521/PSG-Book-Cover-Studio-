@@ -896,7 +896,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       </Fold>
       <fieldset className="group">
         <legend className="group-title">版心</legend>
-        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
+        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => editInterior('layout.columns', it => { const lay=it.layout; if(lay.template==='psg-wenheng' && lay.direction!=='vertical'){ const oldDefault=lay.columns===2?17.5/10.5:17/10.5; if(Math.abs(lay.leading-oldDefault)<0.002)lay.leading=+( (v===2?17.5:17)/10.5 ).toFixed(3); } lay.columns=v; })} />
         {l.columns === 2 && <Toggle label="欄間分隔線" checked={l.columnRule === true} onChange={(v) => set('columnRule', v)} hint="預設關閉；開啟時僅在兩欄皆有內容時顯示，跨欄圖表及空欄不畫線。" />}
         {l.columns === 2 && !vertical && <Toggle label="章末雙欄平衡" checked={l.balanceLastColumns === true} onChange={(v) => set('balanceLastColumns', v)} hint="預設關閉；僅平衡符合條件的普通正文末頁，保留注釋、圖表、側欄及特殊頁的原排版。" />}
         <div className="field-pair">
@@ -923,7 +923,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
         <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依母版系列自動設計'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
         <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
-        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { if (v === 'same') delete it.layout.partIntro; else it.layout.partIntro = v; })} />
+        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
         {l.template==='psg-wenheng' && <OpeningSettings interior={interior} size={size} target="part" />}
       </Fold>

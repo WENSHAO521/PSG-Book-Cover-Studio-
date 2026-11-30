@@ -73,14 +73,15 @@ describe('PSG 編輯母版註冊表', () => {
   });
 
   it('章首裝飾層：插畫按頁面百分比定位，大數字印本章章號', () => {
-    const html = openingDecoHTML('psg-wenheng', 3);
-    expect(html).toContain('data-art="A01-wenheng-landscape"');
+    expect(openingDecoHTML('psg-wenheng', 3)).not.toContain('psg-art');
+    const html = openingDecoHTML('psg-wenheng',3,'第三章',{mode:'custom',opacity:100,scale:100,x:0,y:0,fit:'contain'},{src:'data:image/png;base64,AAAA',width:1000,height:1000});
+    expect(html).toContain('data-art="custom"');
     expect(html).toContain('left:12%;right:12%;bottom:12%;height:35%');
     expect(openingDecoHTML('psg-lixing', 7)).toContain('>07<');
     expect(openingDecoHTML('psg-dunhuang', 1)).toContain('psg-bg');
   });
 
-  it('引擎套用母版：底層模板、母版 class 與顏色變數；直排書不用章首構圖', () => {
+  it('引擎套用母版：底層模板、母版 class 與顏色變數；A01 直排書也支援獨立章首構圖', () => {
     const l = layoutFor('psg-wenheng');
     expect(bookClass(l)).toContain('tpl-universal');
     expect(bookClass(l)).not.toContain('tpl-classic');
@@ -92,7 +93,8 @@ describe('PSG 編輯母版註冊表', () => {
     expect(bookVars(l, { width: 170, height: 240 })['--accent']).toBe(SPECS['psg-wenheng']!.accent);
     const v = bookClass({ ...l, direction: 'vertical' });
     expect(v).toContain('tpl-v-classic');
-    expect(v).not.toContain(' psg ');
+    expect(v).toContain(' psg '); // A01 supports a dedicated horizontal title leaf in a vertical book.
+    expect(bookClass({...layoutFor('psg-yunzhang'),direction:'vertical'})).not.toContain(' psg ');
   });
 });
 
@@ -106,7 +108,7 @@ describe('模板篩選', () => {
   it('搜尋名稱、副名、英文名、適用類型與系列名，不分大小寫與空白', () => {
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'collegiate' }).map((t) => t.id)).toEqual(['psg-collegiate']);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: '敦煌' }).map((t) => t.id)).toContain('psg-dunhuang');
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '典雅雲山' }).map((t) => t.id)).toEqual(['psg-wenheng']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '朱墨文衡' }).map((t) => t.id)).toEqual(['psg-wenheng']);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: '特色出版' })).toHaveLength(8);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'zzz-none' })).toHaveLength(0);
   });

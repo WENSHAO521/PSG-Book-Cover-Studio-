@@ -10,7 +10,7 @@ test('PSG Editorial Masters 樣張庫', async ({ page }) => {
   expect(new Set(ids).size).toBe(48);
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-wenheng');
   await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
-  await expect(page.locator('#proof-output .psg-art[data-art]')).toBeVisible();
+  await expect(page.locator('#proof-output .psg-art[data-art]')).toHaveCount(0);
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
   await page.locator('button[data-master="psg-ink-landscape"]').click();
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-ink-landscape', { timeout: 60000 });

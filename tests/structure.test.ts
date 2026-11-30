@@ -47,7 +47,7 @@ describe('編首頁設定', () => {
     expect(part.blocks[0]).toEqual({ type: 'pagebreak', force: true });
     const ch = prepareChapter(createChapter('# 問題\n\n正文。'), 1, l, []);
     expect(ch.blocks[0]?.type).toBe('para');
-    const same = prepareChapter(createChapter('# 第一編 理論\n\n編首語。'), 0, layoutFor('classic', 'tc'), []);
+    const same = prepareChapter(createChapter('# 第一編 理論\n\n編首語。'), 0, { ...layoutFor('classic', 'tc'),partIntro:'same' }, []);
     expect(same.blocks[0]?.type).toBe('para');
   });
 });

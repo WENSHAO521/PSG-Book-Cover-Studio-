@@ -75,6 +75,8 @@ describe('章首字號', () => {
       if (id === 'psg-modian') {
         expect(masterHeadSizes(id)).toEqual({ label: 15, title: 23 });
         expect(t.label, id).toBeLessThan(t.title);
+      } else if (id==='psg-wenheng') {
+        expect(t.label).toBe(14); expect(t.label).toBeLessThan(t.title);
       } else {
         expect(t.label, id).toBeLessThan(t.title / 1.8);
       }

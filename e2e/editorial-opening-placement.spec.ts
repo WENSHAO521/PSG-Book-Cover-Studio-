@@ -36,3 +36,37 @@ test('automatic part composition and independent recto placement preserve actual
   expect(result.opening).toBe(true);
   expect(result.bodyRecto&&result.bodyAfterOpening&&result.mapped&&result.saved).toBe(true);
 });
+
+test('A01 4.2 independent part and chapter art, folios and pagination in all three modes',async({page})=>{
+ test.setTimeout(120000);
+ await page.goto('/masters/?master=psg-wenheng');
+ await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+ const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
+  const {Measurer,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
+  const {layoutFor,createChapter,defaultInterior,parseInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
+  const {composeVolume}=(await import(composeURL)) as typeof import('../src/interior/compose');
+  const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
+  const raw=[createChapter('# 第一編 理論研究\n\n編首語。',0,'body'),createChapter('# 第一章 制度文本\n\n正文。\n\n## 第一節 研究資料\n\n文字內容。',0,'body')];
+  const images=[{id:'part',name:'part.png',src:'data:image/png;base64,AAAA',width:2000,height:1200},{id:'chapter',name:'chapter.png',src:'data:image/png;base64,AAAB',width:2000,height:1200}];
+  const art={mode:'custom' as const,opacity:100,scale:75,x:0,y:0,fit:'contain' as const};
+  const base=layoutFor('psg-wenheng','tc');
+  const rows=[];
+  for(const direction of ['horizontal','vertical'] as const)for(const columns of (direction==='vertical'?[1]:[1,2]) as (1|2)[]){
+   const layout={...base,direction,columns,partIntro:'next' as const,chapterOpening:'dedicated' as const,partFolio:true,chapterFolio:false,partArt:{...art,imageId:'part'},art:{...art,imageId:'chapter'}};
+   const chapters=raw.map((c,i)=>prepareChapter(c,i+1,layout,images));
+   await loadFonts(layout,chapters.map(c=>c.text).join(''));
+   const m=new Measurer(layout,{width:170,height:240});
+   try{
+    const layouts=new Map(chapters.map(c=>[c.id,paginateChapter(c,m,layout,images)]));
+    const interior={...defaultInterior('tc'),layout,chapters:raw,images};
+    const vol=composeVolume({project:createProject('blank'),interior,volume:0,chapters,layouts,startPage:1,measurer:m});
+    const p=vol.pages[vol.chapterStart[chapters[0]!.id]!],c=vol.pages[vol.chapterStart[chapters[1]!.id]!];
+    const saved=parseInterior(interior,'tc',1)?.layout;
+    rows.push({part:p?.deco?.includes('base64,AAAA'),chapter:c?.deco?.includes('base64,AAAB'),partFolio:p?.showFolio,chapterFolio:c?.showFolio,contents:vol.contents.every(e=>vol.pages[e.page]?.folio===e.folio),saved:saved?.partArt?.imageId==='part'&&saved.art?.imageId==='chapter',partBody:vol.pages.some(x=>x.chapter===chapters[0]!.id&&x.kind==='body'),chapterBody:vol.pages.some(x=>x.chapter===chapters[1]!.id&&x.kind==='body')});
+   }finally{m.destroy();}
+  }
+  return rows;
+ },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
+ expect(result).toHaveLength(3);
+ for(const row of result)expect(row).toEqual({part:true,chapter:true,partFolio:true,chapterFolio:false,contents:true,saved:true,partBody:true,chapterBody:true});
+});
