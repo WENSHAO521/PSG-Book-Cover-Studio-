@@ -297,6 +297,8 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
     tocTitle: str(f.tocTitle, df.tocTitle),
+    ...(typeof f.tocPartFolio === 'boolean' ? { tocPartFolio: f.tocPartFolio } : {}),
+    ...(typeof f.setTocPartFolio === 'boolean' ? { setTocPartFolio: f.setTocPartFolio } : {}),
     setToc: pick(f.setToc, ['off', 'first', 'every'] as const, df.setToc),
     setTocTitle: str(f.setTocTitle, df.setTocTitle),
     setTocDepth: f.setTocDepth === 2 || f.setTocDepth === 3 ? f.setTocDepth : 1,

@@ -44,8 +44,40 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
           bounds=bounds&&el.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
         }
       }
+      // Recompose for each combination, including a part in another volume.
+      const switches=[];
+      for(const [localOn,setOn] of [[false,true],[true,false],[false,false],[true,true]] as const){
+        const modified={...interior,front:{...interior.front,tocPartFolio:localOn,setTocPartFolio:setOn}};
+        const result=composeVolume({project:createProject('blank'),interior:modified,volume:0,chapters,layouts,startPage:7,measurer:m,setToc:{groups:[{label:'上冊',entries:[]},{label:'下冊',entries:[{level:1,part:true,num:'第二編',text:'遠端編名',folio:'100'},{level:1,inPart:true,num:'',text:'其他冊章節',folio:'101'}]}]}});
+        const actual=result.contents.find(x=>x.part);
+        let valid=true,localParts=0,setParts=0,chapterRows=0,remoteParts=0,hiddenTitle=false;
+        for(const [i,p] of result.pages.entries()){
+          if(p.kind!=='toc'&&p.kind!=='toc-first')continue;
+          book.innerHTML=pageHTML(p,i);
+          for(const row of book.querySelectorAll<HTMLElement>('.ip-toc[data-toc-scope]:not(.ip-toc-vol)')){
+            const folio=row.querySelector('.ip-toc-p'),leader=row.querySelector('.ip-toc-d');
+            const frame=row.closest('.ip-frame')!;
+            valid=valid&&row.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
+            if(row.classList.contains('is-part')){
+              const setScope=row.dataset.tocScope==='set',on=setScope?setOn:localOn;
+              if(setScope)setParts++;else localParts++;
+              const remote=row.textContent?.includes('遠端編名');
+              if(remote)remoteParts++;
+              valid=valid&&!!folio===on&&!!leader===on&&!!row.querySelector('.ip-toc-t')?.textContent;
+              if(on)valid=valid&&folio?.textContent===(remote?'100':actual?.folio);
+              if(!on)hiddenTitle=hiddenTitle||!!row.querySelector('.ip-toc-t')?.textContent;
+            }else{
+              chapterRows++;
+              valid=valid&&!!folio&&!!leader;
+              if(row.textContent?.includes('其他冊章節'))valid=valid&&folio?.textContent==='101';
+            }
+          }
+        }
+        const vertical=tocEntryAtoms([{level:1,part:true,num:'第一編',text:'編名',folio:'7'},{level:1,inPart:true,num:'第一章',text:'章名',folio:'9'}],true,'volume',false);
+        switches.push({localOn,setOn,valid,localParts,setParts,remoteParts,chapterRows,hiddenTitle,vertical:!vertical[0]!.html.includes('ip-toc-p')&&!vertical[0]!.html.includes('ip-toc-d')&&vertical[0]!.keep&&vertical[1]!.html.includes('ip-toc-p'),mapped:result.contents.every(x=>result.pages[x.page]?.folio===x.folio)});
+      }
       const hierarchy=tocEntryAtoms([{level:1,part:true,num:'',text:'編',folio:'1'},{level:1,inPart:true,num:'',text:'章',folio:'3'},{level:2,num:'',text:'節',folio:'4'}],false,'volume').map(e=>e.keep);
-      return {set,local,sectionSet,sectionLocal,visible,leaders,bounds,partRows,remote,hierarchy,mapped:volume.contents.every(e=>volume.pages[e.page]?.folio===e.folio),settled:!volume.warnings.some(w=>w.includes('目錄分頁未達穩定'))};
+      return {set,local,sectionSet,sectionLocal,visible,leaders,bounds,partRows,remote,hierarchy,switches,mapped:volume.contents.every(e=>volume.pages[e.page]?.folio===e.folio),settled:!volume.warnings.some(w=>w.includes('目錄分頁未達穩定'))};
     }finally{m.destroy();book.remove();}
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
   expect(result.set).toBeGreaterThan(0);
@@ -54,6 +86,15 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
   expect(result.sectionLocal).toBe(38);
   expect(result.partRows).toBe(2);
   expect(result.hierarchy).toEqual([true,true,false]);
+  expect(result.switches).toHaveLength(4);
+  for(const row of result.switches){
+    expect(row.valid&&row.vertical&&row.mapped).toBe(true);
+    expect(row.localParts).toBe(1);
+    expect(row.setParts).toBe(2);
+    expect(row.remoteParts).toBe(1);
+    expect(row.chapterRows).toBeGreaterThan(38);
+    expect(row.hiddenTitle).toBe(!row.localOn||!row.setOn);
+  }
   expect(result.visible&&result.leaders&&result.bounds&&result.remote&&result.mapped&&result.settled).toBe(true);
 });
 
