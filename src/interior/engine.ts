@@ -1444,6 +1444,7 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
       }
       const fits = !els.length || m.fits(fi);
       if (fits || before === 0) {
+        if(!fits)page.overflow=true;
         page.frames[fi]!.push(batch[0]!.html);
         i++;
         if (!fits && i < list.length) next();
@@ -1463,7 +1464,7 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
       continue;
     }
     // 欄是空的時，第一條放不下也照放（不然永遠排不完）
-    if (k === 0 && before === 0) k = 1;
+    if (k === 0 && before === 0) {k = 1;page.overflow=true;}
     // 上一批最後一條是分組標題、這一批第一條就放不下：標題一起移到下一欄
     else if (k === 0 && before > 1 && list[i - 1]?.keep) {
       els[0]!.previousElementSibling?.remove();
