@@ -445,6 +445,8 @@ export interface PageData {
   notes: string[];
   /** Outer note rail, measured and rendered using the same grid. */
   marginNotes?: boolean;
+  /** Dedicated overflow-note leaf, following the physical reference page. */
+  noteContinuation?: boolean;
   /** Consecutive pair; composition aligns source to verso independently of folio. */
   facing?: 'source' | 'translation';
   /** Separate physical leaves of one continuous logical image. */
@@ -694,14 +696,72 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
   };
   const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
+  type NotePlan = { first: string; continuations: string[]; failed?: boolean };
+  const notePlans = new Map<string, NotePlan>();
+  const pendingNotePages: string[] = [];
+  const continuedLabel = en ? 'Note continued' : layout.script === 'tc' ? '續注' : '续注';
+  const nextLabel = en ? ' (continued on the following note page)' : layout.script === 'tc' ? '（下頁續注）' : '（下页续注）';
+  // Probe in the existing full-width span; the initial note may instead use
+  // the real marginal rail width. No probe mutates the committed page data.
+  const notePlan = (id: string, label: string): NotePlan => {
+    const rail = page.marginNotes && m.marginalGrid?.ok ? m.marginalGrid.grid.side?.rect.width : undefined;
+    const key = JSON.stringify([id,label,rail ?? 0,page.kind]);
+    const cached = notePlans.get(key);
+    if (cached) return cached;
+    const runs = c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }];
+    const ctx = { ...ctxFor([]), label: () => '' };
+    const original = noteHTML(label,runs,ctx);
+    const ordinary: NotePlan = { first: original, continuations: [] };
+    if (vertical || endnotes || c.kind !== 'body' || c.part) return ordinary;
+    const body = m.span.parentElement!.getBoundingClientRect();
+    const width = rail ?? body.width / PX_PER_MM;
+    const limit = m.bodySize * (rail ? .70 : .28);
+    const measure = (html: string, mm: number) => {
+      const node = m.append(m.span,'<div class="ip-notes ip-note-probe" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
+      const h = node?.getBoundingClientRect().height ?? 0;
+      const wide = !!node && (node.scrollWidth > node.clientWidth + 1 || mathOverflow(node,node));
+      node?.remove();
+      return wide ? Infinity : h;
+    };
+    const store = (plan: NotePlan) => { notePlans.set(key,plan); return plan; };
+    if (measure(original,width) <= limit) return store(ordinary);
+    const total = unitCount(runs);
+    const block: Block = { type:'para',runs };
+    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
+    const maximum = (from: number, fit: (n:number)=>boolean) => {
+      let lo=0,hi=total-from;
+      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fit(mid))lo=mid;else hi=mid-1;}
+      return lo ? adjustBreak(block,from,lo) : 0;
+    };
+    const firstCount = maximum(0,n=>measure(firstHTML(n),width)<=limit);
+    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width)>limit) return store({...ordinary,failed:true});
+    const continuations:string[] = [];
+    const fullWidth = body.width/PX_PER_MM;
+    let from=firstCount;
+    while(from<total){
+      if(continuations.length>=256)return store({...ordinary,failed:true});
+      const part=continuations.length+1;
+      const content=(n:number)=>'<section class="ip-note-continuation" data-note-part="'+part+'"><p class="ip-note-cont-title">'+esc(continuedLabel+' '+label+' · '+part)+'</p>'+noteHTML(label,sliceRuns(runs,from,from+n),ctx)+'</section>';
+      const count=maximum(from,n=>measure(content(n),fullWidth)<=m.bodySize-4);
+      if(!count||measure(content(count),fullWidth)>m.bodySize-4)return store({...ordinary,failed:true});
+      continuations.push('<div class="ip-notes ip-note-cont-page">'+content(count)+'</div>');
+      from+=count;
+    }
+    return store({first:firstHTML(firstCount),continuations});
+  };
   const notesHTML = (ids: string[]) => {
     if (endnotes) return [];
     const label = makeLabel(ids);
-    const ctx = ctxFor([]);
-    return newNotes(ids).map((id) => noteHTML(label(id), c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }], { ...ctx, label: () => '' }));
+    return newNotes(ids).map(id => notePlan(id,label(id)).first);
   };
   const commitNotes = (ids: string[]) => {
+    const label = makeLabel(ids);
     for (const id of newNotes(ids)) {
+      if (!endnotes) {
+        const plan = notePlan(id,label(id));
+        pendingNotePages.push(...plan.continuations);
+        if (plan.failed) warnings.push('「'+c.title+'」長注無法安全切分，請拆分不可分割內容。');
+      }
       placedNotes.add(id);
       pageNoteOrder.push(id);
       if (!chapterNotes.has(id)) chapterNotes.set(id, chapterNotes.size + 1);
@@ -731,7 +791,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     page.notes.push(...notes);
     commitNotes(s.noteIds);
   };
+  const flushNotePages = () => {
+    for(const html of pendingNotePages.splice(0)) pages.push({kind:'body',span:html,frames:[[]],notes:[],chapter:c.id,noteContinuation:true});
+  };
   const startPage = (opening: boolean) => {
+    flushNotePages();
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
@@ -760,7 +824,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       page.marginNotes = false;
       m.useFootnotes();
       updateTableMeasure();
-      warnings.push(`「${c.title}」第 ${pages.length} 頁旁註過長，改用頁下注；長注續排尚未支援。`);
+      warnings.push(`「${c.title}」第 ${pages.length} 頁旁註空間不足，改用頁下注。`);
     }
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
@@ -1162,6 +1226,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // that placeholder when the pair is the last content of the chapter.
   const last = pages[pages.length - 1];
   if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && (pages[pages.length - 2]?.facing === 'translation' || pages[pages.length - 2]?.spread === 'right')) pages.pop();
+  flushNotePages();
   return { pages, headings, warnings };
 }
 
