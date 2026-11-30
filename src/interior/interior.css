@@ -932,3 +932,53 @@
 .ip-book.psg-editorial-body .kind-body .ip-notes { font-size: var(--ed-note-size); }
 .ip-book.psg-editorial-body .kind-body .ip-notes::before { inline-size: var(--ed-note-rule); }
 .ip-book.psg-editorial-body .kind-body > .ip-rh { border-block-end: var(--ed-head-rule); }
+
+/* R2 — ordinary body and contents, never the opening artwork.
+ * Shared by measurement, preview and print. Explicitly scoped to horizontal revision 2. */
+.ip-book.psg-design-r2 .kind-body .ip-frame > .ip-h2 {
+  padding: 0; border: 0; background: none; color: var(--ink);
+  font-variant-caps: normal; text-align: start; letter-spacing: 0.035em;
+}
+.ip-book.psg-design-r2.ed-sec-center .kind-body .ip-frame > .ip-h2 { text-align: center; letter-spacing: 0.12em; }
+.ip-book.psg-design-r2.ed-sec-rule .kind-body .ip-frame > .ip-h2 { border-block-end: 0.4pt solid currentColor; padding-block-end: 0.25em; }
+.ip-book.psg-design-r2.ed-sec-paired-rule .kind-body .ip-frame > .ip-h2 {
+  border-block: 0.35pt solid currentColor; padding-block: 0.38em; text-align: center; letter-spacing: 0.1em;
+}
+.ip-book.psg-design-r2.ed-sec-edge .kind-body .ip-frame > .ip-h2 { border-inline-start: 1.2pt solid currentColor; padding-inline-start: 0.6em; }
+.ip-book.psg-design-r2.ed-sec-band .kind-body .ip-frame > .ip-h2 {
+  border-block-end: 0.6pt solid currentColor; background: #f1f1ef; padding: 0.35em 0.5em;
+}
+.ip-book.psg-design-r2 .kind-body .ip-frame > .ip-h3 { font-style: normal; font-weight: 600; letter-spacing: 0.025em; }
+.ip-book.psg-design-r2.ed-sub-serif .kind-body .ip-frame > .ip-h3 { font-family: var(--f-body); }
+.ip-book.psg-design-r2.ed-sub-sans .kind-body .ip-frame > .ip-h3 { font-family: var(--f-sans); }
+.ip-book.psg-design-r2.ed-sub-kai .kind-body .ip-frame > .ip-h3 { font-family: var(--f-kai); font-weight: 400; }
+.ip-book.psg-design-r2 .kind-body .ip-fig img { border-radius: 0; }
+.ip-book.psg-design-r2.ed-cap-start .kind-body .ip-fig figcaption,
+.ip-book.psg-design-r2.ed-cap-start .kind-body .ip-tcap { text-align: start !important; }
+.ip-book.psg-design-r2.ed-cap-center .kind-body .ip-fig figcaption,
+.ip-book.psg-design-r2.ed-cap-center .kind-body .ip-tcap { text-align: center !important; }
+.ip-book.psg-design-r2 .kind-body .ip-tbl th { background: transparent; color: var(--ink); border-bottom: 0.5pt solid var(--ink); }
+.ip-book.psg-design-r2 .kind-body .ip-tbl tbody td { background: transparent; }
+.ip-book.psg-design-r2.ed-table-ruled .kind-body .ip-tbl tbody tr + tr { border-top: 0.3pt solid #a0a0a0; }
+.ip-book.psg-design-r2.ed-table-compact .kind-body .ip-tbl th,
+.ip-book.psg-design-r2.ed-table-compact .kind-body .ip-tbl td { padding-block: 0.18em; }
+.ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl th { background: #ededeb; }
+.ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl tbody tr:nth-child(even) td { background: #f7f7f6; }
+.ip-book.psg-design-r2 .kind-body > .ip-rh {
+  box-shadow: none; color: var(--ink); font-variant-caps: normal; font-weight: 400; letter-spacing: 0.08em;
+}
+.ip-book.psg-design-r2.ed-head-serif .kind-body > .ip-rh { font-family: var(--f-body); }
+.ip-book.psg-design-r2.ed-head-sans .kind-body > .ip-rh { font-family: var(--f-sans); }
+.ip-book.psg-design-r2.ed-head-kai .kind-body > .ip-rh { font-family: var(--f-kai); letter-spacing: 0.18em; }
+.ip-book.psg-design-r2.ed-head-mono .kind-body > .ip-rh { font-family: var(--f-mono); letter-spacing: 0; }
+.ip-book.psg-design-r2.ed-head-align-center .kind-body > .ip-rh { justify-content: center !important; }
+.ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-recto > .ip-rh { justify-content: flex-end !important; }
+.ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-verso > .ip-rh { justify-content: flex-start !important; }
+/* Top-outer folio shares the head band: retain centered heads to avoid overlap. */
+.ip-book.psg-design-r2.folio-top-outer .kind-body > .ip-rh { justify-content: center !important; }
+.ip-book.psg-design-r2:is(.ed-toc-grid,.ed-toc-quiet,.ed-toc-chart) :is(.kind-toc,.kind-toc-first) .ip-toc-d { background: none; }
+.ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-bottom: 0.35pt solid currentColor; }
+.ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
+.ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc { line-height: 2; }
+.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: 0.4pt solid currentColor; padding-block-start: 0.35em; }
+.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
