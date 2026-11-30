@@ -98,6 +98,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     for (const b of blocks) {
       if ('box' in b && b.box?.title) scan(b.box.title);
       if (b.type === 'math') list.push([b.tex, true]);
+      else if (b.type === 'parallel') { scan(b.left); scan(b.right); }
       else if (b.type === 'para' || b.type === 'heading') scan(b.runs);
       else if (b.type === 'figure') scan(b.caption);
       else if (b.type === 'table') {
