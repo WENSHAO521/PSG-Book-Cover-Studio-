@@ -66,6 +66,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {
     const title = chapterTitle(c.md) || '未命名章節';
+    const plateSources = new Set(parseChapter(c.md).blocks.flatMap(b=>b.type==='figure'&&b.record?[b.src]:[]));
     for (const ref of figureRefs(c.md)) {
       const img = findImage(images, ref.src);
       if (!img) {
@@ -74,7 +75,8 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       }
       const normal = printedWidth(layout, size, ref.width, ref.tracks);
       const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
-      const mm = Math.max(normal,spread?.width ?? 0);
+      const plateWidth = plateSources.has(ref.src) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
+      const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;
       lowRes.set(img.id, {
