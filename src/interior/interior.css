@@ -1322,3 +1322,28 @@
 }
 .ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-t { display: inline; position: static; writing-mode: horizontal-tb; color: inherit; background: none; }
 .ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-n { display: none; }
+
+/* R6.5: semantic matter headings, independent of physical folio region.
+ * Do not inherit decorative chapter leaves or fabricate a numbered label. */
+.ip-book:not(.is-vertical) .kind-opening .ip-chead[class*="matter-"] {
+  position: relative; inset: auto; border: 0; box-shadow: none; background: none;
+  color: var(--ink); margin: 0 0 3mm; padding: 10mm 0 6mm; text-align: center;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead[class*="matter-"] .ip-ctitle {
+  display: block; padding: 0; border: 0; min-width: 0; color: inherit;
+  font-size: 1.85em; line-height: 1.45; letter-spacing: .06em; overflow-wrap: anywhere;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-introduction,.matter-conclusion) {
+  padding-block-start: 8mm; text-align: start; border-block-end: .35pt solid currentColor;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-preface,.matter-foreword,.matter-afterword) {
+  padding-block-start: 18mm;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-editor-note,.matter-acknowledgements,.matter-dedication) .ip-ctitle {
+  font-weight: 500; font-size: 1.65em;
+}
+.ip-book:not(.is-vertical) .kind-opening .ip-chead.matter-dedication { padding-block-start: 25mm; }
+.ip-book:not(.is-vertical) .kind-opening .ip-chead:is(.matter-bibliography,.matter-appendix,.matter-index,.matter-notes,.matter-glossary) {
+  padding-block-start: 7mm; text-align: start; border-block-end: .35pt solid currentColor;
+}
+.ip-book:not(.is-vertical):is(.title-series-modern,.title-series-applied) .ip-chead[class*="matter-"] .ip-ctitle { font-family: var(--f-sans); }
