@@ -436,6 +436,26 @@ input[type="number"].input { text-align: right; }
 .cp-preview { position: sticky; top: 0; display: grid; gap: var(--space-sm); justify-items: start; }
 .cp-preview-page { box-shadow: var(--shadow-card); zoom: 0.82; }
 .cp-links a { color: inherit; }
+/* The copyright editor has its own rhythm; do not alter shared field or print styles. */
+.cp-form .group { margin-bottom: var(--space-lg); }
+.cp-form .group-title { margin-bottom: var(--space-sm); }
+.cp-form .group > .field, .cp-form .group > .field-pair { margin-bottom: var(--space-xs); }
+.cp-form .group > .field-pair { column-gap: var(--space-md); row-gap: var(--space-xs); }
+.cp-form .field-hint { line-height: 1.5; overflow-wrap: anywhere; }
+.cp-form .group > .btn { margin-block: var(--space-xs) var(--space-md); max-width: 100%; white-space: normal; line-height: 1.4; padding-block: var(--space-2xs); }
+.cp-form .cp-rights-record {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+  gap: var(--space-xs) var(--space-md); align-items: start;
+  margin-block: var(--space-md); padding-block: var(--space-xs);
+  border-bottom: 1px solid var(--color-rule);
+}
+.cp-form .cp-rights-record .field { margin-bottom: 0; margin-inline: -8px 0; min-width: 0; }
+.cp-rights-holder { min-width: 0; display: grid; justify-items: stretch; gap: var(--space-xs); }
+.cp-form .cp-field-action {
+  justify-self: start; max-width: 100%; white-space: normal; text-align: left;
+  padding: var(--space-2xs) var(--space-xs); line-height: 1.4; color: var(--color-accent);
+}
+.cp-form .cp-field-action:hover { text-decoration: underline; }
 @media (max-width: 64rem) { .cp-preview { position: static; } .cp-preview-page { zoom: 0.62; } }
 @media (max-width: 40rem) { .cp-preview-page { zoom: 0.46; } }
 

@@ -90,7 +90,14 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-notice')).toContainText('版权所有。');
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
-  await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
+  const authorAction = page.getByRole('button', { name: '以作者名單填入權利人欄位' });
+  const rightsRecords = page.locator('.cp-form .cp-rights-record');
+  await expect(rightsRecords).toHaveCount(2);
+  await expect(rightsRecords.nth(0).locator('.cp-rights-holder button')).toBeVisible();
+  await expect(rightsRecords.nth(1).locator('.cp-rights-holder button')).toBeVisible();
+  const gap = await rightsRecords.evaluateAll((records) => records[1]!.getBoundingClientRect().top - records[0]!.getBoundingClientRect().bottom);
+  expect(gap).toBeGreaterThanOrEqual(12);
+  await authorAction.click();
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('作品著作權年份')).toHaveAttribute('placeholder', '2027');
   await expect(page.getByLabel('作品著作權年份')).toHaveValue('');
