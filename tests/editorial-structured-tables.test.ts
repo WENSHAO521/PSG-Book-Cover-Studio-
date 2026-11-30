@@ -38,3 +38,21 @@ describe('structured scholarly tables',()=>{
     expect(p.blocks.filter(b=>b.type==='para').map(b=>runsText(b.runs)).join(' ')).toContain('EXTRA');
   });
 });
+
+describe('research paths and bibliographic records',()=>{
+  it('preserves authored hypotheses, unknown metadata, and provenance notes',()=>{
+    const p=parseChapter('# Test\n\n::: 研究模型 路徑 {#model:a}\n| 假設 | 解釋變量 | 結果變量 | 方向 |\n| --- | --- | --- | --- |\n| H2 | M | Y | 待檢驗 |\n| H1 | X | M | 正向 |\n:::\n\n::: artwork-record Object\n| Field | Value |\n| --- | --- |\n| Rights | Unknown |\n| Dimensions | |\n:::\n\n::: 版本资料 版本記錄\n| 欄目 | 記錄 | 依據 |\n| --- | --- | --- |\n| 來源 | 甲本 | 待考 |\n:::');
+    const tables=p.blocks.filter(b=>b.type==='table');
+    expect(tables.map(t=>t.structured)).toEqual(['research-model','artwork-record','edition-record']);
+    expect(tables[0]!.rows.map(row=>runsText(row[0]!))).toEqual(['H2','H1']);
+    expect(tables[0]!.id).toBe('model:a');
+    expect(runsText(tables[1]!.rows[0]![1]!)).toBe('Unknown');
+    expect(runsText(tables[1]!.rows[1]![1]!)).toBe('');
+    expect(runsText(tables[2]!.rows[0]![2]!)).toBe('待考');
+  });
+  it('retains invalid metadata rows without silently removing fields',()=>{
+    const p=parseChapter('# Test\n\n::: 作品資料\n| 項目 | 內容 |\n| --- | --- |\n| A | B | EXTRA |\n:::');
+    expect(p.blocks.some(b=>b.type==='table')).toBe(false);
+    expect(p.blocks.filter(b=>b.type==='para').map(b=>runsText(b.runs)).join(' ')).toContain('EXTRA');
+  });
+});
