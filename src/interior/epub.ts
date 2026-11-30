@@ -38,6 +38,7 @@ export interface EpubResult {
 }
 
 interface Doc {
+  region?: 'frontmatter' | 'bodymatter' | 'backmatter';
   file: string;
   id: string;
   title: string;
@@ -126,7 +127,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
-    docs.push({ file, id: `ch${k + 1}`, title: c.title, html: xhtmlFix(mathToMathML(html)), toc });
+    docs.push({ file, id: `ch${k + 1}`, title: c.title, region, html: xhtmlFix(mathToMathML(html)), toc });
   });
 
   // ---------- 書名頁與版權頁 ----------
@@ -265,11 +266,12 @@ function navXhtml(items: { level: number; text: string; href: string }[], lang: 
     for (; depth > 1; depth--) html += '</ol></li>';
   }
   html += '</ol>';
+  const firstBody=docs.find(d=>d.region==='bodymatter');
   const landmarks = [
     docs.find((d) => d.id === 'cover') ? '<li><a epub:type="cover" href="text/cover.xhtml">Cover</a></li>' : '',
     '<li><a epub:type="titlepage" href="text/title.xhtml">Title Page</a></li>',
     '<li><a epub:type="toc" href="nav.xhtml">Table of Contents</a></li>',
-    items[0] ? `<li><a epub:type="bodymatter" href="${items[0].href}">Start</a></li>` : '',
+    firstBody ? `<li><a epub:type="bodymatter" href="${esc(firstBody.file)}">Start</a></li>` : '',
   ].join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
