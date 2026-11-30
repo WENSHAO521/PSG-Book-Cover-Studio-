@@ -2,7 +2,7 @@ import { parseChapter, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
-import { usesMasterOpening, type PageSize } from './engine';
+import { asymmetricGrid, usesMasterOpening, type PageSize } from './engine';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
@@ -34,7 +34,9 @@ export function figureRefs(md: string): { src: string; width: number }[] {
 /** 圖片在版面上的寬度（毫米），以版心寬乘上指定百分比估算。 */
 const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number) => {
   const text = size.width - layout.marginInner - layout.marginOuter;
-  const col = layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
+  const asym = asymmetricGrid(layout, size);
+  // Conservative estimate before final placement: use the widest possible flow.
+  const col = asym?.ok ? Math.max(...asym.grid.body.map(frame => frame.width)) : layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
   return Math.max(10, (col * Math.min(100, Math.max(10, pct))) / 100);
 };
 
