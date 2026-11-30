@@ -29,6 +29,11 @@ const componentSample = [
   "::: 學習目標\n- 辨識研究問題。\n- 評估研究證據。\n:::",
   "::: 作品著錄 圖錄條目\n材料、尺寸及館藏編號的排印示例。\n:::"
 ].join('\n\n');
+const structuredSample = [
+  "::: 政策矩陣 制度改革分析（校樣）\n| 問題 | 政策工具 | 實施機制 | 評估 |\n| --- | --- | --- | --- |\n| 示例一 | 資訊公開 | 跨部門協調 | 可追溯性 |\n:::",
+  "::: 歷史年表 虛構紀年校樣\n| 年代 | 事件 | 來源 |\n| --- | --- | --- |\n| 示例甲 | 文獻事件的排印示例 | 原稿提供 |\n:::",
+  "::: 異文表 虛構校勘校樣\n| 位置 | 甲本 | 乙本 | 校記 |\n| --- | --- | --- | --- |\n| 卷一 | 治 | 理 | 尚待考證 |\n:::"
+].join('\n\n');
 const sample = [
   '# 出版設計與研究方法', '## 第一節　問題與分析框架',
   ...Array.from({ length: 8 }, () => paragraph),
@@ -129,7 +134,7 @@ async function renderProof() {
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
   const images = useSpread ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
-  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
