@@ -14,7 +14,7 @@ async function fixture(page: Page, leaves: number, volumes: number) {
     const it = defaultInterior('tc');
     it.front.titlePage = false;
     it.front.colophon = false;
-    it.front.setToc = volumes > 1 ? 'every' : 'none';
+    it.front.setToc = volumes > 1 ? 'every' : 'off';
     for (let v = 0; v < volumes; v++) {
       it.paging[p.volumes[v]!.id] = { startPage: v ? null : 1 };
       for (let start = 0; start < leaves; start += 25) {
@@ -41,7 +41,7 @@ async function proof(page: Page, expected: number, last: string) {
   await expect(root.locator('.ip-page')).toHaveCount(expected, { timeout: 60_000 });
   expect(await root.textContent()).toContain(last);
   const t = Date.now();
-  const bytes = await page.pdf({ printBackground: true, preferCSSPageSize: true, timeout: 120_000 });
+  const bytes = await page.pdf({ printBackground: true, preferCSSPageSize: true });
   const pdf = await PDFDocument.load(bytes);
   expect(pdf.getPageCount()).toBe(expected);
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
