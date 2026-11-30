@@ -232,7 +232,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 }
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book ${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -583,6 +583,27 @@ export class Measurer {
     } finally {page.remove();}
   }
 
+  /** Check the actual decorated or in-flow chapter header on its final leaf.
+   * Artwork can extend into trim margins; text cannot extend outside trim. */
+  openingOverflow(html: string): boolean {
+    const wrapper=document.createElement('div');
+    wrapper.innerHTML=html;
+    const page=wrapper.firstElementChild as HTMLElement|null;
+    if(!page)return false;
+    this.book.append(page);
+    try{
+      const head=page.querySelector<HTMLElement>('.ip-chead');
+      const limit=page.classList.contains('has-deco')?page:page.querySelector<HTMLElement>('.ip-body');
+      if(!head||!limit)return false;
+      const bounds=limit.getBoundingClientRect();
+      return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
+        if(!el.getClientRects().length)return false;
+        const box=el.getBoundingClientRect();
+        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+      });
+    }finally{page.remove();}
+  }
+
   reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false) {
     this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
@@ -766,7 +787,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const masterOpening = usesMasterOpening(layout) && c.kind === 'body' && !c.part;
+  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
