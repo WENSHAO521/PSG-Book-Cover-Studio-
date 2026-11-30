@@ -23,7 +23,7 @@ function profile(
 
 /** 共用正文及注釋規格。新版條目使用現行 Universal 排印參數，不保留舊版配方。橫排精確版面由 universalR2.css 控制。 */
 export const BODY_PROFILES: Readonly<Partial<Record<string, BodyProfile>>> = {
-  'psg-wenheng': profile('start', 'edge', 'rule', 2, 0.445, 0, 0.89, 1.08, 80, 28),
+  'psg-wenheng': profile('start', 'edge', 'rule', 2, 0, 1, .5, 1.08, 80.95238, 100),
   'psg-yunzhang': profile('start', 'edge', 'rule', 2, 0.445, 0.14, 0.86, 1.62, 78, 34),
   'psg-shuyuan': profile('start', 'edge', 'rule', 2, 0.435, 1.02, 0.73, 1.89, 81, 100),
   'psg-jinshi': profile('start', 'edge', 'rule', 2, 0.455, 0.76, 0.61, 1.35, 76, 100),

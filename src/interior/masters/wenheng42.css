@@ -1,0 +1,102 @@
+/* A01 Wenheng 4.2 — authoritative visual stylesheet.
+ * Ported from the approved 4.2 Custom HTML; shared engine supplies real text,
+ * notes, table fragments, physical page order and calculated folios.
+ * Loaded in the same stylesheet graph for measurement, workspace and proofs. */
+.ip-book.wenheng-42 {
+  --wh-rule:#b9b4a5; --wh-muted:#484941; --wh-toc-dot:#a5a094;
+  --ed-paragraph-gap:0; --ed-note-rule:100%; --ed-note-size:80.95238%;
+  --ed-section-before:1; --ed-section-after:.5;
+  --u-folio-size:10.5pt;
+}
+.ip-book.wenheng-42 .ip-page {color:var(--ink);}
+.ip-book.wenheng-42 .ip-frame > .ip-p:where(:not(.ip-quote,.ip-ref,.ip-box,.ip-endnote,.ip-blank,.ip-li,.ip-center,.ip-right,.ip-epigraph)) {
+  margin-block:0; line-height:var(--lh); font-size:var(--fs); font-family:var(--f-body);
+  line-break:strict; word-break:normal; overflow-wrap:break-word; orphans:2; widows:2;
+}
+.ip-book.wenheng-42.is-indent .ip-frame > .ip-p:where(:not(.ip-cont,.ip-quote,.ip-ref,.ip-box,.ip-endnote,.ip-blank,.ip-li,.ip-center,.ip-right,.ip-epigraph)) {text-indent:2em;}
+.ip-book.wenheng-42 .ip-frame > .ip-p.ip-cont {text-indent:0;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-h2 {
+  display:flex;align-items:baseline;gap:2mm;margin:6mm 0 3mm;padding:0;border:0;
+  font:700 calc(var(--fs)*1.333333)/1.5 var(--f-body);letter-spacing:.01em;color:var(--ink);text-align:start;
+}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-h2 .ip-hn {flex:none;min-width:19mm;margin:0;padding:0;font:600 calc(var(--fs)*1.142857)/1.5 var(--f-body);color:var(--accent);letter-spacing:0;white-space:nowrap;}
+.ip-book.wenheng-42 .ip-frame > .ip-h .ip-ht {min-width:0;line-break:strict;overflow-wrap:break-word;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-h3 {display:flex;gap:2mm;align-items:baseline;margin:4mm 0 2mm;padding:0;border:0;font:700 calc(var(--fs)*1.142857)/1.55 var(--f-body);letter-spacing:.015em;text-align:start;color:var(--ink);}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-h3 .ip-hn {flex:none;margin:0;color:var(--ink);font:600 calc(var(--fs)*1.047619)/1.5 var(--f-body);}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-frame > .ip-h2 {display:block;font-size:calc(var(--fs)*1.238095);}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-frame > .ip-h2 .ip-hn {display:block;min-width:0;margin-bottom:1mm;}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-frame > .ip-h3 {display:block;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-quote {
+  margin:4mm 0 0;padding:1mm 3mm 1mm 4mm;border:0;border-left:.85pt solid var(--accent);background:none;
+  font:400 9.5pt/15.5pt var(--f-body);text-indent:0;color:var(--wh-muted);
+}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-quote + .ip-quote {margin-top:0;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-quote + .ip-p:not(.ip-quote) {margin-top:3.5mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-tbl {margin:4mm 0 3.5mm;font:8.6pt/13pt var(--f-body);}
+.ip-book.wenheng-42:not(.is-vertical) .ip-tbl table {border-top:1.1pt solid #56594f;border-bottom:.8pt solid #56594f;font-size:inherit;line-height:inherit;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-tbl :is(th,td) {padding:1.6mm 1.4mm;vertical-align:top;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-tbl th {font:600 8.1pt/12pt var(--f-sans);text-align:left;border-bottom:.6pt solid #797b70;background:none;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-tcap {font:600 9.5pt/1.5 var(--f-sans);color:#33352e;text-align:start!important;margin:0 0 2mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-cl {color:var(--accent);margin-inline-end:.8em;}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-tbl {font-size:7.5pt;line-height:11pt;}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-tbl :is(th,td) {padding:1mm .65mm;}
+.ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-tbl th {font-size:7.5pt;line-height:11pt;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-fig {margin:3mm 0;text-align:center;}
+.ip-book.wenheng-42:not(.is-vertical) :is(.ip-fig figcaption,.ip-tnote) {font:9pt/1.5 var(--f-body);margin-top:2mm;color:var(--wh-muted);text-align:start!important;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes:not(:empty) {font:8.5pt/12.5pt var(--f-body);color:#4e4f46;padding-top:2mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes::before {width:100%;border-top:.45pt solid #9f9b8c;}
+.ip-book.wenheng-42 .ip-note {margin-block-end:.4mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-note {padding-left:6mm;text-indent:-6mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-nl {width:5mm;margin-right:1mm;text-align:right;font:500 8pt/12.5pt Georgia,var(--f-body);color:var(--accent);}
+.ip-book.wenheng-42 .ip-fnref {font-size:7pt;color:var(--accent);}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-ref {font:9.5pt/15.5pt var(--f-body);margin-block:0 1.3mm;padding-left:2em;text-indent:-2em;overflow-wrap:anywhere;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-frame > .ip-ref.ip-cont {text-indent:0;}
+.ip-book.wenheng-42:not(.is-vertical) .kind-body > .ip-rh {top:10.5mm;height:auto;font:400 8.5pt/1.35 var(--f-body);color:var(--wh-muted);letter-spacing:.01em;border-bottom:.35pt solid #9a9588;gap:2mm;padding-bottom:2mm;}
+.ip-book.wenheng-42:not(.is-vertical,.folio-top-outer,.folio-top-inner) .kind-body > .ip-rh::before {content:'';width:4mm;flex:none;border-top:.4pt solid var(--accent);}
+.ip-book.wenheng-42:not(.is-vertical,.folio-top-outer,.folio-top-inner) .is-recto.kind-body > .ip-rh {flex-direction:row-reverse;justify-content:flex-start!important;}
+.ip-book.wenheng-42:not(.is-vertical,.folio-top-outer,.folio-top-inner) .is-verso.kind-body > .ip-rh {justify-content:flex-start!important;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-chead.kind-toc {padding:10mm 0 9mm;text-align:center;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle {font:700 25pt/1.3 var(--f-body);letter-spacing:.12em;text-align:center;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-chead.kind-toc .ip-corn {width:12mm;margin:4mm auto 0;border-top:.45pt solid var(--accent);}
+.ip-book.wenheng-42:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc:not(.ip-toc-vol) {font:400 10.5pt/1.6 var(--f-body);gap:2.3mm;margin:0;padding-block:1.3mm;text-indent:0;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc .ip-toc-n {font:400 9.5pt/1.6 var(--f-body);color:#55554b;margin:0;white-space:nowrap;}
+.ip-book.wenheng-42:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {border-top:.45pt solid var(--wh-rule);padding-top:3mm;margin-bottom:2.5mm;font-size:13pt;font-weight:700;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.is-part .ip-toc-n {font-weight:600;color:var(--accent);min-width:18mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.is-part .ip-toc-d {visibility:hidden;}
+.ip-book.wenheng-42:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.l1:not(.is-part,.ip-toc-vol,.is-part-intro) {font-size:11.5pt;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.is-chapter-bold :is(.ip-toc-n,.ip-toc-t) {font-weight:700;color:var(--ink);}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.l1:not(.is-part) .ip-toc-n {min-width:16mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.in-part.l1 {padding-inline-start:3mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.is-part-intro {padding-inline-start:6mm;color:#55554b;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.l2 {padding-inline-start:7mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc.l3 {padding-inline-start:13mm;font-size:9.7pt;color:#41423a;padding-block:1mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc-d {background:none;border-bottom:.35pt dotted var(--wh-toc-dot);opacity:1;min-width:2.5mm;}
+.ip-book.wenheng-42:not(.is-vertical) .ip-toc-p {font:400 10pt/1.2 Georgia,var(--f-body);min-width:8mm;color:var(--ink);text-align:right;}
+.ip-book.wenheng-42:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-body {padding:8mm 0 6mm;margin-bottom:5mm;border-bottom:.45pt solid var(--wh-rule);text-align:left;}
+.ip-book.wenheng-42:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-ctitle {font:700 23pt/1.46 var(--f-body);letter-spacing:.01em;}
+.ip-book.wenheng-42:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum {font:600 13.5pt/1.5 var(--f-body);color:var(--accent);letter-spacing:.045em;}
+.ip-book.wenheng-42:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-corn {display:none;}
+.ip-book.wenheng-42.is-vertical .ip-frame > :is(.ip-h2,.ip-h3) {display:block;margin:0 4mm 0 2mm;padding:0;line-height:1.6;font-family:var(--f-body);font-weight:700;text-align:start;}
+.ip-book.wenheng-42.is-vertical .ip-frame > .ip-h2 {font-size:calc(var(--fs)*1.333333);}
+.ip-book.wenheng-42.is-vertical .ip-frame > .ip-h3 {font-size:calc(var(--fs)*1.142857);}
+.ip-book.wenheng-42.is-vertical .ip-h2 .ip-hn {color:var(--accent);margin:0 0 2mm;}
+.ip-book.wenheng-42.is-vertical .ip-frame > .ip-quote {margin:0;border:0;border-right:.65pt solid var(--accent);padding:2mm;font:9.5pt/15.5pt var(--f-body);}
+.ip-book.wenheng-42.is-vertical .ip-notes:not(:empty) {font-size:8.5pt;line-height:12.5pt;color:#4e4f46;}
+.ip-book.wenheng-42.is-vertical .ip-nl {color:var(--accent);}
+.ip-book.wenheng-42.is-vertical .ip-frame > .ip-ref {font-size:9.5pt;line-height:15.5pt;}
+.ip-book.wenheng-42.is-vertical .ip-fnref {text-combine-upright:all;}
+/* Dedicated opening leaves and mirrored folio from the approved Custom version. */
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-body,.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part {position:absolute;inset:auto 0 auto 0;top:48mm;writing-mode:horizontal-tb;box-sizing:border-box;margin:0;padding:0;text-align:left;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco:has(.psg-art) .ip-chead.kind-body,.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco:has(.psg-art) .ip-chead.kind-part {top:24mm;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part {text-align:center;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-cnum {font-size:15pt;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-ctitle {font-size:29pt;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-cnum {font-weight:600;letter-spacing:.045em;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-ctitle {line-height:1.5;letter-spacing:.015em;line-break:strict;word-break:normal;overflow-wrap:break-word;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-corn {display:block;margin:5mm 0 0;width:100%;border-top:.45pt solid #b9b4a5;}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-corn {width:17mm;margin-inline:auto;border-color:var(--accent);}
+.ip-book.wenheng-42.psg.tpl-psg-wenheng .has-deco > .ip-folio {display:block;}
+.ip-book.wenheng-42.tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-opening,.kind-toc,.kind-toc-first,.kind-index,.kind-index-first) > .ip-folio {display:flex;writing-mode:horizontal-tb;align-items:center;gap:2.5mm;bottom:13mm;font:400 10.5pt/1 Georgia,var(--f-body);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;}
+.ip-book.wenheng-42.tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-opening,.kind-toc,.kind-toc-first,.kind-index,.kind-index-first) > .ip-folio::before {content:'';display:block;flex:none;width:6mm;height:.4pt;background:var(--accent);border:0;clip-path:none;}
+.ip-book.wenheng-42.tpl-psg-wenheng.folio-bottom-outer .is-verso > .ip-folio,.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-recto > .ip-folio {flex-direction:row-reverse;}
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-verso > .ip-folio {flex-direction:row;}

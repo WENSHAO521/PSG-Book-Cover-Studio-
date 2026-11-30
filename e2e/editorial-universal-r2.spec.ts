@@ -44,6 +44,17 @@ test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
     const heading=book.locator('.kind-body .ip-h2').first();
     await expect(heading).toBeVisible();
     const headingStyle=await heading.evaluate(el=>{const s=getComputedStyle(el);return {align:s.textAlign,weight:Number(s.fontWeight),size:parseFloat(s.fontSize),side:parseFloat(s.borderInlineStartWidth)};});
+    if(id==='wenheng'){
+      expect(await book.evaluate(el=>el.classList.contains('wenheng-42'))).toBe(true);
+      expect(headingStyle.size).toBeCloseTo(14*96/72,1);
+      const para=book.locator('.kind-body .ip-frame > .ip-p:not(.ip-quote,.ip-ref,.ip-box)').first();
+      const metrics=await para.evaluate(el=>{const s=getComputedStyle(el);return {size:parseFloat(s.fontSize),line:parseFloat(s.lineHeight)};});
+      expect(metrics.size).toBeCloseTo(10.5*96/72,1);
+      expect(metrics.line).toBeCloseTo(17*96/72,1);
+      expect(await heading.evaluate(el=>parseFloat(getComputedStyle(el).marginBlockEnd))).toBeCloseTo(3*96/25.4,1);
+      const folio=body.locator('.ip-folio');
+      expect(await folio.evaluate(el=>parseFloat(getComputedStyle(el).bottom))).toBeCloseTo(13*96/25.4,1);
+    }
     const tocTitle=toc.locator('.ip-chead.kind-toc .ip-ctitle');
     await expect(tocTitle).toBeVisible();
     const tocStyle=await tocTitle.evaluate(el=>{const s=getComputedStyle(el);return {size:parseFloat(s.fontSize),align:s.textAlign};});

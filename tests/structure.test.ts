@@ -71,3 +71,12 @@ describe('小標自動編號不和作者自寫的編號重複', () => {
     expect(h(3, '分析')).toMatchObject({ num: '三、' });
   });
 });
+
+it('Wenheng 4.2 preserves authored section numbers as independent typographic labels',async()=>{
+ const {prepareChapter}=await import('../src/interior/engine');
+ const {layoutFor}=await import('../src/core/interior');
+ const c=prepareChapter(createChapter('# 第一章 測試\n\n## 第一節 研究方法\n\n文字。\n\n### 一、資料來源\n\n文字。'),1,layoutFor('psg-wenheng','tc'),[]);
+ const h=c.blocks.filter(b=>b.type==='heading');
+ expect(h.map(b=>b.type==='heading'?b.num:'' )).toEqual(['第一節','一、']);
+ expect(h.map(b=>b.type==='heading'?b.runs.map(r=>r.t).join(''):'')).toEqual(['研究方法','資料來源']);
+});
