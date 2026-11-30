@@ -31,8 +31,8 @@ export interface Run {
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
-export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants';
-const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4};
+export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants' | 'research-model' | 'artwork-record' | 'edition-record';
+const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4,'research-model':4,'artwork-record':2,'edition-record':3};
 
 export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry';
 
@@ -729,9 +729,9 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     // Explicit structured data tables: exact row arity, author-provided
     // labels and source order. Malformed data stays visible rather than
     // being truncated by the ordinary Markdown table parser.
-    const structured = /^:::\s*(policy-matrix|timeline|variants|政策矩陣|政策矩阵|歷史年表|历史年表|異文表|异文表)(?:\s+(.*))?$/i.exec(line);
+    const structured = /^:::\s*(policy-matrix|timeline|variants|research-model|artwork-record|edition-record|政策矩陣|政策矩阵|歷史年表|历史年表|異文表|异文表|研究模型|作品資料|作品资料|版本資料|版本资料)(?:\s+(.*))?$/i.exec(line);
     if (structured) {
-      const aliases: Record<string,StructuredTableKind> = {'政策矩陣':'policy-matrix','政策矩阵':'policy-matrix','歷史年表':'timeline','历史年表':'timeline','異文表':'variants','异文表':'variants'};
+      const aliases: Record<string,StructuredTableKind> = {'政策矩陣':'policy-matrix','政策矩阵':'policy-matrix','歷史年表':'timeline','历史年表':'timeline','異文表':'variants','异文表':'variants','研究模型':'research-model','作品資料':'artwork-record','作品资料':'artwork-record','版本資料':'edition-record','版本资料':'edition-record'};
       const word=structured[1]!.toLowerCase();
       const kind=aliases[word]??word as StructuredTableKind;
       const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
