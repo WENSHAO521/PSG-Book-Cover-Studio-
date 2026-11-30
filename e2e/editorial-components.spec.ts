@@ -62,3 +62,35 @@ test('master component treatments affect real composed scholarly text', async ({
     expect(metrics.labelDisplay).toBe(display);
   }
 });
+
+test('modern opening structures render eight distinct chapter label treatments',async({page})=>{
+  test.setTimeout(180000);
+  const ids=['jingwei','lixing','shuju','guancha','lunzheng','celue','pinggu','moxing'];
+  const results=[];
+  for(const id of ids){
+    const master='psg-'+id;
+    await page.goto('/masters/?master='+master+'&uniform');
+    await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
+    const opening=page.locator('#proof-output .proof-book .has-deco .ip-chead.kind-body').first();
+    await expect(opening).toBeVisible();
+    const metrics=await opening.evaluate(el=>{
+      const label=el.querySelector<HTMLElement>('.ip-cnum')!,title=el.querySelector<HTMLElement>('.ip-ctitle')!;
+      const style=getComputedStyle(label),type=getComputedStyle(title);
+      const top=parseFloat(style.borderTopWidth),bottom=parseFloat(style.borderBottomWidth),left=parseFloat(style.borderLeftWidth),right=parseFloat(style.borderRightWidth);
+      return {top,bottom,left,right,font:style.fontFamily,weight:style.fontWeight,leading:parseFloat(type.lineHeight)/parseFloat(type.fontSize),numeric:style.fontVariantNumeric,text:title.textContent};
+    });
+    expect(metrics.text?.trim()).toBeTruthy();
+    results.push(metrics);
+  }
+  expect(results[0]!.top).toBeGreaterThan(0);
+  expect(results[1]!.weight).toBe('400');
+  expect(results[1]!.leading).toBeCloseTo(1.55,2);
+  expect(results[2]!.top).toBeGreaterThan(0);
+  expect(results[3]!.left).toBeGreaterThan(0);
+  expect(results[4]!.bottom).toBeGreaterThan(0);
+  expect(results[5]!.top).toBeGreaterThan(0);
+  expect(results[5]!.right).toBeGreaterThan(0);
+  expect(results[6]!.numeric).toContain('tabular-nums');
+  expect(results[7]!.font).toContain('IBM Plex Mono');
+  expect(new Set(results.map(({text,...style})=>JSON.stringify(style))).size).toBe(8);
+});
