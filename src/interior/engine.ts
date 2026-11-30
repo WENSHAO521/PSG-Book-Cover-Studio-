@@ -17,7 +17,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
-import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance } from './masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
@@ -447,6 +447,8 @@ export interface PageData {
   marginNotes?: boolean;
   /** Consecutive pair; composition aligns source to verso independently of folio. */
   facing?: 'source' | 'translation';
+  /** Separate physical leaves of one continuous logical image. */
+  spread?: 'left' | 'right';
   /** The case rail contains original manuscript blocks, never sample text. */
   caseRail?: boolean;
   aside?: string[];
@@ -877,6 +879,30 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
 
   /** Author-selected track range; first pilot supports a measured page-top
    * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
+  const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    const image = findImage(images,b.src);
+    if (!b.spread || !image || !['psg-maritime','psg-creative-arts'].includes(layout.template) || vertical ||
+        c.kind !== 'body' || c.part || blockNoteIds(b).length || b.tracks || deferred.length || spanQueue.length) return false;
+    const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
+    const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
+    if (!geometry) return false;
+    const cap = b.caption.length || b.label ? '<figcaption>' + (b.label ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + '</figcaption>' : '';
+    const halves = (['left','right'] as const).map(side => '<figure class="ip-spread-figure"><div class="ip-spread-panel" style="height:'+geometry.height+'mm"><img src="'+esc(image.src)+'" alt="'+(side==='left'?esc(b.alt ?? ''):'')+'" style="width:'+geometry.width+'mm;height:'+geometry.height+'mm;left:'+geometry[side]+'mm"></div>'+(side==='right'?cap:'')+'</figure>');
+    for (const html of halves) {
+      const el = m.append(m.span,html);
+      const height = m.blockSize(el);
+      el?.remove();
+      if (!height || height > m.bodySize - 1) return false;
+    }
+    if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+    page.span = halves[0];
+    page.spread = 'left';
+    startPage(false);
+    page.span = halves[1];
+    page.spread = 'right';
+    startPage(false);
+    return true;
+  };
   const placeTrackFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
     if (!b.tracks) return false;
     const grid = m.modularGrid;
@@ -1050,6 +1076,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
       return;
     }
+    if (b.type === 'figure' && b.spread) {
+      if (placeSpreadFigure(b)) return;
+      warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
+    }
     if (b.type === 'figure' && b.tracks && placeTrackFigure(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
@@ -1095,7 +1125,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // A facing pair opens a fresh body page for following material; do not retain
   // that placeholder when the pair is the last content of the chapter.
   const last = pages[pages.length - 1];
-  if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && pages[pages.length - 2]?.facing === 'translation') pages.pop();
+  if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && (pages[pages.length - 2]?.facing === 'translation' || pages[pages.length - 2]?.spread === 'right')) pages.pop();
   return { pages, headings, warnings };
 }
 
