@@ -482,7 +482,7 @@
   --u-h2-num-size:15pt; --u-h2-num-color:var(--accent);
   --u-running-rule:#a5a99e; --u-running-width:.35pt; --u-running-track:.12em;
   --u-toc-heading:24pt; --u-toc-align:center; --u-toc-track:.28em;
-  --u-toc-leading:2.15; --u-toc-part-size:13pt; --u-toc-part-before:8mm; --u-toc-part-after:3.5mm;
+  --u-toc-part-size:13pt; --u-toc-part-before:8mm; --u-toc-part-after:3.5mm;
   --u-toc-sub-indent:11mm; --u-toc-sub-color:#62665e; --u-toc-dot:#8a8d83;
   --u-folio-size:9pt;
 }
@@ -490,27 +490,24 @@
   --u-h2-before:1mm; --u-paragraph-gap:3.1mm; --u-h-weight:600; --u-h-track:.08em;
   --u-h2-num-size:11pt; --u-h2-num-color:#8a7449;
   --u-running-rule:#b49a60; --u-running-width:.4pt; --u-running-track:.1em;
-  --u-toc-heading:23pt; --u-toc-track:.25em; --u-toc-leading:2.05;
-  --u-toc-part-after:3mm; --u-toc-sub-indent:15mm; --u-toc-sub-color:#69766e; --u-toc-dot:#a4a89a;
+  --u-toc-heading:23pt; --u-toc-track:.25em; --u-toc-part-after:3mm; --u-toc-sub-indent:15mm; --u-toc-sub-color:#69766e; --u-toc-dot:#a4a89a;
 }
 .ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan {
-  --u-h2-before:7mm; --u-h2-after:5mm; --u-h-weight:600; --u-h2-num-size:12pt;
+  --u-h2-before:7mm; --u-h2-after:5mm; --u-h-weight:600; --u-h-track:.06em; --u-h2-num-size:12pt;
   --u-running-rule:#a39a83; --u-running-track:.09em;
-  --u-toc-heading:24pt; --u-toc-track:.36em; --u-toc-leading:1.65;
-  --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
+  --u-toc-heading:24pt; --u-toc-track:.36em; --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
   --u-toc-sub-indent:10mm; --u-toc-sub-color:#5f665b; --u-toc-dot:#9c9c8d; --u-folio-size:10pt;
 }
 .ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi {
   --u-h2-before:5mm; --u-h2-after:4mm; --u-h3-before:4mm; --u-h3-after:2.5mm;
   --u-h-track:0; --u-h2-num-size:10pt;
   --u-running-rule:var(--ink); --u-running-width:.4pt;
-  --u-toc-heading:26pt; --u-toc-align:start; --u-toc-track:.16em; --u-toc-leading:1.65;
-  --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
+  --u-toc-heading:26pt; --u-toc-align:start; --u-toc-track:.16em; --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:3mm;
   --u-toc-sub-color:#66685d; --u-toc-dot:#8f8b7d; --u-folio-size:10pt;
 }
 .ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jingshi {
   --u-h-track:.02em; --u-running-rule:#59666a; --u-running-width:.65pt; --u-running-track:.03em;
-  --u-toc-align:start; --u-toc-track:.12em; --u-toc-leading:2.05; --u-toc-part-before:6mm;
+  --u-toc-align:start; --u-toc-track:.12em; --u-toc-part-before:6mm;
 }
 .ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-gezhi {
   --u-h-weight:600; --u-h-track:0; --u-h2-num-size:16pt;
@@ -597,7 +594,7 @@
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-chead.kind-toc .ip-ctitle { display:flex;align-items:center;gap:5mm;color:var(--accent);font-weight:500; }
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-chead.kind-toc .ip-ctitle::after { flex:1;min-width:8mm;height:7mm;margin:0;background:radial-gradient(circle at 50% 50%,transparent 0 2mm,#9cb2b7 2mm 2.15mm,transparent 2.15mm 3mm,#9cb2b7 3mm 3.15mm,transparent 3.15mm) right center/8mm 8mm no-repeat,linear-gradient(#9cb2b7,#9cb2b7) left center/calc(100% - 8mm) .4pt no-repeat; }
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc:not(.ip-toc-vol) {
-  font-family:var(--f-body);font-size:var(--fs);line-height:var(--u-toc-leading);gap:2mm;
+  font-family:var(--f-body);font-size:var(--fs);line-height:var(--et-leading);gap:2mm;
 }
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
   font-size:var(--u-toc-part-size);font-weight:700;margin-block:var(--u-toc-part-before) var(--u-toc-part-after);gap:3mm;
@@ -618,3 +615,13 @@
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi .ip-toc-n { color:var(--accent); }
 /* Do not strand extra spacing at the top of a continuation leaf. */
 .ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start:0; }
+
+/* Original HTML refinements; actual text, notes and page numbering remain engine data. */
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-shuyuan,.tpl-psg-jinshi) .kind-body .ip-notes:not(:empty) { line-height:1.65;color:#62675b; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-shuyuan .kind-body .ip-body:not(.is-margin-notes) > .ip-notes { font-size:8.5pt;margin-top:5mm;padding-top:3mm; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical).tpl-psg-jinshi .kind-body .ip-body:not(.is-margin-notes) > .ip-notes { font-size:8pt;line-height:1.6;margin-top:4mm;padding-top:2.5mm;color:#5e6056; }
+.ip-book.psg-editorial-body.psg-design-r2:not(.is-vertical):is(.tpl-psg-shuyuan,.tpl-psg-jinshi) .kind-body .ip-body:not(.is-margin-notes) > .ip-notes::before { inline-size:100%; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc-n { white-space:nowrap; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.l1:not(.is-part) .ip-toc-n { min-width:14mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical):is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-jingshi,.tpl-psg-gezhi) :is(.kind-toc,.kind-toc-first) .ip-toc.l2 .ip-toc-n { min-width:4mm; }
+.ip-book.psg-toc-r6.psg-design-r2:not(.is-vertical).tpl-psg-gezhi :is(.kind-toc,.kind-toc-first) .ip-toc.l1:not(.is-part) { font-size:calc(var(--fs) * .95238095); }
