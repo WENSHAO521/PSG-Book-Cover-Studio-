@@ -66,15 +66,15 @@ describe('交叉引用', () => {
   it('圖、表、小標與章的編號', () => {
     const c1 = { ...createChapter('# 緒論 {#intro}\n\n正文', 0), kind: 'body' as const };
     const c2 = { ...createChapter('# 河流\n\n## 水系 {#sec-water}\n\n![圖說](a.png){#fig-map width=50%}\n\n表：流量 {#tbl-flow}\n\n| a | b |\n| - | - |\n| 1 | 2 |\n', 0), kind: 'body' as const };
-    const numbers = new Map([[c1.id, 1], [c2.id, 2]]);
+    const numbers = new Map([[c2.id, 1]]);
     const a = collectAnchors([c1, c2], numbers, layout);
-    expect(a.get('fig-map')).toBe('圖 2-1');
-    expect(a.get('tbl-flow')).toBe('表 2-1');
-    expect(a.get('intro')).toBe('第一章');
+    expect(a.get('fig-map')).toBe('圖 1-1');
+    expect(a.get('tbl-flow')).toBe('表 1-1');
+    expect(a.get('intro')).toBe('「緒論」');
     const missing: string[] = [];
-    expect(resolveRefs('見[@fig-map]與[@tbl-flow]，`[@fig-map]`，[@nope]', a, missing)).toBe('見圖 2-1與表 2-1，`[@fig-map]`，??nope');
+    expect(resolveRefs('見[@fig-map]與[@tbl-flow]，`[@fig-map]`，[@nope]', a, missing)).toBe('見圖 1-1與表 1-1，`[@fig-map]`，??nope');
     expect(missing).toEqual(['nope']);
-    expect(resolveRefs('~~~\n[@fig-map]\n~~~\n[@fig-map]', a)).toBe('~~~\n[@fig-map]\n~~~\n圖 2-1');
+    expect(resolveRefs('~~~\n[@fig-map]\n~~~\n[@fig-map]', a)).toBe('~~~\n[@fig-map]\n~~~\n圖 1-1');
   });
   it('錨點不會留在標題與表題裡', () => {
     const p = parseChapter('# 章 {#c}\n\n## 小節 {#s}\n');
@@ -104,5 +104,21 @@ import { chapterTitle } from '../src/core/interior';
 describe('章名錨點', () => {
   it('不影響章名與是否編號', () => {
     expect(chapterTitle('# 緒論 {#intro}\n')).toBe('緒論');
+  });
+});
+
+describe('appendix namespaces',()=>{
+  it('keeps explicit appendix letters independent of ordinary chapter numbers',()=>{
+    const layout=layoutFor(DEFAULT_INTERIOR_TEMPLATE,'tc');
+    const a=createChapter('# 附錄 A：研究工具 {#app-a}\n\n![示意](a.png){#fig-a}\n\n表：資料 {#tbl-a}\n\n| a |\n| - |\n| 1 |');
+    const b=createChapter('# Appendix B: Evidence {#app-b}\n\n![示意](b.png){#fig-b}');
+    const c=createChapter('# 普通章\n\n![示意](c.png){#fig-c}');
+    const anchors=collectAnchors([a,b,c],new Map([[c.id,1]]),layout);
+    expect(a.kind).toBe('back');
+    expect(anchors.get('app-a')).toBe('「附錄 A：研究工具」');
+    expect(anchors.get('fig-a')).toBe('圖 A-1');
+    expect(anchors.get('tbl-a')).toBe('表 A-1');
+    expect(anchors.get('fig-b')).toBe('圖 B-1');
+    expect(anchors.get('fig-c')).toBe('圖 1-1');
   });
 });
