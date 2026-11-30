@@ -86,12 +86,14 @@ export interface BoxInfo {
   label?: string;
 }
 
+export interface PlateRecord { kind: 'artwork' | 'facsimile'; rows: [Run[],Run[]][] }
+
 export type Block =
   | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
-  | { type: 'figure'; src: string; caption: Run[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
@@ -727,6 +729,28 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         i = end;
         continue;
       }
+    }
+    // One explicitly associated figure and two-column descriptive records.
+    const plate = /^:::\s*(artwork-plate|facsimile-plate|藝術圖版|艺术图版|史料圖版|史料图版)(?:\s+(.*))?$/i.exec(line);
+    if (plate) {
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end).filter(l=>l.trim());
+      const fig=FIGURE.exec(inner[0]?.trim()??'');
+      const rows=inner.slice(1).map(splitRow);
+      const valid=end>=0&&!!fig&&rows.length>0&&inner.slice(1).every(l=>l.trim().startsWith('|'))&&rows.every(row=>row.length===2&&row[0]&&!TABLE_SEP.test(row.join('|')));
+      flushPara();
+      if(valid&&fig){
+        const title=takeAnchor(plate[2]??'');
+        const kind=/^(?:artwork-plate|藝術圖版|艺术图版)$/i.test(plate[1]!)?'artwork':'facsimile';
+        const alt=fig[1]??'';
+        const caption=parseInline(title.text||fig[3]||alt,ctx);
+        const id=title.id??attrAnchor(fig[4]);
+        blocks.push({type:'figure',src:fig[2]!,caption,alt,width:figureWidth(fig[4]),...(id?{id}:{}),record:{kind,rows:rows.map(row=>[parseInline(row[0]!,ctx),parseInline(row[1]!,ctx)])}});
+      }else{
+        for(const source of [raw,...inner])if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+      }
+      i=end<0?lines.length:end;
+      continue;
     }
     const model = /^:::\s*(?:model-diagram|研究路徑圖|研究路径图)(?:\s+(.*))?$/i.exec(line);
     if (model) {
