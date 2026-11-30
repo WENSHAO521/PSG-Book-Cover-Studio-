@@ -1049,3 +1049,17 @@
 .ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:first-child { grid-column: var(--module-first,auto); }
 .ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
 .ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+
+/* Explicit figure bands use the same twelve-track grid as the body. The
+ * band consumes page height; body text continues underneath, not beside it. */
+.ip-module-band {
+  display: grid; grid-template-columns: repeat(12,minmax(0,1fr));
+  column-gap: var(--module-gap,6mm); align-items: start; margin-block-end: .5em;
+}
+.ip-module-figure { min-width: 0; display: flow-root; }
+.ip-module-figure > .ip-fig { margin-block-start: 0; }
+.ip-module-figure > .ip-fig img {
+  width: var(--span-image-width,100%) !important;
+  height: auto; max-height: calc((var(--ph) - var(--mt) - var(--mb)) * .6);
+  object-fit: contain;
+}
