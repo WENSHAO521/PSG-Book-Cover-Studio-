@@ -11,3 +11,7 @@ export const UNIVERSAL_R2_ART: Record<string,ArtworkPilot> = {
  'A04-jinshi-rubbing':wrap('jinshi','<div class="specimen">'+ '<span class="glyph"></span>'.repeat(4)+'</div><i class="grain"></i>'),
  'A06-gezhi-landscape':wrap('gezhi','<i class="square"></i><i class="dial"></i><i class="ring r1"></i><i class="ring r2"></i><i class="ring r3"></i><i class="orbit o1"></i><i class="orbit o2"></i><i class="orbit o3"></i><i class="hub"></i><i class="marker" style="--x:12%;--y:66%"></i><i class="marker" style="--x:45%;--y:27%"></i><i class="inset"></i><i class="ruler"></i><i class="ruler2"></i>'),
 };
+
+/** Stable IDs, no legacy visual-version selector. Extend this registry as each new master is accepted. */
+export const UNIVERSAL_MASTER_IDS = new Set(['psg-wenheng','psg-yunzhang','psg-shuyuan','psg-jinshi','psg-jingshi','psg-gezhi']);
+export const isUniversalMaster = (id:string):boolean => UNIVERSAL_MASTER_IDS.has(id);
