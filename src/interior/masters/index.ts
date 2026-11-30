@@ -150,7 +150,7 @@ export interface OpeningPlacement {
  * Coordinates use the recommended trim and scale with the actual page.
  * Marks carry no invented manuscript text or data. */
 export const TYPOGRAPHIC_OPENINGS: Readonly<Partial<Record<string, { motif: string; top: number; align: 'left'|'center'; pieces: number }>>> = {
-  'psg-jingshi': { motif:'edict', top:.40, align:'left', pieces:2 },
+  'psg-jingshi': { motif:'edict', top:.36, align:'left', pieces:8 },
   'psg-jingwei': { motif:'module', top:.42, align:'left', pieces:3 },
   'psg-lixing': { motif:'silence', top:.44, align:'left', pieces:1 },
   'psg-shuju': { motif:'register', top:.23, align:'left', pieces:4 },
@@ -172,6 +172,15 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
   const out = s.m.o / W;
   const inn = s.m.i / W;
   const A = L.art ? ARTS[L.art] : undefined;
+  // Universal proof geometry. Title and art occupy separate normalized regions.
+  const universal: Record<string, OpeningPlacement> = {
+    'psg-wenheng': {top:.12,outer:out,inner:inn,align:'left'},
+    'psg-yunzhang': {top:.16,outer:43/170,inner:inn,align:'left'},
+    'psg-shuyuan': {top:.60,outer:out,inner:inn,align:'center'},
+    'psg-jinshi': {top:.22,outer:72/170,inner:inn,align:'left'},
+    'psg-gezhi': {top:.10,outer:out,inner:inn,align:'left'},
+  };
+  if(universal[id])return universal[id];
   const type = TYPOGRAPHIC_OPENINGS[id];
   if(type) return {top:type.top,outer:L.kind==='band'||L.kind==='split'?(sz+14)/W:out,inner:inn,align:type.align};
   switch (L.kind) {
@@ -219,6 +228,23 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
   const art = (id: string | undefined, box: Record<string, string>, w: number, h: number, cls = '') => {
     if (id && ARTS[id]) parts.push({ art: id, box, cls, w, h });
   };
+  // Reuse stable art IDs and the same slot API for custom art, opacity and PPI.
+  // The new slots follow the approved Universal R2 compositions.
+  if(id==='psg-wenheng'){
+    art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'35%'},W*.76,H*.35);return parts;
+  }
+  if(id==='psg-yunzhang'){
+    art(L.art,{inset:'0'},W,H,'u-yunzhang-page');return parts;
+  }
+  if(id==='psg-shuyuan'){
+    art(L.art,{left:'16.5%',right:'16.5%',top:'12%',height:'42%'},W*.67,H*.42);return parts;
+  }
+  if(id==='psg-jinshi'){
+    art(L.art,{top:'0',bottom:'0',width:'36.47%'},W*.3647,H,'at-outer');return parts;
+  }
+  if(id==='psg-gezhi'){
+    art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'36%'},W*.76,H*.36);return parts;
+  }
   if (L.dark) parts.push('<div class="psg-bg"></div>');
   switch (L.kind) {
     case 'bottom-art':
@@ -344,11 +370,11 @@ const T = (label: number, title: number, weight: number, track: number, h2 = 1.3
 const HEAD_TYPE: Record<string, HeadType> = {
   // 一 經典學術：宋體、對稱、莊重
   'psg-wenheng': T(10.5, 24, 700, 0.08),
-  'psg-yunzhang': T(11, 26, 700, 0.12),
-  'psg-shuyuan': T(10, 22, 600, 0.1, 1.25, 1.08),
-  'psg-jinshi': T(9, 22, 700, 0.04, 1.2, 1.05),
-  'psg-jingshi': T(9, 24, 700, 0.02),
-  'psg-gezhi': T(10, 23, 600, 0.06),
+  'psg-yunzhang': T(11, 25, 600, 0.11),
+  'psg-shuyuan': T(10, 23, 600, 0.1, 1.25, 1.08),
+  'psg-jinshi': T(9, 26, 700, 0.04, 1.2, 1.05),
+  'psg-jingshi': T(10, 25, 700, 0.035),
+  'psg-gezhi': T(10, 24, 600, 0.06),
   'psg-boya-research': T(10.5, 25, 700, 0.06),
   'psg-xueyuan': T(10.5, 24, 700, 0.04),
   // 二 現代理性：黑體、緊字距、網格
