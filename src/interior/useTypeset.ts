@@ -91,11 +91,61 @@ export const continuousPaging = (p: Project, interior: Interior) => p.volumes.ev
 export const hasSetToc = (p: Project, interior: Interior, v: number) =>
   p.volumes.length > 1 && (interior.front.setToc === 'every' || (interior.front.setToc === 'first' && v === 0));
 
+/** Required range for a single preview/export. Include every preceding
+ * dependency of a continuous chain and the complete set for a set TOC.
+ * Independent volumes without set-level material need no unrelated leaves. */
+export function requiredVolumeRange(p:Project,interior:Interior,volume:number):{first:number;last:number;needAll:boolean} {
+  const chainFirst=bookIndexIn(p,interior,volume)?0:chainStart(p,interior,volume);
+  const needAll=Array.from({length:volume-chainFirst+1},(_,i)=>chainFirst+i).some(v=>hasSetToc(p,interior,v));
+  return {first:needAll?0:chainFirst,last:needAll?p.volumes.length-1:volume,needAll};
+}
+
 /** 由各冊排好的結果整理出總目錄的各組條目。 */
 export const setTocGroups = (p: Project, composed: ComposedVolume[]): SetTocGroup[] =>
   composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, part, inPart, num, text, folio }) => ({ level, num, text, folio, ...(part ? { part } : {}), ...(inPart ? { inPart } : {}) })) }));
 
 const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) === JSON.stringify(b);
+
+/** Compose all required volumes from the same prepared leaves. Compare the
+ * entire set, including the selected volume: it is also a remote group in
+ * every other volume. The result is deterministic for a fixed input. */
+export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[], needAll: boolean): ComposedVolume[] {
+  if(first<0||last>=p.volumes.length||last<first||laid.length!==last-first+1||(needAll&&(first!==0||last!==p.volumes.length-1))){
+    throw new Error('Invalid prepared volume range');
+  }
+  const ix=indexOf(interior);
+  const volumeLabel=ix.scope==='book' && (!continuousPaging(p,interior)||interior.layout.folioStyle==='roman'||interior.chapters.some(c=>c.kind==='front')) ? (v:number)=>volumeName(p,v) : undefined;
+  const composeAll=(groups:SetTocGroup[]|null):ComposedVolume[]=>{
+    const prior=new Map<string,IndexHit[]>();
+    const out:ComposedVolume[]=[];
+    let startPage=interior.paging[p.volumes[first]!.id]?.startPage??1;
+    for(let v=first;v<=last;v++){
+      const {m,prepared,layouts}=laid[v-first]!;
+      const bi=bookIndexIn(p,interior,v);
+      const composed=composeVolume({
+        project:p,interior,volume:v,chapters:prepared,layouts,startPage,measurer:m,
+        index:{include:ix.scope==='volume'||p.volumes.length===1||bi,refs,prior:bi?prior:undefined,volumeLabel},
+        setToc:groups&&hasSetToc(p,interior,v)?{groups}:undefined,
+      });
+      for(const [k,list] of composed.indexHits)prior.set(k,[...(prior.get(k)??[]),...list]);
+      out.push(composed);
+      const next=p.volumes[v+1]?interior.paging[p.volumes[v+1]!.id]:undefined;
+      startPage=next?next.startPage??composed.bodyLast+1:1;
+    }
+    return out;
+  };
+  let composed=composeAll(null);
+  if(needAll){
+    let settled=false;
+    for(let pass=0;pass<8;pass++){
+      const groups=setTocGroups(p,composed);
+      composed=composeAll(groups);
+      if(sameGroups(groups,setTocGroups(p,composed))){settled=true;break;}
+    }
+    if(!settled)for(const c of composed)c.warnings.push('跨冊總目錄分頁未達穩定，請核對各冊實際頁碼後再輸出。');
+  }
+  return composed;
+}
 
 export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -139,14 +189,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const rights = linkedRights(content.colophon, 'print');
       const imageRightsSig = JSON.stringify([...rights.image]);
       const imagesSig = interior.images.map(imageSig).join(',');
-      const bookIndex = bookIndexIn(p, interior, volume);
-      const setTocAt = (v: number) => hasSetToc(p, interior, v);
-      // 本冊或要先排的前面各冊有總目錄時，要排完全書才知道各冊的章節頁碼（總目錄會改變那一冊的頁數與書前頁碼）
-      const chainFirst = bookIndex ? 0 : chainStart(p, interior, volume);
-      const needAll = Array.from({ length: volume - chainFirst + 1 }, (_, i) => chainFirst + i).some(setTocAt);
-      const first = needAll ? 0 : chainFirst;
-      const last = needAll ? p.volumes.length - 1 : volume;
-      const volumeLabel = ix.scope === 'book' && !continuousPaging(p, interior) ? (v: number) => volumeName(p, v) : undefined;
+      const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
       const totals: Typeset['totals'] = {};
       let fixes = 0;
       const all = Array.from({ length: last - first + 1 }, (_, i) => volumeChapters(interior, first + i));
@@ -179,7 +222,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : [])]);
+            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : [])]);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);
@@ -199,38 +242,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             setState((s) => ({ ...s, progress: done / total }));
           }
         }
-        // 第二步：組冊（扉頁、目錄、頁碼、索引）；頁碼接續上一冊
-        const composeAll = (groups: SetTocGroup[] | null): ComposedVolume[] => {
-          const prior = new Map<string, IndexHit[]>();
-          const out: ComposedVolume[] = [];
-          let startPage = interior.paging[p.volumes[first]!.id]?.startPage ?? 1;
-          for (let v = first; v <= last; v++) {
-            const { m, prepared, layouts } = laid[v - first]!;
-            const bi = bookIndexIn(p, interior, v);
-            const composed = composeVolume({
-              project: p, interior, volume: v, chapters: prepared, layouts, startPage, measurer: m,
-              index: { include: ix.scope === 'volume' || p.volumes.length === 1 || bi, refs: terms.refs, prior: bi ? prior : undefined, volumeLabel },
-              setToc: groups && setTocAt(v) ? { groups } : undefined,
-            });
-            for (const [k, list] of composed.indexHits) prior.set(k, [...(prior.get(k) ?? []), ...list]);
-            out.push(composed);
-            // 下一冊若接續本冊
-            const nextPaging = p.volumes[v + 1] ? interior.paging[p.volumes[v + 1]!.id] : undefined;
-            startPage = !nextPaging ? 1 : nextPaging.startPage ?? composed.bodyLast + 1;
-          }
-          return out;
-        };
-        let composed = composeAll(null);
-        if (needAll) {
-          // 總目錄只影響書前的羅馬數字頁碼；各冊都排總目錄時，再排一輪讓書前章節的頁碼一致
-          // 只有第一冊排總目錄時，別冊的頁碼不受影響，排一輪就夠
-          const passes = interior.front.setToc === 'every' ? 3 : 1;
-          for (let pass = 0; pass < passes; pass++) {
-            const groups = setTocGroups(p, composed);
-            composed = composeAll(groups);
-            if (sameGroups(groups.filter((_, i) => i !== volume), setTocGroups(p, composed).filter((_, i) => i !== volume))) break;
-          }
-        }
+        const composed=composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll);
         composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
         const result = composed[volume - first] ?? null;
         if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals, fixes, inputs: runInputs });

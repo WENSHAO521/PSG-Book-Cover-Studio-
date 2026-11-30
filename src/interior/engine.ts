@@ -1,3 +1,5 @@
+import { CATALOG } from './masters/catalog';
+import { diagramText } from './researchDiagram';
 /**
  * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
  * 放不下就切開段落、表格或程式碼，換到下一欄或下一頁。量測和輸出用同一套 HTML 與 CSS，
@@ -7,15 +9,19 @@ import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } fr
 import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
 import type { linkedRights } from '../core/publishingRules';
-import { findImage, splitOwnNumber } from '../core/interior';
+import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type SpecialChapterRole } from '../core/interior';
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, isMasterId, masterBase, masterClasses, masterVars, openingDecoHTML, openingOf } from './masters';
+import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
+import { editorialBodyProfile } from './masters/bodyProfiles';
+import { editorialDesignClass, editorialComponentClass, editorialComponentVars, editorialTocClass, editorialTocVars } from './masters/editorialDesigns';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
+import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -40,6 +46,26 @@ export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [LATIN_ONLY[role], ...cjk, latin];
   return [...list, ...WORLD];
 }
+/** 細宋的字族隔離於已存書稿依賴的 Noto Serif SC 字重之外。 */
+const LIGHT_SC = 'PSG Noto Serif SC';
+let lightFontCss: Promise<void> | undefined;
+function ensureLightFontCss(): Promise<void> {
+  return lightFontCss ??= import('./masters/fonts-light.css?inline').then(({ default: css }) => {
+    const style = document.createElement('style');
+    style.textContent = css.replace(/font-family:\s*(?:["'])?Noto Serif SC(?:["'])?(?=\s*;)/g, 'font-family:"' + LIGHT_SC + '"');
+    document.head.append(style);
+  }).catch((error: unknown) => {
+    lightFontCss = undefined;
+    throw error;
+  });
+}
+
+function bodyFontStack(layout: InteriorLayout): string[] {
+  const base = fontStack(layout.bodyFont, layout);
+  return layout.script === 'sc' && masterBodyWeight(layout) === 300
+    ? base.flatMap((font) => font === 'Noto Serif SC' ? [LIGHT_SC, font] : [font])
+    : base;
+}
 const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}"`), generic].join(', ');
 
 export const PX_PER_MM = 96 / 25.4;
@@ -50,9 +76,97 @@ export interface PageSize {
   height: number;
 }
 
+/** Horizontal outer note rail, respecting manually selected columns/endnotes.
+ * The geometry kernel rejects narrow trims; a warning accompanies the footnote fallback. */
+export function marginGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (isVertical(layout) || layout.columns !== 1 || layout.noteNumbering === 'endnote' || spec?.cols !== 'side') return undefined;
+  return resolveEditorialGrid(spec, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
+  });
+}
+
+/** Case rail is distinct from marginal notes; ordinary footnotes stay below the page. */
+export function caseGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (isVertical(layout) || layout.columns !== 1 || spec?.cols !== 'aside') return undefined;
+  return resolveEditorialGrid(spec, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
+  });
+}
+const caseKinds = new Set(['case', 'exercise', 'summary', 'note', 'editor']);
+/** Only complete text boxes may float; preserve mixed blocks and all note-bearing text inline. */
+export function caseGroup(blocks: Block[], index: number): Block[] | undefined {
+  const start = blocks[index];
+  if (start?.type !== 'para' || !start.box?.first || start.editorialGroup!==undefined || !caseKinds.has(start.box.kind)) return;
+  const group: Block[] = [];
+  for (let i = index; i < blocks.length; i++) {
+    const b = blocks[i]!;
+    if (b.type !== 'para' || b.box?.kind !== start.box.kind || (i !== index && b.box.first)
+      || blockNoteIds(b).length || b.box.title?.some(r => r.fn)) return;
+    group.push(b);
+    if (b.box.last) return group;
+  }
+}
+
+/** R4 asymmetric flow pilot: Data Studies, seven + five proportional units.
+ * No mirroring of flow order. Small trims revert to equal columns and report it. */
+export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (layout.template !== 'psg-shuju' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  return resolveEditorialGrid({ ...spec, modules: [7, 5] }, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
+  });
+}
+
+/** Maritime Studies: twelve actual tracks, 8 + 4 flow spans. */
+export function modularGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (layout.template !== 'psg-maritime' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  return resolveModularGrid({
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
+  }, spec.gutter ?? 6, [8, 4]);
+}
+
+/** Pilot masters: synchronize body line-box starts, without altering font metrics. */
+export function baselineEnabled(layout: InteriorLayout): boolean {
+  return !isVertical(layout) && (layout.template === 'psg-xueyuan' || layout.template === 'psg-international');
+}
+
+/** East Asian pilot uses right-bound horizontal margins and vertical-rl flow. */
+export function verticalGrid(layout: InteriorLayout, size: PageSize) {
+  if (!isVertical(layout) || !['psg-yunzhang','psg-hexu'].includes(layout.template)) return;
+  return resolveVerticalGrid({
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge:'left',direction:'vertical',lineHeightPt:layout.fontSize*layout.leading,
+    minBodyWidthMm:12*layout.fontSize*25.4/72,
+  }, layout.columns, masterColumnGap(layout));
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
+  const profile = editorialBodyProfile(layout);
+  const grid = marginGrid(layout, size);
+  const aside = caseGrid(layout, size);
+  const asym = asymmetricGrid(layout, size);
+  const modular = modularGrid(layout, size);
+  const upright = verticalGrid(layout,size);
   return {
+    ...editorialComponentVars(layout),
+    ...editorialTocVars(layout),
+    ...(upright?.ok ? { '--vertical-grid-step': `${upright.grid.baselineStepMm}mm`, '--vertical-flow-gap': `${upright.grid.gutterMm}mm`, '--vertical-flow-tracks': `repeat(${layout.columns},minmax(0,1fr))` } : {}),
+    ...(modular?.ok ? { '--module-tracks': 'repeat(12,minmax(0,1fr))', '--module-first': '1 / span 8', '--module-second': '9 / span 4', '--module-gap': `${modular.grid.gutterMm}mm`, '--module-rule': `${modular.grid.body[0]!.width + modular.grid.gutterMm / 2}mm` } : {}),
+    ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
+    ...(aside?.ok && aside.grid.side ? { '--case-width': `${aside.grid.side.rect.width}mm`, '--case-gap': `${aside.grid.gutterMm}mm` } : {}),
+    ...(grid?.ok && grid.grid.side ? { '--margin-note-width': `${grid.grid.side.rect.width}mm`, '--margin-note-gap': `${grid.grid.gutterMm}mm` } : {}),
     '--pw': `${size.width}mm`,
     '--ph': `${size.height}mm`,
     '--mt': `${layout.marginTop}mm`,
@@ -61,7 +175,23 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--mo': `${layout.marginOuter}mm`,
     '--fs': `${layout.fontSize}pt`,
     '--lh': String(layout.leading),
-    '--f-body': cssStack(fontStack(layout.bodyFont, layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
+    ...(isMasterId(layout.template) ? {
+      '--body-weight': String(masterBodyWeight(layout)),
+      '--col-gap': `${masterColumnGap(layout)}mm`,
+    } : {}),
+    ...(profile ? {
+      '--ed-indent': `${profile.indent}em`,
+      '--ed-paragraph-gap': String(profile.paragraphGap),
+      '--ed-section-before': String(profile.sectionBefore),
+      '--ed-section-after': String(profile.sectionAfter),
+      '--ed-heading-align': profile.headingAlign,
+      '--ed-quote-inset': `${profile.quoteInset}em`,
+      '--ed-quote-rule': profile.quoteStyle === 'edge' ? '0.4pt solid currentColor' : 'none',
+      '--ed-note-size': `${profile.noteSize}%`,
+      '--ed-note-rule': `${profile.noteRuleWidth}%`,
+      '--ed-head-rule': profile.runningHead === 'rule' ? 'var(--hair) solid currentColor' : 'none',
+    } : {}),
+    '--f-body': cssStack(bodyFontStack(layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-head': cssStack(fontStack(layout.headFont, layout), layout.headFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-kai': cssStack(fontStack('kai', layout), 'serif'),
     '--f-sans': cssStack(fontStack('sans', layout), 'sans-serif'),
@@ -88,8 +218,22 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
  */
 export const usesMasterOpening = (layout: InteriorLayout) => isMasterId(layout.template) && !isVertical(layout) && !!openingOf(layout.template);
 
+/** Existing documents retain centered parts unless automatic design is selected. */
+export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
+  if(layout.partStyle!=='auto')return layout.partStyle??'center';
+  if(layout.direction==='vertical')return 'center';
+  const series=CATALOG.find(c=>c.id===layout.template)?.series;
+  switch(series){
+    case 'modern':return 'number';
+    case 'international':return 'left';
+    case 'applied':return 'half';
+    case 'eastasia':return 'top';
+    default:return 'center';
+  }
+}
+
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${layout.partStyle ?? 'center'} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -103,6 +247,8 @@ const loadedChars = new Map<string, Set<string>>();
  */
 export async function loadFonts(layout: InteriorLayout, text: string): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return;
+  const bodyWeight = masterBodyWeight(layout);
+  if (bodyWeight === 300 && layout.script === 'sc') await ensureLightFontCss().catch(() => undefined);
   const size = `${layout.fontSize}pt`;
   const unique = new Set(text || '永');
   const jobs: Promise<unknown>[] = [];
@@ -120,6 +266,10 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
     const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);
   }
+  if (bodyWeight === 300) {
+    const family = layout.script === 'sc' ? LIGHT_SC : 'Noto Serif TC';
+    for (const weight of [300, 400, 700]) want(`${weight} ${size} "${family}"`, unique);
+  }
   want(`400 ${size} "IBM Plex Mono"`, 'abc');
   await Promise.all(jobs);
 }
@@ -127,6 +277,7 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
 // ---------- 章節預處理 ----------
 
 export interface PreparedChapter {
+  specialRole?: SpecialChapterRole;
   id: string;
   kind: ChapterKind;
   /** 編首頁：不佔章號，標題排成整頁 */
@@ -178,15 +329,20 @@ function dropLeading(runs: Run[], n: number): Run[] {
 }
 
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
-export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
+export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string): (b: Block) => Block {
   const en = isEnglishLayout(layout);
   let fig = 0;
   let tbl = 0;
   const boxes: Partial<Record<string, number>> = {};
   let eq = 0;
   const counters = [0, 0, 0];
-  const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  const namespace = appendix ?? (number > 0 && layout.chapterNumbering !== 'none' ? String(number) : '');
+  const prefix = namespace ? `${namespace}-` : '';
   return (b) => {
+    if (b.type === 'diagram') {
+      fig++;
+      return { ...b, label: `${figureWord(layout.script,en)} ${prefix}${fig}${en ? '.' : ''}` };
+    }
     if (b.type === 'figure') {
       fig++;
       return { ...b, label: b.own ?? `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
@@ -197,20 +353,20 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     }
     if (b.type === 'math' && b.id) {
       eq++;
-      return { ...b, label: `(${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${eq})` };
+      return { ...b, label: `(${namespace ? `${namespace}.` : ''}${eq})` };
     }
     if (b.type === 'para' && b.box?.first) {
       const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
       if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
-      const n = (boxes[word] = (boxes[word] ?? 0) + 1);
-      return { ...b, box: { ...b.box, label: `${word} ${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${n}` } };
+      const n = (boxes[b.box.kind] = (boxes[b.box.kind] ?? 0) + 1);
+      return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
       if (hasOwnHeadingNumber(runsText(b.runs))) return b;
-      return { ...b, num: headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
+      return { ...b, num: appendix ? `${appendix}.${counters.slice(0,i+1).join('.')}` : headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
     }
     return b;
   };
@@ -224,13 +380,14 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' ? chapterLabel(number, layout.chapterNumbering) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
-    const label = makeLabeler(ch.kind, number, layout);
+    const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
     for (const raw of parsed.blocks) {
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
-      if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      if (b.type === 'figure' || b.type === 'diagram' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      else if (b.type === 'para' && b.box?.first) out.set(b.id, b.box.label ?? b.box.word);
       else if (b.type === 'math') out.set(b.id, en ? `Eq. ${b.label ?? ''}` : `式${(b.label ?? '').replace('(', '（').replace(')', '）')}`);
       else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
     }
@@ -255,8 +412,11 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
   if (terms) {
     parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
+      if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
-      if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
+      if(b.type==='figure'&&b.record)return {...b,caption:markRuns(b.caption,terms),record:{...b.record,rows:b.record.rows.map(([k,v])=>[markRuns(k,terms),markRuns(v,terms)])}};
+      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: markRuns(b.caption, terms) };
       if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
       return b;
     });
@@ -275,8 +435,11 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     parsed.title = fix(parsed.title);
     parsed.titleText = runsText(parsed.title).trim();
     parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'parallel') return { ...b, left: fix(b.left), right: fix(b.right) };
+      if (b.type === 'para' && b.box?.title) return { ...b, runs: fix(b.runs), box: {...b.box,title:fix(b.box.title)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
-      if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
+      if(b.type==='figure'&&b.record)return {...b,caption:fix(b.caption),record:{...b.record,rows:b.record.rows.map(([k,v])=>[fix(k),fix(v)])}};
+      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: fix(b.caption) };
       if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
       return b;
     });
@@ -287,14 +450,15 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
   const part = chapterRole(ch) === 'part';
   // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
-  const label = own ? own.label : ch.kind === 'body' && !part ? chapterLabel(number, layout.chapterNumbering) : '';
+  const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
+  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterLabel(number, layout.chapterNumbering) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
-  const labeler = makeLabeler(ch.kind, number, layout);
+  const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
   // 參考文獻：段落用懸掛縮排
-  const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
+  const isRefs = specialRole==='bibliography' || /^(文獻|文献)$/.test(title.trim());
   // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
   if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
@@ -310,16 +474,16 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
-  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
 export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
-  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}">${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
+  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}">${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
 // ---------- 頁面資料 ----------
@@ -331,6 +495,17 @@ export interface PageData {
   span?: string;
   frames: string[][];
   notes: string[];
+  /** Outer note rail, measured and rendered using the same grid. */
+  marginNotes?: boolean;
+  /** Dedicated overflow-note leaf, following the physical reference page. */
+  noteContinuation?: boolean;
+  /** Consecutive pair; composition aligns source to verso independently of folio. */
+  facing?: 'source' | 'translation';
+  /** Separate physical leaves of one continuous logical image. */
+  spread?: 'left' | 'right';
+  /** The case rail contains original manuscript blocks, never sample text. */
+  caseRail?: boolean;
+  aside?: string[];
   /** 整頁自訂內容（扉頁、版權頁） */
   html?: string;
   /** 章首構圖的裝飾層（插畫、色帶、大數字），放在頁面座標上 */
@@ -367,14 +542,27 @@ export class Measurer {
   private page!: HTMLDivElement;
   frames: HTMLDivElement[] = [];
   notes!: HTMLDivElement;
+  aside!: HTMLElement | null;
   readonly lineH: number;
   /** 直排：欄內由右而左排，溢出看左邊界 */
   readonly vertical: boolean;
   /** 版式與開本的簽名：同一簽名量出來的結果可以共用 */
   readonly sig: string;
+  readonly marginalGrid: ReturnType<typeof marginGrid>;
+  readonly caseGrid: ReturnType<typeof caseGrid>;
+  readonly asymmetricGrid: ReturnType<typeof asymmetricGrid>;
+  readonly modularGrid: ReturnType<typeof modularGrid>;
+  readonly baseline: boolean;
+  readonly verticalGrid: ReturnType<typeof verticalGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
+    this.marginalGrid = marginGrid(layout, size);
+    this.caseGrid = caseGrid(layout, size);
+    this.asymmetricGrid = asymmetricGrid(layout, size);
+    this.modularGrid = modularGrid(layout, size);
+    this.baseline = baselineEnabled(layout);
+    this.verticalGrid = verticalGrid(layout,size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -390,11 +578,51 @@ export class Measurer {
   }
   private book: HTMLDivElement;
 
-  reset(kind: PageKind, cols: number, span?: string) {
-    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div><div class="ip-notes"></div></div></div>`;
+  /** Use the same book variables, fonts and page classes as final print.
+   * Keep the active measurement page intact. */
+  specialOverflow(html: string, kind: 'title'|'colophon', recto: boolean): boolean {
+    const page=document.createElement('div');
+    page.className='ip-page '+(recto?'is-recto':'is-verso')+' kind-'+kind;
+    page.innerHTML='<div class="ip-body ip-special">'+html+'</div>';
+    this.book.append(page);
+    try {
+      const body=page.firstElementChild as HTMLElement;
+      const bounds=body.getBoundingClientRect();
+      if(body.scrollHeight>body.clientHeight+1||body.scrollWidth>body.clientWidth+1)return true;
+      return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub')).some(el=>{
+        const box=el.getBoundingClientRect();
+        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1||el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+      });
+    } finally {page.remove();}
+  }
+
+  /** Check the actual decorated or in-flow chapter header on its final leaf.
+   * Artwork can extend into trim margins; text cannot extend outside trim. */
+  openingOverflow(html: string): boolean {
+    const wrapper=document.createElement('div');
+    wrapper.innerHTML=html;
+    const page=wrapper.firstElementChild as HTMLElement|null;
+    if(!page)return false;
+    this.book.append(page);
+    try{
+      const head=page.querySelector<HTMLElement>('.ip-chead');
+      const limit=page.classList.contains('has-deco')?page:page.querySelector<HTMLElement>('.ip-body');
+      if(!head||!limit)return false;
+      const bounds=limit.getBoundingClientRect();
+      return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
+        if(!el.getClientRects().length)return false;
+        const box=el.getBoundingClientRect();
+        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1;
+      });
+    }finally{page.remove();}
+  }
+
+  reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false) {
+    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
     this.frames = [...this.page.querySelectorAll<HTMLDivElement>('.ip-frame')];
     this.notes = this.page.querySelector('.ip-notes')!;
+    this.aside = this.page.querySelector('.ip-aside');
   }
 
   /** 頁首跨欄區（章首標題、跨欄表格） */
@@ -411,11 +639,37 @@ export class Measurer {
   append(parent: HTMLElement, html: string): HTMLElement | null {
     if (!html) return null;
     parent.insertAdjacentHTML('beforeend', html);
-    return parent.lastElementChild as HTMLElement;
+    const element = parent.lastElementChild as HTMLElement;
+    if ((this.baseline || this.verticalGrid?.ok) && this.page.classList.contains('kind-body') && parent.classList.contains('ip-frame')) {
+      const body = this.page.querySelector<HTMLElement>('.ip-body')!;
+      const e = element.getBoundingClientRect(), origin = body.getBoundingClientRect();
+      const offset = this.vertical ? origin.right - e.right : e.top - origin.top;
+      const advance = baselineAdvance(offset, this.lineH);
+      if (advance > 0) {
+        const margin = parseFloat(this.vertical ? getComputedStyle(element).marginBlockStart : getComputedStyle(element).marginTop) || 0;
+        element.style.setProperty(this.vertical ? 'margin-block-start' : 'margin-top', `${(margin + advance).toFixed(4)}px`, 'important');
+        element.dataset.baselineAdvance = advance.toFixed(4);
+      }
+    }
+    return element;
+  }
+
+  marginNotesFit(): boolean {
+    if (!this.notes.parentElement?.classList.contains('is-margin-notes')) return true;
+    const last = this.notes.lastElementChild;
+    return !last || last.getBoundingClientRect().bottom <= this.notes.getBoundingClientRect().bottom + 0.5;
+  }
+
+  useFootnotes(): void {
+    this.notes.parentElement?.classList.remove('is-margin-notes');
   }
 
   /** 第 upto 欄以前（含）的內容都在欄內，頁面也沒有被注釋撐破。 */
   fits(upto: number): boolean {
+    if (!this.marginNotesFit()) return false;
+    if (this.aside && (this.aside.scrollHeight > this.aside.clientHeight + 1 || this.aside.scrollWidth > this.aside.clientWidth + 1)) return false;
+    const body = this.notes.parentElement;
+    if (body && !this.vertical && this.notes.childElementCount && this.notes.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5) return false;
     for (let j = 0; j <= upto; j++) {
       const f = this.frames[j]!;
       const last = f.lastElementChild as HTMLElement | null;
@@ -453,7 +707,7 @@ function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
   return false;
 }
 
-interface Slice { html: string; noteIds: string[] }
+interface Slice { html: string; noteIds: string[]; boxGroup?: number }
 
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
@@ -500,7 +754,33 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
-  let page: PageData;
+  // Track actual authored box groups, not their display names. Repeated
+  // headings are pagination metadata and never become manuscript text.
+  const boxGroups = new Map<Block,{id:number;label:string;title:string}>();
+  const lastBoxPage = new Map<number,PageData>();
+  let activeBox: {id:number;label:string;title:string} | undefined;
+  let boxSequence = 0;
+  const mixedGroups = new Map<number,{id:number;label:string;title:string}>();
+  for(const block of c.blocks){
+    if(block.type!=='para'||!block.box){
+      const group=block.editorialGroup===undefined?undefined:mixedGroups.get(block.editorialGroup);
+      if(group&&['table','figure','math','code','rule'].includes(block.type))boxGroups.set(block,group);
+      continue;
+    }
+    if(block.box.first){
+      activeBox={id:++boxSequence,label:block.box.label??block.box.word,title:runsText((block.box.title??[]).filter(run=>!run.fn&&!run.ix))};
+    }
+    if(activeBox&&block.editorialGroup!==undefined)mixedGroups.set(block.editorialGroup,activeBox);
+    if(activeBox&&block.role!=='blank')boxGroups.set(block,activeBox);
+    if(block.box.last)activeBox=undefined;
+  }
+  if (m.verticalGrid && !m.verticalGrid.ok) warnings.push('「'+c.title+'」直排行盒網格空間不足；保留原有直排。');
+  if (m.modularGrid && !m.modularGrid.ok) warnings.push(`「${c.title}」十二欄模組空間不足（${m.modularGrid.reason}）；使用等寬雙欄。`);
+  if (m.asymmetricGrid && !m.asymmetricGrid.ok) warnings.push(`「${c.title}」不等寬雙欄空間不足（${m.asymmetricGrid.reason}）；使用等寬雙欄。`);
+  const hasCases = c.kind === 'body' && !c.part && c.blocks.some((_, i) => !!caseGroup(c.blocks, i));
+  if (hasCases && m.caseGrid && !m.caseGrid.ok) warnings.push(`「${c.title}」側欄網格無法套用（${m.caseGrid.reason}）；案例保留正文。`);
+  if (m.marginalGrid && !m.marginalGrid.ok) warnings.push(`「${c.title}」旁註網格無法套用（${m.marginalGrid.reason}）；保留頁下注。`);
+  let page!: PageData;
   let fi = 0;
   const chapterNotes = new Map<string, number>();
   const deferred: Block[] = [];
@@ -520,20 +800,85 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const masterOpening = usesMasterOpening(layout) && c.kind === 'body' && !c.part;
+  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
   const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco, tableMeasure });
+  const updateTableMeasure = () => {
+    const f = m.frames[fi];
+    const px = f ? (vertical ? f.clientHeight : f.clientWidth) : 0;
+    if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+  };
   const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
+  type NotePlan = { first: string; continuations: string[]; failed?: boolean };
+  const notePlans = new Map<string, NotePlan>();
+  const pendingNotePages: string[] = [];
+  const continuedLabel = en ? 'Note continued' : layout.script === 'tc' ? '續注' : '续注';
+  const nextLabel = en ? ' (see continuation pages)' : layout.script === 'tc' ? '（見續注頁）' : '（见续注页）';
+  // Probe in the existing full-width span; the initial note may instead use
+  // the real marginal rail width. No probe mutates the committed page data.
+  const notePlan = (id: string, label: string): NotePlan => {
+    const rail = page.marginNotes && m.marginalGrid?.ok ? m.marginalGrid.grid.side?.rect.width : undefined;
+    const key = JSON.stringify([id,label,rail ?? 0,page.kind]);
+    const cached = notePlans.get(key);
+    if (cached) return cached;
+    const runs = c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }];
+    const ctx = { ...ctxFor([]), label: () => '' };
+    const original = noteHTML(label,runs,ctx);
+    const ordinary: NotePlan = { first: original, continuations: [] };
+    if (vertical || endnotes || c.kind !== 'body' || c.part) return ordinary;
+    const body = m.span.parentElement!.getBoundingClientRect();
+    const width = rail ?? body.width / PX_PER_MM;
+    const limit = m.bodySize * (rail ? .70 : .28);
+    const measure = (html: string, mm: number) => {
+      const node = m.append(m.span,'<div class="ip-notes ip-note-probe" style="width:'+mm+'mm;box-sizing:border-box">'+html+'</div>');
+      const style = node ? getComputedStyle(node) : undefined;
+      const h = (node?.getBoundingClientRect().height ?? 0) + (parseFloat(style?.marginTop ?? '0') || 0) + (parseFloat(style?.marginBottom ?? '0') || 0);
+      const wide = !!node && (node.scrollWidth > node.clientWidth + 1 || mathOverflow(node,node));
+      node?.remove();
+      return wide ? Infinity : h;
+    };
+    const store = (plan: NotePlan) => { notePlans.set(key,plan); return plan; };
+    if (measure(original,width) <= limit) return store(ordinary);
+    const total = unitCount(runs);
+    const block: Block = { type:'para',runs };
+    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
+    const maximum = (from: number, fit: (n:number)=>boolean) => {
+      let lo=0,hi=total-from;
+      while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fit(mid))lo=mid;else hi=mid-1;}
+      return lo ? adjustBreak(block,from,lo) : 0;
+    };
+    const firstCount = maximum(0,n=>measure(firstHTML(n),width)<=limit);
+    if (!firstCount || firstCount>=total || measure(firstHTML(firstCount),width)>limit) return store({...ordinary,failed:true});
+    const continuations:string[] = [];
+    const fullWidth = body.width/PX_PER_MM;
+    let from=firstCount;
+    while(from<total){
+      if(continuations.length>=256)return store({...ordinary,failed:true});
+      const part=continuations.length+1;
+      const content=(n:number)=>'<section class="ip-note-continuation" data-note-part="'+part+'"><p class="ip-note-cont-title">'+esc(continuedLabel+' '+label+' · '+part)+'</p>'+noteHTML(label,sliceRuns(runs,from,from+n),ctx)+'</section>';
+      const count=maximum(from,n=>measure(content(n),fullWidth)<=m.bodySize-m.lineH);
+      if(!count||measure(content(count),fullWidth)>m.bodySize-m.lineH)return store({...ordinary,failed:true});
+      continuations.push('<div class="ip-notes ip-note-cont-page">'+content(count)+'</div>');
+      from+=count;
+    }
+    return store({first:firstHTML(firstCount),continuations});
+  };
   const notesHTML = (ids: string[]) => {
     if (endnotes) return [];
     const label = makeLabel(ids);
-    const ctx = ctxFor([]);
-    return newNotes(ids).map((id) => noteHTML(label(id), c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }], { ...ctx, label: () => '' }));
+    return newNotes(ids).map(id => notePlan(id,label(id)).first);
   };
-  const commitNotes = (ids: string[]) => {
+  const commitNotes = (ids: string[], plans?: NotePlan[]) => {
+    const label = makeLabel(ids);
+    let planIndex = 0;
     for (const id of newNotes(ids)) {
+      if (!endnotes) {
+        const plan = plans?.[planIndex++] ?? notePlan(id,label(id));
+        pendingNotePages.push(...plan.continuations);
+        if (plan.failed) warnings.push('「'+c.title+'」長注無法安全切分，請拆分不可分割內容。');
+      }
       placedNotes.add(id);
       pageNoteOrder.push(id);
       if (!chapterNotes.has(id)) chapterNotes.set(id, chapterNotes.size + 1);
@@ -554,7 +899,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const putSpan = (b: Block) => {
     const s = spanSlice(b);
     page.span = s.html;
-    m.reset(page.kind, cols, page.span);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     if (s.html.includes('--mw:') && mathOverflow(m.span, m.span)) {
       warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比版心寬，超出部分會被裁切；請用 aligned 等環境拆成多行`);
     }
@@ -563,34 +908,47 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     page.notes.push(...notes);
     commitNotes(s.noteIds);
   };
+  const flushNotePages = () => {
+    for(const html of pendingNotePages.splice(0)) pages.push({kind:'body',span:html,frames:[[]],notes:[],chapter:c.id,noteContinuation:true});
+  };
   const startPage = (opening: boolean) => {
+    flushNotePages();
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
+    if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
+    if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
     pageNoteOrder = [];
-    m.reset(page.kind, cols, page.span);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     fi = 0;
-    if (tableMeasure === undefined) {
-      const f = m.frames[0]!;
-      const px = vertical ? f.clientHeight : f.clientWidth;
-      if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok || m.modularGrid?.ok) {
+      updateTableMeasure();
       const sp = vertical ? m.span.parentElement!.clientHeight : m.span.parentElement!.clientWidth;
       if (sp > 0) spanMeasure = sp / (tableFontPt(layout.fontSize) * PX_PER_PT);
     }
     if (!opening && spanQueue.length) putSpan(spanQueue.shift()!);
   };
   const frameEmpty = () => !m.frames[fi]!.firstElementChild;
-  const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild;
+  const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild && !m.aside?.firstElementChild;
 
   /** 試放一段；放得下就保留在量測頁上並寫入頁面資料。 */
   const tryPlace = (s: Slice, force = false): boolean => {
     const el = m.append(m.frames[fi]!, s.html);
-    const notes = notesHTML(s.noteIds);
+    const plans = endnotes ? [] : newNotes(s.noteIds).map(id => notePlan(id,makeLabel(s.noteIds)(id)));
+    const notes = plans.map(plan=>plan.first);
     const noteEls = notes.map((h) => m.append(m.notes, h));
+    // An indivisible oversized note must be surfaced rather than clipped silently.
+    if (force && page.marginNotes && !m.marginNotesFit()) {
+      page.marginNotes = false;
+      m.useFootnotes();
+      updateTableMeasure();
+      warnings.push(`「${c.title}」第 ${pages.length} 頁旁註空間不足，改用頁下注。`);
+    }
     if (force || m.fits(fi)) {
-      page.frames[fi]!.push(s.html);
+      page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       page.notes.push(...notes);
-      commitNotes(s.noteIds);
+      if(s.boxGroup!==undefined)lastBoxPage.set(s.boxGroup,page);
+      commitNotes(s.noteIds,plans);
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
         warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
       }
@@ -615,25 +973,38 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
   const nextFrame = () => {
-    if (fi < cols - 1) fi++;
+    if (fi < cols - 1) { fi++; updateTableMeasure(); }
     else startPage(false);
     placeDeferred();
   };
 
   const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean): Slice => {
     const ids = blockNoteIds(b, from, to);
-    return { html: blockHTML(b, ctxFor(ids), from, to, cont, split), noteIds: ids };
+    let html=blockHTML(b,ctxFor(ids),from,to,cont,split);
+    const group=boxGroups.get(b);
+    if(group){
+      const previous=lastBoxPage.get(group.id);
+      if(previous&&previous!==page&&!(b.type==='para'&&b.box?.first&&from===0&&!cont)){
+        const suffix=en?' (continued)':layout.script==='tc'?'（續）':'（续）';
+        const heading=group.label+(group.title?' · '+group.title:'')+suffix;
+        // Insert in the fragment itself, so probes and committed markup
+        // use identical geometry; never duplicate title notes or anchors.
+        html=html.replace(/^<(?:p|div)[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
+      }
+    }
+    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
-    const s = sliceOf(b, 0, Infinity, false, false);
+    let s = sliceOf(b, 0, Infinity, false, false);
     if (tryPlace(s)) return;
-    if (allowDefer && b.type === 'figure' && layout.floatFigures && !frameEmpty()) {
+    if (allowDefer && b.type === 'figure' && b.editorialGroup===undefined && layout.floatFigures && !frameEmpty()) {
       deferred.push(b);
       return;
     }
     if (!frameEmpty()) {
       nextFrame();
+      s = sliceOf(b, 0, Infinity, false, false);
       if (tryPlace(s)) return;
     }
     tryPlace(s, true);
@@ -678,6 +1049,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
    */
   const spanTable = (b: Block): boolean => {
     if (cols < 2 || spanMeasure === undefined) return false;
+    // Mixed boxes stay in author order; never enqueue their content as a later float.
+    if(b.editorialGroup!==undefined)return false;
     if (b.type !== 'table' && !(b.type === 'math' && !vertical)) return false;
     const narrow = sliceOf(b, 0, Infinity, false, false);
     const el = m.append(m.frames[fi]!, narrow.html);
@@ -700,6 +1073,55 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return true;
   };
 
+
+  /** Author-selected track range; first pilot supports a measured page-top
+   * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
+  const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    const image = findImage(images,b.src);
+    if (!b.spread || !image || !['psg-maritime','psg-creative-arts'].includes(layout.template) || vertical ||
+        c.kind !== 'body' || c.part || blockNoteIds(b).length || b.tracks || deferred.length || spanQueue.length) return false;
+    const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
+    const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
+    if (!geometry) return false;
+    const cap = b.caption.length || b.label || b.credits?.length ? '<figcaption>' + (b.label ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + rightsCreditHTML(b.credits) + '</figcaption>' : '';
+    const halves = (['left','right'] as const).map(side => '<figure class="ip-spread-figure"><div class="ip-spread-panel" style="height:'+geometry.height+'mm"><img src="'+esc(image.src)+'" alt="'+(side==='left'?esc(b.alt ?? ''):'')+'" style="width:'+geometry.width+'mm;height:'+geometry.height+'mm;left:'+geometry[side]+'mm"></div>'+(side==='right'?cap:'')+'</figure>');
+    for (const html of halves) {
+      const el = m.append(m.span,html);
+      const height = m.blockSize(el);
+      el?.remove();
+      if (!height || height > m.bodySize - 1) return false;
+    }
+    if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+    page.span = halves[0];
+    page.spread = 'left';
+    startPage(false);
+    page.span = halves[1];
+    page.spread = 'right';
+    startPage(false);
+    return true;
+  };
+  const placeTrackFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    if (!b.tracks) return false;
+    const grid = m.modularGrid;
+    const rect = grid?.ok ? moduleSpanRect(grid.grid.tracks, b.tracks) : undefined;
+    const fallback = () => {
+      warnings.push(`「${c.title}」指定圖像軌道無法套用；保留原正文圖像。`);
+      return false;
+    };
+    if (!rect || page.kind !== 'body' || spanQueue.length || deferred.length || blockNoteIds(b).length) return fallback();
+    const raw = sliceOf(b, 0, Infinity, false, false);
+    const html = `<div class="ip-module-band"><div class="ip-module-figure" data-track-start="${b.tracks.start + 1}" data-track-count="${b.tracks.count}" style="grid-column:${b.tracks.start + 1} / span ${b.tracks.count};--span-image-width:${b.width ?? 100}%">${raw.html}</div></div>`;
+    const probe = m.append(m.span, html);
+    const height = m.blockSize(probe);
+    probe?.remove();
+    if (!height || height > m.bodySize - m.lineH * 3) return fallback();
+    // Keep manuscript order rather than queueing the figure past later text.
+    if (!pageEmpty() || page.span) startPage(false);
+    page.span = html;
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+    return true;
+  };
+
   const placeSplittable = (b: Block) => {
     const n = blockUnits(b);
     let from = 0;
@@ -708,6 +1130,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     while (from < n && guard++ < 5000) {
       const whole = sliceOf(b, from, n, cont, false);
       if (tryPlace(whole)) return;
+      // Keep a bibliography entry intact when it can fit an ordinary fresh
+      // frame. Very long entries still use the ordinary lossless splitter.
+      if(!cont && b.type==='para' && b.role==='ref' && !frameEmpty() && !blockNoteIds(b).length && measureHeight(whole).height <= m.bodySize-m.lineH){
+        nextFrame();
+        if(tryPlace(sliceOf(b,from,n,cont,false)))return;
+      }
       // 二分搜尋最多放得下幾個單位
       let lo = 0;
       let hi = n - from - 1;
@@ -770,7 +1198,134 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   if (masterOpening && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
+  const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
+    if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
+        blockNoteIds(b).length || deferred.length || spanQueue.length) return false;
+    const labels = en ? ['Source','Translation'] : layout.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
+    const continued = en ? ' (continued)' : layout.script === 'tc' ? '（續）' : '（续）';
+    const makeSide = (runs: Run[], side: number, part: number, exhausted = false) =>
+      '<section class="ip-facing-text" data-facing-part="'+(part+1)+'"><p class="ip-parallel-label">'+labels[side]+(part?continued:'')+'</p>'+
+      (exhausted ? '<p class="ip-facing-empty">'+(en?'Text on this side has ended.':layout.script==='tc'?'本側文字已完。':'本侧文字已完。')+'</p>' :
+      '<p class="ip-facing-prose">'+runsHTML(runs,ctxFor([]).label,vertical,deco)+'</p>')+'</section>';
+    const fitsSide = (html: string) => {
+      const el = m.append(m.span,html);
+      const height = el?.getBoundingClientRect().height ?? 0;
+      const wide = !!el && mathOverflow(el,m.span);
+      el?.remove();
+      return height > 0 && height <= m.bodySize - 1 && !wide;
+    };
+    // Preflight every slice before modifying any pages; an indivisible oversized
+    // run or resource limit falls back without a partially committed pair.
+    const splitSide = (runs: Run[], side: number): string[] | undefined => {
+      const total = unitCount(runs);
+      const chunks: string[] = [];
+      const block: Block = { type:'para', runs };
+      let from = 0;
+      while (from < total) {
+        if (chunks.length >= 256) return;
+        const htmlFor = (count: number) => makeSide(sliceRuns(runs,from,from+count),side,chunks.length);
+        const remaining = total-from;
+        let count = remaining;
+        if (!fitsSide(htmlFor(count))) {
+          let lo=0, hi=remaining-1;
+          while (lo<hi) {
+            const mid=Math.ceil((lo+hi)/2);
+            if(fitsSide(htmlFor(mid)))lo=mid;
+            else hi=mid-1;
+          }
+          if(!lo)return;
+          count=adjustBreak(block,from,lo);
+          if(!fitsSide(htmlFor(count)))return;
+        }
+        chunks.push(htmlFor(count));
+        from+=count;
+      }
+      return chunks.length ? chunks : undefined;
+    };
+    const source = splitSide(b.left,0), translation = splitSide(b.right,1);
+    if (!source || !translation) return false;
+    const count = Math.max(source.length,translation.length);
+    if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+    for (let i=0;i<count;i++) {
+      page.span = source[i] ?? makeSide([],0,i,true);
+      page.facing = 'source';
+      startPage(false);
+      page.span = translation[i] ?? makeSide([],1,i,true);
+      page.facing = 'translation';
+      startPage(false);
+    }
+    return true;
+  };
+  const placeParallel = (b: Extract<Block, { type: 'parallel' }>) => {
+    if (b.facing && placeFacing(b)) return;
+    if (b.facing) warnings.push(`「${c.title}」對頁內容無法安全同步續排；改用同頁對照或順序接排。`);
+    // First pilot: full-width paired paragraphs, each pair kept together.
+    // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
+    // pairs remain in normal splittable reading order rather than clipping.
+    const eligible = layout.template === 'psg-comparative' && cols === 2 && !vertical && c.kind === 'body' && !c.part
+      && !blockNoteIds(b).length && !deferred.length && !spanQueue.length;
+    if (eligible) {
+      const html = '<div class="ip-parallel-band">' + sliceOf(b, 0, Infinity, false, false).html + '</div>';
+      const probe = m.append(m.span, html);
+      const height = m.blockSize(probe);
+      probe?.remove();
+      if (height > 0 && height <= m.bodySize - m.lineH * 3) {
+        if (page.kind !== 'body' || !pageEmpty() || (page.span && !page.span.startsWith('<div class="ip-parallel-band">'))) startPage(false);
+        const trial = m.append(m.span, html);
+        const total = m.span.getBoundingClientRect().height;
+        trial?.remove();
+        if (total > m.bodySize - m.lineH * 3 && page.span) startPage(false);
+        page.span = (page.span ?? '') + html;
+        m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+        return;
+      }
+    }
+    warnings.push(`「${c.title}」對照段落無法同頁並排，改為原文、譯文順序接排。`);
+    const labels = en ? ['Source: ', 'Translation: '] : layout.script === 'tc' ? ['原文：', '譯文：'] : ['原文：', '译文：'];
+    [b.left, b.right].forEach((runs, j) => placeSplittable({ type: 'para', runs: [{ t: labels[j]! }, ...runs] }));
+  };
+  const placeDiagram = (b: Extract<Block,{type:'diagram'}>) => {
+    // Measure a full-width page-top band, avoiding unreadably small SVG text
+    // in narrow columns. Preserve all nodes/edges as prose if it cannot fit.
+    const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=110&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+      const html=sliceOf(b,0,Infinity,false,false).html;
+      const probe=m.append(m.span,html);
+      const h=m.blockSize(probe);
+      probe?.remove();
+      if(h>0&&h<=m.bodySize-m.lineH*3){
+        if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
+        page.span=html;
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        return;
+      }
+    }
+    warnings.push('「'+c.title+'」研究路徑圖空間或配置不足，改用完整文字路徑表述。');
+    placeSplittable({type:'para',runs:[{t:(b.label??'')+' '},...b.caption],...(b.id?{id:b.id}:{})});
+    for(const line of diagramText(b.graph))placeSplittable({type:'para',runs:[{t:line}]});
+  };
+  const placePlate = (b: Extract<Block,{type:'figure'}>) => {
+    const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=120&&findImage(images,b.src)&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+      const html=sliceOf(b,0,Infinity,false,false).html;
+      const probe=m.append(m.span,html);
+      const h=m.blockSize(probe);
+      probe?.remove();
+      if(h>0&&h<=m.bodySize-m.lineH*3){
+        if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
+        page.span=html;
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        return;
+      }
+    }
+    warnings.push('「'+c.title+'」圖版聯合排印空間或配置不足，依原順序排印圖像與著錄。');
+    placeAtom({...b,record:undefined},false);
+    for(const [key,value] of b.record!.rows)placeSplittable({type:'para',runs:[...key,{t:'：'},...value]});
+  };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    if(b.type==='figure'&&b.record){placePlate(b);return;}
+    if(b.type==='diagram'){placeDiagram(b);return;}
+    if (b.type === 'parallel') { placeParallel(b); return; }
     if (b.type === 'pagebreak') {
       // 頁首的跨欄表也算本頁內容（章首標題不算）
       if (b.force || !pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
@@ -800,11 +1355,35 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
       return;
     }
+    if(b.type==='figure'&&b.editorialGroup!==undefined&&(b.spread||b.tracks))warnings.push('「'+c.title+'」學術區塊內圖像保留正文順序，不使用獨立跨頁或跨軌浮動。');
+    if (b.type === 'figure' && b.spread && b.editorialGroup===undefined) {
+      if (placeSpreadFigure(b)) return;
+      warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
+    }
+    if (b.type === 'figure' && b.tracks && b.editorialGroup===undefined && placeTrackFigure(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);
   };
   for (let i = 0; i < c.blocks.length; i++) {
+    const group = page.caseRail && m.aside ? caseGroup(c.blocks, i) : undefined;
+    if (group && page.aside && m.aside) {
+      const ref = 'case-' + c.id + '-' + i;
+      const label = en ? 'See sidebar' : layout.script === 'tc' ? '見側欄' : '见侧栏';
+      const text = group.map(b => blockHTML(b, ctxFor([]))).join('');
+      const html = `<section class="ip-aside-block" id="${esc(ref)}">${text}</section>`;
+      const el = m.append(m.aside, html);
+      // Leave a real in-flow anchor at the manuscript position. If the entire
+      // box and anchor do not fit together, keep the original box in body flow.
+      if (el && m.fits(fi) && tryPlace({html: `<p class="ip-case-anchor"><a href="#${esc(ref)}">${label} ↗</a></p>`, noteIds: []})) {
+        page.aside.push(html);
+        i += group.length - 1;
+        yield;
+        continue;
+      }
+      el?.remove();
+      warnings.push(`「${c.title}」第 ${pages.length} 頁案例側欄空間不足，保留正文區塊。`);
+    }
     place(c.blocks[i]!, i, c.blocks);
     yield;
   }
@@ -823,6 +1402,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     ];
     tail.forEach((b, i) => place(b, i, tail, false));
   }
+  // A facing pair opens a fresh body page for following material; do not retain
+  // that placeholder when the pair is the last content of the chapter.
+  const last = pages[pages.length - 1];
+  if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && (pages[pages.length - 2]?.facing === 'translation' || pages[pages.length - 2]?.spread === 'right')) pages.pop();
+  flushNotePages();
   return { pages, headings, warnings };
 }
 
@@ -870,6 +1454,7 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
       }
       const fits = !els.length || m.fits(fi);
       if (fits || before === 0) {
+        if(!fits)page.overflow=true;
         page.frames[fi]!.push(batch[0]!.html);
         i++;
         if (!fits && i < list.length) next();
@@ -889,7 +1474,7 @@ export function flowAtoms(m: Measurer, firstKind: PageKind, restKind: PageKind, 
       continue;
     }
     // 欄是空的時，第一條放不下也照放（不然永遠排不完）
-    if (k === 0 && before === 0) k = 1;
+    if (k === 0 && before === 0) {k = 1;page.overflow=true;}
     // 上一批最後一條是分組標題、這一批第一條就放不下：標題一起移到下一欄
     else if (k === 0 && before > 1 && list[i - 1]?.keep) {
       els[0]!.previousElementSibling?.remove();

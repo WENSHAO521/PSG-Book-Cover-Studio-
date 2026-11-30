@@ -1,3 +1,4 @@
+import { diagramSVG, diagramText } from './researchDiagram';
 import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
@@ -395,7 +396,8 @@ export function blockUnits(b: Block): number {
 }
 
 export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
-  if (b.type === 'para') return noteIds(sliceRuns(b.runs, from, to));
+  if (b.type === 'parallel') return [...noteIds(b.left), ...noteIds(b.right)];
+  if (b.type === 'para') return [...(from === 0 && b.box?.first ? noteIds(b.box.title ?? []) : []), ...noteIds(sliceRuns(b.runs, from, to))];
   if (b.type === 'table') {
     const ids = from === 0 ? noteIds(b.caption) : [];
     if (b.head && from === 0) for (const c of b.head) ids.push(...noteIds(c));
@@ -403,7 +405,8 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
     if (to >= b.rows.length) for (const n of b.note ?? []) ids.push(...noteIds(n));
     return ids;
   }
-  if (b.type === 'figure') return noteIds(b.caption);
+  if (b.type === 'figure') return [...noteIds(b.caption),...(b.record?.rows.flatMap(row=>row.flatMap(noteIds))??[])];
+  if (b.type === 'diagram') return noteIds(b.caption);
   return [];
 }
 
@@ -411,8 +414,31 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
  * 區塊（或區塊的一段）的 HTML。from/to 為單位範圍；cont 表示接續上一頁（段落不縮排、清單不重複符號、表格標「續」）；
  * split 表示這段之後還有下文（兩端對齊時最後一行也撐滿）。
  */
+export function plateRecordHTML(b: Extract<Block,{type:'figure'}>,ctx: RenderCtx,image: string): string {
+  const record=b.record;
+  if(!record)return image;
+  return '<section class="ip-plate ip-plate-'+record.kind+'"'+(b.id?' id="'+esc(b.id)+'"':'')+'>'+image+'<dl class="ip-plate-record">'+record.rows.map(([key,value])=>'<div><dt>'+runsHTML(key,ctx.label,ctx.vertical,ctx.deco)+'</dt><dd>'+runsHTML(value,ctx.label,ctx.vertical,ctx.deco)+'</dd></div>').join('')+'</dl></section>';
+}
+
+export function mixedBoxHTML(b: Block, html: string): string {
+  if(b.editorialGroup===undefined||!b.editorialKind||!['table','figure','math','code','rule'].includes(b.type))return html;
+  return '<div class="ip-box-mixed ip-box-mixed-'+b.editorialKind+'" data-editorial-group="'+b.editorialGroup+'">'+html+'</div>';
+}
+
 export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
+  if(b.editorialGroup!==undefined&&b.editorialKind&&['table','figure','math','code','rule'].includes(b.type)){
+    return mixedBoxHTML(b,blockHTML({...b,editorialGroup:undefined},ctx,from,to,cont,split));
+  }
   switch (b.type) {
+    case 'parallel': {
+      const labels = ctx.en ? ['Source','Translation'] : ctx.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
+      return '<div class="ip-parallel-pair">' + [b.left,b.right].map((runs,i) =>
+        '<section class="ip-parallel-side"><p class="ip-parallel-label">' + labels[i] + '</p><p class="ip-parallel-text">' + runsHTML(runs,ctx.label,ctx.vertical,ctx.deco) + '</p></section>').join('') + '</div>';
+    }
+    case 'diagram': {
+      const cap='<figcaption>'+(b.label?'<span class="ip-cl">'+esc(b.label)+'</span>':'')+runsHTML(b.caption,ctx.label,ctx.vertical,ctx.deco)+'</figcaption>';
+      return '<figure class="ip-fig ip-research-diagram"'+(b.id?' id="'+esc(b.id)+'"':'')+'>'+diagramSVG(b.graph)+cap+'<ol class="ip-model-legend">'+diagramText(b.graph).slice(b.graph.nodes.length).map(line=>'<li>'+esc(line.replace(/^\d+\. /,''))+'</li>').join('')+'</ol></figure>';
+    }
     case 'math':
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
@@ -428,31 +454,40 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
       if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true"><br></p>`;
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
-      const mk = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>`
-        : b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      return `<p class="${cls.join(' ')}"${style}>${mk}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
+      const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
+      const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
+      return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
+      if(b.record){
+        const image=blockHTML({...b,record:undefined,id:undefined},ctx);
+        return plateRecordHTML(b,ctx,image);
+      }
       const img = findImage(ctx.images, b.src);
       const cap = b.caption.length || b.label || b.credits?.length
         ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}${rightsCreditHTML(b.credits)}</figcaption>`
         : '';
       const w = b.width ?? 100;
-      if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
+      if (!img) return `<figure class="ip-fig is-missing"${b.id ? ` id="${esc(b.id)}"` : ''}><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
       const ratio = img.width / img.height;
       if (ctx.vertical) {
         // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
-        return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
+        return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
       }
       // 寬度不超過版心，高度不超過欄高的 72%
-      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+      return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
     case 'table': {
       const rows = b.rows.slice(from, to);
       const { short, longMin } = tableColumnWidths(b, ctx.tableMeasure);
       // 短欄：放得下的格子整格不換行；欄寬被縮過時，放不下的格子給最小寬度，至少兩個字一行。長欄給最小寬度。
       // 最小寬度放在格內的區塊上（表格格子本身的 min-width 瀏覽器不理會）
-      const cell = (tag: 'th' | 'td', k: number, c: Run[], html: string) => {
+      const cell = (tag: 'th' | 'td', k: number, c: Run[], html: string, rowHeader = false) => {
+        if (b.structured && !ctx.vertical) {
+          const element = rowHeader ? 'th' : tag;
+          const scope = element === 'th' ? ` scope="${rowHeader?'row':'col'}"` : '';
+          return `<${element}${scope}>${html}</${element}>`;
+        }
         const t = short[k];
         const fit = t != null && cellWidth(c) <= t + 0.01;
         const min = t == null ? longMin : fit ? 0 : t;
@@ -467,14 +502,14 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
       const head = b.head ? `<thead><tr>${b.head.map((c, k) => cell('th', k, c, runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco))).join('')}</tr></thead>` : '';
-      const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco))).join('')}</tr>`).join('');
+      const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco), !!b.structured && k===0)).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       // 表注只排在表格最後一段的下面
       const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';
-      return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
+      return `<div class="ip-tbl${b.structured ? ` ip-structured-${b.structured}` : ''}"${b.id && from === 0 ? ` id="${esc(b.id)}"` : ''}>${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
     }
     case 'code':
       return `<pre class="ip-code${cont ? ' ip-cont' : ''}">${esc(b.lines.slice(from, to).join('\n'))}</pre>`;

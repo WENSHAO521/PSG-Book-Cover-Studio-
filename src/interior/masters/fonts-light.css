@@ -1,0 +1,6 @@
+/* 由排版量測器以獨立字族載入，保留既有 Noto Serif SC 字重行為。 */
+@import '@fontsource/noto-serif-sc/300.css';
+@import '@fontsource/noto-serif-sc/400.css';
+@import '@fontsource/noto-serif-sc/500.css';
+@import '@fontsource/noto-serif-sc/700.css';
+@import '@fontsource/noto-serif-sc/900.css';

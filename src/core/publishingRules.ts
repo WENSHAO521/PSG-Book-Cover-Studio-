@@ -2,7 +2,7 @@ import { usesMasterOpening } from '../interior/engine';
 import { hasOpeningArt } from '../interior/masters';
 import { chapterRole } from './structure';
 import { parseChapter } from '../interior/markdown';
-import { findImage } from './interior';
+import { findImage, specialChapterRole, splitOwnNumber } from './interior';
 import type { Colophon, Interior, PublicationLanguage } from './types';
 
 type Labels = Record<PublicationLanguage, string>;
@@ -181,11 +181,12 @@ export function linkedRightsErrors(col: Colophon, interior: Interior, medium: Pu
       const layout = interior.layout;
       const art = layout.art;
       const openingImageId = medium === 'print' && art?.mode === 'custom'
-        && usesMasterOpening(layout) && hasOpeningArt(layout.template) ? art.imageId : undefined;
+        && layout.chapterOpening !== 'inline' && usesMasterOpening(layout) && hasOpeningArt(layout.template) ? art.imageId : undefined;
       for (const source of interior.chapters) {
         if (source.volume !== volume) continue;
-        if (openingImageId && source.kind === 'body' && chapterRole(source) !== 'part') usedImages.add(openingImageId);
-        for (const block of parseChapter(source.md).blocks) {
+        const parsed = parseChapter(source.md);
+        if (openingImageId && source.kind === 'body' && chapterRole(source) !== 'part' && (splitOwnNumber(parsed.titleText) || !specialChapterRole(parsed.titleText))) usedImages.add(openingImageId);
+        for (const block of parsed.blocks) {
           if (block.type !== 'figure') continue;
           const image = findImage(interior.images, block.src);
           if (image) usedImages.add(image.id);
