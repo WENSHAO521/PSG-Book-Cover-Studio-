@@ -379,6 +379,8 @@ export interface InteriorLayout {
   columns: 1 | 2;
   /** 每章從右頁（奇數頁）開始 */
   chapterRecto: boolean;
+  /** 新版母版章首：獨立圖版頁（預設）或章題與正文同頁。 */
+  chapterOpening?: 'dedicated' | 'inline';
   chapterNumbering: ChapterNumbering;
   /** 正文小標自動編號：第一節、一、（一） */
   headingNumbers: boolean;
