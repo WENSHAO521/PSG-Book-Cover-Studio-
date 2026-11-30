@@ -44,3 +44,70 @@ test('legacy introduction starts main folios in both writing directions and cont
     expect(r.bodyStart&&r.introUnnumbered&&r.mapping&&r.tocIncludesIntro&&r.recto).toBe(true);
   }
 });
+
+test('A01 4.2 uses one semantic heading hierarchy for front, main and back matter', async ({page},info)=>{
+  test.setTimeout(180000);
+  await page.goto('/masters/?master=psg-wenheng');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  const modes=[{direction:'horizontal',columns:1},{direction:'horizontal',columns:2},{direction:'vertical',columns:1}] as const;
+  for(const mode of modes){
+    const rows=await page.evaluate(async({mode,engineURL,coreURL,composeURL,projectURL})=>{
+      const {Measurer,loadFonts,prepareChapter,paginateChapter,bookClass,bookVars,bookLang}=(await import(engineURL)) as typeof import('../src/interior/engine');
+      const {layoutFor,parseInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
+      const {composeVolume,pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
+      const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
+      const cases=[
+        ['foreword','序言','front'],['preface','前言','front'],['editor-note','凡例','front'],['dedication','獻詞','front'],
+        ['introduction','導論','body'],['part-intro','編首語','body'],['conclusion','結語','body'],
+        ['appendix','附錄 A','back'],['bibliography','參考文獻','back'],['notes','注釋','back'],['glossary','術語表','back'],
+        ['index','索引','back'],['afterword','後記','back'],['acknowledgements','致謝','back'],
+      ] as const;
+      const layout={...layoutFor('psg-wenheng','tc'),...mode,chapterRecto:false,folioStyle:'arabic'};
+      const interior=parseInterior({layout,chapters:cases.map(([id,title,kind])=>({id,kind,md:'# '+title+'\n\n本頁原稿文字。',volume:0,kindManual:true}))},'tc',1)!;
+      const chapters=interior.chapters.map(c=>prepareChapter(c,0,interior.layout,[]));
+      await loadFonts(interior.layout,chapters.map(c=>c.text).join(''));
+      const size={width:170,height:240},m=new Measurer(interior.layout,size);
+      try{
+        const layouts=new Map(chapters.map(c=>[c.id,paginateChapter(c,m,interior.layout,[])]));
+        const vol=composeVolume({project:createProject('blank'),interior,volume:0,chapters,layouts,startPage:1,measurer:m});
+        const root=document.createElement('div');
+        root.id='wenheng-matter-proof';
+        root.className=bookClass(interior.layout);
+        root.lang=bookLang(interior.layout);
+        root.style.cssText='position:relative;background:white;display:flex;flex-wrap:wrap;width:max-content;';
+        for(const [key,value] of Object.entries(bookVars(interior.layout,size)))root.style.setProperty(key,value);
+        document.getElementById(root.id)?.remove();
+        document.body.append(root);
+        const result=[];
+        for(const [id] of cases){
+          const i=vol.chapterStart[id]!,p=vol.pages[i]!;
+          const wrapper=document.createElement('div');
+          wrapper.innerHTML=pageHTML(p,i);
+          const leaf=wrapper.firstElementChild as HTMLElement;
+          root.append(leaf);
+          const heading=leaf.querySelector<HTMLElement>('.ip-chead')!,title=heading.querySelector<HTMLElement>('.ip-ctitle')!;
+          const st=getComputedStyle(title),headStyle=getComputedStyle(heading);
+          const b=leaf.getBoundingClientRect(),h=heading.getBoundingClientRect();
+          result.push({id,role:heading.classList.contains('matter-'+id),font:parseFloat(st.fontSize),weight:Number(st.fontWeight),align:headStyle.textAlign,body:leaf.querySelector('.ip-frame')?.textContent?.includes('本頁原稿文字。'),art:!!leaf.querySelector('.psg-art'),num:!!heading.querySelector('.ip-cnum'),inside:h.left>=b.left-1&&h.right<=b.right+1&&h.top>=b.top-1&&h.bottom<=b.bottom+1,overflow:!!p.overflow,folio:p.folio,mapping:vol.contents.filter(e=>e.chapter===id).every(e=>vol.pages[e.page]?.folio===e.folio)});
+        }
+        return result;
+      }finally{m.destroy();}
+    },{mode,engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
+    expect(rows).toHaveLength(14);
+    for(const row of rows){
+      expect(row.role,row.id).toBe(true);
+      expect(row.font,row.id).toBeCloseTo((row.id==='part-intro'?18:23)*96/72,1);
+      expect(row.weight,row.id).toBe(700);
+      expect(row.body&&row.inside&&row.mapping,row.id).toBe(true);
+      expect(row.art||row.num||row.overflow,row.id).toBe(false);
+      if(['preface','foreword','afterword','acknowledgements'].includes(row.id))expect(row.align,row.id).toBe('center');
+      if(['introduction','conclusion','bibliography','appendix'].includes(row.id))expect(row.align,row.id).toMatch(/^(start|left)$/);
+    }
+    expect(rows.find(r=>r.id==='preface')?.folio).toMatch(/^[ivxlcdm]+$/i);
+    expect(rows.find(r=>r.id==='introduction')?.folio).toBe('1');
+    await info.attach('wenheng42-matter-'+mode.direction+'-'+mode.columns+'.json',{body:JSON.stringify(rows,null,2),contentType:'application/json'});
+    for(const id of ['preface','introduction','bibliography','afterword']){
+      await page.locator('#wenheng-matter-proof .ip-page[data-chapter="'+id+'"]').screenshot({path:info.outputPath('wenheng42-'+mode.direction+'-'+mode.columns+'-'+id+'.png')});
+    }
+  }
+});

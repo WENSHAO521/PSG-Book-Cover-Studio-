@@ -100,3 +100,51 @@
 .ip-book.wenheng-42.tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-opening,.kind-toc,.kind-toc-first,.kind-index,.kind-index-first) > .ip-folio::before {content:'';display:block;flex:none;width:6mm;height:.4pt;background:var(--accent);border:0;clip-path:none;}
 .ip-book.wenheng-42.tpl-psg-wenheng.folio-bottom-outer .is-verso > .ip-folio,.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-recto > .ip-folio {flex-direction:row-reverse;}
 .ip-book.wenheng-42.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-verso > .ip-folio {flex-direction:row;}
+
+/* A01 4.2 whole-book matter hierarchy. Use the semantic role emitted by
+ * chapterHeadHTML; front/back classification and folio mapping stay in compose.
+ * A matter opening remains in flow and never invokes chapter artwork. */
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead[class*="matter-"],
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-index-first .ip-chead.kind-index {
+  position:relative;inset:auto;margin:0 0 5mm;padding:10mm 0 6mm;
+  border:0;box-shadow:none;background:none;text-align:center;color:var(--ink);
+}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead[class*="matter-"] .ip-ctitle,
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-index-first .ip-chead.kind-index .ip-ctitle {
+  display:block;min-width:0;margin:0;padding:0;border:0;
+  font:700 23pt/1.46 var(--f-body);letter-spacing:.035em;
+  color:var(--ink);line-break:strict;overflow-wrap:break-word;text-wrap:balance;
+}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead:is(.matter-preface,.matter-foreword,.matter-afterword,.matter-acknowledgements) {
+  padding-block-start:14mm;
+}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead[class*="matter-"] .ip-corn {
+  display:block;width:12mm;margin:4mm auto 0;border:0;border-top:.45pt solid var(--accent);
+}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead:is(.matter-introduction,.matter-conclusion,.matter-part-intro,.matter-appendix,.matter-bibliography,.matter-index,.matter-notes,.matter-glossary),
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-index-first .ip-chead.kind-index {
+  padding:8mm 0 6mm;text-align:start;border-bottom:.45pt solid var(--wh-rule);
+}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead:is(.matter-introduction,.matter-conclusion,.matter-part-intro,.matter-appendix,.matter-bibliography,.matter-index,.matter-notes,.matter-glossary) .ip-corn,
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-index-first .ip-chead.kind-index .ip-corn {display:none;}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.matter-part-intro .ip-ctitle {font-size:18pt;}
+/* In-flow part with preface on the same leaf uses the current part hierarchy. */
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-part .ip-ctitle {font:700 29pt/1.5 var(--f-body);letter-spacing:.035em;}
+.ip-book.wenheng-42.tpl-psg-wenheng:not(.is-vertical) .kind-opening:not(.has-deco) .ip-chead.kind-part .ip-cnum {font:600 15pt/1.5 var(--f-body);color:var(--accent);letter-spacing:.045em;}
+.ip-book.wenheng-42.tpl-psg-wenheng .kind-opening:has(.kind-part) .ip-frame > .ip-p:where(:not(.ip-ref,.ip-quote,.ip-box,.ip-endnote,.ip-blank,.ip-li,.ip-center,.ip-right,.ip-epigraph)) {font-size:var(--fs);}
+/* Right-bound vertical books use logical inline/block directions, not
+ * horizontal padding or a horizontal decorative header. */
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-opening:not(.has-deco) .ip-chead[class*="matter-"],
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-index-first .ip-chead.kind-index {
+  position:relative;inset:auto;margin:0;margin-block-end:5mm;
+  padding:0;padding-inline-start:8mm;padding-block-end:4mm;
+  border:0;border-block-end:.45pt solid var(--wh-rule);text-align:start;
+}
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-opening:not(.has-deco) .ip-chead[class*="matter-"] .ip-ctitle,
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-index-first .ip-chead.kind-index .ip-ctitle {
+  font:700 23pt/1.46 var(--f-body);letter-spacing:.06em;color:var(--ink);
+}
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-opening:not(.has-deco) .ip-chead.matter-part-intro .ip-ctitle {font-size:18pt;}
+.ip-book.wenheng-42.tpl-psg-wenheng.is-vertical .kind-opening:not(.has-deco) .ip-chead:is(.matter-preface,.matter-foreword,.matter-afterword,.matter-acknowledgements,.matter-editor-note,.matter-dedication) {text-align:center;}
+/* Generated index and explicit index manuscript share the book's typography. */
+.ip-book.wenheng-42.tpl-psg-wenheng :is(.kind-index,.kind-index-first) .ip-frame {font-family:var(--f-body);font-size:9.5pt;line-height:1.6;}
