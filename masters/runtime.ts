@@ -66,6 +66,7 @@ app.innerHTML = `<div class="proof-layout">
       <label><input type="checkbox" id="nodeco"> 關閉插畫</label>
       <label><input type="checkbox" id="actual"> 原尺寸（100%）</label>
       <label><input type="checkbox" id="audit"> 全頁型驗收稿</label>
+      <label for="proof-compare">對照母版</label><select id="proof-compare" aria-label="對照母版"><option value="">不對照</option>${SERIES.map(series=>`<optgroup label="${esc(series.name)}">${CATALOG.filter(c=>c.series===series.id).map(c=>`<option value="${c.id}">${String(c.no).padStart(2,"0")} ${esc(c.name)} · ${esc(c.en)}</option>`).join("")}</optgroup>`).join("")}</select>
     </div>
     <div id="proof-summary"></div>
     <div id="proof-status" role="status" aria-live="polite"></div>
@@ -79,6 +80,20 @@ const status = document.querySelector<HTMLElement>('#proof-status')!;
 const checked = (id: string) => (document.querySelector<HTMLInputElement>('#' + id)!).checked;
 const focus = document.querySelector<HTMLSelectElement>('#proof-focus')!;
 const count = document.querySelector<HTMLElement>('#proof-count')!;
+const compare = document.querySelector<HTMLSelectElement>('#proof-compare')!;
+compare.value=CATALOG.some(c=>c.id===query.get('compare'))?query.get('compare')!:'';
+compare.addEventListener('change',()=>void renderProof());
+let priorUniform: boolean|undefined;
+function syncCompare() {
+  const uniform=document.querySelector<HTMLInputElement>('#uniform')!;
+  if(compare.value){
+    if(priorUniform===undefined)priorUniform=uniform.checked;
+    uniform.checked=true;uniform.disabled=true;
+  }else{
+    if(priorUniform!==undefined)uniform.checked=priorUniform;
+    priorUniform=undefined;uniform.disabled=false;
+  }
+}
 const pageFilters = [
   ['all','所有頁面'],['opening','章首／編首'],['body','普通正文'],['toc','目錄'],
   ['figure','圖版'],['table','表格'],['notes','注釋'],['front','扉頁與版權頁'],
@@ -117,6 +132,13 @@ function applyFocus() {
     const n=value==='all'?cards.length:cards.filter(c=>(c.dataset.proofTags??'').split(' ').includes(value)).length;
     const option=Array.from(focus.options).find(o=>o.value===value)!;
     option.textContent=label+'（'+n+'）';
+  }
+  for(const lane of output.querySelectorAll<HTMLElement>('.proof-lane')){
+    const leaves=Array.from(lane.querySelectorAll<HTMLElement>('.proof-page'));
+    const n=leaves.filter(c=>!c.hidden).length;
+    let label=lane.querySelector<HTMLElement>('.proof-lane-count');
+    if(!label){label=document.createElement('p');label.className='proof-lane-count';lane.querySelector('.proof-lane-title')?.after(label);}
+    label.textContent='顯示 '+n+' / '+leaves.length+' 張'+(n?'':'；無此頁型');
   }
   count.textContent=cards.length?('顯示 '+visible+' / '+cards.length+' 張'+(visible>matched?'（含完整對頁）':'')+(matched===0?'；此校樣沒有該頁型':'')):'';
 }
@@ -159,13 +181,26 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
     } else { spread = undefined; book.append(card); }
   }
   target.replaceChildren(book);
-  applyFocus();
 }
 async function renderProof() {
   const current = ++ticket;
   delete output.dataset.master;
   delete document.body.dataset.ready;
-  const master = CATALOG.find(c => c.id === selected)!;
+  syncCompare();
+  const primary = CATALOG.find(c => c.id === selected)!;
+  const secondary=CATALOG.find(c=>c.id===compare.value);
+  const comparing=!!secondary;
+  const masters=secondary?[primary,secondary]:[primary];
+  output.classList.toggle('proof-comparing',comparing);
+  delete output.dataset.compare;
+  summary.replaceChildren();
+  output.replaceChildren();
+  applyFocus();
+  status.textContent='正在使用正式組版引擎生成校樣…';
+  const panes:HTMLElement[]=[];
+  const reports:string[]=[];
+  for(const master of masters){
+    if(current!==ticket)return;
   const spec = SPECS[master.id];
   if (!spec) { status.textContent = '缺少母版規格'; return; }
   document.querySelectorAll<HTMLButtonElement>('[data-master]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.master === selected)));
@@ -178,18 +213,18 @@ async function renderProof() {
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const gridLabel = modular?.ok ? '十二軌道（8＋4）' : modular ? '等寬雙欄（開本不足）' : asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
-  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
-  output.replaceChildren();
-  applyFocus();
-  status.textContent = '正在使用正式組版引擎生成校樣…';
+  const description=document.createElement('section');
+  description.className='proof-master-description';
+  description.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
+  summary.append(description);
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
-  const useSpread = ['psg-maritime','psg-creative-arts'].includes(master.id);
+  const useSpread = !comparing && ['psg-maritime','psg-creative-arts'].includes(master.id);
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
   const images = (useSpread || checked('audit') || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
   const auditSample = checked('audit') ? '\n\n## 圖版與索引校樣\n\n[[制度]]與[[出版]]為索引測試詞。\n\n![統一圖版（合成圖形，非實證資料）](proof-spread.svg){width=75%}\n\n圖版後正文完整性檢核。' : '';
-  const chapter = createChapter(sample + auditSample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + auditSample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (!comparing && master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const defaults=defaultInterior('tc');
   const interior = { ...defaults, layout, chapters: [chapter], images, front: {...defaults.front,...(query.has('titles')||checked('audit')?{halfTitle:true,seriesTitle:'學術出版校樣叢書'}:{})} };
   const prepared = prepareChapter(chapter, 1, layout, images);
@@ -202,9 +237,20 @@ async function renderProof() {
     if (!result || current !== ticket) return;
     const volume = composeVolume({ project: createProject('blank'), interior, volume: 0, chapters: [prepared], layouts: new Map([[chapter.id, result]]), startPage: 1, measurer, ...(checked('audit')?{index:{include:true,refs:[]}}:{}) });
     if (current !== ticket) return;
-    renderBook(layout, size, volume.pages, output);
-    applyView();
-    status.textContent = (master.id === 'psg-comparative' ? '含專項對照文本校樣 · ' : '') + '正式組版完成 · ' + volume.pages.length + ' 張（含未顯示書前頁） · ' + volume.warnings.length + ' 項排版提示';
+    const pane=document.createElement('section');
+    pane.className='proof-lane';
+    pane.dataset.proofMaster=master.id;
+    pane.dataset.trim=size.width+'x'+size.height;
+    pane.dataset.fixture=comparing?'shared':master.id;
+    const content=document.createElement('div');
+    content.className='proof-lane-content';
+    renderBook(layout,size,volume.pages,content);
+    const title=document.createElement('h3');
+    title.className='proof-lane-title';
+    title.textContent=master.name+' · '+master.en+' · '+volume.pages.length+' 張';
+    pane.append(title,content);
+    panes.push(pane);
+    reports.push(master.name+'：'+volume.pages.length+' 張（含未顯示書前頁），'+volume.warnings.length+' 項排版提示');
     if (volume.warnings.length) {
       const notes = document.createElement('details');
       const label = document.createElement('summary');
@@ -216,15 +262,30 @@ async function renderProof() {
         list.append(item);
       }
       notes.append(label, list);
-      status.append(notes);
+      pane.append(notes);
     }
-    output.dataset.master = master.id;
-    document.body.dataset.ready = '1';
+
   } catch (error) {
     if (current === ticket) status.textContent = '校樣生成失敗：' + String(error);
+    return;
   } finally {
     measurer?.destroy();
   }
+  }
+  if(current!==ticket)return;
+  if(comparing){
+    const note=document.createElement('p');
+    note.className='proof-comparison-note';
+    note.textContent='同稿 · 170 × 240 mm · 同縮放；專項跨頁素材不加入對照稿。各自實際分頁，不作逐頁內容對齊。';
+    summary.prepend(note);
+  }
+  output.replaceChildren(...panes);
+  applyView();
+  applyFocus();
+  status.textContent='正式組版完成 · '+reports.join('；');
+  output.dataset.master=primary.id;
+  if(secondary)output.dataset.compare=secondary.id;
+  document.body.dataset.ready='1';
 }
 app.addEventListener('click', event => {
   const button = (event.target as Element).closest<HTMLButtonElement>('button[data-master]');

@@ -37,3 +37,15 @@ body { margin: 0; }
 .proof-navigator select { font:inherit; color:inherit; background:#fff; border:1px solid #aaa39a; border-radius:4px; padding:6px 8px; }
 #proof-count { color:#6c6760; font-variant-numeric:tabular-nums; }
 .proof-page[hidden], .proof-facing-spread[hidden] { display:none!important; }
+
+/* R8.2 — equal physical scale with independent actual pagination. */
+.proof-toolbar select { font:inherit; max-width:100%; color:inherit; background:#fff; border:1px solid #aaa39a; border-radius:4px; padding:6px 8px; }
+.proof-lane { min-width:0; }
+.proof-lane-title { font:600 15px/1.5 'Noto Sans TC',sans-serif; margin:4px 0; }
+.proof-lane-count { font-size:12px; color:#635e58; margin:4px 0 12px; font-variant-numeric:tabular-nums; }
+.proof-lane-content { min-width:0; overflow-x:auto; }
+#proof-output.proof-comparing { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; align-items:start; }
+.proof-comparing .proof-lane { border:1px solid #d5d2cb; padding:10px; background:#f7f6f2; }
+.proof-comparing .proof-book { flex-direction:column; flex-wrap:nowrap; }
+.proof-comparison-note { padding:10px 0; border-bottom:1px solid #d5d2cb; }
+@media(max-width:680px){#proof-output.proof-comparing{grid-template-columns:repeat(2,minmax(280px,1fr));}}
