@@ -78,7 +78,8 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
   const onFocus = useFocusSelect(name);
   // 輸入中保留原始字串，像把 240 改成 300 時的「3」「30」不會被擋掉；離開欄位時再夾到合法範圍
   const [draft, setDraft] = useState<string | null>(null);
-  const input = useFrameInput(value, onChange, undefined, name.startsWith('layout.') ? 120 : 0);
+  const deferred = name.startsWith('layout.');
+  const input = useFrameInput(value, onChange, undefined, deferred ? 120 : 0);
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   return (
     <Field name={name} label={label} hint={hint}>
@@ -99,7 +100,10 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
             onChange={(e) => {
               setDraft(e.target.value);
               const v = e.target.valueAsNumber;
-              if (Number.isFinite(v) && v >= min && v <= max) input.update(v);
+              if (Number.isFinite(v) && v >= min && v <= max) {
+                if (deferred) input.update(v);
+                else onChange(v);
+              }
             }}
             onBlur={(e) => {
               const v = e.target.valueAsNumber;
