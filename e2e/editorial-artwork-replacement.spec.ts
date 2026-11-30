@@ -10,7 +10,7 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
     await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
     const opening=page.locator('#proof-output .proof-book .ip-page.has-deco').first();
     await expect(opening).toBeVisible();
-    const art=opening.locator('.psg-art[data-medium="'+(['dongya','hexu'].includes(id)?'css':'svg')+'"]').first();
+    const art=opening.locator('.psg-art[data-medium="'+(["qingxu","modian","yaji","boya-humanities","ink-landscape","hexu","dongya"].includes(id)?'css':'svg')+'"]').first();
     await expect(art).toBeVisible();
     if(id==='dongya'){
       const petals=art.locator('.rosette-petal');
@@ -24,6 +24,14 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
       const box=await art.locator('.ed-artwork-hexu-gate').boundingBox();
       expect(box?.width??0).toBeGreaterThan(10);
       expect(box?.height??0).toBeGreaterThan(10);
+    }else if(["qingxu","modian","yaji","boya-humanities","ink-landscape"].includes(id)){
+      const plate=art.locator('.ed-artwork');
+      await expect(plate).toBeVisible();
+      await expect(plate.locator('svg,img,canvas')).toHaveCount(0);
+      expect(await plate.locator(':scope > i').count(),id).toBeGreaterThan(4);
+      const box=await plate.boundingBox();
+      expect(box?.width??0,id).toBeGreaterThan(10);
+      expect(box?.height??0,id).toBeGreaterThan(10);
     }else{
     const result=await art.evaluate(el=>{
       const svg=el.querySelector('svg') as SVGSVGElement;
