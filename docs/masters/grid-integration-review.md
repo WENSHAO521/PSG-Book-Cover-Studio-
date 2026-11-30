@@ -17,3 +17,16 @@ Workflow 46331145634 completed retrieval of seven JPEGs but artifact upload fail
 | 49472 | 4000 × 2351 | 68363e6c5668d2e74f567c58d74cfcf911bf9d8542d83bfe8ac8af9a8c02b714 |
 
 No artifact was retained. Obtain images again via the source staging script or workflow after quota becomes available. Do not approve them automatically. CI #388 also found the old static gallery contract; the test now checks 48 selectable masters and real pagination instead of 192 hand-built spreads. All new integration changes remain subject to latest CI and human proof review.
+
+## R4 — real manuscript case rails
+
+Four declared aside masters now consume complete manuscript text boxes (case, exercise, summary, note, editor) through the existing fenced academic block syntax. A real inline reading anchor is inserted only when the entire case fits in the measured side rail; otherwise the original block remains in the main body and a warning is recorded. Mixed-content boxes and boxes with note references remain inline. Ordinary page footnotes retain the full-width bottom area. Mirroring and side widths use the same physical grid in measurement and HTML rendering; index scanning includes sidebar contents. Chapters without eligible cases do not reserve a sidebar. Chapters with cases reserve the rail on ordinary body pages, including pages without a case; per-page space reclamation, continuation of long boxes, image/table sidebars and inline vertical alignment remain future work. The reflow EPUB still presents blocks inline rather than a print-sized side rail.
+
+| Master | Rail | Gutter |
+| --- | ---: | ---: |
+| 觀察 | 50 mm | 6 mm |
+| 研修 | 52 mm | 6 mm |
+| 城市 | 50 mm | 6 mm |
+| 藝術文創 | 56 mm | 8 mm |
+
+The gallery fixture includes an explicitly marked sample case, shared across all masters; its example text is not automatically inserted into user manuscripts. Playwright checks all four side widths, mirrors, reading anchors, actual content, notes, and oversized-box fallback. Previous CI #407 passed typecheck, lint, unit tests and production build; its single E2E failure was the old gallery smoke assertion matching both chapter and contents titles. The selector now targets the opening page. Latest case integration and selector fix require CI.
