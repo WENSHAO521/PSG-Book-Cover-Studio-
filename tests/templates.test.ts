@@ -75,7 +75,7 @@ describe('PSG 編輯母版註冊表', () => {
   it('章首裝飾層：插畫按頁面百分比定位，大數字印本章章號', () => {
     const html = openingDecoHTML('psg-wenheng', 3);
     expect(html).toContain('data-art="A01-wenheng-landscape"');
-    expect(html).toMatch(/height:40%/);
+    expect(html).toContain('left:12%;right:12%;bottom:12%;height:35%');
     expect(openingDecoHTML('psg-lixing', 7)).toContain('>07<');
     expect(openingDecoHTML('psg-dunhuang', 1)).toContain('psg-bg');
   });
