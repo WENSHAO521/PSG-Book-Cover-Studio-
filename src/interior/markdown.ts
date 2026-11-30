@@ -743,7 +743,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const title=takeAnchor(plate[2]??'');
         const kind=/^(?:artwork-plate|藝術圖版|艺术图版)$/i.test(plate[1]!)?'artwork':'facsimile';
         const alt=fig[1]??'';
-        const caption=parseInline(title.text||fig[3]||alt,ctx);
+        const caption=parseInline(title.text ? [title.text,fig[3]].filter(Boolean).join(' — ') : fig[3]||alt,ctx);
         const id=title.id??attrAnchor(fig[4]);
         blocks.push({type:'figure',src:fig[2]!,caption,alt,width:figureWidth(fig[4]),...(id?{id}:{}),record:{kind,rows:rows.map(row=>[parseInline(row[0]!,ctx),parseInline(row[1]!,ctx)])}});
       }else{
