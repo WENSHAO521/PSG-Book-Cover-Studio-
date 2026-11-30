@@ -14,7 +14,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   const rows=await lanes.evaluateAll(nodes=>nodes.map(lane=>{
     const cards=Array.from(lane.querySelectorAll<HTMLElement>('.proof-page'));
     const tags=new Set(cards.flatMap(c=>(c.dataset.proofTags??'').split(' ')));
-    return {id:lane.getAttribute('data-proof-master'),trim:lane.getAttribute('data-trim'),fixture:lane.getAttribute('data-fixture'),total:Number(lane.getAttribute('data-total-pages')),warnings:Number(lane.getAttribute('data-warnings')),representatives:cards.length,tags:[...tags],indices:cards.map(c=>Number(c.dataset.proofIndex)),mapped:cards.every(c=>c.dataset.proofIndex===c.querySelector<HTMLElement>('.ip-page')?.dataset.index)};
+    return {id:lane.getAttribute('data-proof-master')??'',trim:lane.getAttribute('data-trim'),fixture:lane.getAttribute('data-fixture'),total:Number(lane.getAttribute('data-total-pages')),warnings:Number(lane.getAttribute('data-warnings')),representatives:cards.length,tags:[...tags],indices:cards.map(c=>Number(c.dataset.proofIndex)),mapped:cards.every(c=>c.dataset.proofIndex===c.querySelector<HTMLElement>('.ip-page')?.dataset.index)};
   }));
   expect(new Set(rows.map(r=>r.id)).size).toBe(48);
   for(const row of rows){
