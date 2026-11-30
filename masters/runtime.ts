@@ -73,6 +73,7 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
   for (const [key, value] of Object.entries(bookVars(layout, size))) book.style.setProperty(key, value);
   // The proof displays real composed pages and their original indices. Hide only
   // title and copyright sheets to focus the review on the interior master.
+  let spread: HTMLElement | undefined;
   for (const [index, p] of pages.entries()) {
     if (p.kind === 'title' || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first') continue;
     const card = document.createElement('section');
@@ -82,7 +83,16 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
     label.textContent = (p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
     card.append(label);
     card.insertAdjacentHTML('beforeend', pageHTML(p, index));
-    book.append(card);
+    if (p.facing === 'source' && pages[index + 1]?.facing === 'translation') {
+      spread = document.createElement('section');
+      spread.className = 'proof-facing-spread';
+      spread.setAttribute('aria-label', '原文與譯文對頁');
+      book.append(spread);
+      spread.append(card);
+    } else if (p.facing === 'translation' && spread) {
+      spread.append(card);
+      spread = undefined;
+    } else { spread = undefined; book.append(card); }
   }
   target.replaceChildren(book);
 }
@@ -105,7 +115,8 @@ async function renderProof() {
   output.replaceChildren();
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
-  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample : ''), 0, 'body');
+  const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
+  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample + facingSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter] };
   const prepared = prepareChapter(chapter, 1, layout, []);
   let measurer: Measurer | undefined;
