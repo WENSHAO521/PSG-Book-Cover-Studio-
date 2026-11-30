@@ -908,25 +908,25 @@
 }
 
 /* 第二版普通正文。量測、預覽與列印都使用 bookVars()/bookClass()。 */
-.ip-book.psg-editorial-body:not(.psg-universal-master).is-indent .kind-body .ip-frame > .ip-p:where(:not(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-blank, .ip-quote, .ip-endnote, .ip-ref, .ip-box)) {
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)).is-indent .kind-body .ip-frame > .ip-p:where(:not(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-blank, .ip-quote, .ip-endnote, .ip-ref, .ip-box)) {
   text-indent: var(--ed-indent);
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-p:where(:not(.ip-blank, .ip-quote, .ip-epigraph, .ip-box, .ip-endnote, .ip-ref, .ip-li, .ip-center, .ip-right))
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-p:where(:not(.ip-blank, .ip-quote, .ip-epigraph, .ip-box, .ip-endnote, .ip-ref, .ip-li, .ip-center, .ip-right))
   + .ip-p:where(:not(.ip-cont, .ip-blank, .ip-quote, .ip-epigraph, .ip-box, .ip-endnote, .ip-ref, .ip-li, .ip-center, .ip-right)) {
   margin-block-start: calc(var(--ln) * var(--ed-paragraph-gap));
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-h2 {
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-h2 {
   text-align: var(--ed-heading-align);
   margin-block: calc(var(--ln) * var(--ed-section-before)) calc(var(--ln) * var(--ed-section-after));
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-h3 {
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-h3 {
   text-align: start;
   margin-block: calc(var(--ln) * var(--ed-section-before) * 0.62) calc(var(--ln) * var(--ed-section-after) * 0.58);
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-h4 {
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-h4 {
   margin-block: calc(var(--ln) * var(--ed-section-before) * 0.4) calc(var(--ln) * var(--ed-section-after) * 0.3);
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-quote {
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-quote {
   margin: 0;
   margin-block: calc(var(--ln) * 0.45);
   margin-inline: var(--ed-quote-inset);
@@ -936,31 +936,31 @@
   border-inline-start: var(--ed-quote-rule);
   text-indent: 0;
 }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-quote + .ip-quote { margin-block-start: 0; }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body .ip-frame > .ip-quote:has(+ .ip-quote) { margin-block-end: 0; }
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-quote + .ip-quote { margin-block-start: 0; }
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-quote:has(+ .ip-quote) { margin-block-end: 0; }
 .ip-book.psg-editorial-body .kind-body .ip-notes { font-size: var(--ed-note-size); }
 .ip-book.psg-editorial-body .kind-body .ip-notes::before { inline-size: var(--ed-note-rule); }
-.ip-book.psg-editorial-body:not(.psg-universal-master) .kind-body > .ip-rh { border-block-end: var(--ed-head-rule); }
+.ip-book.psg-editorial-body:where(:not(.psg-universal-master)) .kind-body > .ip-rh { border-block-end: var(--ed-head-rule); }
 
 /* R2 — ordinary body and contents, never the opening artwork.
  * Shared by measurement, preview and print. Explicitly scoped to horizontal revision 2. */
-.ip-book.psg-design-r2:not(.psg-universal-master) .kind-body .ip-frame > .ip-h2 {
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-h2 {
   padding: 0; border: 0; background: none; color: var(--ink);
   font-variant-caps: normal; text-align: start; letter-spacing: 0.035em;
 }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sec-center .kind-body .ip-frame > .ip-h2 { text-align: center; letter-spacing: 0.12em; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sec-rule .kind-body .ip-frame > .ip-h2 { border-block-end: 0.4pt solid currentColor; padding-block-end: 0.25em; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sec-paired-rule .kind-body .ip-frame > .ip-h2 {
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sec-center .kind-body .ip-frame > .ip-h2 { text-align: center; letter-spacing: 0.12em; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sec-rule .kind-body .ip-frame > .ip-h2 { border-block-end: 0.4pt solid currentColor; padding-block-end: 0.25em; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sec-paired-rule .kind-body .ip-frame > .ip-h2 {
   border-block: 0.35pt solid currentColor; padding-block: 0.38em; text-align: center; letter-spacing: 0.1em;
 }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sec-edge .kind-body .ip-frame > .ip-h2 { border-inline-start: 1.2pt solid currentColor; padding-inline-start: 0.6em; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sec-band .kind-body .ip-frame > .ip-h2 {
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sec-edge .kind-body .ip-frame > .ip-h2 { border-inline-start: 1.2pt solid currentColor; padding-inline-start: 0.6em; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sec-band .kind-body .ip-frame > .ip-h2 {
   border-block-end: 0.6pt solid currentColor; background: #f1f1ef; padding: 0.35em 0.5em;
 }
-.ip-book.psg-design-r2:not(.psg-universal-master) .kind-body .ip-frame > .ip-h3 { font-style: normal; font-weight: 600; letter-spacing: 0.025em; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sub-serif .kind-body .ip-frame > .ip-h3 { font-family: var(--f-body); }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sub-sans .kind-body .ip-frame > .ip-h3 { font-family: var(--f-sans); }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-sub-kai .kind-body .ip-frame > .ip-h3 { font-family: var(--f-kai); font-weight: 400; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)) .kind-body .ip-frame > .ip-h3 { font-style: normal; font-weight: 600; letter-spacing: 0.025em; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sub-serif .kind-body .ip-frame > .ip-h3 { font-family: var(--f-body); }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sub-sans .kind-body .ip-frame > .ip-h3 { font-family: var(--f-sans); }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-sub-kai .kind-body .ip-frame > .ip-h3 { font-family: var(--f-kai); font-weight: 400; }
 .ip-book.psg-design-r2 .kind-body .ip-fig img { border-radius: 0; }
 .ip-book.psg-design-r2.ed-cap-start .kind-body .ip-fig figcaption,
 .ip-book.psg-design-r2.ed-cap-start .kind-body .ip-tcap { text-align: start !important; }
@@ -973,14 +973,14 @@
 .ip-book.psg-design-r2.ed-table-compact .kind-body .ip-tbl td { padding-block: 0.18em; }
 .ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl th { background: #ededeb; }
 .ip-book.psg-design-r2.ed-table-tint .kind-body .ip-tbl tbody tr:nth-child(even) td { background: #f7f7f6; }
-.ip-book.psg-design-r2:not(.psg-universal-master) .kind-body > .ip-rh {
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)) .kind-body > .ip-rh {
   box-shadow: none; color: var(--ink); font-variant-caps: normal; font-weight: 400; letter-spacing: 0.08em;
 }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-head-serif .kind-body > .ip-rh { font-family: var(--f-body); }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-head-sans .kind-body > .ip-rh { font-family: var(--f-sans); }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-head-kai .kind-body > .ip-rh { font-family: var(--f-kai); letter-spacing: 0.18em; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-head-mono .kind-body > .ip-rh { font-family: var(--f-mono); letter-spacing: 0; }
-.ip-book.psg-design-r2:not(.psg-universal-master).ed-head-align-center .kind-body > .ip-rh { justify-content: center !important; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-head-serif .kind-body > .ip-rh { font-family: var(--f-body); }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-head-sans .kind-body > .ip-rh { font-family: var(--f-sans); }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-head-kai .kind-body > .ip-rh { font-family: var(--f-kai); letter-spacing: 0.18em; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-head-mono .kind-body > .ip-rh { font-family: var(--f-mono); letter-spacing: 0; }
+.ip-book.psg-design-r2:where(:not(.psg-universal-master)).ed-head-align-center .kind-body > .ip-rh { justify-content: center !important; }
 .ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-recto > .ip-rh { justify-content: flex-end !important; }
 .ip-book.psg-design-r2.ed-head-align-outer .kind-body.is-verso > .ip-rh { justify-content: flex-start !important; }
 /* Top-outer folio shares the head band: retain centered heads to avoid overlap. */
@@ -1240,37 +1240,37 @@
 
 /* R6.2: master-specific contents layout, with real folios and visible
  * leaders on both scopes and every continuation leaf. */
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc {
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc {
   line-height: var(--et-leading);
   font-family: var(--et-font);
 }
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.l1 {
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.l1 {
   margin-block-start: var(--et-chapter-gap);
   border: 0;
   padding-block-start: 0;
 }
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
   margin-block-start: var(--et-part-gap);
   font-weight: 700;
   letter-spacing: .04em;
 }
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start: 0; }
-.ip-book.psg-toc-r6:not(.psg-universal-master) .ip-toc.l2,
-.ip-book.psg-toc-r6:not(.psg-universal-master) .ip-toc.in-part.l1 { padding-inline-start: var(--et-indent); }
-.ip-book.psg-toc-r6:not(.psg-universal-master) .ip-toc.l3,
-.ip-book.psg-toc-r6:not(.psg-universal-master) .ip-toc.in-part.l2 { padding-inline-start: calc(2 * var(--et-indent)); }
-.ip-book.psg-toc-r6:not(.psg-universal-master) .ip-toc.in-part.l3 { padding-inline-start: calc(3 * var(--et-indent)); }
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: var(--et-folio-width); }
-.ip-book.psg-toc-r6:not(.psg-universal-master).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-d {
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start: 0; }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)) .ip-toc.l2,
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)) .ip-toc.in-part.l1 { padding-inline-start: var(--et-indent); }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)) .ip-toc.l3,
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)) .ip-toc.in-part.l2 { padding-inline-start: calc(2 * var(--et-indent)); }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)) .ip-toc.in-part.l3 { padding-inline-start: calc(3 * var(--et-indent)); }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: var(--et-folio-width); }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-d {
   background: none;
   border-block-end: .35pt dotted currentColor;
   opacity: .72;
   min-width: .75em;
 }
-.ip-book.psg-toc-r6:not(.psg-universal-master).et-quiet .ip-toc-d { opacity: .5; }
-.ip-book.psg-toc-r6:not(.psg-universal-master).et-num-aligned .ip-toc-n { min-width: 3em; font-variant-numeric: tabular-nums; }
-.ip-book.psg-toc-r6:not(.psg-universal-master).et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 400; }
-.ip-book.psg-toc-r6:not(.psg-universal-master).et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 400; }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).et-quiet .ip-toc-d { opacity: .5; }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).et-num-aligned .ip-toc-n { min-width: 3em; font-variant-numeric: tabular-nums; }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 400; }
+.ip-book.psg-toc-r6:where(:not(.psg-universal-master)).et-catalogue .ip-toc.l1:not(.is-part):where(:not(.is-chapter-bold)) .ip-toc-t { font-weight: 400; }
 
 /* R6.3 print title leaves: series typography and logical spacing. */
 .ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
