@@ -71,12 +71,28 @@ export function chapterTitle(md: string): string {
   return '';
 }
 
-const FRONT = /^(序|序言|自序|代序|總序|总序|前言|引言|緒言|绪言|導言|导言|凡例|致謝|致谢|編者的話|编者的话|preface|foreword|acknowledg)/i;
-const BACK = /^(後記|后记|跋|參考文獻|参考文献|參考書目|参考书目|附錄|附录|索引|注釋|注释|名詞對照|名词对照|bibliography|references|appendix|index|afterword)/i;
-
-/** 不編章號的正文章節：緒論、導論、結語等。 */
-const UNNUMBERED = /^(緒論|绪论|導論|导论|引論|引论|結語|结语|結論|结论|餘論|余论|總論|总论|introduction|conclusion)\s*$/i;
-export const isUnnumbered = (title: string) => UNNUMBERED.test(title.trim().replace(/^[\s\u3000]+/, ''));
+/** Semantic identity and physical placement are independent. Existing
+ * saved chapter.kind is never changed by this classifier. */
+export type SpecialChapterRole = 'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
+const SPECIAL: [SpecialChapterRole,RegExp][] = [
+  ['preface',/^(前言|自序|preface)(?=$|[\s:：—–-])/i],
+  ['foreword',/^(序言|代序|總序|总序|序|foreword)(?=$|[\s:：—–-])/i],
+  ['editor-note',/^(凡例|編者的話|编者的话|editor's note|editor’s note)(?=$|[\s:：—–-])/i],
+  ['introduction',/^(緒論|绪论|導論|导论|引論|引论|引言|緒言|绪言|導言|导言|introduction)(?=$|[\s:：—–-])/i],
+  ['conclusion',/^(結語|结语|結論|结论|餘論|余论|總論|总论|conclusion|epilogue)(?=$|[\s:：—–-])/i],
+  ['afterword',/^(後記|后记|跋文|跋|afterword)(?=$|[\s:：—–-])/i],
+  ['acknowledgements',/^(致謝|致谢|acknowledg(?:e)?ments?)(?=$|[\s:：—–-])/i],
+  ['dedication',/^(獻詞|献词|dedication)(?=$|[\s:：—–-])/i],
+  ['bibliography',/^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|bibliography|references|works cited)(?=$|[\s:：—–-])/i],
+  ['appendix',/^(?:附錄|附录)(?:[一二三四五六七八九十百零〇兩两\d]+)?(?=$|[\s:：—–-])|^appendix(?:\s+[A-Z0-9]+)?(?=$|[\s:：—–-])/i],
+  ['index',/^(索引|index)(?=$|[\s:：—–-])/i],
+  ['notes',/^(注釋|注释|notes)(?=$|[\s:：—–-])/i],
+  ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
+];
+export function specialChapterRole(title: string): SpecialChapterRole | undefined {
+  return SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
+}
+export const isUnnumbered = (title: string) => specialChapterRole(title)!==undefined;
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
 const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
@@ -88,9 +104,9 @@ export function splitOwnNumber(title: string): { label: string; title: string } 
 
 /** 依章名猜測章節種類。 */
 export function guessKind(title: string): ChapterKind {
-  const t = title.replace(/^[\s\u3000]+/, '');
-  if (FRONT.test(t)) return 'front';
-  if (BACK.test(t)) return 'back';
+  const role=specialChapterRole(title);
+  if(role&&['preface','foreword','editor-note','acknowledgements','dedication'].includes(role))return 'front';
+  if(role&&['afterword','bibliography','appendix','index','notes','glossary'].includes(role))return 'back';
   return 'body';
 }
 
