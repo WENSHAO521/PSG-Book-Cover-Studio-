@@ -8,7 +8,7 @@ import { diagramText } from './researchDiagram';
 import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } from '../core/types';
 import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
-import { findImage, splitOwnNumber, specialChapterRole, type SpecialChapterRole } from '../core/interior';
+import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type SpecialChapterRole } from '../core/interior';
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
@@ -327,14 +327,15 @@ function dropLeading(runs: Run[], n: number): Run[] {
 }
 
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
-export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout): (b: Block) => Block {
+export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string): (b: Block) => Block {
   const en = isEnglishLayout(layout);
   let fig = 0;
   let tbl = 0;
   const boxes: Partial<Record<string, number>> = {};
   let eq = 0;
   const counters = [0, 0, 0];
-  const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
+  const namespace = appendix ?? (number > 0 && layout.chapterNumbering !== 'none' ? String(number) : '');
+  const prefix = namespace ? `${namespace}-` : '';
   return (b) => {
     if (b.type === 'diagram') {
       fig++;
@@ -350,20 +351,20 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     }
     if (b.type === 'math' && b.id) {
       eq++;
-      return { ...b, label: `(${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${eq})` };
+      return { ...b, label: `(${namespace ? `${namespace}.` : ''}${eq})` };
     }
     if (b.type === 'para' && b.box?.first) {
       const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
       if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
       const n = (boxes[b.box.kind] = (boxes[b.box.kind] ?? 0) + 1);
-      return { ...b, box: { ...b.box, label: `${word} ${number > 0 && layout.chapterNumbering !== 'none' ? `${number}.` : ''}${n}` } };
+      return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
       if (hasOwnHeadingNumber(runsText(b.runs))) return b;
-      return { ...b, num: headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
+      return { ...b, num: appendix ? `${appendix}.${counters.slice(0,i+1).join('.')}` : headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
     }
     return b;
   };
@@ -379,7 +380,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const own = splitOwnNumber(parsed.titleText);
     const chLabel = own ? own.label : ch.kind === 'body' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
-    const label = makeLabeler(ch.kind, number, layout);
+    const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
     for (const raw of parsed.blocks) {
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
@@ -452,9 +453,9 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
-  const labeler = makeLabeler(ch.kind, number, layout);
+  const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
   // 參考文獻：段落用懸掛縮排
-  const isRefs = /^(參考文獻|参考文献|參考書目|参考书目|引用文獻|引用文献|文獻|文献|bibliography|references|works cited)/i.test(title);
+  const isRefs = specialRole==='bibliography' || /^(文獻|文献)$/.test(title.trim());
   // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
   if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
@@ -1119,6 +1120,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     while (from < n && guard++ < 5000) {
       const whole = sliceOf(b, from, n, cont, false);
       if (tryPlace(whole)) return;
+      // Keep a bibliography entry intact when it can fit an ordinary fresh
+      // frame. Very long entries still use the ordinary lossless splitter.
+      if(!cont && b.type==='para' && b.role==='ref' && !frameEmpty() && !blockNoteIds(b).length && measureHeight(whole).height <= m.bodySize-m.lineH){
+        nextFrame();
+        if(tryPlace(sliceOf(b,from,n,cont,false)))return;
+      }
       // 二分搜尋最多放得下幾個單位
       let lo = 0;
       let hi = n - from - 1;
