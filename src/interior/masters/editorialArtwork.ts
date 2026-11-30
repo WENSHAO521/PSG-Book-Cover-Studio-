@@ -28,14 +28,6 @@ const CSS = (name: string, children: string) => '<div class="ed-artwork ed-artwo
 /** Initial proof set: each uses the original physical slot, without altering text or custom art. */
 export const ARTWORK_PILOTS: Readonly<Partial<Record<string, ArtworkPilot>>> = {
   // R7.1: individually drawn vector compositions; no simulated source objects.
-  'A01-wenheng-landscape': { medium:'svg', provenance:'repository-original', render:()=>svg(
-    '<g fill="none" stroke-linejoin="round"><path d="M0 66Q18 49 32 52T58 34Q73 12 88 35T113 49Q135 26 150 46T170 58V96H0Z" fill="#e3e1dd"/><path d="M0 79Q17 69 35 71T64 54Q76 46 92 61T125 70Q143 58 170 67V96H0Z" fill="#b7b6b1"/><path d="M0 91Q22 75 42 84T80 76T120 84T170 74V96H0Z" fill="#626561"/><path d="M0 86Q28 84 49 89T91 83T133 87T170 80" stroke="#a3262a" stroke-width=".65"/><path d="M25 58 31 55M73 31 78 35M138 47 145 49" stroke="#777972" stroke-width=".55"/></g>', '0 0 170 96') },
-  'A03-shuyuan-circle': { medium:'svg', provenance:'repository-original', render:()=>svg(
-    '<rect width="70" height="70" fill="#f4f1e9"/><g fill="none" stroke="#6b675b" stroke-width=".45"><circle cx="35" cy="35" r="32"/><circle cx="35" cy="35" r="29"/><path d="M9 48H61M16 48V31H54V48M12 31 35 19 58 31H12ZM20 30 35 23 50 30M20 34H50M22 35V48M30 35V48M40 35V48M48 35V48M31 48V39H39V48M12 51H58M15 54H55"/><path d="M9 45Q13 37 16 38M54 38Q59 37 61 45M11 58Q35 67 59 58"/></g><g fill="#a49981"><path d="M12 43 10 34 14 38 16 30 18 41Z M54 41 56 29 59 37 62 34 60 43Z"/></g>', '0 0 70 70') },
-  'A04-jinshi-rubbing': { medium:'svg', provenance:'repository-original', render:()=>svg(
-    '<rect width="18" height="240" fill="#343633"/><g fill="none" stroke="#c1bcb0" stroke-width=".45"><path d="M2 0V240M16 0V240"/>'+Array.from({length:15},(_,i)=>'<g transform="translate(0 '+(i*16)+')"><path d="M4 3H14V13H4Z M6 5H12V11H6Z M4 8H6M12 8H14 M9 3V5M9 11V13"/><path d="'+(i%2?'M6 5 12 11M12 5 6 11':'M7 8H11M9 6V10')+'" stroke="#8f8e83"/></g>').join('')+'</g>', '0 0 18 240') },
-  'A06-gezhi-landscape': { medium:'svg', provenance:'repository-original', render:()=>svg(
-    '<g fill="none" stroke="#3d617b" stroke-width=".48"><path d="M15 55H155M85 8V64" stroke="#b5c3cc"/><circle cx="85" cy="37" r="24"/><circle cx="61" cy="37" r="24"/><circle cx="109" cy="37" r="24"/><path d="M61 13 109 13 133 37 109 61 61 61 37 37Z M37 37 85 13 133 37 85 61Z"/><path d="M61 13 61 61M109 13V61" stroke-dasharray="1.6 2"/></g><g fill="#3d617b"><circle cx="37" cy="37" r="1"/><circle cx="85" cy="37" r="1.2"/><circle cx="133" cy="37" r="1"/></g>', '0 0 170 70') },
   'A07-boya-ridges': { medium:'svg', provenance:'repository-original', render:()=>svg(
     '<g fill="none" stroke="#80786b" stroke-width=".45"><path d="M12 40H164M12 43H164M12 49H164"/><path d="M12 28Q28 21 44 29L88 40 132 29Q148 21 164 28V40H12Z M88 40V19 M18 25Q53 18 88 34Q123 18 158 25 M23 22Q55 15 88 30Q121 15 153 22 M31 19Q59 13 88 26Q117 13 145 19"/><path d="M12 46H164" stroke="#b2a18a" stroke-dasharray="2 2"/></g><path d="M85 38H91V49H85Z" fill="#9b7d58"/>', '0 0 176 58') },
   'A08-xueyuan-hall': { medium:'svg', provenance:'repository-original', render:()=>svg(
@@ -122,9 +114,6 @@ export const ARTWORK_PILOTS: Readonly<Partial<Record<string, ArtworkPilot>>> = {
     CSS('observation', '<i></i><i></i><i></i><i></i>') },
   'A15-pinggu-dots': { medium: 'css', provenance: 'repository-original', render: () =>
     CSS('evaluation', '<i></i><i></i><i></i>') },
-  'A02-yunzhang-band': { medium: 'svg', provenance: 'repository-original', render: () =>
-    svg('<rect width="26" height="240" fill="#234950"/><g stroke="#d5c7a2" stroke-width=".55" fill="none"><path d="M3 0V240M23 0V240M5 0V240M21 0V240"/>' +
-      Array.from({ length: 12 }, (_, n) => '<g transform="translate(0 ' + n * 20 + ')"><path d="M8 1H18V13H10V5H15V10H13 M18 19H8V7H16V15H11V10H13"/></g>').join('') + '</g>', '0 0 26 240') },
   'A20-cangshu-band': { medium: 'svg', provenance: 'repository-original', render: () =>
     svg('<rect width="30" height="240" fill="#712b2c"/><g fill="none" stroke="#c2a679" stroke-width=".5"><path d="M3 0V240M27 0V240M5 0V240M25 0V240"/>' +
       Array.from({ length: 10 }, (_, n) => '<g transform="translate(15 ' + (12 + n * 24) + ')"><circle r="8.2"/><circle r="6.2"/><path d="M0-4.2 4.2 0 0 4.2-4.2 0Z M-8.2 0H-10M8.2 0H10 M0-8.2V-12M0 8.2V12"/></g>').join('') + '</g>', '0 0 30 240') },
