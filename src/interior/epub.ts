@@ -15,7 +15,7 @@ import { masterBodyWeight } from './masters';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
-import { blockHTML, esc, runsHTML } from './render';
+import { blockHTML, esc, runsHTML, plateRecordHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 
@@ -101,7 +101,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
         if (b.level <= 3) toc.push({ level: b.level, text: `${b.num ? `${b.num.replace(/[、.]$/, '')} ` : ''}${plain(b)}`, href: `${file}#${id}` });
         return html;
       }
-      if (b.type === 'figure') return figureHTML(b, ctx, imageFile);
+      if (b.type === 'figure') return plateRecordHTML(b,ctx,figureHTML(b,ctx,imageFile));
       if (b.type === 'pagebreak') return '';
       return blockHTML(b, ctx);
     }).join('\n');
