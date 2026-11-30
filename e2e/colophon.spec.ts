@@ -104,7 +104,13 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
-  await expect(preview.locator('.cp-notice p')).toHaveCount(4);
+  const paragraphs = preview.locator('.cp-notice p');
+  await expect(paragraphs).toHaveCount(3);
+  await expect(paragraphs.nth(0)).toContainText('作品著作权 © 2027');
+  await expect(paragraphs.nth(0)).toContainText('排印编排版权 © 2027');
+  await expect(paragraphs.nth(0).locator('br')).toHaveCount(1);
+  await expect(paragraphs.nth(1)).toContainText('版权所有。');
+  await expect(paragraphs.nth(2)).toContainText('版权与授权：');
   await expect(preview.locator('.cp-notice')).toContainText('除适用法律允许或现有许可授权的使用外');
 
   const mode = page.getByLabel('版權聲明方式');
