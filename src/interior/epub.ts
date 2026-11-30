@@ -341,6 +341,9 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 [class*="ip-structured-"] :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 [class*="ip-structured-"] tbody th { font-weight: bold; }
 .ip-research-diagram > svg { display: block; max-width: 100%; height: auto; margin: auto; }
+.ip-plate-record { margin: .8em 0; }
+.ip-plate-record dt { font-weight: bold; }
+.ip-plate-record dd { margin: .2em 0 .6em; }
 .ip-model-legend { font-size: .9em; text-align: start; }
 table { border-collapse: collapse; margin: 0 auto; font-size: .9em; border-top: 2px solid; border-bottom: 2px solid; }
 th, td { padding: .3em .6em; text-align: center; vertical-align: middle; }
