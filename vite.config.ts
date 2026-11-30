@@ -55,8 +55,8 @@ export default defineConfig({
   plugins: [react(), verifyApprovedArtwork(), woff2Only()],
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
-    // 第二個入口：PSG Editorial Masters 美術樣張庫（/masters/），與主程式分開打包
-    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html' } },
+    // 第二、三個入口：正文母版樣張庫（/masters/）與封面母版樣張庫（/cover-masters/），與主程式分開打包
+    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html', coverMasters: 'cover-masters/index.html' } },
   },
   test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: false },
 });

@@ -10,4 +10,5 @@
 | [baseline/](baseline/) | 文衡（classic）外觀基準圖，供引擎重構時比對 | 完成 |
 | [references/](references/) | Cover-02 真實出版案例研究（50 筆，附來源） | 完成 |
 | [catalog.md](catalog.md)、[design-specification.md](design-specification.md) | 50 款母版目錄（`pcm-` ID）與設計規格 | 完成，待審閱 |
+| [samples.md](samples.md) | Cover-03 HTML 美術樣張庫（`/cover-masters/`）：50 款母版、10 種檢視、館藏圖像登記 | 完成，待美術審閱 |
 | compatibility.md、print-requirements.md | 相容性與印刷要求 | 待辦 |

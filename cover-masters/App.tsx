@@ -1,0 +1,343 @@
+import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { ARTWORKS } from '../src/cover/masters/artworks';
+import { PRESETS, presetText, type PresetId } from '../src/cover/masters/content';
+import { ctxOf, Flat, geo, Guides } from '../src/cover/masters/Flat';
+import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
+import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
+import { WenhengFlat } from '../src/cover/masters/Wenheng';
+
+/* ---------------- 視圖 ---------------- */
+
+type ViewId = 'front' | 'back' | 'spine' | 'flaps' | 'spread' | 'paperback' | 'case' | 'jacket' | 'set2' | 'setN' | 'all';
+const VIEWS: { id: ViewId; label: string }[] = [
+  { id: 'front', label: '封面' },
+  { id: 'back', label: '封底' },
+  { id: 'spine', label: '書脊' },
+  { id: 'flaps', label: '勒口' },
+  { id: 'spread', label: '展開（勒口平裝）' },
+  { id: 'paperback', label: '平裝（無勒口）' },
+  { id: 'case', label: '精裝書殼' },
+  { id: 'jacket', label: '精裝護封' },
+  { id: 'set2', label: '兩冊套書' },
+  { id: 'setN', label: '五冊書脊' },
+  { id: 'all', label: '全部視圖' },
+];
+
+interface Opts {
+  preset: PresetId;
+  bw: boolean;
+  noArt: boolean;
+  guides: boolean;
+}
+
+interface State extends Opts {
+  page: 'gallery' | 'detail' | 'compare';
+  id: string;
+  ids: string[];
+  view: ViewId;
+  series: SeriesId | 'all';
+  zoom: number;
+}
+
+const DEFAULT: State = { page: 'gallery', id: 'pcm-wenheng', ids: [], view: 'front', series: 'all', zoom: 0.6, preset: 'std', bw: false, noArt: false, guides: false };
+
+function parse(): State {
+  const h = location.hash.replace(/^#\/?/, '');
+  const [path = '', query = ''] = h.split('?');
+  const q = new URLSearchParams(query);
+  const s: State = { ...DEFAULT };
+  const [kind, arg] = path.split('/');
+  if (kind === 'm' && arg && masterById(arg)) Object.assign(s, { page: 'detail', id: arg });
+  if (kind === 'c' && arg) Object.assign(s, { page: 'compare', ids: arg.split(',').filter((x) => masterById(x)).slice(0, 3) });
+  const v = q.get('v') as ViewId | null;
+  if (v && VIEWS.some((x) => x.id === v)) s.view = v;
+  const p = q.get('p') as PresetId | null;
+  if (p && PRESETS.some((x) => x.id === p)) s.preset = p;
+  const sr = q.get('s');
+  if (sr && SERIES.some((x) => x.id === sr)) s.series = sr as SeriesId;
+  s.bw = q.has('bw');
+  s.noArt = q.has('na');
+  s.guides = q.has('g');
+  const z = Number(q.get('z'));
+  if (z >= 0.2 && z <= 2) s.zoom = z;
+  return s;
+}
+
+function toHash(s: State) {
+  const q = new URLSearchParams();
+  if (s.view !== 'front') q.set('v', s.view);
+  if (s.preset !== 'std') q.set('p', s.preset);
+  if (s.series !== 'all') q.set('s', s.series);
+  if (s.bw) q.set('bw', '');
+  if (s.noArt) q.set('na', '');
+  if (s.guides) q.set('g', '');
+  if (s.zoom !== DEFAULT.zoom) q.set('z', String(s.zoom));
+  const path = s.page === 'detail' ? `m/${s.id}` : s.page === 'compare' ? `c/${s.ids.join(',')}` : '';
+  const qs = q.toString().replace(/=(&|$)/g, '$1');
+  return `#/${path}${qs ? '?' + qs : ''}`;
+}
+
+/* ---------------- 渲染元件 ---------------- */
+
+let uidN = 0;
+
+/** 一份展開面（文衡走正式 Jacket，其他走母版定義）。 */
+function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: Opts; vol?: number; vols?: number }) {
+  const uid = useMemo(() => 'u' + uidN++, []);
+  return (
+    <div style={{ position: 'relative' }}>
+      {def.id === 'pcm-wenheng' ? (
+        <WenhengFlat g={g} preset={o.preset} noArt={o.noArt} vol={vol} vols={vols} />
+      ) : (
+        <Flat def={def} c={ctxOf(def, g, presetText(o.preset), { noArt: o.noArt, vol, vols, uid })} />
+      )}
+      {o.guides && <Guides g={g} />}
+    </div>
+  );
+}
+
+/** 從展開面裁出一塊（座標以裁切線為原點，毫米）。 */
+function Crop({ g, x, y, w, h, scale, children, label }: { g: Geo; x: number; y: number; w: number; h: number; scale: number; children: ReactNode; label?: string }) {
+  return (
+    <figure className="crop">
+      <div className="crop-win" style={{ width: w * scale + 'mm', height: h * scale + 'mm' }}>
+        <div style={{ position: 'absolute', left: -(x + g.b) * scale + 'mm', top: -(y + g.b) * scale + 'mm', transform: `scale(${scale})`, transformOrigin: '0 0' }}>{children}</div>
+      </div>
+      {label && <figcaption>{label}</figcaption>}
+    </figure>
+  );
+}
+
+function ViewSheet({ def, view, o, scale }: { def: MasterDef; view: Exclude<ViewId, 'all'>; o: Opts; scale: number }) {
+  const part: Part = view === 'paperback' ? 'paperback' : view === 'case' ? 'case' : view === 'jacket' ? 'jacket' : 'flapped';
+  const g = geo(part);
+  const flat = (vol = 0, vols = 1) => <AnyFlat def={def} g={g} o={o} vol={vol} vols={vols} />;
+  const trim = (key: 'front' | 'back' | 'spine' | 'ff' | 'bf', label?: string, vol = 0, vols = 1, sc = scale) => {
+    const x = { front: g.x.front, back: g.x.back, spine: g.x.spine, ff: g.x.ff, bf: 0 }[key];
+    const w = { front: g.W, back: g.W, spine: g.S, ff: g.F, bf: g.F }[key];
+    return <Crop key={key + vol} g={g} x={x} y={0} w={w} h={g.H} scale={sc} label={label}>{flat(vol, vols)}</Crop>;
+  };
+  switch (view) {
+    case 'front':
+      return trim('front');
+    case 'back':
+      return trim('back');
+    case 'spine':
+      return trim('spine');
+    case 'flaps':
+      return (
+        <div className="row">
+          {trim('bf', '後勒口')}
+          {trim('ff', '前勒口')}
+        </div>
+      );
+    case 'spread':
+    case 'paperback':
+    case 'jacket':
+    case 'case': {
+      const pad = part === 'case' ? g.b : Math.min(g.b, 3);
+      const note = part === 'case' ? '書殼展開，灰色為 15 mm 包邊，細虛線為書槽' : part === 'jacket' ? '精裝護封：板寬 178 mm、高 246 mm、書脊 33 mm、勒口 80 mm' : part === 'paperback' ? '平裝無勒口，含 3 mm 出血' : '勒口平裝展開，含 3 mm 出血';
+      return (
+        <Crop g={g} x={-pad} y={-pad} w={g.total + 2 * pad} h={g.H + 2 * pad} scale={scale * 0.5} label={note}>
+          <AnyFlat def={def} g={g} o={{ ...o, guides: o.guides || part === 'case' }} />
+        </Crop>
+      );
+    }
+    case 'set2':
+      return (
+        <div className="row set">
+          {[0, 1].map((v) => (
+            <div className="book" key={v}>
+              {trim('spine', undefined, v, 2, scale * 0.7)}
+              {trim('front', `第 ${v + 1} 冊`, v, 2, scale * 0.7)}
+            </div>
+          ))}
+        </div>
+      );
+    case 'setN':
+      return (
+        <div>
+          <div className="row shelf">{[0, 1, 2, 3, 4].map((v) => trim('spine', undefined, v, 5, scale * 0.7))}</div>
+          <div className="row">{[0, 1, 2, 3, 4].map((v) => trim('front', `第 ${v + 1} 冊`, v, 5, scale * 0.28))}</div>
+        </div>
+      );
+  }
+}
+
+/* ---------------- 頁面 ---------------- */
+
+const num = (d: MasterDef) => String(d.no).padStart(2, '0');
+
+function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => void; children?: ReactNode }) {
+  return (
+    <div className="bar">
+      {children}
+      <span className="grp">
+        內容
+        {PRESETS.map((p) => (
+          <button key={p.id} className={s.preset === p.id ? 'on' : ''} onClick={() => set({ preset: p.id })}>{p.label}</button>
+        ))}
+      </span>
+      <label><input type="checkbox" checked={s.bw} onChange={(e) => set({ bw: e.target.checked })} />灰階</label>
+      <label><input type="checkbox" checked={s.noArt} onChange={(e) => set({ noArt: e.target.checked })} />無裝飾</label>
+      <label><input type="checkbox" checked={s.guides} onChange={(e) => set({ guides: e.target.checked })} />摺線</label>
+    </div>
+  );
+}
+
+function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
+  const list = MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
+  const toggle = (id: string) => set({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id].slice(-3) });
+  return (
+    <>
+      <Toolbar s={s} set={set}>
+        <span className="grp">
+          <button className={s.series === 'all' ? 'on' : ''} onClick={() => set({ series: 'all' })}>全部 50</button>
+          {SERIES.map((x) => (
+            <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
+          ))}
+        </span>
+      </Toolbar>
+      {s.ids.length > 0 && (
+        <div className="cmpbar">
+          已選 {s.ids.map((id) => masterById(id)!.zh).join('、')}
+          <button onClick={() => set({ page: 'compare' })} disabled={s.ids.length < 2}>並排比較</button>
+          <button onClick={() => set({ ids: [] })}>清除</button>
+        </div>
+      )}
+      <main className={'grid' + (s.bw ? ' bw' : '')}>
+        {list.map((m) => (
+          <article key={m.id} className="card">
+            <a href={toHash({ ...s, page: 'detail', id: m.id })} className="thumb">
+              <ViewSheet def={m} view="front" o={s} scale={0.3} />
+            </a>
+            <div className="meta">
+              <b>{num(m)} {m.zh}</b> <span>{m.en}</span>
+              <label title="加入並排比較（最多 3 款）"><input type="checkbox" checked={s.ids.includes(m.id)} onChange={() => toggle(m.id)} />比較</label>
+            </div>
+          </article>
+        ))}
+      </main>
+    </>
+  );
+}
+
+function Credits({ def }: { def: MasterDef }) {
+  const recs = ARTWORKS.filter((a) => a.uses.some((u) => u.master === def.id));
+  if (!recs.length) return null;
+  return (
+    <section className="credits">
+      <h3>館藏圖像（大都會藝術博物館開放資料，CC0）</h3>
+      <ul>
+        {recs.map((a) => (
+          <li key={a.id}>
+            <a href={a.sourcePage} target="_blank" rel="noreferrer">{a.title}</a>
+            {a.artist ? `，${a.artist}` : ''}，{a.date}（{a.accessionNumber}）
+            {a.uses.filter((u) => u.master === def.id).map((u) => (
+              <span key={u.use} className={u.printReady ? 'ok' : 'warn'}>
+                {u.use} {u.placedMm[0]}×{u.placedMm[1]} mm，原圖有效 {u.effectivePpiFromOriginal} ppi{u.printReady ? '' : '（不足 300 ppi，只供樣張）'}
+              </span>
+            ))}
+            <span className="warn">待人工視覺審閱</span>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+function Detail({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
+  const def = masterById(s.id)!;
+  const i = MASTERS.indexOf(def);
+  const prev = MASTERS[(i + MASTERS.length - 1) % MASTERS.length]!;
+  const next = MASTERS[(i + 1) % MASTERS.length]!;
+  const views = s.view === 'all' ? VIEWS.filter((v) => v.id !== 'all') : VIEWS.filter((v) => v.id === s.view);
+  return (
+    <>
+      <Toolbar s={s} set={set}>
+        <a className="back" href={toHash({ ...s, page: 'gallery' })}>← 圖庫</a>
+        <a href={toHash({ ...s, id: prev.id })}>‹ {num(prev)} {prev.zh}</a>
+        <a href={toHash({ ...s, id: next.id })}>{num(next)} {next.zh} ›</a>
+      </Toolbar>
+      <header className="dh">
+        <h2>{num(def)} {def.zh} <em>{def.en}</em></h2>
+        <p>
+          <code>{def.id}</code>{def.id === 'pcm-wenheng' && '（相容舊 ID classic，由正式 Jacket 元件與 jacket.css 渲染）'} · {SERIES.find((x) => x.id === def.series)!.zh}系列
+          {def.refs.length > 0 && <> · 參考案例 {def.refs.join('、')}</>}
+        </p>
+      </header>
+      <div className="bar views">
+        {VIEWS.map((v) => (
+          <button key={v.id} className={s.view === v.id ? 'on' : ''} onClick={() => set({ view: v.id })}>{v.label}</button>
+        ))}
+        <label className="zoom">縮放 <input type="range" min={0.2} max={1.5} step={0.05} value={s.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} /> {Math.round(s.zoom * 100)}%</label>
+      </div>
+      <main className={'stage' + (s.bw ? ' bw' : '')}>
+        {views.map((v) => (
+          <section key={v.id} className="vs">
+            {s.view === 'all' && <h4>{v.label}</h4>}
+            <ViewSheet def={def} view={v.id as Exclude<ViewId, 'all'>} o={s} scale={s.zoom} />
+          </section>
+        ))}
+      </main>
+      <Credits def={def} />
+    </>
+  );
+}
+
+function Compare({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
+  const defs = s.ids.map((id) => masterById(id)!).filter(Boolean);
+  return (
+    <>
+      <Toolbar s={s} set={set}>
+        <a className="back" href={toHash({ ...s, page: 'gallery' })}>← 圖庫</a>
+      </Toolbar>
+      <div className="bar views">
+        {VIEWS.filter((v) => v.id !== 'all').map((v) => (
+          <button key={v.id} className={s.view === v.id ? 'on' : ''} onClick={() => set({ view: v.id })}>{v.label}</button>
+        ))}
+        <label className="zoom">縮放 <input type="range" min={0.2} max={1.5} step={0.05} value={s.zoom} onChange={(e) => set({ zoom: Number(e.target.value) })} /> {Math.round(s.zoom * 100)}%</label>
+      </div>
+      <main className={'compare' + (s.bw ? ' bw' : '')}>
+        {defs.map((d) => (
+          <section key={d.id}>
+            <h4><a href={toHash({ ...s, page: 'detail', id: d.id })}>{num(d)} {d.zh}</a> <em>{d.en}</em></h4>
+            <ViewSheet def={d} view={(s.view === 'all' ? 'front' : s.view) as Exclude<ViewId, 'all'>} o={s} scale={s.zoom} />
+          </section>
+        ))}
+      </main>
+    </>
+  );
+}
+
+export function App() {
+  const [s, setS] = useState<State>(parse);
+  useEffect(() => {
+    const f = () => setS((old) => ({ ...parse(), ids: parse().page === 'compare' ? parse().ids : old.ids }));
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  const set = (p: Partial<State>) => {
+    const n = { ...s, ...p };
+    setS(n);
+    history.replaceState(null, '', toHash(n));
+  };
+  useEffect(() => {
+    document.title = s.page === 'detail' ? `${masterById(s.id)!.zh} · PSG Cover Masters` : 'PSG Cover Masters 樣張庫';
+  }, [s.page, s.id]);
+  return (
+    <>
+      <header className="lib-head">
+        <h1><a href="#/">PSG Cover Masters · 封面母版樣張庫</a></h1>
+        <p>
+          50 款封面母版以 HTML 與 SVG 按 1:1 毫米尺寸排版，文字為可選取的真實文字，書名欄會自動縮字，放不下時標示「書名過長」。
+          開本 170×240 mm、書脊 28 mm、勒口 80 mm；精裝依一般精裝預設。館藏圖像均為大都會藝術博物館 CC0 作品，尚待人工審閱。美術試作尚待驗收。
+        </p>
+      </header>
+      {s.page === 'gallery' && <Gallery s={s} set={set} />}
+      {s.page === 'detail' && <Detail s={s} set={set} />}
+      {s.page === 'compare' && <Compare s={s} set={set} />}
+    </>
+  );
+}

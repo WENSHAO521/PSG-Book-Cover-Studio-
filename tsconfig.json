@@ -25,6 +25,7 @@
   "include": [
     "src",
     "masters",
+    "cover-masters",
     "tests",
     "vite.config.ts",
     "e2e",
