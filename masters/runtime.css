@@ -31,3 +31,9 @@ body { margin: 0; }
 }
 
 .proof-facing-spread { display: flex; flex-wrap: nowrap; gap: 3px; flex: none; align-items: start; }
+
+/* R8.1 page-type inspection: selection changes visibility, not pagination. */
+.proof-navigator { display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; padding:10px 0; font-size:13px; border-bottom:1px solid #d6d2cb; }
+.proof-navigator select { font:inherit; color:inherit; background:#fff; border:1px solid #aaa39a; border-radius:4px; padding:6px 8px; }
+#proof-count { color:#6c6760; font-variant-numeric:tabular-nums; }
+.proof-page[hidden], .proof-facing-spread[hidden] { display:none!important; }

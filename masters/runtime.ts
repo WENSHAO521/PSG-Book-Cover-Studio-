@@ -65,9 +65,11 @@ app.innerHTML = `<div class="proof-layout">
       <label><input type="checkbox" id="mono"> 灰階</label>
       <label><input type="checkbox" id="nodeco"> 關閉插畫</label>
       <label><input type="checkbox" id="actual"> 原尺寸（100%）</label>
+      <label><input type="checkbox" id="audit"> 全頁型驗收稿</label>
     </div>
     <div id="proof-summary"></div>
     <div id="proof-status" role="status" aria-live="polite"></div>
+    <div class="proof-navigator"><label for="proof-focus">頁型篩選</label><select id="proof-focus"></select><span id="proof-count" role="status" aria-live="polite"></span></div>
     <div id="proof-output"></div>
   </section>
 </div>`;
@@ -75,7 +77,17 @@ const output = document.querySelector<HTMLElement>('#proof-output')!;
 const summary = document.querySelector<HTMLElement>('#proof-summary')!;
 const status = document.querySelector<HTMLElement>('#proof-status')!;
 const checked = (id: string) => (document.querySelector<HTMLInputElement>('#' + id)!).checked;
-for (const id of ['uniform', 'mono', 'nodeco', 'actual']) {
+const focus = document.querySelector<HTMLSelectElement>('#proof-focus')!;
+const count = document.querySelector<HTMLElement>('#proof-count')!;
+const pageFilters = [
+  ['all','所有頁面'],['opening','章首／編首'],['body','普通正文'],['toc','目錄'],
+  ['figure','圖版'],['table','表格'],['notes','注釋'],['front','扉頁與版權頁'],
+  ['index','索引'],['blank','空白頁'],['overflow','溢出提示'],
+] as const;
+for(const [value,label] of pageFilters)focus.add(new Option(label,value));
+focus.value=pageFilters.some(([v])=>v===query.get('focus'))?query.get('focus')!:'all';
+focus.addEventListener('change',applyFocus);
+for (const id of ['uniform', 'mono', 'nodeco', 'actual', 'audit']) {
   const input = document.querySelector<HTMLInputElement>('#' + id)!;
   input.checked = query.has(id);
   input.addEventListener('change', () => {
@@ -87,6 +99,27 @@ function applyView() {
   output.classList.toggle('proof-mono', checked('mono'));
   output.classList.toggle('proof-actual', checked('actual'));
 }
+/** Filter only already-composed leaves; preserve true indices and both leaves of
+ * facing text / spread images. Never recompose for a display-only selection. */
+function applyFocus() {
+  const cards=Array.from(output.querySelectorAll<HTMLElement>('.proof-page'));
+  const match=(card:HTMLElement)=>focus.value==='all'||(card.dataset.proofTags??'').split(' ').includes(focus.value);
+  let visible=0,matched=0;
+  for(const card of cards){
+    const pair=card.parentElement?.classList.contains('proof-facing-spread')?card.parentElement:undefined;
+    const show=pair?Array.from(pair.querySelectorAll<HTMLElement>('.proof-page')).some(match):match(card);
+    card.hidden=!show;
+    if(pair)pair.hidden=!show;
+    if(show)visible++;
+    if(match(card))matched++;
+  }
+  for(const [value,label] of pageFilters){
+    const n=value==='all'?cards.length:cards.filter(c=>(c.dataset.proofTags??'').split(' ').includes(value)).length;
+    const option=Array.from(focus.options).find(o=>o.value===value)!;
+    option.textContent=label+'（'+n+'）';
+  }
+  count.textContent=cards.length?('顯示 '+visible+' / '+cards.length+' 張'+(visible>matched?'（含完整對頁）':'')+(matched===0?'；此校樣沒有該頁型':'')):'';
+}
 function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number; height: number }, pages: ReturnType<typeof composeVolume>['pages'], target: HTMLElement) {
   const book = document.createElement('div');
   book.className = bookClass(layout) + ' proof-book';
@@ -96,14 +129,24 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
   // title and copyright sheets to focus the review on the interior master.
   let spread: HTMLElement | undefined;
   for (const [index, p] of pages.entries()) {
-    if ((p.kind === 'title' && !query.has('titles')) || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first') continue;
+    if (!checked('audit') && ((p.kind === 'title' && !query.has('titles')) || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first')) continue;
     const card = document.createElement('section');
     card.className = 'proof-page';
     const label = document.createElement('div');
     label.className = 'proof-page-label';
-    label.textContent = (p.noteContinuation ? '續注頁' : p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
+    const kindLabel:Record<string,string>={opening:'章首／編首',body:'正文',toc:'目錄','toc-first':'目錄',blank:'空白頁',title:'扉頁',colophon:'版權頁',index:'索引','index-first':'索引'};
+    label.textContent=(p.noteContinuation?'續注頁':kindLabel[p.kind]??p.kind)+' · '+(p.folio||'不印頁碼')+' · 第 '+(index+1)+' 張 · '+(p.recto?'奇數物理頁':'偶數物理頁')+(p.overflow?' · 溢出':'');
+    card.dataset.proofIndex=String(index);
+    card.dataset.proofFolio=p.folio;
+    card.dataset.proofKind=p.kind;
     card.append(label);
     card.insertAdjacentHTML('beforeend', pageHTML(p, index));
+    const tags:string[]=[p.kind==='toc-first'?'toc':p.kind==='index-first'?'index':p.kind==='title'||p.kind==='colophon'?'front':p.kind];
+    if(card.querySelector('.ip-body .ip-fig')||p.spread)tags.push('figure');
+    if(card.querySelector('.ip-body .ip-tbl'))tags.push('table');
+    if(p.notes.length||p.noteContinuation||card.querySelector('.ip-note'))tags.push('notes');
+    if(p.overflow)tags.push('overflow');
+    card.dataset.proofTags=tags.join(' ');
     if ((p.facing === 'source' && pages[index + 1]?.facing === 'translation') || (p.spread === 'left' && pages[index + 1]?.spread === 'right')) {
       spread = document.createElement('section');
       spread.className = 'proof-facing-spread';
@@ -116,9 +159,12 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
     } else { spread = undefined; book.append(card); }
   }
   target.replaceChildren(book);
+  applyFocus();
 }
 async function renderProof() {
   const current = ++ticket;
+  delete output.dataset.master;
+  delete document.body.dataset.ready;
   const master = CATALOG.find(c => c.id === selected)!;
   const spec = SPECS[master.id];
   if (!spec) { status.textContent = '缺少母版規格'; return; }
@@ -134,16 +180,18 @@ async function renderProof() {
   const gridLabel = modular?.ok ? '十二軌道（8＋4）' : modular ? '等寬雙欄（開本不足）' : asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
   summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   output.replaceChildren();
+  applyFocus();
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
   const useSpread = ['psg-maritime','psg-creative-arts'].includes(master.id);
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
-  const images = (useSpread || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
+  const images = (useSpread || checked('audit') || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
-  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const auditSample = checked('audit') ? '\n\n## 圖版與索引校樣\n\n[[制度]]與[[出版]]為索引測試詞。\n\n![統一圖版（合成圖形，非實證資料）](proof-spread.svg){width=75%}\n\n圖版後正文完整性檢核。' : '';
+  const chapter = createChapter(sample + auditSample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const defaults=defaultInterior('tc');
-  const interior = { ...defaults, layout, chapters: [chapter], images, front: {...defaults.front,...(query.has('titles')?{halfTitle:true,seriesTitle:'學術出版校樣叢書'}:{})} };
+  const interior = { ...defaults, layout, chapters: [chapter], images, front: {...defaults.front,...(query.has('titles')||checked('audit')?{halfTitle:true,seriesTitle:'學術出版校樣叢書'}:{})} };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
   try {
@@ -152,7 +200,7 @@ async function renderProof() {
     measurer = new Measurer(layout, size);
     const result = await paginateChapterAsync(prepared, measurer, layout, images, () => current === ticket);
     if (!result || current !== ticket) return;
-    const volume = composeVolume({ project: createProject('blank'), interior, volume: 0, chapters: [prepared], layouts: new Map([[chapter.id, result]]), startPage: 1, measurer });
+    const volume = composeVolume({ project: createProject('blank'), interior, volume: 0, chapters: [prepared], layouts: new Map([[chapter.id, result]]), startPage: 1, measurer, ...(checked('audit')?{index:{include:true,refs:[]}}:{}) });
     if (current !== ticket) return;
     renderBook(layout, size, volume.pages, output);
     applyView();
