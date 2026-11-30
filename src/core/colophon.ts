@@ -1,5 +1,5 @@
 import { plainSetPrice } from './bookset';
-import { copyrightRecordReady, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
+import { copyrightRecordReady, defaultCopyrightYear, effectiveCopyrightYear, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
 import { validateIsbn } from './isbn';
 import { authorNames, bibliographicTitle, bookOf, volumeName } from './project';
 import type { Colophon, CreativeCommons, Project } from './types';
@@ -71,7 +71,7 @@ const isbnLine = (value: string, pending: string) => {
 export function copyrightDefaults(p: Project) {
   const c = p.content;
   return {
-    year: c.colophon.date.match(/\b[12]\d{3}\b/)?.[0] ?? '',
+    year: defaultCopyrightYear(c.colophon),
     publisher: (c.colophon.language === 'en' ? c.publisherEn.trim() || c.publisherZh.trim() : c.publisherZh.trim() || c.publisherEn.trim()),
     url: c.publisherUrl.trim(),
   };
@@ -107,15 +107,17 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const editionRule = publicationRules(col.jurisdiction).profile?.edition;
   const workHolder = r.workHolder.trim();
   const editionHolder = r.editionHolder.trim() || (legacy && r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
-  const workReady = legacy || copyrightRecordReady(workHolder, r.workYear);
-  const editionReady = legacy || copyrightRecordReady(editionHolder, r.editionYear);
+  const workYear = effectiveCopyrightYear(col, r.workYear);
+  const editionYear = effectiveCopyrightYear(col, r.editionYear);
+  const workReady = copyrightRecordReady(workHolder, workYear);
+  const editionReady = copyrightRecordReady(editionHolder, editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
-    holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
+    holder ? [kind, '©', year, holder].filter(Boolean).join(' ') : '';
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
   const ownership = [
-    workReady ? copyright(label.work, r.workYear, workHolder) : '',
+    workReady ? copyright(label.work, workYear, workHolder) : '',
     medium === 'print' && editionReady && (legacy || editionRule)
-      ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
+      ? copyright(editionRule?.terms[col.language] ?? label.typography, editionYear, editionHolder) : '',
   ].filter(Boolean).join('\n');
   return [
     ownership,

@@ -201,6 +201,17 @@ export function linkedRightsErrors(col: Colophon, interior: Interior, medium: Pu
 
 export const COPYRIGHT_YEAR = /^[1-9]\d{3}$/;
 
+/** Empty year overrides follow publication metadata, then the current calendar year.
+ * Explicit historical years are never overwritten. Invalid manual values remain
+ * invalid so that the preflight check can report them. */
+export function defaultCopyrightYear(col: Colophon, now = new Date()): string {
+  return col.date.match(/(?:^|\D)([12]\d{3})(?!\d)/)?.[1] ?? String(now.getFullYear());
+}
+
+export function effectiveCopyrightYear(col: Colophon, manual: string): string {
+  return manual.trim() || defaultCopyrightYear(col);
+}
+
 export const copyrightRecordReady = (holder: string, year: string): boolean =>
   Boolean(holder.trim()) && COPYRIGHT_YEAR.test(year.trim());
 
@@ -216,11 +227,11 @@ export function publishingIssues(col: Colophon): string[] {
   if (!sources.length) issues.push('此法域的出版規則待核查。');
   if (catalog.mode === 'official' && !(catalog.confirmed && officialCatalogReady(col))) issues.push('官方編目原文、機構及來源待確認。');
   if ((rights.mode === 'reserved' || rights.workHolder.trim())
-      && !copyrightRecordReady(rights.workHolder, rights.workYear)) {
+      && !copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))) {
     issues.push('請填寫作品權利人及有效的四位數版權年份。');
   }
   if (profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !copyrightRecordReady(rights.editionHolder, rights.editionYear)) {
+      && !copyrightRecordReady(rights.editionHolder, effectiveCopyrightYear(col, rights.editionYear))) {
     issues.push('請填寫出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) issues.push('Creative Commons 授權待確認。');
@@ -242,11 +253,11 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) errors.push('輸出前請確認選定的 Creative Commons 授權。');
   if ((rights.workHolder.trim() || rights.workYear.trim())
-      && !copyrightRecordReady(rights.workHolder, rights.workYear)) {
+      && !copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))) {
     errors.push('輸出前請補齊作品權利人及有效的四位數版權年份。');
   }
   if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !copyrightRecordReady(rights.editionHolder, rights.editionYear)) {
+      && !copyrightRecordReady(rights.editionHolder, effectiveCopyrightYear(col, rights.editionYear))) {
     errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()

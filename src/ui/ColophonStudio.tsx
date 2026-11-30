@@ -6,7 +6,7 @@ import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGE
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, copyrightRecordReady, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
@@ -405,13 +405,13 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
         <div className="field-pair">
-          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={legacy ? auto.year : "YYYY"} hint={legacy ? autoHint(rights.workYear, auto.year) : "依權利資料填寫年份。"} onChange={(value) => setRights('workYear', value)} />
-          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人與四位數年份後，預覽會自動顯示作品版權。" />
+          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={rights.workYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('workYear', value)} />
+          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人後，預覽會依自動或人工設定的年份顯示作品版權。" />
         </div>
         {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>以作者名單填入權利人欄位</button>}
         {(legacy || profile?.edition) && <>
         <div className="field-pair">
-          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={legacy ? auto.year : "YYYY"} hint={legacy ? autoHint(rights.editionYear, auto.year) : "僅在本版本適用此項權利時填寫。"} onChange={(value) => setRights('editionYear', value)} />
+          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={auto.year} hint={rights.editionYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('editionYear', value)} />
           <TextInput name="colophon.rights.editionHolder" label={editionTerm + '持有人'} value={rights.editionHolder} placeholder={legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
             hint={autoHint(rights.editionHolder, legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
         </div>
@@ -423,9 +423,9 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
-          hint={legacy || copyrightRecordReady(rights.workHolder, rights.workYear)
+          hint={legacy || copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))
             ? '聲明隨出版物語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
-            : '標準條款已顯示；作品版權行須填妥權利人與四位數年份才會生成。'}>
+            : '標準條款已顯示；填妥權利人即可使用自動年份生成作品版權行。'}>
           {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(col.language)}
             lang={col.language} aria-describedby={id + '-hint'} />}
         </Field>}
