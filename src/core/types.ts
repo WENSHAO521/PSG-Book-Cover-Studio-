@@ -428,6 +428,10 @@ export interface InteriorLayout {
   partIntro?: 'same' | 'next';
   /** 編首頁印頁碼（預設不印，但照樣計數） */
   partFolio?: boolean;
+  /** A01: dedicated chapter folio visibility. */
+  chapterFolio?: boolean;
+  /** A01: independent part opening artwork. */
+  partArt?: OpeningArt;
   /** 母版章首頁的章號、章名字號（pt）；沒填用母版預設 */
   chapterLabelSize?: number;
   chapterTitleSize?: number;

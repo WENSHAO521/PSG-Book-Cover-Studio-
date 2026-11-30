@@ -706,15 +706,20 @@ const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
  * 母版章首：章號與章名字號、章首插畫（預設、關閉或換成自己的圖，透明度、大小、位置），
  * 自訂圖片依插畫框的印刷尺寸算出有效解析度，低於 300 ppi 提醒。
  */
-function OpeningSettings({ interior, size }: { interior: Interior; size: { width: number; height: number } }) {
+function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Interior; size: { width: number; height: number }; target?: 'chapter'|'part' }) {
   const editInterior = useEditInterior();
   const l = interior.layout;
   const [busy, setBusy] = useState(false);
   if (!usesMasterOpening(l)) return null;
   const sizes = masterHeadSizes(l.template);
-  const art = l.art ?? DEFAULT_OPENING_ART;
+  const part = target === 'part';
+  const key = part ? 'partArt' : 'art';
+  const wenheng = l.template === 'psg-wenheng';
+  if(part && !wenheng)return null;
+  const art = l[key] ?? DEFAULT_OPENING_ART;
+  const activeMode = wenheng && art.mode==='default' ? 'off' : art.mode;
   const hasArt = !!openingOf(l.template)?.art;
-  const setArt = (patch: Partial<OpeningArt>) => editInterior('layout.art', (it) => { it.layout.art = { ...(it.layout.art ?? DEFAULT_OPENING_ART), ...patch }; });
+  const setArt = (patch: Partial<OpeningArt>) => editInterior(`layout.${key}`, (it) => { it.layout[key] = { ...(it.layout[key] ?? DEFAULT_OPENING_ART), ...patch }; });
   const img = art.imageId ? interior.images.find((i) => i.id === art.imageId) : undefined;
   const frame = openingArtFrame(l.template, size, art.scale);
   const ppi = img && frame ? artPPI(img, frame, art.fit) : null;
@@ -723,9 +728,9 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
     setBusy(true);
     try {
       const im = await readInteriorImage(f);
-      editInterior('layout.art', (it) => {
+      editInterior(`layout.${key}`, (it) => {
         it.images.push(im);
-        it.layout.art = { ...(it.layout.art ?? DEFAULT_OPENING_ART), mode: 'custom', imageId: im.id };
+        it.layout[key] = { ...(it.layout[key] ?? DEFAULT_OPENING_ART), mode: 'custom', imageId: im.id, ...(wenheng ? {fit:'contain' as const} : {}) };
       });
     } finally {
       setBusy(false);
@@ -734,7 +739,8 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
   const artName = openingOf(l.template)?.art ?? '';
   return (
     <fieldset className="group">
-      <legend className="group-title">章首</legend>
+      <legend className="group-title">{part?'編首插畫':'章首'}</legend>
+      {!part && <>
       {hasArt && <Segmented label="章首起排" value={l.chapterOpening ?? 'dedicated'} options={[['dedicated', '獨立章首頁'], ['inline', '章題與正文同頁']]} onChange={(v) => editInterior('layout.chapterOpening', (it) => { if (v === 'dedicated') delete it.layout.chapterOpening; else it.layout.chapterOpening = v; })} />}
       {hasArt && l.chapterOpening==='inline' && <p className="field-hint">同頁起排不使用獨立圖版；保留母版文字排印規則。</p>}
       <div className="field-pair">
@@ -746,13 +752,15 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
       {(l.chapterLabelSize !== undefined || l.chapterTitleSize !== undefined) && (
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復母版預設</button>
       )}
-      {hasArt && (
+      {wenheng && l.chapterOpening!=='inline' && <Toggle label="獨立章首頁印頁碼" checked={!!l.chapterFolio} onChange={v=>editInterior('layout.chapterFolio',it=>{it.layout.chapterFolio=v;})} />}
+      </>}
+      {hasArt && (part ? l.partIntro==='next' : l.chapterOpening!=='inline') && (
         <>
-          <Segmented label="章首插畫" value={art.mode} options={[['default', '母版插畫'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
-          {art.mode === 'default' && <p className="note">PSG 原創插畫 {artName}，每章章首頁相同。</p>}
+          <Segmented<OpeningArt['mode']> label={part?'編首插畫':'章首插畫'} value={activeMode} options={wenheng ? [['off','純文字'],['custom','自訂圖片']] : [['default', '母版插畫'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v, ...(wenheng && v==='custom' ? {fit:'contain' as const} : {}) })} />
+          {!wenheng && art.mode === 'default' && <p className="note">PSG 原創插畫 {artName}，每章章首頁相同。</p>}
           {art.mode === 'custom' && (
             <>
-              <Field name="layout.art.image" label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
+              <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
                 {(id) => (
                   <div className="btn-row">
                     <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
@@ -766,7 +774,7 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
                   </div>
                 )}
               </Field>
-              {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用母版插畫。</p>}
+              {!img && <p className="note is-warn">{wenheng?'還沒選圖片，保持純文字。':'還沒選圖片，章首頁暫時用母版插畫。'}</p>}
               {img && frame && ppi !== null && (
                 <p className={`note${ppi < 300 ? ' is-warn' : ''}`}>
                   {img.width} × {img.height} 像素印成約 {Math.round(frame.w)} × {Math.round(frame.h)} mm，約 {ppi} ppi
@@ -776,15 +784,15 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
               <Segmented label="放法" value={art.fit} options={[['cover', '填滿裁切'], ['contain', '完整顯示']]} onChange={(v) => setArt({ fit: v })} />
             </>
           )}
-          {art.mode !== 'off' && (
+          {activeMode !== 'off' && (
             <>
-              <RangeInput name="layout.art.opacity" label="不透明度" value={art.opacity} min={10} max={100} onChange={(v) => setArt({ opacity: v })} />
-              <RangeInput name="layout.art.scale" label="大小" value={art.scale} min={50} max={150} onChange={(v) => setArt({ scale: v })} />
-              <RangeInput name="layout.art.x" label="左右位置" value={art.x} min={-50} max={50} onChange={(v) => setArt({ x: v })} />
-              <RangeInput name="layout.art.y" label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
+              <RangeInput name={`layout.${key}.opacity`} label="不透明度" value={art.opacity} min={10} max={100} onChange={(v) => setArt({ opacity: v })} />
+              <RangeInput name={`layout.${key}.scale`} label="大小" value={art.scale} min={wenheng?25:50} max={150} onChange={(v) => setArt({ scale: v })} />
+              <RangeInput name={`layout.${key}.x`} label="左右位置" value={art.x} min={-50} max={50} onChange={(v) => setArt({ x: v })} />
+              <RangeInput name={`layout.${key}.y`} label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
             </>
           )}
-          {l.art && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.art', (it) => { delete it.layout.art; })}>插畫恢復母版預設</button>}
+          {l[key] && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior(`layout.${key}`, (it) => { delete it.layout[key]; })}>{wenheng?'清除插畫':'插畫恢復母版預設'}</button>}
         </>
       )}
     </fieldset>
@@ -888,9 +896,9 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       </Fold>
       <fieldset className="group">
         <legend className="group-title">版心</legend>
-        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
+        <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => editInterior('layout.columns', it => { const lay=it.layout; if(lay.template==='psg-wenheng' && lay.direction!=='vertical'){ const oldDefault=lay.columns===2?17.5/10.5:17/10.5; if(Math.abs(lay.leading-oldDefault)<0.002)lay.leading=+( (v===2?17.5:17)/10.5 ).toFixed(3); } lay.columns=v; })} />
         {l.columns === 2 && <Toggle label="欄間分隔線" checked={l.columnRule === true} onChange={(v) => set('columnRule', v)} hint="預設關閉；開啟時僅在兩欄皆有內容時顯示，跨欄圖表及空欄不畫線。" />}
-        {l.columns === 2 && !vertical && <Toggle label="章末雙欄平衡" checked={l.balanceLastColumns === true} onChange={(v) => set('balanceLastColumns', v)} hint="預設關閉；僅平衡符合條件的普通正文末頁，保留注釋、圖表、側欄及特殊頁的原排版。" />}
+        {l.columns === 2 && !vertical && <Toggle label="章末雙欄平衡" checked={l.balanceLastColumns === true} onChange={(v) => set('balanceLastColumns', v)} hint={`${l.template==='psg-wenheng'?'文衡 4.2 預設開啟':'預設關閉'}；僅平衡符合條件的普通正文末頁，保留注釋、圖表、側欄及特殊頁的原排版。`} />}
         <div className="field-pair">
           <NumberInput name="layout.marginTop" label="天頭" value={l.marginTop} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginTop', v)} />
           <NumberInput name="layout.marginBottom" label="地腳" value={l.marginBottom} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginBottom', v)} />
@@ -915,8 +923,9 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
         <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依母版系列自動設計'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
         <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
-        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { if (v === 'same') delete it.layout.partIntro; else it.layout.partIntro = v; })} />
+        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
+        {l.template==='psg-wenheng' && <OpeningSettings interior={interior} size={size} target="part" />}
       </Fold>
       <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
         <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"

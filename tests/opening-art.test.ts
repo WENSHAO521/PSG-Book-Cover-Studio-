@@ -21,8 +21,10 @@ describe('章首插畫設定', () => {
     expect(custom).toContain('<img src="data:image/png;base64,AAAA"');
     expect(custom).toContain('object-fit:contain');
     expect(custom).toContain('translate(10%, 0%) scale(1.2)');
-    // 選了自訂但沒有圖：仍印母版插畫
-    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'custom' })).toContain('data-art="A01-wenheng-landscape"');
+    // A01 4.2: default and missing custom images both print a text-only opener.
+    expect(openingDecoHTML('psg-wenheng', 1, '第一章')).not.toContain('psg-art');
+    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'default' })).not.toContain('psg-art');
+    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'custom' })).not.toContain('psg-art');
   });
 
   it('插畫框按實際開本換算毫米，算出有效解析度', () => {
@@ -57,7 +59,7 @@ describe('章首大數字', () => {
 
 describe('章首字號', () => {
   it('預設跟著母版，填了就覆蓋', () => {
-    expect(masterHeadSizes('psg-wenheng')).toEqual({ label: 10.5, title: 24 });
+    expect(masterHeadSizes('psg-wenheng')).toEqual({ label: 14, title: 24 });
     expect(masterHeadSizes('psg-collegiate')).toEqual({ label: 13, title: 26 });
     const size = { width: 170, height: 240 };
     expect(bookVars(layoutFor('psg-qingxu'), size)['--c-title']).toBe('19pt');
@@ -73,6 +75,8 @@ describe('章首字號', () => {
       if (id === 'psg-modian') {
         expect(masterHeadSizes(id)).toEqual({ label: 15, title: 23 });
         expect(t.label, id).toBeLessThan(t.title);
+      } else if (id==='psg-wenheng') {
+        expect(t.label).toBe(14); expect(t.label).toBeLessThan(t.title);
       } else {
         expect(t.label, id).toBeLessThan(t.title / 1.8);
       }
@@ -81,4 +85,11 @@ describe('章首字號', () => {
     expect(bookVars({ ...layoutFor('psg-modian'), chapterLabelSize: 12, chapterTitleSize: 28 }, size)).toMatchObject({ '--c-label': '12pt', '--c-title': '28pt' });
     expect(l.chapterLabelSize).toBe(12);
   });
+});
+
+it('A01 4.2 persists independent part artwork and chapter folio',()=>{
+ const l=parseInterior({layout:{...layoutFor('psg-wenheng'),partArt:{...base,mode:'custom',imageId:'part',scale:25,fit:'contain'},art:{...base,mode:'custom',imageId:'chapter'},chapterFolio:true}},'tc',1)!.layout;
+ expect(l.partArt?.imageId).toBe('part');expect(l.partArt?.scale).toBe(25);expect(l.art?.imageId).toBe('chapter');expect(l.chapterFolio).toBe(true);
+ expect([l.marginTop,l.marginBottom,l.marginInner,l.marginOuter]).toEqual([23,29,28,21]);expect(l.partIntro).toBe('next');
+ const result=checkInterior({chapters:[],allChapters:[],images:[{...img,id:'part'}],layout:l,size:{width:170,height:240},result:null});expect(result.some(f=>f.id==='unused')).toBe(false);
 });

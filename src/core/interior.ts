@@ -240,13 +240,15 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
-  if (isObj(l.art)) {
-    const a = l.art;
-    out.art = {
+  if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
+  for (const key of ['art','partArt'] as const) {
+    const a = l[key];
+    if (!isObj(a)) continue;
+    out[key] = {
       mode: pick(a.mode, ['default', 'off', 'custom'] as const, 'default'),
       ...(typeof a.imageId === 'string' && a.imageId ? { imageId: a.imageId } : {}),
       opacity: num(a.opacity, 100, 10, 100),
-      scale: num(a.scale, 100, 50, 150),
+      scale: num(a.scale, 100, 25, 150),
       x: num(a.x, 0, -50, 50),
       y: num(a.y, 0, -50, 50),
       fit: pick(a.fit, ['cover', 'contain'] as const, 'cover'),
@@ -262,8 +264,16 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   // 舊模板（2026-11 以前的 40 款）一律換成對應的新母版並套用新版預設值；
   // 只保留排列方向（直排書仍直排）與字形（繁簡），其餘版式設定重設。
   const migrated = typeof stored.template === 'string' && stored.template !== template;
-  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : stored;
+  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : { ...stored };
   const d = layoutFor(template, script);
+  // A01 has one live design (4.2). Replace the exact retired preset, not a user's custom geometry.
+  if (template === 'psg-wenheng' && l.marginTop===23 && l.marginBottom===22 && l.marginInner===23 && l.marginOuter===19 && l.fontSize===10.5 && typeof l.leading==='number' && Math.abs(l.leading-19.11/10.5)<.002) {
+    Object.assign(l,{marginTop:d.marginTop,marginBottom:d.marginBottom,marginInner:d.marginInner,marginOuter:d.marginOuter,leading:l.columns===2&&l.direction!=='vertical'?+(17.5/10.5).toFixed(3):d.leading});
+  }
+  if (template === 'psg-wenheng') {
+    // The retired built-in artwork mode is not a selectable design anymore.
+    for(const key of ['art','partArt'] as const) if(isObj(l[key]) && l[key].mode==='default') l[key]={...l[key],mode:'off'};
+  }
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
@@ -285,6 +295,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
     runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
     folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer', 'bottom-inner', 'top-inner'] as const, d.folio),
+    ...(template === 'psg-wenheng' ? { partIntro:d.partIntro, chapterOpening:d.chapterOpening, partFolio:d.partFolio, chapterFolio:d.chapterFolio, balanceLastColumns:typeof l.balanceLastColumns==='boolean'?l.balanceLastColumns:d.balanceLastColumns } : {}),
     ...optionalHeads(l),
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,

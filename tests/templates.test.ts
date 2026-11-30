@@ -58,6 +58,20 @@ describe('PSG 編輯母版註冊表', () => {
     expect(parseInterior({ layout: { template: 'psg-wenheng', fontSize: 12 } }, 'sc', 1)!.layout.fontSize).toBe(12);
   });
 
+  it('A01 replaces the retired preset in place and preserves manuscript-specific settings', () => {
+    const old = {template:'psg-wenheng',marginTop:23,marginBottom:22,marginInner:23,marginOuter:19,fontSize:10.5,leading:1.82,columns:2,art:{mode:'default'}};
+    const l = parseInterior({layout:old},'tc',1)!.layout;
+    expect([l.marginTop,l.marginBottom,l.marginInner,l.marginOuter]).toEqual([23,29,28,21]);
+    expect(l.leading*10.5).toBeCloseTo(17.5,1);
+    expect(l.art?.mode).toBe('off');
+    expect(l.balanceLastColumns).toBe(true);
+    const custom=parseInterior({layout:{...old,marginInner:35,balanceLastColumns:false,art:{mode:'custom',imageId:'art-1'}}},'tc',1)!.layout;
+    expect(custom.marginInner).toBe(35);
+    expect(custom.art?.imageId).toBe('art-1');
+    expect(custom.balanceLastColumns).toBe(false);
+    expect(CATALOG.filter(c=>c.id==='psg-wenheng')).toHaveLength(1);
+  });
+
   it('七個系列各有母版：常規 40 款、特色 8 款', () => {
     expect(TEMPLATE_CATEGORIES).toHaveLength(7);
     const count = Object.fromEntries(TEMPLATE_CATEGORIES.map((c) => [c.id, TEMPLATE_REGISTRY.filter((t) => t.category === c.id).length]));
@@ -73,14 +87,15 @@ describe('PSG 編輯母版註冊表', () => {
   });
 
   it('章首裝飾層：插畫按頁面百分比定位，大數字印本章章號', () => {
-    const html = openingDecoHTML('psg-wenheng', 3);
-    expect(html).toContain('data-art="A01-wenheng-landscape"');
+    expect(openingDecoHTML('psg-wenheng', 3)).not.toContain('psg-art');
+    const html = openingDecoHTML('psg-wenheng',3,'第三章',{mode:'custom',opacity:100,scale:100,x:0,y:0,fit:'contain'},{src:'data:image/png;base64,AAAA',width:1000,height:1000});
+    expect(html).toContain('data-art="custom"');
     expect(html).toContain('left:12%;right:12%;bottom:12%;height:35%');
     expect(openingDecoHTML('psg-lixing', 7)).toContain('>07<');
     expect(openingDecoHTML('psg-dunhuang', 1)).toContain('psg-bg');
   });
 
-  it('引擎套用母版：底層模板、母版 class 與顏色變數；直排書不用章首構圖', () => {
+  it('引擎套用母版：底層模板、母版 class 與顏色變數；A01 直排書也支援獨立章首構圖', () => {
     const l = layoutFor('psg-wenheng');
     expect(bookClass(l)).toContain('tpl-universal');
     expect(bookClass(l)).not.toContain('tpl-classic');
@@ -92,7 +107,8 @@ describe('PSG 編輯母版註冊表', () => {
     expect(bookVars(l, { width: 170, height: 240 })['--accent']).toBe(SPECS['psg-wenheng']!.accent);
     const v = bookClass({ ...l, direction: 'vertical' });
     expect(v).toContain('tpl-v-classic');
-    expect(v).not.toContain(' psg ');
+    expect(v).toContain(' psg '); // A01 supports a dedicated horizontal title leaf in a vertical book.
+    expect(bookClass({...layoutFor('psg-yunzhang'),direction:'vertical'})).not.toContain(' psg ');
   });
 });
 
@@ -106,7 +122,7 @@ describe('模板篩選', () => {
   it('搜尋名稱、副名、英文名、適用類型與系列名，不分大小寫與空白', () => {
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'collegiate' }).map((t) => t.id)).toEqual(['psg-collegiate']);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: '敦煌' }).map((t) => t.id)).toContain('psg-dunhuang');
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '典雅雲山' }).map((t) => t.id)).toEqual(['psg-wenheng']);
+    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '朱墨文衡' }).map((t) => t.id)).toEqual(['psg-wenheng']);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: '特色出版' })).toHaveLength(8);
     expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'zzz-none' })).toHaveLength(0);
   });

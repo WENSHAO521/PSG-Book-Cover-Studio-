@@ -218,7 +218,7 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
  * 直排書沿用直排底層的章首。
  */
-export const usesMasterOpening = (layout: InteriorLayout) => isMasterId(layout.template) && !isVertical(layout) && !!openingOf(layout.template);
+export const usesMasterOpening = (layout: InteriorLayout) => isMasterId(layout.template) && (!isVertical(layout) || layout.template === 'psg-wenheng') && !!openingOf(layout.template);
 
 /** Existing documents retain centered parts unless automatic design is selected. */
 export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
@@ -608,6 +608,12 @@ export class Measurer {
       const limit=page.classList.contains('has-deco')?page:page.querySelector<HTMLElement>('.ip-body');
       if(!head||!limit)return false;
       const bounds=limit.getBoundingClientRect();
+      const artwork = page.querySelector<HTMLElement>('.psg-art.is-custom');
+      if (artwork && page.closest('.tpl-psg-wenheng')) {
+        const a=artwork.getBoundingClientRect(),h=head.getBoundingClientRect();
+        if(a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top)return true;
+        if(a.left<bounds.left-1||a.right>bounds.right+1||a.top<bounds.top-1||a.bottom>bounds.bottom+1)return true;
+      }
       return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
         if(!el.getClientRects().length)return false;
         const box=el.getBoundingClientRect();
@@ -801,6 +807,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
+  const wenhengPart = layout.template === 'psg-wenheng' && !!c.part && layout.partIntro === 'next';
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
@@ -931,8 +938,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     flushNotePages();
-    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical && !(layout.template === 'psg-wenheng' && (masterOpening || wenhengPart))) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
+    if (opening && wenhengPart) {
+      const art = layout.partArt;
+      page.deco = openingDecoHTML(layout.template, 0, c.label, art, art?.mode === 'custom' && art.imageId ? images.find(i => i.id === art.imageId) : undefined);
+    }
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);

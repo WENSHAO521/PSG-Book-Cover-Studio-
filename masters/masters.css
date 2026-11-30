@@ -148,16 +148,6 @@ body.nodeco .page.dark * { color: var(--ink) !important; }
 body.nodeco .op-band { background: none !important; color: var(--ink) !important; border-top: .5pt solid var(--ink); }
 body.nodeco .op-band * { color: var(--ink) !important; }
 
-/* ---------------- 01 文衡 ---------------- */
-.op-wenheng { position: absolute; left: var(--L); right: var(--R); top: 36mm; font-family: var(--f-head); }
-.op-wenheng .lab { color: var(--accent); font-size: 11pt; font-weight: 600; letter-spacing: .5em; }
-.op-wenheng h1 { margin: 9mm 0 0; font: 700 22pt/1.45 var(--f-head); letter-spacing: .08em; }
-.op-wenheng .rule { display: block; width: 12mm; border-top: 1.2pt solid var(--accent); margin: 7mm 0 6mm; }
-.op-wenheng .abs { font: 400 9pt/1.8 var(--f-body); color: #555; width: 78%; margin: 0; }
-[data-master='psg-wenheng'] .rh { border-bottom: .3pt solid var(--ink); }
-[data-master='psg-wenheng'] .flow h2 { color: var(--ink); }
-[data-master='psg-wenheng'] .flow h3 { font-family: 'Noto Sans TC', sans-serif; font-weight: 600; font-size: calc(var(--fs) * .98); }
-[data-master='psg-wenheng'] .flow h4 { font-family: 'LXGW WenKai TC', serif; }
 
 /* ---------------- 09 經緯 ---------------- */
 .op-jingwei { position: absolute; left: var(--L); width: 120mm; top: var(--mt); }

@@ -11,6 +11,10 @@ test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
     const opening=book.locator('.ip-page.has-deco').first();
     await expect(opening).toBeVisible();
     const decoration=opening.locator(id==='jingshi'?'[data-composition="edict"]':'.u-'+id);
+    if(id==='wenheng'){
+      await expect(opening.locator('.psg-art')).toHaveCount(0);
+      await expect(opening.locator('.ip-ctitle')).toBeVisible();
+    } else {
     await expect(decoration).toBeVisible();
     const result=await opening.evaluate((el,masterId)=>{
       const d=el.querySelector(masterId==='jingshi'?'[data-composition="edict"]':'.u-'+masterId)!;
@@ -24,6 +28,7 @@ test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
     expect(result.title,master).toBeTruthy();
     expect(result.text,master).toBe('');
     expect(result.vector,master).toBe(0);
+    }
     const body=book.locator('.ip-page.kind-body').first();
     const toc=book.locator('.ip-page.kind-toc-first').first();
     await expect(body).toBeVisible();
@@ -42,7 +47,7 @@ test('Universal R2 A01–A06 and A18 real engine proofs',async({page},info)=>{
     const tocTitle=toc.locator('.ip-chead.kind-toc .ip-ctitle');
     await expect(tocTitle).toBeVisible();
     const tocStyle=await tocTitle.evaluate(el=>{const s=getComputedStyle(el);return {size:parseFloat(s.fontSize),align:s.textAlign};});
-    const expectedTitle:Record<string,number>={wenheng:24,yunzhang:23,shuyuan:24,jinshi:26,jingshi:24,gezhi:26,modian:24};
+    const expectedTitle:Record<string,number>={wenheng:25,yunzhang:23,shuyuan:24,jinshi:26,jingshi:24,gezhi:26,modian:24};
     expect(headingStyle.align,master).toMatch(/^(start|left)$/);
     expect(headingStyle.weight,master).toBeGreaterThanOrEqual(600);
     expect(headingStyle.side>0,master).toBe(id==='jingshi');
