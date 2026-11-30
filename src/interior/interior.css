@@ -1038,3 +1038,14 @@
   background: linear-gradient(#d2d2d2,#d2d2d2) var(--asym-rule,50%) center / .4pt 100% no-repeat;
 }
 .ip-book.tpl-psg-shuju.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
+
+/* Maritime: twelve actual tracks, with 8+4 spans. Equal-column fallback
+ * when the geometry is rejected; no change to TOC or opening grids. */
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:nth-child(2):last-child) {
+  grid-template-columns: var(--module-tracks,repeat(2,minmax(0,1fr)));
+  column-gap: var(--module-gap,var(--col-gap,6mm));
+  background: linear-gradient(#d2d2d2,#d2d2d2) var(--module-rule,50%) center / .4pt 100% no-repeat;
+}
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:first-child { grid-column: var(--module-first,auto); }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols > .ip-frame:nth-child(2) { grid-column: var(--module-second,auto); }
+.ip-book.tpl-psg-maritime.cols-2:not(.is-vertical) .kind-body .ip-cols:has(> .ip-frame:last-child:empty) { background: none; }
