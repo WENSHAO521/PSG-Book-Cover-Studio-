@@ -455,7 +455,12 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const { short, longMin } = tableColumnWidths(b, ctx.tableMeasure);
       // 短欄：放得下的格子整格不換行；欄寬被縮過時，放不下的格子給最小寬度，至少兩個字一行。長欄給最小寬度。
       // 最小寬度放在格內的區塊上（表格格子本身的 min-width 瀏覽器不理會）
-      const cell = (tag: 'th' | 'td', k: number, c: Run[], html: string) => {
+      const cell = (tag: 'th' | 'td', k: number, c: Run[], html: string, rowHeader = false) => {
+        if (b.structured && !ctx.vertical) {
+          const element = rowHeader ? 'th' : tag;
+          const scope = element === 'th' ? ` scope="${rowHeader?'row':'col'}"` : '';
+          return `<${element}${scope}>${html}</${element}>`;
+        }
         const t = short[k];
         const fit = t != null && cellWidth(c) <= t + 0.01;
         const min = t == null ? longMin : fit ? 0 : t;
@@ -470,14 +475,14 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       // 續頁重複的表頭不再帶注號：注釋只在表格第一段出現一次
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
       const head = b.head ? `<thead><tr>${b.head.map((c, k) => cell('th', k, c, runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco))).join('')}</tr></thead>` : '';
-      const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco))).join('')}</tr>`).join('');
+      const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco), !!b.structured && k===0)).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
         ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       // 表注只排在表格最後一段的下面
       const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';
-      return `<div class="ip-tbl">${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
+      return `<div class="ip-tbl${b.structured ? ` ip-structured-${b.structured}` : ''}"${b.id && from === 0 ? ` id="${esc(b.id)}"` : ''}>${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
     }
     case 'code':
       return `<pre class="ip-code${cont ? ' ip-cont' : ''}">${esc(b.lines.slice(from, to).join('\n'))}</pre>`;
