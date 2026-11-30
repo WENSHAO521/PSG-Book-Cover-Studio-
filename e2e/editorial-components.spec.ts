@@ -13,4 +13,11 @@ test('scholarly component proof renders all seven new semantic families', async 
   await expect(page.locator('#proof-output .ip-box-learning-objective .ip-mk')).toHaveCount(2);
   await expect(page.locator('#proof-output .ip-box-catalogue-entry .ip-box-l')).toContainText('1.1');
   await expect(page.locator('#proof-output .ip-box-judgment')).toContainText('並非真實判例');
+  for(const kind of ['policy-matrix','timeline','variants']){
+    const table=page.locator('#proof-output .ip-structured-'+kind+' table');
+    await expect(table).toHaveCount(1);
+    await expect(table.locator('thead th[scope=col]').first()).toBeVisible();
+    await expect(table.locator('tbody th[scope=row]')).toHaveCount(1);
+  }
+  await expect(page.locator('#proof-output .ip-structured-variants')).toContainText('尚待考證');
 });
