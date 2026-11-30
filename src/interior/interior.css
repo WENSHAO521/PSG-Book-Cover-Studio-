@@ -1098,3 +1098,14 @@
 .ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
 .ip-note-continuation { overflow-wrap: anywhere; }
 .ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
+
+/* Vertical-rl line-box pilot. Inline tracks run top-to-bottom, while flex
+ * block progression is right-to-left. Missing geometry leaves legacy flow. */
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-cols {
+  grid-template-columns: var(--vertical-flow-tracks,none);
+  column-gap: var(--vertical-flow-gap,var(--col-gap,6mm));
+}
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame {
+  display: flex; flex-direction: column; align-items: stretch;
+}
+.ip-book.is-vertical:is(.tpl-psg-yunzhang,.tpl-psg-hexu) .kind-body .ip-frame > * { flex: none; }
