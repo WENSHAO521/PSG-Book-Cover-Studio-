@@ -316,7 +316,8 @@ export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: 
     target.hits.push(...list);
     if(ref){
       if(ref.also){target.seeAlso=[...new Set([...(target.seeAlso??[]),ref.to])];}
-      else target.see=ref.to;
+      else if(!target.see)target.see=ref.to;
+      else if(target.see!==ref.to)target.seeAlso=[...new Set([...(target.seeAlso??[]),ref.to])];
     }
   };
   for(const [key,list] of hits){
@@ -336,6 +337,7 @@ export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: 
       node.seeAlso=[...new Set([...(node.seeAlso??[]),node.see])];
       delete node.see;
     }
+    if(node.see&&node.seeAlso)node.seeAlso=node.seeAlso.filter(t=>t!==node.see);
     node.subs?.forEach(normalize);
     node.subs?.sort((a,b)=>compareTerms(a.term,b.term,sort,order));
   };
