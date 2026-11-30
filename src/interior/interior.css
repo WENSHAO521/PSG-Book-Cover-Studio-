@@ -1151,3 +1151,8 @@
 .ip-book:not(.is-vertical) .ip-structured-edition-record thead th:nth-child(1) { width: 22%; }
 .ip-book:not(.is-vertical) .ip-structured-edition-record thead th:nth-child(2) { width: 48%; }
 .ip-structured-edition-record tbody th { border-inline-end: .35pt solid currentColor; }
+
+/* Author-defined research diagram: vector image and complete path legend. */
+.ip-research-diagram > svg { display: block; width: 100%; height: auto; margin-inline: auto; }
+.ip-model-legend { margin: .65em 0 0; padding-inline-start: 2em; text-align: start; font-size: .88em; line-height: 1.55; }
+.ip-model-legend li { padding-inline-start: .2em; overflow-wrap: anywhere; text-indent: 0; }
