@@ -146,7 +146,7 @@ export function ColophonStudio({ project }: { project: Project }) {
           </p>
         </header>
         <div className="set-grid cp-grid">
-          <div className="set-form">
+          <div className="set-form cp-form">
             <ColophonFields project={project} volume={volume} />
             <p className="note cp-links">
               書名、作者與出版社在封面的<a href={`#/book/${id}/cover`}>「封面」</a>、ISBN 與定價在<a href={`#/book/${id}/back`}>「封底」</a>{multi ? <>與<a href={`#/set/${id}`}>「全套」</a></> : null}、開本與頁數在<a href={`#/book/${id}/spec`}>「開本」</a>修改。
@@ -404,19 +404,23 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       <Group title="版權授權">
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
-        <div className="field-pair">
-          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={rights.workYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('workYear', value)} />
-          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人後，預覽會依自動或人工設定的年份顯示作品版權。" />
+        <div className="cp-rights-record">
+          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={rights.workYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動同步：' + auto.year + '（出版年份優先）'} onChange={(value) => setRights('workYear', value)} />
+          <div className="cp-rights-holder">
+            <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人後即顯示作品版權。" />
+            {authors && <button type="button" className="btn btn-quiet btn-sm cp-field-action" onClick={() => setRights('workHolder', authors)}>以作者名單填入權利人欄位</button>}
+          </div>
         </div>
-        {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>以作者名單填入權利人欄位</button>}
         {(legacy || profile?.edition) && <>
-        <div className="field-pair">
-          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={auto.year} hint={rights.editionYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('editionYear', value)} />
-          <TextInput name="colophon.rights.editionHolder" label={editionTerm + '持有人'} value={rights.editionHolder} placeholder={legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
-            hint={autoHint(rights.editionHolder, legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
+        <div className="cp-rights-record">
+          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={auto.year} hint={rights.editionYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動同步：' + auto.year + '（出版年份優先）'} onChange={(value) => setRights('editionYear', value)} />
+          <div className="cp-rights-holder">
+            <TextInput name="colophon.rights.editionHolder" label={editionTerm + '持有人'} value={rights.editionHolder} placeholder={legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
+              hint={autoHint(rights.editionHolder, legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
+            {!legacy && (rights.publisher.trim() || auto.publisher) && <button type="button" className="btn btn-quiet btn-sm cp-field-action"
+              onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
+          </div>
         </div>
-        {!legacy && auto.publisher && <button type="button" className="btn btn-outline btn-sm"
-          onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
         {legacy && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
