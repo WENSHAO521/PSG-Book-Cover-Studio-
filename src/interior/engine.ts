@@ -17,7 +17,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
-import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry } from './masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
@@ -138,6 +138,16 @@ export function baselineEnabled(layout: InteriorLayout): boolean {
   return !isVertical(layout) && (layout.template === 'psg-xueyuan' || layout.template === 'psg-international');
 }
 
+/** East Asian pilot uses right-bound horizontal margins and vertical-rl flow. */
+export function verticalGrid(layout: InteriorLayout, size: PageSize) {
+  if (!isVertical(layout) || !['psg-yunzhang','psg-hexu'].includes(layout.template)) return;
+  return resolveVerticalGrid({
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge:'left',direction:'vertical',lineHeightPt:layout.fontSize*layout.leading,
+    minBodyWidthMm:12*layout.fontSize*25.4/72,
+  }, layout.columns, masterColumnGap(layout));
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
   const profile = editorialBodyProfile(layout);
@@ -145,7 +155,9 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
   const aside = caseGrid(layout, size);
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
+  const upright = verticalGrid(layout,size);
   return {
+    ...(upright?.ok ? { '--vertical-grid-step': `${upright.grid.baselineStepMm}mm`, '--vertical-flow-gap': `${upright.grid.gutterMm}mm`, '--vertical-flow-tracks': `repeat(${layout.columns},minmax(0,1fr))` } : {}),
     ...(modular?.ok ? { '--module-tracks': 'repeat(12,minmax(0,1fr))', '--module-first': '1 / span 8', '--module-second': '9 / span 4', '--module-gap': `${modular.grid.gutterMm}mm`, '--module-rule': `${modular.grid.body[0]!.width + modular.grid.gutterMm / 2}mm` } : {}),
     ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
     ...(aside?.ok && aside.grid.side ? { '--case-width': `${aside.grid.side.rect.width}mm`, '--case-gap': `${aside.grid.gutterMm}mm` } : {}),
@@ -501,6 +513,7 @@ export class Measurer {
   readonly asymmetricGrid: ReturnType<typeof asymmetricGrid>;
   readonly modularGrid: ReturnType<typeof modularGrid>;
   readonly baseline: boolean;
+  readonly verticalGrid: ReturnType<typeof verticalGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
@@ -509,6 +522,7 @@ export class Measurer {
     this.asymmetricGrid = asymmetricGrid(layout, size);
     this.modularGrid = modularGrid(layout, size);
     this.baseline = baselineEnabled(layout);
+    this.verticalGrid = verticalGrid(layout,size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -547,13 +561,14 @@ export class Measurer {
     if (!html) return null;
     parent.insertAdjacentHTML('beforeend', html);
     const element = parent.lastElementChild as HTMLElement;
-    if (this.baseline && this.page.classList.contains('kind-body') && parent.classList.contains('ip-frame')) {
+    if ((this.baseline || this.verticalGrid?.ok) && this.page.classList.contains('kind-body') && parent.classList.contains('ip-frame')) {
       const body = this.page.querySelector<HTMLElement>('.ip-body')!;
-      const offset = element.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      const e = element.getBoundingClientRect(), origin = body.getBoundingClientRect();
+      const offset = this.vertical ? origin.right - e.right : e.top - origin.top;
       const advance = baselineAdvance(offset, this.lineH);
       if (advance > 0) {
-        const margin = parseFloat(getComputedStyle(element).marginTop) || 0;
-        element.style.setProperty('margin-top', `${(margin + advance).toFixed(4)}px`, 'important');
+        const margin = parseFloat(this.vertical ? getComputedStyle(element).marginBlockStart : getComputedStyle(element).marginTop) || 0;
+        element.style.setProperty(this.vertical ? 'margin-block-start' : 'margin-top', `${(margin + advance).toFixed(4)}px`, 'important');
         element.dataset.baselineAdvance = advance.toFixed(4);
       }
     }
@@ -660,6 +675,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  if (m.verticalGrid && !m.verticalGrid.ok) warnings.push('「'+c.title+'」直排行盒網格空間不足；保留原有直排。');
   if (m.modularGrid && !m.modularGrid.ok) warnings.push(`「${c.title}」十二欄模組空間不足（${m.modularGrid.reason}）；使用等寬雙欄。`);
   if (m.asymmetricGrid && !m.asymmetricGrid.ok) warnings.push(`「${c.title}」不等寬雙欄空間不足（${m.asymmetricGrid.reason}）；使用等寬雙欄。`);
   const hasCases = c.kind === 'body' && !c.part && c.blocks.some((_, i) => !!caseGroup(c.blocks, i));
