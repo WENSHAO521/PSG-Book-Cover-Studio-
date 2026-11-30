@@ -603,7 +603,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const captionRuns = parseInline(caption, ctx);
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), tracks: figureTrackSpan(fig[4]), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        const tracks = figureTrackSpan(fig[4]);
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
