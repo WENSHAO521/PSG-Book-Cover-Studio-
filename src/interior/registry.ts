@@ -91,7 +91,7 @@ export const TEMPLATE_META: Record<string, TemplateMeta> = Object.fromEntries(
     const s = SPECS[c.id]!;
     const art = openingOf(c.id)?.art;
     const meta: TemplateMeta = {
-      version: 1,
+      version: 2,
       nameEn: c.en,
       sub: c.sub,
       no: c.no,
