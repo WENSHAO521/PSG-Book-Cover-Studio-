@@ -11,7 +11,7 @@ import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
 import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
 import { approvedArtworkFor } from './approvedArtwork';
-import { UNIVERSAL_R2_ART } from './universalR2';
+import { UNIVERSAL_R2_ART, isUniversalMaster } from './universalR2';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -68,11 +68,12 @@ export const ENGLISH_MASTERS = new Set(['psg-collegiate']);
 
 /**
  * 正文細部（表格、程式碼、方框、直排規則）沿用的排印底層。
- * 直排書一律用直排底層；橫排書用母版最接近的舊模板。
+ * 新版橫排母版不再載入舊底版視覺規則；直排使用共用直排排印底層。
  */
 export function masterBase(id: string, vertical: boolean): string {
   const legacy = ENTRY.get(id)?.legacy ?? [];
   if (vertical) return legacy.find((l) => l.startsWith('v-')) ?? 'v-classic';
+  if (isUniversalMaster(id)) return 'universal';
   return legacy.find((l) => !l.startsWith('v-')) ?? 'classic';
 }
 
