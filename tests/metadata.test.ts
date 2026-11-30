@@ -28,6 +28,24 @@ describe('書目匯出', () => {
     expect(xml).toContain('<PriceAmount>100.00</PriceAmount>');
     expect(xml).toContain('<CurrencyCode>USD</CurrencyCode>');
   });
+  it('exports an independent EPUB product without a print price, date or availability claim', () => {
+    const p = createProject('sample');
+    p.volumes[0]!.isbn = '978-7-01-026817-0';
+    p.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    p.content.colophon.imprint = 'Panorama Scholarly Books';
+    const epub = bibRecords(p).find((record) => record.epub);
+    expect(epub).toMatchObject({ isbn: '9781108948081', pages: 0, date: '', amount: null });
+    const xml = onix([p], 'Publisher');
+    expect(xml.match(/<Product>/g)).toHaveLength(2);
+    expect(xml).toContain('<ProductForm>ED</ProductForm>');
+    expect(xml).toContain('<ProductFormDetail>E101</ProductFormDetail>');
+    expect(xml).toContain('<ImprintName>Panorama Scholarly Books</ImprintName>');
+    expect(xml).not.toContain('<PublishingStatus>04</PublishingStatus>');
+    expect(xml).not.toContain('<ProductAvailability>20</ProductAvailability>');
+    p.volumes[0]!.epubIsbn = '9787010268170';
+    expect(onix([p], 'Publisher').match(/<Product>/g)).toHaveLength(1);
+  });
+
   it('ONIX 含書號與尺寸', () => {
     const p = createProject('sample');
     p.volumes[0]!.isbn = '978-7-01-026816-3';

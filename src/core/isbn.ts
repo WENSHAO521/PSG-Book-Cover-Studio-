@@ -1,3 +1,5 @@
+import type { Project } from './types';
+
 export const isbnDigits = (value: string) => value.replace(/[\s-]/g, '');
 
 export function checkDigit(first12: string): number {
@@ -14,6 +16,20 @@ export function validateIsbn(value: string): { digits: string; status: IsbnStatu
   if (!/^97[89]\d{10}$/.test(digits)) return { digits, status: 'format' };
   const expected = checkDigit(digits.slice(0, 12));
   return expected === Number(digits[12]) ? { digits, status: 'valid' } : { digits, status: 'checksum', expected };
+}
+
+export function epubIsbnError(project: Project, volume: number): string | null {
+  const isbn = validateIsbn(project.volumes[volume]?.epubIsbn ?? '');
+  if (isbn.status === 'empty') return null;
+  if (isbn.status !== 'valid') return '請修正 EPUB ISBN。';
+  const printIsbns = [...project.volumes.map((item) => item.isbn), project.set?.isbn ?? ''];
+  if (printIsbns.some((print) => isbnDigits(print) === isbn.digits)) {
+    return 'EPUB ISBN 須與印刷版 ISBN 分開編配。';
+  }
+  if (project.volumes.some((other, index) => index !== volume && isbnDigits(other.epubIsbn ?? '') === isbn.digits)) {
+    return 'EPUB ISBN 與其他分冊重複。請為各冊填寫獨立書號。';
+  }
+  return null;
 }
 
 /** 條碼下方的人眼可讀行，例如「9 787010 268156 ＞」。 */

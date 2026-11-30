@@ -8,13 +8,14 @@ import { diagramText } from './researchDiagram';
 import type { Chapter, ChapterKind, FontRole, InteriorImage, InteriorLayout } from '../core/types';
 import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
+import type { linkedRights } from '../core/publishingRules';
 import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type SpecialChapterRole } from '../core/interior';
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
@@ -286,6 +287,7 @@ export interface PreparedChapter {
   label: string;
   title: string;
   titleRuns: Run[];
+  credits?: string[];
   blocks: Block[];
   notes: Map<string, Run[]>;
   warnings: string[];
@@ -404,7 +406,8 @@ export function resolveRefs(md: string, anchors: Map<string, string>, missing: s
     })).join('');
 }
 
-export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null): PreparedChapter {
+export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null,
+  rights?: ReturnType<typeof linkedRights>): PreparedChapter {
   const parsed = parseChapter(ch.md);
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
   if (terms) {
@@ -460,20 +463,27 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
     if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
-    if (b.type === 'figure' && !findImage(images, b.src)) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
+    if (b.type === 'figure') {
+      const image = findImage(images, b.src);
+      if (!image) warnings.push(`「${title}」引用的圖片「${b.src}」還沒上傳`);
+      const credits = image && rights?.image.get(image.id);
+      if (credits?.length) return labeler({ ...b, credits });
+    }
     return labeler(b);
   });
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
   const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
-  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
+  const credits = rights?.chapter.get(ch.id);
+  const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
+  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
 export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
-  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}">${n}<h1 class="ip-ctitle">${title}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}">${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
 // ---------- 頁面資料 ----------
@@ -1073,7 +1083,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
     const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
     if (!geometry) return false;
-    const cap = b.caption.length || b.label ? '<figcaption>' + (b.label ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + '</figcaption>' : '';
+    const cap = b.caption.length || b.label || b.credits?.length ? '<figcaption>' + (b.label ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + rightsCreditHTML(b.credits) + '</figcaption>' : '';
     const halves = (['left','right'] as const).map(side => '<figure class="ip-spread-figure"><div class="ip-spread-panel" style="height:'+geometry.height+'mm"><img src="'+esc(image.src)+'" alt="'+(side==='left'?esc(b.alt ?? ''):'')+'" style="width:'+geometry.width+'mm;height:'+geometry.height+'mm;left:'+geometry[side]+'mm"></div>'+(side==='right'?cap:'')+'</figure>');
     for (const html of halves) {
       const el = m.append(m.span,html);

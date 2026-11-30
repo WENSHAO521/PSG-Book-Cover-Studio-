@@ -1,3 +1,4 @@
+import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
 import { parseBookSet, priceWithCurrency, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
@@ -163,6 +164,18 @@ export function blankContent(): Content {
   };
 }
 
+function parseLegalDeposit(value: unknown): LegalDepositRecord | undefined {
+  if (!isObj(value)) return undefined;
+  const date = (input: unknown) => typeof input === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(input)
+    && Number.isFinite(Date.parse(input)) && new Date(input).toISOString().slice(0, 10) === input ? input : '';
+  return {
+    status: DEPOSIT_STATES.find(({ id }) => id === value.status)?.id ?? 'review',
+    due: date(value.due), submitted: date(value.submitted),
+    copies: typeof value.copies === 'number' && Number.isSafeInteger(value.copies) && value.copies >= 0 ? value.copies : 0,
+    receipt: str(value.receipt),
+  };
+}
+
 export function createVolume(spec: Spec = DEFAULT_SPEC, label = ''): Volume {
   return { id: uid(), label, isbn: '', price: '', spec: { ...spec } };
 }
@@ -307,6 +320,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     id: str(v.id) || uid(),
     label: str(v.label),
     isbn: str(v.isbn),
+    ...(typeof v.epubIsbn === 'string' && v.epubIsbn.trim() ? { epubIsbn: v.epubIsbn } : {}),
+    ...(isObj(v.legalDeposit) ? { legalDeposit: parseLegalDeposit(v.legalDeposit) } : {}),
     price: str(v.price),
     ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),
     ...(typeof v.format === 'number' && Number.isInteger(v.format) && v.format >= 1 && v.format <= 128 ? { format: v.format } : {}),

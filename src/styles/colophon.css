@@ -24,3 +24,17 @@
 .cp-page { box-sizing: border-box; display: flex; flex-direction: column; background: #fff; color: #141414; page: colophon; }
 .cp-page > .cp, .kind-colophon > .ip-body > .cp { padding: var(--cp-top) var(--cp-side) var(--cp-bottom); }
 .ip-book .ip-page.kind-colophon > .ip-body { inset: 0; }
+
+/* 各母版調整區塊次序及著錄方式，仍使用同一份出版資料。 */
+.cp :is(.cp-cip, .cp-notice):first-child { margin-top: 0; padding-top: 0; border-top: 0; }
+.cp :is(.cp-cip, .cp-notice):last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+.cp :is(.cp-cip, .cp-notice) + .cp-rows,
+.cp .cp-rows + .cp-cip { margin-top: var(--cp-gap); }
+.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows { display: block; }
+.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows > div { display: block; }
+.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows :is(dt, dd) { display: inline; }
+.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows dt { margin-right: 0.75em; font-weight: 700; }
+.cp-template-chinese .cp-rows dt { letter-spacing: 0.1em; font-weight: 700; }
+.cp-template-open-access .cp-notice { padding-bottom: var(--cp-gap); border-bottom: var(--cp-rule); }
+.cp-template-edited .cp-notice { border-top: 0; padding-top: 0; }
+.cp-template-minimal :is(.cp-cip, .cp-notice) { border: 0; }

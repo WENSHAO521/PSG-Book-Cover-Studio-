@@ -5,6 +5,8 @@
  * 以 JSZip（MIT）打包；建議再用 W3C EPUBCheck 驗證後上架。
  */
 import { mathToMathML } from './math';
+import { epubIsbnError, validateIsbn } from '../core/isbn';
+import { linkedRights, linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
 import { colophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
@@ -15,7 +17,7 @@ import { masterBodyWeight } from './masters';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
-import { blockHTML, esc, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
+import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 
@@ -52,6 +54,12 @@ const FN = '\u0001';
 export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const { project: p, volume } = opt;
   const book = bookOf(p, volume);
+  const errors = [...publishingOutputErrors(p.content.colophon, 'epub'), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
+  const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
+  const isbnError = epubIsbnError(p, book.volumeIndex);
+  if (isbnError) errors.push(isbnError);
+  if (errors.length) throw new Error(errors.join(' '));
+  const epubIsbn = validateIsbn(epubValue);
   const source = opt.interior;
   const layout = source.layout;
   const vertical = isVertical(layout);
@@ -62,9 +70,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
     : new Map<string, string>();
   const { interior } = await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters);
+  const rights = linkedRights(p.content.colophon, 'epub');
   const prepared: PreparedChapter[] = volumeChapters(interior, volume).map((ch) => {
     const md = resolveRefs(ch.md, anchors);
-    return prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, null);
+    return prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, null, rights);
   });
 
   // ---------- 圖片 ----------
@@ -121,7 +130,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1></header>`;
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     const semantic = c.specialRole === 'acknowledgements' ? 'acknowledgments' : c.specialRole === 'editor-note' ? '' : c.specialRole;
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
@@ -138,10 +147,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     file: 'text/title.xhtml', id: 'titlepage', title: fullName, toc: [],
     html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}<p class="tp-author">${esc(authors.join('\u3000'))}${p.content.authorRole ? ` ${esc(p.content.authorRole)}` : ''}</p><p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
   };
-  const col = colophonText(p, volume);
+  const col = colophonText(p, volume, 'epub');
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: layout.script === 'tc' ? '版權頁' : '版权页', toc: [],
-    html: `<section epub:type="copyright-page" class="colophon"><table>${col.rows.filter(([k]) => !/印张|印張|开本|開本|印次|印数|印數/.test(k)).map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(col.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
+    html: `<section epub:type="copyright-page" class="colophon"><table>${col.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(col.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
@@ -155,7 +164,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const isbn = book.isbn.replace(/[^0-9Xx]/g, '');
   const subjects = p.content.keywords.filter(Boolean);
   const meta = [
-    `<dc:identifier id="uid">urn:uuid:${esc(uuid)}</dc:identifier>`,
+    `<dc:identifier id="uid">${epubIsbn.status === 'valid' ? 'urn:isbn:' + epubIsbn.digits : 'urn:uuid:' + esc(uuid)}</dc:identifier>`,
     `<dc:title>${esc(fullName)}</dc:title>`,
     `<dc:language>${lang}</dc:language>`,
     ...authors.map((a, i) => `<dc:creator id="au${i}">${esc(a)}</dc:creator>`),
@@ -216,8 +225,8 @@ const plain = (b: Extract<Block, { type: 'heading' }>) => b.runs.filter((r) => !
 
 function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file: (src: string) => string | null): string {
   const src = file(b.src);
-  const cap = b.caption.length || b.label
-    ? `<figcaption>${b.label ? `<span class="cl">${esc(b.label)}</span>` : ''}${blockHTML({ type: 'para', runs: b.caption }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}</figcaption>`
+  const cap = b.caption.length || b.label || b.credits?.length
+    ? `<figcaption>${b.label ? `<span class="cl">${esc(b.label)}</span>` : ''}${blockHTML({ type: 'para', runs: b.caption }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}${rightsCreditHTML(b.credits)}</figcaption>`
     : '';
   if (!src) return `<figure class="fig missing"><p>[${esc(b.src)}]</p>${cap}</figure>`;
   const w = b.width ?? 100;
@@ -339,6 +348,7 @@ p { margin: 0; text-indent: 2em; }
 .ip-pa { }
 figure.fig { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
 figure.fig img { max-width: 100%; height: auto; }
+.ip-rights-credit { display: block; font-size: .85em; margin-block-start: .25em; white-space: pre-line; overflow-wrap: anywhere; }
 figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 .cl, .ip-cl { margin-inline-end: .5em; font-weight: bold; }
 .ip-tbl { margin: 1.2em 0; overflow-x: auto; }
