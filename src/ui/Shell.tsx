@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { loadProject } from '../core/storage';
 import type { Project } from '../core/types';
 import { Icon, Wordmark } from './fields';
-import { routeHref, WORKSPACE_PANELS, WORKSPACES, type Route, type Workspace } from './route';
+import { navigate, projectRoute, routeHref, WORKSPACE_PANELS, WORKSPACES, type Route, type Workspace } from './route';
 import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { volumeName } from '../core/project';
@@ -167,6 +167,18 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
   const [versions, setVersions] = useState(false);
+  const [commands, setCommands] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.ctrlKey || e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k' || e.isComposing || document.querySelector('dialog[open]')) return;
+      const target = e.target;
+      if (target instanceof HTMLElement && target.closest('input, textarea, select, [contenteditable="true"]')) return;
+      e.preventDefault();
+      setCommands(true);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
   const focus = useLayoutPrefs((s) => s.focus);
   const toggleFocus = useLayoutPrefs((s) => s.toggleFocus);
   return (
@@ -181,6 +193,9 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
       </div>
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
       <div className="topbar-actions">
+        <button type="button" className="icon-btn" aria-label="快速命令" title="快速命令（Ctrl / Cmd + K）" onClick={() => setCommands(true)}>
+          <svg className="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
+        </button>
         <button type="button" className="icon-btn" aria-label="復原" title="復原（Ctrl+Z）" disabled={!canUndo} onClick={undo}>
           <Icon name="undo" />
         </button>
@@ -196,7 +211,64 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         {children}
       </div>
       {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
+      {commands && <CommandDialog project={project} onClose={() => setCommands(false)} onVersions={() => setVersions(true)} />}
     </header>
+  );
+}
+
+
+/** 命令搜尋只調用現有路由及操作，不改動出版資料。 */
+function CommandDialog({ project, onClose, onVersions }: { project: Project; onClose: () => void; onVersions: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  const search = useRef<HTMLInputElement>(null);
+  const [query, setQuery] = useState('');
+  const canUndo = useEditor((s) => s.past.length > 0);
+  const canRedo = useEditor((s) => s.future.length > 0);
+  useEffect(() => {
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
+    search.current?.focus();
+  }, []);
+  const commands: { label: string; detail: string; run: () => void; disabled?: boolean }[] = [
+    { label: '返回書庫', detail: '專案管理', run: () => navigate({ view: 'library' }) },
+    ...WORKSPACES.map((ws) => ({ label: WORKSPACE_LABEL[ws], detail: WORKSPACE_HINT[ws], run: () => navigate(projectRoute(project.id, ws, lastPanel.get(`${project.id}/${ws}`))) })),
+    { label: '立即儲存', detail: 'Ctrl / Cmd + S', run: () => { void flushSave(); } },
+    { label: '復原', detail: 'Ctrl / Cmd + Z', disabled: !canUndo, run: () => useEditor.getState().undo() },
+    { label: '重做', detail: 'Ctrl / Cmd + Shift + Z', disabled: !canRedo, run: () => useEditor.getState().redo() },
+    { label: '版本快照', detail: '版本管理', run: onVersions },
+    { label: '切換專注模式', detail: '收合或顯示工作面板', run: () => useLayoutPrefs.getState().toggleFocus() },
+    { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null) },
+  ];
+  const q = query.trim().toLocaleLowerCase();
+  const shown = commands.filter((c) => (c.label + ' ' + c.detail).toLocaleLowerCase().includes(q));
+  const execute = (c: (typeof commands)[number]) => {
+    if (c.disabled) return;
+    ref.current?.close();
+    onClose();
+    c.run();
+  };
+  return (
+    <dialog className="dialog command-dialog" ref={ref} aria-labelledby="command-title" onClose={onClose}>
+      <div className="dialog-body">
+        <div className="tpl-browser-head">
+          <h2 id="command-title">快速命令</h2>
+          <button type="button" className="icon-btn" aria-label="關閉快速命令" onClick={() => ref.current?.close()}><Icon name="remove" /></button>
+        </div>
+        <input ref={search} className="input" type="search" aria-label="搜尋命令" placeholder="搜尋工作區或操作…" value={query}
+          onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => {
+            if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
+              e.preventDefault();
+              const first = shown.find((c) => !c.disabled);
+              if (first) execute(first);
+            }
+          }} />
+        <ul className="command-list" aria-label="可用命令">
+          {shown.map((c) => <li key={c.label}><button type="button" className="command-item" disabled={c.disabled} onClick={() => execute(c)}><strong>{c.label}</strong><span className="note">{c.detail}</span></button></li>)}
+        </ul>
+        {shown.length === 0 && <p className="note" role="status">沒有相符命令。</p>}
+        <p className="note">Enter 執行第一個可用結果 · Tab 選擇其他命令 · Esc 關閉</p>
+      </div>
+    </dialog>
   );
 }
 

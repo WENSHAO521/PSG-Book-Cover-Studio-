@@ -46,3 +46,17 @@ test('書庫可切換真實書稿卡片、列表及排序', async ({ page }) => 
   await page.getByRole('button', { name: '列表', exact: true }).click();
   await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
 });
+
+test('快速命令可搜尋並開啟品質檢查', async ({ page }) => {
+  await newBook(page);
+  await page.getByRole('button', { name: '快速命令', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '快速命令' });
+  await expect(dialog).toBeVisible();
+  await dialog.getByRole('searchbox', { name: '搜尋命令' }).fill('品質檢查');
+  await dialog.getByRole('searchbox', { name: '搜尋命令' }).press('Enter');
+  await expect(page).toHaveURL(/\/check\/overview$/);
+  await expect(dialog).toBeHidden();
+  await page.getByLabel('檢查等級').selectOption('not-run');
+  await expect(page.locator('.q-row')).not.toHaveCount(0);
+  await expect(page.locator('.q-row .check-badge:not(.q-not-run)')).toHaveCount(0);
+});

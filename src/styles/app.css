@@ -973,3 +973,22 @@ select.input { appearance: auto; }
   .gnav { overflow-y: auto; }
   .gnav-list { flex-shrink: 0; }
 }
+
+/* PSG 2.0：命令搜尋及檢查篩選（僅應用介面）。 */
+@media screen {
+  .command-dialog { max-width: 36rem; }
+  .command-list { margin: 0; padding: 0; list-style: none; max-height: min(45dvh, 360px); overflow-y: auto; }
+  .command-item { width: 100%; display: grid; gap: 2px; text-align: left; color: var(--color-ink); padding: var(--space-xs) var(--space-sm); border: 1px solid transparent; border-radius: var(--ui-control-radius); background: transparent; cursor: pointer; }
+  .command-item:hover:not(:disabled), .command-item:focus-visible { background: var(--ui-selected); color: var(--ui-on-selected); }
+  .command-item:disabled { opacity: .5; cursor: not-allowed; }
+  .quality-filters { clear: both; display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
+  .quality-filters > label { display: grid; gap: var(--space-2xs); min-width: 9rem; font-size: var(--text-xs); color: var(--color-ink-2); }
+  .quality-filters > .note { margin-left: auto; }
+  .q-banner.q-not-run { border-left-color: var(--color-muted); }
+  .cp-form { min-width: 0; }
+  .cp-preview { min-width: 0; }
+  .cp-preview > .note, .cp-preview > .dialog-alert { max-width: 100%; overflow-wrap: anywhere; }
+  .set-main .set-head h1 { line-height: 1.2; }
+  .tpl-browser .tpl-browser-head h2 { line-height: 1.25; }
+  .ip-preview, .canvas { min-width: 0; }
+}

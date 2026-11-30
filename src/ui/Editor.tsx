@@ -155,7 +155,7 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
         </section>
       )}
-      <p className="note check-foot">輸出為 RGB 向量 PDF。存好後在「輸出」的第二步加上裁切框與出血框；印廠要求 CMYK 或 PDF/X-4 時，再用 Acrobat Pro 轉換。</p>
+      <p className="note check-foot">一般輸出為 RGB 向量 PDF，可加入裁切框與出血框；另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。請依印廠要求進行專業預檢。</p>
     </>
   );
 }

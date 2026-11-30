@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { flaps } from '../core/geometry';
 import { chapterTitle } from '../core/interior';
 import { checkContent, SEVERITY_ORDER, summarizeFindings, type Finding } from '../core/preflight';
@@ -93,6 +93,9 @@ function LevelBadge({ level }: { level: QualityLevel }) {
 export function QualityCenter({ project }: { project: Project }) {
   const q = useQuality(project);
   const multi = project.volumes.length > 1;
+  const [filter, setFilter] = useState<QualityLevel | 'all'>('all');
+  const [volumeFilter, setVolumeFilter] = useState('all');
+  const shown = q.areas.filter((a) => (filter === 'all' || a.level === filter) && (volumeFilter === 'all' || a.volume === Number(volumeFilter)));
   return (
     <div className="setpage">
       <ProjectHeader project={project} title="品質檢查" />
@@ -110,20 +113,26 @@ export function QualityCenter({ project }: { project: Project }) {
         </ul>
         <section className="deliver-group" aria-labelledby="q-areas">
           <h2 id="q-areas" className="group-title">檢查項目</h2>
+          <div className="quality-filters">
+            <label>檢查等級 <select className="input" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">全部</option>{(Object.keys(LEVEL_LABEL) as QualityLevel[]).map((level) => <option key={level} value={level}>{LEVEL_LABEL[level]}</option>)}</select></label>
+            {multi && <label>分冊 <select className="input" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}><option value="all">全部分冊</option>{project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}</select></label>}
+            <span className="note num" role="status">{shown.length} / {q.areas.length} 項</span>
+          </div>
+          {shown.length === 0 && <p className="note">目前沒有符合篩選條件的檢查項目。</p>}
           <ul className="deliver-list">
-            {q.areas.map((a) => (
+            {shown.map((a) => (
               <li key={a.id} className="deliver-row q-row">
                 <LevelBadge level={a.level} />
                 <div>
                   <h3>{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}</h3>
                   <p className="note">{a.summary}</p>
                 </div>
-                <a className="btn btn-outline btn-sm" href={routeHref(a.route)}>{a.level === 'not-run' ? '去執行' : '查看'}</a>
+                <a className="btn btn-outline btn-sm" href={routeHref(a.route)} onClick={() => useEditor.getState().setVolume(a.volume)}>{a.level === 'not-run' ? '去執行' : '查看'}</a>
               </li>
             ))}
           </ul>
         </section>
-        <p className="note">瀏覽器輸出的是 RGB 向量 PDF，這裡的檢查不等於 PDF/X 預檢；印廠要求 CMYK 或 PDF/X 時，仍需在 Acrobat Pro 等專業工具轉換並預檢。</p>
+        <p className="note">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。此處的檢查不等同 PDF/X 合規預檢，請依印廠要求使用專業工具驗證。</p>
       </main>
     </div>
   );
