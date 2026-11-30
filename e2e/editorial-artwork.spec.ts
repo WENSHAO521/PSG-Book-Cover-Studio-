@@ -14,7 +14,7 @@ test('R2 hybrid artwork uses the real opening renderer', async ({ page }, info) 
     sheet.style.cssText = 'position:relative;z-index:2147483647;background:#ddd;padding:16px;display:grid;grid-template-columns:repeat(2,max-content);gap:16px;width:max-content';
     document.body.replaceChildren(sheet);
     const rows = [];
-    for (const id of ['psg-celue', 'psg-modern-academic', 'psg-zonghe', 'psg-moxing', 'psg-creative-arts']) {
+    for (const id of ['psg-celue', 'psg-modern-academic', 'psg-zonghe', 'psg-moxing', 'psg-creative-arts', 'psg-guancha', 'psg-pinggu', 'psg-yunzhang', 'psg-cangshu']) {
       const layout = layoutFor(id, 'tc');
       const size = { width: 170, height: 240 };
       const chapter = createChapter('# 出版設計與研究方法\n\n本段用於排版測試。', 0, 'body');
@@ -37,7 +37,7 @@ test('R2 hybrid artwork uses the real opening renderer', async ({ page }, info) 
     }
     return rows;
   }, { engineURL: '/src/interior/engine.ts', composeURL: '/src/interior/compose.ts', coreURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css' });
-  expect(results.map(r => r.medium)).toEqual(['css', 'css', 'css', 'svg', 'svg']);
+  expect(results.map(r => r.medium)).toEqual(['css', 'css', 'css', 'svg', 'svg', 'css', 'css', 'svg', 'svg']);
   expect(results.every(r => r.width > 0 && r.height > 0 && r.title?.includes('出版設計'))).toBe(true);
   await info.attach('r2-artwork-proof.png', { body: await page.locator('#artwork-proof').screenshot(), contentType: 'image/png' });
 });
