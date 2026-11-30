@@ -63,7 +63,11 @@ const H1 = /^#\s+(.+?)\s*#*\s*$/;
 
 /** 章名：Markdown 第一個一級標題。 */
 export function chapterTitle(md: string): string {
-  for (const line of md.split('\n')) {
+  // 找到第一個章名即停止，不為長篇稿件先分配整章的行陣列。
+  for (let start = 0; start <= md.length;) {
+    const next = md.indexOf('\n', start);
+    const line = md.slice(start, next === -1 ? md.length : next);
+    start = next === -1 ? md.length + 1 : next + 1;
     const m = H1.exec(line.trim());
     // 行尾的 {#錨點} 是交叉引用用的，不算章名
     if (m) return m[1]!.replace(/\s*\{#[^\s{}#]+\}\s*$/, '').replace(/[*_`]/g, '').trim();

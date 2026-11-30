@@ -1,13 +1,26 @@
 import { useContext, useLayoutEffect, useRef, useState } from 'react';
-import { PANEL_MAX, PANEL_MIN, useLayoutPrefs, useWorkspacePanelWidth, WorkspaceLayoutContext } from './layoutPrefs';
+import { PANEL_MAX, PANEL_MIN, useLayoutPrefs, WorkspaceLayoutContext } from './layoutPrefs';
 
 /** 左側面板右緣的拖曳把手：拖曳或用方向鍵調整寬度，雙擊恢復預設。 */
 export function PanelResizer() {
   const workspace = useContext(WorkspaceLayoutContext);
-  const panelW = useWorkspacePanelWidth();
   const updateWidth = useLayoutPrefs((s) => s.setPanelW);
   const setPanelW = (w: number | null) => updateWidth(w, workspace);
-  const start = useRef<{ x: number; w: number } | null>(null);
+  const start = useRef<{ x: number; w: number; next: number } | null>(null);
+  const frame = useRef<number | null>(null);
+  const finish = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    const drag = start.current;
+    start.current = null;
+    if (drag) setPanelW(drag.next);
+  };
+  useLayoutEffect(() => () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+    if (start.current) updateWidth(start.current.next, workspace);
+    start.current = null;
+  }, [updateWidth, workspace]);
   const width = (el: HTMLElement) => el.parentElement?.getBoundingClientRect().width ?? 360;
   // 沒有自訂寬度時，讀屏軟體也要知道目前寬度：量一次面板
   const self = useRef<HTMLDivElement>(null);
@@ -20,7 +33,7 @@ export function PanelResizer() {
     const observer = new ResizeObserver(update);
     observer.observe(el.parentElement);
     return () => observer.disconnect();
-  }, [panelW]);
+  }, []);
   return (
     <div
       ref={self}
@@ -45,15 +58,23 @@ export function PanelResizer() {
       onPointerDown={(e) => {
         if (!e.isPrimary || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
-        start.current = { x: e.clientX, w: width(e.currentTarget) };
+        const w = width(e.currentTarget);
+        start.current = { x: e.clientX, w, next: w };
       }}
       onPointerMove={(e) => {
         if (!start.current) return;
-        setPanelW(start.current.w + e.clientX - start.current.x);
+        start.current.next = start.current.w + e.clientX - start.current.x;
+        if (frame.current === null) frame.current = requestAnimationFrame(() => {
+          frame.current = null;
+          if (start.current) updateWidth(start.current.next, workspace, false);
+        });
       }}
-      onPointerUp={() => { start.current = null; }}
-      onPointerCancel={() => { start.current = null; }}
-      onLostPointerCapture={() => { start.current = null; }}
+      onPointerUp={(e) => {
+        if (start.current) start.current.next = start.current.w + e.clientX - start.current.x;
+        finish();
+      }}
+      onPointerCancel={finish}
+      onLostPointerCapture={finish}
     />
   );
 }

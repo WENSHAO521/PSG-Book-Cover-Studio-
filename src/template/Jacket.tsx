@@ -1,4 +1,5 @@
 import { mentionsQjyw, QjywMark } from './QjywMark';
+import { memo } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
@@ -398,7 +399,7 @@ function BooksLogo({ light }: { light: boolean }) {
 }
 
 /** 封底 QR Code，以 SVG 繪製，列印時保持向量。 */
-function QrCode({ url, caption }: { url: string; caption: string }) {
+const QrCode = memo(function QrCode({ url, caption }: { url: string; caption: string }) {
   const qr = qrcode(0, 'M');
   qr.addData(url, 'Byte');
   qr.make();
@@ -414,9 +415,9 @@ function QrCode({ url, caption }: { url: string; caption: string }) {
       {caption.trim() && <span className="qr-caption">{caption.trim()}</span>}
     </div>
   );
-}
+});
 
-function Barcode({ isbn, tag, field = 'isbn' }: { isbn: string; tag?: string; field?: string }) {
+const Barcode = memo(function Barcode({ isbn, tag, field = 'isbn' }: { isbn: string; tag?: string; field?: string }) {
   const v = validateIsbn(isbn);
   const modules = v.status === 'valid' ? ean13Modules(v.digits) : null;
   // 本冊與全套並列時，在書號前標出「上册」「全套」
@@ -444,7 +445,7 @@ function Barcode({ isbn, tag, field = 'isbn' }: { isbn: string; tag?: string; fi
       <div className="isbn-b">{humanReadable(v.digits)}</div>
     </div>
   );
-}
+});
 
 const spread = (text: string) => [...text.trim()].map((ch, i) => <span key={i}>{ch}</span>);
 

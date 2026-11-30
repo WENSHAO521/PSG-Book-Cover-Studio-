@@ -1,9 +1,19 @@
-import { memo } from 'react';
+import { memo, useDeferredValue } from 'react';
+import { shallow } from 'zustand/shallow';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { Jacket } from '../template/Jacket';
 import { TEMPLATES, VOLUME_MARKS, volumeNumber } from '../template/templates';
 import type { Palette } from '../core/types';
+
+/** Book 是每次 bookOf 新建的包裝；只比較實際影響縮圖的資料。
+ * Immer 保證未變動的子物件引用不變。精裝 spec、全套 set 則可能是新包裝。 */
+export function sameThumbBook(a: Book, b: Book): boolean {
+  if (a === b) return true;
+  const { style: as, spec: ap, set: at, ...ar } = a;
+  const { style: bs, spec: bp, set: bt, ...br } = b;
+  return shallow(ar, br) && shallow(as, bs) && shallow(ap, bp) && shallow(at, bt);
+}
 
 /** 只顯示封面這一面的縮圖。 */
 export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Book; height: number }) {
@@ -17,7 +27,7 @@ export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Boo
       </div>
     </div>
   );
-});
+}, (a, b) => a.height === b.height && sameThumbBook(a.book, b.book));
 
 /** 只顯示封底這一面的縮圖。 */
 export const BackThumb = memo(function BackThumb({ book, height }: { book: Book; height: number }) {
@@ -31,14 +41,15 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
       </div>
     </div>
   );
-});
+}, (a, b) => a.height === b.height && sameThumbBook(a.book, b.book));
 
-/** 20 種模板的封面縮圖，以目前書稿的文字預覽。 */
+/** 封面模板縮圖保留各自預設配色；書稿操作優先，縮圖可稍後更新。 */
 export function TemplateGallery({ book, value, onPick, height = 132 }: { book: Book; value: string; onPick: (id: string) => void; height?: number }) {
+  const previewBook = useDeferredValue(book);
   return (
     <div className="gallery" role="radiogroup" aria-label="封面模板">
       {TEMPLATES.map((t) => {
-        const preview: Book = { ...book, style: { ...book.style, template: t.id, palette: t.palette } };
+        const preview: Book = { ...previewBook, style: { ...previewBook.style, template: t.id, palette: t.palette } };
         return (
           <button key={t.id} type="button" role="radio" aria-checked={value === t.id} className="gallery-item" onClick={() => onPick(t.id)} title={t.note}>
             <FrontThumb book={preview} height={height} />
@@ -93,7 +104,7 @@ export const SpineThumb = memo(function SpineThumb({ book, height }: { book: Boo
       </div>
     </div>
   );
-});
+}, (a, b) => a.height === b.height && sameThumbBook(a.book, b.book));
 
 /** 書架預覽：全部分冊的書脊依序並排，看套書連圖是否拼得起來。 */
 export function Bookshelf({ books, height = 220 }: { books: Book[]; height?: number }) {

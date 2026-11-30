@@ -96,3 +96,13 @@ jobs:
           path: test-results/**/ui-proof-*.png
           if-no-files-found: warn
           retention-days: 3
+
+      - name: Upload performance evidence
+        if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/studio-performance-')
+        uses: actions/upload-artifact@v4
+        continue-on-error: true
+        with:
+          name: studio-performance-evidence
+          path: test-results/**/performance-*.json
+          if-no-files-found: warn
+          retention-days: 14

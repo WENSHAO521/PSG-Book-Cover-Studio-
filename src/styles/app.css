@@ -1197,6 +1197,12 @@ select.input { appearance: auto; }
   .gnav-item { transition: none; }
 }
 
+/* 長書僅渲染可視鄰近頁內容；實體頁占位維持原尺寸與對頁關係。 */
+@media screen {
+  .pv-stage.is-windowed .pv-spread { content-visibility: visible; }
+  .pv-placeholder { background: #fff; }
+}
+
 /* 2.1: screen-only status and input details; no publication styling. */
 @media screen {
   .check-badge, .check-chip, .ts-chip { border-radius: var(--ui-control-radius); line-height: 1.4; }

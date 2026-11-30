@@ -1,5 +1,5 @@
 import { DialogHeader } from './DialogHeader';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { layoutFor } from '../core/interior';
 import type { InteriorLayout } from '../core/types';
@@ -33,7 +33,7 @@ function useContentWidth<T extends HTMLElement>(): [RefObject<T>, number] {
 type Size = { width: number; height: number };
 
 /** 模板縮圖：用模板真正的欄數與目前分冊的開本，縮放比例由可用寬度與開本比例決定。 */
-function TemplateThumb({ id, script, size, maxH }: { id: string; script: 'sc' | 'tc'; size: Size; maxH: number }) {
+const TemplateThumb = memo(function TemplateThumb({ id, script, size, maxH }: { id: string; script: 'sc' | 'tc'; size: Size; maxH: number }) {
   const l: InteriorLayout = layoutFor(id, script);
   const [slot, slotW] = useContentWidth<HTMLSpanElement>();
   const pageW = size.width * PX_PER_MM;
@@ -49,7 +49,7 @@ function TemplateThumb({ id, script, size, maxH }: { id: string; script: 'sc' | 
       )}
     </span>
   );
-}
+}, (a, b) => a.id === b.id && a.script === b.script && a.size.width === b.size.width && a.size.height === b.size.height && a.maxH === b.maxH);
 
 export function TemplateCard({ id, script, size, current, onPick, maxH = 180 }: { id: string; script: 'sc' | 'tc'; size: Size; current: boolean; onPick: () => void; maxH?: number }) {
   const t = interiorTemplate(id);

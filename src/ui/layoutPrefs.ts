@@ -32,7 +32,7 @@ interface LayoutPrefs extends Saved {
   focus: boolean;
   toggleNavCompact: () => void;
   toggleCoverCheck: () => void;
-  setPanelW: (w: number | null, ws?: Workspace | null) => void;
+  setPanelW: (w: number | null, ws?: Workspace | null, save?: boolean) => void;
   toggleFocus: () => void;
 }
 
@@ -46,11 +46,12 @@ export const useLayoutPrefs = create<LayoutPrefs>((set, get) => {
     focus: false,
     toggleNavCompact: () => { set((s) => ({ navCompact: !s.navCompact })); persist(); },
     toggleCoverCheck: () => { set((s) => ({ coverCheckOpen: !s.coverCheckOpen })); persist(); },
-    setPanelW: (w, ws) => {
+    setPanelW: (w, ws, save = true) => {
       const width = widthOf(w);
-      if (ws) set((s) => ({ workspaceWidths: { ...s.workspaceWidths, [ws]: width } }));
-      else set({ panelW: width });
-      persist();
+      if (ws) {
+        if (get().workspaceWidths[ws] !== width) set((s) => ({ workspaceWidths: { ...s.workspaceWidths, [ws]: width } }));
+      } else if (get().panelW !== width) set({ panelW: width });
+      if (save) persist();
     },
     toggleFocus: () => set((s) => ({ focus: !s.focus })),
   };
