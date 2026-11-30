@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/interior/masters/catalog';
-import { EDITORIAL_DESIGNS, editorialDesignClass, EDITORIAL_COMPONENTS, editorialComponentClass, editorialComponentVars } from '../src/interior/masters/editorialDesigns';
+import { EDITORIAL_DESIGNS, editorialDesignClass, EDITORIAL_COMPONENTS, editorialComponentClass, editorialComponentVars, EDITORIAL_TOCS, editorialTocClass, editorialTocVars } from '../src/interior/masters/editorialDesigns';
 import { BODY_PROFILES } from '../src/interior/masters/bodyProfiles';
 
 describe('R2 editorial design identity and scope', () => {
@@ -38,5 +38,26 @@ describe('R5 discipline-specific component profiles',()=>{
   it('leaves unknown and vertical styles unmodified',()=>{
     expect(editorialComponentClass({template:'psg-yunzhang',direction:'vertical'})).toBe('');
     expect(editorialComponentVars({template:'unknown',direction:'horizontal'})).toEqual({});
+  });
+});
+
+describe('R6 master-specific contents profiles',()=>{
+  it('covers every original identity with a distinct and bounded profile',()=>{
+    expect(Object.keys(EDITORIAL_TOCS).sort()).toEqual(CATALOG.map(c=>c.id).sort());
+    expect(new Set(Object.values(EDITORIAL_TOCS).map(p=>JSON.stringify(p))).size).toBe(48);
+    for(const c of CATALOG){
+      const p=EDITORIAL_TOCS[c.id]!;
+      const layout={template:c.id,direction:'horizontal' as const};
+      expect(editorialTocClass(layout)).toContain('et-'+p.treatment);
+      expect(editorialTocVars(layout)['--et-leading']).toBe(String(p.leading));
+      expect(editorialTocVars(layout)['--et-leader']).toBe(p.leader);
+      expect(p.leading).toBeGreaterThanOrEqual(1.4);
+      expect(p.indent).toBeGreaterThan(0);
+      expect(p.folioWidth).toBeGreaterThanOrEqual(2.4);
+    }
+  });
+  it('does not override vertical or unknown templates',()=>{
+    expect(editorialTocClass({template:'psg-yunzhang',direction:'vertical'})).toBe('');
+    expect(editorialTocVars({template:'unknown',direction:'horizontal'})).toEqual({});
   });
 });
