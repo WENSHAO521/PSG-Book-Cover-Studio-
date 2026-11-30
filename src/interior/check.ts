@@ -1,9 +1,10 @@
-import { parseChapter, type Run } from './markdown';
+import { parseChapter, figureTrackSpan, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
 import { asymmetricGrid, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { moduleSpanRect } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 
@@ -24,19 +25,26 @@ const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{
 const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
 
 /** 稿件裡引用的圖片（含寬度百分比）。 */
-export function figureRefs(md: string): { src: string; width: number }[] {
-  const out: { src: string; width: number }[] = [];
-  for (const m of md.matchAll(FIG)) out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100) });
+type FigureRef = { src: string; width: number; tracks?: { start: number; count: number } };
+export function figureRefs(md: string): FigureRef[] {
+  const out: FigureRef[] = [];
+  for (const m of md.matchAll(FIG)) {
+    const tracks = figureTrackSpan(m[2]);
+    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}) });
+  }
   for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
   return out;
 }
 
 /** 圖片在版面上的寬度（毫米），以版心寬乘上指定百分比估算。 */
-const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number) => {
+const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number, tracks?: FigureRef['tracks']) => {
   const text = size.width - layout.marginInner - layout.marginOuter;
-  const asym = asymmetricGrid(layout, size) ?? modularGrid(layout, size);
+  const modular = modularGrid(layout, size);
+  const asym = asymmetricGrid(layout, size) ?? modular;
+  const span = tracks && modular?.ok ? moduleSpanRect(modular.grid.tracks, tracks) : undefined;
   // Conservative estimate before final placement: use the widest possible flow.
-  const col = asym?.ok ? Math.max(...asym.grid.body.map(frame => frame.width)) : layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
+  const flowWidth = asym?.ok ? Math.max(...asym.grid.body.map(frame => frame.width)) : layout.columns === 2 ? (text - masterColumnGap(layout)) / 2 : text;
+  const col = span ? Math.max(span.width, flowWidth) : flowWidth;
   return Math.max(10, (col * Math.min(100, Math.max(10, pct))) / 100);
 };
 
@@ -64,7 +72,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
         missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
         continue;
       }
-      const mm = printedWidth(layout, size, ref.width);
+      const mm = printedWidth(layout, size, ref.width, ref.tracks);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;
       lowRes.set(img.id, {
