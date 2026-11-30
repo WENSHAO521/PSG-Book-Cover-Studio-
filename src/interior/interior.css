@@ -1305,3 +1305,20 @@
 .ip-book.part-auto.title-series-applied .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); letter-spacing: .02em; }
 .ip-book.part-auto.title-series-signature .ip-chead.kind-part { padding-top: calc(var(--th) * .38); }
 .ip-book.part-auto.title-series-signature .ip-chead.kind-part .ip-corn { display: block; width: 24mm; margin: 7mm auto 0; border-top: .5pt solid currentColor; }
+
+/* Inline chapter starts are an alternative in the new master, not a
+ * switch back to the old master. Measured and rendered with the same rules. */
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body {
+  position: relative; inset: auto; margin: 0 0 4mm; padding: 8mm 0 5mm;
+  background: none; color: var(--ink); border: 0; border-block-end: .35pt solid currentColor; box-shadow: none;
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-ctitle {
+  display: block; min-width: 0; padding: 0; border: 0; color: inherit;
+  font-size: var(--c-title, 1.95em); overflow-wrap: anywhere; line-height: 1.35;
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum {
+  position: static; transform: none; width: auto; height: auto; padding: 0; border: 0; background: none;
+  font-size: var(--c-label,1em); color: inherit; margin: 0 0 .6em; 
+}
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-t { display: inline; position: static; writing-mode: horizontal-tb; color: inherit; background: none; }
+.ip-book.chapter-inline .kind-opening:not(.has-deco) .ip-chead.kind-body .ip-cnum-n { display: none; }
