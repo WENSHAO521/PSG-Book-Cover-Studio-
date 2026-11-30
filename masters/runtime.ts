@@ -7,7 +7,7 @@ import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/edit
 import { approvedArtworkFor } from '../src/interior/masters/approvedArtwork';
 import { createProject } from '../src/core/project';
 import { createChapter, defaultInterior, layoutFor } from '../src/core/interior';
-import { Measurer, bookClass, bookLang, bookVars, loadFonts, marginGrid, caseGrid, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
+import { Measurer, bookClass, bookLang, bookVars, loadFonts, marginGrid, caseGrid, asymmetricGrid, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
 import { composeVolume, pageHTML } from '../src/interior/compose';
 
 const app = document.querySelector<HTMLElement>('#app')!;
@@ -98,7 +98,9 @@ async function renderProof() {
   const artSlot = openingOf(master.id)?.art;
   const approved = artSlot ? approvedArtworkFor(artSlot) : undefined;
   const medium = artSlot ? (approved ? '已核准館藏圖像' : ARTWORK_PILOTS[artSlot] ? '新版美術試作（待人工審閱）' : '現有插畫（待重審）') : '純排印構成';
-  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + layout.columns + ' 個正文流欄 · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
+  const asym = asymmetricGrid(layout, size);
+  const gridLabel = asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
+  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   output.replaceChildren();
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const chapter = createChapter(sample, 0, 'body');
