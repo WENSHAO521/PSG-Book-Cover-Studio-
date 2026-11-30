@@ -24,6 +24,17 @@ const CSS = (name: string, children: string) => '<div class="ed-artwork ed-artwo
 
 /** Initial proof set: each uses the original physical slot, without altering text or custom art. */
 export const ARTWORK_PILOTS: Readonly<Partial<Record<string, ArtworkPilot>>> = {
+  // Graphic proofs with no implied statistical data or reproduced historic artefacts.
+  'A12-guancha-arcs': { medium: 'css', provenance: 'repository-original', render: () =>
+    CSS('observation', '<i></i><i></i><i></i><i></i>') },
+  'A15-pinggu-dots': { medium: 'css', provenance: 'repository-original', render: () =>
+    CSS('evaluation', '<i></i><i></i><i></i>') },
+  'A02-yunzhang-band': { medium: 'svg', provenance: 'repository-original', render: () =>
+    svg('<rect width="26" height="240" fill="#234950"/><g stroke="#d5c7a2" stroke-width=".55" fill="none"><path d="M3 0V240M23 0V240M5 0V240M21 0V240"/>' +
+      Array.from({ length: 12 }, (_, n) => '<g transform="translate(0 ' + n * 20 + ')"><path d="M8 1H18V13H10V5H15V10H13 M18 19H8V7H16V15H11V10H13"/></g>').join('') + '</g>', '0 0 26 240') },
+  'A20-cangshu-band': { medium: 'svg', provenance: 'repository-original', render: () =>
+    svg('<rect width="30" height="240" fill="#712b2c"/><g fill="none" stroke="#c2a679" stroke-width=".5"><path d="M3 0V240M27 0V240M5 0V240M25 0V240"/>' +
+      Array.from({ length: 10 }, (_, n) => '<g transform="translate(15 ' + (12 + n * 24) + ')"><circle r="8.2"/><circle r="6.2"/><path d="M0-4.2 4.2 0 0 4.2-4.2 0Z M-8.2 0H-10M8.2 0H10 M0-8.2V-12M0 8.2V12"/></g>').join('') + '</g>', '0 0 30 240') },
   'A14-celue-grid': { medium: 'css', provenance: 'repository-original', render: () =>
     CSS('strategy', '<i></i><i></i><i></i><i></i><i></i>') },
   'A28-ma-arcs': { medium: 'css', provenance: 'repository-original', render: () =>
