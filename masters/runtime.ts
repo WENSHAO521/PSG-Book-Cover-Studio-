@@ -1,0 +1,147 @@
+import '../src/styles/fonts.css';
+import '../src/interior/interior.css';
+import '../src/interior/masters/masters.css';
+import './runtime.css';
+import { CATALOG, SERIES, SPECS, openingOf } from '../src/interior/masters';
+import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';
+import { approvedArtworkFor } from '../src/interior/masters/approvedArtwork';
+import { createProject } from '../src/core/project';
+import { createChapter, defaultInterior, layoutFor } from '../src/core/interior';
+import { Measurer, bookClass, bookLang, bookVars, loadFonts, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
+import { composeVolume, pageHTML } from '../src/interior/compose';
+
+const app = document.querySelector<HTMLElement>('#app')!;
+const query = new URLSearchParams(location.search);
+const initial = CATALOG.find(c => c.id === query.get('master')) ?? CATALOG[0]!;
+let selected = initial.id;
+let ticket = 0;
+const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
+
+// A uniform fixture, not purported research or real data. All page numbers and placement
+// are derived from the production engine, not from a second layout or manually typed folios.
+const paragraph = '學術出版的核心在於清楚地組織論點、證據及來源，並維持讀者在跨頁閱讀時的連續性。不同出版類型對閱讀密度、圖表及注釋的需求各異。The evidence should remain readable and traceable across page breaks. 本段為排印校樣文字，不構成實證研究結論。';
+const sample = [
+  '# 出版設計與研究方法', '## 第一節　問題與分析框架',
+  ...Array.from({ length: 8 }, () => paragraph),
+  '### 研究資料與文獻', '> 引文校樣：圖表、引用及注釋的讀序應與正文保持一致。',
+  '注釋的編號及版面位置由正式分頁引擎計算。[^sample]',
+  '[^sample]: 本註僅供母版的排印效果審查。',
+  '## 第二節　比較與討論',
+  '| 樣例 | 示意數值 |\n| --- | ---: |\n| A | 12 |\n| B | 20 |',
+  ...Array.from({ length: 12 }, () => paragraph), '正文完整性檢核。',
+].join('\n\n');
+
+app.innerHTML = `<div class="proof-layout">
+  <aside class="proof-sidebar" aria-label="母版選擇">
+    ${SERIES.map(series => '<section><h2>' + esc(series.name) + '</h2>' + CATALOG.filter(c => c.series === series.id).map(c =>
+      '<button type="button" data-master="' + c.id + '"><span>' + String(c.no).padStart(2, '0') + '</span>' + esc(c.name) + '<small>' + esc(c.en) + '</small></button>'
+    ).join('') + '</section>').join('')}
+  </aside>
+  <section class="proof-main">
+    <div class="proof-toolbar">
+      <label><input type="checkbox" id="uniform"> 統一開本 170 × 240 mm</label>
+      <label><input type="checkbox" id="mono"> 灰階</label>
+      <label><input type="checkbox" id="nodeco"> 關閉插畫</label>
+      <label><input type="checkbox" id="actual"> 原尺寸（100%）</label>
+    </div>
+    <div id="proof-summary"></div>
+    <div id="proof-status" role="status" aria-live="polite"></div>
+    <div id="proof-output"></div>
+  </section>
+</div>`;
+const output = document.querySelector<HTMLElement>('#proof-output')!;
+const summary = document.querySelector<HTMLElement>('#proof-summary')!;
+const status = document.querySelector<HTMLElement>('#proof-status')!;
+const checked = (id: string) => (document.querySelector<HTMLInputElement>('#' + id)!).checked;
+for (const id of ['uniform', 'mono', 'nodeco', 'actual']) {
+  const input = document.querySelector<HTMLInputElement>('#' + id)!;
+  input.checked = query.has(id);
+  input.addEventListener('change', () => {
+    if (id === 'mono' || id === 'actual') applyView();
+    else void renderProof();
+  });
+}
+function applyView() {
+  output.classList.toggle('proof-mono', checked('mono'));
+  output.classList.toggle('proof-actual', checked('actual'));
+}
+function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number; height: number }, pages: ReturnType<typeof composeVolume>['pages'], target: HTMLElement) {
+  const book = document.createElement('div');
+  book.className = bookClass(layout) + ' proof-book';
+  book.lang = bookLang(layout);
+  for (const [key, value] of Object.entries(bookVars(layout, size))) book.style.setProperty(key, value);
+  // The proof displays real composed pages and their original indices. Hide only
+  // title and copyright sheets to focus the review on the interior master.
+  for (const [index, p] of pages.entries()) {
+    if (p.kind === 'title' || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first') continue;
+    const card = document.createElement('section');
+    card.className = 'proof-page';
+    const label = document.createElement('div');
+    label.className = 'proof-page-label';
+    label.textContent = (p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
+    card.append(label);
+    card.insertAdjacentHTML('beforeend', pageHTML(p, index));
+    book.append(card);
+  }
+  target.replaceChildren(book);
+}
+async function renderProof() {
+  const current = ++ticket;
+  const master = CATALOG.find(c => c.id === selected)!;
+  const spec = SPECS[master.id];
+  if (!spec) { status.textContent = '缺少母版規格'; return; }
+  document.querySelectorAll<HTMLButtonElement>('[data-master]').forEach(button => button.setAttribute('aria-pressed', String(button.dataset.master === selected)));
+  const size = checked('uniform') ? { width: 170, height: 240 } : { width: spec.trim[0], height: spec.trim[1] };
+  const layout = layoutFor(master.id, 'tc');
+  if (checked('nodeco')) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
+  const artSlot = openingOf(master.id)?.art;
+  const approved = artSlot ? approvedArtworkFor(artSlot) : undefined;
+  const medium = artSlot ? (approved ? '已核准館藏圖像' : ARTWORK_PILOTS[artSlot] ? '新版美術試作（待人工審閱）' : '現有插畫（待重審）') : '純排印構成';
+  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + layout.columns + ' 個正文流欄 · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (typeof spec.cols === 'string' ? '；旁註／側欄為規劃，正式引擎尚未完成' : '') + '</p>';
+  output.replaceChildren();
+  status.textContent = '正在使用正式組版引擎生成校樣…';
+  const chapter = createChapter(sample, 0, 'body');
+  const interior = { ...defaultInterior('tc'), layout, chapters: [chapter] };
+  const prepared = prepareChapter(chapter, 1, layout, []);
+  let measurer: Measurer | undefined;
+  try {
+    await loadFonts(layout, prepared.text);
+    if (current !== ticket) return;
+    measurer = new Measurer(layout, size);
+    const result = await paginateChapterAsync(prepared, measurer, layout, [], () => current === ticket);
+    if (!result || current !== ticket) return;
+    const volume = composeVolume({ project: createProject('blank'), interior, volume: 0, chapters: [prepared], layouts: new Map([[chapter.id, result]]), startPage: 1, measurer });
+    if (current !== ticket) return;
+    renderBook(layout, size, volume.pages, output);
+    applyView();
+    status.textContent = '正式組版完成 · ' + volume.pages.length + ' 張（含未顯示書前頁） · ' + volume.warnings.length + ' 項排版提示';
+    if (volume.warnings.length) {
+      const notes = document.createElement('details');
+      const label = document.createElement('summary');
+      label.textContent = '查看排版提示';
+      const list = document.createElement('ul');
+      for (const warning of volume.warnings) {
+        const item = document.createElement('li');
+        item.textContent = warning;
+        list.append(item);
+      }
+      notes.append(label, list);
+      status.append(notes);
+    }
+    output.dataset.master = master.id;
+    document.body.dataset.ready = '1';
+  } catch (error) {
+    if (current === ticket) status.textContent = '校樣生成失敗：' + String(error);
+  } finally {
+    measurer?.destroy();
+  }
+}
+app.addEventListener('click', event => {
+  const button = (event.target as Element).closest<HTMLButtonElement>('button[data-master]');
+  if (!button?.dataset.master) return;
+  selected = button.dataset.master;
+  delete output.dataset.master;
+  delete document.body.dataset.ready;
+  void renderProof();
+});
+void renderProof();
