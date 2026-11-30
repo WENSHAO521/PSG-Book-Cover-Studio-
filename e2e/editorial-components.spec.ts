@@ -94,3 +94,30 @@ test('modern opening structures render eight distinct chapter label treatments',
   expect(results[7]!.font).toContain('IBM Plex Mono');
   expect(new Set(results.map(style=>JSON.stringify([style.top,style.bottom,style.left,style.right,style.font,style.weight,style.leading,style.numeric]))).size).toBe(8);
 });
+
+test('humanities openings have distinct measured heading rhythm and retain their original text',async({page})=>{
+  test.setTimeout(180000);
+  const cases=[
+    ['qingxu',1.6,8],['modian',1.55,12],['yaji',1.7,5],['cangshu',1.4,8],
+    ['fengwu',1.35,4],['boya-humanities',1.45,7],['shiyi',1.8,14],['shilun',1.4,5],
+  ] as const;
+  const fingerprints:string[]=[];
+  for(const [id,leading,spacing] of cases){
+    const master='psg-'+id;
+    await page.goto('/masters/?master='+master+'&uniform');
+    await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
+    const opening=page.locator('#proof-output .proof-book .has-deco .ip-chead.kind-body').first();
+    await expect(opening).toBeVisible();
+    const result=await opening.evaluate(el=>{
+      const title=el.querySelector<HTMLElement>('.ip-ctitle')!,label=el.querySelector<HTMLElement>('.ip-cnum')!;
+      const t=getComputedStyle(title),l=getComputedStyle(label);
+      return {leading:parseFloat(t.lineHeight)/parseFloat(t.fontSize),spacing:parseFloat(t.marginBlockStart)*25.4/96,title:title.textContent?.trim(),label:label.textContent?.trim(),fingerprint:JSON.stringify([t.lineHeight,t.marginBlockStart,l.fontFamily,l.borderBlockStartWidth,l.borderBlockEndWidth,l.borderInlineStartWidth,l.letterSpacing])};
+    });
+    expect(result.title).toBeTruthy();
+    expect(result.label).toBeTruthy();
+    expect(result.leading).toBeCloseTo(leading,2);
+    expect(result.spacing).toBeCloseTo(spacing,1);
+    fingerprints.push(result.fingerprint);
+  }
+  expect(new Set(fingerprints).size).toBe(8);
+});
