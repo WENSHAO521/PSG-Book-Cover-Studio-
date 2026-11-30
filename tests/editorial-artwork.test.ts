@@ -5,7 +5,7 @@ import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/edit
 describe('R2 hybrid artwork', () => {
   it('records a design direction for exactly the 48 existing identities', () => {
     expect(Object.keys(ARTWORK_DIRECTIONS).sort()).toEqual(CATALOG.map(c => c.id).sort());
-    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(25);
+    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(31);
   });
 
   it.each([
@@ -17,6 +17,7 @@ describe('R2 hybrid artwork', () => {
     ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
+    ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
     const html = openingDecoHTML(id, 1, '第一章');
     expect(html).toContain('data-medium="' + medium + '"');
@@ -50,11 +51,11 @@ describe('R7 default artwork provenance audit',()=>{
       const markup=openingDecoHTML(c.id,1,'第一章');
       return {id:c.id,medium:markup.match(/data-medium="([^"]+)"/)?.[1]??'typographic'};
     });
-    expect(rows.filter(r=>r.medium==='svg'||r.medium==='css')).toHaveLength(25);
-    expect(rows.filter(r=>r.medium==='original')).toHaveLength(13);
+    expect(rows.filter(r=>r.medium==='svg'||r.medium==='css')).toHaveLength(31);
+    expect(rows.filter(r=>r.medium==='original')).toHaveLength(7);
     expect(rows.filter(r=>r.medium==='typographic')).toHaveLength(10);
   });
-  it.each(['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak'])('replaces the actual legacy asset for %s',id=>{
+  it.each(['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak','english-humanities','global-studies','interdisciplinary','international','keji','shengtai'])('replaces the actual legacy asset for %s',id=>{
     const slot=openingOf('psg-'+id)?.art;
     expect(slot).toBeTruthy();
     const markup=openingDecoHTML('psg-'+id,1,'第一章');
