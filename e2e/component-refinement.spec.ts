@@ -40,9 +40,9 @@ for (const theme of ['light','dark'] as const) {
     const favorite = cards.first().locator('.tpl-fav');
     await favorite.click();
     await expect(favorite).toHaveAttribute('aria-pressed', 'true');
-    await master.getByRole('button', {name: /^收藏\\s*1$/}).click();
+    await master.getByRole('button', {name: /^收藏\s*1$/}).click();
     await expect(cards).toHaveCount(1);
-    await master.getByRole('button', {name: /^全部\\s*48$/}).click();
+    await master.getByRole('button', {name: /^全部\s*48$/}).click();
     await expect(cards).toHaveCount(48);
     const compare = cards.locator('input[type="checkbox"]');
     for (let i = 0; i < 3; i++) await compare.nth(i).check();
