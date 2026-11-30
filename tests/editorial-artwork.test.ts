@@ -14,7 +14,7 @@ describe('R2 hybrid artwork', () => {
     ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'css'], ['psg-cangshu', 'svg'],
     ['psg-wenheng','css'], ['psg-shuyuan','css'], ['psg-jinshi','css'],
     ['psg-gezhi','css'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
-    ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
+    ['psg-qingxu','svg'], ['psg-modian','css'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
@@ -97,13 +97,13 @@ describe('pure typographic opening compositions',()=>{
   });
 });
 
- describe('Universal R2 A01–A06',()=>{
-  it.each(['wenheng','yunzhang','shuyuan','jinshi','gezhi'])('renders text-free CSS art for %s',id=>{
+ describe('Universal R2 A01–A06 and A18',()=>{
+  it.each(['wenheng','yunzhang','shuyuan','jinshi','gezhi','modian'])('renders text-free CSS art for %s',id=>{
     const master='psg-'+id;
     const html=openingDecoHTML(master,7,'第七章');
     expect(html).toContain('data-medium="css"');
     expect(html).toContain('u-'+id);
-    expect(html).not.toMatch(/<svg|<canvas|<img|文衡|雲章|書院|金石之學|格致/);
+    expect(html).not.toMatch(/<svg|<canvas|<img|文衡|雲章|書院|金石之學|格致|墨典/);
     expect(html.replace(/<[^>]*>/g,'').trim()).toBe('');
     expect(openingDecoHTML(master,7,'第七章',{mode:'off',opacity:100,scale:100,x:0,y:0,fit:'cover'})).not.toContain('u-r2');
   });
