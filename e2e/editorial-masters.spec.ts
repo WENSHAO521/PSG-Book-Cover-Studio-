@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-for (const revision of [1, 2] as const) {
+for (const revision of [2] as const) {
   test('正文第 ' + revision + ' 版：48 款使用相同稿件的黑白比較', async ({ page }, info) => {
     test.setTimeout(120_000);
     await page.goto('/');
@@ -126,7 +126,7 @@ for (const revision of [1, 2] as const) {
   });
 }
 
-test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原有版式決定', async ({ page }) => {
+test('母版 2.0 預設套用欄距與細宋，讀檔統一升級', async ({ page }) => {
   await page.goto('/');
   const results = await page.evaluate(async ({ engineURL, interiorURL, fontsURL }) => {
     const { Measurer, loadFonts, PX_PER_MM } = (await import(engineURL)) as typeof import('../src/interior/engine');
@@ -159,14 +159,14 @@ test('母版試用版本在真實量測套用欄距與細宋，讀檔保留原�
   }, {
     engineURL: '/src/interior/engine.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
   });
-  expect(results.oldVersion).toBeUndefined();
+  expect(results.oldVersion).toBe(2);
   expect(results.version).toBe(2);
-  expect(results.v1.gap).toBeCloseTo(6);
+  expect(results.v1.gap).toBeCloseTo(7);
   expect(results.v2.gap).toBeCloseTo(7);
-  expect(results.v2.frame).toBeLessThan(results.v1.frame);
+  expect(results.v2.frame).toBeCloseTo(results.v1.frame);
   expect(results.light.weight).toBe('300');
   expect(results.light.family).toContain('PSG Noto Serif SC');
-  expect(results.originalLight.weight).toBe('400');
-  expect(results.originalLight.family).not.toContain('PSG Noto Serif SC');
+  expect(results.originalLight.weight).toBe('300');
+  expect(results.originalLight.family).toContain('PSG Noto Serif SC');
   expect(results.faces).toBe(true);
 });
