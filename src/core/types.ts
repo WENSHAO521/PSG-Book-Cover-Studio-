@@ -469,6 +469,10 @@ export interface IndexSettings {
 /** 書前頁與目錄。 */
 export interface FrontMatter {
   titlePage: boolean;
+  /** Optional print-only preliminary recto leaves; absent in older projects. */
+  halfTitle?: boolean;
+  seriesTitle?: string;
+  volumeTitlePage?: boolean;
   colophon: boolean;
   toc: boolean;
   /** 目錄收到第幾級標題：1 只有章名，2 含節，3 含小節 */
