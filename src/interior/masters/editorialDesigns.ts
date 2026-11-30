@@ -1,0 +1,78 @@
+import type { InteriorLayout } from '../../core/types';
+
+export interface EditorialDesignProfile {
+  section: 'plain' | 'center' | 'rule' | 'paired-rule' | 'edge' | 'band';
+  subFont: 'serif' | 'sans' | 'kai';
+  caption: 'start' | 'center';
+  table: 'three-line' | 'ruled' | 'compact' | 'tint';
+  toc: 'leaders' | 'grid' | 'quiet' | 'chart';
+  headFont: 'serif' | 'sans' | 'kai' | 'mono';
+  headAlign: 'center' | 'outer';
+  intent: string;
+}
+type Row = [string, EditorialDesignProfile['section'], EditorialDesignProfile['subFont'], EditorialDesignProfile['caption'], EditorialDesignProfile['table'], EditorialDesignProfile['toc'], EditorialDesignProfile['headFont'], EditorialDesignProfile['headAlign'], string];
+
+/** R2 design vocabulary; independent of decorative opening assets. */
+const rows: Row[] = [
+  ["wenheng","center","serif","center","three-line","leaders","serif","outer","經典專著：置中節題與傳統三線表"],
+  ["yunzhang","paired-rule","serif","center","three-line","leaders","serif","center","禮制典籍：上下界線與居中書眉"],
+  ["shuyuan","edge","serif","start","ruled","leaders","serif","outer","校勘專著：側線引導與靠左著錄"],
+  ["jinshi","plain","serif","start","compact","grid","sans","outer","金石工具書：密集條目與簡潔索引式目錄"],
+  ["jingshi","rule","sans","start","tint","grid","sans","outer","政策論述：細線節題與資料表"],
+  ["gezhi","center","serif","start","three-line","grid","serif","outer","理論專著：置中節題、論證層級與公式"],
+  ["boya-research","plain","serif","center","three-line","leaders","serif","outer","綜合研究：寬鬆學術層級"],
+  ["xueyuan","paired-rule","serif","center","three-line","leaders","sans","center","學位論文：章節層級、正式圖表及居中書眉"],
+  ["jingwei","edge","sans","start","compact","grid","sans","outer","現代網格：切口旁註待接入，節題錨定"],
+  ["lixing","plain","sans","start","three-line","quiet","sans","outer","極簡：純文字節奏及無點線目錄"],
+  ["shuju","rule","sans","start","compact","grid","sans","outer","統計報告：緊湊表與雙欄資料層次"],
+  ["guancha","edge","sans","start","tint","grid","sans","center","智庫：摘要欄待接入、分層資料呈現"],
+  ["lunzheng","rule","serif","start","three-line","grid","sans","outer","論證：節題明確、子命題採正文襯線"],
+  ["celue","band","sans","start","ruled","grid","sans","outer","政策設計：模組節題、制度矩陣"],
+  ["pinggu","edge","sans","start","ruled","grid","sans","outer","評估：指標表、細線對照"],
+  ["moxing","plain","sans","center","compact","grid","mono","outer","實證模型：公式與黑白統計表"],
+  ["qingxu","center","serif","center","three-line","quiet","serif","center","東方散文：輕宋、題辭與疏朗目錄"],
+  ["modian","center","kai","center","three-line","quiet","kai","center","墨典：楷體小節、墨色構成"],
+  ["yaji","plain","kai","center","three-line","quiet","kai","center","文人詩文：保留段落和詩行節奏"],
+  ["cangshu","paired-rule","serif","start","ruled","leaders","serif","center","典籍整理：雙界線與版本著錄"],
+  ["fengwu","edge","serif","start","three-line","leaders","serif","outer","文化地理：地名註釋、靠左圖說"],
+  ["boya-humanities","plain","serif","start","three-line","quiet","sans","center","通識讀本：簡明圖說與安靜書眉"],
+  ["shiyi","center","kai","start","three-line","quiet","serif","center","文學研究：詩行及短章分隔"],
+  ["shilun","rule","serif","start","ruled","leaders","serif","outer","史論：史料層次及紀年表"],
+  ["collegiate","center","serif","center","three-line","leaders","serif","outer","英式專著：節題與傳統學術圖表"],
+  ["english-humanities","plain","serif","start","three-line","leaders","serif","outer","英式人文：長引文與文字主導"],
+  ["english-theory","plain","serif","center","compact","grid","serif","outer","英式理論：密集證明及命題"],
+  ["modern-academic","rule","sans","start","three-line","grid","sans","outer","現代實證專著：章節與數據分區"],
+  ["comparative","edge","serif","start","ruled","leaders","sans","outer","比較研究：雙欄及對照表"],
+  ["global-studies","rule","sans","start","tint","grid","serif","outer","區域研究：地圖圖說與資料區分"],
+  ["interdisciplinary","edge","sans","center","three-line","grid","sans","outer","跨學科：多元模組、切口註釋待接入"],
+  ["international","plain","serif","center","compact","leaders","serif","outer","國際論文集：雙欄與緊湊表"],
+  ["hexu","center","serif","center","three-line","quiet","serif","outer","日式學術：章節居中，橫直排另驗"],
+  ["dongya","paired-rule","serif","start","three-line","leaders","serif","outer","漢和研究：對讀結構待接入"],
+  ["fengya","plain","serif","center","three-line","quiet","serif","center","小開本：輕宋、少修飾"],
+  ["chosonhak","rule","serif","center","three-line","leaders","sans","outer","韓式學術：中韓文獻、節題及學術圖表"],
+  ["yanxiu","band","sans","start","tint","grid","sans","outer","教材：學習目標與案例欄待接入"],
+  ["keji","rule","sans","start","ruled","grid","mono","outer","技術專著：程式碼、公式、工程表"],
+  ["shengtai","edge","sans","start","tint","grid","serif","outer","生態研究：環境資料與圖說"],
+  ["zonghe","band","sans","center","three-line","grid","sans","center","應用出版：模組化節題與清晰導航"],
+  ["ink-landscape","center","kai","center","three-line","quiet","kai","center","水墨：正文疏朗、圖版題跋待接入"],
+  ["huizhou","edge","serif","start","ruled","leaders","serif","outer","建築史：測繪著錄與旁註待接入"],
+  ["dunhuang","paired-rule","serif","start","three-line","chart","serif","outer","敦煌藝術：圖錄式目錄與作品著錄待接入"],
+  ["maritime","rule","serif","start","compact","leaders","sans","outer","海洋史：雙欄、海圖與座標表"],
+  ["cosmic","rule","sans","center","compact","grid","mono","outer","科學圖解：公式與星圖索引"],
+  ["urban","edge","sans","start","ruled","grid","sans","outer","城市研究：案例側欄與比較矩陣待接入"],
+  ["creative-arts","band","sans","start","three-line","grid","sans","center","藝術圖錄：作品著錄與自由網格待接入"],
+  ["natural-sciences","rule","serif","start","ruled","leaders","sans","outer","自然史：分類層級、標本圖說與尺度待接入"],
+];
+export const EDITORIAL_DESIGNS: Readonly<Partial<Record<string, EditorialDesignProfile>>> = Object.fromEntries(
+  rows.map(([id, section, subFont, caption, table, toc, headFont, headAlign, intent]) => [
+    'psg-' + id, { section, subFont, caption, table, toc, headFont, headAlign, intent },
+  ]),
+);
+
+/** Horizontal revision 2 only; vertical needs its own acceptance. */
+export function editorialDesignClass(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'direction'>): string {
+  const p = layout.masterRevision === 2 && layout.direction !== 'vertical' ? EDITORIAL_DESIGNS[layout.template] : undefined;
+  if (!p) return '';
+  return ['psg-design-r2', 'ed-sec-' + p.section, 'ed-sub-' + p.subFont, 'ed-cap-' + p.caption,
+    'ed-table-' + p.table, 'ed-toc-' + p.toc, 'ed-head-' + p.headFont, 'ed-head-align-' + p.headAlign].join(' ');
+}
