@@ -98,7 +98,7 @@ test('modern opening structures render eight distinct chapter label treatments',
 test('humanities openings have distinct measured heading rhythm and retain their original text',async({page})=>{
   test.setTimeout(180000);
   const cases=[
-    ['qingxu',1.6,8],['modian',1.55,12],['yaji',1.7,5],['cangshu',1.4,8],
+    ['qingxu',1.6,8],['modian',1.5,0],['yaji',1.7,5],['cangshu',1.4,8],
     ['fengwu',1.35,4],['boya-humanities',1.45,7],['shiyi',1.8,14],['shilun',1.4,5],
   ] as const;
   const fingerprints:string[]=[];
@@ -116,7 +116,21 @@ test('humanities openings have distinct measured heading rhythm and retain their
     expect(result.title).toBeTruthy();
     expect(result.label).toBeTruthy();
     expect(result.leading).toBeCloseTo(leading,2);
-    expect(result.spacing).toBeCloseTo(spacing,1);
+    expect(result.spacing,id).toBeCloseTo(spacing,1);
+    if(id==='modian'){
+      const slip=opening.locator('.ip-cnum-t');
+      await expect(slip).toBeVisible();
+      const geometry=await opening.evaluate(el=>{
+        const label=el.querySelector<HTMLElement>('.ip-cnum')!,title=el.querySelector<HTMLElement>('.ip-ctitle')!,slip=label.querySelector<HTMLElement>('.ip-cnum-t')!;
+        const a=label.getBoundingClientRect(),b=title.getBoundingClientRect();
+        return {display:getComputedStyle(el).display,writingMode:getComputedStyle(slip).writingMode,labelSize:parseFloat(getComputedStyle(slip).fontSize),gap:Math.max(b.left-a.right,a.left-b.right)*25.4/96,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};
+      });
+      expect(geometry.display).toBe('grid');
+      expect(geometry.writingMode).toBe('vertical-rl');
+      expect(geometry.labelSize).toBeCloseTo(20,1);
+      expect(geometry.gap).toBeCloseTo(6,1);
+      expect(geometry.overlap).toBe(false);
+    }
     fingerprints.push(result.fingerprint);
   }
   expect(new Set(fingerprints).size).toBe(8);
