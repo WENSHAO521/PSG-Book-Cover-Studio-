@@ -235,7 +235,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 }
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book ${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.template==='psg-wenheng'?'wenheng-42 ':''}${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -364,6 +364,14 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && part && isPartIntroTitle(runsText(b.runs))) return { ...b, num: undefined };
+    if (b.type === 'heading' && layout.template === 'psg-wenheng' && (b.level===2 || b.level===3) && !b.num) {
+      const text=runsText(b.runs);
+      const authored=OWN_HEADING_NUM.exec(text);
+      if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined)) {
+        if(layout.headingNumbers){const i=b.level-2;counters[i]=(counters[i]??0)+1;for(let j=i+1;j<counters.length;j++)counters[j]=0;}
+        return {...b,num:authored[0],runs:dropLeading(b.runs,authored[0].length)};
+      }
+    }
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;

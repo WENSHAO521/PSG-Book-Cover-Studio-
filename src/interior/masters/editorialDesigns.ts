@@ -14,7 +14,7 @@ type Row = [string, EditorialDesignProfile['section'], EditorialDesignProfile['s
 
 /** R2 design vocabulary; independent of decorative opening assets. */
 const rows: Row[] = [
-  ["wenheng","plain","serif","center","three-line","leaders","serif","outer","Universal 文衡：左對齊朱色節號、衡線、三線表"],
+  ["wenheng","plain","serif","center","three-line","leaders","serif","outer","文衡 4.2：獨立正文、目錄、三線表與朱線頁碼"],
   ["yunzhang","plain","serif","center","three-line","leaders","serif","outer","Universal 雲章：古金節號、青色引文與題簽"],
   ["shuyuan","plain","serif","start","ruled","leaders","serif","outer","Universal 書院：窗格節題、考據旁註與木褐題簽"],
   ["jinshi","plain","serif","start","compact","leaders","serif","outer","Universal 金石：朱印、考據引文與點線目錄"],
@@ -167,7 +167,7 @@ export interface EditorialTocProfile {
 }
 type TocRow = [string,EditorialTocProfile['treatment'],EditorialTocProfile['font'],number,number,number,number,number,EditorialTocProfile['leader'],EditorialTocProfile['number']];
 const tocRows: TocRow[] = [
-  ['wenheng','traditional','head',2.15,1.8,.55,1.05,2.6,'dotted','natural'],
+  ['wenheng','traditional','body',1.6,1.4,.25,.7,2.6,'dotted','natural'],
   ['yunzhang','traditional','head',2.05,2,.65,1.2,2.6,'dotted','natural'],
   ['shuyuan','chapter-rule','body',1.65,1.5,.45,.9,2.8,'dotted','aligned'],
   ['jinshi','aligned','sans',1.65,1.15,.3,.7,3,'dotted','aligned'],
