@@ -11,6 +11,7 @@ import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
 import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
 import { approvedArtworkFor } from './approvedArtwork';
+import { UNIVERSAL_R2_ART } from './universalR2';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -78,7 +79,7 @@ export function masterBase(id: string, vertical: boolean): string {
 /* ---------------- 章首構圖：裝飾層 HTML ---------------- */
 
 const artCache = new Map<string, string>();
-/** 生成插畫（同一編號只生成一次） */
+/** 生成裝飾（舊 API 名保留；新版 ID 僅回傳目前的 CSS 圖案）。 */
 export function artSVG(id: string): string {
   let v = artCache.get(id);
   if (v === undefined) {
@@ -122,7 +123,7 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
   const custom = set?.mode === 'custom' && image;
-  const approved = custom ? undefined : approvedArtworkFor(slot.art);
+  const approved = custom || UNIVERSAL_R2_ART[slot.art] ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
@@ -317,7 +318,7 @@ export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((pa
 /** Approved source for the default opening, if a locally reviewed image exists. */
 export const approvedOpeningArtwork = (id: string) => {
   const slot = openingOf(id)?.art;
-  return slot ? approvedArtworkFor(slot) : undefined;
+  return slot && !UNIVERSAL_R2_ART[slot] ? approvedArtworkFor(slot) : undefined;
 };
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
