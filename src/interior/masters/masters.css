@@ -348,3 +348,120 @@
 .type-workbook > i:last-child { flex:1; height:45%; background:var(--accent); }
 .is-recto .type-workbook { right:calc(var(--pw) * var(--c-out)); }
 .is-verso .type-workbook { left:calc(var(--pw) * var(--c-out)); }
+
+
+/* Universal R2 — A01–A06 only. Port the proof shapes into normalized art slots.
+   The engine retains all title, body, TOC, folio and chapter numbering content. */
+.u-r2 { container-type:size; isolation:isolate; }
+.u-wenheng { --red:#963d34; --paper:#fffefb; }
+.u-wenheng .field {position:absolute;inset:8% 5% 7%;display:grid;grid-template-columns:1fr 1fr;gap:6%}
+.u-wenheng .field:before,.u-wenheng .field:after{content:'';position:absolute;left:0;right:0;height:.35pt;background:#a3a99c}
+.u-wenheng .field:before{top:0}.u-wenheng .field:after{bottom:0}
+.u-wenheng .panel{position:relative;display:grid;place-items:center}
+.u-wenheng .panel:before{content:'';position:absolute;inset:10% 5%;background:repeating-linear-gradient(90deg,transparent 0 calc(25% - .25pt),#a1a99b44 calc(25% - .25pt) 25%);border-inline:.35pt solid #a1a99b66;mask-image:linear-gradient(0deg,transparent,#000 18%,#000 82%,transparent)}
+.u-wenheng .panel:after{content:'';position:absolute;left:50%;top:18%;width:14cqw;aspect-ratio:1;border:.45pt solid #697264;transform:translateX(-50%) rotate(45deg);background:repeating-linear-gradient(45deg,transparent 0 2.3cqw,#69726424 2.3cqw 2.5cqw)}
+.u-wenheng .axis{left:50%;top:5%;bottom:4%;width:.4pt;background:#7f8b7d}
+.u-wenheng .beam{left:9%;right:9%;top:56%;height:.65pt;background:var(--red)}
+.u-wenheng .beam:before,.u-wenheng .beam:after{content:'';position:absolute;top:-.7cqw;width:1.5cqw;aspect-ratio:1;transform:rotate(45deg);background:var(--red)}
+.u-wenheng .beam:before{left:0}.u-wenheng .beam:after{right:0}
+.u-wenheng .pivot{left:50%;top:56%;transform:translate(-50%,-50%) rotate(45deg);width:2.6cqw;aspect-ratio:1;background:var(--paper);border:.8pt solid var(--red)}
+.u-wenheng .weight{top:56%;width:16%;height:10%;border-bottom:.5pt solid #657360;border-inline:.35pt solid #899485;clip-path:polygon(0 0,100% 0,85% 100%,15% 100%);background:linear-gradient(180deg,#7b8c7720,transparent)}
+.u-wenheng .weight.l{left:17%}.u-wenheng .weight.r{right:17%}
+.u-wenheng .stamp{position:absolute;right:5%;bottom:0;width:6cqw;aspect-ratio:1;display:grid;place-items:center;border:.8pt solid var(--red)}
+.u-wenheng .stamp:before{content:'';position:absolute;inset:.5cqw;border:.35pt solid var(--red)}
+.u-wenheng .stamp:after{content:'';width:50%;aspect-ratio:1;border:.55pt solid var(--red);transform:rotate(45deg)}
+
+.u-yunzhang{--paper:#fffefa;--gold:#b49a60}
+.is-recto .u-yunzhang-page>.u-yunzhang{transform:scaleX(-1)}
+.u-yunzhang .cloud{position:relative;display:block;width:100%;height:100%;color:inherit}
+.u-yunzhang .cloud i{position:absolute;display:block;border:.55pt solid currentColor;border-radius:50%;background:var(--field,transparent)}
+.u-yunzhang .cloud .c1{width:39%;aspect-ratio:1;left:8%;top:31%;border-right-color:transparent;transform:rotate(-28deg)}
+.u-yunzhang .cloud .c2{width:49%;aspect-ratio:1;left:25%;top:6%;border-bottom-color:transparent;transform:rotate(-14deg)}
+.u-yunzhang .cloud .c3{width:34%;aspect-ratio:1;right:3%;top:39%;border-left-color:transparent;transform:rotate(38deg)}
+.u-yunzhang .cloud .c4{width:57%;height:24%;left:22%;top:60%;border-top-color:transparent;border-radius:0 0 50% 50%;transform:rotate(-8deg);background:transparent}
+.u-yunzhang .cloud .c5{width:24%;aspect-ratio:1;left:38%;top:23%;border-right-color:transparent;transform:rotate(-40deg);background:transparent}
+.u-yunzhang .cloud .c6{width:15%;aspect-ratio:1;left:18%;top:43%;border-left-color:transparent;background:transparent}
+.u-yunzhang .cloud .c7,.u-yunzhang .cloud .c8{height:7%;border:0;border-bottom:.55pt solid currentColor;background:transparent}
+.u-yunzhang .cloud .c7{width:28%;left:4%;top:72%;border-radius:0 0 50% 0}
+.u-yunzhang .cloud .c8{width:31%;right:0;top:77%;border-radius:0 0 0 50%}
+.u-yunzhang .brocade{--field:#23494a;position:absolute;inset:0 auto 0 0;width:16.47%;background:#23494a;color:#c1aa75;overflow:hidden;display:flex;flex-direction:column;justify-content:center;align-items:center}
+.u-yunzhang .brocade:before,.u-yunzhang .brocade:after{content:'';position:absolute;inset:0 7%;border-inline:.45pt solid #c3ac74;pointer-events:none}
+.u-yunzhang .brocade:after{inset:0 12%;border-inline:.25pt solid #b49a6088}
+.u-yunzhang .brocade .motif{width:75%;height:7.7%;flex:none;transform:rotate(-21deg);opacity:.78}
+.u-yunzhang .brocade .motif:nth-child(even){transform:rotate(159deg);opacity:.55}
+.u-yunzhang .medal{--field:var(--paper);position:absolute;left:35%;bottom:13%;width:43.5%;aspect-ratio:1;max-height:36%;color:#9e8754;border:.5pt solid #b49a6088;border-radius:50%;display:grid;place-items:center}
+.u-yunzhang .medal:before{content:'';position:absolute;inset:3%;border:.35pt solid #b49a6055;border-radius:50%}
+.u-yunzhang .medal .motif{position:absolute;width:59%;height:45%}
+.u-yunzhang .medal .m1{top:9%;left:18%;transform:rotate(-12deg)}
+.u-yunzhang .medal .m2{bottom:9%;left:18%;transform:rotate(168deg)}
+.u-yunzhang .medal .seal{z-index:2;width:17.5%;aspect-ratio:1;background:var(--paper);border:.65pt solid var(--gold);transform:rotate(45deg);box-shadow:inset 0 0 0 .7cqw var(--paper),inset 0 0 0 .9cqw var(--gold)}
+
+.u-shuyuan{--wood:#51483b;--stone:#a39a83;--line:#c1b9a6;--paper:#fffdf6}
+.u-shuyuan .outer{inset:5% 2% 0;border:.5pt solid var(--stone);border-bottom:0}
+.u-shuyuan .outer:before,.u-shuyuan .outer:after{content:'';position:absolute;top:-1.3cqw;left:-1.3cqw;width:2.6cqw;aspect-ratio:1;background:var(--wood)}
+.u-shuyuan .outer:after{left:auto;right:-1.3cqw}
+.u-shuyuan .lintel{position:absolute;top:0;left:28%;width:44%;height:9%;background:var(--wood);display:grid;place-items:center;outline:.5pt solid var(--wood);outline-offset:1cqw;z-index:3}
+.u-shuyuan .lintel:after{content:'';width:70%;height:44%;border:.4pt solid #d8c9a5;background:repeating-linear-gradient(90deg,transparent 0 22%,#d8c9a5 22% 23%)}
+.u-shuyuan .gallery{top:16%;bottom:8%;width:11.5%;border:.5pt solid var(--stone);background:repeating-linear-gradient(0deg,transparent 0 7.8cqh,#a39a8380 7.8cqh 8cqh)}
+.u-shuyuan .gallery.left{left:6%}.u-shuyuan .gallery.right{right:6%}
+.u-shuyuan .inner{inset:16% 22% 14%;border:.45pt solid var(--line);border-bottom:0}
+.u-shuyuan .inner:before{content:'';position:absolute;inset:2cqw;border:.3pt solid #d9d2c1;border-bottom:0}
+.u-shuyuan .steps{bottom:4%;left:19%;right:19%;height:8%;background:repeating-linear-gradient(0deg,transparent 0 1.8cqh,var(--line) 1.8cqh 2cqh);clip-path:polygon(8% 0,92% 0,100% 100%,0 100%)}
+.u-shuyuan .open{position:absolute;inset:23% 23% 20%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3cqh}
+.u-shuyuan .open .axis{height:8cqh;width:.4pt;background:var(--line)}
+.u-shuyuan .open:before{content:'';width:31cqw;height:39cqh;border:.55pt solid var(--stone);background:repeating-linear-gradient(90deg,transparent 0 7.6cqw,#a39a8366 7.6cqw 7.9cqw),repeating-linear-gradient(0deg,transparent 0 9.5cqh,#a39a8366 9.5cqh 9.8cqh);box-shadow:0 0 0 1.8cqw var(--paper),0 0 0 2cqw var(--stone)}
+
+.u-jinshi{background-color:#343933;background-image:radial-gradient(ellipse at 10% 15%,#a3a29036,transparent 48%),radial-gradient(ellipse at 70% 80%,#13171250,transparent 55%),repeating-linear-gradient(117deg,#efebd608 0 1px,transparent 1px 5px),repeating-linear-gradient(27deg,#131b1329 0 .4px,transparent .4px 3px)}
+.u-jinshi:after{content:'';position:absolute;inset:3.3% 11%;border:.5pt solid #d7d1b550}
+.u-jinshi .specimen{position:absolute;inset:8% 16% 10%;display:flex;align-items:center;justify-content:center;gap:2.1cqh;flex-direction:column}
+.u-jinshi .glyph{width:37cqw;aspect-ratio:1;flex:none;border:.5pt solid #d3c8a3a0;background:linear-gradient(90deg,transparent 46%,#d3c8a3 46% 49%,transparent 49%),linear-gradient(0deg,transparent 46%,#d3c8a3 46% 49%,transparent 49%);position:relative}
+.u-jinshi .glyph:before{content:'';position:absolute;inset:17%;border:1.3pt solid #ded3b1;clip-path:polygon(0 0,100% 0,100% 100%,0 100%,0 35%,35% 35%,35% 65%,65% 65%,65% 35%,0 35%)}
+.u-jinshi .glyph:nth-child(even){transform:rotate(45deg) scale(.8)}
+.u-jinshi .grain{inset:0;pointer-events:none;background:repeating-linear-gradient(73deg,transparent 0 7px,#34393355 7px 7.5px,transparent 7.5px 11px);mix-blend-mode:multiply}
+
+.tpl-psg-jingshi .psg-deco .psg-type-mark.type-edict{display:grid;grid-template-columns:repeat(12,1fr);grid-template-rows:repeat(4,1fr);gap:1.3mm;bottom:15%;height:14.6%;align-items:stretch}
+.tpl-psg-jingshi .type-edict>i{width:auto;height:auto;border:0}
+.tpl-psg-jingshi .type-edict>i:nth-child(1){grid-area:1/1/5/4;background:#a12e2b}
+.tpl-psg-jingshi .type-edict>i:nth-child(2){grid-area:1/4/3/7;background:#d9dedc}
+.tpl-psg-jingshi .type-edict>i:nth-child(3){grid-area:3/4/5/7;background:#566b71}
+.tpl-psg-jingshi .type-edict>i:nth-child(4){grid-area:1/7/2/13;background:#384b52}
+.tpl-psg-jingshi .type-edict>i:nth-child(5){grid-area:2/7/4/10;background:#a12e2b}
+.tpl-psg-jingshi .type-edict>i:nth-child(6){grid-area:2/10/4/13;background:#e1e4df}
+.tpl-psg-jingshi .type-edict>i:nth-child(7){grid-area:4/7/5/11;background:#a7b1b0}
+.tpl-psg-jingshi .type-edict>i:nth-child(8){grid-area:4/11/5/13;background:#384b52}
+.tpl-psg-jingshi .psg-num.nf-serif{font-family:var(--f-sans);font-weight:700;letter-spacing:-.08em}
+.tpl-psg-jingshi .psg-strip{width:4.12%!important}
+
+.u-gezhi{--blue:#31586a;--gold:#aa8957;--paper:#fffefa;border-block:.45pt solid #a2b5bb;background:linear-gradient(90deg,transparent 68%,#e5edec 68% 100%)}
+.u-gezhi .square{left:4.8%;top:9.3%;width:54cqw;height:79cqh;border:.4pt solid #aebfc2;background:linear-gradient(90deg,transparent calc(50% - .2pt),#a4b8bb calc(50% - .2pt) calc(50% + .2pt),transparent calc(50% + .2pt)),linear-gradient(0deg,transparent calc(50% - .2pt),#a4b8bb calc(50% - .2pt) calc(50% + .2pt),transparent calc(50% + .2pt))}
+.u-gezhi .dial{left:7.1%;top:12.8%;width:49cqw;aspect-ratio:1;border-radius:50%;background:repeating-conic-gradient(from 0deg,#31586a 0deg .4deg,transparent .4deg 5deg);mask:radial-gradient(transparent 0 92%,#000 92% 99%,transparent 99%)}
+.u-gezhi .ring{border:.55pt solid var(--blue);border-radius:50%;left:31.8%;top:48.8%;transform:translate(-50%,-50%);aspect-ratio:1}
+.u-gezhi .r1{width:45cqw}.u-gezhi .r2{width:37cqw;border-color:#879da2}.u-gezhi .r3{width:21cqw;border:.4pt solid #a98c5d}
+.u-gezhi .orbit{left:31.8%;top:48.8%;width:46cqw;height:24cqh;border:.7pt solid var(--blue);border-radius:50%;transform:translate(-50%,-50%) rotate(-31deg)}
+.u-gezhi .o2{transform:translate(-50%,-50%) rotate(51deg);width:43cqw;height:28cqh;border-color:#8b9d9e}
+.u-gezhi .o3{transform:translate(-50%,-50%) rotate(90deg);width:46cqw;height:20cqh;border-color:var(--gold)}
+.u-gezhi .hub{left:31.8%;top:48.8%;width:3cqw;aspect-ratio:1;background:var(--blue);border:.6cqw solid var(--paper);outline:.4pt solid var(--gold);border-radius:50%;transform:translate(-50%,-50%)}
+.u-gezhi .marker{width:2cqw;aspect-ratio:1;background:var(--gold);border-radius:50%;left:var(--x);top:var(--y);transform:translate(-50%,-50%)}
+.u-gezhi .inset{left:72%;top:14%;width:19cqw;aspect-ratio:1;border:.4pt solid #8ba0a6;transform:rotate(45deg);background:linear-gradient(45deg,transparent 49.7%,#8ba0a6 49.7% 50.3%,transparent 50.3%),linear-gradient(-45deg,transparent 49.7%,#8ba0a6 49.7% 50.3%,transparent 50.3%)}
+.u-gezhi .inset:before{content:'';position:absolute;inset:12.5%;border-radius:50%;border:.5pt solid var(--blue)}
+.u-gezhi .inset:after{content:'';position:absolute;inset:33%;border:.5pt solid var(--gold)}
+.u-gezhi .ruler{left:72%;right:5%;bottom:15%;height:15%;border-block:.4pt solid #8ba0a6;background:repeating-linear-gradient(90deg,#8ba0a6 0 .35pt,transparent .35pt 1.6cqw);mask:linear-gradient(#000 0 34%,transparent 34% 66%,#000 66%)}
+.u-gezhi .ruler2{left:72%;right:5%;bottom:35%;height:.5pt;background:#8ba0a6}
+
+/* Body and contents: use engine atoms and variables, never fixed content.
+   Restrict directional ornaments to horizontal writing; vertical keeps its native geometry. */
+.ip-book.tpl-psg-wenheng .ip-rh{border-bottom-color:#a3a99c}
+.ip-book.tpl-psg-yunzhang .ip-rh{border-bottom-color:#b49a60}
+.ip-book.tpl-psg-shuyuan .ip-rh{border-bottom-color:#a39a83}
+.ip-book.tpl-psg-jinshi .ip-rh{border-bottom-color:#303531}
+.ip-book.tpl-psg-jingshi .ip-rh{border-bottom:.65pt solid #59666a}
+.ip-book.tpl-psg-gezhi .ip-rh{border-bottom-color:#9cb2b7}
+.ip-book:is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .ip-toc.is-part .ip-toc-n{color:var(--accent);font-weight:600}
+.ip-book.tpl-psg-yunzhang .ip-toc.is-part .ip-toc-n{color:#23494a}
+.ip-book.tpl-psg-shuyuan .ip-toc.is-part .ip-toc-n{color:#51483b}
+.ip-book.tpl-psg-jingshi .ip-toc.is-part .ip-toc-n{color:#a12e2b}
+.ip-book.tpl-psg-gezhi .ip-toc.is-part .ip-toc-n{color:#31586a}
+.ip-book.tpl-psg-gezhi .ip-h3{color:var(--accent)}
+.ip-book.tpl-psg-jingshi .ip-h2{font-family:var(--f-sans)}
+.ip-book.tpl-psg-jingshi .ip-h3{font-family:var(--f-sans)}
+.ip-book.tpl-psg-jinshi .has-deco .ip-ctitle{color:#262925}
