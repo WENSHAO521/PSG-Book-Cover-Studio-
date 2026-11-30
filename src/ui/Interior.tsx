@@ -878,6 +878,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <legend className="group-title">版心</legend>
         <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
         {l.columns === 2 && <Toggle label="欄間分隔線" checked={l.columnRule === true} onChange={(v) => set('columnRule', v)} hint="預設關閉；開啟時僅在兩欄皆有內容時顯示，跨欄圖表及空欄不畫線。" />}
+        {l.columns === 2 && !vertical && <Toggle label="章末雙欄平衡" checked={l.balanceLastColumns === true} onChange={(v) => set('balanceLastColumns', v)} hint="預設關閉；僅平衡符合條件的普通正文末頁，保留注釋、圖表、側欄及特殊頁的原排版。" />}
         <div className="field-pair">
           <NumberInput name="layout.marginTop" label="天頭" value={l.marginTop} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginTop', v)} />
           <NumberInput name="layout.marginBottom" label="地腳" value={l.marginBottom} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginBottom', v)} />

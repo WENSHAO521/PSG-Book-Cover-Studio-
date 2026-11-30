@@ -25,5 +25,8 @@ describe('legal cross-frame break',()=>{
     expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.columnRule).toBeUndefined();
     expect(parseInterior({layout:{columns:2,columnRule:true}},'tc',1)?.layout.columnRule).toBe(true);
     expect(parseInterior({layout:{columns:2,columnRule:false}},'tc',1)?.layout.columnRule).toBe(false);
+    expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.balanceLastColumns).toBeUndefined();
+    expect(parseInterior({layout:{columns:2,balanceLastColumns:true}},'tc',1)?.layout.balanceLastColumns).toBe(true);
+    expect(parseInterior({layout:{columns:2,balanceLastColumns:false}},'tc',1)?.layout.balanceLastColumns).toBe(false);
   });
 });

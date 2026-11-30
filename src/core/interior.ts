@@ -268,6 +268,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     marginOuter: num(l.marginOuter, d.marginOuter, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
     columns: l.columns === 2 ? 2 : l.columns === 1 ? 1 : d.columns,
     ...(typeof l.columnRule === 'boolean' ? { columnRule: l.columnRule } : {}),
+    ...(typeof l.balanceLastColumns === 'boolean' ? { balanceLastColumns: l.balanceLastColumns } : {}),
     chapterRecto: typeof l.chapterRecto === 'boolean' ? l.chapterRecto : d.chapterRecto,
     chapterNumbering: pick(l.chapterNumbering, ['cn', 'arabic', 'en', 'none'] as const, d.chapterNumbering),
     headingNumbers: typeof l.headingNumbers === 'boolean' ? l.headingNumbers : d.headingNumbers,

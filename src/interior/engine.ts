@@ -703,7 +703,8 @@ function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
   return false;
 }
 
-interface Slice { html: string; noteIds: string[]; boxGroup?: number }
+interface BalanceRange { block: Extract<Block,{type:'para'}>; from:number; to:number }
+interface Slice { html: string; noteIds: string[]; boxGroup?: number; balanceRange?: BalanceRange }
 
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
@@ -750,6 +751,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
   // Track actual authored box groups, not their display names. Repeated
   // headings are pagination metadata and never become manuscript text.
   const boxGroups = new Map<Block,{id:number;label:string;title:string}>();
@@ -942,6 +944,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
+      if(s.balanceRange){const ranges=balanceRanges.get(page)??[];ranges.push(s.balanceRange);balanceRanges.set(page,ranges);}
       page.notes.push(...notes);
       if(s.boxGroup!==undefined)lastBoxPage.set(s.boxGroup,page);
       commitNotes(s.noteIds,plans);
@@ -989,7 +992,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         html=html.replace(/^<(?:p|div)[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
       }
     }
-    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{})};
+    const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
+      !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined)
+      ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
+    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
@@ -1426,6 +1432,103 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // that placeholder when the pair is the last content of the chapter.
   const last = pages[pages.length - 1];
   if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && (pages[pages.length - 2]?.facing === 'translation' || pages[pages.length - 2]?.spread === 'right')) pages.pop();
+  // Rebalance only the active, ordinary final leaf. Source ranges are
+  // collected at successful placement, not reconstructed from rendered HTML.
+  // Keep headings, notes, explicit breaks, figures and special layouts intact.
+  if(layout.balanceLastColumns && cols===2 && !vertical && c.kind==='body' && !c.part &&
+      last===page && pages[pages.length-1]===page && page.kind==='body' &&
+      !page.span && !page.deco && !page.overflow && !page.facing && !page.spread &&
+      !page.marginNotes && !page.caseRail && !page.noteContinuation &&
+      !page.notes.length && !pendingNotePages.length && !page.aside?.length){
+    const recorded=balanceRanges.get(page)??[];
+    if(recorded.length>0 && recorded.length===page.frames.flat().length){
+      const merged:BalanceRange[]=[];
+      for(const range of recorded){
+        const previous=merged[merged.length-1];
+        if(previous && previous.block===range.block && previous.to===range.from)previous.to=range.to;
+        else merged.push({...range});
+      }
+      const total=merged.reduce((sum,r)=>sum+r.to-r.from,0);
+      const original=page.frames.map(f=>[...f]);
+      const originalHeights=m.frames.map((_,i)=>m.frames[i]!.clientHeight-m.remaining(i));
+      let bestScore=Math.abs(originalHeights[0]!-originalHeights[1]!);
+      let best:string[][]|undefined;
+      const tried=new Map<number,number>();
+      // Map a candidate cut back onto original paragraph units. Preserve
+      // formatting and paragraph indentation, including continuation from
+      // the previous physical page. No arbitrary HTML slicing.
+      const trial=(target:number)=>{
+        let cursor=0;
+        const left:BalanceRange[]=[],right:BalanceRange[]=[];
+        let actual=0;
+        let valid=true;
+        for(const range of merged){
+          const length=range.to-range.from;
+          if(target>=cursor+length){left.push(range);actual+=length;}
+          else if(target<=cursor)right.push(range);
+          else{
+            const count=safeFlowCut(unitChars(range.block.runs),range.from,target-cursor);
+            if(count>0){left.push({...range,to:range.from+count});actual+=count;}
+            right.push({...range,from:range.from+count});
+          }
+          cursor+=length;
+        }
+        if(!left.length||!right.length)return target<total/2?-Infinity:Infinity;
+        const hit=tried.get(actual);if(hit!==undefined)return hit;
+        m.reset('body',2);
+        const html:string[][]=[[],[]];
+        const halves=[left,right];
+        for(let i=0;i<2;i++){
+          for(const range of halves[i]!){
+            const n=blockUnits(range.block);
+            const fragment=sliceOf(range.block,range.from,range.to,range.from>0,range.to<n,false).html;
+            const el=m.append(m.frames[i]!,fragment);
+            if(!el){valid=false;continue;}
+            html[i]!.push(el.outerHTML);
+            const frame=m.frames[i]!;
+            if(el.scrollWidth>el.clientWidth+1 || frame.scrollWidth>frame.clientWidth+1)valid=false;
+          }
+        }
+        const heights=m.frames.map((f,i)=>f.clientHeight-m.remaining(i));
+        const difference=heights[0]!-heights[1]!;
+        tried.set(actual,difference);
+        // Require at least two actual body lines on both sides and, when
+        // cutting within a paragraph, two lines of that paragraph each side.
+        const a=left[left.length-1]!,z=right[0]!;
+        if(a.block===z.block){
+          const first=m.frames[0]!.lastElementChild as HTMLElement|null;
+          const second=m.frames[1]!.firstElementChild as HTMLElement|null;
+          if(m.blockSize(first)<m.lineH*1.6||m.blockSize(second)<m.lineH*1.6)valid=false;
+        }
+        if(valid && m.fits(1) && heights.every(h=>h>=m.lineH*1.6) &&
+            Math.abs(difference)<bestScore-.5){
+          bestScore=Math.abs(difference);best=html;
+        }
+        return difference;
+      };
+      if(total>1 && bestScore>m.lineH){
+        // Bounded measured search, supplemented by paragraph boundaries
+        // near the midpoint. Never stretch type or change page count.
+        let lo=1,hi=total-1;
+        for(let attempt=0;attempt<20&&lo<=hi;attempt++){
+          const mid=Math.floor((lo+hi)/2),diff=trial(mid);
+          if(diff>0)hi=mid-1;else lo=mid+1;
+        }
+        let cursor=0;
+        const boundaries=merged.slice(0,-1).map(r=>{cursor+=r.to-r.from;return cursor;});
+        for(const point of boundaries.sort((a,b)=>Math.abs(a-lo)-Math.abs(b-lo)).slice(0,8))trial(point);
+        if(best && bestScore+ m.lineH*.5 < Math.abs(originalHeights[0]!-originalHeights[1]!))page.frames=best;
+        // Restore the actual chosen page in the measurer, even on fallback.
+        m.reset('body',2);
+        page.frames.forEach((fragments,i)=>{m.frames[i]!.innerHTML=fragments.join('');});
+        if(!m.fits(1)){
+          page.frames=original;
+          m.reset('body',2);
+          original.forEach((fragments,i)=>{m.frames[i]!.innerHTML=fragments.join('');});
+        }
+      }
+    }
+  }
   flushNotePages();
   return { pages, headings, warnings };
 }
