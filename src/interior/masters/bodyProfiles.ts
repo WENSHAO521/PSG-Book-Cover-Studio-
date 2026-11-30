@@ -21,14 +21,14 @@ function profile(
   return { headingAlign, quoteStyle, runningHead, indent, paragraphGap, sectionBefore, sectionAfter, quoteInset, noteSize, noteRuleWidth };
 }
 
-/** 普通正文試排規格。段距與標題留白按正文行高，縮排按 em，注釋用比例。 */
+/** 共用正文及注釋規格。新版條目使用現行 Universal 排印參數，不保留舊版配方。橫排精確版面由 universalR2.css 控制。 */
 export const BODY_PROFILES: Readonly<Partial<Record<string, BodyProfile>>> = {
-  'psg-wenheng': profile('center', 'inset', 'rule', 2, 0.08, 1.2, 0.55, 1.75, 80, 28),
-  'psg-yunzhang': profile('center', 'inset', 'quiet', 2, 0.05, 1.05, 0.45, 1.55, 78, 34),
-  'psg-shuyuan': profile('start', 'edge', 'rule', 2, 0.1, 0.95, 0.45, 1.45, 77, 42),
-  'psg-jinshi': profile('start', 'edge', 'quiet', 1.85, 0.04, 0.9, 0.35, 1.3, 77, 22),
-  'psg-jingshi': profile('start', 'edge', 'rule', 1.5, 0.25, 1.2, 0.55, 1.35, 80, 32),
-  'psg-gezhi': profile('start', 'inset', 'rule', 1.8, 0.15, 1.35, 0.6, 1.75, 79, 30),
+  'psg-wenheng': profile('start', 'edge', 'rule', 2, 0.445, 0, 0.89, 1.08, 80, 28),
+  'psg-yunzhang': profile('start', 'edge', 'rule', 2, 0.445, 0.14, 0.86, 1.62, 78, 34),
+  'psg-shuyuan': profile('start', 'edge', 'rule', 2, 0.435, 1.02, 0.73, 1.89, 81, 100),
+  'psg-jinshi': profile('start', 'edge', 'rule', 2, 0.455, 0.76, 0.61, 1.35, 76, 100),
+  'psg-jingshi': profile('start', 'edge', 'rule', 2, 0.445, 0, 0.89, 1.08, 80, 32),
+  'psg-gezhi': profile('start', 'edge', 'rule', 2, 0.43, 0, 0.86, 1.62, 79, 30),
   'psg-boya-research': profile('start', 'inset', 'quiet', 1.8, 0.18, 1.15, 0.55, 1.6, 81, 28),
   'psg-xueyuan': profile('start', 'inset', 'rule', 2, 0.13, 1.3, 0.6, 1.65, 80, 38),
   'psg-jingwei': profile('start', 'edge', 'rule', 0.9, 0.32, 1.15, 0.45, 1.2, 78, 25),
@@ -40,7 +40,7 @@ export const BODY_PROFILES: Readonly<Partial<Record<string, BodyProfile>>> = {
   'psg-pinggu': profile('start', 'edge', 'rule', 0.8, 0.22, 0.9, 0.4, 1, 77, 38),
   'psg-moxing': profile('start', 'inset', 'quiet', 1.1, 0.23, 1.2, 0.5, 1.4, 79, 26),
   'psg-qingxu': profile('center', 'inset', 'quiet', 1.7, 0.32, 1.55, 0.72, 2.2, 78, 18),
-  'psg-modian': profile('center', 'inset', 'quiet', 2, 0.21, 1.45, 0.6, 2.05, 80, 24),
+  'psg-modian': profile('start', 'inset', 'quiet', 2, 0.43, 0, 0.72, 1.08, 80, 24),
   'psg-yaji': profile('center', 'inset', 'quiet', 1.8, 0.33, 1.38, 0.65, 2.15, 82, 20),
   'psg-cangshu': profile('start', 'edge', 'rule', 2, 0.09, 1.15, 0.4, 1.4, 80, 40),
   'psg-fengwu': profile('start', 'inset', 'quiet', 1.5, 0.28, 1.2, 0.6, 1.55, 81, 24),
