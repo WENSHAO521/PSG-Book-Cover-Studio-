@@ -28,6 +28,22 @@ test('Universal R2 A01–A06 real engine proofs',async({page},info)=>{
     const toc=book.locator('.ip-page.kind-toc-first').first();
     await expect(body).toBeVisible();
     await expect(toc).toBeVisible();
+    // Check actual computed body and contents styling, not just the existence of the chapter artwork.
+    const heading=book.locator('.kind-body .ip-h2').first();
+    await expect(heading).toBeVisible();
+    const headingStyle=await heading.evaluate(el=>{const s=getComputedStyle(el);return {align:s.textAlign,weight:Number(s.fontWeight),size:parseFloat(s.fontSize),side:parseFloat(s.borderInlineStartWidth)};});
+    const tocTitle=toc.locator('.ip-chead.kind-toc .ip-ctitle');
+    await expect(tocTitle).toBeVisible();
+    const tocStyle=await tocTitle.evaluate(el=>{const s=getComputedStyle(el);return {size:parseFloat(s.fontSize),align:s.textAlign};});
+    const expectedTitle:Record<string,number>={wenheng:24,yunzhang:23,shuyuan:24,jinshi:26,jingshi:24,gezhi:26};
+    expect(headingStyle.align,master).toMatch(/^(start|left)$/);
+    expect(headingStyle.weight,master).toBeGreaterThanOrEqual(600);
+    expect(headingStyle.side>0,master).toBe(id==='jingshi');
+    expect(tocStyle.size,master).toBeCloseTo(expectedTitle[id]!*96/72,1);
+    expect(tocStyle.align,master).toMatch(['jinshi','jingshi','gezhi'].includes(id)?/^(start|left)$/:/^center$/);
+    const chapter=book.locator('.ip-toc.is-chapter-bold .ip-toc-t').first();
+    await expect(chapter).toBeVisible();
+    expect(await chapter.evaluate(el=>Number(getComputedStyle(el).fontWeight)),master).toBeGreaterThanOrEqual(600);
     await opening.screenshot({path:info.outputPath('editorial-proof-'+master+'-universal-opening.png')});
     await body.screenshot({path:info.outputPath('editorial-proof-'+master+'-universal-body.png')});
     await toc.screenshot({path:info.outputPath('editorial-proof-'+master+'-universal-toc.png')});
