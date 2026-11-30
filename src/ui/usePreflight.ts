@@ -24,6 +24,7 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
     // 第一次（例如剛開啟輸出視窗）下一畫格就檢查；之後的修改等停手再檢查
     let timer = window.setTimeout(run, first ? 0 : LAYOUT_DELAY);
     const later = () => {
+      if (!alive) return;
       window.clearTimeout(timer);
       timer = window.setTimeout(run, LAYOUT_DELAY);
     };

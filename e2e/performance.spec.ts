@@ -1,0 +1,64 @@
+import { expect, test } from '@playwright/test';
+import { newBook } from './helpers';
+
+test('配色連續更新後封面、預設模板、儲存及復原一致', async ({ page }, info) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  const color = page.locator('input[type="color"]').first();
+  const gallery = page.getByRole('radiogroup', { name: '封面模板' });
+  const thumb = gallery.locator('.psg-jacket').first();
+  const canvas = page.locator('#canvas-jacket .psg-jacket');
+  await expect(color).toBeVisible();
+  const original = await color.inputValue();
+  const palette = await thumb.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim());
+  const final = original === '#25476a' ? '#365879' : '#25476a';
+  const result = await color.evaluate(async (el, finalColor) => {
+    const input = el as HTMLInputElement;
+    const start = performance.now();
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    const durations: number[] = [];
+    for (let i = 0; i < 20; i++) {
+      const t = performance.now();
+      set.call(input, i === 19 ? finalColor : '#' + (0x234500 + i * 37).toString(16).padStart(6, '0'));
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.dispatchEvent(new Event('change', { bubbles: true }));
+      await new Promise<void>(resolve => requestAnimationFrame(() => resolve()));
+      durations.push(performance.now() - t);
+    }
+    return { elapsedMs: performance.now() - start, maxFrameMs: Math.max(...durations), samples: durations };
+  }, final);
+  await info.attach('palette-frame-timing.json', { body: JSON.stringify(result), contentType: 'application/json' });
+  await expect(color).toHaveValue(final);
+  await expect.poll(() => canvas.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(final);
+  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(palette);
+  await expect(page.getByRole('status').filter({ hasText: '已儲存' })).toBeVisible();
+  await page.getByRole('button', { name: '復原', exact: true }).click();
+  await expect(color).toHaveValue(original);
+  await page.getByRole('button', { name: '重做', exact: true }).click();
+  await expect(color).toHaveValue(final);
+  await expect(page.getByRole('status').filter({ hasText: '已儲存' })).toBeVisible();
+  await page.reload();
+  await expect(color).toHaveValue(final);
+});
+
+test('面板拖曳只在結束時保存偏好', async ({ page }) => {
+  await newBook(page);
+  await page.evaluate(() => {
+    const writes: string[] = [];
+    const set = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (key, value) {
+      if (key === 'qjyw.layout') writes.push(value);
+      return set.call(this, key, value);
+    };
+    Object.assign(window, { __panelWrites: writes });
+  });
+  const handle = page.getByRole('separator', { name: '調整面板寬度' });
+  const box = (await handle.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 80, box.y + box.height / 2, { steps: 24 });
+  const writes = () => page.evaluate(() => (window as unknown as { __panelWrites: string[] }).__panelWrites.length);
+  expect(await writes()).toBe(0);
+  await page.mouse.up();
+  await expect.poll(writes).toBe(1);
+});

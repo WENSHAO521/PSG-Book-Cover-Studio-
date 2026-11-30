@@ -74,11 +74,10 @@ export const useEditor = create<EditorState>((set, get) => ({
   edit: (key, recipe) => {
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
-    const draft = produce(project, (d) => {
-      recipe(d);
-      d.updatedAt = Date.now();
-    });
+    const changed = produce(project, recipe);
+    if (changed === project) return;
     const now = Date.now();
+    const draft = { ...changed, updatedAt: now };
     const coalesce = key === lastKey && now - lastAt < COALESCE_MS;
     set({
       volume: Math.min(get().volume, draft.volumes.length - 1),
@@ -101,8 +100,8 @@ export const useEditor = create<EditorState>((set, get) => ({
     if (!project || !next) return;
     set({ project: next, past: [...past, project], future: future.slice(1), lastKey: null, volume: Math.min(get().volume, next.volumes.length - 1) });
   },
-  select: (selected) => set({ selected }),
-  setSaveState: (saveState, saveError = '') => set({ saveState, saveError }),
+  select: (selected) => { if (get().selected !== selected) set({ selected }); },
+  setSaveState: (saveState, saveError = '') => { if (get().saveState !== saveState || get().saveError !== saveError) set({ saveState, saveError }); },
   setOutputMode: (outputMode) => set({ outputMode }),
   setGuides: (guides) => set({ guides }),
   setVolume: (volume) => set({ volume }),

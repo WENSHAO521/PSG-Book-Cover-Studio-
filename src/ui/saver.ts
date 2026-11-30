@@ -14,7 +14,7 @@ let inflight: Promise<void> = Promise.resolve();
 
 export function scheduleSave(project: Project) {
   pending = project;
-  useEditor.getState().setSaveState('saving');
+  if (useEditor.getState().saveState !== 'saving') useEditor.getState().setSaveState('saving');
   if (timer) clearTimeout(timer);
   timer = setTimeout(() => void flushSave(), DELAY);
 }
