@@ -70,7 +70,7 @@ export interface BoxInfo {
 }
 
 export type Block =
-  | { type: 'parallel'; left: Run[]; right: Run[] }
+  | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
@@ -692,7 +692,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     }
     // Explicit parallel pair: two non-empty plain-text paragraphs separated by ::: translation.
     // Invalid/mixed syntax is left to ordinary parsing, not silently discarded.
-    if (/^:::\s*(?:parallel|對照|对照)\s*$/i.test(line)) {
+    if (/^:::\s*(?:parallel|對照|对照|facing|對頁|对页)\s*$/i.test(line)) {
       const end = lines.findIndex((l, j) => j > i && DIV_CLOSE.test(l.trim()));
       const inner = end > i ? lines.slice(i + 1, end) : [];
       const split = inner.findIndex(l => /^:::\s*(?:translation|譯文|译文)\s*$/i.test(l.trim()));
@@ -701,7 +701,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const plainSide = (part: string[]) => part.every(l => !/^\s*(?:#{1,6}\s|:::|!\[|\||```|~~~|\$\$|>|[-*+]\s|\d+[.)]\s|\[\^[^\]]+\]:)/.test(l));
       if (split > 0 && left && right && plainSide(inner.slice(0, split)) && plainSide(inner.slice(split + 1))) {
         flushPara();
-        blocks.push({ type: 'parallel', left: parseInline(left, ctx), right: parseInline(right, ctx) });
+        blocks.push({ type: 'parallel', left: parseInline(left, ctx), right: parseInline(right, ctx), ...(/^:::\s*(?:facing|對頁|对页)\s*$/i.test(line) ? { facing: true } : {}) });
         i = end;
         continue;
       }
