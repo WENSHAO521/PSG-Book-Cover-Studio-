@@ -134,7 +134,7 @@
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l1 { padding-inline-start:3mm; }
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l2 { padding-inline-start:var(--u-toc-sub-indent); }
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.in-part.l3 { padding-inline-start:calc(var(--u-toc-sub-indent) + 6mm); }
-.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc-d { border-block-end:.45pt dotted var(--u-toc-dot);opacity:1;min-width:3mm; }
+.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc-d { background:none;border-block-end:.45pt dotted var(--u-toc-dot);opacity:1;min-width:3mm; }
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc-p { font:400 10pt/1.2 Georgia,var(--f-body);min-width:8mm; }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng .ip-toc.is-part .ip-toc-n { font-size:10pt;color:var(--accent); }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-yunzhang .ip-toc.is-part .ip-toc-n { font-size:9.5pt;font-weight:400;color:#fff8e6;background:#23494a;padding:1.5mm 2.5mm;outline:.35pt solid #b49a60;outline-offset:-1mm; }
@@ -167,3 +167,8 @@
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-jinshi .kind-body .ip-frame > .ip-h3 { line-height:1.5;letter-spacing:.04em; }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng .ip-chead.kind-toc .ip-ctitle,.ip-book.psg-universal-master:not(.is-vertical).tpl-psg-jinshi .ip-chead.kind-toc .ip-ctitle { font-weight:700; }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-shuyuan .ip-chead.kind-toc .ip-ctitle { padding-inline-start:.36em; }
+
+.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.l2:not(.in-part) {padding-inline-start:var(--u-toc-sub-indent);}
+.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.l3:not(.in-part) {padding-inline-start:calc(var(--u-toc-sub-indent) + 6mm);}
+.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.is-chapter-bold:not(.is-part) :is(.ip-toc-n,.ip-toc-t) {font-weight:600;}
+.ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc-p {font-weight:400;}
