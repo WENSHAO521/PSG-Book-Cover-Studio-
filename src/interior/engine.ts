@@ -110,12 +110,26 @@ export function caseGroup(blocks: Block[], index: number): Block[] | undefined {
   }
 }
 
+/** R4 asymmetric flow pilot: Data Studies, seven + five proportional units.
+ * No mirroring of flow order. Small trims revert to equal columns and report it. */
+export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (layout.template !== 'psg-shuju' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  return resolveEditorialGrid({ ...spec, modules: [7, 5] }, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
+  });
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
   const profile = editorialBodyProfile(layout);
   const grid = marginGrid(layout, size);
   const aside = caseGrid(layout, size);
+  const asym = asymmetricGrid(layout, size);
   return {
+    ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
     ...(aside?.ok && aside.grid.side ? { '--case-width': `${aside.grid.side.rect.width}mm`, '--case-gap': `${aside.grid.gutterMm}mm` } : {}),
     ...(grid?.ok && grid.grid.side ? { '--margin-note-width': `${grid.grid.side.rect.width}mm`, '--margin-note-gap': `${grid.grid.gutterMm}mm` } : {}),
     '--pw': `${size.width}mm`,
@@ -458,11 +472,13 @@ export class Measurer {
   readonly sig: string;
   readonly marginalGrid: ReturnType<typeof marginGrid>;
   readonly caseGrid: ReturnType<typeof caseGrid>;
+  readonly asymmetricGrid: ReturnType<typeof asymmetricGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
     this.marginalGrid = marginGrid(layout, size);
     this.caseGrid = caseGrid(layout, size);
+    this.asymmetricGrid = asymmetricGrid(layout, size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -603,6 +619,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  if (m.asymmetricGrid && !m.asymmetricGrid.ok) warnings.push(`「${c.title}」不等寬雙欄空間不足（${m.asymmetricGrid.reason}）；使用等寬雙欄。`);
   const hasCases = c.kind === 'body' && !c.part && c.blocks.some((_, i) => !!caseGroup(c.blocks, i));
   if (hasCases && m.caseGrid && !m.caseGrid.ok) warnings.push(`「${c.title}」側欄網格無法套用（${m.caseGrid.reason}）；案例保留正文。`);
   if (m.marginalGrid && !m.marginalGrid.ok) warnings.push(`「${c.title}」旁註網格無法套用（${m.marginalGrid.reason}）；保留頁下注。`);
@@ -631,6 +648,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
   const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco, tableMeasure });
+  const updateTableMeasure = () => {
+    const f = m.frames[fi];
+    const px = f ? (vertical ? f.clientHeight : f.clientWidth) : 0;
+    if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+  };
   const newNotes = (ids: string[]) => [...new Set(ids)].filter((id) => (continuous ? !placedNotes.has(id) : !pageNoteOrder.includes(id)));
   const notesHTML = (ids: string[]) => {
     if (endnotes) return [];
@@ -678,10 +700,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     pageNoteOrder = [];
     m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     fi = 0;
-    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok) {
-      const f = m.frames[0]!;
-      const px = vertical ? f.clientHeight : f.clientWidth;
-      if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
+    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok) {
+      updateTableMeasure();
       const sp = vertical ? m.span.parentElement!.clientHeight : m.span.parentElement!.clientWidth;
       if (sp > 0) spanMeasure = sp / (tableFontPt(layout.fontSize) * PX_PER_PT);
     }
@@ -699,6 +719,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (force && page.marginNotes && !m.marginNotesFit()) {
       page.marginNotes = false;
       m.useFootnotes();
+      updateTableMeasure();
       warnings.push(`「${c.title}」第 ${pages.length} 頁旁註過長，改用頁下注；長注續排尚未支援。`);
     }
     if (force || m.fits(fi)) {
@@ -729,7 +750,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
   const nextFrame = () => {
-    if (fi < cols - 1) fi++;
+    if (fi < cols - 1) { fi++; updateTableMeasure(); }
     else startPage(false);
     placeDeferred();
   };
@@ -740,7 +761,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
-    const s = sliceOf(b, 0, Infinity, false, false);
+    let s = sliceOf(b, 0, Infinity, false, false);
     if (tryPlace(s)) return;
     if (allowDefer && b.type === 'figure' && layout.floatFigures && !frameEmpty()) {
       deferred.push(b);
@@ -748,6 +769,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
     if (!frameEmpty()) {
       nextFrame();
+      s = sliceOf(b, 0, Infinity, false, false);
       if (tryPlace(s)) return;
     }
     tryPlace(s, true);
