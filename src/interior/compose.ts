@@ -185,10 +185,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
-      if (layout.chapterRecto) toRecto();
+      if (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto) toRecto();
       chapterStart[c.id] = pages.length;
       const mapping: number[] = [];
-      for (const p of layouts.get(c.id)?.pages ?? []) {
+      const leaves=layouts.get(c.id)?.pages??[];
+      for (const [local,p] of leaves.entries()) {
+        if(local===1&&!c.part&&c.kind==='body'&&layout.chapterTextRecto&&leaves[0]?.deco&&p.kind==='body'&&!p.facing&&!p.spread&&!p.noteContinuation)toRecto();
         // Absolute leaf order, not the user-visible folio numbering: left-bound
         // horizontal books have verso on the left, then recto on the right.
         if ((p.facing === 'source' || p.spread === 'left') && pages.length % 2 === 0) pages.push(blank());
