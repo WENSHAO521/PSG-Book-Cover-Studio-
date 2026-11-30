@@ -39,3 +39,26 @@ test('scholarly component proof renders semantic components and six structured t
   await expect(page.locator('#proof-output #art-proof')).toHaveCount(1);
   await expect(page.locator('#proof-output #source-proof')).toHaveCount(1);
 });
+
+test('master component treatments affect real composed scholarly text', async ({page})=>{
+  test.setTimeout(120000);
+  for(const [id,treatment,padding,display] of [
+    ['psg-wenheng','classic',.9,'inline'],
+    ['psg-lixing','plain',.35,'inline'],
+    ['psg-celue','band',.9,'block'],
+  ] as const){
+    await page.goto('/masters/?master='+id+'&components&uniform');
+    await expect(page.locator('#proof-output')).toHaveAttribute('data-master',id,{timeout:60000});
+    const book=page.locator('#proof-output .proof-book');
+    await expect(book).toHaveClass(new RegExp('ec-'+treatment+'(?: |$)'));
+    const box=book.locator('.ip-box-policy-brief.is-box-first').first();
+    await expect(box).toBeVisible();
+    const metrics=await box.evaluate(el=>{
+      const css=getComputedStyle(el);
+      return {padding:parseFloat(css.paddingInlineStart)/parseFloat(css.fontSize),
+        labelDisplay:getComputedStyle(el.querySelector('.ip-box-l')!).display};
+    });
+    expect(metrics.padding).toBeCloseTo(padding,2);
+    expect(metrics.labelDisplay).toBe(display);
+  }
+});
