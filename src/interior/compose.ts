@@ -359,7 +359,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     : p.kind === 'blank'
       ? ''
       : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}${p.caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div>${p.caseRail ? `<aside class="ip-aside">${(p.aside ?? []).join('')}</aside>` : ''}<div class="ip-notes">${p.notes.join('')}</div></div>`;
-  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.spread ? ` data-spread="${p.spread}"` : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
+  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.spread ? ` data-spread="${p.spread}"` : ''}${p.noteContinuation ? ' data-note-continuation="true"' : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
 /** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */
