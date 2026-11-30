@@ -1,10 +1,12 @@
-import { useLayoutEffect, useRef, useState } from 'react';
-import { PANEL_MAX, PANEL_MIN, useLayoutPrefs } from './layoutPrefs';
+import { useContext, useLayoutEffect, useRef, useState } from 'react';
+import { PANEL_MAX, PANEL_MIN, useLayoutPrefs, useWorkspacePanelWidth, WorkspaceLayoutContext } from './layoutPrefs';
 
 /** 左側面板右緣的拖曳把手：拖曳或用方向鍵調整寬度，雙擊恢復預設。 */
 export function PanelResizer() {
-  const panelW = useLayoutPrefs((s) => s.panelW);
-  const setPanelW = useLayoutPrefs((s) => s.setPanelW);
+  const workspace = useContext(WorkspaceLayoutContext);
+  const panelW = useWorkspacePanelWidth();
+  const updateWidth = useLayoutPrefs((s) => s.setPanelW);
+  const setPanelW = (w: number | null) => updateWidth(w, workspace);
   const start = useRef<{ x: number; w: number } | null>(null);
   const width = (el: HTMLElement) => el.parentElement?.getBoundingClientRect().width ?? 360;
   // 沒有自訂寬度時，讀屏軟體也要知道目前寬度：量一次面板

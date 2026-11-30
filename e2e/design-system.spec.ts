@@ -106,3 +106,28 @@ test('母版大圖模式不改變篩選結果或目前模板', async ({ page }) 
   await dialog.getByRole('button', { name: '標準', exact: true }).click();
   await expect(dialog.locator('.tpl-grid')).not.toHaveClass(/is-large/);
 });
+
+test('各工作區獨立記憶編輯面板寬度，重置不影響其他工作區', async ({ page }) => {
+  const id = await newBook(page);
+  const panel = page.getByRole('separator', { name: '調整面板寬度' });
+  await panel.focus();
+  await panel.press('Home');
+  await expect(panel).toHaveAttribute('aria-valuenow', '280');
+  await page.goto(`/#/p/${id}/layout/design`);
+  await panel.focus();
+  await panel.press('End');
+  await expect(panel).toHaveAttribute('aria-valuenow', '640');
+  await page.goto(`/#/p/${id}/cover/cover`);
+  await expect(panel).toHaveAttribute('aria-valuenow', '280');
+  await page.reload();
+  await expect(panel).toHaveAttribute('aria-valuenow', '280');
+  await page.goto(`/#/p/${id}/layout/design`);
+  await expect(panel).toHaveAttribute('aria-valuenow', '640');
+  await page.getByRole('button', { name: '快速命令', exact: true }).click();
+  const search = page.getByRole('searchbox', { name: '搜尋命令' });
+  await search.fill('恢復編輯面板寬度');
+  await search.press('Enter');
+  await expect(panel).not.toHaveAttribute('aria-valuenow', '640');
+  await page.goto(`/#/p/${id}/cover/cover`);
+  await expect(panel).toHaveAttribute('aria-valuenow', '280');
+});

@@ -1,53 +1,63 @@
+import { createContext, useContext } from 'react';
 import { create } from 'zustand';
+import type { Workspace } from './route';
+import { WORKSPACES } from './route';
 
 const KEY = 'qjyw.layout';
-interface Saved { panelW: number | null; coverCheckOpen: boolean; navCompact: boolean }
+export const PANEL_MIN = 280;
+export const PANEL_MAX = 640;
+type Widths = Partial<Record<Workspace, number | null>>;
+interface Saved { panelW: number | null; workspaceWidths: Widths; coverCheckOpen: boolean; navCompact: boolean }
+
+function widthOf(value: unknown): number | null {
+  return typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, value))) : null;
+}
+
 function load(): Saved {
   try {
     const v = JSON.parse(localStorage.getItem(KEY) ?? '{}') as Partial<Saved>;
-    return { panelW: typeof v.panelW === 'number' && Number.isFinite(v.panelW) ? Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, v.panelW))) : null, coverCheckOpen: v.coverCheckOpen !== false, navCompact: v.navCompact === true };
+    const workspaceWidths: Widths = {};
+    for (const ws of WORKSPACES) {
+      if (v.workspaceWidths && Object.prototype.hasOwnProperty.call(v.workspaceWidths, ws)) workspaceWidths[ws] = widthOf(v.workspaceWidths[ws]);
+    }
+    return { panelW: widthOf(v.panelW), workspaceWidths, coverCheckOpen: v.coverCheckOpen !== false, navCompact: v.navCompact === true };
   } catch {
-    return { panelW: null, coverCheckOpen: true, navCompact: false };
+    return { panelW: null, workspaceWidths: {}, coverCheckOpen: true, navCompact: false };
   }
 }
 
-export const PANEL_MIN = 280;
-export const PANEL_MAX = 640;
-
-interface LayoutPrefs {
-  /** 左側編輯面板寬度（像素）；null 用各工作區的預設寬度 */
-  panelW: number | null;
-  /** 專注模式：收起左右面板，只留畫布或書頁 */
+export const WorkspaceLayoutContext = createContext<Workspace | null>(null);
+interface LayoutPrefs extends Saved {
+  /** 專注模式只影響畫面，不寫入出版資料。 */
   focus: boolean;
-  coverCheckOpen: boolean;
-  navCompact: boolean;
   toggleNavCompact: () => void;
   toggleCoverCheck: () => void;
-  setPanelW: (w: number | null) => void;
+  setPanelW: (w: number | null, ws?: Workspace | null) => void;
   toggleFocus: () => void;
 }
 
-export const useLayoutPrefs = create<LayoutPrefs>((set, get) => ({
-  ...load(),
-  focus: false,
-  toggleNavCompact: () => {
-    const navCompact = !get().navCompact;
-    set({ navCompact });
-    persistLayout({ panelW: get().panelW, coverCheckOpen: get().coverCheckOpen, navCompact });
-  },
-  toggleCoverCheck: () => {
-    const coverCheckOpen = !get().coverCheckOpen;
-    set({ coverCheckOpen });
-    persistLayout({ panelW: get().panelW, coverCheckOpen, navCompact: get().navCompact });
-  },
-  setPanelW: (w) => {
-    const panelW = w === null ? null : Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, w)));
-    set({ panelW });
-    persistLayout({ panelW, coverCheckOpen: get().coverCheckOpen, navCompact: get().navCompact });
-  },
-  toggleFocus: () => set((s) => ({ focus: !s.focus })),
-}));
+export const useLayoutPrefs = create<LayoutPrefs>((set, get) => {
+  const persist = () => {
+    const { panelW, workspaceWidths, coverCheckOpen, navCompact } = get();
+    try { localStorage.setItem(KEY, JSON.stringify({ panelW, workspaceWidths, coverCheckOpen, navCompact })); } catch { /* 僅影響下次開啟。 */ }
+  };
+  return {
+    ...load(),
+    focus: false,
+    toggleNavCompact: () => { set((s) => ({ navCompact: !s.navCompact })); persist(); },
+    toggleCoverCheck: () => { set((s) => ({ coverCheckOpen: !s.coverCheckOpen })); persist(); },
+    setPanelW: (w, ws) => {
+      const width = widthOf(w);
+      if (ws) set((s) => ({ workspaceWidths: { ...s.workspaceWidths, [ws]: width } }));
+      else set({ panelW: width });
+      persist();
+    },
+    toggleFocus: () => set((s) => ({ focus: !s.focus })),
+  };
+});
 
-function persistLayout(saved: Saved) {
-  try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch { /* 僅影響下次開啟。 */ }
+/** 未設定的工作區沿用舊版全局偏好；明確重置為 null 時使用該工作區預設。 */
+export function useWorkspacePanelWidth() {
+  const ws = useContext(WorkspaceLayoutContext);
+  return useLayoutPrefs((s) => ws && Object.prototype.hasOwnProperty.call(s.workspaceWidths, ws) ? s.workspaceWidths[ws] ?? null : s.panelW);
 }

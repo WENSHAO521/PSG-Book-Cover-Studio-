@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadProject } from '../core/storage';
 import type { Project } from '../core/types';
 import { Icon, Wordmark } from './fields';
@@ -9,7 +9,7 @@ import { volumeName } from '../core/project';
 import { flushSave, scheduleSave } from './saver';
 import { VersionsDialog } from './Versions';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
-import { useLayoutPrefs } from './layoutPrefs';
+import { useLayoutPrefs, useWorkspacePanelWidth, WorkspaceLayoutContext } from './layoutPrefs';
 
 export const WORKSPACE_LABEL: Record<Workspace, string> = {
   info: '出版資訊',
@@ -78,19 +78,21 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
     return <div className="editor-skeleton" aria-busy="true" aria-label="正在開啟書稿" />;
   }
   return (
-    <ShellFrame>
-      <GlobalNav project={project} current={route.ws} />
-      <div className="shell-main">
-        <Session project={project} />
-        {children(project)}
-      </div>
-    </ShellFrame>
+    <WorkspaceLayoutContext.Provider value={route.ws}>
+      <ShellFrame>
+        <GlobalNav project={project} current={route.ws} />
+        <div className="shell-main">
+          <Session project={project} />
+          {children(project)}
+        </div>
+      </ShellFrame>
+    </WorkspaceLayoutContext.Provider>
   );
 }
 
 /** 外框套上面板寬度與專注模式。 */
 function ShellFrame({ children }: { children: ReactNode }) {
-  const panelW = useLayoutPrefs((s) => s.panelW);
+  const panelW = useWorkspacePanelWidth();
   const focus = useLayoutPrefs((s) => s.focus);
   const navCompact = useLayoutPrefs((s) => s.navCompact);
   return (
@@ -228,6 +230,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
 function CommandDialog({ project, onClose, onVersions }: { project: Project; onClose: () => void; onVersions: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
+  const workspace = useContext(WorkspaceLayoutContext);
   const [query, setQuery] = useState('');
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
@@ -244,7 +247,7 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
     { label: '重做', detail: 'Ctrl / Cmd + Shift + Z', disabled: !canRedo, run: () => useEditor.getState().redo() },
     { label: '版本快照', detail: '版本管理', run: onVersions },
     { label: '切換專注模式', detail: '收合或顯示工作面板', run: () => useLayoutPrefs.getState().toggleFocus() },
-    { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null) },
+    { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null, workspace) },
     { label: '切換緊湊導航', detail: '調整工作區導航寬度', run: () => useLayoutPrefs.getState().toggleNavCompact() },
   ];
   const q = query.trim().toLocaleLowerCase();
