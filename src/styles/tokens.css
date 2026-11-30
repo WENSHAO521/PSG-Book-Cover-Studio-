@@ -3,6 +3,13 @@
   --color-canvas: oklch(88% 0.01 250); --color-print: #ffffff; --color-error-wash: oklch(95% 0.03 27); --color-select: oklch(51% 0.22 264 / 0.14); --color-scrim: oklch(16% 0.014 262 / 0.45);
   --panel-edit: 360px; --panel-check: 300px; --bar: 56px; --gnav: 76px;
   color-scheme: light;
+  /* PSG Design System 2.0：以下語義變數只供應用介面控制項使用。 */
+  --ui-control-height: 36px; --ui-control-height-sm: 32px;
+  --ui-control-radius: 5px; --ui-dialog-radius: 8px;
+  --ui-control-border: #8994a3; --ui-control-border-hover: #59687c;
+  --ui-primary: #345e97; --ui-primary-hover: #284c7c; --ui-primary-active: #203e66; --ui-on-primary: #ffffff;
+  --ui-selected: #e1eaf7; --ui-on-selected: #254a7d; --ui-selected-border: #345e97;
+  --ui-focus: #345e97; --ui-divider: var(--color-rule);
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
   --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
@@ -25,6 +32,9 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
+    --ui-control-border: #758297; --ui-control-border-hover: #a2b0c5;
+    --ui-primary: #9bbcf0; --ui-primary-hover: #b0ccf5; --ui-primary-active: #86a9df; --ui-on-primary: #172639;
+    --ui-selected: #263c59; --ui-on-selected: #d6e5ff; --ui-selected-border: #9bbcf0; --ui-focus: #a8c9ff;
     --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
     --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
     --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
@@ -36,6 +46,9 @@
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --ui-control-border: #758297; --ui-control-border-hover: #a2b0c5;
+  --ui-primary: #9bbcf0; --ui-primary-hover: #b0ccf5; --ui-primary-active: #86a9df; --ui-on-primary: #172639;
+  --ui-selected: #263c59; --ui-on-selected: #d6e5ff; --ui-selected-border: #9bbcf0; --ui-focus: #a8c9ff;
   --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
   --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
   --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
