@@ -16,7 +16,7 @@ describe('R2 hybrid artwork', () => {
     ['psg-gezhi','svg'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
     ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
-    ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
+    ['psg-hexu','svg'], ['psg-dongya','css'], ['psg-chosonhak','svg'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
     ['psg-ink-landscape','svg'], ['psg-huizhou','svg'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
