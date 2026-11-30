@@ -926,3 +926,50 @@ select.input { appearance: auto; }
 .ms-tree > summary .ms-pending { margin-left: auto; }
 .ip-tpl[aria-checked="true"] .gallery-name { color: var(--color-ink); font-weight: 700; }
 .pv-scroll:focus-visible { outline: 2px solid var(--color-focus); outline-offset: -2px; }
+
+/* ---------- PSG Design System 2.0 / 工作區與書庫 ---------- */
+@media screen {
+  .topbar { border-bottom: 1px solid var(--ui-divider); gap: var(--space-sm); }
+  .topbar-actions { flex-wrap: wrap; }
+  .doc-name { border-radius: var(--ui-control-radius); }
+  .gnav-item { border-radius: var(--ui-control-radius); }
+  .gnav-item[aria-current="page"] { color: var(--ui-on-selected); background: var(--ui-selected); border-left-color: var(--ui-selected-border); }
+  .tab[aria-current="page"] { color: var(--ui-on-selected); font-weight: 600; border-bottom-color: var(--ui-selected-border); }
+  .icon-btn[aria-pressed="true"], .btn-quiet[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); border-color: var(--ui-selected-border); }
+  .panel-scroll { min-height: 0; scrollbar-gutter: stable; }
+  .panel-scroll .field-label { line-height: 1.45; }
+  .panel-scroll .group-title { line-height: 1.45; font-size: var(--text-sm); }
+  .panel-scroll .fold > .fold-title { padding-inline: var(--space-xs); border-radius: var(--ui-control-radius); background: var(--color-paper-2); }
+  .panel-scroll .fold > .fold-title:hover { background: var(--ui-selected); color: var(--ui-on-selected); }
+  .check-toggle { display: inline-flex; align-items: center; gap: var(--space-xs); border-radius: var(--ui-control-radius); cursor: pointer; min-height: 32px; }
+  .check-toggle:disabled { opacity: .65; cursor: not-allowed; }
+  .check-toggle:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+  .cover-bench.is-check-collapsed { grid-template-areas: "top top" "edit canvas"; grid-template-columns: var(--panel-w, var(--panel-edit)) minmax(0, 1fr); grid-template-rows: var(--bar) minmax(0, 1fr); }
+  .library-filter { flex-wrap: wrap; }
+  .library-view-tools { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-left: auto; }
+  .library-view-tools .input { width: auto; }
+  .library-view-switch { display: flex; gap: var(--space-2xs); }
+  .library-card-grid { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--space-md); }
+  .library-card { min-width: 0; display: flex; flex-direction: column; background: var(--color-paper-3); border: 1px solid var(--ui-divider); border-radius: var(--ui-dialog-radius); overflow: hidden; }
+  .library-card-preview { display: grid; place-items: center; min-height: 184px; overflow: hidden; background: var(--color-paper-2); }
+  .library-card-preview:focus-visible { outline-offset: -3px; }
+  .library-card-meta { display: grid; gap: var(--space-2xs); padding: var(--space-sm); overflow-wrap: anywhere; flex: 1; }
+  .library-card-actions { display: flex; flex-wrap: wrap; gap: var(--space-2xs); padding: var(--space-xs); border-top: 1px solid var(--ui-divider); }
+  .quality .q-total { background: var(--color-paper-3); border-radius: var(--ui-control-radius); }
+  .deliver-row h3, .q-row h3 { line-height: 1.4; }
+  .tpl-cell { border: 1px solid var(--ui-divider); padding: var(--space-2xs); border-radius: var(--ui-control-radius); }
+  .tpl-cell:has(.ip-tpl[aria-checked="true"]) { border-color: var(--ui-selected-border); background: var(--ui-selected); }
+}
+@media screen and (max-width: 75rem) {
+  .cover-bench.is-check-collapsed { grid-template-columns: var(--panel-w, 320px) minmax(0, 1fr); }
+}
+@media screen and (max-width: 60rem) {
+  .shell:not(.is-focus) .cover-bench.is-check-collapsed { grid-template-areas: "top" "canvas" "edit"; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 60vh auto; }
+  .shell.is-focus .workbench { grid-template-rows: auto minmax(0, 1fr); }
+  .gnav-item[aria-current="page"] { border-left-color: transparent; border-bottom-color: var(--ui-selected-border); }
+  .library-view-tools { margin-left: 0; }
+}
+@media screen and (min-width: 60.01rem) {
+  .gnav { overflow-y: auto; }
+  .gnav-list { flex-shrink: 0; }
+}

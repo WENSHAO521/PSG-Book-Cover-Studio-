@@ -11,7 +11,13 @@ export function PanelResizer() {
   const self = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState(360);
   useLayoutEffect(() => {
-    if (self.current) setMeasured(Math.round(width(self.current)));
+    const el = self.current;
+    if (!el?.parentElement) return;
+    const update = () => { const w = width(el); if (w > 0) setMeasured(Math.round(w)); };
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(el.parentElement);
+    return () => observer.disconnect();
   }, [panelW]);
   return (
     <div
@@ -28,11 +34,14 @@ export function PanelResizer() {
       title="拖曳調整寬度，雙擊恢復預設"
       onDoubleClick={() => setPanelW(null)}
       onKeyDown={(e) => {
-        if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+        if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.key)) return;
         e.preventDefault();
-        setPanelW(width(e.currentTarget) + (e.key === 'ArrowRight' ? 16 : -16));
+        if (e.key === 'Home') setPanelW(PANEL_MIN);
+        else if (e.key === 'End') setPanelW(PANEL_MAX);
+        else setPanelW(width(e.currentTarget) + (e.key === 'ArrowRight' ? 16 : -16));
       }}
       onPointerDown={(e) => {
+        if (!e.isPrimary || e.button !== 0) return;
         e.currentTarget.setPointerCapture(e.pointerId);
         start.current = { x: e.clientX, w: width(e.currentTarget) };
       }}
@@ -42,6 +51,7 @@ export function PanelResizer() {
       }}
       onPointerUp={() => { start.current = null; }}
       onPointerCancel={() => { start.current = null; }}
+      onLostPointerCapture={() => { start.current = null; }}
     />
   );
 }

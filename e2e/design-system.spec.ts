@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { newBook } from './helpers';
 
 for (const theme of ['light', 'dark'] as const) {
   test(`共用主按鈕與輸入控制項：${theme}`, async ({ page }) => {
@@ -18,3 +19,30 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(dialog).toHaveCSS('border-radius', '8px');
   });
 }
+
+
+test('封面檢查面板可收合，重新開啟仍保留偏好', async ({ page }) => {
+  const id = await newBook(page);
+  const toggle = page.getByRole('button', { name: '切換印前檢查面板' });
+  const panel = page.locator('#cover-preflight-panel');
+  await expect(panel).toBeVisible();
+  await toggle.click();
+  await expect(panel).toBeHidden();
+  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
+  await page.goto(`/#/p/${id}/cover/cover`);
+  await expect(panel).toBeHidden();
+  await toggle.click();
+  await expect(panel).toBeVisible();
+});
+
+test('書庫可切換真實書稿卡片、列表及排序', async ({ page }) => {
+  await newBook(page);
+  await page.goto('/#/');
+  await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
+  await page.getByRole('button', { name: '卡片', exact: true }).click();
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await expect(page.locator('.library-card .thumb')).toBeVisible();
+  await page.getByLabel('書庫排序').selectOption('title');
+  await page.getByRole('button', { name: '列表', exact: true }).click();
+  await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
+});
