@@ -369,3 +369,43 @@
 .ed-artwork-hexu-gate > .hexu-post.right { right: 24%; transform: skewX(3deg); }
 .ed-artwork-hexu-gate > .hexu-tablet { left: 46%; top: 27%; width: 8%; height: 14%; background: #685345; border: .35pt solid #c2a77d; }
 .ed-artwork-hexu-gate > .hexu-path { left: 34%; bottom: 0; width: 32%; height: 19%; clip-path: polygon(35% 0,65% 0,100% 100%,0 100%); background: repeating-linear-gradient(0deg,#c0b8a7 0 1pt,transparent 1pt 3pt); }
+
+
+/* R9: authored HTML/CSS artwork, contained in the existing physical print slots. */
+.ed-artwork:is(.ed-artwork-qingxu-plum,.ed-artwork-modian-mist,.ed-artwork-yaji-bamboo,.ed-artwork-boya-botanical,.ed-artwork-ink-scroll) { isolation: isolate; }
+.ed-artwork-qingxu-plum > .plum-branch { left: 14%; bottom: -4%; width: 65%; height: 91%; background: linear-gradient(90deg,#827361,#413930 52%,#66584b); clip-path: polygon(0 100%,10% 73%,25% 54%,42% 45%,61% 20%,87% 0,91% 2%,68% 27%,50% 53%,31% 63%,19% 80%,12% 100%); }
+.ed-artwork-qingxu-plum > .plum-twig { border-top: .85pt solid #716053; border-radius: 55% 40% 0 0; transform-origin: left center; }
+.ed-artwork-qingxu-plum > .plum-twig.one { left: 24%; top: 52%; width: 46%; height: 21%; transform: rotate(-42deg); }
+.ed-artwork-qingxu-plum > .plum-twig.two { left: 38%; top: 39%; width: 48%; height: 13%; transform: rotate(-18deg); }
+.ed-artwork-qingxu-plum > .plum-flower { left: var(--x); top: var(--y); width: var(--s); aspect-ratio: 1; transform: translate(-50%,-50%); background: radial-gradient(circle at 50% 50%,#a36a53 0 8%,transparent 10%), radial-gradient(ellipse at 50% 20%,#e8c6b9 0 19%,transparent 21%),radial-gradient(ellipse at 79% 42%,#e8c6b9 0 19%,transparent 21%),radial-gradient(ellipse at 68% 77%,#dcaea5 0 19%,transparent 21%),radial-gradient(ellipse at 32% 77%,#e8c6b9 0 19%,transparent 21%),radial-gradient(ellipse at 21% 42%,#dcaea5 0 19%,transparent 21%); }
+.ed-artwork-qingxu-plum > .plum-seal { right: 8%; bottom: 10%; width: 7%; aspect-ratio: .85; border: .6pt solid #a34538; background: repeating-linear-gradient(90deg,#a34538 0 13%,transparent 13% 31%); }
+.ed-artwork-modian-mist { background: linear-gradient(180deg,transparent 22%,#e8ebe5 55%,transparent 97%); }
+.ed-artwork-modian-mist > .mist-sun { left: 68%; top: 9%; width: 9%; aspect-ratio: 1; border-radius: 50%; background: #bf8170; opacity:.72; }
+.ed-artwork-modian-mist > .mist-ridge { inset: 0; }
+.ed-artwork-modian-mist > .mist-ridge.distant { background: linear-gradient(180deg,#adb9ac,#e8ebe4); clip-path: polygon(0 65%,8% 48%,15% 42%,25% 19%,31% 27%,38% 43%,48% 54%,58% 45%,66% 49%,74% 36%,85% 52%,100% 64%,100% 83%,0 83%); }
+.ed-artwork-modian-mist > .mist-ridge.middle { background: linear-gradient(155deg,#778879,#b6c1b4 70%); clip-path: polygon(0 70%,10% 54%,18% 60%,28% 39%,34% 52%,46% 65%,58% 75%,69% 62%,79% 49%,88% 59%,100% 48%,100% 94%,0 94%); }
+.ed-artwork-modian-mist > .mist-ridge.near { background: linear-gradient(110deg,#46584c,#84948a); clip-path: polygon(0 68%,8% 60%,16% 71%,23% 57%,30% 67%,42% 92%,59% 100%,0 100%); }
+.ed-artwork-modian-mist > .mist-river { left: 37%; right: 5%; bottom: 6%; height: 23%; background: repeating-linear-gradient(174deg,transparent 0 17%,#abb6ac 18% 19%,transparent 20% 33%); clip-path: ellipse(48% 47% at 50% 52%); opacity:.55; }
+.ed-artwork-modian-mist > .mist-seal { right: 4%; bottom: 9%; width: 3%; aspect-ratio: .8; background:#a34538; }
+.ed-artwork-yaji-bamboo > .bamboo-stem { bottom: -5%; width: 5%; height: 105%; border-radius: 55% 30% 0 0; background: repeating-linear-gradient(0deg,transparent 0 18%,#d9dfcd 18% 19.5%,transparent 19.5% 22%),linear-gradient(90deg,#647969,#344b3c 65%,#8f9e85); transform-origin: bottom center; }
+.ed-artwork-yaji-bamboo > .bamboo-stem.one { left: 24%; transform: rotate(5deg); }
+.ed-artwork-yaji-bamboo > .bamboo-stem.two { left: 41%; height: 90%; transform: rotate(17deg); }
+.ed-artwork-yaji-bamboo > .bamboo-stem.three { left: 12%; height: 63%; transform: rotate(-8deg); opacity:.6; }
+.ed-artwork-yaji-bamboo > .bamboo-leaf { left: var(--x); top:var(--y); width:var(--w); height: 5%; border-radius: 100% 0 100% 0; transform-origin: left center; transform: rotate(var(--a)); background: linear-gradient(170deg,#879882,#405849 62%); }
+.ed-artwork-boya-botanical > .botanical-frame { inset: 6%; border:.4pt solid #b9ab91; border-radius: 48% 48% 3% 3% / 15% 15% 3% 3%; }
+.ed-artwork-boya-botanical > .botanical-stalk { left: 45%; bottom: 11%; width: 19%; height: 72%; border-left: .7pt solid #797b62; border-radius: 60% 0 0 35%; transform: rotate(8deg); }
+.ed-artwork-boya-botanical > .botanical-stalk.secondary { left: 52%; bottom: 31%; height: 33%; transform: rotate(41deg); }
+.ed-artwork-boya-botanical > .botanical-leaf { width: 26%; height: 11%; background: repeating-linear-gradient(18deg,transparent 0 12%,#9a9d80 13% 14%),linear-gradient(25deg,#b3b498,#e2dfca); border:.35pt solid #878b70; border-radius: 100% 0 100% 0; }
+.ed-artwork-boya-botanical > .botanical-leaf.one { left: 22%; top: 61%; transform: rotate(24deg); }
+.ed-artwork-boya-botanical > .botanical-leaf.two { left: 50%; top: 67%; transform: rotate(-21deg); }
+.ed-artwork-boya-botanical > .botanical-bloom { left:var(--x); top:var(--y); width:var(--s); aspect-ratio:1; transform:translate(-50%,-50%); border-radius:50%; background: radial-gradient(circle,#827153 0 12%,#c5ac80 13% 17%,transparent 18%),repeating-conic-gradient(from 10deg,#b9a38b 0deg 1.5deg,#f2eadc 3deg 16deg,#d5c4a9 18deg 20deg); border:.45pt solid #9e8c70; }
+.ed-artwork-boya-botanical > .botanical-scale { right: 12%; bottom: 12%; width: 17%; height: 4%; border-bottom:.4pt solid #958772; background: repeating-linear-gradient(90deg,#958772 0 3%,transparent 3% 20%); }
+.ed-artwork-ink-scroll { background: linear-gradient(180deg,#f5f3ed 0%,transparent 52%,#e1e7df 95%); }
+.ed-artwork-ink-scroll > .scroll-mountain { inset: 0; }
+.ed-artwork-ink-scroll > .scroll-mountain.far { background: linear-gradient(160deg,#a8b4a8,#e7eae1 80%); clip-path: polygon(0 46%,14% 33%,24% 10%,31% 6%,39% 24%,48% 39%,58% 43%,68% 31%,75% 20%,84% 32%,100% 56%,100% 72%,0 72%); }
+.ed-artwork-ink-scroll > .scroll-mountain.left { background: repeating-linear-gradient(125deg,transparent 0 8%,#354b3a20 8% 9%),linear-gradient(155deg,#344c3c,#8e9d8c); clip-path: polygon(0 51%,11% 43%,19% 22%,25% 34%,33% 48%,38% 60%,48% 100%,0 100%); }
+.ed-artwork-ink-scroll > .scroll-mountain.right { background: linear-gradient(210deg,#607765,#b1bbaa); clip-path: polygon(100% 53%,90% 47%,84% 55%,77% 46%,69% 67%,59% 100%,100% 100%); }
+.ed-artwork-ink-scroll > .scroll-water { left: 40%; right: 26%; top: 54%; bottom: 2%; background: repeating-linear-gradient(0deg,transparent 0 13%,#a4b2a4 14% 15%,transparent 16% 24%); clip-path: polygon(0 0,100% 0,80% 45%,100% 100%,0 100%,19% 38%); opacity:.55; }
+.ed-artwork-ink-scroll > .scroll-boat { left: 51%; bottom: 22%; width: 9%; height: 3%; background:#415647; border-radius: 0 0 50% 50%; }
+.ed-artwork-ink-scroll > .scroll-boat::before { content:''; position:absolute; left: 45%; bottom: 90%; width: .45pt; height: 6mm; background:#415647; }
+.ed-artwork-ink-scroll > .scroll-seal { right: 9%; top: 6%; width: 5%; aspect-ratio:.8; border:.5pt solid #a34538; background:repeating-linear-gradient(0deg,#a34538 0 16%,transparent 16% 30%); }
