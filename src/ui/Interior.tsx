@@ -722,6 +722,8 @@ function OpeningSettings({ interior, size }: { interior: Interior; size: { width
   return (
     <fieldset className="group">
       <legend className="group-title">章首</legend>
+      {hasArt && <Segmented label="章首起排" value={l.chapterOpening ?? 'dedicated'} options={[['dedicated', '獨立章首頁'], ['inline', '章題與正文同頁']]} onChange={(v) => editInterior('layout.chapterOpening', (it) => { if (v === 'dedicated') delete it.layout.chapterOpening; else it.layout.chapterOpening = v; })} />}
+      {hasArt && l.chapterOpening==='inline' && <p className="field-hint">同頁起排不使用獨立圖版；保留母版文字排印規則。</p>}
       <div className="field-pair">
         <NumberInput name="layout.chapterLabelSize" label="章號字號" unit="pt" value={l.chapterLabelSize ?? sizes.label} step={0.5} min={CHAPTER_SIZE.label.min} max={CHAPTER_SIZE.label.max}
           onChange={(v) => editInterior('layout.chapterLabelSize', (it) => { it.layout.chapterLabelSize = v; })} hint={`「第一章」；母版預設 ${sizes.label} pt`} />
@@ -890,7 +892,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
-        {usesMasterOpening(l) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
+        {usesMasterOpening(l) && l.chapterOpening!=='inline' && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>
