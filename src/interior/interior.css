@@ -162,7 +162,7 @@
 
 /* 目錄 */
 .ip-toc { display: flex; align-items: baseline; gap: 0.35em; margin: 0; text-indent: 0; line-height: 1.85; }
-.ip-toc.l1 { margin-top: 0.45em; font-family: var(--f-head); font-weight: 700; }
+.ip-toc.l1 { margin-top: 0.45em; font-family: var(--f-head); font-weight: 400; }
 .ip-frame > .ip-toc.l1:first-child { margin-top: 0; }
 .ip-toc.l2 { padding-left: 2em; }
 .ip-toc.l3 { padding-left: 4em; font-size: 0.92em; }
@@ -1225,10 +1225,15 @@
 
 /* R6: two levels of contents retain visible locators, even for part headings.
  * Scope travels with every entry, including continuation leaves. */
-.ip-toc-t { overflow-wrap: anywhere; }
+.ip-toc-t { overflow-wrap: anywhere; word-break: normal; line-break: strict; text-align: start; }
+.ip-book:not(.is-vertical) .ip-toc-p { min-width: 2.6em; text-align: end; }
+/* Contents headings are independent of chapter-opening decoration. */
+.ip-book:not(.is-vertical) .ip-chead.kind-toc { border: 0; margin: 0; padding: 10mm 0 7mm; text-align: center; background: none; box-shadow: none; }
+.ip-book:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle { border: 0; padding: 0; margin: 0; min-width: 0; font-size: 1.65em; font-weight: 700; letter-spacing: .08em; }
+.ip-book .ip-chead.kind-toc .ip-corn { display: none; }
 .ip-toc-p { white-space: nowrap; }
 .ip-toc[data-toc-scope="set"].is-part { font-size: 1.06em; }
-.ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 600; }
+.ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 400; }
 .ip-toc[data-toc-scope="volume"].l2,
 .ip-toc[data-toc-scope="volume"].l3 { font-weight: 400; }
 .ip-book:not(.is-vertical) .ip-toc[data-toc-scope="set"] .ip-toc-p { min-width: 2.6em; }
@@ -1246,7 +1251,7 @@
 }
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
   margin-block-start: var(--et-part-gap);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: .04em;
 }
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start: 0; }
@@ -1265,7 +1270,7 @@
 .ip-book.psg-toc-r6.et-quiet .ip-toc-d { opacity: .5; }
 .ip-book.psg-toc-r6.et-num-aligned .ip-toc-n { min-width: 3em; font-variant-numeric: tabular-nums; }
 .ip-book.psg-toc-r6.et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 400; }
-.ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 600; }
+.ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 400; }
 
 /* R6.3 print title leaves: series typography and logical spacing. */
 .ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
