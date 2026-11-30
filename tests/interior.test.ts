@@ -396,3 +396,19 @@ describe('part folios in contents',()=>{
     expect(legacy.interior?.front.setTocPartFolio).toBeUndefined();
   });
 });
+
+describe('legacy introduction folio classification',()=>{
+  it('migrates legacy front introductions, but keeps prefaces and explicit overrides',()=>{
+    const titles=['導言','导言：研究背景','導論','緒論','引言','Introduction: Scope'];
+    const chapters=[...titles.map((title,i)=>({id:'intro'+i,kind:'front',volume:0,md:'# '+title+'\n\n正文'})),
+      {id:'preface',kind:'front',volume:0,md:'# 前言'},
+      {id:'manual',kind:'front',kindManual:true,volume:0,md:'# 導言'},
+      {id:'body',kind:'body',volume:0,md:'# 第一章'}];
+    const result=parseInterior({chapters},'tc',1)!;
+    expect(result.chapters.map(c=>c.kind)).toEqual([...titles.map(()=> 'body'),'front','front','body']);
+    expect(result.chapters.find(c=>c.id==='manual')?.kindManual).toBe(true);
+    expect(result.chapters[0]?.md).toBe(chapters[0]?.md);
+    expect(createChapter('# 導言').kind).toBe('body');
+    expect(createChapter('# 導言',0,'front').kindManual).toBe(true);
+  });
+});
