@@ -53,7 +53,7 @@ export const CATALOG: CatalogEntry[] = [
   E(15, 'pinggu', '評估', '指標體系', 'Pinggu · Indicators', 'modern', '左側朱紅細點陣漸散，章號朱紅', ['economics']),
   E(16, 'moxing', '模型', '實證研究', 'Moxing · Empirical Models', 'modern', '線框立方體（幾何模型）置於章名上方，章名細黑', ['economics', 'science']),
   E(17, 'qingxu', '清序', '東方人文', 'Qingxu · Eastern Humanities', 'humanities', '左上朱色梅枝斜出，章名沉到版心中部，大量留白', ['literary', 'airy'], 'sample'),
-  E(18, 'modian', '墨典', '書香風雅', 'Modian · Ink Classics', 'humanities', '下緣淡墨遠山，章名居中偏上', ['ink']),
+  E(18, 'modian', '墨典', '書香風雅', 'Modian · Ink Classics', 'humanities', '雙線古籍版框、版心魚尾與朱印，宋體正文及楷體目錄', ['ink']),
   E(19, 'yaji', '雅集', '文人書風', 'Yaji · Literati', 'humanities', '左側墨竹兩三枝，章名在竹旁', ['literary', 'poetry']),
   E(20, 'cangshu', '藏書', '典籍新編', 'Cangshu · Rare Books', 'humanities', '訂口深朱紅寬條帶傳統紋樣，典藏感', ['scroll', 'annals']),
   E(21, 'fengwu', '風物', '文化地理', 'Fengwu · Cultural Geography', 'humanities', '下半頁山川圖版（水墨寫實），章名在上', ['annals']),
