@@ -15,7 +15,7 @@ import { masterBodyWeight } from './masters';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
-import { blockHTML, esc, runsHTML, plateRecordHTML } from './render';
+import { blockHTML, esc, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 
@@ -101,7 +101,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
         if (b.level <= 3) toc.push({ level: b.level, text: `${b.num ? `${b.num.replace(/[、.]$/, '')} ` : ''}${plain(b)}`, href: `${file}#${id}` });
         return html;
       }
-      if (b.type === 'figure') return plateRecordHTML(b,ctx,figureHTML(b,ctx,imageFile));
+      if (b.type === 'figure') return mixedBoxHTML(b,plateRecordHTML(b,ctx,figureHTML(b,ctx,imageFile)));
       if (b.type === 'pagebreak') return '';
       return blockHTML(b, ctx);
     }).join('\n');
@@ -341,6 +341,7 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 [class*="ip-structured-"] :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 [class*="ip-structured-"] tbody th { font-weight: bold; }
 .ip-research-diagram > svg { display: block; max-width: 100%; height: auto; margin: auto; }
+.ip-box-mixed { border-inline-start: 1px solid #777; padding-inline-start: .5em; margin-block: .3em; }
 .ip-plate-record { margin: .8em 0; }
 .ip-plate-record dt { font-weight: bold; }
 .ip-plate-record dd { margin: .2em 0 .6em; }
