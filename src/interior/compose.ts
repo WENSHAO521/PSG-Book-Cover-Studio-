@@ -109,16 +109,16 @@ export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 
   return out;
 }
 
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume') =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span><span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span></p>`;
+const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean) =>
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
 
 /** A parent entry must not be stranded at the end of a TOC page.
  * Keep only when the following item is a real child, not a peer. */
-export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume') {
+export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true) {
   return entries.map((entry,i)=>{
     const next=entries[i+1];
     const keep=!!next && (next.level>entry.level || (!!entry.part && !next.part && !!next.inPart));
-    return {html:tocHTML(entry,vertical,scope),keep};
+    return {html:tocHTML(entry,vertical,scope,showPartFolio),keep};
   });
 }
 
@@ -283,7 +283,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
       if (!list.length) return [];
       // 冊名與下一行綁在一起，不留在頁末
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set')];
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false)];
     });
   };
   let tocPages: PageData[] = [];
@@ -296,7 +296,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume')) : [];
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false)) : [];
       const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
       tocPages = nextToc;

@@ -394,6 +394,10 @@ export interface InteriorLayout {
   /** 切口 */
   marginOuter: number;
   columns: 1 | 2;
+  /** Show a gutter rule only between two occupied frames. Default off. */
+  columnRule?: boolean;
+  /** Opt-in balancing of eligible ordinary horizontal chapter-end pages. */
+  balanceLastColumns?: boolean;
   /** 每章從右頁（奇數頁）開始 */
   chapterRecto: boolean;
   /** 新版母版章首：獨立圖版頁（預設）或章題與正文同頁。 */
@@ -500,12 +504,16 @@ export interface FrontMatter {
   toc: boolean;
   /** 目錄收到第幾級標題：1 只有章名，2 含節，3 含小節 */
   tocDepth: 1 | 2 | 3;
+  /** 分冊目錄是否列出編首頁碼及引線；未設定視為顯示。 */
+  tocPartFolio?: boolean;
   tocTitle: string;
   /** 多冊時的總目錄（列出各冊章節與頁碼）：不排、只排在第一冊、每冊都排 */
   setToc: 'off' | 'first' | 'every';
   setTocTitle: string;
   /** 總目錄收到第幾級標題 */
   setTocDepth: 1 | 2 | 3;
+  /** 總目錄是否列出編首頁碼及引線；未設定視為顯示。 */
+  setTocPartFolio?: boolean;
 }
 
 /** 每冊的頁碼設定：正文從第幾頁起算，或接續上一冊。 */
