@@ -1063,3 +1063,11 @@
   height: auto; max-height: calc((var(--ph) - var(--mt) - var(--mb)) * .6);
   object-fit: contain;
 }
+
+/* Comparative paired text: synchronized paragraph tops in full-width bands.
+ * Each band is measured before pagination; ordinary text resumes beneath. */
+.ip-parallel-band { display: flow-root; margin-block-end: .65em; }
+.ip-parallel-band .ip-parallel-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: var(--col-gap,7mm); align-items: start; border-block-start: .35pt solid currentColor; padding-block-start: .45em; }
+.ip-parallel-side { min-width: 0; overflow-wrap: anywhere; }
+.ip-parallel-label { margin: 0 0 .35em; font-family: var(--f-head); font-size: .78em; font-weight: 600; color: var(--accent); text-indent: 0; }
+.ip-parallel-text { margin: 0; text-indent: 0; text-align: start; }
