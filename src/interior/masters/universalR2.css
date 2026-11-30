@@ -225,3 +225,24 @@
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng { --u-folio-size:10.5pt; }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio { gap:2.5mm; font-variant-numeric:lining-nums tabular-nums; }
 .ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:6mm; }
+
+/* Wenheng 4.2 — shared measured frames and independent artwork. */
+.ip-book.psg-universal-master.tpl-psg-wenheng:not(.is-vertical) { --u-h2-size:calc(var(--fs) * 1.333333); --u-h3-size:calc(var(--fs) * 1.142857); --u-h2-num-size:12pt; --u-paragraph-gap:0mm; --u-h-track:.015em; --u-toc-heading:25pt; --u-toc-track:.08em; --u-toc-sub-color:#484941; --u-toc-sub-indent:8mm; --u-running-track:.01em; --u-running-rule:#9a9588; }
+.ip-book.tpl-psg-wenheng:not(.is-vertical) .ip-rh {font-size:8.5pt;color:#484941;}
+.ip-book.tpl-psg-wenheng:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes:not(:empty) {font-size:8.5pt;line-height:12.5pt;color:#4e4f46;padding-top:2mm;}
+.ip-book.tpl-psg-wenheng:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes::before {width:100%;border-top:.45pt solid #9f9b8c;}
+.ip-book.tpl-psg-wenheng:not(.is-vertical) .ip-p {line-break:strict;orphans:2;widows:2;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-body,.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part {position:absolute;inset:auto 0 auto 0;top:48mm;writing-mode:horizontal-tb;box-sizing:border-box;margin:0;padding:0;text-align:left;}
+.ip-book.psg.tpl-psg-wenheng .has-deco:has(.psg-art) .ip-chead.kind-body,.ip-book.psg.tpl-psg-wenheng .has-deco:has(.psg-art) .ip-chead.kind-part {top:24mm;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part {text-align:center;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-cnum {font-size:15pt;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-ctitle {font-size:29pt;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-cnum {font-weight:600;letter-spacing:.045em;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-ctitle {line-height:1.5;letter-spacing:.015em;line-break:strict;word-break:normal;overflow-wrap:break-word;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead .ip-corn {display:block;margin:5mm 0 0;width:100%;border-top:.45pt solid #b9b4a5;}
+.ip-book.psg.tpl-psg-wenheng .has-deco .ip-chead.kind-part .ip-corn {width:17mm;margin-inline:auto;border-color:var(--accent);}
+.ip-book.psg.tpl-psg-wenheng .has-deco > .ip-folio {display:block;}
+.ip-book.tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-opening,.kind-toc,.kind-toc-first,.kind-index,.kind-index-first) > .ip-folio {display:flex;writing-mode:horizontal-tb;align-items:center;gap:2.5mm;bottom:13mm;font:400 10.5pt/1 Georgia,var(--f-body);color:var(--ink);font-variant-numeric:lining-nums tabular-nums;}
+.ip-book.tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-opening,.kind-toc,.kind-toc-first,.kind-index,.kind-index-first) > .ip-folio::before {content:'';display:block;flex:none;width:6mm;height:.4pt;background:var(--accent);border:0;clip-path:none;}
+.ip-book.tpl-psg-wenheng.folio-bottom-outer .is-verso > .ip-folio,.ip-book.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-recto > .ip-folio {flex-direction:row-reverse;}
+.ip-book.tpl-psg-wenheng.is-vertical.folio-bottom-outer .is-verso > .ip-folio {flex-direction:row;}

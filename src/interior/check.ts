@@ -121,10 +121,10 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
 
   // 母版章首的自訂插畫：依插畫框的印刷尺寸檢查解析度
   const art = layout.art;
-  if (art?.mode === 'custom' && usesMasterOpening(layout)) {
+  if (art?.mode === 'custom' && usesMasterOpening(layout) && layout.chapterOpening !== 'inline') {
     const img = art.imageId ? images.find((i) => i.id === art.imageId) : undefined;
     const frame = openingArtFrame(layout.template, size, art.scale);
-    if (!img) out.push({ id: 'art-missing', severity: 'warning', title: '章首插畫還沒選圖片', detail: '版式設定的「章首插畫」選了自訂圖片，但沒有選圖或圖片已刪除；章首頁暫時印母版插畫。' });
+    if (!img) out.push({ id: 'art-missing', severity: 'warning', title: '章首插畫還沒選圖片', detail: '版式設定的「章首插畫」選了自訂圖片，但沒有選圖或圖片已刪除；文衡保持純文字，其他母版暫時印母版插畫。' });
     else if (frame) {
       const ppi = artPPI(img, frame, art.fit);
       if (ppi < 300) out.push({ id: 'art-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首插畫 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` });
@@ -145,8 +145,16 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
 
+  const partArt=layout.partArt;
+  if(layout.template==='psg-wenheng' && layout.partIntro==='next' && partArt?.mode==='custom') {
+    const img=images.find(i=>i.id===partArt.imageId);
+    const frame=openingArtFrame(layout.template,size,partArt.scale);
+    if(!img)out.push({id:'part-art-missing',severity:'warning',title:'編首插畫還沒選圖片',detail:'編首頁暫時保持純文字。'});
+    else if(frame){const ppi=artPPI(img,frame,partArt.fit);if(ppi<300)out.push({id:'part-art-ppi',severity:ppi<150?'error':'warning',title:`編首插畫 ${img.name} 約 ${ppi} ppi`,detail:'印刷建議 300 ppi 以上。'});}
+  }
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
+  if (partArt?.mode === 'custom' && partArt.imageId) used.add(partArt.imageId);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });

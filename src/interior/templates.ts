@@ -53,6 +53,7 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
     accent: s.accent,
     defaults: {
       ...base,
+      ...(c.id === 'psg-wenheng' ? {partIntro:'next' as const, chapterOpening:'dedicated' as const, partFolio:false, chapterFolio:false, balanceLastColumns:true} : {}),
       bodyFont: font(s.body.font),
       headFont: font(s.head),
       fontSize: s.body.size,

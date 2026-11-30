@@ -40,6 +40,7 @@ export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
 
 /** 母版雙欄欄距。 */
 export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
+  if (layout.template === 'psg-wenheng' && layout.columns === 2) return 5;
   const spec = SPECS[layout.template];
   return layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
 }
@@ -128,6 +129,7 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   const custom = set?.mode === 'custom' && image;
   const approved = custom || UNIVERSAL_R2_ART[slot.art] ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
+  if (slot.art === 'A01-wenheng-landscape' && custom) box.opacity = String(set.opacity / 100);
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
   const inner = custom
@@ -178,7 +180,7 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
   const A = L.art ? ARTS[L.art] : undefined;
   // Universal proof geometry. Title and art occupy separate normalized regions.
   const universal: Record<string, OpeningPlacement> = {
-    'psg-wenheng': {top:.12,outer:out,inner:inn,align:'left'},
+    'psg-wenheng': {top:71/240,outer:out,inner:inn,align:'left'},
     'psg-yunzhang': {top:.16,outer:43/170,inner:inn,align:'left'},
     'psg-shuyuan': {top:.60,outer:out,inner:inn,align:'center'},
     'psg-jinshi': {top:.22,outer:72/170,inner:inn,align:'left'},
@@ -377,7 +379,7 @@ const T = (label: number, title: number, weight: number, track: number, h2 = 1.3
 
 const HEAD_TYPE: Record<string, HeadType> = {
   // 一 經典學術：宋體、對稱、莊重
-  'psg-wenheng': T(10.5, 24, 700, 0.08),
+  'psg-wenheng': T(14, 24, 700, 0.015),
   'psg-yunzhang': T(11, 25, 600, 0.11),
   'psg-shuyuan': T(10, 23, 600, 0.1, 1.25, 1.08),
   'psg-jinshi': T(9, 26, 700, 0.04, 1.2, 1.05),

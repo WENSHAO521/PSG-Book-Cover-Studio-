@@ -63,15 +63,15 @@ import { SPECS2 } from './specs2';
 
 export const SPECS: Record<string, MasterSpec> = {
   'psg-wenheng': {
-    id: 'psg-wenheng', trim: [170, 240], m: { t: 23, b: 22, i: 23, o: 19 },
-    body: { font: 'serif', size: 10.5, lead: 19.11 }, head: 'serif', cols: 1, color: '雙色',
-    accent: '#963d34', ink: '#252a28', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
+    id: 'psg-wenheng', trim: [170, 240], m: { t: 23, b: 29, i: 28, o: 21 },
+    body: { font: 'serif', size: 10.5, lead: 17 }, head: 'serif', cols: 1, color: '雙色',
+    accent: '#883e32', ink: '#272722', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
     book: '制度與地方社會', chapter: { label: '第一章', num: '一', title: '制度文本的形成', titleLines: ['制度文本的', '形成'], abstract: '本章考察制度文本從起草、討論到修訂的過程，說明條文如何在地方情境中被解釋與調適。' },
     sections: ['第一節　起草與討論', '一、問題的提出', '（一）文本與行動'],
     decisions: [
-      '概念圖章首在左頁、正文在右頁：沿用為「章首對頁」構圖；章首頁不印書眉與頁碼（暗碼），符合專著慣例。',
-      '章名改為宋體 700、22 pt 兩行；章號用朱色 11 pt 疏排，朱色用於章號與短線，正文全黑；插畫可自行選擇。',
-      'Universal HTML 正文版心：天頭 23、地腳 22、訂口 23、切口 19 mm；實際字數與行數由稿件及字體量測決定。',
+      '文衡 4.2：編章獨立首頁與同頁起排可切換，獨立首頁默認隱藏書眉與頁碼。',
+      '章名採宋體 700、24 pt；章號用朱色 14 pt，朱色用於章號與短線，正文全黑；插畫可自行選擇。',
+      'Universal HTML 正文版心：天頭 23、地腳 29、訂口 28、切口 21 mm；實際字數與行數由稿件及字體量測決定。',
       '文衡 4.2：純文字章首頁為預設，插畫由使用者選擇；未選擇圖片時不印任何預設插畫。',
     ],
     refs: ['中國「最美的書」歷屆學術類獲獎書的朱墨雙色章首與宋體章名', '大學出版社專著的對稱版心與章首暗碼慣例'],

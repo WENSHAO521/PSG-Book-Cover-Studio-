@@ -240,13 +240,15 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
-  if (isObj(l.art)) {
-    const a = l.art;
-    out.art = {
+  if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
+  for (const key of ['art','partArt'] as const) {
+    const a = l[key];
+    if (!isObj(a)) continue;
+    out[key] = {
       mode: pick(a.mode, ['default', 'off', 'custom'] as const, 'default'),
       ...(typeof a.imageId === 'string' && a.imageId ? { imageId: a.imageId } : {}),
       opacity: num(a.opacity, 100, 10, 100),
-      scale: num(a.scale, 100, 50, 150),
+      scale: num(a.scale, 100, 25, 150),
       x: num(a.x, 0, -50, 50),
       y: num(a.y, 0, -50, 50),
       fit: pick(a.fit, ['cover', 'contain'] as const, 'cover'),
