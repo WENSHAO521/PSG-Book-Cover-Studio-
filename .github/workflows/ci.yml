@@ -33,3 +33,11 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: npm run e2e
+      - uses: actions/upload-artifact@v4
+        if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
+        continue-on-error: true
+        with:
+          name: editorial-masters-proof-pages
+          path: test-results/**/attachments/*.png
+          if-no-files-found: warn
+          retention-days: 3

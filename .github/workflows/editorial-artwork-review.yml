@@ -1,0 +1,36 @@
+name: Editorial artwork source review
+on:
+  workflow_dispatch:
+  pull_request:
+    types: [labeled]
+permissions:
+  contents: read
+jobs:
+  stage:
+    if: github.event_name == 'workflow_dispatch' || (github.event.label.name == 'editorial-artwork-review' && github.event.pull_request.head.repo.full_name == github.repository && startsWith(github.event.pull_request.head.ref, 'feat/editorial-masters-2-'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Stage museum originals for editorial review (not release)
+        shell: bash
+        run: |
+          mkdir -p artwork-review
+          failed=0
+          for id in 49458 36155 737796 36164 36001 697702 49472; do
+            if ! node scripts/prepare-editorial-artwork.mjs "$id" artwork-review; then
+              echo "::warning::Unable to stage The Met object $id"
+              failed=1
+            fi
+          done
+          exit "$failed"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: museum-originals-review-only
+          path: artwork-review/
+          if-no-files-found: warn
+          retention-days: 3
