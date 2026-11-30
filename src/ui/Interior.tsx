@@ -989,7 +989,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
     <>
       <fieldset className="group">
         <legend className="group-title">書前頁</legend>
-        <Toggle label="扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
+        <Toggle label="半扉頁" checked={f.halfTitle === true} onChange={(v) => setFront('halfTitle', v)} hint="僅列主書名；獨立奇數頁，背面留白" />
+        <TextInput name="front.seriesTitle" label="叢書名稱（選填）" value={f.seriesTitle ?? ''} onChange={(v) => setFront('seriesTitle', v)} />
+        {multi && <Toggle label="獨立分冊扉頁" checked={f.volumeTitlePage === true} onChange={(v) => setFront('volumeTitlePage', v)} hint="使用現有分冊名稱；沒有分冊名稱時不新增頁面" />}
+        <Toggle label="正扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
         <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在頂列的「版權頁」頁面填寫" />
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
         {f.toc && (
