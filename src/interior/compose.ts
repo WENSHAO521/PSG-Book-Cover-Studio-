@@ -99,12 +99,12 @@ export const colophonPageHTML = (project: Project, volume: number): string => co
  * 目錄層級：編之後的正文章節（含編首頁本身的小節）歸在該編之下，目錄裡縮排一級；
  * 書前書後資料、不編章號的緒論與結論和編同級，也結束前一編。
  */
-export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 'part' | 'number'>[]): Set<string> {
+export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 'part' | 'number' | 'specialRole'>[]): Set<string> {
   const out = new Set<string>();
   let inPart = false;
   for (const c of chapters) {
     if (c.part) inPart = true;
-    else if (c.kind !== 'body' || c.number === 0) inPart = false;
+    else if (c.kind !== 'body' || (c.number === 0 && c.specialRole !== 'part-intro')) inPart = false;
     if (inPart) out.add(c.id);
   }
   return out;
