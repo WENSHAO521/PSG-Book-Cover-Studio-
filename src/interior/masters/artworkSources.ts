@@ -9,12 +9,10 @@ export interface ArtworkCandidate {
 }
 export const ARTWORK_CANDIDATES: readonly ArtworkCandidate[] = [
   { masterId: 'psg-ink-landscape', slot: 'A41-ink-landscape-opening', objectId: 49458, title: 'Landscape', artist: 'Zhang Xiong', fit: 'contain' },
-  { masterId: 'psg-wenheng', slot: 'A01-wenheng-landscape', objectId: 36155, title: 'Landscape', artist: 'Cheng Tinglu', fit: 'contain' },
   { masterId: 'psg-qingxu', slot: 'A17-qingxu-plum', objectId: 737796, title: 'Plum blossoms', artist: 'Zhang Xiong', fit: 'contain' },
   { masterId: 'psg-yaji', slot: 'A19-yaji-bamboo', objectId: 36164, title: 'Bamboo', artist: 'Chen Ran', fit: 'contain' },
   { masterId: 'psg-dongya', slot: 'A34-dongya-plum', objectId: 36001, title: 'Plum Blossoms', artist: 'Wen Zhi', fit: 'contain' },
   { masterId: 'psg-natural-sciences', slot: 'A48-natural-leaf', objectId: 697702, title: 'Erica Fulgida', artist: 'Pierre Joseph Redouté', fit: 'contain' },
-  { masterId: 'psg-modian', slot: 'A18-modian-landscape', objectId: 49472, title: 'Fragrant Mountains', artist: 'Wu Dacheng', fit: 'contain' },
 ];
 export const MET_RIGHTS_POLICY = 'https://www.metmuseum.org/policies/terms-and-conditions';
 export const metObjectPage = (id: number) => 'https://www.metmuseum.org/art/collection/search/' + id;
