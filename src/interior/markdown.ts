@@ -1,3 +1,4 @@
+import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
 /**
  * 內文用的 Markdown 解析：只做排書需要的子集，輸出排版引擎直接使用的區塊。
  *
@@ -86,6 +87,7 @@ export interface BoxInfo {
 }
 
 export type Block =
+  | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
@@ -725,6 +727,21 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         i = end;
         continue;
       }
+    }
+    const model = /^:::\s*(?:model-diagram|研究路徑圖|研究路径图)(?:\s+(.*))?$/i.exec(line);
+    if (model) {
+      const end=lines.findIndex((l,j)=>j>i&&DIV_CLOSE.test(l.trim()));
+      const inner=lines.slice(i+1,end<0?lines.length:end);
+      const graph=end>=0?parseResearchDiagram(inner):undefined;
+      flushPara();
+      if(graph){
+        const title=takeAnchor(model[1]??'');
+        blocks.push({type:'diagram',graph,caption:parseInline(title.text,ctx),...(title.id?{id:title.id}:{})});
+      }else{
+        for(const source of [raw,...inner])if(source.trim())blocks.push({type:'para',runs:[{t:source}]});
+      }
+      i=end<0?lines.length:end;
+      continue;
     }
     // Explicit structured data tables: exact row arity, author-provided
     // labels and source order. Malformed data stays visible rather than
