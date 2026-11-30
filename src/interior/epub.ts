@@ -334,6 +334,9 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 .cl, .ip-cl { margin-inline-end: .5em; font-weight: bold; }
 .ip-tbl { margin: 1.2em 0; overflow-x: auto; }
 .ip-tcap { text-align: center; text-indent: 0; font-size: .9em; margin-bottom: .4em; }
+[class*="ip-structured-"] table { width: 100%; table-layout: fixed; }
+[class*="ip-structured-"] :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; }
+[class*="ip-structured-"] tbody th { font-weight: bold; }
 table { border-collapse: collapse; margin: 0 auto; font-size: .9em; border-top: 2px solid; border-bottom: 2px solid; }
 th, td { padding: .3em .6em; text-align: center; vertical-align: middle; }
 thead th { border-bottom: 1px solid; }
