@@ -20,6 +20,15 @@ const esc = (value: string) => value.replace(/&/g, '&amp;').replace(/</g, '&lt;'
 // A uniform fixture, not purported research or real data. All page numbers and placement
 // are derived from the production engine, not from a second layout or manually typed folios.
 const paragraph = '學術出版的核心在於清楚地組織論點、證據及來源，並維持讀者在跨頁閱讀時的連續性。不同出版類型對閱讀密度、圖表及注釋的需求各異。The evidence should remain readable and traceable across page breaks. 本段為排印校樣文字，不構成實證研究結論。';
+const componentSample = [
+  '::: 政策摘要 政策文本的層次\n此處為政策摘要的排印示例。\n:::',
+  '::: 法條 法條原文\n此處為示例，並非現行法條。\n:::',
+  '::: 判例 裁判要旨\n此處為虛構校樣，並非真實判例。\n:::',
+  '::: 史料 文獻原文\n此處為史料排印示例。\n:::',
+  '::: 校勘記 版本異文\n甲本與乙本的異文記錄示例。\n:::',
+  '::: 學習目標\n- 辨識研究問題。\n- 評估研究證據。\n:::',
+  '::: 作品著錄 圖錄條目\n材料、尺寸及館藏編號的排印示例。\n:::',
+].join('\n\n');
 const sample = [
   '# 出版設計與研究方法', '## 第一節　問題與分析框架',
   ...Array.from({ length: 8 }, () => paragraph),
@@ -111,7 +120,7 @@ async function renderProof() {
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const gridLabel = modular?.ok ? '十二軌道（8＋4）' : modular ? '等寬雙欄（開本不足）' : asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
-  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
+  summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   output.replaceChildren();
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
@@ -120,7 +129,7 @@ async function renderProof() {
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
   const images = useSpread ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
-  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
