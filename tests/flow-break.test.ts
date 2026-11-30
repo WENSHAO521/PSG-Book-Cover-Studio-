@@ -17,6 +17,8 @@ describe('legal cross-frame break',()=>{
     expect(cut('甲e\u0301乙',2)).toBe(1);
     expect(cut('甲👩‍🔬乙',3)).toBe(1);
     expect(cut('甲🇰🇷乙',2)).toBe(1);
+    expect(cut('甲👍🏽乙',2)).toBe(1);
+    expect(cut('甲✈️乙',2)).toBe(1);
     expect(cut('甲乙丙',2)).toBe(2);
   });
   it('preserves explicit column-rule choices and old projects default off',()=>{

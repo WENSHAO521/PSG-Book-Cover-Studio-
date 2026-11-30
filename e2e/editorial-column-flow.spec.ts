@@ -29,7 +29,8 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
       try{
         const result=paginateChapter(chapter,m,layout,[]);
         const pieces:string[]=[];
-        let clipped=false,defaultLines=false,full=false,ruleCorrect=true;
+        let clipped=false,defaultLines=false,full=false,ruleCorrect=true,singleRule=true;
+        let singleLineTails=0;
         for(const [i,p] of result.pages.entries()){
           book.innerHTML=pageHTML({...p,recto:i%2===0,head:'',folio:String(i+1),showHead:false,showFolio:false},i);
           const cols=book.querySelector<HTMLElement>('.ip-cols')!;
@@ -40,6 +41,10 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
               pieces.push(el.textContent??'');
               const box=el.getBoundingClientRect();
               if(box.bottom>bounds.bottom+1||box.right>bounds.right+1)clipped=true;
+              // Test actual rendered text rectangles, not only paragraph boxes.
+              const range=document.createRange();range.selectNodeContents(el);
+              for(const rect of Array.from(range.getClientRects()))if(rect.bottom>bounds.bottom+1||rect.right>bounds.right+2||rect.left<bounds.left-2)clipped=true;
+              if(el.classList.contains('ip-cont')&&!el.classList.contains('ip-split')&&el.textContent?.includes('終段唯一識別')&&box.height<m.lineH*1.6)singleLineTails++;
             }
           }
           defaultLines ||= getComputedStyle(cols).backgroundImage!=='none';
@@ -51,6 +56,7 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
             frames[1]!.replaceChildren();
             ruleCorrect &&=getComputedStyle(cols).backgroundImage==='none';
           }
+          if(frames.length===2){frames[1]!.remove();singleRule&&=getComputedStyle(cols).backgroundImage==='none';}
           book.classList.remove('has-column-rule');
         }
         const norm=(s:string)=>s.replace(/\s+/g,'');
@@ -60,7 +66,7 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
           offset+=count;
           if(offset<source.length)legal&&=safeFlowCut(source,0,offset)===offset;
         }
-        results.push({id,width,complete:norm(pieces.join(''))===norm(source.join('')),legal,clipped,defaultLines,full,ruleCorrect,overflow:result.pages.some(p=>p.overflow)});
+        results.push({id,width,complete:norm(pieces.join(''))===norm(source.join('')),legal,clipped,defaultLines,full,ruleCorrect,singleRule,singleLineTails,overflow:result.pages.some(p=>p.overflow)});
       }finally{m.destroy();book.remove();}
     }
     return results;
@@ -74,5 +80,6 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
     expect(row.defaultLines,label).toBe(false);
     expect(row.full,label).toBe(true);
     expect(row.ruleCorrect,label).toBe(true);
+    expect(row.singleRule,label).toBe(true);
   }
 });

@@ -958,14 +958,15 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     noteEls.forEach((e) => e?.remove());
     return false;
   };
-  const measureHeight = (s: Slice): { fits: boolean; height: number } => {
+  const measureHeight = (s: Slice): { fits: boolean; height: number; remaining: number } => {
     const el = m.append(m.frames[fi]!, s.html);
     const noteEls = notesHTML(s.noteIds).map((h) => m.append(m.notes, h));
     const fits = m.fits(fi);
     const height = m.blockSize(el);
+    const remaining = m.remaining(fi);
     el?.remove();
     noteEls.forEach((e) => e?.remove());
-    return { fits, height };
+    return { fits, height, remaining };
   };
 
   const nextFrame = () => {
@@ -1156,6 +1157,33 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
           } else justifyLast = false;
         }
       }
+      // Widow control for ordinary horizontal paragraphs: measure the tail
+      // in the actual next-width frame (including asymmetric/modular grids).
+      // Do not invent a line count for boxes, notes or opening-to-body changes.
+      if(k>0 && from+k<n && b.type==='para' && !b.role && !b.box &&
+          !vertical && page.kind==='body' && !blockNoteIds(b).length && !spanQueue.length && !deferred.length){
+        const next=m.frames[(fi+1)%cols]!;
+        const tailHeight=(cut:number)=>{
+          const node=m.append(next,sliceOf(b,from+cut,n,true,false).html);
+          const height=m.blockSize(node);
+          node?.remove();
+          return height;
+        };
+        if(tailHeight(k)<m.lineH*1.6){
+          const h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
+          let lo3=0,hi3=k-1;
+          while(lo3<hi3){
+            const mid=Math.ceil((lo3+hi3)/2);
+            if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
+            else hi3=mid-1;
+          }
+          const candidate=lo3>0?adjustBreak(b,from,lo3):0;
+          if(candidate>0 && measureHeight(sliceOf(b,from,from+candidate,cont,false)).height>=m.lineH*1.6 &&
+              tailHeight(candidate)>=m.lineH*1.6){
+            k=candidate;justifyLast=false;
+          }
+        }
+      }
       // 表格：本頁至少留三列（六列以內的小表不拆），續頁至少兩列，否則整個表移到下一欄
       if (b.type === 'table' && k > 0 && from + k < n) {
         const left = n - from;
@@ -1327,20 +1355,18 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       return;
     }
     if (b.type === 'heading') {
-      const s = sliceOf(b, 0, Infinity, false, false);
+      let s = sliceOf(b, 0, Infinity, false, false);
       const isLast = i === list.length - 1;
-      if (!frameEmpty() && tryPlace(s)) {
-        // 標題後至少要留兩行正文，否則整個標題移到下一欄
-        if (!isLast && m.remaining(fi) < m.lineH * 2.2) {
-          m.frames[fi]!.lastElementChild?.remove();
-          page.frames[fi]!.pop();
+      // Probe before committing: rolling back a committed heading would
+      // leave note numbering, notes and pending continuation leaves behind.
+      if(!frameEmpty()){
+        const probe=measureHeight(s);
+        if(!probe.fits || (!isLast && probe.remaining < m.lineH*2.2)){
           nextFrame();
-          tryPlace(s, true);
+          s=sliceOf(b,0,Infinity,false,false);
         }
-      } else {
-        if (!frameEmpty()) nextFrame();
-        tryPlace(s, true);
       }
+      if(!tryPlace(s))tryPlace(s,true);
       if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
       return;
     }

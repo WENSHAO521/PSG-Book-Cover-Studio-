@@ -5,7 +5,7 @@ const NO_START=new Set([...'，。、；：？！）」』】》〉〕］｝’�
 const NO_END=new Set([...'（「『【《〈〔［｛‘“([{\u200B']);
 const WORD=/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Hangul}\p{Nd}]/u;
 const JOIN=/^['’\u2010\u2011\-.,:/\u00b7]$/u;
-const EXTEND=/[\p{M}\u200d\ufe0e\ufe0f\u{1f3fb}-\u{1f3ff}]/u;
+const EXTEND=/\p{M}|\u200d|\ufe0e|\ufe0f|\p{Emoji_Modifier}/u;
 const RI=/[\u{1f1e6}-\u{1f1ff}]/u;
 export function safeFlowCut(chars:readonly string[],from:number,limit:number):number{
   const end=Math.min(chars.length,from+limit);
