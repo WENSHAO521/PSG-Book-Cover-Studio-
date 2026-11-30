@@ -551,6 +551,24 @@ export class Measurer {
   }
   private book: HTMLDivElement;
 
+  /** Use the same book variables, fonts and page classes as final print.
+   * Keep the active measurement page intact. */
+  specialOverflow(html: string, kind: 'title'|'colophon', recto: boolean): boolean {
+    const page=document.createElement('div');
+    page.className='ip-page '+(recto?'is-recto':'is-verso')+' kind-'+kind;
+    page.innerHTML='<div class="ip-body ip-special">'+html+'</div>';
+    this.book.append(page);
+    try {
+      const body=page.firstElementChild as HTMLElement;
+      const bounds=body.getBoundingClientRect();
+      if(body.scrollHeight>body.clientHeight+1||body.scrollWidth>body.clientWidth+1)return true;
+      return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub')).some(el=>{
+        const box=el.getBoundingClientRect();
+        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1||el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+      });
+    } finally {page.remove();}
+  }
+
   reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false) {
     this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
