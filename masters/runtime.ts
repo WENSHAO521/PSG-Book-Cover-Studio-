@@ -96,7 +96,7 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
   // title and copyright sheets to focus the review on the interior master.
   let spread: HTMLElement | undefined;
   for (const [index, p] of pages.entries()) {
-    if (p.kind === 'title' || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first') continue;
+    if ((p.kind === 'title' && !query.has('titles')) || p.kind === 'colophon' || p.kind === 'index' || p.kind === 'index-first') continue;
     const card = document.createElement('section');
     card.className = 'proof-page';
     const label = document.createElement('div');
@@ -142,7 +142,8 @@ async function renderProof() {
   const images = (useSpread || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
   const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
-  const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
+  const defaults=defaultInterior('tc');
+  const interior = { ...defaults, layout, chapters: [chapter], images, front: {...defaults.front,...(query.has('titles')?{halfTitle:true,seriesTitle:'學術出版校樣叢書'}:{})} };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
   try {
