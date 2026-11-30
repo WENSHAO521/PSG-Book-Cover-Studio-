@@ -7,7 +7,6 @@ const cloud='<div class="cloud">'+Array.from({length:8},(_,i)=>'<i class="c'+(i+
 const modianLeaf='<div class="leaf"><div class="columns">'+ '<span></span>'.repeat(4)+'</div></div>';
 const modianPlate=modianLeaf+'<div class="bookheart"><i class="blackmouth"></i><span class="heart-title"></span><span class="heart-sub"></span><i class="tail"></i></div>'+modianLeaf+'<span class="seal">'+ '<b></b>'.repeat(4)+'</span>';
 export const UNIVERSAL_R2_ART: Record<string,ArtworkPilot> = {
- 'A01-wenheng-landscape':wrap('wenheng','<div class="field"><div class="panel"></div><div class="panel"></div></div><i class="axis"></i><i class="beam"></i><i class="weight l"></i><i class="weight r"></i><i class="pivot"></i><span class="stamp"></span>'),
  'A02-yunzhang-band':wrap('yunzhang','<div class="brocade">'+Array.from({length:14},()=>'<div class="motif">'+cloud+'</div>').join('')+'</div><div class="medal"><div class="motif m1">'+cloud+'</div><div class="motif m2">'+cloud+'</div><div class="seal"></div></div>'),
  'A03-shuyuan-circle':wrap('shuyuan','<i class="outer"></i><div class="lintel"></div><i class="gallery left"></i><i class="gallery right"></i><i class="inner"></i><div class="open"><i class="axis"></i></div><i class="steps"></i>'),
  'A04-jinshi-rubbing':wrap('jinshi','<div class="specimen">'+ '<span class="glyph"></span>'.repeat(4)+'</div><i class="grain"></i>'),

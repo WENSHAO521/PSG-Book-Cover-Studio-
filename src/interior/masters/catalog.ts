@@ -36,7 +36,7 @@ export interface CatalogEntry {
 const E = (no: number, id: string, name: string, sub: string, en: string, series: SeriesId, concept: string, legacy: string[], stage: CatalogEntry['stage'] = 'planned'): CatalogEntry => ({ no, id: `psg-${id}`, name, sub, en, series, concept, legacy, stage });
 
 export const CATALOG: CatalogEntry[] = [
-  E(1, 'wenheng', '文衡', '典雅雲山', 'Wenheng · Classic Mountains', 'classic', '朱色章號、衡線與雙面菱格；左對齊節題、細線頁碼及層級目錄', ['classic'], 'sample'),
+  E(1, 'wenheng', '文衡', '朱墨文衡', 'Wenheng · Classic Typography', 'classic', '4.2 朱墨排印、完整章號、自訂章首插畫；默認無插畫，左對齊節題、朱線頁碼及層級目錄', ['classic'], 'sample'),
   E(2, 'yunzhang', '雲章', '中式典範', 'Yunzhang · Chinese Canon', 'classic', '黛青織錦雲紋長帶與雙環雲章；古金節號及青色編名題簽', ['guji', 'v-classic', 'v-guji', 'v-commentary']),
   E(3, 'shuyuan', '書院', '傳統文獻', 'Shuyuan · Academy Texts', 'classic', '中軸庭院、窗格、石階與空白匾額；保留考據旁註', ['annotated', 'critical']),
   E(4, 'jinshi', '金石', '簡潔篆意', 'Jinshi · Stone & Bronze', 'classic', '寬幅墨拓肌理與抽象印記；朱印頁碼及考據引文', ['compact']),

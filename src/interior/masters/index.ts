@@ -123,6 +123,8 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
+  // A01 4.2: the stable slot is upload-only. Missing images must remain blank.
+  if (slot.art === 'A01-wenheng-landscape' && (set?.mode !== 'custom' || !image)) return '';
   const custom = set?.mode === 'custom' && image;
   const approved = custom || UNIVERSAL_R2_ART[slot.art] ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
@@ -319,7 +321,7 @@ export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((pa
 /** Approved source for the default opening, if a locally reviewed image exists. */
 export const approvedOpeningArtwork = (id: string) => {
   const slot = openingOf(id)?.art;
-  return slot && !UNIVERSAL_R2_ART[slot] ? approvedArtworkFor(slot) : undefined;
+  return slot && slot !== 'A01-wenheng-landscape' && !UNIVERSAL_R2_ART[slot] ? approvedArtworkFor(slot) : undefined;
 };
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */

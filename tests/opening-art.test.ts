@@ -21,8 +21,10 @@ describe('章首插畫設定', () => {
     expect(custom).toContain('<img src="data:image/png;base64,AAAA"');
     expect(custom).toContain('object-fit:contain');
     expect(custom).toContain('translate(10%, 0%) scale(1.2)');
-    // 選了自訂但沒有圖：仍印母版插畫
-    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'custom' })).toContain('data-art="A01-wenheng-landscape"');
+    // A01 4.2: default and missing custom images both print a text-only opener.
+    expect(openingDecoHTML('psg-wenheng', 1, '第一章')).not.toContain('psg-art');
+    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'default' })).not.toContain('psg-art');
+    expect(openingDecoHTML('psg-wenheng', 1, '', { ...base, mode: 'custom' })).not.toContain('psg-art');
   });
 
   it('插畫框按實際開本換算毫米，算出有效解析度', () => {

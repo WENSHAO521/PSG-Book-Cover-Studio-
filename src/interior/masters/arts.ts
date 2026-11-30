@@ -17,7 +17,7 @@ export interface ArtEntry {
 }
 
 export const ARTS: Record<string, ArtEntry> = {
-  'A01-wenheng-landscape': { name: '衡線與雙面菱格', w: 129.2, h: 84, make: () => UNIVERSAL_R2_ART['A01-wenheng-landscape']!.render(), vector: true },
+  'A01-wenheng-landscape': { name: '自訂章首插畫', w: 129.2, h: 84, make: () => '' },
   'A17-qingxu-plum': { name: '朱色梅枝', w: 124, h: 104, make: (w, h) => plumBranch(w, h, { seed: 8 }) },
   'A41-ink-landscape-opening': { name: '水墨遠山雲霧', w: 165, h: 146, make: (w, h) => inkLandscape(w, h, { seed: 3, layers: 6, top: 0.12, base: 1.02, peak: 0.3 }) },
   'A41-ink-landscape-spread': { name: '水墨跨頁', w: 330, h: 235, make: (w, h) => inkLandscape(w, h, { seed: 27, layers: 7, top: 0.22, base: 1.0, peak: 0.22 }) },

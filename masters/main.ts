@@ -216,7 +216,7 @@ function opening(s: MasterSpec): string {
           <i class="rule"></i>
           ${abs}
         </div>
-        ${art('A01-wenheng-landscape', 'left:0;right:0;bottom:0;height:96mm')}` });
+        ` });
     case 'psg-jingwei': {
       const mini = TOC.filter((e) => e.kind === 'sec').slice(0, 2).concat([{ kind: 'sec', title: '第三節\u3000小結', page: '38' }]);
       return page(s, 'verso', { cls: 'opening', free: `

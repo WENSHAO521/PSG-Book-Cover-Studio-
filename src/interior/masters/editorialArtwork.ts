@@ -6,8 +6,8 @@ import { LAND_ROWS } from './worldDots';
 export type ArtworkMedium = 'typographic' | 'css' | 'svg' | 'fine-art' | 'hybrid';
 
 const directions: Record<ArtworkMedium, string[]> = {
-  typographic: ['jingwei','lixing','collegiate','english-theory'],
-  css: ['modian','wenheng','yunzhang','shuyuan','jinshi','gezhi','jingshi','shuju','guancha','lunzheng','celue','pinggu','modern-academic','yanxiu','zonghe'],
+  typographic: ['wenheng','jingwei','lixing','collegiate','english-theory'],
+  css: ['modian','yunzhang','shuyuan','jinshi','gezhi','jingshi','shuju','guancha','lunzheng','celue','pinggu','modern-academic','yanxiu','zonghe'],
   svg: ['xueyuan','cangshu','shiyi','moxing','comparative','global-studies','interdisciplinary','international','hexu','fengya','chosonhak','keji','huizhou','maritime'],
   'fine-art': ['boya-research','qingxu','yaji','fengwu','boya-humanities','shilun','english-humanities','dongya','ink-landscape'],
   hybrid: ['shengtai','dunhuang','cosmic','urban','creative-arts','natural-sciences'],

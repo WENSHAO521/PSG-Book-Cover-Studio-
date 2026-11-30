@@ -220,3 +220,8 @@
 .ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.is-part .ip-toc-n {background:#30322c;color:#fdfbf5;padding:.5mm 1.5mm;font:400 9pt/1.6 var(--f-body);white-space:nowrap;}
 .ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.l1:not(.is-part) .ip-toc-n {min-width:13mm;}
 .ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.l2 .ip-toc-n {min-width:4mm;}
+
+/* A01 文衡 4.2: narrow scope, mirrored outer folio. */
+.ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng { --u-folio-size:10.5pt; }
+.ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio { gap:2.5mm; font-variant-numeric:lining-nums tabular-nums; }
+.ip-book.psg-universal-master:not(.is-vertical).tpl-psg-wenheng.folio-bottom-outer :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before { width:6mm; }
