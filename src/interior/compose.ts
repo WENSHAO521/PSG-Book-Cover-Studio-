@@ -336,12 +336,15 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       };
       head = src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
+    const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
+    if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
     const special = p.kind === 'title' || p.kind === 'colophon' || p.kind === 'blank';
     const opening = p.kind === 'opening' || p.kind === 'toc-first' || p.kind === 'index-first';
     const folio = folioAt(idx, r.bodyStart);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     return {
       ...p,
+      ...(titleOverflow?{overflow:true}:{}),
       recto,
       folio,
       ...(mark ? { folioMark: mark } : {}),
