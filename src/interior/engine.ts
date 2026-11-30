@@ -482,6 +482,8 @@ export class Measurer {
   /** 第 upto 欄以前（含）的內容都在欄內，頁面也沒有被注釋撐破。 */
   fits(upto: number): boolean {
     if (!this.marginNotesFit()) return false;
+    const body = this.notes.parentElement;
+    if (body && !this.vertical && this.notes.childElementCount && this.notes.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5) return false;
     for (let j = 0; j <= upto; j++) {
       const f = this.frames[j]!;
       const last = f.lastElementChild as HTMLElement | null;
