@@ -40,7 +40,7 @@ test('preliminary title leaves preserve recto order and body folios in seven mas
           const title=book.querySelector<HTMLElement>('.ip-title')!,body=book.querySelector<HTMLElement>('.ip-body')!;
           const type=title.classList.contains('ip-title-half')?'half':title.classList.contains('ip-title-series')?'series':title.classList.contains('ip-title-volume')?'volume':'full';
           sequence.push(type);
-          correct=correct&&p.recto&&!p.showHead&&!p.showFolio&&title.scrollHeight<=body.clientHeight+1;
+          correct=correct&&p.recto&&!p.showHead&&!p.showFolio&&!p.overflow&&title.scrollHeight<=body.clientHeight+1;
           if(type!=='full')correct=correct&&after.pages[i+1]?.kind==='blank';
         }
         const parsed=parseInterior(interior,'tc',2);
@@ -55,4 +55,29 @@ test('preliminary title leaves preserve recto order and body folios in seven mas
     expect(row.bodyFirst).toBe(7);
     expect(row.correct&&row.series&&row.bodyLast&&row.mapped&&row.persisted,row.id).toBe(true);
   }
+});
+
+test('oversized title metadata is flagged, not silently cropped',async({page})=>{
+  await page.goto('/masters/?master=psg-wenheng');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
+    const {Measurer,loadFonts}=(await import(engineURL)) as typeof import('../src/interior/engine');
+    const {layoutFor,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
+    const {composeVolume}=(await import(composeURL)) as typeof import('../src/interior/compose');
+    const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
+    const project=createProject('blank');
+    project.content.titleLine1='超長書名校樣'.repeat(250);
+    project.content.titleLine2='';
+    const layout=layoutFor('psg-wenheng','tc');
+    await loadFonts(layout,project.content.titleLine1);
+    const m=new Measurer(layout,{width:120,height:180});
+    try{
+      const base=defaultInterior('tc');
+      const result=composeVolume({project,interior:{...base,layout,front:{...base.front,halfTitle:true}},volume:0,chapters:[],layouts:new Map(),startPage:1,measurer:m});
+      return {titles:result.pages.filter(p=>p.kind==='title').map(p=>({overflow:p.overflow,full:p.html?.includes(project.content.titleLine1)})),warnings:result.warnings};
+    }finally{m.destroy();}
+  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
+  expect(result.titles).toHaveLength(2);
+  for(const title of result.titles){expect(title.overflow).toBe(true);expect(title.full).toBe(true);}
+  expect(result.warnings.some(w=>w.includes('扉頁文字超出版心'))).toBe(true);
 });
