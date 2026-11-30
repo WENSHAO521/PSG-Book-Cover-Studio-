@@ -77,9 +77,9 @@ export function CoverArtGroups({ project }: { project: Project }) {
                 </div>
               )}
             </Field>
-            <RangeInput name="art.opacity" label="不透明度" value={art.opacity} min={5} max={100} onChange={(v) => setArt('opacity', v)} hint="調低可讓圖片退到文字後面當底圖" />
+            <RangeInput name="art.opacity" coverPreview="art.opacity" label="不透明度" value={art.opacity} min={5} max={100} onChange={(v) => setArt('opacity', v)} hint="調低可讓圖片退到文字後面當底圖" />
             {art.placement !== 'spread' && (
-              <RangeInput name="art.focusY" label="垂直位置" value={art.focusY} min={0} max={100} onChange={(v) => setArt('focusY', v)} hint="0% 對齊圖片上緣，100% 對齊下緣" />
+              <RangeInput name="art.focusY" coverPreview="art.focusY" label="垂直位置" value={art.focusY} min={0} max={100} onChange={(v) => setArt('focusY', v)} hint="0% 對齊圖片上緣，100% 對齊下緣" />
             )}
           </>
         )}
@@ -103,7 +103,7 @@ export function CoverArtGroups({ project }: { project: Project }) {
           )}
         </Field>
         {art.texture !== 'none' && (
-          <RangeInput name="art.textureStrength" label="濃淡" value={art.textureStrength} min={5} max={100} onChange={(v) => setArt('textureStrength', v)} />
+          <RangeInput name="art.textureStrength" coverPreview="art.textureStrength" label="濃淡" value={art.textureStrength} min={5} max={100} onChange={(v) => setArt('textureStrength', v)} />
         )}
       </Group>
     </>

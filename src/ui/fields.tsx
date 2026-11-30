@@ -3,6 +3,7 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useEditor } from './store';
 import { useFrameInput } from './useFrameInput';
+import type { CoverPreviewKey } from './coverPreview';
 
 /** 欄位外框：標籤、說明、與畫布選取同步的高亮。 */
 export function Field({ name, label, hint, children, error }: { name: string; label: string; hint?: ReactNode; error?: string | null; children: (id: string) => ReactNode }) {
@@ -113,11 +114,11 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
 }
 
 /** 百分比滑桿，旁邊顯示目前數值。 */
-export function RangeInput({ name, label, value, onChange, min, max, step = 5, hint }: {
-  name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode;
+export function RangeInput({ name, label, value, onChange, min, max, step = 5, hint, coverPreview }: {
+  name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode; coverPreview?: CoverPreviewKey;
 }) {
   const onFocus = useFocusSelect(name);
-  const input = useFrameInput(value, onChange);
+  const input = useFrameInput(value, onChange, coverPreview);
   return (
     <Field name={name} label={label} hint={hint}>
       {(id) => (
@@ -133,8 +134,8 @@ export function RangeInput({ name, label, value, onChange, min, max, step = 5, h
 }
 
 /** 原生色彩選擇器保持即時顯示，合併同一畫格的輸入。 */
-export function ColorInput({ label, value, onChange }: { label: string; value: string; onChange: (v: string) => void }) {
-  const input = useFrameInput(value, onChange);
+export function ColorInput({ label, value, onChange, coverPreview }: { label: string; value: string; onChange: (v: string) => void; coverPreview: CoverPreviewKey }) {
+  const input = useFrameInput(value, onChange, coverPreview);
   return (
     <Field name="palette" label={label}>
       {(id) => (

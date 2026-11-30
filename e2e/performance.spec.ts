@@ -91,3 +91,30 @@ test('長書預覽只掛載附近書頁，末頁與首頁定位不丟失', async
   await expect(stage.locator('[data-preview-index="0"] .ip-page')).toBeVisible({ timeout: 15_000 });
   await expect(leaves).toHaveCount(total);
 });
+
+test('封面連續色彩先局部預覽，停止後提交且切換工作區不遺失', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  const color = page.locator('input[type="color"]').first();
+  await expect(color).toBeVisible();
+  const result = await color.evaluate(async el => {
+    const { useEditor } = await import('/src/ui/store.ts' as string) as typeof import('../src/ui/store');
+    const before = useEditor.getState().project!.style.palette.paper;
+    const final = before === '#112233' ? '#334455' : '#112233';
+    const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!;
+    for (let i = 0; i < 20; i++) {
+      set.call(el, i === 19 ? final : '#' + (0x123400 + i).toString(16).padStart(6, '0'));
+      el.dispatchEvent(new Event('input', { bubbles: true }));
+    }
+    return { before, afterBurst: useEditor.getState().project!.style.palette.paper, final };
+  });
+  expect(result.afterBurst).toBe(result.before);
+  await expect.poll(() => page.locator('#canvas-jacket .psg-jacket').evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(result.final);
+  await page.getByRole('link', { name: '正文排版', exact: true }).click();
+  await page.getByRole('link', { name: '封面設計', exact: true }).click();
+  await page.goto(`/#/p/${id}/cover/style`);
+  await expect(color).toHaveValue(result.final);
+  await expect(page.getByRole('status').filter({ hasText: '已儲存' })).toBeVisible();
+  await page.reload();
+  await expect(color).toHaveValue(result.final);
+});

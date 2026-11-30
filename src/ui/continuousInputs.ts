@@ -4,6 +4,9 @@ export function registerContinuousInput(flush: () => void) {
   pending.add(flush);
   return () => { pending.delete(flush); };
 }
+let flushing = false;
 export function flushContinuousInputs() {
-  for (const flush of [...pending]) flush();
+  if (flushing) return;
+  flushing = true;
+  try { for (const flush of [...pending]) flush(); } finally { flushing = false; }
 }

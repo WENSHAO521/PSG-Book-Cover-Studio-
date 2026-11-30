@@ -5,12 +5,16 @@ import type { Book } from '../core/types';
 import { Jacket } from '../template/Jacket';
 import { Icon } from './fields';
 import { useEditor } from './store';
+import { applyCoverDraft, useCoverPreview } from './coverPreview';
 
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
 
 export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) => void }) {
   const selected = useEditor((s) => s.selected);
+  const projectId = useEditor((s) => s.project?.id);
+  const draft = useCoverPreview((s) => s.draft);
+  const previewBook = useMemo(() => draft?.projectId === projectId && draft ? { ...book, style: applyCoverDraft(book.style, draft) } : book, [book, draft, projectId]);
   const guides = useEditor((s) => s.guides);
   const setGuides = useEditor((s) => s.setGuides);
   const viewport = useRef<HTMLDivElement>(null);
@@ -73,9 +77,9 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
               ))}
             </div>
             <div className="canvas-jacket" id="canvas-jacket">
-              <Jacket book={book} screen />
+              <Jacket book={previewBook} screen />
               {guides && <ScreenGuides book={book} />}
-              {guides && <style>{finishPreviewCss(book.style, '#canvas-jacket')}</style>}
+              {guides && <style>{finishPreviewCss(previewBook.style, '#canvas-jacket')}</style>}
             </div>
           </div>
         </div>

@@ -73,6 +73,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, saveState: 'saved', volume: 0, printVolumes: [0] }),
   close: () => set({ project: null, past: [], future: [], selected: null }),
   edit: (key, recipe) => {
+    flushContinuousInputs();
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
     const changed = produce(project, recipe);
@@ -107,6 +108,6 @@ export const useEditor = create<EditorState>((set, get) => ({
   setSaveState: (saveState, saveError = '') => { if (get().saveState !== saveState || get().saveError !== saveError) set({ saveState, saveError }); },
   setOutputMode: (outputMode) => set({ outputMode }),
   setGuides: (guides) => set({ guides }),
-  setVolume: (volume) => set({ volume }),
+  setVolume: (volume) => { flushContinuousInputs(); set({ volume }); },
   setPrintVolumes: (printVolumes) => set({ printVolumes }),
 }));

@@ -56,14 +56,16 @@ export async function readInteriorImage(file: File, name = file.name): Promise<I
       ctx.fillRect(0, 0, width, height);
     }
     ctx.drawImage(img, 0, 0, width, height);
+    // 同一份像素資料同時用於透明度與線稿判斷，避免高解析度圖片讀回兩次。
+    const data = ctx.getImageData(0, 0, width, height).data;
     let hasAlpha = false;
     if (alpha) {
-      const data = ctx.getImageData(0, 0, width, height).data;
       const step = Math.max(4, Math.floor(data.length / 4 / 20000) * 4);
       for (let i = 3; i < data.length; i += step) if (data[i]! < 250) { hasAlpha = true; break; }
     }
     // 黑白線稿、圖表用 PNG：JPEG 會在細線與文字邊緣產生雜點
-    const src = hasAlpha || isLineArt(ctx, width, height) ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+    const src = hasAlpha || isLineArtPixels(data) ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+    canvas.width = 0; canvas.height = 0;
     return createImage(name, src, width, height);
   } finally {
     URL.revokeObjectURL(url);

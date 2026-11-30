@@ -41,6 +41,7 @@ export async function readImage(file: File): Promise<CoverImage> {
     const bottomLuma = count ? Math.round((sum / count) * 1000) / 1000 : 1;
     let src = canvas.toDataURL(keepAlpha ? 'image/png' : 'image/jpeg', 0.9);
     if (src.length > MAX_IMAGE_BYTES * 1.37) src = canvas.toDataURL('image/jpeg', 0.82);
+    canvas.width = 0; canvas.height = 0;
     if (src.length > MAX_IMAGE_BYTES * 1.37) throw new ImageError('圖片太大，請先縮小到 7000 像素以內再上傳。');
     return { src, width, height, bottomLuma };
   } finally {

@@ -426,7 +426,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
       <Group title="配色">
         <div className="palette-grid">
           {(Object.keys(PALETTE_LABEL) as (keyof Palette)[]).map((k) => (
-            <ColorInput key={k} label={PALETTE_LABEL[k]} value={style.palette[k]}
+            <ColorInput key={k} coverPreview={`palette.${k}`} label={PALETTE_LABEL[k]} value={style.palette[k]}
               onChange={(v) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = v; })} />
           ))}
         </div>
@@ -509,9 +509,9 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
                 </div>
               )}
             </Field>
-            <RangeInput name="wm.strength" label="濃淡" value={style.wm.strength} min={WM_STRENGTH.min} max={WM_STRENGTH.max} step={5}
+            <RangeInput name="wm.strength" coverPreview="wm.strength" label="濃淡" value={style.wm.strength} min={WM_STRENGTH.min} max={WM_STRENGTH.max} step={5}
               onChange={(v) => setWm('strength', v)} hint="100% 為原版濃度；印刷時太深會干擾書名" />
-            <RangeInput name="wm.size" label="大小" value={style.wm.size} min={WM_SIZE.min} max={WM_SIZE.max} step={5} onChange={(v) => setWm('size', v)} />
+            <RangeInput name="wm.size" coverPreview="wm.size" label="大小" value={style.wm.size} min={WM_SIZE.min} max={WM_SIZE.max} step={5} onChange={(v) => setWm('size', v)} />
             <button type="button" className="btn btn-quiet btn-sm" disabled={style.wm.position === 'auto' && style.wm.strength === 100 && style.wm.size === 100}
               onClick={() => edit('style.wm.reset', (p) => { p.style.wm = { ...p.style.wm, position: 'auto', strength: 100, size: 100 }; })}>
               恢復預設位置、濃淡與大小

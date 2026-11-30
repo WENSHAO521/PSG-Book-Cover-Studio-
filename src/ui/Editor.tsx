@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { createPortal, flushSync } from 'react-dom';
+import { flushContinuousInputs } from './continuousInputs';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
 import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
@@ -37,7 +38,14 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   const checkOpen = useLayoutPrefs((s) => s.coverCheckOpen);
   const toggleCheck = useLayoutPrefs((s) => s.toggleCoverCheck);
 
+  // 瀏覽器直接列印與交付按鈕皆必須先提交尚在預覽的最後值。
+  useEffect(() => {
+    const before = () => flushSync(() => flushContinuousInputs());
+    window.addEventListener('beforeprint', before);
+    return () => window.removeEventListener('beforeprint', before);
+  }, []);
   const openExport = () => {
+    flushContinuousInputs();
     // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
     const { printVolumes, setPrintVolumes } = useEditor.getState();
     const all = project.volumes.length > 1 && printVolumes.length === project.volumes.length;
