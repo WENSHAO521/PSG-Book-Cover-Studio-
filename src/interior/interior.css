@@ -1182,3 +1182,9 @@
   padding-block-end: .25em;
   overflow-wrap: anywhere;
 }
+
+/* Mixed box members retain their own measured figures, equations and tables.
+ * A neutral rule preserves visual association without shrinking the content. */
+.ip-box-mixed { box-sizing: border-box; display: flow-root; border-inline-start: .35pt solid currentColor; padding-inline-start: .5em; margin-block: .2em; min-inline-size: 0; }
+.ip-box-mixed > :is(.ip-fig,.ip-tbl,.ip-math,.ip-code) { margin-block: .35em; }
+.ip-box-mixed > .ip-box-continued { margin-block-start: .25em; }
