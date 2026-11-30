@@ -17,7 +17,7 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
 
-export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, halfTitle: false, seriesTitle: '', volumeTitlePage: false, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
+export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
 export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
@@ -260,9 +260,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const df = defaultFront(layout.script);
   const front: FrontMatter = {
     titlePage: typeof f.titlePage === 'boolean' ? f.titlePage : df.titlePage,
-    halfTitle: f.halfTitle === true,
-    seriesTitle: str(f.seriesTitle, ''),
-    volumeTitlePage: f.volumeTitlePage === true,
+    ...(typeof f.halfTitle==='boolean'?{halfTitle:f.halfTitle}:{}),
+    ...(typeof f.seriesTitle==='string'?{seriesTitle:f.seriesTitle}:{}),
+    ...(typeof f.volumeTitlePage==='boolean'?{volumeTitlePage:f.volumeTitlePage}:{}),
     colophon: typeof f.colophon === 'boolean' ? f.colophon : df.colophon,
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
