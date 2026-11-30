@@ -98,8 +98,8 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
   expect(result.visible&&result.leaders&&result.bounds&&result.remote&&result.mapped&&result.settled).toBe(true);
 });
 
-test('six contents treatments use real measured typography and visible leaders',async({page})=>{
-  test.setTimeout(120000);
+test('all configured contents profiles use borderless rows and preserve long titles and folios',async({page})=>{
+  test.setTimeout(240000);
   await page.goto('/masters/?master=psg-wenheng');
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,designURL})=>{
@@ -109,7 +109,7 @@ test('six contents treatments use real measured typography and visible leaders',
     const {EDITORIAL_TOCS}=(await import(designURL)) as typeof import('../src/interior/masters/editorialDesigns');
     const entries=[{level:1 as const,part:true,num:'第一編',text:'制度研究',folio:'7'},{level:1 as const,inPart:true,num:'第一章',text:'治理研究',folio:'9'},...Array.from({length:35},(_,i)=>({level:2 as const,inPart:true,num:String(i+1),text:'長題排印與文獻資料研究'.repeat(3),folio:String(i+10)}))];
     const result=[];
-    for(const id of ['psg-wenheng','psg-shuju','psg-lixing','psg-dunhuang','psg-shuyuan','psg-celue']){
+    for(const id of Object.keys(EDITORIAL_TOCS)){
       const layout=layoutFor(id,'tc'),size={width:170,height:240},profile=EDITORIAL_TOCS[id]!;
       await loadFonts(layout,entries.map(e=>e.text+e.num+e.folio).join(''));
       const m=new Measurer(layout,size),book=document.createElement('div');
@@ -118,7 +118,7 @@ test('six contents treatments use real measured typography and visible leaders',
       document.body.append(book);
       try{
         const pages=flowAtoms(m,'toc-first','toc','<header class="ip-chead kind-toc"><h1 class="ip-ctitle">目錄</h1></header>',tocEntryAtoms(entries,false,'volume'));
-        const folios:string[]=[];
+        const folios:string[]=[],titles:string[]=[];
         let correct=true;
         for(const [i,p] of pages.entries()){
           book.innerHTML=pageHTML({...p,recto:i%2===0,folio:String(i+1),head:'',showFolio:false,showHead:false},i);
@@ -128,13 +128,17 @@ test('six contents treatments use real measured typography and visible leaders',
             correct=correct&&['borderTopWidth','borderBottomWidth','borderLeftWidth','borderRightWidth'].every(key=>parseFloat(style.getPropertyValue(key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())))===0)&&getComputedStyle(folio).fontWeight==='400';
             correct=correct&&Math.abs(parseFloat(style.lineHeight)/fontSize-profile.leading)<.02&&getComputedStyle(leader).borderBlockEndStyle==='dotted'&&profile.leader==='dotted'&&getComputedStyle(folio).visibility==='visible'&&row.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
             folios.push(folio.textContent??'');
+            titles.push(row.querySelector('.ip-toc-t')?.textContent??'');
+            const box=row.getBoundingClientRect(),frameBox=frame.getBoundingClientRect();
+            correct=correct&&box.left>=frameBox.left-1&&box.right<=frameBox.right+1;
           }
         }
-        result.push({id,treatment:profile.treatment,pages:pages.length,correct,complete:JSON.stringify(folios)===JSON.stringify(entries.map(e=>e.folio))});
+        result.push({id,treatment:profile.treatment,pages:pages.length,correct,complete:JSON.stringify(folios)===JSON.stringify(entries.map(e=>e.folio))&&JSON.stringify(titles)===JSON.stringify(entries.map(e=>e.text))});
       }finally{m.destroy();book.remove();}
     }
     return result;
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',designURL:'/src/interior/masters/editorialDesigns.ts'});
+  expect(result.length).toBeGreaterThanOrEqual(40);
   expect(new Set(result.map(r=>r.treatment)).size).toBe(6);
   for(const row of result){expect(row.correct,row.id+' measured layout').toBe(true);expect(row.complete,row.id+' original folios').toBe(true);}
 });
