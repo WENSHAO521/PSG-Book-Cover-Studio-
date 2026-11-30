@@ -213,7 +213,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const out = new Map<string, IndexHit[]>();
     rr.pages.forEach((p, idx) => {
       if (p.kind === 'toc' || p.kind === 'toc-first' || p.kind === 'index' || p.kind === 'index-first' || p.html) return;
-      const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + p.notes.join('');
+      const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + (p.aside ?? []).join('') + p.notes.join('');
       if (!html.includes('ip-ix')) return;
       for (const key of marksIn(html)) {
         const list = out.get(key) ?? [];
@@ -348,7 +348,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     ? `<div class="ip-body ip-special">${p.html}</div>`
     : p.kind === 'blank'
       ? ''
-      : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div><div class="ip-notes">${p.notes.join('')}</div></div>`;
+      : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}${p.caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div>${p.caseRail ? `<aside class="ip-aside">${(p.aside ?? []).join('')}</aside>` : ''}<div class="ip-notes">${p.notes.join('')}</div></div>`;
   return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
