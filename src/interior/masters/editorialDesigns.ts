@@ -14,12 +14,12 @@ type Row = [string, EditorialDesignProfile['section'], EditorialDesignProfile['s
 
 /** R2 design vocabulary; independent of decorative opening assets. */
 const rows: Row[] = [
-  ["wenheng","center","serif","center","three-line","leaders","serif","outer","經典專著：置中節題與傳統三線表"],
-  ["yunzhang","paired-rule","serif","center","three-line","leaders","serif","center","禮制典籍：上下界線與居中書眉"],
-  ["shuyuan","edge","serif","start","ruled","leaders","serif","outer","校勘專著：側線引導與靠左著錄"],
-  ["jinshi","plain","serif","start","compact","grid","sans","outer","金石工具書：密集條目與簡潔索引式目錄"],
-  ["jingshi","rule","sans","start","tint","grid","sans","outer","政策論述：細線節題與資料表"],
-  ["gezhi","center","serif","start","three-line","grid","serif","outer","理論專著：置中節題、論證層級與公式"],
+  ["wenheng","plain","serif","center","three-line","leaders","serif","outer","Universal 文衡：左對齊朱色節號、衡線、三線表"],
+  ["yunzhang","plain","serif","center","three-line","leaders","serif","outer","Universal 雲章：古金節號、青色引文與題簽"],
+  ["shuyuan","plain","serif","start","ruled","leaders","serif","outer","Universal 書院：窗格節題、考據旁註與木褐題簽"],
+  ["jinshi","plain","serif","start","compact","leaders","serif","outer","Universal 金石：朱印、考據引文與點線目錄"],
+  ["jingshi","edge","sans","start","tint","leaders","serif","outer","Universal 經世：朱紅側線、黑體節題與政策研究資料表"],
+  ["gezhi","plain","serif","start","three-line","leaders","serif","outer","Universal 格致：青色節號、古銅短線與精密圖譜"],
   ["boya-research","plain","serif","center","three-line","leaders","serif","outer","綜合研究：寬鬆學術層級"],
   ["xueyuan","paired-rule","serif","center","three-line","leaders","sans","center","學位論文：章節層級、正式圖表及居中書眉"],
   ["jingwei","edge","sans","start","compact","grid","sans","outer","現代網格：切口旁註待接入，節題錨定"],
