@@ -157,10 +157,20 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       pages.push({ kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) });
     }
     const chapterStart: Record<string, number> = {};
+    const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
       if (layout.chapterRecto) toRecto();
       chapterStart[c.id] = pages.length;
-      for (const p of layouts.get(c.id)?.pages ?? []) pages.push({ ...p, title: c.title });
+      const mapping: number[] = [];
+      for (const p of layouts.get(c.id)?.pages ?? []) {
+        // Absolute leaf order, not the user-visible folio numbering: left-bound
+        // horizontal books have verso on the left, then recto on the right.
+        if (p.facing === 'source' && pages.length % 2 === 0) pages.push(blank());
+        mapping.push(pages.length);
+        pages.push({ ...p, title: c.title });
+      }
+      chapterPages[c.id] = mapping;
+      chapterStart[c.id] = mapping[0] ?? chapterStart[c.id]!;
     };
     let setTocStart = -1;
     if (setPages.length) {
@@ -184,7 +194,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       indexStart = pages.length;
       for (const p of indexPages) pages.push({ ...p, title: ix.title });
     }
-    return { pages, chapterStart, bodyStart, tocStart, indexStart, setTocStart };
+    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, setTocStart };
   };
 
   const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart));
@@ -199,7 +209,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       if (!l || start === undefined) continue;
       for (const h of l.headings) {
         if (h.level > depth) continue;
-        const page = start + h.page;
+        const page = r.chapterPages[c.id]?.[h.page] ?? start + h.page;
         const under = inPart && !h.part;
         out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(under ? { inPart: true } : {}) });
       }
@@ -293,7 +303,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const section = () => {
         if (!inChapter) return own;
         const start = r.chapterStart[p.chapter!] ?? idx;
-        const hs = sectionsOf(p.chapter!).filter((h) => start + h.page <= idx);
+        const hs = sectionsOf(p.chapter!).filter((h) => (r.chapterPages[p.chapter!]?.[h.page] ?? start + h.page) <= idx);
         return hs.length ? hs[hs.length - 1]!.text : own;
       };
       head = src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
@@ -349,7 +359,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     : p.kind === 'blank'
       ? ''
       : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}${p.caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div>${p.caseRail ? `<aside class="ip-aside">${(p.aside ?? []).join('')}</aside>` : ''}<div class="ip-notes">${p.notes.join('')}</div></div>`;
-  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
+  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
 }
 
 /** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */
