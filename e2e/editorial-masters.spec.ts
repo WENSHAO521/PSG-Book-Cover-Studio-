@@ -80,7 +80,9 @@ for (const revision of [2] as const) {
           const design = book.classList.contains('psg-design-r2');
           const renderedDesign = [...book.classList].filter(c => c.startsWith('ed-')).join('|');
           const headingStyle = getComputedStyle(probe.children[2]!);
-          const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign].join('|');
+          // The old fingerprint only described spacing; two different visual styles can share spacing.
+          // Keep the original geometry metrics and add real monochrome typographic/edge treatments.
+          const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign, proseStyle.fontFamily, proseStyle.lineHeight, headingStyle.fontFamily, headingStyle.fontSize, headingStyle.fontWeight, headingStyle.letterSpacing, headingStyle.borderInlineStartWidth, headingStyle.borderBlockEndWidth, headingStyle.paddingInlineStart].join('|');
           rows.push({
             id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
             base: masterBase(id, false), verticalBase: masterBase(id, true),
@@ -107,7 +109,11 @@ for (const revision of [2] as const) {
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
     expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 : 0);
-    if (revision === 2) expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
+    if (revision === 2) {
+      const duplicates = rows.filter((r,i)=>rows.some((other,j)=>j!==i&&other.fingerprint===r.fingerprint)).map(r=>r.id);
+      expect(duplicates,'Computed geometry and monochrome typographic treatments must remain distinct').toEqual([]);
+      expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
+    }
     expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 : 0);
     if (revision === 2) expect(rows.every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
