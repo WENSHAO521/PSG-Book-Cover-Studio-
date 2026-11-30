@@ -13,8 +13,11 @@ test('wide tables with long notes retain manuscript order and every row across d
     for(const id of ['psg-shuju','psg-maritime']){
       const layout={...layoutFor(id,'tc'),columns:2 as const,direction:'horizontal' as const,chapterOpening:'dedicated' as const,noteNumbering:'chapter' as const};
       const size={width:185,height:240};
-      const headers=Array.from({length:10},(_,i)=>'H'+(i+1));
-      const data=Array.from({length:65},(_,i)=>['ROW'+String(i+1).padStart(3,'0')+(i===0?'[^a]':''),...Array.from({length:9},(_,j)=>String(100+j+i))]);
+      // Maritime has a wider eight-track first column. Use a broader table
+      // there, rather than assume a ten-column numeric fixture must span.
+      const columnCount=id==='psg-maritime'?12:10;
+      const headers=Array.from({length:columnCount},(_,i)=>'H'+(i+1));
+      const data=Array.from({length:65},(_,i)=>['ROW'+String(i+1).padStart(3,'0')+(i===0?'[^a]':''),...Array.from({length:columnCount-1},(_,j)=>String((id==='psg-maritime'?1000:100)+j+i))]);
       const table=[headers,headers.map(()=> '---'),...data].map(r=>'| '+r.join(' | ')+' |').join('\n');
       const note='長注起始。'+'資料來源與政策證據必須完整保留。'.repeat(170)+'**長注結束。**';
       const raw=createChapter('# 跨欄表格校樣\n\n前置唯一標記。'+ '先讀正文再讀表格。'.repeat(20)+'\n\n'+table+'\n\n後置唯一標記。'+ '後續雙欄內容維持順序。'.repeat(50)+'\n\n[^a]: '+note,0,'body');
@@ -42,7 +45,7 @@ test('wide tables with long notes retain manuscript order and every row across d
           if(frameText.includes('後置唯一標記'))after=i;
           if(table){
             spans++;if(first<0)first=i;last=i;
-            header&&=table.querySelectorAll('thead th').length===10;
+            header&&=table.querySelectorAll('thead th').length===columnCount;
             for(const tr of table.querySelectorAll('tbody tr')){
               const row=tr.textContent?.match(/ROW\d{3}/)?.[0];
               if(row)ids.push(row);
