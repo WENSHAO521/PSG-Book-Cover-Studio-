@@ -1123,3 +1123,18 @@
 .ip-box-catalogue-entry.is-box-first { border-block-start: 1pt solid currentColor; }
 .ip-box-catalogue-entry .ip-box-l { font-variant-numeric: tabular-nums; }
 .ip-box-legal-provision .ip-box-l, .ip-box-judgment .ip-box-l, .ip-box-apparatus .ip-box-l { color: inherit; }
+
+/* R5 structured text tables: source-defined order, wrapping and stable
+ * column ratios on every continuation. Ordinary tables remain unchanged. */
+.ip-book:not(.is-vertical) .ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants) table { table-layout: fixed; }
+.ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants) :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; white-space: normal; }
+.ip-tbl:is(.ip-structured-policy-matrix,.ip-structured-timeline,.ip-structured-variants) tbody th { font-weight: 600; border-bottom: none; background: transparent; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(1) { width: 20%; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(2) { width: 26%; }
+.ip-book:not(.is-vertical) .ip-structured-policy-matrix thead th:nth-child(3) { width: 28%; }
+.ip-book:not(.is-vertical) .ip-structured-timeline thead th:nth-child(1) { width: 22%; }
+.ip-book:not(.is-vertical) .ip-structured-timeline thead th:nth-child(2) { width: 45%; }
+.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(1) { width: 18%; }
+.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(2),.ip-book:not(.is-vertical) .ip-structured-variants thead th:nth-child(3) { width: 24%; }
+.ip-structured-timeline tbody th { font-variant-numeric: tabular-nums; border-inline-end: .5pt solid currentColor; }
+.ip-structured-variants tbody tr + tr { border-block-start: .35pt solid currentColor; }
