@@ -87,15 +87,17 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
   await page.getByLabel('版權聲明方式').selectOption('reserved');
-  await expect(preview.locator('.cp-notice')).toHaveCount(0);
+  await expect(preview.locator('.cp-notice')).toContainText('版权所有。');
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
   await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
-  await page.getByLabel('作品著作權年份').fill('2027');
+  await expect(page.getByLabel('作品著作權年份')).toHaveAttribute('placeholder', '2027');
+  await expect(page.getByLabel('作品著作權年份')).toHaveValue('');
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
-  await page.getByLabel('版本首次出版年份').fill('2027');
+  await expect(page.getByLabel('版本首次出版年份')).toHaveAttribute('placeholder', '2027');
+  await expect(page.getByLabel('版本首次出版年份')).toHaveValue('');
   await page.getByRole('button', { name: '以法定出版者填入版本權利人欄位' }).click();
   await expect(preview.locator('.cp-notice')).toContainText('排印编排版权 © 2027');
   await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
@@ -104,7 +106,13 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
   await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
-  await expect(preview.locator('.cp-notice p')).toHaveCount(4);
+  const paragraphs = preview.locator('.cp-notice p');
+  await expect(paragraphs).toHaveCount(3);
+  await expect(paragraphs.nth(0)).toContainText('作品著作权 © 2027');
+  await expect(paragraphs.nth(0)).toContainText('排印编排版权 © 2027');
+  await expect(paragraphs.nth(0).locator('br')).toHaveCount(1);
+  await expect(paragraphs.nth(1)).toContainText('版权所有。');
+  await expect(paragraphs.nth(2)).toContainText('版权与授权：');
   await expect(preview.locator('.cp-notice')).toContainText('除适用法律允许或现有许可授权的使用外');
 
   const mode = page.getByLabel('版權聲明方式');
@@ -112,8 +120,10 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   const ccNotice = page.getByLabel('Creative Commons 聲明正文');
   const ccConfirmation = page.getByLabel('確認作品內容適用此 Creative Commons 授權');
   await expect(ccNotice).toHaveValue(/BY-NC-ND 4\.0/);
-  await expect(preview.locator('.cp-notice')).not.toContainText('BY-NC-ND 4.0');
+  await expect(preview.locator('.cp-notice')).toContainText('BY-NC-ND 4.0');
+  await expect(page.getByRole('status').filter({ hasText: '授權草稿預覽' })).toBeVisible();
   await ccConfirmation.check();
+  await expect(page.getByRole('status').filter({ hasText: '授權草稿預覽' })).toHaveCount(0);
   await expect(preview.locator('.cp-notice')).toContainText('BY-NC-ND 4.0');
   await page.getByLabel('Creative Commons 授權', { exact: true }).selectOption('CC0');
   await expect(ccNotice).toHaveValue(/publicdomain\/zero\/1\.0/);

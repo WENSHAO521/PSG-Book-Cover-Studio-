@@ -144,8 +144,16 @@ describe('EPUB 3', () => {
     const col = project.content.colophon;
     col.jurisdiction = 'HK';
     col.rights.editionHolder = 'Pending print rights holder';
+    col.rights.editionYear = '';
+    // An empty override now follows the publication date or current year.
+    expect(publishingOutputErrors(col, 'print')).toEqual([]);
+    // An explicitly invalid year still blocks print, but not EPUB.
+    col.rights.editionYear = 'invalid';
     expect(publishingOutputErrors(col, 'print')).toContain('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
     await expect(buildEpub({ project, interior: project.interior!, volume: 0 })).resolves.toHaveProperty('bytes');
+    // Clearing the override restores automatic year synchronization.
+    col.rights.editionYear = '';
+    expect(publishingOutputErrors(col, 'print')).toEqual([]);
   });
 
   it('rejects matching EPUB ISBNs across volumes regardless of separators', async () => {

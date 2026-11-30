@@ -235,7 +235,7 @@ describe('professional colophon settings', () => {
     expect(fullTitle(p.content)).not.toContain('獨立副書名');
     expect(t.notice).not.toContain('作品著作权 ©');
     col.rights.workHolder = '已確認權利人';
-    expect(colophonText(p).notice).not.toContain('作品著作权 ©');
+    expect(colophonText(p).notice).toContain('作品著作权 © 2027 已確認權利人');
     col.rights.workYear = '2027';
     col.rights.editionHolder = '版權頁出版者';
     col.rights.editionYear = '28';
@@ -256,6 +256,53 @@ describe('professional colophon settings', () => {
     expect(colophonText(p).notice).toContain('https://creativecommons.org/licenses/by-nc-sa/4.0/');
     expect(colophonText(p).notice).toContain('https://example.org/permissions');
     expect(colophonText(p).notice).not.toContain('版权所有。');
+  });
+
+  it('synchronizes automatic copyright years with publication date, preserves overrides and validates the resolved years', async () => {
+    const { defaultCopyrightYear, publishingOutputErrors, publishingIssues } = await import('../src/core/publishingRules');
+    const p = createProject('blank');
+    const col = p.content.colophon;
+    expect(defaultCopyrightYear(col, new Date(2031, 0, 1))).toBe('2031');
+    col.rights.workHolder = 'Example author';
+    col.rights.editionHolder = 'Example publisher';
+    col.date = '2027年1月';
+    expect(colophonText(p).notice).toContain('作品著作权 © 2027 Example author');
+    expect(colophonText(p).notice).toContain('排印编排版权 © 2027 Example publisher');
+    expect(publishingOutputErrors(col)).toEqual([]);
+    expect(publishingIssues(col)).toEqual([]);
+    col.rights.workYear = '1998';
+    col.date = '2028.2';
+    expect(colophonText(p).notice).toContain('作品著作权 © 1998 Example author');
+    expect(colophonText(p).notice).toContain('排印编排版权 © 2028 Example publisher');
+    const reopened = parseProject(serializeProject(p));
+    expect(colophonText(reopened).notice).toBe(colophonText(p).notice);
+    col.rights.workYear = 'invalid';
+    expect(publishingOutputErrors(col)).not.toEqual([]);
+    col.rights.workYear = '';
+    expect(colophonText(p).notice).toContain('作品著作权 © 2028 Example author');
+    expect(publishingOutputErrors(col)).toEqual([]);
+  });
+
+  it('shows standard terms without inventing ownership and previews unconfirmed CC only in the editor', async () => {
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const { publishingOutputErrors } = await import('../src/core/publishingRules');
+    const p = createProject('blank');
+    const col = p.content.colophon;
+    expect(colophonText(p).notice).toContain('版权所有。');
+    expect(colophonText(p).notice).not.toContain('©');
+    col.rights.mode = 'cc';
+    expect(colophonText(p).notice).not.toContain('BY-NC-ND');
+    expect(colophonBlockHTML(p, 0, true)).toContain('BY-NC-ND 4.0');
+    expect(colophonBlockHTML(p, 0)).not.toContain('BY-NC-ND');
+    expect(publishingOutputErrors(col)).not.toEqual([]);
+    col.rights.licenseConfirmed = true;
+    expect(colophonBlockHTML(p, 0, true)).toBe(colophonBlockHTML(p, 0));
+    col.rights.workHolder = 'Example author';
+    col.rights.workYear = '2027';
+    col.rights.editionHolder = 'Example publisher';
+    col.rights.editionYear = '2027';
+    expect(colophonBlockHTML(p, 0)).toContain('Example author<br>排印编排版权 © 2027 Example publisher');
+    expect(colophonText(p, 0, 'epub').notice).not.toContain('排印编排版权');
   });
 
   it('publishes only the confirmed, medium-specific public statement for a third-party item', async () => {

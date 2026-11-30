@@ -6,7 +6,7 @@ import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGE
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, copyrightRecordReady, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
@@ -21,11 +21,11 @@ export function ColophonBlock({ project, volume }: { project: Project; volume: n
 }
 
 /** 成品尺寸的版權頁（列印與「版權頁」頁面的預覽）。 */
-export function ColophonSheet({ project, volume }: { project: Project; volume: number }) {
+export function ColophonSheet({ project, volume, draftPreview = false }: { project: Project; volume: number; draftPreview?: boolean }) {
   const spec = bookOf(project, volume).block;
   return (
     <div className="cp-page" style={{ width: `${spec.trimWidth}mm`, height: `${spec.trimHeight}mm` }}
-      dangerouslySetInnerHTML={{ __html: colophonBlockHTML(project, volume) }} />
+      dangerouslySetInnerHTML={{ __html: colophonBlockHTML(project, volume, draftPreview) }} />
   );
 }
 
@@ -44,6 +44,12 @@ export function useColophonActions(project: Project, volume: number) {
   const [copied, setCopied] = useState(false);
   const text = colophonText(project, volume);
   const copy = async () => {
+    const errors = publishingOutputErrors(project.content.colophon);
+    if (errors.length) {
+      setCopied(false);
+      window.alert(errors.join('\n'));
+      return;
+    }
     try {
       await navigator.clipboard.writeText(colophonPlain(text));
       setCopied(true);
@@ -117,7 +123,9 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
-  const overflow = useColophonOverflow(project, volume);
+  const overflow = useColophonOverflow(project, volume, true, true);
+  const { jurisdiction, rights } = project.content.colophon;
+  const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
   // 從出版交付中心過來時直接列印
   useEffect(() => {
     if (takeAction('colophon-print')) void print();
@@ -146,7 +154,8 @@ export function ColophonStudio({ project }: { project: Project }) {
             </p>
           </div>
           <aside className="cp-preview" aria-label="版權頁預覽">
-            <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} /></div>
+            {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
+            <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} draftPreview /></div>
             {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
             <ColophonButtons project={project} volume={volume} />
           </aside>
@@ -157,18 +166,18 @@ export function ColophonStudio({ project }: { project: Project }) {
   );
 }
 
-export function useColophonOverflow(project: Project, volume: number, enabled = true): boolean {
+export function useColophonOverflow(project: Project, volume: number, enabled = true, draftPreview = false): boolean {
   const [fit, setFit] = useState<{ project: Project; volume: number; overflow: boolean }>();
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     const measure = () => {
-      if (active) setFit({ project, volume, overflow: colophonOverflows(project, volume) });
+      if (active) setFit({ project, volume, overflow: colophonOverflows(project, volume, draftPreview) });
     };
     measure();
-    void loadColophonFonts(project, volume).catch(() => undefined).then(measure);
+    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined).then(measure);
     return () => { active = false; };
-  }, [project, volume, enabled]);
+  }, [project, volume, enabled, draftPreview]);
   return enabled && fit?.project === project && fit.volume === volume && fit.overflow;
 }
 
@@ -235,7 +244,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const { catalog, rights, layout } = col;
   const { profile, sources } = publicationRules(col.jurisdiction);
   const legacy = col.jurisdiction === 'legacy';
-  const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '版本排印編排版權';
+  const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '排印編排版權';
   const issues = publishingIssues(col);
   const [professional, setProfessional] = useState(false);
   const auto = copyrightDefaults(project);
@@ -396,34 +405,34 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
         <div className="field-pair">
-          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={legacy ? auto.year : "YYYY"} hint={legacy ? autoHint(rights.workYear, auto.year) : "依權利資料填寫年份。"} onChange={(value) => setRights('workYear', value)} />
-          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人與四位數年份後，預覽會自動顯示作品版權。" />
+          <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={rights.workYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('workYear', value)} />
+          <TextInput name="colophon.rights.workHolder" label="作品著作權人" value={rights.workHolder} onChange={(value) => setRights('workHolder', value)} hint="填寫權利人後，預覽會依自動或人工設定的年份顯示作品版權。" />
         </div>
         {authors && <button type="button" className="btn btn-outline btn-sm" onClick={() => setRights('workHolder', authors)}>以作者名單填入權利人欄位</button>}
         {(legacy || profile?.edition) && <>
         <div className="field-pair">
-          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={legacy ? auto.year : "YYYY"} hint={legacy ? autoHint(rights.editionYear, auto.year) : "僅在本版本適用此項權利時填寫。"} onChange={(value) => setRights('editionYear', value)} />
+          <TextInput name="colophon.rights.editionYear" label="版本首次出版年份" value={rights.editionYear} placeholder={auto.year} hint={rights.editionYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動帶入：' + auto.year + '（出版年月優先，未填則使用當前年份）'} onChange={(value) => setRights('editionYear', value)} />
           <TextInput name="colophon.rights.editionHolder" label={editionTerm + '持有人'} value={rights.editionHolder} placeholder={legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : undefined}
             hint={autoHint(rights.editionHolder, legacy && rights.editionUsesPublisher ? rights.publisher || auto.publisher : '')} onChange={(value) => setRights('editionHolder', value)} />
         </div>
         {!legacy && auto.publisher && <button type="button" className="btn btn-outline btn-sm"
           onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
         {legacy && <label className="toggle toggle-field">
-          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有版本排印編排版權</span>
+          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
-          hint={legacy || copyrightRecordReady(rights.workHolder, rights.workYear)
+          hint={legacy || copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))
             ? '聲明隨出版物語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
-            : '填寫作品權利人與四位數版權年份後，這段條款會出現在右側版權頁預覽。'}>
+            : '標準條款已顯示；填妥權利人即可使用自動年份生成作品版權行。'}>
           {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(col.language)}
             lang={col.language} aria-describedby={id + '-hint'} />}
         </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
         {rights.mode === 'cc' && <Field name="colophon.rights.ccStatement" label="Creative Commons 聲明正文"
-          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '確認授權適用後，這段條款會出現在版權頁。'}>
+          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '右側顯示授權草稿；確認授權適用後才可正式輸出。'}>
           {(id) => <textarea id={id} className="input" rows={5} readOnly value={creativeCommonsStatement(col.language, rights.cc)}
             lang={col.language} aria-describedby={id + '-hint'} />}
         </Field>}
