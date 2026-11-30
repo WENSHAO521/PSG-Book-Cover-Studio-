@@ -638,7 +638,7 @@ function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
   return false;
 }
 
-interface Slice { html: string; noteIds: string[] }
+interface Slice { html: string; noteIds: string[]; boxGroup?: number }
 
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
@@ -685,6 +685,20 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  // Track actual authored box groups, not their display names. Repeated
+  // headings are pagination metadata and never become manuscript text.
+  const boxGroups = new Map<Block,{id:number;label:string;title:string}>();
+  const lastBoxPage = new Map<number,PageData>();
+  let activeBox: {id:number;label:string;title:string} | undefined;
+  let boxSequence = 0;
+  for(const block of c.blocks){
+    if(block.type!=='para'||!block.box)continue;
+    if(block.box.first){
+      activeBox={id:++boxSequence,label:block.box.label??block.box.word,title:runsText((block.box.title??[]).filter(run=>!run.fn&&!run.ix))};
+    }
+    if(activeBox&&block.role!=='blank')boxGroups.set(block,activeBox);
+    if(block.box.last)activeBox=undefined;
+  }
   if (m.verticalGrid && !m.verticalGrid.ok) warnings.push('「'+c.title+'」直排行盒網格空間不足；保留原有直排。');
   if (m.modularGrid && !m.modularGrid.ok) warnings.push(`「${c.title}」十二欄模組空間不足（${m.modularGrid.reason}）；使用等寬雙欄。`);
   if (m.asymmetricGrid && !m.asymmetricGrid.ok) warnings.push(`「${c.title}」不等寬雙欄空間不足（${m.asymmetricGrid.reason}）；使用等寬雙欄。`);
@@ -858,6 +872,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       page.notes.push(...notes);
+      if(s.boxGroup!==undefined)lastBoxPage.set(s.boxGroup,page);
       commitNotes(s.noteIds,plans);
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
         warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比欄寬寬，超出部分會被裁切；請用 aligned 等環境拆成多行${cols > 1 ? '，或改為單欄' : ''}`);
@@ -890,7 +905,19 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
 
   const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean): Slice => {
     const ids = blockNoteIds(b, from, to);
-    return { html: blockHTML(b, ctxFor(ids), from, to, cont, split), noteIds: ids };
+    let html=blockHTML(b,ctxFor(ids),from,to,cont,split);
+    const group=boxGroups.get(b);
+    if(group){
+      const previous=lastBoxPage.get(group.id);
+      if(previous&&previous!==page&&!(b.type==='para'&&b.box?.first&&from===0&&!cont)){
+        const suffix=en?' (continued)':layout.script==='tc'?'（續）':'（续）';
+        const heading=group.label+(group.title?' · '+group.title:'')+suffix;
+        // Insert in the fragment itself, so probes and committed markup
+        // use identical geometry; never duplicate title notes or anchors.
+        html=html.replace(/^<p[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
+      }
+    }
+    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
