@@ -162,17 +162,17 @@
 
 /* 目錄 */
 .ip-toc { display: flex; align-items: baseline; gap: 0.35em; margin: 0; text-indent: 0; line-height: 1.85; }
-.ip-toc.l1 { margin-top: 0.45em; font-family: var(--f-head); font-weight: 700; }
+.ip-toc.l1 { margin-top: 0.45em; font-family: var(--f-head); font-weight: 400; }
 .ip-frame > .ip-toc.l1:first-child { margin-top: 0; }
 .ip-toc.l2 { padding-left: 2em; }
 .ip-toc.l3 { padding-left: 4em; font-size: 0.92em; }
-.ip-toc-vol { margin-top: 1.1em; font-family: var(--f-head); font-weight: 700; font-size: 1.12em; letter-spacing: 0.08em; border-bottom: 0.4pt solid currentColor; padding-bottom: 0.15em; }
+.ip-toc-vol { margin-top: 1.1em; font-family: var(--f-head); font-weight: 700; font-size: 1.12em; letter-spacing: 0.08em; padding-bottom: 0.15em; }
 .ip-frame > .ip-toc-vol:first-child { margin-top: 0; }
 .ip-toc-vol + .ip-toc.l1 { margin-top: 0.35em; }
 .ip-toc-n { flex: none; margin-right: 0.35em; }
 .ip-toc-t { flex: 0 1 auto; min-width: 0; }
 .ip-toc-d { flex: 1 1 0; min-width: 1.5em; align-self: baseline; height: 0.2em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) left center / 0.5em 0.2em repeat-x; opacity: 0.7; }
-.ip-toc-p { flex: none; min-width: 1.5em; text-align: right; font-variant-numeric: tabular-nums; }
+.ip-toc-p { flex: none; font-weight: 400; min-width: 1.5em; text-align: right; font-variant-numeric: tabular-nums; }
 
 /* ============ 模板 ============ */
 
@@ -717,7 +717,7 @@
 .ip-book.is-vertical .ip-toc.l1 { margin: 0; margin-block-start: 0.45em; }
 .ip-book.is-vertical .ip-toc.l2 { padding: 0; padding-inline-start: 2em; }
 .ip-book.is-vertical .ip-toc.l3 { padding: 0; padding-inline-start: 4em; }
-.ip-book.is-vertical .ip-toc-vol { margin: 0; margin-block-start: 1.1em; margin-block-end: 0.35em; padding: 0; padding-block-end: 0.3em; border: 0; border-block-end: 0.4pt solid currentColor; }
+.ip-book.is-vertical .ip-toc-vol { margin: 0; margin-block-start: 1.1em; margin-block-end: 0.35em; padding: 0; padding-block-end: 0.3em; border: 0; }
 .ip-book.is-vertical .ip-frame > .ip-toc-vol:first-child { margin-block-start: 0; }
 .ip-book.is-vertical .ip-toc-n { margin: 0; margin-inline-end: 0.35em; }
 .ip-book.is-vertical .ip-toc-d { align-self: stretch; width: auto; height: auto; min-width: 0; min-height: 1.5em; background: radial-gradient(circle, currentColor 0.06em, transparent 0.075em) center top / 0.2em 0.5em repeat-y; }
@@ -822,7 +822,7 @@
 .ip-book.is-vertical.part-top .ip-chead.kind-part { padding-inline-start: 3em; }
 .ip-book.is-vertical.part-half .ip-chead.kind-part { padding-inline-start: 2em; padding-inline-end: 2em; margin-inline-end: 4mm; border-inline-end: var(--hair) solid var(--ink); }
 .ip-toc.is-part { margin-top: 0.9em; font-family: var(--f-head); font-weight: 900; letter-spacing: 0.1em; }
-.ip-toc.is-part .ip-toc-p { font-weight: 600; letter-spacing: normal; }
+.ip-toc.is-part .ip-toc-p { font-weight: 400; letter-spacing: normal; }
 .ip-frame > .ip-toc.is-part:first-child { margin-top: 0; }
 /* 編之下的章節縮排一級；書前、書後資料與編同級 */
 .ip-toc.in-part.l1 { padding-left: 2em; }
@@ -986,12 +986,9 @@
 /* Top-outer folio shares the head band: retain centered heads to avoid overlap. */
 .ip-book.psg-design-r2.folio-top-outer .kind-body > .ip-rh { justify-content: center !important; }
 .ip-book.psg-design-r2:is(.ed-toc-grid,.ed-toc-quiet,.ed-toc-chart) :is(.kind-toc,.kind-toc-first) .ip-toc-d { background: none; border-block-end: .35pt dotted currentColor; opacity: .65; }
-.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-d { border-block-end-style: solid; }
 .ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc-d { opacity: .4; }
-.ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-bottom: 0.35pt solid currentColor; }
 .ip-book.psg-design-r2.ed-toc-grid :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
 .ip-book.psg-design-r2.ed-toc-quiet :is(.kind-toc,.kind-toc-first) .ip-toc { line-height: 2; }
-.ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: 0.4pt solid currentColor; padding-block-start: 0.35em; }
 .ip-book.psg-design-r2.ed-toc-chart :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: 3em; }
 
 /* Version 2 marginal notes: same in-flow grid for the measuring and output DOMs.
@@ -1228,13 +1225,17 @@
 
 /* R6: two levels of contents retain visible locators, even for part headings.
  * Scope travels with every entry, including continuation leaves. */
-.ip-toc-t { overflow-wrap: anywhere; }
+.ip-toc-t { overflow-wrap: anywhere; word-break: normal; line-break: strict; text-align: start; }
+.ip-book:not(.is-vertical) .ip-toc-p { min-width: 2.6em; text-align: end; }
+/* Contents headings are independent of chapter-opening decoration. */
+.ip-book:not(.is-vertical) .ip-chead.kind-toc { border: 0; margin: 0; padding: 10mm 0 7mm; text-align: center; background: none; box-shadow: none; }
+.ip-book:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle { border: 0; padding: 0; margin: 0; min-width: 0; font-size: 1.65em; font-weight: 700; letter-spacing: .08em; }
+.ip-book .ip-chead.kind-toc .ip-corn { display: none; }
 .ip-toc-p { white-space: nowrap; }
 .ip-toc[data-toc-scope="set"].is-part { font-size: 1.06em; }
-.ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 600; }
+.ip-toc[data-toc-scope="set"].in-part.l1 { font-weight: 400; }
 .ip-toc[data-toc-scope="volume"].l2,
 .ip-toc[data-toc-scope="volume"].l3 { font-weight: 400; }
-.ip-toc-vol.is-current { border-block-end-width: .8pt; }
 .ip-book:not(.is-vertical) .ip-toc[data-toc-scope="set"] .ip-toc-p { min-width: 2.6em; }
 
 /* R6.2: master-specific contents layout, with real folios and visible
@@ -1250,7 +1251,7 @@
 }
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc.is-part {
   margin-block-start: var(--et-part-gap);
-  font-weight: 800;
+  font-weight: 700;
   letter-spacing: .04em;
 }
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-frame > .ip-toc:first-child { margin-block-start: 0; }
@@ -1262,17 +1263,14 @@
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-p { min-width: var(--et-folio-width); }
 .ip-book.psg-toc-r6.psg-design-r2 :is(.kind-toc,.kind-toc-first) .ip-toc-d {
   background: none;
-  border-block-end: .35pt var(--et-leader) currentColor;
+  border-block-end: .35pt dotted currentColor;
   opacity: .72;
   min-width: .75em;
 }
 .ip-book.psg-toc-r6.et-quiet .ip-toc-d { opacity: .5; }
 .ip-book.psg-toc-r6.et-num-aligned .ip-toc-n { min-width: 3em; font-variant-numeric: tabular-nums; }
-.ip-book.psg-toc-r6.et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 700; }
-.ip-book.psg-toc-r6.psg-design-r2.et-chapter-rule :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-end: .35pt solid currentColor; }
-.ip-book.psg-toc-r6.psg-design-r2.et-section-rule :is(.kind-toc,.kind-toc-first) .ip-toc.l1 { border-block-start: .5pt solid currentColor; padding-block-start: .25em; }
-.ip-book.psg-toc-r6.psg-design-r2.et-catalogue :is(.kind-toc,.kind-toc-first) .ip-toc.is-part { border-block: .5pt solid currentColor; padding-block: .25em; }
-.ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 600; }
+.ip-book.psg-toc-r6.et-aligned .ip-toc.l1 .ip-toc-p { font-weight: 400; }
+.ip-book.psg-toc-r6.et-catalogue .ip-toc.l1:not(.is-part) .ip-toc-t { font-weight: 400; }
 
 /* R6.3 print title leaves: series typography and logical spacing. */
 .ip-book:not(.is-vertical) .ip-title { min-height: 0; padding-top: 0; padding-block-start: 12%; }
