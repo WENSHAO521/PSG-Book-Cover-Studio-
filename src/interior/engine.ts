@@ -17,7 +17,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
-import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect } from './masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
@@ -131,6 +131,11 @@ export function modularGrid(layout: InteriorLayout, size: PageSize) {
     outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
     minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
   }, spec.gutter ?? 6, [8, 4]);
+}
+
+/** Pilot masters: synchronize body line-box starts, without altering font metrics. */
+export function baselineEnabled(layout: InteriorLayout): boolean {
+  return !isVertical(layout) && (layout.template === 'psg-xueyuan' || layout.template === 'psg-international');
 }
 
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
@@ -489,6 +494,7 @@ export class Measurer {
   readonly caseGrid: ReturnType<typeof caseGrid>;
   readonly asymmetricGrid: ReturnType<typeof asymmetricGrid>;
   readonly modularGrid: ReturnType<typeof modularGrid>;
+  readonly baseline: boolean;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
@@ -496,6 +502,7 @@ export class Measurer {
     this.caseGrid = caseGrid(layout, size);
     this.asymmetricGrid = asymmetricGrid(layout, size);
     this.modularGrid = modularGrid(layout, size);
+    this.baseline = baselineEnabled(layout);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -533,7 +540,18 @@ export class Measurer {
   append(parent: HTMLElement, html: string): HTMLElement | null {
     if (!html) return null;
     parent.insertAdjacentHTML('beforeend', html);
-    return parent.lastElementChild as HTMLElement;
+    const element = parent.lastElementChild as HTMLElement;
+    if (this.baseline && this.page.classList.contains('kind-body') && parent.classList.contains('ip-frame')) {
+      const body = this.page.querySelector<HTMLElement>('.ip-body')!;
+      const offset = element.getBoundingClientRect().top - body.getBoundingClientRect().top;
+      const advance = baselineAdvance(offset, this.lineH);
+      if (advance > 0) {
+        const margin = parseFloat(getComputedStyle(element).marginTop) || 0;
+        element.style.setProperty('margin-top', `${(margin + advance).toFixed(4)}px`, 'important');
+        element.dataset.baselineAdvance = advance.toFixed(4);
+      }
+    }
+    return element;
   }
 
   marginNotesFit(): boolean {
@@ -741,7 +759,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       warnings.push(`「${c.title}」第 ${pages.length} 頁旁註過長，改用頁下注；長注續排尚未支援。`);
     }
     if (force || m.fits(fi)) {
-      page.frames[fi]!.push(s.html);
+      page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
       page.notes.push(...notes);
       commitNotes(s.noteIds);
       if (s.html.includes('--mw:') && el && mathOverflow(el, m.frames[fi]!)) {
