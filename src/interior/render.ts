@@ -392,6 +392,7 @@ export function blockUnits(b: Block): number {
 }
 
 export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
+  if (b.type === 'parallel') return [...noteIds(b.left), ...noteIds(b.right)];
   if (b.type === 'para') return noteIds(sliceRuns(b.runs, from, to));
   if (b.type === 'table') {
     const ids = from === 0 ? noteIds(b.caption) : [];
@@ -410,6 +411,11 @@ export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
  */
 export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
   switch (b.type) {
+    case 'parallel': {
+      const labels = ctx.en ? ['Source','Translation'] : ctx.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
+      return '<div class="ip-parallel-pair">' + [b.left,b.right].map((runs,i) =>
+        '<section class="ip-parallel-side"><p class="ip-parallel-label">' + labels[i] + '</p><p class="ip-parallel-text">' + runsHTML(runs,ctx.label,ctx.vertical,ctx.deco) + '</p></section>').join('') + '</div>';
+    }
     case 'math':
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
