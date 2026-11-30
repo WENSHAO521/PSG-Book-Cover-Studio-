@@ -10,6 +10,7 @@ import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
 import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
+import { approvedArtworkFor } from './approvedArtwork';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -121,13 +122,16 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
   const custom = set?.mode === 'custom' && image;
+  const approved = custom ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
   const inner = custom
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
-    : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
+    : approved
+      ? `<img src="${escAttr(approved.url)}" alt="" data-source-object="${approved.candidate.objectId}" style="width:100%;height:100%;display:block;object-fit:${approved.candidate.fit}">`
+      : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {
@@ -254,6 +258,12 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
   const html = layoutDeco(id, num, label).map((p) => (typeof p === 'string' ? p : slotHTML(p, set, image))).join('');
   return `<div class="psg-deco k-${L.kind}" aria-hidden="true">${html}</div>`;
 }
+
+/** Approved source for the default opening, if a locally reviewed image exists. */
+export const approvedOpeningArtwork = (id: string) => {
+  const slot = openingOf(id)?.art;
+  return slot ? approvedArtworkFor(slot) : undefined;
+};
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
 export function openingArtFrame(id: string, page: { width: number; height: number }, scale = 100): { w: number; h: number } | undefined {
