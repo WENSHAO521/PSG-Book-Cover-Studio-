@@ -1130,6 +1130,18 @@
 .ip-box-catalogue-entry.is-box-first { border-block-start: 1pt solid currentColor; }
 .ip-box-catalogue-entry .ip-box-l { font-variant-numeric: tabular-nums; }
 .ip-box-legal-provision .ip-box-l, .ip-box-judgment .ip-box-l, .ip-box-apparatus .ip-box-l { color: inherit; }
+/* 規劃原文：照錄的長篇原文，常跨頁。只用左線標出起訖，不鋪底色；名稱與標題自成一行。 */
+.ip-box-plan-text { font-family: var(--f-kai); font-size: .94em; border-inline-start: 1pt solid var(--accent); padding-inline: 1em 0; }
+.ip-box-plan-text.is-box-first { padding-block-start: 0; }
+.ip-box-plan-text .ip-box-l { font-size: 1.1em; }
+.ip-box-plan-text .ip-box-t { font-size: 1.1em; }
+.ip-box-plan-text .ip-box-t::before { content: none; }
+.ip-box-plan-text .ip-box-t::after, .ip-box-plan-text .ip-box-l:not(:has(+ .ip-box-t))::after { content: "\A"; white-space: pre; }
+.ip-box-plan-text.is-src-line { font-family: var(--f-head); font-weight: 700; font-size: .88em; text-indent: 0; margin-block-start: .5em; }
+.ip-box-plan-text.is-src-gap { text-align: center; text-indent: 0; }
+.ip-box-plan-text.is-src-note { font-family: var(--f-body); font-size: .84em; text-indent: 0; margin-block-start: .4em; padding-block-start: .35em; background: linear-gradient(currentColor, currentColor) no-repeat 1em 0 / 4em var(--hair); }
+/* 論點句：全書的核心判斷，短，版式醒目；稿件裡的整段粗體改由框表現。 */
+.ip-box-thesis { background: var(--box-bg); padding: .7em 1.2em; text-indent: 0; font-family: var(--f-head); }
 
 /* R5 structured text tables: source-defined order, wrapping and stable
  * column ratios on every continuation. Ordinary tables remain unchanged. */

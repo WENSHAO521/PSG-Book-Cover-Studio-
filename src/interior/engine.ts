@@ -1183,7 +1183,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (tryPlace(whole)) return;
       // Keep a bibliography entry intact when it can fit an ordinary fresh
       // frame. Very long entries still use the ordinary lossless splitter.
-      if(!cont && b.type==='para' && b.role==='ref' && !frameEmpty() && !blockNoteIds(b).length && measureHeight(whole).height <= m.bodySize-m.lineH){
+      // 論點句同樣不拆開，整框移到下一欄。
+      if(!cont && b.type==='para' && (b.role==='ref'||b.box?.kind==='thesis') && !frameEmpty() && !blockNoteIds(b).length && measureHeight(whole).height <= m.bodySize-m.lineH){
         nextFrame();
         if(tryPlace(sliceOf(b,from,n,cont,false)))return;
       }

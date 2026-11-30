@@ -8,3 +8,6 @@ dist/
 test-results/
 playwright-report/
 *.tsbuildinfo
+
+# 本機試排用的作者稿件，不進版本庫
+design/interior/_local/

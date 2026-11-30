@@ -47,10 +47,16 @@
 .psg-v3.tpl-psg-shuyuan .ip-epigraph { margin-left: 30%; color: var(--accent); }
 .psg-v3.tpl-psg-shuyuan .ip-center { font-family: var(--f-kai); font-size: 1.05em; letter-spacing: .15em; }
 /* 方框作「按語」：楷體、上下石色細線 */
-.psg-v3.tpl-psg-shuyuan .ip-box { background: none; font-family: var(--f-kai); border-top: .5pt solid var(--stone); border-bottom: .5pt solid var(--stone); padding-inline: 1em; }
+.psg-v3.tpl-psg-shuyuan .ip-box { background: none; font-family: var(--f-kai); padding-inline: 1em; }
+.psg-v3.tpl-psg-shuyuan .ip-box.is-box-first { border-top: .5pt solid var(--stone); }
+.psg-v3.tpl-psg-shuyuan .ip-box.is-box-last { border-bottom: .5pt solid var(--stone); }
 .psg-v3.tpl-psg-shuyuan .ip-box-l { color: var(--accent); font-family: var(--f-kai); }
 .psg-v3.tpl-psg-shuyuan .ip-box-l::before { content: "〔"; } .psg-v3.tpl-psg-shuyuan .ip-box-l::after { content: "〕"; }
 .psg-v3.tpl-psg-shuyuan .ip-box-t { font-family: var(--f-kai); }
+/* 規劃原文：左側石色雙線如書院抄本的行界；論點句：內外兩重細框，如匾額題字 */
+.psg-v3.tpl-psg-shuyuan .ip-box-plan-text { border: 0; border-left: 2pt double var(--stone); padding-left: 1.2em; color: #3b332a; }
+.psg-v3.tpl-psg-shuyuan .ip-box-plan-text.is-src-line { font-family: var(--f-kai); color: var(--accent); }
+.psg-v3.tpl-psg-shuyuan .ip-box-thesis { border: .5pt solid var(--stone); outline: .5pt solid var(--stone); outline-offset: -1.3mm; padding: 1.1em 1.7em; margin-block: 1.1em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.9; color: var(--ink); }
 /* 注釋：比一般書大、左側整欄石色線 */
 .psg-v3.tpl-psg-shuyuan .ip-notes { font-size: .84em; line-height: 1.6; }
 .psg-v3.tpl-psg-shuyuan .ip-notes::before { width: 100%; border-top: .4pt solid var(--stone); }

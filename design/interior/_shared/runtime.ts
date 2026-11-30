@@ -68,17 +68,28 @@ function view() {
 
 const kindLabel: Record<string, string> = { opening: '章首', body: '正文', toc: '目錄', 'toc-first': '目錄', blank: '空白頁', title: '書名頁', colophon: '版權頁', index: '索引', 'index-first': '索引' };
 let ticket = 0;
+let ownCache: Promise<{ md: string; script: 'sc' | 'tc' } | undefined> | undefined;
+function ownChapter() {
+  const url = query.get('md');
+  if (!url || !url.startsWith('/')) return Promise.resolve(undefined);
+  return (ownCache ??= fetch(url).then((r) => (r.ok ? r.text() : Promise.reject(new Error(r.statusText)))).then((md) => ({
+    md: md.replace(/!\[([^\]]*)\]\([^)]+\)/g, `![$1](${SAMPLE_FIGURE}){width=82%}`),
+    script: (query.get('script') === 'tc' ? 'tc' : /[们这说为发]/.test(md) ? 'sc' : 'tc') as 'sc' | 'tc',
+  })));
+}
 
 async function render() {
   const mine = ++ticket;
   delete document.body.dataset.ready;
   status.textContent = '排版中…';
-  const layout = layoutFor(id, 'tc');
+  // ?md=<同源網址>：改排作者自己的一章（例如 /@fs/… 的本機檔案），圖片暫以示例圖代替
+  const own = await ownChapter();
+  const layout = layoutFor(id, own?.script ?? 'tc');
   if (box('vertical').checked) layout.direction = 'vertical';
   if (box('noart').checked) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
   const size = { width: spec.trim[0], height: spec.trim[1] };
   const images = [{ id: 'design-figure', name: SAMPLE_FIGURE, src: SAMPLE_FIGURE_SRC, width: 1800, height: 1000 }];
-  const chapters = [
+  const chapters = own ? [createChapter(own.md, 0, 'body')] : [
     createChapter(SAMPLE_PREFACE, 0, 'front'),
     createChapter(SAMPLE_PART, 0, 'body'),
     createChapter(SAMPLE_CH1, 0, 'body'),

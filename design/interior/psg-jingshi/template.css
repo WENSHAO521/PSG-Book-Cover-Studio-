@@ -56,6 +56,12 @@
 .psg-v3.tpl-psg-jingshi .ip-box { --box-bg: color-mix(in srgb, var(--accent) 7%, #fff); background: var(--box-bg); font-family: var(--f-sans); font-size: .95em; }
 .psg-v3.tpl-psg-jingshi .ip-box-l { color: #fff; background: var(--accent); padding: 0 .4em; font-family: var(--f-sans); }
 .psg-v3.tpl-psg-jingshi .ip-box-t { font-family: var(--f-sans); }
+/* 規劃原文：不鋪底，灰色粗邊條＋紅色名稱標籤；論點句：黑色粗頂線、灰底、黑體加大 */
+.psg-v3.tpl-psg-jingshi .ip-box-plan-text { background: none; border-left: 3pt solid var(--grey); padding-left: 1.1em; font-family: var(--f-body); font-size: .92em; color: #2b2b2b; }
+.psg-v3.tpl-psg-jingshi .ip-box-plan-text.is-src-line { font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-jingshi .ip-box-plan-text.is-src-note { font-family: var(--f-sans); color: var(--soft); }
+.psg-v3.tpl-psg-jingshi .ip-box-thesis { background: var(--grey); border-top: 3pt solid var(--ink); padding: .8em 1.2em .9em; margin-block: 1.1em; font-family: var(--f-sans); font-weight: 500; font-size: 1.08em; line-height: 1.75; }
+.psg-v3.tpl-psg-jingshi .ip-box-thesis::before { content: ""; display: block; width: 2.4em; height: 3pt; background: var(--accent); margin: -.8em 0 .7em; }
 .psg-v3.tpl-psg-jingshi .ip-tbl { font-family: var(--f-sans); }
 .psg-v3.tpl-psg-jingshi .ip-tbl th { background: var(--grey); }
 .psg-v3.tpl-psg-jingshi .ip-tbl table { border-top: 1.5pt solid var(--ink); border-bottom: .8pt solid var(--ink); }

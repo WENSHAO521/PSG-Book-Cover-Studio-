@@ -64,6 +64,11 @@
 .psg-v3.tpl-psg-wenheng .ip-box { --box-bg: none; background: none; border-left: .8pt solid var(--zhu); padding-left: 1em; }
 .psg-v3.tpl-psg-wenheng .ip-box-l { color: var(--zhu); font-family: var(--f-body); }
 .psg-v3.tpl-psg-wenheng .ip-box-t { font-family: var(--f-body); }
+/* 規劃原文：楷體照錄，朱色細線標起訖，不鋪底；論點句：朱色上下雙線，取消整段粗體 */
+.psg-v3.tpl-psg-wenheng .ip-box-plan-text { font-family: var(--f-kai); color: #3a362f; border-left-width: .5pt; padding-left: 1.2em; }
+.psg-v3.tpl-psg-wenheng .ip-box-plan-text.is-src-line { font-family: var(--f-body); color: var(--zhu); }
+.psg-v3.tpl-psg-wenheng .ip-box-plan-text.is-src-gap { color: var(--zhu); letter-spacing: .3em; }
+.psg-v3.tpl-psg-wenheng .ip-box-thesis { border: 0; border-block: 2.4pt double var(--zhu); padding: .9em 1.6em; margin-block: 1em; font-family: var(--f-body); font-size: 1.06em; line-height: 1.85; text-align: justify; }
 
 /* ── 圖表：三線表、圖說宋體，圖表號朱色 ── */
 .psg-v3.tpl-psg-wenheng .ip-cl { color: var(--zhu); }
