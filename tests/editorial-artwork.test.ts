@@ -12,13 +12,13 @@ describe('R2 hybrid artwork', () => {
     ['psg-celue', 'css'], ['psg-modern-academic', 'css'], ['psg-zonghe', 'css'],
     ['psg-moxing', 'svg'], ['psg-creative-arts', 'svg'],
     ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'svg'], ['psg-cangshu', 'svg'],
-    ['psg-wenheng','svg'], ['psg-shuyuan','svg'], ['psg-jinshi','svg'],
-    ['psg-gezhi','svg'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
+    ['psg-wenheng','svg'], ['psg-shuyuan','css'], ['psg-jinshi','svg'],
+    ['psg-gezhi','svg'], ['psg-boya-research','svg'], ['psg-xueyuan','css'],
     ['psg-qingxu','css'], ['psg-modian','css'], ['psg-yaji','css'], ['psg-fengwu','svg'],
-    ['psg-boya-humanities','css'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
-    ['psg-hexu','css'], ['psg-dongya','css'], ['psg-chosonhak','svg'],
+    ['psg-boya-humanities','css'], ['psg-shiyi','svg'], ['psg-shilun','css'],
+    ['psg-hexu','css'], ['psg-dongya','css'], ['psg-chosonhak','css'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
-    ['psg-ink-landscape','css'], ['psg-huizhou','svg'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
+    ['psg-ink-landscape','css'], ['psg-huizhou','css'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
     const html = openingDecoHTML(id, 1, '第一章');
     expect(html).toContain('data-medium="' + medium + '"');
@@ -39,8 +39,8 @@ describe('R7.1 classic opening assets',()=>{
   it('keeps seven distinct illustrated compositions and one typographic opening',()=>{
     const ids=['psg-wenheng','psg-yunzhang','psg-shuyuan','psg-jinshi','psg-gezhi','psg-boya-research','psg-xueyuan'];
     const markup=ids.map(id=>openingDecoHTML(id,1,'第一章'));
-    expect(new Set(markup.map(s=>s.match(/<svg[\s\S]*?<\/svg>/)?.[0])).size).toBe(7);
-    for(const html of markup){expect(html).toContain('data-medium="svg"');expect(html).not.toContain('<image ');}
+    expect(new Set(ids.map(id=>ARTWORK_PILOTS[openingOf(id)!.art!]!.render())).size).toBe(7);
+    for(const html of markup){expect(html).toMatch(/data-medium="(?:css|svg)"/);expect(html).not.toContain('<image ');}
     expect(openingDecoHTML('psg-jingshi',1,'第一章')).toContain('psg-num');
     expect(openingDecoHTML('psg-jingshi',1,'第一章')).not.toContain('psg-art');
   });
@@ -104,5 +104,14 @@ it('keeps the migrated cultural plates entirely HTML/CSS, without embedded SVG o
     expect(art.medium,id).toBe('css');
     expect(art.render(),id).toContain('ed-artwork');
     expect(art.render(),id).not.toMatch(/<svg|<img|<canvas|url\s*\(/i);
+  }
+});
+
+it('keeps the five architectural plates native HTML and CSS',()=>{
+  for(const id of ["shuyuan","xueyuan","shilun","chosonhak","huizhou"]){
+    const plate=ARTWORK_PILOTS[openingOf('psg-'+id)!.art!]!;
+    expect(plate.medium,id).toBe('css');
+    expect(plate.render(),id).toContain('ed-artwork');
+    expect(plate.render(),id).not.toMatch(/<svg|<img|<canvas|url\s*\(/i);
   }
 });
