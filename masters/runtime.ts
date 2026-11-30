@@ -80,7 +80,7 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
     card.className = 'proof-page';
     const label = document.createElement('div');
     label.className = 'proof-page-label';
-    label.textContent = (p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
+    label.textContent = (p.noteContinuation ? '續注頁' : p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
     card.append(label);
     card.insertAdjacentHTML('beforeend', pageHTML(p, index));
     if ((p.facing === 'source' && pages[index + 1]?.facing === 'translation') || (p.spread === 'left' && pages[index + 1]?.spread === 'right')) {
