@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/interior/masters/catalog';
 import { SPECS } from '../src/interior/masters/specs';
-import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
 
 const input: EditorialGridInput = {
   width: 170, height: 240, margins: { t: 20, b: 25, i: 22, o: 18 },
@@ -141,5 +141,21 @@ describe('continuous spread image geometry', () => {
     expect(narrow.height).toBeCloseTo(60);
     expect(narrow.left).toBeCloseTo(56);
     expect(spreadImageGeometry(140,60,{width:0,height:1000})).toBeUndefined();
+  });
+});
+
+describe('vertical-rl physical geometry', () => {
+  it('uses upper/lower panels and mirrors binding margins without reversing flow', () => {
+    const a=resolveVerticalGrid({...input,direction:'vertical',outerEdge:'left'},2,6);
+    const b=resolveVerticalGrid({...input,direction:'vertical',outerEdge:'right'},2,6);
+    if(!a.ok||!b.ok)throw Error('Missing vertical geometry');
+    expect(a.grid.body).toHaveLength(2);
+    expect(a.grid.content.x).toBe(input.margins.o);
+    expect(b.grid.content.x).toBe(input.margins.i);
+    expect(a.grid.body[0]!.width).toBeCloseTo(130);
+    expect(a.grid.body[0]!.height).toBeCloseTo(94.5);
+    expect(a.grid.body[1]!.y-a.grid.body[0]!.y-a.grid.body[0]!.height).toBeCloseTo(6);
+    expect(a.grid.body.map(p=>p.y)).toEqual(b.grid.body.map(p=>p.y));
+    expect(resolveVerticalGrid({...input,direction:'vertical',minBodyWidthMm:100},2,6)).toEqual({ok:false,reason:'insufficient-body-width'});
   });
 });
