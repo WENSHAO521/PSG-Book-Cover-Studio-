@@ -190,7 +190,7 @@
 .ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .is-verso:is(.kind-opening,.kind-body,.kind-toc,.kind-toc-first)::before {left:max(5mm,calc(var(--mo) - 9mm));right:max(5mm,calc(var(--mi) - 9mm));}
 .ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-chead.kind-body {display:grid;grid-template-columns:17mm minmax(0,1fr);gap:6mm;align-items:center;text-align:start;}
 .ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-cnum {margin:0;padding:3mm 0;min-height:36mm;display:flex;align-items:center;justify-content:center;background:#30322c;color:#f8f4e9;letter-spacing:.4em;}
-.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-cnum-t {writing-mode:vertical-rl;font:400 15pt/1.4 var(--f-body);letter-spacing:.4em;}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-cnum-t {writing-mode:vertical-rl;font:400 var(--c-label,15pt)/1.4 var(--f-body);letter-spacing:.4em;}
 .ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-ctitle {margin:0;font-family:var(--f-body);font-weight:700;line-height:1.5;letter-spacing:.035em;color:var(--ink);}
 .ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-chead.kind-body:not(:has(.ip-cnum)) {grid-template-columns:1fr;}
 .u-modian {--ink:#30322c;--red:#8c382c;--rule:#a9a18d;display:grid;grid-template-columns:minmax(0,1fr) 14% minmax(0,1fr);padding:3% 3% 7%;border-block:.7pt solid var(--ink);background:linear-gradient(90deg,transparent,#c1b8a410 42%,transparent 48%,#c1b8a410 59%,transparent);}
