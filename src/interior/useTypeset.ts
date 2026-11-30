@@ -1,4 +1,5 @@
 import { linkedRights } from '../core/publishingRules';
+import { WeightedLru } from '../core/weightedLru';
 import { chapterRole } from '../core/structure';
 import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState } from 'react';
@@ -62,14 +63,23 @@ export function chapterNumbers(interior: Interior, volumeCount: number): Map<str
 }
 
 // 各章排版結果快取：只要章節原文、章號、版式、開本與用到的圖片不變，就不必重排。
-const cache = new Map<string, ChapterLayout>();
 const CACHE_LIMIT = 600;
+const cache = new WeightedLru<string, ChapterLayout>(CACHE_LIMIT, 48 * 1024 * 1024);
 const remember = (k: string, v: ChapterLayout) => {
-  cache.set(k, v);
-  if (cache.size > CACHE_LIMIT) cache.delete(cache.keys().next().value!);
+  const htmlSize = v.pages.reduce((n, p) => n + (p.html?.length ?? 0) + (p.deco?.length ?? 0) + (p.span?.length ?? 0)
+    + p.frames.reduce((sum, f) => sum + f.reduce((a, x) => a + x.length, 0), 0)
+    + p.notes.reduce((a, x) => a + x.length, 0) + (p.aside?.reduce((a, x) => a + x.length, 0) ?? 0), 0);
+  cache.set(k, v, 2 * (k.length + htmlSize) + v.pages.length * 512);
 };
-
-const prepCache = new Map<string, PreparedChapter>();
+const prepCache = new WeightedLru<string, PreparedChapter>(CACHE_LIMIT, 24 * 1024 * 1024);
+type Finished = Omit<Typeset, 'fresh'> & { inputs: Inputs | null };
+const recentResults: Finished[] = [];
+function rememberResult(result: Finished) {
+  // 大書不額外保留整本排版；切換工作區的小中型著作可復用已完成結果。
+  if (!result.result || result.result.pages.length > 300) return;
+  recentResults.unshift(result);
+  if (recentResults.length > 2) recentResults.pop();
+}
 
 let fontsCss: Promise<unknown> | null = null;
 const ensureFontCss = () => (fontsCss ??= import('../styles/fonts.css').catch(() => undefined));
@@ -160,14 +170,15 @@ export function useTypeset(project: Project, volume: number): Typeset {
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const source = interior;
   const size = sizeOf(project, volume);
-  const [state, setState] = useState<Omit<Typeset, 'fresh'> & { inputs: Inputs | null }>({ running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
-
-  // 版權頁與扉頁會用到的書稿資料
-  const { content, volumes, set } = project;
-  const inputs: Inputs = [interior, content, volumes, set, volume];
+  // 版權頁與扉頁會用到的書稿資料；書名是未填題名時的回退值。
+  const { content, volumes, set, id, name } = project;
+  const inputs: Inputs = [interior, content, volumes, set, volume, id, name];
+  const [state, setState] = useState<Finished>(() => recentResults.find(r => sameInputs(r.inputs, inputs)) ?? { running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
   useEffect(() => {
     let alive = true;
     const runInputs = inputs;
+    const reused = recentResults.find(r => sameInputs(r.inputs, runInputs));
+    if (reused) { setState(reused); return; }
     const timer = setTimeout(() => {
       void run();
     }, 220);
@@ -223,8 +234,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             let base = prepCache.get(pkey);
             if (!base) {
               base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights);
-              prepCache.set(pkey, base);
-              if (prepCache.size > CACHE_LIMIT) prepCache.delete(prepCache.keys().next().value!);
+              prepCache.set(pkey, base, 2 * pkey.length + 8 * base.text.length + 512 * base.blocks.length);
             }
             const pc: PreparedChapter = { ...base, warnings: [...base.warnings] };
             for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」的 [@${id}] 找不到：交叉引用要在圖、表或標題後面加 {#${id}}；引用文獻要先在「文獻」分頁匯入鍵為 ${id} 的條目`);
@@ -265,7 +275,11 @@ export function useTypeset(project: Project, volume: number): Typeset {
         const composed=composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll);
         composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
         const result = composed[volume - first] ?? null;
-        if (alive) setState({ running: false, progress: 1, result, size: sizeOf(p, volume), totals, fixes, inputs: runInputs });
+        if (alive) {
+          const finished = { running: false, progress: 1, result, size: sizeOf(p, volume), totals, fixes, inputs: runInputs };
+          rememberResult(finished);
+          setState(finished);
+        }
       } finally {
         for (const l of laid) l.m.destroy();
       }
@@ -276,7 +290,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, set, volume]);
+  }, [interior, content, volumes, set, volume, id, name]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

@@ -31,6 +31,7 @@ import { saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
+import { useFrameInput } from './useFrameInput';
 import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
 import { Fold } from './Fold';
@@ -192,7 +193,7 @@ function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onI
   useEffect(() => {
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
-  if (chapter) return <ChapterEditor project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
+  if (chapter) return <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
   return (
     <>
       <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />
@@ -544,9 +545,11 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     const c = it.chapters.find((x) => x.id === chapter.id);
     if (c) c.md = md;
   });
+  const input = useFrameInput(chapter.md, setMd, undefined, 180);
   const insert = (text: string, line = false, note?: string) => {
     const el = area.current;
-    const md = chapter.md;
+    const md = el?.value ?? input.value;
+    input.flush();
     const a = el?.selectionStart ?? md.length;
     const b = el?.selectionEnd ?? md.length;
     let before = md.slice(0, a);
@@ -567,10 +570,10 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     });
   };
   const nextNote = () => {
-    const used = [...chapter.md.matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
+    const used = [...(area.current?.value ?? input.value).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
     return used.length ? Math.max(...used) + 1 : 1;
   };
-  const deferredMd = useDeferredValue(chapter.md);
+  const deferredMd = useDeferredValue(input.value);
   const words = useMemo(() => wordCount(deferredMd), [deferredMd]);
   const title = chapterTitle(chapter.md) || '（沒有章名）';
   return (
@@ -603,7 +606,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           <button key={s.label} type="button" className="chip" title={s.title}
             onClick={() => {
               const el = area.current;
-              const sel = el ? chapter.md.slice(el.selectionStart, el.selectionEnd) : '';
+              const sel = el ? el.value.slice(el.selectionStart, el.selectionEnd) : '';
               const r = s.make(sel, nextNote());
               insert(r.text, r.line, r.note);
             }}>
@@ -622,7 +625,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
         )}
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={chapter.md} onChange={(e) => setMd(e.target.value)} />
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
   );
@@ -636,7 +639,11 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
   const spec = project.volumes[volume]!.spec;
   const l = interior.layout;
   const textW = (spec.trimWidth - l.marginInner - l.marginOuter - (l.columns === 2 ? 6 : 0)) / l.columns;
-  const refs = (name: string) => interior.chapters.reduce((n, c) => n + (c.md.toLowerCase().split(name.toLowerCase()).length - 1), 0);
+  const lowerChapters = useMemo(() => interior.chapters.map(c => c.md.toLowerCase()), [interior.chapters]);
+  const referenceCounts = useMemo(() => new Map(interior.images.map(img => {
+    const name = img.name.toLowerCase();
+    return [img.id, name ? lowerChapters.reduce((n, md) => n + md.split(name).length - 1, 0) : 0] as const;
+  })), [interior.images, lowerChapters]);
   const replace = async (id: string, f: File) => {
     const img = await readInteriorImage(f);
     editInterior('image.replace', (it) => {
@@ -658,7 +665,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
         <ul className="img-list">
           {interior.images.map((img) => {
             const ppi = Math.round(img.width / (textW / 25.4));
-            const n = refs(img.name);
+            const n = referenceCounts.get(img.id) ?? 0;
             return (
               <li key={img.id} className="img-item">
                 <img src={img.src} alt="" className="img-thumb" loading="lazy" decoding="async" />

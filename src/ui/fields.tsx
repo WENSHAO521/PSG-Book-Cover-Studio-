@@ -78,6 +78,7 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
   const onFocus = useFocusSelect(name);
   // 輸入中保留原始字串，像把 240 改成 300 時的「3」「30」不會被擋掉；離開欄位時再夾到合法範圍
   const [draft, setDraft] = useState<string | null>(null);
+  const input = useFrameInput(value, onChange, undefined, name.startsWith('layout.') ? 120 : 0);
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   return (
     <Field name={name} label={label} hint={hint}>
@@ -92,17 +93,18 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
             min={min}
             max={max}
             step={step}
-            value={draft ?? (Number.isFinite(value) ? String(value) : '')}
+            value={draft ?? (Number.isFinite(input.value) ? String(input.value) : '')}
             aria-describedby={`${id}-hint`}
             onFocus={onFocus}
             onChange={(e) => {
               setDraft(e.target.value);
               const v = e.target.valueAsNumber;
-              if (Number.isFinite(v) && v >= min && v <= max) onChange(v);
+              if (Number.isFinite(v) && v >= min && v <= max) input.update(v);
             }}
             onBlur={(e) => {
               const v = e.target.valueAsNumber;
-              if (Number.isFinite(v) && clamp(v) !== value) onChange(clamp(v));
+              input.flush();
+              if (Number.isFinite(v) && clamp(v) !== input.value) onChange(clamp(v));
               setDraft(null);
             }}
           />
@@ -118,7 +120,7 @@ export function RangeInput({ name, label, value, onChange, min, max, step = 5, h
   name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode; coverPreview?: CoverPreviewKey;
 }) {
   const onFocus = useFocusSelect(name);
-  const input = useFrameInput(value, onChange, coverPreview);
+  const input = useFrameInput(value, onChange, coverPreview, name.startsWith('layout.art.') ? 140 : 0);
   return (
     <Field name={name} label={label} hint={hint}>
       {(id) => (

@@ -6,7 +6,7 @@ import { clearCoverDraft, showCoverDraft, type CoverPreviewKey } from './coverPr
 const COVER_COMMIT_DELAY = 160;
 
 /** 普通控件每幀提交一次；封面高頻控件先獨立預覽，停手或離開時才提交。 */
-export function useFrameInput<T extends string | number>(value: T, onChange: (v: T) => void, coverKey?: CoverPreviewKey) {
+export function useFrameInput<T extends string | number>(value: T, onChange: (v: T) => void, coverKey?: CoverPreviewKey, settleMs = 0) {
   const [draft, setDraft] = useState<T | null>(null);
   const queued = useRef<{ value: T; projectId: string | undefined } | null>(null);
   const frame = useRef<number | null>(null);
@@ -45,6 +45,9 @@ export function useFrameInput<T extends string | number>(value: T, onChange: (v:
       });
       if (timer.current !== null) clearTimeout(timer.current);
       timer.current = setTimeout(() => flushRef.current(true), COVER_COMMIT_DELAY);
+    } else if (settleMs > 0) {
+      if (timer.current !== null) clearTimeout(timer.current);
+      timer.current = setTimeout(() => flushRef.current(true), settleMs);
     } else if (frame.current === null) frame.current = requestAnimationFrame(() => flushRef.current(true));
   };
   return { value: draft ?? value, update, flush: () => flush(true) };

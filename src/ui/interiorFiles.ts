@@ -1,5 +1,6 @@
 import { createImage, splitMarkdown } from '../core/interior';
 import type { InteriorImage } from '../core/types';
+import { encodeCanvas } from './encodeCanvas';
 
 /** 內文插圖：長邊縮到 4000 像素內（170 mm 版心約 600 ppi），JPEG 壓縮；有透明的保留 PNG。 */
 const MAX_EDGE = 4000;
@@ -64,7 +65,7 @@ export async function readInteriorImage(file: File, name = file.name): Promise<I
       for (let i = 3; i < data.length; i += step) if (data[i]! < 250) { hasAlpha = true; break; }
     }
     // 黑白線稿、圖表用 PNG：JPEG 會在細線與文字邊緣產生雜點
-    const src = hasAlpha || isLineArtPixels(data) ? canvas.toDataURL('image/png') : canvas.toDataURL('image/jpeg', 0.88);
+    const src = await encodeCanvas(canvas, hasAlpha || isLineArtPixels(data) ? 'image/png' : 'image/jpeg', 0.88);
     canvas.width = 0; canvas.height = 0;
     return createImage(name, src, width, height);
   } finally {
