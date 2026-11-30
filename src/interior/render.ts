@@ -449,7 +449,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     }
     case 'figure': {
       if(b.record){
-        const image=blockHTML({...b,record:undefined},ctx);
+        const image=blockHTML({...b,record:undefined,id:undefined},ctx);
         return plateRecordHTML(b,ctx,image);
       }
       const img = findImage(ctx.images, b.src);
@@ -457,14 +457,14 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
         ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</figcaption>`
         : '';
       const w = b.width ?? 100;
-      if (!img) return `<figure class="ip-fig is-missing"><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
+      if (!img) return `<figure class="ip-fig is-missing"${b.id ? ` id="${esc(b.id)}"` : ''}><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
       const ratio = img.width / img.height;
       if (ctx.vertical) {
         // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
-        return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
+        return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
       }
       // 寬度不超過版心，高度不超過欄高的 72%
-      return `<figure class="ip-fig"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
+      return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
     case 'table': {
       const rows = b.rows.slice(from, to);
