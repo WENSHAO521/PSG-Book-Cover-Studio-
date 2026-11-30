@@ -340,13 +340,15 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     }
     const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
     if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
+    const openingOverflow=p.kind==='opening'&&!!p.span&&measurer.openingOverflow(pageHTML({...p,recto,folio:'',head:'',showHead:false,showFolio:false},idx));
+    if(openingOverflow)warnings.push(en?'Opening heading exceeds its available area; adjust title size or trim.':'編章首頁標題超出可用範圍，請調整字號或開本。');
     const special = p.kind === 'title' || p.kind === 'colophon' || p.kind === 'blank';
     const opening = p.kind === 'opening' || p.kind === 'toc-first' || p.kind === 'index-first';
     const folio = folioAt(idx, r.bodyStart);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     return {
       ...p,
-      ...(titleOverflow?{overflow:true}:{}),
+      ...(titleOverflow||openingOverflow?{overflow:true}:{}),
       recto,
       folio,
       ...(mark ? { folioMark: mark } : {}),
