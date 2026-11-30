@@ -143,3 +143,21 @@ export function spreadImageGeometry(panelWidth: number, maxHeight: number, pixel
   const offset = (2 * panelWidth - width) / 2;
   return {width,height,offset,left:offset,right:offset-panelWidth};
 }
+
+/** Vertical-rl: lines run top to bottom; line boxes advance right to left.
+ * Two flow panels are upper/lower, not left/right. Binding parity only
+ * mirrors the physical margins and never reverses the text flow. */
+export function resolveVerticalGrid(input: EditorialGridInput, columns: 1 | 2, gutter: number) {
+  if (input.direction !== 'vertical') return fail('unsupported-direction');
+  const base = resolveEditorialGrid({cols:1},{...input,direction:'horizontal',minBodyWidthMm:0});
+  if (!base.ok) return base;
+  if ((columns!==1 && columns!==2) || !nonnegative(gutter)) return fail('invalid-gutter');
+  const {content,baselineStepMm}=base.grid;
+  const gap=columns===2?gutter:0;
+  const height=(content.height-gap)/columns;
+  const minimum=input.minBodyWidthMm??0;
+  if(!nonnegative(minimum)||!positive(height)||height<minimum||content.width<baselineStepMm)return fail('insufficient-body-width');
+  return {ok:true as const,grid:{...base.grid,kind:columns,gutterMm:gap,
+    body:Array.from({length:columns},(_,i)=>({...content,y:content.y+i*(height+gap),height})),
+    lineSlots:Math.floor(content.width/baselineStepMm)}};
+}
