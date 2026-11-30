@@ -992,3 +992,32 @@ select.input { appearance: auto; }
   .tpl-browser .tpl-browser-head h2 { line-height: 1.25; }
   .ip-preview, .canvas { min-width: 0; }
 }
+
+/* PSG 2.0：緊湊導航、工作區預覽與窄屏工具列。 */
+@media screen {
+  .gnav-density { margin-top: auto; }
+  .gnav-theme { margin-top: 0; }
+  .canvas-tools { flex-wrap: wrap; gap: var(--space-xs); min-width: 0; }
+  .pv-edge-nav { display: flex; gap: var(--space-2xs); }
+  .pv-bar { gap: var(--space-xs); }
+  .pv-jump { flex-wrap: wrap; }
+  .pv-jump input { border-radius: var(--ui-control-radius); }
+  .ce-title { line-height: 1.45; }
+  .ce-tools { padding-block: var(--space-2xs); }
+  .shell.is-focus .cover-bench.is-check-collapsed { grid-template-areas: "top" "canvas"; grid-template-columns: minmax(0, 1fr); }
+}
+@media screen and (min-width: 60.01rem) {
+  .shell.is-nav-compact:not(.is-focus) { --gnav: 48px; }
+  .is-nav-compact .gnav-item { min-height: 40px; }
+  .is-nav-compact .gnav-item > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
+@media screen and (max-width: 60rem) {
+  .gnav-density { display: none; }
+  .gnav-theme { margin-left: auto; }
+  .shell.is-focus .interior { grid-template-rows: auto minmax(0, 1fr); }
+  .pv-bar .canvas-tools { width: 100%; }
+}
+@media screen and (max-width: 40rem) {
+  .cover-bench .check-toggle { display: inline-flex; white-space: normal; }
+  .pv-edge-nav .btn { padding-inline: var(--space-2xs); }
+}

@@ -17,12 +17,22 @@ type Load = { state: 'loading' } | { state: 'error'; message: string } | { state
 
 const dateFmt = new Intl.DateTimeFormat('zh-Hant', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' | 'created' } {
+  try {
+    const p = JSON.parse(localStorage.getItem('qjyw.library-ui') ?? '{}');
+    return { view: p?.view === 'grid' ? 'grid' : 'list', sort: p?.sort === 'title' || p?.sort === 'created' ? p.sort : 'recent' };
+  } catch { return { view: 'list', sort: 'recent' }; }
+}
+
 export function Library() {
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
-  const [view, setView] = useState<'list' | 'grid'>('list');
-  const [sort, setSort] = useState<'recent' | 'title' | 'created'>('recent');
+  const [view, setView] = useState<'list' | 'grid'>(() => readLibraryPrefs().view);
+  const [sort, setSort] = useState<'recent' | 'title' | 'created'>(() => readLibraryPrefs().sort);
+  useEffect(() => {
+    try { localStorage.setItem('qjyw.library-ui', JSON.stringify({ view, sort })); } catch { /* 偏好儲存非必要。 */ }
+  }, [view, sort]);
   const [creating, setCreating] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const open = useEditor((s) => s.open);

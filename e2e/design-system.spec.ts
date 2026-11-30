@@ -60,3 +60,36 @@ test('快速命令可搜尋並開啟品質檢查', async ({ page }) => {
   await expect(page.locator('.q-row')).not.toHaveCount(0);
   await expect(page.locator('.q-row .check-badge:not(.q-not-run)')).toHaveCount(0);
 });
+
+test('緊湊導航保留可存取名稱及偏好', async ({ page }) => {
+  const id = await newBook(page);
+  const toggle = page.getByRole('button', { name: '緊湊導航' });
+  await toggle.click();
+  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
+  await expect(page.getByRole('navigation', { name: '工作區' }).getByRole('link', { name: '正文排版' })).toBeVisible();
+  await page.reload();
+  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
+  await toggle.click();
+  await expect(page.locator('.shell')).not.toHaveClass(/is-nav-compact/);
+});
+
+test('書庫保留視圖與排序偏好', async ({ page }) => {
+  await newBook(page);
+  await page.goto('/#/');
+  await page.getByRole('button', { name: '卡片', exact: true }).click();
+  await page.getByLabel('書庫排序').selectOption('created');
+  await page.reload();
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await expect(page.getByLabel('書庫排序')).toHaveValue('created');
+});
+
+test('正文預覽檢視偏好可恢復', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await page.getByRole('radio', { name: '單頁', exact: true }).click();
+  await expect(page.getByRole('radio', { name: '單頁', exact: true })).toHaveAttribute('aria-checked', 'true');
+  await page.reload();
+  await expect(page.getByRole('radio', { name: '單頁', exact: true })).toHaveAttribute('aria-checked', 'true');
+});
