@@ -898,6 +898,15 @@
 .ip-book.is-vertical .ip-wari { vertical-align: middle; margin: 0; margin-block: 0.15em; }
 .ip-book.is-vertical .ip-wari.is-long { margin: 0; }
 
+.ip-book .ip-rights-credit {
+  display: block;
+  font-size: .85em;
+  line-height: 1.4;
+  margin-block-start: .25em;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
 /* 第二版普通正文。量測、預覽與列印都使用 bookVars()/bookClass()。 */
 .ip-book.psg-editorial-body.is-indent .kind-body .ip-frame > .ip-p:where(:not(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-blank, .ip-quote, .ip-endnote, .ip-ref, .ip-box)) {
   text-indent: var(--ed-indent);

@@ -1,3 +1,4 @@
+import { linkedRights } from '../core/publishingRules';
 import { chapterRole } from '../core/structure';
 import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState } from 'react';
@@ -185,6 +186,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
       const matcher = termMatcher(terms.rules);
       // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
       const termsSig = matcher ? JSON.stringify(terms.rules) : '';
+      const rights = linkedRights(content.colophon, 'print');
+      const imageRightsSig = JSON.stringify([...rights.image]);
       const imagesSig = interior.images.map(imageSig).join(',');
       const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
       const totals: Typeset['totals'] = {};
@@ -206,10 +209,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const missingRefs: string[] = [];
             const md = resolveRefs(ch.md, anchors, missingRefs);
             // 解析與標點整理也有快取：改一章時其他章不必重新解析
-            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig]);
+            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig]);
             let base = prepCache.get(pkey);
             if (!base) {
-              base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher);
+              base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights);
               prepCache.set(pkey, base);
               if (prepCache.size > CACHE_LIMIT) prepCache.delete(prepCache.keys().next().value!);
             }
@@ -219,7 +222,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig]);
+            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : [])]);
             let l = cache.get(key);
             if (!l) {
               await loadFonts(layout, pc.text);

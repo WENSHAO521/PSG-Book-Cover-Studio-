@@ -1,4 +1,5 @@
 import { colophonText } from './colophon';
+import type { ColophonTemplate } from './publishingRules';
 import { bookOf } from './project';
 import type { Project } from './types';
 
@@ -17,9 +18,19 @@ export const noticeLines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).
 
 const mentionsQjyw = (s: string) => /全景印[務务]/.test(s);
 
+type Section = 'catalog' | 'rows' | 'rights';
+const TEMPLATE_ORDER: Record<ColophonTemplate, Section[]> = {
+  'hong-kong': ['catalog', 'rows', 'rights'],
+  international: ['rights', 'rows', 'catalog'],
+  chinese: ['catalog', 'rows', 'rights'],
+  'open-access': ['rights', 'catalog', 'rows'],
+  edited: ['catalog', 'rights', 'rows'],
+  minimal: ['rows', 'rights', 'catalog'],
+};
+
 /** 版權頁內容（CIP、版權欄位、版權聲明），不含頁面框；放在哪一頁由呼叫端決定，內容貼齊下方。 */
-export function colophonBlockHTML(project: Project, volume: number): string {
-  const t = colophonText(project, volume);
+export function colophonBlockHTML(project: Project, volume: number, draftPreview = false): string {
+  const t = colophonText(project, volume, 'print', draftPreview);
   const { layout, language, mark } = project.content.colophon;
   const style = [
     '--cp-size:' + layout.fontSize + 'pt', '--cp-leading:' + layout.leading,
@@ -30,26 +41,30 @@ export function colophonBlockHTML(project: Project, volume: number): string {
   const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
   const catalog = t.cip.map((line, i) => '<p' + (i === 0 ? ' class="cp-cip-head"' : '') + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
   const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
-  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + '" lang="' + language + '" style="' + style + '">'
-    + (catalog ? '<div class="cp-cip">' + catalog + '</div>' : '')
-    + '<dl class="cp-rows">' + rows + '</dl>'
-    + (t.notice ? '<div class="cp-notice">' + notice + '</div>' : '')
-    + '</div>';
+  const template = layout.template ?? 'hong-kong';
+  const sections: Record<Section, string> = {
+    catalog: catalog ? '<div class="cp-cip">' + catalog + '</div>' : '',
+    rows: '<dl class="cp-rows">' + rows + '</dl>',
+    rights: t.notice ? '<div class="cp-notice">' + notice + '</div>' : '',
+  };
+  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + template
+    + '" lang="' + language + '" style="' + style + '">'
+    + TEMPLATE_ORDER[template].map((section) => sections[section]).join('') + '</div>';
 }
 
 /** 等實際出版語言所需的字型切片到位，再量度或輸出。 */
-export async function loadColophonFonts(project: Project, volume: number): Promise<void> {
+export async function loadColophonFonts(project: Project, volume: number, draftPreview = false): Promise<void> {
   if (!document.fonts) return;
   const language = project.content.colophon.language;
   const family = language === 'zh-Hant' ? 'Noto Serif TC' : 'Noto Serif SC';
-  const text = colophonText(project, volume);
+  const text = colophonText(project, volume, 'print', draftPreview);
   await import('../styles/fonts.css');
   const sample = [...text.cip, ...text.rows.flat(), text.notice].join('\n');
   await Promise.all(['400', '700'].flatMap((weight) => [family, 'QJ Latin Serif'].map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample))));
 }
 
 /** 用同一份實際排印 HTML 量度成品尺寸，含頁邊距及換行。 */
-export function colophonOverflows(project: Project, volume: number): boolean {
+export function colophonOverflows(project: Project, volume: number, draftPreview = false): boolean {
   if (typeof document === 'undefined' || !document.body) return false;
   const { trimWidth, trimHeight } = bookOf(project, volume).block;
   const sheet = document.createElement('div');
@@ -58,7 +73,7 @@ export function colophonOverflows(project: Project, volume: number): boolean {
     position: 'absolute', visibility: 'hidden', pointerEvents: 'none',
     inset: '0 auto auto 0', width: trimWidth + 'mm', height: trimHeight + 'mm',
   });
-  sheet.innerHTML = colophonBlockHTML(project, volume);
+  sheet.innerHTML = colophonBlockHTML(project, volume, draftPreview);
   document.body.append(sheet);
   try {
     return sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1;

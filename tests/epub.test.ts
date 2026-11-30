@@ -1,7 +1,8 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultBib, defaultInterior, layoutFor } from '../src/core/interior';
-import { createProject } from '../src/core/project';
+import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
+import { emptySupplementalRight, linkedRightsErrors, publishingOutputErrors } from '../src/core/publishingRules';
 import { parseReferences } from '../src/interior/cite';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
 import { SAMPLE_CHAPTERS } from '../src/interior/sample';
@@ -48,6 +49,123 @@ describe('EPUB 3', () => {
     expect(bibs).toHaveLength(1);
     expect(bibs[0]).toContain('Smith J');
   });
+  it('publishes confirmed rights at their linked chapter and image in EPUB', async () => {
+    const project = await sampleBook();
+    const chapter = project.interior!.chapters.at(-1)!;
+    const chapterRight = {
+      ...emptySupplementalRight('chapter-credit'), subject: 'Second chapter', holder: 'Author', basis: 'Private agreement',
+      publicText: 'Chapter © Author <2027>', confirmed: true, target: { kind: 'chapter' as const, id: chapter.id },
+    };
+    const figureRight = {
+      ...emptySupplementalRight('figure-credit'), subject: 'Figure', holder: 'Artist', basis: 'Private licence',
+      publicText: 'Figure © Artist', confirmed: true, medium: 'epub' as const, target: { kind: 'image' as const, id: 'i1' },
+    };
+    const printOnly = { ...figureRight, id: 'print', medium: 'print' as const, publicText: 'Print credit' };
+    project.content.colophon.rights.supplemental = [chapterRight, figureRight, printOnly];
+    const reopened = parseProject(serializeProject(project));
+    const epub = await buildEpub({ project: reopened, interior: reopened.interior!, volume: 0 });
+    const zip = await JSZip.loadAsync(epub.bytes);
+    const chapters = await Promise.all(Object.keys(zip.files).filter((name) => /text\/ch\d+\.xhtml$/.test(name)).map((name) => zip.file(name)!.async('string')));
+    const body = chapters.find((text) => text.includes('Chapter © Author'))!;
+    expect(body).toMatch(/<header[^>]*>[^]*Chapter © Author &lt;2027&gt;<\/span><\/header>/);
+    expect(body).toMatch(/<figcaption>[^]*Figure © Artist<\/span><\/figcaption>/);
+    expect(chapters.join('')).not.toMatch(/Private agreement|Private licence|Print credit/);
+    const colophon = await zip.file('OEBPS/text/colophon.xhtml')!.async('string');
+    expect(colophon).not.toMatch(/Chapter © Author|Figure © Artist/);
+    reopened.interior!.images = [];
+    await expect(buildEpub({ project: reopened, interior: reopened.interior!, volume: 0 })).rejects.toThrow('找不到權利聲明的章節或插圖');
+  });
+
+  it('uses the EPUB product ISBN and retains the print ISBN as a source only', async () => {
+    const project = await sampleBook();
+    project.volumes[0]!.isbn = '978-7-01-026817-0';
+    project.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    const options = { project, interior: project.interior!, volume: 0 };
+    const result = await buildEpub(options);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const opf = await zip.file('OEBPS/content.opf')!.async('string');
+    expect(opf).toContain('<dc:identifier id="uid">urn:isbn:9781108948081</dc:identifier>');
+    expect(opf).toContain('<dc:source>urn:isbn:9787010268170</dc:source>');
+    const colophon = await zip.file('OEBPS/text/colophon.xhtml')!.async('string');
+    expect(colophon).toContain('978-1-108-94808-1');
+    expect(colophon).not.toContain('978-7-01-026817-0');
+    project.volumes[0]!.epubIsbn = '9787010268170';
+    await expect(buildEpub(options)).rejects.toThrow('EPUB ISBN 須與印刷版 ISBN 分開編配。');
+  });
+
+  it('requires image attribution only in volumes that render the linked image', async () => {
+    const project = createProject('blank');
+    project.volumes.push(createVolume());
+    const interior = defaultInterior();
+    interior.images = [{ id: 'i1', name: 'map.png', src: PNG, width: 1, height: 1 }];
+    interior.chapters = [
+      createChapter('# 上冊\n\n正文。\n\n~~~md\n![示例](map.png)\n~~~', 0),
+      createChapter('# 下冊\n\n![地圖](images/MAP.PNG)', 1),
+    ];
+    const col = project.content.colophon;
+    col.rights.supplemental = [{
+      ...emptySupplementalRight('map'), subject: '地圖', publicText: '圖片來源：作者',
+      target: { kind: 'image', id: 'i1' },
+    }];
+    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：地圖']);
+    await expect(buildEpub({ project, interior, volume: 0 })).resolves.toHaveProperty('images', 0);
+    await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('請確認章節或插圖的權利聲明：地圖');
+  });
+
+  it('checks custom chapter-opening artwork only where the printed layout uses it', () => {
+    const project = createProject('blank');
+    const interior = defaultInterior();
+    interior.images = [{ id: 'art', name: 'opening.png', src: PNG, width: 1, height: 1 }];
+    interior.chapters = [
+      { ...createChapter('# 編首', 0), role: 'part' },
+      createChapter('# 第一章\n\n正文。', 1),
+    ];
+    interior.layout = { ...interior.layout, template: 'psg-wenheng', direction: 'horizontal',
+      art: { mode: 'custom', imageId: 'art', fit: 'cover', opacity: 100, scale: 100, x: 0, y: 0 } };
+    const col = project.content.colophon;
+    const right = {
+      ...emptySupplementalRight('opener'), subject: '章首插畫', holder: '作者', basis: '出版授權',
+      publicText: '插畫來源：作者', target: { kind: 'image' as const, id: 'art' },
+    };
+    col.rights.supplemental = [right];
+    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
+    expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual([]);
+    interior.layout.template = 'psg-jingwei';
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
+    interior.layout.template = 'psg-wenheng';
+    right.confirmed = true;
+    expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
+  });
+
+  it('allows EPUB export while the print edition rights record is incomplete', async () => {
+    const project = await sampleBook();
+    const col = project.content.colophon;
+    col.jurisdiction = 'HK';
+    col.rights.editionHolder = 'Pending print rights holder';
+    col.rights.editionYear = '';
+    // An empty override now follows the publication date or current year.
+    expect(publishingOutputErrors(col, 'print')).toEqual([]);
+    // An explicitly invalid year still blocks print, but not EPUB.
+    col.rights.editionYear = 'invalid';
+    expect(publishingOutputErrors(col, 'print')).toContain('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
+    await expect(buildEpub({ project, interior: project.interior!, volume: 0 })).resolves.toHaveProperty('bytes');
+    // Clearing the override restores automatic year synchronization.
+    col.rights.editionYear = '';
+    expect(publishingOutputErrors(col, 'print')).toEqual([]);
+  });
+
+  it('rejects matching EPUB ISBNs across volumes regardless of separators', async () => {
+    const project = await sampleBook();
+    project.volumes.push(createVolume());
+    project.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    project.volumes[1]!.epubIsbn = '9781108948081';
+    const interior = project.interior!;
+    await expect(buildEpub({ project, interior, volume: 0 })).rejects.toThrow('EPUB ISBN 與其他分冊重複');
+    await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('EPUB ISBN 與其他分冊重複');
+  });
+
   it('sets right-to-left page progression for vertical books', async () => {
     const p = await sampleBook(true);
     const r = await buildEpub({ project: p, interior: p.interior!, volume: 0 });

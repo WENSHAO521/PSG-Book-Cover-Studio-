@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
+import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
 import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
@@ -1531,6 +1532,11 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const overflow = r.pages.filter((p) => p.overflow).length;
   const hasColophon = r.pages.some((page) => page.kind === 'colophon');
   const colophonOverflow = useColophonOverflow(project, volume, hasColophon);
+  const colophon = project.content.colophon;
+  const colophonErrors = [
+    ...(hasColophon ? publishingOutputErrors(colophon) : []),
+    ...linkedRightsErrors(colophon, interiorOf(project), 'print', volume),
+  ];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
     const d = ref.current;
@@ -1582,12 +1588,13 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
             <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
+          {colophonErrors.map((error) => <p className="dialog-alert" role="alert" key={error}>{error}</p>)}
           {colophonOverflow && <p className="dialog-alert" role="alert">版權頁超出版心。請在出版資訊的「版權頁」調整內容或版式。</p>}
           {overflow > 0 && <p className="dialog-alert" role="alert">有 {overflow} 頁內容超出版心（預覽中以紅框標示），建議先調整圖片寬度或拆開表格。</p>}
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" disabled={!ts.fresh || colophonOverflow} onClick={async () => {
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh || colophonOverflow || colophonErrors.length > 0} onClick={async () => {
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;

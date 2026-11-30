@@ -259,6 +259,8 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
   return `<div class="psg-deco k-${L.kind}" aria-hidden="true">${html}</div>`;
 }
 
+export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((part) => typeof part !== 'string');
+
 /** Approved source for the default opening, if a locally reviewed image exists. */
 export const approvedOpeningArtwork = (id: string) => {
   const slot = openingOf(id)?.art;
