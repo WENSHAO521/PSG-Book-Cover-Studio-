@@ -129,12 +129,12 @@ export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
 
   /* ---------- 三、人文典藏 ---------- */
   M('modian', {
-    trim: [150, 225], m: { t: 24, b: 27, i: 21, o: 21 }, body: { font: 'serif', size: 10.5, lead: 20 }, head: 'kai', cols: 1, color: '黑白',
-    accent: '#2a2a2a', ink: '#1f1f1f', folio: 'bottom-center', rh: 'quiet', toc: 'quiet', tone: 'center-heads',
+    trim: T16, m: { t: 26, b: 27, i: 29, o: 25 }, body: { font: 'serif', size: 10.5, lead: 19.74 }, head: 'serif', cols: 1, color: '雙色',
+    accent: '#8c382c', accent2: '#30322c', ink: '#252620', folio: 'bottom-center', rh: 'quiet', toc: 'leaders', tone: 'left-heads',
     book: '書齋閒話', chapter: { label: '第一章', num: '一', title: '筆墨與心境', epigraph: '筆墨之間，自有天地。\n——樣張示意題辭' },
     sections: ['一　筆', '筆有四德', ''],
-    layout: { kind: 'bottom-art', art: 'A18-modian-landscape', size: 92 },
-    decisions: ['概念圖下緣淡墨遠山、章名偏上：遠山 92 mm 淡墨，章名楷體。', '全黑白：只用墨色濃淡。'],
+    layout: { kind: 'bottom-art', art: 'A18-modian-landscape', size: 91 },
+    decisions: ['Universal HTML：古籍雙線版框、版心黑口魚尾、抽象刻版及朱印，純 CSS、無固定文字。', '正文宋體 10.5 pt／1.88 行距、朱色節號方框、居中菱形頁碼與楷體目錄標題。'],
   }),
   M('yaji', {
     trim: [148, 210], m: { t: 24, b: 26, i: 20, o: 20 }, body: { font: 'kai', size: 10.5, lead: 20 }, head: 'kai', cols: 1, color: '黑白',
