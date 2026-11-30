@@ -1,10 +1,10 @@
-import { parseChapter, figureTrackSpan, type Run } from './markdown';
+import { parseChapter, figureTrackSpan, figureSpread, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
 import { asymmetricGrid, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
-import { moduleSpanRect } from './masters/gridGeometry';
+import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 
@@ -25,12 +25,12 @@ const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{
 const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
 
 /** 稿件裡引用的圖片（含寬度百分比）。 */
-type FigureRef = { src: string; width: number; tracks?: { start: number; count: number } };
+type FigureRef = { src: string; width: number; spread?: boolean; tracks?: { start: number; count: number } };
 export function figureRefs(md: string): FigureRef[] {
   const out: FigureRef[] = [];
   for (const m of md.matchAll(FIG)) {
     const tracks = figureTrackSpan(m[2]);
-    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}) });
+    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}) });
   }
   for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
   return out;
@@ -72,7 +72,9 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
         missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
         continue;
       }
-      const mm = printedWidth(layout, size, ref.width, ref.tracks);
+      const normal = printedWidth(layout, size, ref.width, ref.tracks);
+      const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
+      const mm = Math.max(normal,spread?.width ?? 0);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;
       lowRes.set(img.id, {
