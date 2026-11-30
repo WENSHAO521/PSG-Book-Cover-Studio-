@@ -311,7 +311,13 @@ p { margin: 0; text-indent: 2em; }
 .ip-box.is-box-last { margin-bottom: .8em; padding-bottom: .4em; }
 .ip-box-l, .ip-box-t { font-weight: bold; margin-inline-end: .6em; }
 .ip-box-t::before { content: "（"; } .ip-box-t::after { content: "）"; }
-.ip-box-definition, .ip-box-case { background: #f4f4f2; }
+.ip-box-definition, .ip-box-case, .ip-box-policy-brief { background: #f4f4f2; }
+.ip-box-legal-provision, .ip-box-judgment, .ip-box-apparatus { border-inline-start: 1px solid #555; }
+.ip-box-historical-source { font-family: serif; padding-inline: 1.4em; }
+.ip-box-apparatus { font-size: .88em; }
+.ip-box-learning-objective { border-inline: 1px solid #555; }
+.ip-box-learning-objective.is-box-first, .ip-box-catalogue-entry.is-box-first { border-top: 1px solid #555; }
+.ip-box-learning-objective.is-box-last { border-bottom: 1px solid #555; }
 .ip-box-theorem, .ip-box-proposition, .ip-box-hypothesis { border-inline-start: 2px solid #555; }
 .ip-box-proof.is-box-last::after { content: "∎"; margin-inline-start: .5em; }
 .ip-box-editor, .ip-box-note, .ip-box-source { font-size: .92em; }
