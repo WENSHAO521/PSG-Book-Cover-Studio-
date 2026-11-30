@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import {expect,test} from '@playwright/test';
 
 test('full catalogue matrix keeps real representative leaves and shared page geometry',async({page},info)=>{
@@ -25,7 +26,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
     expect(row.indices.every(i=>i>=0&&i<row.total),row.id).toBe(true);
     for(const tag of ['opening','body','toc','figure','table'])expect(row.tags,row.id).toContain(tag);
   }
-  await info.attach('matrix-48-manifest.json',{body:JSON.stringify(rows,null,2),contentType:'application/json'});
+  await writeFile(info.outputPath('editorial-proof-matrix-48.json'),JSON.stringify(rows,null,2));
   for(const tag of ['opening','body','toc','figure','table']){
     await page.locator('#proof-focus').selectOption(tag);
     const counts=await lanes.evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('.proof-page:not([hidden])').length));
@@ -34,7 +35,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   await page.locator('#proof-focus').selectOption('opening');
   await page.locator('#mono').check();
   await expect(output).toHaveClass(/proof-mono/);
-  await info.attach('matrix-opening-grayscale.png',{body:await output.screenshot(),contentType:'image/png'});
+  await output.screenshot({path:info.outputPath('editorial-proof-matrix-grayscale.png')});
   await lanes.first().locator('button[data-open-master]').click();
   await expect(output).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
   await expect(lanes).toHaveCount(1);

@@ -12,6 +12,7 @@ import { navigate, projectRoute, routeHref } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { useEditor } from './store';
+import { THEME_LABEL, nextTheme, useTheme } from './theme';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; items: Project[] };
 
@@ -25,6 +26,7 @@ function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' |
 }
 
 export function Library() {
+  const [theme, setTheme] = useTheme();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
@@ -140,10 +142,12 @@ export function Library() {
         <a className="wordmark" href="#/" aria-label="全景印務">
           <Wordmark />
         </a>
+        <span className="library-header-label">出版工作台</span>
+        <button type="button" className="btn btn-quiet btn-sm library-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))}>{THEME_LABEL[theme]}</button>
       </header>
       <main className="library-main">
         <div className="library-head">
-          <h1>書庫</h1>
+          <div className="library-heading"><p className="ui-eyebrow">PSG PRINT STUDIO</p><h1>書庫</h1><p className="note">集中管理出版專案、分冊及書稿備份。</p></div>
           <div className="library-actions">
             <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
               匯入專案檔
@@ -155,6 +159,11 @@ export function Library() {
           </div>
         </div>
 
+        {load.state === 'ready' && <div className="library-summary" aria-label="書庫概況">
+          <div><span className="note">出版專案</span><strong className="num">{items.length}</strong></div>
+          <div><span className="note">全部分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</strong></div>
+          <div><span className="note">已填 ISBN 分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</strong></div>
+        </div>}
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
         {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
           <p className="banner banner-warn" role="status">

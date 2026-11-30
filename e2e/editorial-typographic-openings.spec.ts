@@ -22,9 +22,9 @@ test('ten pure typographic designs render distinct opening compositions in the p
     expect(result.overlap,id).toBe(false);
     expect(result.pieces,id).toBe(true);
     expect(result.title,id).toBeTruthy();
-    await info.attach(master+'-type-opening',{body:await opening.screenshot(),contentType:'image/png'});
+    await opening.screenshot({path:info.outputPath('editorial-proof-'+master+'-type-opening.png')});
     const ordinary=book.locator('.ip-page.kind-body').first();
     await expect(ordinary).toBeVisible();
-    await info.attach(master+'-type-body',{body:await ordinary.screenshot(),contentType:'image/png'});
+    await ordinary.screenshot({path:info.outputPath('editorial-proof-'+master+'-type-body.png')});
   }
 });

@@ -76,13 +76,16 @@ jobs:
             test-results/**/chapter-rights.pdf
           if-no-files-found: ignore
           retention-days: 14
-      - uses: actions/upload-artifact@v4
+      - name: Upload editorial master proof pages
         if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
-        continue-on-error: true
+        uses: actions/upload-artifact@v4
         with:
           name: editorial-masters-proof-pages
-          path: test-results/**/attachments/*.png
-          if-no-files-found: warn
+          path: |
+            test-results/**/editorial-proof-*.png
+            test-results/**/editorial-proof-*.json
+            test-results/**/editorial-proof-*.pdf
+          if-no-files-found: error
           retention-days: 3
       - name: Upload UI comparison proofs
         if: always() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/psg-design-system-2-')

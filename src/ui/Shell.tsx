@@ -196,8 +196,10 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <Wordmark />
       </a>
       <div className="topbar-doc">
-        <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
-        <span className="topbar-ws" aria-hidden="true">{title}</span>
+        <div className="doc-identity">
+          <span className="topbar-ws">{title}</span>
+          <input className="doc-name" name="projectName" aria-label="書稿名稱" value={project.name} onChange={(e) => edit('name', (p) => { p.name = e.target.value; })} />
+        </div>
         <SaveStatus project={project} />
       </div>
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
