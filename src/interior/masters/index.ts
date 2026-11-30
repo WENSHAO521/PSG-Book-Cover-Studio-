@@ -35,15 +35,15 @@ export const isMasterId = (id: string) => ENTRY.has(id);
 export const masterEntry = (id: string): CatalogEntry | undefined => ENTRY.get(id);
 export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
 
-/** 只在已選用新版規則的書稿採用母版雙欄欄距。 */
+/** 母版雙欄欄距。 */
 export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
   const spec = SPECS[layout.template];
-  return layout.masterRevision === 2 && layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
+  return layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
 }
 
 /** 手動換成黑體／楷體時使用所選字族的常規字重。 */
 export function masterBodyWeight(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'bodyFont'>): 300 | 400 {
-  return layout.masterRevision === 2 && layout.bodyFont === 'serif' && SPECS[layout.template]?.body.font === 'serif-light' ? 300 : 400;
+  return layout.bodyFont === 'serif' && SPECS[layout.template]?.body.font === 'serif-light' ? 300 : 400;
 }
 
 /** 章首構圖參數 */
