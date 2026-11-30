@@ -69,8 +69,16 @@ describe('章首字號', () => {
       const t = masterHeadType(id);
       expect(t.title, id).toBeGreaterThanOrEqual(17);
       expect(t.title, id).toBeLessThanOrEqual(32);
-      expect(t.label, id).toBeLessThan(t.title / 1.8);
+      // Modian uses a separate vertical title slip, not a subordinate horizontal kicker.
+      if (id === 'psg-modian') {
+        expect(masterHeadSizes(id)).toEqual({ label: 15, title: 23 });
+        expect(t.label, id).toBeLessThan(t.title);
+      } else {
+        expect(t.label, id).toBeLessThan(t.title / 1.8);
+      }
     }
+    expect(bookVars(layoutFor('psg-modian'), size)).toMatchObject({ '--c-label': '15pt', '--c-title': '23pt' });
+    expect(bookVars({ ...layoutFor('psg-modian'), chapterLabelSize: 12, chapterTitleSize: 28 }, size)).toMatchObject({ '--c-label': '12pt', '--c-title': '28pt' });
     expect(l.chapterLabelSize).toBe(12);
   });
 });
