@@ -13,7 +13,7 @@ import type { ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
-import { folioList, parseTerms } from '../interior/indexer';
+import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
@@ -1114,7 +1114,7 @@ function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string)
     <>
       <label className="field-label" htmlFor="ix-terms">自動標記的詞表</label>
       <textarea id="ix-terms" className="input ix-terms" spellCheck={false} rows={8} value={text}
-        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n陶淵明 → 陶潛'}
+        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n改革!農村改革!土地制度\n陶淵明 → 陶潛\n改革 ⇒ 治理'}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => { if (text !== latest.current) { latest.current = text; onCommit(text); } }} />
     </>
@@ -1133,7 +1133,11 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
   const r = ts.result;
   const groups = r?.index ?? [];
   const en = isEnglishLayout(interior.layout);
-  const entries = groups.reduce((n, g) => n + g.entries.reduce((k, e) => k + 1 + e.subs.length, 0), 0);
+  const flatten=(nodes:IndexNode[],depth=1,parent=''): {node:IndexNode;depth:number;key:string}[]=>nodes.flatMap(node=>{
+    const key=parent+node.term;
+    return [{node,depth,key},...flatten(node.subs??[],depth+1,key+'!')];
+  });
+  const entries=groups.reduce((n,g)=>n+flatten(g.entries).length,0);
   const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
   const terms = parseTerms(ix.terms);
   // 詞表裡在本冊找不到的詞
@@ -1173,7 +1177,7 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
           <section className="group">
             <h2 className="group-title">標記詞條</h2>
             <TermsEditor value={ix.terms} onCommit={onCommit} />
-            <p className="note">詞表裡的詞會在全書正文、標題、圖表說明與注釋中自動標記，不改動稿件。「別名 = 索引詞」把別名歸到同一條；「主詞!子詞」排成子條目；「甲 → 乙」產生「甲{"\u3000"}見乙」的參見條目；# 開頭為備註。</p>
+            <p className="note">詞表裡的詞會在全書正文、標題、圖表說明與注釋中自動標記，不改動稿件。「別名 = 索引詞」把別名歸到同一條；「主詞!子詞!細目」排成多級條目；「甲 → 乙」為參見；「甲 ⇒ 乙」為另見，保留頁碼；# 開頭為備註。</p>
             <details className="md-help">
               <summary>在稿件裡手動標記</summary>
               <dl>
@@ -1201,13 +1205,12 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
                   {groups.map((g) => (
                     <div key={g.label} className="ix-group">
                       <p className="ix-g">{g.label}</p>
-                      {g.entries.map((e) => (
-                        <div key={e.term}>
-                          <p className="ix-e"><span>{e.term}</span>{e.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(e.hits, { en, volumeLabel: label }) }} />}{e.see && <span className="muted">{en ? 'see ' : '見'}{e.see}</span>}</p>
-                          {e.subs.map((sub) => (
-                            <p key={sub.term} className="ix-e is-sub"><span>{sub.term}</span>{sub.hits.length > 0 && <span className="num muted" dangerouslySetInnerHTML={{ __html: folioList(sub.hits, { en, volumeLabel: label }) }} />}{sub.see && <span className="muted">{en ? 'see ' : '見'}{sub.see}</span>}</p>
-                          ))}
-                        </div>
+                      {flatten(g.entries).map(({node,depth,key})=>(
+                        <p key={key} className={'ix-e'+(depth>1?' is-sub':'')} style={{paddingInlineStart: depth>1?Math.min(depth-1,3)*1.1+'em':undefined}}>
+                          <span>{node.term}</span>{node.hits.length>0&&<span className="num muted" dangerouslySetInnerHTML={{__html:folioList(node.hits,{en,volumeLabel:label})}}/>}
+                          {node.see&&<span className="muted">{en?'see ':interior.layout.script==='tc'?'參見':'参见'}{node.see.replaceAll('!','／')}</span>}
+                          {node.seeAlso?.length&&<span className="muted">{en?'see also ':'另見'}{node.seeAlso.map(t=>t.replaceAll('!','／')).join('；')}</span>}
+                        </p>
                       ))}
                     </div>
                   ))}
