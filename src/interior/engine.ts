@@ -367,6 +367,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
   if (terms) {
     parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
       if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
       if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
@@ -387,6 +388,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     parsed.title = fix(parsed.title);
     parsed.titleText = runsText(parsed.title).trim();
     parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'parallel') return { ...b, left: fix(b.left), right: fix(b.right) };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
       if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
       if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
@@ -417,7 +419,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
@@ -947,7 +949,34 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   if (masterOpening && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
+  const placeParallel = (b: Extract<Block, { type: 'parallel' }>) => {
+    // First pilot: full-width paired paragraphs, each pair kept together.
+    // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
+    // pairs remain in normal splittable reading order rather than clipping.
+    const eligible = layout.template === 'psg-comparative' && cols === 2 && !vertical && c.kind === 'body' && !c.part
+      && !blockNoteIds(b).length && !deferred.length && !spanQueue.length;
+    if (eligible) {
+      const html = '<div class="ip-parallel-band">' + sliceOf(b, 0, Infinity, false, false).html + '</div>';
+      const probe = m.append(m.span, html);
+      const height = m.blockSize(probe);
+      probe?.remove();
+      if (height > 0 && height <= m.bodySize - m.lineH * 3) {
+        if (page.kind !== 'body' || !pageEmpty() || (page.span && !page.span.startsWith('<div class="ip-parallel-band">'))) startPage(false);
+        const trial = m.append(m.span, html);
+        const total = m.span.getBoundingClientRect().height;
+        trial?.remove();
+        if (total > m.bodySize - m.lineH * 3 && page.span) startPage(false);
+        page.span = (page.span ?? '') + html;
+        m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+        return;
+      }
+    }
+    warnings.push(`「${c.title}」對照段落無法同頁並排，改為原文、譯文順序接排。`);
+    const labels = en ? ['Source: ', 'Translation: '] : layout.script === 'tc' ? ['原文：', '譯文：'] : ['原文：', '译文：'];
+    [b.left, b.right].forEach((runs, j) => placeSplittable({ type: 'para', runs: [{ t: labels[j]! }, ...runs] }));
+  };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    if (b.type === 'parallel') { placeParallel(b); return; }
     if (b.type === 'pagebreak') {
       // 頁首的跨欄表也算本頁內容（章首標題不算）
       if (b.force || !pageEmpty() || deferred.length || (page.span && page.kind !== 'opening')) startPage(false);
