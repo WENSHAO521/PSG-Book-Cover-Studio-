@@ -77,3 +77,17 @@ describe('Editorial 2.0 physical grid geometry (not runtime pagination)', () => 
     expect(resolveEditorialGrid({ cols: 1 }, { ...input, lineHeightPt: NaN })).toEqual({ ok: false, reason: 'invalid-line-height' });
   });
 });
+
+describe('proportional modular flow', () => {
+  it('resolves 7:5 with a single physical gutter and preserves reading order across binding parity', () => {
+    const spec = { cols: 2 as const, gutter: 6, modules: [7,5] as const };
+    const right = valid(resolveEditorialGrid(spec,input));
+    const left = valid(resolveEditorialGrid(spec,{...input,outerEdge:'left'}));
+    expect(right.body[0]!.width).toBeCloseTo(124*7/12);
+    expect(right.body[1]!.width).toBeCloseTo(124*5/12);
+    expect(left.body.map(r=>r.width)).toEqual(right.body.map(r=>r.width));
+    expect(right.body[1]!.x-right.body[0]!.x-right.body[0]!.width).toBeCloseTo(6);
+    expect(resolveEditorialGrid({...spec,modules:[8,5]},input)).toEqual({ok:false,reason:'invalid-modules'});
+    expect(resolveEditorialGrid(spec,{...input,minBodyWidthMm:55})).toEqual({ok:false,reason:'insufficient-body-width'});
+  });
+});
