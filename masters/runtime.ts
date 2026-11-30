@@ -104,7 +104,8 @@ async function renderProof() {
   summary.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注續排待開發）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   output.replaceChildren();
   status.textContent = '正在使用正式組版引擎生成校樣…';
-  const chapter = createChapter(sample, 0, 'body');
+  const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
+  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter] };
   const prepared = prepareChapter(chapter, 1, layout, []);
   let measurer: Measurer | undefined;
@@ -118,7 +119,7 @@ async function renderProof() {
     if (current !== ticket) return;
     renderBook(layout, size, volume.pages, output);
     applyView();
-    status.textContent = '正式組版完成 · ' + volume.pages.length + ' 張（含未顯示書前頁） · ' + volume.warnings.length + ' 項排版提示';
+    status.textContent = (master.id === 'psg-comparative' ? '含專項對照文本校樣 · ' : '') + '正式組版完成 · ' + volume.pages.length + ' 張（含未顯示書前頁） · ' + volume.warnings.length + ' 項排版提示';
     if (volume.warnings.length) {
       const notes = document.createElement('details');
       const label = document.createElement('summary');
