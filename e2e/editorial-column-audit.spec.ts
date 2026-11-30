@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import {expect,test} from '@playwright/test';
 import {PDFDocument} from 'pdf-lib';
 
@@ -65,7 +66,7 @@ test('all 48 masters retain double-column text and mirrored physical geometry',a
     }
     return rows;
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',catalogURL:'/src/interior/masters/catalog.ts',markdownURL:'/src/interior/markdown.ts'});
-  await info.attach('double-column-audit-48.json',{body:JSON.stringify(rows,null,2),contentType:'application/json'});
+  await writeFile(info.outputPath('editorial-proof-double-column-48.json'),JSON.stringify(rows,null,2));
   expect(rows).toHaveLength(48);
   expect(new Set(rows.map(r=>r.id)).size).toBe(48);
   for(const row of rows){
@@ -113,5 +114,5 @@ test('Chromium PDF uses the same composed double-column leaves and physical trim
     expect(Math.abs(leaf.getWidth()-170*72/25.4)).toBeLessThan(1.5);
     expect(Math.abs(leaf.getHeight()-240*72/25.4)).toBeLessThan(1.5);
   }
-  await info.attach('double-column-print-proof.pdf',{body:bytes,contentType:'application/pdf'});
+  await writeFile(info.outputPath('editorial-proof-double-column.pdf'),bytes);
 });
