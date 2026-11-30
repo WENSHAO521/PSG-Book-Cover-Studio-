@@ -154,7 +154,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
 
   if (result) {
     result.pages.forEach((p, i) => {
-      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':p.kind==='opening'?'編章首頁內容超出可用範圍，請檢查標題、圖表、字號及版心。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
+      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':p.kind==='opening'?'編章首頁內容超出可用範圍，請檢查標題、圖表、字號及版心。':p.kind==='index'||p.kind==='index-first'?'索引詞條超出版心，請精簡詞條、增加欄寬或改用單欄。':p.kind==='toc'||p.kind==='toc-first'?'目錄條目超出版心，請調整長標題、字號或開本。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
     });
     let run = 0;
     result.pages.forEach((p, i) => {
