@@ -197,6 +197,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.folioSuffix === 'string') out.folioSuffix = l.folioSuffix.slice(0, 8);
   if (['auto', 'center', 'top', 'half', 'left', 'number'].includes(l.partStyle as string)) out.partStyle = l.partStyle as InteriorLayout['partStyle'];
   if (l.partIntro === 'same' || l.partIntro === 'next') out.partIntro = l.partIntro;
+  if (l.chapterOpening === 'dedicated' || l.chapterOpening === 'inline') out.chapterOpening = l.chapterOpening;
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
   if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
