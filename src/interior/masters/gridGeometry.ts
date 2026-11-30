@@ -8,7 +8,7 @@ export interface GridRect {
   height: number;
 }
 
-export type EditorialGridSpec = Pick<MasterSpec, 'cols' | 'sideW' | 'gutter'>;
+export type EditorialGridSpec = Pick<MasterSpec, 'cols' | 'sideW' | 'gutter'> & { modules?: readonly [number, number] };
 export interface EditorialGridInput {
   /** Actual volume trim and effective manuscript margins, not recommended trim. */
   width: number;
@@ -34,7 +34,7 @@ export interface EditorialGrid {
 }
 
 export type GridError = 'unsupported-direction' | 'invalid-dimensions' | 'invalid-line-height'
-  | 'invalid-gutter' | 'invalid-side-width' | 'insufficient-body-width';
+  | 'invalid-gutter' | 'invalid-side-width' | 'insufficient-body-width' | 'invalid-modules';
 export type GridResult = { ok: true; grid: EditorialGrid } | { ok: false; reason: GridError };
 
 const finite = (n: number) => Number.isFinite(n);
@@ -70,10 +70,16 @@ export function resolveEditorialGrid(spec: EditorialGridSpec, input: EditorialGr
     return { ok: true, grid: { ...common, body: [rect(content.x, w)] } };
   }
   if (spec.cols === 2) {
-    const columnWidth = (w - gutterMm) / 2;
-    if (!usable(columnWidth)) return fail('insufficient-body-width');
+    const modules = spec.modules ?? [6, 6];
+    if (!modules.every(n => Number.isInteger(n) && n > 0) || modules[0] + modules[1] !== 12) return fail('invalid-modules');
+    // Twelve proportional width units with one inter-flow gutter. This is not
+    // yet a twelve-independent-track grid with eleven gutters.
+    const first = (w - gutterMm) * modules[0] / 12;
+    const second = w - gutterMm - first;
+    if (!usable(first) || !usable(second)) return fail('insufficient-body-width');
+    // Left-to-right reading order is independent of binding parity.
     return { ok: true, grid: { ...common, body: [
-      rect(content.x, columnWidth), rect(content.x + columnWidth + gutterMm, columnWidth),
+      rect(content.x, first), rect(content.x + first + gutterMm, second),
     ] } };
   }
   const sideWidth = spec.sideW;
