@@ -217,11 +217,6 @@
 }
 .ip-book.psg.tpl-psg-qingxu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.6; }
 
-.ip-book.psg.tpl-psg-modian .has-deco .ip-chead.kind-body { text-align: center; }
-.ip-book.psg.tpl-psg-modian .has-deco .ip-cnum {
-  color: var(--ink); font-family: var(--f-kai); letter-spacing: .65em;
-}
-.ip-book.psg.tpl-psg-modian .has-deco .ip-ctitle { margin-block-start: 12mm; line-height: 1.55; }
 
 .ip-book.psg.tpl-psg-yaji .has-deco .ip-chead.kind-body { padding-left: 0; }
 .ip-book.psg.tpl-psg-yaji .has-deco .ip-cnum {
