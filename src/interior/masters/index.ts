@@ -130,8 +130,11 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
     : approved
       ? `<img src="${escAttr(approved.url)}" alt="" data-source-object="${approved.candidate.objectId}" style="width:100%;height:100%;display:block;object-fit:${approved.candidate.fit}">`
-      : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
+      : renderEditorialArtwork(slot.art);
+  // New chapter openings must never silently substitute a legacy plate.
+  // Keep a diagnostic slot when an asset is missing; the catalogue audit fails it.
+  if (!inner) return `<div class="psg-art ${slot.cls}" data-art="${slot.art}" data-medium="missing" style="${style}" aria-hidden="true"></div>`;
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'missing'}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {

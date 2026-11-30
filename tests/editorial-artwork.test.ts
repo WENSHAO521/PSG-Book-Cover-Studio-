@@ -5,7 +5,7 @@ import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/edit
 describe('R2 hybrid artwork', () => {
   it('records a design direction for exactly the 48 existing identities', () => {
     expect(Object.keys(ARTWORK_DIRECTIONS).sort()).toEqual(CATALOG.map(c => c.id).sort());
-    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(31);
+    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(38);
   });
 
   it.each([
@@ -18,6 +18,7 @@ describe('R2 hybrid artwork', () => {
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
+    ['psg-ink-landscape','svg'], ['psg-huizhou','svg'], ['psg-dunhuang','svg'], ['psg-maritime','svg'], ['psg-cosmic','svg'], ['psg-urban','svg'], ['psg-natural-sciences','svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
     const html = openingDecoHTML(id, 1, '第一章');
     expect(html).toContain('data-medium="' + medium + '"');
@@ -51,11 +52,11 @@ describe('R7 default artwork provenance audit',()=>{
       const markup=openingDecoHTML(c.id,1,'第一章');
       return {id:c.id,medium:markup.match(/data-medium="([^"]+)"/)?.[1]??'typographic'};
     });
-    expect(rows.filter(r=>r.medium==='svg'||r.medium==='css')).toHaveLength(31);
-    expect(rows.filter(r=>r.medium==='original')).toHaveLength(7);
+    expect(rows.filter(r=>r.medium==='svg'||r.medium==='css')).toHaveLength(38);
+    expect(rows.filter(r=>r.medium==='original'||r.medium==='missing')).toHaveLength(0);
     expect(rows.filter(r=>r.medium==='typographic')).toHaveLength(10);
   });
-  it.each(['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak','english-humanities','global-studies','interdisciplinary','international','keji','shengtai'])('replaces the actual legacy asset for %s',id=>{
+  it.each(['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak','english-humanities','global-studies','interdisciplinary','international','keji','shengtai','ink-landscape','huizhou','dunhuang','maritime','cosmic','urban','natural-sciences'])('replaces the actual legacy asset for %s',id=>{
     const slot=openingOf('psg-'+id)?.art;
     expect(slot).toBeTruthy();
     const markup=openingDecoHTML('psg-'+id,1,'第一章');
@@ -64,4 +65,14 @@ describe('R7 default artwork provenance audit',()=>{
     expect(art).not.toBe(artSVG(slot!));
     expect(markup).not.toContain('data-medium="original"');
   });
+});
+
+it('all physical artwork slots have a replacement and distinct authored markup',()=>{
+  const slots=CATALOG.flatMap(c=>openingOf(c.id)?.art?[openingOf(c.id)!.art!]:[]);
+  expect(slots).toHaveLength(38);
+  expect(new Set(slots).size).toBe(38);
+  const plates=slots.map(slot=>ARTWORK_PILOTS[slot]?.render());
+  expect(plates.every(Boolean)).toBe(true);
+  expect(new Set(plates).size).toBe(38);
+  for(const slot of slots)expect(ARTWORK_PILOTS[slot]?.render(),slot).not.toBe(artSVG(slot));
 });

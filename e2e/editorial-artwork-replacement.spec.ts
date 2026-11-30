@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-const ids=['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak','english-humanities','global-studies','interdisciplinary','international','keji','shengtai'];
+const ids=['qingxu','modian','yaji','fengwu','boya-humanities','shiyi','shilun','hexu','dongya','chosonhak','english-humanities','global-studies','interdisciplinary','international','keji','shengtai','ink-landscape','huizhou','dunhuang','maritime','cosmic','urban','natural-sciences'];
 
-test('sixteen replacement assets appear on actual uniform chapter proofs',async({page},testInfo)=>{
-  test.setTimeout(360000);
+test('twenty-three replacement assets appear on actual uniform chapter proofs',async({page},testInfo)=>{
+  test.setTimeout(480000);
   for(const id of ids){
     const master='psg-'+id;
     await page.goto('/masters/?master='+master+'&uniform');
