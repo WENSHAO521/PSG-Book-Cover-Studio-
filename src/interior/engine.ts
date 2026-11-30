@@ -382,7 +382,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
@@ -751,7 +751,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cols = layout.columns;
   const en = isEnglishLayout(layout);
   const pages: PageData[] = [];
-  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
+  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}), ...(c.specialRole === 'part-intro' ? {partIntro:true} : {}) }];
   const warnings = [...c.warnings];
   const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
   // Track actual authored box groups, not their display names. Repeated
