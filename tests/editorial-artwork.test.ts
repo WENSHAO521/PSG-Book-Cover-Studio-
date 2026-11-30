@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CATALOG, openingDecoHTML, openingArtFrame, openingOf, artSVG } from '../src/interior/masters';
+import { CATALOG, openingDecoHTML, openingArtFrame, openingOf, artSVG, TYPOGRAPHIC_OPENINGS, openingPlacement } from '../src/interior/masters';
 import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';
 
 describe('R2 hybrid artwork', () => {
@@ -75,4 +75,24 @@ it('all physical artwork slots have a replacement and distinct authored markup',
   expect(plates.every(Boolean)).toBe(true);
   expect(new Set(plates).size).toBe(38);
   for(const slot of slots)expect(ARTWORK_PILOTS[slot]?.render(),slot).not.toBe(artSVG(slot));
+});
+
+describe('pure typographic opening compositions',()=>{
+  it('covers exactly the ten masters without artwork; keeps authored settings independent',()=>{
+    const ids=CATALOG.filter(c=>!openingOf(c.id)?.art).map(c=>c.id);
+    expect(Object.keys(TYPOGRAPHIC_OPENINGS).sort()).toEqual(ids.sort());
+    const motifs=new Set<string>();
+    for(const id of ids){
+      const profile=TYPOGRAPHIC_OPENINGS[id]!;
+      const html=openingDecoHTML(id,1,'第一章');
+      motifs.add(profile.motif);
+      expect(html).toContain('data-composition="'+profile.motif+'"');
+      expect(html).not.toContain('data-medium=');
+      expect(openingArtFrame(id,{width:170,height:240})).toBeUndefined();
+      expect(openingPlacement(id)?.top).toBe(profile.top);
+      expect(openingPlacement(id)?.align).toBe(profile.align);
+      expect(openingDecoHTML(id,1,'第一章',{mode:'off',opacity:100,scale:100,x:0,y:0,fit:'cover'})).toBe(html);
+    }
+    expect(motifs.size).toBe(10);
+  });
 });
