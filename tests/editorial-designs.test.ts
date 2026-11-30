@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG } from '../src/interior/masters/catalog';
-import { EDITORIAL_DESIGNS, editorialDesignClass } from '../src/interior/masters/editorialDesigns';
+import { EDITORIAL_DESIGNS, editorialDesignClass, EDITORIAL_COMPONENTS, editorialComponentClass, editorialComponentVars } from '../src/interior/masters/editorialDesigns';
 import { BODY_PROFILES } from '../src/interior/masters/bodyProfiles';
 
 describe('R2 editorial design identity and scope', () => {
@@ -17,5 +17,26 @@ describe('R2 editorial design identity and scope', () => {
     expect(editorialDesignClass({ template: 'psg-wenheng', direction: 'horizontal' })).toContain('psg-design-r2');
     expect(editorialDesignClass({ template: 'psg-wenheng', direction: 'vertical', masterRevision: 2 })).toBe('');
     expect(editorialDesignClass({ template: 'unknown', direction: 'horizontal', masterRevision: 2 })).toBe('');
+  });
+});
+
+describe('R5 discipline-specific component profiles',()=>{
+  it('covers all 48 catalog identities with distinct complete profile tuples',()=>{
+    expect(Object.keys(EDITORIAL_COMPONENTS).sort()).toEqual(CATALOG.map(c=>c.id).sort());
+    expect(new Set(Object.values(EDITORIAL_COMPONENTS).map(p=>JSON.stringify(p))).size).toBe(48);
+    for(const c of CATALOG){
+      const layout={template:c.id,direction:'horizontal' as const};
+      const p=EDITORIAL_COMPONENTS[c.id]!;
+      const vars=editorialComponentVars(layout);
+      expect(editorialComponentClass(layout)).toContain('ec-'+p.treatment);
+      expect(p.recordShare).toBeGreaterThanOrEqual(30);
+      expect(p.recordShare).toBeLessThanOrEqual(50);
+      expect(vars['--ec-record']).toBe(p.recordShare+'fr');
+      expect(vars['--ec-image']).toBe((100-p.recordShare)+'fr');
+    }
+  });
+  it('leaves unknown and vertical styles unmodified',()=>{
+    expect(editorialComponentClass({template:'psg-yunzhang',direction:'vertical'})).toBe('');
+    expect(editorialComponentVars({template:'unknown',direction:'horizontal'})).toEqual({});
   });
 });
