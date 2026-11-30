@@ -98,7 +98,7 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
   expect(result.visible&&result.leaders&&result.bounds&&result.remote&&result.mapped&&result.settled).toBe(true);
 });
 
-test('all configured contents profiles use borderless rows and preserve long titles and folios',async({page})=>{
+test('all contents profiles preserve their design contract, long titles and folios',async({page})=>{
   test.setTimeout(240000);
   await page.goto('/masters/?master=psg-wenheng');
   await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
@@ -119,26 +119,37 @@ test('all configured contents profiles use borderless rows and preserve long tit
       try{
         const pages=flowAtoms(m,'toc-first','toc','<header class="ip-chead kind-toc"><h1 class="ip-ctitle">目錄</h1></header>',tocEntryAtoms(entries,false,'volume'));
         const folios:string[]=[],titles:string[]=[];
-        let correct=true;
+        const violations: {row:string;rule:string;actual:unknown}[]=[];
         for(const [i,p] of pages.entries()){
           book.innerHTML=pageHTML({...p,recto:i%2===0,folio:String(i+1),head:'',showFolio:false,showHead:false},i);
           for(const row of book.querySelectorAll<HTMLElement>('.ip-toc')){
             const style=getComputedStyle(row),leader=row.querySelector<HTMLElement>('.ip-toc-d')!,folio=row.querySelector<HTMLElement>('.ip-toc-p')!,frame=row.closest('.ip-frame')!;
             const fontSize=parseFloat(style.fontSize);
-            correct=correct&&['borderTopWidth','borderBottomWidth','borderLeftWidth','borderRightWidth'].every(key=>parseFloat(style.getPropertyValue(key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())))===0)&&getComputedStyle(folio).fontWeight==='400';
-            correct=correct&&Math.abs(parseFloat(style.lineHeight)/fontSize-profile.leading)<.02&&getComputedStyle(leader).borderBlockEndStyle==='dotted'&&profile.leader==='dotted'&&getComputedStyle(folio).visibility==='visible'&&row.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
+            const partRule=id==='psg-wenheng'&&row.classList.contains('is-part');
+            const fail=(rule:string,actual:unknown)=>violations.push({row:row.textContent??'',rule,actual});
+            const borders=['border-top-width','border-bottom-width','border-left-width','border-right-width'].map(key=>parseFloat(style.getPropertyValue(key)));
+            // Approved 4.2 HTML explicitly uses a .45pt top rule for part rows.
+            // Chromium may quantize a positive subpixel border to one CSS pixel.
+            if(!(partRule?borders[0]!>0&&borders[0]!<=1.01&&borders.slice(1).every(n=>n===0):borders.every(n=>n===0)))fail('row borders',borders);
+            const folioStyle=getComputedStyle(folio),leaderStyle=getComputedStyle(leader);
+            if(folioStyle.fontWeight!=='400'||folioStyle.visibility!=='visible')fail('folio', [folioStyle.fontWeight,folioStyle.visibility]);
+            const leading=parseFloat(style.lineHeight)/fontSize;
+            if(Math.abs(leading-profile.leading)>=.02)fail('leading',{actual:leading,expected:profile.leading});
+            if(leaderStyle.borderBlockEndStyle!=='dotted'||profile.leader!=='dotted')fail('leader style',leaderStyle.borderBlockEndStyle);
+            if(leaderStyle.visibility!==(partRule?'hidden':'visible'))fail('leader visibility',leaderStyle.visibility);
+            if(row.getBoundingClientRect().bottom>frame.getBoundingClientRect().bottom+1)fail('row bottom overflow',row.getBoundingClientRect().bottom-frame.getBoundingClientRect().bottom);
             folios.push(folio.textContent??'');
             titles.push(row.querySelector('.ip-toc-t')?.textContent??'');
             const box=row.getBoundingClientRect(),frameBox=frame.getBoundingClientRect();
-            correct=correct&&box.left>=frameBox.left-1&&box.right<=frameBox.right+1;
+            if(box.left<frameBox.left-1||box.right>frameBox.right+1)fail('row horizontal overflow',{left:box.left-frameBox.left,right:box.right-frameBox.right});
           }
         }
-        result.push({id,treatment:profile.treatment,pages:pages.length,correct,complete:JSON.stringify(folios)===JSON.stringify(entries.map(e=>e.folio))&&JSON.stringify(titles)===JSON.stringify(entries.map(e=>e.text))});
+        result.push({id,treatment:profile.treatment,pages:pages.length,correct:violations.length===0,violations,complete:JSON.stringify(folios)===JSON.stringify(entries.map(e=>e.folio))&&JSON.stringify(titles)===JSON.stringify(entries.map(e=>e.text))});
       }finally{m.destroy();book.remove();}
     }
     return result;
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',designURL:'/src/interior/masters/editorialDesigns.ts'});
   expect(result.length).toBeGreaterThanOrEqual(40);
   expect(new Set(result.map(r=>r.treatment)).size).toBe(6);
-  for(const row of result){expect(row.correct,row.id+' measured layout').toBe(true);expect(row.complete,row.id+' original folios').toBe(true);}
+  for(const row of result){expect(row.violations,row.id+' measured layout').toEqual([]);expect(row.complete,row.id+' original folios').toBe(true);}
 });

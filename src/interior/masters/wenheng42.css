@@ -43,8 +43,9 @@
 .ip-book.wenheng-42.cols-2:not(.is-vertical) .ip-tbl th {font-size:7.5pt;line-height:11pt;}
 .ip-book.wenheng-42:not(.is-vertical) .ip-fig {margin:3mm 0;text-align:center;}
 .ip-book.wenheng-42:not(.is-vertical) :is(.ip-fig figcaption,.ip-tnote) {font:9pt/1.5 var(--f-body);margin-top:2mm;color:var(--wh-muted);text-align:start!important;}
-.ip-book.wenheng-42:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes:not(:empty) {font:8.5pt/12.5pt var(--f-body);color:#4e4f46;padding-top:2mm;}
-.ip-book.wenheng-42:not(.is-vertical) .ip-body:not(.is-margin-notes) > .ip-notes::before {width:100%;border-top:.45pt solid #9f9b8c;}
+/* Long-note probes and final notes must have identical font metrics. */
+.ip-book.wenheng-42:not(.is-vertical) :is(.ip-body:not(.is-margin-notes) > .ip-notes:not(:empty),.ip-note-probe) {font:8.5pt/12.5pt var(--f-body);color:#4e4f46;padding-top:2mm;}
+.ip-book.wenheng-42:not(.is-vertical) :is(.ip-body:not(.is-margin-notes) > .ip-notes,.ip-note-probe)::before {width:100%;border-top:.45pt solid #9f9b8c;}
 .ip-book.wenheng-42 .ip-note {margin-block-end:.4mm;}
 .ip-book.wenheng-42:not(.is-vertical) .ip-note {padding-left:6mm;text-indent:-6mm;}
 .ip-book.wenheng-42:not(.is-vertical) .ip-nl {width:5mm;margin-right:1mm;text-align:right;font:500 8pt/12.5pt Georgia,var(--f-body);color:var(--accent);}
