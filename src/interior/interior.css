@@ -1092,3 +1092,9 @@
 .ip-spread-panel { position: relative; width: 100%; overflow: hidden; }
 .ip-book .ip-spread-panel > img { position: absolute; top: 0; max-width: none; max-height: none; display: block; }
 .ip-spread-figure figcaption { margin-top: .55em; font-size: max(.88em,8pt); line-height: 1.5; }
+
+/* Dedicated continuation leaves reproduce the note probe's typography. */
+.ip-note-cont-title { margin: 0 0 .65em; font-weight: 600; text-indent: 0; }
+.ip-note-next { font-size: .9em; font-weight: 500; white-space: nowrap; }
+.ip-note-continuation { overflow-wrap: anywhere; }
+.ip-span > .ip-note-cont-page { width: 100%; box-sizing: border-box; }
