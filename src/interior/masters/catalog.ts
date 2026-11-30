@@ -36,12 +36,12 @@ export interface CatalogEntry {
 const E = (no: number, id: string, name: string, sub: string, en: string, series: SeriesId, concept: string, legacy: string[], stage: CatalogEntry['stage'] = 'planned'): CatalogEntry => ({ no, id: `psg-${id}`, name, sub, en, series, concept, legacy, stage });
 
 export const CATALOG: CatalogEntry[] = [
-  E(1, 'wenheng', '文衡', '典雅雲山', 'Wenheng · Classic Mountains', 'classic', '左頁章首：朱色小章號、宋體重字兩行章名，下三分之一朱墨雙色淡山；右頁正文起排，書眉細線', ['classic'], 'sample'),
-  E(2, 'yunzhang', '雲章', '中式典範', 'Yunzhang · Chinese Canon', 'classic', '訂口一側深青直條，條內反白直書；下方淺色圓形紋樣；章名宋體', ['guji', 'v-classic', 'v-guji', 'v-commentary']),
-  E(3, 'shuyuan', '書院', '傳統文獻', 'Shuyuan · Academy Texts', 'classic', '米白底、章名下圓形框內文人庭院小景；考據式密排', ['annotated', 'critical']),
-  E(4, 'jinshi', '金石', '簡潔篆意', 'Jinshi · Stone & Bronze', 'classic', '訂口側灰黑拓片紋理細條，其餘克制；文字網格嚴謹', ['compact']),
-  E(5, 'jingshi', '經世', '政策研究', 'Jingshi · Policy Studies', 'classic', '朱紅特大「01」章號，訂口朱紅細條；理性構圖', ['report', 'legal']),
-  E(6, 'gezhi', '格致', '理論學術', 'Gezhi · Theory', 'classic', '淡藍山水在左下，訂口淡藍細條，章名深藍', ['german']),
+  E(1, 'wenheng', '文衡', '典雅雲山', 'Wenheng · Classic Mountains', 'classic', '朱色章號、衡線與雙面菱格；左對齊節題、細線頁碼及層級目錄', ['classic'], 'sample'),
+  E(2, 'yunzhang', '雲章', '中式典範', 'Yunzhang · Chinese Canon', 'classic', '黛青織錦雲紋長帶與雙環雲章；古金節號及青色編名題簽', ['guji', 'v-classic', 'v-guji', 'v-commentary']),
+  E(3, 'shuyuan', '書院', '傳統文獻', 'Shuyuan · Academy Texts', 'classic', '中軸庭院、窗格、石階與空白匾額；保留考據旁註', ['annotated', 'critical']),
+  E(4, 'jinshi', '金石', '簡潔篆意', 'Jinshi · Stone & Bronze', 'classic', '寬幅墨拓肌理與抽象印記；朱印頁碼及考據引文', ['compact']),
+  E(5, 'jingshi', '經世', '政策研究', 'Jingshi · Policy Studies', 'classic', '動態朱色章號、側條及八塊制度網格；黑體節題', ['report', 'legal']),
+  E(6, 'gezhi', '格致', '理論學術', 'Gezhi · Theory', 'classic', '古典科學圖譜、同心環與幾何軌道；青色節號及古銅短線', ['german']),
   E(7, 'boya-research', '博雅', '綜合研究', 'Boya · General Research', 'classic', '素雅淡墨山與傳統紋樣在下緣，均衡版心', ['classic']),
   E(8, 'xueyuan', '學苑', '大學出版社', 'Xueyuan · University Press', 'classic', '訂口深藍寬條、下方古典學術建築深藍線描', ['thesis']),
   E(9, 'jingwei', '經緯', '現代網格', 'Jingwei · Modern Grid', 'modern', '左上特大「01」、粗黑章名靠左、下緣深灰色帶承載小字資訊；不對稱', ['modern', 'swiss'], 'sample'),
