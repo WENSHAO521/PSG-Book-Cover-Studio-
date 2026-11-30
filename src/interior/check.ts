@@ -154,7 +154,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
 
   if (result) {
     result.pages.forEach((p, i) => {
-      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: '圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
+      if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
     });
     let run = 0;
     result.pages.forEach((p, i) => {
