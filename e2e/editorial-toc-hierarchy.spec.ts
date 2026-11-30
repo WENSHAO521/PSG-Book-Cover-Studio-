@@ -125,7 +125,8 @@ test('six contents treatments use real measured typography and visible leaders',
           for(const row of book.querySelectorAll<HTMLElement>('.ip-toc')){
             const style=getComputedStyle(row),leader=row.querySelector<HTMLElement>('.ip-toc-d')!,folio=row.querySelector<HTMLElement>('.ip-toc-p')!,frame=row.closest('.ip-frame')!;
             const fontSize=parseFloat(style.fontSize);
-            correct=correct&&Math.abs(parseFloat(style.lineHeight)/fontSize-profile.leading)<.02&&getComputedStyle(leader).borderBlockEndStyle===profile.leader&&getComputedStyle(folio).visibility==='visible'&&row.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
+            correct=correct&&['borderTopWidth','borderBottomWidth','borderLeftWidth','borderRightWidth'].every(key=>parseFloat(style.getPropertyValue(key.replace(/[A-Z]/g,c=>'-'+c.toLowerCase())))===0)&&getComputedStyle(folio).fontWeight==='400';
+            correct=correct&&Math.abs(parseFloat(style.lineHeight)/fontSize-profile.leading)<.02&&getComputedStyle(leader).borderBlockEndStyle==='dotted'&&profile.leader==='dotted'&&getComputedStyle(folio).visibility==='visible'&&row.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;
             folios.push(folio.textContent??'');
           }
         }
