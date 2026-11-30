@@ -152,8 +152,13 @@ export function splitMarkdown(md: string, fallbackTitle = ''): string[] {
   return chunks.map((c) => (chapterTitle(c) ? c : `# ${fallbackTitle || '未命名章節'}\n\n${c}`));
 }
 
+/** Correct old introduction classifications without changing explicit placement. */
+export function effectiveChapterKind(chapter: Pick<Chapter,'kind'|'kindManual'|'md'>): ChapterKind {
+  return !chapter.kindManual && chapter.kind === 'front' && specialChapterRole(chapterTitle(chapter.md)) === 'introduction' ? 'body' : chapter.kind;
+}
+
 export function createChapter(md: string, volume = 0, kind?: ChapterKind): Chapter {
-  return { id: uid(), kind: kind ?? guessKind(chapterTitle(md)), volume, md };
+  return { id: uid(), kind: kind ?? guessKind(chapterTitle(md)), ...(kind !== undefined ? { kindManual: true } : {}), volume, md };
 }
 
 export function createImage(name: string, src: string, width: number, height: number): InteriorImage {
@@ -311,7 +316,8 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   };
   const chapters: Chapter[] = (Array.isArray(raw.chapters) ? raw.chapters : []).filter(isObj).map((c) => ({
     id: str(c.id) || uid(),
-    kind: pick(c.kind, ['front', 'body', 'back'] as const, 'body'),
+    kind: effectiveChapterKind({kind: pick(c.kind, ['front', 'body', 'back'] as const, guessKind(chapterTitle(str(c.md)))), kindManual: c.kindManual === true, md: str(c.md)}),
+    ...(c.kindManual === true ? { kindManual: true } : {}),
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
