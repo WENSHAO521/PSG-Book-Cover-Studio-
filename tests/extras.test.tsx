@@ -258,6 +258,28 @@ describe('professional colophon settings', () => {
     expect(colophonText(p).notice).not.toContain('版权所有。');
   });
 
+  it('shows standard terms without inventing ownership and previews unconfirmed CC only in the editor', async () => {
+    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const { publishingOutputErrors } = await import('../src/core/publishingRules');
+    const p = createProject('blank');
+    const col = p.content.colophon;
+    expect(colophonText(p).notice).toContain('版权所有。');
+    expect(colophonText(p).notice).not.toContain('©');
+    col.rights.mode = 'cc';
+    expect(colophonText(p).notice).not.toContain('BY-NC-ND');
+    expect(colophonBlockHTML(p, 0, true)).toContain('BY-NC-ND 4.0');
+    expect(colophonBlockHTML(p, 0)).not.toContain('BY-NC-ND');
+    expect(publishingOutputErrors(col)).not.toEqual([]);
+    col.rights.licenseConfirmed = true;
+    expect(colophonBlockHTML(p, 0, true)).toBe(colophonBlockHTML(p, 0));
+    col.rights.workHolder = 'Example author';
+    col.rights.workYear = '2027';
+    col.rights.editionHolder = 'Example publisher';
+    col.rights.editionYear = '2027';
+    expect(colophonBlockHTML(p, 0)).toContain('Example author<br>排印编排版权 © 2027 Example publisher');
+    expect(colophonText(p, 0, 'epub').notice).not.toContain('排印编排版权');
+  });
+
   it('publishes only the confirmed, medium-specific public statement for a third-party item', async () => {
     const { emptySupplementalRight, publishingOutputErrors } = await import('../src/core/publishingRules');
     const p = createProject('sample');

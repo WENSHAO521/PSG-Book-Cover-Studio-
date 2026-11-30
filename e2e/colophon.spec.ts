@@ -87,7 +87,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('編目模式').selectOption('publisher');
   await page.getByLabel('版權聲明方式').selectOption('reserved');
-  await expect(preview.locator('.cp-notice')).toHaveCount(0);
+  await expect(preview.locator('.cp-notice')).toContainText('版权所有。');
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
   await page.getByRole('button', { name: '以作者名單填入權利人欄位' }).click();
@@ -112,8 +112,10 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   const ccNotice = page.getByLabel('Creative Commons 聲明正文');
   const ccConfirmation = page.getByLabel('確認作品內容適用此 Creative Commons 授權');
   await expect(ccNotice).toHaveValue(/BY-NC-ND 4\.0/);
-  await expect(preview.locator('.cp-notice')).not.toContainText('BY-NC-ND 4.0');
+  await expect(preview.locator('.cp-notice')).toContainText('BY-NC-ND 4.0');
+  await expect(page.getByRole('status').filter({ hasText: '授權草稿預覽' })).toBeVisible();
   await ccConfirmation.check();
+  await expect(page.getByRole('status').filter({ hasText: '授權草稿預覽' })).toHaveCount(0);
   await expect(preview.locator('.cp-notice')).toContainText('BY-NC-ND 4.0');
   await page.getByLabel('Creative Commons 授權', { exact: true }).selectOption('CC0');
   await expect(ccNotice).toHaveValue(/publicdomain\/zero\/1\.0/);

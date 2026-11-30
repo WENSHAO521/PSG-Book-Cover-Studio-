@@ -21,11 +21,11 @@ export function ColophonBlock({ project, volume }: { project: Project; volume: n
 }
 
 /** 成品尺寸的版權頁（列印與「版權頁」頁面的預覽）。 */
-export function ColophonSheet({ project, volume }: { project: Project; volume: number }) {
+export function ColophonSheet({ project, volume, draftPreview = false }: { project: Project; volume: number; draftPreview?: boolean }) {
   const spec = bookOf(project, volume).block;
   return (
     <div className="cp-page" style={{ width: `${spec.trimWidth}mm`, height: `${spec.trimHeight}mm` }}
-      dangerouslySetInnerHTML={{ __html: colophonBlockHTML(project, volume) }} />
+      dangerouslySetInnerHTML={{ __html: colophonBlockHTML(project, volume, draftPreview) }} />
   );
 }
 
@@ -44,6 +44,12 @@ export function useColophonActions(project: Project, volume: number) {
   const [copied, setCopied] = useState(false);
   const text = colophonText(project, volume);
   const copy = async () => {
+    const errors = publishingOutputErrors(project.content.colophon);
+    if (errors.length) {
+      setCopied(false);
+      window.alert(errors.join('\n'));
+      return;
+    }
     try {
       await navigator.clipboard.writeText(colophonPlain(text));
       setCopied(true);
@@ -117,7 +123,9 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
-  const overflow = useColophonOverflow(project, volume);
+  const overflow = useColophonOverflow(project, volume, true, true);
+  const { jurisdiction, rights } = project.content.colophon;
+  const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
   // 從出版交付中心過來時直接列印
   useEffect(() => {
     if (takeAction('colophon-print')) void print();
@@ -146,7 +154,8 @@ export function ColophonStudio({ project }: { project: Project }) {
             </p>
           </div>
           <aside className="cp-preview" aria-label="版權頁預覽">
-            <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} /></div>
+            {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
+            <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} draftPreview /></div>
             {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
             <ColophonButtons project={project} volume={volume} />
           </aside>
@@ -157,18 +166,18 @@ export function ColophonStudio({ project }: { project: Project }) {
   );
 }
 
-export function useColophonOverflow(project: Project, volume: number, enabled = true): boolean {
+export function useColophonOverflow(project: Project, volume: number, enabled = true, draftPreview = false): boolean {
   const [fit, setFit] = useState<{ project: Project; volume: number; overflow: boolean }>();
   useEffect(() => {
     if (!enabled) return;
     let active = true;
     const measure = () => {
-      if (active) setFit({ project, volume, overflow: colophonOverflows(project, volume) });
+      if (active) setFit({ project, volume, overflow: colophonOverflows(project, volume, draftPreview) });
     };
     measure();
-    void loadColophonFonts(project, volume).catch(() => undefined).then(measure);
+    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined).then(measure);
     return () => { active = false; };
-  }, [project, volume, enabled]);
+  }, [project, volume, enabled, draftPreview]);
   return enabled && fit?.project === project && fit.volume === volume && fit.overflow;
 }
 
@@ -235,7 +244,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const { catalog, rights, layout } = col;
   const { profile, sources } = publicationRules(col.jurisdiction);
   const legacy = col.jurisdiction === 'legacy';
-  const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '版本排印編排版權';
+  const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '排印編排版權';
   const issues = publishingIssues(col);
   const [professional, setProfessional] = useState(false);
   const auto = copyrightDefaults(project);
@@ -409,21 +418,21 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         {!legacy && auto.publisher && <button type="button" className="btn btn-outline btn-sm"
           onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
         {legacy && <label className="toggle toggle-field">
-          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有版本排印編排版權</span>
+          <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
           hint={legacy || copyrightRecordReady(rights.workHolder, rights.workYear)
             ? '聲明隨出版物語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
-            : '填寫作品權利人與四位數版權年份後，這段條款會出現在右側版權頁預覽。'}>
+            : '標準條款已顯示；作品版權行須填妥權利人與四位數年份才會生成。'}>
           {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(col.language)}
             lang={col.language} aria-describedby={id + '-hint'} />}
         </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
         {rights.mode === 'cc' && <Field name="colophon.rights.ccStatement" label="Creative Commons 聲明正文"
-          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '確認授權適用後，這段條款會出現在版權頁。'}>
+          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '右側顯示授權草稿；確認授權適用後才可正式輸出。'}>
           {(id) => <textarea id={id} className="input" rows={5} readOnly value={creativeCommonsStatement(col.language, rights.cc)}
             lang={col.language} aria-describedby={id + '-hint'} />}
         </Field>}

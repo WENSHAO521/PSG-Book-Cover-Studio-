@@ -19,8 +19,8 @@ const LABELS = {
     words: '字数', volumeWords: '本册字数', setWords: '全套字数', edition: '版次', printing: '印次',
     isbn: '书号', setIsbn: '全套书号', price: '定价', setPrice: '全套定价', set: '全套',
     pending: 'ISBN（待填）', agency: '编目机构', control: 'CIP 核字号', source: '来源',
-    subjects: '主题词', classification: '中图分类号', work: '作品著作权', typography: '出版版本排印编排版权', license: '版权与授权',
-    reserved: '版权所有。除适用法律允许或现有许可授权的使用外，复制、发行、改编、翻译本书的全部或部分内容，或通过信息网络向公众传播，均须事先取得相关权利人或其授权代表的书面许可。',
+    subjects: '主题词', classification: '中图分类号', work: '作品著作权', typography: '排印编排版权', license: '版权与授权',
+    reserved: '版权所有。除适用法律允许或现有许可授权的使用外，未经相关权利人或其授权代表书面许可，不得复制、发行、改编、翻译或传播本书的全部或部分内容。',
   },
   'zh-Hant': {
     publisherCatalog: '出版者編目', official: '圖書在版編目（CIP）資料', custom: '自訂編目',
@@ -30,8 +30,8 @@ const LABELS = {
     words: '字數', volumeWords: '本冊字數', setWords: '全套字數', edition: '版次', printing: '印次',
     isbn: '書號', setIsbn: '全套書號', price: '定價', setPrice: '全套定價', set: '全套',
     pending: 'ISBN（待填）', agency: '編目機構', control: 'CIP 核字號', source: '來源',
-    subjects: '主題詞', classification: '中圖分類號', work: '作品版權', typography: '出版版本排印編排版權', license: '版權與授權',
-    reserved: '版權所有。除適用法律准許或現有許可授權的使用外，複製、發行、改編、翻譯本書的全部或部分內容，或透過資訊網絡向公眾傳播，均須事先取得相關權利人或其獲授權代表的書面許可。',
+    subjects: '主題詞', classification: '中圖分類號', work: '作品版權', typography: '排印編排版權', license: '版權與授權',
+    reserved: '版權所有。除適用法律准許或現有許可授權的使用外，未經相關權利人或其獲授權代表書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
   },
   en: {
     publisherCatalog: "Publisher's cataloging data", official: 'Cataloging-in-Publication Data', custom: 'Cataloging data',
@@ -41,8 +41,8 @@ const LABELS = {
     words: 'Word count', volumeWords: 'Volume word count', setWords: 'Set word count', edition: 'Edition', printing: 'Printing',
     isbn: 'ISBN', setIsbn: 'Set ISBN', price: 'Price', setPrice: 'Set price', set: 'Set',
     pending: 'ISBN pending', agency: 'Cataloging agency', control: 'CIP control number', source: 'Source',
-    subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Edition typography and layout copyright', license: 'Rights and permissions',
-    reserved: 'All rights reserved. Except as permitted by applicable law or an existing licence, the reproduction, distribution, adaptation, translation or communication to the public of all or part of this publication requires prior written permission from the relevant rights holder or their authorised representative.',
+    subjects: 'Subjects', classification: 'CLC classification', work: 'Copyright', typography: 'Typographical arrangement', license: 'Rights and permissions',
+    reserved: 'All rights reserved. Except as permitted by applicable law or an existing licence, no part of this publication may be reproduced, distributed, adapted, translated or communicated to the public without the prior written permission of the relevant rights holder or their authorised representative.',
   },
 };
 
@@ -100,7 +100,7 @@ export function creativeCommonsStatement(language: Colophon['language'], license
   return messages.license(license + ' 4.0') + '\nhttps://creativecommons.org/licenses/' + license.toLowerCase() + '/4.0/';
 }
 
-function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub'): string {
+function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub', draftPreview: boolean): string {
   const label = LABELS[col.language];
   const r = col.rights;
   const legacy = col.jurisdiction === 'legacy';
@@ -112,13 +112,16 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   const copyright = (kind: string, year: string, holder: string) =>
     holder ? [kind, '©', year.trim() || (legacy ? auto.year : ''), holder].filter(Boolean).join(' ') : '';
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
-  return [
+  const ownership = [
     workReady ? copyright(label.work, r.workYear, workHolder) : '',
     medium === 'print' && editionReady && (legacy || editionRule)
       ? copyright(editionRule?.terms[col.language] ?? label.typography, r.editionYear, editionHolder) : '',
+  ].filter(Boolean).join('\n');
+  return [
+    ownership,
     r.mode === 'custom' ? col.notice.trim() : r.mode === 'cc'
-      ? (legacy || r.licenseConfirmed ? creativeCommonsStatement(col.language, r.cc) : '')
-      : (legacy || (workReady && workHolder) ? standardCopyrightStatement(col.language) : ''),
+      ? (legacy || r.licenseConfirmed || draftPreview ? creativeCommonsStatement(col.language, r.cc) : '')
+      : standardCopyrightStatement(col.language),
     ...(r.supplemental ?? [])
       .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
       .map((right) => right.publicText.trim()),
@@ -126,7 +129,7 @@ function copyrightNotice(col: Colophon, auto: ReturnType<typeof copyrightDefault
   ].filter(Boolean).join('\n\n');
 }
 
-export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print'): ColophonText {
+export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print', draftPreview = false): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
   const col = c.colophon;
@@ -193,7 +196,7 @@ export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 
   return {
     cip: medium === 'print' ? cip : [],
     rows: (medium === 'print' ? rows : electronicRows).filter(([, value]) => value.trim()),
-    notice: copyrightNotice(col, auto, medium),
+    notice: copyrightNotice(col, auto, medium, draftPreview),
   };
 }
 

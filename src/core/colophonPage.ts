@@ -29,8 +29,8 @@ const TEMPLATE_ORDER: Record<ColophonTemplate, Section[]> = {
 };
 
 /** 版權頁內容（CIP、版權欄位、版權聲明），不含頁面框；放在哪一頁由呼叫端決定，內容貼齊下方。 */
-export function colophonBlockHTML(project: Project, volume: number): string {
-  const t = colophonText(project, volume);
+export function colophonBlockHTML(project: Project, volume: number, draftPreview = false): string {
+  const t = colophonText(project, volume, 'print', draftPreview);
   const { layout, language, mark } = project.content.colophon;
   const style = [
     '--cp-size:' + layout.fontSize + 'pt', '--cp-leading:' + layout.leading,
@@ -53,18 +53,18 @@ export function colophonBlockHTML(project: Project, volume: number): string {
 }
 
 /** 等實際出版語言所需的字型切片到位，再量度或輸出。 */
-export async function loadColophonFonts(project: Project, volume: number): Promise<void> {
+export async function loadColophonFonts(project: Project, volume: number, draftPreview = false): Promise<void> {
   if (!document.fonts) return;
   const language = project.content.colophon.language;
   const family = language === 'zh-Hant' ? 'Noto Serif TC' : 'Noto Serif SC';
-  const text = colophonText(project, volume);
+  const text = colophonText(project, volume, 'print', draftPreview);
   await import('../styles/fonts.css');
   const sample = [...text.cip, ...text.rows.flat(), text.notice].join('\n');
   await Promise.all(['400', '700'].flatMap((weight) => [family, 'QJ Latin Serif'].map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample))));
 }
 
 /** 用同一份實際排印 HTML 量度成品尺寸，含頁邊距及換行。 */
-export function colophonOverflows(project: Project, volume: number): boolean {
+export function colophonOverflows(project: Project, volume: number, draftPreview = false): boolean {
   if (typeof document === 'undefined' || !document.body) return false;
   const { trimWidth, trimHeight } = bookOf(project, volume).block;
   const sheet = document.createElement('div');
@@ -73,7 +73,7 @@ export function colophonOverflows(project: Project, volume: number): boolean {
     position: 'absolute', visibility: 'hidden', pointerEvents: 'none',
     inset: '0 auto auto 0', width: trimWidth + 'mm', height: trimHeight + 'mm',
   });
-  sheet.innerHTML = colophonBlockHTML(project, volume);
+  sheet.innerHTML = colophonBlockHTML(project, volume, draftPreview);
   document.body.append(sheet);
   try {
     return sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1;
