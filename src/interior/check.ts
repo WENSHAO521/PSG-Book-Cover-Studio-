@@ -3,7 +3,8 @@ import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
 import { usesMasterOpening, type PageSize } from './engine';
-import { artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
@@ -112,6 +113,20 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     else if (frame) {
       const ppi = artPPI(img, frame, art.fit);
       if (ppi < 300) out.push({ id: 'art-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首插畫 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` });
+    }
+  }
+
+  // The default local museum artwork must meet the actual selected trim, not merely its original slot.
+  if (art?.mode !== 'off' && usesMasterOpening(layout) && !(art?.mode === 'custom' && art.imageId && images.some(i => i.id === art.imageId))) {
+    const approved = approvedOpeningArtwork(layout.template);
+    const frame = openingArtFrame(layout.template, size, art?.scale ?? 100);
+    if (approved && frame) {
+      const ppi = artworkEffectivePpi(approved.source, { width: frame.w, height: frame.h }, approved.candidate.fit);
+      if (ppi === undefined || ppi < 300) out.push({
+        id: 'art-museum-ppi', severity: ppi === undefined || ppi < 150 ? 'error' : 'warning',
+        title: '館藏章首插畫的有效解析度不足',
+        detail: `${approved.candidate.artist} — ${approved.candidate.title}（The Met #${approved.candidate.objectId}），目前約 ${ppi === undefined ? '無法計算' : Math.floor(ppi)} ppi。請縮小插畫或選擇更高解析度的自訂圖片。`,
+      });
     }
   }
 
