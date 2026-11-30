@@ -25,7 +25,8 @@ test('long notes retain complete text and reference numbering in dedicated conti
         const result=paginateChapter(chapter,m,layout,[]);
         const interior={...defaultInterior('tc'),layout,chapters:[raw]};
         const volume=composeVolume({project:createProject('blank'),interior,volume:0,chapters:[chapter],layouts:new Map([[raw.id,result]]),startPage:1,measurer:m});
-        let recovered='',labels:string[]=[],parts:number[]=[],bounds=true,hasBold=false;
+        const labels:string[]=[],parts:number[]=[];
+        let recovered='',bounds=true,hasBold=false;
         let reference=-1,refLabel='',marker=false;
         for(const [i,p] of volume.pages.entries()){
           book.innerHTML=pageHTML(p,i);
