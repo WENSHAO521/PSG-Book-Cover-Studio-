@@ -5,7 +5,7 @@ import { indexOf } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
-import { buildIndex, indexAtoms, marksIn } from './indexer';
+import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
 
@@ -311,6 +311,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   let index: IndexGroup[] = [];
   if (withIndex) {
     index = indexGroupsFor(indexHits);
+    warnings.push(...indexReferenceIssues(index));
     const atoms = indexAtoms(index, { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
     r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages);
   }
