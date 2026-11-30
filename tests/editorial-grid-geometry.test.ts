@@ -1,0 +1,79 @@
+import { describe, expect, it } from 'vitest';
+import { CATALOG } from '../src/interior/masters/catalog';
+import { SPECS } from '../src/interior/masters/specs';
+import { resolveEditorialGrid, type EditorialGridInput, type GridResult } from '../src/interior/masters/gridGeometry';
+
+const input: EditorialGridInput = {
+  width: 170, height: 240, margins: { t: 20, b: 25, i: 22, o: 18 },
+  outerEdge: 'right', direction: 'horizontal', lineHeightPt: 18,
+};
+function valid(result: GridResult) {
+  if (!result.ok) throw new Error(result.reason);
+  return result.grid;
+}
+
+describe('Editorial 2.0 physical grid geometry (not runtime pagination)', () => {
+  it('preserves all 48 catalog IDs and declared grid kinds at recommended trim and fixed comparison trim', () => {
+    expect(CATALOG).toHaveLength(48);
+    expect(new Set(CATALOG.map(c => c.id)).size).toBe(48);
+    for (const c of CATALOG) {
+      const spec = SPECS[c.id]!;
+      expect(spec.id).toBe(c.id);
+      for (const [width, height] of [spec.trim, [170, 240] as const]) {
+        for (const outerEdge of ['left', 'right'] as const) {
+          const grid = valid(resolveEditorialGrid(spec, {
+            ...input, width, height, outerEdge, margins: spec.m, lineHeightPt: spec.body.lead,
+          }));
+          expect(grid.kind).toBe(spec.cols);
+          expect(grid.body).toHaveLength(spec.cols === 2 ? 2 : 1);
+          const frames = [...grid.body, ...(grid.side ? [grid.side.rect] : [])].sort((a, b) => a.x - b.x);
+          expect(frames[0]!.x).toBeCloseTo(grid.content.x);
+          expect(frames.at(-1)!.x + frames.at(-1)!.width).toBeCloseTo(grid.content.x + grid.content.width);
+          for (let i = 0; i < frames.length; i++) {
+            const frame = frames[i]!;
+            expect(frame.width).toBeGreaterThan(0);
+            expect(frame.height).toBeCloseTo(grid.content.height);
+            if (i > 0) expect(frame.x - (frames[i - 1]!.x + frames[i - 1]!.width)).toBeCloseTo(grid.gutterMm);
+          }
+          if (spec.cols === 'side' || spec.cols === 'aside') {
+            expect(grid.side?.kind).toBe(spec.cols);
+            expect(grid.side?.rect.width).toBe(spec.sideW);
+          } else expect(grid.side).toBeUndefined();
+        }
+      }
+    }
+  });
+
+  it('mirrors side and aside to the actual outer edge without adding a body column', () => {
+    for (const cols of ['side', 'aside'] as const) {
+      const spec = { cols, sideW: 30, gutter: 5 };
+      const recto = valid(resolveEditorialGrid(spec, input));
+      const verso = valid(resolveEditorialGrid(spec, { ...input, outerEdge: 'left' }));
+      expect(recto.body[0]).toEqual({ x: 22, y: 20, width: 95, height: 195 });
+      expect(recto.side?.rect.x).toBe(122);
+      expect(verso.side?.rect.x).toBe(18);
+      expect(verso.body[0]?.x).toBe(53);
+      expect(recto.body[0]!.width).toBe(verso.body[0]!.width);
+    }
+  });
+
+  it('respects effective margins and nonstandard trim and uses the declared 7 mm gutter', () => {
+    const grid = valid(resolveEditorialGrid(SPECS['psg-comparative']!, {
+      ...input, width: 180, margins: { ...input.margins, i: 25 },
+    }));
+    expect(grid.content.width).toBe(137);
+    expect(grid.body.map(r => r.width)).toEqual([65, 65]);
+    expect(grid.gutterMm).toBe(7);
+    expect(grid.baselineStepMm).toBeCloseTo(6.35);
+  });
+
+  it('returns explicit errors rather than silently changing grid or direction', () => {
+    expect(resolveEditorialGrid({ cols: 1 }, { ...input, direction: 'vertical' })).toEqual({ ok: false, reason: 'unsupported-direction' });
+    expect(resolveEditorialGrid({ cols: 2 }, input)).toEqual({ ok: false, reason: 'invalid-gutter' });
+    expect(resolveEditorialGrid({ cols: 'side', gutter: 5 }, input)).toEqual({ ok: false, reason: 'invalid-side-width' });
+    expect(resolveEditorialGrid({ cols: 'aside', gutter: 5, sideW: 150 }, input)).toEqual({ ok: false, reason: 'insufficient-body-width' });
+    expect(resolveEditorialGrid({ cols: 2, gutter: 5 }, { ...input, minBodyWidthMm: 70 })).toEqual({ ok: false, reason: 'insufficient-body-width' });
+    expect(resolveEditorialGrid({ cols: 1 }, { ...input, width: 40 })).toEqual({ ok: false, reason: 'invalid-dimensions' });
+    expect(resolveEditorialGrid({ cols: 1 }, { ...input, lineHeightPt: NaN })).toEqual({ ok: false, reason: 'invalid-line-height' });
+  });
+});
