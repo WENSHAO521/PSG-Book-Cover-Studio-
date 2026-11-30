@@ -32,7 +32,7 @@ export interface Run {
 
 export type Align = 'left' | 'center' | 'right' | '';
 
-export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary';
+export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry';
 
 /** 學術區塊的名稱（稿件寫哪個詞就印哪個詞）。前四種依章編號。 */
 export const BOX_WORDS: Record<BoxKind, string[]> = {
@@ -46,15 +46,29 @@ export const BOX_WORDS: Record<BoxKind, string[]> = {
   note: ['說明', '说明', 'Note'],
   source: ['資料來源', '资料来源', 'Source'],
   exercise: ['課後練習', '课后练习', '練習', '练习', '思考題', '思考题', 'Exercises', 'Exercise'],
+  'policy-brief': ['政策摘要', 'Policy brief'],
+  'legal-provision': ['法條', '法条', 'Legal provision'],
+  judgment: ['判例', '裁判要旨', 'Judgment'],
+  'historical-source': ['史料', 'Historical source'],
+  apparatus: ['校勘記', '校勘记', 'Critical apparatus'],
+  'learning-objective': ['學習目標', '学习目标', 'Learning objectives'],
+  'catalogue-entry': ['作品著錄', '作品著录', 'Catalogue entry'],
   summary: ['章末總結', '章末总结', '本章小結', '本章小结', '本章總結', '本章总结', 'Summary'],
 };
-export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis'];
+export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis', 'catalogue-entry'];
 /** ::: {.theorem} 寫法沒有寫出名稱時用的預設名稱（繁、簡、英） */
 export const BOX_DEFAULT: Record<BoxKind, [string, string, string]> = {
   definition: ['定義', '定义', 'Definition'], theorem: ['定理', '定理', 'Theorem'], proposition: ['命題', '命题', 'Proposition'],
   hypothesis: ['研究假設', '研究假设', 'Hypothesis'], proof: ['證明', '证明', 'Proof'], case: ['案例', '案例', 'Case'],
   editor: ['編者按', '编者按', "Editor's note"], note: ['說明', '说明', 'Note'], source: ['資料來源', '资料来源', 'Source'],
   exercise: ['練習', '练习', 'Exercises'], summary: ['本章小結', '本章小结', 'Summary'],
+  'policy-brief': ['政策摘要','政策摘要','Policy brief'],
+  'legal-provision': ['法條','法条','Legal provision'],
+  judgment: ['判例','判例','Judgment'],
+  'historical-source': ['史料','史料','Historical source'],
+  apparatus: ['校勘記','校勘记','Critical apparatus'],
+  'learning-objective': ['學習目標','学习目标','Learning objectives'],
+  'catalogue-entry': ['作品著錄','作品著录','Catalogue entry'],
 };
 
 export interface BoxInfo {
@@ -72,7 +86,7 @@ export interface BoxInfo {
 export type Block =
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
-  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo }
+  | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
   | { type: 'figure'; src: string; caption: Run[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
@@ -729,14 +743,16 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const paras = parsed.filter((b) => b.type === 'para');
       if (!paras.length) parsed.unshift({ type: 'para', runs: [] });
       const info = { kind: box.kind, word: box.word };
-      const title = box.title ? parseInline(box.title, ctx) : undefined;
+      const id = ANCHOR_TAIL.exec(box.title)?.[1];
+      const titleText = box.title.replace(ANCHOR_TAIL,'').trim();
+      const title = titleText ? parseInline(titleText, ctx) : undefined;
       let seen = 0;
       const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
       for (const b of parsed) {
         if (b.type !== 'para') { blocks.push(b); continue; }
         if (isBlank(b)) { blocks.push({ ...b, box: { ...info } }); continue; }
         seen++;
-        blocks.push({ ...b, box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
+        blocks.push({ ...b, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total ? { last: true } : {}) } });
       }
       continue;
     }
