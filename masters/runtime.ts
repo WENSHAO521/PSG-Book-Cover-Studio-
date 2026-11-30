@@ -34,6 +34,11 @@ const structuredSample = [
   "::: 歷史年表 虛構紀年校樣\n| 年代 | 事件 | 來源 |\n| --- | --- | --- |\n| 示例甲 | 文獻事件的排印示例 | 原稿提供 |\n:::",
   "::: 異文表 虛構校勘校樣\n| 位置 | 甲本 | 乙本 | 校記 |\n| --- | --- | --- | --- |\n| 卷一 | 治 | 理 | 尚待考證 |\n:::"
 ].join('\n\n');
+const recordsSample = [
+  "::: 研究模型 假設路徑（排印校樣）\n| 假設 | 解釋變量 | 結果變量 | 預期方向 |\n| --- | --- | --- | --- |\n| H1 | 變量 X | 變量 Y | 正向 |\n| H2 | 變量 M | 變量 Y | 待檢驗 |\n:::",
+  "::: 作品資料 虛構作品著錄校樣\n| 項目 | 著錄內容 |\n| --- | --- |\n| 作品名稱 | 校樣作品 |\n| 材質 | 作者提供 |\n| 尺寸 | 作者提供 |\n| 權利聲明 | 尚待確認 |\n:::",
+  "::: 版本資料 虛構版本著錄校樣\n| 欄目 | 版本記錄 | 依據 |\n| --- | --- | --- |\n| 版本 | 校樣甲本 | 原稿記錄 |\n| 來源 | 作者提供 | 待核實 |\n:::"
+].join('\n\n');
 const sample = [
   '# 出版設計與研究方法', '## 第一節　問題與分析框架',
   ...Array.from({ length: 8 }, () => paragraph),
@@ -134,7 +139,7 @@ async function renderProof() {
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
   const images = useSpread ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
-  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample : '') + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
   const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
