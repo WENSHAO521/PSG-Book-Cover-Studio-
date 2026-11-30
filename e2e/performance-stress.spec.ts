@@ -109,9 +109,14 @@ for (const volumes of [2, 4, 8]) {
       const toc = preview.locator('.ip-toc[data-toc-scope="set"]');
       expect(await toc.count()).toBeGreaterThan(0);
       await expect(toc.first()).toBeAttached();
-      const text = await toc.allTextContents();
-      expect(text.join(' ')).toContain('壓力測試第 1 冊');
-      expect(text.join(' ')).toContain('壓力測試第 ' + volumes + ' 冊');
+      // 中文排版會整理漢字與數字間的空白；逐條驗證每冊兩章，而非比對原稿空格。
+      const rows = await toc.locator('.ip-toc-t').allTextContents();
+      const titles = rows.map(title => title.replace(/\s+/g, ''));
+      for (let n = 1; n <= volumes; n++) {
+        for (const chapter of [1, 26]) {
+          expect(titles.filter(title => title.includes('壓力測試第' + n + '冊第' + chapter + '章'))).toHaveLength(1);
+        }
+      }
       timings.push({ volume: v + 1, elapsedMs: Date.now() - start, pages: total });
     }
     const output = await proof(page, timings.at(-1)!.pages, 'PSG-V' + volumes + '-P' + leaves);
