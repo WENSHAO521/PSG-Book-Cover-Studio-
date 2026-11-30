@@ -201,3 +201,67 @@
 .ed-artwork-evaluation > i:nth-child(1) { background-size: 5mm 5mm; opacity: .52; }
 .ed-artwork-evaluation > i:nth-child(2) { inset: 27%; transform: none; background: #fff; }
 .ed-artwork-evaluation > i:nth-child(3) { inset: 41%; transform: none; background: #a3473e; }
+
+/* R7.3 — Humanities: each master uses a different editorial relationship
+ * between title, illustration and white space. No manuscript text is added;
+ * title size/weight/tracking remain controlled by the user's variables. */
+.ip-book.psg.tpl-psg-qingxu .has-deco .ip-chead.kind-body {
+  padding-inline-start: 0;
+  padding-left: 0;
+}
+.ip-book.psg.tpl-psg-qingxu .has-deco .ip-cnum {
+  color: var(--accent); width: fit-content; border-block-start: .35pt solid currentColor;
+  padding-block-start: 2mm; letter-spacing: .35em;
+}
+.ip-book.psg.tpl-psg-qingxu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.6; }
+
+.ip-book.psg.tpl-psg-modian .has-deco .ip-chead.kind-body { text-align: center; }
+.ip-book.psg.tpl-psg-modian .has-deco .ip-cnum {
+  color: var(--ink); font-family: var(--f-kai); letter-spacing: .65em;
+}
+.ip-book.psg.tpl-psg-modian .has-deco .ip-ctitle { margin-block-start: 12mm; line-height: 1.55; }
+
+.ip-book.psg.tpl-psg-yaji .has-deco .ip-chead.kind-body { padding-left: 0; }
+.ip-book.psg.tpl-psg-yaji .has-deco .ip-cnum {
+  font-family: var(--f-kai); color: var(--ink); border-inline-start: .5pt solid currentColor;
+  padding-inline-start: 2.5mm; letter-spacing: .2em;
+}
+.ip-book.psg.tpl-psg-yaji .has-deco .ip-ctitle { margin-block-start: 5mm; line-height: 1.7; }
+
+.ip-book.psg.tpl-psg-cangshu .has-deco .ip-cnum {
+  border-block: .45pt solid currentColor; padding-block: 2mm;
+  width: fit-content; max-width: 100%; padding-inline: 3mm;
+}
+.ip-book.psg.tpl-psg-cangshu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.4; }
+.ip-book.psg.tpl-psg-cangshu .ip-rh { border-block-end: .8pt double var(--ink); }
+
+.ip-book.psg.tpl-psg-fengwu .has-deco .ip-cnum {
+  color: var(--accent); border-block-end: .65pt solid currentColor; padding-block-end: 2mm;
+}
+.ip-book.psg.tpl-psg-fengwu .has-deco .ip-ctitle { margin-block-start: 4mm; line-height: 1.35; }
+.ip-book.psg.tpl-psg-fengwu .ip-plate-record dt { font-weight: 600; }
+
+.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-chead.kind-body { padding-left: 0; }
+.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-cnum {
+  font-family: var(--f-sans); font-weight: 400; letter-spacing: .15em;
+}
+.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-ctitle { margin-block-start: 7mm; line-height: 1.45; }
+
+.ip-book.psg.tpl-psg-shiyi .has-deco .ip-chead.kind-body { text-align: center; }
+.ip-book.psg.tpl-psg-shiyi .has-deco .ip-cnum {
+  color: var(--ink); font-family: var(--f-kai); font-weight: 400; letter-spacing: .8em;
+}
+.ip-book.psg.tpl-psg-shiyi .has-deco .ip-ctitle { margin-block-start: 14mm; line-height: 1.8; }
+
+.ip-book.psg.tpl-psg-shilun .has-deco .ip-cnum {
+  color: var(--accent); border: .5pt solid currentColor; padding: 1.5mm 2.5mm;
+  width: fit-content; max-width: 100%;
+}
+.ip-book.psg.tpl-psg-shilun .has-deco .ip-ctitle { margin-block-start: 5mm; line-height: 1.4; }
+
+/* Humanistic textual hierarchy remains legible without decorative art or
+ * color. Limit these rules to horizontal masters; no change to note IDs. */
+.ip-book.psg:not(.is-vertical).tpl-psg-modian .ip-box-historical-source,
+.ip-book.psg:not(.is-vertical).tpl-psg-yaji .ip-box-historical-source { font-family: var(--f-kai); }
+.ip-book.psg:not(.is-vertical).tpl-psg-cangshu .ip-structured-edition-record th { border-block-end: .7pt double currentColor; }
+.ip-book.psg:not(.is-vertical).tpl-psg-shilun .ip-structured-timeline tbody tr + tr { border-block-start: .35pt solid currentColor; }
