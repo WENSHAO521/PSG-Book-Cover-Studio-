@@ -9,6 +9,7 @@ import type { InteriorLayout } from '../../core/types';
 import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
+import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -125,8 +126,8 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
   const inner = custom
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
-    : artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" style="${style}">${inner}</div>`;
+    : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {
