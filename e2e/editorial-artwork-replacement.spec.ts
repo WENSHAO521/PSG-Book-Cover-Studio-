@@ -10,8 +10,15 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
     await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
     const opening=page.locator('#proof-output .proof-book .ip-page.has-deco').first();
     await expect(opening).toBeVisible();
-    const art=opening.locator('.psg-art[data-medium="svg"]').first();
+    const art=opening.locator('.psg-art[data-medium="'+(id==='dongya'?'css':'svg')+'"]').first();
     await expect(art).toBeVisible();
+    if(id==='dongya'){
+      const petals=art.locator('.rosette-petal');
+      await expect(petals).toHaveCount(8);
+      const box=await art.locator('.ed-artwork-dongya-rosette').boundingBox();
+      expect(box?.width??0).toBeGreaterThan(10);
+      expect(box?.height??0).toBeGreaterThan(10);
+    }else{
     const result=await art.evaluate(el=>{
       const svg=el.querySelector('svg') as SVGSVGElement;
       const box=svg.getBoundingClientRect(),vb=svg.viewBox.baseVal;
@@ -21,6 +28,7 @@ test('twenty-three replacement assets appear on actual uniform chapter proofs',a
     expect(result.height,id).toBeGreaterThan(10);
     expect(result.viewWidth*result.viewHeight,id).toBeGreaterThan(0);
     expect(result.paths,id).toBeGreaterThan(2);
+    }
     await expect(opening.locator('.ip-ctitle')).toBeVisible();
     await opening.screenshot({path:testInfo.outputPath('editorial-proof-'+master+'-opening.png')});
   }
