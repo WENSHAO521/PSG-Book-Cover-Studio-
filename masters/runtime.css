@@ -29,3 +29,5 @@ body { margin: 0; }
   .proof-sidebar { position: relative; max-height: 34vh; border-right: 0; border-bottom: 1px solid #d5d2cb; display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
   .proof-page > .ip-page { zoom: .43; }
 }
+
+.proof-facing-spread { display: flex; flex-wrap: nowrap; gap: 3px; flex: none; align-items: start; }
