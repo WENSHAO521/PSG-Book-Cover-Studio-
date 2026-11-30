@@ -13,15 +13,15 @@ const B5: [number, number] = [176, 250];
 export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
   /* ---------- 一、經典學術 ---------- */
   M('yunzhang', {
-    trim: T16, m: { t: 24, b: 26, i: 22, o: 20 }, body: { font: 'serif', size: 10.5, lead: 19.74 }, head: 'serif', cols: 1, color: '雙色',
+    trim: T16, m: { t: 22, b: 22, i: 24, o: 20 }, body: { font: 'serif', size: 10.5, lead: 19.74 }, head: 'serif', cols: 1, color: '雙色',
     accent: '#23494a', accent2: '#b49a60', ink: '#203b3b', folio: 'bottom-outer', rh: 'rule', toc: 'leaders', tone: 'center-heads',
     book: '禮制與國家', chapter: { label: '第一章', num: '一', title: '禮的秩序', abstract: '從朝會、祭祀到鄉飲酒禮，討論禮儀如何把國家秩序落實為可見的行為規範。' },
     sections: ['第一節　禮與政', '一、禮書的編纂', '（一）體例'],
     layout: { kind: 'band', band: 'art', art: 'A02-yunzhang-band', size: 28 },
-    decisions: ['Universal R2：黛青織錦雲紋長帶、雙環如意雲章，無固定文字。', '章名宋體 700、24 pt，節名置中，書眉細線；頁碼地腳居中。'],
+    decisions: ['Universal R2：黛青織錦雲紋長帶、雙環如意雲章，無固定文字。', '節題靠左、古金節號、書眉細線、地腳切口菱形頁碼。'],
   }),
   M('shuyuan', {
-    trim: T16, m: { t: 24, b: 27, i: 22, o: 22 }, body: { font: 'serif', size: 10.5, lead: 19.53 }, head: 'serif', cols: 'side', sideW: 26, gutter: 5, color: '雙色',
+    trim: T16, m: { t: 23, b: 21, i: 24, o: 20 }, body: { font: 'serif', size: 10.5, lead: 19.53 }, head: 'serif', cols: 'side', sideW: 26, gutter: 5, color: '雙色',
     accent: '#64775e', accent2: '#51483b', ink: '#333b34', folio: 'bottom-outer', rh: 'rule', toc: 'leaders', tone: 'paper',
     book: '書院與學術傳承', chapter: { label: '第一章', num: '一', title: '講學與藏書', abstract: '書院如何以講會、藏書與刻書三項活動，維繫地方的學術傳承。' },
     sections: ['第一節　講會', '一、會約', '（一）條目'],
@@ -29,7 +29,7 @@ export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
     decisions: ['Universal R2：中軸庭院、窗格、石階及空白匾額，純 CSS。', '保留通用單欄正文及原有 26 mm 切口旁註欄；有旁註時啟用，窄開本及章末注釋依引擎回退。'],
   }),
   M('jinshi', {
-    trim: T16, m: { t: 20, b: 22, i: 20, o: 18 }, body: { font: 'serif', size: 10.5, lead: 18.69 }, head: 'serif', cols: 1, color: '雙色',
+    trim: T16, m: { t: 23, b: 22, i: 24, o: 20 }, body: { font: 'serif', size: 10.5, lead: 18.69 }, head: 'serif', cols: 1, color: '雙色',
     accent: '#a24231', accent2: '#786f51', ink: '#262925', folio: 'bottom-outer', rh: 'rule', toc: 'leaders', tone: 'tight',
     book: '金石文字考', chapter: { label: '第一章', num: '一', title: '碑刻的形制', abstract: '碑、誌、摩崖、造像記的形制差異，以及它們對文字書寫的限制。' },
     sections: ['第一節　碑額與碑身', '一、界格', '（一）行款'],
@@ -37,7 +37,7 @@ export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
     decisions: ['Universal R2：寬幅墨拓肌理，抽象幾何印記，不偽造銘文。', '正文 10.5 pt，朱印色節號，地腳切口頁碼。'],
   }),
   M('jingshi', {
-    trim: T16, m: { t: 20, b: 23, i: 20, o: 18 }, body: { font: 'serif', size: 10.5, lead: 19.11 }, head: 'sans', cols: 1, color: '雙色',
+    trim: T16, m: { t: 23, b: 22, i: 23, o: 19 }, body: { font: 'serif', size: 10.5, lead: 19.11 }, head: 'sans', cols: 1, color: '雙色',
     accent: '#a12e2b', accent2: '#566b71', ink: '#242b30', folio: 'bottom-outer', rh: 'grid', toc: 'leaders', tone: 'left-heads',
     book: '國家治理現代化', chapter: { label: '第一章', num: '01', title: '治理能力的衡量', abstract: '以財政汲取、行政執行與公共服務三個維度，建立治理能力的衡量框架。' },
     sections: ['1.1　衡量的維度', '1.1.1　財政汲取', ''],
@@ -45,12 +45,12 @@ export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
     decisions: ['Universal R2：動態章號、朱色側條及八塊抽象制度網格。', '政策研究：1.1 編號、標題靠左、表頭加色。'],
   }),
   M('gezhi', {
-    trim: T16, m: { t: 22, b: 26, i: 21, o: 20 }, body: { font: 'serif', size: 10.5, lead: 19.74 }, head: 'serif', cols: 1, color: '雙色',
+    trim: T16, m: { t: 23, b: 22, i: 24, o: 21 }, body: { font: 'serif', size: 10.5, lead: 19.74 }, head: 'serif', cols: 1, color: '雙色',
     accent: '#31586a', accent2: '#aa8957', ink: '#263740', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
     book: '知識的結構', chapter: { label: '第一章', num: '一', title: '理論的邊界', abstract: '一個理論能解釋什麼、不能解釋什麼：從可證偽性到適用範圍。' },
     sections: ['第一節　概念與命題', '一、定義的層次', '（一）操作化'],
     layout: { kind: 'bottom-art', art: 'A06-gezhi-landscape', size: 70 },
-    decisions: ['Universal R2：古典科學圖譜，同心環、軌道和幾何刻度，無虛構科學資料。', '多級標題四層：節（置中）、一、（一）、1.。'],
+    decisions: ['Universal R2：古典科學圖譜，同心環、軌道和幾何刻度，無虛構科學資料。', '多級標題：左對齊節題、青色節號及古銅短線。'],
   }),
   M('boya-research', {
     trim: B5, m: { t: 23, b: 26, i: 22, o: 20 }, body: { font: 'serif', size: 10.5, lead: 19 }, head: 'serif', cols: 1, color: '雙色',
