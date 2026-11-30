@@ -22,6 +22,7 @@ export interface ComposedPage extends PageData {
 export interface TocEntry {
   level: 1 | 2 | 3;
   part?: boolean;
+  partIntro?: boolean;
   /** 在某一編之下（編之後、書後資料之前的正文章節），目錄裡縮排一級 */
   inPart?: boolean;
   num: string;
@@ -98,27 +99,27 @@ export const colophonPageHTML = (project: Project, volume: number): string => co
  * 目錄層級：編之後的正文章節（含編首頁本身的小節）歸在該編之下，目錄裡縮排一級；
  * 書前書後資料、不編章號的緒論與結論和編同級，也結束前一編。
  */
-export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 'part' | 'number'>[]): Set<string> {
+export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 'part' | 'number' | 'specialRole'>[]): Set<string> {
   const out = new Set<string>();
   let inPart = false;
   for (const c of chapters) {
     if (c.part) inPart = true;
-    else if (c.kind !== 'body' || c.number === 0) inPart = false;
+    else if (c.kind !== 'body' || (c.number === 0 && c.specialRole !== 'part-intro')) inPart = false;
     if (inPart) out.add(c.id);
   }
   return out;
 }
 
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean) =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
+const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean, chapterBold: boolean) =>
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
 
 /** A parent entry must not be stranded at the end of a TOC page.
  * Keep only when the following item is a real child, not a peer. */
-export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true) {
+export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true, chapterBold = true) {
   return entries.map((entry,i)=>{
     const next=entries[i+1];
     const keep=!!next && (next.level>entry.level || (!!entry.part && !next.part && !!next.inPart));
-    return {html:tocHTML(entry,vertical,scope,showPartFolio),keep};
+    return {html:tocHTML(entry,vertical,scope,showPartFolio,chapterBold),keep};
   });
 }
 
@@ -227,7 +228,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
 
   const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart));
 
-  const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth): TocEntry[] => {
+  const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth, showPartIntro = front.tocPartIntro === true): TocEntry[] => {
     const out: TocEntry[] = [];
     const nested = chaptersInParts(chapters);
     for (const c of chapters) {
@@ -236,10 +237,10 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const start = r.chapterStart[c.id];
       if (!l || start === undefined) continue;
       for (const h of l.headings) {
-        if (h.level > depth) continue;
+        if (h.partIntro ? !showPartIntro : h.level > depth) continue;
         const page = r.chapterPages[c.id]?.[h.page] ?? start + h.page;
         const under = inPart && !h.part;
-        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(under ? { inPart: true } : {}) });
+        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(h.partIntro ? { partIntro: true } : {}), ...(under ? { inPart: true } : {}) });
       }
     }
     if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '' });
@@ -277,13 +278,13 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const wantSet = !!setIn && setIn.groups.length > 0;
   /** 總目錄條目：本冊用即時頁碼，其他冊用帶入的頁碼。 */
   const setAtoms = (rr: ReturnType<typeof build>) => {
-    const own = entriesFor(rr, front.setTocDepth);
+    const own = entriesFor(rr, front.setTocDepth, front.setTocPartIntro === true);
     return (setIn?.groups ?? []).flatMap((g, i) => {
       const current = i === volume;
-      const list = current ? own : g.entries.filter((e) => e.level <= front.setTocDepth);
+      const list = current ? own : g.entries.filter((e) => e.partIntro ? front.setTocPartIntro === true : e.level <= front.setTocDepth);
       if (!list.length) return [];
       // 冊名與下一行綁在一起，不留在頁末
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false)];
+      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false,front.setTocChapterBold !== false)];
     });
   };
   let tocPages: PageData[] = [];
@@ -296,7 +297,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false)) : [];
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false)) : [];
       const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
       tocPages = nextToc;
@@ -370,7 +371,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     indexHits,
     index,
     indexStart: r.indexStart,
-    contents: entriesFor(r, 3),
+    contents: entriesFor(r, 3, true),
     setTocStart: r.setTocStart,
   };
 }

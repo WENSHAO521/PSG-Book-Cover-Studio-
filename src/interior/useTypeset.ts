@@ -120,7 +120,7 @@ export function requiredVolumeRange(p:Project,interior:Interior,volume:number):{
 
 /** 由各冊排好的結果整理出總目錄的各組條目。 */
 export const setTocGroups = (p: Project, composed: ComposedVolume[]): SetTocGroup[] =>
-  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, part, inPart, num, text, folio }) => ({ level, num, text, folio, ...(part ? { part } : {}), ...(inPart ? { inPart } : {}) })) }));
+  composed.map((c, v) => ({ label: volumeName(p, v), entries: c.contents.map(({ level, part, inPart, partIntro, num, text, folio }) => ({ level, num, text, folio, ...(part ? { part } : {}), ...(inPart ? { inPart } : {}), ...(partIntro ? { partIntro } : {}) })) }));
 
 const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) === JSON.stringify(b);
 

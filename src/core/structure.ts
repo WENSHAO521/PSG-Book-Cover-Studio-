@@ -18,6 +18,9 @@ const CHAPTER = new RegExp(`^(?:第\\s*${NUM}\\s*[章講讲課课]|chapter\\s+(?
 
 const clean = (t: string) => t.trim().replace(/^[\s\u3000]+/, '');
 
+/** A part introduction is not a numbered section. */
+export const isPartIntroTitle = (title: string) => /^(?:編首語|编首语|編首言|编首言|編導言|编导言|part\s+(?:introduction|preface))(?=$|[\s\u3000:：、．。—–-])/i.test(clean(title));
+
 export function detectRole(title: string): DetectedRole {
   const t = clean(title);
   if (PART.test(t)) return { role: 'part', reason: `標題以「${PART.exec(t)![0]}」開頭` };

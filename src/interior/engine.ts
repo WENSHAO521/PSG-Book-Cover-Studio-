@@ -10,7 +10,7 @@ import { markRuns } from './indexer';
 import type { TermMatcher } from './indexer';
 import type { linkedRights } from '../core/publishingRules';
 import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type SpecialChapterRole } from '../core/interior';
-import { chapterRole } from '../core/structure';
+import { chapterRole, isPartIntroTitle } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
@@ -330,7 +330,7 @@ function dropLeading(runs: Run[], n: number): Run[] {
 }
 
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
-export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string): (b: Block) => Block {
+export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string, part = false): (b: Block) => Block {
   const en = isEnglishLayout(layout);
   let fig = 0;
   let tbl = 0;
@@ -362,6 +362,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       const n = (boxes[b.box.kind] = (boxes[b.box.kind] ?? 0) + 1);
       return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
+    if (b.type === 'heading' && part && isPartIntroTitle(runsText(b.runs))) return { ...b, num: undefined };
     if (b.type === 'heading' && layout.headingNumbers) {
       const i = b.level - 2;
       counters[i] = (counters[i] ?? 0) + 1;
@@ -381,9 +382,9 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
-    const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
+    const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
@@ -457,7 +458,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
-  const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText));
+  const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), part);
   // 參考文獻：段落用懸掛縮排
   const isRefs = specialRole==='bibliography' || /^(文獻|文献)$/.test(title.trim());
   // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
@@ -523,6 +524,7 @@ export interface HeadingMark {
   page: number;
   /** 編名（目錄裡排得比章名醒目） */
   part?: boolean;
+  partIntro?: boolean;
 }
 
 export interface ChapterLayout {
@@ -749,7 +751,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cols = layout.columns;
   const en = isEnglishLayout(layout);
   const pages: PageData[] = [];
-  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
+  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}), ...(c.specialRole === 'part-intro' ? {partIntro:true} : {}) }];
   const warnings = [...c.warnings];
   const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
   // Track actual authored box groups, not their display names. Repeated
@@ -1407,7 +1409,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         placed=tryPlace(s);
       }
       if(!placed)tryPlace(s,true);
-      if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
+      if (toc && b.level <= 3) {
+        const text = runsText(b.runs.filter((r) => !r.fn));
+        const partIntro = !!c.part && isPartIntroTitle(text);
+        headings.push({ level: b.level as 2 | 3, text, num: partIntro ? '' : b.num ?? '', page: pages.length - 1, ...(partIntro ? {partIntro:true} : {}) });
+      }
       return;
     }
     // 稿件裡多空的行：只在欄中間留白，排到欄首或本欄放不下就略去，不把空白帶到下一頁

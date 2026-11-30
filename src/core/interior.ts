@@ -1,4 +1,5 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
+import { isPartIntroTitle } from './structure';
 import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
 
 const uid = () =>
@@ -77,7 +78,7 @@ export function chapterTitle(md: string): string {
 
 /** Semantic identity and physical placement are independent. Existing
  * saved chapter.kind is never changed by this classifier. */
-export type SpecialChapterRole = 'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
+export type SpecialChapterRole = 'part-intro'|'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
 const SPECIAL: [SpecialChapterRole,RegExp][] = [
   ['preface',/^(前言|自序|preface)(?=$|[\s:：—–-])/i],
   ['foreword',/^(序言|代序|總序|总序|序|foreword)(?=$|[\s:：—–-])/i],
@@ -94,7 +95,7 @@ const SPECIAL: [SpecialChapterRole,RegExp][] = [
   ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
 ];
 export function specialChapterRole(title: string): SpecialChapterRole | undefined {
-  return SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
+  return isPartIntroTitle(title) ? 'part-intro' : SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
 }
 export const isUnnumbered = (title: string) => specialChapterRole(title)!==undefined;
 
@@ -310,6 +311,10 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     tocTitle: str(f.tocTitle, df.tocTitle),
     ...(typeof f.tocPartFolio === 'boolean' ? { tocPartFolio: f.tocPartFolio } : {}),
     ...(typeof f.setTocPartFolio === 'boolean' ? { setTocPartFolio: f.setTocPartFolio } : {}),
+    ...(typeof f.tocPartIntro === 'boolean' ? { tocPartIntro: f.tocPartIntro } : {}),
+    ...(typeof f.setTocPartIntro === 'boolean' ? { setTocPartIntro: f.setTocPartIntro } : {}),
+    ...(typeof f.tocChapterBold === 'boolean' ? { tocChapterBold: f.tocChapterBold } : {}),
+    ...(typeof f.setTocChapterBold === 'boolean' ? { setTocChapterBold: f.setTocChapterBold } : {}),
     setToc: pick(f.setToc, ['off', 'first', 'every'] as const, df.setToc),
     setTocTitle: str(f.setTocTitle, df.setTocTitle),
     setTocDepth: f.setTocDepth === 2 || f.setTocDepth === 3 ? f.setTocDepth : 1,
