@@ -32,6 +32,23 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
     const counts=await lanes.evaluateAll(nodes=>nodes.map(n=>n.querySelectorAll('.proof-page:not([hidden])').length));
     expect(counts.every(n=>n>0),tag).toBe(true);
   }
+  await page.locator('#proof-focus').selectOption('toc');
+  const tocAudit=await lanes.evaluateAll(nodes=>nodes.map(lane=>{
+    const rows=Array.from(lane.querySelectorAll<HTMLElement>('.proof-page:not([hidden]) .ip-toc'));
+    const borderless=rows.every(row=>{
+      const style=getComputedStyle(row);
+      return [style.borderTopWidth,style.borderRightWidth,style.borderBottomWidth,style.borderLeftWidth].every(v=>parseFloat(v)===0);
+    });
+    return {id:lane.getAttribute('data-proof-master'),rows:rows.length,borderless};
+  }));
+  await writeFile(info.outputPath('editorial-proof-toc-audit-48.json'),JSON.stringify(tocAudit,null,2));
+  for(const row of tocAudit){
+    expect(row.rows,row.id??'').toBeGreaterThan(0);
+    expect(row.borderless,row.id??'').toBe(true);
+  }
+  for(let i=0;i<48;i++){
+    await lanes.nth(i).screenshot({path:info.outputPath('editorial-proof-toc-'+String(i+1).padStart(2,'0')+'.png')});
+  }
   await page.locator('#proof-focus').selectOption('opening');
   await page.locator('#mono').check();
   await expect(output).toHaveClass(/proof-mono/);
