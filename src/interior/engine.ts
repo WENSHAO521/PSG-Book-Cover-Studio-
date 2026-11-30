@@ -85,11 +85,38 @@ export function marginGrid(layout: InteriorLayout, size: PageSize) {
   });
 }
 
+/** Case rail is distinct from marginal notes; ordinary footnotes stay below the page. */
+export function caseGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (isVertical(layout) || layout.columns !== 1 || spec?.cols !== 'aside') return undefined;
+  return resolveEditorialGrid(spec, {
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
+  });
+}
+const caseKinds = new Set(['case', 'exercise', 'summary', 'note', 'editor']);
+/** Only complete text boxes may float; preserve mixed blocks and all note-bearing text inline. */
+export function caseGroup(blocks: Block[], index: number): Block[] | undefined {
+  const start = blocks[index];
+  if (start?.type !== 'para' || !start.box?.first || !caseKinds.has(start.box.kind)) return;
+  const group: Block[] = [];
+  for (let i = index; i < blocks.length; i++) {
+    const b = blocks[i]!;
+    if (b.type !== 'para' || b.box?.kind !== start.box.kind || (i !== index && b.box.first)
+      || blockNoteIds(b).length || b.box.title?.some(r => r.fn)) return;
+    group.push(b);
+    if (b.box.last) return group;
+  }
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
   const profile = editorialBodyProfile(layout);
   const grid = marginGrid(layout, size);
+  const aside = caseGrid(layout, size);
   return {
+    ...(aside?.ok && aside.grid.side ? { '--case-width': `${aside.grid.side.rect.width}mm`, '--case-gap': `${aside.grid.gutterMm}mm` } : {}),
     ...(grid?.ok && grid.grid.side ? { '--margin-note-width': `${grid.grid.side.rect.width}mm`, '--margin-note-gap': `${grid.grid.gutterMm}mm` } : {}),
     '--pw': `${size.width}mm`,
     '--ph': `${size.height}mm`,
@@ -384,6 +411,9 @@ export interface PageData {
   notes: string[];
   /** Outer note rail, measured and rendered using the same grid. */
   marginNotes?: boolean;
+  /** The case rail contains original manuscript blocks, never sample text. */
+  caseRail?: boolean;
+  aside?: string[];
   /** 整頁自訂內容（扉頁、版權頁） */
   html?: string;
   /** 章首構圖的裝飾層（插畫、色帶、大數字），放在頁面座標上 */
@@ -420,16 +450,19 @@ export class Measurer {
   private page!: HTMLDivElement;
   frames: HTMLDivElement[] = [];
   notes!: HTMLDivElement;
+  aside!: HTMLElement | null;
   readonly lineH: number;
   /** 直排：欄內由右而左排，溢出看左邊界 */
   readonly vertical: boolean;
   /** 版式與開本的簽名：同一簽名量出來的結果可以共用 */
   readonly sig: string;
   readonly marginalGrid: ReturnType<typeof marginGrid>;
+  readonly caseGrid: ReturnType<typeof caseGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
     this.marginalGrid = marginGrid(layout, size);
+    this.caseGrid = caseGrid(layout, size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -445,11 +478,12 @@ export class Measurer {
   }
   private book: HTMLDivElement;
 
-  reset(kind: PageKind, cols: number, span?: string, marginNotes = false) {
-    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div><div class="ip-notes"></div></div></div>`;
+  reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false) {
+    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
     this.frames = [...this.page.querySelectorAll<HTMLDivElement>('.ip-frame')];
     this.notes = this.page.querySelector('.ip-notes')!;
+    this.aside = this.page.querySelector('.ip-aside');
   }
 
   /** 頁首跨欄區（章首標題、跨欄表格） */
@@ -482,6 +516,7 @@ export class Measurer {
   /** 第 upto 欄以前（含）的內容都在欄內，頁面也沒有被注釋撐破。 */
   fits(upto: number): boolean {
     if (!this.marginNotesFit()) return false;
+    if (this.aside && (this.aside.scrollHeight > this.aside.clientHeight + 1 || this.aside.scrollWidth > this.aside.clientWidth + 1)) return false;
     const body = this.notes.parentElement;
     if (body && !this.vertical && this.notes.childElementCount && this.notes.getBoundingClientRect().bottom > body.getBoundingClientRect().bottom + 0.5) return false;
     for (let j = 0; j <= upto; j++) {
@@ -568,6 +603,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  const hasCases = c.kind === 'body' && !c.part && c.blocks.some((_, i) => !!caseGroup(c.blocks, i));
+  if (hasCases && m.caseGrid && !m.caseGrid.ok) warnings.push(`「${c.title}」側欄網格無法套用（${m.caseGrid.reason}）；案例保留正文。`);
   if (m.marginalGrid && !m.marginalGrid.ok) warnings.push(`「${c.title}」旁註網格無法套用（${m.marginalGrid.reason}）；保留頁下注。`);
   let page: PageData;
   let fi = 0;
@@ -623,7 +660,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const putSpan = (b: Block) => {
     const s = spanSlice(b);
     page.span = s.html;
-    m.reset(page.kind, cols, page.span, page.marginNotes);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     if (s.html.includes('--mw:') && mathOverflow(m.span, m.span)) {
       warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比版心寬，超出部分會被裁切；請用 aligned 等環境拆成多行`);
     }
@@ -636,11 +673,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
+    if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
     pageNoteOrder = [];
-    m.reset(page.kind, cols, page.span, page.marginNotes);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     fi = 0;
-    if (tableMeasure === undefined || m.marginalGrid?.ok) {
+    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok) {
       const f = m.frames[0]!;
       const px = vertical ? f.clientHeight : f.clientWidth;
       if (px > 0) tableMeasure = px / (tableFontPt(layout.fontSize) * PX_PER_PT);
@@ -650,7 +688,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (!opening && spanQueue.length) putSpan(spanQueue.shift()!);
   };
   const frameEmpty = () => !m.frames[fi]!.firstElementChild;
-  const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild;
+  const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild && !m.aside?.firstElementChild;
 
   /** 試放一段；放得下就保留在量測頁上並寫入頁面資料。 */
   const tryPlace = (s: Slice, force = false): boolean => {
@@ -881,6 +919,24 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     else placeAtom(b, true);
   };
   for (let i = 0; i < c.blocks.length; i++) {
+    const group = page.caseRail && m.aside ? caseGroup(c.blocks, i) : undefined;
+    if (group && page.aside && m.aside) {
+      const ref = 'case-' + c.id + '-' + i;
+      const label = en ? 'See sidebar' : layout.script === 'tc' ? '見側欄' : '见侧栏';
+      const text = group.map(b => blockHTML(b, ctxFor([]))).join('');
+      const html = `<section class="ip-aside-block" id="${esc(ref)}">${text}</section>`;
+      const el = m.append(m.aside, html);
+      // Leave a real in-flow anchor at the manuscript position. If the entire
+      // box and anchor do not fit together, keep the original box in body flow.
+      if (el && m.fits(fi) && tryPlace({html: `<p class="ip-case-anchor"><a href="#${esc(ref)}">${label} ↗</a></p>`, noteIds: []})) {
+        page.aside.push(html);
+        i += group.length - 1;
+        yield;
+        continue;
+      }
+      el?.remove();
+      warnings.push(`「${c.title}」第 ${pages.length} 頁案例側欄空間不足，保留正文區塊。`);
+    }
     place(c.blocks[i]!, i, c.blocks);
     yield;
   }
