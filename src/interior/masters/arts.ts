@@ -3,7 +3,8 @@
  * 樣張庫與組版引擎共用；同一編號每次輸出相同。
  */
 import { inkLandscape, plumBranch, waveEngraving, nebula, skyline, leafPlate, specimenPlate, dunhuangPlate, abstractWork } from './paint';
-import { patternBand, rubbing, hall, gate, bamboo, leafCluster, dotMatrix, isoCube, flowLines, arcs, gridBlock, worldDots, globe, softRidges } from './paint2';
+import { patternBand, hall, gate, bamboo, leafCluster, dotMatrix, isoCube, flowLines, arcs, gridBlock, worldDots, globe, softRidges } from './paint2';
+import { UNIVERSAL_R2_ART } from './universalR2';
 import { huizhouElevation, caisson, chartRose, starChart, abstractComposition } from './art';
 
 export interface ArtEntry {
@@ -11,12 +12,12 @@ export interface ArtEntry {
   w: number;
   h: number;
   make: (w: number, h: number) => string;
-  /** 向量圖形（不含點陣化濾鏡） */
+  /** 無點陣化濾鏡的向量或 CSS 裝飾 */
   vector?: boolean;
 }
 
 export const ARTS: Record<string, ArtEntry> = {
-  'A01-wenheng-landscape': { name: '朱墨雙色淡山', w: 170, h: 96, make: (w, h) => inkLandscape(w, h, { seed: 12, layers: 5, vermilion: '#b4473a', far: '#b9bcc0', top: 0.1, peak: 0.72 }) },
+  'A01-wenheng-landscape': { name: '衡線與雙面菱格', w: 129.2, h: 84, make: () => UNIVERSAL_R2_ART['A01-wenheng-landscape']!.render(), vector: true },
   'A17-qingxu-plum': { name: '朱色梅枝', w: 124, h: 104, make: (w, h) => plumBranch(w, h, { seed: 8 }) },
   'A41-ink-landscape-opening': { name: '水墨遠山雲霧', w: 165, h: 146, make: (w, h) => inkLandscape(w, h, { seed: 3, layers: 6, top: 0.12, base: 1.02, peak: 0.3 }) },
   'A41-ink-landscape-spread': { name: '水墨跨頁', w: 330, h: 235, make: (w, h) => inkLandscape(w, h, { seed: 27, layers: 7, top: 0.22, base: 1.0, peak: 0.22 }) },
@@ -28,17 +29,17 @@ export const ARTS: Record<string, ArtEntry> = {
   'A47-arts-artwork': { name: '抽象作品（原創）', w: 210, h: 270, make: (w, h) => abstractWork(w, h) },
   'A48-natural-leaf': { name: '葉片與葉脈', w: 190, h: 162, make: (w, h) => leafPlate(w, h, { seed: 51 }) },
   'A48-natural-specimen': { name: '葉形標本線圖', w: 152, h: 150, make: (w, h) => specimenPlate(w, h) },
-  'A02-yunzhang-band': { name: '深青回紋直條', w: 26, h: 240, make: (w, h) => patternBand(w, h, 'meander', '#d9cfb4', '#1f4e5a') },
-  'A03-shuyuan-circle': { name: '圓窗淡墨山水', w: 70, h: 70, make: (w, h) => inkLandscape(w, h, { seed: 5, layers: 4, top: 0.22, base: 1.05, peak: 0.6 }) },
-  'A04-jinshi-rubbing': { name: '拓片紋理條', w: 18, h: 240, make: (w, h) => rubbing(w, h) },
-  'A06-gezhi-landscape': { name: '淡藍山水', w: 170, h: 70, make: (w, h) => inkLandscape(w, h, { seed: 61, layers: 4, far: '#c9d6e6', ink: '#3d6a98', top: 0.12, peak: 0.18 }) },
+  'A02-yunzhang-band': { name: '黛青織錦與如意雲紋', w: 170, h: 240, make: () => UNIVERSAL_R2_ART['A02-yunzhang-band']!.render(), vector: true },
+  'A03-shuyuan-circle': { name: '庭院窗格與石階', w: 113.9, h: 100.8, make: () => UNIVERSAL_R2_ART['A03-shuyuan-circle']!.render(), vector: true },
+  'A04-jinshi-rubbing': { name: '寬幅墨拓與抽象印記', w: 61.999, h: 240, make: () => UNIVERSAL_R2_ART['A04-jinshi-rubbing']!.render(), vector: true },
+  'A06-gezhi-landscape': { name: '古典科學圖譜', w: 129.2, h: 86.4, make: () => UNIVERSAL_R2_ART['A06-gezhi-landscape']!.render(), vector: true },
   'A07-boya-ridges': { name: '淡墨遠山', w: 176, h: 58, make: (w, h) => inkLandscape(w, h, { seed: 70, layers: 4, far: '#d3cfc8', ink: '#6d6a64', top: 0.1, peak: 0.55, trees: false }) },
   'A08-xueyuan-hall': { name: '學院殿堂線描', w: 128, h: 62, make: (w, h) => hall(w, h, { ink: '#1b3a6b', style: 'academy', bays: 7 }) },
   'A12-guancha-arcs': { name: '暖灰同心弧', w: 185, h: 120, make: (w, h) => arcs(w, h, ['#efe6d8', '#e6d9c4', '#dccbb0', '#cdb894'], { cx: 1.05, cy: 1.35, band: 9 }) },
   'A14-celue-grid': { name: '幾何網格與斜塊', w: 185, h: 92, make: (w, h) => gridBlock(w, h, '#2c6fb7') },
   'A15-pinggu-dots': { name: '朱色點陣', w: 92, h: 92, make: (w, h) => dotMatrix(w, h, '#b23a2a') },
   'A16-moxing-cube': { name: '線框立方體', w: 46, h: 46, make: (w, h) => isoCube(w, h, '#222831') },
-  'A18-modian-landscape': { name: '淡墨遠山（墨典）', w: 150, h: 92, make: (w, h) => inkLandscape(w, h, { seed: 44, layers: 5, top: 0.15, peak: 0.4 }) },
+  'A18-modian-landscape': { name: '古籍版刻與魚尾朱印', w: 112.2, h: 91.008, make: () => UNIVERSAL_R2_ART['A18-modian-landscape']!.render(), vector: true },
   'A19-yaji-bamboo': { name: '墨竹', w: 72, h: 120, make: (w, h) => bamboo(w, h) },
   'A20-cangshu-band': { name: '深朱錢紋條', w: 30, h: 240, make: (w, h) => patternBand(w, h, 'coin', '#c9a45c', '#7f1d1d') },
   'A21-fengwu-landscape': { name: '山川與聚落', w: 185, h: 130, make: (w, h) => inkLandscape(w, h, { seed: 18, layers: 6, far: '#bccbc3', ink: '#2e4a3f', top: 0.1, peak: 0.62 }) },
