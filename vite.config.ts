@@ -1,6 +1,36 @@
 import { defineConfig } from 'vitest/config';
 import type { Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
+import { createHash } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import { ARTWORK_CANDIDATES, approvedArtworkIssues, jpegPixelSize, type ArtworkProvenance } from './src/interior/masters/artworkSources';
+
+/** Fail the production build if local museum artwork has not passed release checks. */
+function verifyApprovedArtwork(): Plugin {
+  return {
+    name: 'verify-approved-artwork',
+    apply: 'build',
+    buildStart() {
+      const directory = new URL('./src/interior/masters/approved-artwork/', import.meta.url);
+      const files = readdirSync(directory);
+      const stems = new Set(files.filter(name => /\.(jpg|json)$/i.test(name)).map(name => name.replace(/\.(jpg|json)$/i, '')));
+      for (const stem of stems) {
+        const candidate = ARTWORK_CANDIDATES.find(c => stem === 'met-' + c.objectId);
+        if (!candidate || !files.includes(stem + '.jpg') || !files.includes(stem + '.json')) {
+          this.error('Unregistered or incomplete artwork pair: ' + stem);
+        }
+        const metadata = JSON.parse(readFileSync(new URL(stem + '.json', directory), 'utf8')) as ArtworkProvenance;
+        const bytes = readFileSync(new URL(stem + '.jpg', directory));
+        const dimensions = jpegPixelSize(bytes);
+        const issues = approvedArtworkIssues(candidate!, metadata);
+        if (createHash('sha256').update(bytes).digest('hex') !== metadata.sha256) issues.push('file-checksum');
+        if (!dimensions || dimensions.width !== metadata.width || dimensions.height !== metadata.height) issues.push('file-dimensions');
+        if (issues.length) this.error(stem + ': ' + issues.join(', '));
+      }
+    },
+  };
+}
+
 
 /**
  * 字型全部隨網站一起部署，從自己的網域載入，不依賴 Google Fonts。
@@ -22,7 +52,7 @@ function woff2Only(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), woff2Only()],
+  plugins: [react(), verifyApprovedArtwork(), woff2Only()],
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
     // 第二個入口：PSG Editorial Masters 美術樣張庫（/masters/），與主程式分開打包
