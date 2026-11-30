@@ -1347,3 +1347,13 @@
   padding-block-start: 7mm; text-align: start; border-block-end: .35pt solid currentColor;
 }
 .ip-book:not(.is-vertical):is(.title-series-modern,.title-series-applied) .ip-chead[class*="matter-"] .ip-ctitle { font-family: var(--f-sans); }
+
+/* R6.7: deeper index levels use bounded logical indentation, leaving enough
+ * width for long locators in narrow columns and vertical text. */
+.ip-ixe.l3 { padding-left: 3.5em; }
+.ip-ixe.l4 { padding-left: 4.5em; }
+.ip-book.is-vertical .ip-ixe.l3 { padding-inline-start: 3.5em; }
+.ip-book.is-vertical .ip-ixe.l4 { padding-inline-start: 4.5em; }
+.ip-ixe .ip-ixs, .ip-ixe .ip-ixp { overflow-wrap: anywhere; }
+.ip-ixs + .ip-ixs::before { content: "；"; }
+.tpl-western .ip-ixs + .ip-ixs::before { content: "; "; }
