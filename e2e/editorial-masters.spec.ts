@@ -77,10 +77,12 @@ for (const revision of [1, 2] as const) {
           const probe = measurer.frames[0]!;
           measurer.append(probe, '<p class="ip-p">同一段落。</p><p class="ip-p">相鄰段落。</p><h3 class="ip-h ip-h2">節標題</h3>');
           const proseStyle = getComputedStyle(probe.children[1]!);
+          const design = book.classList.contains('psg-design-r2');
+          const renderedDesign = [...book.classList].filter(c => c.startsWith('ed-')).join('|');
           const headingStyle = getComputedStyle(probe.children[2]!);
           const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign].join('|');
           rows.push({
-            id, name, no, fingerprint, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
+            id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), gridSpec: spec.cols, columns: first.frames.length,
             base: masterBase(id, false), verticalBase: masterBase(id, true),
             specFont: spec.body.font, bodyFont: layout.bodyFont, lineHeight: style.lineHeight,
             width: bodyBox.clientWidth, height: bodyBox.clientHeight,
@@ -106,6 +108,8 @@ for (const revision of [1, 2] as const) {
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
     expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 : 0);
     if (revision === 2) expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
+    expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 : 0);
+    if (revision === 2) expect(rows.every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();
     await info.attach('editorial-v' + revision + '-normal-body.png', { body: screenshot, contentType: 'image/png' });
