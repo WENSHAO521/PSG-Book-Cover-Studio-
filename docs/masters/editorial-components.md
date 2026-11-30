@@ -66,3 +66,20 @@ Research paths retain the order and direction explicitly stated by the author. T
 | H1 | X | Y | To be tested |
 :::
 ```
+
+## R5 — explicit vector research diagrams
+
+CI #617 passed all six earlier structured table families. The new model-diagram / 研究路徑圖 / 研究路径图 directive accepts explicit node and directed edge records. Nodes use a 3×3 grid (one-based column and row), unique ASCII identifiers and short plain-text labels. Edges are directed, labeled and listed in a numbered legend. The parser rejects duplicate coordinates, unknown nodes, reverse duplicate edges and paths intersecting unrelated node boxes. Invalid input remains visible as source. SVG is generated from escaped text and bounded geometry, not arbitrary author SVG or executable markup.
+
+```markdown
+::: model-diagram Conceptual relationships {#model:one}
+node | X | 1 | 1 | Explanatory variable
+node | M | 2 | 2 | Mediator
+node | Y | 3 | 1 | Outcome
+edge | X | M | H1: to be tested
+edge | M | Y | H2: to be tested
+edge | X | Y | H3: to be tested
+:::
+```
+
+The production paginator measures a full-width diagram band with its caption and legend; narrow trim, vertical direction, pending floats, caption notes or inadequate height fall back to a complete textual node and edge description. Figure numbering and anchor resolution share the existing figure sequence. EPUB uses inline SVG and declares the SVG manifest property alongside MathML when applicable. The proof gallery includes an explicitly hypothetical graph. Unit and browser tests are submitted; latest CI pending. This is a bounded author-positioned graph, not automatic causal inference, SEM estimation, automatic graph layout, moderation-specific routing, or a guarantee against edge-edge crossings/legend marker collisions. No physical PDF or EPUB reader proof has been accepted yet.
