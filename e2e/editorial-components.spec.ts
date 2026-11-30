@@ -123,11 +123,18 @@ test('humanities openings have distinct measured heading rhythm and retain their
       const geometry=await opening.evaluate(el=>{
         const label=el.querySelector<HTMLElement>('.ip-cnum')!,title=el.querySelector<HTMLElement>('.ip-ctitle')!,slip=label.querySelector<HTMLElement>('.ip-cnum-t')!;
         const a=label.getBoundingClientRect(),b=title.getBoundingClientRect();
-        return {display:getComputedStyle(el).display,writingMode:getComputedStyle(slip).writingMode,labelSize:parseFloat(getComputedStyle(slip).fontSize),gap:Math.max(b.left-a.right,a.left-b.right)*25.4/96,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};
+        // The proof gallery applies CSS zoom (.56 desktop, .43 on narrow screens).
+        // DOMRects are screen pixels; normalize by the actual page scale before converting to mm.
+        const leaf=el.closest<HTMLElement>('.ip-page')!;
+        const scale=leaf.getBoundingClientRect().width/parseFloat(getComputedStyle(leaf).width);
+        const cssGap=parseFloat(getComputedStyle(el).columnGap)*25.4/96;
+        return {display:getComputedStyle(el).display,writingMode:getComputedStyle(slip).writingMode,labelSize:parseFloat(getComputedStyle(slip).fontSize),cssGap,scale,gap:Math.max(b.left-a.right,a.left-b.right)*25.4/96/scale,overlap:a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top};
       });
       expect(geometry.display).toBe('grid');
       expect(geometry.writingMode).toBe('vertical-rl');
       expect(geometry.labelSize).toBeCloseTo(20,1);
+      expect(geometry.scale).toBeGreaterThan(0);
+      expect(geometry.cssGap).toBeCloseTo(6,1);
       expect(geometry.gap).toBeCloseTo(6,1);
       expect(geometry.overlap).toBe(false);
     }
