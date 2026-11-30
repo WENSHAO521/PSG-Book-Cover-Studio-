@@ -1188,3 +1188,9 @@ select.input { appearance: auto; }
 @media screen and (prefers-reduced-motion: reduce) {
   .gnav-item { transition: none; }
 }
+
+/* 長書僅渲染可視鄰近頁內容；實體頁占位維持原尺寸與對頁關係。 */
+@media screen {
+  .pv-stage.is-windowed .pv-spread { content-visibility: visible; }
+  .pv-placeholder { background: #fff; }
+}

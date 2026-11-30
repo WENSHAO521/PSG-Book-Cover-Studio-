@@ -1,5 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal, flushSync } from 'react-dom';
+import { flushContinuousInputs } from './continuousInputs';
 import { flaps, geometry } from '../core/geometry';
 import type { Finding } from '../core/preflight';
 import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
@@ -7,6 +8,7 @@ import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
+import { sameThumbBook } from './Thumbs';
 import { COVER_SECTIONS, fieldRoute, navigate, projectRoute, routeHref, takeAction } from './route';
 import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
@@ -37,7 +39,14 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   const checkOpen = useLayoutPrefs((s) => s.coverCheckOpen);
   const toggleCheck = useLayoutPrefs((s) => s.toggleCoverCheck);
 
+  // 瀏覽器直接列印與交付按鈕皆必須先提交尚在預覽的最後值。
+  useEffect(() => {
+    const before = () => flushSync(() => flushContinuousInputs());
+    window.addEventListener('beforeprint', before);
+    return () => window.removeEventListener('beforeprint', before);
+  }, []);
   const openExport = () => {
+    flushContinuousInputs();
     // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
     const { printVolumes, setPrintVolumes } = useEditor.getState();
     const all = project.volumes.length > 1 && printVolumes.length === project.volumes.length;
@@ -319,6 +328,9 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
 }
 
 /** 列印時輸出選定分冊的印張，每冊一頁；螢幕上隱藏。 */
+// 保留原生列印與自動 PDF 取證路徑，不延遲真正的輸出資料。
+const PrintSheet = memo(Sheet, (a, b) => a.mode === b.mode && a.page === b.page && a.plate === b.plate && sameThumbBook(a.book, b.book));
+
 function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
   const host = document.getElementById('print-root');
   const volume = useEditor((s) => s.volume);
@@ -334,10 +346,13 @@ function PrintRoot({ project, mode }: { project: Project; mode: OutputMode }) {
     if (kind === 'colophon') {
       const spec = bookOf(project, volume).block;
       style.textContent = `@page colophon{size:${spec.trimWidth}mm ${spec.trimHeight}mm;margin:0}`;
-    } else style.textContent = pageRules(project, mode, volumes, printPart);
+    } else {
+      const rules = pageRules(project, mode, volumes, printPart);
+      if (style.textContent !== rules) style.textContent = rules;
+    }
   }, [project, mode, volumes, kind, volume, printPart]);
   if (!host) return null;
   if (kind === 'colophon') return createPortal(<ColophonSheet project={project} volume={volume} />, host);
-  return createPortal(volumes.map((i) => <Sheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
+  return createPortal(volumes.map((i) => <PrintSheet key={i} book={bookOf(project, i, printPart)} mode={mode} page={`vol${i}`} plate={mode !== 'digital' && printPlate && (printPlate === 'dieline' || usedProcesses(project.style).includes(printPlate)) ? printPlate : undefined} />), host);
 }
 

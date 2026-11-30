@@ -2,6 +2,8 @@ import { QjywMark } from '../template/QjywMark';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { useEditor } from './store';
+import { useFrameInput } from './useFrameInput';
+import type { CoverPreviewKey } from './coverPreview';
 
 /** 欄位外框：標籤、說明、與畫布選取同步的高亮。 */
 export function Field({ name, label, hint, children, error }: { name: string; label: string; hint?: ReactNode; error?: string | null; children: (id: string) => ReactNode }) {
@@ -76,6 +78,8 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
   const onFocus = useFocusSelect(name);
   // 輸入中保留原始字串，像把 240 改成 300 時的「3」「30」不會被擋掉；離開欄位時再夾到合法範圍
   const [draft, setDraft] = useState<string | null>(null);
+  const deferred = name.startsWith('layout.');
+  const input = useFrameInput(value, onChange, undefined, deferred ? 120 : 0);
   const clamp = (v: number) => Math.min(max, Math.max(min, v));
   return (
     <Field name={name} label={label} hint={hint}>
@@ -90,17 +94,21 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
             min={min}
             max={max}
             step={step}
-            value={draft ?? (Number.isFinite(value) ? String(value) : '')}
+            value={draft ?? (Number.isFinite(input.value) ? String(input.value) : '')}
             aria-describedby={`${id}-hint`}
             onFocus={onFocus}
             onChange={(e) => {
               setDraft(e.target.value);
               const v = e.target.valueAsNumber;
-              if (Number.isFinite(v) && v >= min && v <= max) onChange(v);
+              if (Number.isFinite(v) && v >= min && v <= max) {
+                if (deferred) input.update(v);
+                else onChange(v);
+              }
             }}
             onBlur={(e) => {
               const v = e.target.valueAsNumber;
-              if (Number.isFinite(v) && clamp(v) !== value) onChange(clamp(v));
+              input.flush();
+              if (Number.isFinite(v) && clamp(v) !== input.value) onChange(clamp(v));
               setDraft(null);
             }}
           />
@@ -112,17 +120,35 @@ export function NumberInput({ name, label, value, onChange, min, max, step = 0.5
 }
 
 /** 百分比滑桿，旁邊顯示目前數值。 */
-export function RangeInput({ name, label, value, onChange, min, max, step = 5, hint }: {
-  name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode;
+export function RangeInput({ name, label, value, onChange, min, max, step = 5, hint, coverPreview }: {
+  name: string; label: string; value: number; onChange: (v: number) => void; min: number; max: number; step?: number; hint?: ReactNode; coverPreview?: CoverPreviewKey;
 }) {
   const onFocus = useFocusSelect(name);
+  const input = useFrameInput(value, onChange, coverPreview, name.startsWith('layout.art.') ? 140 : 0);
   return (
     <Field name={name} label={label} hint={hint}>
       {(id) => (
         <div className="range-row">
-          <input id={id} name={name} type="range" className="range" min={min} max={max} step={step} value={value}
-            aria-describedby={`${id}-hint`} onFocus={onFocus} onChange={(e) => onChange(e.target.valueAsNumber)} />
-          <output className="num" htmlFor={id}>{value}%</output>
+          <input id={id} name={name} type="range" className="range" min={min} max={max} step={step} value={input.value}
+            aria-describedby={`${id}-hint`} onFocus={onFocus} onChange={(e) => input.update(e.target.valueAsNumber)}
+            onBlur={input.flush} onPointerUp={input.flush} onPointerCancel={input.flush} onKeyUp={input.flush} />
+          <output className="num" htmlFor={id}>{input.value}%</output>
+        </div>
+      )}
+    </Field>
+  );
+}
+
+/** 原生色彩選擇器保持即時顯示，合併同一畫格的輸入。 */
+export function ColorInput({ label, value, onChange, coverPreview }: { label: string; value: string; onChange: (v: string) => void; coverPreview: CoverPreviewKey }) {
+  const input = useFrameInput(value, onChange, coverPreview);
+  return (
+    <Field name="palette" label={label}>
+      {(id) => (
+        <div className="color-row">
+          <input id={id} type="color" className="swatch" value={input.value}
+            onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
+          <code className="num">{input.value.toUpperCase()}</code>
         </div>
       )}
     </Field>

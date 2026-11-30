@@ -325,16 +325,14 @@ export function VolumeSwitcher({ project }: { project: Project }) {
 
 
 export function useAutosave(project: Project) {
-  const first = useRef(true);
+  const id = project.id;
   useEffect(() => {
-    if (first.current) {
-      first.current = false;
-      return;
-    }
-    scheduleSave(project);
-  }, [project]);
-  // 離開編輯器時立刻寫入，不等排程
-  useEffect(() => () => void flushSave(), []);
+    // 直接訂閱資料變更，避免頁面切換時 React 跳過中間畫格而遺失最後一筆輸入。
+    const unsubscribe = useEditor.subscribe((next, previous) => {
+      if (next.project?.id === id && previous.project?.id === id && next.project !== previous.project) scheduleSave(next.project);
+    });
+    return () => { unsubscribe(); void flushSave(); };
+  }, [id]);
 }
 
 export function useShortcuts() {

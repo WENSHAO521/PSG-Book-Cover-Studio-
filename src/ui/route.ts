@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { flushContinuousInputs } from './continuousInputs';
 
 export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style' | 'colophon' | 'book';
 
@@ -70,6 +71,7 @@ export function routeHref(r: Route): string {
 }
 
 export function navigate(r: Route, replace = false) {
+  flushContinuousInputs();
   const href = routeHref(r);
   if (replace) history.replaceState(null, '', href);
   else location.hash = href;
@@ -79,7 +81,7 @@ export function navigate(r: Route, replace = false) {
 export function useRoute(): Route {
   const [route, setRoute] = useState(() => parseRoute(location.hash));
   useEffect(() => {
-    const on = () => setRoute(parseRoute(location.hash));
+    const on = () => { flushContinuousInputs(); setRoute(parseRoute(location.hash)); };
     window.addEventListener('hashchange', on);
     return () => window.removeEventListener('hashchange', on);
   }, []);
