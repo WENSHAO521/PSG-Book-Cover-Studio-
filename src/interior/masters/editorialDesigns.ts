@@ -167,12 +167,12 @@ export interface EditorialTocProfile {
 }
 type TocRow = [string,EditorialTocProfile['treatment'],EditorialTocProfile['font'],number,number,number,number,number,EditorialTocProfile['leader'],EditorialTocProfile['number']];
 const tocRows: TocRow[] = [
-  ['wenheng','traditional','head',1.85,1.8,.55,1.05,2.6,'dotted','natural'],
-  ['yunzhang','traditional','head',1.95,2,.65,1.2,2.6,'dotted','natural'],
-  ['shuyuan','chapter-rule','body',1.7,1.5,.45,.9,2.8,'dotted','aligned'],
-  ['jinshi','aligned','sans',1.5,1.15,.3,.7,3,'dotted','aligned'],
-  ['jingshi','chapter-rule','sans',1.65,1.5,.55,1.1,3,'dotted','aligned'],
-  ['gezhi','aligned','head',1.75,1.65,.5,.95,2.8,'dotted','aligned'],
+  ['wenheng','traditional','head',2.15,1.8,.55,1.05,2.6,'dotted','natural'],
+  ['yunzhang','traditional','head',2.05,2,.65,1.2,2.6,'dotted','natural'],
+  ['shuyuan','chapter-rule','body',1.65,1.5,.45,.9,2.8,'dotted','aligned'],
+  ['jinshi','aligned','sans',1.65,1.15,.3,.7,3,'dotted','aligned'],
+  ['jingshi','chapter-rule','sans',2.05,1.5,.55,1.1,3,'dotted','aligned'],
+  ['gezhi','aligned','head',2.15,1.65,.5,.95,2.8,'dotted','aligned'],
   ['boya-research','traditional','body',1.9,1.8,.6,1.1,2.6,'dotted','natural'],
   ['xueyuan','traditional','head',1.8,2,.45,1,3,'dotted','aligned'],
   ['jingwei','aligned','sans',1.55,1.3,.4,.85,3.2,'dotted','aligned'],
