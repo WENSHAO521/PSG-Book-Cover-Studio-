@@ -21,12 +21,12 @@ export const SPECS2: Record<string, MasterSpec> = Object.fromEntries([
     decisions: ['Universal R2：黛青織錦雲紋長帶、雙環如意雲章，無固定文字。', '章名宋體 700、24 pt，節名置中，書眉細線；頁碼地腳居中。'],
   }),
   M('shuyuan', {
-    trim: T16, m: { t: 24, b: 27, i: 22, o: 22 }, body: { font: 'serif', size: 10.5, lead: 19.53 }, head: 'serif', cols: 1, color: '雙色',
+    trim: T16, m: { t: 24, b: 27, i: 22, o: 22 }, body: { font: 'serif', size: 10.5, lead: 19.53 }, head: 'serif', cols: 'side', sideW: 26, gutter: 5, color: '雙色',
     accent: '#64775e', accent2: '#51483b', ink: '#333b34', folio: 'bottom-outer', rh: 'rule', toc: 'leaders', tone: 'paper',
     book: '書院與學術傳承', chapter: { label: '第一章', num: '一', title: '講學與藏書', abstract: '書院如何以講會、藏書與刻書三項活動，維繫地方的學術傳承。' },
     sections: ['第一節　講會', '一、會約', '（一）條目'],
     layout: { kind: 'circle', art: 'A03-shuyuan-circle', size: 70 },
-    decisions: ['Universal R2：中軸庭院、窗格、石階及空白匾額，純 CSS。', '通用單欄正文預設，保留引擎的其他欄式及頁碼設定。'],
+    decisions: ['Universal R2：中軸庭院、窗格、石階及空白匾額，純 CSS。', '保留通用單欄正文及原有 26 mm 切口旁註欄；有旁註時啟用，窄開本及章末注釋依引擎回退。'],
   }),
   M('jinshi', {
     trim: T16, m: { t: 20, b: 22, i: 20, o: 18 }, body: { font: 'serif', size: 10.5, lead: 18.69 }, head: 'serif', cols: 1, color: '雙色',
