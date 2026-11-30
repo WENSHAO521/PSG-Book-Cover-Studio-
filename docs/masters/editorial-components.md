@@ -83,3 +83,18 @@ edge | X | Y | H3: to be tested
 ```
 
 The production paginator measures a full-width diagram band with its caption and legend; narrow trim, vertical direction, pending floats, caption notes or inadequate height fall back to a complete textual node and edge description. Figure numbering and anchor resolution share the existing figure sequence. EPUB uses inline SVG and declares the SVG manifest property alongside MathML when applicable. The proof gallery includes an explicitly hypothetical graph. Unit and browser tests are submitted; latest CI pending. This is a bounded author-positioned graph, not automatic causal inference, SEM estimation, automatic graph layout, moderation-specific routing, or a guarantee against edge-edge crossings/legend marker collisions. No physical PDF or EPUB reader proof has been accepted yet.
+
+## R5 — artwork and facsimile plates with descriptive records
+
+CI #639 passed the preceding research diagram integration. Two paired plate directives, artwork-plate / 藝術圖版 / 艺术图版 and facsimile-plate / 史料圖版 / 史料图版, associate exactly one explicit image with author-supplied field/value records. Each subsequent pipe row must contain exactly two cells, with a nonempty field label; no header or separator is needed. Missing values are retained. The directive title may include a figure anchor; an explicit image caption is retained alongside that title. The figure receives ordinary figure numbering and reference resolution. Record runs participate in punctuation, indexing, font loading, footnote and inline-math handling.
+
+```markdown
+::: artwork-plate Catalogue entry {#plate:one}
+![Author-provided alternative text](artwork.jpg)
+| Material | Author-provided |
+| Dimensions | |
+| Rights | Unconfirmed |
+:::
+```
+
+Horizontal body bands of at least 120 mm use measured 3:2 artwork or 1:1 facsimile grids and preserve image aspect ratio. If missing, too tall, narrow, vertical, note-bearing or incompatible with pending floats, the original image and splittable records are placed sequentially with a warning. Malformed source is kept as visible text. EPUB packages the same ordinary image and reflows its descriptive list. Preflight estimates PPI conservatively against the full content width, not the final measured image size; it is not a press proof. The component gallery uses explicitly fictitious synthetic image samples, not real artworks or historical originals. Unit and production gallery tests are submitted; latest CI pending. No automatic rights verification, arbitrary nested mixed blocks, synchronized cross-page plate record continuation or verified PDF/EPUB export is claimed.
