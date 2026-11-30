@@ -6,6 +6,7 @@
   /* PSG Design System 2.0：以下語義變數只供應用介面控制項使用。 */
   --ui-control-height: 36px; --ui-control-height-sm: 32px;
   --ui-control-radius: 5px; --ui-dialog-radius: 8px;
+  --ui-touch-target: 44px; --ui-focus-width: 2px; --ui-icon-size: 16px; --ui-icon-size-lg: 20px;
   --ui-control-border: #8994a3; --ui-control-border-hover: #59687c;
   --ui-primary: #345e97; --ui-primary-hover: #284c7c; --ui-primary-active: #203e66; --ui-on-primary: #ffffff;
   --ui-selected: #e1eaf7; --ui-on-selected: #254a7d; --ui-selected-border: #345e97;
@@ -13,6 +14,10 @@
   --ui-surface: #ffffff; --ui-panel: #f7f8fa; --ui-workspace: #e9edf2; --ui-canvas: #d5dbe3;
   --ui-nav: #29313e; --ui-nav-text: #dce4f0; --ui-nav-hover: #303e50; --ui-nav-active: #35465d; --ui-nav-marker: #a8c9ff; --ui-nav-active-icon: #b9d6ff;
   --ui-soft-border: #e3e7ed; --ui-toolbar: #ffffff;
+  --ui-hover: #eef1f5; --ui-active: #dce3ed;
+  --ui-success: #236646; --ui-success-bg: #e6f2e9;
+  --ui-warning: #79510c; --ui-warning-bg: #fff0d2;
+  --ui-error: #9b2e32; --ui-error-bg: #fce8e8;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
   --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
@@ -39,10 +44,14 @@
     --ui-primary: #9bbcf0; --ui-primary-hover: #b0ccf5; --ui-primary-active: #86a9df; --ui-on-primary: #172639;
     --ui-selected: #263c59; --ui-on-selected: #d6e5ff; --ui-selected-border: #9bbcf0; --ui-focus: #a8c9ff;
   --ui-divider: #414c5d; --ui-soft-border: #323b49; --ui-surface: #222a36; --ui-panel: #202733; --ui-workspace: #171d27; --ui-canvas: #161b23; --ui-toolbar: #272f3c;
+  --ui-hover: #2c3543; --ui-active: #3c495b;
+  --ui-success: #98d9b4; --ui-success-bg: #203c31;
+  --ui-warning: #f5ce87; --ui-warning-bg: #48381e;
+  --ui-error: #ffb4b4; --ui-error-bg: #49272b;
   --ui-nav: #141a23; --ui-nav-text: #dce4f0; --ui-nav-hover: #252f3d; --ui-nav-active: #2b3b50; --ui-nav-marker: #a8c9ff; --ui-nav-active-icon: #b9d6ff;
     --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
     --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
-    --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
+    --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(74% 0.014 255);
     --color-rule: oklch(34% 0.012 255); --color-ink-rule: oklch(70% 0.012 255);
     --color-accent: oklch(68% 0.16 264); --color-accent-2: oklch(78% 0.14 82); --color-accent-ink: oklch(15% 0.01 260); --color-focus: oklch(72% 0.16 264);
     --color-error: oklch(68% 0.17 27); --color-success: oklch(72% 0.13 150);
@@ -55,10 +64,14 @@
   --ui-primary: #9bbcf0; --ui-primary-hover: #b0ccf5; --ui-primary-active: #86a9df; --ui-on-primary: #172639;
   --ui-selected: #263c59; --ui-on-selected: #d6e5ff; --ui-selected-border: #9bbcf0; --ui-focus: #a8c9ff;
   --ui-divider: #414c5d; --ui-soft-border: #323b49; --ui-surface: #222a36; --ui-panel: #202733; --ui-workspace: #171d27; --ui-canvas: #161b23; --ui-toolbar: #272f3c;
+  --ui-hover: #2c3543; --ui-active: #3c495b;
+  --ui-success: #98d9b4; --ui-success-bg: #203c31;
+  --ui-warning: #f5ce87; --ui-warning-bg: #48381e;
+  --ui-error: #ffb4b4; --ui-error-bg: #49272b;
   --ui-nav: #141a23; --ui-nav-text: #dce4f0; --ui-nav-hover: #252f3d; --ui-nav-active: #2b3b50; --ui-nav-marker: #a8c9ff; --ui-nav-active-icon: #b9d6ff;
   --color-canvas: oklch(23% 0.01 260); --color-select: oklch(68% 0.16 264 / 0.2); --color-scrim: oklch(5% 0.01 262 / 0.6); --color-error-wash: oklch(30% 0.06 27);
   --color-paper: oklch(19% 0.01 260); --color-paper-2: oklch(25% 0.012 260); --color-paper-3: oklch(15% 0.01 260);
-  --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(68% 0.014 255);
+  --color-ink: oklch(93% 0.006 250); --color-ink-2: oklch(82% 0.01 250); --color-muted: oklch(74% 0.014 255);
   --color-rule: oklch(34% 0.012 255); --color-ink-rule: oklch(70% 0.012 255);
   --color-accent: oklch(68% 0.16 264); --color-accent-2: oklch(78% 0.14 82); --color-accent-ink: oklch(15% 0.01 260); --color-focus: oklch(72% 0.16 264);
   --color-error: oklch(68% 0.17 27); --color-success: oklch(72% 0.13 150);

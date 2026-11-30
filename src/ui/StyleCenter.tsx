@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { layoutFor } from '../core/interior';
@@ -176,10 +177,7 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
   return (
     <dialog ref={ref} className="dialog dialog-wide tpl-browser" aria-labelledby="tpl-browser-title" onClose={onClose}>
       <div className="dialog-body">
-        <div className="tpl-browser-head">
-          <h2 id="tpl-browser-title">PSG 編輯母版</h2>
-          <button type="button" className="icon-btn" aria-label="關閉" onClick={() => ref.current?.close()}><Icon name="remove" /></button>
-        </div>
+        <DialogHeader id="tpl-browser-title" title="PSG 編輯母版" closeLabel="關閉" onClose={() => ref.current?.close()} />
         <div className="tpl-filters">
           <input className="input" type="search" placeholder="搜尋名稱、適用類型，例如：法律、敦煌、雙欄、Collegiate" aria-label="搜尋模板" value={q} onChange={(e) => setQ(e.target.value)} />
           <label className="tpl-filter">欄數

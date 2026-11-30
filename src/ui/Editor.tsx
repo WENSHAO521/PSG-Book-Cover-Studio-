@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { flushContinuousInputs } from './continuousInputs';
@@ -246,7 +247,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   return (
     <dialog ref={ref} className="dialog" aria-labelledby="export-title" onClose={onClose}>
       <form method="dialog" className="dialog-body" onSubmit={(e) => e.preventDefault()}>
-        <h2 id="export-title">輸出</h2>
+        <DialogHeader id="export-title" title="輸出" closeLabel="關閉輸出" onClose={() => ref.current?.close()} />
         <div className="mode-list" role="radiogroup" aria-label="輸出版本">
           {(Object.keys(MODE_LABEL) as OutputMode[]).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className="mode" onClick={() => setMode(m)}>

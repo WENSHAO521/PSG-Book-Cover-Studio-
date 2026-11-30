@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
@@ -317,7 +318,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
   return (
     <dialog ref={ref} className="dialog dialog-wide" aria-labelledby="new-title" onClose={onClose}>
       <form method="dialog" className="dialog-body" onSubmit={(e) => { e.preventDefault(); create(); }}>
-        <h2 id="new-title">新建書稿</h2>
+        <DialogHeader id="new-title" title="新建書稿" closeLabel="關閉新建書稿" onClose={() => ref.current?.close()} />
         <fieldset className="group">
           <legend className="group-title">封面模板</legend>
           <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} />

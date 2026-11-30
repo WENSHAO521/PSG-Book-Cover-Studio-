@@ -1,3 +1,4 @@
+import { DialogHeader } from './DialogHeader';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadProject } from '../core/storage';
 import type { Project } from '../core/types';
@@ -263,10 +264,7 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
   return (
     <dialog className="dialog command-dialog" ref={ref} aria-labelledby="command-title" onClose={onClose}>
       <div className="dialog-body">
-        <div className="tpl-browser-head">
-          <h2 id="command-title">快速命令</h2>
-          <button type="button" className="icon-btn" aria-label="關閉快速命令" onClick={() => ref.current?.close()}><Icon name="remove" /></button>
-        </div>
+        <DialogHeader id="command-title" title="快速命令" closeLabel="關閉快速命令" onClose={() => ref.current?.close()} />
         <input ref={search} className="input" type="search" aria-label="搜尋命令" placeholder="搜尋工作區或操作…" value={query}
           onChange={(e) => setQuery(e.target.value)} onKeyDown={(e) => {
             if (e.key === 'Enter' && !e.nativeEvent.isComposing) {
