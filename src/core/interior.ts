@@ -14,7 +14,7 @@ export const LAYOUT_RANGE = {
 
 export function layoutFor(template: string, script: ChineseScript = 'sc'): InteriorLayout {
   const t = interiorTemplate(template);
-  return { template: t.id, script, ...t.defaults };
+  return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
 
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
@@ -227,7 +227,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
-    ...(l.masterRevision === 2 ? { masterRevision: 2 } : {}),
+    masterRevision: 2,
     bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
     headFont: pick(l.headFont, fonts, d.headFont),
     fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),
