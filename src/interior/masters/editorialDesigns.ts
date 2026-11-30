@@ -69,9 +69,9 @@ export const EDITORIAL_DESIGNS: Readonly<Partial<Record<string, EditorialDesignP
   ]),
 );
 
-/** Horizontal revision 2 only; vertical needs its own acceptance. */
+/** Horizontal masters only; vertical needs its own acceptance. */
 export function editorialDesignClass(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'direction'>): string {
-  const p = layout.masterRevision === 2 && layout.direction !== 'vertical' ? EDITORIAL_DESIGNS[layout.template] : undefined;
+  const p = layout.direction !== 'vertical' ? EDITORIAL_DESIGNS[layout.template] : undefined;
   if (!p) return '';
   return ['psg-design-r2', 'ed-sec-' + p.section, 'ed-sub-' + p.subFont, 'ed-cap-' + p.caption,
     'ed-table-' + p.table, 'ed-toc-' + p.toc, 'ed-head-' + p.headFont, 'ed-head-align-' + p.headAlign].join(' ');
