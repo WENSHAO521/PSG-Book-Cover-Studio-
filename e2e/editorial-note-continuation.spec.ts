@@ -59,7 +59,11 @@ test('long notes retain complete text and reference numbering in dedicated conti
     expect(row.parts[0]).toBe(row.reference+1);
     expect(row.parts.at(-1)!).toBeLessThan(row.after);
     expect(row.labels.every(x=>x===row.refLabel)).toBe(true);
-    expect(row.complete&&row.marker&&row.hasBold&&row.bounds&&row.toc).toBe(true);
+    expect(row.complete, row.id+' complete note text').toBe(true);
+    expect(row.marker, row.id+' continuation marker').toBe(true);
+    expect(row.hasBold, row.id+' inline formatting').toBe(true);
+    expect(row.bounds, row.id+' actual page bounds').toBe(true);
+    expect(row.toc, row.id+' TOC mapping').toBe(true);
     expect(row.overflow).toBe(false);
   }
 });
