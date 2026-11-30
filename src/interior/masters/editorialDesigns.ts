@@ -76,3 +76,78 @@ export function editorialDesignClass(layout: Pick<InteriorLayout, 'template' | '
   return ['psg-design-r2', 'ed-sec-' + p.section, 'ed-sub-' + p.subFont, 'ed-cap-' + p.caption,
     'ed-table-' + p.table, 'ed-toc-' + p.toc, 'ed-head-' + p.headFont, 'ed-head-align-' + p.headAlign].join(' ');
 }
+
+/** R5 component profile: orthogonal physical and typographic rules, applied
+ * only to authored elements, never used to synthesize manuscript content. */
+export type ComponentTreatment = 'classic' | 'plain' | 'rule' | 'frame' | 'band' | 'archive';
+export type ComponentFocus = 'argument' | 'evidence' | 'policy' | 'data' | 'literature' | 'catalogue' | 'learning' | 'technical';
+export interface EditorialComponentProfile {
+  treatment: ComponentTreatment;
+  focus: ComponentFocus;
+  padding: number;
+  rhythm: number;
+  recordShare: number;
+  legend: 'list' | 'compact';
+}
+type ComponentRow = [string,ComponentTreatment,ComponentFocus,number,number,number,EditorialComponentProfile['legend']];
+const componentRows: ComponentRow[] = [
+  ['wenheng','classic','argument',.9,1,40,'list'],
+  ['yunzhang','frame','literature',.8,1.1,42,'list'],
+  ['shuyuan','archive','evidence',.65,.9,46,'compact'],
+  ['jinshi','archive','catalogue',.45,.75,48,'compact'],
+  ['jingshi','rule','policy',.8,1,44,'list'],
+  ['gezhi','classic','argument',.85,1.1,38,'list'],
+  ['boya-research','classic','evidence',1,1.15,42,'list'],
+  ['xueyuan','frame','argument',.7,.95,40,'compact'],
+  ['jingwei','rule','evidence',.6,.85,42,'compact'],
+  ['lixing','plain','argument',.35,.85,36,'list'],
+  ['shuju','rule','data',.45,.7,44,'compact'],
+  ['guancha','band','policy',.65,.9,45,'compact'],
+  ['lunzheng','rule','argument',.75,1.05,40,'list'],
+  ['celue','band','policy',.9,1.05,46,'list'],
+  ['pinggu','frame','data',.55,.8,48,'compact'],
+  ['moxing','plain','data',.4,.75,38,'compact'],
+  ['qingxu','plain','literature',1.1,1.25,35,'list'],
+  ['modian','archive','literature',1,1.1,38,'list'],
+  ['yaji','plain','literature',1.25,1.3,36,'list'],
+  ['cangshu','frame','catalogue',.8,.9,48,'compact'],
+  ['fengwu','archive','evidence',.85,1.05,42,'list'],
+  ['boya-humanities','plain','learning',.85,1.15,40,'list'],
+  ['shiyi','classic','literature',1.2,1.3,36,'list'],
+  ['shilun','rule','evidence',.75,.95,46,'list'],
+  ['collegiate','classic','argument',.8,1.15,39,'list'],
+  ['english-humanities','plain','literature',.9,1.2,40,'list'],
+  ['english-theory','plain','argument',.5,.8,37,'compact'],
+  ['modern-academic','rule','data',.65,.9,42,'compact'],
+  ['comparative','frame','evidence',.65,.95,50,'list'],
+  ['global-studies','band','evidence',.7,1,44,'list'],
+  ['interdisciplinary','rule','technical',.6,.95,40,'list'],
+  ['international','classic','data',.45,.8,41,'compact'],
+  ['hexu','classic','literature',.9,1.1,40,'list'],
+  ['dongya','archive','evidence',.7,1,50,'list'],
+  ['fengya','plain','literature',.7,1.25,34,'list'],
+  ['chosonhak','rule','evidence',.8,1.1,43,'list'],
+  ['yanxiu','frame','learning',.95,1.1,45,'list'],
+  ['keji','band','technical',.6,.8,38,'compact'],
+  ['shengtai','rule','data',.75,1,43,'list'],
+  ['zonghe','band','learning',.85,1.05,42,'list'],
+  ['ink-landscape','plain','catalogue',1.15,1.35,32,'list'],
+  ['huizhou','archive','catalogue',.7,.95,44,'list'],
+  ['dunhuang','frame','catalogue',.85,1.1,35,'list'],
+  ['maritime','rule','evidence',.55,.85,40,'compact'],
+  ['cosmic','plain','technical',.45,.8,35,'compact'],
+  ['urban','band','policy',.75,.9,48,'compact'],
+  ['creative-arts','band','catalogue',1,1.15,33,'list'],
+  ['natural-sciences','archive','technical',.65,.85,45,'compact'],
+];
+export const EDITORIAL_COMPONENTS: Readonly<Partial<Record<string,EditorialComponentProfile>>> = Object.fromEntries(
+  componentRows.map(([id,treatment,focus,padding,rhythm,recordShare,legend])=>['psg-'+id,{treatment,focus,padding,rhythm,recordShare,legend}]),
+);
+export function editorialComponentClass(layout: Pick<InteriorLayout,'template'|'direction'>): string {
+  const p=layout.direction!=='vertical'?EDITORIAL_COMPONENTS[layout.template]:undefined;
+  return p?'psg-components-r5 ec-'+p.treatment+' ec-focus-'+p.focus+' ec-legend-'+p.legend:'';
+}
+export function editorialComponentVars(layout: Pick<InteriorLayout,'template'|'direction'>): Record<string,string> {
+  const p=layout.direction!=='vertical'?EDITORIAL_COMPONENTS[layout.template]:undefined;
+  return p?{'--ec-padding':p.padding+'em','--ec-rhythm':String(p.rhythm),'--ec-record':p.recordShare+'fr','--ec-image':(100-p.recordShare)+'fr'}:{};
+}
