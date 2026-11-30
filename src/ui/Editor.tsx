@@ -22,6 +22,7 @@ import { hardcoverOf } from '../core/hardcover';
 import { plateLabel, usedProcesses } from '../template/finishes';
 import { downloadProject } from './SaveStatus';
 import { useEditor } from './store';
+import { useLayoutPrefs } from './layoutPrefs';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
 
@@ -33,6 +34,8 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   const pre = usePreflight(project, outputMode, book.volumeIndex);
   const summaries = useVolumeSummaries(project, outputMode);
   const [exporting, setExporting] = useState(false);
+  const checkOpen = useLayoutPrefs((s) => s.coverCheckOpen);
+  const toggleCheck = useLayoutPrefs((s) => s.toggleCoverCheck);
 
   const openExport = () => {
     // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
@@ -57,8 +60,8 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   };
 
   return (
-    <div className="workbench">
-      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
+    <div className={`workbench cover-bench${checkOpen ? '' : ' is-check-collapsed'}`}>
+      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} checkOpen={checkOpen} onToggleCheck={toggleCheck} />
       <aside className="panel panel-edit" aria-label="編輯">
         <PanelResizer />
         <nav className="tabs" aria-label="編輯分頁">
@@ -74,7 +77,7 @@ export function CoverWorkbench({ project, section }: { project: Project; section
         </div>
       </aside>
       <Canvas book={book} onPick={pick} />
-      <aside className="panel panel-check" aria-label="印前檢查">
+      <aside id="cover-preflight-panel" className="panel panel-check" aria-label="印前檢查" hidden={!checkOpen}>
         <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>
       {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
@@ -83,12 +86,14 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   );
 }
 
-function TopBar({ project, errors, warnings, onExport }: { project: Project; errors: number; warnings: number; onExport: () => void }) {
+function TopBar({ project, errors, warnings, onExport, checkOpen, onToggleCheck }: { project: Project; errors: number; warnings: number; onExport: () => void; checkOpen: boolean; onToggleCheck: () => void }) {
+  const focus = useLayoutPrefs((s) => s.focus);
   return (
     <ProjectHeader project={project} title="封面設計">
-      <span className={`check-chip${errors ? ' is-error' : warnings ? ' is-warn' : ''}`}>
+      <button type="button" className={`check-chip check-toggle${errors ? ' is-error' : warnings ? ' is-warn' : ''}`} aria-expanded={checkOpen && !focus} disabled={focus} aria-controls="cover-preflight-panel" aria-label="切換印前檢查面板" title={checkOpen ? '收起印前檢查' : '展開印前檢查'} onClick={onToggleCheck}>
         {errors ? `${errors} 項需修正` : warnings ? `${warnings} 項提醒` : '印前檢查通過'}
-      </span>
+        <span aria-hidden="true">{checkOpen ? '▴' : '▾'}</span>
+      </button>
       <button type="button" className="btn btn-primary" onClick={onExport}>
         輸出
       </button>
@@ -150,7 +155,7 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
         </section>
       )}
-      <p className="note check-foot">輸出為 RGB 向量 PDF。存好後在「輸出」的第二步加上裁切框與出血框；印廠要求 CMYK 或 PDF/X-4 時，再用 Acrobat Pro 轉換。</p>
+      <p className="note check-foot">一般輸出為 RGB 向量 PDF，可加入裁切框與出血框；另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。請依印廠要求進行專業預檢。</p>
     </>
   );
 }

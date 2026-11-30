@@ -12,15 +12,29 @@ import { navigate, projectRoute, routeHref } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { useEditor } from './store';
+import { THEME_LABEL, nextTheme, useTheme } from './theme';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; items: Project[] };
 
 const dateFmt = new Intl.DateTimeFormat('zh-Hant', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
 
+function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' | 'created' } {
+  try {
+    const p = JSON.parse(localStorage.getItem('qjyw.library-ui') ?? '{}');
+    return { view: p?.view === 'grid' ? 'grid' : 'list', sort: p?.sort === 'title' || p?.sort === 'created' ? p.sort : 'recent' };
+  } catch { return { view: 'list', sort: 'recent' }; }
+}
+
 export function Library() {
+  const [theme, setTheme] = useTheme();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
+  const [view, setView] = useState<'list' | 'grid'>(() => readLibraryPrefs().view);
+  const [sort, setSort] = useState<'recent' | 'title' | 'created'>(() => readLibraryPrefs().sort);
+  useEffect(() => {
+    try { localStorage.setItem('qjyw.library-ui', JSON.stringify({ view, sort })); } catch { /* 偏好儲存非必要。 */ }
+  }, [view, sort]);
   const [creating, setCreating] = useState(false);
   const file = useRef<HTMLInputElement>(null);
   const open = useEditor((s) => s.open);
@@ -117,9 +131,10 @@ export function Library() {
 
   const items = load.state === 'ready' ? load.items : [];
   const q = query.trim().toLowerCase();
-  const shown = q
+  const filtered = q
     ? items.filter((p) => `${p.name} ${fullTitle(p.content)} ${authorNames(p.content).join(' ')} ${p.volumes.map((v) => `${v.isbn} ${v.label}`).join(' ')}`.toLowerCase().includes(q))
     : items;
+  const shown = [...filtered].sort((a, b) => sort === 'title' ? a.name.localeCompare(b.name, 'zh-Hant') : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt);
 
   return (
     <div className="library">
@@ -127,10 +142,12 @@ export function Library() {
         <a className="wordmark" href="#/" aria-label="全景印務">
           <Wordmark />
         </a>
+        <span className="library-header-label">出版工作台</span>
+        <button type="button" className="btn btn-quiet btn-sm library-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))}>{THEME_LABEL[theme]}</button>
       </header>
       <main className="library-main">
         <div className="library-head">
-          <h1>書庫</h1>
+          <div className="library-heading"><p className="ui-eyebrow">PSG PRINT STUDIO</p><h1>書庫</h1><p className="note">集中管理出版專案、分冊及書稿備份。</p></div>
           <div className="library-actions">
             <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
               匯入專案檔
@@ -142,6 +159,11 @@ export function Library() {
           </div>
         </div>
 
+        {load.state === 'ready' && <div className="library-summary" aria-label="書庫概況">
+          <div><span className="note">出版專案</span><strong className="num">{items.length}</strong></div>
+          <div><span className="note">全部分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</strong></div>
+          <div><span className="note">已填 ISBN 分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</strong></div>
+        </div>}
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
         {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
           <p className="banner banner-warn" role="status">
@@ -171,9 +193,18 @@ export function Library() {
             <div className="library-filter">
               <label className="visually-hidden" htmlFor="book-search">搜尋書名、作者或 ISBN</label>
               <input id="book-search" className="input" type="search" name="q" placeholder="搜尋書名、作者或 ISBN" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <span className="muted num">{shown.length} / {items.length} 本</span>
+              <span className="muted num" role="status">{shown.length} / {items.length} 本</span>
+              <div className="library-view-tools">
+                <select className="input" aria-label="書庫排序" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
+                  <option value="recent">最近編輯</option><option value="title">書名排序</option><option value="created">最近建立</option>
+                </select>
+                <div className="library-view-switch" role="group" aria-label="書庫視圖">
+                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
+                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>卡片</button>
+                </div>
+              </div>
             </div>
-            <table className="book-table">
+            {view === 'list' ? <table className="book-table">
               <thead>
                 <tr>
                   <th scope="col"><span className="visually-hidden">封面</span></th>
@@ -209,7 +240,23 @@ export function Library() {
                   </tr>
                 ))}
               </tbody>
-            </table>
+            </table> : <ul className="library-card-grid" aria-label="書稿卡片">
+              {shown.map((p) => <li className="library-card" key={p.id}>
+                <a className="library-card-preview" href={routeHref(projectRoute(p.id, 'cover'))} aria-label={`開啟${p.name || '未命名書稿'}`} onClick={() => open(p)}><FrontThumb book={bookOf(p, 0)} height={150} /></a>
+                <div className="library-card-meta">
+                  <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
+                  <span className="muted book-sub">{authorNames(p.content).join('、') || '作者未填'}</span>
+                  <span className="note">{templateDef(p.style.template).name} · {p.volumes.length} 冊</span>
+                  <span className="note num">{dateFmt.format(p.updatedAt)}</span>
+                  <span className="note num">{p.volumes[0]?.isbn || 'ISBN 未填'}</span>
+                </div>
+                <div className="library-card-actions">
+                  <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
+                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
+                </div>
+              </li>)}
+            </ul>}
             {shown.length === 0 && <p className="muted">沒有符合「{query}」的書。</p>}
           </>
         )}

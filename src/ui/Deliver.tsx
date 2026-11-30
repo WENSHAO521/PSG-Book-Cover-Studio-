@@ -44,11 +44,11 @@ export function DeliverWorkspace({ project }: { project: Project }) {
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
   const q = useQuality(project);
   const status = (o: Output) => {
-    const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p) && a.level !== 'not-run'));
+    const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p)));
     if (!hit.length) return null;
     const e = hit.reduce((n, a) => n + a.errors, 0);
     const w = hit.reduce((n, a) => n + a.warnings, 0);
-    return levelOf(e, w);
+    return e || w ? levelOf(e, w) : hit.some((a) => a.level === 'not-run') ? 'not-run' : levelOf(e, w);
   };
   const go = (o: Output['open']) => {
     requestAction(o.action);
@@ -60,10 +60,10 @@ export function DeliverWorkspace({ project }: { project: Project }) {
       <main className="set-main deliver">
         <header className="set-head">
           <h1>出版交付</h1>
-          <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。各項輸出前仍會顯示該項的檢查結果與色彩限制；瀏覽器輸出的是 RGB 向量 PDF，印廠要求 CMYK 或 PDF/X 時，請在 Acrobat Pro 等專業工具轉換並預檢。</p>
+          <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。各項輸出前仍會顯示該項的檢查結果與色彩限制；一般 PDF 為 RGB；封面另支援 ICC CMYK 點陣 PDF/X-1a 結構輸出。正式交印前請依印廠規格完成專業預檢。</p>
         </header>
 
-        <section className={`q-banner q-${levelOf(q.errors, q.warnings)}`} aria-label="交付前檢查">
+        <section className={`q-banner q-${q.errors || q.warnings ? levelOf(q.errors, q.warnings) : q.notRun ? 'not-run' : 'pass'}`} aria-label="交付前檢查">
           <p>
             <strong>交付前檢查：</strong>
             {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}

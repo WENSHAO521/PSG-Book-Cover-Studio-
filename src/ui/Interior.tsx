@@ -1405,7 +1405,12 @@ function RefsPanel({ project, interior, ts }: { project: Project; interior: Inte
 
 function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
-  const [spread, setSpread] = useState(true);
+  const [spread, setSpread] = useState(() => {
+    try { return localStorage.getItem('qjyw.preview-view') !== 'single'; } catch { return true; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('qjyw.preview-view', spread ? 'spread' : 'single'); } catch { /* 僅影響偏好。 */ }
+  }, [spread]);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [fit, setFit] = useState(0.6);
   const [showWarn, setShowWarn] = useState(false);
@@ -1436,21 +1441,23 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
     if (!selected || !r) return;
     const start = r.chapterStart[selected];
     if (start === undefined) return;
-    scroller.current?.querySelector(`[data-index="${start}"]`)?.closest('.pv-page')?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    scroller.current?.querySelector(`[data-index="${start}"]`)?.closest('.pv-page')?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
   }, [selected, r]);
   const [jump, setJump] = useState('');
   const [jumpMiss, setJumpMiss] = useState(false);
+  const scrollToPage = (i: number) => {
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-index="${i}"]`)?.closest<HTMLElement>('.pv-page');
+    if (!el) return;
+    el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    el.classList.remove('is-flash');
+    void el.offsetWidth;
+    el.classList.add('is-flash');
+  };
   const goPage = () => {
     if (!r) return;
     const i = findPageIndex(r.pages, jump);
     setJumpMiss(i < 0);
-    if (i < 0) return;
-    const el = scroller.current?.querySelector<HTMLElement>(`[data-index="${i}"]`)?.closest<HTMLElement>('.pv-page');
-    if (!el) return;
-    el.scrollIntoView({ block: 'start', behavior: 'smooth' });
-    el.classList.remove('is-flash');
-    void el.offsetWidth;
-    el.classList.add('is-flash');
+    if (i >= 0) scrollToPage(i);
   };
   const warnings = [...new Set(r?.warnings ?? [])];
   const step = (d: number) => setZoom(Math.min(2, Math.max(0.2, Math.round((z + d) * 10) / 10)));
@@ -1473,9 +1480,14 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
               <input id="pv-jump" className="num" value={jump} placeholder="頁碼" inputMode="text" autoComplete="off"
                 title="輸入頁面上印的頁碼，如 12 或 iii；#12 表示第 12 張"
                 onChange={(e) => { setJump(e.target.value); setJumpMiss(false); }} />
+              <button type="submit" className="btn btn-quiet btn-sm" aria-label="前往指定頁碼">前往</button>
               {jumpMiss && <span className="pv-jump-miss" role="status">沒有這一頁</span>}
             </form>
           )}
+          {r && r.pages.length > 1 && <div className="pv-edge-nav" role="group" aria-label="書頁快速定位">
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
+          </div>}
           <div className="segmented pv-view" role="radiogroup" aria-label="檢視">
             <button type="button" role="radio" aria-checked={spread} className="segment" onClick={() => setSpread(true)}>對頁</button>
             <button type="button" role="radio" aria-checked={!spread} className="segment" onClick={() => setSpread(false)}>單頁</button>
