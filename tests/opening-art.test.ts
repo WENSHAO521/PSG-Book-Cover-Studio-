@@ -27,19 +27,22 @@ describe('章首插畫設定', () => {
 
   it('插畫框按實際開本換算毫米，算出有效解析度', () => {
     const f = openingArtFrame('psg-wenheng', { width: 170, height: 240 })!;
-    expect(f.w).toBeCloseTo(170);
-    expect(f.h).toBeCloseTo(96);
-    expect(openingArtFrame('psg-wenheng', { width: 170, height: 240 }, 150)!.w).toBeCloseTo(255);
+    expect(f.w).toBeCloseTo(129.2);
+    expect(f.h).toBeCloseTo(84);
+    expect(openingArtFrame('psg-wenheng', { width: 170, height: 240 }, 150)!.w).toBeCloseTo(193.8);
     expect(openingArtFrame('psg-jingwei', { width: 170, height: 240 })).toBeUndefined();
-    // 2000 px 填滿 170 mm 寬：約 299 ppi
-    expect(artPPI({ width: 2000, height: 1200 }, f, 'cover')).toBe(299);
+    // 新文衡版心插畫框 129.2 × 84 mm；cover 由較低的有效解析度限制。
+    expect(artPPI({ width: 2000, height: 1200 }, f, 'cover')).toBe(363);
     expect(artPPI({ width: 4000, height: 2400 }, f, 'contain')).toBeGreaterThan(300);
   });
 
   it('品質檢查提醒低解析度的自訂插畫，並不把它算成沒用到的圖片', () => {
     const layout = { ...layoutFor('psg-wenheng'), art: { ...base, mode: 'custom' as const, imageId: 'a' } };
-    const out = checkInterior({ chapters: [], allChapters: [], images: [img], layout, size: { width: 170, height: 240 }, result: null });
-    expect(out.find((f) => f.id === 'art-ppi')?.title).toContain('299 ppi');
+    const adequate = checkInterior({ chapters: [], allChapters: [], images: [img], layout, size: { width: 170, height: 240 }, result: null });
+    expect(adequate.some(f => f.id === 'art-ppi')).toBe(false);
+    const low = { ...img, width: 1500, height: 900 };
+    const out = checkInterior({ chapters: [], allChapters: [], images: [low], layout, size: { width: 170, height: 240 }, result: null });
+    expect(out.find((f) => f.id === 'art-ppi')?.title).toContain('272 ppi');
     expect(out.some((f) => f.id === 'unused')).toBe(false);
   });
 });
