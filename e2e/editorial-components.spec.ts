@@ -121,3 +121,35 @@ test('humanities openings have distinct measured heading rhythm and retain their
   }
   expect(new Set(fingerprints).size).toBe(8);
 });
+
+test('international masters retain distinct ordinary quotation geometry without artwork',async({page})=>{
+  test.setTimeout(180000);
+  const cases=[
+    ['collegiate',1.6,1.6],['english-humanities',2,1],['english-theory',1.25,1.25],
+    ['modern-academic',.5,1],['comparative',.6,.6],['global-studies',0,1],
+    ['interdisciplinary',.5,.5],['international',.8,.8],
+  ] as const;
+  const fingerprints:string[]=[];
+  for(const [id,start,end] of cases){
+    const master='psg-'+id;
+    await page.goto('/masters/?master='+master+'&uniform&nodeco&mono');
+    await expect(page.locator('#proof-output')).toHaveAttribute('data-master',master,{timeout:60000});
+    const book=page.locator('#proof-output .proof-book');
+    const quote=book.locator('.ip-quote').first();
+    await expect(quote).toBeVisible();
+    await expect(quote).toContainText('引文校樣');
+    const metrics=await quote.evaluate(el=>{
+      const css=getComputedStyle(el),size=parseFloat(css.fontSize);
+      const box=el.getBoundingClientRect(),frame=el.closest('.ip-frame')?.getBoundingClientRect();
+      return {start:parseFloat(css.marginInlineStart)/size,end:parseFloat(css.marginInlineEnd)/size,
+        indent:parseFloat(css.textIndent),fit:!!frame&&box.left>=frame.left-1&&box.right<=frame.right+1&&box.bottom<=frame.bottom+1,
+        fingerprint:JSON.stringify([css.marginInlineStart,css.marginInlineEnd,css.paddingInlineStart,css.borderInlineStartWidth,css.borderBlockStartWidth,css.fontSize])};
+    });
+    expect(metrics.start,id).toBeCloseTo(start,2);
+    expect(metrics.end,id).toBeCloseTo(end,2);
+    expect(metrics.indent,id).toBe(0);
+    expect(metrics.fit,id).toBe(true);
+    fingerprints.push(metrics.fingerprint);
+  }
+  expect(new Set(fingerprints).size).toBe(8);
+});
