@@ -5,12 +5,13 @@ import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/edit
 describe('R2 hybrid artwork', () => {
   it('records a design direction for exactly the 48 existing identities', () => {
     expect(Object.keys(ARTWORK_DIRECTIONS).sort()).toEqual(CATALOG.map(c => c.id).sort());
-    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(5);
+    expect(Object.keys(ARTWORK_PILOTS)).toHaveLength(9);
   });
 
   it.each([
     ['psg-celue', 'css'], ['psg-modern-academic', 'css'], ['psg-zonghe', 'css'],
     ['psg-moxing', 'svg'], ['psg-creative-arts', 'svg'],
+    ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'svg'], ['psg-cangshu', 'svg'],
   ])('uses the new artwork in the real chapter opening for %s', (id, medium) => {
     const html = openingDecoHTML(id, 1, '第一章');
     expect(html).toContain('data-medium="' + medium + '"');
