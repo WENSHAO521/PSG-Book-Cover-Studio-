@@ -303,6 +303,9 @@ p { margin: 0; text-indent: 2em; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
 .ip-right { text-align: right; text-indent: 0; }
+.ip-parallel-side { margin-block: .7em; }
+.ip-parallel-label { font-size: .85em; font-weight: bold; text-indent: 0; }
+.ip-parallel-text { text-indent: 0; }
 .ip-box { padding: 0 .8em; }
 .ip-box.is-box-first { margin-top: .8em; padding-top: .4em; text-indent: 0; }
 .ip-box.is-box-last { margin-bottom: .8em; padding-bottom: .4em; }
