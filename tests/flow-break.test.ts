@@ -21,11 +21,13 @@ describe('legal cross-frame break',()=>{
     expect(cut('甲✈️乙',2)).toBe(1);
     expect(cut('甲乙丙',2)).toBe(2);
   });
-  it('preserves explicit column-rule choices and old projects default off',()=>{
+  it('uses current A01 defaults and preserves explicit column-rule and balancing choices',()=>{
     expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.columnRule).toBeUndefined();
     expect(parseInterior({layout:{columns:2,columnRule:true}},'tc',1)?.layout.columnRule).toBe(true);
     expect(parseInterior({layout:{columns:2,columnRule:false}},'tc',1)?.layout.columnRule).toBe(false);
-    expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.balanceLastColumns).toBeUndefined();
+    expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.balanceLastColumns).toBe(true);
+    expect(parseInterior({layout:{template:'psg-wenheng',columns:2}},'tc',1)?.layout.balanceLastColumns).toBe(true);
+    expect(parseInterior({layout:{template:'psg-yunzhang',columns:2}},'tc',1)?.layout.balanceLastColumns).toBeUndefined();
     expect(parseInterior({layout:{columns:2,balanceLastColumns:true}},'tc',1)?.layout.balanceLastColumns).toBe(true);
     expect(parseInterior({layout:{columns:2,balanceLastColumns:false}},'tc',1)?.layout.balanceLastColumns).toBe(false);
   });

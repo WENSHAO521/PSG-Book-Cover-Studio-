@@ -7,7 +7,6 @@
 | 母版 | 館藏原作 | 館藏頁 |
 |---|---|---|
 | 水墨 | Zhang Xiong, Landscape | https://www.metmuseum.org/art/collection/search/49458 |
-| 文衡 | Cheng Tinglu, Landscape | https://www.metmuseum.org/art/collection/search/36155 |
 | 清序 | Zhang Xiong, Plum blossoms | https://www.metmuseum.org/art/collection/search/737796 |
 | 雅集 | Chen Ran, Bamboo | https://www.metmuseum.org/art/collection/search/36164 |
 | 東亞 | Wen Zhi, Plum Blossoms | https://www.metmuseum.org/art/collection/search/36001 |
@@ -38,6 +37,8 @@ node scripts/prepare-editorial-artwork.mjs 49458 ./artwork-review
 
 ## 審查工作流程
 
-維護者可對同倉庫 editorial 開發 PR 新增 `editorial-artwork-review` 標籤，觸發只讀工作流程取得七件官方原圖與待審查 JSON，保存短期 GitHub Actions artifacts。下載失敗會標示，部分成功檔仍留供審查。流程絕不自動核准、提交、部署或替換圖案。
+維護者可對同倉庫 editorial 開發 PR 新增 `editorial-artwork-review` 標籤，觸發只讀工作流程取得候選官方原圖與待審查 JSON，保存短期 GitHub Actions artifacts。下載失敗會標示，部分成功檔仍留供審查。流程絕不自動核准、提交、部署或替換圖案。
 
 新版 `/masters/` 入口直接使用正式組版引擎生成測試稿頁面，提供 48 款切換、推薦／統一開本、灰階、關閉插畫及原尺寸。現有手工樣張原始碼暫保留但不再作為官網入口。工作區及樣張皆載入相同正式章首資源；館藏原圖尚無已核准並打包的檔案。
+
+文衡 A01 4.2 已取消所有預設插畫及館藏候選，正式扉頁只使用使用者自行指定的圖片，未指定時採純文字。舊構圖不再提供選擇或回退。

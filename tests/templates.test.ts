@@ -58,6 +58,20 @@ describe('PSG 編輯母版註冊表', () => {
     expect(parseInterior({ layout: { template: 'psg-wenheng', fontSize: 12 } }, 'sc', 1)!.layout.fontSize).toBe(12);
   });
 
+  it('A01 replaces the retired preset in place and preserves manuscript-specific settings', () => {
+    const old = {template:'psg-wenheng',marginTop:23,marginBottom:22,marginInner:23,marginOuter:19,fontSize:10.5,leading:1.82,columns:2,art:{mode:'default'}};
+    const l = parseInterior({layout:old},'tc',1)!.layout;
+    expect([l.marginTop,l.marginBottom,l.marginInner,l.marginOuter]).toEqual([23,29,28,21]);
+    expect(l.leading*10.5).toBeCloseTo(17.5,1);
+    expect(l.art?.mode).toBe('off');
+    expect(l.balanceLastColumns).toBe(true);
+    const custom=parseInterior({layout:{...old,marginInner:35,balanceLastColumns:false,art:{mode:'custom',imageId:'art-1'}}},'tc',1)!.layout;
+    expect(custom.marginInner).toBe(35);
+    expect(custom.art?.imageId).toBe('art-1');
+    expect(custom.balanceLastColumns).toBe(false);
+    expect(CATALOG.filter(c=>c.id==='psg-wenheng')).toHaveLength(1);
+  });
+
   it('七個系列各有母版：常規 40 款、特色 8 款', () => {
     expect(TEMPLATE_CATEGORIES).toHaveLength(7);
     const count = Object.fromEntries(TEMPLATE_CATEGORIES.map((c) => [c.id, TEMPLATE_REGISTRY.filter((t) => t.category === c.id).length]));

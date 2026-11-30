@@ -264,8 +264,16 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   // 舊模板（2026-11 以前的 40 款）一律換成對應的新母版並套用新版預設值；
   // 只保留排列方向（直排書仍直排）與字形（繁簡），其餘版式設定重設。
   const migrated = typeof stored.template === 'string' && stored.template !== template;
-  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : stored;
+  const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : { ...stored };
   const d = layoutFor(template, script);
+  // A01 has one live design (4.2). Replace the exact retired preset, not a user's custom geometry.
+  if (template === 'psg-wenheng' && l.marginTop===23 && l.marginBottom===22 && l.marginInner===23 && l.marginOuter===19 && l.fontSize===10.5 && typeof l.leading==='number' && Math.abs(l.leading-19.11/10.5)<.002) {
+    Object.assign(l,{marginTop:d.marginTop,marginBottom:d.marginBottom,marginInner:d.marginInner,marginOuter:d.marginOuter,leading:l.columns===2&&l.direction!=='vertical'?+(17.5/10.5).toFixed(3):d.leading});
+  }
+  if (template === 'psg-wenheng') {
+    // The retired built-in artwork mode is not a selectable design anymore.
+    for(const key of ['art','partArt'] as const) if(isObj(l[key]) && l[key].mode==='default') l[key]={...l[key],mode:'off'};
+  }
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,

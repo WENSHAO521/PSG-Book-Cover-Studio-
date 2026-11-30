@@ -209,14 +209,8 @@ function opening(s: MasterSpec): string {
   const epi = c.epigraph ? `<p class="epi">${br(c.epigraph)}</p>` : '';
   switch (s.id) {
     case 'psg-wenheng':
-      return page(s, 'verso', { cls: 'opening', free: `
-        <div class="op-wenheng">
-          <div class="lab">${esc(c.label)}</div>
-          <h1>${title}</h1>
-          <i class="rule"></i>
-          ${abs}
-        </div>
-        ` });
+      // A01 proofs belong exclusively to the production engine (masters/runtime.ts).
+      return '';
     case 'psg-jingwei': {
       const mini = TOC.filter((e) => e.kind === 'sec').slice(0, 2).concat([{ kind: 'sec', title: '第三節\u3000小結', page: '38' }]);
       return page(s, 'verso', { cls: 'opening', free: `
