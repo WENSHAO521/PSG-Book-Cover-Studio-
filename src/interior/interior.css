@@ -1156,3 +1156,13 @@
 .ip-research-diagram > svg { display: block; width: 100%; height: auto; margin-inline: auto; }
 .ip-model-legend { margin: .65em 0 0; padding-inline-start: 2em; text-align: start; font-size: .88em; line-height: 1.55; }
 .ip-model-legend li { padding-inline-start: .2em; overflow-wrap: anywhere; text-indent: 0; }
+
+/* Plate and record share one measured physical band. The record does not
+ * depend on color to distinguish fields, and no image is stretched. */
+.ip-plate { display: grid; grid-template-columns: minmax(0,3fr) minmax(0,2fr); gap: 5mm; align-items: start; margin-block: .6em; }
+.ip-plate-facsimile { grid-template-columns: minmax(0,1fr) minmax(0,1fr); }
+.ip-plate > .ip-fig { margin: 0; min-width: 0; }
+.ip-plate-record { margin: 0; font-size: max(.88em,8pt); line-height: 1.55; border-block-start: 1pt solid currentColor; }
+.ip-plate-record > div { padding-block: .38em; border-block-end: .35pt solid currentColor; overflow-wrap: anywhere; }
+.ip-plate-record dt { font-weight: 600; font-family: var(--f-head); }
+.ip-plate-record dd { margin: .12em 0 0; text-indent: 0; }
