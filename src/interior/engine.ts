@@ -1,3 +1,4 @@
+import { diagramText } from './researchDiagram';
 /**
  * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
  * 放不下就切開段落、表格或程式碼，換到下一欄或下一頁。量測和輸出用同一套 HTML 與 CSS，
@@ -317,6 +318,10 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
   const counters = [0, 0, 0];
   const prefix = number > 0 && layout.chapterNumbering !== 'none' ? `${number}-` : '';
   return (b) => {
+    if (b.type === 'diagram') {
+      fig++;
+      return { ...b, label: `${figureWord(layout.script,en)} ${prefix}${fig}${en ? '.' : ''}` };
+    }
     if (b.type === 'figure') {
       fig++;
       return { ...b, label: b.own ?? `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
@@ -360,7 +365,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     for (const raw of parsed.blocks) {
       const b = label(raw);
       if (!('id' in b) || !b.id) continue;
-      if (b.type === 'figure' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
+      if (b.type === 'figure' || b.type === 'diagram' || b.type === 'table') out.set(b.id, (b.label ?? '').replace(/\.$/, ''));
       else if (b.type === 'para' && b.box?.first) out.set(b.id, b.box.label ?? b.box.word);
       else if (b.type === 'math') out.set(b.id, en ? `Eq. ${b.label ?? ''}` : `式${(b.label ?? '').replace('(', '（').replace(')', '）')}`);
       else if (b.type === 'heading') out.set(b.id, b.num ? b.num.replace(/[、.]$/, '') : en ? runsText(b.runs) : `「${runsText(b.runs)}」`);
@@ -388,7 +393,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
       if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
       if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
-      if (b.type === 'figure') return { ...b, caption: markRuns(b.caption, terms) };
+      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: markRuns(b.caption, terms) };
       if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
       return b;
     });
@@ -410,7 +415,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
       if (b.type === 'parallel') return { ...b, left: fix(b.left), right: fix(b.right) };
       if (b.type === 'para' && b.box?.title) return { ...b, runs: fix(b.runs), box: {...b.box,title:fix(b.box.title)} };
       if (b.type === 'para' || b.type === 'heading') return { ...b, runs: fix(b.runs) };
-      if (b.type === 'figure') return { ...b, caption: fix(b.caption) };
+      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: fix(b.caption) };
       if (b.type === 'table') return { ...b, caption: fix(b.caption), head: b.head?.map(fix) ?? null, rows: b.rows.map((r) => r.map(fix)), ...(b.note ? { note: b.note.map(fix) } : {}) };
       return b;
     });
@@ -439,7 +444,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), number, label, title, titleRuns, blocks, notes: parsed.notes, warnings, text, fixes };
 }
 
@@ -1167,7 +1172,28 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const labels = en ? ['Source: ', 'Translation: '] : layout.script === 'tc' ? ['原文：', '譯文：'] : ['原文：', '译文：'];
     [b.left, b.right].forEach((runs, j) => placeSplittable({ type: 'para', runs: [{ t: labels[j]! }, ...runs] }));
   };
+  const placeDiagram = (b: Extract<Block,{type:'diagram'}>) => {
+    // Measure a full-width page-top band, avoiding unreadably small SVG text
+    // in narrow columns. Preserve all nodes/edges as prose if it cannot fit.
+    const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=110&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+      const html=sliceOf(b,0,Infinity,false,false).html;
+      const probe=m.append(m.span,html);
+      const h=m.blockSize(probe);
+      probe?.remove();
+      if(h>0&&h<=m.bodySize-m.lineH*3){
+        if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
+        page.span=html;
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        return;
+      }
+    }
+    warnings.push('「'+c.title+'」研究路徑圖空間或配置不足，改用完整文字路徑表述。');
+    placeSplittable({type:'para',runs:[{t:(b.label??'')+' '},...b.caption],...(b.id?{id:b.id}:{})});
+    for(const line of diagramText(b.graph))placeSplittable({type:'para',runs:[{t:line}]});
+  };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }
     if (b.type === 'pagebreak') {
       // 頁首的跨欄表也算本頁內容（章首標題不算）
