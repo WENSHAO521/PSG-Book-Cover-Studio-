@@ -352,6 +352,34 @@ export function buildIndex(hits: Map<string, IndexHit[]>, refs: string[], sort: 
     .map(({ g, entries }) => ({ label: g.label, entries: entries.sort((a, b) => compareTerms(a.term, b.term, sort, order)) }));
 }
 
+/** Check references against the assembled index, not arbitrary text matches.
+ * Missing targets and redirect cycles are warnings, never auto-resolved. */
+export function indexReferenceIssues(groups:IndexGroup[]): string[] {
+  const nodes=new Map<string,IndexNode>();
+  const visit=(node:IndexNode,parent='')=>{
+    const key=parent?parent+'!'+node.term:node.term;
+    nodes.set(key,node);
+    node.subs?.forEach(child=>visit(child,key));
+  };
+  groups.forEach(g=>g.entries.forEach(e=>visit(e)));
+  const issues=new Set<string>();
+  for(const [key,node] of nodes){
+    for(const target of [node.see,...(node.seeAlso??[])]){
+      if(!target)continue;
+      if(target===key)issues.add('索引「'+key+'」引用自身。');
+      else if(!nodes.has(target))issues.add('索引「'+key+'」的引用目標「'+target+'」不存在於本索引。');
+    }
+    const seen=new Set([key]);
+    let next=node.see;
+    while(next&&nodes.has(next)){
+      if(seen.has(next)){issues.add('索引「'+key+'」的參見路徑形成循環。');break;}
+      seen.add(next);
+      next=nodes.get(next)?.see;
+    }
+  }
+  return [...issues];
+}
+
 const dedupe = (list: IndexHit[]) => {
   const seen = new Set<string>();
   return list
