@@ -6,6 +6,10 @@ for (const theme of ['light','dark'] as const) {
     await page.emulateMedia({ colorScheme: theme });
     const id = await newBook(page);
     await page.goto(`/#/p/${id}/cover/style`);
+    // The cover artwork uses the same class name as the master gallery.
+    // The cover must retain its spread layout, not become a card grid.
+    const gridCover = page.locator('.gallery-item .psg-jacket[data-template="grid"]').first();
+    await expect(gridCover).toHaveCSS('display', 'flex');
     const color = page.locator('.swatch').first();
     await expect(color).toBeVisible();
     await expect(color).toHaveCSS('border-radius','5px');
@@ -32,7 +36,29 @@ for (const theme of ['light','dark'] as const) {
     await expect(chip).toHaveCSS('border-top-color',expected.border);
     await expect(master.locator('.tpl-grid .ip-tpl')).toHaveCount(48);
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-templates.png`)});
-    await master.getByRole('button',{name:'關閉',exact:true}).click();
+    const cards = master.locator('.tpl-cell');
+    const favorite = cards.first().locator('.tpl-fav');
+    await favorite.click();
+    await expect(favorite).toHaveAttribute('aria-pressed', 'true');
+    await master.getByRole('button', {name: /^收藏\\s*1$/}).click();
+    await expect(cards).toHaveCount(1);
+    await master.getByRole('button', {name: /^全部\\s*48$/}).click();
+    await expect(cards).toHaveCount(48);
+    const compare = cards.locator('input[type="checkbox"]');
+    for (let i = 0; i < 3; i++) await compare.nth(i).check();
+    await expect(compare.nth(3)).toBeDisabled();
+    const comparison = master.locator('.tpl-compare-view');
+    await expect(comparison).toBeVisible();
+    await comparison.scrollIntoViewIfNeeded();
+    await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-compare.png`)});
+    await master.getByRole('button', {name:'清除比較'}).click();
+    await expect(comparison).toHaveCount(0);
+    await master.getByRole('searchbox', {name:'搜尋模板'}).fill('zz-no-matching-master-zz');
+    await expect(master.getByText('沒有符合條件的模板。')).toBeVisible();
+    await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-empty.png`)});
+    await master.getByRole('button', {name:'清除篩選'}).click();
+    await expect(cards).toHaveCount(48);
+    await page.keyboard.press('Escape');
     await expect(master).toBeHidden();
     await page.getByRole('button',{name:'版本快照',exact:true}).click();
     const versions = page.getByRole('dialog',{name:'書稿快照'});

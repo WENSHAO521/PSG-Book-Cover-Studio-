@@ -876,12 +876,12 @@ select.input { appearance: auto; }
 .tpl-fav.is-on .icon path { fill: currentColor; }
 .tpl-browser { max-width: 72rem; }
 .tpl-browser-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); }
-.tpl-filters { display: grid; grid-template-columns: minmax(12rem, 1fr) repeat(3, auto); gap: var(--space-xs) var(--space-sm); align-items: end; }
+.tpl-filters { display: grid; grid-template-columns: minmax(12rem, 1fr) repeat(2, auto); gap: var(--space-xs) var(--space-sm); align-items: end; }
 .tpl-filter { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-ink-2); }
 .chip[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); border-color: var(--ui-selected-border); }
-.tpl-cats .chip[aria-pressed="true"] .muted { color: inherit; opacity: 0.75; }
+.tpl-cats .chip[aria-pressed="true"] .muted { color: inherit; }
 .tpl-count { margin: 0; font-size: var(--text-xs); }
-.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-md) var(--space-sm); }
+.tpl-browser .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-md) var(--space-sm); }
 .tpl-cell { display: grid; align-content: start; gap: 2px; min-width: 0; }
 .tpl-cell-meta { margin: 0; font-size: 11px; text-align: center; }
 .tpl-cell-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); }
@@ -894,9 +894,9 @@ select.input { appearance: auto; }
 .tpl-compare-table tbody th { white-space: nowrap; font-weight: 500; color: var(--color-ink-2); }
 .tpl-compare-name { display: block; margin-top: var(--space-2xs); font-weight: 700; }
 @media (max-width: 40rem) {
-  .tpl-filters { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .tpl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .tpl-filters > .input { grid-column: 1 / -1; }
-  .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  .tpl-browser .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
 }
 
 /* ---------- 品質檢查中心 ---------- */
@@ -1035,7 +1035,7 @@ select.input { appearance: auto; }
   .tpl-results-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
   .tpl-results-bar .tpl-count { flex: 1 1 12rem; }
   .tpl-view-switch { display: flex; gap: var(--space-2xs); }
-  .tpl-grid.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); }
+  .tpl-browser .tpl-grid.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); }
   .tpl-cell .ip-tpl { width: 100%; }
 
   .tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
@@ -1219,4 +1219,6 @@ select.input { appearance: auto; }
   .icon-btn { min-width: var(--ui-touch-target); }
   .dialog-body { padding: var(--space-md); }
   .dialog-actions .btn { white-space: normal; }
+  .tpl-filter .input, .tpl-filters > .input { min-height: var(--ui-touch-target); min-width: 0; width: 100%; }
+  .tpl-cell-actions { flex-wrap: wrap; }
 }

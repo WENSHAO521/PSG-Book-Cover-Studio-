@@ -16,3 +16,7 @@ Baseline main 6104dabde60ca69ecb5d4377cd9b52a69b267e1c. Independent PR; no edits
 | UI-R10 | evidence | existing all-workspace screenshot suite plus component-level checks and new screenshots |
 
 Initial implementation, not a completed audit. Required: inspect real before/after screenshots for every workspace and subpanel, native dialog keyboard/cancel behavior, mobile narrow layout, WCAG contrast and control names, fix remaining inconsistencies, ensure existing print proof PDF and all CI tests pass. Preserve 48 editorial masters and all cover template artwork. Do not merge without approval. No claims of visual acceptance until actual artifacts are inspected.
+
+## Follow-up fixes (pending CI and visual verification)
+
+Scope the interior master grid to its dialog: the cover `grid` artwork independently uses `.tpl-grid`, and must retain its spread layout. Improve muted text in dark themes and keep selected category counts at full contrast. Fit the two actual filters at narrow widths, and allow touch-sized favorite/compare actions to wrap. Add regression coverage for cover layout, favorite filtering, comparison limits, empty search, Escape and 360px screenshots of every workspace subpanel in both themes. These are implementation changes, not a final visual acceptance.
