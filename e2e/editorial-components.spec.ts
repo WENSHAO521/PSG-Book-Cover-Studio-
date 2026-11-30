@@ -29,4 +29,13 @@ test('scholarly component proof renders semantic components and six structured t
   await expect(graph.locator('svg rect')).toHaveCount(3);
   await expect(graph.locator('.ip-model-legend li')).toHaveCount(2);
   await expect(graph).toContainText('H2：待檢驗');
+  for(const kind of ['artwork','facsimile']){
+    const plate=page.locator('#proof-output .ip-plate-'+kind);
+    await expect(plate).toHaveCount(1);
+    await expect(plate.locator('figure img')).toBeVisible();
+    await expect(plate.locator('dl dt')).toHaveCount(2);
+    await expect(plate.locator('dl dd')).toHaveCount(2);
+  }
+  await expect(page.locator('#proof-output #art-proof')).toHaveCount(1);
+  await expect(page.locator('#proof-output #source-proof')).toHaveCount(1);
 });
