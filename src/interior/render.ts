@@ -417,7 +417,15 @@ export function plateRecordHTML(b: Extract<Block,{type:'figure'}>,ctx: RenderCtx
   return '<section class="ip-plate ip-plate-'+record.kind+'"'+(b.id?' id="'+esc(b.id)+'"':'')+'>'+image+'<dl class="ip-plate-record">'+record.rows.map(([key,value])=>'<div><dt>'+runsHTML(key,ctx.label,ctx.vertical,ctx.deco)+'</dt><dd>'+runsHTML(value,ctx.label,ctx.vertical,ctx.deco)+'</dd></div>').join('')+'</dl></section>';
 }
 
+export function mixedBoxHTML(b: Block, html: string): string {
+  if(b.editorialGroup===undefined||!b.editorialKind||!['table','figure','math','code','rule'].includes(b.type))return html;
+  return '<div class="ip-box-mixed ip-box-mixed-'+b.editorialKind+'" data-editorial-group="'+b.editorialGroup+'">'+html+'</div>';
+}
+
 export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, cont = false, split = false): string {
+  if(b.editorialGroup!==undefined&&b.editorialKind&&['table','figure','math','code','rule'].includes(b.type)){
+    return mixedBoxHTML(b,blockHTML({...b,editorialGroup:undefined},ctx,from,to,cont,split));
+  }
   switch (b.type) {
     case 'parallel': {
       const labels = ctx.en ? ['Source','Translation'] : ctx.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
