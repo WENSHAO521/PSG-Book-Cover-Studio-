@@ -123,3 +123,12 @@ export function resolveModularGrid(input: EditorialGridInput, gutterMm: number, 
   if (body.some(rect => rect.width < (input.minBodyWidthMm ?? 0))) return { ok: false, reason: 'insufficient-body-width' };
   return { ok: true, grid: { ...base.grid, kind: 2, gutterMm, tracks, body } };
 }
+
+/** Extra distance needed to reach the next line-grid position. Units must
+ * match (e.g. CSS px); tolerance avoids accumulating subpixel rounding. */
+export function baselineAdvance(offset: number, step: number, tolerance = 0.08): number {
+  if (!nonnegative(offset) || !positive(step) || !nonnegative(tolerance)) return 0;
+  const nearest = Math.round(offset / step) * step;
+  if (Math.abs(offset - nearest) <= tolerance) return 0;
+  return Math.max(0, Math.ceil(offset / step) * step - offset);
+}
