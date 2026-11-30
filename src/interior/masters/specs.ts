@@ -63,7 +63,7 @@ import { SPECS2 } from './specs2';
 
 export const SPECS: Record<string, MasterSpec> = {
   'psg-wenheng': {
-    id: 'psg-wenheng', trim: [170, 240], m: { t: 22, b: 25, i: 22, o: 19 },
+    id: 'psg-wenheng', trim: [170, 240], m: { t: 23, b: 22, i: 23, o: 19 },
     body: { font: 'serif', size: 10.5, lead: 19.11 }, head: 'serif', cols: 1, color: '雙色',
     accent: '#963d34', ink: '#252a28', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
     book: '制度與地方社會', chapter: { label: '第一章', num: '一', title: '制度文本的形成', titleLines: ['制度文本的', '形成'], abstract: '本章考察制度文本從起草、討論到修訂的過程，說明條文如何在地方情境中被解釋與調適。' },
@@ -71,7 +71,7 @@ export const SPECS: Record<string, MasterSpec> = {
     decisions: [
       '概念圖章首在左頁、正文在右頁：沿用為「章首對頁」構圖；章首頁不印書眉與頁碼（暗碼），符合專著慣例。',
       '章名改為宋體 700、22 pt 兩行；章號用朱色 11 pt 疏排，朱色只用在章號、短線與印章三處，正文全黑以便單色印刷。',
-      '版心 34 字 × 30 行：天頭 22、地腳 25，地腳略大於天頭，視覺重心上提。',
+      'Universal HTML 正文版心：天頭 23、地腳 22、訂口 23、切口 19 mm；實際字數與行數由稿件及字體量測決定。',
       'Universal R2：衡線、雙面菱格、朱色幾何印記，純 CSS，無固定文字。',
     ],
     refs: ['中國「最美的書」歷屆學術類獲獎書的朱墨雙色章首與宋體章名', '大學出版社專著的對稱版心與章首暗碼慣例'],

@@ -1,3 +1,5 @@
+@import "./universalR2.css";
+
 /*
  * PSG 編輯母版（組版引擎）：章首構圖、裝飾層、書眉與標題語氣。
  * 正文細部（表格、注釋、方框）沿用 interior.css 的底層模板（.tpl-<base>），顏色由母版變數覆蓋。
@@ -215,11 +217,6 @@
 }
 .ip-book.psg.tpl-psg-qingxu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.6; }
 
-.ip-book.psg.tpl-psg-modian .has-deco .ip-chead.kind-body { text-align: center; }
-.ip-book.psg.tpl-psg-modian .has-deco .ip-cnum {
-  color: var(--ink); font-family: var(--f-kai); letter-spacing: .65em;
-}
-.ip-book.psg.tpl-psg-modian .has-deco .ip-ctitle { margin-block-start: 12mm; line-height: 1.55; }
 
 .ip-book.psg.tpl-psg-yaji .has-deco .ip-chead.kind-body { padding-left: 0; }
 .ip-book.psg.tpl-psg-yaji .has-deco .ip-cnum {
@@ -448,20 +445,4 @@
 .u-gezhi .ruler{left:72%;right:5%;bottom:15%;height:15%;border-block:.4pt solid #8ba0a6;background:repeating-linear-gradient(90deg,#8ba0a6 0 .35pt,transparent .35pt 1.6cqw);mask:linear-gradient(#000 0 34%,transparent 34% 66%,#000 66%)}
 .u-gezhi .ruler2{left:72%;right:5%;bottom:35%;height:.5pt;background:#8ba0a6}
 
-/* Body and contents: use engine atoms and variables, never fixed content.
-   Restrict directional ornaments to horizontal writing; vertical keeps its native geometry. */
-.ip-book.tpl-psg-wenheng .ip-rh{border-bottom-color:#a3a99c}
-.ip-book.tpl-psg-yunzhang .ip-rh{border-bottom-color:#b49a60}
-.ip-book.tpl-psg-shuyuan .ip-rh{border-bottom-color:#a39a83}
-.ip-book.tpl-psg-jinshi .ip-rh{border-bottom-color:#303531}
-.ip-book.tpl-psg-jingshi .ip-rh{border-bottom:.65pt solid #59666a}
-.ip-book.tpl-psg-gezhi .ip-rh{border-bottom-color:#9cb2b7}
-.ip-book:is(.tpl-psg-wenheng,.tpl-psg-yunzhang,.tpl-psg-shuyuan,.tpl-psg-jinshi,.tpl-psg-jingshi,.tpl-psg-gezhi) .ip-toc.is-part .ip-toc-n{color:var(--accent);font-weight:600}
-.ip-book.tpl-psg-yunzhang .ip-toc.is-part .ip-toc-n{color:#23494a}
-.ip-book.tpl-psg-shuyuan .ip-toc.is-part .ip-toc-n{color:#51483b}
-.ip-book.tpl-psg-jingshi .ip-toc.is-part .ip-toc-n{color:#a12e2b}
-.ip-book.tpl-psg-gezhi .ip-toc.is-part .ip-toc-n{color:#31586a}
-.ip-book.tpl-psg-gezhi .ip-h3{color:var(--accent)}
-.ip-book.tpl-psg-jingshi .ip-h2{font-family:var(--f-sans)}
-.ip-book.tpl-psg-jingshi .ip-h3{font-family:var(--f-sans)}
 .ip-book.tpl-psg-jinshi .has-deco .ip-ctitle{color:#262925}

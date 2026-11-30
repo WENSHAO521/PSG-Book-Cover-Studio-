@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, openingDecoHTML, openingArtFrame, openingOf, artSVG, TYPOGRAPHIC_OPENINGS, openingPlacement } from '../src/interior/masters';
 import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';
+import { UNIVERSAL_R2_ART, UNIVERSAL_MASTER_IDS } from '../src/interior/masters/universalR2';
+import { ARTWORK_CANDIDATES } from '../src/interior/masters/artworkSources';
 
 describe('R2 hybrid artwork', () => {
   it('records a design direction for exactly the 48 existing identities', () => {
@@ -14,7 +16,7 @@ describe('R2 hybrid artwork', () => {
     ['psg-guancha', 'css'], ['psg-pinggu', 'css'], ['psg-yunzhang', 'css'], ['psg-cangshu', 'svg'],
     ['psg-wenheng','css'], ['psg-shuyuan','css'], ['psg-jinshi','css'],
     ['psg-gezhi','css'], ['psg-boya-research','svg'], ['psg-xueyuan','svg'],
-    ['psg-qingxu','svg'], ['psg-modian','svg'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
+    ['psg-qingxu','svg'], ['psg-modian','css'], ['psg-yaji','svg'], ['psg-fengwu','svg'],
     ['psg-boya-humanities','svg'], ['psg-shiyi','svg'], ['psg-shilun','svg'],
     ['psg-hexu','svg'], ['psg-dongya','svg'], ['psg-chosonhak','svg'],
     ['psg-english-humanities','svg'], ['psg-global-studies','svg'], ['psg-interdisciplinary','svg'], ['psg-international','svg'], ['psg-keji','svg'], ['psg-shengtai','svg'],
@@ -62,7 +64,8 @@ describe('R7 default artwork provenance audit',()=>{
     const markup=openingDecoHTML('psg-'+id,1,'第一章');
     const art=ARTWORK_PILOTS[slot!]!.render();
     expect(markup).toContain(art);
-    expect(art).not.toBe(artSVG(slot!));
+    if (UNIVERSAL_R2_ART[slot!]) expect(art).toBe(artSVG(slot!));
+    else expect(art).not.toBe(artSVG(slot!));
     expect(markup).not.toContain('data-medium="original"');
   });
 });
@@ -74,7 +77,11 @@ it('all physical artwork slots have a replacement and distinct authored markup',
   const plates=slots.map(slot=>ARTWORK_PILOTS[slot]?.render());
   expect(plates.every(Boolean)).toBe(true);
   expect(new Set(plates).size).toBe(38);
-  for(const slot of slots)expect(ARTWORK_PILOTS[slot]?.render(),slot).not.toBe(artSVG(slot));
+  for(const slot of slots) {
+    const art = ARTWORK_PILOTS[slot]?.render();
+    if (UNIVERSAL_R2_ART[slot]) expect(art,slot).toBe(artSVG(slot));
+    else expect(art,slot).not.toBe(artSVG(slot));
+  }
 });
 
 describe('pure typographic opening compositions',()=>{
@@ -97,13 +104,13 @@ describe('pure typographic opening compositions',()=>{
   });
 });
 
- describe('Universal R2 A01–A06',()=>{
-  it.each(['wenheng','yunzhang','shuyuan','jinshi','gezhi'])('renders text-free CSS art for %s',id=>{
+ describe('Universal R2 A01–A06 and A18',()=>{
+  it.each(['wenheng','yunzhang','shuyuan','jinshi','gezhi','modian'])('renders text-free CSS art for %s',id=>{
     const master='psg-'+id;
     const html=openingDecoHTML(master,7,'第七章');
     expect(html).toContain('data-medium="css"');
     expect(html).toContain('u-'+id);
-    expect(html).not.toMatch(/<svg|<canvas|<img|文衡|雲章|書院|金石之學|格致/);
+    expect(html).not.toMatch(/<svg|<canvas|<img|文衡|雲章|書院|金石之學|格致|墨典/);
     expect(html.replace(/<[^>]*>/g,'').trim()).toBe('');
     expect(openingDecoHTML(master,7,'第七章',{mode:'off',opacity:100,scale:100,x:0,y:0,fit:'cover'})).not.toContain('u-r2');
   });
@@ -114,4 +121,16 @@ describe('pure typographic opening compositions',()=>{
     expect(html.match(/<i><\/i>/g)).toHaveLength(8);
     expect(openingDecoHTML('psg-jingshi',0,'')).not.toContain('psg-num');
   });
+ });
+
+ it('migrated masters have only one current artwork source and no retired museum candidates',()=>{
+   expect(UNIVERSAL_MASTER_IDS.size).toBe(7);
+   for(const id of UNIVERSAL_MASTER_IDS){
+     expect(ARTWORK_CANDIDATES.some(c=>c.masterId===id),id).toBe(false);
+     const slot=openingOf(id)?.art;
+     if(!slot)continue;
+     expect(ARTWORK_PILOTS[slot],id).toBe(UNIVERSAL_R2_ART[slot]);
+     expect(artSVG(slot),id).toBe(UNIVERSAL_R2_ART[slot]!.render());
+     expect(artSVG(slot),id).not.toMatch(/<svg|<img|<canvas/);
+   }
  });

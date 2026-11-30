@@ -11,6 +11,7 @@ import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
 import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
 import { approvedArtworkFor } from './approvedArtwork';
+import { UNIVERSAL_R2_ART, isUniversalMaster } from './universalR2';
 
 export { CATALOG, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
@@ -67,18 +68,19 @@ export const ENGLISH_MASTERS = new Set(['psg-collegiate']);
 
 /**
  * 正文細部（表格、程式碼、方框、直排規則）沿用的排印底層。
- * 直排書一律用直排底層；橫排書用母版最接近的舊模板。
+ * 新版橫排母版不再載入舊底版視覺規則；直排使用共用直排排印底層。
  */
 export function masterBase(id: string, vertical: boolean): string {
   const legacy = ENTRY.get(id)?.legacy ?? [];
   if (vertical) return legacy.find((l) => l.startsWith('v-')) ?? 'v-classic';
+  if (isUniversalMaster(id)) return 'universal';
   return legacy.find((l) => !l.startsWith('v-')) ?? 'classic';
 }
 
 /* ---------------- 章首構圖：裝飾層 HTML ---------------- */
 
 const artCache = new Map<string, string>();
-/** 生成插畫（同一編號只生成一次） */
+/** 生成裝飾（舊 API 名保留；新版 ID 僅回傳目前的 CSS 圖案）。 */
 export function artSVG(id: string): string {
   let v = artCache.get(id);
   if (v === undefined) {
@@ -122,7 +124,7 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
   const custom = set?.mode === 'custom' && image;
-  const approved = custom ? undefined : approvedArtworkFor(slot.art);
+  const approved = custom || UNIVERSAL_R2_ART[slot.art] ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
@@ -179,6 +181,7 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
     'psg-shuyuan': {top:.60,outer:out,inner:inn,align:'center'},
     'psg-jinshi': {top:.22,outer:72/170,inner:inn,align:'left'},
     'psg-gezhi': {top:.10,outer:out,inner:inn,align:'left'},
+    'psg-modian': {top:27/240,outer:26/170,inner:30/170,align:'left'},
   };
   if(universal[id])return universal[id];
   const type = TYPOGRAPHIC_OPENINGS[id];
@@ -241,6 +244,9 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
   }
   if(id==='psg-jinshi'){
     art(L.art,{top:'0',bottom:'0',width:'36.47%'},W*.3647,H,'at-outer');return parts;
+  }
+  if(id==='psg-modian'){
+    art(L.art,{left:'18%',right:'16%',bottom:'16%',height:'37.92%'},W*.66,H*.3792);return parts;
   }
   if(id==='psg-gezhi'){
     art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'36%'},W*.76,H*.36);return parts;
@@ -313,7 +319,7 @@ export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((pa
 /** Approved source for the default opening, if a locally reviewed image exists. */
 export const approvedOpeningArtwork = (id: string) => {
   const slot = openingOf(id)?.art;
-  return slot ? approvedArtworkFor(slot) : undefined;
+  return slot && !UNIVERSAL_R2_ART[slot] ? approvedArtworkFor(slot) : undefined;
 };
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
@@ -388,7 +394,7 @@ const HEAD_TYPE: Record<string, HeadType> = {
   'psg-moxing': T(9, 22, 500, 0.04),
   // 三 人文典藏：疏朗、輕字重、寬字距
   'psg-qingxu': T(9.5, 19, 500, 0.22, 1.2, 1.05),
-  'psg-modian': T(10, 24, 400, 0.3, 1.3, 1.1),
+  'psg-modian': T(15, 23, 700, 0.035, 1.5, 1.4),
   'psg-yaji': T(10, 20, 400, 0.25, 1.2, 1.05),
   'psg-cangshu': T(10.5, 24, 700, 0.15),
   'psg-fengwu': T(10, 26, 600, 0.1),

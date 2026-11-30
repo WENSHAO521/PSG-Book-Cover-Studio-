@@ -82,7 +82,12 @@ describe('PSG 編輯母版註冊表', () => {
 
   it('引擎套用母版：底層模板、母版 class 與顏色變數；直排書不用章首構圖', () => {
     const l = layoutFor('psg-wenheng');
-    expect(bookClass(l)).toContain('tpl-classic');
+    expect(bookClass(l)).toContain('tpl-universal');
+    expect(bookClass(l)).not.toContain('tpl-classic');
+    for(const id of ['wenheng','yunzhang','shuyuan','jinshi','jingshi','gezhi','modian']){
+      const classes = bookClass(layoutFor('psg-'+id)).split(/\s+/);
+      expect(classes.filter(c=>c.startsWith('tpl-'))).toEqual(['tpl-universal','tpl-psg-'+id]);
+    }
     expect(bookClass(l)).toContain('psg mk-bottom-art');
     expect(bookVars(l, { width: 170, height: 240 })['--accent']).toBe(SPECS['psg-wenheng']!.accent);
     const v = bookClass({ ...l, direction: 'vertical' });
