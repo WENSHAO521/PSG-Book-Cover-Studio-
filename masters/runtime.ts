@@ -83,13 +83,13 @@ function renderBook(layout: ReturnType<typeof layoutFor>, size: { width: number;
     label.textContent = (p.kind === 'opening' ? '章首' : p.kind === 'toc' || p.kind === 'toc-first' ? '目錄' : p.kind === 'blank' ? '空白頁' : '正文') + ' · ' + (p.folio || '第 ' + (index + 1) + ' 張');
     card.append(label);
     card.insertAdjacentHTML('beforeend', pageHTML(p, index));
-    if (p.facing === 'source' && pages[index + 1]?.facing === 'translation') {
+    if ((p.facing === 'source' && pages[index + 1]?.facing === 'translation') || (p.spread === 'left' && pages[index + 1]?.spread === 'right')) {
       spread = document.createElement('section');
       spread.className = 'proof-facing-spread';
-      spread.setAttribute('aria-label', '原文與譯文對頁');
+      spread.setAttribute('aria-label', p.spread ? '跨頁圖片' : '原文與譯文對頁');
       book.append(spread);
       spread.append(card);
-    } else if (p.facing === 'translation' && spread) {
+    } else if ((p.facing === 'translation' || p.spread === 'right') && spread) {
       spread.append(card);
       spread = undefined;
     } else { spread = undefined; book.append(card); }
