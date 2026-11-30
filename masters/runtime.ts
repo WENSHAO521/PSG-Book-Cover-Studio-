@@ -116,15 +116,19 @@ async function renderProof() {
   status.textContent = '正在使用正式組版引擎生成校樣…';
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
-  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample + facingSample : ''), 0, 'body');
-  const interior = { ...defaultInterior('tc'), layout, chapters: [chapter] };
-  const prepared = prepareChapter(chapter, 1, layout, []);
+  const useSpread = ['psg-maritime','psg-creative-arts'].includes(master.id);
+  const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
+  const images = useSpread ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
+  const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
+  const chapter = createChapter(sample + (master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const interior = { ...defaultInterior('tc'), layout, chapters: [chapter], images };
+  const prepared = prepareChapter(chapter, 1, layout, images);
   let measurer: Measurer | undefined;
   try {
     await loadFonts(layout, prepared.text);
     if (current !== ticket) return;
     measurer = new Measurer(layout, size);
-    const result = await paginateChapterAsync(prepared, measurer, layout, [], () => current === ticket);
+    const result = await paginateChapterAsync(prepared, measurer, layout, images, () => current === ticket);
     if (!result || current !== ticket) return;
     const volume = composeVolume({ project: createProject('blank'), interior, volume: 0, chapters: [prepared], layouts: new Map([[chapter.id, result]]), startPage: 1, measurer });
     if (current !== ticket) return;
