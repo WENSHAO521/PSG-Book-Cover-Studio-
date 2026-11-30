@@ -6,7 +6,7 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
@@ -543,7 +543,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
   }, [chapter.id]);
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
-    if (c) c.md = md;
+    if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
   });
   const input = useFrameInput(chapter.md, setMd, undefined, 180);
   const insert = (text: string, line = false, note?: string) => {
@@ -586,11 +586,12 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
         <div className="segmented" role="radiogroup" aria-label="章節種類">
           {(Object.keys(KIND_LABEL) as ChapterKind[]).map((k) => (
             <button key={k} type="button" role="radio" aria-checked={chapter.kind === k} className="segment"
-              onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.kind = k; })}>
+              onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { c.kind = k; c.kindManual = true; } })}>
               {KIND_LABEL[k]}
             </button>
           ))}
         </div>
+        <button type="button" className="btn btn-quiet btn-sm" title="依章名重新判定書前、正文或書後" onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { delete c.kindManual; c.kind = guessKind(chapterTitle(c.md)); } })}>自動判定</button>
         {multi && (
           <label className="ce-vol">
             <span className="visually-hidden">所屬分冊</span>
