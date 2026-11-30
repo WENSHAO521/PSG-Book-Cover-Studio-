@@ -12,7 +12,7 @@ import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown'
 import { fixRuns, quoteStyleFor } from './typography';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
@@ -999,27 +999,63 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
         blockNoteIds(b).length || deferred.length || spanQueue.length) return false;
     const labels = en ? ['Source','Translation'] : layout.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
-    const html = [b.left,b.right].map((runs,i) => '<section class="ip-facing-text"><p class="ip-parallel-label">' + labels[i] + '</p><p class="ip-facing-prose">' + runsHTML(runs,ctxFor([]).label,vertical,deco) + '</p></section>');
-    // Both sides are measured independently against the complete physical body.
-    const heights = html.map(side => {
-      const el = m.append(m.span,side);
-      const h = m.blockSize(el);
+    const continued = en ? ' (continued)' : layout.script === 'tc' ? '（續）' : '（续）';
+    const makeSide = (runs: Run[], side: number, part: number, exhausted = false) =>
+      '<section class="ip-facing-text" data-facing-part="'+(part+1)+'"><p class="ip-parallel-label">'+labels[side]+(part?continued:'')+'</p>'+
+      (exhausted ? '<p class="ip-facing-empty">'+(en?'Text on this side has ended.':layout.script==='tc'?'本側文字已完。':'本侧文字已完。')+'</p>' :
+      '<p class="ip-facing-prose">'+runsHTML(runs,ctxFor([]).label,vertical,deco)+'</p>')+'</section>';
+    const fitsSide = (html: string) => {
+      const el = m.append(m.span,html);
+      const height = el?.getBoundingClientRect().height ?? 0;
+      const wide = !!el && mathOverflow(el,m.span);
       el?.remove();
-      return h;
-    });
-    if (heights.some(h => h <= 0 || h > m.bodySize - 1)) return false;
+      return height > 0 && height <= m.bodySize - 1 && !wide;
+    };
+    // Preflight every slice before modifying any pages; an indivisible oversized
+    // run or resource limit falls back without a partially committed pair.
+    const splitSide = (runs: Run[], side: number): string[] | undefined => {
+      const total = unitCount(runs);
+      const chunks: string[] = [];
+      const block: Block = { type:'para', runs };
+      let from = 0;
+      while (from < total) {
+        if (chunks.length >= 256) return;
+        const htmlFor = (count: number) => makeSide(sliceRuns(runs,from,from+count),side,chunks.length);
+        const remaining = total-from;
+        let count = remaining;
+        if (!fitsSide(htmlFor(count))) {
+          let lo=0, hi=remaining-1;
+          while (lo<hi) {
+            const mid=Math.ceil((lo+hi)/2);
+            if(fitsSide(htmlFor(mid)))lo=mid;
+            else hi=mid-1;
+          }
+          if(!lo)return;
+          count=adjustBreak(block,from,lo);
+          if(!fitsSide(htmlFor(count)))return;
+        }
+        chunks.push(htmlFor(count));
+        from+=count;
+      }
+      return chunks.length ? chunks : undefined;
+    };
+    const source = splitSide(b.left,0), translation = splitSide(b.right,1);
+    if (!source || !translation) return false;
+    const count = Math.max(source.length,translation.length);
     if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
-    page.span = html[0];
-    page.facing = 'source';
-    startPage(false);
-    page.span = html[1];
-    page.facing = 'translation';
-    startPage(false);
+    for (let i=0;i<count;i++) {
+      page.span = source[i] ?? makeSide([],0,i,true);
+      page.facing = 'source';
+      startPage(false);
+      page.span = translation[i] ?? makeSide([],1,i,true);
+      page.facing = 'translation';
+      startPage(false);
+    }
     return true;
   };
   const placeParallel = (b: Extract<Block, { type: 'parallel' }>) => {
     if (b.facing && placeFacing(b)) return;
-    if (b.facing) warnings.push(`「${c.title}」對頁內容無法完整放入一對頁面；改用同頁對照或順序接排。`);
+    if (b.facing) warnings.push(`「${c.title}」對頁內容無法安全同步續排；改用同頁對照或順序接排。`);
     // First pilot: full-width paired paragraphs, each pair kept together.
     // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
     // pairs remain in normal splittable reading order rather than clipping.
