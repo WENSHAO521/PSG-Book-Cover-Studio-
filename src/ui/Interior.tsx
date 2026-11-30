@@ -1018,6 +1018,8 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <>
             <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
             <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+            <Toggle label="目錄顯示編首語" checked={f.tocPartIntro === true} onChange={(v) => setFront('tocPartIntro', v)} hint="編首語不佔節號；獨立於收錄深度。" />
+            <Toggle label="目錄章名加粗" checked={f.tocChapterBold !== false} onChange={(v) => setFront('tocChapterBold', v)} />
             <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
           </>
         )}
@@ -1028,6 +1030,8 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
               <>
                 <TextInput name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} onChange={(v) => setFront('setTocTitle', v)} />
                 <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
+                <Toggle label="總目錄顯示編首語" checked={f.setTocPartIntro === true} onChange={(v) => setFront('setTocPartIntro', v)} />
+                <Toggle label="總目錄章名加粗" checked={f.setTocChapterBold !== false} onChange={(v) => setFront('setTocChapterBold', v)} />
                 <Toggle label="總目錄顯示編頁碼" checked={f.setTocPartFolio !== false} onChange={(v) => setFront('setTocPartFolio', v)} hint="獨立於分冊目錄設定，適用於總目錄中的所有冊。" />
                 <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
               </>
