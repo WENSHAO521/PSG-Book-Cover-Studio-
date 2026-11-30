@@ -17,7 +17,7 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
 
-export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
+export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, halfTitle: false, seriesTitle: '', volumeTitlePage: false, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
 export const defaultIndex = (script: ChineseScript = 'sc'): IndexSettings => ({ enabled: true, title: '索引', sort: script === 'tc' ? 'stroke' : 'pinyin', strokeOrder: 'cns', columns: 2, scope: 'book', terms: '' });
