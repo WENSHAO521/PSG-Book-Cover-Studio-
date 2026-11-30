@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { CATALOG, openingDecoHTML, openingArtFrame, openingOf, artSVG, TYPOGRAPHIC_OPENINGS, openingPlacement } from '../src/interior/masters';
 import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';
+import { UNIVERSAL_R2_ART, UNIVERSAL_MASTER_IDS } from '../src/interior/masters/universalR2';
+import { ARTWORK_CANDIDATES } from '../src/interior/masters/artworkSources';
 
 describe('R2 hybrid artwork', () => {
   it('records a design direction for exactly the 48 existing identities', () => {
@@ -62,7 +64,8 @@ describe('R7 default artwork provenance audit',()=>{
     const markup=openingDecoHTML('psg-'+id,1,'第一章');
     const art=ARTWORK_PILOTS[slot!]!.render();
     expect(markup).toContain(art);
-    expect(art).not.toBe(artSVG(slot!));
+    if (UNIVERSAL_R2_ART[slot!]) expect(art).toBe(artSVG(slot!));
+    else expect(art).not.toBe(artSVG(slot!));
     expect(markup).not.toContain('data-medium="original"');
   });
 });
@@ -74,7 +77,11 @@ it('all physical artwork slots have a replacement and distinct authored markup',
   const plates=slots.map(slot=>ARTWORK_PILOTS[slot]?.render());
   expect(plates.every(Boolean)).toBe(true);
   expect(new Set(plates).size).toBe(38);
-  for(const slot of slots)expect(ARTWORK_PILOTS[slot]?.render(),slot).not.toBe(artSVG(slot));
+  for(const slot of slots) {
+    const art = ARTWORK_PILOTS[slot]?.render();
+    if (UNIVERSAL_R2_ART[slot]) expect(art,slot).toBe(artSVG(slot));
+    else expect(art,slot).not.toBe(artSVG(slot));
+  }
 });
 
 describe('pure typographic opening compositions',()=>{
@@ -114,4 +121,16 @@ describe('pure typographic opening compositions',()=>{
     expect(html.match(/<i><\/i>/g)).toHaveLength(8);
     expect(openingDecoHTML('psg-jingshi',0,'')).not.toContain('psg-num');
   });
+ });
+
+ it('migrated masters have only one current artwork source and no retired museum candidates',()=>{
+   expect(UNIVERSAL_MASTER_IDS.size).toBe(7);
+   for(const id of UNIVERSAL_MASTER_IDS){
+     expect(ARTWORK_CANDIDATES.some(c=>c.masterId===id),id).toBe(false);
+     const slot=openingOf(id)?.art;
+     if(!slot)continue;
+     expect(ARTWORK_PILOTS[slot],id).toBe(UNIVERSAL_R2_ART[slot]);
+     expect(artSVG(slot),id).toBe(UNIVERSAL_R2_ART[slot]!.render());
+     expect(artSVG(slot),id).not.toMatch(/<svg|<img|<canvas/);
+   }
  });
