@@ -1,4 +1,4 @@
-/* Universal HTML A01–A06 body and contents fidelity pass.
+/* Universal HTML A01–A06 and A18 body and contents fidelity pass.
  * Original Universal.html prototypes are the reference, not old R2 profiles.
  * Scope to horizontal books; use engine text nodes, folios and measured flow.
  * Author font size, trim, columns, note rails and pagination remain authoritative.
@@ -172,3 +172,51 @@
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.l3:not(.in-part) {padding-inline-start:calc(var(--u-toc-sub-indent) + 6mm);}
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc.is-chapter-bold:not(.is-part) :is(.ip-toc-n,.ip-toc-t) {font-weight:600;}
 .ip-book.psg-universal-master:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc-p {font-weight:400;}
+
+
+/* A18 墨典 — Universal original, not the retired landscape version. */
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) {
+  --u-h2-before:0mm; --u-h2-after:5mm; --u-h-track:.04em;
+  --u-h2-num-size:12pt; --u-toc-heading:24pt; --u-toc-track:.26em;
+  --u-toc-part-size:12pt; --u-toc-part-before:6mm; --u-toc-part-after:2mm;
+  --u-toc-sub-indent:9mm; --u-toc-sub-color:#666154; --u-toc-dot:#8c8475;
+  --u-running-track:.14em; --u-folio-size:9pt;
+}
+/* Framing is in the trim margin, outside the measured text area. */
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) :is(.kind-opening,.kind-body,.kind-toc,.kind-toc-first)::before {
+  content:'';position:absolute;pointer-events:none;top:max(8mm,calc(var(--mt) - 9mm));bottom:max(8mm,calc(var(--mb) - 8mm));border:1pt solid #30322c;outline:.3pt solid #7c776a;outline-offset:-2mm;
+}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .is-recto:is(.kind-opening,.kind-body,.kind-toc,.kind-toc-first)::before {left:max(5mm,calc(var(--mi) - 9mm));right:max(5mm,calc(var(--mo) - 9mm));}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .is-verso:is(.kind-opening,.kind-body,.kind-toc,.kind-toc-first)::before {left:max(5mm,calc(var(--mo) - 9mm));right:max(5mm,calc(var(--mi) - 9mm));}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-chead.kind-body {display:grid;grid-template-columns:17mm minmax(0,1fr);gap:6mm;align-items:center;text-align:start;}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-cnum {margin:0;padding:3mm 0;min-height:36mm;display:flex;align-items:center;justify-content:center;background:#30322c;color:#f8f4e9;letter-spacing:.4em;}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-cnum-t {writing-mode:vertical-rl;font:400 15pt/1.4 var(--f-body);letter-spacing:.4em;}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-ctitle {margin:0;font-family:var(--f-body);font-weight:700;line-height:1.5;letter-spacing:.035em;color:var(--ink);}
+.ip-book.psg.psg-universal-master.tpl-psg-modian:not(.is-vertical) .has-deco .ip-chead.kind-body:not(:has(.ip-cnum)) {grid-template-columns:1fr;}
+.u-modian {--ink:#30322c;--red:#8c382c;--rule:#a9a18d;display:grid;grid-template-columns:minmax(0,1fr) 14% minmax(0,1fr);padding:3% 3% 7%;border-block:.7pt solid var(--ink);background:linear-gradient(90deg,transparent,#c1b8a410 42%,transparent 48%,#c1b8a410 59%,transparent);}
+.u-modian .leaf {position:relative;margin:5% 0 3%;overflow:hidden;border:.75pt solid #5e5b50;background:linear-gradient(90deg,#e4dfd144,transparent 12%,transparent 88%,#e4dfd144);}
+.u-modian .leaf::before {content:'';position:absolute;inset:1mm;border:.3pt solid #a19a88;}
+.u-modian .columns {position:absolute;inset:7% 6%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));direction:rtl;}
+.u-modian .columns span {margin:3% 8%;border-left:.3pt solid #b8b09c;background:repeating-linear-gradient(0deg,transparent 0 6mm,#5e5b5040 6mm 6.5mm,transparent 6.5mm 8mm);}
+.u-modian .columns span:last-child {border-left:0;}
+.u-modian .bookheart {display:flex;flex-direction:column;align-items:center;margin:5% 0 3%;border-block:.55pt solid var(--ink);background:linear-gradient(90deg,#b4a99133,transparent 30%,transparent 70%,#b4a99133);}
+.u-modian .blackmouth,.u-modian .tail {display:block;width:100%;height:7%;background:#393a30;clip-path:polygon(0 0,100% 0,100% 100%,50% 58%,0 100%);}
+.u-modian .tail {margin-top:auto;transform:rotate(180deg);}
+.u-modian .heart-title,.u-modian .heart-sub {width:.5pt;height:20%;background:#6e6859;margin-top:15%;}
+.u-modian .seal {position:absolute;right:5%;bottom:1%;width:10%;aspect-ratio:1;border:1pt solid var(--red);padding:1%;display:grid;grid-template-columns:1fr 1fr;place-items:center;background:#fdfbf5;transform:rotate(-2deg);}
+.u-modian .seal::before {content:'';position:absolute;inset:.55mm;border:.35pt solid var(--red);}
+.u-modian .seal b {width:65%;aspect-ratio:1;border:.5pt solid var(--red);transform:rotate(45deg);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .kind-body .ip-frame > :is(.ip-h2,.ip-h3) {font-family:var(--f-body);font-weight:700;line-height:1.5;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .kind-body .ip-h2 .ip-hn {border:.45pt solid var(--accent);padding:.5mm 1.3mm;font:400 12pt/1.4 Georgia,var(--f-body);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .kind-body .ip-frame > .ip-quote {margin:5mm 0;padding:3mm 4mm;border:0;border-block:.4pt solid #938a77;background:#e5ddcc44;font:10pt/1.85 var(--f-kai);color:#514a3c;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) :is(.kind-body,.kind-toc) > .ip-rh {top:max(2mm,calc(var(--mt) - 20mm));border:0;color:#635f53;box-shadow:none;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) :is(.kind-body,.kind-toc) > .ip-rh::after {content:'';position:absolute;left:50%;top:1mm;transform:translateX(-50%);width:10mm;height:2mm;background:#30322c;clip-path:polygon(0 0,50% 65%,100% 0,100% 100%,50% 45%,0 100%);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical).folio-bottom-center :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio {display:flex;justify-content:center;align-items:center;gap:3mm;font:9pt/1 Georgia,var(--f-body);letter-spacing:.13em;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical).folio-bottom-center :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::before,.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical).folio-bottom-center :is(.kind-body,.kind-toc,.kind-toc-first) > .ip-folio::after {content:'';display:block;width:2mm;height:2mm;flex:none;border:.5pt solid #888173;background:none;transform:rotate(45deg);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle {display:flex;justify-content:center;align-items:center;gap:6mm;font-family:var(--f-kai);font-size:24pt;font-weight:700;line-height:1.3;letter-spacing:.26em;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle::before,.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-chead.kind-toc .ip-ctitle::after {content:'';display:block;flex:none;width:11mm;height:.5pt;margin:0;background:linear-gradient(#a9a18d,#a9a18d);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc:not(.is-part,.ip-toc-vol) {font-size:calc(var(--fs) * .95238095);gap:1.6mm;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) :is(.kind-toc,.kind-toc-first) .ip-toc:is(.l2,.l3):not(.is-part) {font-size:calc(var(--fs) * .9047619);}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.is-part .ip-toc-n {background:#30322c;color:#fdfbf5;padding:.5mm 1.5mm;font:400 9pt/1.6 var(--f-body);white-space:nowrap;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.l1:not(.is-part) .ip-toc-n {min-width:13mm;}
+.ip-book.psg-universal-master.tpl-psg-modian:not(.is-vertical) .ip-toc.l2 .ip-toc-n {min-width:4mm;}
