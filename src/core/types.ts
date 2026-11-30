@@ -394,7 +394,11 @@ export interface InteriorLayout {
   /** 正文頁碼用阿拉伯數字（預設）或小寫羅馬數字；書前一律羅馬數字 */
   folioStyle?: 'arabic' | 'roman';
   /** 編首頁版式：置中（版心三分之一處）、頂部、半頁、靠左、大字編號 */
-  partStyle?: 'center' | 'top' | 'half' | 'left' | 'number';
+  partStyle?: 'auto' | 'center' | 'top' | 'half' | 'left' | 'number';
+  /** Optional independent part recto preference; otherwise inherit chapterRecto. */
+  partRecto?: boolean;
+  /** Start ordinary prose after a dedicated chapter opening on a recto leaf. */
+  chapterTextRecto?: boolean;
   /** 編首語（編名後的文字）與編名同頁或另起一頁 */
   partIntro?: 'same' | 'next';
   /** 編首頁印頁碼（預設不印，但照樣計數） */
