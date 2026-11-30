@@ -372,3 +372,27 @@ describe('R6 special matter identity',()=>{
     expect(parseProject(serializeProject(p)).interior?.chapters.map(c=>c.kind)).toEqual(['front','back','body']);
   });
 });
+
+describe('part folios in contents',()=>{
+  it('preserves independent explicit settings without changing older project defaults',()=>{
+    const p=createProject('blank');
+    p.interior=defaultInterior('tc');
+    expect(p.interior.front.tocPartFolio).toBeUndefined();
+    expect(p.interior.front.setTocPartFolio).toBeUndefined();
+    p.interior.front.tocPartFolio=false;
+    p.interior.front.setTocPartFolio=true;
+    const restored=parseProject(serializeProject(p));
+    expect(restored.interior?.front.tocPartFolio).toBe(false);
+    expect(restored.interior?.front.setTocPartFolio).toBe(true);
+    p.interior.front.tocPartFolio=true;
+    p.interior.front.setTocPartFolio=false;
+    const reverse=parseProject(serializeProject(p));
+    expect(reverse.interior?.front.tocPartFolio).toBe(true);
+    expect(reverse.interior?.front.setTocPartFolio).toBe(false);
+    delete p.interior.front.tocPartFolio;
+    delete p.interior.front.setTocPartFolio;
+    const legacy=parseProject(serializeProject(p));
+    expect(legacy.interior?.front.tocPartFolio).toBeUndefined();
+    expect(legacy.interior?.front.setTocPartFolio).toBeUndefined();
+  });
+});

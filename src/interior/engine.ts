@@ -13,6 +13,7 @@ import { findImage, splitOwnNumber, specialChapterRole, appendixDesignator, type
 import { chapterRole } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
+import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
@@ -233,7 +234,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 }
 
 export const bookClass = (layout: InteriorLayout) =>
-  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -532,11 +533,6 @@ export interface ChapterLayout {
 
 // ---------- 量測 ----------
 
-const NO_START = new Set([...'，。、；：？！）」』】》〉〕］｝’”…—·・%‰,.;:?!)]}ー々ぁぃぅぇぉっゃゅょァィゥェォッャュョ\uFFFC']);
-// 索引標記（U+200B）不留在頁尾，跟著後面的詞換頁
-const NO_END = new Set([...'（「『【《〈〔［｛‘“([{\u200B']);
-const LATIN_WORD = /[A-Za-z0-9À-ɏ'’-]/;
-
 export class Measurer {
   readonly host: HTMLDivElement;
   private page!: HTMLDivElement;
@@ -707,7 +703,8 @@ function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
   return false;
 }
 
-interface Slice { html: string; noteIds: string[]; boxGroup?: number }
+interface BalanceRange { block: Extract<Block,{type:'para'}>; from:number; to:number }
+interface Slice { html: string; noteIds: string[]; boxGroup?: number; balanceRange?: BalanceRange }
 
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
@@ -754,6 +751,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
   // Track actual authored box groups, not their display names. Repeated
   // headings are pagination metadata and never become manuscript text.
   const boxGroups = new Map<Block,{id:number;label:string;title:string}>();
@@ -885,28 +883,45 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
   };
 
-  // 多欄時放不進一欄的寬表：跨欄排在下一頁的頁首，正文照常接排
-  const spanQueue: Block[] = [];
+  // Wide tables and display equations retain source order. A full-width
+  // fragment is measured together with its actual first-note fragments.
   let spanMeasure: number | undefined;
-  /** 跨欄表的 HTML：用整頁寬算欄寬；放上頁面時才產生，注號才會和本頁的注釋編號一致 */
-  const spanSlice = (b: Block): Slice => {
-    const keep = tableMeasure;
-    tableMeasure = spanMeasure;
-    const s = sliceOf(b, 0, Infinity, false, false);
-    tableMeasure = keep;
-    return s;
+  const spanSlice = (b: Block, from=0, to=Infinity): Slice => {
+    const keep=tableMeasure;
+    tableMeasure=spanMeasure;
+    try{return sliceOf(b,from,to,from>0,to<blockUnits(b));}
+    finally{tableMeasure=keep;}
   };
-  const putSpan = (b: Block) => {
-    const s = spanSlice(b);
-    page.span = s.html;
-    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
-    if (s.html.includes('--mw:') && mathOverflow(m.span, m.span)) {
-      warnings.push(`「${c.title}」第 ${pages.length} 頁有公式縮到一半仍比版心寬，超出部分會被裁切；請用 aligned 等環境拆成多行`);
+  const trySpan = (s: Slice, commit=false, force=false): boolean => {
+    // Called only on a fresh body leaf: rollback is safe and changes no
+    // committed note numbering or continuation queue.
+    m.reset(page.kind,cols,s.html,page.marginNotes,page.caseRail);
+    const plans=endnotes?[]:newNotes(s.noteIds).map(id=>notePlan(id,makeLabel(s.noteIds)(id)));
+    const notes=plans.map(plan=>plan.first);
+    for(const h of notes)m.append(m.notes,h);
+    const body=m.span.parentElement!.getBoundingClientRect();
+    const inside=(node:Element)=>{
+      const rect=node.getBoundingClientRect();
+      return rect.left>=body.left-1&&rect.right<=body.right+1&&rect.top>=body.top-1&&rect.bottom<=body.bottom+1;
+    };
+    const spanBox=m.span.getBoundingClientRect(),noteBox=m.notes.getBoundingClientRect();
+    const separated=!notes.length||page.marginNotes||(vertical?spanBox.left>=noteBox.right-1:spanBox.bottom<=noteBox.top+1);
+    const fits=m.fits(cols-1)&&separated&&inside(m.span)&&(!notes.length||inside(m.notes))&&
+      (vertical?m.span.scrollHeight<=m.span.clientHeight+1:m.span.scrollWidth<=m.span.clientWidth+1)&&
+      !mathOverflow(m.span,m.span)&&
+      Array.from(m.span.querySelectorAll('table')).every(inside);
+    if(commit&&(fits||force)){
+      page.span=s.html;
+      page.notes.push(...notes);
+      commitNotes(s.noteIds,plans);
+      if(!fits){
+        page.overflow=true;
+        warnings.push(`「${c.title}」第 ${pages.length} 頁跨欄內容或注釋超出版心；請拆分過大的資料列或公式。`);
+      }
+      return fits;
     }
-    const notes = notesHTML(s.noteIds);
-    for (const h of notes) m.append(m.notes, h);
-    page.notes.push(...notes);
-    commitNotes(s.noteIds);
+    m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+    return fits;
   };
   const flushNotePages = () => {
     for(const html of pendingNotePages.splice(0)) pages.push({kind:'body',span:html,frames:[[]],notes:[],chapter:c.id,noteContinuation:true});
@@ -926,7 +941,6 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       const sp = vertical ? m.span.parentElement!.clientHeight : m.span.parentElement!.clientWidth;
       if (sp > 0) spanMeasure = sp / (tableFontPt(layout.fontSize) * PX_PER_PT);
     }
-    if (!opening && spanQueue.length) putSpan(spanQueue.shift()!);
   };
   const frameEmpty = () => !m.frames[fi]!.firstElementChild;
   const pageEmpty = () => m.frames.every((f) => !f.firstElementChild) && !m.notes.firstElementChild && !m.aside?.firstElementChild;
@@ -946,6 +960,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
     if (force || m.fits(fi)) {
       page.frames[fi]!.push(el?.dataset.baselineAdvance ? el.outerHTML : s.html);
+      if(s.balanceRange){const ranges=balanceRanges.get(page)??[];ranges.push(s.balanceRange);balanceRanges.set(page,ranges);}
       page.notes.push(...notes);
       if(s.boxGroup!==undefined)lastBoxPage.set(s.boxGroup,page);
       commitNotes(s.noteIds,plans);
@@ -962,14 +977,15 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     noteEls.forEach((e) => e?.remove());
     return false;
   };
-  const measureHeight = (s: Slice): { fits: boolean; height: number } => {
+  const measureHeight = (s: Slice): { fits: boolean; height: number; remaining: number } => {
     const el = m.append(m.frames[fi]!, s.html);
     const noteEls = notesHTML(s.noteIds).map((h) => m.append(m.notes, h));
     const fits = m.fits(fi);
     const height = m.blockSize(el);
+    const remaining = m.remaining(fi);
     el?.remove();
     noteEls.forEach((e) => e?.remove());
-    return { fits, height };
+    return { fits, height, remaining };
   };
 
   const nextFrame = () => {
@@ -978,9 +994,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     placeDeferred();
   };
 
-  const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean): Slice => {
+  const sliceOf = (b: Block, from: number, to: number, cont: boolean, split: boolean, justifyLast=split): Slice => {
     const ids = blockNoteIds(b, from, to);
-    let html=blockHTML(b,ctxFor(ids),from,to,cont,split);
+    let html=blockHTML(b,ctxFor(ids),from,to,cont,split,justifyLast);
     const group=boxGroups.get(b);
     if(group){
       const previous=lastBoxPage.get(group.id);
@@ -992,7 +1008,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         html=html.replace(/^<(?:p|div)[^>]*>/,opening=>opening+'<span class="ip-box-continued">'+esc(heading)+'</span>');
       }
     }
-    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{})};
+    const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
+      !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined)
+      ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
+    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
@@ -1002,12 +1021,14 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       deferred.push(b);
       return;
     }
-    if (!frameEmpty()) {
+    // A cross-column band may consume the available height even when
+    // the current column is empty. Advance to an actual fresh frame.
+    while(!frameEmpty()||page.span||!pageEmpty()){
       nextFrame();
-      s = sliceOf(b, 0, Infinity, false, false);
-      if (tryPlace(s)) return;
+      s=sliceOf(b,0,Infinity,false,false);
+      if(tryPlace(s))return;
     }
-    tryPlace(s, true);
+    tryPlace(s,true);
   };
 
   function placeDeferred() {
@@ -1018,7 +1039,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         deferred.shift();
         continue;
       }
-      if (frameEmpty()) {
+      if (frameEmpty() && !page.span && pageEmpty()) {
         deferred.shift();
         tryPlace(s, true);
         continue;
@@ -1027,49 +1048,47 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
   }
 
-  const adjustBreak = (b: Block, from: number, k: number): number => {
-    if (b.type !== 'para') return k;
-    const chars = unitChars(b.runs);
-    let cut = from + k;
-    const min = from + 1;
-    // 避頭尾：下一頁不以句讀開頭，本頁不以開引號結尾
-    while (cut > min && (NO_START.has(chars[cut] ?? '') || NO_END.has(chars[cut - 1] ?? ''))) cut--;
-    // 西文不在單字中間斷開
-    if (LATIN_WORD.test(chars[cut] ?? '') && LATIN_WORD.test(chars[cut - 1] ?? '')) {
-      let j = cut;
-      while (j > min && cut - j < 40 && !/\s/.test(chars[j - 1] ?? '')) j--;
-      if (j > min && cut - j < 40) cut = j;
-    }
-    return Math.max(1, cut - from);
-  };
+  const adjustBreak = (b: Block, from: number, k: number): number =>
+    b.type === 'para' ? safeFlowCut(unitChars(b.runs),from,k) : k;
 
-  /**
-   * 多欄排版裡的寬表與寬公式：一欄放不下（表格撐破欄寬，或獨立公式縮到一半仍比欄寬寬）而整頁寬放得下時，
-   * 改為跨欄，排在本頁（空白頁）或下一頁的頁首。
+  /** Move wide tables to the next fresh leaf before any later prose.
+   * Split tall tables by rows using the actual full-width geometry and
+   * note area. Repeat headers; render table notes only on the last fragment.
    */
   const spanTable = (b: Block): boolean => {
-    if (cols < 2 || spanMeasure === undefined) return false;
-    // Mixed boxes stay in author order; never enqueue their content as a later float.
-    if(b.editorialGroup!==undefined)return false;
-    if (b.type !== 'table' && !(b.type === 'math' && !vertical)) return false;
-    const narrow = sliceOf(b, 0, Infinity, false, false);
-    const el = m.append(m.frames[fi]!, narrow.html);
-    const f = m.frames[fi]!;
-    let wide: boolean;
-    if (b.type === 'math') wide = !!el && mathOverflow(el, f);
-    else {
-      const t = el?.querySelector('table');
-      wide = !!t && (vertical ? t.offsetHeight > f.clientHeight + 1 : t.offsetWidth > f.clientWidth + 1);
-    }
+    if(cols<2||spanMeasure===undefined||b.editorialGroup!==undefined)return false;
+    if(b.type!=='table'&&!(b.type==='math'&&!vertical))return false;
+    const narrow=sliceOf(b,0,Infinity,false,false);
+    const el=m.append(m.frames[fi]!,narrow.html),f=m.frames[fi]!;
+    const t=el?.querySelector('table');
+    const wide=b.type==='math'?!!el&&mathOverflow(el,f):!!t&&
+      (vertical?t.offsetHeight>f.clientHeight+1:t.offsetWidth>f.clientWidth+1);
     el?.remove();
-    if (!wide) return false;
-    // 跨欄後至少還要留三行正文的地方，否則照常排（會拆開或標示超出版心）
-    const probe = m.append(m.span, spanSlice(b).html);
-    const size = m.blockSize(probe);
-    probe?.remove();
-    if (size > m.bodySize - m.lineH * 3) return false;
-    if (pageEmpty() && !page.span && !spanQueue.length) putSpan(b);
-    else spanQueue.push(b);
+    if(!wide)return false;
+    // Earlier explicitly floating figures are drained before the wide
+    // block; no later body fragment can overtake it.
+    while(deferred.length)nextFrame();
+    if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
+    if(trySpan(spanSlice(b),true))return true;
+    if(b.type!=='table'||!b.rows.length){
+      trySpan(spanSlice(b),true,true);
+      return true;
+    }
+    let from=0;
+    while(from<b.rows.length){
+      let lo=0,hi=b.rows.length-from;
+      while(lo<hi){
+        const mid=Math.ceil((lo+hi)/2);
+        if(trySpan(spanSlice(b,from,from+mid)))lo=mid;
+        else hi=mid-1;
+      }
+      // Avoid leaving a single final row alone if moving a row also fits.
+      if(lo>=3&&b.rows.length-from-lo===1&&trySpan(spanSlice(b,from,from+lo-1)))lo--;
+      const count=Math.max(1,lo);
+      trySpan(spanSlice(b,from,from+count),true,true);
+      from+=count;
+      if(from<b.rows.length)startPage(false);
+    }
     return true;
   };
 
@@ -1079,7 +1098,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
     const image = findImage(images,b.src);
     if (!b.spread || !image || !['psg-maritime','psg-creative-arts'].includes(layout.template) || vertical ||
-        c.kind !== 'body' || c.part || blockNoteIds(b).length || b.tracks || deferred.length || spanQueue.length) return false;
+        c.kind !== 'body' || c.part || blockNoteIds(b).length || b.tracks || deferred.length) return false;
     const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
     const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
     if (!geometry) return false;
@@ -1108,7 +1127,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       warnings.push(`「${c.title}」指定圖像軌道無法套用；保留原正文圖像。`);
       return false;
     };
-    if (!rect || page.kind !== 'body' || spanQueue.length || deferred.length || blockNoteIds(b).length) return fallback();
+    if (!rect || page.kind !== 'body' || deferred.length || blockNoteIds(b).length) return fallback();
     const raw = sliceOf(b, 0, Infinity, false, false);
     const html = `<div class="ip-module-band"><div class="ip-module-figure" data-track-start="${b.tracks.start + 1}" data-track-count="${b.tracks.count}" style="grid-column:${b.tracks.start + 1} / span ${b.tracks.count};--span-image-width:${b.width ?? 100}%">${raw.html}</div></div>`;
     const probe = m.append(m.span, html);
@@ -1126,8 +1145,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const n = blockUnits(b);
     let from = 0;
     let cont = false;
-    let guard = 0;
-    while (from < n && guard++ < 5000) {
+    while (from < n) {
       const whole = sliceOf(b, from, n, cont, false);
       if (tryPlace(whole)) return;
       // Keep a bibliography entry intact when it can fit an ordinary fresh
@@ -1166,10 +1184,39 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
             else hi2 = mid - 1;
           }
           if (lo2 > 0) {
-            k = lo2;
+            k = adjustBreak(b,from,lo2);
+            // 回退的切點也須再次符合禁則；不足一行不強制拉伸。
+            justifyLast = k === lo2;
             // 退回後只剩一行：同樣遵守孤行規則
             if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
           } else justifyLast = false;
+        }
+      }
+      // Widow control for ordinary horizontal paragraphs: measure the tail
+      // in the actual next-width frame (including asymmetric/modular grids).
+      // Do not invent a line count for boxes, notes or opening-to-body changes.
+      if(k>0 && from+k<n && b.type==='para' && !b.role && !b.box &&
+          !vertical && page.kind==='body' && !blockNoteIds(b).length && !deferred.length){
+        const next=m.frames[(fi+1)%cols]!;
+        const tailHeight=(cut:number)=>{
+          const node=m.append(next,sliceOf(b,from+cut,n,true,false).html);
+          const height=m.blockSize(node);
+          node?.remove();
+          return height;
+        };
+        if(tailHeight(k)<m.lineH*1.6){
+          const h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
+          let lo3=0,hi3=k-1;
+          while(lo3<hi3){
+            const mid=Math.ceil((lo3+hi3)/2);
+            if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
+            else hi3=mid-1;
+          }
+          const candidate=lo3>0?adjustBreak(b,from,lo3):0;
+          if(candidate>0 && measureHeight(sliceOf(b,from,from+candidate,cont,false)).height>=m.lineH*1.6 &&
+              tailHeight(candidate)>=m.lineH*1.6){
+            k=candidate;justifyLast=false;
+          }
         }
       }
       // 表格：本頁至少留三列（六列以內的小表不拆），續頁至少兩列，否則整個表移到下一欄
@@ -1179,16 +1226,26 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
       }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
-      if (k > 0) {
-        tryPlace(sliceOf(b, from, from + k, cont, justifyLast), true);
-        from += k;
-        cont = true;
-        nextFrame();
+      // The final fragment can have different justification, notes and box
+      // geometry from the binary-search probe. Never force an ordinary cut.
+      if(k>0 && tryPlace(sliceOf(b,from,from+k,cont,from+k<n,justifyLast))){
+        from+=k;cont=true;
+        if(from<n)nextFrame();
         continue;
       }
-      if (frameEmpty() && pageEmpty()) {
-        tryPlace(whole, true);
-        return;
+      if(frameEmpty()&&pageEmpty()&&!page.span){
+        // A token longer than a whole empty frame may need an emergency
+        // break. Keep all source units; never force the entire remaining
+        // paragraph into a clipped frame or silently discard after a guard.
+        const emergency=Math.max(1,lo);
+        const count=Math.min(n-from,emergency);
+        const part=sliceOf(b,from,from+count,cont,from+count<n,false);
+        if(!tryPlace(part))tryPlace(part,true);
+        if(b.type==='para'&&safeFlowCut(unitChars(b.runs),from,count)!==count)
+          warnings.push(`「${c.title}」第 ${pages.length} 頁有過長詞串；已保留原文並在必要位置續排。`);
+        from+=count;cont=true;
+        if(from<n)nextFrame();
+        continue;
       }
       nextFrame();
     }
@@ -1200,7 +1257,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
     if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
-        blockNoteIds(b).length || deferred.length || spanQueue.length) return false;
+        blockNoteIds(b).length || deferred.length) return false;
     const labels = en ? ['Source','Translation'] : layout.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
     const continued = en ? ' (continued)' : layout.script === 'tc' ? '（續）' : '（续）';
     const makeSide = (runs: Run[], side: number, part: number, exhausted = false) =>
@@ -1235,7 +1292,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
           }
           if(!lo)return;
           count=adjustBreak(block,from,lo);
-          if(!fitsSide(htmlFor(count)))return;
+          if(!count||!fitsSide(htmlFor(count)))return;
         }
         chunks.push(htmlFor(count));
         from+=count;
@@ -1263,7 +1320,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
     // pairs remain in normal splittable reading order rather than clipping.
     const eligible = layout.template === 'psg-comparative' && cols === 2 && !vertical && c.kind === 'body' && !c.part
-      && !blockNoteIds(b).length && !deferred.length && !spanQueue.length;
+      && !blockNoteIds(b).length && !deferred.length;
     if (eligible) {
       const html = '<div class="ip-parallel-band">' + sliceOf(b, 0, Infinity, false, false).html + '</div>';
       const probe = m.append(m.span, html);
@@ -1288,7 +1345,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // Measure a full-width page-top band, avoiding unreadably small SVG text
     // in narrow columns. Preserve all nodes/edges as prose if it cannot fit.
     const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
-    if(!vertical&&c.kind==='body'&&!c.part&&width>=110&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=110&&!blockNoteIds(b).length&&!deferred.length){
       const html=sliceOf(b,0,Infinity,false,false).html;
       const probe=m.append(m.span,html);
       const h=m.blockSize(probe);
@@ -1306,7 +1363,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const placePlate = (b: Extract<Block,{type:'figure'}>) => {
     const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
-    if(!vertical&&c.kind==='body'&&!c.part&&width>=120&&findImage(images,b.src)&&!blockNoteIds(b).length&&!deferred.length&&!spanQueue.length){
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=120&&findImage(images,b.src)&&!blockNoteIds(b).length&&!deferred.length){
       const html=sliceOf(b,0,Infinity,false,false).html;
       const probe=m.append(m.span,html);
       const h=m.blockSize(probe);
@@ -1333,20 +1390,23 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       return;
     }
     if (b.type === 'heading') {
-      const s = sliceOf(b, 0, Infinity, false, false);
+      let s = sliceOf(b, 0, Infinity, false, false);
       const isLast = i === list.length - 1;
-      if (!frameEmpty() && tryPlace(s)) {
-        // 標題後至少要留兩行正文，否則整個標題移到下一欄
-        if (!isLast && m.remaining(fi) < m.lineH * 2.2) {
-          m.frames[fi]!.lastElementChild?.remove();
-          page.frames[fi]!.pop();
+      // Probe before committing: rolling back a committed heading would
+      // leave note numbering, notes and pending continuation leaves behind.
+      if(!frameEmpty()){
+        const probe=measureHeight(s);
+        if(!probe.fits || (!isLast && probe.remaining < m.lineH*2.2)){
           nextFrame();
-          tryPlace(s, true);
+          s=sliceOf(b,0,Infinity,false,false);
         }
-      } else {
-        if (!frameEmpty()) nextFrame();
-        tryPlace(s, true);
       }
+      let placed=tryPlace(s);
+      while(!placed&&(!frameEmpty()||page.span||!pageEmpty())){
+        nextFrame();s=sliceOf(b,0,Infinity,false,false);
+        placed=tryPlace(s);
+      }
+      if(!placed)tryPlace(s,true);
       if (toc && b.level <= 3) headings.push({ level: b.level as 2 | 3, text: runsText(b.runs.filter((r) => !r.fn)), num: b.num ?? '', page: pages.length - 1 });
       return;
     }
@@ -1387,13 +1447,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     place(c.blocks[i]!, i, c.blocks);
     yield;
   }
-  // 章末還沒放的圖
-  let guard = 0;
-  while (deferred.length && guard++ < 200) {
-    nextFrame();
-  }
-  // 章末還沒排的跨欄表
-  while (spanQueue.length && guard++ < 400) startPage(false);
+  // Every deferred figure eventually reaches a fresh frame. Do not silently
+  // drop the remainder at an arbitrary queue length.
+  while(deferred.length)nextFrame();
   if (endnotes && chapterNotes.size) {
     const title = en ? 'Notes' : layout.script === 'tc' ? '註釋' : '注释';
     const tail: Block[] = [
@@ -1406,6 +1462,103 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // that placeholder when the pair is the last content of the chapter.
   const last = pages[pages.length - 1];
   if (last?.kind === 'body' && !last.span && !last.notes.length && !last.aside?.length && last.frames.every(f => !f.length) && (pages[pages.length - 2]?.facing === 'translation' || pages[pages.length - 2]?.spread === 'right')) pages.pop();
+  // Rebalance only the active, ordinary final leaf. Source ranges are
+  // collected at successful placement, not reconstructed from rendered HTML.
+  // Keep headings, notes, explicit breaks, figures and special layouts intact.
+  if(layout.balanceLastColumns && cols===2 && !vertical && c.kind==='body' && !c.part &&
+      last===page && pages[pages.length-1]===page && page.kind==='body' &&
+      !page.span && !page.deco && !page.overflow && !page.facing && !page.spread &&
+      !page.marginNotes && !page.caseRail && !page.noteContinuation &&
+      !page.notes.length && !pendingNotePages.length && !page.aside?.length){
+    const recorded=balanceRanges.get(page)??[];
+    if(recorded.length>0 && recorded.length===page.frames.flat().length){
+      const merged:BalanceRange[]=[];
+      for(const range of recorded){
+        const previous=merged[merged.length-1];
+        if(previous && previous.block===range.block && previous.to===range.from)previous.to=range.to;
+        else merged.push({...range});
+      }
+      const total=merged.reduce((sum,r)=>sum+r.to-r.from,0);
+      const original=page.frames.map(f=>[...f]);
+      const originalHeights=m.frames.map((_,i)=>m.frames[i]!.clientHeight-m.remaining(i));
+      let bestScore=Math.abs(originalHeights[0]!-originalHeights[1]!);
+      let best:string[][]|undefined;
+      const tried=new Map<number,number>();
+      // Map a candidate cut back onto original paragraph units. Preserve
+      // formatting and paragraph indentation, including continuation from
+      // the previous physical page. No arbitrary HTML slicing.
+      const trial=(target:number)=>{
+        let cursor=0;
+        const left:BalanceRange[]=[],right:BalanceRange[]=[];
+        let actual=0;
+        let valid=true;
+        for(const range of merged){
+          const length=range.to-range.from;
+          if(target>=cursor+length){left.push(range);actual+=length;}
+          else if(target<=cursor)right.push(range);
+          else{
+            const count=safeFlowCut(unitChars(range.block.runs),range.from,target-cursor);
+            if(count>0){left.push({...range,to:range.from+count});actual+=count;}
+            right.push({...range,from:range.from+count});
+          }
+          cursor+=length;
+        }
+        if(!left.length||!right.length)return target<total/2?-Infinity:Infinity;
+        const hit=tried.get(actual);if(hit!==undefined)return hit;
+        m.reset('body',2);
+        const html:string[][]=[[],[]];
+        const halves=[left,right];
+        for(let i=0;i<2;i++){
+          for(const range of halves[i]!){
+            const n=blockUnits(range.block);
+            const fragment=sliceOf(range.block,range.from,range.to,range.from>0,range.to<n,false).html;
+            const el=m.append(m.frames[i]!,fragment);
+            if(!el){valid=false;continue;}
+            html[i]!.push(el.outerHTML);
+            const frame=m.frames[i]!;
+            if(el.scrollWidth>el.clientWidth+1 || frame.scrollWidth>frame.clientWidth+1)valid=false;
+          }
+        }
+        const heights=m.frames.map((f,i)=>f.clientHeight-m.remaining(i));
+        const difference=heights[0]!-heights[1]!;
+        tried.set(actual,difference);
+        // Require at least two actual body lines on both sides and, when
+        // cutting within a paragraph, two lines of that paragraph each side.
+        const a=left[left.length-1]!,z=right[0]!;
+        if(a.block===z.block){
+          const first=m.frames[0]!.lastElementChild as HTMLElement|null;
+          const second=m.frames[1]!.firstElementChild as HTMLElement|null;
+          if(m.blockSize(first)<m.lineH*1.6||m.blockSize(second)<m.lineH*1.6)valid=false;
+        }
+        if(valid && m.fits(1) && heights.every(h=>h>=m.lineH*1.6) &&
+            Math.abs(difference)<bestScore-.5){
+          bestScore=Math.abs(difference);best=html;
+        }
+        return difference;
+      };
+      if(total>1 && bestScore>m.lineH){
+        // Bounded measured search, supplemented by paragraph boundaries
+        // near the midpoint. Never stretch type or change page count.
+        let lo=1,hi=total-1;
+        for(let attempt=0;attempt<20&&lo<=hi;attempt++){
+          const mid=Math.floor((lo+hi)/2),diff=trial(mid);
+          if(diff>0)hi=mid-1;else lo=mid+1;
+        }
+        let cursor=0;
+        const boundaries=merged.slice(0,-1).map(r=>{cursor+=r.to-r.from;return cursor;});
+        for(const point of boundaries.sort((a,b)=>Math.abs(a-lo)-Math.abs(b-lo)).slice(0,8))trial(point);
+        if(best && bestScore+ m.lineH*.5 < Math.abs(originalHeights[0]!-originalHeights[1]!))page.frames=best;
+        // Restore the actual chosen page in the measurer, even on fallback.
+        m.reset('body',2);
+        page.frames.forEach((fragments,i)=>{m.frames[i]!.innerHTML=fragments.join('');});
+        if(!m.fits(1)){
+          page.frames=original;
+          m.reset('body',2);
+          original.forEach((fragments,i)=>{m.frames[i]!.innerHTML=fragments.join('');});
+        }
+      }
+    }
+  }
   flushNotePages();
   return { pages, headings, warnings };
 }

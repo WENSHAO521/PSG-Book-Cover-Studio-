@@ -877,6 +877,8 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版心</legend>
         <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
+        {l.columns === 2 && <Toggle label="欄間分隔線" checked={l.columnRule === true} onChange={(v) => set('columnRule', v)} hint="預設關閉；開啟時僅在兩欄皆有內容時顯示，跨欄圖表及空欄不畫線。" />}
+        {l.columns === 2 && !vertical && <Toggle label="章末雙欄平衡" checked={l.balanceLastColumns === true} onChange={(v) => set('balanceLastColumns', v)} hint="預設關閉；僅平衡符合條件的普通正文末頁，保留注釋、圖表、側欄及特殊頁的原排版。" />}
         <div className="field-pair">
           <NumberInput name="layout.marginTop" label="天頭" value={l.marginTop} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginTop', v)} />
           <NumberInput name="layout.marginBottom" label="地腳" value={l.marginBottom} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginBottom', v)} />
@@ -1004,6 +1006,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <>
             <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
             <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+            <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
           </>
         )}
         {multi && (
@@ -1013,6 +1016,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
               <>
                 <TextInput name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} onChange={(v) => setFront('setTocTitle', v)} />
                 <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
+                <Toggle label="總目錄顯示編頁碼" checked={f.setTocPartFolio !== false} onChange={(v) => setFront('setTocPartFolio', v)} hint="獨立於分冊目錄設定，適用於總目錄中的所有冊。" />
                 <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
               </>
             )}

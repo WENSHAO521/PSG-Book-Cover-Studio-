@@ -1,0 +1,35 @@
+import { expect, test, type Page } from '@playwright/test';
+import { newBook } from './helpers';
+
+const routes = [
+  ['info/book', 'info'], ['info/colophon', 'colophon'],
+  ['manuscript/text', 'manuscript'], ['cover/cover', 'cover'],
+  ['layout/design', 'layout'], ['check/overview', 'quality'], ['deliver/all', 'deliver'],
+] as const;
+
+for (const theme of ['light', 'dark'] as const) {
+  test(`工作區視覺驗收取證：${theme}`, async ({ page, browser }, info) => {
+    test.setTimeout(180_000);
+    const baseline = process.env.PSG_COLOPHON_BASELINE;
+    test.skip(!baseline, '只在 PR 的基準伺服器可用時擷取對照證據');
+    const capture = async (p: Page, version: string) => {
+      await p.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+      const id = await newBook(p);
+      await p.goto('/#/');
+      await expect(p.locator('.book-table tbody tr')).toHaveCount(1);
+      const shot = async (name: string) => {
+        await p.evaluate(() => document.fonts.ready.then(() => undefined));
+        await p.screenshot({ path: info.outputPath(`ui-proof-${theme}-${version}-${name}.png`), animations: 'disabled' });
+      };
+      await shot('library');
+      for (const [route, name] of routes) {
+        await p.goto(`/#/p/${id}/${route}`);
+        await expect(p.locator('.topbar-ws')).toBeVisible();
+        await shot(name);
+      }
+    };
+    const ctx = await browser.newContext({ baseURL: baseline!, viewport: { width: 1440, height: 900 } });
+    try { await capture(await ctx.newPage(), 'before'); } finally { await ctx.close(); }
+    await capture(page, 'after');
+  });
+}

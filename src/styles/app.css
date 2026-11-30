@@ -1021,3 +1021,14 @@ select.input { appearance: auto; }
   .cover-bench .check-toggle { display: inline-flex; white-space: normal; }
   .pv-edge-nav .btn { padding-inline: var(--space-2xs); }
 }
+
+/* PSG 2.0：母版資產瀏覽只調整縮圖容器，不改動任何母版。 */
+@media screen {
+  .tpl-results-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs); }
+  .tpl-results-bar .tpl-count { flex: 1 1 12rem; }
+  .tpl-view-switch { display: flex; gap: var(--space-2xs); }
+  .tpl-grid.is-large { grid-template-columns: repeat(auto-fill, minmax(min(100%, 216px), 1fr)); }
+  .tpl-cell .ip-tpl { width: 100%; }
+  .tpl-browser .tpl-cats .chip[aria-pressed="true"] { color: var(--ui-on-selected); background: var(--ui-selected); border-color: var(--ui-selected-border); }
+  .tpl-browser .tpl-cell-meta { overflow-wrap: anywhere; }
+}

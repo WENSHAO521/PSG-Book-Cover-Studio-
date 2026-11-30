@@ -163,6 +163,7 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
   const [columns, setColumns] = useState<'' | '1' | '2'>('');
   const [color, setColor] = useState<'' | ColorMode>('');
   const [compare, setCompare] = useState<string[]>([]);
+  const [large, setLarge] = useState(false);
   const list = useMemo(
     () => filterTemplates(TEMPLATE_REGISTRY, { q, category, columns: columns ? (Number(columns) as 1 | 2) : undefined, color: color || undefined }, favorites, recent),
     [q, category, columns, color, favorites, recent],
@@ -200,17 +201,24 @@ export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: Int
             </button>
           ))}
         </div>
-        <p className="muted tpl-count" aria-live="polite">{list.length} 款{compare.length > 0 ? `・已選 ${compare.length} 款比較（最多 ${COMPARE_MAX} 款）` : '・勾選「比較」可並排看兩三款的規格'}</p>
+        <div className="tpl-results-bar">
+          <p className="muted tpl-count" aria-live="polite">{list.length} 款{compare.length > 0 ? `・已選 ${compare.length} 款比較（最多 ${COMPARE_MAX} 款）` : '・勾選「比較」可並排看兩三款的規格'}</p>
+          <div className="tpl-view-switch" role="group" aria-label="母版預覽尺寸">
+            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={!large} onClick={() => setLarge(false)}>標準</button>
+            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={large} onClick={() => setLarge(true)}>大圖</button>
+          </div>
+          {compare.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCompare([])}>清除比較</button>}
+        </div>
         {list.length === 0 ? (
           <div className="tpl-empty">
             <p>沒有符合條件的模板。</p>
             <button type="button" className="btn btn-quiet btn-sm" onClick={reset}>清除篩選</button>
           </div>
         ) : (
-          <div className="tpl-grid" role="radiogroup" aria-label="版式模板">
+          <div className={`tpl-grid${large ? ' is-large' : ''}`} role="radiogroup" aria-label="版式模板">
             {list.map((t) => (
               <div key={t.id} className="tpl-cell">
-                <TemplateCard id={t.id} script={layout.script} size={size} current={t.id === layout.template} onPick={() => onPick(t.id)} maxH={170} />
+                <TemplateCard id={t.id} script={layout.script} size={size} current={t.id === layout.template} onPick={() => onPick(t.id)} maxH={large ? 260 : 170} />
                 <p className="tpl-cell-meta muted">{String(t.no).padStart(2, '0')}・{t.sub}・{catName(t)}</p>
                 <div className="tpl-cell-actions">
                   <FavButton id={t.id} name={t.name} />

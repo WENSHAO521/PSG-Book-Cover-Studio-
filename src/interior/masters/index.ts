@@ -130,8 +130,11 @@ function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
     ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
     : approved
       ? `<img src="${escAttr(approved.url)}" alt="" data-source-object="${approved.candidate.objectId}" style="width:100%;height:100%;display:block;object-fit:${approved.candidate.fit}">`
-      : renderEditorialArtwork(slot.art) ?? artSVG(slot.art);
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'original'}" style="${style}">${inner}</div>`;
+      : renderEditorialArtwork(slot.art);
+  // New chapter openings must never silently substitute a legacy plate.
+  // Keep a diagnostic slot when an asset is missing; the catalogue audit fails it.
+  if (!inner) return `<div class="psg-art ${slot.cls}" data-art="${slot.art}" data-medium="missing" style="${style}" aria-hidden="true"></div>`;
+  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'missing'}" style="${style}">${inner}</div>`;
 }
 
 export interface OpeningPlacement {
@@ -143,7 +146,23 @@ export interface OpeningPlacement {
   align: 'left' | 'center';
 }
 
-/** 章名在章首頁上的位置；與樣張庫 genericOpening 同一組數字 */
+/** Pure typographic designs are independent of the artwork registry.
+ * Coordinates use the recommended trim and scale with the actual page.
+ * Marks carry no invented manuscript text or data. */
+export const TYPOGRAPHIC_OPENINGS: Readonly<Partial<Record<string, { motif: string; top: number; align: 'left'|'center'; pieces: number }>>> = {
+  'psg-jingshi': { motif:'edict', top:.40, align:'left', pieces:2 },
+  'psg-jingwei': { motif:'module', top:.42, align:'left', pieces:3 },
+  'psg-lixing': { motif:'silence', top:.44, align:'left', pieces:1 },
+  'psg-shuju': { motif:'register', top:.23, align:'left', pieces:4 },
+  'psg-lunzheng': { motif:'argument', top:.34, align:'left', pieces:2 },
+  'psg-collegiate': { motif:'collegiate', top:.27, align:'center', pieces:2 },
+  'psg-english-theory': { motif:'thesis', top:.40, align:'left', pieces:1 },
+  'psg-comparative': { motif:'parallel', top:.22, align:'left', pieces:3 },
+  'psg-fengya': { motif:'stillness', top:.52, align:'center', pieces:1 },
+  'psg-yanxiu': { motif:'workbook', top:.25, align:'left', pieces:3 },
+};
+
+/** Formal opening placement; the production gallery uses the same engine. */
 export function openingPlacement(id: string): OpeningPlacement | undefined {
   const s = SPECS[id];
   const L = openingOf(id);
@@ -153,6 +172,8 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
   const out = s.m.o / W;
   const inn = s.m.i / W;
   const A = L.art ? ARTS[L.art] : undefined;
+  const type = TYPOGRAPHIC_OPENINGS[id];
+  if(type) return {top:type.top,outer:L.kind==='band'||L.kind==='split'?(sz+14)/W:out,inner:inn,align:type.align};
   switch (L.kind) {
     case 'bottom-art':
     case 'english':
@@ -244,6 +265,8 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
       if (A) art(L.art, { left: `calc(50% - ${pct(A.w / 2, W)})`, bottom: pct(22, H), width: pct(A.w, W), height: pct(A.h, H) }, A.w, A.h);
       break;
   }
+  const type=TYPOGRAPHIC_OPENINGS[id];
+  if(type)parts.push(`<div class="psg-type-mark type-${type.motif}" data-composition="${type.motif}">${'<i></i>'.repeat(type.pieces)}</div>`);
   return parts;
 }
 
