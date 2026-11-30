@@ -17,7 +17,7 @@ import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { editorialDesignClass } from './masters/editorialDesigns';
-import { resolveEditorialGrid } from './masters/gridGeometry';
+import { resolveEditorialGrid, resolveModularGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
 // ---------- 字型與頁面變數 ----------
@@ -122,13 +122,26 @@ export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
   });
 }
 
+/** Maritime Studies: twelve actual tracks, 8 + 4 flow spans. */
+export function modularGrid(layout: InteriorLayout, size: PageSize) {
+  const spec = SPECS[layout.template];
+  if (layout.template !== 'psg-maritime' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  return resolveModularGrid({
+    ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
+  }, spec.gutter ?? 6, [8, 4]);
+}
+
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
   const profile = editorialBodyProfile(layout);
   const grid = marginGrid(layout, size);
   const aside = caseGrid(layout, size);
   const asym = asymmetricGrid(layout, size);
+  const modular = modularGrid(layout, size);
   return {
+    ...(modular?.ok ? { '--module-tracks': 'repeat(12,minmax(0,1fr))', '--module-first': '1 / span 8', '--module-second': '9 / span 4', '--module-gap': `${modular.grid.gutterMm}mm`, '--module-rule': `${modular.grid.body[0]!.width + modular.grid.gutterMm / 2}mm` } : {}),
     ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
     ...(aside?.ok && aside.grid.side ? { '--case-width': `${aside.grid.side.rect.width}mm`, '--case-gap': `${aside.grid.gutterMm}mm` } : {}),
     ...(grid?.ok && grid.grid.side ? { '--margin-note-width': `${grid.grid.side.rect.width}mm`, '--margin-note-gap': `${grid.grid.gutterMm}mm` } : {}),
@@ -473,12 +486,14 @@ export class Measurer {
   readonly marginalGrid: ReturnType<typeof marginGrid>;
   readonly caseGrid: ReturnType<typeof caseGrid>;
   readonly asymmetricGrid: ReturnType<typeof asymmetricGrid>;
+  readonly modularGrid: ReturnType<typeof modularGrid>;
 
   constructor(layout: InteriorLayout, size: PageSize) {
     this.sig = JSON.stringify([layout, size]);
     this.marginalGrid = marginGrid(layout, size);
     this.caseGrid = caseGrid(layout, size);
     this.asymmetricGrid = asymmetricGrid(layout, size);
+    this.modularGrid = modularGrid(layout, size);
     this.vertical = isVertical(layout);
     this.host = document.createElement('div');
     this.host.className = 'ip-measure';
@@ -619,6 +634,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const pages: PageData[] = [];
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}) }];
   const warnings = [...c.warnings];
+  if (m.modularGrid && !m.modularGrid.ok) warnings.push(`「${c.title}」十二欄模組空間不足（${m.modularGrid.reason}）；使用等寬雙欄。`);
   if (m.asymmetricGrid && !m.asymmetricGrid.ok) warnings.push(`「${c.title}」不等寬雙欄空間不足（${m.asymmetricGrid.reason}）；使用等寬雙欄。`);
   const hasCases = c.kind === 'body' && !c.part && c.blocks.some((_, i) => !!caseGroup(c.blocks, i));
   if (hasCases && m.caseGrid && !m.caseGrid.ok) warnings.push(`「${c.title}」側欄網格無法套用（${m.caseGrid.reason}）；案例保留正文。`);
@@ -700,7 +716,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     pageNoteOrder = [];
     m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
     fi = 0;
-    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok) {
+    if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok || m.modularGrid?.ok) {
       updateTableMeasure();
       const sp = vertical ? m.span.parentElement!.clientHeight : m.span.parentElement!.clientWidth;
       if (sp > 0) spanMeasure = sp / (tableFontPt(layout.fontSize) * PX_PER_PT);
