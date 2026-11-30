@@ -151,3 +151,79 @@ export function editorialComponentVars(layout: Pick<InteriorLayout,'template'|'d
   const p=layout.direction!=='vertical'?EDITORIAL_COMPONENTS[layout.template]:undefined;
   return p?{'--ec-padding':p.padding+'em','--ec-rhythm':String(p.rhythm),'--ec-record':p.recordShare+'fr','--ec-image':(100-p.recordShare)+'fr'}:{};
 }
+
+/** R6 contents profiles: measured hierarchy, not a second page-number source.
+ * All lengths are relative to the actual body font size. */
+export interface EditorialTocProfile {
+  treatment: 'traditional'|'aligned'|'quiet'|'catalogue'|'chapter-rule'|'section-rule';
+  font: 'head'|'body'|'sans'|'kai';
+  leading: number;
+  indent: number;
+  chapterGap: number;
+  partGap: number;
+  folioWidth: number;
+  leader: 'dotted'|'solid'|'dashed';
+  number: 'natural'|'aligned';
+}
+type TocRow = [string,EditorialTocProfile['treatment'],EditorialTocProfile['font'],number,number,number,number,number,EditorialTocProfile['leader'],EditorialTocProfile['number']];
+const tocRows: TocRow[] = [
+  ['wenheng','traditional','head',1.85,1.8,.55,1.05,2.6,'dotted','natural'],
+  ['yunzhang','traditional','head',1.95,2,.65,1.2,2.6,'solid','natural'],
+  ['shuyuan','chapter-rule','body',1.7,1.5,.45,.9,2.8,'dotted','aligned'],
+  ['jinshi','aligned','sans',1.5,1.15,.3,.7,3,'solid','aligned'],
+  ['jingshi','chapter-rule','sans',1.65,1.5,.55,1.1,3,'dotted','aligned'],
+  ['gezhi','aligned','head',1.75,1.65,.5,.95,2.8,'dashed','aligned'],
+  ['boya-research','traditional','body',1.9,1.8,.6,1.1,2.6,'dotted','natural'],
+  ['xueyuan','traditional','head',1.8,2,.45,1,3,'dotted','aligned'],
+  ['jingwei','aligned','sans',1.55,1.3,.4,.85,3.2,'solid','aligned'],
+  ['lixing','quiet','sans',1.9,1.4,.65,1.2,2.6,'dotted','natural'],
+  ['shuju','aligned','sans',1.45,1.1,.3,.75,3.4,'dotted','aligned'],
+  ['guancha','chapter-rule','sans',1.6,1.4,.55,1,3.1,'solid','aligned'],
+  ['lunzheng','chapter-rule','head',1.75,1.5,.6,1.05,2.8,'dashed','aligned'],
+  ['celue','section-rule','sans',1.7,1.4,.65,1.15,3.2,'solid','aligned'],
+  ['pinggu','aligned','sans',1.55,1.2,.35,.8,3.3,'dashed','aligned'],
+  ['moxing','aligned','sans',1.5,1.3,.3,.8,3.1,'dotted','aligned'],
+  ['qingxu','quiet','body',2.1,1.7,.8,1.4,2.5,'dotted','natural'],
+  ['modian','quiet','kai',2,1.8,.75,1.3,2.5,'solid','natural'],
+  ['yaji','quiet','kai',2.15,1.6,.85,1.45,2.4,'dotted','natural'],
+  ['cangshu','catalogue','head',1.75,1.7,.6,1.1,3,'solid','aligned'],
+  ['fengwu','traditional','body',1.85,1.6,.55,1.05,2.7,'dashed','natural'],
+  ['boya-humanities','quiet','body',1.95,1.5,.65,1.15,2.6,'dotted','natural'],
+  ['shiyi','quiet','kai',2.2,1.7,.85,1.5,2.4,'dashed','natural'],
+  ['shilun','chapter-rule','head',1.75,1.8,.55,1.15,3,'dotted','aligned'],
+  ['collegiate','traditional','head',1.85,1.65,.6,1.1,2.7,'dotted','natural'],
+  ['english-humanities','traditional','body',1.95,1.55,.7,1.25,2.7,'dotted','natural'],
+  ['english-theory','aligned','body',1.55,1.4,.4,.85,2.8,'dotted','aligned'],
+  ['modern-academic','chapter-rule','sans',1.65,1.35,.5,1,3.2,'solid','aligned'],
+  ['comparative','section-rule','head',1.8,1.55,.6,1.15,3,'dashed','aligned'],
+  ['global-studies','chapter-rule','sans',1.7,1.45,.55,1.1,3.1,'dotted','aligned'],
+  ['interdisciplinary','aligned','sans',1.65,1.25,.45,.95,3.2,'dashed','aligned'],
+  ['international','traditional','body',1.6,1.45,.4,.9,2.9,'dotted','natural'],
+  ['hexu','quiet','head',1.95,1.7,.7,1.25,2.6,'solid','natural'],
+  ['dongya','traditional','head',1.85,1.9,.6,1.15,2.8,'solid','aligned'],
+  ['fengya','quiet','body',2.05,1.35,.75,1.3,2.4,'dotted','natural'],
+  ['chosonhak','traditional','head',1.8,1.7,.55,1.1,2.9,'dashed','aligned'],
+  ['yanxiu','section-rule','sans',1.8,1.45,.7,1.25,3.1,'solid','aligned'],
+  ['keji','aligned','sans',1.5,1.2,.35,.8,3.3,'solid','aligned'],
+  ['shengtai','chapter-rule','sans',1.75,1.4,.55,1.05,3,'dotted','aligned'],
+  ['zonghe','section-rule','sans',1.7,1.5,.65,1.2,3,'dashed','aligned'],
+  ['ink-landscape','quiet','kai',2.2,1.8,.9,1.5,2.5,'solid','natural'],
+  ['huizhou','catalogue','head',1.8,1.6,.65,1.2,2.9,'dotted','aligned'],
+  ['dunhuang','catalogue','head',1.95,1.7,.8,1.35,3,'solid','natural'],
+  ['maritime','aligned','body',1.65,1.3,.45,.95,3,'dashed','aligned'],
+  ['cosmic','aligned','sans',1.55,1.25,.35,.85,3.4,'solid','aligned'],
+  ['urban','chapter-rule','sans',1.65,1.35,.55,1.05,3.3,'dashed','aligned'],
+  ['creative-arts','catalogue','sans',1.9,1.4,.8,1.4,3.2,'solid','natural'],
+  ['natural-sciences','catalogue','body',1.7,1.5,.5,1,3.1,'dotted','aligned'],
+];
+export const EDITORIAL_TOCS: Readonly<Partial<Record<string,EditorialTocProfile>>> = Object.fromEntries(
+  tocRows.map(([id,treatment,font,leading,indent,chapterGap,partGap,folioWidth,leader,number])=>['psg-'+id,{treatment,font,leading,indent,chapterGap,partGap,folioWidth,leader,number}]),
+);
+export function editorialTocClass(layout: Pick<InteriorLayout,'template'|'direction'>): string {
+  const p=layout.direction!=='vertical'?EDITORIAL_TOCS[layout.template]:undefined;
+  return p?'psg-toc-r6 et-'+p.treatment+' et-num-'+p.number:'';
+}
+export function editorialTocVars(layout: Pick<InteriorLayout,'template'|'direction'>): Record<string,string> {
+  const p=layout.direction!=='vertical'?EDITORIAL_TOCS[layout.template]:undefined;
+  return p?{'--et-font':'var(--f-'+p.font+')','--et-leading':String(p.leading),'--et-indent':p.indent+'em','--et-chapter-gap':p.chapterGap+'em','--et-part-gap':p.partGap+'em','--et-folio-width':p.folioWidth+'em','--et-leader':p.leader}:{};
+}
