@@ -4,15 +4,16 @@ import { remapChapterVolumes } from '../core/interior';
 import { seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
-import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
+import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
-import { coverTemplateDef, isEngineTemplate, PICKABLE } from '../template/coverTemplates';
+import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
+import { CoverMasterPicker } from './CoverStyleCenter';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
-import { TemplateGallery, VolumeMarkPicker } from './Thumbs';
+import { VolumeMarkPicker } from './Thumbs';
 import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
 import type { SectionId } from './route';
 import { useEditor } from './store';
@@ -444,8 +445,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
   return (
     <>
       <Group title="封面模板">
-        <p className="note">共 {PICKABLE.length} 款母版，依書系分組，文字與開本不變。換母版會一併換上它的預設配色，可隨時復原。</p>
-        <TemplateGallery book={book} value={style.template} height={112}
+        <CoverMasterPicker book={book} books={project.volumes.map((_, i) => bookOf(project, i))} value={style.template}
           onPick={(id) => edit('style.template', (p) => { const d = coverTemplateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
       </Group>
       <Group title="配色">

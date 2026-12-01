@@ -5,12 +5,12 @@ test('配色連續更新後封面、預設模板、儲存及復原一致', async
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
   const color = page.locator('input[type="color"]').first();
-  const gallery = page.getByRole('radiogroup', { name: '封面模板' });
-  const thumb = gallery.locator('.psg-jacket').first();
+  // 常用母版的縮圖保留母版預設配色，不跟著書稿改色
+  const thumb = page.getByRole('radiogroup', { name: '常用的封面母版' }).locator('.cm-flat').first();
   const canvas = page.locator('#canvas-jacket .psg-jacket');
   await expect(color).toBeVisible();
   const original = await color.inputValue();
-  const palette = await thumb.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim());
+  const palette = await thumb.evaluate(el => getComputedStyle(el).backgroundColor);
   const final = original === '#25476a' ? '#365879' : '#25476a';
   const result = await color.evaluate(async (el, finalColor) => {
     const input = el as HTMLInputElement;
@@ -30,7 +30,7 @@ test('配色連續更新後封面、預設模板、儲存及復原一致', async
   await info.attach('palette-frame-timing.json', { body: JSON.stringify(result), contentType: 'application/json' });
   await expect(color).toHaveValue(final);
   await expect.poll(() => canvas.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(final);
-  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(palette);
+  await expect.poll(() => thumb.evaluate(el => getComputedStyle(el).backgroundColor)).toBe(palette);
   await expect(page.getByRole('status').filter({ hasText: '已儲存' })).toBeVisible();
   await page.getByRole('button', { name: '復原', exact: true }).click();
   await expect(color).toHaveValue(original);

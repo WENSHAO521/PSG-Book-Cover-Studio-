@@ -5,7 +5,8 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  const gallery = page.getByRole('radiogroup', { name: '封面模板' });
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  const gallery = page.getByRole('dialog', { name: '封面母版' }).getByRole('radiogroup', { name: '封面母版' });
   await expect(gallery.locator('.gallery-item')).toHaveCount(50);
   await expect(gallery.locator('.gallery-item[aria-checked="true"]')).toHaveAttribute('data-template', 'classic');
   await expect(gallery.locator('.gallery-item[data-template="grid"]')).toHaveCount(0);
@@ -24,18 +25,59 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-shanhe"]')).toBeVisible({ timeout: 15_000 });
 
   // 換回文衡，畫布回到原有版面
-  await page.getByRole('radiogroup', { name: '封面模板' }).locator('.gallery-item[data-template="classic"]').click();
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
   await expect(page.locator('#canvas-jacket .psg-jacket.tpl-classic')).toBeVisible();
 });
 
 test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('radiogroup', { name: '封面模板' }).locator('.gallery-item[data-template="pcm-xingtu"]').click();
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-xingtu"]').click();
   const front = page.locator('#canvas-jacket .cm-flat [data-panel="front"]');
   await expect(front).toContainText('中国发展战略');
   await page.goto(`/#/p/${id}/cover/cover`);
   const field = page.locator('input[name="titleLine1"]');
   await field.fill('測試新書名');
   await expect(page.locator('#canvas-jacket .cm-flat [data-panel="front"]')).toContainText('測試新書名');
+});
+
+test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與比較', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  const dlg = page.getByRole('dialog', { name: '封面母版' });
+  const cells = dlg.locator('.tpl-cell');
+  await expect(cells).toHaveCount(50);
+  await dlg.locator('.tpl-cats').getByRole('button', { name: /^科技現代/ }).click();
+  await expect(cells).toHaveCount(7);
+  await dlg.locator('.tpl-cats').getByRole('button', { name: /^全部/ }).click();
+  await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('山水');
+  await expect(dlg.locator('.gallery-item[data-template="pcm-shanhe"]')).toBeVisible();
+  await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('');
+  await dlg.getByLabel('色調').selectOption('dark');
+  const dark = await cells.count();
+  expect(dark).toBeGreaterThan(3);
+  expect(dark).toBeLessThan(15);
+  await dlg.getByLabel('色調').selectOption('');
+  await dlg.getByRole('button', { name: '收藏星圖' }).click();
+  await dlg.locator('.tpl-cats').getByRole('button', { name: /^收藏/ }).click();
+  await expect(cells).toHaveCount(1);
+  await dlg.locator('.tpl-cats').getByRole('button', { name: /^全部/ }).click();
+  await dlg.getByRole('button', { name: '展開', exact: true }).click();
+  await expect(dlg.locator('.cover-grid.view-spread')).toBeVisible();
+  await dlg.getByRole('button', { name: '套書', exact: true }).click();
+  await expect(dlg.locator('.cover-grid .bookshelf').first()).toBeVisible();
+  await expect(dlg.locator('.cover-grid .bookshelf').first().locator('.spine-thumb')).toHaveCount(3);
+  await dlg.getByLabel('黑白預覽').check();
+  await expect(dlg.locator('.cover-grid.is-bw')).toBeVisible();
+  await dlg.getByRole('checkbox', { name: '比較山河' }).check();
+  await dlg.getByRole('checkbox', { name: '比較遠見' }).check();
+  await expect(dlg.locator('.tpl-compare-table thead th')).toHaveCount(3);
+  await dlg.getByRole('button', { name: '套用遠見' }).click();
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-yuanjian"]')).toBeVisible();
+  // 收藏出現在側欄；最近使用不列目前的母版
+  await expect(page.getByRole('radiogroup', { name: '收藏的封面母版' }).locator('.gallery-item[data-template="pcm-xingtu"]')).toBeVisible();
 });

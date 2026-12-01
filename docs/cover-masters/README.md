@@ -13,5 +13,6 @@
 | [samples.md](samples.md) | Cover-03 HTML 美術樣張庫（`/cover-masters/`）：50 款母版、10 種檢視、館藏圖像登記 | 美術審閱通過（2026-12-01） |
 | [data-model.md](data-model.md) | Cover-04 母版資料模型：型別、註冊表、版本、素材登記、舊 ID 映射 | 完成 |
 | [engine.md](engine.md) | Cover-05 渲染引擎：幾何、字級適配、安全區、書稿文字；文衡改由引擎渲染 | 完成，待審閱 |
+| [style-center.md](style-center.md) | Cover-07 封面樣式中心：分類、篩選、搜尋、收藏、四種預覽、黑白、比較 | 完成，待審閱 |
 | [editor.md](editor.md) | Cover-06 正式接入：49 款新母版進入編輯器、選擇器、樣式面板、輸出；文衡小開本自動調整 | 完成，待審閱 |
 | compatibility.md、print-requirements.md | 相容性與印刷要求 | 待辦 |
