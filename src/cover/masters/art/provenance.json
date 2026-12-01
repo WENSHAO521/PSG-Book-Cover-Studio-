@@ -929,6 +929,16 @@
     ],
     "effectivePpiFromOriginal": 670,
     "printReady": true
+   },
+   {
+    "master": "pcm-tongdao",
+    "use": "封底細部橫條（放大 210%）",
+    "placedMm": [
+     307,
+     214
+    ],
+    "effectivePpiFromOriginal": 319,
+    "printReady": true
    }
   ],
   "visuallyReviewed": false

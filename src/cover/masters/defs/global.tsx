@@ -295,12 +295,25 @@ export const tongdao: MasterDef = {
   refs: ['W04', 'D04', 'W15'], art: ['met-716834'],
   htmlBase: (c) => {
     const { m, iw, py, ph } = athensBox(c);
-    const fx = c.g.x.front;
-    return <B x={fx + m - 0.2} y={py - 0.2} w={iw + 0.4} h={ph + 0.4} style={{ border: `0.2mm solid ${c.p.ink}` }} />;
+    const { x, S, H, b } = c.g;
+    const sy = m + H * 0.24 + 4;
+    return (
+      <>
+        <B x={x.spine} y={-b} w={S} h={H + 2 * b} style={{ background: c.p.ink }} />
+        <B x={x.front + m - 0.2} y={py - 0.2} w={iw + 0.4} h={ph + 0.4} style={{ border: `0.2mm solid ${c.p.ink}` }} />
+        <B x={x.back + m - 0.2} y={sy - 0.2} w={iw + 0.4} h={26.4} style={{ border: `0.2mm solid ${c.p.ink}` }} />
+      </>
+    );
   },
   htmlDeco: (c) => {
     const { m, iw, py, ph } = athensBox(c);
-    return <Plate src={img(ATHENS)} x={c.g.x.front + m} y={py} w={iw} h={ph} style={{ mixBlendMode: 'multiply' }} />;
+    const sy = m + c.g.H * 0.24 + 4;
+    return (
+      <>
+        <Plate src={img(ATHENS)} x={c.g.x.front + m} y={py} w={iw} h={ph} style={{ mixBlendMode: 'multiply' }} />
+        <Plate src={img(ATHENS)} x={c.g.x.back + m} y={sy} w={iw} h={26} pos="50% 58%" style={{ mixBlendMode: 'multiply', backgroundSize: '210% auto' }} />
+      </>
+    );
   },
   front: (c) => {
     const { H } = c.g;
@@ -319,22 +332,26 @@ export const tongdao: MasterDef = {
       </>
     );
   },
-  back: (c) => (
-    <>
-      <B x={12} y={12} w={c.g.W - 24} h={40} style={{ background: c.p.accent }} />
-      <Fit x={17} y={16} w={c.g.W - 34} h={32} max={12} min={7} lines={4} weight={600} color={c.p.ink} lh={1.45}>「{c.t.quote}」</Fit>
-      <B x={12} y={56} w={c.g.W - 24} h={c.g.H - 120} style={{ border: `0.35mm solid ${c.p.ink}` }} />
-      <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: 62, font: 'sans', size: 7.6, logo: false }} />
-    </>
-  ),
-  spine: (c) => {
-    const initials = c.t.authors.map((a) => (/[A-Za-z]/.test(a) ? a.split(/\s+/).map((p) => p[0]).join('') : [...a][0]!));
+  back: (c) => {
+    const { m, iw } = athensBox(c);
+    const bh = c.g.H * 0.24;
     return (
       <>
-        <StdSpine c={c} o={{ font: 'sans', weight: 700, bottom: c.g.H * 0.55, authors: false }} />
-        {initials.map((s, i) => (
-          <Txt key={i} x={(c.g.S - 10) / 2} y={c.g.H * 0.58 + i * 11} w={10} h={10} size={8} font="sans" weight={700} align="center" color={c.p.ink} style={{ border: `0.3mm solid ${c.p.ink}`, lineHeight: '10mm', fontSize: s.length > 1 ? '6pt' : '8pt' }}>{s}</Txt>
-        ))}
+        <B x={m} y={m} w={iw} h={bh} style={{ background: c.p.ink }} />
+        <B x={m} y={m + bh - 1.6} w={iw} h={1.6} style={{ background: c.p.accent }} />
+        <Fit x={m + 7} y={m + 7} w={iw - 14} h={bh - 15} max={16} min={7} lines={5} weight={600} color="#f4f1ea" lh={1.5}>「{c.t.quote}」</Fit>
+        <StdBack c={c} o={{ x: m, w: iw, y: m + bh + 4 + 26 + 8, font: 'sans', size: 7.6, logo: false }} />
+        <Logo x={m} y={c.g.H - m - 7} s={7} color={c.p.ink} />
+        <Txt x={m + 9} y={c.g.H - m - 6.4} size={7} font="sans" color={c.p.ink}>{c.t.publisher}</Txt>
+      </>
+    );
+  },
+  spine: (c) => {
+    const { S, H } = c.g;
+    return (
+      <>
+        <B x={(S - 6) / 2} y={12} w={6} h={1.6} style={{ background: c.p.accent }} />
+        <StdSpine c={c} o={{ font: 'sans', weight: 700, color: '#f4f1ea', top: 20, bottom: H * 0.62, logoColor: '#f4f1ea', red: false, volY: H * 0.66, volColor: c.p.accent, authors: true }} />
       </>
     );
   },
