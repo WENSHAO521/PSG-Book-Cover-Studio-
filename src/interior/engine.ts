@@ -1033,7 +1033,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const group=boxGroups.get(b);
     if(group){
       const previous=lastBoxPage.get(group.id);
-      if(previous&&previous!==page&&!(b.type==='para'&&b.box?.first&&from===0&&!cont)){
+      // 規劃原文是照錄的原文，左線延續到下一頁就看得出接續，不加「（續）」標題
+      if(previous&&previous!==page&&!(b.type==='para'&&b.box?.first&&from===0&&!cont)&&!(b.type==='para'&&b.box?.kind==='plan-text')){
         const suffix=en?' (continued)':layout.script==='tc'?'（續）':'（续）';
         const heading=group.label+(group.title?' · '+group.title:'')+suffix;
         // Insert in the fragment itself, so probes and committed markup
