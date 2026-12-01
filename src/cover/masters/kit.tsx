@@ -597,8 +597,8 @@ export function codeBox(scale = 0.8) {
 }
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, scale, field }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string }) {
-  const el = useElem(field);
+function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean }) {
+  const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);
   if (!mods) return null;
@@ -646,7 +646,7 @@ export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', col
       {codes.map((c, i) => {
         const k = codes.length - 1 - i;
         const cx = grow === 'left' ? x - k * step : x + i * step;
-        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} />;
+        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} />;
       })}
       {prices.length > 0 && (
         <Txt field="price" hide={hide} x={lastX} y={y + h + 1} w={w} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>

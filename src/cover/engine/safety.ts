@@ -28,7 +28,7 @@ export interface SafetyIssue {
   edited?: boolean;
 }
 
-const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-barcode, .cm-logo):not([data-deco] *, [data-deco])';
+const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-barcode, .cm-logo):not([data-deco] *, [data-deco])';
 
 /** 書殼面板靠書槽一側要多讓出書槽寬。 */
 function insets(panel: HTMLElement, m: SafeMargins) {
@@ -93,7 +93,7 @@ export function checkInk(flat: HTMLElement, maxPt = 9): InkIssue[] {
   if (!view) return out;
   for (const panel of flat.querySelectorAll<HTMLElement>('.cm-panel')) {
     const seen = new Set<string>();
-    for (const el of panel.querySelectorAll<HTMLElement>(':is(.cm-fit-in, .cm-txt, .cm-blurb), :is(.cm-fit-in, .cm-txt, .cm-blurb) *')) {
+    for (const el of panel.querySelectorAll<HTMLElement>(':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para), :is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para) *')) {
       if (el.closest('[data-hidden]') || el.closest('[data-deco]')) continue;
       const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
       if (!own) continue;

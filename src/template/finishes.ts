@@ -34,10 +34,13 @@ export const FINISH_TARGETS: { id: FinishTarget; label: string; selector: string
   { id: 'spinePress', label: '書脊出版社標誌', selector: '.spine .spine-press', engine: '[data-panel="spine"] .cm-logo, [data-el="spine.publisher"]', engineLabel: '書脊出版社標誌與社名' },
 ];
 
+/** 元素的疊印副本（data-ghost-of，例如金石書名的反白半截）跟原元素上同一塊版。 */
+const withGhosts = (sel: string) => sel.replace(/\[data-el="([^"]+)"\]/g, (m, k: string) => `${m}, [data-ghost-of="${k}"]`);
+
 /** 這款模板可加工的元素（新母版用 engine 選擇器）。 */
 export function finishTargets(template: string): { id: FinishTarget; label: string; selector: string }[] {
   if (!isEngineTemplate(template)) return FINISH_TARGETS;
-  return FINISH_TARGETS.filter((t) => t.engine).map((t) => ({ id: t.id, label: t.engineLabel ?? t.label, selector: t.engine! }));
+  return FINISH_TARGETS.filter((t) => t.engine).map((t) => ({ id: t.id, label: t.engineLabel ?? t.label, selector: withGhosts(t.engine!) }));
 }
 
 export type Plate = FinishProcess | 'dieline';

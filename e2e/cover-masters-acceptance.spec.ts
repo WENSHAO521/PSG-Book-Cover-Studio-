@@ -67,3 +67,32 @@ test('49 款新母版：換母版尺寸與書稿不變，元素可選取、調�
   await expect(page.locator(`#canvas-jacket .cm-flat[data-master="${ids.at(-1)}"]`)).toBeVisible({ timeout: 15_000 });
   await expect(page.locator('#canvas-jacket [data-el="front.title1"]').first()).toHaveAttribute('style', /translate:\s*5mm/);
 });
+
+test('專業編輯：在畫布上直接點選館藏圖像，整層圖層只給位置與透明度', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-moyun"]').click();
+  await page.keyboard.press('Escape');
+  await page.getByRole('group', { name: '專業編輯' }).getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const img = page.locator('#canvas-jacket [data-el="art.main"]').first();
+  await img.evaluate((g) => g.querySelector('image')?.scrollIntoView({ block: 'center', inline: 'center' }));
+  // 找一個沒被文字蓋住、命中圖像的點
+  const pt = await img.evaluate((g) => {
+    const r = g.getBoundingClientRect();
+    for (let fy = 0.2; fy < 0.95; fy += 0.1) for (let fx = 0.2; fx < 0.95; fx += 0.1) {
+      const x = r.left + r.width * fx, y = r.top + r.height * fy;
+      if (document.elementFromPoint(x, y)?.closest('[data-el]') === g) return { x, y };
+    }
+    return null;
+  });
+  expect(pt).not.toBeNull();
+  await page.mouse.click(pt!.x, pt!.y);
+  await expect(page.locator('.pro-inspector')).toHaveAttribute('aria-label', /主圖/);
+  await expect(page.getByLabel('選擇替換圖片')).toBeVisible();
+  // 整層圖層（裝飾層）從圖層清單選取：沒有替換與裁切
+  await page.locator('.pro-layers').getByRole('button', { name: /^圖像・母版插畫|母版插畫/ }).first().click();
+  await expect(page.locator('.pro-inspector')).toHaveAttribute('aria-label', /母版插畫/);
+  await expect(page.getByLabel('選擇替換圖片')).toHaveCount(0);
+});

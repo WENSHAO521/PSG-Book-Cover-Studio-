@@ -20,6 +20,8 @@ interface CanvasElem {
   defHidden: boolean;
   /** 對應的書稿欄位（編輯文字內容時跳過去） */
   field?: string;
+  /** 整層的結構層或裝飾層：只能調位置、透明度與顯示，不能替換或裁切 */
+  layer?: boolean;
 }
 
 const PANEL_SORT = [...PANEL_ORDER, 'art'];
@@ -32,7 +34,7 @@ function useCanvasElements(dep: unknown): CanvasElem[] {
       const m = new Map<string, CanvasElem>();
       for (const e of document.querySelectorAll<HTMLElement | SVGElement>('#canvas-jacket [data-el]')) {
         const key = e.dataset.el!;
-        if (!m.has(key)) m.set(key, { key, defHidden: e.hasAttribute('data-default-hidden'), field: e.dataset.field });
+        if (!m.has(key)) m.set(key, { key, defHidden: e.hasAttribute('data-default-hidden'), field: e.dataset.field, layer: e.hasAttribute('data-layer') });
       }
       const next = [...m.values()].sort((a, b) => PANEL_SORT.indexOf(a.key.split('.')[0]!) - PANEL_SORT.indexOf(b.key.split('.')[0]!));
       setList((prev) => (prev.map((x) => x.key + x.defHidden).join('|') === next.map((x) => x.key + x.defHidden).join('|') ? prev : next));
@@ -99,6 +101,8 @@ export function CoverProEditor({ project }: { project: Project }) {
   const cur = element ? edits[element] ?? {} : null;
   const curEl = elems.find((x) => x.key === element);
   const art = !!element && isArtKey(element);
+  // 替換、裁切、縮放與上下層只對單張圖像（Pic、Plate）有效，整層圖層沒有這些操作
+  const pic = art && !curEl?.layer;
   return (
     <fieldset className="group pro-editor">
       <legend className="group-title">專業編輯</legend>
@@ -169,7 +173,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                 </label>
               </>
             )}
-            {art && (
+            {pic && (
               <>
                 <NumberInput name="coverEdit.scale" label="圖框大小" unit="%" value={cur.scale ?? 100} min={EDIT_LIMITS.scale.min} max={EDIT_LIMITS.scale.max} step={5} onChange={(v) => setEdit(element, { scale: v }, 'scale')} />
                 <NumberInput name="coverEdit.zoom" label="裁切放大" unit="%" value={cur.zoom ?? 100} min={EDIT_LIMITS.zoom.min} max={EDIT_LIMITS.zoom.max} step={5} onChange={(v) => setEdit(element, { zoom: v }, 'zoom')} />
@@ -200,7 +204,7 @@ export function CoverProEditor({ project }: { project: Project }) {
             )}
           </div>
           {imgErr && <p className="note" role="alert">{imgErr}</p>}
-          {cur.src && <p className="note">替換為「{cur.src.name ?? '自選圖片'}」（{cur.src.w}×{cur.src.h} px）。請確認圖片授權，並在印前檢查看解析度。</p>}
+          {pic && cur.src && <p className="note">替換為「{cur.src.name ?? '自選圖片'}」（{cur.src.w}×{cur.src.h} px）。請確認圖片授權，並在印前檢查看解析度。</p>}
           <div className="pro-actions">
             {!art && curEl?.field && (
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => dispatchEvent(new CustomEvent('cover:pick-field', { detail: curEl.field }))}>編輯文字內容</button>
