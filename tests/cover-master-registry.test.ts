@@ -23,7 +23,7 @@ describe('Cover-04 封面母版註冊表', () => {
     for (const m of COVER_MASTERS) {
       expect(m.version, m.id).toMatch(SEMVER);
       expect(COVER_SERIES.some((s) => s.id === m.series), m.id).toBe(true);
-      if (m.renderer === 'jacket') expect(TEMPLATES.some((t) => t.id === m.templateId), m.id).toBe(true);
+      if (m.renderer === 'jacket' || m.id === 'pcm-wenheng') expect(TEMPLATES.some((t) => t.id === m.templateId), m.id).toBe(true);
       else expect(m.templateId, m.id).toBeUndefined();
     }
   });
@@ -41,9 +41,9 @@ describe('Cover-04 封面母版註冊表', () => {
     }
   });
 
-  it('文衡是唯一可選的母版，沿用 Jacket 渲染並存 classic', () => {
+  it('文衡是唯一可選的母版，由引擎渲染並存 classic', () => {
     expect(selectableMasters()).toEqual([WENHENG]);
-    expect(WENHENG).toMatchObject({ id: 'pcm-wenheng', no: 1, renderer: 'jacket', templateId: 'classic', status: 'active' });
+    expect(WENHENG).toMatchObject({ id: 'pcm-wenheng', no: 1, renderer: 'engine', templateId: 'classic', status: 'active' });
     const pal = TEMPLATES.find((t) => t.id === 'classic')!.palette;
     expect(WENHENG.swatch).toEqual({ paper: pal.paper.toLowerCase(), ink: pal.ink.toLowerCase(), accent: pal.accent.toLowerCase(), mute: pal.band.toLowerCase() });
   });

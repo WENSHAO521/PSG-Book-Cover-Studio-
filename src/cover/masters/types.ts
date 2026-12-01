@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Book } from '../../core/types';
 
 /** 母版排版用的書稿文字；正式書稿由 src/cover/engine/text.ts 的 coverTextFromBook 轉換。 */
 export interface CoverText {
@@ -62,6 +63,8 @@ export interface Ctx {
   vols: number;
   /** 圖像 id 前綴，避免同頁多份樣張的 SVG id 衝突 */
   uid: string;
+  /** 完整書稿（正式渲染時才有）；需要書稿全部欄位的母版（文衡）從這裡取 */
+  book?: Book;
 }
 
 export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
@@ -85,6 +88,11 @@ export interface MasterDef {
   htmlBase?(c: Ctx): ReactNode;
   /** HTML 裝飾層：無裝飾模式下隱藏 */
   htmlDeco?(c: Ctx): ReactNode;
+  /**
+   * 整張展開面由 htmlBase 一層畫完（文衡沿用原有版面結構與樣式）。
+   * 此時五個面板只留空框，供安全區檢查量測。
+   */
+  whole?: boolean;
   front(c: Ctx): ReactNode;
   back?(c: Ctx): ReactNode;
   spine?(c: Ctx): ReactNode;

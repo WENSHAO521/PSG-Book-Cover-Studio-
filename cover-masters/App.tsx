@@ -329,7 +329,7 @@ function Detail({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
       <header className="dh">
         <h2>{num(def)} {def.zh} <em>{def.en}</em></h2>
         <p>
-          <code>{def.id}</code>{def.id === 'pcm-wenheng' && '（相容舊 ID classic，由正式 Jacket 元件與 jacket.css 渲染）'} · {SERIES.find((x) => x.id === def.series)!.zh}系列
+          <code>{def.id}</code>{def.id === 'pcm-wenheng' && '（相容舊 ID classic；由母版引擎渲染，版面沿用原有結構與 jacket.css，外觀不變）'} · {SERIES.find((x) => x.id === def.series)!.zh}系列
           {def.refs.length > 0 && <> · 參考案例 {def.refs.join('、')}</>}
         </p>
       </header>

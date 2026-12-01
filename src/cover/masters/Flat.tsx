@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import type { Book } from '../../core/types';
 import { designScale, geoFromSpec, sampleSpec } from '../engine/geometry';
 import { ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine } from './kit';
 import type { Ctx, CoverText, Geo, MasterDef, Part } from './types';
@@ -11,8 +12,8 @@ export function geo(part: Part, W = 170, H = 240, S = 28, F = 80): Geo {
   return geoFromSpec(sampleSpec(part, W, H, S, F), part);
 }
 
-export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean; vol?: number; vols?: number; uid: string }): Ctx {
-  return { g, t, p: def.pal, noArt: !!o.noArt, vol: o.vol ?? 0, vols: o.vols ?? 1, uid: o.uid };
+export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean; vol?: number; vols?: number; uid: string; book?: Book }): Ctx {
+  return { g, t, p: def.pal, noArt: !!o.noArt, vol: o.vol ?? 0, vols: o.vols ?? 1, uid: o.uid, ...(o.book ? { book: o.book } : {}) };
 }
 
 /** 一張完整展開面：結構層、圖像層（SVG，毫米座標）＋五個版面的真實文字。 */
@@ -28,16 +29,16 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     return (side === 'l' && key === first) || (side === 'r' && key === last) ? 'trim' : 'fold';
   };
   const panel = (key: string, x: number, w: number, node: ReactNode) =>
-    w > 0 ? (
+ w > 0 ? (
       <div className="cm-panel" data-panel={key} data-w={w} data-left={edge(key, 'l')} data-right={edge(key, 'r')} data-hinge={g.hinge || undefined}
         style={{ left: x + b + 'mm', top: b + 'mm', width: w + 'mm', height: g.H + 'mm' }}>
-        {node}
+        {def.whole ? null : node}
       </div>
     ) : null;
   const name = `${String(def.no).padStart(2, '0')} ${def.zh}`;
   return (
     <ScaleCtx.Provider value={designScale(g)}>
-    <div className="cm-flat" data-master={def.id} style={{ width: W + 'mm', height: H + 'mm', background: def.pal.paper, color: def.pal.ink }}>
+    <div className="cm-flat" data-master={def.id} style={{ width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : def.pal.paper, color: def.pal.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
         {def.base?.(c)}
         {!c.noArt && def.deco?.(c)}

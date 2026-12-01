@@ -57,7 +57,9 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     const k = pr.width / wmm;
     const ins = insets(panel, m);
     const safe = { l: pr.left + ins.left * k, r: pr.right - ins.right * k, t: pr.top + ins.top * k, b: pr.bottom - ins.bottom * k };
-    for (const el of panel.querySelectorAll(ITEMS)) {
+    // 整層渲染的母版（文衡）：量測圖層裡對應面板的書稿欄位，水印屬裝飾不計
+    const layered = flat.querySelectorAll(`.cm-layer [data-panel="${key}"] [data-field]:not([data-field="watermark"]):not([data-field] [data-field])`);
+    for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
       if (el.closest('.cm-over')) continue;
       const box = extent(el);
       if (!box) continue;

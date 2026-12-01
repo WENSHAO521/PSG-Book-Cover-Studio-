@@ -11,5 +11,6 @@
 | [references/](references/) | Cover-02 真實出版案例研究（50 筆，附來源） | 完成 |
 | [catalog.md](catalog.md)、[design-specification.md](design-specification.md) | 50 款母版目錄（`pcm-` ID）與設計規格 | 完成 |
 | [samples.md](samples.md) | Cover-03 HTML 美術樣張庫（`/cover-masters/`）：50 款母版、10 種檢視、館藏圖像登記 | 美術審閱通過（2026-12-01） |
-| [data-model.md](data-model.md) | Cover-04 母版資料模型：型別、註冊表、版本、素材登記、舊 ID 映射 | 完成，待審閱 |
+| [data-model.md](data-model.md) | Cover-04 母版資料模型：型別、註冊表、版本、素材登記、舊 ID 映射 | 完成 |
+| [engine.md](engine.md) | Cover-05 渲染引擎：幾何、字級適配、安全區、書稿文字；文衡改由引擎渲染 | 完成，待審閱 |
 | compatibility.md、print-requirements.md | 相容性與印刷要求 | 待辦 |

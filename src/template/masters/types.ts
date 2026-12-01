@@ -15,8 +15,8 @@ export type CoverSeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | '
 export type CoverMasterStatus = 'active' | 'preview' | 'retired';
 
 /**
- * jacket：由現有 Jacket 元件與 jacket.css 渲染（文衡與 19 款舊模板）。
- * engine：由 Cover-05 的資料驅動引擎渲染（49 款新母版）。
+ * jacket：由現有 Jacket 元件與 jacket.css 渲染（19 款退役舊模板）。
+ * engine：由資料驅動母版引擎渲染（文衡與 49 款新母版）。
  */
 export type CoverMasterRenderer = 'jacket' | 'engine';
 
@@ -39,7 +39,7 @@ export interface CoverMaster {
   version: string;
   status: CoverMasterStatus;
   renderer: CoverMasterRenderer;
-  /** jacket 渲染時傳給 Jacket 的模板 ID（style.template 實際存的值）。 */
+  /** 書稿 style.template 實際存的模板 ID（文衡為 classic，舊模板為原 ID）。 */
   templateId?: string;
   swatch: CoverSwatch;
   /** 參考案例編號，見 docs/cover-masters/references/cases.md。 */
