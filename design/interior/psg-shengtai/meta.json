@@ -1,5 +1,11 @@
 {
   "id": "psg-shengtai",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "綠色發展：葉綠與淡彩，以「葉形」（對角圓角）為母題。書名頁右上一片大葉，章首切口上角水彩綠葉；章號、節題、頁碼前都有小葉；論點句葉形圓角淡綠底。適合環境政策、生態研究、永續發展報告。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

@@ -1,4 +1,57 @@
-/* psg-hexu · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-hexu 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-hexu · 和序 · 正文模板 3.0
+ * 日式學術：四周等距的文字網格、朱色細直線。書名頁直排書名，右側一條朱色細直線；
+ * 章首章名左側朱線、下方朱色鳥居小景；節題上下兩條細線、佔三行，如日本學術書的「見出し」；論點句左右兩條朱色細直線夾住。
  */
+.psg-v3.tpl-psg-hexu { --accent: #b8322a; --ink: #1a1a1a; --soft: #6a6560; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：直排書名居右上，朱色細直線相伴 ── */
+.psg-v3.tpl-psg-hexu .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .06); align-items: flex-end; padding-right: 8%; }
+.psg-v3.tpl-psg-hexu .ip-t-main { writing-mode: vertical-rl; font-weight: 500; font-size: 2.3em; letter-spacing: .3em; line-height: 1.4; max-height: 58%; padding-right: 5mm; border-right: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-t-sub { margin-top: 1.4em; color: var(--soft); letter-spacing: .15em; align-self: center; }
+.psg-v3.tpl-psg-hexu .ip-t-authors { letter-spacing: .3em; align-self: center; }
+.psg-v3.tpl-psg-hexu .ip-t-pub { color: var(--accent); letter-spacing: .3em; font-size: .8em; align-self: center; }
+.psg-v3.tpl-psg-hexu .ip-title-half .ip-t-main { writing-mode: horizontal-tb; font-size: 1.5em; border: 0; padding: 0; }
+
+/* ── 章首頁：章名在版心上部，左側朱線；下方鳥居 ── */
+.psg-v3.tpl-psg-hexu .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) { text-align: left; padding-top: calc(var(--ph) * .12); }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent); font-size: .95em; letter-spacing: .4em; margin: 0 0 4mm 5mm; }
+.psg-v3.tpl-psg-hexu .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 500; font-size: 2em; letter-spacing: .12em; line-height: 1.5; padding-left: 5mm; border-left: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
+.psg-v3.tpl-psg-hexu .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); }
+
+.psg-v3.tpl-psg-hexu.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 500; font-size: 1.7em; letter-spacing: .5em; padding-left: 4mm; border-left: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+
+/* ── 目錄：安靜，無粗體章號；朱色編名 ── */
+.psg-v3.tpl-psg-hexu .ip-toc { line-height: 2.1; }
+.psg-v3.tpl-psg-hexu .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
+.psg-v3.tpl-psg-hexu .ip-toc.l2 { font-size: .93em; color: var(--soft); }
+.psg-v3.tpl-psg-hexu .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-hexu .ip-toc .ip-toc-p { font-family: var(--latin); }
+.psg-v3.tpl-psg-hexu .ip-toc.is-part { margin-top: 1.2em; color: var(--accent); letter-spacing: .3em; }
+
+/* ── 正文：節題上下細線、佔三行；小節前朱色短直線 ── */
+.psg-v3.tpl-psg-hexu .ip-h2 { font-size: 1.18em; font-weight: 600; padding: .55em 0; border-top: .5pt solid var(--ink); border-bottom: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-hexu .ip-h2 .ip-hn { color: var(--accent); margin-right: .8em; }
+.psg-v3.tpl-psg-hexu .ip-h3 { font-size: 1.04em; padding-left: .7em; border-left: 1.6pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-h4 { font-weight: 600; }
+.psg-v3.tpl-psg-hexu .ip-quote { margin-inline: 2em 0; font-size: .95em; }
+.psg-v3.tpl-psg-hexu .ip-epigraph { margin-left: 35%; color: var(--soft); }
+.psg-v3.tpl-psg-hexu .ip-box { --box-bg: #f6f3f0; background: var(--box-bg); }
+.psg-v3.tpl-psg-hexu .ip-box-l { color: var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-box-plan-text { background: none; border-left: .6pt solid var(--accent); padding-left: 1.2em; }
+.psg-v3.tpl-psg-hexu .ip-box-plan-text.is-src-line { color: var(--accent); }
+/* 論點句：左右兩條朱色細直線夾住，如縱罫 */
+.psg-v3.tpl-psg-hexu .ip-box-thesis { background: none; border-left: .6pt solid var(--accent); border-right: .6pt solid var(--accent); padding: .6em 1.4em; margin-block: 1.1em; font-weight: 600; line-height: 1.85; }
+.psg-v3.tpl-psg-hexu .ip-tbl table { border-top: .8pt solid var(--ink); border-bottom: .8pt solid var(--ink); }
+.psg-v3.tpl-psg-hexu .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-notes::before { width: 15mm; border-top: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉、頁碼：安靜 ── */
+.psg-v3.tpl-psg-hexu .ip-rh { border: 0; font-size: 7.5pt; letter-spacing: .3em; color: var(--soft); }
+.psg-v3.tpl-psg-hexu .ip-folio { font-family: var(--latin); font-size: 8.5pt; color: var(--accent); }

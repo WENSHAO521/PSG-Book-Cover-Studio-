@@ -1,5 +1,12 @@
 {
   "id": "psg-fengya",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "日式簡約窄本（128×188）：淡金與墨、細宋。書名頁與章首各一輪淡金日輪，文字全部置中；節題前一枚金色小圓點、不加粗；論點句上下兩枚金點夾住，極安靜。適合隨筆、詩論、美學小書。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "headingNumbers": false
+  }
 }

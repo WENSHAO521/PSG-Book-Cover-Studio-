@@ -1,4 +1,67 @@
-/* psg-zonghe · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-zonghe 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-zonghe · 綜合 · 正文模板 3.0
+ * 應用創新的綜合出版：淡紫與墨。章首沿用下緣四層淡紫幾何山形；全書以「三角」為母題：
+ * 書名頁下緣疊合三角山形、節題前紫色小三角、論點句上緣紫色粗條；適用各種內容結構。
  */
+.psg-v3.tpl-psg-zonghe { --accent: #6f5ca8; --ink: #1b1a22; --soft: #625f6e; --hair: .4pt; --lilac: #efecf7; --latin: 'QJ Latin Sans', var(--f-sans); }
+
+/* ── 書名頁：下緣三層三角山形 ── */
+.psg-v3.tpl-psg-zonghe .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 28%; background: linear-gradient(color-mix(in srgb, var(--accent) 25%, #fff), color-mix(in srgb, var(--accent) 25%, #fff)); clip-path: polygon(0 100%, 0 60%, 22% 18%, 46% 64%, 66% 30%, 100% 78%, 100% 100%); }
+.psg-v3.tpl-psg-zonghe .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--accent); opacity: .75; clip-path: polygon(0 100%, 0 70%, 30% 20%, 58% 75%, 80% 40%, 100% 70%, 100% 100%); }
+.psg-v3.tpl-psg-zonghe .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: left; padding-top: calc(var(--ph) * .14); }
+.psg-v3.tpl-psg-zonghe .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.6em; line-height: 1.3; }
+.psg-v3.tpl-psg-zonghe .ip-t-sub { margin-top: .8em; font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-t-authors { margin-top: 1.8em; font-family: var(--f-sans); }
+.psg-v3.tpl-psg-zonghe .ip-t-pub { font-family: var(--f-sans); color: var(--soft); font-size: .8em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-zonghe .ip-title-half .ip-t-main { font-size: 1.7em; }
+
+/* ── 章首頁：下緣兩層三角山形（與書名頁呼應）；章號紫色、前一枚三角 ── */
+.psg-v3.tpl-psg-zonghe .kind-opening:has(> .psg-deco)::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 30%; background: color-mix(in srgb, var(--accent) 22%, #fff); clip-path: polygon(0 100%, 0 55%, 18% 20%, 40% 62%, 62% 14%, 84% 52%, 100% 30%, 100% 100%); }
+.psg-v3.tpl-psg-zonghe .kind-opening:has(> .psg-deco)::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 18%; background: var(--accent); opacity: .7; clip-path: polygon(0 100%, 0 62%, 26% 18%, 50% 70%, 74% 28%, 100% 64%, 100% 100%); }
+.psg-v3.tpl-psg-zonghe .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
+.psg-v3.tpl-psg-zonghe .ip-chead:is(.kind-body, .kind-part) { text-align: left; padding-top: calc(var(--ph) * .08); }
+.psg-v3.tpl-psg-zonghe .ip-chead:is(.kind-body, .kind-part) .ip-cnum { display: flex; align-items: center; gap: 2.5mm; font-family: var(--f-sans); color: var(--accent); font-weight: 700; letter-spacing: .2em; margin-bottom: 4mm; }
+.psg-v3.tpl-psg-zonghe .ip-chead:is(.kind-body, .kind-part) .ip-cnum::before { content: ""; width: 4.5mm; height: 4mm; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-zonghe .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; line-height: 1.3; }
+.psg-v3.tpl-psg-zonghe .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 100%; height: 0; margin: 7mm 0 0; border-top: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-chead.kind-part { padding-top: calc(var(--ph) * .2); }
+
+.psg-v3.tpl-psg-zonghe.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-zonghe.ip-book .ip-page .ip-chead.kind-toc { padding: 6mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-zonghe.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.9em; letter-spacing: .15em; }
+.psg-v3.tpl-psg-zonghe.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; height: 0; margin: 4mm 0 0; border: 0; border-top: .6pt solid var(--accent); }
+
+/* ── 目錄 ── */
+.psg-v3.tpl-psg-zonghe .ip-toc { line-height: 1.95; }
+.psg-v3.tpl-psg-zonghe .ip-toc.l1 { font-family: var(--f-sans); margin-top: .45em; }
+.psg-v3.tpl-psg-zonghe .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-zonghe .ip-toc .ip-toc-n { color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-toc.l2 { font-size: .93em; color: var(--soft); }
+.psg-v3.tpl-psg-zonghe .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-zonghe .ip-toc .ip-toc-p { font-family: var(--latin); }
+.psg-v3.tpl-psg-zonghe .ip-toc.is-part { margin-top: 1.1em; color: var(--accent); }
+
+/* ── 正文：節題前紫色小三角；論點句上緣紫色粗條 ── */
+.psg-v3.tpl-psg-zonghe .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-zonghe .ip-h2 { font-size: 1.2em; font-weight: 700; letter-spacing: .06em; }
+.psg-v3.tpl-psg-zonghe .ip-h2::before { content: ""; display: inline-block; width: .7em; height: .62em; margin-right: .5em; clip-path: polygon(50% 0, 100% 100%, 0 100%); background: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-h2 .ip-hn { color: var(--accent); margin-right: .5em; }
+.psg-v3.tpl-psg-zonghe .ip-h3 { font-size: 1.04em; font-weight: 700; color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-h4 { font-weight: 500; }
+.psg-v3.tpl-psg-zonghe .ip-quote { margin-inline: 2em 0; font-size: .95em; }
+.psg-v3.tpl-psg-zonghe .ip-epigraph { margin-left: 35%; color: var(--soft); }
+.psg-v3.tpl-psg-zonghe .ip-box { --box-bg: var(--lilac); background: var(--box-bg); }
+.psg-v3.tpl-psg-zonghe .ip-box-l, .psg-v3.tpl-psg-zonghe .ip-box-t { font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-box-plan-text { background: none; border-left: .9pt solid var(--accent); padding-left: 1.2em; }
+.psg-v3.tpl-psg-zonghe .ip-box-plan-text.is-src-line { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-zonghe .ip-box-thesis { background: var(--lilac); border-top: 3pt solid var(--accent); padding: .9em 1.2em; margin-block: 1.1em; font-family: var(--f-sans); font-weight: 600; line-height: 1.8; }
+.psg-v3.tpl-psg-zonghe .ip-tbl table { border-top: 1.2pt solid var(--accent); border-bottom: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-tbl th { font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-cl { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-zonghe .ip-fig figcaption { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-zonghe .ip-notes::before { width: 18mm; border-top: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉、頁碼 ── */
+.psg-v3.tpl-psg-zonghe .ip-rh { border-bottom: var(--hair) solid var(--accent); font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .12em; color: var(--accent); }
+.psg-v3.tpl-psg-zonghe .ip-folio { font-family: var(--latin); font-weight: 700; font-size: 8.5pt; color: var(--accent); }

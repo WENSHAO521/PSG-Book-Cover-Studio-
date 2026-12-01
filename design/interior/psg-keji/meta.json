@@ -1,5 +1,12 @@
 {
   "id": "psg-keji",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "科技人文：深藍滿版與亮藍光點。書名頁深藍滿版反白，章首深藍底、下緣波狀流線，章號等寬數字；節號亮藍等寬；論點句深藍底反白；程式碼深藍底。適合科技史、數位人文、工程與資訊專著。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

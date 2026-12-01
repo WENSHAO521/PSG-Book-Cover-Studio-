@@ -63,11 +63,12 @@ describe('小標自動編號不和作者自寫的編號重複', () => {
   it('does not print 一、一、 when headings already carry numbers', async () => {
     const { makeLabeler } = await import('../src/interior/engine');
     const { layoutFor } = await import('../src/core/interior');
-    const label = makeLabeler('body', 1, { ...layoutFor('textbook', 'tc'), headingNumbers: true });
+    const label = makeLabeler('body', 1, { ...layoutFor('textbook', 'tc'), chapterNumbering: 'cn', headingNumbers: true });
     const h = (level: 2 | 3 | 4, t: string) => label({ type: 'heading', level, runs: [{ t }] });
-    expect(h(2, '第一節 背景')).not.toHaveProperty('num');
+    // 3.0 母版把作者自寫的編號拆成獨立的 num，不再另印一套；自動編號接續作者的序號。
+    expect(h(2, '第一節 背景')).toMatchObject({ num: '第一節' });
     expect(h(3, '研究方法')).toMatchObject({ num: '一、' });
-    expect(h(3, '二、資料')).not.toHaveProperty('num');
+    expect(h(3, '二、資料')).toMatchObject({ num: '二、' });
     expect(h(3, '分析')).toMatchObject({ num: '三、' });
   });
 });

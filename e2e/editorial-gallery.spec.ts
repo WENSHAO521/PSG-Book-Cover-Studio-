@@ -10,7 +10,9 @@ test('the official master gallery uses real 2.0 pagination and artwork', async (
   if (legacy(master)) await expect(page.locator('#proof-output .psg-design-r2')).toBeVisible();
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
   await expect(page.locator('#proof-output .kind-toc-first')).toBeVisible();
-  await expect(page.locator('#proof-output .kind-opening .psg-art[data-medium="css"]')).toBeVisible();
+  // 3.0 母版可能以自己的 CSS 圖形取代舊插畫，只在舊版檢查 css 插畫
+  if (legacy(master)) await expect(page.locator('#proof-output .kind-opening .psg-art[data-medium="css"]')).toBeVisible();
+  else await expect(page.locator('#proof-output .kind-opening').first()).toBeVisible();
   await expect(page.locator('#proof-output')).toContainText('正文完整性檢核');
   await info.attach('official-master-proof.png', { body: await page.locator('#proof-output').screenshot(), contentType: 'image/png' });
   // 雲章已改用 3.0 設計（版口色帶取代錦紋插畫），錦紋檢查只在舊版時執行
