@@ -98,7 +98,7 @@ export const zhidao: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8, logo: false }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8, bottom: c.g.H * 0.72, authors: false, logoColor: c.p.ink }} />,
   flapF: (c) => (
-    <B x={11} y={c.g.H * 0.34} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7 }}>
+    <B x={11} y={c.g.H * 0.34} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7 }}>
       <p className="cm-head">作者簡介</p>
       {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
     </B>
@@ -136,12 +136,14 @@ export const hengce: MasterDef = {
   front: (c) => {
     const { W, H } = c.g;
     const lw = W * 0.38;
+    // 精裝書殼：靠書脊一側讓出書槽
+    const l = 10 + (c.g.hinge ?? 0);
     return (
       <>
-        <Txt x={10} y={14} w={lw - 18} size={7} font="sans" tracking={0.3} color={c.p.accent}>{c.t.series}</Txt>
-        <Fit x={10} y={H * 0.4} w={lw - 16} h={H * 0.34} max={26} min={11} lines={5} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title">{c.t.title}</Fit>
-        <Fit x={10} y={H * 0.76} w={lw - 16} h={22} max={8} min={6} lines={4} font="sans" color={c.p.mute} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={10} y={H - 20} w={lw - 16} h={8} max={8} min={5.5} lines={2} font="sans" weight={600} color={c.p.accent}>{authorLine(c.t, 3)}</Fit>
+        <Txt x={l} y={14} w={lw - 8 - l} size={7} font="sans" tracking={0.3} color={c.p.accent}>{c.t.series}</Txt>
+        <Fit x={l} y={H * 0.4} w={lw - 6 - l} h={H * 0.34} max={26} min={11} lines={5} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title">{c.t.title}</Fit>
+        <Fit x={l} y={H * 0.76} w={lw - 6 - l} h={22} max={8} min={6} lines={4} font="sans" color={c.p.mute} lh={1.4}>{c.t.subtitle}</Fit>
+        <Fit x={l} y={H - 20} w={lw - 6 - l} h={8} max={8} min={5.5} lines={2} font="sans" weight={600} color={c.p.accent}>{authorLine(c.t, 3)}</Fit>
         <Logo x={W - 20} y={H - 20} s={7} color={c.p.ink} />
       </>
     );

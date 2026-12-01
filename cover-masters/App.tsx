@@ -1,10 +1,12 @@
-import { useEffect, useMemo, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { ReactNode, RefObject } from 'react';
+import { checkSafety, SPINES, TRIMS, type SafetyIssue } from '../src/cover/engine';
 import { ARTWORKS } from '../src/cover/masters/artworks';
 import { PRESETS, presetText, type PresetId } from '../src/cover/masters/content';
 import { ctxOf, Flat, geo, Guides } from '../src/cover/masters/Flat';
 import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
+import { useFontsVersion } from '../src/cover/masters/kit';
 import { WenhengFlat } from '../src/cover/masters/Wenheng';
 
 /* ---------------- 視圖 ---------------- */
@@ -24,11 +26,18 @@ const VIEWS: { id: ViewId; label: string }[] = [
   { id: 'all', label: '全部視圖' },
 ];
 
+const GALLERY_VIEWS = VIEWS.filter((v) => ['front', 'spread', 'paperback', 'case', 'jacket'].includes(v.id));
+
 interface Opts {
   preset: PresetId;
   bw: boolean;
   noArt: boolean;
   guides: boolean;
+  /** 開本與書脊（engine/geometry.ts 的 TRIMS、SPINES） */
+  trim: string;
+  spine: string;
+  /** 顯示安全區檢查結果 */
+  safe: boolean;
 }
 
 interface State extends Opts {
@@ -40,7 +49,7 @@ interface State extends Opts {
   zoom: number;
 }
 
-const DEFAULT: State = { page: 'gallery', id: 'pcm-wenheng', ids: [], view: 'front', series: 'all', zoom: 0.6, preset: 'std', bw: false, noArt: false, guides: false };
+const DEFAULT: State = { page: 'gallery', id: 'pcm-wenheng', ids: [], view: 'front', series: 'all', zoom: 0.6, preset: 'std', bw: false, noArt: false, guides: false, trim: '16k', spine: 'std', safe: false };
 
 function parse(): State {
   const h = location.hash.replace(/^#\/?/, '');
@@ -59,6 +68,11 @@ function parse(): State {
   s.bw = q.has('bw');
   s.noArt = q.has('na');
   s.guides = q.has('g');
+  s.safe = q.has('safe');
+  const t = q.get('t');
+  if (t && TRIMS.some((x) => x.id === t)) s.trim = t;
+  const sp = q.get('sp');
+  if (sp && SPINES.some((x) => x.id === sp)) s.spine = sp;
   const z = Number(q.get('z'));
   if (z >= 0.2 && z <= 2) s.zoom = z;
   return s;
@@ -72,6 +86,9 @@ function toHash(s: State) {
   if (s.bw) q.set('bw', '');
   if (s.noArt) q.set('na', '');
   if (s.guides) q.set('g', '');
+  if (s.safe) q.set('safe', '');
+  if (s.trim !== DEFAULT.trim) q.set('t', s.trim);
+  if (s.spine !== DEFAULT.spine) q.set('sp', s.spine);
   if (s.zoom !== DEFAULT.zoom) q.set('z', String(s.zoom));
   const path = s.page === 'detail' ? `m/${s.id}` : s.page === 'compare' ? `c/${s.ids.join(',')}` : '';
   const qs = q.toString().replace(/=(&|$)/g, '$1');
@@ -82,17 +99,52 @@ function toHash(s: State) {
 
 let uidN = 0;
 
-/** 一份展開面（文衡走正式 Jacket，其他走母版定義）。 */
+const dims = (o: Opts) => {
+  const t = TRIMS.find((x) => x.id === o.trim)!;
+  return { W: t.W, H: t.H, S: SPINES.find((x) => x.id === o.spine)!.S };
+};
+
+/** 安全區檢查：渲染並量測後，把結果寫在 data-safety 上（e2e 讀取），開啟時顯示標籤。 */
+function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
+  const [issues, setIssues] = useState<SafetyIssue[] | null>(null);
+  const fonts = useFontsVersion();
+  useLayoutEffect(() => {
+    let alive = true;
+    const run = () => {
+      const flat = ref.current?.querySelector<HTMLElement>('.cm-flat');
+      if (!flat || !alive) return;
+      // 文衡由 Jacket 渲染，沒有母版面板，不做此檢查
+      if (flat.dataset.renderer === 'jacket') return setIssues([]);
+      setIssues(checkSafety(flat));
+    };
+    const id = requestAnimationFrame(() => requestAnimationFrame(run));
+    return () => {
+      alive = false;
+      cancelAnimationFrame(id);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fonts, ...deps]);
+  return issues;
+}
+
+/** 一份展開面（文衡經 MasterCover 走正式 Jacket，其他走母版定義）。 */
 function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: Opts; vol?: number; vols?: number }) {
   const uid = useMemo(() => 'u' + uidN++, []);
+  const ref = useRef<HTMLDivElement>(null);
+  const issues = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
   return (
-    <div style={{ position: 'relative' }}>
+    <div ref={ref} style={{ position: 'relative' }} data-safety={issues === null ? 'pending' : issues.length ? JSON.stringify(issues) : 'ok'}>
       {def.id === 'pcm-wenheng' ? (
-        <WenhengFlat g={g} preset={o.preset} noArt={o.noArt} vol={vol} vols={vols} />
+        <WenhengFlat g={g} preset={o.preset} noArt={o.noArt} vol={vol} vols={vols} trim={dims(o)} />
       ) : (
         <Flat def={def} c={ctxOf(def, g, presetText(o.preset), { noArt: o.noArt, vol, vols, uid })} />
       )}
       {o.guides && <Guides g={g} />}
+      {o.safe && issues && (
+        <div className={'safe-tag' + (issues.length ? ' bad' : '')} title={issues.map((i) => `${i.panel}：${i.kind === 'overflow' ? '放不下' : `超出 ${i.by} mm`} ${i.what}`).join('\n')}>
+          {issues.length ? `安全區 ${issues.length} 處` : '安全區 ✓'}
+        </div>
+      )}
     </div>
   );
 }
@@ -111,11 +163,12 @@ function Crop({ g, x, y, w, h, scale, children, label }: { g: Geo; x: number; y:
 
 function ViewSheet({ def, view, o, scale }: { def: MasterDef; view: Exclude<ViewId, 'all'>; o: Opts; scale: number }) {
   const part: Part = view === 'paperback' ? 'paperback' : view === 'case' ? 'case' : view === 'jacket' ? 'jacket' : 'flapped';
-  const g = geo(part);
+  const { W, H, S } = dims(o);
+  const g = geo(part, W, H, S);
   const flat = (vol = 0, vols = 1) => <AnyFlat def={def} g={g} o={o} vol={vol} vols={vols} />;
   const trim = (key: 'front' | 'back' | 'spine' | 'ff' | 'bf', label?: string, vol = 0, vols = 1, sc = scale) => {
     const x = { front: g.x.front, back: g.x.back, spine: g.x.spine, ff: g.x.ff, bf: 0 }[key];
-    const w = { front: g.W, back: g.W, spine: g.S, ff: g.F, bf: g.F }[key];
+    const w = { front: g.W, back: g.W, spine: g.S, ff: g.Ff, bf: g.F }[key];
     return <Crop key={key + vol} g={g} x={x} y={0} w={w} h={g.H} scale={sc} label={label}>{flat(vol, vols)}</Crop>;
   };
   switch (view) {
@@ -137,7 +190,8 @@ function ViewSheet({ def, view, o, scale }: { def: MasterDef; view: Exclude<View
     case 'jacket':
     case 'case': {
       const pad = part === 'case' ? g.b : Math.min(g.b, 3);
-      const note = part === 'case' ? '書殼展開，灰色為 15 mm 包邊，細虛線為書槽' : part === 'jacket' ? '精裝護封：板寬 178 mm、高 246 mm、書脊 33 mm、勒口 80 mm' : part === 'paperback' ? '平裝無勒口，含 3 mm 出血' : '勒口平裝展開，含 3 mm 出血';
+      const size = `${g.W}×${g.H} mm、書脊 ${g.S} mm`;
+      const note = part === 'case' ? `書殼展開（板面 ${size}），灰色為 ${g.b} mm 包邊，細虛線為書槽` : part === 'jacket' ? `精裝護封：板面 ${size}、勒口 ${g.F} mm` : part === 'paperback' ? `平裝無勒口 ${size}，含 ${g.b} mm 出血` : `勒口平裝展開 ${size}，含 ${g.b} mm 出血`;
       return (
         <Crop g={g} x={-pad} y={-pad} w={g.total + 2 * pad} h={g.H + 2 * pad} scale={scale * 0.5} label={note}>
           <AnyFlat def={def} g={g} o={{ ...o, guides: o.guides || part === 'case' }} />
@@ -182,6 +236,13 @@ function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => v
       <label><input type="checkbox" checked={s.bw} onChange={(e) => set({ bw: e.target.checked })} />灰階</label>
       <label><input type="checkbox" checked={s.noArt} onChange={(e) => set({ noArt: e.target.checked })} />無裝飾</label>
       <label><input type="checkbox" checked={s.guides} onChange={(e) => set({ guides: e.target.checked })} />摺線</label>
+      <label><input type="checkbox" checked={s.safe} onChange={(e) => set({ safe: e.target.checked })} />安全區檢查</label>
+      <select aria-label="開本" value={s.trim} onChange={(e) => set({ trim: e.target.value })}>
+        {TRIMS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+      </select>
+      <select aria-label="書脊" value={s.spine} onChange={(e) => set({ spine: e.target.value })}>
+        {SPINES.map((t) => <option key={t.id} value={t.id}>書脊 {t.label}</option>)}
+      </select>
     </div>
   );
 }
@@ -198,6 +259,11 @@ function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
             <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
           ))}
         </span>
+        <span className="grp">
+          {GALLERY_VIEWS.map((v) => (
+            <button key={v.id} className={s.view === v.id ? 'on' : ''} onClick={() => set({ view: v.id })}>{v.label}</button>
+          ))}
+        </span>
       </Toolbar>
       {s.ids.length > 0 && (
         <div className="cmpbar">
@@ -210,7 +276,7 @@ function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
         {list.map((m) => (
           <article key={m.id} className="card">
             <a href={toHash({ ...s, page: 'detail', id: m.id })} className="thumb">
-              <ViewSheet def={m} view="front" o={s} scale={0.3} />
+              <ViewSheet def={m} view={GALLERY_VIEWS.some((v) => v.id === s.view) ? (s.view as Exclude<ViewId, 'all'>) : 'front'} o={s} scale={s.view === 'front' || s.view === 'all' ? 0.3 : 0.24} />
             </a>
             <div className="meta">
               <b>{num(m)} {m.zh}</b> <span>{m.en}</span>
@@ -332,7 +398,7 @@ export function App() {
         <h1><a href="#/">PSG Cover Masters · 封面母版樣張庫</a></h1>
         <p>
           50 款封面母版以 HTML 與 SVG 按 1:1 毫米尺寸排版，文字為可選取的真實文字，書名欄會自動縮字，放不下時標示「書名過長」。
-          開本 170×240 mm、書脊 28 mm、勒口 80 mm；精裝依一般精裝預設。館藏圖像均為大都會藝術博物館 CC0 作品，尚待人工審閱。美術試作尚待驗收。
+          預設開本 170×240 mm、書脊 28 mm、勒口 80 mm，可切換其他開本與書脊厚度；精裝依一般精裝預設。勾選「安全區檢查」可看文字、條碼、標誌是否離裁切線、折線與書槽太近。館藏圖像均為大都會藝術博物館 CC0 作品，尚待人工審閱。美術試作尚待驗收。
         </p>
       </header>
       {s.page === 'gallery' && <Gallery s={s} set={set} />}

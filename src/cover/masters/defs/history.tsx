@@ -206,7 +206,7 @@ export const shanhe: MasterDef = {
     </>
   ),
   flapF: (c) => (
-    <B x={11} y={30} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
+    <B x={11} y={30} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
       <p className="cm-head">作者簡介</p>
       {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
       <p className="cm-head" style={{ marginTop: '6mm' }}>封面圖</p>
@@ -353,7 +353,7 @@ export const jinshi: MasterDef = {
         <Fit x={18} y={H * 0.6 + 28} w={W - 36} h={12} max={10} min={7} lines={2} align="center" color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
         <Fit x={18} y={H * 0.6 + 44} w={W - 36} h={7} max={9} min={6} lines={1} align="center" color={c.p.accent} tracking={0.2}>{authorLine(c.t)}</Fit>
         <Logo x={W / 2 - 3.5} y={H - 18} s={7} color={c.p.ink} />
-        <Txt x={8} y={H * 0.6 - 5} size={5.5} color="#cfcac0">《嶧山刻石》（徐鉉摹本）拓本局部 · 大都會藝術博物館藏 · CC0</Txt>
+        <Txt x={8 + (c.g.hinge ?? 0)} y={H * 0.6 - 5} size={5.5} color="#cfcac0">《嶧山刻石》（徐鉉摹本）拓本局部 · 大都會藝術博物館藏 · CC0</Txt>
       </>
     );
   },
@@ -404,7 +404,7 @@ export const changjuan: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 16, size: 7.2, head: false, logo: false }} />,
   spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.33 - 4, authors: false, volY: c.g.H * 0.75 }} />,
   flapF: (c) => (
-    <B x={11} y={c.g.H * 0.75} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.4pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
+    <B x={11} y={c.g.H * 0.75} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.4pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
       <p className="cm-head">作者簡介</p>
       {c.t.bios.slice(0, 2).map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
     </B>

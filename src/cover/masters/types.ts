@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react';
 
-/** 封面母版樣張用的書稿文字（Cover-04 會改由正式書稿資料提供）。 */
+/** 母版排版用的書稿文字；正式書稿由 src/cover/engine/text.ts 的 coverTextFromBook 轉換。 */
 export interface CoverText {
   title: string;
+  /** 書脊書名；省略時用 title（書稿可另填較短的書脊書名） */
+  spineTitle?: string;
   subtitle: string;
   titleEn: string;
   authors: string[];
@@ -28,7 +30,10 @@ export interface Geo {
   W: number;
   H: number;
   S: number;
+  /** 後勒口寬 */
   F: number;
+  /** 前勒口寬（正式書稿前後勒口可以不同） */
+  Ff: number;
   /** 出血；精裝書殼為包邊寬 */
   b: number;
   total: number;

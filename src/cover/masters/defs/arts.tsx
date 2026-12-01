@@ -198,7 +198,7 @@ export const yaji: MasterDef = {
   },
   spine: (c) => <StdSpine c={c} o={{ top: 70, bottom: c.g.H * 0.72, authors: false }} />,
   flapF: (c) => (
-    <B x={11} y={26} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '6.8pt', lineHeight: 1.6, fontFamily: FONT.serif }}>
+    <B x={11} y={26} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '6.8pt', lineHeight: 1.6, fontFamily: FONT.serif }}>
       <p className="cm-head">封面圖版</p>
       <p>項聖謨〈秋景〉、陳淳〈花卉〉、Ye Xin〈White Crane Mountain〉、佚名花卉冊頁、漢代畫像磚拓片、Shi Lin〈Mountain Retreat〉、吳哥浮雕拓片。均為大都會藝術博物館藏，公有領域（CC0）。</p>
       <p className="cm-head" style={{ marginTop: '5mm' }}>作者簡介</p>
@@ -396,6 +396,6 @@ export const cangzhen: MasterDef = {
       <Txt x={0} y={c.g.H - 17} w={c.g.S} size={6} align="center" color={c.p.ink} tracking={0.2}>全景</Txt>
     </>
   ),
-  flapF: (c) => <Txt x={10} y={30} w={c.g.F - 20} size={7.2} color={c.p.ink} lh={1.7}>典藏版以布面精裝為主，護封可選。本頁為護封勒口示意。</Txt>,
+  flapF: (c) => <Txt x={10} y={30} w={c.g.Ff - 20} size={7.2} color={c.p.ink} lh={1.7}>典藏版以布面精裝為主，護封可選。本頁為護封勒口示意。</Txt>,
   flapB: (c) => <Txt x={10} y={30} w={c.g.F - 20} size={7.2} color={c.p.ink} lh={1.7}>{c.t.publisher}<br />{c.t.publisherEn}</Txt>,
 };

@@ -20,14 +20,14 @@ export const yazheng: MasterDef = {
   pal: { paper: '#f6f1e7', ink: '#3b2a1e', accent: '#a8823a', mute: '#7a6a58' },
   refs: ['D11', 'W01', 'E17'],
   base: (c) => {
-    const { W, H, S, F, x } = c.g;
+    const { W, H, S, F, Ff, x } = c.g;
     const caps = [12, 13.4, H - 13.4, H - 12];
     return (
       <>
         {frame(x.front + 14, 14, W - 28, H - 28, c.p.accent)}
         {frame(x.back + 14, 14, W - 28, H - 64, c.p.accent)}
         {caps.map((y) => <line key={y} x1={x.spine + 3} x2={x.spine + S - 3} y1={y} y2={y} stroke={c.p.accent} strokeWidth={0.5 * PT} />)}
-        {F > 0 && <rect x={x.ff + 8} y={8} width={F - 16} height={H - 16} fill="none" stroke={c.p.accent} strokeWidth={0.3 * PT} />}
+        {Ff > 0 && <rect x={x.ff + 8} y={8} width={Ff - 16} height={H - 16} fill="none" stroke={c.p.accent} strokeWidth={0.3 * PT} />}
         {F > 0 && <rect x={x.bf + 8} y={8} width={F - 16} height={H - 16} fill="none" stroke={c.p.accent} strokeWidth={0.3 * PT} />}
       </>
     );
@@ -77,7 +77,7 @@ export const hongwen: MasterDef = {
       <>
         <Pic c={c} src={im} x={x.front + W - 14 - fw} y={H * 0.5} w={fw} h={H * 0.38} pos="xMaxYMid" />
         <Pic c={c} src={im} x={x.back + W - 18} y={H * 0.5} w={18 + c.g.S} h={H * 0.38} pos="xMinYMid" />
-        {c.g.F > 0 && <Pic c={c} src={im} x={x.ff} y={-c.g.b} w={c.g.F + c.g.b} h={52 + c.g.b} pos="xMidYMid" />}
+        {c.g.Ff > 0 && <Pic c={c} src={im} x={x.ff} y={-c.g.b} w={c.g.Ff + c.g.b} h={52 + c.g.b} pos="xMidYMid" />}
       </>
     );
   },
@@ -156,7 +156,7 @@ export const boguan: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: c.g.H * 0.5 }} />,
   spine: (c) => <StdSpine c={c} o={{ bottom: c.g.H * 0.55 }} />,
   flapF: (c) => (
-    <B x={11} y={30} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
+    <B x={11} y={30} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
       <p className="cm-head">作者簡介</p>
       {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
       <p className="cm-head" style={{ marginTop: '6mm' }}>封面圖</p>
@@ -187,22 +187,24 @@ export const chongli: MasterDef = {
         {lineField(c, x.back + W * 2 / 3, right.x + right.w)}
         <rect x={x.spine + 4} y={14} width={S - 8} height={H * 0.62} fill={c.p.paper} />
         <rect x={x.front + W / 3} y={-c.g.b} width={1.2} height={H + 2 * c.g.b} fill={c.p.accent} />
-        {c.g.F > 0 && lineField(c, x.ff, x.ff + 10)}
+        {c.g.Ff > 0 && lineField(c, x.ff, x.ff + 10)}
         <rect x={x.front + W / 3 + 1.2} y={-c.g.b} width={W * 0.025} height={H + 2 * c.g.b} fill={c.p.paper} />
       </>
     );
   },
   front: (c) => {
     const { W, H } = c.g;
-    const cw = W / 3 - 14;
+    // 精裝書殼：靠書脊一側讓出書槽
+    const l = 9 + (c.g.hinge ?? 0);
+    const cw = W / 3 - 5 - l;
     return (
       <>
-        <Fit x={9} y={18} w={cw} h={H * 0.56} max={30} min={12} lines={6} font="sans" weight={900} color={c.p.ink} lh={1.08} field="title">{c.t.title}</Fit>
-        <Fit x={9} y={H * 0.6} w={cw} h={30} max={8.5} min={6} lines={5} font="sans" color={c.p.ink} lh={1.45}>{c.t.subtitle}</Fit>
-        <Fit x={9} y={H - 52} w={cw} h={24} max={8.5} min={6} lines={6} font="sans" weight={600} color={c.p.ink} lh={1.4}>
+        <Fit x={l} y={18} w={cw} h={H * 0.56} max={30} min={12} lines={6} font="sans" weight={900} color={c.p.ink} lh={1.08} field="title">{c.t.title}</Fit>
+        <Fit x={l} y={H * 0.6} w={cw} h={30} max={8.5} min={6} lines={5} font="sans" color={c.p.ink} lh={1.45}>{c.t.subtitle}</Fit>
+        <Fit x={l} y={H - 52} w={cw} h={24} max={8.5} min={6} lines={6} font="sans" weight={600} color={c.p.ink} lh={1.4}>
           {c.t.authors.map((a) => <div key={a}>{a}</div>)}
         </Fit>
-        <Logo x={9} y={H - 20} s={7} color={c.p.ink} />
+        <Logo x={l} y={H - 20} s={7} color={c.p.ink} />
       </>
     );
   },
