@@ -1,5 +1,11 @@
 {
   "id": "psg-shilun",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "歷史敘事專著：朱紅與墨，以時間軸為母題。書名頁訂口朱色時間軸；章首朱色方塊、章名粗黑，下接時間軸刻度，下緣殿堂水墨；節題前朱點、小節空心圓；論點句上粗朱線下細墨線，如史評「論曰」。適合斷代史、制度史、邊疆史。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "runningHead": "both"
+  }
 }

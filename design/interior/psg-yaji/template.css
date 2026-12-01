@@ -1,4 +1,68 @@
-/* psg-yaji · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-yaji 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-yaji · 雅集 · 正文模板 3.0
+ * 文人書風：楷體正文、黛綠墨色、黑白為主。章首沿用墨竹插畫，章名直排立在竹旁；
+ * 書名頁直排題寫；節題前一個竹節記號；論點句上粗下細兩道墨線，如題跋。
  */
+.psg-v3.tpl-psg-yaji { --accent: #2b3a2e; --ink: #1f2420; --soft: #6a7068; --hair: .4pt; --wash: #f1f2ee; }
+
+/* ── 書名頁：直排書名居右上，副題與作者直排在左，一條墨線相隔 ── */
+.psg-v3.tpl-psg-yaji .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .1); }
+.psg-v3.tpl-psg-yaji .ip-t-main { writing-mode: vertical-rl; font-family: var(--f-kai); font-weight: 400; font-size: 2.5em; letter-spacing: .35em; line-height: 1.4; max-height: 58%; padding-bottom: 6mm; border-bottom: 1.2pt solid var(--ink); }
+.psg-v3.tpl-psg-yaji .ip-t-sub { margin-top: 1.6em; font-family: var(--f-kai); color: var(--soft); letter-spacing: .2em; }
+.psg-v3.tpl-psg-yaji .ip-t-authors { font-family: var(--f-kai); letter-spacing: .3em; }
+.psg-v3.tpl-psg-yaji .ip-t-pub { font-family: var(--f-kai); letter-spacing: .3em; font-size: .85em; }
+.psg-v3.tpl-psg-yaji .ip-title-half .ip-t-main { writing-mode: horizontal-tb; font-size: 1.5em; border: 0; }
+
+/* ── 章首頁：墨竹在切口上角；章名直排立在竹旁 ── */
+.psg-v3.tpl-psg-yaji .ip-page .psg-deco > .psg-art { display: block; }
+/* 有插畫的章首：直排章名立在竹旁 */
+.psg-v3.tpl-psg-yaji .kind-opening:has(> .psg-deco) .ip-chead.kind-body { writing-mode: vertical-rl; flex: 0 0 auto !important; height: calc(var(--ph) * .5); margin-top: calc(var(--ph) * .04); align-items: flex-start; text-align: start; gap: 0; border: 0; }
+.psg-v3.tpl-psg-yaji .kind-opening.is-recto:has(> .psg-deco) .ip-chead.kind-body { margin-right: 52%; }
+.psg-v3.tpl-psg-yaji .kind-opening.is-verso:has(> .psg-deco) .ip-chead.kind-body { margin-left: 52%; }
+.psg-v3.tpl-psg-yaji .kind-opening:has(> .psg-deco) .ip-chead.kind-body .ip-cnum { margin: 0 0 0 4mm; }
+.psg-v3.tpl-psg-yaji .kind-opening:has(> .psg-deco) .ip-chead.kind-body .ip-corn { width: 0; height: 22mm; border: 0; border-right: 1.2pt solid var(--ink); margin: 6mm 3mm 0 0; }
+/* 無插畫或接排的章首：橫排，章名下一道短墨線 */
+.psg-v3.tpl-psg-yaji .ip-chead.kind-body { text-align: left; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-body .ip-cnum { font-family: var(--f-kai); font-size: 1.1em; letter-spacing: .4em; color: var(--ink); margin-bottom: 4mm; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-body .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.2em; letter-spacing: .2em; line-height: 1.45; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-body .ip-corn { width: 16mm; margin: 6mm 0 0; border: 0; border-top: 1.2pt solid var(--ink); }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-part { padding-top: calc(var(--ph) * .22); align-items: center; text-align: center; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-part .ip-cnum { font-family: var(--f-kai); letter-spacing: .5em; color: var(--soft); margin-bottom: 6mm; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-part .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.4em; letter-spacing: .4em; }
+.psg-v3.tpl-psg-yaji .ip-chead.kind-part .ip-corn { width: 18mm; margin: 7mm auto 0; border-top: 1.2pt solid var(--ink); }
+
+.psg-v3.tpl-psg-yaji.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-yaji.ip-book .ip-page .ip-chead.kind-toc { padding: 18mm 0 10mm; text-align: center; border: 0; }
+.psg-v3.tpl-psg-yaji.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 1.8em; letter-spacing: .8em; padding-left: .8em; }
+.psg-v3.tpl-psg-yaji.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 10mm; margin: 5mm auto 0; border-top: 1.2pt solid var(--ink); }
+
+/* ── 目錄：全楷、寬行距；淡點引線 ── */
+.psg-v3.tpl-psg-yaji .ip-toc { font-family: var(--f-kai); line-height: 2.2; }
+.psg-v3.tpl-psg-yaji .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-yaji .ip-toc.l2 { color: var(--soft); font-size: .94em; }
+.psg-v3.tpl-psg-yaji .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-yaji .ip-toc.is-part { margin-top: 1.3em; letter-spacing: .4em; }
+
+/* ── 正文：節題楷體，前置竹節記號（兩道短橫夾一豎）；小節楷體灰 ── */
+.psg-v3.tpl-psg-yaji .ip-h { font-family: var(--f-kai); font-weight: 400; }
+.psg-v3.tpl-psg-yaji .ip-h2 { font-size: 1.3em; letter-spacing: .15em; }
+.psg-v3.tpl-psg-yaji .ip-h2::before { content: ""; display: inline-block; vertical-align: -.12em; width: .9mm; height: 1.05em; margin-right: .7em; background: linear-gradient(var(--ink) 0 44%, transparent 44% 56%, var(--ink) 56%); }
+.psg-v3.tpl-psg-yaji .ip-h2 .ip-hn { margin-right: .6em; }
+.psg-v3.tpl-psg-yaji .ip-h3 { font-size: 1.1em; }
+.psg-v3.tpl-psg-yaji .ip-h4 { color: var(--soft); }
+.psg-v3.tpl-psg-yaji .ip-quote { margin-left: 2.5em; color: #3a403a; font-size: .96em; }
+.psg-v3.tpl-psg-yaji .ip-epigraph { margin-left: 32%; color: var(--soft); }
+.psg-v3.tpl-psg-yaji .ip-center { letter-spacing: .2em; }
+.psg-v3.tpl-psg-yaji .ip-box { --box-bg: var(--wash); background: var(--box-bg); }
+.psg-v3.tpl-psg-yaji .ip-box-l { font-family: var(--f-kai); }
+/* 規劃原文：細墨線；論點句：上粗下細兩道墨線，如題跋 */
+.psg-v3.tpl-psg-yaji .ip-box-plan-text { background: none; border-left: var(--hair) solid var(--ink); padding-left: 1.3em; color: #343a34; }
+.psg-v3.tpl-psg-yaji .ip-box-plan-text.is-src-line { font-weight: 700; }
+.psg-v3.tpl-psg-yaji .ip-box-thesis { background: none; border-top: 1.6pt solid var(--ink); border-bottom: .4pt solid var(--ink); padding: .9em .6em; margin-block: 1.2em; font-size: 1.1em; line-height: 1.95; }
+.psg-v3.tpl-psg-yaji .ip-tbl table { border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
+.psg-v3.tpl-psg-yaji .ip-fig figcaption { color: var(--soft); }
+.psg-v3.tpl-psg-yaji .ip-notes::before { width: 15mm; border-top: .6pt solid var(--ink); }
+
+/* ── 書眉：楷體淡墨、無線；頁碼居中，兩側短墨線 ── */
+.psg-v3.tpl-psg-yaji .ip-rh { border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .35em; color: var(--soft); }
+.psg-v3.tpl-psg-yaji .ip-folio { left: 0 !important; right: 0 !important; text-align: center; font-family: var(--f-kai); font-size: 9pt; }
+.psg-v3.tpl-psg-yaji .ip-folio > span::before, .psg-v3.tpl-psg-yaji .ip-folio > span::after { content: ""; display: inline-block; width: 4mm; border-top: .5pt solid var(--ink); vertical-align: .3em; margin: 0 2mm; }

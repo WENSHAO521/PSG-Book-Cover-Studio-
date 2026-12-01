@@ -1,5 +1,10 @@
 {
   "id": "psg-boya-humanities",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "通識人文講義：淡紫與暖灰，溫和好讀。書名頁一枚淡紫大圓；章首花枝在上、講次與章名在中下部；節號放在淡紫圓中；論點句圓角淡紫底、左上大引號，如講義重點；頁碼在淡紫圓點裡。適合通識教材、人文導讀、演講集。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next"
+  }
 }

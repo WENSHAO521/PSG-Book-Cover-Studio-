@@ -1,5 +1,10 @@
 {
   "id": "psg-fengwu",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "文化地理與地方志：青綠山水色。書名頁下緣三層山形；章首下半頁山川圖版、章名在上；切口旁註欄放地名與註記；節題前青綠小方點、下有細線；論點句粗左條加淡綠底，如地圖圖例。適合文化地理、地方史、民俗。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next"
+  }
 }

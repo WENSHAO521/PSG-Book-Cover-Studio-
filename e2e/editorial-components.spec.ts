@@ -105,6 +105,8 @@ test('humanities openings have distinct measured heading rhythm and retain their
     ['qingxu',1.6,8],['modian',1.5,0],['yaji',1.7,5],['cangshu',1.4,8],
     ['fengwu',1.35,4],['boya-humanities',1.45,7],['shiyi',1.8,14],['shilun',1.4,5],
   ] as const;
+  // 人文典藏 8 款已改為 3.0 整本設計，外觀由 design-interior.spec.ts 驗收
+  test.skip(cases.some(([id])=>!legacy('psg-'+id)),'humanities masters redesigned in 3.0');
   const fingerprints:string[]=[];
   for(const [id,leading,spacing] of cases){
     const master='psg-'+id;

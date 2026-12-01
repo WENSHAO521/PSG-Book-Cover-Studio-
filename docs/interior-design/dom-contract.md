@@ -46,7 +46,7 @@ CSS 變數（`bookVars()`）：`--pw --ph`（開本）、`--mt --mb --mi --mo`�
 
 內含 `ip-cnum` > `ip-cnum-t`（「第一章」）+ `ip-cnum-n`（「01」），`ip-ctitle`（章名），`ip-corn`（裝飾點位，空元素），`ip-rights-credit`。
 
-母版章首裝飾層：`psg-deco` > `psg-bg` `psg-art` `psg-band` `psg-band-no` `psg-num` `psg-strip` `psg-circle` `psg-disc` `psg-split` `psg-foot` `psg-type-mark` `psg-vtext`，以及構圖 `k-*`。
+母版章首裝飾層：`psg-deco` > `psg-bg` `psg-art` `psg-band` `psg-band-no` `psg-num` `psg-strip` `psg-circle` `psg-disc` `psg-split` `psg-foot` `psg-type-mark` `psg-vtext`，以及構圖 `k-*`。3.0 底層預設把舊插畫全部隱藏（`v3-base.css`）；要沿用本款原有插畫的母版，在 template.css 寫 `.psg-v3.tpl-<id> .ip-page .psg-deco > .psg-art { display: block; }`，再依插畫位置安排章首文字（人文典藏各款即如此）。有插畫的章首頁可用 `.kind-opening:has(> .psg-deco)` 區分。
 
 ## 正文
 
@@ -58,7 +58,7 @@ CSS 變數（`bookVars()`）：`--pw --ph`（開本）、`--mt --mb --mi --mo`�
 | `ip-quote` `ip-lq` | 引文、長引文 |
 | `ip-center` `ip-right` | 置中（詩文）、靠右（署名、落款） |
 | `ip-li` `ip-nl` | 清單項目 |
-| `ip-box` + `ip-box-<種類>`（definition、theorem、case…）、`is-box-first` `is-box-last` `ip-box-continued` > `ip-box-l`（名稱）`ip-box-t`（標題） | 學術方框 |
+| `ip-box` + `ip-box-<種類>`（definition、theorem、case…；`ip-box-plan-text` 規劃原文、`ip-box-thesis` 論點句，規劃原文內段落另有 `is-src-line` 出處行、`is-src-gap` 刪節號、`is-src-note` 說明）、`is-box-first` `is-box-last` `ip-box-continued` > `ip-box-l`（名稱）`ip-box-t`（標題） | 學術方框 |
 | `ip-tbl` `ip-tcap` `ip-tnote` `ip-cm` | 表格、表題、表注 |
 | `ip-fig` `ip-split` `ip-spread-figure` | 圖、跨頁圖 |
 | `ip-math` `ip-mathd` `ip-eqn` `katex*` | 公式 |

@@ -1,5 +1,12 @@
 {
   "id": "psg-modian",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "古籍刻本氣質的書香專著：書名頁與章首頁雙線版框，書名直排題簽；節號朱色方框，按語上下雙線，書眉為版心黑口、頁碼以菱形相夾。適合古典文學、文獻學、書畫藝術。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "leading": 1.85
+  }
 }

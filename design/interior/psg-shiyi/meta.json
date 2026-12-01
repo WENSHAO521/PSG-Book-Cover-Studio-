@@ -1,5 +1,12 @@
 {
   "id": "psg-shiyi",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "文學研究窄本：米金與墨，處處居中。書名頁細框、書名上下金色菱點；章首切口卷草紋條，講次兩側金線、章名楷體；節題居中兩側金線；論點句詩箋式，淡米底上下金色雙線。適合詩學、文學批評、作家研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "kai",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "leading": 1.9
+  }
 }
