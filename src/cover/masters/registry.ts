@@ -6,6 +6,7 @@ import * as philosophy from './defs/philosophy';
 import * as global from './defs/global';
 import * as science from './defs/science';
 import * as arts from './defs/arts';
+import { wenheng } from './defs/wenheng';
 
 export const SERIES: { id: SeriesId; zh: string; en: string }[] = [
   { id: 'brand', zh: '品牌經典', en: 'Brand Classic' },
@@ -18,17 +19,11 @@ export const SERIES: { id: SeriesId; zh: string; en: string }[] = [
   { id: 'arts', zh: '人文藝文', en: 'Arts & Humanities' },
 ];
 
-/** 01 文衡由正式 Jacket 元件渲染，這裡只登記名稱與配色。 */
-export const WENHENG: MasterDef = {
-  id: 'pcm-wenheng', no: 1, zh: '文衡', en: 'Classic Heritage', series: 'brand',
-  pal: { paper: '#ffffff', ink: '#111111', accent: '#c8102e', mute: '#888888' },
-  refs: [],
-  front: () => null,
-};
+export { wenheng as WENHENG } from './defs/wenheng';
 
 const all = [scholarly, governance, history, philosophy, global, science, arts].flatMap((m) => Object.values(m) as MasterDef[]);
 
-export const MASTERS: MasterDef[] = [WENHENG, ...all.sort((a, b) => a.no - b.no)];
+export const MASTERS: MasterDef[] = [wenheng, ...all.sort((a, b) => a.no - b.no)];
 
 /** 舊模板 ID：退出選單，但舊書稿仍照原樣渲染（登記在正式註冊表）。 */
 export { RETIRED_TEMPLATE_IDS } from '../../template/masters/registry';

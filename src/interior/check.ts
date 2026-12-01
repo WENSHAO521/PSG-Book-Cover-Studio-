@@ -1,12 +1,15 @@
-import { parseChapter, figureTrackSpan, figureSpread, type Run } from './markdown';
+import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
-import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
-import { asymmetricGrid, modularGrid, usesMasterOpening, type PageSize } from './engine';
+import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
+import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
+import { checkTextFonts } from '../core/fonts';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
 import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
+import { overlayPPI } from './overlays';
+import { chapterStyleFrame, genericOpening } from './chapterStyle';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
 
@@ -19,18 +22,21 @@ export interface InteriorFinding {
   chapter?: string;
   /** 相關頁面（本冊第幾張，0 起） */
   page?: number;
+  /** 稿件裡的位置（字元位移與長度），點選後選取這段文字 */
+  offset?: number;
+  length?: number;
 }
 
 const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{[^}]*\})?\s*$/gm;
 const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
 
 /** 稿件裡引用的圖片（含寬度百分比）。 */
-type FigureRef = { src: string; width: number; spread?: boolean; tracks?: { start: number; count: number } };
+type FigureRef = { src: string; width: number; spread?: boolean; span?: boolean; tracks?: { start: number; count: number } };
 export function figureRefs(md: string): FigureRef[] {
   const out: FigureRef[] = [];
   for (const m of md.matchAll(FIG)) {
     const tracks = figureTrackSpan(m[2]);
-    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}) });
+    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}), ...(figurePlace(m[2]) === 'span' ? { span: true } : {}) });
   }
   for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
   return out;
@@ -57,10 +63,12 @@ export interface InteriorCheckInput {
   layout: InteriorLayout;
   size: PageSize;
   result: ComposedVolume | null;
+  /** 頁面圖片（獨立放在頁面上的圖） */
+  overlays?: PageOverlay[];
 }
 
 /** 內文印前檢查：缺圖、圖片解析度、沒用到的圖片、版心溢出、連續空白頁、排版提示。 */
-export function checkInterior({ chapters, allChapters, images, layout, size, result }: InteriorCheckInput): InteriorFinding[] {
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
   const out: InteriorFinding[] = [];
   const missing: InteriorFinding[] = [];
   const lowRes = new Map<string, InteriorFinding>();
@@ -75,7 +83,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       }
       const normal = printedWidth(layout, size, ref.width, ref.tracks);
       const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
-      const plateWidth = plateSources.has(ref.src) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
+      const plateWidth = plateSources.has(ref.src) || (ref.span && layout.columns === 2) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
       const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;
@@ -152,15 +160,44 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     if(!img)out.push({id:'part-art-missing',severity:'warning',title:'編首插畫還沒選圖片',detail:'編首頁暫時保持純文字。'});
     else if(frame){const ppi=artPPI(img,frame,partArt.fit);if(ppi<300)out.push({id:'part-art-ppi',severity:ppi<150?'error':'warning',title:`編首插畫 ${img.name} 約 ${ppi} ppi`,detail:'印刷建議 300 ppi 以上。'});}
   }
+  // 通用章首樣式的圖片
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  if (cs?.imageId) {
+    const img = images.find((i) => i.id === cs.imageId);
+    const frame = chapterStyleFrame(cs, size);
+    if (!img) out.push({ id: 'cs-missing', severity: 'warning', title: '章首樣式的圖片已刪除', detail: '版式設定的「章首樣式」選的圖在圖片庫裡找不到，章首頁先只排章名。' });
+    else if (frame) {
+      const ppi = artPPI(img, frame, cs.fit);
+      if (ppi < 300) out.push({ id: 'cs-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換大一點的圖或把圖片框調小。` });
+    }
+  }
+  // 頁面圖片：依頁寬百分比算出印刷寬度
+  for (const o of overlays) {
+    if (o.hidden) continue;
+    const img = images.find((i) => i.id === o.imageId);
+    if (!img) { out.push({ id: `ov-missing-${o.id}`, severity: 'warning', title: '頁面圖片的圖已刪除', detail: '版式設定的「頁面圖片」有一張圖在圖片庫裡找不到，這張不會印出。到版式設定換圖或刪除。' }); continue; }
+    const ppi = overlayPPI(o, img, size.width);
+    const mm = Math.round((size.width * o.width) / 100);
+    if (ppi < 300 && !out.some((f) => f.id === `ov-ppi-${img.id}`)) out.push({ id: `ov-ppi-${img.id}`, severity: ppi < 150 ? 'error' : 'warning', title: `頁面圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${mm} mm 寬。印刷建議 300 ppi，請在版式設定把圖縮小，或換至少 ${Math.ceil((mm / 25.4) * 300)} 像素寬的圖。` });
+  }
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   if (partArt?.mode === 'custom' && partArt.imageId) used.add(partArt.imageId);
+  for (const o of overlays) used.add(o.imageId);
+  if (layout.chapterStyle?.imageId) used.add(layout.chapterStyle.imageId);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });
   }
 
-  if (result) {
+  if (result) out.push(...pageFindings(result));
+  if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
+  return out;
+}
+
+/** 只看排版結果的項目：溢出版心的頁、連續空白頁、排版提示。排版完成後另存一份摘要給品質檢查總覽。 */
+export function pageFindings(result: ComposedVolume): InteriorFinding[] {
+  const out: InteriorFinding[] = [];
     result.pages.forEach((p, i) => {
       if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':p.kind==='opening'?'編章首頁內容超出可用範圍，請檢查標題、圖表、字號及版心。':p.kind==='index'||p.kind==='index-first'?'索引詞條超出版心，請精簡詞條、增加欄寬或改用單欄。':p.kind==='toc'||p.kind==='toc-first'?'目錄條目超出版心，請調整長標題、字號或開本。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
     });
@@ -171,7 +208,64 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     });
     // 缺圖已在上面逐張列出
     for (const [i, w] of result.warnings.entries()) if (!w.includes('還沒上傳')) out.push({ id: `warn-${i}`, severity: 'warning', title: '排版提示', detail: w });
-  }
-  if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
   return out;
+}
+
+/** 印出來的文字：章名、段落、標題、表格、圖說與注釋；公式、圖檔名、錨點、索引鍵等不印的資料不算。 */
+function visibleText(md: string): string {
+  const { titleText, blocks, notes } = parseChapter(md);
+  const runs = (list: Run[] | undefined) => (list ?? []).map((r) => (r.math !== undefined || r.code ? '' : r.wari !== undefined ? r.wari : r.t)).join('');
+  const block = (b: Block): string => {
+    switch (b.type) {
+      case 'para': return runs(b.runs) + runs(b.box?.first ? b.box.title : undefined);
+      case 'heading': return runs(b.runs);
+      case 'table': return [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runs).join('');
+      case 'figure': return runs(b.caption) + (b.record?.rows.flat().map(runs).join('') ?? '');
+      case 'diagram': return runs(b.caption);
+      case 'parallel': return runs(b.left) + runs(b.right);
+      default: return '';
+    }
+  };
+  return [titleText, ...blocks.map(block), ...[...notes.values()].map(runs)].join('');
+}
+
+/** 找缺字在原稿的位置時，先遮掉不印的部分（公式、程式碼、標籤、圖檔路徑、屬性、注碼與文獻鍵、索引的隱藏詞）。 */
+const GLYPH_MASK = /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|```[\s\S]*?```|`[^`\n]*`|<[^>\n]+>|\]\([^)\n]*\)|\{[^}\n]*\}|\[\^[^\]\n]*\]|\[@[^\]\n]*\]|\|[^\]\n]*\]\]/g;
+
+/**
+ * 正文缺字：正文字族堆疊（含西文與日韓、阿拉伯等補充字族）都沒有字形、而且會印出來的字。
+ * 這些字在畫面與 PDF 上會改用電腦裡的系統字型，換一台電腦可能變成方塊。
+ * 需要瀏覽器的字型清單（document.fonts），清單還沒載入或在測試環境傳空清單時不檢查。
+ */
+export function glyphFindings(chapters: Chapter[], layout: InteriorLayout, fonts: Iterable<FontFace>): InteriorFinding[] {
+  const faces = [...fonts];
+  if (!faces.length) return [];
+  const families = fontStack(layout.bodyFont, layout);
+  const out: InteriorFinding[] = [];
+  for (const c of chapters) {
+    const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
+    checkTextFonts(faces, families, 400, 'normal', visibleText(c.md), report);
+    const text = c.md.replace(GLYPH_MASK, (m) => ' '.repeat(m.length));
+    if (!report.uncovered.size) continue;
+    const chars = [...report.uncovered];
+    const first = Math.min(...chars.map((ch) => text.indexOf(ch)).filter((i) => i >= 0));
+    const title = chapterTitle(c.md) || '未命名章節';
+    out.push({
+      id: `glyph-${c.id}`,
+      severity: 'warning',
+      title: `「${title}」有 ${chars.length} 個字沒有對應字型`,
+      detail: `「${chars.slice(0, 12).join(' ')}${chars.length > 12 ? ' …' : ''}」不在本站提供的字型裡，畫面與 PDF 會改用電腦的系統字型，字形與粗細會和前後文不同，換電腦可能顯示成方塊。可改用通行字形，或以圖片排入。點標題跳到第一處。`,
+      chapter: c.id,
+      ...(Number.isFinite(first) ? { offset: first, length: [...chars].find((ch) => text.indexOf(ch) === first)?.length ?? 1 } : {}),
+    });
+  }
+  return out;
+}
+
+/** 把缺字項目併入檢查結果；有缺字時拿掉「內文檢查通過」。 */
+export function withGlyphs(findings: InteriorFinding[], glyphs: InteriorFinding[]): InteriorFinding[] {
+  if (!glyphs.length) return findings;
+  const rest = findings.filter((f) => f.id !== 'ok');
+  const errors = rest.filter((f) => f.severity === 'error');
+  return [...errors, ...glyphs, ...rest.filter((f) => f.severity !== 'error')];
 }

@@ -4,14 +4,16 @@ import { chapterTitle } from '../core/interior';
 import { checkContent, SEVERITY_ORDER, summarizeFindings, type Finding } from '../core/preflight';
 import { bookOf, volumeName } from '../core/project';
 import type { Project } from '../core/types';
-import { checkInterior, type InteriorFinding } from '../interior/check';
+import { checkInterior, glyphFindings, withGlyphs, type InteriorFinding } from '../interior/check';
 import { proofread } from '../interior/proof';
 import { volumeChapters } from '../interior/useTypeset';
 import { fieldRoute, navigate, projectRoute, routeHref, type Route, type SectionId } from './route';
 import { sectionOf } from './Sections';
 import { ProjectHeader, WorkspaceTabs } from './Shell';
 import { useEditor } from './store';
-import { useTypesetPages } from './usePreflight';
+import { useTypesetChecks, useTypesetPages } from './usePreflight';
+import { fontFaces, useFontCssLoaded } from './fontCss';
+import type { TypesetCheck } from '../core/storage';
 
 /**
  * 品質檢查中心。等級：需修正（擋輸出）、提醒（建議處理）、建議（校對等可疑處，不擋輸出）、未執行（要在對應工作區排版或開啟畫布後才會檢查）。
@@ -40,7 +42,7 @@ const countText = (a: { errors: number; warnings: number; suggestions: number })
   [a.errors && `${a.errors} 項需修正`, a.warnings && `${a.warnings} 項提醒`, a.suggestions && `${a.suggestions} 處建議`].filter(Boolean).join('，') || '沒有待處理的項目';
 
 /** 彙整每冊的封面、正文與校對檢查結果。 */
-export function qualityAreas(project: Project, typeset: Record<string, number>): QualityArea[] {
+export function qualityAreas(project: Project, typeset: Record<string, number>, checks: Record<string, TypesetCheck> = {}, fonts: Iterable<FontFace> = []): QualityArea[] {
   const interior = project.interior ?? null;
   const out: QualityArea[] = [];
   project.volumes.forEach((_, i) => {
@@ -53,12 +55,17 @@ export function qualityAreas(project: Project, typeset: Record<string, number>):
     }
     const chapters = volumeChapters(interior, i);
     const spec = bookOf(project, i).block;
-    const f = checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: { width: spec.trimWidth, height: spec.trimHeight }, result: null });
+    const f = withGlyphs(checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: { width: spec.trimWidth, height: spec.trimHeight }, result: null, overlays: interior.overlays }), glyphFindings(chapters, interior.layout, fonts));
     const ie = f.filter((x) => x.severity === 'error').length;
     const iw = f.filter((x) => x.severity === 'warning').length;
     out.push({ id: `interior-${i}`, name: '正文稿件與圖片', volume: i, level: levelOf(ie, iw), errors: ie, warnings: iw, suggestions: 0, summary: countText({ errors: ie, warnings: iw, suggestions: 0 }), route: projectRoute(project.id, 'check', 'interior') });
     const pages = typeset[project.volumes[i]!.id];
-    out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: pages ? `上次排版 ${pages} 頁；溢出頁與連續空白頁在正文檢查分頁排版後列出` : '排版後才能檢查溢出頁與連續空白頁', route: projectRoute(project.id, 'check', 'interior') });
+    const pc = checks[project.volumes[i]!.id];
+    if (pc) {
+      const when = new Date(pc.at).toLocaleString('zh-Hant', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+      out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: levelOf(pc.errors, pc.warnings), errors: pc.errors, warnings: pc.warnings, suggestions: 0, summary: `${when} 排版 ${pc.pages} 頁：${countText({ errors: pc.errors, warnings: pc.warnings, suggestions: 0 })}`, route: projectRoute(project.id, 'check', 'interior') });
+    } else
+      out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: pages ? `上次排版 ${pages} 頁；溢出頁與連續空白頁在正文檢查分頁排版後列出` : '排版後才能檢查溢出頁與連續空白頁', route: projectRoute(project.id, 'check', 'interior') });
     const hits = proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script).length;
     out.push({ id: `proof-${i}`, name: '校對', volume: i, level: levelOf(0, 0, hits), errors: 0, warnings: 0, suggestions: hits, summary: hits ? `${hits} 處可疑（簡繁、異體、成對標點、誤疊字），不擋輸出` : '沒有發現可疑之處', route: projectRoute(project.id, 'check', 'interior') });
   });
@@ -67,11 +74,13 @@ export function qualityAreas(project: Project, typeset: Record<string, number>):
 
 export function useQuality(project: Project) {
   const typeset = useTypesetPages(project.id);
+  const checks = useTypesetChecks(project.id);
+  const fontsReady = useFontCssLoaded();
   return useMemo(() => {
-    const areas = qualityAreas(project, typeset);
+    const areas = qualityAreas(project, typeset, checks, fontFaces(fontsReady));
     const sum = (k: 'errors' | 'warnings' | 'suggestions') => areas.reduce((n, a) => n + a[k], 0);
     return { areas, errors: sum('errors'), warnings: sum('warnings'), suggestions: sum('suggestions'), notRun: areas.filter((a) => a.level === 'not-run').length };
-  }, [project, typeset]);
+  }, [project, typeset, checks, fontsReady]);
 }
 
 const CHECK_LABEL = { overview: '總覽', interior: '正文', cover: '封面' } as const;

@@ -361,6 +361,18 @@ export interface Chapter {
   md: string;
   /** 結構：編或章。不填時依標題自動判定（src/core/structure.ts）；判定不了的在稿件管理標為待確認 */
   role?: 'part' | 'chapter';
+  /** 本章的例外設定：不填就沿用全書版式 */
+  opts?: ChapterOptions;
+}
+
+/** 單章例外設定（例如附錄改雙欄、某章不印書眉）。 */
+export interface ChapterOptions {
+  /** 欄數；只用在橫排、沒有特殊網格的母版 */
+  columns?: 1 | 2;
+  /** 不印書眉 */
+  noHead?: boolean;
+  /** 從奇數頁開始：true 一定、false 接續前頁；不填沿用全書 */
+  recto?: boolean;
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */
@@ -437,6 +449,8 @@ export interface InteriorLayout {
   chapterTitleSize?: number;
   /** 母版章首插畫：用預設、關閉，或換成圖片庫的圖；沒有這一項就用母版預設 */
   art?: OpeningArt;
+  /** 通用章首樣式：取代母版章首（任何母版都能用）；沒有這一項就用母版章首 */
+  chapterStyle?: ChapterStyle;
   /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
   folioPrefix?: string;
   folioSuffix?: string;
@@ -478,6 +492,35 @@ export interface OpeningArt {
   y: number;
   /** 自訂圖片：cover 填滿插畫框（多出的裁掉）；contain 整張放進框裡 */
   fit: 'cover' | 'contain';
+}
+
+/** 通用章首樣式的構圖 */
+export type ChapterStyleKind = 'center' | 'left' | 'number' | 'band' | 'image-top' | 'image-bottom' | 'image-side' | 'background';
+
+/** 通用章首樣式：與母版無關，換母版時保留。位置與大小以成品頁面的百分比記錄。 */
+export interface ChapterStyle {
+  kind: ChapterStyleKind;
+  /** 章首頁獨佔一頁，正文從下一頁起排 */
+  dedicated: boolean;
+  /** 章名區塊對齊 */
+  align: 'left' | 'center' | 'right';
+  /** 章名區塊頂端距頁頂（頁高 %） */
+  top: number;
+  /** 章名下方的線 */
+  rule: boolean;
+  /** 章首圖片（圖片庫 ID）；有圖片框的構圖才用 */
+  imageId?: string;
+  /** 圖片框大小：上下構圖是頁高 %，側邊構圖與色帶是頁寬 % */
+  imageSize: number;
+  /** 不透明度 % */
+  opacity: number;
+  fit: 'cover' | 'contain';
+  /** 重點色（色帶、大號章號、線）；空白用母版重點色 */
+  color?: string;
+  /** 也套用到編首頁 */
+  parts?: boolean;
+  /** 也套用到書前、書後各章（序、前言、後記、參考文獻等）的章首 */
+  matter?: boolean;
 }
 
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
@@ -571,9 +614,43 @@ export interface Interior {
   /** 依分冊 id */
   paging: Record<string, VolumePaging>;
   index: IndexSettings;
+  /** 頁面圖片：獨立放在頁面上的圖，不參與文字排版；舊專案沒有 */
+  overlays?: PageOverlay[];
 }
 
-/** 某一冊實際要排版的全部資料。 */
+/** 頁面圖片套用到哪些頁。 */
+export type OverlayScope = 'all' | 'body' | 'opening' | 'part' | 'front' | 'title' | 'toc' | 'front-opening' | 'back-opening' | 'index' | 'chapter' | 'pages';
+
+/**
+ * 頁面圖片：不佔版面、不推動文字，像版式模板上的一層。位置與大小以成品頁面的百分比記錄，換開本時跟著縮放。
+ */
+export interface PageOverlay {
+  id: string;
+  /** 圖片庫裡的圖 */
+  imageId: string;
+  scope: OverlayScope;
+  /** scope 為 chapter 時的章節 */
+  chapter?: string;
+  /** scope 為 chapter 時：只放章首頁或本章每一頁 */
+  chapterPages?: 'opening' | 'all';
+  /** scope 為 pages 時的頁碼，例如「3, 12-15, iii」（頁面上印的頁碼）；#5 表示第 5 張 */
+  pages?: string;
+  /** 只放奇數頁（右頁）、偶數頁（左頁），或兩邊都放 */
+  side: 'both' | 'recto' | 'verso';
+  /** 圖片中心點的水平、垂直位置（頁寬、頁高的 %，0–100） */
+  x: number;
+  y: number;
+  /** 圖片寬度（頁寬的 %，5–400）；高度依原圖比例 */
+  width: number;
+  /** 不透明度 % */
+  opacity: number;
+  /** 放在文字下方（預設）或上方 */
+  layer: 'below' | 'above';
+  /** 偶數頁左右對調（內外側對稱） */
+  mirror: boolean;
+  /** 暫時隱藏 */
+  hidden?: boolean;
+}
 export interface Book {
   /** 套書書脊連圖：本冊書脊在全部書脊中的起點與總寬（毫米） */
   spineOffset: number;

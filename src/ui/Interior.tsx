@@ -7,6 +7,7 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
+import { writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
@@ -25,10 +26,12 @@ import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
-import { checkInterior } from '../interior/check';
+import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
+import { locateInPages, locateInSource } from '../interior/sourceMap';
+import { fontFaces, useFontCssLoaded } from './fontCss';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
-import { saveTypesetPages } from '../core/storage';
+import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -39,6 +42,10 @@ import { Fold } from './Fold';
 import { TemplatePicker } from './StyleCenter';
 import { chapterRole } from '../core/structure';
 import { MissingImages, StructureTree } from './manuscript/Structure';
+import { chapterStyleDedicated } from '../interior/chapterStyle';
+import { PageOverlayPanel } from './PageOverlays';
+import { ChapterStyleSettings } from './ChapterStyleSettings';
+import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
@@ -65,6 +72,15 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   useEffect(() => {
     if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
   }, [project.id, volumeId, typesetPages]);
+  // 分頁檢查的摘要存起來，品質檢查總覽與出版交付不必重排也能顯示上次的結果
+  const pageCheck = useMemo(() => {
+    if (!ts.fresh || !ts.result) return null;
+    const f = pageFindings(ts.result);
+    return { pages: ts.result.pages.length, errors: f.filter((x) => x.severity === 'error').length, warnings: f.filter((x) => x.severity === 'warning').length };
+  }, [ts.fresh, ts.result]);
+  useEffect(() => {
+    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, pageCheck);
+  }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -116,9 +132,15 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     if (firstNew && r.chapters.length === 1) setChapterId(firstNew);
   };
 
-  const pickChapter = (id: string) => {
+  const pickChapter = (id: string, hit?: PreviewHit) => {
+    if (hit) {
+      const md = interior.chapters.find((c) => c.id === id)?.md;
+      const at = md ? locateInSource(md, hit.after, hit.before) : null;
+      if (at) caretRequest = { chapter: id, offset: at.offset, length: at.length };
+    }
     setChapterId(id);
     if (tab !== 'text') go('text');
+    if (hit) window.dispatchEvent(new Event(CARET_EVENT));
   };
 
   return (
@@ -139,7 +161,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         void droppedFiles(e.dataTransfer).then(runImport);
       }}
     >
-      <InteriorTopBar project={project} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
+      <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
         <PanelResizer />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
@@ -173,10 +195,27 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   );
 }
 
-function InteriorTopBar({ project, title, ts, onPrint }: { project: Project; title: string; ts: Typeset; onPrint: () => void }) {
+/** 排出的頁數與開本記錄不同時，在頂列提醒並可一鍵寫入（書脊與版權頁印張都依開本頁數計算）。 */
+function PageSyncChip({ project, volume, ts }: { project: Project; volume: number; ts: Typeset }) {
+  const edit = useEditor((s) => s.edit);
+  const total = ts.fresh ? ts.result?.pages.length ?? 0 : 0;
+  const recorded = project.volumes[volume]?.spec.pages ?? 0;
+  if (!total) return null;
+  const even = total + (total % 2);
+  if (even === recorded) return null;
+  return (
+    <button type="button" className="check-chip is-warn" title="書脊寬度與版權頁印張依開本頁數計算"
+      onClick={() => writeVolumePages(edit, volume, even)}>
+      開本記 <span className="num">{recorded || 0}</span> 頁 · 寫入 <span className="num">{even}</span> 頁
+    </button>
+  );
+}
+
+function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Project; volume: number; title: string; ts: Typeset; onPrint: () => void }) {
   const pages = ts.result?.pages.length ?? 0;
   return (
     <ProjectHeader project={project} title={title}>
+      <PageSyncChip project={project} volume={volume} ts={ts} />
       <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
         {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
       </span>
@@ -441,7 +480,7 @@ function MarkdownHelp() {
         <dt>回車、空行</dt><dd>按一次回車就是換行；空一行另起一段；再多空的每一行，排出來都留一行空白（署名與日期之間等）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
-        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
         <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
@@ -475,12 +514,22 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
 
 /** 從「檢查」跳到稿件某個位置：打開章節後選取這段文字。 */
 let caretRequest: { chapter: string; offset: number; length: number } | null = null;
+/** 預覽點選後要稿件選取某處；稿件游標移動後要預覽捲到某頁。 */
+const CARET_EVENT = 'qjyw:interior-caret';
+const REVEAL_EVENT = 'qjyw:interior-reveal';
+interface RevealDetail { chapter: string; md: string; caret: number }
+/** 預覽上點到的文字：點選處之後與之前各一段（同一個段落、標題或清單項目內）。 */
+interface PreviewHit { after: string; before: string }
 
 function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
   const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
+  const fontsReady = useFontCssLoaded();
   const findings = useMemo(
-    () => checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
-    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result],
+    () => withGlyphs(
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays }),
+      glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
+    ),
+    [chapters, interior.chapters, interior.images, interior.layout, interior.overlays, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
@@ -495,7 +544,7 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
             <li key={f.id} className={`check check-${f.severity}`}>
               <span className="check-badge">{f.severity === 'error' ? '需修正' : f.severity === 'warning' ? '提醒' : '通過'}</span>
               <div className="check-body">
-                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
+                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!, f.offset, f.length)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
                 <p className="check-detail">{f.detail}</p>
               </div>
             </li>
@@ -529,19 +578,31 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
   const area = useRef<HTMLTextAreaElement>(null);
   const multi = project.volumes.length > 1;
   useEffect(() => {
-    const req = caretRequest;
-    if (!req || req.chapter !== chapter.id) return;
-    caretRequest = null;
-    requestAnimationFrame(() => {
-      const el = area.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(req.offset, req.offset + req.length);
-      // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
-      const line = el.value.slice(0, req.offset).split('\n').length;
-      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
-    });
+    const apply = () => {
+      const req = caretRequest;
+      if (!req || req.chapter !== chapter.id) return;
+      caretRequest = null;
+      requestAnimationFrame(() => {
+        const el = area.current;
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        el.setSelectionRange(req.offset, req.offset + req.length);
+        // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
+        const line = el.value.slice(0, req.offset).split('\n').length;
+        el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+      });
+    };
+    apply();
+    // 章節已開著時，預覽上再點同一章的別處
+    window.addEventListener(CARET_EVENT, apply);
+    return () => window.removeEventListener(CARET_EVENT, apply);
   }, [chapter.id]);
+  // 在稿件裡點選或用方向鍵移動游標時，預覽捲到那段文字所在的頁
+  const reveal = () => {
+    const el = area.current;
+    if (!el) return;
+    window.dispatchEvent(new CustomEvent<RevealDetail>(REVEAL_EVENT, { detail: { chapter: chapter.id, md: el.value, caret: el.selectionStart } }));
+  };
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
     if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
@@ -603,6 +664,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           </label>
         )}
       </div>
+      <ChapterOverrides interior={interior} chapter={chapter} />
       <div className="ce-tools" role="toolbar" aria-label="插入">
         {SNIPPETS.map((s) => (
           <button key={s.label} type="button" className="chip" title={s.title}
@@ -627,9 +689,54 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
         )}
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
+        onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
+  );
+}
+
+/** 本章例外設定：欄數、書眉、起排頁；不設就沿用全書版式。 */
+function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: Chapter }) {
+  const editInterior = useEditInterior();
+  const o = chapter.opts ?? {};
+  const set = (fn: (opts: NonNullable<Chapter['opts']>) => void) => editInterior(`opts.${chapter.id}`, (it) => {
+    const c = it.chapters.find((x) => x.id === chapter.id);
+    if (!c) return;
+    const next = { ...(c.opts ?? {}) };
+    fn(next);
+    if (Object.keys(next).length) c.opts = next;
+    else delete c.opts;
+  });
+  const count = Object.keys(o).length;
+  const l = interior.layout;
+  return (
+    <details className="ce-overrides">
+      <summary>本章例外設定{count ? `（${count} 項）` : ''}</summary>
+      <div className="ce-overrides-grid">
+        <label>欄數
+          <select className="input" value={o.columns ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.columns = Number(e.target.value) as 1 | 2; else delete x.columns; })}>
+            <option value="">沿用全書（{l.columns === 2 ? '雙欄' : '單欄'}）</option>
+            <option value="1">單欄</option>
+            <option value="2">雙欄</option>
+          </select>
+        </label>
+        <label>書眉
+          <select className="input" value={o.noHead ? 'none' : ''} onChange={(e) => set((x) => { if (e.target.value) x.noHead = true; else delete x.noHead; })}>
+            <option value="">沿用全書</option>
+            <option value="none">本章不印書眉</option>
+          </select>
+        </label>
+        <label>起排
+          <select className="input" value={o.recto === undefined ? '' : o.recto ? 'recto' : 'flow'} onChange={(e) => set((x) => { if (e.target.value) x.recto = e.target.value === 'recto'; else delete x.recto; })}>
+            <option value="">沿用全書（{l.chapterRecto ? '奇數頁' : '接續前頁'}）</option>
+            <option value="recto">從奇數頁開始</option>
+            <option value="flow">接續前頁</option>
+          </select>
+        </label>
+      </div>
+      <p className="note">只影響這一章。欄數例外不適用於直排書與使用特殊網格的母版，排版提示會說明。</p>
+    </details>
   );
 }
 
@@ -675,7 +782,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
                   <p className="img-meta num">
-                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {n ? `引用 ${n} 次` : '未使用'}
+                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : ''].filter(Boolean).join(' · ') || '未使用'}
                   </p>
                   <div className="img-actions">
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
@@ -863,10 +970,12 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
+          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}) }; })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
+      <ChapterStyleSettings interior={interior} size={size} edit={editInterior} />
       <OpeningSettings interior={interior} size={size} />
+      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
       <fieldset className="group">
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
@@ -915,7 +1024,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
-        {usesMasterOpening(l) && l.chapterOpening!=='inline' && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
+        {((usesMasterOpening(l) && l.chapterOpening!=='inline') || (l.chapterStyle && l.direction !== 'vertical' && chapterStyleDedicated(l.chapterStyle))) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>
@@ -999,15 +1108,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const written = multi && project.volumes.every((v, i) => (!ts.totals[i] || v.spec.pages === ts.totals[i]!.pages + (ts.totals[i]!.pages % 2)) && v.wordCount === thousandWords(perVolume[i] ?? 0, script));
   const setFront = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => editInterior(`front.${k}`, (it) => { it.front[k] = v; });
 
-  const writePages = () =>
-    edit(`volumes.${volume}.spec.pages`, (p) => {
-      const s = p.volumes[volume]!.spec;
-      s.pages = even;
-      if (s.autoSpine) {
-        const v = autoSpineValue(s);
-        if (v !== null) s.spine = v;
-      }
-    });
+  const writePages = () => writeVolumePages(edit, volume, even);
   const exportMd = () => {
     const md = volumeChapters(interior, volume).map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
     download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
@@ -1452,8 +1553,12 @@ const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show
   );
 });
 
-function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
+function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const editInterior = useEditInterior();
+  const overlayEditing = useEditingOverlay();
+  // 從預覽點進來選章時，預覽留在原處，不捲回章首
+  const pickedHere = useRef<string | null>(null);
   const [spread, setSpread] = useState(() => {
     try { return localStorage.getItem('qjyw.preview-view') !== 'single'; } catch { return true; }
   });
@@ -1462,6 +1567,13 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
   }, [spread]);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [fit, setFit] = useState(0.6);
+  // 輔助線只畫在預覽上，不進 PDF；記在本機偏好
+  const [guides, setGuides] = useState(() => {
+    try { return localStorage.getItem('qjyw.preview-guides') === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('qjyw.preview-guides', guides ? '1' : '0'); } catch { /* 僅影響偏好。 */ }
+  }, [guides]);
   const [showWarn, setShowWarn] = useState(false);
   const r = ts.result;
   const pw = ts.size.width * PX_PER_MM;
@@ -1506,6 +1618,7 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
   // 選取章節時捲到該章第一頁
   useEffect(() => {
     if (!selected || !r) return;
+    if (pickedHere.current === selected) { pickedHere.current = null; return; }
     const start = r.chapterStart[selected];
     if (start === undefined) return;
     scroller.current?.querySelector(`[data-preview-index="${start}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -1520,6 +1633,26 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
     void el.offsetWidth;
     el.classList.add('is-flash');
   };
+  useEffect(() => {
+    const onReveal = (e: Event) => {
+      const d = (e as CustomEvent<RevealDetail>).detail;
+      if (!r || !d) return;
+      const pages = r.pages.flatMap((p, i) => (p.chapter === d.chapter ? [{ index: i, html: pageHTML(p, i) }] : []));
+      const i = locateInPages(pages, d.md, d.caret);
+      if (i < 0) return;
+      const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${i}"]`);
+      const box = scroller.current?.getBoundingClientRect();
+      const rect = el?.getBoundingClientRect();
+      // 已經在畫面上就只閃一下，不捲動
+      if (el && box && rect && rect.top >= box.top - 4 && rect.bottom <= box.bottom + 4) {
+        el.classList.remove('is-flash');
+        void el.offsetWidth;
+        el.classList.add('is-flash');
+      } else scrollToPage(i);
+    };
+    window.addEventListener(REVEAL_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_EVENT, onReveal);
+  });
   const goPage = () => {
     if (!r) return;
     const i = findPageIndex(r.pages, jump);
@@ -1555,6 +1688,9 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
           </div>}
+          <label className="pv-guides" title="版心（藍）、欄（紫）、書眉與頁碼區（橙）、圖表（綠）、行格；只顯示在預覽，不會輸出">
+            <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> 輔助線
+          </label>
           <div className="segmented pv-view" role="radiogroup" aria-label="檢視">
             <button type="button" role="radio" aria-checked={spread} className="segment" onClick={() => setSpread(true)}>對頁</button>
             <button type="button" role="radio" aria-checked={!spread} className="segment" onClick={() => setSpread(false)}>單頁</button>
@@ -1577,11 +1713,21 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
+              onPointerDown={overlayEditing ? (e) => {
+                startOverlayDrag(e, (d) => editInterior(`overlays.${d.id}`, (it) => {
+                  const o = it.overlays?.find((x) => x.id === d.id);
+                  if (o) { o.x = d.x; o.y = d.y; o.width = d.width; }
+                }));
+              } : undefined}
               onClick={(e) => {
+                if (overlayEditing && (e.target as HTMLElement).closest('.ip-ov')) return;
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
-                if (id) onPick(id);
+                if (!id) return;
+                pickedHere.current = id;
+                onPick(id, previewHit(e.clientX, e.clientY, e.target as HTMLElement));
               }}>
+              {overlayEditing && <style>{`.pv-stage.ov-edit .ip-ov[data-ov="${CSS.escape(overlayEditing)}"]{outline:2px solid #2563eb}`}</style>}
               {groups.map((g, gi) => (
                 <PreviewGroup key={gi} group={g} groupIndex={gi} pages={r!.pages} show={!lazy || visible.has(gi)} selected={selected} width={pw} height={ph} />
               ))}
@@ -1591,6 +1737,33 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
       </div>
     </section>
   );
+}
+
+/** 點選處所在的段落（標題、清單項目、表格儲存格）裡，點選處前後的文字；注碼不算。 */
+function previewHit(x: number, y: number, target: HTMLElement): PreviewHit | undefined {
+  const block = target.closest<HTMLElement>('p, li, h1, h2, h3, h4, h5, h6, td, th, figcaption, blockquote, dd, dt') ?? target;
+  const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  let node: Node | null = null;
+  let offset = 0;
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) { node = pos.offsetNode; offset = pos.offset; }
+  } else if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(x, y);
+    if (range) { node = range.startContainer; offset = range.startOffset; }
+  }
+  let after = '';
+  let before = '';
+  let seen = !node || !block.contains(node);
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    if (t.parentElement?.closest('.ip-fnref')) continue;
+    const text = t.textContent ?? '';
+    if (seen) after += text;
+    else if (t === node) { before += text.slice(0, offset); after += text.slice(offset); seen = true; }
+    else before += text;
+  }
+  return after || before ? { after, before } : undefined;
 }
 
 // ---------- 輸出 ----------

@@ -16,10 +16,10 @@ export const COVER_SERIES: { id: CoverSeriesId; zh: string; en: string }[] = [
   { id: 'legacy', zh: '舊版模板', en: 'Legacy Templates' },
 ];
 
-/** 01 文衡：沿用現有 Jacket 與 jacket.css，外觀零改動；書稿仍存 classic。 */
+/** 01 文衡：由母版引擎渲染（版面沿用原有結構與 jacket.css，外觀零改動）；書稿仍存 classic。 */
 export const WENHENG: CoverMaster = {
   id: 'pcm-wenheng', no: 1, name: { zh: '文衡', en: 'Classic Heritage' }, series: 'brand',
-  version: '1.0.0', status: 'active', renderer: 'jacket', templateId: 'classic',
+  version: '1.1.0', status: 'active', renderer: 'engine', templateId: 'classic',
   swatch: { paper: '#ffffff', ink: '#33251e', accent: '#a0713a', mute: '#6e4423' },
   refs: [], assets: [],
 };

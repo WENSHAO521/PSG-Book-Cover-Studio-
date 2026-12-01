@@ -18,7 +18,8 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterVars, openingDecoHTML, openingOf } from './masters';
+import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
+import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead, genericOpening } from './chapterStyle';
 import { editorialBodyProfile } from './masters/bodyProfiles';
 import { isUniversalMaster } from './masters/universalR2';
 import { isRedesigned } from './design';
@@ -81,6 +82,20 @@ export interface PageSize {
 
 /** Horizontal outer note rail, respecting manually selected columns/endnotes.
  * The geometry kernel rejects narrow trims; a warning accompanies the footnote fallback. */
+/**
+ * 章節實際使用的版式：套用單章欄數例外。只有橫排、改欄數後也不會啟用特殊網格（旁註、側欄、不等寬、十二欄）的母版才允許，
+ * 否則預覽樣式與量測會不一致；不允許時回傳全書版式與原因。
+ */
+export function chapterLayout(layout: InteriorLayout, size: PageSize, opts: { columns?: 1 | 2 } | undefined): { layout: InteriorLayout; refused?: string } {
+  const cols = opts?.columns;
+  if (!cols || cols === layout.columns) return { layout };
+  if (isVertical(layout)) return { layout, refused: '直排書不支援單章改欄數' };
+  const next = { ...layout, columns: cols };
+  const special = (l: InteriorLayout) => !!(marginGrid(l, size) || caseGrid(l, size) || asymmetricGrid(l, size) || modularGrid(l, size));
+  if (special(layout) || special(next)) return { layout, refused: '這款母版的欄位是特殊網格，不支援單章改欄數' };
+  return { layout: next };
+}
+
 export function marginGrid(layout: InteriorLayout, size: PageSize) {
   const spec = SPECS[layout.template];
   if (isVertical(layout) || layout.columns !== 1 || layout.noteNumbering === 'endnote' || spec?.cols !== 'side') return undefined;
@@ -220,7 +235,7 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
  * 直排書沿用直排底層的章首。
  */
-export const usesMasterOpening = (layout: InteriorLayout) => isMasterId(layout.template) && (!isVertical(layout) || layout.template === 'psg-wenheng') && !!openingOf(layout.template);
+export const usesMasterOpening = (layout: InteriorLayout) => !genericOpening(layout) && isMasterId(layout.template) && (!isVertical(layout) || layout.template === 'psg-wenheng') && !!openingOf(layout.template);
 
 /** Existing documents retain centered parts unless automatic design is selected. */
 export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
@@ -242,10 +257,10 @@ const mechanicsClass = (layout: InteriorLayout) =>
 
 /** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
 const v3BookClass = (layout: InteriorLayout) =>
-  `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : ''}${mechanicsClass(layout)}`;
+  `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
 export const bookClass = (layout: InteriorLayout) => isRedesigned(layout.template) ? v3BookClass(layout) :
-  `ip-book ${layout.template==='psg-wenheng'?'wenheng-42 ':''}${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+  `ip-book ${layout.template==='psg-wenheng'?'wenheng-42 ':''}${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : genericOpening(layout) ? ` ${masterClasses(layout.template).split(' ').filter((k) => !k.startsWith('mk-')).join(' ')} has-cs` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -501,10 +516,10 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
-export function chapterHeadHTML(c: PreparedChapter, vertical = false): string {
+export function chapterHeadHTML(c: PreparedChapter, vertical = false, style?: { cls: string; style: string }): string {
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
-  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}">${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
+  return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}${style ? ` ${style.cls}" style="${style.style}` : ''}">${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
 // ---------- 頁面資料 ----------
@@ -828,6 +843,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const vertical = isVertical(layout);
   const wenhengPart = layout.template === 'psg-wenheng' && !!c.part && layout.partIntro === 'next';
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
+  const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
@@ -957,9 +975,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     flushNotePages();
-    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical && !(layout.template === 'psg-wenheng' && (masterOpening || wenhengPart))) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical && !(layout.template === 'psg-wenheng' && (masterOpening || wenhengPart)), styledHead) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
-    if (opening && wenhengPart) {
+    if (opening && styled) page.deco = chapterStyleDeco(styled, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, images);
+    if (opening && wenhengPart && !styled) {
       const art = layout.partArt;
       page.deco = openingDecoHTML(layout.template, 0, c.label, art, art?.mode === 'custom' && art.imageId ? images.find(i => i.id === art.imageId) : undefined);
     }
@@ -1127,6 +1146,32 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
 
+  let closePage = false;
+  /**
+   * 作者指定的圖片排法。page：前面的文字排到哪裡就在下一頁單獨放這張圖，圖後的內容另起一頁；
+   * span：雙欄時放在下一個新頁的頁頂、橫跨兩欄（與過寬表格相同），單欄時照一般圖片排。
+   */
+  const placeFigureByChoice = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    if (b.place === 'page') {
+      while (deferred.length) nextFrame();
+      if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      const raw = sliceOf(b, 0, Infinity, false, false);
+      const s = { ...raw, html: `<div class="ip-fig-page">${raw.html}</div>` };
+      if (!tryPlace(s)) tryPlace(s, true);
+      closePage = true;
+      return true;
+    }
+    if (b.place === 'span') {
+      if (cols < 2 || vertical) return false;
+      while (deferred.length) nextFrame();
+      if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      if (trySpan(spanSlice(b), true)) return true;
+      warnings.push(`「${c.title}」跨欄圖片放不進頁頂，改排在欄內；請縮小圖片寬度。`);
+      return false;
+    }
+    return false;
+  };
+
   /** Author-selected track range; first pilot supports a measured page-top
    * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
   const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
@@ -1288,7 +1333,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
 
   startPage(true);
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
-  if (masterOpening && c.blocks.length) startPage(false);
+  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
     if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
@@ -1415,6 +1460,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     for(const [key,value] of b.record!.rows)placeSplittable({type:'para',runs:[...key,{t:'：'},...value]});
   };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    // 單獨成頁的圖之後，下一個區塊從新頁開始（章末不多出空頁）
+    if (closePage) { closePage = false; if (!pageEmpty() || page.span) startPage(false); }
     if(b.type==='figure'&&b.record){placePlate(b);return;}
     if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }
@@ -1460,6 +1507,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
     }
     if (b.type === 'figure' && b.tracks && b.editorialGroup===undefined && placeTrackFigure(b)) return;
+    if (b.type === 'figure' && b.place && b.editorialGroup === undefined && !b.spread && !b.tracks && placeFigureByChoice(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);

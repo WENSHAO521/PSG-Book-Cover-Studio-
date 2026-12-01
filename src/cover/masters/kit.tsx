@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { ean13Modules, humanReadable } from '../../core/isbn';
 import logoRaw from '../../template/psg-logo.svg?raw';
@@ -67,6 +67,9 @@ export function Plate({ src, x, y, w, h, pos = 'center', style }: { src: { url: 
 
 /* ---------------- 自動縮字文字欄 ---------------- */
 
+/** 開本字級適配係數（見 engine/geometry.ts designScale），由 Flat 提供。 */
+export const ScaleCtx = createContext(1);
+
 interface FitProps extends BoxProps {
   /** 最大／最小字級（pt） */
   max: number;
@@ -93,7 +96,11 @@ interface FitProps extends BoxProps {
  * 書名欄：依序縮小字級、換行，仍放不下時標示「書名過長」，不讓文字溢出。
  * 量測用 offset 尺寸，不受畫面縮放影響。
  */
-export function Fit({ x, y, w, h, max, min, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, oneFirst = false, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, oneFirst = false, children, style, className }: FitProps) {
+  const k = useContext(ScaleCtx);
+  const max = max0 * k;
+  // 最小字級跟著縮，但不低於 6 pt（原本就更小的保留原值）
+  const min = min0 === undefined ? undefined : Math.max(min0 * k, Math.min(min0, 6));
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   // 字型載入後重新渲染，觸發下方量測
@@ -178,7 +185,7 @@ export const authorLine = (t: CoverText, max = 4) => {
 /** 單行小字 */
 export function Txt({ x, y, w, h, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { size?: number; font?: FontKey; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
   return (
-    <B x={x} y={y} w={w} h={h} className={(v ? 'cm-v ' : '') + (className ?? '')} style={{ fontSize: size + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style }}>
+    <B x={x} y={y} w={w} h={h} className={'cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')} style={{ fontSize: size + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style }}>
       {children}
     </B>
   );
@@ -292,15 +299,15 @@ export interface SpineOpts {
 
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
-  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, bottom = H * 0.6, max = Math.min(22, S * 0.62 / PT_MM), authors = true, logo = true, logoColor = color, red = true, volY = H - 46, volColor = color } = o;
+  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, bottom = H * 0.6, max = Math.min(22, (S - 3) / (PT_MM * 1.36)), authors = true, logo = true, logoColor = color, red = true, volY = H - 46, volColor = color } = o;
   const names = c.t.authors.length > 3 ? c.t.authors[0] + ' 等' : c.t.authors.join(' ');
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={9} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
-        {c.t.title}
+      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={S < 16 ? 7 : 9} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
+        {c.t.spineTitle || c.t.title}
       </Fit>
       {authors && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={volY - bottom - 12} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
+        <Fit x={2} y={bottom + 6} w={S - 4} h={(c.vols > 1 ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
           {names}
         </Fit>
       )}
@@ -323,7 +330,7 @@ export function VolMark({ c, y, color, font = 'serif' }: { c: Ctx; y: number; co
 }
 
 export function StdFlapF({ c, color = c.p.ink, font = 'serif' as FontKey }: { c: Ctx; color?: string; font?: FontKey }) {
-  const { F } = c.g;
+  const { Ff: F } = c.g;
   return (
     <B x={11} y={30} w={F - 22} className="cm-blurb" style={{ color, fontFamily: FONT[font], fontSize: '7.6pt', lineHeight: 1.7 }}>
       <p className="cm-head">作者簡介</p>
@@ -384,7 +391,7 @@ export function rect(c: Ctx, key: 'all' | 'front' | 'back' | 'spine' | 'ff' | 'b
     case 'spine':
       return { x: g.x.spine, y: top, w: g.S, h };
     case 'ff':
-      return { x: g.x.ff, y: top, w: g.F + b, h };
+      return { x: g.x.ff, y: top, w: g.Ff + b, h };
     case 'bf':
       return { x: -b, y: top, w: g.F + b, h };
   }

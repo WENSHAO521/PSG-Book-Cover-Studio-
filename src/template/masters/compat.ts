@@ -25,13 +25,13 @@ export interface ResolvedTemplate {
 /**
  * 讀檔時決定 style.template：
  * - 現有模板 ID（含 19 款 retired）原樣保留；
- * - 用 jacket 渲染的母版 ID（pcm-wenheng）換成它的模板 ID；
+ * - 有對應模板 ID 的母版（pcm-wenheng）換成它的模板 ID；
  * - 尚未接入正式編輯器的 preview 母版與不認得的值退回文衡，並標記 known: false。
  */
 export function resolveStoredTemplate(raw: unknown): ResolvedTemplate {
   if (typeof raw !== 'string') return { template: DEFAULT_TEMPLATE, known: false };
   if (TEMPLATES.some((t) => t.id === raw)) return { template: raw, known: true };
   const m = coverMaster(raw);
-  if (m?.renderer === 'jacket' && m.templateId) return { template: m.templateId, known: true };
+  if (m?.templateId) return { template: m.templateId, known: true };
   return { template: DEFAULT_TEMPLATE, known: false };
 }

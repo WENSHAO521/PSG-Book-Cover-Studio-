@@ -1382,3 +1382,72 @@
 .ip-book .ip-toc.is-part-intro :is(.ip-toc-n,.ip-toc-t) { font-weight:400; }
 .ip-book .ip-toc .ip-toc-p { font-weight:400; }
 .ip-book.psg-toc-r6 .ip-toc.is-part-intro.in-part { padding-inline-start:var(--et-indent); }
+
+/* 預覽輔助線：只加在預覽舞台上（.pv-stage.show-guides），輸出用的 #print-root 不會有，所以不會進 PDF。
+   用 outline 與疊加的偽元素，不改變任何尺寸或分頁。 */
+.pv-stage.show-guides .ip-page { outline: 0.5px dashed rgb(200 60 60 / 0.55); outline-offset: -0.5px; }
+.pv-stage.show-guides .ip-body { outline: 0.75px solid rgb(0 150 200 / 0.8); }
+.pv-stage.show-guides .ip-body::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh))); }
+.ip-book.is-vertical .pv-stage.show-guides .ip-body::before { background: repeating-linear-gradient(to left, transparent 0, transparent calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh))); }
+.pv-stage.show-guides .ip-frame { outline: 0.5px dashed rgb(190 40 160 / 0.7); outline-offset: -0.5px; }
+.pv-stage.show-guides .ip-notes:not(:empty) { outline: 0.5px dashed rgb(120 120 120 / 0.7); }
+.pv-stage.show-guides .ip-rh, .pv-stage.show-guides .ip-folio { outline: 0.5px dashed rgb(230 130 0 / 0.85); background: rgb(230 130 0 / 0.06); }
+.pv-stage.show-guides figure, .pv-stage.show-guides .ip-tbl { outline: 0.5px dotted rgb(40 150 60 / 0.8); }
+/* {place=page} 單獨成頁的圖：在版心裡垂直置中 */
+.ip-fig-page { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.ip-fig-page > .ip-fig { margin-top: 0; margin-bottom: 0; }
+
+/* 頁面圖片：獨立於文字排版的一層，以中心點定位；下層在書眉、版心之下，上層在最上面。 */
+.ip-ov { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.ip-ov > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ip-ov.is-below { z-index: 0; }
+.ip-page > .ip-body, .ip-page > .ip-rh, .ip-page > .ip-folio { z-index: 1; }
+.ip-ov.is-above { z-index: 20; }
+/* 預覽上設定頁面圖片時：圖片可拖曳，右下角是調大小的把手；只在預覽，不會印出 */
+.pv-stage.ov-edit .ip-ov { pointer-events: auto; cursor: move; z-index: 30; outline: 1px dashed rgba(37, 99, 235, 0.55); touch-action: none; }
+.pv-stage.ov-edit .ip-ov::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; background: #2563eb; border: 1px solid #fff; cursor: nwse-resize; }
+
+/* ---------- 通用章首樣式（任何母版可用，取代母版章首；!important 壓過各母版的章首規則） ---------- */
+.ip-book { --cs-color: var(--accent); }
+.ip-book .ip-chead.cs {
+  position: static !important; inset: auto !important; transform: none !important; width: auto !important; min-height: 0 !important;
+  margin: 0 !important; border: 0 !important; background: none !important; box-shadow: none !important; color: var(--ink) !important;
+  padding: max(0mm, calc(var(--ph) * var(--cs-top) - var(--mt))) 0 8mm !important;
+  text-align: var(--cs-align) !important; writing-mode: horizontal-tb !important;
+}
+.ip-book .ip-chead.cs::before, .ip-book .ip-chead.cs::after { content: none !important; display: none !important; }
+.ip-book .ip-chead.cs .ip-cnum {
+  display: block !important; position: static !important; transform: none !important; margin: 0 0 0.7em !important; padding: 0 !important; border: 0 !important; background: none !important;
+  font-family: var(--f-head); font-size: var(--cs-label, 1.05em) !important; font-weight: 400 !important; letter-spacing: 0.25em !important; line-height: 1.3 !important; color: var(--ink) !important; text-align: inherit !important;
+}
+.ip-book .ip-chead.cs .ip-cnum::before, .ip-book .ip-chead.cs .ip-cnum::after, .ip-book .ip-chead.cs .ip-ctitle::before, .ip-book .ip-chead.cs .ip-ctitle::after { content: none !important; display: none !important; }
+.ip-book .ip-chead.cs .ip-cnum-t { display: inline !important; }
+.ip-book .ip-chead.cs .ip-cnum-n { display: none !important; }
+.ip-book .ip-chead.cs .ip-ctitle {
+  position: static !important; transform: none !important; margin: 0 !important; padding: 0 !important; border: 0 !important; max-width: none !important;
+  font-family: var(--f-head); font-size: var(--cs-title, 1.95em) !important; line-height: 1.35 !important; letter-spacing: 0.03em !important; text-align: inherit !important; color: inherit !important;
+}
+.ip-book .ip-chead.cs .ip-corn { display: block !important; position: static !important; width: 16mm !important; height: 0 !important; margin: 6mm 0 0 !important; border: 0 !important; border-top: 0.8pt solid var(--cs-color) !important; background: none !important; }
+.ip-book .ip-chead.cs.cs-a-center .ip-corn { margin-inline: auto !important; }
+.ip-book .ip-chead.cs.cs-a-right .ip-corn { margin-left: auto !important; }
+.ip-book .ip-chead.cs.cs-norule .ip-corn { display: none !important; }
+/* 靠左：章名下方通欄細線 */
+.ip-book .ip-chead.cs-left .ip-corn { width: 100% !important; border-top-width: 0.6pt !important; }
+/* 大號章號 */
+.ip-book .ip-chead.cs-number .ip-cnum-t { display: none !important; }
+.ip-book .ip-chead.cs-number .ip-cnum-n { display: block !important; font-size: 3.6em; line-height: 1; font-weight: 800; letter-spacing: 0; color: var(--cs-color); margin-bottom: 0.15em; }
+/* 色帶與側邊圖片：章名避開切口一側 */
+.ip-book .ip-chead.cs-band, .ip-book .ip-chead.cs-image-side { padding-right: max(0mm, calc(var(--pw) * var(--cs-size) - var(--mo) + 8mm)) !important; }
+.ip-book .is-verso .ip-chead.cs-band, .ip-book .is-verso .ip-chead.cs-image-side { padding-right: 0 !important; padding-left: max(0mm, calc(var(--pw) * var(--cs-size) - var(--mo) + 8mm)) !important; }
+.ip-book .ip-chead.cs-band .ip-cnum-t { display: inline !important; }
+
+/* 裝飾層：頁面座標 */
+.ip-csdeco { position: absolute; inset: 0; z-index: 0; pointer-events: none; }
+.ip-csdeco .cs-img { position: absolute; overflow: hidden; }
+.ip-csdeco .cs-img > img { display: block; width: 100%; height: 100%; }
+.ip-page.is-recto .ip-csdeco .cs-outer { right: 0; }
+.ip-page.is-verso .ip-csdeco .cs-outer { left: 0; }
+.ip-csdeco .cs-band { position: absolute; top: 0; bottom: 0; background: var(--cs-color); overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
+.ip-csdeco .cs-band > img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ip-csdeco .cs-band-no { position: relative; margin-top: calc(var(--ph) * 0.3); font-family: var(--f-head); font-size: 26pt; font-weight: 700; line-height: 1; color: #fff; }

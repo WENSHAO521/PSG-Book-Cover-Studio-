@@ -54,3 +54,6 @@ a { color: inherit; }
 .credits span { display: inline-block; margin-left: 8px; padding: 0 6px; border-radius: 3px; font-size: 12px; }
 .credits .ok { background: #e3efe2; color: #24572a; }
 .credits .warn { background: #f8e9d6; color: #8a4b0f; }
+.safe-tag { position: absolute; top: 4px; right: 4px; z-index: 5; font: 600 11px/1 system-ui, sans-serif; padding: 4px 6px; border-radius: 3px; background: #1b7f3b; color: #fff; pointer-events: auto; }
+.safe-tag.bad { background: #b3261e; }
+.bar select { font: inherit; padding: 2px 4px; }

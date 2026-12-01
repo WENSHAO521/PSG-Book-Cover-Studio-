@@ -393,7 +393,7 @@ export const xiangdu: MasterDef = {
       <>
         <Fit x={W / 6} y={20} w={(W * 3) / 6 - 4} h={16} max={9} min={6.5} lines={3} font="sans" color={c.p.ink} lh={1.35}>{c.t.subtitle}</Fit>
         <Fit x={(W * 4) / 6} y={20} w={W / 3 - 8} h={22} max={9} min={6} lines={4} font="sans" weight={700} color={c.p.ink} lh={1.35}>{authorsBlock(c.t)}</Fit>
-        <Fit x={W / 6 - 14} y={H * 0.34} w={W - W / 6 + 4} h={H * 0.46} max={66} min={22} lines={3} font="sans" weight={900} color={c.p.ink} lh={1.0} place="end" field="title" style={{ mixBlendMode: 'multiply' }}>{c.t.title}</Fit>
+        <Fit x={Math.max(W / 6 - 14, 4 + (c.g.hinge ?? 0))} y={H * 0.34} w={W - Math.max(W / 6 - 14, 4 + (c.g.hinge ?? 0)) - 10} h={H * 0.46} max={66} min={22} lines={3} font="sans" weight={900} color={c.p.ink} lh={1.0} place="end" field="title" style={{ mixBlendMode: 'multiply' }}>{c.t.title}</Fit>
         <Logo x={(W * 5) / 6} y={H - 18} s={7} color={c.p.ink} />
       </>
     );

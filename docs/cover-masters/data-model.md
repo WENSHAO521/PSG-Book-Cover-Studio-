@@ -14,8 +14,8 @@
 | `series` | 七個書系＋`brand`（文衡）＋`legacy`（舊模板） |
 | `version` | 語意化版本。外觀或版面結構變動時升版 |
 | `status` | `active` 正式可選；`preview` 只在樣張庫；`retired` 退出選擇器但照常渲染 |
-| `renderer` | `jacket` 用現有 Jacket 與 `jacket.css`；`engine` 用 Cover-05 新引擎 |
-| `templateId` | `jacket` 渲染時，書稿 `style.template` 實際存的 ID |
+| `renderer` | `engine` 用母版引擎（文衡與新母版）；`jacket` 用現有 Jacket 與 `jacket.css`（退役舊模板） |
+| `templateId` | 書稿 `style.template` 實際存的 ID（文衡 `classic`、舊模板原 ID） |
 | `swatch` | 代表色（紙、墨、強調、輔助） |
 | `refs` | 參考案例編號（[references/cases.md](references/cases.md)） |
 | `assets` | 引用的素材 ID |
@@ -26,7 +26,7 @@
 
 | 範圍 | 數量 | status | renderer | version |
 |---|---|---|---|---|
-| 01 文衡 `pcm-wenheng` | 1 | active | jacket（`templateId: classic`） | 1.0.0 |
+| 01 文衡 `pcm-wenheng` | 1 | active | engine（`templateId: classic`，Cover-05 起） | 1.1.0 |
 | 02–50 新母版 | 49 | preview | engine | 0.1.0 |
 | 舊模板 `rule` … `window` | 19 | retired | jacket（原 ID） | 1.0.0 |
 
