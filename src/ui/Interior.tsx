@@ -475,7 +475,7 @@ function MarkdownHelp() {
         <dt>回車、空行</dt><dd>按一次回車就是換行；空一行另起一段；再多空的每一行，排出來都留一行空白（署名與日期之間等）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
-        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
         <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>

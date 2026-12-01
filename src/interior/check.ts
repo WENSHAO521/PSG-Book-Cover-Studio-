@@ -1,4 +1,4 @@
-import { parseChapter, figureTrackSpan, figureSpread, type Run } from './markdown';
+import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
@@ -29,12 +29,12 @@ const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{
 const HTML_IMG = /<img\s[^>]*src=["']([^"']+)["'][^>]*>/gi;
 
 /** 稿件裡引用的圖片（含寬度百分比）。 */
-type FigureRef = { src: string; width: number; spread?: boolean; tracks?: { start: number; count: number } };
+type FigureRef = { src: string; width: number; spread?: boolean; span?: boolean; tracks?: { start: number; count: number } };
 export function figureRefs(md: string): FigureRef[] {
   const out: FigureRef[] = [];
   for (const m of md.matchAll(FIG)) {
     const tracks = figureTrackSpan(m[2]);
-    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}) });
+    out.push({ src: m[1]!, width: Number(/width\s*=\s*["']?(\d{1,3})%/.exec(m[2] ?? '')?.[1] ?? 100), ...(tracks ? { tracks } : {}), ...(figureSpread(m[2]) ? { spread: true } : {}), ...(figurePlace(m[2]) === 'span' ? { span: true } : {}) });
   }
   for (const m of md.matchAll(HTML_IMG)) out.push({ src: m[1]!, width: Number(/width=["']?(\d{1,3})%/i.exec(m[0])?.[1] ?? 100) });
   return out;
@@ -79,7 +79,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       }
       const normal = printedWidth(layout, size, ref.width, ref.tracks);
       const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
-      const plateWidth = plateSources.has(ref.src) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
+      const plateWidth = plateSources.has(ref.src) || (ref.span && layout.columns === 2) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
       const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
       const ppi = Math.round(img.width / (mm / 25.4));
       if (ppi >= 300 || lowRes.has(img.id)) continue;

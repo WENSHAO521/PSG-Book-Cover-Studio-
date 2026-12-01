@@ -1115,6 +1115,32 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
 
+  let closePage = false;
+  /**
+   * 作者指定的圖片排法。page：前面的文字排到哪裡就在下一頁單獨放這張圖，圖後的內容另起一頁；
+   * span：雙欄時放在下一個新頁的頁頂、橫跨兩欄（與過寬表格相同），單欄時照一般圖片排。
+   */
+  const placeFigureByChoice = (b: Extract<Block, { type: 'figure' }>): boolean => {
+    if (b.place === 'page') {
+      while (deferred.length) nextFrame();
+      if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      const raw = sliceOf(b, 0, Infinity, false, false);
+      const s = { ...raw, html: `<div class="ip-fig-page">${raw.html}</div>` };
+      if (!tryPlace(s)) tryPlace(s, true);
+      closePage = true;
+      return true;
+    }
+    if (b.place === 'span') {
+      if (cols < 2 || vertical) return false;
+      while (deferred.length) nextFrame();
+      if (page.kind !== 'body' || !pageEmpty() || page.span) startPage(false);
+      if (trySpan(spanSlice(b), true)) return true;
+      warnings.push(`「${c.title}」跨欄圖片放不進頁頂，改排在欄內；請縮小圖片寬度。`);
+      return false;
+    }
+    return false;
+  };
+
   /** Author-selected track range; first pilot supports a measured page-top
    * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
   const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
@@ -1402,6 +1428,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     for(const [key,value] of b.record!.rows)placeSplittable({type:'para',runs:[...key,{t:'：'},...value]});
   };
   const place = (b: Block, i: number, list: Block[], toc = true) => {
+    // 單獨成頁的圖之後，下一個區塊從新頁開始（章末不多出空頁）
+    if (closePage) { closePage = false; if (!pageEmpty() || page.span) startPage(false); }
     if(b.type==='figure'&&b.record){placePlate(b);return;}
     if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }
@@ -1447,6 +1475,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
     }
     if (b.type === 'figure' && b.tracks && b.editorialGroup===undefined && placeTrackFigure(b)) return;
+    if (b.type === 'figure' && b.place && b.editorialGroup === undefined && !b.spread && !b.tracks && placeFigureByChoice(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);
     else placeAtom(b, true);

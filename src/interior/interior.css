@@ -1381,3 +1381,6 @@
 .pv-stage.show-guides .ip-notes:not(:empty) { outline: 0.5px dashed rgb(120 120 120 / 0.7); }
 .pv-stage.show-guides .ip-rh, .pv-stage.show-guides .ip-folio { outline: 0.5px dashed rgb(230 130 0 / 0.85); background: rgb(230 130 0 / 0.06); }
 .pv-stage.show-guides figure, .pv-stage.show-guides .ip-tbl { outline: 0.5px dotted rgb(40 150 60 / 0.8); }
+/* {place=page} 單獨成頁的圖：在版心裡垂直置中 */
+.ip-fig-page { height: 100%; display: flex; flex-direction: column; justify-content: center; }
+.ip-fig-page > .ip-fig { margin-top: 0; margin-bottom: 0; }
