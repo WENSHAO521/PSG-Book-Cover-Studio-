@@ -27,7 +27,7 @@ describe('PSG Cover Masters 樣張庫', () => {
   });
 
   it('館藏圖像逐件登記 CC0、來源頁、預覽檔雜湊，且尚未標為已審閱', () => {
-    const used = new Set(MASTERS.flatMap((m) => m.art ?? []));
+    const used = new Set(MASTERS.flatMap((m) => m.art ?? []).filter((a) => a.startsWith('met-')));
     for (const a of ARTWORKS) {
       expect(a.rights).toBe('CC0-1.0');
       expect(a.sourcePage).toMatch(/^https:\/\/www\.metmuseum\.org\/art\/collection\/search\/\d+$/);

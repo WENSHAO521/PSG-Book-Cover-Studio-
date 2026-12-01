@@ -2,12 +2,12 @@ import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef,
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { checkSafety, SPINES, TRIMS, type SafetyIssue } from '../src/cover/engine';
 import { ARTWORKS } from '../src/cover/masters/artworks';
-import { PRESETS, presetText, type PresetId } from '../src/cover/masters/content';
-import { ctxOf, Flat, geo, Guides } from '../src/cover/masters/Flat';
+import { PRESETS, sampleBook, type PresetId } from '../src/cover/masters/content';
+import { MasterCover } from '../src/cover/engine/MasterCover';
+import { geo, Guides } from '../src/cover/masters/Flat';
 import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
 import { useFontsVersion } from '../src/cover/masters/kit';
-import { WenhengFlat } from '../src/cover/masters/Wenheng';
 
 /* ---------------- 視圖 ---------------- */
 
@@ -38,6 +38,8 @@ interface Opts {
   spine: string;
   /** 顯示安全區檢查結果 */
   safe: boolean;
+  /** 顯示母版預設隱藏的元素（驗收用） */
+  showAll?: boolean;
 }
 
 interface State extends Opts {
@@ -69,6 +71,7 @@ function parse(): State {
   s.noArt = q.has('na');
   s.guides = q.has('g');
   s.safe = q.has('safe');
+  s.showAll = q.has('all');
   const t = q.get('t');
   if (t && TRIMS.some((x) => x.id === t)) s.trim = t;
   const sp = q.get('sp');
@@ -97,7 +100,6 @@ function toHash(s: State) {
 
 /* ---------------- 渲染元件 ---------------- */
 
-let uidN = 0;
 
 const dims = (o: Opts) => {
   const t = TRIMS.find((x) => x.id === o.trim)!;
@@ -129,17 +131,13 @@ function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
 
 /** 一份展開面（文衡經 MasterCover 走正式 Jacket，其他走母版定義）。 */
 function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: Opts; vol?: number; vols?: number }) {
-  const uid = useMemo(() => 'u' + uidN++, []);
   const ref = useRef<HTMLDivElement>(null);
+  const book = useMemo(() => sampleBook({ masterId: def.id, templateId: def.id === 'pcm-wenheng' ? 'classic' : def.id, preset: o.preset, part: g.part, trim: dims(o), vols, vol, noArt: o.noArt }), [def.id, o.preset, g.part, o, vols, vol]);
   const issues = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
   const crop = useContext(CropCtx);
   return (
     <div ref={ref} style={{ position: 'relative' }} data-safety={issues === null ? 'pending' : issues.length ? JSON.stringify(issues) : 'ok'}>
-      {def.id === 'pcm-wenheng' ? (
-        <WenhengFlat g={g} preset={o.preset} noArt={o.noArt} vol={vol} vols={vols} trim={dims(o)} />
-      ) : (
-        <Flat def={def} c={ctxOf(def, g, presetText(o.preset), { noArt: o.noArt, vol, vols, uid })} />
-      )}
+      <MasterCover book={book} masterId={def.id} noArt={o.noArt} showAll={o.showAll} />
       {o.guides && <Guides g={g} />}
       {o.safe && issues && (
         <div className={'safe-tag' + (issues.length ? ' bad' : '')} style={tagAt(crop, g)} title={issues.map((i) => `${i.panel}：${i.kind === 'overflow' ? '放不下' : `超出 ${i.by} mm`} ${i.what}`).join('\n')}>

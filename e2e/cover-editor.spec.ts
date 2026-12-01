@@ -101,7 +101,7 @@ test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', asy
   await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 30, { steps: 6 });
   await page.mouse.up();
   await expect(title).toHaveAttribute('style', /translate:\s*[\d.]+mm [\d.]+mm/);
-  await expect(page.getByLabel('調整封面・書名')).toBeVisible();
+  await expect(page.getByLabel('調整封面・主書名')).toBeVisible();
   await page.keyboard.press('ArrowRight');
 
   await pro.getByRole('button', { name: '隱藏封面・副書名' }).click();

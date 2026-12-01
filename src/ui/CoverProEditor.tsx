@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Project } from '../core/types';
-import { EDIT_LIMITS, elemLabel, type EditFont, type ElemEdit } from '../cover/engine/edits';
+import { EDIT_LIMITS, elemLabel, isArtKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { useCustomMasters } from './customMasters';
 import { NumberInput } from './fields';
@@ -14,18 +14,53 @@ import { useEditor } from './store';
 const PANEL_ORDER = ['front', 'spine', 'back', 'frontFlap', 'backFlap'];
 const FONTS: [EditFont | '', string][] = [['', '母版預設'], ['serif', '宋體'], ['sans', '黑體'], ['kai', '楷體']];
 
-/** 畫布上目前這款母版的可調整元素（依面板排序）。 */
-function useCanvasElements(dep: unknown): string[] {
-  const [keys, setKeys] = useState<string[]>([]);
+interface CanvasElem {
+  key: string;
+  /** 母版預設隱藏 */
+  defHidden: boolean;
+  /** 對應的書稿欄位（編輯文字內容時跳過去） */
+  field?: string;
+  /** 整層的結構層或裝飾層：只能調位置、透明度與顯示，不能替換或裁切 */
+  layer?: boolean;
+}
+
+const PANEL_SORT = [...PANEL_ORDER, 'art'];
+
+/** 畫布上目前這款母版的所有元素（文字與圖像，依面板排序）。 */
+function useCanvasElements(dep: unknown): CanvasElem[] {
+  const [list, setList] = useState<CanvasElem[]>([]);
   useEffect(() => {
     const id = requestAnimationFrame(() => {
-      const found = [...document.querySelectorAll<HTMLElement>('#canvas-jacket [data-el]')].map((e) => e.dataset.el!);
-      const uniq = [...new Set(found)].sort((a, b) => PANEL_ORDER.indexOf(a.split('.')[0]!) - PANEL_ORDER.indexOf(b.split('.')[0]!));
-      setKeys((prev) => (prev.join('|') === uniq.join('|') ? prev : uniq));
+      const m = new Map<string, CanvasElem>();
+      for (const e of document.querySelectorAll<HTMLElement | SVGElement>('#canvas-jacket [data-el]')) {
+        const key = e.dataset.el!;
+        if (!m.has(key)) m.set(key, { key, defHidden: e.hasAttribute('data-default-hidden'), field: e.dataset.field, layer: e.hasAttribute('data-layer') });
+      }
+      const next = [...m.values()].sort((a, b) => PANEL_SORT.indexOf(a.key.split('.')[0]!) - PANEL_SORT.indexOf(b.key.split('.')[0]!));
+      setList((prev) => (prev.map((x) => x.key + x.defHidden).join('|') === next.map((x) => x.key + x.defHidden).join('|') ? prev : next));
     });
     return () => cancelAnimationFrame(id);
   }, [dep]);
-  return keys;
+  return list;
+}
+
+const WEIGHTS: [string, string][] = [['', '母版預設'], ['300', '細'], ['400', '標準'], ['500', '中'], ['600', '半粗'], ['700', '粗'], ['900', '特粗']];
+const ALIGNS: [EditAlign | '', string][] = [['', '母版預設'], ['left', '靠左'], ['center', '置中'], ['right', '靠右'], ['justify', '左右對齊']];
+
+/** 讀取使用者選的圖片（data URL 與像素尺寸）。 */
+function readImage(file: File): Promise<EditImage> {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onerror = () => reject(fr.error);
+    fr.onload = () => {
+      const url = String(fr.result);
+      const im = new Image();
+      im.onload = () => resolve({ url, w: im.naturalWidth, h: im.naturalHeight, name: file.name });
+      im.onerror = () => reject(new Error('無法讀取圖片'));
+      im.src = url;
+    };
+    fr.readAsDataURL(file);
+  });
 }
 
 export function CoverProEditor({ project }: { project: Project }) {
@@ -36,8 +71,9 @@ export function CoverProEditor({ project }: { project: Project }) {
   const setElement = useEditor((s) => s.setElement);
   const id = project.style.template;
   const edits = project.style.coverEdits?.[id] ?? {};
-  const keys = useCanvasElements(project);
+  const elems = useCanvasElements(project);
   const count = Object.keys(edits).length;
+  const [imgErr, setImgErr] = useState('');
 
   const setEdit = (key: string, patch: Partial<ElemEdit> | null, tag = 'value') =>
     edit(`coverEdits.${id}.${key}.${tag}`, (p) => {
@@ -45,23 +81,34 @@ export function CoverProEditor({ project }: { project: Project }) {
       const mine = (all[id] ??= {});
       const next = patch === null ? {} : { ...mine[key], ...patch };
       for (const k of Object.keys(next) as (keyof ElemEdit)[]) if (next[k] === undefined || next[k] === '' as never) delete next[k];
-      if (next.size === 100) delete next.size;
+      for (const k of ['size', 'opacity', 'scale', 'zoom'] as const) if (next[k] === 100) delete next[k];
+      for (const k of ['fx', 'fy'] as const) if (next[k] === 50) delete next[k];
       if (!next.dx) delete next.dx;
       if (!next.dy) delete next.dy;
-      if (!next.hidden) delete next.hidden;
       if (Object.keys(next).length) mine[key] = next;
       else delete mine[key];
       if (!Object.keys(mine).length) delete all[id];
       if (!Object.keys(all).length) delete p.style.coverEdits;
     });
 
+  /** 顯示／隱藏：與母版預設相同時清掉設定，母版預設隱藏的元素以 hidden: false 打開。 */
+  const toggle = (el: CanvasElem) => {
+    const shown = !(edits[el.key]?.hidden ?? el.defHidden);
+    const want = !shown ? false : true; // 目前顯示 → 要隱藏
+    setEdit(el.key, { hidden: want === el.defHidden ? undefined : want }, 'hidden');
+  };
+
   const cur = element ? edits[element] ?? {} : null;
+  const curEl = elems.find((x) => x.key === element);
+  const art = !!element && isArtKey(element);
+  // 替換、裁切、縮放與上下層只對單張圖像（Pic、Plate）有效，整層圖層沒有這些操作
+  const pic = art && !curEl?.layer;
   return (
     <fieldset className="group pro-editor">
       <legend className="group-title">專業編輯</legend>
       <label className="toggle toggle-field">
         <input type="checkbox" name="coverPro" checked={pro} onChange={(e) => setPro(e.target.checked)} />
-        <span>在畫布上點選、拖曳個別文字（方向鍵微調 0.5 mm，加 Shift 為 5 mm）</span>
+        <span>在畫布上點選、拖曳個別文字與圖像（方向鍵微調 0.5 mm，加 Shift 為 5 mm）</span>
       </label>
       <label className="toggle toggle-field">
         <input type="checkbox" name="coverNoArt" checked={!project.style.coverNoArt}
@@ -70,16 +117,19 @@ export function CoverProEditor({ project }: { project: Project }) {
       </label>
 
       <div className="pro-layers" role="list" aria-label="圖層">
-        {keys.length === 0 && <p className="note">畫布載入後列出可調整的文字。</p>}
-        {keys.map((k) => {
+        {elems.length === 0 && <p className="note">畫布載入後列出可調整的元素。</p>}
+        {elems.map((el) => {
+          const k = el.key;
           const e = edits[k];
+          const hidden = e?.hidden ?? el.defHidden;
+          const tweaked = !!e && Object.keys(e).some((x) => x !== 'hidden');
           return (
-            <div key={k} role="listitem" className={`pro-layer${element === k ? ' is-on' : ''}${e?.hidden ? ' is-hidden' : ''}`}>
+            <div key={k} role="listitem" data-key={k} className={`pro-layer${element === k ? ' is-on' : ''}${hidden ? ' is-hidden' : ''}`}>
               <button type="button" className="pro-layer-name" aria-pressed={element === k} onClick={() => { setElement(element === k ? null : k); if (!pro) setPro(true); }}>
-                {elemLabel(k)}{e && !e.hidden ? <span className="pro-dot" title="已調整" aria-label="已調整" /> : null}
+                {elemLabel(k)}{el.defHidden ? <span className="muted">（母版預設隱藏）</span> : null}{tweaked ? <span className="pro-dot" title="已調整" aria-label="已調整" /> : null}
               </button>
-              <button type="button" className="btn btn-quiet btn-sm" aria-label={`${e?.hidden ? '顯示' : '隱藏'}${elemLabel(k)}`} onClick={() => setEdit(k, { hidden: !e?.hidden }, 'hidden')}>
-                {e?.hidden ? '顯示' : '隱藏'}
+              <button type="button" className="btn btn-quiet btn-sm" aria-label={`${hidden ? '顯示' : '隱藏'}${elemLabel(k)}`} onClick={() => toggle(el)}>
+                {hidden ? '顯示' : '隱藏'}
               </button>
             </div>
           );
@@ -90,24 +140,75 @@ export function CoverProEditor({ project }: { project: Project }) {
         <div className="pro-inspector" aria-label={`調整${elemLabel(element)}`}>
           <p className="pro-inspector-title">{elemLabel(element)}</p>
           <div className="pro-grid">
-            <NumberInput name={`coverEdit.dx`} label="水平位移" value={cur.dx ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dx: v }, 'dx')} />
-            <NumberInput name={`coverEdit.dy`} label="垂直位移" value={cur.dy ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dy: v }, 'dy')} />
-            <NumberInput name={`coverEdit.size`} label="字級" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
-            <label className="field">
-              <span className="field-label">字體</span>
-              <select className="input" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
-                {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-              </select>
-            </label>
-            <label className="field">
-              <span className="field-label">顏色</span>
-              <span className="pro-color">
-                <input type="color" aria-label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
-                {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
-              </span>
-            </label>
+            <NumberInput name="coverEdit.dx" label="水平位移" value={cur.dx ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dx: v }, 'dx')} />
+            <NumberInput name="coverEdit.dy" label="垂直位移" value={cur.dy ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dy: v }, 'dy')} />
+            <NumberInput name="coverEdit.opacity" label="不透明度" unit="%" value={cur.opacity ?? 100} min={EDIT_LIMITS.opacity.min} max={EDIT_LIMITS.opacity.max} step={5} onChange={(v) => setEdit(element, { opacity: v }, 'opacity')} />
+            {!art && (
+              <>
+                <NumberInput name="coverEdit.size" label="字級" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
+                <label className="field">
+                  <span className="field-label">字體</span>
+                  <select className="input" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
+                    {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">字重</span>
+                  <select className="input" name="coverEdit.weight" value={cur.weight ? String(cur.weight) : ''} onChange={(e) => setEdit(element, { weight: e.target.value ? Number(e.target.value) : undefined }, 'weight')}>
+                    {WEIGHTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">對齊</span>
+                  <select className="input" name="coverEdit.align" value={cur.align ?? ''} onChange={(e) => setEdit(element, { align: (e.target.value || undefined) as EditAlign | undefined }, 'align')}>
+                    {ALIGNS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">顏色</span>
+                  <span className="pro-color">
+                    <input type="color" aria-label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
+                  </span>
+                </label>
+              </>
+            )}
+            {pic && (
+              <>
+                <NumberInput name="coverEdit.scale" label="圖框大小" unit="%" value={cur.scale ?? 100} min={EDIT_LIMITS.scale.min} max={EDIT_LIMITS.scale.max} step={5} onChange={(v) => setEdit(element, { scale: v }, 'scale')} />
+                <NumberInput name="coverEdit.zoom" label="裁切放大" unit="%" value={cur.zoom ?? 100} min={EDIT_LIMITS.zoom.min} max={EDIT_LIMITS.zoom.max} step={5} onChange={(v) => setEdit(element, { zoom: v }, 'zoom')} />
+                <NumberInput name="coverEdit.fx" label="裁切水平焦點" unit="%" value={cur.fx ?? 50} min={0} max={100} step={5} onChange={(v) => setEdit(element, { fx: v }, 'fx')} />
+                <NumberInput name="coverEdit.fy" label="裁切垂直焦點" unit="%" value={cur.fy ?? 50} min={0} max={100} step={5} onChange={(v) => setEdit(element, { fy: v }, 'fy')} />
+                <label className="field">
+                  <span className="field-label">圖層</span>
+                  <select className="input" name="coverEdit.z" value={cur.z ?? ''} onChange={(e) => setEdit(element, { z: (e.target.value || undefined) as ElemEdit['z'] }, 'z')}>
+                    <option value="">母版順序</option>
+                    <option value="top">移到最上層</option>
+                    <option value="bottom">移到最底層</option>
+                  </select>
+                </label>
+                <label className="field">
+                  <span className="field-label">替換圖片</span>
+                  <span className="pro-color">
+                    <input type="file" name="coverEdit.src" accept="image/png,image/jpeg,image/webp,image/gif" aria-label="選擇替換圖片"
+                      onChange={async (e) => {
+                        const f = e.target.files?.[0];
+                        e.target.value = '';
+                        if (!f) return;
+                        try { setImgErr(''); setEdit(element, { src: await readImage(f) }, 'src'); } catch { setImgErr('這個檔案無法讀取成圖片。'); }
+                      }} />
+                    {cur.src && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { src: undefined }, 'src')}>用母版圖片</button>}
+                  </span>
+                </label>
+              </>
+            )}
           </div>
+          {imgErr && <p className="note" role="alert">{imgErr}</p>}
+          {pic && cur.src && <p className="note">替換為「{cur.src.name ?? '自選圖片'}」（{cur.src.w}×{cur.src.h} px）。請確認圖片授權，並在印前檢查看解析度。</p>}
           <div className="pro-actions">
+            {!art && curEl?.field && (
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => dispatchEvent(new CustomEvent('cover:pick-field', { detail: curEl.field }))}>編輯文字內容</button>
+            )}
             <button type="button" className="btn btn-quiet btn-sm" disabled={!edits[element]} onClick={() => setEdit(element, null, 'reset')}>還原這個元素</button>
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => setElement(null)}>取消選取</button>
           </div>

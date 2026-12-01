@@ -1,7 +1,10 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
+import { createPortal } from 'react-dom';
+import qrcode from 'qrcode-generator';
 import { ean13Modules, humanReadable } from '../../core/isbn';
 import logoRaw from '../../template/psg-logo.svg?raw';
+import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
@@ -35,6 +38,7 @@ export type FontKey = keyof typeof FONT;
 
 /** 1 pt 在 CSS 中的像素數（不受縮放影響的版面尺寸） */
 const PT_PX = 96 / 72;
+const PT_MM = 25.4 / 72;
 
 let fontsVersion = 0;
 const fontSubs = new Set<() => void>();
@@ -57,73 +61,89 @@ export function useFontsVersion() {
   return v;
 }
 
-/* ---------------- 逐元素調整（專業編輯） ---------------- */
+/** 依書稿繁簡選字樣（母版的固定字樣與圖片署名）。 */
+export const zh = (t: CoverText, tc: string, sc: string) => (t.sc ? sc : tc);
 
-/** 書稿文字與這一款母版的逐元素調整；只在正式編輯器提供，樣張庫沒有。 */
-export const EditCtx = createContext<{ t: CoverText; edits: ElemEdits } | null>(null);
-/** 目前所在的面板（front、back、spine、frontFlap、backFlap）；圖像層不在面板裡，不可個別調整。 */
+/* ---------------- 元素：永久 ID 與逐元素調整 ---------------- */
+
+/**
+ * 這張展開面的書稿文字與逐元素調整。Flat 一律提供（樣張庫與正式編輯器相同），
+ * 所以每個出版元素在任何畫面都帶同一個永久 ID（data-el）。
+ * showAll 為驗收用：把母版預設隱藏的元素也顯示出來，檢查打開後不會與其他元素重疊。
+ */
+export interface EditState {
+  t: CoverText;
+  edits: ElemEdits;
+  showAll: boolean;
+}
+export const EditCtx = createContext<EditState | null>(null);
+/** 目前所在的面板（front、back、spine、frontFlap、backFlap）；圖像層不在面板裡，用 art.* 鍵。 */
 export const PanelCtx = createContext<string | null>(null);
+/** 疊印的副本（例如跨黑白分界的書名上半）：套用同一元素的調整，但不另外成為可選取的元素。 */
+const GhostCtx = createContext(false);
 
-/** 取出 React 節點裡的文字。 */
-export function textOf(n: ReactNode): string {
-  if (n === null || n === undefined || typeof n === 'boolean') return '';
-  if (typeof n === 'string' || typeof n === 'number') return String(n);
-  if (Array.isArray(n)) return n.map(textOf).join('');
-  if (typeof n === 'object' && 'props' in n) return textOf((n.props as { children?: ReactNode }).children);
-  return '';
+export interface ElemRef {
+  key: string;
+  field: string;
+  e?: ElemEdit;
+  hidden: boolean;
+  /** 母版預設隱藏（使用者可打開） */
+  defHidden: boolean;
+  ghost?: boolean;
 }
 
-const norm = (s: string) => s.replace(/\s+/g, '');
-
-/** 依文字判斷元素顯示的是哪個書稿欄位；對不上的固定文字回傳 label:文字。 */
-export function inferField(text: string, t: CoverText): string {
-  const x = norm(text);
-  if (!x) return 'label:';
-  const has = (v: string | undefined, n = 12) => !!v && norm(v).length > 0 && x.includes(norm(v).slice(0, n));
-  const is = (v: string | undefined) => !!v && norm(v) === x;
-  if (is(t.quote) && t.quote) return 'quote';
-  if (is(t.title)) return 'title';
-  if (t.spineTitle && is(t.spineTitle)) return 'spineTitle';
-  if (is(t.subtitle)) return 'subtitle';
-  if (t.titleEn && x.toLowerCase() === norm(t.titleEn).toLowerCase()) return 'titleEn';
-  if (t.bios.some((b) => has(b.bio))) return 'bios';
-  if (t.abstract.some((a) => has(a))) return 'abstract';
-  if (has(t.title, 6) && x.length <= norm(t.title).length + 6) return 'title';
-  if (has(t.publisher, 6)) return 'publisher';
-  if (t.authors.some((a) => has(a, 8))) return 'authors';
-  if (has(t.isbnLabel, 8) || has(t.isbn, 8)) return 'isbn';
-  if (has(t.price, 6)) return 'price';
-  if (t.volLabel && is(t.volLabel)) return 'volume';
-  if (t.series && has(t.series)) return 'series';
-  return 'label:' + x.slice(0, 12).replace(/[.\s]/g, '');
-}
-
-/** 一個可個別調整的元素：鍵、欄位與調整值；不在編輯器或不在面板裡時回傳 null。 */
-export function useElem(children: ReactNode, field?: string): { key: string; field: string; e?: ElemEdit } | null {
+/**
+ * 一個出版元素：鍵由母版明確指定的欄位組成（面板．欄位），不看文字內容。
+ * hide 為母版預設隱藏；使用者的 hidden 設定優先。
+ */
+export function useElem(field: string, hide = false): ElemRef | null {
   const ed = useContext(EditCtx);
   const panel = useContext(PanelCtx);
+  const ghost = useContext(GhostCtx);
   if (!ed || !panel) return null;
-  const f = field ?? inferField(textOf(children), ed.t);
-  const key = `${panel}.${f}`;
-  return { key, field: f, e: ed.edits[key] };
+  const key = `${panel}.${field}`;
+  const e = ed.edits[key];
+  return { key, field, e, hidden: e?.hidden ?? (hide && !ed.showAll), defHidden: hide, ghost };
 }
 
-/** 元素的 DOM 屬性與疊加樣式（位移、顏色、隱藏）。字級與字體由各元件自行套用。 */
-export function elemProps(el: ReturnType<typeof useElem>, color?: string) {
-  if (!el) return { attrs: {}, style: {} as CSSProperties };
+/** 圖像元素（art.<id>），不分面板。 */
+export function useArt(id: string, hide = false): ElemRef | null {
+  const ed = useContext(EditCtx);
+  if (!ed) return null;
+  const key = `art.${id}`;
+  const e = ed.edits[key];
+  return { key, field: id, e, hidden: e?.hidden ?? (hide && !ed.showAll), defHidden: hide };
+}
+
+const baseField = (f: string) => f.split('#')[0]!;
+
+/**
+ * 元素的 DOM 屬性與疊加樣式（位移、顏色、字重、對齊、透明度、隱藏）。字級與字體由各元件自行套用。
+ * flow 為段落流裡的元素：隱藏時不佔位置（display: none），讓其他段落補上。
+ */
+export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolean; svg?: boolean } = {}) {
+  if (!el) return { attrs: {} as Record<string, string | undefined>, style: (o.color ? { color: o.color } : {}) as CSSProperties };
   const { e } = el;
-  const attrs: Record<string, string | undefined> = {
+  const attrs: Record<string, string | undefined> = el.ghost ? { 'aria-hidden': 'true', 'data-ghost-of': el.key } : {
     'data-el': el.key,
-    'data-field': EDITOR_FIELD[el.field],
-    'data-hidden': e?.hidden ? '' : undefined,
-    // 位移、字級或字體經過專業編輯，印前檢查據此提示重疊與還原
-    'data-edited': e && (e.dx || e.dy || e.size || e.font) ? '' : undefined,
+    'data-field': EDITOR_FIELD[baseField(el.field)],
+    'data-hidden': el.hidden ? '' : undefined,
+    'data-default-hidden': el.defHidden ? '' : undefined,
+    // 位移、字級、字體或圖框經過專業編輯，印前檢查據此提示重疊與還原
+    'data-edited': e && (e.dx || e.dy || e.size || e.font || e.scale || e.zoom || e.weight) ? '' : undefined,
   };
   const style: CSSProperties = {};
-  if (e?.dx || e?.dy) style.translate = `${e.dx ?? 0}mm ${e.dy ?? 0}mm`;
+  if (e?.dx || e?.dy) style.translate = o.svg ? `${e.dx ?? 0}px ${e.dy ?? 0}px` : `${e.dx ?? 0}mm ${e.dy ?? 0}mm`;
   if (e?.color) style.color = e.color;
-  else if (color) style.color = color;
-  if (e?.hidden) style.visibility = 'hidden';
+  else if (o.color) style.color = o.color;
+  if (e?.opacity !== undefined) style.opacity = e.opacity / 100;
+  if (e?.weight) style.fontWeight = e.weight;
+  if (e?.align) style.textAlign = e.align;
+  if (e?.font) style.fontFamily = FONT[e.font];
+  if (el.hidden) {
+    if (o.flow) style.display = 'none';
+    else style.visibility = 'hidden';
+  }
   return { attrs, style };
 }
 
@@ -139,40 +159,116 @@ interface BoxProps {
   className?: string;
 }
 
-/** 以毫米定位的方塊（相對所在版面）。 */
+const boxStyle = (x: number, y: number, w?: number, h?: number): CSSProperties => ({ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm' });
+
+/** 以毫米定位的方塊（相對所在版面）；版面結構用，不是出版元素。 */
 export function B({ x, y, w, h, children, style, className }: BoxProps) {
-  if (className?.split(' ').includes('cm-blurb')) return <Blurb x={x} y={y} w={w} h={h} style={style} className={className}>{children}</Blurb>;
   return (
-    <div className={'cm-b' + (className ? ' ' + className : '')} style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', ...style }}>
+    <div className={'cm-b' + (className ? ' ' + className : '')} style={{ ...boxStyle(x, y, w, h), ...style }}>
       {children}
     </div>
   );
 }
 
-/** 內容提要、作者簡介等段落框：可個別調整。 */
-function Blurb({ x, y, w, h, children, style, className }: BoxProps) {
-  const el = useElem(children);
-  const { attrs, style: es } = elemProps(el);
-  const e = el?.e;
-  const size = e?.size && style?.fontSize ? `calc(${style.fontSize} * ${e.size / 100})` : style?.fontSize;
-  return (
-    <div {...attrs} className={'cm-b ' + className} style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', ...style, fontSize: size, ...(e?.font ? { fontFamily: FONT[e.font] } : {}), ...es }}>
-      {children}
-    </div>
-  );
+/* ---------------- 圖像（可點選、替換、裁切、縮放、移動、透明度與圖層） ---------------- */
+
+export interface Img {
+  url: string;
+  w: number;
+  h: number;
 }
 
-/** HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。 */
-export function Plate({ src, x, y, w, h, pos = 'center', style }: { src: { url: string }; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties }) {
-  return <B x={x} y={y} w={w} h={h} className="cm-plate" style={{ backgroundImage: `url(${src.url})`, backgroundSize: 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat', ...style }} />;
+/** 圖層插槽：art 元素的 z 設為 bottom／top 時移到這裡（Flat 提供）。 */
+export interface ZSlots {
+  svgBottom: SVGGElement | null;
+  svgTop: SVGGElement | null;
+  htmlBottom: HTMLDivElement | null;
+  htmlTop: HTMLDivElement | null;
+}
+export const ZCtx = createContext<ZSlots | null>(null);
+
+/** 依調整計算圖框與圖像位置（毫米）：scale 以圖框中心縮放；zoom、fx、fy 決定裁切。 */
+export function artGeometry(e: ElemEdit | undefined, src: Img, x: number, y: number, w: number, h: number) {
+  const k = (e?.scale ?? 100) / 100;
+  const bw = w * k;
+  const bh = h * k;
+  const bx = x + (w - bw) / 2;
+  const by = y + (h - bh) / 2;
+  const im = e?.src ? { url: e.src.url, w: e.src.w, h: e.src.h } : src;
+  const custom = !!e && (e.zoom !== undefined || e.fx !== undefined || e.fy !== undefined || !!e.src || e.scale !== undefined);
+  const s = Math.max(bw / im.w, bh / im.h) * ((e?.zoom ?? 100) / 100);
+  const dw = im.w * s;
+  const dh = im.h * s;
+  return { bx, by, bw, bh, im, custom, dw, dh, ox: bx + (bw - dw) * ((e?.fx ?? 50) / 100), oy: by + (bh - dh) * ((e?.fy ?? 50) / 100) };
+}
+
+function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
+  const z = useContext(ZCtx);
+  if (!z || !e?.z) return null;
+  return kind === 'svg' ? (e.z === 'top' ? z.svgTop : z.svgBottom) : e.z === 'top' ? z.htmlTop : z.htmlBottom;
+}
+
+/**
+ * HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。
+ * id 是永久的圖像元素 ID（art.<id>）。
+ */
+export function Plate({ id, src, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+  const a = useArt(id, hide);
+  const e = a?.e;
+  const g = artGeometry(e, src, x, y, w, h);
+  const { attrs, style: es } = elemProps(a);
+  const bg: CSSProperties = g.custom
+    ? { backgroundImage: `url(${g.im.url})`, backgroundSize: `${g.dw}mm ${g.dh}mm`, backgroundPosition: `${g.ox - g.bx}mm ${g.oy - g.by}mm`, backgroundRepeat: 'no-repeat' }
+    : { backgroundImage: `url(${src.url})`, backgroundSize: style?.backgroundSize ?? 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat' };
+  const node = <div {...attrs} className="cm-b cm-plate" style={{ ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es }} />;
+  const slot = useZ(e, 'html');
+  return slot ? createPortal(node, slot) : node;
+}
+
+let picN = 0;
+/**
+ * 館藏圖片放入矩形（裁切填滿）。id 是永久的圖像元素 ID（art.<id>）。
+ * clipShape 換成圓形等其他裁切形狀；place 指定圖像本身的位置（書脊連圖用），預設 cover 裁切。
+ */
+export function Pic({ c, id, src, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
+  c: Ctx; id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; fit?: 'slice' | 'meet'; clip?: boolean; opacity?: number; filter?: string;
+  clipShape?: ReactNode; place?: { x: number; y: number; w: number; h: number }; hide?: boolean; style?: CSSProperties;
+}) {
+  const a = useArt(id, hide);
+  const e = a?.e;
+  const g = artGeometry(e, src, x, y, w, h);
+  const [n] = useState(() => picN++);
+  const cid = `${c.uid}-clip-${id}-${n}`;
+  const { attrs, style: es } = elemProps(a, { svg: true });
+  const k = (e?.scale ?? 100) / 100;
+  const shape = clipShape ? <g transform={k !== 1 ? `translate(${x + w / 2} ${y + h / 2}) scale(${k}) translate(${-(x + w / 2)} ${-(y + h / 2)})` : undefined}>{clipShape}</g> : <rect x={g.bx} y={g.by} width={g.bw} height={g.bh} />;
+  const image = g.custom || !place
+    ? g.custom
+      ? <image href={g.im.url} x={g.ox} y={g.oy} width={g.dw} height={g.dh} preserveAspectRatio="none" clipPath={`url(#${cid})`} opacity={opacity} filter={filter} />
+      : <image href={src.url} x={x} y={y} width={w} height={h} preserveAspectRatio={`${pos} ${fit}`} clipPath={clip || clipShape ? `url(#${cid})` : undefined} opacity={opacity} filter={filter} />
+    : <image href={src.url} x={place.x} y={place.y} width={place.w} height={place.h} preserveAspectRatio="none" clipPath={`url(#${cid})`} opacity={opacity} filter={filter} />;
+  const node = (
+    <g {...attrs} className="cm-pic" style={{ ...style, ...es }}>
+      {(clip || clipShape || g.custom || place) && <clipPath id={cid}>{shape}</clipPath>}
+      {image}
+    </g>
+  );
+  const slot = useZ(e, 'svg');
+  return slot ? createPortal(node, slot) : node;
 }
 
 /* ---------------- 自動縮字文字欄 ---------------- */
 
 /** 開本字級適配係數（見 engine/geometry.ts designScale），由 Flat 提供。 */
 export const ScaleCtx = createContext(1);
+/** 所在書名欄允許的行數（TitleText 據此決定兩行書名要不要分行） */
+const LinesCtx = createContext(2);
 
 interface FitProps extends BoxProps {
+  /** 元素欄位（永久 ID 的後半，例如 title、subtitle、pinyin、deco:table） */
+  field: string;
+  /** 母版預設隱藏 */
+  hide?: boolean;
   /** 最大／最小字級（pt） */
   max: number;
   min?: number;
@@ -188,25 +284,30 @@ interface FitProps extends BoxProps {
   /** 橫排時在框內的垂直位置；直排時的水平位置 */
   place?: 'start' | 'center' | 'end';
   tracking?: number;
-  /** 書名欄：超出容量時顯示「書名過長」 */
-  field?: string;
   /** 先以單行排到最小字級，仍放不下才換行 */
   oneFirst?: boolean;
+  /** 疊印副本（不成為可選取元素，見 GhostCtx） */
+  ghost?: boolean;
 }
 
 /**
- * 書名欄：依序縮小字級、換行，仍放不下時標示「書名過長」，不讓文字溢出。
- * 量測用 offset 尺寸，不受畫面縮放影響。
+ * 自動縮字文字欄：依序縮小字級、換行，仍放不下時標示「文字過長」，不讓文字溢出。
+ * 量測用 offset 尺寸，不受畫面縮放影響。標了 data-fit-extra 的附加行（書名下的冊次）不計入行數。
  */
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, oneFirst = false, children, style, className }: FitProps) {
-  const el0 = useElem(children, field);
+/** 內容是否為空（空字串、null、false 或全為空的陣列）。 */
+export const isEmptyNode = (n: ReactNode): boolean =>
+  n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
+
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
+  const el1 = useElem(field, hide);
+  const g0 = useContext(GhostCtx);
+  const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
   const ek = (el0?.e?.size ?? 100) / 100;
   const k = useContext(ScaleCtx) * ek;
   const max = max0 * k;
   // 最小字級跟著縮，但不低於 6 pt（原本就更小的保留原值）
   const min = min0 === undefined ? undefined : Math.max(min0 * k, Math.min(min0, 6));
-  if (el0?.e?.font) font = el0.e.font;
-  const { attrs, style: es } = elemProps(el0, color);
+  const { attrs, style: es } = elemProps(el0, { color });
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   // 字型載入後重新渲染，觸發下方量測
@@ -219,10 +320,11 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     const e = el.current;
     if (!b || !e) return;
     let limit = lines;
+    const extra = () => [...e.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + (v ? x.offsetWidth : x.offsetHeight), 0);
     const test = (s: number) => {
       e.style.fontSize = s + 'pt';
       const line = s * PT_PX * lh;
-      const ext = v ? e.offsetWidth : e.offsetHeight;
+      const ext = (v ? e.offsetWidth : e.offsetHeight) - extra();
       if (Math.round(ext / line) > limit) return false;
       if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
       return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);
@@ -257,55 +359,247 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     test(lo);
     setOver(false);
   });
+  // 書稿沒有這項資料就不輸出元素
+  if (field && isEmptyNode(children)) return null;
   const justify = { start: 'flex-start', center: 'center', end: 'flex-end' }[place];
+  const f = el0?.e?.font ?? font;
   return (
     <div
       ref={box}
       className={'cm-b cm-fit' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
       data-over={over ? '' : undefined}
-      data-field={el0 ? undefined : field}
       {...attrs}
       style={{
-        left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm',
+        ...boxStyle(x, y, w, h),
         display: 'flex', flexDirection: 'column', justifyContent: justify,
-        color, ...style, ...es,
+        color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[font], fontWeight: weight, lineHeight: lh, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, fontSize: max + 'pt' }}>
-        {children}
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[f], fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: tracking ? tracking + 'em' : undefined, fontSize: max + 'pt' }}>
+        <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
-      {over && <span className="cm-over">書名過長</span>}
+      {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
     </div>
   );
 }
 
-/* ---------------- 文字片段 ---------------- */
-
-/** 作者分行；超過四人改用頓號連排，避免撐破文字框。 */
-export const authorsBlock = (t: CoverText) => (t.authors.length > 4 ? t.authors.join('、') : t.authors.join('\n'));
-
-export const authorLine = (t: CoverText, max = 4) => {
-  const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
-  return `${names.join('\u3000')}\u3000${t.role}`;
-};
-
 /** 單行小字 */
-export function Txt({ x, y, w, h, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { size?: number; font?: FontKey; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
-  const el = useElem(children);
-  const { attrs, style: es } = elemProps(el, color);
+export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { field: string; hide?: boolean; size?: number; font?: FontKey; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el, { color });
   const e = el?.e;
+  if (isEmptyNode(children)) return null;
   return (
     <div {...attrs} className={'cm-b cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
-      style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: FONT[e?.font ?? font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
+      style={{ ...boxStyle(x, y, w, h), fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
       {children}
     </div>
   );
 }
 
-/* ---------------- 條碼、標誌 ---------------- */
+/* ---------------- 段落流（封底、勒口的長文字） ---------------- */
+
+/**
+ * 段落流：一個固定大小的框，裡面依序排多個出版元素（Para）。內容放不下時整框一起縮字（到 min 為止），
+ * 仍放不下時標示「文字過長」。每個 Para 仍是獨立元素，可個別選取、調整與隱藏（隱藏的段落不佔位置）。
+ */
+export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', color, align, place = 'start', style, inner: innerStyle, className, children }: BoxProps & { h: number; size: number; min?: number; lh?: number; font?: FontKey; color?: string; align?: CSSProperties['textAlign']; place?: 'start' | 'end' | 'between'; inner?: CSSProperties }) {
+  const k = useContext(ScaleCtx);
+  const max = size * k;
+  const floor = Math.max(Math.min(min, size), Math.min(min * k, max));
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  useFontsVersion();
+  const [over, setOver] = useState(false);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    const b = box.current;
+    const e = inner.current;
+    if (!b || !e) return;
+    const test = (s: number) => {
+      e.style.fontSize = s + 'pt';
+      return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
+    };
+    if (test(max)) return setOver(false);
+    if (!test(floor)) return setOver(true);
+    let lo = floor;
+    let hi = max;
+    while (hi - lo > 0.2) {
+      const m = (lo + hi) / 2;
+      if (test(m)) lo = m;
+      else hi = m;
+    }
+    test(lo);
+    setOver(false);
+  });
+  const jc = place === 'end' ? 'flex-end' : 'flex-start';
+  return (
+    <div ref={box} className={'cm-b cm-flow' + (className ? ' ' + className : '')} data-over={over ? '' : undefined}
+      style={{ ...boxStyle(x, y, w, h), display: 'flex', flexDirection: 'column', justifyContent: jc, color, ...style }}>
+      <div ref={inner} className="cm-flow-in" style={{ fontFamily: FONT[font], fontSize: max + 'pt', lineHeight: lh, textAlign: align, display: 'flex', flexDirection: 'column', minHeight: place === 'between' ? '100%' : undefined, ...innerStyle }}>
+        {children}
+      </div>
+      {over && <span className="cm-over">文字過長</span>}
+    </div>
+  );
+}
+
+/** 段落流裡的一個出版元素（標題、內容提要、關鍵詞…）；size 調整以 em 套用，跟著整框縮字。 */
+export function Para({ field, hide, className, style, children, foot }: { field: string; hide?: boolean; className?: string; style?: CSSProperties; children?: ReactNode; foot?: boolean }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el, { flow: true });
+  const e = el?.e;
+  return (
+    <div {...attrs} className={'cm-para' + (className ? ' ' + className : '')} style={{ ...(foot ? { marginTop: 'auto' } : {}), ...style, ...(e?.size ? { fontSize: e.size / 100 + 'em' } : {}), ...es }}>
+      {children}
+    </div>
+  );
+}
+
+/** 行內的子元素（主書名兩行與連接字、署名）。位移時改成 inline-block 才能套用。 */
+export function Span({ field, hide, className, style, children, extra }: { field: string; hide?: boolean; className?: string; style?: CSSProperties; children?: ReactNode; extra?: boolean }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el, { flow: extra });
+  const e = el?.e;
+  return (
+    <span {...attrs} data-fit-extra={extra ? '' : undefined} className={'cm-span' + (className ? ' ' + className : '')}
+      style={{ ...style, ...(e?.size ? { fontSize: e.size / 100 + 'em' } : {}), ...(e?.dx || e?.dy ? { display: extra ? 'block' : 'inline-block' } : {}), ...es }}>
+      {children}
+    </span>
+  );
+}
+
+/* ---------------- 書稿文字片段 ---------------- */
+
+/** 書脊、封面要不要印冊次：多冊，或單冊書稿另填了分冊名稱（例如單獨出版的「上册」）。 */
+export const hasVolMark = (c: Ctx) => c.vols > 1 || (!!c.book && !!c.t.volLabel);
+export const volText = (c: Ctx) => c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1));
+
+/**
+ * 主書名：第一行、連接字、第二行各自是元素（front.title1／connector／title2），
+ * 書名欄允許兩行以上時第一行後換行（與文衡相同）。冊次（front.volume）排在書名下方，不計入書名行數。
+ * vol 為 false 時冊次由母版另外排。
+ */
+export function TitleText({ c, vol = true }: { c: Ctx; vol?: boolean }) {
+  const lines = useContext(LinesCtx);
+  const { title1, connector, title2, title } = c.t;
+  const split = title1 || title2 || connector;
+  return (
+    <>
+      {split ? (
+        <>
+          {title1 && <Span field="title1">{title1}</Span>}
+          {title1 && (title2 || connector) && lines > 1 ? <br /> : null}
+          {connector && <Span field="connector" className="cm-conn">{connector}</Span>}
+          {title2 && <Span field="title2">{title2}</Span>}
+        </>
+      ) : title}
+      {vol && hasVolMark(c) && <Span field="volume" extra className="cm-vol-line">{volText(c)}</Span>}
+    </>
+  );
+}
+
+/** 作者與署名（front.role 是獨立元素）；超過 max 人時以「等」收尾。 */
+export function AuthorText({ c, max = 4, sep = '　', role = true }: { c: Ctx; max?: number; sep?: string; role?: boolean }) {
+  const t = c.t;
+  const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
+  return (
+    <>
+      {names.join(sep)}
+      {role && t.role && (
+        <>
+          {sep}
+          <Span field="role">{t.role}</Span>
+        </>
+      )}
+    </>
+  );
+}
+
+/** 作者分行（超過四人改用頓號連排），署名另起一行。 */
+export function AuthorsBlock({ c, role = true }: { c: Ctx; role?: boolean }) {
+  const t = c.t;
+  return (
+    <>
+      {t.authors.length > 4 ? t.authors.join('、') : t.authors.join('\n')}
+      {role && t.role && (
+        <>
+          {'\n'}
+          <Span field="role">{t.role}</Span>
+        </>
+      )}
+    </>
+  );
+}
+
+/** 兼容舊寫法：純文字作者行（書脊等不分署名元素的地方）。 */
+export const authorLine = (t: CoverText, max = 4) => {
+  const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
+  return `${names.join('　')}${t.role ? '　' + t.role : ''}`;
+};
+
+/** 書名拼音（書稿 pinyin，保留書稿的換行）。沒有資料時不排。 */
+export function Pinyin({ c, join, ...p }: Omit<FitProps, 'field' | 'children' | 'max'> & { c: Ctx; max?: number; join?: boolean }) {
+  if (!c.t.titleEn) return null;
+  const text = join ? c.t.titleEn.replace(/\s*\n\s*/g, ' ') : c.t.titleEn;
+  return <Fit field="pinyin" max={p.max ?? 7} min={p.min ?? 4} lines={p.lines ?? (join ? 2 : 3)} oneFirst={join || p.oneFirst} lh={p.lh ?? 1.4} tracking={p.tracking ?? 0.12} {...p}>{text}</Fit>;
+}
+
+/* ---------------- 條碼、標誌、QR Code ---------------- */
+
+const LOGO = logoRaw
+  .replace(/viewBox="[^"]*"/, 'viewBox="88 88 190 198"')
+  .replace(/#000000/gi, 'currentColor')
+  .replace(/<g fill="(?:currentColor|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/, '</svg>');
+
+/** 出版社標誌（黑色部分隨文字色，紅色保留）。 */
+export function Logo({ x, y, s = 7, color, red = true, field = 'logo', hide }: { x: number; y: number; s?: number; color?: string; red?: boolean; field?: string; hide?: boolean }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el, { color });
+  const svg = red ? LOGO : LOGO.replace(/#e30613/gi, 'currentColor');
+  const k = (el?.e?.size ?? 100) / 100;
+  return (
+    <div {...attrs} className="cm-b cm-logo" style={{ ...boxStyle(x, y, s * k, s * k), color, ...es }}>
+      <span dangerouslySetInnerHTML={{ __html: svg }} />
+    </div>
+  );
+}
+
+/**
+ * 出版社標誌＋中英文社名（三個獨立元素：logo、publisher、publisherEn）。
+ * layout：row 標誌在左、社名在右；rowR 社名在左（靠右對齊）、標誌在右；col 標誌在上、社名置中在下。
+ */
+export function Press({ c, x, y, w, s = 7, color, red = true, layout = 'row', size = 7, font = 'serif', en = true, logo = true, tracking = 0.1 }: {
+  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'col'; size?: number; font?: FontKey; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
+}) {
+  const t = c.t;
+  const zhH = size * PT_MM * 1.35;
+  const enH = size * 0.78 * PT_MM * 1.35;
+  const names = (nx: number, ny: number, nw: number, align: 'left' | 'right' | 'center') => (
+    <>
+      {t.publisher && <Fit field="publisher" x={nx} y={ny} w={nw} h={zhH + 0.6} max={size} min={Math.min(4.5, size)} lines={1} font={font} color={color} align={align} tracking={tracking}>{t.publisher}</Fit>}
+      {t.publisherEn && <Fit field="publisherEn" hide={!en} x={nx} y={ny + zhH + 0.5} w={nw} h={2 * enH + 0.6} max={size * 0.78} min={Math.min(4.5, size * 0.78)} lines={2} oneFirst font={font} color={color} align={align} tracking={0.02} lh={1.25}>{t.publisherEn}</Fit>}
+    </>
+  );
+  const nh = zhH + 0.5 + enH;
+  const lg = logo !== false && <Logo x={layout === 'col' ? x + (w - s) / 2 : layout === 'rowR' ? x + w - s : x} y={layout === 'col' ? y : y + Math.max(0, (nh - s) / 2)} s={s} color={color} red={red} hide={logo === 'hide'} />;
+  const off = logo === false ? 0 : s + 2;
+  if (layout === 'col') return <>{lg}{names(x, y + (logo === false ? 0 : s + 1.5), w, 'center')}</>;
+  if (layout === 'rowR') return <>{lg}{names(x, y + Math.max(0, (s - nh) / 2), w - off, 'right')}</>;
+  return <>{lg}{names(x + off, y + Math.max(0, (s - nh) / 2), w - off, 'left')}</>;
+}
+
+/** 條碼方塊（含白底留白）的寬高（毫米）。 */
+export function codeBox(scale = 0.8) {
+  const w = 113 * 0.33 * scale + 3.2;
+  const h = 7.2 * scale * PT_MM * 1.25 + (22.85 + 1.65) * scale + 8 * scale * PT_MM * 1.25 + 2.2;
+  return { w, h };
+}
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, price, scale }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; price: string[]; scale: number }) {
+function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);
   if (!mods) return null;
   const m = 0.33 * scale;
@@ -323,91 +617,225 @@ function OneCode({ x, y, isbn, isbnLabel, tag, price, scale }: { x: number; y: n
     i = j;
   }
   return (
-    <B x={x} y={y} w={w} className="cm-barcode">
+    <div {...attrs} className="cm-b cm-barcode" style={{ ...boxStyle(x, y, w), ...es, color: '#000' }}>
       <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>{tag ? `${tag} ` : ''}ISBN {isbnLabel}</div>
       <svg width={w + 'mm'} height={bar + 1.65 * scale + 'mm'} viewBox={`0 0 ${w} ${bar + 1.65 * scale}`} fill="#000">
         {rects}
       </svg>
       <div className="cm-hr" style={{ fontSize: 8 * scale + 'pt' }}>{humanReadable(isbn)}</div>
-      {price.map((p, i) => <div key={i} className="cm-price" style={{ fontSize: 8 * scale + 'pt' }}>{p}</div>)}
-    </B>
+    </div>
   );
 }
 
+/** 封底實際要印的條碼（無效書號不印）。 */
+export const backCodes = (t: CoverText) => (t.codes ?? [{ isbn: t.isbn, isbnLabel: t.isbnLabel }]).filter((cd) => !!ean13Modules(cd.isbn));
+export const backPrices = (t: CoverText) => t.prices ?? (t.price ? [t.price] : []);
+
 /**
- * 封底條碼與定價。書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；
- * 兩個條碼時第二個排在旁邊（grow 為 left 時往左長，用於右下角的條碼）。
+ * 封底條碼（back.isbn、全套為 back.isbnSet）與定價（back.price，獨立元素，印在最外側條碼下方）。
+ * 書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；兩個條碼時第二個排在旁邊（grow 為 left 時往左長）。
  */
-export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left' }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right' }) {
-  const codes = t.codes ?? [{ isbn: t.isbn, isbnLabel: t.isbnLabel }];
-  const prices = price ? (t.prices ?? (t.price ? [t.price] : [])) : [];
-  const step = 113 * 0.33 * scale + 4;
-  // 定價印在最靠版心外側（原位置）的條碼下方
+export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', color, hide }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right'; color?: string; hide?: boolean }) {
+  const codes = backCodes(t);
+  const prices = price ? backPrices(t) : [];
+  const { w, h } = codeBox(scale);
+  const step = w + 2;
+  const lastX = grow === 'left' ? x : x + (codes.length - 1) * step;
   return (
     <>
       {codes.map((c, i) => {
         const k = codes.length - 1 - i;
         const cx = grow === 'left' ? x - k * step : x + i * step;
-        const last = grow === 'left' ? i === codes.length - 1 : i === 0;
-        return <OneCode key={i} x={cx} y={y} {...c} price={last ? prices : []} scale={scale} />;
+        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} />;
       })}
+      {prices.length > 0 && (
+        <Txt field="price" hide={hide} x={lastX} y={y + h + 1} w={w} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>
+          {prices.map((p, i) => <div key={i}>{p}</div>)}
+        </Txt>
+      )}
     </>
   );
 }
 
-const LOGO = logoRaw
-  .replace(/viewBox="[^"]*"/, 'viewBox="88 88 190 198"')
-  .replace(/#000000/gi, 'currentColor')
-  .replace(/<g fill="(?:currentColor|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/, '</svg>');
+/** 定價區高度（毫米）。 */
+export const priceH = (n: number, scale = 0.8) => (n ? 1 + n * 8 * scale / 0.8 * 0.95 * PT_MM * 1.35 : 0);
 
-/** 出版社標誌（黑色部分隨文字色，紅色保留）。 */
-export function Logo({ x, y, s = 7, color, red = true }: { x: number; y: number; s?: number; color?: string; red?: boolean }) {
-  const svg = red ? LOGO : LOGO.replace(/#e30613/gi, 'currentColor');
-  return <B x={x} y={y} w={s} h={s} className="cm-logo" style={{ color }}><span dangerouslySetInnerHTML={{ __html: svg }} /></B>;
+/** QR Code（向量，白底），元素 qr。 */
+export function Qr({ url, x, y, s, hide, field = 'qr' }: { url: string; x: number; y: number; s: number; hide?: boolean; field?: string }) {
+  const el = useElem(field, hide);
+  const { attrs, style: es } = elemProps(el);
+  const qr = qrcode(0, 'M');
+  qr.addData(url, 'Byte');
+  qr.make();
+  const n = qr.getModuleCount();
+  let d = '';
+  for (let r = 0; r < n; r++) for (let q = 0; q < n; q++) if (qr.isDark(r, q)) d += `M${q} ${r}h1v1h-1z`;
+  const k = (el?.e?.size ?? 100) / 100;
+  return (
+    <div {...attrs} className="cm-b cm-qr" style={{ ...boxStyle(x, y, s * k, s * k), ...es }}>
+      <svg viewBox={`-2 -2 ${n + 4} ${n + 4}`} width="100%" height="100%" shapeRendering="crispEdges" role="img" aria-label={`QR Code：${url}`}>
+        <rect x="-2" y="-2" width={n + 4} height={n + 4} fill="#fff" />
+        <path d={d} fill="#000" />
+      </svg>
+    </div>
+  );
 }
 
-/* ---------------- 預設的封底、書脊、勒口 ---------------- */
+/** 封底左下的 Panorama Scholarly Books 品牌標誌（依底色換淺色或深色版）。 */
+export function BooksLogo({ x, y, h, light, hide }: { x: number; y: number; h: number; light: boolean; hide?: boolean }) {
+  const el = useElem('booksLogo', hide);
+  const { attrs, style: es } = elemProps(el);
+  const [a, b, c] = light ? ['#FFFFFF', '#AAAAAA', '#777777'] : ['#141414', '#555555', '#888888'];
+  const k = (el?.e?.size ?? 100) / 100;
+  return (
+    <div {...attrs} className="cm-b cm-logo cm-books" style={{ ...boxStyle(x, y, h * k * (220 / 310), h * k), ...es }}>
+      <svg viewBox="90 70 220 310" width="100%" height="100%" role="img" aria-label="Panorama Scholarly Books">
+        <rect x="100" y="80" width="120" height="160" fill={a} />
+        <rect x="130" y="110" width="120" height="160" fill={b} opacity="0.8" />
+        <rect x="160" y="140" width="120" height="160" fill={c} opacity="0.6" />
+        <line x1="100" y1="310" x2="300" y2="310" stroke={a} strokeWidth="2" />
+        <text x="200" y="340" fontFamily="'Noto Sans SC', sans-serif" fontWeight="900" fontSize="28" fill={a} textAnchor="middle" letterSpacing="2">PANORAMA</text>
+        <text x="200" y="370" fontFamily="'Noto Sans SC', sans-serif" fontWeight="300" fontSize="16" fill={b} textAnchor="middle" letterSpacing="4">SCHOLARLY BOOKS</text>
+      </svg>
+    </div>
+  );
+}
+
+/** 顏色是否偏暗（決定品牌標誌用淺色版）。 */
+export function isDark(hex: string) {
+  const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
+  if (!m) return false;
+  const [r, g, b] = [m[1], m[2], m[3]].map((v) => parseInt(v!, 16) / 255) as [number, number, number];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b < 0.4;
+}
+
+/* ---------------- 封底、書脊、勒口（完整出版內容） ---------------- */
 
 export interface BackOpts {
+  /** 內容提要欄（毫米，相對封底） */
   x?: number;
   y?: number;
   w?: number;
   color?: string;
-  head?: string | false;
+  /** 內容提要標題；false 為母版預設隱藏（使用者可打開） */
+  head?: boolean;
   font?: FontKey;
   size?: number;
   align?: CSSProperties['textAlign'];
-  /** 條碼位置：右下（預設）、左下、置中 */
+  /** 條碼位置：右下（預設）、左下、置中；false 為預設隱藏 */
   code?: 'br' | 'bl' | 'bc' | false;
+  /** 引言（內容提要第一句）放大在最前 */
   quote?: boolean;
-  logo?: boolean;
+  /** 封底印出版社標誌與社名；'hide' 為預設隱藏 */
+  logo?: boolean | 'hide';
+  /** 封底底部資訊區下緣（預設 H − 14） */
+  bottom?: number;
+  /** 內容提要欄的底板（例如半透明紙色，壓在圖像上時用） */
+  box?: CSSProperties;
+  /** 資訊區（出版發行、品牌標誌）的文字色 */
+  info?: string;
+  /** 資訊區的底板 */
+  infoBox?: CSSProperties;
+  /** 資訊區底色偏暗（品牌標誌用淺色版）；省略時依紙色判斷 */
+  dark?: boolean;
+  /** 底部資訊區與條碼的左右範圍（預設與內容提要欄同寬） */
+  foot?: { x: number; w: number };
+  /** 內容提要欄的下緣上限（色帶等版面結構以內） */
+  textBottom?: number;
+  /** 段落流的最小字級（預設 6 pt） */
+  min?: number;
+  /** 內容提要等文字預設隱藏（例如布面書殼，使用者可打開） */
+  textHide?: boolean;
+  /** 出版發行資訊與品牌標誌預設隱藏 */
+  infoHide?: boolean;
 }
 
-export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
-  const { W, H } = c.g;
-  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = '內容提要', font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = true } = o;
-  const codeW = 113 * 0.33 * 0.8;
-  const codeX = code === 'bl' ? 20 : code === 'bc' ? (W - codeW) / 2 : W - 20 - codeW;
+/** 出版發行、裝幀設計、上架建議（每行一筆；提到全景印務時加小標誌）。 */
+function MetaLines({ c }: { c: Ctx }) {
+  const mark = c.book?.style.qjywMark ?? true;
   return (
     <>
-      <B x={x} y={y} w={w} style={{ color, fontFamily: FONT[font], fontSize: size + 'pt', lineHeight: 1.75, textAlign: align }} className="cm-blurb">
-        {quote && <p className="cm-quote" style={{ fontSize: size * 1.45 + 'pt' }}>{c.t.quote}</p>}
-        {head && <p className="cm-head">{head}</p>}
-        {c.t.abstract.map((p, i) => (
-          <p key={i}>{p}</p>
-        ))}
-      </B>
-      {code && <Barcode x={code === 'bc' && (c.t.codes?.length ?? 1) > 1 ? codeX + (codeW + 4) / 2 : codeX} y={H - 46} t={c.t} grow={code === 'bl' ? 'right' : 'left'} />}
-      {logo && code !== 'bl' && (
-        <>
-          <Logo x={20} y={H - 30} s={7} color={color} />
-          <Txt x={29} y={H - 29.2} size={7} color={color} font={font} lh={1.3}>
-            {c.t.publisher}
-            <br />
-            <span style={{ fontSize: '0.86em', letterSpacing: '0.04em' }}>{c.t.publisherEn}</span>
-          </Txt>
-        </>
+      {c.t.meta.map((m, i) => (
+        <div key={i} className="cm-meta-line">
+          {mark && mentionsQjyw(m) && <QjywMark className="cm-qjyw" decorative />}
+          {m}
+        </div>
+      ))}
+    </>
+  );
+}
+
+/**
+ * 封底：內容提要標題、內容提要、關鍵詞（段落流，自動縮字），
+ * 底部資訊區：出版發行資訊、品牌標誌、（選用）出版社標誌與社名，條碼與定價；無後勒口時 QR Code 放在條碼旁。
+ * 各段都是獨立元素；資訊區寬度不夠時整區移到條碼上方，不與條碼重疊。
+ */
+export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
+  const { W, H } = c.g;
+  const t = c.t;
+  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, box, info = color, infoBox } = o;
+  // 無勒口時圖片來源印在封底底部，資訊區讓出位置
+  const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
+  const scale = 0.8;
+  const cb = codeBox(scale);
+  const codes = backCodes(t);
+  const prices = backPrices(t);
+  const qrOnBack = !!t.qr && c.g.F <= 0;
+  const qrS = 15;
+  const step = cb.w + 2;
+  const codesW = codes.length ? codes.length * step - 2 : 0;
+  const groupW = codesW + (qrOnBack ? qrS + 3 : 0);
+  const codeH = codes.length ? cb.h + priceH(prices.length, scale) : prices.length ? priceH(prices.length, scale) : 0;
+  const footH = Math.max(codeH, qrOnBack ? qrS : 0, 14);
+  const footTop = bottom - footH;
+  const where = code === false ? 'br' : code;
+  const fx = o.foot?.x ?? x;
+  const fw = o.foot?.w ?? w;
+  const gx = where === 'bl' ? fx : where === 'bc' ? fx + (fw - groupW) / 2 : fx + fw - groupW;
+  // 資訊區：條碼旁夠寬就並排，否則移到條碼上方
+  const side: [number, number] | null = where === 'bl' ? [gx + groupW + 5, fx + fw] : where === 'br' ? [fx, gx - 5] : null;
+  const bl = c.book?.style.booksLogo ?? true;
+  const blH = 13;
+  const blW = blH * (220 / 310);
+  const metaN = t.meta.length;
+  const logoOn = logo !== false;
+  // 出版發行資訊需要的高度：依欄寬估算每行折成幾行（6.6 pt、行距 1.5）
+  const metaNeed = (w: number) => {
+    const cw = w - (bl ? blW + 3 : 0) - (infoBox ? 4 : 0);
+    const lines = t.meta.reduce((n, m) => n + Math.max(1, Math.ceil(([...m].length * 6.6 * PT_MM * 0.98 + (mentionsQjyw(m) ? 3 : 0)) / Math.max(10, cw))), 0);
+    return lines * 6.6 * PT_MM * 1.5 + 1 + (logoOn ? 8 : 0) + (infoBox ? 2 : 0);
+  };
+  const inline = !!side && side[1] - side[0] >= 36 && (o.infoHide || metaNeed(side[1] - side[0]) <= footH);
+  const iX = inline ? side![0] : fx;
+  const iW = inline ? side![1] - side![0] : fw;
+  const iH = inline ? footH : Math.max(bl && !o.infoHide ? blH : 0, Math.min(o.infoHide ? 0 : metaNeed(fw), 30));
+  const iTop = inline ? footTop : footTop - 4 - iH;
+  const textBottom = (inline ? footTop : iTop) - 6;
+  const light = o.dark ?? isDark(c.p.paper);
+  const codeX = gx + (qrOnBack ? qrS + 3 : 0);
+  const ttop = y;
+  return (
+    <>
+      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 6} lh={1.75} font={font} color={color} align={align} inner={box}>
+        {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
+        {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
+        {t.abstract.length > 0 && (
+          <Para field="abstract" hide={o.textHide}>
+            {t.abstract.map((p, i) => <p key={i}>{p}</p>)}
+          </Para>
+        )}
+        {t.keywords.length > 0 && <Para field="keywords" hide={o.textHide} className="cm-kw">{t.keywords.join('／')}</Para>}
+      </Flow>
+      {infoBox && <B x={iX} y={iTop} w={iW} h={iH} style={infoBox} />}
+      {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} hide={o.infoHide} />}
+      {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} font={font} logo={logo === 'hide' ? 'hide' : true} />}
+      {metaN > 0 && (
+        <Flow x={iX + (bl ? blW + 3 : 0) + (infoBox ? 2 : 0)} y={iTop + (logoOn ? 8 : 0)} w={iW - (bl ? blW + 3 : 0) - (infoBox ? 4 : 0)} h={iH - (logoOn ? 8 : 0) - (infoBox ? 2 : 0)} size={6.6} min={5} lh={1.5} font={font} color={info} place="end">
+          <Para field="meta" hide={o.infoHide} className="cm-meta"><MetaLines c={c} /></Para>
+        </Flow>
       )}
+      {qrOnBack && <Qr url={t.qr!.url} x={gx} y={bottom - qrS - (codes.length ? priceH(prices.length, scale) : 0)} s={qrS} />}
+      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} />}
     </>
   );
 }
@@ -420,83 +848,191 @@ export interface SpineOpts {
   top?: number;
   bottom?: number;
   max?: number;
+  /** 書脊作者；false 為母版預設隱藏 */
   authors?: boolean;
+  /** 書脊出版社標誌；false 為預設隱藏 */
   logo?: boolean;
   logoColor?: string;
   red?: boolean;
   /** 冊次標記的固定高度 */
   volY?: number;
   volColor?: string;
+  /** 書脊出版社中文名；false 為預設隱藏 */
+  press?: boolean;
+  /** 出版社區（標誌與社名）下緣，預設 H − 12 */
+  foot?: number;
+  /** false：冊次由母版自己排（仍用 spine.volume） */
+  vol?: boolean;
+  /** 冊次的顯示字樣（預設為書稿的分冊名稱） */
+  volText?: string;
 }
 
+/**
+ * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素）。
+ * 由下往上排：標誌、社名（直排）、冊次，作者排在書名與冊次之間，互不重疊。
+ */
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
-  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, bottom = H * 0.6, max = Math.min(22, (S - 3) / (PT_MM * 1.36)), authors = true, logo = true, logoColor = color, red = true, volY = H - 46, volColor = color } = o;
-  const names = c.t.authors.length > 3 ? c.t.authors[0] + ' 等' : c.t.authors.join(' ');
+  const t = c.t;
+  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, max = Math.min(22, (S - 3) / (PT_MM * 1.36)), authors = true, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 12 } = o;
+  const ls = Math.min(8, Math.max(4, S - 4));
+  const logoY = foot - ls;
+  const pubW = Math.min(4.6, Math.max(2.4, (S - 4) * 0.45));
+  const zhN = Math.max(2, [...t.publisher].length);
+  const pubH = Math.min(H * 0.16, Math.max(12, zhN * 3.2));
+  const enCol = S >= 13;
+  const pubTop = logoY - 2.5 - pubH;
+  const enH = enCol ? pubH : Math.min(H * 0.18, 30);
+  const enTop = enCol ? pubTop : pubTop - 2 - enH;
+  const stackTop = (enCol ? pubTop : enTop);
+  const showVol = hasVolMark(c) && o.vol !== false;
+  const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
+  const bottom = Math.min(o.bottom ?? H * 0.6, (showVol && volY > top + 20 ? volY : stackTop) - 8);
+  const authorsBottom = (showVol && volY > bottom ? volY : stackTop) - 4;
+  // 書脊作者：放不下全部就只印第一位加「等」，仍放不下則不印（6 pt、字距 0.1 em 估算）
+  const authH = authorsBottom - bottom - 6;
+  const em = (s: string) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1.1 : 0.72), 0) * 6 * PT_MM;
+  const cap = authH * (S >= 24 ? 2 : 1) * 0.85;
+  const first = t.authors[0] ? t.authors[0] + (t.authors.length > 1 ? ' 等' : '') : '';
+  const roleTail = t.role ? ' ' + t.role : '';
+  const names = [t.authors.length > 3 ? first : t.authors.join(' '), first].find((n) => n && em(n + roleTail) <= cap) ?? '';
+  const cx = S / 2;
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={S < 16 ? 7 : 9} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
-        {c.t.spineTitle || c.t.title}
+      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={Math.min(S < 16 ? 7 : 9, max)} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
+        {t.spineTitle || t.title}
       </Fit>
-      {authors && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={(hasVolMark(c) ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
+      {names && authH > 8 && (
+        <Fit x={2} y={bottom + 6} w={S - 4} h={authH} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1} field="authors" hide={!authors}>
           {names}
+          {t.role && <> <Span field="role">{t.role}</Span></>}
         </Fit>
       )}
-      <VolMark c={c} y={volY} color={volColor} font={font} />
-      {logo && <Logo x={(S - 8) / 2} y={H - 22} s={8} color={logoColor} red={red} />}
+      {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
+      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - pubW - 0.4 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={Math.min(7.5, pubW / PT_MM / 1.05)} min={4.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05} tracking={0.08}>{t.publisher}</Fit>}
+      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx + 0.4 : cx - pubW / 2} y={enTop} w={Math.min(3.4, pubW)} h={enH} max={Math.min(5.5, pubW / PT_MM / 1.1)} min={3.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05}>{t.publisherEn}</Fit>}
+      <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
     </>
   );
 }
 
-const PT_MM = 25.4 / 72;
-
-/** 多冊時書脊上的冊次，所有冊位置固定。 */
-/** 書脊要不要印冊次：多冊，或單冊書稿另填了分冊名稱（例如單獨出版的「上册」）。 */
-export const hasVolMark = (c: Ctx) => c.vols > 1 || (!!c.book && !!c.t.volLabel);
-
-export function VolMark({ c, y, color, font = 'serif' }: { c: Ctx; y: number; color?: string; font?: FontKey }) {
+/** 書脊冊次（spine.volume），所有冊位置固定。 */
+export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y: number; color?: string; font?: FontKey; hide?: boolean; text?: string }) {
   if (!hasVolMark(c)) return null;
   return (
-    <Txt x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', height: '14mm' }}>
-      {c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1))}
+    <Txt field="volume" hide={hide} x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '14mm' }}>
+      {text ?? volText(c)}
     </Txt>
   );
 }
 
-export function StdFlapF({ c, color = c.p.ink, font = 'serif' as FontKey }: { c: Ctx; color?: string; font?: FontKey }) {
-  const { Ff: F } = c.g;
-  return (
-    <B x={11} y={30} w={F - 22} className="cm-blurb" style={{ color, fontFamily: FONT[font], fontSize: '7.6pt', lineHeight: 1.7 }}>
-      <p className="cm-head">作者簡介</p>
-      {c.t.bios.map((b) => (
-        <p key={b.name}>
-          <b>{b.name}</b>{'\u3000'}{b.bio}
-        </p>
-      ))}
-    </B>
-  );
+export interface FlapOpts {
+  color?: string;
+  font?: FontKey;
+  size?: number;
+  /** 文字區上下界（mm） */
+  top?: number;
+  bottom?: number;
+  /** 文字區左右留白 */
+  pad?: number;
+  /** 分成上下兩區（中間是貫穿勒口的圖像帶）：[上區下緣, 下區上緣] */
+  split?: [number, number];
+  /** 文字底板 */
+  box?: CSSProperties;
 }
 
-export function StdFlapB({ c, color = c.p.ink, font = 'serif' as FontKey, name }: { c: Ctx; color?: string; font?: FontKey; name: string }) {
-  const { F, H } = c.g;
-  return (
+/** 前勒口：著作簡介、研究價值、讀者對象（與文衡相同的三段）。 */
+export function StdFlapF({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
+  const { Ff: F, H } = c.g;
+  const t = c.t;
+  const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom = H - 14, pad = 10, split, box } = o;
+  const intro = (
     <>
-      <B x={11} y={30} w={F - 22} className="cm-blurb" style={{ color, fontFamily: FONT[font], fontSize: '7.6pt', lineHeight: 1.7 }}>
-        <p className="cm-head">{c.t.series}</p>
-        <p>本文庫收錄經同行評審的學術專著，以統一的書系設計出版。</p>
-      </B>
-      <Txt x={11} y={H - 40} w={F - 22} size={6.8} font={font} color={color} lh={1.6}>
-        封面設計{'\u3000'}全景印務
-        <br />
-        封面母版{'\u3000'}{name}
-        <br />
-        {c.t.publisher}{'\u3000'}{c.t.publisherEn}
-      </Txt>
+      {t.intro.length > 0 && t.heads.intro && <Para field="introHead" className="cm-head">{t.heads.intro}</Para>}
+      {t.intro.length > 0 && <Para field="intro" className="cm-indent">{t.intro.map((p, i) => <p key={i}>{p}</p>)}</Para>}
     </>
   );
+  const rest = (
+    <>
+      {t.values.length > 0 && t.heads.values && <Para field="valuesHead" className="cm-head cm-gap">{t.heads.values}</Para>}
+      {t.values.length > 0 && (
+        <Para field="values" className="cm-values">
+          {t.values.map((v, i) => <p key={i}><b>{v.title}</b>{v.title && v.text ? '　' : ''}{v.text}</p>)}
+        </Para>
+      )}
+      {t.readers && t.heads.readers && <Para field="readersHead" className="cm-head cm-gap">{t.heads.readers}</Para>}
+      {t.readers && <Para field="readers">{t.readers}</Para>}
+    </>
+  );
+  const fl = (y0: number, y1: number, kids: ReactNode, place: 'start' | 'end' = 'start') => (
+    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={1.7} font={font} color={color} align="justify" place={place} inner={box}>{kids}</Flow>
+  );
+  if (split) return <>{fl(top, split[0], intro)}{fl(split[1], bottom, rest)}</>;
+  return fl(top, bottom, <>{intro}{rest}</>);
 }
 
+/** 後勒口：作者簡介、出版機構介紹、QR Code 與說明、官方網站。 */
+export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
+  const { F, H } = c.g;
+  const t = c.t;
+  const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom: bottom0 = H - 16, pad = 10, split, box } = o;
+  const bottom = c.credits?.length ? Math.min(bottom0, creditsTop(c, F - 20) - 3) : bottom0;
+  const qrS = 15;
+  const urlH = t.publisherUrl ? 4 : 0;
+  const footH = t.qr ? qrS + 1.5 + urlH : urlH;
+  const bios = (
+    <>
+      {t.bios.length > 0 && t.heads.authors && <Para field="biosHead" className="cm-head">{t.heads.authors}</Para>}
+      {t.bios.length > 0 && <Para field="bios" className="cm-bios">{t.bios.map((b, i) => <p key={i}><b>{b.name}</b>{b.name && b.bio ? '　' : ''}{b.bio}</p>)}</Para>}
+    </>
+  );
+  const press = (
+    <>
+      {t.publisherIntro && t.heads.publisher && <Para field="pressHead" className="cm-head cm-gap">{t.heads.publisher}</Para>}
+      {t.publisherIntro && <Para field="publisherIntro" className="cm-indent">{t.publisherIntro}</Para>}
+    </>
+  );
+  const fl = (y0: number, y1: number, kids: ReactNode) => (
+    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={1.7} font={font} color={color} align="justify" inner={box}>{kids}</Flow>
+  );
+  const textBottom = bottom - footH - (footH ? 3 : 0);
+  const fy = bottom - footH;
+  const foot = (
+    <>
+      {t.qr && <Qr url={t.qr.url} x={pad} y={fy} s={qrS} />}
+      {t.qr?.caption && <Txt field="qrCaption" x={pad + qrS + 2.5} y={fy + 1} w={F - 2 * pad - qrS - 2.5} size={6.4} font={font} color={color} lh={1.45}>{t.qr.caption}</Txt>}
+      {t.publisherUrl && <Txt field="url" x={pad} y={bottom - urlH + 0.6} w={F - 2 * pad} size={6.6} font="sans" color={color} tracking={0.02}>{t.publisherUrl}</Txt>}
+    </>
+  );
+  if (split) return <>{fl(top, split[0], bios)}{fl(split[1], textBottom, press)}{foot}</>;
+  return <>{fl(top, textBottom, <>{bios}{press}</>)}{foot}</>;
+}
+
+/** 圖片來源的行數（5.2 pt，依欄寬估算折行）。 */
+const creditLines = (c: Ctx, w: number) => (c.credits ?? []).reduce((n, l) => n + Math.max(1, Math.ceil(([...l].length * 5.2 * PT_MM * 0.9) / Math.max(10, w))), 0);
+/** 圖片來源區塊高度（毫米）；底部對齊 H − 9。版面據此讓出位置。 */
+export const creditsH = (c: Ctx, w: number) => (c.credits?.length ? creditLines(c, w) * 5.2 * PT_MM * 1.3 + 0.8 : 0);
+/** 圖片來源區塊的上緣（後勒口或無勒口時的封底）。 */
+export const creditsTop = (c: Ctx, w: number) => c.g.H - 9 - creditsH(c, w);
+
+/** 圖片來源（母版素材的署名），印在後勒口底部，無勒口時在封底底部。 */
+export function Credits({ c, x, w, color, align = 'left' }: { c: Ctx; x: number; y?: number; w: number; color?: string; align?: 'left' | 'center' | 'right' }) {
+  if (!c.credits?.length) return null;
+  const h = creditsH(c, w);
+  return (
+    <Fit field="credits" x={x} y={c.g.H - 9 - h} w={w} h={h} max={5.2} min={4} lines={creditLines(c, w) + 1} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
+      {c.credits.join('\n')}
+    </Fit>
+  );
+}
+
+/* ---------------- 裝飾字樣 ---------------- */
+
+/** 母版的固定裝飾字樣（不是書稿資料），有自己的永久 ID（<面板>.deco:<名稱>）。 */
+export function Deco(p: Omit<Parameters<typeof Txt>[0], 'field'> & { name: string }) {
+  const { name, ...rest } = p;
+  return <Txt field={'deco:' + name} {...rest} />;
+}
 /* ---------------- SVG 輔助 ---------------- */
 
 /** 展開面各區在 SVG 座標中的矩形；外緣自動含出血。 */
@@ -536,23 +1072,8 @@ export function Rect({ r, fill, ...rest }: { r: { x: number; y: number; w: numbe
   return <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={fill} {...rest} />;
 }
 
-/** 館藏圖片放入矩形（裁切填滿）。 */
-export function Pic({ c, src, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter }: { c: Ctx; src: { url: string; w: number; h: number }; x: number; y: number; w: number; h: number; pos?: string; fit?: 'slice' | 'meet'; clip?: boolean; opacity?: number; filter?: string }) {
-  const id = `${c.uid}-clip-${Math.round(x * 10)}-${Math.round(y * 10)}`;
-  return (
-    <g>
-      {clip && (
-        <clipPath id={id}>
-          <rect x={x} y={y} width={w} height={h} />
-        </clipPath>
-      )}
-      <image href={src.url} x={x} y={y} width={w} height={h} preserveAspectRatio={`${pos} ${fit}`} clipPath={clip ? `url(#${id})` : undefined} opacity={opacity} filter={filter} />
-    </g>
-  );
-}
-
 /** 原創方印：以字型排出印文，不是仿製任何既有印章。 */
-export function Seal({ x, y, s, text = '全景', color = '#b3261e' }: { x: number; y: number; s: number; text?: string; color?: string }) {
+export function Seal({ x, y, s, text, color = '#b3261e' }: { x: number; y: number; s: number; text: string; color?: string }) {
   const chars = [...text];
   const two = chars.length <= 2;
   return (
@@ -586,3 +1107,4 @@ export function rng(seed: number) {
     return ((s >>> 0) % 100000) / 100000;
   };
 }
+

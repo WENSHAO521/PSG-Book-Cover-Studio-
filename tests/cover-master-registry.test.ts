@@ -35,7 +35,7 @@ describe('Cover-04 封面母版註冊表', () => {
       expect([m.no, m.name.zh, m.name.en, m.series]).toEqual([s.no, s.zh, s.en, s.series]);
       expect(m.swatch).toEqual(s.pal);
       expect(m.refs).toEqual(s.refs);
-      expect(m.assets.filter((a) => a.startsWith('met-'))).toEqual(s.art ?? []);
+      expect(m.assets.filter((a) => a.startsWith('met-'))).toEqual((s.art ?? []).filter((a) => a.startsWith('met-')));
       expect(m.status).toBe('active');
       expect(m.renderer).toBe('engine');
     }

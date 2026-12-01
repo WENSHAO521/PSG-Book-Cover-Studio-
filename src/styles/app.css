@@ -1262,6 +1262,11 @@ select.input { appearance: auto; }
 .pro-color { display: flex; align-items: center; gap: var(--space-xs); }
 .pro-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); }
 .pro-custom { display: grid; gap: var(--space-xs); margin-top: var(--space-md); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); }
+/* 專業編輯：只有元素本身接收點選；整層的底圖、插畫層與面板不擋住下面的圖像（整層從圖層清單選取） */
+#canvas-jacket.is-pro .cm-flat, #canvas-jacket.is-pro .cm-flat * { pointer-events: none; }
+#canvas-jacket.is-pro .cm-flat [data-el]:not([data-layer]), #canvas-jacket.is-pro .cm-flat [data-el]:not([data-layer]) * { pointer-events: auto; }
+#canvas-jacket.is-pro .cm-flat [data-ghost-of], #canvas-jacket.is-pro .cm-flat [data-ghost-of] * { pointer-events: auto; }
+#canvas-jacket.is-pro .cm-flat [data-el][data-hidden], #canvas-jacket.is-pro .cm-flat [data-el][data-hidden] * { pointer-events: none; }
 #canvas-jacket.is-pro [data-el] { cursor: move; }
 #canvas-jacket.is-pro [data-el]:hover { outline: 1px dashed var(--ui-primary); outline-offset: 1px; }
 #canvas-jacket [data-el].is-el-picked { outline: 1.5px solid var(--ui-primary); outline-offset: 1px; }

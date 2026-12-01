@@ -23,7 +23,7 @@ export const FINISH_TARGETS: { id: FinishTarget; label: string; selector: string
   { id: 'title', label: '封面書名', selector: '.face .title', engine: '[data-el="front.title"]' },
   { id: 'subtitle', label: '副書名', selector: '.face .subline', engine: '[data-el="front.subtitle"]' },
   { id: 'author', label: '封面作者', selector: '.face .author', engine: '[data-el="front.authors"]' },
-  { id: 'pinyin', label: '書名拼音', selector: '.face .pinyin', engine: '[data-el="front.titleEn"]', engineLabel: '外文書名' },
+  { id: 'pinyin', label: '書名拼音', selector: '.face .pinyin', engine: '[data-el="front.pinyin"]' },
   { id: 'volume', label: '冊次標示', selector: '[data-field="volumeLabel"]', engine: '[data-el="front.volume"], [data-el="spine.volume"]' },
   { id: 'watermark', label: '書法水印', selector: '.face .wm' },
   { id: 'ornament', label: '封面裝飾（大字、印章、飾線）', selector: '.face .big-char, .face .seal, .face .orn', engine: '.cm-base', engineLabel: '框線、色塊與飾線（母版結構層，整個展開面）' },
@@ -34,10 +34,13 @@ export const FINISH_TARGETS: { id: FinishTarget; label: string; selector: string
   { id: 'spinePress', label: '書脊出版社標誌', selector: '.spine .spine-press', engine: '[data-panel="spine"] .cm-logo, [data-el="spine.publisher"]', engineLabel: '書脊出版社標誌與社名' },
 ];
 
+/** 元素的疊印副本（data-ghost-of，例如金石書名的反白半截）跟原元素上同一塊版。 */
+const withGhosts = (sel: string) => sel.replace(/\[data-el="([^"]+)"\]/g, (m, k: string) => `${m}, [data-ghost-of="${k}"]`);
+
 /** 這款模板可加工的元素（新母版用 engine 選擇器）。 */
 export function finishTargets(template: string): { id: FinishTarget; label: string; selector: string }[] {
   if (!isEngineTemplate(template)) return FINISH_TARGETS;
-  return FINISH_TARGETS.filter((t) => t.engine).map((t) => ({ id: t.id, label: t.engineLabel ?? t.label, selector: t.engine! }));
+  return FINISH_TARGETS.filter((t) => t.engine).map((t) => ({ id: t.id, label: t.engineLabel ?? t.label, selector: withGhosts(t.engine!) }));
 }
 
 export type Plate = FinishProcess | 'dieline';

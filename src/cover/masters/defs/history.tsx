@@ -1,5 +1,5 @@
 import { img, type Img } from '../artworks';
-import { authorLine, B, Fit, FONT, Logo, Pic, rect, rng, StdBack, StdSpine, Txt } from '../kit';
+import { AuthorText, Fit, FONT, Pic, Pinyin, Press, rect, rng, StdBack, StdFlapB, StdFlapF, StdSpine, Txt, TitleText, zh } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /** 多冊時書脊上的連續圖：所有冊的書脊並排時拼成同一幅圖。 */
@@ -7,13 +7,7 @@ function spinePanorama(c: Ctx, im: Img, y: number, h: number) {
   const { S, x } = c.g;
   const natural = (h * im.w) / im.h;
   const x0 = x.spine - c.vol * S - (natural - c.vols * S) / 2;
-  const id = `${c.uid}-sp`;
-  return (
-    <g>
-      <clipPath id={id}><rect x={x.spine} y={y} width={S} height={h} /></clipPath>
-      <image href={im.url} x={x0} y={y} width={natural} height={h} preserveAspectRatio="none" clipPath={`url(#${id})`} />
-    </g>
-  );
+  return <Pic c={c} id="spine" src={im} x={x.spine} y={y} w={S} h={h} place={{ x: x0, y, w: natural, h }} />;
 }
 
 /* ---------- 16 春秋：古籍題簽＋年代軸 ---------- */
@@ -57,21 +51,21 @@ export const chunqiu: MasterDef = {
     const step = (H - 60) / Math.max(1, ys.length - 1);
     return (
       <>
-        <Fit x={21} y={24} w={22} h={H * 0.55 - 12} max={30} min={10} lines={2} oneFirst v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.1} lh={1.1} field="title">{c.t.title}</Fit>
-        <Fit x={50} y={24} w={10} h={H * 0.5} max={10} min={7} lines={2} oneFirst v font="kai" color={c.p.accent} lh={1.3}>{c.t.subtitle}</Fit>
+        <Fit x={21} y={24} w={22} h={H * 0.55 - 12} max={30} min={9} lines={3} oneFirst v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.1} lh={1.1} field="title"><TitleText c={c} /></Fit>
+        <Fit x={50} y={24} w={12} h={H * 0.55 - 6} max={10} min={6.5} lines={3} oneFirst v font="kai" color={c.p.accent} lh={1.3} field="subtitle">{c.t.subtitle}</Fit>
         {ys.map((y, i) => (
           <div key={y}>
             <div className="cm-b" style={{ left: W - 32 + 'mm', top: 18 + i * step + 'mm', width: '4mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
-            <Txt x={W - 26} y={16.4 + i * step} size={8} font="mono" color={c.p.ink}>{y}</Txt>
+            <Txt field={"deco:year" + i} x={W - 26} y={16.4 + i * step} size={8} font="mono" color={c.p.ink}>{y}</Txt>
           </div>
         ))}
-        <Fit x={18} y={H * 0.55 + 26} w={W * 0.6} h={14} max={9.5} min={6.5} lines={2} font="kai" color={c.p.ink} lh={1.5}>{authorLine(c.t)}</Fit>
-        <Logo x={18} y={H - 24} s={7} color={c.p.ink} />
-        <Txt x={27} y={H - 22.5} size={7} font="kai" color={c.p.ink}>{c.t.publisher}</Txt>
+        <Pinyin c={c} x={18} y={H * 0.55 + 22} w={W - 54} h={8} color={c.p.mute} max={6} />
+        <Fit x={18} y={H * 0.55 + 31} w={W - 54} h={H * 0.45 - 60} max={9.5} min={6.5} lines={3} font="kai" color={c.p.ink} lh={1.5} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={18} y={H - 25} w={W - 54} s={7} color={c.p.ink} size={7} font="kai" />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 40, w: c.g.W - 58, y: 26, font: 'kai', logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 40, w: c.g.W - 58, y: 26, font: 'kai', foot: { x: 36, w: c.g.W - 54 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'kai', top: 16, bottom: c.g.H * 0.42 + 8, max: 17 }} />,
 };
 
@@ -108,7 +102,7 @@ function mirror(c: Ctx, cx: number, cy: number, r: number, idp: string) {
       <circle cx={cx} cy={cy} r={r * 0.7} strokeWidth={r * 0.006} />
       <path id={idp} d={`M${cx - r * 0.75},${cy} a${r * 0.75},${r * 0.75} 0 1,1 ${r * 1.5},0 a${r * 0.75},${r * 0.75} 0 1,1 ${-r * 1.5},0`} stroke="none" />
       <text fill={col} stroke="none" style={{ fontFamily: FONT.serif }} fontSize={r * 0.085} letterSpacing={r * 0.06}>
-        <textPath href={'#' + idp}>鑑往知來{'\u3000'}以史為鏡{'\u3000'}明德慎行{'\u3000'}與時偕行{'\u3000'}鑑往知來{'\u3000'}以史為鏡{'\u3000'}明德慎行</textPath>
+        <textPath href={'#' + idp}>{zh(c.t, '鑑往知來　以史為鏡　明德慎行　與時偕行　鑑往知來　以史為鏡　明德慎行', '鉴往知来　以史为镜　明德慎行　与时偕行　鉴往知来　以史为镜　明德慎行')}</textPath>
       </text>
       <g strokeWidth={r * 0.008}>{arcs}</g>
       <circle cx={cx} cy={cy} r={r * 0.5} strokeWidth={r * 0.006} />
@@ -144,13 +138,15 @@ export const shijian: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={18} y={12} w={W - 36} h={20} max={24} min={12} lines={2} align="center" place="center" weight={700} color={c.p.ink} lh={1.2} field="title">{c.t.title}</Fit>
-        <Fit x={22} y={H * 0.5 + W * 0.43 + 4} w={W - 44} h={10} max={9.5} min={6.5} lines={2} align="center" color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={22} y={H - 15} w={W - 44} h={7} max={9} min={6} lines={1} align="center" color={c.p.accent} tracking={0.15}>{authorLine(c.t)}</Fit>
+        <Fit x={18} y={11} w={W - 36} h={H * 0.5 - W * 0.43 - 20} max={24} min={11} lines={3} align="center" place="center" weight={700} color={c.p.ink} lh={1.2} field="title"><TitleText c={c} /></Fit>
+        <Pinyin c={c} x={18} y={H * 0.5 - W * 0.43 - 9} w={W - 36} h={7} align="center" color={c.p.mute} max={6} />
+        <Fit x={22} y={H * 0.5 + W * 0.43 + 3} w={W - 44} h={10} max={9.5} min={6.5} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={22} y={H * 0.5 + W * 0.43 + 14} w={W - 44} h={H * 0.5 - W * 0.43 - 34} max={9} min={6} lines={2} align="center" color={c.p.accent} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={W / 2 - 34} y={H - 18} w={68} s={6} color={c.p.ink} size={6.6} />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.42, y: c.g.H * 0.26, size: 7.6, logo: false, code: 'bl' }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.42, y: c.g.H * 0.26, size: 7.6, code: 'bl', foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => (
     <>
       <div className="cm-b" style={{ left: '3mm', top: c.g.H * 0.5 - 36 + 'mm', width: c.g.S - 6 + 'mm', height: '72mm', background: c.p.paper }} />
@@ -177,7 +173,7 @@ export const shanhe: MasterDef = {
     const im = img(MI_FU);
     return (
       <>
-        <Pic c={c} src={im} x={cv.x} y={H * 0.32} w={cv.w} h={H * 0.65} />
+        <Pic c={c} id="pano" src={im} x={cv.x} y={H * 0.32} w={cv.w} h={H * 0.65} />
         {c.vols > 1 && spinePanorama(c, im, H * 0.32, H * 0.65)}
       </>
     );
@@ -186,33 +182,23 @@ export const shanhe: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={18} y={18} w={W - 36} h={H * 0.17} max={34} min={14} lines={2} weight={700} color={c.p.ink} lh={1.15} place="end" field="title">{c.t.title}</Fit>
-        <Fit x={18} y={H * 0.17 + 21} w={W - 50} h={10} max={9.5} min={6.5} lines={2} color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.27 + 1} w={W - 50} h={6} max={8.5} min={6} lines={1} color={c.p.accent} tracking={0.12}>{authorLine(c.t)}</Fit>
-        <Logo x={W - 25} y={H * 0.25} s={7} color={c.p.ink} />
+        <Pinyin c={c} x={18} y={9} w={W - 36} h={6} color={c.p.mute} max={6} join />
+        <Fit x={18} y={16} w={W - 36} h={H * 0.32 - 38} max={34} min={13} lines={3} weight={700} color={c.p.ink} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={18} y={H * 0.32 - 21} w={W - 36} h={10} max={9.5} min={6.5} lines={2} color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={H * 0.32 - 10} w={W * 0.5 - 20} h={7} max={8.5} min={6} lines={2} color={c.p.accent} tracking={0.12} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={W * 0.5} y={H * 0.32 - 10.5} w={W * 0.5 - 18} s={6} layout="rowR" color={c.p.ink} size={6.2} />
       </>
     );
   },
-  back: (c) => (
-    <>
-      <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 16, size: 7.4, head: false, logo: false }} />
-    </>
-  ),
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.4, head: false, box: { background: 'rgba(241,236,225,.9)', padding: '3mm' } }} />,
   spine: (c) => (
     <>
       <div className="cm-b" style={{ left: '4mm', top: '10mm', width: c.g.S - 8 + 'mm', height: c.g.H * 0.52 + 'mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.4, authors: false, logo: false, volY: c.g.H * 0.4 + 2 }} />
-      <Logo x={(c.g.S - 7) / 2} y={c.g.H * 0.52 + 10 - 9} s={7} color={c.p.ink} />
+      <StdSpine c={c} o={{ top: 14, authors: false, foot: c.g.H * 0.52 + 8 }} />
     </>
   ),
-  flapF: (c) => (
-    <B x={11} y={30} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
-      <p className="cm-head">作者簡介</p>
-      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
-      <p className="cm-head" style={{ marginTop: '6mm' }}>封面圖</p>
-      <p>董其昌《仿米芾山水》（1611—1612），大都會藝術博物館藏，公有領域（CC0）。</p>
-    </B>
-  ),
+  flapF: (c) => <StdFlapF c={c} o={{ top: 22 }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ top: 22, box: { background: 'rgba(241,236,225,.9)', padding: '2mm' } }} />,
 };
 
 /* ---------- 19 文脈：縱向紋樣序列 ---------- */
@@ -297,15 +283,16 @@ export const wenmai: MasterDef = {
     const l = W * 0.3;
     return (
       <>
-        <Txt x={l} y={H * 0.3 - 10} w={W - l - 16} size={7} tracking={0.4} align="right" color={c.p.accent}>{c.t.series}</Txt>
-        <Fit x={l} y={H * 0.3} w={W - l - 16} h={H * 0.26} max={30} min={13} lines={3} weight={700} color={c.p.ink} align="right" lh={1.2} field="title">{c.t.title}</Fit>
-        <Fit x={l} y={H * 0.58} w={W - l - 16} h={14} max={9.5} min={6.5} lines={2} color={c.p.ink} align="right" lh={1.45}>{c.t.subtitle}</Fit>
-        <Fit x={l} y={H * 0.66} w={W - l - 16} h={7} max={9} min={6} lines={1} color={c.p.accent} align="right" tracking={0.1}>{authorLine(c.t)}</Fit>
-        <Logo x={W - 23} y={H - 24} s={7} color={c.p.ink} />
+        <Pinyin c={c} x={l} y={H * 0.3 - 14} w={W - l - 16} h={12} align="right" place="end" color={c.p.accent} max={6} />
+        <Fit x={l} y={H * 0.3} w={W - l - 16} h={H * 0.26} max={30} min={12} lines={4} weight={700} color={c.p.ink} align="right" lh={1.2} field="title"><TitleText c={c} /></Fit>
+        <Fit x={l} y={H * 0.58} w={W - l - 16} h={14} max={9.5} min={6.5} lines={3} color={c.p.ink} align="right" lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={l} y={H * 0.65} w={W - l - 16} h={12} max={9} min={6} lines={3} color={c.p.accent} align="right" tracking={0.1} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={l} y={H - 24} w={W - l - 16} s={7} layout="rowR" color={c.p.ink} size={6.6} />
       </>
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.78 - 30, y: 26 }} />,
+  spine: (c) => <StdSpine c={c} />,
 };
 
 /* ---------- 20 金石：拓片上 60%，書名跨黑白分界 ---------- */
@@ -332,8 +319,8 @@ export const jinshi: MasterDef = {
     const im = img(STELE);
     return (
       <>
-        <Pic c={c} src={im} x={fr.x} y={-b} w={fr.w} h={H * 0.6 + b} pos="xMidYMin" />
-        <Pic c={c} src={im} x={x.back + W - 22} y={-b} w={22 + c.g.S} h={H * 0.6 + b} pos="xMinYMid" opacity={0.85} />
+        <Pic c={c} id="main" src={im} x={fr.x} y={-b} w={fr.w} h={H * 0.6 + b} pos="xMidYMin" />
+        <Pic c={c} id="back" src={im} x={x.back + W - 22} y={-b} w={22 + c.g.S} h={H * 0.6 + b} pos="xMinYMid" opacity={0.85} />
         <rect x={x.back + W - 22} y={-b} width={fr.x + fr.w - (x.back + W - 22)} height={H * 0.6 + b} fill="#0b0b0b" opacity={0.5} />
       </>
     );
@@ -342,18 +329,18 @@ export const jinshi: MasterDef = {
     const { W, H } = c.g;
     const y = H * 0.6 - 24;
     const cut = H * 0.6 - y;
-    const title = (color: string, clip: string) => (
-      <Fit x={12} y={y} w={W - 24} h={48} max={64} min={24} lines={2} weight={900} color={color} align="center" place="center" lh={1.05} field="title" style={{ clipPath: clip, padding: '0 2mm' }}>{c.t.title}</Fit>
+    // 書名跨黑白分界：上半淺色、下半深色（上半是同一元素的疊印副本）
+    const title = (color: string, clip: string, ghost: boolean) => (
+      <Fit x={12} y={y} w={W - 24} h={48} max={64} min={20} lines={3} weight={900} color={color} align="center" place="center" lh={1.05} field="title" ghost={ghost} style={{ clipPath: clip, padding: '0 2mm' }}><TitleText c={c} /></Fit>
     );
     return (
       <>
-        <div className="cm-b" style={{ left: '12mm', top: y + 4 + 'mm', width: W - 24 + 'mm', height: '40mm', background: 'rgba(16,16,16,.0)' }} />
-        {title('#f6f3ec', `inset(0 0 calc(100% - ${cut}mm) 0)`)}
-        {title(c.p.ink, `inset(${cut}mm 0 0 0)`)}
-        <Fit x={18} y={H * 0.6 + 28} w={W - 36} h={12} max={10} min={7} lines={2} align="center" color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.6 + 44} w={W - 36} h={7} max={9} min={6} lines={1} align="center" color={c.p.accent} tracking={0.2}>{authorLine(c.t)}</Fit>
-        <Logo x={W / 2 - 3.5} y={H - 18} s={7} color={c.p.ink} />
-        <Txt x={8 + (c.g.hinge ?? 0)} y={H * 0.6 - 5} size={5.5} color="#cfcac0">《嶧山刻石》（徐鉉摹本）拓本局部 · 大都會藝術博物館藏 · CC0</Txt>
+        {title(c.p.ink, `inset(${cut}mm 0 0 0)`, false)}
+        {title('#f6f3ec', `inset(0 0 calc(100% - ${cut}mm) 0)`, true)}
+        <Pinyin c={c} x={18} y={H * 0.6 + 27} w={W - 36} h={5} align="center" color={c.p.mute} max={6} join />
+        <Fit x={18} y={H * 0.6 + 33} w={W - 36} h={11} max={10} min={7} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={H * 0.6 + 45} w={W - 36} h={H * 0.4 - 72} max={9} min={6} lines={2} align="center" color={c.p.accent} tracking={0.2} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={18} y={H - 25} w={W - 36} s={6} layout="col" color={c.p.ink} size={6.4} />
       </>
     );
   },
@@ -383,7 +370,7 @@ export const changjuan: MasterDef = {
     const im = img(SCROLL);
     return (
       <>
-        <Pic c={c} src={im} x={a.x} y={c.g.H * 0.33} w={a.w} h={c.g.H * 0.4} />
+        <Pic c={c} id="pano" src={im} x={a.x} y={c.g.H * 0.33} w={a.w} h={c.g.H * 0.4} />
         {c.vols > 1 && spinePanorama(c, im, c.g.H * 0.33, c.g.H * 0.4)}
       </>
     );
@@ -392,29 +379,18 @@ export const changjuan: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Txt x={18} y={16} size={7} tracking={0.4} color={c.p.accent}>{c.t.series}</Txt>
-        <Fit x={18} y={24} w={W - 36} h={H * 0.33 - 36} max={30} min={13} lines={2} weight={700} color={c.p.ink} lh={1.18} place="end" field="title">{c.t.title}</Fit>
-        <Fit x={18} y={H * 0.33 - 10} w={W - 36} h={7} max={9} min={6.5} lines={1} color={c.p.ink}>{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.73 + 8} w={W - 36} h={8} max={10} min={6.5} lines={1} color={c.p.ink} tracking={0.12}>{authorLine(c.t)}</Fit>
-        <Logo x={18} y={H - 24} s={7} color={c.p.ink} />
-        <Txt x={27} y={H - 22.5} size={7} color={c.p.ink}>{c.t.publisher}</Txt>
+        <Pinyin c={c} x={18} y={12} w={W - 36} h={8} color={c.p.accent} max={6} />
+        <Fit x={18} y={21} w={W - 36} h={H * 0.33 - 34} max={30} min={12} lines={3} weight={700} color={c.p.ink} lh={1.18} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={18} y={H * 0.33 - 12} w={W - 36} h={9} max={9} min={6} lines={2} color={c.p.ink} lh={1.3} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={H * 0.73 + 6} w={W - 36} h={H * 0.27 - 34} max={10} min={6.5} lines={3} color={c.p.ink} tracking={0.12} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={18} y={H - 24} w={W - 36} s={7} color={c.p.ink} size={7} />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 16, size: 7.2, head: false, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.33 - 4, authors: false, volY: c.g.H * 0.75 }} />,
-  flapF: (c) => (
-    <B x={11} y={c.g.H * 0.75} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.4pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
-      <p className="cm-head">作者簡介</p>
-      {c.t.bios.slice(0, 2).map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
-    </B>
-  ),
-  flapB: (c) => (
-    <B x={11} y={c.g.H * 0.76} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7pt', lineHeight: 1.7, fontFamily: FONT.serif }}>
-      <p>圖卷：文伯仁〈山水〉手卷（1558）局部，大都會藝術博物館藏，公有領域（CC0）。</p>
-      <p>封面設計{'\u3000'}全景印務{'\u3000'}·{'\u3000'}母版 21 長卷</p>
-    </B>
-  ),
+  flapF: (c) => <StdFlapF c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
 };
 
 /* ---------- 22 遺韻：博物館圖錄式文物框 ---------- */
@@ -441,8 +417,8 @@ export const yiyun: MasterDef = {
     const fw = W * 0.55;
     return (
       <>
-        <Pic c={c} src={img(DING)} x={x.front + (W - fw) / 2} y={H * 0.15} w={fw} h={fw * 1.33} />
-        <Pic c={c} src={img(DING2)} x={x.back + (W - 64) / 2} y={22} w={64} h={48} />
+        <Pic c={c} id="main" src={img(DING)} x={x.front + (W - fw) / 2} y={H * 0.15} w={fw} h={fw * 1.33} />
+        <Pic c={c} id="back" src={img(DING2)} x={x.back + (W - 64) / 2} y={22} w={64} h={48} />
       </>
     );
   },
@@ -452,11 +428,11 @@ export const yiyun: MasterDef = {
     const y = H * 0.15 + fw * 1.33 + 9;
     return (
       <>
-        <Fit x={(W - fw) / 2} y={y} w={fw} h={12} max={13} min={8} lines={2} align="center" weight={600} color={c.p.ink} lh={1.3} field="title">{c.t.title}</Fit>
-        <Fit x={(W - fw) / 2 - 6} y={y + 13} w={fw + 12} h={9} max={7.5} min={6} lines={2} align="center" color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={(W - fw) / 2} y={y + 23} w={fw} h={5} max={7.5} min={5.5} lines={1} align="center" color={c.p.accent} tracking={0.15}>{authorLine(c.t)}</Fit>
-        <Txt x={(W - fw) / 2} y={H * 0.15 - 6} w={fw} size={5.5} align="center" color={c.p.mute} tracking={0.05}>圖：青銅鼎，公元前 12—11 世紀 · 大都會藝術博物館藏 · CC0</Txt>
-        <Txt x={0} y={H - 18} w={W} size={6.5} align="center" tracking={0.45} color={c.p.ink}>{c.t.publisher}</Txt>
+        <Pinyin c={c} x={(W - fw) / 2 - 6} y={H * 0.15 - 10} w={fw + 12} h={8} align="center" place="end" color={c.p.mute} max={5.5} />
+        <Fit x={(W - fw) / 2 - 6} y={y - 3} w={fw + 12} h={15} max={13} min={8} lines={3} align="center" weight={600} color={c.p.ink} lh={1.25} field="title"><TitleText c={c} /></Fit>
+        <Fit x={(W - fw) / 2 - 8} y={y + 13} w={fw + 16} h={9} max={7.5} min={6} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={(W - fw) / 2 - 8} y={y + 23} w={fw + 16} h={7} max={7.5} min={5.5} lines={2} align="center" color={c.p.accent} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={20} y={H - 25} w={W - 40} s={5} layout="col" color={c.p.ink} size={6.2} tracking={0.3} />
       </>
     );
   },

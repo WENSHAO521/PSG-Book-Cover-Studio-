@@ -1,68 +1,100 @@
-import type { CoverText } from './types';
+import { defaultBookSet } from '../../core/bookset';
+import { DEFAULT_HARDCOVER } from '../../core/hardcover';
+import { bookOf, createProject, createVolume, uid } from '../../core/project';
+import type { Book, Project } from '../../core/types';
+import type { Part } from './types';
 
-const ABSTRACT = [
-  '「十五五」時期（2026—2030 年）是中國基本實現社會主義現代化進程中承前啟後的關鍵時期。如何將國家戰略目標與資源投入轉化為可持續的制度能力、發展動能和民生福祉，是這一階段的重要課題。',
-  '本書以體制機制改革為主線，構建「轉化鏈」分析框架，通過六編十八章，系統考察國家治理、經濟發展、文化建設、健康與人口、教育及人工智慧六大領域的政策邏輯與運行機制。',
+/**
+ * 樣張庫與逐款驗收共用的書稿：一律是正式的書稿資料（Project），經 coverTextFromBook 轉成封面文字，
+ * 與正式編輯器走同一條路，不另外寫一份母版專用的示例文字。
+ *
+ * - std：原版範例《中国发展战略与政策实践》的全部出版內容（文衡的基準）；
+ * - long／multi／mixed：長書名、多作者、中英混排；
+ * - full：壓力測試，所有出版元素同時打開且都偏長（長書名、六位作者與長簡介、長篇提要、
+ *   兩冊套書兩個條碼與兩個定價、出版社完整名稱、水印、QR Code）。
+ */
+export type PresetId = 'std' | 'long' | 'multi' | 'mixed' | 'full';
+
+export const PRESETS: { id: PresetId; label: string }[] = [
+  { id: 'std', label: '標準' },
+  { id: 'long', label: '長書名' },
+  { id: 'multi', label: '多作者' },
+  { id: 'mixed', label: '中英混排' },
+  { id: 'full', label: '完整壓力' },
 ];
-
-const BIOS = [
-  { name: '宋成文', bio: '經濟學博士，研究員，長期從事宏觀經濟政策、國家發展規劃與制度經濟學研究。' },
-  { name: '吳夢舟', bio: '管理學博士，副教授，研究方向為公共政策分析、產業轉型升級與區域經濟治理。' },
-  { name: '王昕萌', bio: '法學博士，副研究員，專注國家治理現代化與行政體制改革。' },
-  { name: '徐榮利', bio: '經濟學博士，致力於科技創新政策與數位經濟發展戰略研究。' },
-  { name: '陳霏霏', bio: '公共管理博士，研究領域為社會保障制度與城鄉融合發展。' },
-  { name: '林語澄', bio: '社會學博士，研究公共服務供給與基層治理。' },
-];
-
-const BASE: CoverText = {
-  title: '中國發展戰略與政策實踐',
-  subtitle: '「十五五」時期的體制機制改革與現代化路徑探索',
-  titleEn: 'China’s Development Strategy and Policy Practice',
-  authors: ['宋成文', '吳夢舟'],
-  role: '編著',
-  series: '全景學術文庫',
-  publisher: '全景學術集團',
-  publisherEn: 'Panorama Scholarly Group',
-  abstract: ABSTRACT,
-  bios: BIOS.slice(0, 2),
-  quote: '戰略目標要轉化為制度能力，關鍵在於中間的轉化鏈。',
-  isbn: '9787010268156',
-  isbnLabel: '978-7-01-026815-6',
-  price: '定價 128.00 元',
-  years: ['2026', '2027', '2028', '2029', '2030'],
-};
-
-export type PresetId = 'std' | 'long' | 'multi' | 'mixed';
-
-/** 統一測試內容：所有母版用同一份文字，方便並排比較。 */
-export const PRESETS: { id: PresetId; label: string; text: CoverText }[] = [
-  { id: 'std', label: '標準', text: BASE },
-  {
-    id: 'long',
-    label: '長書名',
-    text: {
-      ...BASE,
-      title: '國家治理體系與治理能力現代化進程中的制度邏輯、實施機制與政策評估',
-      subtitle: '基於國家治理、經濟、文化、健康、教育與人工智慧六大領域的比較研究（2026—2030）',
-      titleEn: 'Institutional Logic, Implementation Mechanisms and Policy Evaluation in the Modernisation of State Governance',
-    },
-  },
-  { id: 'multi', label: '多作者', text: { ...BASE, authors: BIOS.map((b) => b.name), bios: BIOS, role: '等著' } },
-  {
-    id: 'mixed',
-    label: '中英混排',
-    text: {
-      ...BASE,
-      title: '人工智慧治理：LLM 時代的公共政策',
-      subtitle: 'Governing AI in the Public Sector',
-      titleEn: 'Governing AI: Public Policy in the Age of Large Language Models',
-      authors: ['宋成文', 'Margaret L. Hughes'],
-      role: '著',
-      bios: [BIOS[0]!, { name: 'Margaret L. Hughes', bio: 'Professor of Public Policy; research on algorithmic accountability and digital government.' }],
-    },
-  },
-];
-
-export const presetText = (id: PresetId) => (PRESETS.find((p) => p.id === id) ?? PRESETS[0]!).text;
 
 export const VOL_LABELS = ['卷一', '卷二', '卷三', '卷四', '卷五', '卷六'];
+
+const LONG_TITLE = { titleLine1: '国家治理体系与治理能力现代化进程中的', titleConnector: '', titleLine2: '制度逻辑、实施机制与政策评估' };
+const LONG_SUB = '基于国家治理、经济、文化、健康、教育与人工智能六大领域的比较研究（2026—2030）';
+const LONG_PINYIN = 'GUOJIA ZHILI TIXI YU ZHILI NENGLI XIANDAIHUA JINCHENG ZHONG DE\nZHIDU LUOJI、SHISHI JIZHI YU ZHENGCE PINGGU';
+
+const MORE_AUTHORS = [
+  { name: '林语澄', bio: '社会学博士，研究公共服务供给、基层治理与社区营造，曾任多项地方政府决策咨询项目首席专家，出版专著三部。' },
+  { name: '欧阳明远', bio: '历史学博士，教授，长期从事中国近现代制度史与地方治理史研究，兼任学术期刊编委。' },
+];
+
+/** 依預設組成一份完整書稿。 */
+export function sampleProject(preset: PresetId, template = 'classic'): Project {
+  const p = createProject('sample', template);
+  const c = p.content;
+  if (preset === 'long' || preset === 'full') {
+    Object.assign(c, LONG_TITLE, { subtitle: LONG_SUB, pinyin: LONG_PINYIN, spineTitle: '国家治理现代化的制度逻辑与政策评估' });
+  }
+  if (preset === 'multi' || preset === 'full') {
+    c.authors = [...c.authors, ...MORE_AUTHORS.map((a) => ({ id: uid(), ...a }))].slice(0, 6);
+    c.authorRole = '等著';
+  }
+  if (preset === 'mixed') {
+    p.style = { ...p.style, script: 'tc' };
+    Object.assign(c, {
+      titleLine1: '人工智慧治理', titleConnector: '', titleLine2: 'LLM 時代的公共政策', subtitle: 'Governing AI in the Public Sector',
+      pinyin: 'GOVERNING AI: PUBLIC POLICY IN THE AGE OF LARGE LANGUAGE MODELS', authorRole: '著',
+      watermark: '人工智慧',
+      headings: { authors: '作者簡介', publisher: '出版機構', abstract: '內容提要', intro: '著作簡介', values: '研究價值', readers: '讀者對象' },
+    });
+    c.authors = [
+      { id: uid(), name: '宋成文', bio: '經濟學博士，研究員，長期從事宏觀經濟政策與國家發展規劃研究。' },
+      { id: uid(), name: 'Margaret L. Hughes', bio: 'Professor of Public Policy; research on algorithmic accountability and digital government.' },
+    ];
+  }
+  if (preset === 'full') {
+    c.abstract = [
+      ...c.abstract,
+      '本书还附有大量图表、数据附录与政策文本索引，便于读者对照查阅；各编均以问题导向展开，兼顾理论深度与实务可操作性，适合作为公共政策、发展经济学与国家治理相关课程的参考读物。',
+    ];
+    c.keywords = [...c.keywords, '国家治理现代化', '政策评估'];
+    c.meta = [...c.meta, '责任编辑 欧阳明远　特约审校 林语澄'];
+    c.authors = c.authors.map((a) => ({ ...a, bio: a.bio + '近年来在国内外权威期刊发表论文数十篇，多项成果获省部级以上奖励。' }));
+    c.publisherZh = '全景学术出版集团（香港）有限公司';
+    c.publisherEn = 'Panorama Scholarly Publishing Group (Hong Kong) Limited';
+    c.qr = { ...c.qr, show: true };
+    p.style = { ...p.style, wm: { ...p.style.wm, show: true } };
+    // 兩冊套書：本冊與全套兩個條碼、兩個定價
+    p.volumes[0]!.label = '上册';
+    p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '下册'), isbn: '978-7-01-026816-3', price: '定价 118.00 元' });
+    p.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', backBarcode: 'both', backPrice: 'both' };
+  }
+  return p;
+}
+
+/** 樣張庫的一冊：指定母版、預設、裝幀部件與開本。 */
+export function sampleBook(o: { masterId: string; templateId?: string; preset: PresetId; part: Part; trim?: { W: number; H: number; S: number }; vols?: number; vol?: number; noArt?: boolean; showAll?: boolean }): Book {
+  const p = sampleProject(o.preset, o.templateId ?? o.masterId);
+  const trim = o.trim ?? { W: 170, H: 240, S: 28 };
+  if (o.noArt) p.style = { ...p.style, wm: { ...p.style.wm, show: false }, coverNoArt: true };
+  const spec = { ...p.volumes[0]!.spec, trimWidth: trim.W, trimHeight: trim.H, spine: trim.S };
+  if (o.part === 'paperback') spec.binding = 'paperback';
+  if (o.part === 'case') Object.assign(spec, { binding: 'paperback', hardcover: { ...DEFAULT_HARDCOVER, enabled: true } });
+  if (o.part === 'jacket') Object.assign(spec, { binding: 'flapped', hardcover: { ...DEFAULT_HARDCOVER, enabled: true } });
+  const vols = Math.max(o.vols ?? 1, p.volumes.length);
+  const labels = ['上册', '中册', '下册', '第四册', '第五册', '第六册'];
+  p.volumes = Array.from({ length: vols }, (_, i) => ({
+    ...(p.volumes[i] ?? createVolume(spec, '')),
+    spec: { ...spec },
+    label: vols > 1 ? (p.volumes[i]?.label || labels[i] || '') : p.volumes[i]?.label ?? '',
+    isbn: p.volumes[i]?.isbn ?? p.volumes[0]!.isbn,
+    price: p.volumes[i]?.price || p.volumes[0]!.price,
+  }));
+  return bookOf(p, o.vol ?? 0);
+}

@@ -3,15 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { bookOf, createProject, parseProject } from '../src/core/project';
 import { MasterCover } from '../src/cover/engine';
 import { cleanEdit, elemLabel, parseCoverEdits } from '../src/cover/engine/edits';
-import { inferField } from '../src/cover/masters/kit';
-import type { CoverText } from '../src/cover/masters/types';
 import { cleanCustom } from '../src/ui/customMasters';
-
-const T: CoverText = {
-  title: '中國古代城市史', subtitle: '從聚落到都會', titleEn: 'A History of Chinese Cities', authors: ['王某某'], role: '著',
-  series: '文明叢書', publisher: '全景出版社', publisherEn: 'PSG', abstract: ['本書討論古代城市的形成與演變，涵蓋三千年。'],
-  bios: [{ name: '王某某', bio: '王某某，歷史學者，長期研究城市史。' }], quote: '', isbn: '9787000000000', isbnLabel: 'ISBN 978-7-000-00000-0', price: '定價：88.00元', years: [],
-};
 
 describe('Cover-08 逐元素調整資料', () => {
   it('清理調整值：夾在範圍內、去掉預設值與無效值', () => {
@@ -37,18 +29,11 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(bookOf(back).style.coverNoArt).toBe(true);
   });
 
-  it('依文字判斷元素的書稿欄位', () => {
-    expect(inferField('中國古代城市史', T)).toBe('title');
-    expect(inferField('從聚落到都會', T)).toBe('subtitle');
-    expect(inferField('A HISTORY OF CHINESE CITIES', T)).toBe('titleEn');
-    expect(inferField('王某某，歷史學者，長期研究城市史。', T)).toBe('bios');
-    expect(inferField('本書討論古代城市的形成與演變，涵蓋三千年。', T)).toBe('abstract');
-    expect(inferField('全景出版社', T)).toBe('publisher');
-    expect(inferField('王某某 著', T)).toBe('authors');
-    expect(inferField('ISBN 978-7-000-00000-0', T)).toBe('isbn');
-    expect(inferField('內容提要', T)).toBe('label:內容提要');
-    expect(elemLabel('front.title')).toBe('封面・書名');
-    expect(elemLabel('back.label:內容提要')).toBe('封底・「內容提要」');
+  it('每個可編輯元素都帶固定 ID 與對應書稿欄位', () => {
+    const html = renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-moyun'))} palette="book" />);
+    for (const [el, field] of [['front.title1', 'titleLine1'], ['front.subtitle', 'subtitle'], ['front.pinyin', 'pinyin'], ['back.abstract', 'abstract'], ['back.isbn', 'isbn'], ['spine.publisher', 'publisher'], ['frontFlap.intro', 'intro'], ['backFlap.bios', 'authors']])
+      expect(html, el).toContain(`data-el="${el}" data-field="${field}"`);
+    expect(elemLabel('front.title')).toBe('封面・主書名');
   });
 
   it('編輯器裡的新母版標出可調整元素並套用調整，樣張庫不受影響', () => {
@@ -56,7 +41,6 @@ describe('Cover-08 逐元素調整資料', () => {
     const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     expect(plain).toContain('data-el="front.title"');
     expect(plain).not.toContain('data-el="front.title" data-field="titleLine1" data-hidden');
-    expect(renderToStaticMarkup(<MasterCover book={book} />)).not.toContain('data-el=');
     book.style.coverEdits = { 'pcm-moyun': { 'front.title': { dx: 5, dy: -2, color: '#123456', hidden: true } } };
     const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     const tag = html.match(/<[^>]*data-el="front\.title"[^>]*>/)![0];

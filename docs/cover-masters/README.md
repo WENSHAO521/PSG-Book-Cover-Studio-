@@ -18,4 +18,5 @@
 | [finishes-preflight.md](finishes-preflight.md) | Cover-09 新母版工藝版、印前檢查（近黑小字、重疊、工藝）、正文配對建議、CMYK 用語修正 | 完成，待審閱 |
 | [editor.md](editor.md) | Cover-06 正式接入：49 款新母版進入編輯器、選擇器、樣式面板、輸出；文衡小開本自動調整 | 完成，待審閱 |
 | [compatibility.md](compatibility.md)、[print-requirements.md](print-requirements.md) | Cover-10 相容性與印刷要求、輸出限制 | 完成，待審閱 |
+| [element-matrix.md](element-matrix.md) | 02–50 出版元素完整移植：49 款 × 全部出版元素覆蓋矩陣、元素 ID 規則、驗收方式 | 完成，待審閱 |
 | [acceptance.md](acceptance.md) | Cover-10 驗收紀錄：測試結果、渲染比對、尚未完成的項目 | 完成，待審閱 |

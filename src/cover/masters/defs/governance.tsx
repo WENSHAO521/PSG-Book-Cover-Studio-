@@ -1,5 +1,5 @@
 import { img } from '../artworks';
-import { authorLine, B, Fit, Logo, Plate, rng, StdBack, StdSpine, Txt } from '../kit';
+import { AuthorText, B, Fit, Pinyin, Plate, Press, rng, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 09 經世：12 欄可見網格＋制度方塊 ---------- */
@@ -44,14 +44,15 @@ export const jingshi: MasterDef = {
     const rh = (H - 24) / 16;
     return (
       <>
-        <Fit x={12 + 1.5} y={12 + 1.5} w={6 * cw - 3} h={3 * rh - 2} max={28} min={12} lines={3} font="sans" weight={900} color={c.p.ink} lh={1.12} field="title">{c.t.title}</Fit>
-        <Fit x={12 + 1.5} y={12 + 3 * rh + 1} w={6 * cw - 3} h={rh * 1 - 1} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} lh={1.35}>{c.t.subtitle}</Fit>
-        <Fit x={12 + 1.5} y={12 + 15 * rh + 1.5} w={7 * cw} h={rh - 2} max={8.5} min={6} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
-        <Logo x={W - 12 - cw + (cw - 6) / 2} y={12 + 15 * rh + (rh - 6) / 2} s={6} color={c.p.ink} />
+        <Fit x={12 + 1.5} y={12 + 1.5} w={6 * cw - 3} h={3 * rh - 2} max={28} min={12} lines={3} font="sans" weight={900} color={c.p.ink} lh={1.12} field="title"><TitleText c={c} /></Fit>
+        <Fit x={12 + 1.5} y={12 + 3 * rh + 1} w={6 * cw - 3} h={rh * 1 - 1} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
+        <Pinyin c={c} x={12 + 1.5} y={12 + 4 * rh + 1} w={6 * cw - 3} h={rh - 1.5} font="sans" color={c.p.ink} max={6} />
+        <Fit x={12 + 1.5} y={12 + 14 * rh + 1.5} w={7 * cw} h={rh - 2} max={8.5} min={6} lines={2} font="sans" weight={600} color={c.p.ink} place="end" field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={12 + 1.5} y={12 + 15 * rh + (rh - 6) / 2} w={W - 27} s={6} layout="rowR" color={c.p.ink} size={6.6} font="sans" />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, foot: { x: 13.5, w: c.g.W - 27 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
@@ -78,7 +79,7 @@ export const zhidao: MasterDef = {
     const y = H * 0.38;
     return (
       <>
-        <Plate src={img(PANTHEON)} x={x.front} y={y} w={W + b} h={H - y + b} pos="50% 30%" style={{ mixBlendMode: 'multiply' }} />
+        <Plate id="main" src={img(PANTHEON)} x={x.front} y={y} w={W + b} h={H - y + b} pos="50% 30%" style={{ mixBlendMode: 'multiply' }} />
         <B x={x.front} y={y} w={W + b} h={0.5} style={{ background: c.p.ink }} />
       </>
     );
@@ -87,22 +88,18 @@ export const zhidao: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Txt x={16} y={12} size={7} font="sans" tracking={0.4} color={GOLD}>{c.t.series}</Txt>
-        <Fit x={16} y={20} w={W - 32} h={H * 0.3 - 36} max={30} min={13} lines={2} font="sans" weight={700} color={c.p.accent} lh={1.15} place="end" field="title">{c.t.title}</Fit>
-        <Fit x={16} y={H * 0.3 - 14} w={W - 32} h={10} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={16} y={H * 0.3 + 6} w={W - 50} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
-        <Logo x={W - 23} y={H * 0.3 + 5} s={7} color={c.p.ink} />
+        <Pinyin c={c} x={16} y={10} w={W - 32} h={8} font="sans" color={GOLD} max={6} join />
+        <Fit x={16} y={20} w={W - 32} h={H * 0.3 - 36} max={30} min={13} lines={3} font="sans" weight={700} color={c.p.accent} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={16} y={H * 0.3 - 14} w={W - 32} h={11} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={16} y={H * 0.3 + 3} w={W - 32} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={16} y={H * 0.3 + 11.5} w={W - 32} s={6} color={c.p.ink} size={6.6} font="sans" />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8, box: { background: 'rgba(241,239,233,.88)', padding: '3mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8, bottom: c.g.H * 0.72, authors: false, logoColor: c.p.ink }} />,
-  flapF: (c) => (
-    <B x={11} y={c.g.H * 0.34} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7 }}>
-      <p className="cm-head">作者簡介</p>
-      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
-    </B>
-  ),
+  flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8 }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8 }} />,
 };
 
 /* ---------- 11 衡策：38% 縱切＋德布勒因《正義》版畫 ---------- */
@@ -131,7 +128,7 @@ export const hengce: MasterDef = {
     const { W, H, x } = c.g;
     const pw = W * 0.62 - 20;
     const ph = pw * (1400 / 1132);
-    return <Plate src={img(JUSTICE)} x={x.front + W * 0.38 + 10} y={(H - ph) / 2 - 6} w={pw} h={ph} style={{ mixBlendMode: 'multiply' }} />;
+    return <Plate id="main" src={img(JUSTICE)} x={x.front + W * 0.38 + 10} y={(H - ph) / 2 - 6} w={pw} h={ph} style={{ mixBlendMode: 'multiply' }} />;
   },
   front: (c) => {
     const { W, H } = c.g;
@@ -140,11 +137,11 @@ export const hengce: MasterDef = {
     const l = 10 + (c.g.hinge ?? 0);
     return (
       <>
-        <Txt x={l} y={14} w={lw - 8 - l} size={7} font="sans" tracking={0.3} color={c.p.accent}>{c.t.series}</Txt>
-        <Fit x={l} y={H * 0.4} w={lw - 6 - l} h={H * 0.34} max={26} min={11} lines={5} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title">{c.t.title}</Fit>
-        <Fit x={l} y={H * 0.76} w={lw - 6 - l} h={22} max={8} min={6} lines={4} font="sans" color={c.p.mute} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={l} y={H - 20} w={lw - 6 - l} h={8} max={8} min={5.5} lines={2} font="sans" weight={600} color={c.p.accent}>{authorLine(c.t, 3)}</Fit>
-        <Logo x={W - 20} y={H - 20} s={7} color={c.p.ink} />
+        <Pinyin c={c} x={l} y={14} w={lw - 8 - l} h={H * 0.4 - 20} font="sans" color={c.p.accent} max={6} lines={6} />
+        <Fit x={l} y={H * 0.4} w={lw - 6 - l} h={H * 0.34} max={26} min={11} lines={6} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={l} y={H * 0.76} w={lw - 6 - l} h={H * 0.24 - 24} max={8} min={6} lines={5} font="sans" color={c.p.mute} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={l} y={H - 21} w={lw - 6 - l} h={10} max={8} min={5.5} lines={3} font="sans" weight={600} color={c.p.accent} place="end" field="authors"><AuthorText c={c} max={3} /></Fit>
+        <Press c={c} x={lw + 10} y={H - 21} w={W - lw - 22} s={7} layout="rowR" color={c.p.ink} size={6.6} font="sans" />
       </>
     );
   },
@@ -183,14 +180,15 @@ export const dingxin: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={W * 0.35} y={H * 0.62} w={W * 0.65 - 14} h={H * 0.22} max={30} min={12} lines={3} font="sans" weight={800} color={c.p.ink} lh={1.12} align="right" place="end" field="title">{c.t.title}</Fit>
-        <Fit x={W * 0.3} y={H * 0.85} w={W * 0.7 - 14} h={10} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} align="right" lh={1.35}>{c.t.subtitle}</Fit>
-        <Fit x={W * 0.3} y={H - 17} w={W * 0.7 - 14} h={6} max={8.5} min={6} lines={1} font="sans" weight={600} color={c.p.accent} align="right">{authorLine(c.t)}</Fit>
-        <Logo x={14} y={H - 21} s={7} color={c.p.ink} />
+        <Pinyin c={c} x={W * 0.3} y={H * 0.62 - 13} w={W * 0.7 - 14} h={10} font="sans" align="right" place="end" color={c.p.ink} max={6} />
+        <Fit x={W * 0.3} y={H * 0.62} w={W * 0.7 - 14} h={H * 0.22} max={30} min={12} lines={4} font="sans" weight={800} color={c.p.ink} lh={1.12} align="right" place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={W * 0.3} y={H * 0.85} w={W * 0.7 - 14} h={H * 0.15 - 19} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} align="right" lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={W * 0.42} y={H - 18} w={W * 0.58 - 14} h={8} max={8.5} min={6} lines={2} font="sans" weight={600} color={c.p.accent} align="right" place="end" field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={14} y={H - 21} w={W * 0.42 - 18} s={7} color={c.p.ink} size={6.2} font="sans" />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, bottom: c.g.H * 0.55 }} />,
 };
 
@@ -245,25 +243,21 @@ export const honggui: MasterDef = {
   deco: (c) => <g>{planMap(c)}</g>,
   front: (c) => {
     const { W } = c.g;
+    const x0 = W * 0.38;
+    const bw = W * 0.62 - 12;
+    const iw = bw - 12;
     return (
-      <B x={W * 0.38} y={22} w={W * 0.62 - 12} style={{ background: c.p.accent, padding: '6mm 6mm 7mm' }}>
-        <div style={{ position: 'relative', height: '0' }} />
-        <Txt x={0} y={0} size={6.8} font="sans" tracking={0.3} color={c.p.mute} style={{ position: 'relative' }}>{c.t.series}</Txt>
-        <Fit x={0} y={0} w={W * 0.62 - 24} max={22} min={11} lines={3} font="sans" weight={700} color="#f2f4ef" lh={1.18} field="title" style={{ position: 'relative', marginTop: '3mm' }}>{c.t.title}</Fit>
-        <Txt x={0} y={0} size={8} font="sans" color="#d6dfd8" lh={1.45} style={{ position: 'relative', marginTop: '3mm' }}>{c.t.subtitle}</Txt>
-        <Txt x={0} y={0} size={8.5} font="sans" weight={600} color="#f2f4ef" style={{ position: 'relative', marginTop: '5mm' }}>{authorLine(c.t)}</Txt>
-      </B>
+      <>
+        <B x={x0} y={22} w={bw} h={86} style={{ background: c.p.accent }} />
+        <Pinyin c={c} x={x0 + 6} y={27} w={iw} h={8} font="sans" color={c.p.mute} max={6} />
+        <Fit x={x0 + 6} y={36} w={iw} h={34} max={22} min={11} lines={4} font="sans" weight={700} color="#f2f4ef" lh={1.18} field="title"><TitleText c={c} /></Fit>
+        <Fit x={x0 + 6} y={72} w={iw} h={14} max={8} min={6} lines={3} font="sans" color="#d6dfd8" lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={x0 + 6} y={89} w={iw} h={14} max={8.5} min={6} lines={3} font="sans" weight={600} color="#f2f4ef" place="end" field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={x0} y={c.g.H - 22} w={bw} s={7} layout="rowR" color={c.p.ink} size={6.8} font="sans" />
+      </>
     );
   },
-  back: (c) => (
-    <>
-      <B x={16} y={22} w={c.g.W * 0.62} style={{ background: c.p.accent, padding: '6mm', color: '#eef2ec', fontSize: '7.8pt', lineHeight: 1.7 }} className="cm-blurb">
-        <p className="cm-head">內容提要</p>
-        {c.t.abstract.map((p, i) => <p key={i}>{p}</p>)}
-      </B>
-      <StdBack c={{ ...c, t: { ...c.t, abstract: [] } }} o={{ head: false, logo: false }} />
-    </>
-  ),
+  back: (c) => <StdBack c={c} o={{ x: 16, y: 22, w: c.g.W * 0.62, color: '#eef2ec', info: c.p.ink, font: 'sans', size: 7.8, box: { background: c.p.accent, padding: '6mm' }, foot: { x: 16, w: c.g.W - 32 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', color: '#f2f4ef', logoColor: '#f2f4ef', red: false }} />,
 };
 
@@ -285,15 +279,15 @@ export const shouzheng: MasterDef = {
     const y1 = H * 0.64;
     return (
       <>
-        <Fit x={18} y={y0 + 4} w={W - 36} h={(y1 - y0) * 0.66} max={24} min={11} lines={3} weight={600} color={c.p.ink} lh={1.2} place="center" field="title">{c.t.title}</Fit>
-        <Fit x={18} y={y0 + 4 + (y1 - y0) * 0.66} w={W - 36} h={(y1 - y0) * 0.34 - 6} max={10} min={7} lines={2} color={c.p.mute} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.82 + 6} w={W - 36} h={7} max={9} min={6.5} lines={1} color={c.p.ink} tracking={0.1}>{authorLine(c.t)}</Fit>
-        <Logo x={18} y={H - 18} s={6} color={c.p.accent} red={false} />
-        <Txt x={27} y={H - 16.5} size={7} color={c.p.accent} tracking={0.3}>{c.t.publisher}</Txt>
+        <Pinyin c={c} x={18} y={y0 - 12} w={W - 36} h={9} color={c.p.mute} place="end" max={6.5} />
+        <Fit x={18} y={y0 + 4} w={W - 36} h={(y1 - y0) * 0.66} max={24} min={11} lines={4} weight={600} color={c.p.ink} lh={1.2} place="center" field="title"><TitleText c={c} /></Fit>
+        <Fit x={18} y={y0 + 4 + (y1 - y0) * 0.66} w={W - 36} h={(y1 - y0) * 0.34 - 6} max={10} min={7} lines={2} color={c.p.mute} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={H * 0.82 + 4} w={W - 36} h={9} max={9} min={6.5} lines={2} color={c.p.ink} tracking={0.1} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={18} y={H - 19} w={W - 36} s={6} color={c.p.accent} red={false} size={7} tracking={0.3} />
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8 }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, top: c.g.H * 0.2 + 5, bottom: c.g.H * 0.64 - 4, logoColor: c.p.accent, red: false, volY: c.g.H * 0.64 + 6 }} />,
 };
 
@@ -341,14 +335,16 @@ export const hongce: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Txt x={16} y={H * 0.2 - 12} size={7.5} font="sans" tracking={0.35} color={c.p.ink}>{c.t.series}</Txt>
-        <Fit x={16} y={H * 0.2 + 7} w={W - 32} h={H * 0.35 - 24} max={30} min={12} lines={3} font="sans" weight={800} color="#f3efe6" lh={1.12} field="title">{c.t.title}</Fit>
-        <Fit x={16} y={H * 0.55 - 15} w={W - 32} h={11} max={9} min={6.5} lines={2} font="sans" color="#d3d9e2" lh={1.35}>{c.t.subtitle}</Fit>
-        <Fit x={16} y={H * 0.9 + 6} w={W - 46} h={8} max={9} min={6} lines={1} font="sans" weight={600} color="#f3efe6">{authorLine(c.t)}</Fit>
-        <Logo x={W - 24} y={H * 0.9 + 4.5} s={7} color="#f3efe6" />
+        <Pinyin c={c} x={16} y={14} w={W - 32} h={H * 0.2 - 18} font="sans" color={c.p.ink} place="end" max={6.5} />
+        <Fit x={16} y={H * 0.2 + 7} w={W - 32} h={H * 0.35 - 24} max={30} min={12} lines={4} font="sans" weight={800} color="#f3efe6" lh={1.12} field="title"><TitleText c={c} /></Fit>
+        <Fit x={16} y={H * 0.55 - 15} w={W - 32} h={11} max={9} min={6.5} lines={2} font="sans" color="#d3d9e2" lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
+        <Press c={c} x={16} y={H * 0.7 + 4} w={W - 32} s={6} color={c.p.ink} size={6.6} font="sans" />
+        <Fit x={16} y={H * 0.9 + 3} w={W - 32} h={H * 0.1 - 6} max={9} min={6} lines={2} font="sans" weight={600} color="#f3efe6" place="center" field="authors"><AuthorText c={c} /></Fit>
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, logo: false, code: 'br' }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', top: c.g.H * 0.2 + 4, bottom: c.g.H * 0.55 - 4, authors: false, logoColor: '#f3efe6', volY: c.g.H * 0.58 }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
+  flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', top: c.g.H * 0.2 + 4, bottom: c.g.H * 0.55 - 4, authors: false, logoColor: c.p.ink, volColor: c.p.ink, volY: c.g.H * 0.58, foot: c.g.H * 0.9 - 3 }} />,
 };
