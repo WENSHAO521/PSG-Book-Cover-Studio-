@@ -79,6 +79,8 @@ export interface EditState {
 export const EditCtx = createContext<EditState | null>(null);
 /** 目前所在的面板（front、back、spine、frontFlap、backFlap）；圖像層不在面板裡，用 art.* 鍵。 */
 export const PanelCtx = createContext<string | null>(null);
+/** 疊印的副本（例如跨黑白分界的書名上半）：套用同一元素的調整，但不另外成為可選取的元素。 */
+const GhostCtx = createContext(false);
 
 export interface ElemRef {
   key: string;
@@ -87,6 +89,7 @@ export interface ElemRef {
   hidden: boolean;
   /** 母版預設隱藏（使用者可打開） */
   defHidden: boolean;
+  ghost?: boolean;
 }
 
 /**
@@ -96,10 +99,11 @@ export interface ElemRef {
 export function useElem(field: string, hide = false): ElemRef | null {
   const ed = useContext(EditCtx);
   const panel = useContext(PanelCtx);
+  const ghost = useContext(GhostCtx);
   if (!ed || !panel) return null;
   const key = `${panel}.${field}`;
   const e = ed.edits[key];
-  return { key, field, e, hidden: e?.hidden ?? (hide && !ed.showAll), defHidden: hide };
+  return { key, field, e, hidden: e?.hidden ?? (hide && !ed.showAll), defHidden: hide, ghost };
 }
 
 /** 圖像元素（art.<id>），不分面板。 */
@@ -120,7 +124,7 @@ const baseField = (f: string) => f.split('#')[0]!;
 export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolean; svg?: boolean } = {}) {
   if (!el) return { attrs: {} as Record<string, string | undefined>, style: (o.color ? { color: o.color } : {}) as CSSProperties };
   const { e } = el;
-  const attrs: Record<string, string | undefined> = {
+  const attrs: Record<string, string | undefined> = el.ghost ? { 'aria-hidden': 'true' } : {
     'data-el': el.key,
     'data-field': EDITOR_FIELD[baseField(el.field)],
     'data-hidden': el.hidden ? '' : undefined,
@@ -215,7 +219,7 @@ export function Plate({ id, src, x, y, w, h, pos = 'center', style, hide }: { id
   const { attrs, style: es } = elemProps(a);
   const bg: CSSProperties = g.custom
     ? { backgroundImage: `url(${g.im.url})`, backgroundSize: `${g.dw}mm ${g.dh}mm`, backgroundPosition: `${g.ox - g.bx}mm ${g.oy - g.by}mm`, backgroundRepeat: 'no-repeat' }
-    : { backgroundImage: `url(${src.url})`, backgroundSize: 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat' };
+    : { backgroundImage: `url(${src.url})`, backgroundSize: style?.backgroundSize ?? 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat' };
   const node = <div {...attrs} className="cm-b cm-plate" style={{ ...boxStyle(g.bx, g.by, g.bw, g.bh), ...style, ...bg, ...es }} />;
   const slot = useZ(e, 'html');
   return slot ? createPortal(node, slot) : node;
@@ -282,14 +286,18 @@ interface FitProps extends BoxProps {
   tracking?: number;
   /** 先以單行排到最小字級，仍放不下才換行 */
   oneFirst?: boolean;
+  /** 疊印副本（不成為可選取元素，見 GhostCtx） */
+  ghost?: boolean;
 }
 
 /**
  * 自動縮字文字欄：依序縮小字級、換行，仍放不下時標示「文字過長」，不讓文字溢出。
  * 量測用 offset 尺寸，不受畫面縮放影響。標了 data-fit-extra 的附加行（書名下的冊次）不計入行數。
  */
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, children, style, className }: FitProps) {
-  const el0 = useElem(field, hide);
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
+  const el1 = useElem(field, hide);
+  const g0 = useContext(GhostCtx);
+  const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
   const ek = (el0?.e?.size ?? 100) / 100;
   const k = useContext(ScaleCtx) * ek;
   const max = max0 * k;
@@ -362,7 +370,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
       }}
     >
       <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[f], fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: tracking ? tracking + 'em' : undefined, fontSize: max + 'pt' }}>
-        <LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider>
+        <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
     </div>
@@ -727,6 +735,10 @@ export interface BackOpts {
   foot?: { x: number; w: number };
   /** 內容提要欄的下緣上限（色帶等版面結構以內） */
   textBottom?: number;
+  /** 內容提要等文字預設隱藏（例如布面書殼，使用者可打開） */
+  textHide?: boolean;
+  /** 出版發行資訊與品牌標誌預設隱藏 */
+  infoHide?: boolean;
 }
 
 /** 出版發行、裝幀設計、上架建議（每行一筆；提到全景印務時加小標誌）。 */
@@ -789,21 +801,21 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   return (
     <>
       <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={6} lh={1.75} font={font} color={color} align={align} inner={box}>
-        {t.quote && <Para field="quote" hide={!quote} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
-        {t.heads.abstract && <Para field="absHead" hide={!head} className="cm-head">{t.heads.abstract}</Para>}
+        {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
+        {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
-          <Para field="abstract">
+          <Para field="abstract" hide={o.textHide}>
             {t.abstract.map((p, i) => <p key={i}>{p}</p>)}
           </Para>
         )}
-        {t.keywords.length > 0 && <Para field="keywords" className="cm-kw">{t.keywords.join('／')}</Para>}
+        {t.keywords.length > 0 && <Para field="keywords" hide={o.textHide} className="cm-kw">{t.keywords.join('／')}</Para>}
       </Flow>
       {infoBox && <B x={iX} y={iTop} w={iW} h={iH} style={infoBox} />}
-      {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} />}
+      {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} hide={o.infoHide} />}
       {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} font={font} logo={logo === 'hide' ? 'hide' : true} />}
       {metaN > 0 && (
         <Flow x={iX + (bl ? blW + 3 : 0) + (infoBox ? 2 : 0)} y={iTop + (logoOn ? 8 : 0)} w={iW - (bl ? blW + 3 : 0) - (infoBox ? 4 : 0)} h={iH - (logoOn ? 8 : 0) - (infoBox ? 2 : 0)} size={6.6} min={5} lh={1.5} font={font} color={info} place="end">
-          <Para field="meta" className="cm-meta"><MetaLines c={c} /></Para>
+          <Para field="meta" hide={o.infoHide} className="cm-meta"><MetaLines c={c} /></Para>
         </Flow>
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={gx} y={bottom - qrS - (codes.length ? priceH(prices.length, scale) : 0)} s={qrS} />}
@@ -833,6 +845,8 @@ export interface SpineOpts {
   press?: boolean;
   /** 出版社區（標誌與社名）下緣，預設 H − 12 */
   foot?: number;
+  /** false：冊次由母版自己排（仍用 spine.volume） */
+  vol?: boolean;
 }
 
 /**
@@ -853,7 +867,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const enH = enCol ? pubH : Math.min(H * 0.18, 30);
   const enTop = enCol ? pubTop : pubTop - 2 - enH;
   const stackTop = (enCol ? pubTop : enTop);
-  const showVol = hasVolMark(c);
+  const showVol = hasVolMark(c) && o.vol !== false;
   const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
   const bottom = Math.min(o.bottom ?? H * 0.6, (showVol && volY > top + 20 ? volY : stackTop) - 8);
   const names = t.authors.length > 3 ? t.authors[0] + ' 等' : t.authors.join(' ');
