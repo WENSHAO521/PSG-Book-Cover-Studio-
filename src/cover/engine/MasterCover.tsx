@@ -10,6 +10,7 @@ import { geoForBook } from './geometry';
 import { coverTextFromBook } from './text';
 
 let uidN = 0;
+const NO_EDITS = {};
 
 /** 書稿六色 → 母版四色。 */
 export const palFromBook = (book: Book): Pal => ({ paper: book.style.palette.paper, ink: book.style.palette.ink, accent: book.style.palette.accent, mute: book.style.palette.band });
@@ -42,6 +43,9 @@ export function MasterCover({ book: src, masterId, noArt = false, palette }: { b
     );
   }
   // 新母版的四色取自書稿配色（選母版時已換成母版預設色，使用者可再調整）
-  const pal = !def.whole && palette === 'book' ? palFromBook(book) : undefined;
-  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt, vol: book.volumeIndex, vols: book.volumeCount, uid, book, pal })} />;
+  const editor = !def.whole && palette === 'book';
+  const pal = editor ? palFromBook(book) : undefined;
+  // 正式編輯器：疊上使用者對這款母版的逐元素調整與「隱藏圖像層」
+  const edits = editor ? (book.style.coverEdits?.[def.id] ?? NO_EDITS) : undefined;
+  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt: noArt || (editor && !!book.style.coverNoArt), vol: book.volumeIndex, vols: book.volumeCount, uid, book, pal, edits })} />;
 }

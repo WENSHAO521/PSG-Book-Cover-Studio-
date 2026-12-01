@@ -9,6 +9,7 @@ import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSett
 import { VOLUME_MARKS } from '../template/templates';
 import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
 import { CoverMasterPicker } from './CoverStyleCenter';
+import { CoverProEditor } from './CoverProEditor';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
@@ -459,6 +460,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           恢復「{tpl.name}」預設配色
         </button>
       </Group>
+      {engine && <CoverProEditor project={project} />}
       {engine ? <EngineMasterNote /> : (
         <>
           <CoverArtGroups project={project} />

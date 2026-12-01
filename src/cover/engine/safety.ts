@@ -60,7 +60,7 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     // 整層渲染的母版（文衡）：量測圖層裡對應面板的書稿欄位，水印屬裝飾不計
     const layered = flat.querySelectorAll(`.cm-layer [data-panel="${key}"] [data-field]:not([data-field="watermark"]):not([data-field] [data-field])`);
     for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
-      if (el.closest('.cm-over')) continue;
+      if (el.closest('.cm-over') || el.closest('[data-hidden]')) continue;
       const box = extent(el);
       if (!box) continue;
       const by = Math.max(safe.l - box.left, box.right - safe.r, safe.t - box.top, box.bottom - safe.b) / k;

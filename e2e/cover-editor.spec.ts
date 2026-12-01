@@ -81,3 +81,44 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   // 收藏出現在側欄；最近使用不列目前的母版
   await expect(page.getByRole('radiogroup', { name: '收藏的封面母版' }).locator('.gallery-item[data-template="pcm-xingtu"]')).toBeVisible();
 });
+
+test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-moyun"]').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-moyun"]')).toBeVisible();
+
+  const pro = page.getByRole('group', { name: '專業編輯' });
+  await pro.getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const title = page.locator('#canvas-jacket [data-el="front.title"]').first();
+  await expect(title).toBeVisible();
+  const box = (await title.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 30, { steps: 6 });
+  await page.mouse.up();
+  await expect(title).toHaveAttribute('style', /translate:\s*[\d.]+mm [\d.]+mm/);
+  await expect(page.getByLabel('調整封面・書名')).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+
+  await pro.getByRole('button', { name: '隱藏封面・副書名' }).click();
+  await expect(page.locator('#canvas-jacket [data-el="front.subtitle"]').first()).toHaveAttribute('data-hidden', '');
+
+  await page.waitForTimeout(800);
+  await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15_000 });
+  await page.reload();
+  await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveAttribute('style', /translate/, { timeout: 15_000 });
+  await expect(page.locator('#canvas-jacket [data-el="front.subtitle"]').first()).toHaveAttribute('data-hidden', '');
+
+  // 另存自訂母版，還原全部後再套用回來
+  await page.getByLabel('自訂母版名稱').fill('我的墨韻');
+  await page.getByRole('button', { name: '另存自訂母版' }).click();
+  await expect(page.getByText('已存成「我的墨韻」。')).toBeVisible();
+  await page.getByRole('button', { name: /還原全部 \d+ 項調整/ }).click();
+  await expect(page.locator('#canvas-jacket [data-el="front.subtitle"]').first()).not.toHaveAttribute('data-hidden', '');
+  await page.locator('.pro-custom li', { hasText: '我的墨韻' }).getByRole('button', { name: '套用' }).click();
+  await expect(page.locator('#canvas-jacket [data-el="front.subtitle"]').first()).toHaveAttribute('data-hidden', '');
+});

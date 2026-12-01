@@ -29,6 +29,12 @@ interface EditorState {
   /** 輸出時要列印的分冊 */
   printVolumes: number[];
   guides: boolean;
+  /** 專業編輯：畫布上點選、拖曳新母版的個別元素 */
+  pro: boolean;
+  setPro: (on: boolean) => void;
+  /** 專業編輯選取中的元素鍵（例如 front.title） */
+  element: string | null;
+  setElement: (key: string | null) => void;
   /** 列印的是封面印張還是版權頁 */
   printKind: 'jacket' | 'colophon';
   setPrintKind: (k: 'jacket' | 'colophon') => void;
@@ -62,6 +68,10 @@ export const useEditor = create<EditorState>((set, get) => ({
   saveError: '',
   outputMode: 'print',
   guides: false,
+  pro: false,
+  setPro: (pro) => set(pro ? { pro } : { pro, element: null }),
+  element: null,
+  setElement: (element) => { if (get().element !== element) set({ element }); },
   printKind: 'jacket',
   setPrintKind: (printKind) => set({ printKind }),
   printPart: 'jacket',
@@ -70,7 +80,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   setPrintPlate: (printPlate) => set({ printPlate }),
   volume: 0,
   printVolumes: [0],
-  open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, saveState: 'saved', volume: 0, printVolumes: [0] }),
+  open: (project) => set({ project, past: [], future: [], lastKey: null, selected: null, element: null, saveState: 'saved', volume: 0, printVolumes: [0] }),
   close: () => set({ project: null, past: [], future: [], selected: null }),
   edit: (key, recipe) => {
     flushContinuousInputs();

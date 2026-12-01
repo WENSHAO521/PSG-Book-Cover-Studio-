@@ -273,6 +273,10 @@ export interface Style {
   palette: Palette;
   /** 特殊工藝：哪些元素要燙金、燙銀、局部 UV、擊凸或壓凹；舊專案沒有 */
   finishes?: Partial<Record<FinishTarget, FinishProcess[]>>;
+  /** 新母版的逐元素調整（依母版 ID 分開存）；舊專案沒有 */
+  coverEdits?: import('../cover/engine/edits').CoverEdits;
+  /** 新母版隱藏圖像與裝飾層，只留結構與文字 */
+  coverNoArt?: boolean;
 }
 
 export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';

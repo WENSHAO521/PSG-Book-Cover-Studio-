@@ -5,6 +5,7 @@ import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { resolveStoredTemplate } from '../template/masters/compat';
+import { parseCoverEdits } from '../cover/engine/edits';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
@@ -346,6 +347,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     strength: num(wmRaw.strength, 100, WM_STRENGTH.min, WM_STRENGTH.max),
     size: num(wmRaw.size, 100, WM_SIZE.min, WM_SIZE.max),
   };
+  const coverEdits = parseCoverEdits(st.coverEdits);
   const style: Style = {
     template,
     watermark: watermark === 'none' ? 'longcang' : watermark,
@@ -366,6 +368,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       price: color(pal.price, fb.price),
     },
     ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
+    ...(coverEdits ? { coverEdits } : {}),
+    ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);

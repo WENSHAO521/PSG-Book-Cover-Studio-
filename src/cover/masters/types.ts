@@ -67,6 +67,8 @@ export interface Ctx {
   uid: string;
   /** 完整書稿（正式渲染時才有）；需要書稿全部欄位的母版（文衡）從這裡取 */
   book?: Book;
+  /** 正式編輯器的逐元素調整（有值時元素可個別選取與調整） */
+  edits?: import('../engine/edits').ElemEdits;
 }
 
 export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
