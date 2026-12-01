@@ -1230,3 +1230,4 @@ select.input { appearance: auto; }
   .tpl-filter .input, .tpl-filters > .input { min-height: var(--ui-touch-target); min-width: 0; width: 100%; }
   .tpl-cell-actions { flex-wrap: wrap; }
 }
+.pv-guides { display: inline-flex; align-items: center; gap: 4px; font-size: var(--text-xs); white-space: nowrap; cursor: pointer; }

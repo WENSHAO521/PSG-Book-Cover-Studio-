@@ -27,6 +27,7 @@ import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './int
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
 import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
+import { locateInPages, locateInSource } from '../interior/sourceMap';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
@@ -126,9 +127,15 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     if (firstNew && r.chapters.length === 1) setChapterId(firstNew);
   };
 
-  const pickChapter = (id: string) => {
+  const pickChapter = (id: string, hit?: PreviewHit) => {
+    if (hit) {
+      const md = interior.chapters.find((c) => c.id === id)?.md;
+      const at = md ? locateInSource(md, hit.after, hit.before) : null;
+      if (at) caretRequest = { chapter: id, offset: at.offset, length: at.length };
+    }
     setChapterId(id);
     if (tab !== 'text') go('text');
+    if (hit) window.dispatchEvent(new Event(CARET_EVENT));
   };
 
   return (
@@ -502,6 +509,12 @@ const SNIPPETS: { label: string; title: string; make: (sel: string, n: number) =
 
 /** 從「檢查」跳到稿件某個位置：打開章節後選取這段文字。 */
 let caretRequest: { chapter: string; offset: number; length: number } | null = null;
+/** 預覽點選後要稿件選取某處；稿件游標移動後要預覽捲到某頁。 */
+const CARET_EVENT = 'qjyw:interior-caret';
+const REVEAL_EVENT = 'qjyw:interior-reveal';
+interface RevealDetail { chapter: string; md: string; caret: number }
+/** 預覽上點到的文字：點選處之後與之前各一段（同一個段落、標題或清單項目內）。 */
+interface PreviewHit { after: string; before: string }
 
 function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
   const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
@@ -559,19 +572,31 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
   const area = useRef<HTMLTextAreaElement>(null);
   const multi = project.volumes.length > 1;
   useEffect(() => {
-    const req = caretRequest;
-    if (!req || req.chapter !== chapter.id) return;
-    caretRequest = null;
-    requestAnimationFrame(() => {
-      const el = area.current;
-      if (!el) return;
-      el.focus();
-      el.setSelectionRange(req.offset, req.offset + req.length);
-      // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
-      const line = el.value.slice(0, req.offset).split('\n').length;
-      el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
-    });
+    const apply = () => {
+      const req = caretRequest;
+      if (!req || req.chapter !== chapter.id) return;
+      caretRequest = null;
+      requestAnimationFrame(() => {
+        const el = area.current;
+        if (!el) return;
+        el.focus({ preventScroll: true });
+        el.setSelectionRange(req.offset, req.offset + req.length);
+        // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
+        const line = el.value.slice(0, req.offset).split('\n').length;
+        el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+      });
+    };
+    apply();
+    // 章節已開著時，預覽上再點同一章的別處
+    window.addEventListener(CARET_EVENT, apply);
+    return () => window.removeEventListener(CARET_EVENT, apply);
   }, [chapter.id]);
+  // 在稿件裡點選或用方向鍵移動游標時，預覽捲到那段文字所在的頁
+  const reveal = () => {
+    const el = area.current;
+    if (!el) return;
+    window.dispatchEvent(new CustomEvent<RevealDetail>(REVEAL_EVENT, { detail: { chapter: chapter.id, md: el.value, caret: el.selectionStart } }));
+  };
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
     if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
@@ -657,7 +682,8 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
         )}
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
+        onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
   );
@@ -1474,8 +1500,10 @@ const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show
   );
 });
 
-function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string) => void; empty: boolean }) {
+function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
+  // 從預覽點進來選章時，預覽留在原處，不捲回章首
+  const pickedHere = useRef<string | null>(null);
   const [spread, setSpread] = useState(() => {
     try { return localStorage.getItem('qjyw.preview-view') !== 'single'; } catch { return true; }
   });
@@ -1484,6 +1512,13 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
   }, [spread]);
   const [zoom, setZoom] = useState<number | 'fit'>('fit');
   const [fit, setFit] = useState(0.6);
+  // 輔助線只畫在預覽上，不進 PDF；記在本機偏好
+  const [guides, setGuides] = useState(() => {
+    try { return localStorage.getItem('qjyw.preview-guides') === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem('qjyw.preview-guides', guides ? '1' : '0'); } catch { /* 僅影響偏好。 */ }
+  }, [guides]);
   const [showWarn, setShowWarn] = useState(false);
   const r = ts.result;
   const pw = ts.size.width * PX_PER_MM;
@@ -1528,6 +1563,7 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
   // 選取章節時捲到該章第一頁
   useEffect(() => {
     if (!selected || !r) return;
+    if (pickedHere.current === selected) { pickedHere.current = null; return; }
     const start = r.chapterStart[selected];
     if (start === undefined) return;
     scroller.current?.querySelector(`[data-preview-index="${start}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
@@ -1542,6 +1578,26 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
     void el.offsetWidth;
     el.classList.add('is-flash');
   };
+  useEffect(() => {
+    const onReveal = (e: Event) => {
+      const d = (e as CustomEvent<RevealDetail>).detail;
+      if (!r || !d) return;
+      const pages = r.pages.flatMap((p, i) => (p.chapter === d.chapter ? [{ index: i, html: pageHTML(p, i) }] : []));
+      const i = locateInPages(pages, d.md, d.caret);
+      if (i < 0) return;
+      const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${i}"]`);
+      const box = scroller.current?.getBoundingClientRect();
+      const rect = el?.getBoundingClientRect();
+      // 已經在畫面上就只閃一下，不捲動
+      if (el && box && rect && rect.top >= box.top - 4 && rect.bottom <= box.bottom + 4) {
+        el.classList.remove('is-flash');
+        void el.offsetWidth;
+        el.classList.add('is-flash');
+      } else scrollToPage(i);
+    };
+    window.addEventListener(REVEAL_EVENT, onReveal);
+    return () => window.removeEventListener(REVEAL_EVENT, onReveal);
+  });
   const goPage = () => {
     if (!r) return;
     const i = findPageIndex(r.pages, jump);
@@ -1577,6 +1633,9 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
             <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
           </div>}
+          <label className="pv-guides" title="版心（藍）、欄（紫）、書眉與頁碼區（橙）、圖表（綠）、行格；只顯示在預覽，不會輸出">
+            <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> 輔助線
+          </label>
           <div className="segmented pv-view" role="radiogroup" aria-label="檢視">
             <button type="button" role="radio" aria-checked={spread} className="segment" onClick={() => setSpread(true)}>對頁</button>
             <button type="button" role="radio" aria-checked={!spread} className="segment" onClick={() => setSpread(false)}>單頁</button>
@@ -1599,10 +1658,12 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}`} style={{ zoom: z } as CSSProperties}
               onClick={(e) => {
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
-                if (id) onPick(id);
+                if (!id) return;
+                pickedHere.current = id;
+                onPick(id, previewHit(e.clientX, e.clientY, e.target as HTMLElement));
               }}>
               {groups.map((g, gi) => (
                 <PreviewGroup key={gi} group={g} groupIndex={gi} pages={r!.pages} show={!lazy || visible.has(gi)} selected={selected} width={pw} height={ph} />
@@ -1613,6 +1674,33 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
       </div>
     </section>
   );
+}
+
+/** 點選處所在的段落（標題、清單項目、表格儲存格）裡，點選處前後的文字；注碼不算。 */
+function previewHit(x: number, y: number, target: HTMLElement): PreviewHit | undefined {
+  const block = target.closest<HTMLElement>('p, li, h1, h2, h3, h4, h5, h6, td, th, figcaption, blockquote, dd, dt') ?? target;
+  const doc = document as Document & { caretPositionFromPoint?: (x: number, y: number) => { offsetNode: Node; offset: number } | null };
+  let node: Node | null = null;
+  let offset = 0;
+  if (doc.caretPositionFromPoint) {
+    const pos = doc.caretPositionFromPoint(x, y);
+    if (pos) { node = pos.offsetNode; offset = pos.offset; }
+  } else if (document.caretRangeFromPoint) {
+    const range = document.caretRangeFromPoint(x, y);
+    if (range) { node = range.startContainer; offset = range.startOffset; }
+  }
+  let after = '';
+  let before = '';
+  let seen = !node || !block.contains(node);
+  const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT);
+  for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+    if (t.parentElement?.closest('.ip-fnref')) continue;
+    const text = t.textContent ?? '';
+    if (seen) after += text;
+    else if (t === node) { before += text.slice(0, offset); after += text.slice(offset); seen = true; }
+    else before += text;
+  }
+  return after || before ? { after, before } : undefined;
 }
 
 // ---------- 輸出 ----------

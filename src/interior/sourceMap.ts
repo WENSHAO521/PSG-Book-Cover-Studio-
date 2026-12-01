@@ -1,0 +1,89 @@
+/**
+ * 預覽與稿件互相定位。排版後的文字會經過標點整理、編號、注碼等處理，無法逐字對應原稿，
+ * 所以只比對文字與數字（略過標點、空白與 Markdown 符號），在原稿或書頁裡找同一小段字。
+ */
+
+const KEEP = /[\p{L}\p{Nd}]/u;
+
+/** 只留文字與數字，並記下每個字在原字串的位置。 */
+export function letters(text: string): { chars: string; at: number[] } {
+  let chars = '';
+  const at: number[] = [];
+  let i = 0;
+  for (const ch of text) {
+    if (KEEP.test(ch)) {
+      chars += ch;
+      at.push(i);
+    }
+    i += ch.length;
+  }
+  return { chars, at };
+}
+
+/** 依序嘗試幾段字：從頭開始的長段、往後錯開幾個字（避開章號、節號）、再縮短。 */
+function probes(chars: string): string[] {
+  const out: string[] = [];
+  for (const len of [12, 8, 5]) {
+    for (let s = 0; s <= 4; s++) {
+      const p = chars.slice(s, s + len);
+      if ([...p].length >= Math.min(len, 4) && !out.includes(p)) out.push(p);
+    }
+  }
+  return out;
+}
+
+/**
+ * 在原稿裡找預覽上點到的那段字，回傳原稿位置與長度（找不到回傳 null）。
+ * clicked 是點選處之後的文字；太短（點在段尾）時改用 before，也就是點選處之前的文字。
+ */
+export function locateInSource(md: string, clicked: string, before = ''): { offset: number; length: number } | null {
+  const src = letters(md);
+  const tryText = (text: string, fromEnd: boolean) => {
+    const own = letters(text).chars;
+    const list = fromEnd ? probes([...own].reverse().join('')).map((p) => [...p].reverse().join('')) : probes(own);
+    for (const p of list) {
+      const i = src.chars.indexOf(p);
+      if (i < 0) continue;
+      // 找到的字串在 chars 裡的位置換回原稿位置（chars 以 UTF-16 長度計算，at 依字元排列）
+      const startIdx = [...src.chars.slice(0, i)].length;
+      const endIdx = startIdx + [...p].length - 1;
+      const offset = src.at[startIdx]!;
+      const lastChar = [...md.slice(src.at[endIdx]!)][0] ?? '';
+      const end = src.at[endIdx]! + lastChar.length;
+      return fromEnd ? { offset: end, length: 0 } : { offset, length: Math.max(1, end - offset) };
+    }
+    return null;
+  };
+  if ([...letters(clicked).chars].length >= 4) {
+    const hit = tryText(clicked, false);
+    if (hit) return hit;
+  }
+  return before ? tryText(before, true) : null;
+}
+
+/** 書頁 HTML 去掉標籤與注碼，只留文字。 */
+export function pageText(html: string): string {
+  return html
+    .replace(/<sup class="ip-fnref">[\s\S]*?<\/sup>/g, '')
+    .replace(/<[^>]+>/g, '')
+    .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' })[e] ?? ' ');
+}
+
+/**
+ * 稿件游標所在的那段字排在哪一頁。pages 是本章各頁（本冊位置與 HTML）；找不到回傳 -1。
+ * 用游標之後的字比對，游標在段尾時改用之前的字。
+ */
+export function locateInPages(pages: { index: number; html: string }[], md: string, caret: number): number {
+  const texts = pages.map((p) => ({ index: p.index, chars: letters(pageText(p.html)).chars }));
+  const after = letters(md.slice(caret, caret + 200)).chars;
+  const before = letters(md.slice(Math.max(0, caret - 200), caret)).chars;
+  const candidates = [
+    ...probes(after),
+    ...probes([...before].reverse().join('')).map((p) => [...p].reverse().join('')),
+  ];
+  for (const p of candidates) {
+    const hit = texts.find((t) => t.chars.includes(p));
+    if (hit) return hit.index;
+  }
+  return -1;
+}

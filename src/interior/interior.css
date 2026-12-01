@@ -1369,3 +1369,15 @@
 .ip-book .ip-toc.is-part-intro :is(.ip-toc-n,.ip-toc-t) { font-weight:400; }
 .ip-book .ip-toc .ip-toc-p { font-weight:400; }
 .ip-book.psg-toc-r6 .ip-toc.is-part-intro.in-part { padding-inline-start:var(--et-indent); }
+
+/* 預覽輔助線：只加在預覽舞台上（.pv-stage.show-guides），輸出用的 #print-root 不會有，所以不會進 PDF。
+   用 outline 與疊加的偽元素，不改變任何尺寸或分頁。 */
+.pv-stage.show-guides .ip-page { outline: 0.5px dashed rgb(200 60 60 / 0.55); outline-offset: -0.5px; }
+.pv-stage.show-guides .ip-body { outline: 0.75px solid rgb(0 150 200 / 0.8); }
+.pv-stage.show-guides .ip-body::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 5;
+  background: repeating-linear-gradient(to bottom, transparent 0, transparent calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh))); }
+.ip-book.is-vertical .pv-stage.show-guides .ip-body::before { background: repeating-linear-gradient(to left, transparent 0, transparent calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh) - 0.5px), rgb(0 150 200 / 0.22) calc(var(--fs) * var(--lh))); }
+.pv-stage.show-guides .ip-frame { outline: 0.5px dashed rgb(190 40 160 / 0.7); outline-offset: -0.5px; }
+.pv-stage.show-guides .ip-notes:not(:empty) { outline: 0.5px dashed rgb(120 120 120 / 0.7); }
+.pv-stage.show-guides .ip-rh, .pv-stage.show-guides .ip-folio { outline: 0.5px dashed rgb(230 130 0 / 0.85); background: rgb(230 130 0 / 0.06); }
+.pv-stage.show-guides figure, .pv-stage.show-guides .ip-tbl { outline: 0.5px dotted rgb(40 150 60 / 0.8); }
