@@ -756,5 +756,137 @@
    }
   ],
   "visuallyReviewed": false
+ },
+ {
+  "id": "met-39654",
+  "objectId": 39654,
+  "title": "Garden of the Inept Administrator",
+  "artist": "Wen Zhengming",
+  "culture": "China",
+  "date": "1551",
+  "medium": "Album of eight leaves; ink on paper",
+  "creditLine": "Gift of Douglas Dillon, 1979",
+  "accessionNumber": "1979.458.1a–ii",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/39654",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP235628_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2986,
+   "height": 2843
+  },
+  "crop": {
+   "x": 194,
+   "y": 156,
+   "width": 2583,
+   "height": 2488
+  },
+  "preview": {
+   "file": "met-39654.jpg",
+   "width": 1600,
+   "height": 1541,
+   "sha256": "3f68165509deeb945ef034494551dd79153f31187d1915599bdb5bc7deed9269"
+  },
+  "uses": [
+   {
+    "master": "pcm-shuyuan",
+    "use": "封面園林圖版",
+    "placedMm": [
+     142,
+     137
+    ],
+    "effectivePpiFromOriginal": 461,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-348799",
+  "objectId": 348799,
+  "title": "The Pantheon exterior (Veduta del Pantheon d'Agrippa oggi Chiesa di S. Maria ad Martyres)",
+  "artist": "Giovanni Battista Piranesi",
+  "culture": null,
+  "date": "1720–78",
+  "medium": "etching",
+  "creditLine": "Bequest of Miriam Sutro Price, 1957",
+  "accessionNumber": "57.552",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/348799",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP828229.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3802,
+   "height": 2725
+  },
+  "crop": {
+   "x": 380,
+   "y": 109,
+   "width": 2662,
+   "height": 2235
+  },
+  "preview": {
+   "file": "met-348799.jpg",
+   "width": 1800,
+   "height": 1511,
+   "sha256": "bc7d2cc5ea35fbe43b8b0d45fb44f475b2c583f6a18af927f80782f2bc072000"
+  },
+  "uses": [
+   {
+    "master": "pcm-zhidao",
+    "use": "封面下方建築版畫",
+    "placedMm": [
+     173,
+     150
+    ],
+    "effectivePpiFromOriginal": 378,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-423841",
+  "objectId": 423841,
+  "title": "Justice, from the Cardinal Virtues",
+  "artist": "Nicolaes de Bruyn",
+  "culture": null,
+  "date": "1648–56",
+  "medium": "Engraving",
+  "creditLine": "The Elisha Whittelsey Collection, The Elisha Whittelsey Fund, 1951",
+  "accessionNumber": "51.501.447(4)",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/423841",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP837136.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2511,
+   "height": 3210
+  },
+  "crop": {
+   "x": 75,
+   "y": 64,
+   "width": 2348,
+   "height": 2905
+  },
+  "preview": {
+   "file": "met-423841.jpg",
+   "width": 1132,
+   "height": 1400,
+   "sha256": "4dbe868ea0e2a0fe6229171cc5f7f972fd9147ea260b5b75b0b48e806ac67e0f"
+  },
+  "uses": [
+   {
+    "master": "pcm-hengce",
+    "use": "封面右側寓意版畫",
+    "placedMm": [
+     88,
+     111
+    ],
+    "effectivePpiFromOriginal": 665,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
  }
 ]

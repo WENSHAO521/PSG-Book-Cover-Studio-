@@ -1,5 +1,5 @@
 import { img } from '../artworks';
-import { authorLine, B, Fit, FONT, Logo, Pic, rect, StdBack, StdSpine, Txt } from '../kit';
+import { authorLine, B, Fit, FONT, Logo, Pic, Plate, rect, StdBack, StdSpine, Txt } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 const PT = 25.4 / 72;
@@ -276,71 +276,48 @@ export const mingfan: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ top: 36, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
 };
 
-/* ---------- 07 書院：粉牆門洞（HTML 色塊構圖） ---------- */
+/* ---------- 07 書院：文徵明《拙政園圖》冊頁＋朱紅書脊 ---------- */
 
-const WALL = '#8f2e22';
-const TILE = '#2e2a26';
-
-/** 花窗：以重複漸層排出方格窗櫺。 */
-function lattice(x: number, y: number, s: number, key: string) {
-  return (
-    <B key={key} x={x} y={y} w={s} h={s} style={{ background: '#efe7d6', border: `1.4mm solid ${TILE}`, backgroundImage: `repeating-linear-gradient(0deg, ${TILE} 0 0.6mm, transparent 0.6mm 5mm), repeating-linear-gradient(90deg, ${TILE} 0 0.6mm, transparent 0.6mm 5mm)`, backgroundPosition: '2.2mm 2.2mm' }} />
-  );
-}
+const GARDEN = 39654;
+const RED = '#8f2e22';
 
 export const shuyuan: MasterDef = {
   id: 'pcm-shuyuan', no: 7, zh: '書院', en: 'Academia', series: 'scholarly',
-  pal: { paper: '#efe7d6', ink: '#2a2622', accent: '#8f2e22', mute: '#8c7f68' },
-  refs: ['D15', 'E12', 'E01'],
+  pal: { paper: '#efe7d6', ink: '#2a2622', accent: RED, mute: '#8c7f68' },
+  refs: ['D15', 'E12', 'E01'], art: ['met-39654'],
   htmlBase: (c) => {
-    const { W, H, b, total, x } = c.g;
-    const top = H * 0.54;
-    const dw = W * 0.42;
+    const { W, H, S, b, x } = c.g;
+    const pw = W - 28;
+    const ph = pw / (1600 / 1541);
     return (
       <>
-        <B x={-b} y={top} w={total + 2 * b} h={H - top + b} style={{ background: WALL }} />
-        <B x={-b} y={top - 5} w={total + 2 * b} h={5} style={{ background: TILE }} />
-        <B x={-b} y={top - 7} w={total + 2 * b} h={2} style={{ background: `repeating-linear-gradient(90deg, ${TILE} 0 2.2mm, transparent 2.2mm 3.4mm)` }} />
-        <B x={-b} y={top} w={total + 2 * b} h={1.2} style={{ background: '#d9c9a8' }} />
-        <B x={x.front + (W - dw) / 2} y={H - dw * 1.3} w={dw} h={dw * 1.3 + b} style={{ background: c.p.paper, borderRadius: `${dw / 2}mm ${dw / 2}mm 0 0`, boxShadow: `inset 0 0 0 1.2mm #d9c9a8` }} />
-        <B x={x.front + 14} y={14} w={20} h={H * 0.44} style={{ background: '#f8f1e2', border: `0.45mm solid ${c.p.accent}`, outline: `0.15mm solid ${c.p.accent}`, outlineOffset: '-1.6mm' }} />
+        <B x={x.spine} y={-b} w={S} h={H + 2 * b} style={{ background: RED }} />
+        <B x={x.front + 14 - 2.4} y={14 - 2.4} w={pw + 4.8} h={ph + 4.8} style={{ border: `0.35mm solid ${RED}` }} />
+        <B x={x.front + 14} y={14} w={pw} h={ph} style={{ background: '#e4d8bf' }} />
+        <B x={x.back + 22} y={14} w={W - 44} h={0.6} style={{ background: RED }} />
       </>
     );
   },
   htmlDeco: (c) => {
-    const { W, H, x } = c.g;
-    const dw = W * 0.42;
-    const dx = x.front + (W - dw) / 2;
-    return (
-      <>
-        {[0, 1, 2].map((i) => <B key={i} x={dx + 6 + i * 4} y={H - 8 + i * 2.6 - 6} w={dw - 12 - i * 8} h={1.4} style={{ background: '#c9b48c' }} />)}
-        <B x={dx + dw * 0.18} y={H - dw * 1.3 + dw * 0.32} w={dw * 0.64} h={0.5} style={{ background: '#c9b48c' }} />
-        {lattice(x.back + W * 0.18, H * 0.66, 30, 'w1')}
-        {lattice(x.back + W * 0.6, H * 0.66, 30, 'w2')}
-      </>
-    );
+    const { W, x } = c.g;
+    const pw = W - 28;
+    return <Plate src={img(GARDEN)} x={x.front + 14} y={14} w={pw} h={pw / (1600 / 1541)} />;
   },
   front: (c) => {
     const { W, H } = c.g;
+    const y0 = 14 + (W - 28) / (1600 / 1541) + 9;
     return (
       <>
-        <Fit x={16} y={20} w={16} h={H * 0.44 - 12} max={22} min={9} lines={2} oneFirst v place="center" font="kai" weight={700} color={c.p.ink} tracking={0.12} lh={1.1} field="title">{c.t.title}</Fit>
-        <Fit x={W * 0.32} y={22} w={W * 0.68 - 14} h={40} max={26} min={11} lines={3} weight={700} color={c.p.ink} lh={1.2} field="title">{c.t.title}</Fit>
-        <Fit x={W * 0.32} y={64} w={W * 0.68 - 14} h={14} max={9.5} min={6.5} lines={2} color={c.p.ink} lh={1.45}>{c.t.subtitle}</Fit>
-        <Fit x={W * 0.32} y={82} w={W * 0.68 - 14} h={10} max={9.5} min={6.5} lines={2} weight={600} color={c.p.accent} tracking={0.08}>{authorLine(c.t)}</Fit>
-        <Txt x={W * 0.32} y={H * 0.54 - 18} w={W * 0.68 - 14} size={7} color={c.p.mute} tracking={0.3}>{c.t.series + '\u3000·\u3000' + c.t.publisher}</Txt>
-        <Logo x={W - 20} y={H - 20} s={7} color="#f3e6d0" red={false} />
+        <B x={14} y={y0} w={10} h={0.6} style={{ background: RED }} />
+        <Fit x={14} y={y0 + 5} w={W - 28} h={H - y0 - 42} max={34} min={12} lines={2} font="kai" weight={700} color={c.p.ink} lh={1.2} field="title">{c.t.title}</Fit>
+        <Fit x={14} y={H - 35} w={W - 28} h={11} max={10} min={6.5} lines={2} color={c.p.ink} lh={1.4}>{c.t.subtitle}</Fit>
+        <Fit x={14} y={H - 21} w={W - 50} h={7} max={9.5} min={6.5} lines={1} weight={600} color={RED} tracking={0.08}>{authorLine(c.t)}</Fit>
+        <Logo x={W - 21} y={H - 21} s={7} color={c.p.ink} />
       </>
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 22, size: 7.8, logo: false }} />,
-  spine: (c) => (
-    <>
-      <div className="cm-b" style={{ left: '3mm', top: '10mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.4 + 'mm', background: '#f8f1e2', outline: `0.3mm solid ${c.p.accent}` }} />
-      <StdSpine c={c} o={{ font: 'kai', top: 14, bottom: c.g.H * 0.4 + 6, authors: false, logo: false, volY: c.g.H * 0.6, volColor: '#f3e6d0' }} />
-      <Logo x={(c.g.S - 8) / 2} y={c.g.H - 22} s={8} color="#f3e6d0" red={false} />
-    </>
-  ),
+  spine: (c) => <StdSpine c={c} o={{ font: 'kai', color: '#f3e6d0', logoColor: '#f3e6d0', red: false, volColor: '#f3e6d0' }} />,
 };
 
 /* ---------- 08 知本：巨大單字 ---------- */

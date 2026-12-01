@@ -1,4 +1,5 @@
-import { authorLine, B, Fit, Logo, rng, StdBack, StdSpine, Txt } from '../kit';
+import { img } from '../artworks';
+import { authorLine, B, Fit, Logo, Plate, rng, StdBack, StdSpine, Txt } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 09 經世：12 欄可見網格＋制度方塊 ---------- */
@@ -54,54 +55,31 @@ export const jingshi: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
-/* ---------- 10 治道：資訊帶＋公共建築柱廊（HTML 色塊構圖） ---------- */
+/* ---------- 10 治道：資訊帶＋皮拉奈西《萬神殿》版畫 ---------- */
 
-const STONE = '#d9dde1';
-const SLATE = '#33475c';
-
-/** 柱廊立面：台階、柱列、額枋、山花，全部以色塊組成。 */
-function portico(key: string, cx: number, ground: number, w: number, colH: number, cols: number, pediment: boolean) {
-  const colW = (w / cols) * 0.46;
-  const gap = (w - colW * cols) / (cols - 1);
-  const l = cx - w / 2;
-  const top = ground - 9 - colH;
-  const fluting = `repeating-linear-gradient(90deg, rgba(0,0,0,.09) 0 0.35mm, transparent 0.35mm ${colW / 4}mm)`;
-  return (
-    <div key={key}>
-      {[0, 1, 2].map((i) => <B key={i} x={l - 8 - i * 4} y={ground - 9 + i * 3} w={w + 16 + i * 8} h={3} style={{ background: i % 2 ? '#c4cad0' : STONE }} />)}
-      {Array.from({ length: cols }, (_, i) => (
-        <div key={'c' + i}>
-          <B x={l + i * (colW + gap) - 0.8} y={top - 2} w={colW + 1.6} h={2} style={{ background: SLATE }} />
-          <B x={l + i * (colW + gap)} y={top} w={colW} h={colH} style={{ background: STONE, backgroundImage: fluting }} />
-        </div>
-      ))}
-      <B x={l - 4} y={top - 10} w={w + 8} h={8} style={{ background: SLATE }} />
-      <B x={l - 4} y={top - 12} w={w + 8} h={1.2} style={{ background: STONE }} />
-      {pediment && <B x={l - 6} y={top - 12 - w * 0.2} w={w + 12} h={w * 0.2} style={{ background: SLATE, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />}
-    </div>
-  );
-}
+const PANTHEON = 348799;
+const GOLD = '#b89a5e';
 
 export const zhidao: MasterDef = {
   id: 'pcm-zhidao', no: 10, zh: '治道', en: 'Governance', series: 'governance',
   pal: { paper: '#f1efe9', ink: '#1b2a3a', accent: '#efe6cf', mute: '#7d8995' },
-  refs: ['W03', 'D15', 'E10'],
+  refs: ['W03', 'D15', 'E10'], art: ['met-348799'],
   htmlBase: (c) => {
     const { H, b, total } = c.g;
     return (
       <>
         <B x={-b} y={-b} w={total + 2 * b} h={H * 0.3 + b} style={{ background: c.p.ink }} />
-        <B x={-b} y={H * 0.3} w={total + 2 * b} h={1.6} style={{ background: '#b89a5e' }} />
-        <B x={-b} y={H - 4} w={total + 2 * b} h={4 + b} style={{ background: SLATE }} />
+        <B x={-b} y={H * 0.3} w={total + 2 * b} h={1.6} style={{ background: GOLD }} />
       </>
     );
   },
   htmlDeco: (c) => {
-    const { W, H, x } = c.g;
+    const { W, H, b, x } = c.g;
+    const y = H * 0.38;
     return (
       <>
-        {portico('f', x.front + W / 2, H - 4, W * 0.7, H * 0.26, 6, true)}
-        {portico('b', x.back + W / 2, H - 4, W * 0.62, H * 0.12, 8, false)}
+        <Plate src={img(PANTHEON)} x={x.front} y={y} w={W + b} h={H - y + b} pos="50% 30%" style={{ mixBlendMode: 'multiply' }} />
+        <B x={x.front} y={y} w={W + b} h={0.5} style={{ background: c.p.ink }} />
       </>
     );
   },
@@ -109,10 +87,10 @@ export const zhidao: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Txt x={16} y={12} size={7} font="sans" tracking={0.4} color="#b89a5e">{c.t.series}</Txt>
+        <Txt x={16} y={12} size={7} font="sans" tracking={0.4} color={GOLD}>{c.t.series}</Txt>
         <Fit x={16} y={20} w={W - 32} h={H * 0.3 - 36} max={30} min={13} lines={2} font="sans" weight={700} color={c.p.accent} lh={1.15} place="end" field="title">{c.t.title}</Fit>
         <Fit x={16} y={H * 0.3 - 14} w={W - 32} h={10} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.4}>{c.t.subtitle}</Fit>
-        <Fit x={16} y={H * 0.3 + 6} w={W - 32} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
+        <Fit x={16} y={H * 0.3 + 6} w={W - 50} h={7} max={9.5} min={6.5} lines={1} font="sans" weight={600} color={c.p.ink}>{authorLine(c.t)}</Fit>
         <Logo x={W - 23} y={H * 0.3 + 5} s={7} color={c.p.ink} />
       </>
     );
@@ -122,48 +100,38 @@ export const zhidao: MasterDef = {
   flapF: (c) => (
     <B x={11} y={c.g.H * 0.34} w={c.g.F - 22} className="cm-blurb" style={{ fontSize: '7.6pt', lineHeight: 1.7 }}>
       <p className="cm-head">作者簡介</p>
-      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'　'}{b.bio}</p>)}
+      {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
     </B>
   ),
 };
 
-/* ---------- 11 衡策：38% 縱切＋天平（HTML 色塊構圖） ---------- */
+/* ---------- 11 衡策：38% 縱切＋德布勒因《正義》版畫 ---------- */
+
+const JUSTICE = 423841;
 
 export const hengce: MasterDef = {
   id: 'pcm-hengce', no: 11, zh: '衡策', en: 'Policy Balance', series: 'governance',
   pal: { paper: '#efe8dc', ink: '#4a1f24', accent: '#c9a45c', mute: '#d9cdb8' },
-  refs: ['D03', 'W06', 'D13'],
+  refs: ['D03', 'W06', 'D13'], art: ['met-423841'],
   htmlBase: (c) => {
     const { W, H, b, x } = c.g;
-    return <B x={x.back + W * 0.62} y={-b} w={W * 0.38 * 2 + c.g.S} h={H + 2 * b} style={{ background: c.p.ink }} />;
+    const pw = W * 0.62 - 20;
+    const ph = pw * (1400 / 1132);
+    const px = x.front + W * 0.38 + 10;
+    const py = (H - ph) / 2 - 6;
+    return (
+      <>
+        <B x={x.back + W * 0.62} y={-b} w={W * 0.38 * 2 + c.g.S} h={H + 2 * b} style={{ background: c.p.ink }} />
+        <B x={px - 2.4} y={py - 2.4} w={pw + 4.8} h={ph + 4.8} style={{ border: `0.35mm solid ${c.p.ink}` }} />
+        <B x={px} y={py + ph + 6} w={pw} h={0.5} style={{ background: c.p.accent }} />
+      </>
+    );
   },
   htmlDeco: (c) => {
     const { W, H, x } = c.g;
-    const px = x.front + W * 0.38 + (W * 0.62) / 2;
-    const py = H * 0.34;
-    const L = W * 0.2;
-    const deg = -6;
-    const a = (deg * Math.PI) / 180;
-    const ax = px - L * Math.cos(a);
-    const ay = py - L * Math.sin(a);
-    const bx = px + L * Math.cos(a);
-    const by = py + L * Math.sin(a);
-    const big = 26;
-    const small = 13;
-    const ground = H * 0.78;
-    return (
-      <>
-        <B x={px - 0.9} y={py} w={1.8} h={ground - py - 10} style={{ background: c.p.ink }} />
-        <B x={px - 16} y={ground - 11} w={32} h={11} style={{ background: c.p.ink, clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />
-        <B x={px - 26} y={ground} w={52} h={1.4} style={{ background: c.p.ink }} />
-        <B x={px - L} y={py - 0.8} w={2 * L} h={1.6} style={{ background: c.p.ink, transform: `rotate(${deg}deg)`, backgroundImage: `repeating-linear-gradient(90deg, transparent 0 4.6mm, ${c.p.accent} 4.6mm 5mm)` }} />
-        <B x={px - 2.6} y={py - 2.6} w={5.2} h={5.2} style={{ background: c.p.accent, borderRadius: '50%', border: `0.6mm solid ${c.p.ink}` }} />
-        <B x={ax - 0.15} y={ay} w={0.3} h={22} style={{ background: c.p.ink }} />
-        <B x={bx - 0.15} y={by} w={0.3} h={30} style={{ background: c.p.ink }} />
-        <B x={ax - big / 2} y={ay + 22} w={big} h={big} style={{ background: c.p.ink, borderRadius: '50%' }} />
-        <B x={bx - small / 2} y={by + 30} w={small} h={small} style={{ borderRadius: '50%', border: `1.6mm solid ${c.p.accent}` }} />
-      </>
-    );
+    const pw = W * 0.62 - 20;
+    const ph = pw * (1400 / 1132);
+    return <Plate src={img(JUSTICE)} x={x.front + W * 0.38 + 10} y={(H - ph) / 2 - 6} w={pw} h={ph} style={{ mixBlendMode: 'multiply' }} />;
   },
   front: (c) => {
     const { W, H } = c.g;

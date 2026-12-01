@@ -60,6 +60,11 @@ export function B({ x, y, w, h, children, style, className }: BoxProps) {
   );
 }
 
+/** HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。 */
+export function Plate({ src, x, y, w, h, pos = 'center', style }: { src: { url: string }; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties }) {
+  return <B x={x} y={y} w={w} h={h} className="cm-plate" style={{ backgroundImage: `url(${src.url})`, backgroundSize: 'cover', backgroundPosition: pos, backgroundRepeat: 'no-repeat', ...style }} />;
+}
+
 /* ---------------- 自動縮字文字欄 ---------------- */
 
 interface FitProps extends BoxProps {
