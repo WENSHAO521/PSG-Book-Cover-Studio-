@@ -1,0 +1,28 @@
+全景印務 PSG Book Cover Studio
+Copyright © 2026 全景印務. All rights reserved except as granted below.
+
+This program is free software: you can redistribute it and/or modify it
+under the terms of the GNU Affero General Public License version 3 as
+published by the Free Software Foundation (see LICENSE).
+
+Additional terms under section 7 of the GNU AGPL v3:
+
+  (b) Attribution. Any copy or modified version of this program, in source
+      or object form, and any network service based on it, must preserve
+      this NOTICE file and the copyright notices in the source files, and
+      must display the following attribution in its "About" information or
+      other Appropriate Legal Notices:
+
+          Based on PSG Book Cover Studio, © 全景印務
+
+  (c) Modified versions must be marked as changed and must not be
+      represented as the original version published by 全景印務.
+
+  (e) This license does not grant any right to use the names, trademarks
+      or logos of 全景印務, except as required to reproduce the attribution
+      above.
+
+Third-party components and assets bundled with this program are licensed
+under their own terms, as listed in README.md ("第三方元件與素材").
+The ECI ICC profiles in src/icc/ are NOT covered by this license and may
+not be redistributed; they must be removed before any public release.
