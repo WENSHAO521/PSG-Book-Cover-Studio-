@@ -1,5 +1,5 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode, RefObject } from 'react';
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { checkSafety, SPINES, TRIMS, type SafetyIssue } from '../src/cover/engine';
 import { ARTWORKS } from '../src/cover/masters/artworks';
 import { PRESETS, presetText, type PresetId } from '../src/cover/masters/content';
@@ -132,6 +132,7 @@ function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: 
   const uid = useMemo(() => 'u' + uidN++, []);
   const ref = useRef<HTMLDivElement>(null);
   const issues = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
+  const crop = useContext(CropCtx);
   return (
     <div ref={ref} style={{ position: 'relative' }} data-safety={issues === null ? 'pending' : issues.length ? JSON.stringify(issues) : 'ok'}>
       {def.id === 'pcm-wenheng' ? (
@@ -141,7 +142,7 @@ function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: 
       )}
       {o.guides && <Guides g={g} />}
       {o.safe && issues && (
-        <div className={'safe-tag' + (issues.length ? ' bad' : '')} title={issues.map((i) => `${i.panel}：${i.kind === 'overflow' ? '放不下' : `超出 ${i.by} mm`} ${i.what}`).join('\n')}>
+        <div className={'safe-tag' + (issues.length ? ' bad' : '')} style={tagAt(crop, g)} title={issues.map((i) => `${i.panel}：${i.kind === 'overflow' ? '放不下' : `超出 ${i.by} mm`} ${i.what}`).join('\n')}>
           {issues.length ? `安全區 ${issues.length} 處` : '安全區 ✓'}
         </div>
       )}
@@ -149,12 +150,23 @@ function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: 
   );
 }
 
+/** 裁切視窗（展開面座標，含出血，毫米）；安全區標籤要貼在看得到的範圍裡。 */
+const CropCtx = createContext<{ x: number; y: number; w: number; scale: number } | null>(null);
+
+/** 標籤放在裁切視窗右上角，並抵銷縮放，維持固定字級。 */
+function tagAt(crop: { x: number; y: number; w: number; scale: number } | null, g: Geo): CSSProperties | undefined {
+  if (!crop) return undefined;
+  return { top: `calc(${crop.y}mm + 4px)`, right: `calc(${g.total + 2 * g.b - crop.x - crop.w}mm + 4px)`, transform: `scale(${1 / crop.scale})`, transformOrigin: '100% 0' };
+}
+
 /** 從展開面裁出一塊（座標以裁切線為原點，毫米）。 */
 function Crop({ g, x, y, w, h, scale, children, label }: { g: Geo; x: number; y: number; w: number; h: number; scale: number; children: ReactNode; label?: string }) {
   return (
     <figure className="crop">
       <div className="crop-win" style={{ width: w * scale + 'mm', height: h * scale + 'mm' }}>
-        <div style={{ position: 'absolute', left: -(x + g.b) * scale + 'mm', top: -(y + g.b) * scale + 'mm', transform: `scale(${scale})`, transformOrigin: '0 0' }}>{children}</div>
+        <div style={{ position: 'absolute', left: -(x + g.b) * scale + 'mm', top: -(y + g.b) * scale + 'mm', transform: `scale(${scale})`, transformOrigin: '0 0' }}>
+          <CropCtx.Provider value={{ x: x + g.b, y: y + g.b, w, scale }}>{children}</CropCtx.Provider>
+        </div>
       </div>
       {label && <figcaption>{label}</figcaption>}
     </figure>

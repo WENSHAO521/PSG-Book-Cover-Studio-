@@ -19,9 +19,11 @@ let uidN = 0;
  *
  * masterId 省略時依書稿的 style.template 找對應母版。
  */
-export function MasterCover({ book, masterId, noArt = false }: { book: Book; masterId?: string; noArt?: boolean }) {
+export function MasterCover({ book: src, masterId, noArt = false }: { book: Book; masterId?: string; noArt?: boolean }) {
   const uid = useMemo(() => 'mc' + uidN++, []);
-  const master = masterId ? coverMaster(masterId) : masterForTemplate(book.style.template);
+  const master = masterId ? coverMaster(masterId) : masterForTemplate(src.style.template);
+  // 明確指定的母版若以 Jacket 版面渲染（文衡、退役模板），書稿的模板 ID 要換成它，否則 Jacket 仍畫原模板
+  const book = master?.templateId && src.style.template !== master.templateId ? { ...src, style: { ...src.style, template: master.templateId } } : src;
   const def = master?.renderer === 'engine' ? masterById(master.id) : undefined;
   const g = geoForBook(book);
   if (!def) {
