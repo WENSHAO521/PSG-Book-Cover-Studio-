@@ -517,6 +517,10 @@ export interface ChapterStyle {
   fit: 'cover' | 'contain';
   /** 重點色（色帶、大號章號、線）；空白用母版重點色 */
   color?: string;
+  /** 也套用到編首頁 */
+  parts?: boolean;
+  /** 也套用到書前、書後各章（序、前言、後記、參考文獻等）的章首 */
+  matter?: boolean;
 }
 
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
@@ -615,7 +619,7 @@ export interface Interior {
 }
 
 /** 頁面圖片套用到哪些頁。 */
-export type OverlayScope = 'all' | 'body' | 'opening' | 'part' | 'front' | 'chapter' | 'pages';
+export type OverlayScope = 'all' | 'body' | 'opening' | 'part' | 'front' | 'title' | 'toc' | 'front-opening' | 'back-opening' | 'index' | 'chapter' | 'pages';
 
 /**
  * 頁面圖片：不佔版面、不推動文字，像版式模板上的一層。位置與大小以成品頁面的百分比記錄，換開本時跟著縮放。
@@ -636,7 +640,7 @@ export interface PageOverlay {
   /** 圖片中心點的水平、垂直位置（頁寬、頁高的 %，0–100） */
   x: number;
   y: number;
-  /** 圖片寬度（頁寬的 %，5–150）；高度依原圖比例 */
+  /** 圖片寬度（頁寬的 %，5–400）；高度依原圖比例 */
   width: number;
   /** 不透明度 % */
   opacity: number;

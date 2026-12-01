@@ -325,6 +325,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
 
   const [versoSrc, rectoSrc] = headSources(layout);
   const partOf = new Map(chapters.filter((c) => c.part).map((c) => [c.id, c.title]));
+  const matterOf = new Map(chapters.map((c) => [c.id, c.kind]));
   const sectionsOf = (id: string) => (layouts.get(id)?.headings ?? []).filter((h) => h.level === 2);
   const volName = project.volumes.length > 1 ? volumeName(project, volume) : bookTitle;
   let part = '';
@@ -355,7 +356,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const folio = folioAt(idx, r.bodyStart);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     const ov = interior.overlays?.length
-      ? pageOverlays(interior.overlays, interior.images, { index: idx, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter) })
+      ? pageOverlays(interior.overlays, interior.images, { index: idx, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter), matter: p.chapter ? matterOf.get(p.chapter) : undefined })
       : null;
     return {
       ...p,

@@ -832,7 +832,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const vertical = isVertical(layout);
   const wenhengPart = layout.template === 'psg-wenheng' && !!c.part && layout.partIntro === 'next';
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
-  const styled = genericOpening(layout) && c.kind === 'body' && !c.part && !c.specialRole ? layout.chapterStyle : undefined;
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
   const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
@@ -966,7 +967,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical && !(layout.template === 'psg-wenheng' && (masterOpening || wenhengPart)), styledHead) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
     if (opening && styled) page.deco = chapterStyleDeco(styled, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, images);
-    if (opening && wenhengPart) {
+    if (opening && wenhengPart && !styled) {
       const art = layout.partArt;
       page.deco = openingDecoHTML(layout.template, 0, c.label, art, art?.mode === 'custom' && art.imageId ? images.find(i => i.id === art.imageId) : undefined);
     }
@@ -1319,7 +1320,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
 
   startPage(true);
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
-  if ((masterOpening || (styled && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
+  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
     if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||

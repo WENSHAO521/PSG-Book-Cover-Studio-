@@ -975,7 +975,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       </fieldset>
       <ChapterStyleSettings interior={interior} size={size} edit={editInterior} />
       <OpeningSettings interior={interior} size={size} />
-      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} edit={editInterior} />
+      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
       <fieldset className="group">
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />

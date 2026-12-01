@@ -14,6 +14,8 @@ export interface OverlayPage {
   front: boolean;
   /** 編首頁 */
   part: boolean;
+  /** 所在章節屬於書前、正文或書後 */
+  matter?: 'front' | 'body' | 'back';
 }
 
 /** 解析「3, 12-15, iii, #5」：頁碼或頁碼區間（阿拉伯數字），羅馬數字只比對單頁，#n 表示第 n 張。 */
@@ -55,6 +57,11 @@ export function overlayOnPage(o: PageOverlay, page: OverlayPage): boolean {
     case 'opening': return opening && !page.part;
     case 'part': return opening && page.part;
     case 'front': return page.front;
+    case 'title': return page.kind === 'title';
+    case 'toc': return page.kind === 'toc' || page.kind === 'toc-first';
+    case 'index': return page.kind === 'index' || page.kind === 'index-first';
+    case 'front-opening': return opening && !page.part && page.matter === 'front';
+    case 'back-opening': return opening && !page.part && page.matter === 'back';
     case 'chapter': return !!o.chapter && page.chapter === o.chapter && (o.chapterPages === 'all' || opening);
     case 'pages': return !!o.pages && pageListMatcher(o.pages)(page);
     default: return false;
@@ -94,8 +101,13 @@ export const OVERLAY_SCOPES: [PageOverlay['scope'], string][] = [
   ['opening', '每章章首頁（含序、後記等）'],
   ['body', '正文頁'],
   ['all', '每一頁'],
+  ['title', '扉頁'],
   ['part', '編首頁'],
-  ['front', '書前頁（目錄、序等）'],
+  ['toc', '目錄頁'],
+  ['front-opening', '書前章首頁（序、前言等）'],
+  ['back-opening', '書後章首頁（後記、參考文獻等）'],
+  ['index', '索引頁'],
+  ['front', '書前所有頁'],
   ['chapter', '指定章節'],
   ['pages', '指定頁碼'],
 ];

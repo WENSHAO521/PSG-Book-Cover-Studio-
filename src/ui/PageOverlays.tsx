@@ -41,7 +41,7 @@ function Choice<T extends string>({ name, label, value, options, onChange }: { n
  * 頁面圖片：獨立放在頁面上的圖，不佔版面、不推動文字。可套用到章首頁、正文頁、每一頁、編首頁、書前頁、指定章或指定頁碼，
  * 位置與大小以頁面百分比記錄；預覽上可以直接拖曳。
  */
-export function PageOverlayPanel({ interior, volume, trimWidth, edit }: { interior: Interior; volume: number; trimWidth: number; edit: EditInterior }) {
+export function PageOverlayPanel({ interior, volume, trimWidth, trimHeight, edit }: { interior: Interior; volume: number; trimWidth: number; trimHeight: number; edit: EditInterior }) {
   const list = interior.overlays ?? [];
   const editing = useEditingOverlay();
   const [busy, setBusy] = useState(false);
@@ -73,7 +73,7 @@ export function PageOverlayPanel({ interior, volume, trimWidth, edit }: { interi
   const chapters = interior.chapters.filter((c) => c.volume === volume);
   return (
     <Fold id="layout.overlays" title={<>頁面圖片{list.length > 0 && <span className="tab-count num">{list.length}</span>}</>} defaultOpen={list.length > 0}>
-      <p className="field-hint">獨立放在頁面上的圖，例如章首裝飾、頁角圖案、浮水印。不佔版面，文字照常排；空白頁不放。</p>
+      <p className="field-hint">獨立放在頁面上的圖，可以放在扉頁、目錄、編首頁、章首頁、序與後記、正文或指定頁，例如裝飾圖、頁角圖案、浮水印、滿版底圖。不佔版面，文字照常排；空白頁不放。</p>
       {list.length > 0 && (
         <ul className="ov-list" role="list">
           {list.map((o) => {
@@ -116,15 +116,24 @@ export function PageOverlayPanel({ interior, volume, trimWidth, edit }: { interi
           </div>
         )}
       </Field>
-      {current && <OverlayEditor o={current} interior={interior} chapters={chapters} trimWidth={trimWidth} set={(patch) => set(current.id, patch)} />}
+      {current && <OverlayEditor o={current} interior={interior} chapters={chapters} trimWidth={trimWidth} trimHeight={trimHeight} set={(patch) => set(current.id, patch)} />}
     </Fold>
   );
 }
 
-function OverlayEditor({ o, interior, chapters, trimWidth, set }: {
-  o: PageOverlay; interior: Interior; chapters: Interior['chapters']; trimWidth: number; set: (patch: Partial<PageOverlay>) => void;
+function OverlayEditor({ o, interior, chapters, trimWidth, trimHeight, set }: {
+  o: PageOverlay; interior: Interior; chapters: Interior['chapters']; trimWidth: number; trimHeight: number; set: (patch: Partial<PageOverlay>) => void;
 }) {
   const img = interior.images.find((i) => i.id === o.imageId);
+  // 寬度 100% 時圖片高度佔頁高的百分比
+  const hAtFull = img ? (100 * trimWidth * img.height) / (img.width * trimHeight) : 100;
+  const presets: [string, Partial<PageOverlay>][] = [
+    ['滿版', { x: 50, y: 50, width: Math.min(400, Math.ceil(Math.max(100, (100 * 100) / hAtFull))) }],
+    ['上半頁', { x: 50, y: Math.min(50, hAtFull / 2), width: 100 }],
+    ['下半頁', { x: 50, y: Math.max(50, 100 - hAtFull / 2), width: 100 }],
+    ['置中', { x: 50, y: 50, width: 50 }],
+    ['外側頁角', { x: 85, y: 12, width: 22, mirror: true }],
+  ];
   const ppi = img ? overlayPPI(o, img, trimWidth) : 0;
   const mm = Math.round((trimWidth * o.width) / 100);
   return (
@@ -167,7 +176,14 @@ function OverlayEditor({ o, interior, chapters, trimWidth, set }: {
       )}
       <Choice name="layout.overlays.side" label="左右頁" value={o.side} options={SIDES} onChange={(v) => set({ side: v })} />
       <Choice name="layout.overlays.layer" label="和文字的上下關係" value={o.layer} options={[['below', '在文字下方'], ['above', '蓋在文字上方']]} onChange={(v) => set({ layer: v })} />
-      <RangeInput name="layout.overlays.width" label="大小（頁寬）" value={o.width} min={5} max={150} step={1} onChange={(v) => set({ width: v })} hint={`寬約 ${mm} mm，高度照原圖比例`} />
+      <Field name="layout.overlays.preset" label="快速擺放">
+        {() => (
+          <div className="btn-row">
+            {presets.map(([t, patch]) => <button key={t} type="button" className="btn btn-outline btn-sm" onClick={() => set(patch)}>{t}</button>)}
+          </div>
+        )}
+      </Field>
+      <RangeInput name="layout.overlays.width" label="大小（頁寬）" value={o.width} min={5} max={Math.max(200, o.width)} step={1} onChange={(v) => set({ width: v })} hint={`寬約 ${mm} mm，高度照原圖比例`} />
       <RangeInput name="layout.overlays.x" label="左右位置（中心點）" value={o.x} min={0} max={100} step={1} onChange={(v) => set({ x: v })} hint="0 是頁面左緣，100 是右緣" />
       <RangeInput name="layout.overlays.y" label="上下位置（中心點）" value={o.y} min={0} max={100} step={1} onChange={(v) => set({ y: v })} hint="0 是頁面上緣，100 是下緣" />
       <RangeInput name="layout.overlays.opacity" label="不透明度" value={o.opacity} min={5} max={100} onChange={(v) => set({ opacity: v })} />

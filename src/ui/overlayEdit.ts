@@ -58,7 +58,7 @@ export function startOverlayDrag(e: PointerEvent | ReactPointerEvent, commit: (r
     const dy = ((ev.clientY - startY) / pr.height) * 100;
     if (resize) {
       // 中心點固定，往右下拉兩倍放大
-      w = clamp(w0 + 2 * dx, 5, 150);
+      w = clamp(w0 + 2 * dx, 5, 400);
       el.style.width = `${w}%`;
     } else {
       x = clamp(x0 + dx, -50, 150);

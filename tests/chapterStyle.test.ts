@@ -12,6 +12,8 @@ describe('通用章首樣式', () => {
     const cs = parseChapterStyle({ kind: 'image-top', top: 999, align: 'right', imageId: 'i1', color: 'red', extra: 1 })!;
     expect(cs).toMatchObject({ kind: 'image-top', top: 50, align: 'right', imageId: 'i1', imageSize: 42 });
     expect(cs.color).toBeUndefined();
+    expect(parseChapterStyle({ kind: 'center', parts: true, matter: 'yes' })).toMatchObject({ parts: true });
+    expect(parseChapterStyle({ kind: 'center', matter: 'yes' })!.matter).toBeUndefined();
   });
 
   it('取代母版章首，但保留母版其他設計', () => {

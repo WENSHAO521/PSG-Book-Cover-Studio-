@@ -290,6 +290,8 @@ export function parseChapterStyle(raw: unknown): ChapterStyle | undefined {
     opacity: num(raw.opacity, d.opacity, 5, 100),
     fit: pick(raw.fit, ['cover', 'contain'] as const, d.fit),
     ...(typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? { color: raw.color } : {}),
+    ...(raw.parts === true ? { parts: true } : {}),
+    ...(raw.matter === true ? { matter: true } : {}),
   };
 }
 
@@ -411,14 +413,14 @@ export function parseOverlays(raw: unknown): PageOverlay[] {
     return [{
       id: str(o.id) || uid(),
       imageId: o.imageId,
-      scope: pick(o.scope, ['all', 'body', 'opening', 'part', 'front', 'chapter', 'pages'] as const, 'opening'),
+      scope: pick(o.scope, ['all', 'body', 'opening', 'part', 'front', 'title', 'toc', 'front-opening', 'back-opening', 'index', 'chapter', 'pages'] as const, 'opening'),
       ...(typeof o.chapter === 'string' && o.chapter ? { chapter: o.chapter } : {}),
       ...(o.chapterPages === 'all' || o.chapterPages === 'opening' ? { chapterPages: o.chapterPages } : {}),
       ...(typeof o.pages === 'string' ? { pages: o.pages.slice(0, 500) } : {}),
       side: pick(o.side, ['both', 'recto', 'verso'] as const, 'both'),
       x: num(o.x, 50, -50, 150),
       y: num(o.y, 50, -50, 150),
-      width: num(o.width, 40, 5, 150),
+      width: num(o.width, 40, 5, 400),
       opacity: num(o.opacity, 100, 5, 100),
       layer: pick(o.layer, ['below', 'above'] as const, 'below'),
       mirror: o.mirror !== false,

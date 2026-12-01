@@ -32,6 +32,12 @@ describe('頁面圖片', () => {
     expect(overlayOnPage({ ...base, scope: 'chapter', chapter: 'c1', chapterPages: 'all' }, page({}))).toBe(true);
     expect(overlayOnPage({ ...base, scope: 'pages', pages: '2-4' }, page({}))).toBe(true);
     expect(overlayOnPage({ ...base, hidden: true }, page({}))).toBe(false);
+    expect(overlayOnPage({ ...base, scope: 'title' }, page({ kind: 'title' }))).toBe(true);
+    expect(overlayOnPage({ ...base, scope: 'toc' }, page({ kind: 'toc-first' }))).toBe(true);
+    expect(overlayOnPage({ ...base, scope: 'index' }, page({ kind: 'index' }))).toBe(true);
+    expect(overlayOnPage({ ...base, scope: 'front-opening' }, page({ kind: 'opening', matter: 'front' }))).toBe(true);
+    expect(overlayOnPage({ ...base, scope: 'front-opening' }, page({ kind: 'opening', matter: 'body' }))).toBe(false);
+    expect(overlayOnPage({ ...base, scope: 'back-opening' }, page({ kind: 'opening', matter: 'back' }))).toBe(true);
   });
 
   it('偶數頁左右對調，圖片照原比例，分上下兩層', () => {

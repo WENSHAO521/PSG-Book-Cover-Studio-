@@ -79,10 +79,18 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
         ))}
       </div>
       {!cs ? (
-        <p className="field-hint">目前用母版設計的章首。選右邊任一樣式就換成通用章首，換母版時照樣保留；正文、書眉與其他頁仍是母版的設計。</p>
+        <p className="field-hint">目前用母版設計的章首。選任一樣式就換成通用章首，換母版時照樣保留；正文、書眉與其他頁仍是母版的設計。扉頁、目錄等其他頁要加圖，用下方的「頁面圖片」。</p>
       ) : (
         <>
-          <p className="field-hint">套用到正文各章的章首頁；序、後記、編首頁不變。換母版時這裡的設定會保留。</p>
+          <p className="field-hint">套用到正文各章的章首頁，也可以勾選套用到編首頁、序與後記。換母版時這裡的設定會保留。</p>
+          <label className="toggle">
+            <input type="checkbox" checked={!!cs.parts} onChange={(e) => set({ parts: e.target.checked || undefined })} />
+            也套用到編首頁
+          </label>
+          <label className="toggle">
+            <input type="checkbox" checked={!!cs.matter} onChange={(e) => set({ matter: e.target.checked || undefined })} />
+            也套用到序、前言、後記、參考文獻等書前書後章首
+          </label>
           {chapterStyleForcesDedicated(cs.kind) ? (
             <p className="note">這個樣式的圖片會佔到正文位置，所以章首頁獨佔一頁，正文從下一頁開始。</p>
           ) : (
