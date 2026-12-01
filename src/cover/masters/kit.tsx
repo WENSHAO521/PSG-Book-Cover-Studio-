@@ -124,7 +124,7 @@ const baseField = (f: string) => f.split('#')[0]!;
 export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolean; svg?: boolean } = {}) {
   if (!el) return { attrs: {} as Record<string, string | undefined>, style: (o.color ? { color: o.color } : {}) as CSSProperties };
   const { e } = el;
-  const attrs: Record<string, string | undefined> = el.ghost ? { 'aria-hidden': 'true' } : {
+  const attrs: Record<string, string | undefined> = el.ghost ? { 'aria-hidden': 'true', 'data-ghost-of': el.key } : {
     'data-el': el.key,
     'data-field': EDITOR_FIELD[baseField(el.field)],
     'data-hidden': el.hidden ? '' : undefined,
@@ -294,6 +294,10 @@ interface FitProps extends BoxProps {
  * 自動縮字文字欄：依序縮小字級、換行，仍放不下時標示「文字過長」，不讓文字溢出。
  * 量測用 offset 尺寸，不受畫面縮放影響。標了 data-fit-extra 的附加行（書名下的冊次）不計入行數。
  */
+/** 內容是否為空（空字串、null、false 或全為空的陣列）。 */
+export const isEmptyNode = (n: ReactNode): boolean =>
+  n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
+
 export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
@@ -355,6 +359,8 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     test(lo);
     setOver(false);
   });
+  // 書稿沒有這項資料就不輸出元素
+  if (field && isEmptyNode(children)) return null;
   const justify = { start: 'flex-start', center: 'center', end: 'flex-end' }[place];
   const f = el0?.e?.font ?? font;
   return (
@@ -382,6 +388,7 @@ export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight 
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el, { color });
   const e = el?.e;
+  if (isEmptyNode(children)) return null;
   return (
     <div {...attrs} className={'cm-b cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
       style={{ ...boxStyle(x, y, w, h), fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
@@ -642,7 +649,7 @@ export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', col
         return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} />;
       })}
       {prices.length > 0 && (
-        <Txt field="price" hide={hide} x={grow === 'left' ? lastX - 6 : lastX - 6} y={y + h + 1} w={w + 12} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>
+        <Txt field="price" hide={hide} x={lastX} y={y + h + 1} w={w} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>
           {prices.map((p, i) => <div key={i}>{p}</div>)}
         </Txt>
       )}
@@ -881,17 +888,24 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const showVol = hasVolMark(c) && o.vol !== false;
   const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
   const bottom = Math.min(o.bottom ?? H * 0.6, (showVol && volY > top + 20 ? volY : stackTop) - 8);
-  const names = t.authors.length > 3 ? t.authors[0] + ' 等' : t.authors.join(' ');
   const authorsBottom = (showVol && volY > bottom ? volY : stackTop) - 4;
+  // 書脊作者：放不下全部就只印第一位加「等」，仍放不下則不印（6 pt、字距 0.1 em 估算）
+  const authH = authorsBottom - bottom - 6;
+  const em = (s: string) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1.1 : 0.72), 0) * 6 * PT_MM;
+  const cap = authH * (S >= 24 ? 2 : 1) * 0.85;
+  const first = t.authors[0] ? t.authors[0] + (t.authors.length > 1 ? ' 等' : '') : '';
+  const roleTail = t.role ? ' ' + t.role : '';
+  const names = [t.authors.length > 3 ? first : t.authors.join(' '), first].find((n) => n && em(n + roleTail) <= cap) ?? '';
   const cx = S / 2;
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={S < 16 ? 7 : 9} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
+      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={Math.min(S < 16 ? 7 : 9, max)} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
         {t.spineTitle || t.title}
       </Fit>
-      {names && authorsBottom - bottom - 6 > 8 && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={authorsBottom - bottom - 6} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1} field="authors" hide={!authors}>
+      {names && authH > 8 && (
+        <Fit x={2} y={bottom + 6} w={S - 4} h={authH} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1} field="authors" hide={!authors}>
           {names}
+          {t.role && <> <Span field="role">{t.role}</Span></>}
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}

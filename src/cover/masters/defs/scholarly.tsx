@@ -187,7 +187,7 @@ export const chongli: MasterDef = {
     const cw = W / 3 - 5 - l;
     return (
       <>
-        <Pinyin c={c} x={l} y={9} w={cw} h={7.5} font="sans" color={c.p.ink} max={5.5} min={4} lines={3} lh={1.3} tracking={0.04} />
+        <Pinyin c={c} x={l} y={7} w={cw} h={10} font="sans" color={c.p.ink} max={5.5} min={3.5} lines={4} lh={1.3} tracking={0.04} />
         <Fit x={l} y={18} w={cw} h={H * 0.6 - 22} max={30} min={12} lines={6} font="sans" weight={900} color={c.p.ink} lh={1.08} field="title"><TitleText c={c} /></Fit>
         <Fit x={l} y={H * 0.6} w={cw} h={26} max={8.5} min={6} lines={5} font="sans" color={c.p.ink} lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={l} y={H * 0.6 + 30} w={cw} h={H * 0.4 - 30 - 26} max={8.5} min={6} lines={8} font="sans" weight={600} color={c.p.ink} lh={1.4} field="authors"><AuthorsBlock c={c} /></Fit>

@@ -1265,6 +1265,7 @@ select.input { appearance: auto; }
 /* 專業編輯：只有元素本身接收點選；整層的底圖、插畫層與面板不擋住下面的圖像（整層從圖層清單選取） */
 #canvas-jacket.is-pro .cm-flat, #canvas-jacket.is-pro .cm-flat * { pointer-events: none; }
 #canvas-jacket.is-pro .cm-flat [data-el]:not([data-layer]) { pointer-events: auto; }
+#canvas-jacket.is-pro .cm-flat [data-ghost-of] { pointer-events: auto; }
 #canvas-jacket.is-pro .cm-flat [data-el][data-hidden] { pointer-events: none; }
 #canvas-jacket.is-pro [data-el] { cursor: move; }
 #canvas-jacket.is-pro [data-el]:hover { outline: 1px dashed var(--ui-primary); outline-offset: 1px; }

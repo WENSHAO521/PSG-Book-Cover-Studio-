@@ -219,7 +219,7 @@ export const huantu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 20 + (c.g.W - 40) / 2 + 10, font: 'sans', size: 7.6 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: c.g.H - 120, bottom: c.g.H - 40, authors: false, volY: c.g.H - 36, logo: false }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: c.g.S < 16 ? c.g.H * 0.3 : c.g.H - 120, bottom: c.g.H - 40, authors: false, volY: c.g.H - 36, logo: false }} />,
 };
 
 /* ---------- 34 遠見：上 62% 攝影視窗 ---------- */

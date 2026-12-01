@@ -84,11 +84,12 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
   const drag = useRef<{ key: string; x: number; y: number; dx: number; dy: number; els: HTMLElement[]; moved: boolean } | null>(null);
   const onPointerDown = (e: React.PointerEvent) => {
     if (!pro || e.button !== 0) return;
-    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-el]');
+    // 疊印副本（data-ghost-of）點到時選取它所複製的元素
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-el], [data-ghost-of]');
     if (!target || !stage.current?.contains(target)) return;
-    const key = target.dataset.el!;
+    const key = target.dataset.el ?? target.dataset.ghostOf!;
     const cur = elemEdits?.[key];
-    drag.current = { key, x: e.clientX, y: e.clientY, dx: cur?.dx ?? 0, dy: cur?.dy ?? 0, els: [...stage.current.querySelectorAll<HTMLElement>(`[data-el="${CSS.escape(key)}"]`)], moved: false };
+    drag.current = { key, x: e.clientX, y: e.clientY, dx: cur?.dx ?? 0, dy: cur?.dy ?? 0, els: [...stage.current.querySelectorAll<HTMLElement>(`[data-el="${CSS.escape(key)}"], [data-ghost-of="${CSS.escape(key)}"]`)], moved: false };
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
     setElement(key);
     onPickElement?.(key);

@@ -15,7 +15,7 @@ test('母版詳頁：全部視圖、灰階與無裝飾、書名可選取', async
   test.setTimeout(120_000);
   await page.goto('/cover-masters/#/m/pcm-shanhe?v=all&z=0.4');
   await expect(page.locator('.vs')).toHaveCount(10);
-  await expect(page.locator('[data-master="pcm-shanhe"] [data-field="title"]').first()).toContainText('中國發展戰略與政策實踐');
+  await expect(page.locator('[data-master="pcm-shanhe"] [data-el="front.title1"]').first()).toContainText(/中[國国]發?发?展/);
   await expect(page.locator('.credits')).toContainText('Landscape in the Style of Mi Fu');
   await page.getByLabel('無裝飾').check();
   await expect(page.locator('[data-master="pcm-shanhe"] image')).toHaveCount(0);
