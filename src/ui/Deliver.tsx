@@ -7,6 +7,9 @@ import { navigate, projectRoute, requestAction, type PendingAction, type Workspa
 import { ProjectHeader } from './Shell';
 import { LEVEL_LABEL, levelOf, useQuality } from './Quality';
 import { routeHref } from './route';
+import { useTypesetPages } from './usePreflight';
+import { useEditor } from './store';
+import { writeVolumePages } from './pageSync';
 
 interface Output {
   /** 對應的檢查項目（QualityArea.id 的前綴） */
@@ -43,6 +46,8 @@ const BINDING_LABEL: Record<string, string> = { flapped: '平裝帶勒口', pape
 export function DeliverWorkspace({ project }: { project: Project }) {
   const title = (fullTitle(project.content) || project.name).replace(/[\\/:*?"<>|]/g, '_');
   const q = useQuality(project);
+  const typeset = useTypesetPages(project.id);
+  const edit = useEditor((s) => s.edit);
   const status = (o: Output) => {
     const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p)));
     if (!hit.length) return null;
@@ -87,7 +92,20 @@ export function DeliverWorkspace({ project }: { project: Project }) {
                       <th scope="row">{project.volumes.length > 1 ? volumeName(project, i) : '本書'}</th>
                       <td className="num">{b.block.trimWidth} × {b.block.trimHeight} mm</td>
                       <td>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}</td>
-                      <td className="num">{b.block.pages}</td>
+                      <td className="num">
+                        {b.block.pages || <span className="muted">未填</span>}
+                        {(() => {
+                          const t = typeset[v.id];
+                          const even = t ? t + (t % 2) : 0;
+                          if (!even || even === v.spec.pages) return null;
+                          return (
+                            <span className="deliver-sync">
+                              <span className="q-warn-text">正文排出 {even} 頁</span>
+                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>寫入開本</button>
+                            </span>
+                          );
+                        })()}
+                      </td>
                       <td className="num">{b.block.spine} mm</td>
                       <td className="num">{b.isbn || <span className="muted">未填</span>}</td>
                       <td className="num">{b.price || <span className="muted">未填</span>}</td>

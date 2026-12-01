@@ -38,6 +38,7 @@ export async function deleteProject(id: string): Promise<void> {
   if (!store) return;
   await del(PREFIX + id, store);
   await del(TYPESET + id, store);
+  await del(TYPESET_CHECK + id, store);
 }
 
 // ---------- 書稿快照 ----------
@@ -130,6 +131,30 @@ export async function loadTypesetPages(projectId: string): Promise<Record<string
   try {
     const v = (await get(TYPESET + projectId, store)) as Record<string, unknown> | undefined;
     return Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, number] => typeof e[1] === 'number'));
+  } catch {
+    return {};
+  }
+}
+
+/** 上次排版時的分頁檢查摘要（溢出頁、連續空白頁、排版提示），品質檢查總覽與出版交付用；鍵為 typesetcheck:<書稿 id>。 */
+export interface TypesetCheck { pages: number; errors: number; warnings: number; at: number }
+const TYPESET_CHECK = 'typesetcheck:';
+
+export async function saveTypesetCheck(projectId: string, volumeId: string, check: Omit<TypesetCheck, 'at'>): Promise<void> {
+  if (!store) return;
+  const key = TYPESET_CHECK + projectId;
+  const prev = ((await get(key, store)) as Record<string, TypesetCheck> | undefined) ?? {};
+  await set(key, { ...prev, [volumeId]: { ...check, at: Date.now() } }, store);
+}
+
+export async function loadTypesetChecks(projectId: string): Promise<Record<string, TypesetCheck>> {
+  if (!store) return {};
+  try {
+    const v = (await get(TYPESET_CHECK + projectId, store)) as Record<string, unknown> | undefined;
+    return Object.fromEntries(Object.entries(v ?? {}).filter((e): e is [string, TypesetCheck] => {
+      const c = e[1] as Partial<TypesetCheck> | null;
+      return !!c && typeof c.pages === 'number' && typeof c.errors === 'number' && typeof c.warnings === 'number';
+    }));
   } catch {
     return {};
   }

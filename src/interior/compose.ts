@@ -8,6 +8,7 @@ import { flowAtoms, isEnglishLayout, isVertical } from './engine';
 import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
+import { pageOverlays } from './overlays';
 
 export interface ComposedPage extends PageData {
   recto: boolean;
@@ -17,6 +18,9 @@ export interface ComposedPage extends PageData {
   head: string;
   showFolio: boolean;
   showHead: boolean;
+  /** 頁面圖片：文字下方、上方兩層的 HTML */
+  overlayBelow?: string;
+  overlayAbove?: string;
 }
 
 export interface TocEntry {
@@ -161,6 +165,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const fronts = chapters.filter((c) => c.kind === 'front');
   const mains = chapters.filter((c) => c.kind !== 'front');
   const warnings = chapters.flatMap((c) => layouts.get(c.id)?.warnings ?? []);
+  const optsOf = new Map(interior.chapters.map((c) => [c.id, c.opts]));
 
   const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = []) => {
     const pages: (PageData & { title?: string })[] = [];
@@ -186,7 +191,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
-      if (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto) toRecto();
+      const own = optsOf.get(c.id)?.recto;
+      if (own ?? (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto)) toRecto();
       chapterStart[c.id] = pages.length;
       const mapping: number[] = [];
       const leaves=layouts.get(c.id)?.pages??[];
@@ -319,6 +325,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
 
   const [versoSrc, rectoSrc] = headSources(layout);
   const partOf = new Map(chapters.filter((c) => c.part).map((c) => [c.id, c.title]));
+  const matterOf = new Map(chapters.map((c) => [c.id, c.kind]));
   const sectionsOf = (id: string) => (layouts.get(id)?.headings ?? []).filter((h) => h.level === 2);
   const volName = project.volumes.length > 1 ? volumeName(project, volume) : bookTitle;
   let part = '';
@@ -338,7 +345,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         const hs = sectionsOf(p.chapter!).filter((h) => (r.chapterPages[p.chapter!]?.[h.page] ?? start + h.page) <= idx);
         return hs.length ? hs[hs.length - 1]!.text : own;
       };
-      head = src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
+      head = (inChapter && optsOf.get(p.chapter!)?.noHead) || src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
     const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
     if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');
@@ -348,8 +355,13 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const opening = p.kind === 'opening' || p.kind === 'toc-first' || p.kind === 'index-first';
     const folio = folioAt(idx, r.bodyStart);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
+    const ov = interior.overlays?.length
+      ? pageOverlays(interior.overlays, interior.images, { index: idx, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter), matter: p.chapter ? matterOf.get(p.chapter) : undefined })
+      : null;
     return {
       ...p,
+      ...(ov?.below ? { overlayBelow: ov.below } : {}),
+      ...(ov?.above ? { overlayAbove: ov.above } : {}),
       ...(titleOverflow||openingOverflow?{overflow:true}:{}),
       recto,
       folio,
@@ -396,7 +408,7 @@ export function pageHTML(p: ComposedPage, index: number): string {
     : p.kind === 'blank'
       ? ''
       : `<div class="ip-body${p.marginNotes ? ' is-margin-notes' : ''}${p.caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${p.span ?? ''}</div><div class="ip-cols">${p.frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div>${p.caseRail ? `<aside class="ip-aside">${(p.aside ?? []).join('')}</aside>` : ''}<div class="ip-notes">${p.notes.join('')}</div></div>`;
-  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.spread ? ` data-spread="${p.spread}"` : ''}${p.noteContinuation ? ' data-note-continuation="true"' : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${head}${body}${folio}</div>`;
+  return `<div class="${cls}${p.deco ? ' has-deco' : ''}" data-index="${index}"${p.facing ? ` data-facing="${p.facing}"` : ''}${p.spread ? ` data-spread="${p.spread}"` : ''}${p.noteContinuation ? ' data-note-continuation="true"' : ''}${p.chapter ? ` data-chapter="${esc(p.chapter)}"` : ''}>${p.deco ?? ''}${p.overlayBelow ?? ''}${head}${body}${folio}${p.overlayAbove ?? ''}</div>`;
 }
 
 /** 依輸入的頁碼找頁：先比對頁面上印的頁碼（12、iii），找不到再當成第幾張（#12 或純數字超出頁碼範圍時）。 */
