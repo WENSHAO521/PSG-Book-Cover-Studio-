@@ -1,0 +1,946 @@
+[
+ {
+  "id": "met-39914",
+  "objectId": 39914,
+  "title": "Samyutagama Sutra, chapter 25, from the Jinsushan Tripitaka",
+  "artist": "Unidentified artist",
+  "culture": "China",
+  "date": "datable to 1060s–1080s",
+  "medium": "Handscroll; ink on paper",
+  "creditLine": "Bequest of John M. Crawford Jr., 1988",
+  "accessionNumber": "1989.363.2",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/39914",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/1989_363_2_sec01_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1000,
+   "height": 405
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1000,
+   "height": 405
+  },
+  "preview": {
+   "file": "met-39914.jpg",
+   "width": 1000,
+   "height": 405,
+   "sha256": "c94d16e1967a971d6e1dd8a3a6b885ad9661a5284145362f9d9e432a0f5cefbc"
+  },
+  "uses": [
+   {
+    "master": "pcm-hongwen",
+    "use": "封面文獻圖框",
+    "placedMm": [
+     105,
+     92
+    ],
+    "effectivePpiFromOriginal": 112,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-36089",
+  "objectId": 36089,
+  "title": "Autumn Landscape, leaf from Album for Zhou Lianggong",
+  "artist": "Xiang Shengmo",
+  "culture": "China",
+  "date": "ｄａｔｅｄ 1654",
+  "medium": "Leaf from a collective album of many leaves; ink and color on paper",
+  "creditLine": "Seymour Fund, 1964",
+  "accessionNumber": "64.268.1",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36089",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153913.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3896,
+   "height": 2930
+  },
+  "crop": {
+   "x": 1169,
+   "y": 0,
+   "width": 2727,
+   "height": 2930
+  },
+  "preview": {
+   "file": "met-36089.jpg",
+   "width": 1861,
+   "height": 2000,
+   "sha256": "ae37bd89e5e7b65844ce8cbe3832b084d79cf06063425e7e061d7230ea210d8f"
+  },
+  "uses": [
+   {
+    "master": "pcm-boguan",
+    "use": "封面圓窗",
+    "placedMm": [
+     116,
+     116
+    ],
+    "effectivePpiFromOriginal": 597,
+    "printReady": true
+   },
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 1443,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-36070",
+  "objectId": 36070,
+  "title": "Landscape in the Style of Mi Fu",
+  "artist": "Dong Qichang",
+  "culture": "China",
+  "date": "dated 1611 and 1612",
+  "medium": "Handscroll; ink on satin",
+  "creditLine": "Gift of Wan-go H. C. Weng, 1955",
+  "accessionNumber": "55.211.1",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36070",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP204831_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3784,
+   "height": 1526
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3784,
+   "height": 1526
+  },
+  "preview": {
+   "file": "met-36070.jpg",
+   "width": 3000,
+   "height": 1210,
+   "sha256": "671227153160076a722d78372fbb495ed34f46aa06a92b1a443a92a2b6a558b4"
+  },
+  "uses": [
+   {
+    "master": "pcm-shanhe",
+    "use": "跨封底書脊封面長圖",
+    "placedMm": [
+     374,
+     156
+    ],
+    "effectivePpiFromOriginal": 248,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-64022",
+  "objectId": 64022,
+  "title": "Inscriptions from the Stele of Mount Yi",
+  "artist": "Xu Xuan",
+  "culture": "China",
+  "date": "date of stele: Song dynasty (960–1279)",
+  "medium": "Modern rubbings; ink on paper",
+  "creditLine": "Seymour and Rogers Funds, 1977",
+  "accessionNumber": "1977.375.7a, b",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/64022",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-12237-001.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1880,
+   "height": 3521
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1880,
+   "height": 3521
+  },
+  "preview": {
+   "file": "met-64022.jpg",
+   "width": 1068,
+   "height": 2000,
+   "sha256": "03833d5999ad535b81a651a75e1696e9651f200d0486d8de30166585d9777adf"
+  },
+  "uses": [
+   {
+    "master": "pcm-jinshi",
+    "use": "封面上方拓片",
+    "placedMm": [
+     176,
+     147
+    ],
+    "effectivePpiFromOriginal": 271,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-36019",
+  "objectId": 36019,
+  "title": "Landscape",
+  "artist": "Wen Boren",
+  "culture": "China",
+  "date": "dated 1558",
+  "medium": "Handscroll; ink and color on paper",
+  "creditLine": "John Stewart Kennedy Fund, 1913",
+  "accessionNumber": "13.220.98",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36019",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP166600_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2000,
+   "height": 723
+  },
+  "crop": {
+   "x": 0,
+   "y": 58,
+   "width": 2000,
+   "height": 607
+  },
+  "preview": {
+   "file": "met-36019.jpg",
+   "width": 2000,
+   "height": 607,
+   "sha256": "17722570f521967a229bfb10ac183c96f4113de34c158254ac4ed302895eedae"
+  },
+  "uses": [
+   {
+    "master": "pcm-changjuan",
+    "use": "跨勒口展開圖卷帶",
+    "placedMm": [
+     540,
+     96
+    ],
+    "effectivePpiFromOriginal": 94,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-61239",
+  "objectId": 61239,
+  "title": "Ritual tripod cauldron (Ding)",
+  "artist": null,
+  "culture": "China",
+  "date": "12th–11th century BCE",
+  "medium": "Bronze",
+  "creditLine": "Bequest of Addie W. Kahn, 1949",
+  "accessionNumber": "49.135.10",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/61239",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP164965.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1501,
+   "height": 2000
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1501,
+   "height": 2000
+  },
+  "preview": {
+   "file": "met-61239.jpg",
+   "width": 1201,
+   "height": 1600,
+   "sha256": "ea2a2942a9bbedbbc58b1da82b851c13841d51447de6de4c9ad8be6186af2d51"
+  },
+  "uses": [
+   {
+    "master": "pcm-yiyun",
+    "use": "封面文物框",
+    "placedMm": [
+     94,
+     120
+    ],
+    "effectivePpiFromOriginal": 406,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-49393",
+  "objectId": 49393,
+  "title": "Tripod cauldron (ding)",
+  "artist": null,
+  "culture": "China",
+  "date": "11th century BCE",
+  "medium": "Bronze, black pigment inlay",
+  "creditLine": "Purchase, Arthur M. Sackler Gift, 1974",
+  "accessionNumber": "1974.268.20",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/49393",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP140775.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 4000,
+   "height": 3000
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 4000,
+   "height": 3000
+  },
+  "preview": {
+   "file": "met-49393.jpg",
+   "width": 1600,
+   "height": 1200,
+   "sha256": "cfdfc9bf5c1d5a26242f94978f28750e85da2bb95ddd9be66b05747f9077e32b"
+  },
+  "uses": [
+   {
+    "master": "pcm-yiyun",
+    "use": "封底第二件文物小框",
+    "placedMm": [
+     60,
+     45
+    ],
+    "effectivePpiFromOriginal": 1693,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-48932",
+  "objectId": 48932,
+  "title": "Orchid and rock",
+  "artist": "Ma Shouzhen",
+  "culture": "China",
+  "date": "dated 1572",
+  "medium": "Hanging scroll; ink on paper",
+  "creditLine": "Edward Elliott Family Collection, Purchase, The Dillon Fund Gift, 1982",
+  "accessionNumber": "1982.1.7",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/48932",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DT8794.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 836,
+   "height": 2000
+  },
+  "crop": {
+   "x": 0,
+   "y": 900,
+   "width": 836,
+   "height": 1100
+  },
+  "preview": {
+   "file": "met-48932.jpg",
+   "width": 836,
+   "height": 1100,
+   "sha256": "893fcde909089169713aff3b1134101898233376bea0f2a76dcb7257be31c6d0"
+  },
+  "uses": [
+   {
+    "master": "pcm-chenghuai",
+    "use": "封面右下自然元素",
+    "placedMm": [
+     38,
+     50
+    ],
+    "effectivePpiFromOriginal": 559,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-45070",
+  "objectId": 45070,
+  "title": "Landscape",
+  "artist": "Kano Motonobu",
+  "culture": "Japan",
+  "date": "16th century",
+  "medium": "Hanging scroll; ink on paper",
+  "creditLine": "Fletcher Fund,1951",
+  "accessionNumber": "51.95",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/45070",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-41805-002.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3601,
+   "height": 3002
+  },
+  "crop": {
+   "x": 36,
+   "y": 540,
+   "width": 3511,
+   "height": 1862
+  },
+  "preview": {
+   "file": "met-45070.jpg",
+   "width": 2400,
+   "height": 1273,
+   "sha256": "e427728be4f32ad6241b0d03238e71e4d5ee096ebe272cf6da22ca3b42a49abf"
+  },
+  "uses": [
+   {
+    "master": "pcm-konggu",
+    "use": "封面左下山谷圖像",
+    "placedMm": [
+     72,
+     46
+    ],
+    "effectivePpiFromOriginal": 1028,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-288555",
+  "objectId": 288555,
+  "title": "[Landscape with River and Mountain]",
+  "artist": "Unknown",
+  "culture": null,
+  "date": "1870s",
+  "medium": "Albumen silver print from glass negative with applied color",
+  "creditLine": "Gilman Collection, Museum Purchase, 2005",
+  "accessionNumber": "2005.100.505.1 (45b)",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/288555",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/ph/original/DP155604.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2545,
+   "height": 2040
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 2545,
+   "height": 2040
+  },
+  "preview": {
+   "file": "met-288555.jpg",
+   "width": 2400,
+   "height": 1924,
+   "sha256": "930fe960d859623d17d862aca1c24066ea3427afcc691a6e2edb0993c77d26fd"
+  },
+  "uses": [
+   {
+    "master": "pcm-yuanjian",
+    "use": "封面上方視窗",
+    "placedMm": [
+     176,
+     152
+    ],
+    "effectivePpiFromOriginal": 341,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-49134",
+  "objectId": 49134,
+  "title": "Landscape",
+  "artist": "Liu Yu",
+  "culture": "China",
+  "date": "1680",
+  "medium": "Handscroll; ink on paper",
+  "creditLine": "Bequest of John M. Crawford Jr., 1988",
+  "accessionNumber": "1989.363.134",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/49134",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP205858_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 4000,
+   "height": 1782
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 4000,
+   "height": 1782
+  },
+  "preview": {
+   "file": "met-49134.jpg",
+   "width": 2600,
+   "height": 1158,
+   "sha256": "f3ffe1b18d802635a154d9a851ce73d778dd1b96a0b6f64613f8cdd136fae033"
+  },
+  "uses": [
+   {
+    "master": "pcm-moyun",
+    "use": "封面水墨畫",
+    "placedMm": [
+     122,
+     170
+    ],
+    "effectivePpiFromOriginal": 266,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-36090",
+  "objectId": 36090,
+  "title": "White Crane Mountain, leaf from Album for Zhou Lianggong",
+  "artist": "Ye Xin",
+  "culture": "China",
+  "date": "datable to 1654–55",
+  "medium": "Leaf from a collective album of many leaves; ink and color on paper",
+  "creditLine": "Seymour Fund, 1964",
+  "accessionNumber": "64.268.2",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36090",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153914.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1923,
+   "height": 1509
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 1385,
+   "height": 1509
+  },
+  "preview": {
+   "file": "met-36090.jpg",
+   "width": 1101,
+   "height": 1200,
+   "sha256": "1daefb8771848c4386220cd5d86523ef4e37401fd57185c6bace8ee816083306"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 733,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-36091",
+  "objectId": 36091,
+  "title": "Mountain Retreat,  leaf from Album for Zhou Lianggong",
+  "artist": "Shi Lin",
+  "culture": "China",
+  "date": "datable to 1654–55",
+  "medium": "Leaf from a collective album of many leaves; ink and color on paper",
+  "creditLine": "Seymour Fund, 1964",
+  "accessionNumber": "64.268.3",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36091",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153915.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3857,
+   "height": 2945
+  },
+  "crop": {
+   "x": 0,
+   "y": 442,
+   "width": 2391,
+   "height": 2503
+  },
+  "preview": {
+   "file": "met-36091.jpg",
+   "width": 1146,
+   "height": 1200,
+   "sha256": "df98fdbe53b41739a3da26216203b71c48c7ae5d78711503c8d4f6abbfbdc7ab"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 1265,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-45797",
+  "objectId": 45797,
+  "title": "Garden Flowers",
+  "artist": "Chen Chun",
+  "culture": "China",
+  "date": "dated 1540",
+  "medium": "Album of sixteen paintings and one leaf of calligraphy; ink and color on paper",
+  "creditLine": "Gift of Douglas Dillon, 1986",
+  "accessionNumber": "1986.266.1a–u",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/45797",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP161169_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3774,
+   "height": 2145
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 3774,
+   "height": 2145
+  },
+  "preview": {
+   "file": "met-45797.jpg",
+   "width": 1600,
+   "height": 909,
+   "sha256": "5841cd0de2d43bf1680576b6b18ff1e9c4507723e9062fe3bd80cc5605276241"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 1135,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-53597",
+  "objectId": 53597,
+  "title": "Album Containing Twelve Paintings of Flowers",
+  "artist": "Unidentified artist",
+  "culture": "China",
+  "date": "19th century",
+  "medium": "Album of twelve leaves; color on pith paper",
+  "creditLine": "Gift of Mary E. Cornell, 1958",
+  "accessionNumber": "58.79.3",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/53597",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP156887.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 1804,
+   "height": 1200
+  },
+  "crop": {
+   "x": 72,
+   "y": 72,
+   "width": 1660,
+   "height": 1056
+  },
+  "preview": {
+   "file": "met-53597.jpg",
+   "width": 1200,
+   "height": 763,
+   "sha256": "9099b15c339228254525b334e2958ca9ede60de49d3096b9698936c4f785b4f2"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 559,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-40410",
+  "objectId": 40410,
+  "title": "Rubbing of Han Dynasty Tile",
+  "artist": null,
+  "culture": "China",
+  "date": "20th century",
+  "medium": "Ink on paper",
+  "creditLine": "Gift of General Russell E. Randall, 1946",
+  "accessionNumber": "46.82.2",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/40410",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/46_82_2.JPG",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 736,
+   "height": 192
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 736,
+   "height": 192
+  },
+  "preview": {
+   "file": "met-40410.jpg",
+   "width": 736,
+   "height": 192,
+   "sha256": "18d971e54b0fc7b8e93750fd635460a4fbef057c33d0edce901ec2fc6fccfc38"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 102,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-62500",
+  "objectId": 62500,
+  "title": "Rubbing of a Defiling Army",
+  "artist": null,
+  "culture": "Cambodia",
+  "date": "20th century",
+  "medium": "Ink on paper",
+  "creditLine": "Gift of Mr. Jean Laur, Curator of Angkor, 1959",
+  "accessionNumber": "59.17.8",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/62500",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/59_17_8.JPG",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 900,
+   "height": 466
+  },
+  "crop": {
+   "x": 0,
+   "y": 0,
+   "width": 900,
+   "height": 466
+  },
+  "preview": {
+   "file": "met-62500.jpg",
+   "width": 900,
+   "height": 466,
+   "sha256": "f6946cf720a791b4b9b02c7930e50aec6781409ffc451a69b26c3b0ec17c9a95"
+  },
+  "uses": [
+   {
+    "master": "pcm-yaji",
+    "use": "封面九宮格圖版",
+    "placedMm": [
+     48,
+     48
+    ],
+    "effectivePpiFromOriginal": 247,
+    "printReady": false
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-39654",
+  "objectId": 39654,
+  "title": "Garden of the Inept Administrator",
+  "artist": "Wen Zhengming",
+  "culture": "China",
+  "date": "1551",
+  "medium": "Album of eight leaves; ink on paper",
+  "creditLine": "Gift of Douglas Dillon, 1979",
+  "accessionNumber": "1979.458.1a–ii",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/39654",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP235628_CRD.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2986,
+   "height": 2843
+  },
+  "crop": {
+   "x": 194,
+   "y": 156,
+   "width": 2583,
+   "height": 2488
+  },
+  "preview": {
+   "file": "met-39654.jpg",
+   "width": 1600,
+   "height": 1541,
+   "sha256": "3f68165509deeb945ef034494551dd79153f31187d1915599bdb5bc7deed9269"
+  },
+  "uses": [
+   {
+    "master": "pcm-shuyuan",
+    "use": "封面園林圖版",
+    "placedMm": [
+     142,
+     137
+    ],
+    "effectivePpiFromOriginal": 461,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-348799",
+  "objectId": 348799,
+  "title": "The Pantheon exterior (Veduta del Pantheon d'Agrippa oggi Chiesa di S. Maria ad Martyres)",
+  "artist": "Giovanni Battista Piranesi",
+  "culture": null,
+  "date": "1720–78",
+  "medium": "etching",
+  "creditLine": "Bequest of Miriam Sutro Price, 1957",
+  "accessionNumber": "57.552",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/348799",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP828229.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 3802,
+   "height": 2725
+  },
+  "crop": {
+   "x": 380,
+   "y": 109,
+   "width": 2662,
+   "height": 2235
+  },
+  "preview": {
+   "file": "met-348799.jpg",
+   "width": 1800,
+   "height": 1511,
+   "sha256": "bc7d2cc5ea35fbe43b8b0d45fb44f475b2c583f6a18af927f80782f2bc072000"
+  },
+  "uses": [
+   {
+    "master": "pcm-zhidao",
+    "use": "封面下方建築版畫",
+    "placedMm": [
+     173,
+     150
+    ],
+    "effectivePpiFromOriginal": 378,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-423841",
+  "objectId": 423841,
+  "title": "Justice, from the Cardinal Virtues",
+  "artist": "Nicolaes de Bruyn",
+  "culture": null,
+  "date": "1648–56",
+  "medium": "Engraving",
+  "creditLine": "The Elisha Whittelsey Collection, The Elisha Whittelsey Fund, 1951",
+  "accessionNumber": "51.501.447(4)",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/423841",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP837136.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 2511,
+   "height": 3210
+  },
+  "crop": {
+   "x": 75,
+   "y": 64,
+   "width": 2348,
+   "height": 2905
+  },
+  "preview": {
+   "file": "met-423841.jpg",
+   "width": 1132,
+   "height": 1400,
+   "sha256": "4dbe868ea0e2a0fe6229171cc5f7f972fd9147ea260b5b75b0b48e806ac67e0f"
+  },
+  "uses": [
+   {
+    "master": "pcm-hengce",
+    "use": "封面右側寓意版畫",
+    "placedMm": [
+     88,
+     111
+    ],
+    "effectivePpiFromOriginal": 665,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ },
+ {
+  "id": "met-716834",
+  "objectId": 716834,
+  "title": "The School of Athens, after the fresco by Raphael in the Stanza della Segnatura",
+  "artist": "Giovanni Volpato",
+  "culture": null,
+  "date": "ca. 1781",
+  "medium": "Engraving and etching",
+  "creditLine": "Gift of Lucy Chauncey, in memory of her father, Henry Chauncey, 1935",
+  "accessionNumber": "35.85.45",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/716834",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP-42510-001.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 4000,
+   "height": 3042
+  },
+  "crop": {
+   "x": 80,
+   "y": 61,
+   "width": 3860,
+   "height": 2692
+  },
+  "preview": {
+   "file": "met-716834.jpg",
+   "width": 2000,
+   "height": 1395,
+   "sha256": "86d740ff4784c08ada6983ca26c9181132b18e552d9bd720dfda3b3d715604ef"
+  },
+  "uses": [
+   {
+    "master": "pcm-tongdao",
+    "use": "封面拱形版畫",
+    "placedMm": [
+     146,
+     102
+    ],
+    "effectivePpiFromOriginal": 670,
+    "printReady": true
+   },
+   {
+    "master": "pcm-tongdao",
+    "use": "封底細部橫條（放大 210%）",
+    "placedMm": [
+     307,
+     214
+    ],
+    "effectivePpiFromOriginal": 319,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
+ }
+]

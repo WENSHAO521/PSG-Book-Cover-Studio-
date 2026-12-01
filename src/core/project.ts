@@ -4,7 +4,8 @@ import { SPINE_RANGE } from './geometry';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
-import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import { resolveStoredTemplate } from '../template/masters/compat';
+import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
@@ -332,7 +333,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   if (volumes.length === 0) volumes.push(createVolume());
   const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;
   const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
-  const template = TEMPLATES.some((x) => x.id === st.template) ? String(st.template) : DEFAULT_TEMPLATE;
+  const { template } = resolveStoredTemplate(st.template);
   const fb = templateDef(template).palette;
   const volumeMark = VOLUME_MARKS.some((v) => v.id === st.volumeMark) ? (st.volumeMark as VolumeMarkId) : DEFAULT_VOLUME_MARK;
   const wmRaw = isObj(st.wm) ? st.wm : {};

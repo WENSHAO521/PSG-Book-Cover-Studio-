@@ -1,0 +1,88 @@
+import type { ReactNode } from 'react';
+
+/** 封面母版樣張用的書稿文字（Cover-04 會改由正式書稿資料提供）。 */
+export interface CoverText {
+  title: string;
+  subtitle: string;
+  titleEn: string;
+  authors: string[];
+  role: string;
+  series: string;
+  publisher: string;
+  publisherEn: string;
+  abstract: string[];
+  bios: { name: string; bio: string }[];
+  quote: string;
+  isbn: string;
+  /** 帶連字號的書號，印在條碼上方 */
+  isbnLabel: string;
+  price: string;
+  /** 年代時間軸等可選欄位 */
+  years: string[];
+}
+
+export type Part = 'flapped' | 'paperback' | 'case' | 'jacket';
+
+/** 展開面幾何（毫米）。x 由後勒口左裁切線起算，不含出血。 */
+export interface Geo {
+  W: number;
+  H: number;
+  S: number;
+  F: number;
+  /** 出血；精裝書殼為包邊寬 */
+  b: number;
+  total: number;
+  x: { bf: number; back: number; spine: number; front: number; ff: number };
+  part: Part;
+  /** 精裝書殼的書槽寬（只在 case 有值） */
+  hinge?: number;
+}
+
+export interface Pal {
+  paper: string;
+  ink: string;
+  accent: string;
+  /** 次要色（第二色域、細線） */
+  mute: string;
+}
+
+export interface Ctx {
+  g: Geo;
+  t: CoverText;
+  p: Pal;
+  /** 關閉圖像與裝飾，只留結構 */
+  noArt: boolean;
+  /** 冊次（0 起算）與總冊數 */
+  vol: number;
+  vols: number;
+  /** 圖像 id 前綴，避免同頁多份樣張的 SVG id 衝突 */
+  uid: string;
+}
+
+export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
+
+export interface MasterDef {
+  id: string;
+  no: number;
+  zh: string;
+  en: string;
+  series: SeriesId;
+  pal: Pal;
+  /** 參考案例編號（docs/cover-masters/references/cases.md） */
+  refs: string[];
+  /** 使用的館藏作品 id */
+  art?: string[];
+  /** 結構層（色域、框線、網格）：無裝飾模式下保留 */
+  base?(c: Ctx): ReactNode;
+  /** 圖像與裝飾層：無裝飾模式下隱藏 */
+  deco?(c: Ctx): ReactNode;
+  /** HTML 結構層（展開面座標，毫米，原點在左上裁切線）：無裝飾模式下保留 */
+  htmlBase?(c: Ctx): ReactNode;
+  /** HTML 裝飾層：無裝飾模式下隱藏 */
+  htmlDeco?(c: Ctx): ReactNode;
+  front(c: Ctx): ReactNode;
+  back?(c: Ctx): ReactNode;
+  spine?(c: Ctx): ReactNode;
+  flapF?(c: Ctx): ReactNode;
+  flapB?(c: Ctx): ReactNode;
+}
