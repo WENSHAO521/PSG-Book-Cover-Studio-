@@ -18,12 +18,9 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, isMasterId, masterBase, masterBodyWeight, masterClasses, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
+import { ENGLISH_MASTERS, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead, genericOpening } from './chapterStyle';
-import { editorialBodyProfile } from './masters/bodyProfiles';
-import { isUniversalMaster } from './masters/universalR2';
 import { isRedesigned } from './design';
-import { editorialDesignClass, editorialComponentClass, editorialComponentVars, editorialTocClass, editorialTocVars } from './masters/editorialDesigns';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 
@@ -171,16 +168,12 @@ export function verticalGrid(layout: InteriorLayout, size: PageSize) {
 
 /** 整本書共用的 CSS 變數（放在 .ip-book 上）。 */
 export function bookVars(layout: InteriorLayout, size: PageSize): Record<string, string> {
-  const v3 = isRedesigned(layout.template);
-  const profile = v3 ? undefined : editorialBodyProfile(layout);
   const grid = marginGrid(layout, size);
   const aside = caseGrid(layout, size);
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const upright = verticalGrid(layout,size);
   return {
-    ...(v3 ? {} : editorialComponentVars(layout)),
-    ...(v3 ? {} : editorialTocVars(layout)),
     ...(upright?.ok ? { '--vertical-grid-step': `${upright.grid.baselineStepMm}mm`, '--vertical-flow-gap': `${upright.grid.gutterMm}mm`, '--vertical-flow-tracks': `repeat(${layout.columns},minmax(0,1fr))` } : {}),
     ...(modular?.ok ? { '--module-tracks': 'repeat(12,minmax(0,1fr))', '--module-first': '1 / span 8', '--module-second': '9 / span 4', '--module-gap': `${modular.grid.gutterMm}mm`, '--module-rule': `${modular.grid.body[0]!.width + modular.grid.gutterMm / 2}mm` } : {}),
     ...(asym?.ok ? { '--asym-first': `${asym.grid.body[0]!.width}mm`, '--asym-second': `${asym.grid.body[1]!.width}mm`, '--asym-rule': `${asym.grid.body[0]!.width + asym.grid.gutterMm / 2}mm` } : {}),
@@ -197,18 +190,6 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     ...(isMasterId(layout.template) ? {
       '--body-weight': String(masterBodyWeight(layout)),
       '--col-gap': `${masterColumnGap(layout)}mm`,
-    } : {}),
-    ...(profile ? {
-      '--ed-indent': `${profile.indent}em`,
-      '--ed-paragraph-gap': String(profile.paragraphGap),
-      '--ed-section-before': String(profile.sectionBefore),
-      '--ed-section-after': String(profile.sectionAfter),
-      '--ed-heading-align': profile.headingAlign,
-      '--ed-quote-inset': `${profile.quoteInset}em`,
-      '--ed-quote-rule': profile.quoteStyle === 'edge' ? '0.4pt solid currentColor' : 'none',
-      '--ed-note-size': `${profile.noteSize}%`,
-      '--ed-note-rule': `${profile.noteRuleWidth}%`,
-      '--ed-head-rule': profile.runningHead === 'rule' ? 'var(--hair) solid currentColor' : 'none',
     } : {}),
     '--f-body': cssStack(bodyFontStack(layout), layout.bodyFont === 'sans' ? 'sans-serif' : 'serif'),
     '--f-head': cssStack(fontStack(layout.headFont, layout), layout.headFont === 'sans' ? 'sans-serif' : 'serif'),
@@ -259,8 +240,8 @@ const mechanicsClass = (layout: InteriorLayout) =>
 const v3BookClass = (layout: InteriorLayout) =>
   `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
-export const bookClass = (layout: InteriorLayout) => isRedesigned(layout.template) ? v3BookClass(layout) :
-  `ip-book ${layout.template==='psg-wenheng'?'wenheng-42 ':''}${isUniversalMaster(layout.template)&&!isVertical(layout)?'psg-universal-master ':''}${layout.chapterOpening==='inline'&&!isVertical(layout)?'chapter-inline ':''}${CATALOG.find(c=>c.id===layout.template)?.series ? 'title-series-'+CATALOG.find(c=>c.id===layout.template)!.series : ''} ${editorialTocClass(layout)} ${editorialComponentClass(layout)} ${editorialDesignClass(layout)}${editorialBodyProfile(layout) ? ' psg-editorial-body' : ''}${isMasterId(layout.template) ? ` tpl-${masterBase(layout.template, isVertical(layout))}${usesMasterOpening(layout) ? ` ${masterClasses(layout.template)}` : genericOpening(layout) ? ` ${masterClasses(layout.template).split(' ').filter((k) => !k.startsWith('mk-')).join(' ')} has-cs` : ''}` : ''} tpl-${layout.template} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}`;
+/** 48 款都是 3.0 母版；舊模板 ID 在讀檔時已換成新母版（resolveTemplateId）。 */
+export const bookClass = (layout: InteriorLayout) => v3BookClass(layout);
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 

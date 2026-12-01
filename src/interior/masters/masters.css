@@ -1,5 +1,4 @@
 @import "./universalR2.css";
-@import "./wenheng42.css";
 
 /*
  * PSG 編輯母版（組版引擎）：章首構圖、裝飾層、書眉與標題語氣。
@@ -8,9 +7,7 @@
  */
 
 /* ---------- 章首頁：裝飾層 ---------- */
-.psg .has-deco > .ip-rh, .psg .has-deco > .ip-folio { display: none; }
 .psg-deco { position: absolute; inset: 0; pointer-events: none; }
-.psg .has-deco > .ip-body { z-index: 1; }
 .psg-art { position: absolute; overflow: hidden; opacity: var(--art-opacity, 1); }
 .psg-art > svg { width: 100% !important; height: 100% !important; display: block; }
 /* 切口一側：右頁在右、左頁在左；不對稱的插畫在右頁鏡像 */
@@ -39,67 +36,13 @@
 .psg-disc { position: absolute; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 38% 35%, #f3e6c4, #dcc28a 70%, #cfb276); opacity: 0.85; }
 
 /* ---------- 章首頁：章號與章名 ---------- */
-.ip-book.psg .has-deco .ip-chead.kind-body {
-  position: absolute; top: calc(var(--ph) * var(--c-top) - var(--mt)); margin: 0; padding: 0;
-  text-align: var(--c-align); border: 0; background: none; box-shadow: none;
-}
-.ip-book.psg .is-recto.has-deco .ip-chead.kind-body { left: calc(var(--pw) * var(--c-in) - var(--mi)); right: calc(var(--pw) * var(--c-out) - var(--mo)); }
-.ip-book.psg .is-verso.has-deco .ip-chead.kind-body { left: calc(var(--pw) * var(--c-out) - var(--mo)); right: calc(var(--pw) * var(--c-in) - var(--mi)); }
-.ip-book.psg .has-deco .ip-chead::before, .ip-book.psg .has-deco .ip-chead::after,
-.ip-book.psg .has-deco .ip-cnum::before, .ip-book.psg .has-deco .ip-cnum::after,
-.ip-book.psg .has-deco .ip-ctitle::before, .ip-book.psg .has-deco .ip-ctitle::after { content: none; display: none; }
-.ip-book.psg .has-deco .ip-cnum {
-  display: block; width: auto; height: auto; min-width: 0; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--accent);
-  position: static; transform: none; text-align: inherit;
-  font: 500 var(--c-label, 10pt)/1.3 var(--f-head); letter-spacing: 0.5em; writing-mode: horizontal-tb;
-}
-.ip-book.psg .has-deco .ip-cnum-t { display: inline; position: static; width: auto; height: auto; border: 0; background: none; padding: 0; margin: 0; writing-mode: horizontal-tb; font: inherit; color: inherit; letter-spacing: inherit; }
-.ip-book.psg .has-deco .ip-cnum-n { display: none; }
-.ip-book.psg .has-deco .ip-ctitle {
-  margin: 6mm 0 0; padding: 0; border: 0; background: none; color: var(--ink);
-  font: 700 var(--c-title, 22pt)/1.4 var(--f-head); letter-spacing: 0.08em; text-align: inherit; text-wrap: balance;
-}
-.ip-book.psg .has-deco .ip-corn { display: none; }
-.ip-book.psg.hf-kai .has-deco .ip-ctitle { font-weight: 400; letter-spacing: 0.2em; }
-.ip-book.psg.hf-serif-light .has-deco .ip-ctitle { font-weight: 500; letter-spacing: 0.22em; }
-.ip-book.psg.mk-torii .has-deco .ip-chead.kind-body { padding-left: 7mm; border-left: 1.2pt solid var(--accent); }
-.ip-book.psg.mk-corner .has-deco .ip-chead.kind-body { padding-left: 2em; }
 /* 深色章首頁：文字反白 */
-.ip-book.psg.mk-dark-page .has-deco .ip-ctitle { color: #fff; font-weight: 300; }
-.ip-book.psg.mk-dark-page .has-deco .ip-cnum { color: #8fb3e0; }
-.ip-book.psg.tpl-psg-dunhuang .has-deco .ip-cnum { color: #e0c48a; }
-.ip-book.psg.tpl-psg-dunhuang .has-deco .ip-ctitle { color: #f3e7cf; font-weight: 500; }
 /* 西文章首：斜體 Chapter、襯線章名 */
-.ip-book.psg.tn-latin .has-deco .ip-cnum { font: italic 400 var(--c-label)/1 'QJ Latin Serif', var(--f-head); letter-spacing: 0.02em; }
-.ip-book.psg.tn-latin .has-deco .ip-ctitle { font: 400 var(--c-title)/1.25 'QJ Latin Serif', var(--f-head); letter-spacing: 0; }
 /* 各母版細部 */
-.ip-book.psg.tpl-psg-jingwei .has-deco .ip-ctitle { font: 700 var(--c-title)/1.35 var(--f-sans); letter-spacing: 0.02em; }
-.ip-book.psg.tpl-psg-jingwei .has-deco .ip-cnum { font: 500 var(--c-label)/1 'QJ Latin Sans', var(--f-sans); letter-spacing: 0.25em; padding-top: 3mm; border-top: 0.6pt solid var(--ink); width: max-content; min-width: 30mm; }
-.ip-book.psg.tpl-psg-qingxu .has-deco .ip-ctitle { font-weight: 500; letter-spacing: 0.22em; }
-.ip-book.psg.tpl-psg-ink-landscape .has-deco .ip-ctitle { font: 400 var(--c-title)/1.3 var(--f-kai); letter-spacing: 0.25em; }
-.ip-book.psg.tpl-psg-cosmic .has-deco .ip-cnum { font: 500 var(--c-label)/1 'IBM Plex Mono', monospace; letter-spacing: 0.3em; }
-.ip-book.psg.tpl-psg-creative-arts .has-deco .ip-ctitle { font: 900 var(--c-title)/1.15 var(--f-sans); letter-spacing: 0; }
-.ip-book.psg.tpl-psg-urban .has-deco .ip-cnum { color: var(--accent2); font-family: var(--f-sans); }
 
 /* ---------- 書眉、頁碼、標題語氣（全書） ---------- */
-.ip-book.psg .ip-rh { border-bottom: 0.3pt solid var(--ink); }
-.ip-book.psg.rhs-quiet .ip-rh { border-bottom-color: transparent; color: #555; letter-spacing: 0.3em; }
-.ip-book.psg.rhs-grid .ip-rh { border-bottom-color: transparent; font-family: var(--f-sans); letter-spacing: 0.12em; }
-.ip-book.psg.rhs-grid .ip-rh-t::before { content: ''; display: inline-block; width: 2.2mm; height: 2.2mm; margin-right: 2mm; background: var(--accent); vertical-align: -0.1em; }
-.ip-book.psg.tn-latin .ip-rh { font-variant: small-caps; letter-spacing: 0.14em; }
-.ip-book.psg .ip-folio { font-family: 'QJ Latin Serif', var(--f-body); letter-spacing: 0.05em; }
-.ip-book.psg.rhs-grid .ip-folio { font-family: 'QJ Latin Sans', var(--f-sans); font-weight: 600; }
-.ip-book.psg.tn-left-heads .ip-h2 { text-align: left; }
-.ip-book.psg.tn-center-heads .ip-h2, .ip-book.psg.tn-center-heads .ip-h3 { text-align: center; }
-.ip-book.psg .ip-h2 .ip-hn { color: var(--accent); }
-.ip-book.psg.tn-latin .ip-h2 { font-family: 'QJ Latin Serif', var(--f-head); font-weight: 600; }
-.ip-book.psg.tn-tight .ip-notes { font-size: 0.74em; }
 
 /* 標題字級（masters/index.ts 的 HEAD_TYPE；章號、章名字號可在版式設定裡改）。放最後，蓋過上面各母版的字體寫法 */
-.ip-book.psg .has-deco .ip-chead .ip-cnum { font-size: var(--c-label); }
-.ip-book.psg .has-deco .ip-chead .ip-ctitle { font-size: var(--c-title); font-weight: var(--c-weight); letter-spacing: var(--c-track); }
-.ip-book.psg .ip-frame .ip-h2 { font-size: var(--h2); }
-.ip-book.psg .ip-frame .ip-h3 { font-size: var(--h3); }
 
 /* R2 original CSS artwork. Only trusted fixed markup, no manuscript pseudo-data.
  * All shapes stay within the existing art slot and inherit custom opacity/scale. */
@@ -140,52 +83,6 @@
 /* R7.2 — Modern editorial openings. Deliberately keep the author’s
  * title sizes and tracking. All compositions use the existing trim-aware
  * slots, physical page parity and original content. No mock data graphics. */
-.ip-book.psg.tpl-psg-jingwei .has-deco .psg-num {
-  font-family: 'QJ Latin Sans', var(--f-sans);
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-.ip-book.psg.tpl-psg-jingwei .has-deco .psg-foot {
-  background: transparent;
-  border-block-start: 1pt solid var(--ink);
-  background-image: linear-gradient(90deg, var(--ink) 0 66.666%, transparent 66.666%);
-  background-size: 100% 2.5mm;
-  background-repeat: no-repeat;
-}
-.ip-book.psg.tpl-psg-lixing .has-deco .ip-cnum { color: var(--ink); font-weight: 400; }
-.ip-book.psg.tpl-psg-lixing .has-deco .ip-ctitle { font-family: var(--f-body); line-height: 1.55; }
-.ip-book.psg.tpl-psg-shuju .has-deco .psg-band {
-  background: var(--accent);
-  background-image: repeating-linear-gradient(0deg, transparent 0 11mm, rgba(255,255,255,.24) 11mm 11.2mm);
-}
-.ip-book.psg.tpl-psg-shuju .has-deco .psg-band-no {
-  font-size: 20pt; font-weight: 600; font-variant-numeric: tabular-nums;
-  background: var(--accent); padding-block: 2mm;
-}
-.ip-book.psg.tpl-psg-shuju .has-deco .ip-cnum {
-  border-block-start: .75pt solid var(--accent); padding-block-start: 3mm;
-}
-.ip-book.psg.tpl-psg-guancha .has-deco .ip-cnum {
-  border-inline-start: 1.5pt solid var(--accent); padding-inline-start: 3mm;
-}
-.ip-book.psg.tpl-psg-guancha .has-deco .ip-ctitle { line-height: 1.5; }
-.ip-book.psg.tpl-psg-lunzheng .has-deco .psg-split {
-  background-image: linear-gradient(180deg, transparent 0 78%, rgba(255,255,255,.14) 78% 78.2%, transparent 78.2%);
-}
-.ip-book.psg.tpl-psg-lunzheng .has-deco .ip-cnum {
-  color: var(--ink); border-block-end: .5pt solid var(--accent); padding-block-end: 3mm;
-}
-.ip-book.psg.tpl-psg-lunzheng .has-deco .ip-ctitle { font-family: var(--f-body); line-height: 1.5; }
-.ip-book.psg.tpl-psg-celue .has-deco .ip-cnum {
-  border: .6pt solid var(--accent); padding: 2mm 3mm; width: fit-content; max-width: 100%;
-}
-.ip-book.psg.tpl-psg-pinggu .has-deco .ip-cnum {
-  font-variant-numeric: tabular-nums; border-block-end: .75pt solid var(--accent); padding-block-end: 2mm;
-}
-.ip-book.psg.tpl-psg-moxing .has-deco .ip-cnum {
-  font-family: 'IBM Plex Mono', monospace; font-variant-numeric: tabular-nums;
-}
-.ip-book.psg.tpl-psg-moxing .has-deco .ip-ctitle { line-height: 1.3; }
 
 /* Refine three existing abstract artworks in the original art slots:
  * observation = concentric lens, strategy = modular planes,
@@ -208,96 +105,16 @@
 /* R7.3 — Humanities: each master uses a different editorial relationship
  * between title, illustration and white space. No manuscript text is added;
  * title size/weight/tracking remain controlled by the user's variables. */
-.ip-book.psg.tpl-psg-qingxu .has-deco .ip-chead.kind-body {
-  padding-inline-start: 0;
-  padding-left: 0;
-}
-.ip-book.psg.tpl-psg-qingxu .has-deco .ip-cnum {
-  color: var(--accent); width: fit-content; border-block-start: .35pt solid currentColor;
-  padding-block-start: 2mm; letter-spacing: .35em;
-}
-.ip-book.psg.tpl-psg-qingxu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.6; }
-
-
-.ip-book.psg.tpl-psg-yaji .has-deco .ip-chead.kind-body { padding-left: 0; }
-.ip-book.psg.tpl-psg-yaji .has-deco .ip-cnum {
-  font-family: var(--f-kai); color: var(--ink); border-inline-start: .5pt solid currentColor;
-  padding-inline-start: 2.5mm; letter-spacing: .2em;
-}
-.ip-book.psg.tpl-psg-yaji .has-deco .ip-ctitle { margin-block-start: 5mm; line-height: 1.7; }
-
-.ip-book.psg.tpl-psg-cangshu .has-deco .ip-cnum {
-  border-block: .45pt solid currentColor; padding-block: 2mm;
-  width: fit-content; max-width: 100%; padding-inline: 3mm;
-}
-.ip-book.psg.tpl-psg-cangshu .has-deco .ip-ctitle { margin-block-start: 8mm; line-height: 1.4; }
-.ip-book.psg.tpl-psg-cangshu .ip-rh { border-block-end: .8pt double var(--ink); }
-
-.ip-book.psg.tpl-psg-fengwu .has-deco .ip-cnum {
-  color: var(--accent); border-block-end: .65pt solid currentColor; padding-block-end: 2mm;
-}
-.ip-book.psg.tpl-psg-fengwu .has-deco .ip-ctitle { margin-block-start: 4mm; line-height: 1.35; }
-.ip-book.psg.tpl-psg-fengwu .ip-plate-record dt { font-weight: 600; }
-
-.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-chead.kind-body { padding-left: 0; }
-.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-cnum {
-  font-family: var(--f-sans); font-weight: 400; letter-spacing: .15em;
-}
-.ip-book.psg.tpl-psg-boya-humanities .has-deco .ip-ctitle { margin-block-start: 7mm; line-height: 1.45; }
-
-.ip-book.psg.tpl-psg-shiyi .has-deco .ip-chead.kind-body { text-align: center; }
-.ip-book.psg.tpl-psg-shiyi .has-deco .ip-cnum {
-  color: var(--ink); font-family: var(--f-kai); font-weight: 400; letter-spacing: .8em;
-}
-.ip-book.psg.tpl-psg-shiyi .has-deco .ip-ctitle { margin-block-start: 14mm; line-height: 1.8; }
-
-.ip-book.psg.tpl-psg-shilun .has-deco .ip-cnum {
-  color: var(--accent); border: .5pt solid currentColor; padding: 1.5mm 2.5mm;
-  width: fit-content; max-width: 100%;
-}
-.ip-book.psg.tpl-psg-shilun .has-deco .ip-ctitle { margin-block-start: 5mm; line-height: 1.4; }
 
 /* Humanistic textual hierarchy remains legible without decorative art or
  * color. Limit these rules to horizontal masters; no change to note IDs. */
-.ip-book.psg:not(.is-vertical).tpl-psg-modian .ip-box-historical-source,
-.ip-book.psg:not(.is-vertical).tpl-psg-yaji .ip-box-historical-source { font-family: var(--f-kai); }
-.ip-book.psg:not(.is-vertical).tpl-psg-cangshu .ip-structured-edition-record th { border-block-end: .7pt double currentColor; }
-.ip-book.psg:not(.is-vertical).tpl-psg-shilun .ip-structured-timeline tbody tr + tr { border-block-start: .35pt solid currentColor; }
 
 /* R7.4 — International monographs. Preserve the original opening art,
  * author-controlled type sizes, and real source text. No faux citations. */
-.ip-book.psg.tpl-psg-collegiate .has-deco .ip-cnum { font-style: italic; border-block-end: .35pt solid currentColor; padding-block-end: 2mm; width: fit-content; max-width: 100%; }
-.ip-book.psg.tpl-psg-collegiate .has-deco .ip-ctitle { line-height: 1.3; margin-block-start: 6mm; }
-.ip-book.psg.tpl-psg-english-humanities .has-deco .ip-cnum { font-style: italic; color: var(--accent); }
-.ip-book.psg.tpl-psg-english-humanities .has-deco .ip-ctitle { line-height: 1.48; margin-block-start: 10mm; }
-.ip-book.psg.tpl-psg-english-theory .has-deco .ip-cnum { font-style: normal; color: var(--ink); }
-.ip-book.psg.tpl-psg-english-theory .has-deco .ip-ctitle { line-height: 1.25; margin-block-start: 4mm; }
-.ip-book.psg.tpl-psg-modern-academic .has-deco .ip-cnum { font-family: var(--f-sans); font-style: normal; border-block-start: .75pt solid currentColor; padding-block-start: 2mm; }
-.ip-book.psg.tpl-psg-modern-academic .has-deco .ip-ctitle { font-family: var(--f-sans); line-height: 1.35; margin-block-start: 5mm; }
-.ip-book.psg.tpl-psg-comparative .has-deco .ip-cnum { font-style: normal; border-inline-start: .8pt solid currentColor; padding-inline-start: 2mm; }
-.ip-book.psg.tpl-psg-comparative .has-deco .ip-ctitle { line-height: 1.4; margin-block-start: 7mm; }
-.ip-book.psg.tpl-psg-global-studies .has-deco .ip-cnum { font-family: var(--f-sans); font-variant-numeric: tabular-nums; border-block-end: .6pt solid currentColor; padding-block-end: 2mm; }
-.ip-book.psg.tpl-psg-global-studies .has-deco .ip-ctitle { line-height: 1.38; margin-block-start: 3mm; }
-.ip-book.psg.tpl-psg-interdisciplinary .has-deco .ip-cnum { font-family: var(--f-sans); border-inline-start: 1pt solid currentColor; padding-inline-start: 2.5mm; }
-.ip-book.psg.tpl-psg-interdisciplinary .has-deco .ip-ctitle { line-height: 1.42; margin-block-start: 5mm; }
-.ip-book.psg.tpl-psg-international .has-deco .ip-cnum { font-style: normal; border-block: .35pt solid currentColor; padding-block: 1.5mm; width: fit-content; max-width: 100%; }
-.ip-book.psg.tpl-psg-international .has-deco .ip-ctitle { line-height: 1.32; margin-block-start: 4mm; }
 
 /* Ordinary quotation blocks: distinct readable profiles even without art,
  * using the same measurement stylesheet. Body font includes CJK fallback.
  * Avoid narrow double-column indents and keep the author’s wording intact. */
-.ip-book.psg:not(.is-vertical):is(.tpl-psg-collegiate,.tpl-psg-english-humanities,.tpl-psg-english-theory,.tpl-psg-modern-academic,.tpl-psg-comparative,.tpl-psg-global-studies,.tpl-psg-interdisciplinary,.tpl-psg-international) .ip-quote {
-  font-family: var(--f-body); text-indent: 0; background: transparent;
-  border: 0; padding: 0; color: var(--ink);
-}
-.ip-book.psg:not(.is-vertical).tpl-psg-collegiate .ip-quote { margin-inline: 1.6em; font-size: .96em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-english-humanities .ip-quote { margin-inline: 2em 1em; font-size: .98em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-english-theory .ip-quote { margin-inline: 1.25em; font-size: .94em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-modern-academic .ip-quote { margin-inline: .5em 1em; padding-inline-start: .75em; border-inline-start: .6pt solid currentColor; font-size: .95em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-comparative .ip-quote { margin-inline: .6em; padding-block: .25em; border-block: .35pt solid currentColor; font-size: .96em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-global-studies .ip-quote { margin-inline: 0 1em; padding-inline-start: 1em; border-inline-start: .85pt solid currentColor; font-size: .97em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-interdisciplinary .ip-quote { margin-inline: .5em; padding-inline-start: .5em; border-inline-start: .35pt solid currentColor; font-size: .98em; }
-.ip-book.psg:not(.is-vertical).tpl-psg-international .ip-quote { margin-inline: .8em; font-size: .93em; }
 
 /* R7 pure typographic opening system. Lower-page marks are part of the
  * composition, never an artwork slot. They use the actual book margins and
@@ -346,7 +163,6 @@
 .type-workbook > i:last-child { flex:1; height:45%; background:var(--accent); }
 .is-recto .type-workbook { right:calc(var(--pw) * var(--c-out)); }
 .is-verso .type-workbook { left:calc(var(--pw) * var(--c-out)); }
-
 
 /* Universal R2 — A01–A06 only. Port the proof shapes into normalized art slots.
    The engine retains all title, body, TOC, folio and chapter numbering content. */

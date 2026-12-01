@@ -8,7 +8,7 @@ for (const revision of [2] as const) {
       const { Measurer, bookClass, bookLang, bookVars, loadFonts, paginateChapter, prepareChapter } =
         (await import(engineURL)) as typeof import('../src/interior/engine');
       const { composeVolume, pageHTML } = (await import(composeURL)) as typeof import('../src/interior/compose');
-      const { CATALOG, SPECS, masterBase } = (await import(mastersURL)) as typeof import('../src/interior/masters');
+      const { CATALOG, SPECS } = (await import(mastersURL)) as typeof import('../src/interior/masters');
       const { createProject } = (await import(projectURL)) as typeof import('../src/core/project');
       const { createChapter, defaultInterior, layoutFor } =
         (await import(interiorURL)) as typeof import('../src/core/interior');
@@ -77,15 +77,12 @@ for (const revision of [2] as const) {
           const probe = measurer.frames[0]!;
           measurer.append(probe, '<p class="ip-p">同一段落。</p><p class="ip-p">相鄰段落。</p><h3 class="ip-h ip-h2">節標題</h3>');
           const proseStyle = getComputedStyle(probe.children[1]!);
-          const design = book.classList.contains('psg-design-r2');
-          const renderedDesign = [...book.classList].filter(c => c.startsWith('ed-')).join('|');
           const headingStyle = getComputedStyle(probe.children[2]!);
           // The old fingerprint only described spacing; two different visual styles can share spacing.
           // Keep the original geometry metrics and add real monochrome typographic/edge treatments.
           const fingerprint = [proseStyle.textIndent, proseStyle.marginBlockStart, headingStyle.marginBlockStart, headingStyle.marginBlockEnd, headingStyle.textAlign, proseStyle.fontFamily, proseStyle.lineHeight, headingStyle.fontFamily, headingStyle.fontSize, headingStyle.fontWeight, headingStyle.letterSpacing, headingStyle.borderInlineStartWidth, headingStyle.borderBlockEndWidth, headingStyle.paddingInlineStart].join('|');
           rows.push({
-            id, name, no, fingerprint, design, renderedDesign, editorial: book.classList.contains('psg-editorial-body'), v3: book.classList.contains('psg-v3'), gridSpec: spec.cols, columns: first.frames.length,
-            base: masterBase(id, false), verticalBase: masterBase(id, true),
+            id, name, no, fingerprint, v3: book.classList.contains('psg-v3'), gridSpec: spec.cols, columns: first.frames.length,
             specFont: spec.body.font, bodyFont: layout.bodyFont, lineHeight: style.lineHeight,
             width: bodyBox.clientWidth, height: bodyBox.clientHeight,
             bodyPages: body.length, overflowPages: body.filter((p) => p.overflow).length,
@@ -108,16 +105,13 @@ for (const revision of [2] as const) {
     expect(rows.filter((r) => r.name === '博雅').map((r) => r.id)).toEqual(['psg-boya-research', 'psg-boya-humanities']);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
-    // 3.0 母版不再掛舊的 editorial／design 樣式層，外觀由 template.css 負責
-    const v3 = rows.filter((r) => r.v3).length;
-    expect(rows.filter((r) => r.editorial)).toHaveLength(revision === 2 ? 48 - v3 : 0);
+    // 48 款都是 3.0 母版，外觀全由 template.css 負責
+    expect(rows.filter((r) => !r.v3).map((r) => r.id)).toEqual([]);
     if (revision === 2) {
       const duplicates = rows.filter((r,i)=>rows.some((other,j)=>j!==i&&other.fingerprint===r.fingerprint)).map(r=>r.id);
       expect(duplicates,'Computed geometry and monochrome typographic treatments must remain distinct').toEqual([]);
       expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
     }
-    expect(rows.filter(r => r.design)).toHaveLength(revision === 2 ? 48 - v3 : 0);
-    if (revision === 2) expect(rows.filter(r => !r.v3).every(r => r.renderedDesign.split('|').length === 7)).toBe(true);
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();
     await info.attach('editorial-v' + revision + '-normal-body.png', { body: screenshot, contentType: 'image/png' });
@@ -125,8 +119,6 @@ for (const revision of [2] as const) {
     console.log('Editorial body v' + revision + ' · ' + JSON.stringify({
       distinctComputedProseLayouts: new Set(rows.map((r) => r.fingerprint)).size,
       masters: rows.length,
-      legacyHorizontalBases: new Set(rows.map((r) => r.base)).size,
-      legacyVerticalBases: new Set(rows.map((r) => r.verticalBase)).size,
       sideOrAsideReducedToOne: grids.filter((r) => r.columns === 1).length,
       lightSerifCollapsed: rows.filter((r) => r.specFont === 'serif-light' && r.bodyFont === 'serif').length,
       overflowMasters: rows.filter((r) => r.overflowPages).map((r) => r.id),
