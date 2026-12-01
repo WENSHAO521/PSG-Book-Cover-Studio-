@@ -1,8 +1,10 @@
+import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import type { Book } from '../../core/types';
 import { designScale, geoFromSpec, sampleSpec } from '../engine/geometry';
-import { ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine } from './kit';
-import type { Ctx, CoverText, Geo, MasterDef, Part } from './types';
+import { EditCtx, FONT_STACKS, PanelCtx, ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine } from './kit';
+import type { ElemEdits } from '../engine/edits';
+import type { Ctx, CoverText, Geo, MasterDef, Pal, Part } from './types';
 
 /**
  * 樣張庫的展開面幾何：基準 170×240 mm、書脊 28 mm、勒口 80 mm，
@@ -12,8 +14,8 @@ export function geo(part: Part, W = 170, H = 240, S = 28, F = 80): Geo {
   return geoFromSpec(sampleSpec(part, W, H, S, F), part);
 }
 
-export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean; vol?: number; vols?: number; uid: string; book?: Book }): Ctx {
-  return { g, t, p: def.pal, noArt: !!o.noArt, vol: o.vol ?? 0, vols: o.vols ?? 1, uid: o.uid, ...(o.book ? { book: o.book } : {}) };
+export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean; vol?: number; vols?: number; uid: string; book?: Book; pal?: Pal; edits?: ElemEdits }): Ctx {
+  return { g, t, p: o.pal ?? def.pal, noArt: !!o.noArt, vol: o.vol ?? 0, vols: o.vols ?? 1, uid: o.uid, ...(o.book ? { book: o.book } : {}), ...(o.edits ? { edits: o.edits } : {}) };
 }
 
 /** 一張完整展開面：結構層、圖像層（SVG，毫米座標）＋五個版面的真實文字。 */
@@ -32,21 +34,26 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
  w > 0 ? (
       <div className="cm-panel" data-panel={key} data-w={w} data-left={edge(key, 'l')} data-right={edge(key, 'r')} data-hinge={g.hinge || undefined}
         style={{ left: x + b + 'mm', top: b + 'mm', width: w + 'mm', height: g.H + 'mm' }}>
-        {def.whole ? null : node}
+        {def.whole ? null : <PanelCtx.Provider value={key}>{node}</PanelCtx.Provider>}
       </div>
     ) : null;
   const name = `${String(def.no).padStart(2, '0')} ${def.zh}`;
+  // 簡體書稿換成 SC 字型優先（樣張庫與繁體書稿用預設的 TC 堆疊）
+  const sc = c.book?.style.script === 'sc';
+  const fonts = sc ? { '--cm-serif': FONT_STACKS.sc.serif, '--cm-sans': FONT_STACKS.sc.sans, '--cm-kai': FONT_STACKS.sc.kai } : {};
+  const edit = useMemo(() => (c.edits ? { t: c.t, edits: c.edits } : null), [c.edits, c.t]);
   return (
+    <EditCtx.Provider value={edit}>
     <ScaleCtx.Provider value={designScale(g)}>
-    <div className="cm-flat" data-master={def.id} style={{ width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : def.pal.paper, color: def.pal.ink }}>
+    <div className="cm-flat" data-master={def.id} data-script={c.book?.style.script} lang={c.book ? (sc ? 'zh-Hans' : 'zh-Hant') : undefined} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
-        {def.base?.(c)}
-        {!c.noArt && def.deco?.(c)}
+        <g className="cm-base">{def.base?.(c)}</g>
+        {!c.noArt && <g className="cm-deco">{def.deco?.(c)}</g>}
       </svg>
       {(def.htmlBase || def.htmlDeco) && (
         <div className="cm-layer" style={{ left: b + 'mm', top: b + 'mm', width: g.total + 'mm', height: g.H + 'mm' }}>
-          {def.htmlBase?.(c)}
-          {!c.noArt && def.htmlDeco?.(c)}
+          {def.htmlBase && <div className="cm-base" style={{ display: 'contents' }}>{def.htmlBase(c)}</div>}
+          {!c.noArt && def.htmlDeco && <div className="cm-deco" style={{ display: 'contents' }}>{def.htmlDeco(c)}</div>}
         </div>
       )}
       {panel('backFlap', g.x.bf, g.F, def.flapB ? def.flapB(c) : <StdFlapB c={c} name={name} />)}
@@ -56,6 +63,7 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
       {panel('frontFlap', g.x.ff, g.Ff, def.flapF ? def.flapF(c) : <StdFlapF c={c} />)}
     </div>
     </ScaleCtx.Provider>
+    </EditCtx.Provider>
   );
 }
 

@@ -1,6 +1,6 @@
 {
   "name": "psg-book-cover-studio",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "private": true,
   "type": "module",
   "description": "全景印務：學術圖書展開封面的編輯、印前檢查與 PDF 輸出工具",

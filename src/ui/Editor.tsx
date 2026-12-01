@@ -86,7 +86,7 @@ export function CoverWorkbench({ project, section }: { project: Project; section
           <SectionPanel project={project} book={book} section={section} />
         </div>
       </aside>
-      <Canvas book={book} onPick={pick} />
+      <Canvas book={book} onPick={pick} onPickElement={() => { if (section !== 'style') go('style'); }} />
       <aside id="cover-preflight-panel" className="panel panel-check" aria-label="印前檢查" hidden={!checkOpen}>
         <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>

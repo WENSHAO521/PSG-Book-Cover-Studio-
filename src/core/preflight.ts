@@ -2,8 +2,13 @@ import { bookSetOf, currencyOf, priceWithCurrency, setActive, setIsbnClashes, su
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
+import { checkInk, checkOverlap, checkSafety, type SafetyIssue } from '../cover/engine/safety';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
-import type { OutputMode, Project, Spec } from './types';
+import type { FinishTarget, OutputMode, Project, Spec } from './types';
+import { FINISH_TARGETS, finishTargets } from '../template/finishes';
+import { isEngineTemplate } from '../template/coverTemplates';
+import { masterForTemplate } from '../template/masters';
+import { ARTWORKS } from '../cover/masters/artworks';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -84,6 +89,19 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
     }
   }
   out.push(...checkSet(p));
+  if (mode !== 'digital') out.push(...checkFinishes(p));
+  return out;
+}
+
+/** 特殊工藝的設定：擊凸與壓凹避開書脊；換母版後對不上的加工元素不會出版。 */
+export function checkFinishes(p: Project): Finding[] {
+  const f = p.style.finishes ?? {};
+  const out: Finding[] = [];
+  const targets = finishTargets(p.style.template);
+  const spinePress = (['spineTitle', 'spineAuthor', 'spinePress'] as const).filter((t) => f[t]?.some((x) => x === 'emboss' || x === 'deboss'));
+  if (spinePress.length) out.push({ id: 'finish-spine', severity: 'warning', title: '書脊設定了擊凸或壓凹', detail: `${spinePress.map((t) => targets.find((x) => x.id === t)?.label ?? t).join('、')}在書脊上；書脊會彎折，擊凸、壓凹容易破紙或走位，請和印廠確認。`, field: 'style.finishes' });
+  const orphan = (Object.keys(f) as FinishTarget[]).filter((t) => f[t]?.length && !targets.some((x) => x.id === t));
+  if (orphan.length) out.push({ id: 'finish-orphan', severity: 'warning', title: '部分工藝設定在這款母版沒有對應元素', detail: `${orphan.map((t) => FINISH_TARGETS.find((x) => x.id === t)?.label ?? t).join('、')}是原母版的元素，目前的母版不會為它們出工藝版。請在「特殊工藝」重新勾選。`, field: 'style.finishes' });
   return out;
 }
 
@@ -128,12 +146,33 @@ const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy
 
 const PANEL_LABEL: Record<string, string> = { backFlap: '後勒口', back: '封底', spine: '書脊', front: '封面', frontFlap: '前勒口' };
 
+function safetyFinding(i: SafetyIssue, n: number): Finding {
+  const where = PANEL_LABEL[i.panel] ?? '版面';
+  return i.kind === 'overflow'
+    ? { id: `safety-over-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」放不下`, detail: '縮到最小字級仍超出欄位。請縮短文字，或加寬開本與書脊。', field: `panel:${i.panel}` }
+    : { id: `safety-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」超出安全區 ${i.by} mm`, detail: i.edited ? '這個元素在專業編輯裡移動或放大過，離裁切線、折線或書槽太近。請在專業編輯把它移回來或還原。' : '離裁切線、折線或書槽太近，裁切時可能被切到。請縮短文字或調整開本。', field: `panel:${i.panel}` };
+}
+
 /** 需要實際排版結果的檢查：文字溢出與字型載入。傳入畫布上的展開封面節點。 */
 export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Finding[] {
   const out: Finding[] = [];
   if (!jacket) return out;
   const overflow: Finding[] = [];
-  jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+  // 新母版（母版引擎）：量測每段文字、條碼與標誌是否在安全區內、自動縮字是否放得下
+  const engine = jacket.classList.contains('cm-flat');
+  if (engine) {
+    overflow.push(...checkSafety(jacket).map(safetyFinding));
+    checkOverlap(jacket).forEach((o, n) => overflow.push({
+      id: `overlap-${o.panel}-${n}`, severity: 'warning', title: `${PANEL_LABEL[o.panel] ?? '版面'}「${o.a}」與「${o.b}」重疊`,
+      detail: '專業編輯移動或放大後壓到其他文字。若不是刻意的疊排，請在專業編輯調整位置。', field: `panel:${o.panel}`,
+    }));
+    const ink = checkInk(jacket);
+    if (ink.length) out.push({
+      id: 'ink-black', severity: 'warning', title: `${ink.length} 處小字用近黑色而非中性黑`,
+      detail: `例如${ink.slice(0, 3).map((i) => `${PANEL_LABEL[i.panel] ?? ''}「${i.what}」${i.pt} pt ${i.color}`).join('、')}。CMYK 交印只把中性灰轉成單色黑版，這些字會四色疊印，套印不準時有彩色毛邊；可在專業編輯把顏色改成中性黑（例如 #1a1a1a）。`,
+    });
+  }
+  if (!engine) jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
     const clipped = clippedText(panel);
     if (clipped) {
       const key = panel.dataset.panel ?? '';
@@ -156,7 +195,7 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
       });
     }
   });
-  jacket.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
+  if (!engine) jacket.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
     const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
     if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) {
       overflow.push({
@@ -258,6 +297,8 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
     else if (ppi < 300) out.push({ id, severity: 'warning', title: `${label}解析度偏低（約 ${ppi} ppi）`, detail: '印刷建議 300 ppi 以上，近看可能略顯模糊。', field });
     else out.push({ id, severity: 'pass', title: `${label}解析度足夠（約 ${ppi} ppi）`, detail: '以成品尺寸加出血計算。', field });
   };
+  // 新母版不畫舊版的封面圖片與書脊連圖（留在書稿裡但不輸出），改檢查母版內建的館藏圖
+  if (isEngineTemplate(style.template)) return checkBuiltinArt(book);
   const img = style.art.image;
   if (img) {
     const h = spec.trimHeight + bleed * 2;
@@ -270,6 +311,30 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
     rate('img-spine', '書脊連圖', effectivePpi(sp.image.width, sp.image.height, Math.max(book.spineTotal, spec.spine), spec.trimHeight + bleed * 2), 'spineArt');
   }
   return out;
+}
+
+/**
+ * 新母版內建的館藏圖：以實際輸出的檔案（倉庫內的預覽檔）和放置尺寸計算有效解析度。
+ * 放置尺寸登記在樣張基準 170×240 mm，依開本等比換算。關閉圖像層時不檢查。
+ */
+function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
+  if (book.style.coverNoArt) return [];
+  const m = masterForTemplate(book.style.template);
+  if (!m) return [];
+  const sx = book.spec.trimWidth / 170;
+  const sy = book.spec.trimHeight / 240;
+  const uses = ARTWORKS.flatMap((a) => a.uses.filter((u) => u.master === m.id).map((u) => ({
+    title: a.title,
+    use: u.use,
+    ppi: Math.round(Math.min(a.preview.width / (u.placedMm[0] * sx), a.preview.height / (u.placedMm[1] * sy)) * 25.4),
+  })));
+  if (!uses.length) return [];
+  const worst = uses.reduce((a, b) => (b.ppi < a.ppi ? b : a));
+  const where = `${worst.use}（${worst.title}）`;
+  const tail = '這張圖是母版內建的大都會博物館公有領域作品，尚未逐張人工審閱；正式印刷前請換用博物館原圖並核對，或在專業編輯關閉圖像層。';
+  if (worst.ppi < 150) return [{ id: 'img-builtin', severity: 'error', title: `母版內建圖像解析度太低（約 ${worst.ppi} ppi）`, detail: `${where}印刷會明顯模糊。${tail}`, field: 'template' }];
+  if (worst.ppi < 300) return [{ id: 'img-builtin', severity: 'warning', title: `母版內建圖像解析度偏低（約 ${worst.ppi} ppi）`, detail: `${where}。${tail}`, field: 'template' }];
+  return [{ id: 'img-builtin', severity: 'warning', title: '母版內建圖像尚未人工審閱', detail: `解析度約 ${worst.ppi} ppi 以上。${tail}` , field: 'template' }];
 }
 
 /** 內文實際排出的頁數與開本記錄的頁數不同時，書脊與印張都會算錯。 */

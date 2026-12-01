@@ -5,6 +5,8 @@ import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { resolveStoredTemplate } from '../template/masters/compat';
+import { parseCoverEdits } from '../cover/engine/edits';
+import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
 import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
@@ -75,7 +77,7 @@ export const WM_POSITIONS: { id: WatermarkPosition; label: string }[] = [
   { id: 'bottom', label: '底部橫排' },
 ];
 /** 模板預設的水印設定：只有原本就有水印的模板預設開啟。 */
-export const watermarkFor = (template: string): WatermarkSettings => ({ show: templateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
+export const watermarkFor = (template: string): WatermarkSettings => ({ show: coverTemplateDef(template).watermark, position: 'auto', strength: 100, size: 100 });
 
 export const DEFAULT_STYLE: Style = {
   template: DEFAULT_TEMPLATE, watermark: 'longcang', wm: watermarkFor(DEFAULT_TEMPLATE), volumeMark: DEFAULT_VOLUME_MARK, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true,
@@ -203,7 +205,7 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
 
 /** 套用模板時連同模板的預設配色一起換上。 */
 export function styleFor(template: string, watermark: WatermarkStyleId = 'longcang', volumeMark: VolumeMarkId = DEFAULT_VOLUME_MARK): Style {
-  const def = templateDef(template);
+  const def = coverTemplateDef(template);
   return { template: def.id, watermark, wm: watermarkFor(def.id), volumeMark, logoTone: 'auto', booksLogo: true, script: 'sc', qjywMark: true, art: defaultArt(), spineArt: defaultSpineArt(), palette: { ...def.palette } };
 }
 
@@ -334,7 +336,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;
   const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
   const { template } = resolveStoredTemplate(st.template);
-  const fb = templateDef(template).palette;
+  const fb = coverTemplateDef(template).palette;
   const volumeMark = VOLUME_MARKS.some((v) => v.id === st.volumeMark) ? (st.volumeMark as VolumeMarkId) : DEFAULT_VOLUME_MARK;
   const wmRaw = isObj(st.wm) ? st.wm : {};
   const wmDefault = watermarkFor(template);
@@ -345,6 +347,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     strength: num(wmRaw.strength, 100, WM_STRENGTH.min, WM_STRENGTH.max),
     size: num(wmRaw.size, 100, WM_SIZE.min, WM_SIZE.max),
   };
+  const coverEdits = parseCoverEdits(st.coverEdits);
   const style: Style = {
     template,
     watermark: watermark === 'none' ? 'longcang' : watermark,
@@ -365,6 +368,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
       price: color(pal.price, fb.price),
     },
     ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
+    ...(coverEdits ? { coverEdits } : {}),
+    ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);

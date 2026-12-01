@@ -52,11 +52,11 @@ export const yazheng: MasterDef = {
 
 /* ---------- 03 弘文：大書名＋文獻圖框 ---------- */
 
-const SUTRA = 39914;
+const WENFU = 45780;
 export const hongwen: MasterDef = {
   id: 'pcm-hongwen', no: 3, zh: '弘文', en: 'Humanitas', series: 'scholarly',
   pal: { paper: '#f2efe8', ink: '#161616', accent: '#8c1d18', mute: '#77706a' },
-  refs: ['W03', 'W07', 'E03'], art: ['met-39914'],
+  refs: ['W03', 'W07', 'E03'], art: ['met-45780'],
   base: (c) => {
     const { W, H, x } = c.g;
     const fw = W * 0.62;
@@ -72,7 +72,7 @@ export const hongwen: MasterDef = {
   deco: (c) => {
     const { W, H, x } = c.g;
     const fw = W * 0.62;
-    const im = img(SUTRA);
+    const im = img(WENFU);
     return (
       <>
         <Pic c={c} src={im} x={x.front + W - 14 - fw} y={H * 0.5} w={fw} h={H * 0.38} pos="xMaxYMid" />
@@ -93,7 +93,7 @@ export const hongwen: MasterDef = {
           <div style={{ color: c.p.mute }}>{c.t.role}</div>
         </Fit>
         <Logo x={14} y={H * 0.88 - 7} s={7} color={c.p.ink} />
-        <Txt x={14} y={H - 20} w={W - 28} size={7} color={c.p.mute}>{c.t.publisher}{'\u3000'}｜{'\u3000'}圖：大都會藝術博物館藏《雜阿含經》卷二十五（11 世紀，CC0）</Txt>
+        <Txt x={14} y={H - 20} w={W - 28} size={7} color={c.p.mute}>{c.t.publisher}{'\u3000'}｜{'\u3000'}圖：大都會藝術博物館藏文徵明書陸機《文賦》（1544、1547 年，CC0）</Txt>
       </>
     );
   },
@@ -229,7 +229,7 @@ function emblem(c: Ctx, cx: number, cy: number, r: number, id: string, text = tr
       {text && (
         <>
           <path id={id} d={`M${cx - r * 0.81},${cy} a${r * 0.81},${r * 0.81} 0 1,1 ${r * 1.62},0 a${r * 0.81},${r * 0.81} 0 1,1 ${-r * 1.62},0`} />
-          <text fill={gold} stroke="none" fontFamily={FONT.serif} fontSize={r * 0.12} letterSpacing={r * 0.035}>
+          <text fill={gold} stroke="none" style={{ fontFamily: FONT.serif }} fontSize={r * 0.12} letterSpacing={r * 0.035}>
             <textPath href={'#' + id}>PANORAMA SCHOLARLY GROUP · 全景學術文庫 · VERITAS ET RATIO ·</textPath>
           </text>
         </>
@@ -335,8 +335,8 @@ export const zhiben: MasterDef = {
     return (
       <>
         <clipPath id={c.uid + 'bk'}><rect x={x.back} y={-c.g.b} width={W} height={H + 2 * c.g.b} /></clipPath>
-        <text x={x.front + W / 2} y={H * 0.52} fontSize={size} fontFamily={FONT.serif} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
-        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} fontFamily={FONT.serif} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
+        <text x={x.front + W / 2} y={H * 0.52} fontSize={size} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
+        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
       </>
     );
   },

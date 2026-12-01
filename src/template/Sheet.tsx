@@ -1,8 +1,8 @@
 import { geometry, PRINT_SCALE, PX_PER_MM, round } from '../core/geometry';
 import type { Geometry } from '../core/geometry';
 import type { Book, OutputMode } from '../core/types';
-import { Jacket } from './Jacket';
-import { templateDef } from './templates';
+import { CoverBody } from './CoverBody';
+import { coverTemplateDef } from './coverTemplates';
 import { plateCss, plateLabel } from './finishes';
 import type { Plate } from './finishes';
 
@@ -13,7 +13,7 @@ const BAND_MM = 40 / PX_PER_MM;
 export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMode; page?: string; plate?: Plate }) {
   const g = geometry(book.spec, mode);
   const spine = g.panels.find((p) => p.key === 'spine');
-  const tpl = templateDef(book.style.template);
+  const tpl = coverTemplateDef(book.style.template);
   const bleedPx = `${round(g.bleed * PX_PER_MM, 3)}px`;
   return (
     <div
@@ -37,7 +37,7 @@ export function Sheet({ book, mode, page, plate }: { book: Book; mode: OutputMod
       )}
       <div className="psg-trim" style={{ left: `${g.offset}mm`, top: `${g.offset}mm`, width: `${g.trim.width}mm`, height: `${g.trim.height}mm` }}>
         <div className="psg-print" style={{ transform: `scale(${PRINT_SCALE})`, transformOrigin: '0 0', '--psg-bleed': bleedPx } as React.CSSProperties}>
-          <Jacket book={book} />
+          <CoverBody book={book} />
         </div>
       </div>
       {(mode === 'proof' || plate === 'dieline') && <ProofMarks g={g} />}

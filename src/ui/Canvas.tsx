@@ -2,7 +2,9 @@ import { finishPreviewCss } from '../template/finishes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
-import { Jacket } from '../template/Jacket';
+import { CoverBody } from '../template/CoverBody';
+import { isEngineTemplate } from '../template/coverTemplates';
+import { EDIT_LIMITS, type ElemEdit } from '../cover/engine/edits';
 import { Icon } from './fields';
 import { useEditor } from './store';
 import { applyCoverDraft, useCoverPreview } from './coverPreview';
@@ -10,12 +12,19 @@ import { applyCoverDraft, useCoverPreview } from './coverPreview';
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
 
-export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) => void }) {
+export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (field: string) => void; onPickElement?: (key: string) => void }) {
   const selected = useEditor((s) => s.selected);
   const projectId = useEditor((s) => s.project?.id);
   const draft = useCoverPreview((s) => s.draft);
   const previewBook = useMemo(() => draft?.projectId === projectId && draft ? { ...book, style: applyCoverDraft(book.style, draft) } : book, [book, draft, projectId]);
   const guides = useEditor((s) => s.guides);
+  const proOn = useEditor((s) => s.pro);
+  const element = useEditor((s) => s.element);
+  const setElement = useEditor((s) => s.setElement);
+  const edit = useEditor((s) => s.edit);
+  const pro = proOn && isEngineTemplate(book.style.template);
+  const tplId = book.style.template;
+  const elemEdits = book.style.coverEdits?.[tplId];
   const setGuides = useEditor((s) => s.setGuides);
   const viewport = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
@@ -50,6 +59,69 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
   }, [selected, book]);
 
   const scale = zoom === 'fit' ? fit : zoom;
+  // 專業編輯：標出選取中的元素
+  useEffect(() => {
+    const root = stage.current;
+    if (!root) return;
+    root.querySelectorAll('.is-el-picked').forEach((el) => el.classList.remove('is-el-picked'));
+    if (pro && element) root.querySelectorAll(`[data-el="${CSS.escape(element)}"]`).forEach((el) => el.classList.add('is-el-picked'));
+  }, [pro, element, book]);
+
+  const moveElement = (key: string, dx: number, dy: number, tag: string) =>
+    edit(`coverEdits.${tplId}.${key}.${tag}`, (p) => {
+      const all = (p.style.coverEdits ??= {});
+      const mine = (all[tplId] ??= {});
+      const r = (n: number) => Math.round(Math.max(-EDIT_LIMITS.d, Math.min(EDIT_LIMITS.d, n)) * 10) / 10;
+      const next: ElemEdit = { ...mine[key], dx: r(dx), dy: r(dy) };
+      if (!next.dx) delete next.dx;
+      if (!next.dy) delete next.dy;
+      if (Object.keys(next).length) mine[key] = next;
+      else delete mine[key];
+      if (!Object.keys(mine).length) delete all[tplId];
+      if (!Object.keys(all).length) delete p.style.coverEdits;
+    });
+
+  const drag = useRef<{ key: string; x: number; y: number; dx: number; dy: number; els: HTMLElement[]; moved: boolean } | null>(null);
+  const onPointerDown = (e: React.PointerEvent) => {
+    if (!pro || e.button !== 0) return;
+    const target = (e.target as HTMLElement).closest<HTMLElement>('[data-el]');
+    if (!target || !stage.current?.contains(target)) return;
+    const key = target.dataset.el!;
+    const cur = elemEdits?.[key];
+    drag.current = { key, x: e.clientX, y: e.clientY, dx: cur?.dx ?? 0, dy: cur?.dy ?? 0, els: [...stage.current.querySelectorAll<HTMLElement>(`[data-el="${CSS.escape(key)}"]`)], moved: false };
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    setElement(key);
+    onPickElement?.(key);
+    e.preventDefault();
+  };
+  const onPointerMove = (e: React.PointerEvent) => {
+    const d = drag.current;
+    if (!d) return;
+    const k = scale * PX_PER_MM;
+    const mx = (e.clientX - d.x) / k;
+    const my = (e.clientY - d.y) / k;
+    if (!d.moved && Math.hypot(mx, my) < 0.3) return;
+    d.moved = true;
+    d.els.forEach((el) => { el.style.translate = `${d.dx + mx}mm ${d.dy + my}mm`; });
+  };
+  const onPointerUp = (e: React.PointerEvent) => {
+    const d = drag.current;
+    drag.current = null;
+    if (!d?.moved) return;
+    const k = scale * PX_PER_MM;
+    moveElement(d.key, d.dx + (e.clientX - d.x) / k, d.dy + (e.clientY - d.y) / k, 'drag');
+  };
+  const onKeyDown = (e: React.KeyboardEvent) => {
+    if (!pro || !element) return;
+    const step = e.shiftKey ? 5 : 0.5;
+    const v = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] }[e.key];
+    if (e.key === 'Escape') { setElement(null); return; }
+    if (!v) return;
+    e.preventDefault();
+    const cur = elemEdits?.[element];
+    moveElement(element, (cur?.dx ?? 0) + v[0]!, (cur?.dy ?? 0) + v[1]!, 'nudge');
+  };
+
   const current = Math.round(scale * 100);
   const stepZoom = (dir: 1 | -1) => {
     const next = dir > 0 ? STEPS.find((s) => s > scale + 0.001) : [...STEPS].reverse().find((s) => s < scale - 0.001);
@@ -61,7 +133,13 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
       <div
         className="canvas-viewport"
         ref={viewport}
+        tabIndex={pro ? 0 : undefined}
+        onKeyDown={onKeyDown}
+        onPointerDown={onPointerDown}
+        onPointerMove={onPointerMove}
+        onPointerUp={onPointerUp}
         onClick={(e) => {
+          if (pro) return;
           const target = (e.target as HTMLElement).closest<HTMLElement>('[data-field], [data-panel]');
           if (!target || !stage.current?.contains(target)) return;
           onPick(target.dataset.field ?? `panel:${target.dataset.panel}`);
@@ -76,8 +154,8 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
                 </div>
               ))}
             </div>
-            <div className="canvas-jacket" id="canvas-jacket">
-              <Jacket book={previewBook} screen />
+            <div className={`canvas-jacket${pro ? ' is-pro' : ''}`} id="canvas-jacket">
+              <CoverBody book={previewBook} screen />
               {guides && <ScreenGuides book={book} />}
               {guides && <style>{finishPreviewCss(previewBook.style, '#canvas-jacket')}</style>}
             </div>

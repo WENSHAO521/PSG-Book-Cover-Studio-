@@ -8,18 +8,21 @@ for (const theme of ['light','dark'] as const) {
     await page.goto(`/#/p/${id}/cover/style`);
     // The cover artwork uses the same class name as the master gallery.
     // The cover must retain its spread layout, not become a card grid.
-    const gridCover = page.locator('.gallery-item .psg-jacket[data-template="grid"]').first();
+    const gridCover = page.locator('.gallery-item .psg-jacket[data-template="classic"]').first();
     await expect(gridCover).toHaveCSS('display', 'flex');
     const color = page.locator('.swatch').first();
     await expect(color).toBeVisible();
     await expect(color).toHaveCSS('border-radius','5px');
-    const selected = page.locator('.gallery-item[aria-checked="true"]').first();
+    await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+    const coverDialog = page.getByRole('dialog', { name: '封面母版' });
+    const selected = coverDialog.locator('.gallery-item[aria-checked="true"]').first();
     await expect(selected).toBeVisible();
     const expected = await selected.evaluate(el => {
       const s = getComputedStyle(el);
       return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
     });
     await expect(selected).toHaveCSS('border-radius','5px');
+    await coverDialog.getByRole('button', { name: '關閉' }).click();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-style.png`)});
     await page.getByRole('button',{name:'快速命令',exact:true}).click();
     const command = page.getByRole('dialog',{name:'快速命令'});

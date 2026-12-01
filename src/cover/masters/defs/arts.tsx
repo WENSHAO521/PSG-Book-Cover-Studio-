@@ -140,7 +140,7 @@ export const liuguang: MasterDef = {
 
 /* ---------- 47 雅集：3×3 編輯網格 ---------- */
 
-const SALON = [36089, 45797, 36090, 53597, 40410, 36091, 62500];
+const SALON = [36089, 45797, 36090, 53597, 36445, 36091, 62500];
 function cells(c: Ctx, ox: number, cols: number, rows: number) {
   const { W, H } = c.g;
   const m = 12;
@@ -200,7 +200,7 @@ export const yaji: MasterDef = {
   flapF: (c) => (
     <B x={11} y={26} w={c.g.Ff - 22} className="cm-blurb" style={{ fontSize: '6.8pt', lineHeight: 1.6, fontFamily: FONT.serif }}>
       <p className="cm-head">封面圖版</p>
-      <p>項聖謨〈秋景〉、陳淳〈花卉〉、Ye Xin〈White Crane Mountain〉、佚名花卉冊頁、漢代畫像磚拓片、Shi Lin〈Mountain Retreat〉、吳哥浮雕拓片。均為大都會藝術博物館藏，公有領域（CC0）。</p>
+      <p>項聖謨〈秋景〉、陳淳〈花卉〉、Ye Xin〈White Crane Mountain〉、佚名花卉冊頁、東漢《史晨碑》拓本、Shi Lin〈Mountain Retreat〉、吳哥浮雕拓片。均為大都會藝術博物館藏，公有領域（CC0）。</p>
       <p className="cm-head" style={{ marginTop: '5mm' }}>作者簡介</p>
       {c.t.bios.map((b) => <p key={b.name}><b>{b.name}</b>{'\u3000'}{b.bio}</p>)}
     </B>

@@ -5,6 +5,7 @@ import './styles/base.css';
 import './template/jacket.css';
 import './template/templates.css';
 import './template/volume-marks.css';
+import './cover/masters/cover-masters.css';
 import './interior/interior.css';
 import './interior/masters/masters.css';
 import './interior/design/styles';

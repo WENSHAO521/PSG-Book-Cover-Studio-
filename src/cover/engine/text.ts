@@ -1,4 +1,4 @@
-import { isbnDigits } from '../../core/isbn';
+import { isbnDigits, validateIsbn } from '../../core/isbn';
 import { authorNames, fullTitle, spineTitle } from '../../core/project';
 import type { Book } from '../../core/types';
 import type { CoverText } from '../masters/types';
@@ -19,6 +19,21 @@ export function coverTextFromBook(book: Book): CoverText {
   const c = book.content;
   const digits = isbnDigits(book.isbn);
   const authors = authorNames(c);
+  // 封底條碼與定價：與文衡（Jacket）相同的全套規則
+  const set = book.set;
+  const label = (raw: string) => (/-/.test(raw) ? raw.trim() : isbnDigits(raw));
+  const setOnlyIsbn = !book.isbn.trim() && !!set && validateIsbn(set.isbn).status === 'valid';
+  const volCode = !setOnlyIsbn && (!set || set.backBarcode !== 'set');
+  const setCode = !!set && (set.backBarcode !== 'volume' || setOnlyIsbn);
+  const volTag = book.volumeLabel.trim() || (book.style.script === 'tc' ? '本冊' : '本册');
+  const codes = [
+    ...(volCode ? [{ isbn: digits, isbnLabel: label(book.isbn), ...(setCode ? { tag: volTag } : {}) }] : []),
+    ...(setCode ? [{ isbn: isbnDigits(set!.isbn), isbnLabel: label(set!.isbn), tag: '全套' }] : []),
+  ];
+  const prices = [
+    ...(!set || set.backPrice !== 'set' ? [book.price.trim()] : []),
+    ...(set && set.backPrice !== 'volume' ? [set.price.trim()] : []),
+  ].filter(Boolean);
   return {
     title: fullTitle(c),
     spineTitle: spineTitle(c),
@@ -35,6 +50,9 @@ export function coverTextFromBook(book: Book): CoverText {
     isbn: digits,
     isbnLabel: /-/.test(book.isbn) ? book.isbn.trim() : digits,
     price: book.price.trim(),
+    codes,
+    prices,
+    volLabel: book.volumeLabel.trim(),
     years: [],
   };
 }

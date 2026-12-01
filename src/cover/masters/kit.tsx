@@ -4,13 +4,31 @@ import { ean13Modules, humanReadable } from '../../core/isbn';
 import logoRaw from '../../template/psg-logo.svg?raw';
 import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
+import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
 
 /* ---------------- 字體 ---------------- */
 
+/**
+ * 字族堆疊：繁體書以 TC 字型優先，簡體書（Ctx.book.style.script = 'sc'）由 Flat 設定 --cm-* 變數換成 SC 優先。
+ * HTML 與 SVG 都經 style 套用（SVG 的 font-family 屬性不能用 var()）。mono 只排拉丁字母與數字，不分繁簡。
+ */
+export const FONT_STACKS = {
+  tc: {
+    serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
+    sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
+    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+  },
+  sc: {
+    serif: "'QJ Latin Serif', 'Noto Serif SC', 'Noto Serif TC', serif",
+    sans: "'QJ Latin Sans', 'Noto Sans SC', 'Noto Sans TC', sans-serif",
+    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif SC', serif",
+  },
+} as const;
+
 export const FONT = {
-  serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
-  sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
-  kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+  serif: `var(--cm-serif, ${FONT_STACKS.tc.serif})`,
+  sans: `var(--cm-sans, ${FONT_STACKS.tc.sans})`,
+  kai: `var(--cm-kai, ${FONT_STACKS.tc.kai})`,
   mono: "'IBM Plex Mono', 'Noto Sans TC', monospace",
 } as const;
 export type FontKey = keyof typeof FONT;
@@ -39,6 +57,76 @@ export function useFontsVersion() {
   return v;
 }
 
+/* ---------------- 逐元素調整（專業編輯） ---------------- */
+
+/** 書稿文字與這一款母版的逐元素調整；只在正式編輯器提供，樣張庫沒有。 */
+export const EditCtx = createContext<{ t: CoverText; edits: ElemEdits } | null>(null);
+/** 目前所在的面板（front、back、spine、frontFlap、backFlap）；圖像層不在面板裡，不可個別調整。 */
+export const PanelCtx = createContext<string | null>(null);
+
+/** 取出 React 節點裡的文字。 */
+export function textOf(n: ReactNode): string {
+  if (n === null || n === undefined || typeof n === 'boolean') return '';
+  if (typeof n === 'string' || typeof n === 'number') return String(n);
+  if (Array.isArray(n)) return n.map(textOf).join('');
+  if (typeof n === 'object' && 'props' in n) return textOf((n.props as { children?: ReactNode }).children);
+  return '';
+}
+
+const norm = (s: string) => s.replace(/\s+/g, '');
+
+/** 依文字判斷元素顯示的是哪個書稿欄位；對不上的固定文字回傳 label:文字。 */
+export function inferField(text: string, t: CoverText): string {
+  const x = norm(text);
+  if (!x) return 'label:';
+  const has = (v: string | undefined, n = 12) => !!v && norm(v).length > 0 && x.includes(norm(v).slice(0, n));
+  const is = (v: string | undefined) => !!v && norm(v) === x;
+  if (is(t.quote) && t.quote) return 'quote';
+  if (is(t.title)) return 'title';
+  if (t.spineTitle && is(t.spineTitle)) return 'spineTitle';
+  if (is(t.subtitle)) return 'subtitle';
+  if (t.titleEn && x.toLowerCase() === norm(t.titleEn).toLowerCase()) return 'titleEn';
+  if (t.bios.some((b) => has(b.bio))) return 'bios';
+  if (t.abstract.some((a) => has(a))) return 'abstract';
+  if (has(t.title, 6) && x.length <= norm(t.title).length + 6) return 'title';
+  if (has(t.publisher, 6)) return 'publisher';
+  if (t.authors.some((a) => has(a, 8))) return 'authors';
+  if (has(t.isbnLabel, 8) || has(t.isbn, 8)) return 'isbn';
+  if (has(t.price, 6)) return 'price';
+  if (t.volLabel && is(t.volLabel)) return 'volume';
+  if (t.series && has(t.series)) return 'series';
+  return 'label:' + x.slice(0, 12).replace(/[.\s]/g, '');
+}
+
+/** 一個可個別調整的元素：鍵、欄位與調整值；不在編輯器或不在面板裡時回傳 null。 */
+export function useElem(children: ReactNode, field?: string): { key: string; field: string; e?: ElemEdit } | null {
+  const ed = useContext(EditCtx);
+  const panel = useContext(PanelCtx);
+  if (!ed || !panel) return null;
+  const f = field ?? inferField(textOf(children), ed.t);
+  const key = `${panel}.${f}`;
+  return { key, field: f, e: ed.edits[key] };
+}
+
+/** 元素的 DOM 屬性與疊加樣式（位移、顏色、隱藏）。字級與字體由各元件自行套用。 */
+export function elemProps(el: ReturnType<typeof useElem>, color?: string) {
+  if (!el) return { attrs: {}, style: {} as CSSProperties };
+  const { e } = el;
+  const attrs: Record<string, string | undefined> = {
+    'data-el': el.key,
+    'data-field': EDITOR_FIELD[el.field],
+    'data-hidden': e?.hidden ? '' : undefined,
+    // 位移、字級或字體經過專業編輯，印前檢查據此提示重疊與還原
+    'data-edited': e && (e.dx || e.dy || e.size || e.font) ? '' : undefined,
+  };
+  const style: CSSProperties = {};
+  if (e?.dx || e?.dy) style.translate = `${e.dx ?? 0}mm ${e.dy ?? 0}mm`;
+  if (e?.color) style.color = e.color;
+  else if (color) style.color = color;
+  if (e?.hidden) style.visibility = 'hidden';
+  return { attrs, style };
+}
+
 /* ---------------- 定位 ---------------- */
 
 interface BoxProps {
@@ -53,8 +141,22 @@ interface BoxProps {
 
 /** 以毫米定位的方塊（相對所在版面）。 */
 export function B({ x, y, w, h, children, style, className }: BoxProps) {
+  if (className?.split(' ').includes('cm-blurb')) return <Blurb x={x} y={y} w={w} h={h} style={style} className={className}>{children}</Blurb>;
   return (
     <div className={'cm-b' + (className ? ' ' + className : '')} style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', ...style }}>
+      {children}
+    </div>
+  );
+}
+
+/** 內容提要、作者簡介等段落框：可個別調整。 */
+function Blurb({ x, y, w, h, children, style, className }: BoxProps) {
+  const el = useElem(children);
+  const { attrs, style: es } = elemProps(el);
+  const e = el?.e;
+  const size = e?.size && style?.fontSize ? `calc(${style.fontSize} * ${e.size / 100})` : style?.fontSize;
+  return (
+    <div {...attrs} className={'cm-b ' + className} style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', ...style, fontSize: size, ...(e?.font ? { fontFamily: FONT[e.font] } : {}), ...es }}>
       {children}
     </div>
   );
@@ -97,10 +199,14 @@ interface FitProps extends BoxProps {
  * 量測用 offset 尺寸，不受畫面縮放影響。
  */
 export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, oneFirst = false, children, style, className }: FitProps) {
-  const k = useContext(ScaleCtx);
+  const el0 = useElem(children, field);
+  const ek = (el0?.e?.size ?? 100) / 100;
+  const k = useContext(ScaleCtx) * ek;
   const max = max0 * k;
   // 最小字級跟著縮，但不低於 6 pt（原本就更小的保留原值）
   const min = min0 === undefined ? undefined : Math.max(min0 * k, Math.min(min0, 6));
+  if (el0?.e?.font) font = el0.e.font;
+  const { attrs, style: es } = elemProps(el0, color);
   const box = useRef<HTMLDivElement>(null);
   const el = useRef<HTMLDivElement>(null);
   // 字型載入後重新渲染，觸發下方量測
@@ -157,11 +263,12 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
       ref={box}
       className={'cm-b cm-fit' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
       data-over={over ? '' : undefined}
-      data-field={field}
+      data-field={el0 ? undefined : field}
+      {...attrs}
       style={{
         left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm',
         display: 'flex', flexDirection: 'column', justifyContent: justify,
-        color, ...style,
+        color, ...style, ...es,
       }}
     >
       <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[font], fontWeight: weight, lineHeight: lh, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, fontSize: max + 'pt' }}>
@@ -184,18 +291,22 @@ export const authorLine = (t: CoverText, max = 4) => {
 
 /** 單行小字 */
 export function Txt({ x, y, w, h, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { size?: number; font?: FontKey; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
+  const el = useElem(children);
+  const { attrs, style: es } = elemProps(el, color);
+  const e = el?.e;
   return (
-    <B x={x} y={y} w={w} h={h} className={'cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')} style={{ fontSize: size + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style }}>
+    <div {...attrs} className={'cm-b cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
+      style={{ left: x + 'mm', top: y + 'mm', width: w === undefined ? undefined : w + 'mm', height: h === undefined ? undefined : h + 'mm', fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: FONT[e?.font ?? font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
       {children}
-    </B>
+    </div>
   );
 }
 
 /* ---------------- 條碼、標誌 ---------------- */
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-export function Barcode({ x, y, t, scale = 0.8, price = true }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean }) {
-  const mods = ean13Modules(t.isbn);
+function OneCode({ x, y, isbn, isbnLabel, tag, price, scale }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; price: string[]; scale: number }) {
+  const mods = ean13Modules(isbn);
   if (!mods) return null;
   const m = 0.33 * scale;
   const w = mods.length * m;
@@ -213,13 +324,34 @@ export function Barcode({ x, y, t, scale = 0.8, price = true }: { x: number; y: 
   }
   return (
     <B x={x} y={y} w={w} className="cm-barcode">
-      <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>ISBN {t.isbnLabel}</div>
+      <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>{tag ? `${tag} ` : ''}ISBN {isbnLabel}</div>
       <svg width={w + 'mm'} height={bar + 1.65 * scale + 'mm'} viewBox={`0 0 ${w} ${bar + 1.65 * scale}`} fill="#000">
         {rects}
       </svg>
-      <div className="cm-hr" style={{ fontSize: 8 * scale + 'pt' }}>{humanReadable(t.isbn)}</div>
-      {price && <div className="cm-price" style={{ fontSize: 8 * scale + 'pt' }}>{t.price}</div>}
+      <div className="cm-hr" style={{ fontSize: 8 * scale + 'pt' }}>{humanReadable(isbn)}</div>
+      {price.map((p, i) => <div key={i} className="cm-price" style={{ fontSize: 8 * scale + 'pt' }}>{p}</div>)}
     </B>
+  );
+}
+
+/**
+ * 封底條碼與定價。書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；
+ * 兩個條碼時第二個排在旁邊（grow 為 left 時往左長，用於右下角的條碼）。
+ */
+export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left' }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right' }) {
+  const codes = t.codes ?? [{ isbn: t.isbn, isbnLabel: t.isbnLabel }];
+  const prices = price ? (t.prices ?? (t.price ? [t.price] : [])) : [];
+  const step = 113 * 0.33 * scale + 4;
+  // 定價印在最靠版心外側（原位置）的條碼下方
+  return (
+    <>
+      {codes.map((c, i) => {
+        const k = codes.length - 1 - i;
+        const cx = grow === 'left' ? x - k * step : x + i * step;
+        const last = grow === 'left' ? i === codes.length - 1 : i === 0;
+        return <OneCode key={i} x={cx} y={y} {...c} price={last ? prices : []} scale={scale} />;
+      })}
+    </>
   );
 }
 
@@ -265,7 +397,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
           <p key={i}>{p}</p>
         ))}
       </B>
-      {code && <Barcode x={codeX} y={H - 46} t={c.t} />}
+      {code && <Barcode x={code === 'bc' && (c.t.codes?.length ?? 1) > 1 ? codeX + (codeW + 4) / 2 : codeX} y={H - 46} t={c.t} grow={code === 'bl' ? 'right' : 'left'} />}
       {logo && code !== 'bl' && (
         <>
           <Logo x={20} y={H - 30} s={7} color={color} />
@@ -307,7 +439,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
         {c.t.spineTitle || c.t.title}
       </Fit>
       {authors && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={(c.vols > 1 ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
+        <Fit x={2} y={bottom + 6} w={S - 4} h={(hasVolMark(c) ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
           {names}
         </Fit>
       )}
@@ -320,11 +452,14 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
 const PT_MM = 25.4 / 72;
 
 /** 多冊時書脊上的冊次，所有冊位置固定。 */
+/** 書脊要不要印冊次：多冊，或單冊書稿另填了分冊名稱（例如單獨出版的「上册」）。 */
+export const hasVolMark = (c: Ctx) => c.vols > 1 || (!!c.book && !!c.t.volLabel);
+
 export function VolMark({ c, y, color, font = 'serif' }: { c: Ctx; y: number; color?: string; font?: FontKey }) {
-  if (c.vols < 2) return null;
+  if (!hasVolMark(c)) return null;
   return (
     <Txt x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', height: '14mm' }}>
-      {VOL_LABELS[c.vol] ?? String(c.vol + 1)}
+      {c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1))}
     </Txt>
   );
 }
@@ -426,13 +561,13 @@ export function Seal({ x, y, s, text = '全景', color = '#b3261e' }: { x: numbe
       <rect x={x + s * 0.07} y={y + s * 0.07} width={s * 0.86} height={s * 0.86} fill="none" stroke="#fff" strokeWidth={s * 0.025} />
       {two ? (
         chars.map((ch, i) => (
-          <text key={i} x={x + s / 2} y={y + s * (chars.length === 1 ? 0.5 : i ? 0.71 : 0.3)} fill="#fff" fontFamily={FONT.kai} fontWeight={700} fontSize={s * (chars.length === 1 ? 0.62 : 0.4)} textAnchor="middle" dominantBaseline="central">
+          <text key={i} x={x + s / 2} y={y + s * (chars.length === 1 ? 0.5 : i ? 0.71 : 0.3)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * (chars.length === 1 ? 0.62 : 0.4)} textAnchor="middle" dominantBaseline="central">
             {ch}
           </text>
         ))
       ) : (
         chars.slice(0, 4).map((ch, i) => (
-          <text key={i} x={x + s * (i < 2 ? 0.72 : 0.28)} y={y + s * (i % 2 ? 0.75 : 0.33)} fill="#fff" fontFamily={FONT.kai} fontWeight={700} fontSize={s * 0.36} textAnchor="middle" dominantBaseline="central">
+          <text key={i} x={x + s * (i < 2 ? 0.72 : 0.28)} y={y + s * (i % 2 ? 0.75 : 0.33)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * 0.36} textAnchor="middle" dominantBaseline="central">
             {ch}
           </text>
         ))

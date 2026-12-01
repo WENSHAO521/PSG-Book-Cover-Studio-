@@ -20,6 +20,14 @@ export interface CoverText {
   /** 帶連字號的書號，印在條碼上方 */
   isbnLabel: string;
   price: string;
+  /**
+   * 封底實際要印的條碼與定價（多卷本可印本冊、全套或兩者，依書稿的全套設定）；
+   * 省略時印 isbn 與 price（樣張庫）。
+   */
+  codes?: { isbn: string; isbnLabel: string; tag?: string }[];
+  prices?: string[];
+  /** 冊次名稱（書稿分冊名，例如「上册」）；省略時用「卷一」等預設 */
+  volLabel?: string;
   /** 年代時間軸等可選欄位 */
   years: string[];
 }
@@ -65,6 +73,8 @@ export interface Ctx {
   uid: string;
   /** 完整書稿（正式渲染時才有）；需要書稿全部欄位的母版（文衡）從這裡取 */
   book?: Book;
+  /** 正式編輯器的逐元素調整（有值時元素可個別選取與調整） */
+  edits?: import('../engine/edits').ElemEdits;
 }
 
 export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
