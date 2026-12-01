@@ -535,7 +535,7 @@ export const authorLine = (t: CoverText, max = 4) => {
 export function Pinyin({ c, join, ...p }: Omit<FitProps, 'field' | 'children' | 'max'> & { c: Ctx; max?: number; join?: boolean }) {
   if (!c.t.titleEn) return null;
   const text = join ? c.t.titleEn.replace(/\s*\n\s*/g, ' ') : c.t.titleEn;
-  return <Fit field="pinyin" max={p.max ?? 7} min={p.min ?? 4.5} lines={p.lines ?? (join ? 1 : 2)} lh={p.lh ?? 1.45} tracking={p.tracking ?? 0.12} {...p}>{text}</Fit>;
+  return <Fit field="pinyin" max={p.max ?? 7} min={p.min ?? 4} lines={p.lines ?? (join ? 2 : 3)} oneFirst={join || p.oneFirst} lh={p.lh ?? 1.4} tracking={p.tracking ?? 0.12} {...p}>{text}</Fit>;
 }
 
 /* ---------------- 條碼、標誌、QR Code ---------------- */
@@ -570,7 +570,7 @@ export function Press({ c, x, y, w, s = 7, color, red = true, layout = 'row', si
   const enH = size * 0.78 * PT_MM * 1.35;
   const names = (nx: number, ny: number, nw: number, align: 'left' | 'right' | 'center') => (
     <>
-      {t.publisher && <Fit field="publisher" x={nx} y={ny} w={nw} h={zhH + 0.6} max={size} min={Math.min(5, size)} lines={1} font={font} color={color} align={align} tracking={tracking}>{t.publisher}</Fit>}
+      {t.publisher && <Fit field="publisher" x={nx} y={ny} w={nw} h={zhH + 0.6} max={size} min={Math.min(4.5, size)} lines={1} font={font} color={color} align={align} tracking={tracking}>{t.publisher}</Fit>}
       {t.publisherEn && <Fit field="publisherEn" hide={!en} x={nx} y={ny + zhH + 0.5} w={nw} h={2 * enH + 0.6} max={size * 0.78} min={Math.min(4.5, size * 0.78)} lines={2} oneFirst font={font} color={color} align={align} tracking={0.02} lh={1.25}>{t.publisherEn}</Fit>}
     </>
   );
@@ -735,6 +735,8 @@ export interface BackOpts {
   foot?: { x: number; w: number };
   /** 內容提要欄的下緣上限（色帶等版面結構以內） */
   textBottom?: number;
+  /** 段落流的最小字級（預設 6 pt） */
+  min?: number;
   /** 內容提要等文字預設隱藏（例如布面書殼，使用者可打開） */
   textHide?: boolean;
   /** 出版發行資訊與品牌標誌預設隱藏 */
@@ -764,7 +766,9 @@ function MetaLines({ c }: { c: Ctx }) {
 export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const { W, H } = c.g;
   const t = c.t;
-  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = false, bottom = H - 14, box, info = color, infoBox } = o;
+  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, box, info = color, infoBox } = o;
+  // 無勒口時圖片來源印在封底底部，資訊區讓出位置
+  const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
   const scale = 0.8;
   const cb = codeBox(scale);
   const codes = backCodes(t);
@@ -788,11 +792,16 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const blW = blH * (220 / 310);
   const metaN = t.meta.length;
   const logoOn = logo !== false;
-  const infoNeed = Math.max(bl ? blH : 0, metaN * 3.6 + (logoOn ? 9 : 0));
-  const inline = !!side && side[1] - side[0] >= 36;
+  // 出版發行資訊需要的高度：依欄寬估算每行折成幾行（6.6 pt、行距 1.5）
+  const metaNeed = (w: number) => {
+    const cw = w - (bl ? blW + 3 : 0) - (infoBox ? 4 : 0);
+    const lines = t.meta.reduce((n, m) => n + Math.max(1, Math.ceil(([...m].length * 6.6 * PT_MM * 0.98 + (mentionsQjyw(m) ? 3 : 0)) / Math.max(10, cw))), 0);
+    return lines * 6.6 * PT_MM * 1.5 + 1 + (logoOn ? 8 : 0) + (infoBox ? 2 : 0);
+  };
+  const inline = !!side && side[1] - side[0] >= 36 && (o.infoHide || metaNeed(side[1] - side[0]) <= footH);
   const iX = inline ? side![0] : fx;
   const iW = inline ? side![1] - side![0] : fw;
-  const iH = inline ? footH : Math.min(infoNeed, 22);
+  const iH = inline ? footH : Math.max(bl && !o.infoHide ? blH : 0, Math.min(o.infoHide ? 0 : metaNeed(fw), 30));
   const iTop = inline ? footTop : footTop - 4 - iH;
   const textBottom = (inline ? footTop : iTop) - 6;
   const light = o.dark ?? isDark(c.p.paper);
@@ -800,7 +809,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const ttop = y;
   return (
     <>
-      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={6} lh={1.75} font={font} color={color} align={align} inner={box}>
+      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 6} lh={1.75} font={font} color={color} align={align} inner={box}>
         {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
         {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
@@ -847,6 +856,8 @@ export interface SpineOpts {
   foot?: number;
   /** false：冊次由母版自己排（仍用 spine.volume） */
   vol?: boolean;
+  /** 冊次的顯示字樣（預設為書稿的分冊名稱） */
+  volText?: string;
 }
 
 /**
@@ -883,7 +894,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
           {names}
         </Fit>
       )}
-      {showVol && <VolMark c={c} y={volY} color={volColor} font={font} />}
+      {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
       {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - pubW - 0.4 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={Math.min(7.5, pubW / PT_MM / 1.05)} min={4.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05} tracking={0.08}>{t.publisher}</Fit>}
       {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx + 0.4 : cx - pubW / 2} y={enTop} w={Math.min(3.4, pubW)} h={enH} max={Math.min(5.5, pubW / PT_MM / 1.1)} min={3.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05}>{t.publisherEn}</Fit>}
       <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
@@ -892,11 +903,11 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
 }
 
 /** 書脊冊次（spine.volume），所有冊位置固定。 */
-export function VolMark({ c, y, color, font = 'serif', hide }: { c: Ctx; y: number; color?: string; font?: FontKey; hide?: boolean }) {
+export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y: number; color?: string; font?: FontKey; hide?: boolean; text?: string }) {
   if (!hasVolMark(c)) return null;
   return (
-    <Txt field="volume" hide={hide} x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', height: '14mm' }}>
-      {volText(c)}
+    <Txt field="volume" hide={hide} x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '14mm' }}>
+      {text ?? volText(c)}
     </Txt>
   );
 }
@@ -950,7 +961,8 @@ export function StdFlapF({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
 export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   const { F, H } = c.g;
   const t = c.t;
-  const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom = H - 16, pad = 10, split, box } = o;
+  const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom: bottom0 = H - 16, pad = 10, split, box } = o;
+  const bottom = c.credits?.length ? Math.min(bottom0, creditsTop(c, F - 20) - 3) : bottom0;
   const qrS = 15;
   const urlH = t.publisherUrl ? 4 : 0;
   const footH = t.qr ? qrS + 1.5 + urlH : urlH;
@@ -982,11 +994,19 @@ export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   return <>{fl(top, textBottom, <>{bios}{press}</>)}{foot}</>;
 }
 
+/** 圖片來源的行數（5.2 pt，依欄寬估算折行）。 */
+const creditLines = (c: Ctx, w: number) => (c.credits ?? []).reduce((n, l) => n + Math.max(1, Math.ceil(([...l].length * 5.2 * PT_MM * 0.9) / Math.max(10, w))), 0);
+/** 圖片來源區塊高度（毫米）；底部對齊 H − 9。版面據此讓出位置。 */
+export const creditsH = (c: Ctx, w: number) => (c.credits?.length ? creditLines(c, w) * 5.2 * PT_MM * 1.3 + 0.8 : 0);
+/** 圖片來源區塊的上緣（後勒口或無勒口時的封底）。 */
+export const creditsTop = (c: Ctx, w: number) => c.g.H - 9 - creditsH(c, w);
+
 /** 圖片來源（母版素材的署名），印在後勒口底部，無勒口時在封底底部。 */
-export function Credits({ c, x, y, w, color, align = 'left' }: { c: Ctx; x: number; y: number; w: number; color?: string; align?: 'left' | 'center' | 'right' }) {
+export function Credits({ c, x, w, color, align = 'left' }: { c: Ctx; x: number; y?: number; w: number; color?: string; align?: 'left' | 'center' | 'right' }) {
   if (!c.credits?.length) return null;
+  const h = creditsH(c, w);
   return (
-    <Fit field="credits" x={x} y={y} w={w} h={c.credits.length * 2.4 + 0.6} max={5.2} min={4} lines={c.credits.length * 2} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
+    <Fit field="credits" x={x} y={c.g.H - 9 - h} w={w} h={h} max={5.2} min={4} lines={creditLines(c, w) + 1} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
       {c.credits.join('\n')}
     </Fit>
   );

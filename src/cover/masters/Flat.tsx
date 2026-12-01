@@ -169,14 +169,14 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={sc ? 'zh-Hans' : 'zh-Hant'} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
         <g className="cm-z-bottom" ref={refs.svgBottom} />
-        <SvgLayer id="base" className="cm-base">{def.base?.(c)}</SvgLayer>
-        {!c.noArt && <SvgLayer id="illus" className="cm-deco">{def.deco?.(c)}</SvgLayer>}
+        {def.base && <SvgLayer id="base" className="cm-base">{def.base(c)}</SvgLayer>}
+        {!c.noArt && def.deco && <SvgLayer id="illus" className="cm-deco">{def.deco(c)}</SvgLayer>}
         <g className="cm-z-top" ref={refs.svgTop} />
       </svg>
       <div className="cm-layer" style={{ left: b + 'mm', top: b + 'mm', width: g.total + 'mm', height: g.H + 'mm' }}>
         <div className="cm-zh-bottom" ref={refs.htmlBottom} style={{ display: 'contents' }} />
-        {def.htmlBase && <HtmlLayer id="base" className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
-        {!c.noArt && def.htmlDeco && <HtmlLayer id="illus" className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
+        {def.htmlBase && <HtmlLayer id={def.base ? 'base2' : 'base'} className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
+        {!c.noArt && def.htmlDeco && <HtmlLayer id={def.deco ? 'illus2' : 'illus'} className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
         {!def.whole && <BookArt c={c} />}
         <div className="cm-zh-top" ref={refs.htmlTop} style={{ display: 'contents' }} />
       </div>

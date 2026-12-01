@@ -180,7 +180,7 @@ export const dingxin: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Pinyin c={c} x={W * 0.3} y={H * 0.62 - 10} w={W * 0.7 - 14} h={9} font="sans" align="right" place="end" color={c.p.ink} max={6} />
+        <Pinyin c={c} x={W * 0.3} y={H * 0.62 - 13} w={W * 0.7 - 14} h={10} font="sans" align="right" place="end" color={c.p.ink} max={6} />
         <Fit x={W * 0.3} y={H * 0.62} w={W * 0.7 - 14} h={H * 0.22} max={30} min={12} lines={4} font="sans" weight={800} color={c.p.ink} lh={1.12} align="right" place="end" field="title"><TitleText c={c} /></Fit>
         <Fit x={W * 0.3} y={H * 0.85} w={W * 0.7 - 14} h={H * 0.15 - 19} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} align="right" lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={W * 0.42} y={H - 18} w={W * 0.58 - 14} h={8} max={8.5} min={6} lines={2} font="sans" weight={600} color={c.p.accent} align="right" place="end" field="authors"><AuthorText c={c} /></Fit>
@@ -344,5 +344,7 @@ export const hongce: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
+  flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', top: c.g.H * 0.2 + 4, bottom: c.g.H * 0.55 - 4, authors: false, logoColor: c.p.ink, volColor: c.p.ink, volY: c.g.H * 0.58, foot: c.g.H * 0.9 - 3 }} />,
 };

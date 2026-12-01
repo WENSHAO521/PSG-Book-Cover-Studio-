@@ -1,5 +1,5 @@
 import { img } from '../artworks';
-import { AuthorText, B, Fit, hasVolMark, Pic, Pinyin, Press, rect, rng, Seal, StdBack, StdSpine, Txt, TitleText } from '../kit';
+import { AuthorText, B, Fit, Pic, Pinyin, Press, rect, rng, Seal, StdBack, StdSpine, TitleText } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 44 墨韻：水墨占 70%，直排小書名＋朱印 ---------- */
@@ -385,8 +385,7 @@ export const cangzhen: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.2, align: 'center', bottom: c.g.H - 18, code: false, infoHide: true }} />,
   spine: (c) => (
     <>
-      <StdSpine c={c} o={{ color: c.p.ink, top: 30, bottom: c.g.H * 0.6, weight: 600, authors: false, red: false, max: 13, foot: c.g.H - 13, vol: false }} />
-      {hasVolMark(c) && <Txt field="volume" x={0} y={c.g.H * 0.62} w={c.g.S} size={14} align="center" color={c.p.ink}>{VOL_SYMBOLS[c.vol] ?? c.vol + 1}</Txt>}
+      <StdSpine c={c} o={{ color: c.p.ink, top: 30, bottom: c.g.H * 0.6, weight: 600, authors: false, red: false, max: 13, foot: c.g.H - 13, volY: c.g.H * 0.62, volText: VOL_SYMBOLS[c.vol] ?? String(c.vol + 1) }} />
       <div className="cm-b" style={{ left: '4mm', top: '18mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
       <div className="cm-b" style={{ left: '4mm', top: c.g.H - 22 + 'mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
     </>

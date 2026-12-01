@@ -185,8 +185,8 @@ export const shanhe: MasterDef = {
         <Pinyin c={c} x={18} y={9} w={W - 36} h={6} color={c.p.mute} max={6} join />
         <Fit x={18} y={16} w={W - 36} h={H * 0.32 - 38} max={34} min={13} lines={3} weight={700} color={c.p.ink} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
         <Fit x={18} y={H * 0.32 - 21} w={W - 36} h={10} max={9.5} min={6.5} lines={2} color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.32 - 10} w={W * 0.55} h={7} max={8.5} min={6} lines={2} color={c.p.accent} tracking={0.12} field="authors"><AuthorText c={c} /></Fit>
-        <Press c={c} x={W * 0.55 + 22} y={H * 0.32 - 10.5} w={W * 0.45 - 40} s={6} layout="rowR" color={c.p.ink} size={6.2} />
+        <Fit x={18} y={H * 0.32 - 10} w={W * 0.5 - 20} h={7} max={8.5} min={6} lines={2} color={c.p.accent} tracking={0.12} field="authors"><AuthorText c={c} /></Fit>
+        <Press c={c} x={W * 0.5} y={H * 0.32 - 10.5} w={W * 0.5 - 18} s={6} layout="rowR" color={c.p.ink} size={6.2} />
       </>
     );
   },
@@ -197,7 +197,7 @@ export const shanhe: MasterDef = {
       <StdSpine c={c} o={{ top: 14, authors: false, foot: c.g.H * 0.52 + 8 }} />
     </>
   ),
-  flapF: (c) => <StdFlapF c={c} o={{ top: 22, bottom: c.g.H * 0.32 - 4 }} />,
+  flapF: (c) => <StdFlapF c={c} o={{ top: 22 }} />,
   flapB: (c) => <StdFlapB c={c} o={{ top: 22, box: { background: 'rgba(241,236,225,.9)', padding: '2mm' } }} />,
 };
 
@@ -337,9 +337,9 @@ export const jinshi: MasterDef = {
       <>
         {title(c.p.ink, `inset(${cut}mm 0 0 0)`, false)}
         {title('#f6f3ec', `inset(0 0 calc(100% - ${cut}mm) 0)`, true)}
-        <Pinyin c={c} x={18} y={H * 0.6 + 25} w={W - 36} h={5} align="center" color={c.p.mute} max={6} join />
-        <Fit x={18} y={H * 0.6 + 31} w={W - 36} h={11} max={10} min={7} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={18} y={H * 0.6 + 43} w={W - 36} h={H * 0.4 - 70} max={9} min={6} lines={2} align="center" color={c.p.accent} tracking={0.2} field="authors"><AuthorText c={c} /></Fit>
+        <Pinyin c={c} x={18} y={H * 0.6 + 27} w={W - 36} h={5} align="center" color={c.p.mute} max={6} join />
+        <Fit x={18} y={H * 0.6 + 33} w={W - 36} h={11} max={10} min={7} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={H * 0.6 + 45} w={W - 36} h={H * 0.4 - 72} max={9} min={6} lines={2} align="center" color={c.p.accent} tracking={0.2} field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={18} y={H - 25} w={W - 36} s={6} layout="col" color={c.p.ink} size={6.4} />
       </>
     );
@@ -389,8 +389,8 @@ export const changjuan: MasterDef = {
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.33 - 4, authors: false, volY: c.g.H * 0.75 }} />,
-  flapF: (c) => <StdFlapF c={c} o={{ top: 16, bottom: c.g.H - 14, split: [c.g.H * 0.33 - 4, c.g.H * 0.73 + 5] }} />,
-  flapB: (c) => <StdFlapB c={c} o={{ top: 16, split: [c.g.H * 0.33 - 4, c.g.H * 0.73 + 5] }} />,
+  flapF: (c) => <StdFlapF c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
 };
 
 /* ---------- 22 遺韻：博物館圖錄式文物框 ---------- */

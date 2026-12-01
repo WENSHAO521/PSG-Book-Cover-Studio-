@@ -60,7 +60,7 @@ export const xuansi: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.5, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.34, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.accent, authors: false, weight: 500, logoColor: c.p.ink, red: false }} />,
 };
 
@@ -150,7 +150,8 @@ export const jingguan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: c.g.H * 0.58 + 6, size: 7.4, head: false }} />,
+  // 內容提要排在水平線以上的色域，出版資訊與條碼在線下
+  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 22, size: 7.4, head: false, textBottom: c.g.H * 0.58 - 6 }} />,
   spine: (c) => <StdSpine c={c} o={{ top: 18, bottom: c.g.H * 0.58 - 6, authors: false }} />,
 };
 
@@ -286,9 +287,9 @@ export const konggu: MasterDef = {
     return (
       <>
         <Fit x={W - 27} y={18} w={11} h={70} max={12} min={7} lines={3} oneFirst v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title"><TitleText c={c} /></Fit>
-        <Fit x={W - 34} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.ink} tracking={0.1} lh={1.1} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={W - 41} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.mute} tracking={0.1} lh={1.1} field="authors"><AuthorText c={c} max={3} /></Fit>
-        <Pinyin c={c} x={W - 48} y={22} w={6} h={66} v color={c.p.mute} max={5} lines={2} />
+        <Fit x={W - 35} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.ink} tracking={0.1} lh={1.1} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={W - 42.5} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.mute} tracking={0.1} lh={1.1} field="authors"><AuthorText c={c} max={3} /></Fit>
+        <Pinyin c={c} x={W - 52} y={22} w={8} h={c.g.H * 0.45} v color={c.p.mute} max={5} min={4} lines={3} />
         <Press c={c} x={90} y={c.g.H - 21} w={W - 104} s={6} layout="rowR" color={c.p.mute} red={false} size={6.2} font="kai" />
       </>
     );

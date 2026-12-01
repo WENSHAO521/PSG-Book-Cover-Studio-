@@ -1,6 +1,6 @@
 import { LAND_LAT0, LAND_LON0, LAND_ROWS, LAND_STEP } from '../../../interior/masters/worldDots';
 import { img } from '../artworks';
-import { AuthorsBlock, AuthorText, B, Fit, FONT, Pic, Pinyin, Plate, Press, rect, StdBack, StdSpine, TitleText } from '../kit';
+import { AuthorsBlock, AuthorText, B, Fit, FONT, Pic, Pinyin, Plate, Press, rect, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 30 寰域：三段橫向分割 ---------- */
@@ -32,6 +32,8 @@ export const huanyu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, y: 16, w: c.g.W - 36, font: 'sans', size: 7.8, head: false, quote: true, textBottom: c.g.H * 0.45 - 4, info: '#f2f2ee', dark: true }} />,
+  flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
+  flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: 12, bottom: c.g.H * 0.45 - 4, authors: false, logoColor: '#f2f2ee', volY: c.g.H * 0.6, volColor: '#f2f2ee' }} />,
 };
 
@@ -69,7 +71,7 @@ export const jingjie: MasterDef = {
         <Fit x={W - 20} y={16} w={12} h={H * 0.62} max={30} min={9} lines={2} oneFirst v place="center" weight={700} color={c.p.ink} tracking={0.08} lh={1.05} field="title"><TitleText c={c} /></Fit>
         <Pinyin c={c} x={W - 31} y={16} w={9} h={H * 0.62} v place="center" font="sans" color={c.p.accent} lh={1.1} max={11} min={4.5} lines={2} oneFirst join />
         <Fit x={W - 31} y={H * 0.62 + 20} w={22} h={H * 0.38 - 47} max={8.5} min={6} lines={3} oneFirst v font="sans" color={c.p.ink} lh={1.35} field="authors"><AuthorText c={c} max={3} /></Fit>
-        <Press c={c} x={W - 33} y={H - 25} w={32} s={6} layout="col" color={c.p.ink} size={5.6} font="sans" />
+        <Press c={c} x={W - 33} y={H - 25} w={29} s={6} layout="col" color={c.p.ink} size={5.6} font="sans" />
         <Fit x={14} y={H - 26} w={W - 54} h={12} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} lh={1.4} place="end" field="subtitle">{c.t.subtitle}</Fit>
       </>
     );
@@ -257,8 +259,8 @@ export const yuanjian: MasterDef = {
         <Fit x={16} y={y + 6} w={W - 32} h={26} max={26} min={11} lines={4} font="sans" weight={600} color={c.p.ink} lh={1.12} field="title"><TitleText c={c} /></Fit>
         <Fit x={16} y={y + 33} w={W - 32} h={9} max={9} min={6.5} lines={2} font="sans" color={c.p.ink} lh={1.3} field="subtitle">{c.t.subtitle}</Fit>
         <Pinyin c={c} x={16} y={y + 43} w={W - 32} h={8} font="sans" color={c.p.mute} max={6.5} lh={1.3} />
-        <Fit x={16} y={H - 24} w={W * 0.55} h={9} max={9.5} min={6} lines={2} font="sans" weight={600} color={c.p.ink} place="end" field="authors"><AuthorText c={c} sep=" · " /></Fit>
-        <Press c={c} x={W * 0.55 + 20} y={H - 23.5} w={W * 0.45 - 36} s={8} layout="rowR" color={c.p.ink} size={6} font="sans" />
+        <Fit x={16} y={H - 24} w={W * 0.5 - 18} h={9} max={9.5} min={6} lines={2} font="sans" weight={600} color={c.p.ink} place="end" field="authors"><AuthorText c={c} sep=" · " /></Fit>
+        <Press c={c} x={W * 0.5} y={H - 23.5} w={W * 0.5 - 16} s={8} layout="rowR" color={c.p.ink} size={6} font="sans" />
       </>
     );
   },
@@ -382,7 +384,7 @@ export const xiangdu: MasterDef = {
         <Fit x={W / 6} y={20} w={(W * 3) / 6 - 4} h={22} max={9} min={6.5} lines={4} font="sans" color={c.p.ink} lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={(W * 4) / 6} y={20} w={W / 3 - 8} h={H * 0.34 - 24} max={9} min={6} lines={8} font="sans" weight={700} color={c.p.ink} lh={1.35} field="authors"><AuthorsBlock c={c} /></Fit>
         <Fit x={Math.max(W / 6 - 14, 4 + (c.g.hinge ?? 0))} y={H * 0.34} w={W - Math.max(W / 6 - 14, 4 + (c.g.hinge ?? 0)) - 10} h={H * 0.46} max={66} min={18} lines={4} font="sans" weight={900} color={c.p.ink} lh={1.0} place="end" field="title" style={{ mixBlendMode: 'multiply' }}><TitleText c={c} /></Fit>
-        <Pinyin c={c} x={W / 6} y={H * 0.8 + 2} w={(W * 4) / 6} h={9} font="sans" color={c.p.ink} max={6} />
+        <Pinyin c={c} x={W / 6} y={H * 0.8 + 5} w={(W * 4) / 6} h={9} font="sans" color={c.p.ink} max={6} />
         <Press c={c} x={W / 6} y={H - 19} w={(W * 4) / 6 + 7} s={7} layout="rowR" color={c.p.ink} size={6.4} font="sans" />
       </>
     );

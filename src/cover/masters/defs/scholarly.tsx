@@ -86,7 +86,7 @@ export const hongwen: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={14} y={12} w={W - 28} h={8} color={c.p.mute} max={6.5} join />
-        <Fit x={13} y={22} w={W - 26} h={H * 0.44 - 28} max={64} min={24} lines={2} weight={900} color={c.p.ink} lh={1.12} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={13} y={22} w={W - 26} h={H * 0.44 - 28} max={64} min={18} lines={3} weight={900} color={c.p.ink} lh={1.12} place="end" field="title"><TitleText c={c} /></Fit>
         <Fit x={14} y={H * 0.44 + 3} w={W - 28} h={12} max={11} min={8} lines={2} color={c.p.ink} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={14} y={H * 0.5} w={W - 28 - fw - 6} h={H * 0.36} max={10} min={6.5} lines={9} color={c.p.ink} lh={1.5} field="authors"><AuthorsBlock c={c} /></Fit>
         <Press c={c} x={14} y={H * 0.88 + 3} w={W - 28} s={7} color={c.p.ink} size={7} />
