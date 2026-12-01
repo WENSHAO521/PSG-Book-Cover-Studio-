@@ -9,5 +9,27 @@
     "chapterNumbering": "arabic",
     "partIntro": "next",
     "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#a12e2b",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#eceae6",
+      "color": "#242b30",
+      "rule": {
+        "side": "top",
+        "w": 3,
+        "color": "#242b30"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 3,
+      "color": "#eceae6"
+    }
   }
 }

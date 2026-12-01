@@ -8,5 +8,27 @@
     "partIntro": "next",
     "folio": "bottom-center",
     "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#a3262a",
+    "headFont": "kai",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "center",
+    "h2Weight": 400,
+    "thesis": {
+      "bg": null,
+      "color": "#1e1e1e",
+      "rule": {
+        "side": "left",
+        "w": 3,
+        "color": "#1e1e1e"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#afb5b1"
+    }
   }
 }

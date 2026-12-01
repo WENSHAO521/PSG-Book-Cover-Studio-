@@ -10,5 +10,23 @@
     "folio": "top-outer",
     "runningHead": "both",
     "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#9b1c1c",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": "#1a1a1a",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#5e5a56"
+    }
   }
 }

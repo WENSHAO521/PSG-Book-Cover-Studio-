@@ -9,5 +9,23 @@
     "partIntro": "next",
     "leading": 1.6,
     "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#9b1c1c",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": "#161616",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#9b1c1c"
+    }
   }
 }

@@ -7,5 +7,23 @@
     "headFont": "serif",
     "partIntro": "next",
     "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#a8343a",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#f8efee",
+      "color": "#1d1c1b",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#a8343a"
+    }
   }
 }
