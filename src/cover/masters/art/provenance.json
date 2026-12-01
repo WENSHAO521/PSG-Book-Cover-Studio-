@@ -1,33 +1,33 @@
 [
  {
-  "id": "met-39914",
-  "objectId": 39914,
-  "title": "Samyutagama Sutra, chapter 25, from the Jinsushan Tripitaka",
-  "artist": "Unidentified artist",
+  "id": "met-45780",
+  "objectId": 45780,
+  "title": "Lu Ji’s Essay on Literature",
+  "artist": "Wen Zhengming",
   "culture": "China",
-  "date": "datable to 1060s–1080s",
+  "date": "dated 1544 and 1547",
   "medium": "Handscroll; ink on paper",
   "creditLine": "Bequest of John M. Crawford Jr., 1988",
-  "accessionNumber": "1989.363.2",
-  "sourcePage": "https://www.metmuseum.org/art/collection/search/39914",
-  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/1989_363_2_sec01_CRD.jpg",
+  "accessionNumber": "1989.363.63",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/45780",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-21944-002.jpg",
   "rights": "CC0-1.0",
   "rightsBasis": "The Met Open Access (isPublicDomain: true)",
   "original": {
-   "width": 1000,
-   "height": 405
+   "width": 4000,
+   "height": 3000
   },
   "crop": {
-   "x": 0,
-   "y": 0,
-   "width": 1000,
-   "height": 405
+   "x": 530,
+   "y": 715,
+   "width": 2940,
+   "height": 1495
   },
   "preview": {
-   "file": "met-39914.jpg",
-   "width": 1000,
-   "height": 405,
-   "sha256": "c94d16e1967a971d6e1dd8a3a6b885ad9661a5284145362f9d9e432a0f5cefbc"
+   "file": "met-45780.jpg",
+   "width": 2940,
+   "height": 1495,
+   "sha256": "612432ff2d810c65465306ad6273c6ff1b612da310d946630de65cf0082fb7fc"
   },
   "uses": [
    {
@@ -37,8 +37,8 @@
      105,
      92
     ],
-    "effectivePpiFromOriginal": 112,
-    "printReady": false
+    "effectivePpiFromOriginal": 413,
+    "printReady": true
    }
   ],
   "visuallyReviewed": false
@@ -200,20 +200,20 @@
   "rights": "CC0-1.0",
   "rightsBasis": "The Met Open Access (isPublicDomain: true)",
   "original": {
-   "width": 2000,
-   "height": 723
+   "width": 4000,
+   "height": 1469
   },
   "crop": {
    "x": 0,
-   "y": 58,
-   "width": 2000,
-   "height": 607
+   "y": 118,
+   "width": 4000,
+   "height": 1233
   },
   "preview": {
    "file": "met-36019.jpg",
-   "width": 2000,
-   "height": 607,
-   "sha256": "17722570f521967a229bfb10ac183c96f4113de34c158254ac4ed302895eedae"
+   "width": 4000,
+   "height": 1233,
+   "sha256": "9ba33c09a887856f978173302e35510fa887371f11fa545914cfe60250e3807d"
   },
   "uses": [
    {
@@ -223,7 +223,7 @@
      540,
      96
     ],
-    "effectivePpiFromOriginal": 94,
+    "effectivePpiFromOriginal": 188,
     "printReady": false
    }
   ],
@@ -670,34 +670,34 @@
   "visuallyReviewed": false
  },
  {
-  "id": "met-40410",
-  "objectId": 40410,
-  "title": "Rubbing of Han Dynasty Tile",
-  "artist": null,
+  "id": "met-36445",
+  "objectId": 36445,
+  "title": "Rubbing of Stele for Shi Chen",
+  "artist": "Unidentified artist",
   "culture": "China",
-  "date": "20th century",
-  "medium": "Ink on paper",
-  "creditLine": "Gift of General Russell E. Randall, 1946",
-  "accessionNumber": "46.82.2",
-  "sourcePage": "https://www.metmuseum.org/art/collection/search/40410",
-  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/46_82_2.JPG",
+  "date": "19th century rubbing; stele dated 169 CE",
+  "medium": "Rubbing mounted in an album of thirty-two leaves; ink on paper",
+  "creditLine": "Gift of Mr. and Mrs. Wan-go H. C. Weng, 1992",
+  "accessionNumber": "1992.166.2a–ff",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/36445",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP363587.jpg",
   "rights": "CC0-1.0",
   "rightsBasis": "The Met Open Access (isPublicDomain: true)",
   "original": {
-   "width": 736,
-   "height": 192
+   "width": 3899,
+   "height": 3648
   },
   "crop": {
-   "x": 0,
-   "y": 0,
-   "width": 736,
-   "height": 192
+   "x": 2086,
+   "y": 585,
+   "width": 1326,
+   "height": 1326
   },
   "preview": {
-   "file": "met-40410.jpg",
-   "width": 736,
-   "height": 192,
-   "sha256": "18d971e54b0fc7b8e93750fd635460a4fbef057c33d0edce901ec2fc6fccfc38"
+   "file": "met-36445.jpg",
+   "width": 1326,
+   "height": 1326,
+   "sha256": "e6fd7664a4093afef69d0f9bf57b09bf88fc1f53f4253871c87b0118c5245dd3"
   },
   "uses": [
    {
@@ -707,8 +707,8 @@
      48,
      48
     ],
-    "effectivePpiFromOriginal": 102,
-    "printReady": false
+    "effectivePpiFromOriginal": 702,
+    "printReady": true
    }
   ],
   "visuallyReviewed": false

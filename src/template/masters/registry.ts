@@ -29,7 +29,7 @@ type Row = [id: string, no: number, zh: string, en: string, series: CoverSeriesI
 /** 02–50：與 /cover-masters/ 樣張庫一一對應（測試會逐項比對）。Cover-06 起正式接入編輯器。 */
 const ROWS: Row[] = [
   ['pcm-yazheng', 2, '雅正', 'Elegance', 'scholarly', ['#f6f1e7', '#3b2a1e', '#a8823a', '#7a6a58'], ["D11", "W01", "E17"], []],
-  ['pcm-hongwen', 3, '弘文', 'Humanitas', 'scholarly', ['#f2efe8', '#161616', '#8c1d18', '#77706a'], ["W03", "W07", "E03"], ["met-39914"]],
+  ['pcm-hongwen', 3, '弘文', 'Humanitas', 'scholarly', ['#f2efe8', '#161616', '#8c1d18', '#77706a'], ["W03", "W07", "E03"], ["met-45780"]],
   ['pcm-boguan', 4, '博觀', 'Panorama', 'scholarly', ['#efe9dc', '#23303a', '#8e6c3a', '#b9ad97'], ["W06", "D07", "E10"], ["met-36089"]],
   ['pcm-chongli', 5, '崇理', 'Ratio', 'scholarly', ['#f2f0eb', '#111111', '#c8361d', '#8a8a8a'], ["D03", "D04", "W13"], []],
   ['pcm-mingfan', 6, '明範', 'Canon', 'scholarly', ['#1f3b33', '#f1ead8', '#c9a45c', '#2c4b42'], ["W01", "D15", "D06"], []],
@@ -73,7 +73,7 @@ const ROWS: Row[] = [
   ['pcm-moyun', 44, '墨韻', 'Ink Resonance', 'arts', ['#f2ede2', '#1e1e1e', '#b3261e', '#7a746a'], ["E15", "E17", "W14"], ["met-49134"]],
   ['pcm-qingge', 45, '清歌', 'Cantabile', 'arts', ['#f2ede4', '#2a2420', '#b04a2f', '#8e8577'], ["D10", "D11", "W13"], []],
   ['pcm-liuguang', 46, '流光', 'Luminous Time', 'arts', ['#15141b', '#efe9dc', '#f2b84b', '#8f8aa0'], ["W14", "D06", "W06"], []],
-  ['pcm-yaji', 47, '雅集', 'Salon', 'arts', ['#f1ede5', '#2a2622', '#8a3b2a', '#d8d1c3'], ["D07", "E10", "W06"], ["met-36089", "met-45797", "met-36090", "met-53597", "met-40410", "met-36091", "met-62500"]],
+  ['pcm-yaji', 47, '雅集', 'Salon', 'arts', ['#f1ede5', '#2a2622', '#8a3b2a', '#d8d1c3'], ["D07", "E10", "W06"], ["met-36089", "met-45797", "met-36090", "met-53597", "met-36445", "met-36091", "met-62500"]],
   ['pcm-jiyue', 48, '霽月', 'Moonlight', 'arts', ['#101a2e', '#e8e4d8', '#f2e6c2', '#2a3654'], ["D13", "E17", "W14"], []],
   ['pcm-jinshu', 49, '錦書', 'Brocade', 'arts', ['#5a1f24', '#3a1c16', '#c9a45c', '#7a3a36'], ["D06", "W15", "D07", "W10"], []],
   ['pcm-cangzhen', 50, '藏真', 'Collectanea', 'arts', ['#2b3a35', '#c9a65a', '#c9a65a', '#1f2b27'], ["D06", "D15", "W01", "D16"], []],];

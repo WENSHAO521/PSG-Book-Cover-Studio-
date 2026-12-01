@@ -55,9 +55,13 @@ describe('PR #64 審查修正', () => {
     p.style.template = 'classic';
     expect(checkContent(p, 'print').find((f) => f.id === 'img-cover')?.severity).toBe('error');
 
+    // 長卷改用博物館原圖後約 188 ppi：提醒但不擋輸出
     const c = createProject('sample', 'pcm-changjuan');
     const f = checkContent(c, 'print').find((x) => x.id === 'img-builtin');
-    expect(f?.severity).toBe('error');
+    expect(f?.severity).toBe('warning');
+    expect(f?.title).toMatch(/約 1[5-9]\d ppi/);
+    // 弘文、雅集換成高解析度作品後沒有低於 150 ppi 的錯誤
+    for (const id of ['pcm-hongwen', 'pcm-yaji']) expect(checkContent(createProject('sample', id), 'print').find((x) => x.id === 'img-builtin')?.severity, id).toBe('warning');
     c.style.coverNoArt = true;
     expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
     expect(checkContent(createProject('sample', 'pcm-yazheng'), 'print').some((x) => x.id === 'img-builtin')).toBe(false);
