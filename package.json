@@ -16,7 +16,8 @@
     "test:watch": "vitest",
     "deploy": "npm run build && wrangler deploy",
     "lint": "eslint .",
-    "e2e": "playwright test --trace off"
+    "e2e": "playwright test --trace off",
+    "qc:interior": "node scripts/interior-qc.mjs"
   },
   "dependencies": {
     "@citation-js/core": "^0.9.0",
