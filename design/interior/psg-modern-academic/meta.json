@@ -1,5 +1,12 @@
 {
   "id": "psg-modern-academic",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "現代國際研究型專著：天藍與墨、黑體標題。書名頁右下角同心弧，章首下半頁藍色弧帶；節題上有通欄細線、節號藍色；論點句藍色粗左條；頁碼前接藍短條。適合社會科學實證研究、網絡與制度研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterNumbering": "en",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

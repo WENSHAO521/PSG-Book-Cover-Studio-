@@ -1,5 +1,12 @@
 {
   "id": "psg-international",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "國際論文集雙欄本：灰藍與墨、襯線為主。書名頁一枚細線經緯地球，章首上方線描地球儀、章名居中於下；「CHAPTER」小字寬距；論點句四周雙細線框，如公約條文。適合國際會議論文集、雙語學術叢刊。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterNumbering": "en",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

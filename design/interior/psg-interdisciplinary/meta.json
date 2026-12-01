@@ -1,5 +1,12 @@
 {
   "id": "psg-interdisciplinary",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "跨學科融合：灰藍與赭金兩色以漸層相接，像學科之間的橋。書名頁下緣弧形流線，章首下半頁等距流線、章號描邊數字；節號後一段漸層細線；切口旁註欄放概念轉譯；論點句漸層左條。適合跨學科研究、科技與社會、方法論。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

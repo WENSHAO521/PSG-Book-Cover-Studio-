@@ -1,5 +1,12 @@
 {
   "id": "psg-comparative",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "比較研究雙欄本：以「並置的兩塊」為母題，一實一空。書名頁上方兩塊並列，章號前兩個小方塊，章名下一條半藍半淡的分隔；論點句左實線右虛線，兩造對照；表頭淡藍底。適合比較政治、比較法、比較文學。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterNumbering": "en",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

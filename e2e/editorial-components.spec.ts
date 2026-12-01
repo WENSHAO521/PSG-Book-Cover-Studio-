@@ -156,6 +156,8 @@ test('international masters retain distinct ordinary quotation geometry without 
     ['modern-academic',.5,1],['comparative',.6,.6],['global-studies',0,1],
     ['interdisciplinary',.5,.5],['international',.8,.8],
   ] as const;
+  // 國際學術 8 款已改為 3.0 整本設計，外觀由 design-interior.spec.ts 驗收
+  test.skip(cases.some(([id])=>!legacy('psg-'+id)),'international masters redesigned in 3.0');
   const fingerprints:string[]=[];
   for(const [id,start,end] of cases){
     const master='psg-'+id;

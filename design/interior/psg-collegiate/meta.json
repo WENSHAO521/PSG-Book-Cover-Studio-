@@ -1,5 +1,14 @@
 {
   "id": "psg-collegiate",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "經典英式學術：朱紅斜體「Chapter 1」與黑色小章名，純文字構圖。天頭窄、地腳寬，書眉與頁碼同列在天頭；節號朱色斜體，小節楷體；論點句以朱色短線領起、楷體。適合理論專著、英文學術書中譯本。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterNumbering": "en",
+    "partIntro": "next",
+    "folio": "top-outer",
+    "runningHead": "both",
+    "headingNumbers": false
+  }
 }

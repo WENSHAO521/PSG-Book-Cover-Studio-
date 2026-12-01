@@ -1,4 +1,64 @@
-/* psg-english-theory · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-english-theory 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-english-theory · 英式理論 · 正文模板 3.0
+ * 長篇理論論證：克制、緊湊。章首只有一個巨大朱紅襯線數字與兩行章名；書名後一枚朱色句點；
+ * 行距較緊、段間無空行；節號朱色；論點句在切口側懸一個朱色「¶」，正文略大。
  */
+.psg-v3.tpl-psg-english-theory { --accent: #9b1c1c; --ink: #161616; --soft: #5f5b57; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：書名靠左、極大，末尾一枚朱色方點 ── */
+.psg-v3.tpl-psg-english-theory .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: left; padding-top: calc(var(--ph) * .22); }
+.psg-v3.tpl-psg-english-theory .ip-t-main { position: relative; padding-right: .42em; font-weight: 700; font-size: 2.8em; letter-spacing: .02em; line-height: 1.35; }
+.psg-v3.tpl-psg-english-theory .ip-t-main::after { content: ""; position: absolute; right: 0; bottom: .3em; width: .22em; height: .22em; background: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-t-sub { margin-top: 1.1em; color: var(--soft); }
+.psg-v3.tpl-psg-english-theory .ip-t-authors { margin-top: auto; letter-spacing: .1em; }
+.psg-v3.tpl-psg-english-theory .ip-t-pub { font-family: var(--latin); color: var(--accent); letter-spacing: .2em; font-size: .8em; }
+.psg-v3.tpl-psg-english-theory .ip-title-half .ip-t-main { font-size: 1.7em; }
+
+/* ── 章首頁：巨大朱紅數字，章名兩行；不放章名標籤 ── */
+.psg-v3.tpl-psg-english-theory .ip-chead:is(.kind-body, .kind-part) { text-align: left; padding-top: calc(var(--ph) * .04); }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-body .ip-cnum { margin-bottom: 6mm; color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-body .ip-cnum-t { display: none; }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-body .ip-cnum-n { display: block; font-family: var(--latin); font-weight: 400; font-size: 9em; line-height: .9; letter-spacing: -.03em; }
+.psg-v3.tpl-psg-english-theory .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 700; font-size: 1.9em; letter-spacing: .02em; line-height: 1.3; max-width: 82%; }
+.psg-v3.tpl-psg-english-theory .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-part { padding-top: calc(var(--ph) * .2); }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-part .ip-cnum { color: var(--accent); font-size: 1.2em; letter-spacing: .3em; margin-bottom: 5mm; }
+.psg-v3.tpl-psg-english-theory .ip-chead.kind-part .ip-ctitle { font-size: 2.6em; }
+
+.psg-v3.tpl-psg-english-theory.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-english-theory.ip-book .ip-page .ip-chead.kind-toc { padding: 6mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-english-theory.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 700; font-size: 2em; letter-spacing: .1em; }
+.psg-v3.tpl-psg-english-theory.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle::after { content: ""; display: inline-block; width: .2em; height: .2em; margin-left: .15em; background: var(--accent); }
+.psg-v3.tpl-psg-english-theory.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+
+/* ── 目錄：數字欄朱色，對齊成網格 ── */
+.psg-v3.tpl-psg-english-theory .ip-toc { line-height: 1.9; }
+.psg-v3.tpl-psg-english-theory .ip-toc.l1 { margin-top: .5em; }
+.psg-v3.tpl-psg-english-theory .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-english-theory .ip-toc.l1 .ip-toc-n { font-family: var(--latin); color: var(--accent); min-width: 4.2em; }
+.psg-v3.tpl-psg-english-theory .ip-toc.l2 { padding-left: 4.2em !important; font-size: .93em; color: var(--soft); }
+.psg-v3.tpl-psg-english-theory .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-english-theory .ip-toc .ip-toc-p { font-family: var(--latin); }
+.psg-v3.tpl-psg-english-theory .ip-toc.is-part { margin-top: 1.2em; color: var(--accent); }
+
+/* ── 正文：緊湊；節號朱色；論點句切口懸朱色 ¶ ── */
+.psg-v3.tpl-psg-english-theory .ip-h2 { font-size: 1.18em; }
+.psg-v3.tpl-psg-english-theory .ip-h2 .ip-hn { font-family: var(--latin); color: var(--accent); margin-right: .7em; }
+.psg-v3.tpl-psg-english-theory .ip-h3 { font-size: 1.04em; }
+.psg-v3.tpl-psg-english-theory .ip-h3 .ip-hn { font-family: var(--latin); color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-h4 { font-weight: 400; color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-quote { margin-inline: 2em 0; font-size: .94em; }
+.psg-v3.tpl-psg-english-theory .ip-epigraph { margin-left: 40%; color: var(--soft); }
+.psg-v3.tpl-psg-english-theory .ip-box { --box-bg: #f4f2ef; background: var(--box-bg); }
+.psg-v3.tpl-psg-english-theory .ip-box-l { color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-box-plan-text { background: none; border-left: .5pt solid var(--accent); padding-left: 1.2em; }
+.psg-v3.tpl-psg-english-theory .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-box-thesis { position: relative; background: none; padding: .2em 0 .2em 2.2em; margin-block: 1em; font-size: 1.12em; font-weight: 700; line-height: 1.75; }
+.psg-v3.tpl-psg-english-theory .ip-box-thesis::before { content: "¶"; position: absolute; left: 0; top: .05em; font: 400 1.6em/1 var(--latin); color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-tbl table { border-top: 1pt solid var(--ink); border-bottom: 1pt solid var(--ink); }
+.psg-v3.tpl-psg-english-theory .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-notes::before { width: 18mm; border-top: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-english-theory .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：無線小字；頁碼切口，朱色 ── */
+.psg-v3.tpl-psg-english-theory .ip-rh { border: 0; font-size: 7.5pt; letter-spacing: .15em; color: var(--soft); }
+.psg-v3.tpl-psg-english-theory .ip-folio { font-family: var(--latin); font-size: 9.5pt; color: var(--accent); }
