@@ -1,4 +1,65 @@
-/* psg-cosmic · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-cosmic 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-cosmic · 星空科技 · 正文模板 3.0
+ * 深空與金：夜藍、星點、軌道。書名頁夜藍滿版、散落星點與一道金色軌道弧；章首夜藍滿版星圖；
+ * 節題前一枚四芒金星；論點句夜藍底金字、右上一枚星；書眉金色細字；頁碼在小圓軌道中。
  */
+.psg-v3.tpl-psg-cosmic { --gold: #c9a45c; --night: #0f1c36; --deep: #1b2c52; --ink: #161c28; --soft: #5f6a80; --haze: #eef1f8; --hair: .4pt; --latin: 'QJ Latin Sans', var(--f-sans); }
+
+/* ── 書名頁：夜藍滿版星點，金色軌道弧 ── */
+.psg-v3.tpl-psg-cosmic .kind-title:has(.ip-title:not(.ip-title-preliminary)) { background: var(--night); }
+.psg-v3.tpl-psg-cosmic .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset: 0; background: radial-gradient(circle, #fff .3mm, transparent .45mm) 0 0 / 17mm 13mm, radial-gradient(circle, #cfd8ee .22mm, transparent .35mm) 7mm 5mm / 11mm 19mm, radial-gradient(circle, var(--gold) .35mm, transparent .5mm) 3mm 9mm / 29mm 23mm; opacity: .7; }
+.psg-v3.tpl-psg-cosmic .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: -20%; right: -20%; top: 54%; height: 70%; border-radius: 50%; border-top: .8pt solid var(--gold); opacity: .8; }
+.psg-v3.tpl-psg-cosmic .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .2); color: #fff; }
+.psg-v3.tpl-psg-cosmic .ip-title:not(.ip-title-preliminary) .ip-t-main { font-family: var(--f-sans); font-weight: 300; font-size: 2.75em; letter-spacing: .16em; line-height: 1.35; }
+.psg-v3.tpl-psg-cosmic .ip-title:not(.ip-title-preliminary) .ip-t-sub { margin-top: 1em; font-family: var(--f-sans); color: var(--gold); letter-spacing: .2em; }
+.psg-v3.tpl-psg-cosmic .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-top: auto; font-family: var(--f-sans); letter-spacing: .3em; }
+.psg-v3.tpl-psg-cosmic .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-bottom: calc(var(--ph) * .1); font-family: var(--f-sans); color: #a9b4cc; letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-cosmic .ip-title-half .ip-t-main { font-family: var(--f-sans); font-weight: 300; font-size: 1.7em; letter-spacing: .14em; }
+
+/* ── 章首頁：夜藍星圖（母版裝飾），章名細黑反白 ── */
+.psg-v3.tpl-psg-cosmic .ip-page .psg-deco > :is(.psg-bg, .psg-art) { display: block; }
+.psg-v3.tpl-psg-cosmic .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
+.psg-v3.tpl-psg-cosmic .kind-opening:has(> .psg-deco) .ip-chead.kind-body { color: #fff; }
+.psg-v3.tpl-psg-cosmic .ip-chead:is(.kind-body, .kind-part) { text-align: left; }
+.psg-v3.tpl-psg-cosmic .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--gold); font-family: var(--f-sans); letter-spacing: .4em; font-size: .85em; }
+.psg-v3.tpl-psg-cosmic .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 300; font-size: 2.15em; letter-spacing: .08em; line-height: 1.4; }
+.psg-v3.tpl-psg-cosmic .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 3.2mm; height: 3.2mm; margin: 5mm 0 0; border: 0; background: var(--gold); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.psg-v3.tpl-psg-cosmic .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); }
+.psg-v3.tpl-psg-cosmic .ip-chead.kind-part .ip-ctitle { color: var(--night); }
+
+.psg-v3.tpl-psg-cosmic.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-cosmic.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-cosmic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 300; font-size: 1.9em; letter-spacing: .35em; color: var(--night); }
+.psg-v3.tpl-psg-cosmic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; height: 3mm; margin: 4mm 0 0; border: 0; background: linear-gradient(var(--gold) 0 0) 4.5mm 50% / 100% .5pt no-repeat, radial-gradient(circle, var(--gold) 1.1mm, transparent 1.2mm) 0 50% / 3mm 3mm no-repeat; }
+
+/* ── 目錄：細黑，編名夜藍底 ── */
+.psg-v3.tpl-psg-cosmic .ip-toc { line-height: 2; font-family: var(--f-sans); }
+.psg-v3.tpl-psg-cosmic .ip-toc.l1 { margin-top: .45em; }
+.psg-v3.tpl-psg-cosmic .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
+.psg-v3.tpl-psg-cosmic .ip-toc .ip-toc-n { color: var(--gold); }
+.psg-v3.tpl-psg-cosmic .ip-toc.l2 { color: var(--soft); font-size: .92em; font-weight: 300; }
+.psg-v3.tpl-psg-cosmic .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-cosmic .ip-toc .ip-toc-p { font-weight: 400; }
+.psg-v3.tpl-psg-cosmic .ip-toc.is-part { margin-top: 1.2em; background: var(--night); color: #fff; padding: .1em .6em !important; }
+
+/* ── 正文：節題前四芒金星；論點句夜藍底 ── */
+.psg-v3.tpl-psg-cosmic .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-cosmic .ip-h2 { font-size: 1.21em; font-weight: 500; letter-spacing: .09em; color: var(--night); }
+.psg-v3.tpl-psg-cosmic .ip-h2::before { content: ""; display: inline-block; width: .8em; height: .8em; margin-right: .45em; vertical-align: -.02em; background: var(--gold); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); }
+.psg-v3.tpl-psg-cosmic .ip-h2 .ip-hn { margin-right: .5em; color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-h3 { font-size: 1.02em; font-weight: 600; color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-h4 { font-weight: 500; color: var(--soft); }
+.psg-v3.tpl-psg-cosmic .ip-epigraph { color: var(--soft); }
+.psg-v3.tpl-psg-cosmic .ip-box { --box-bg: var(--haze); background: var(--box-bg); }
+.psg-v3.tpl-psg-cosmic .ip-box-l, .psg-v3.tpl-psg-cosmic .ip-box-t { font-family: var(--f-sans); color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-box-plan-text { background: none; padding-left: 1.2em; border-left: .8pt solid var(--gold); }
+.psg-v3.tpl-psg-cosmic .ip-box-plan-text.is-src-line { color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-box-thesis { background: var(--night) radial-gradient(circle, var(--gold) .5mm, transparent .65mm) calc(100% - 3mm) 3mm / 3mm 3mm no-repeat; color: #f2ead8; padding: 1em 1.4em; margin-block: 1.1em; font-family: var(--f-sans); line-height: 1.85; border-radius: 1mm; }
+.psg-v3.tpl-psg-cosmic .ip-code { background: var(--night); color: #dde5f5; }
+.psg-v3.tpl-psg-cosmic .ip-tbl table { border-top: 1pt solid var(--night); border-bottom: 1pt solid var(--night); }
+.psg-v3.tpl-psg-cosmic .ip-tbl th { font-family: var(--f-sans); color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-cl { font-family: var(--f-sans); color: var(--deep); }
+.psg-v3.tpl-psg-cosmic .ip-notes::before { width: 18mm; border-top: .6pt solid var(--gold); }
+.psg-v3.tpl-psg-cosmic .ip-fnref { color: var(--deep); }
+
+/* ── 書眉：金色細黑；頁碼在小圓軌道中 ── */
+.psg-v3.tpl-psg-cosmic .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .3em; color: #a3824a; }
+.psg-v3.tpl-psg-cosmic .ip-folio { font-family: var(--f-sans); font-size: 7.5pt; color: var(--night); }

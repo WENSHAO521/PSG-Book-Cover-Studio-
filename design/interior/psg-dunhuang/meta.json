@@ -1,5 +1,12 @@
 {
   "id": "psg-dunhuang",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "壁畫色譜：赭紅、石青、土黃。書名頁赭紅雙框、中有藻井菱形；章首赭紅滿版藻井、章名反白；節題居中、左右兩枚石青菱形；論點句土黃底、上下赭紅雙線如經卷題記。適合敦煌學、佛教藝術、絲路文獻。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "headingNumbers": false
+  }
 }

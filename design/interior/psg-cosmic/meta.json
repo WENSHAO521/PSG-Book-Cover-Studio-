@@ -1,5 +1,12 @@
 {
   "id": "psg-cosmic",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "深空與金：夜藍、星點、軌道。書名頁夜藍滿版、散落星點與一道金色軌道弧，細黑書名；章首夜藍滿版星圖；節題前一枚四芒金星；論點句夜藍底、右上一顆金星。適合天文、物理、科普與未來科技。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

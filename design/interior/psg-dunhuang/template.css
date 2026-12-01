@@ -1,4 +1,62 @@
-/* psg-dunhuang · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-dunhuang 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-dunhuang · 敦煌典藏 · 正文模板 3.0
+ * 壁畫色譜：赭紅、石青、土黃與金。書名頁四周赭紅雙框、中有石青藻井小方；章首沿用赭紅滿版藻井；
+ * 節題居中、左右兩枚菱形；論點句土黃底、上下赭紅雙線，如經卷題記；書眉夾在兩枚菱形之間。
  */
+.psg-v3.tpl-psg-dunhuang { --accent: #8c3324; --stone: #2f6a69; --ochre: #c49a52; --sand: #f6eddc; --ink: #2a1e18; --soft: #7d6656; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：赭紅雙框，石青藻井小方 ── */
+.psg-v3.tpl-psg-dunhuang .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset: 7mm; border: 2.2pt solid var(--accent); outline: .5pt solid var(--accent); outline-offset: -2.2mm; }
+.psg-v3.tpl-psg-dunhuang .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: calc(50% - 6mm); top: 20%; width: 12mm; height: 12mm; background: radial-gradient(circle, var(--ochre) 0 1.6mm, transparent 1.7mm), conic-gradient(from 45deg, var(--stone) 0 25%, var(--accent) 0 50%, var(--stone) 0 75%, var(--accent) 0); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.psg-v3.tpl-psg-dunhuang .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .34); }
+.psg-v3.tpl-psg-dunhuang .ip-title:not(.ip-title-preliminary) .ip-t-main { font-weight: 600; font-size: 2.45em; letter-spacing: .22em; line-height: 1.4; color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-title:not(.ip-title-preliminary) .ip-t-sub { margin-top: 1em; color: var(--stone); letter-spacing: .2em; }
+.psg-v3.tpl-psg-dunhuang .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-top: auto; letter-spacing: .3em; }
+.psg-v3.tpl-psg-dunhuang .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-bottom: calc(var(--ph) * .1); color: var(--soft); letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-dunhuang .ip-title-half .ip-t-main { font-size: 1.7em; color: var(--accent); letter-spacing: .2em; }
+
+/* ── 章首頁：赭紅滿版藻井（母版裝飾），章名反白 ── */
+.psg-v3.tpl-psg-dunhuang .ip-page .psg-deco > :is(.psg-bg, .psg-art) { display: block; }
+.psg-v3.tpl-psg-dunhuang .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
+.psg-v3.tpl-psg-dunhuang .kind-opening:has(> .psg-deco) .ip-chead.kind-body { color: #f6eddc; }
+.psg-v3.tpl-psg-dunhuang .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--ochre); letter-spacing: .5em; font-size: .9em; }
+.psg-v3.tpl-psg-dunhuang .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 600; font-size: 2.1em; letter-spacing: .22em; line-height: 1.45; }
+.psg-v3.tpl-psg-dunhuang .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 3.4mm; height: 3.4mm; margin: 5mm auto 0; border: 0; background: var(--ochre); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.psg-v3.tpl-psg-dunhuang .ip-chead.kind-part { padding-top: calc(var(--ph) * .22); }
+.psg-v3.tpl-psg-dunhuang .ip-chead.kind-part .ip-ctitle { color: var(--accent); }
+
+.psg-v3.tpl-psg-dunhuang.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-dunhuang.ip-book .ip-page .ip-chead.kind-toc { padding: 9mm 0 9mm; text-align: center; border: 0; }
+.psg-v3.tpl-psg-dunhuang.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 600; font-size: 1.8em; letter-spacing: .6em; color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 34mm; height: 3mm; margin: 4mm auto 0; border: 0; background: var(--accent); clip-path: polygon(0 45%, 44% 45%, 50% 0, 56% 45%, 100% 45%, 100% 55%, 56% 55%, 50% 100%, 44% 55%, 0 55%) }
+
+/* ── 目錄：編名赭紅、章號石青 ── */
+.psg-v3.tpl-psg-dunhuang .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-dunhuang .ip-toc.l1 { margin-top: .4em; }
+.psg-v3.tpl-psg-dunhuang .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-dunhuang .ip-toc .ip-toc-n { color: var(--stone); }
+.psg-v3.tpl-psg-dunhuang .ip-toc.l2 { color: var(--soft); font-size: .93em; }
+.psg-v3.tpl-psg-dunhuang .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-dunhuang .ip-toc .ip-toc-p { font-weight: 400; color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-toc.is-part { color: var(--accent); margin-top: 1.2em; letter-spacing: .1em; }
+
+/* ── 正文：節題居中、兩枚菱形；論點句題記 ── */
+.psg-v3.tpl-psg-dunhuang .ip-h2 { font-weight: 600; font-size: 1.27em; letter-spacing: .16em; text-align: center; color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-h2::before, .psg-v3.tpl-psg-dunhuang .ip-h2::after { content: ""; display: inline-block; vertical-align: middle; width: 2.4mm; height: 2.4mm; margin: 0 .8em; background: var(--stone); clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); }
+.psg-v3.tpl-psg-dunhuang .ip-h2 .ip-hn { margin-right: .5em; }
+.psg-v3.tpl-psg-dunhuang .ip-h3 { font-size: 1.06em; font-weight: 700; color: var(--stone); }
+.psg-v3.tpl-psg-dunhuang .ip-h4 { font-weight: 600; }
+.psg-v3.tpl-psg-dunhuang .ip-epigraph { color: var(--soft); font-family: var(--f-kai); }
+.psg-v3.tpl-psg-dunhuang .ip-box { --box-bg: var(--sand); background: var(--box-bg); }
+.psg-v3.tpl-psg-dunhuang .ip-box-l, .psg-v3.tpl-psg-dunhuang .ip-box-t { color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-box-plan-text { background: none; padding-left: 1.2em; border-left: 1pt solid var(--ochre); }
+.psg-v3.tpl-psg-dunhuang .ip-box-plan-text.is-src-line { color: var(--stone); }
+.psg-v3.tpl-psg-dunhuang .ip-box-thesis { background: var(--sand); border-block: 2.4pt double var(--accent); padding: .95em 1.3em; margin-block: 1.1em; font-weight: 500; line-height: 1.85; }
+.psg-v3.tpl-psg-dunhuang .ip-tbl table { border-top: 2.2pt double var(--accent); border-bottom: 2.2pt double var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-cl { color: var(--stone); }
+.psg-v3.tpl-psg-dunhuang .ip-notes::before { width: 16mm; border-top: .7pt solid var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-fnref { color: var(--accent); }
+
+/* ── 書眉：赭紅，兩側菱形；頁碼石青 ── */
+.psg-v3.tpl-psg-dunhuang .ip-rh { border: 0; font-size: 7.5pt; letter-spacing: .3em; color: var(--accent); }
+.psg-v3.tpl-psg-dunhuang .ip-folio { font-size: 8.5pt; color: var(--stone); letter-spacing: .1em; }
+.psg-v3.tpl-psg-dunhuang .kind-opening:has(> .psg-deco) .ip-chead.kind-body { padding-top: calc(var(--ph) * .48); }

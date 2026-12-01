@@ -1,5 +1,11 @@
 {
   "id": "psg-natural-sciences",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "植物標本館：米白紙、葉綠、標本簽。書名頁一張雙線框標本簽、底部比例尺；章首葉片標本、章名下比例尺；節題後細線延伸到行末；論點句雙線框、左上綠色標籤條如標本簽。適合生物、生態、自然史與博物學。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

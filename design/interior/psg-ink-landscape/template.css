@@ -1,4 +1,61 @@
-/* psg-ink-landscape · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-ink-landscape 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-ink-landscape · 水墨意境 · 正文模板 3.0
+ * 水墨山水：墨分五色、一方朱印。書名頁楷體大字直落、下緣一抹淡墨遠山、名下一方朱印；
+ * 章首沿用上方水墨山水，章名楷體；節題楷體居中、兩側淡墨短筆；論點句左側濃淡墨痕，如一筆皴擦。
  */
+.psg-v3.tpl-psg-ink-landscape { --accent: #a8322c; --ink: #22251f; --wash: #5f6b62; --soft: #7b827c; --mist: #eef0ec; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：楷體書名，下緣淡墨遠山，朱印 ── */
+.psg-v3.tpl-psg-ink-landscape .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 26%; background: linear-gradient(180deg, color-mix(in srgb, var(--wash) 18%, #fff), color-mix(in srgb, var(--wash) 40%, #fff)); clip-path: polygon(0 100%, 0 52%, 10% 38%, 22% 58%, 36% 22%, 47% 44%, 58% 30%, 71% 56%, 84% 34%, 100% 50%, 100% 100%); }
+.psg-v3.tpl-psg-ink-landscape .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 15%; background: color-mix(in srgb, var(--wash) 62%, #fff); clip-path: polygon(0 100%, 0 70%, 14% 46%, 27% 66%, 44% 30%, 60% 62%, 76% 42%, 90% 64%, 100% 52%, 100% 100%); }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .14); }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) .ip-t-main { font-family: var(--f-kai); font-weight: 400; font-size: 2.9em; letter-spacing: .18em; line-height: 1.4; }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) .ip-t-sub { margin-top: 1em; font-family: var(--f-kai); color: var(--wash); letter-spacing: .25em; }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-top: 2.2em; font-family: var(--f-kai); letter-spacing: .3em; }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) .ip-t-authors::after { content: ""; display: block; width: 6mm; height: 6mm; margin: 4mm auto 0; background: var(--accent); border-radius: .6mm; }
+.psg-v3.tpl-psg-ink-landscape .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-top: auto; margin-bottom: calc(var(--ph) * .3); font-family: var(--f-kai); color: var(--soft); letter-spacing: .3em; font-size: .85em; }
+.psg-v3.tpl-psg-ink-landscape .ip-title-half .ip-t-main { font-family: var(--f-kai); font-size: 1.8em; letter-spacing: .2em; }
+
+/* ── 章首頁：上方水墨山水（母版裝飾），章名楷體 ── */
+.psg-v3.tpl-psg-ink-landscape .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-ink-landscape .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent); font-family: var(--f-kai); letter-spacing: .5em; font-size: .95em; }
+.psg-v3.tpl-psg-ink-landscape .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.3em; letter-spacing: .2em; line-height: 1.45; }
+.psg-v3.tpl-psg-ink-landscape .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 22mm; height: 1.2mm; margin: 6mm auto 0; border: 0; border-radius: 1mm; background: linear-gradient(90deg, transparent, var(--wash) 30%, var(--ink) 55%, transparent); opacity: .7; }
+.psg-v3.tpl-psg-ink-landscape .ip-chead.kind-part { text-align: center; padding-top: calc(var(--ph) * .22); }
+
+.psg-v3.tpl-psg-ink-landscape.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-ink-landscape.ip-book .ip-page .ip-chead.kind-toc { padding: 10mm 0 10mm; text-align: center; border: 0; }
+.psg-v3.tpl-psg-ink-landscape.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2em; letter-spacing: .6em; }
+.psg-v3.tpl-psg-ink-landscape.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 4.5mm; height: 4.5mm; margin: 5mm auto 0; border: 0; border-radius: .5mm; background: var(--accent); }
+
+/* ── 目錄：楷體章名，淡墨點線 ── */
+.psg-v3.tpl-psg-ink-landscape .ip-toc { line-height: 2.15; }
+.psg-v3.tpl-psg-ink-landscape .ip-toc.l1 { font-family: var(--f-kai); font-size: 1.05em; margin-top: .4em; }
+.psg-v3.tpl-psg-ink-landscape .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
+.psg-v3.tpl-psg-ink-landscape .ip-toc.l2 { color: var(--soft); font-size: .92em; }
+.psg-v3.tpl-psg-ink-landscape .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-ink-landscape .ip-toc .ip-toc-p { font-weight: 400; color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-toc.is-part { color: var(--accent); margin-top: 1.2em; }
+
+/* ── 正文：節題楷體居中，兩側淡墨短筆；論點句墨痕 ── */
+.psg-v3.tpl-psg-ink-landscape .ip-h2 { font-family: var(--f-kai); font-weight: 400; font-size: 1.34em; letter-spacing: .14em; text-align: center; }
+.psg-v3.tpl-psg-ink-landscape .ip-h2::before, .psg-v3.tpl-psg-ink-landscape .ip-h2::after { content: ""; display: inline-block; vertical-align: middle; width: 9mm; height: .9mm; border-radius: 1mm; background: linear-gradient(90deg, transparent, var(--wash)); opacity: .55; margin: 0 .7em; }
+.psg-v3.tpl-psg-ink-landscape .ip-h2::after { background: linear-gradient(90deg, var(--wash), transparent); }
+.psg-v3.tpl-psg-ink-landscape .ip-h2 .ip-hn { margin-right: .5em; }
+.psg-v3.tpl-psg-ink-landscape .ip-h3 { font-family: var(--f-kai); font-size: 1.1em; font-weight: 400; color: var(--accent); }
+.psg-v3.tpl-psg-ink-landscape .ip-h4 { font-weight: 600; }
+.psg-v3.tpl-psg-ink-landscape .ip-epigraph { font-family: var(--f-kai); color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-quote { font-family: var(--f-kai); margin-inline: 2em; }
+.psg-v3.tpl-psg-ink-landscape .ip-box { --box-bg: var(--mist); background: var(--box-bg); }
+.psg-v3.tpl-psg-ink-landscape .ip-box-l, .psg-v3.tpl-psg-ink-landscape .ip-box-t { color: var(--accent); font-family: var(--f-kai); }
+.psg-v3.tpl-psg-ink-landscape .ip-box-plan-text { background: none; padding-left: 1.3em; border-left: 1.4pt solid color-mix(in srgb, var(--wash) 50%, #fff); }
+.psg-v3.tpl-psg-ink-landscape .ip-box-plan-text.is-src-line { font-family: var(--f-kai); color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-box-thesis { background: linear-gradient(90deg, color-mix(in srgb, var(--wash) 16%, #fff), #fff 85%); border-left: 3.2pt solid var(--ink); padding: .9em 1.2em; margin-block: 1.1em; font-family: var(--f-kai); font-size: 1.06em; line-height: 1.8; }
+.psg-v3.tpl-psg-ink-landscape .ip-tbl table { border-top: 1.1pt solid var(--ink); border-bottom: 1.1pt solid var(--ink); }
+.psg-v3.tpl-psg-ink-landscape .ip-tbl th { font-family: var(--f-kai); font-weight: 400; }
+.psg-v3.tpl-psg-ink-landscape .ip-cl { font-family: var(--f-kai); color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-notes::before { width: 15mm; border-top: .6pt solid var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-fnref { color: var(--accent); }
+
+/* ── 書眉：楷體淡墨；頁碼楷體 ── */
+.psg-v3.tpl-psg-ink-landscape .ip-rh { border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .4em; color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .ip-folio { font-family: var(--f-kai); font-size: 8.5pt; color: var(--wash); }
+.psg-v3.tpl-psg-ink-landscape .kind-opening:has(> .psg-deco) .ip-chead.kind-body { padding-top: calc(var(--ph) * .56); }

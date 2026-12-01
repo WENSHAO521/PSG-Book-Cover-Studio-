@@ -1,5 +1,11 @@
 {
   "id": "psg-huizhou",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "白牆黛瓦：粉白、黛青與赭色，階梯馬頭牆為母題。書名頁上緣一列黛瓦階梯牆頭、書名靠左；章首馬頭牆線描、章名下階梯短線；節題下三級階梯細線；論點句上緣覆瓦雙線、粉牆底。適合地方志、徽學、建築與宗族研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

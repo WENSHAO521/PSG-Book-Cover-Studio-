@@ -1,5 +1,12 @@
 {
   "id": "psg-ink-landscape",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "水墨山水：墨分五色、一方朱印。書名頁楷體大字、下緣一抹淡墨遠山、名下一方朱印；章首上方水墨山水、章名楷體；節題楷體居中、兩側淡墨短筆；論點句左側濃墨、向右淡去如一筆皴擦。適合中國藝術史、文人文化、詩畫研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "kai",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "headingNumbers": false
+  }
 }
