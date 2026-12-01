@@ -58,9 +58,9 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   await expect(dlg.locator('.gallery-item[data-template="pcm-shanhe"]')).toBeVisible();
   await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('');
   await dlg.getByLabel('色調').selectOption('dark');
-  const dark = await cells.count();
-  expect(dark).toBeGreaterThan(3);
-  expect(dark).toBeLessThan(15);
+  // 篩選後的重繪可能晚一個畫格，等數量落在預期範圍
+  await expect.poll(() => cells.count()).toBeGreaterThan(3);
+  expect(await cells.count()).toBeLessThan(15);
   await dlg.getByLabel('色調').selectOption('');
   await dlg.getByRole('button', { name: '收藏星圖' }).click();
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^收藏/ }).click();

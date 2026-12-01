@@ -78,8 +78,11 @@ const ROWS: Row[] = [
   ['pcm-jinshu', 49, '錦書', 'Brocade', 'arts', ['#5a1f24', '#3a1c16', '#c9a45c', '#7a3a36'], ["D06", "W15", "D07", "W10"], []],
   ['pcm-cangzhen', 50, '藏真', 'Collectanea', 'arts', ['#2b3a35', '#c9a65a', '#c9a65a', '#1f2b27'], ["D06", "D15", "W01", "D16"], []],];
 
+/** 外觀有變動的母版（語意化版本）：43 前沿主色由 #14171c 改為中性黑 #171717（Cover-09，CMYK 小字只用黑版）。 */
+const VERSIONS: Record<string, string> = { 'pcm-qianyan': '1.0.1' };
+
 const NEW_MASTERS: CoverMaster[] = ROWS.map(([id, no, zh, en, series, [paper, ink, accent, mute], refs, assets]) => ({
-  id, no, name: { zh, en }, series, version: '1.0.0', status: 'active', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
+  id, no, name: { zh, en }, series, version: VERSIONS[id] ?? '1.0.0', status: 'active', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
 }));
 
 /** 19 款舊模板：退出選擇器，舊書稿照原 ID 渲染。 */

@@ -27,7 +27,7 @@
 | 範圍 | 數量 | status | renderer | version |
 |---|---|---|---|---|
 | 01 文衡 `pcm-wenheng` | 1 | active | engine（`templateId: classic`，Cover-05 起） | 1.1.0 |
-| 02–50 新母版 | 49 | active（Cover-06 起） | engine（書稿存 `pcm-` ID） | 1.0.0 |
+| 02–50 新母版 | 49 | active（Cover-06 起） | engine（書稿存 `pcm-` ID） | 1.0.0；43 前沿 1.0.1（Cover-09 主色改中性黑） |
 | 舊模板 `rule` … `window` | 19 | retired | jacket（原 ID） | 1.0.0 |
 
 素材 23 件：21 件大都會藝術博物館 CC0 館藏圖（完整來源仍在 `src/cover/masters/art/provenance.json`），2 份資料集（亮星表 BSD-3-Clause、Natural Earth 陸地點陣 ISC）。館藏圖一律 `reviewed: false`，正式印刷前須改用原圖並人工核對；未達 300 ppi 的放置位置見 [samples.md](samples.md)。
