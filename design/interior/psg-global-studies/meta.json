@@ -1,0 +1,34 @@
+{
+  "id": "psg-global-studies",
+  "status": "v3",
+  "character": "全球研究：鋼藍與點陣。書名頁上半整片點陣，章首上半頁點陣世界地圖，章號 01 大字黑體；節號放在藍框小標籤中如區域代碼；論點句點線框淡藍底，如地圖圖例。適合國際關係、區域研究、全球史。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#3e6d8e",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#eaf1f5",
+      "color": "#17202a",
+      "rule": {
+        "side": "left",
+        "w": 0.8,
+        "color": "#3e6d8e"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#3e6d8e"
+    }
+  }
+}

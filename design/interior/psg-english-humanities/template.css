@@ -1,0 +1,64 @@
+/* psg-english-humanities · 英式人文 · 正文模板 3.0
+ * 深藍英式人文：深藍「Chapter 1」、兩行章名，章首沿用下緣藍色淡山。書眉小字疏排；
+ * 書名頁下緣三重淡藍遠山；節題深藍；論點句淡藍底、深藍字，平靜而清楚。
+ */
+.psg-v3.tpl-psg-english-humanities { --accent: #1f3a68; --ink: #18202c; --soft: #5a6475; --hair: .4pt; --pale: #e9eef6; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：深藍書名，下緣三重淡藍遠山 ── */
+.psg-v3.tpl-psg-english-humanities .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-end: 0; block-size: 20%; background: radial-gradient(ellipse 48% 80% at 22% 100%, color-mix(in srgb, var(--accent) 30%, #fff) 99%, transparent 100%), radial-gradient(ellipse 60% 100% at 78% 100%, color-mix(in srgb, var(--accent) 14%, #fff) 99%, transparent 100%), radial-gradient(ellipse 45% 55% at 55% 100%, color-mix(in srgb, var(--accent) 45%, #fff) 99%, transparent 100%); }
+.psg-v3.tpl-psg-english-humanities .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .18); }
+.psg-v3.tpl-psg-english-humanities .ip-t-main { color: var(--accent); font-weight: 700; font-size: 2.4em; letter-spacing: .05em; line-height: 1.35; }
+.psg-v3.tpl-psg-english-humanities .ip-t-main::after { content: ""; display: block; inline-size: 22mm; block-size: 1.2mm; margin-block: 6mm 0; margin-inline: auto auto; border-block-start: .5pt solid var(--accent); border-block-end: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-t-sub { margin-block-start: 1em; color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-english-humanities .ip-t-authors { letter-spacing: .15em; }
+.psg-v3.tpl-psg-english-humanities .ip-t-pub { margin-bottom: calc(var(--ph) * .2 - var(--mb)); color: var(--accent); letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-english-humanities .ip-title-half .ip-t-main { font-size: 1.6em; }
+.psg-v3.tpl-psg-english-humanities .ip-title-half .ip-t-main::after { display: none; }
+
+/* ── 章首頁：深藍 Chapter 1、章名兩行；下緣淡山 ── */
+.psg-v3.tpl-psg-english-humanities .ip-page .psg-deco > .psg-art { display: block; }
+/* 插畫佔滿下緣，章首頁不排頁碼（與舊版一致） */
+.psg-v3.tpl-psg-english-humanities .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
+.psg-v3.tpl-psg-english-humanities .ip-chead:is(.kind-body, .kind-part) { text-align: start; padding-top: calc(var(--ph) * .14); }
+.psg-v3.tpl-psg-english-humanities .ip-chead:is(.kind-body, .kind-part) .ip-cnum { font-family: var(--latin); color: var(--accent); font-size: 1.15em; letter-spacing: .3em; text-transform: uppercase; margin-block-end: 7mm; padding-block-end: 2mm; border-block-end: .5pt solid var(--accent); align-self: flex-start; }
+.psg-v3.tpl-psg-english-humanities .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-english-humanities .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { color: var(--accent); font-weight: 400; font-size: 2.2em; letter-spacing: .04em; line-height: 1.35; max-inline-size: 80%; }
+.psg-v3.tpl-psg-english-humanities .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
+
+.psg-v3.tpl-psg-english-humanities.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-english-humanities.ip-book .ip-page .ip-chead.kind-toc { padding-block: 12mm 10mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-english-humanities.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { color: var(--accent); font-weight: 400; font-size: 1.9em; letter-spacing: .25em; }
+.psg-v3.tpl-psg-english-humanities.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 22mm; block-size: 1.2mm; margin-block: 5mm 0; margin-inline: 0 0; border-block-start: .5pt solid var(--accent); border-block-end: .5pt solid var(--accent); }
+
+/* ── 目錄：章名深藍、章號英文小字 ── */
+.psg-v3.tpl-psg-english-humanities .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-english-humanities .ip-toc.l1 { color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-english-humanities .ip-toc .ip-toc-n { font-family: var(--latin); letter-spacing: .08em; }
+.psg-v3.tpl-psg-english-humanities .ip-toc.l2 { color: var(--ink); font-size: .94em; }
+.psg-v3.tpl-psg-english-humanities .ip-toc-d { opacity: .4; }
+.psg-v3.tpl-psg-english-humanities .ip-toc .ip-toc-p { font-family: var(--latin); color: var(--ink); }
+.psg-v3.tpl-psg-english-humanities .ip-toc.is-part { margin-block-start: 1.3em; letter-spacing: .3em; }
+
+/* ── 正文：節題深藍、字距略寬；小節深藍細 ── */
+.psg-v3.tpl-psg-english-humanities .ip-h2 { color: var(--accent); font-size: 1.22em; letter-spacing: .06em; }
+.psg-v3.tpl-psg-english-humanities .ip-h2 .ip-hn { font-family: var(--latin); margin-inline-end: .8em; }
+.psg-v3.tpl-psg-english-humanities .ip-h3 { color: var(--accent); font-weight: 400; font-size: 1.08em; }
+.psg-v3.tpl-psg-english-humanities .ip-h4 { font-weight: 700; }
+.psg-v3.tpl-psg-english-humanities .ip-quote { margin-inline: 2em; font-size: .95em; color: #2d3442; }
+.psg-v3.tpl-psg-english-humanities .ip-epigraph { margin-inline-start: 35%; color: var(--soft); }
+.psg-v3.tpl-psg-english-humanities .ip-box { --box-bg: var(--pale); background: var(--box-bg); }
+.psg-v3.tpl-psg-english-humanities .ip-box-l { color: var(--accent); }
+/* 規劃原文：深藍細線；論點句：淡藍整塊、深藍字 */
+.psg-v3.tpl-psg-english-humanities .ip-box-plan-text { background: none; border-inline-start: .6pt solid var(--accent); padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-english-humanities .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-box-thesis { background: var(--pale); color: var(--accent); padding: 1em 1.4em; margin-block: 1.1em; font-size: 1.06em; font-weight: 600; line-height: 1.85; }
+.psg-v3.tpl-psg-english-humanities .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-notes::before { inline-size: 20mm; border-block-start: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：小字疏排無線；頁碼切口 ── */
+.psg-v3.tpl-psg-english-humanities .ip-rh { border: 0; font-size: 7pt; letter-spacing: .4em; color: var(--accent); }
+.psg-v3.tpl-psg-english-humanities .ip-folio { font-family: var(--latin); font-size: 9pt; color: var(--accent); }

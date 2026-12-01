@@ -1,0 +1,66 @@
+/* psg-cangshu · 藏書 · 正文模板 3.0
+ * 精裝典藏：深朱紅與墨黑。章首沿用切口錢紋條；書名頁訂口一道深朱寬條、書名夾在雙線之間；
+ * 節題居中、以〔〕括節號；書眉下雙線；論點句淡朱底、上下雙線，如藏書票。
+ */
+.psg-v3.tpl-psg-cangshu { --accent: #7f1d1d; --ink: #1e1a18; --soft: #6e625c; --hair: .4pt; --blush: #f7eeec; }
+
+/* ── 書名頁：訂口深朱寬條；書名上下雙線、居中 ── */
+.psg-v3.tpl-psg-cangshu .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-block-start: 0; inset-block-end: 0; inline-size: 13mm; background: var(--accent); }
+.psg-v3.tpl-psg-cangshu .kind-title.is-recto:has(.ip-title:not(.ip-title-preliminary))::before { inset-inline-start: 0; }
+.psg-v3.tpl-psg-cangshu .kind-title.is-verso:has(.ip-title:not(.ip-title-preliminary))::before { inset-inline-end: 0; }
+.psg-v3.tpl-psg-cangshu .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .18); }
+.psg-v3.tpl-psg-cangshu .ip-t-main { color: var(--accent); font-weight: 700; font-size: 2.4em; letter-spacing: .25em; padding-block: .45em .45em; padding-inline: .25em 0; border-block-start: 2.4pt double var(--accent); border-block-end: 2.4pt double var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-t-sub { margin-block-start: 1.3em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-cangshu .ip-t-authors { letter-spacing: .3em; }
+.psg-v3.tpl-psg-cangshu .ip-t-pub { color: var(--accent); letter-spacing: .4em; }
+.psg-v3.tpl-psg-cangshu .ip-title-half .ip-t-main { font-size: 1.6em; }
+
+/* ── 章首頁：錢紋條在切口；章號〔第一章〕朱色，章名居中，下有雙線 ── */
+.psg-v3.tpl-psg-cangshu .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) { text-align: center; align-items: center; padding-top: calc(var(--ph) * .16); }
+.psg-v3.tpl-psg-cangshu .is-recto .ip-chead:is(.kind-body, .kind-part) { margin-inline-end: 12%; }
+.psg-v3.tpl-psg-cangshu .is-verso .ip-chead:is(.kind-body, .kind-part) { margin-inline-start: 12%; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent); letter-spacing: .4em; font-size: 1.05em; margin-block-end: 7mm; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) .ip-cnum::before { content: "〔"; letter-spacing: 0; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) .ip-cnum::after { content: "〕"; letter-spacing: 0; }
+.psg-v3.tpl-psg-cangshu .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 700; font-size: 2.2em; letter-spacing: .2em; line-height: 1.5; }
+.psg-v3.tpl-psg-cangshu .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 30mm; block-size: 1.5mm; border-block-start: .8pt solid var(--accent); border-block-end: .8pt solid var(--accent); margin-block: 8mm 0; margin-inline: auto auto; }
+.psg-v3.tpl-psg-cangshu .ip-chead.kind-part .ip-ctitle { font-size: 2.5em; color: var(--accent); }
+
+.psg-v3.tpl-psg-cangshu.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-cangshu.ip-book .ip-page .ip-chead.kind-toc { padding-block: 16mm 10mm; padding-inline: 0 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-cangshu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { color: var(--accent); font-weight: 700; font-size: 1.75em; letter-spacing: .6em; padding-inline-start: .6em; }
+.psg-v3.tpl-psg-cangshu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 1.4mm; margin-block: 5mm 0; margin-inline: 0 0; border-block-start: .8pt solid var(--accent); border-block-end: .4pt solid var(--accent); }
+
+/* ── 目錄：章號朱色、中點引線；編名居中朱色 ── */
+.psg-v3.tpl-psg-cangshu .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-cangshu .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-cangshu .ip-toc.l1 .ip-toc-n { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-toc.l2 { font-size: .94em; }
+.psg-v3.tpl-psg-cangshu .ip-toc-d { opacity: .5; }
+.psg-v3.tpl-psg-cangshu .ip-toc.is-part { justify-content: center; margin-block: 1.3em .3em; margin-inline: 0 0; color: var(--accent); letter-spacing: .4em; }
+
+/* ── 正文：節題居中、〔節號〕朱色；小節靠左粗體；細目朱色 ── */
+.psg-v3.tpl-psg-cangshu .ip-h2 { text-align: center; font-size: 1.26em; letter-spacing: .15em; }
+.psg-v3.tpl-psg-cangshu .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .5em; }
+.psg-v3.tpl-psg-cangshu .ip-h2 .ip-hn::before { content: "〔"; } .psg-v3.tpl-psg-cangshu .ip-h2 .ip-hn::after { content: "〕"; }
+.psg-v3.tpl-psg-cangshu .ip-h3 { font-size: 1.06em; }
+.psg-v3.tpl-psg-cangshu .ip-h4 { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; }
+.psg-v3.tpl-psg-cangshu .ip-epigraph { margin-inline-start: 32%; font-family: var(--f-kai); color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-box { --box-bg: var(--blush); background: var(--box-bg); }
+.psg-v3.tpl-psg-cangshu .ip-box-l { color: var(--accent); }
+/* 規劃原文：朱色雙細線；論點句：淡朱底，上下雙線 */
+.psg-v3.tpl-psg-cangshu .ip-box-plan-text { background: none; border-inline-start: 2pt double var(--accent); padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-cangshu .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-box-thesis { background: var(--blush); border-block-start: 2.4pt double var(--accent); border-block-end: 2.4pt double var(--accent); padding: .9em 1.4em; margin-block: 1.1em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.9; text-align: center; }
+.psg-v3.tpl-psg-cangshu .ip-tbl table { border-block-start: 2.4pt double var(--ink); border-block-end: 2.4pt double var(--ink); }
+.psg-v3.tpl-psg-cangshu .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-notes::before { inline-size: 20mm; border-block-start: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-cangshu .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：下雙線；頁碼居中朱色 ── */
+.psg-v3.tpl-psg-cangshu .ip-rh { border-block-end: 2pt double var(--accent); font-size: 8pt; letter-spacing: .3em; padding-block-end: 1mm; }
+.psg-v3.tpl-psg-cangshu .ip-folio { inset-inline-start: 0 !important; inset-inline-end: 0 !important; text-align: center; font-size: 8.5pt; color: var(--accent); }

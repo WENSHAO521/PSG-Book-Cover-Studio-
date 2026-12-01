@@ -1,0 +1,71 @@
+/* psg-guancha · 觀察 · 正文模板 3.0
+ * 智庫研究：暖灰紙感、金棕點題，切口有案例側欄。沉穩、可信、帶一點報刊的評論氣息。
+ * 書名頁暖灰整版、金棕細框、下方淡圓弧；章首訂口金棕粗條、下方淡色大圓弧、章名在弧上；
+ * 節題金棕小標籤＋黑體；書眉左右兩端分列書名與章名，頁碼金棕。
+ */
+.psg-v3.tpl-psg-guancha { --accent: #9a6a2f; --ink: #24211d; --soft: #6e665b; --hair: .4pt; --warm: #f2eee7; --sand: #e3d9c8; }
+
+/* ── 書名頁：暖灰整版、金棕細框、下方淡圓弧 ── */
+.psg-v3.tpl-psg-guancha .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset: 0; z-index: -1; background: radial-gradient(circle at 50% 135%, var(--sand) 0 45%, transparent 45.2%), var(--warm); }
+.psg-v3.tpl-psg-guancha .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; inset: 9mm; border: .6pt solid var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-guancha .ip-title { padding-block-start: 22%; }
+.psg-v3.tpl-psg-guancha .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.6em; letter-spacing: .08em; line-height: 1.3; }
+.psg-v3.tpl-psg-guancha .ip-t-sub { font-family: var(--f-body); color: var(--accent); margin-block-start: 1em; letter-spacing: .1em; }
+.psg-v3.tpl-psg-guancha .ip-t-authors { font-family: var(--f-sans); letter-spacing: .2em; }
+.psg-v3.tpl-psg-guancha .ip-t-pub { font-family: var(--f-sans); font-size: .85em; letter-spacing: .3em; color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-title-half .ip-t-main { font-size: 1.5em; }
+
+/* ── 章首頁：訂口金棕粗條、下方淡色大圓弧；章名黑體在上 ── */
+.psg-v3.tpl-psg-guancha .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { content: ""; position: absolute; inset-block-start: 0; inset-block-end: 0; inline-size: 6mm; background: var(--accent); }
+.psg-v3.tpl-psg-guancha .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { inset-inline-start: 0; }
+.psg-v3.tpl-psg-guancha .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { inset-inline-end: 0; }
+.psg-v3.tpl-psg-guancha .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::after { content: ""; position: absolute; inset-inline-start: -20%; inset-inline-end: -20%; inset-block-end: -55%; block-size: 95%; border-radius: 50%; background: var(--warm); z-index: -1; }
+.psg-v3.tpl-psg-guancha .ip-chead:is(.kind-body, .kind-part) { padding-block: 14% 0; padding-inline: 0 0; text-align: start; justify-content: flex-start; }
+.psg-v3.tpl-psg-guancha .ip-chead:is(.kind-body, .kind-part) .ip-cnum { margin-block: 0 6mm; margin-inline: 0 0; font-family: var(--f-sans); color: var(--accent); display: flex; align-items: baseline; gap: 3mm; }
+.psg-v3.tpl-psg-guancha .ip-chead.kind-body .ip-cnum-n { display: block; font-weight: 300; font-size: 3.6em; line-height: 1; }
+.psg-v3.tpl-psg-guancha .ip-chead.kind-body .ip-cnum-t { font-size: .85em; letter-spacing: .25em; font-weight: 700; }
+.psg-v3.tpl-psg-guancha .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.1em; line-height: 1.35; letter-spacing: .04em; padding-block-start: 5mm; border-block-start: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
+.psg-v3.tpl-psg-guancha .ip-chead.kind-part .ip-cnum { font-weight: 700; font-size: 1.2em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-guancha .ip-chead.kind-part .ip-ctitle { font-size: 2.6em; }
+
+.psg-v3.tpl-psg-guancha.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-guancha.ip-book .ip-page .ip-chead.kind-toc { padding-block: 6mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-guancha.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-guancha.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 1.6mm; margin-block: 3mm 0; margin-inline: 0 0; border: 0; background: linear-gradient(90deg, var(--accent) 0 14mm, var(--sand) 14mm); }
+
+/* ── 目錄：金棕頁碼；章行之間淡分隔；編行金棕小標籤 ── */
+.psg-v3.tpl-psg-guancha .ip-toc { line-height: 1.9; }
+.psg-v3.tpl-psg-guancha .ip-toc .ip-toc-p { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-toc .ip-toc-d { opacity: .4; }
+.psg-v3.tpl-psg-guancha .ip-toc.l1 { font-family: var(--f-sans); margin-block-start: .7em; }
+.psg-v3.tpl-psg-guancha .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-guancha .ip-toc.l1 .ip-toc-n { min-inline-size: 4.4em; color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-toc.l2 { padding-inline-start: 4.75em !important; font-size: .93em; color: var(--soft); }
+.psg-v3.tpl-psg-guancha .ip-toc.is-part { margin-block-start: 1.2em; color: var(--accent); letter-spacing: .2em; }
+
+/* ── 正文：節題金棕小標籤；方框暖灰；側欄案例 ── */
+.psg-v3.tpl-psg-guancha .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-h2 { font-size: 1.22em; font-weight: 700; letter-spacing: .03em; }
+.psg-v3.tpl-psg-guancha .ip-h2 .ip-hn { display: block; inline-size: max-content; font-size: .62em; letter-spacing: .25em; color: #fff; background: var(--accent); padding: .1em .6em; margin-block-end: .35em; }
+.psg-v3.tpl-psg-guancha .ip-h3 { font-size: 1.04em; font-weight: 700; color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-h4 { font-weight: 700; }
+.psg-v3.tpl-psg-guancha .ip-quote { margin-inline: 2em 0; color: var(--soft); }
+.psg-v3.tpl-psg-guancha .ip-epigraph { color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-box { --box-bg: var(--warm); background: var(--box-bg); }
+.psg-v3.tpl-psg-guancha .ip-box-l { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-box-t { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-box-plan-text { background: none; border-inline-start: 2pt solid var(--sand); }
+.psg-v3.tpl-psg-guancha .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-box-thesis { background: var(--warm); border-inline-start: 4pt solid var(--accent); padding: .9em 1.2em; margin-block: 1em; font-family: var(--f-sans); font-weight: 500; font-size: 1.06em; line-height: 1.75; }
+.psg-v3.tpl-psg-guancha .ip-aside { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-tbl th { background: var(--warm); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-cl { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-fig figcaption { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-guancha .ip-notes::before { inline-size: 12mm; border-block-start: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-guancha .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：書名、章名分列兩端，金棕細線；頁碼金棕 ── */
+.psg-v3.tpl-psg-guancha .ip-rh { font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .15em; color: var(--soft); border-block-end: .4pt solid var(--sand); }
+.psg-v3.tpl-psg-guancha .ip-folio { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }

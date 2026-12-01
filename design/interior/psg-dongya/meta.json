@@ -1,0 +1,29 @@
+{
+  "id": "psg-dongya",
+  "status": "v3",
+  "character": "漢和融合：朱與墨。書名頁朱色方印、楷體副題；章首切口上角短梅枝，章號寫在朱色直排題簽中；節題前朱色粗短條、小節楷體；論點句淡朱底、左上右下朱色鉤角，如訓讀的返點。適合漢文學、東亞比較研究、漢和對讀。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#a8343a",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#f8efee",
+      "color": "#1d1c1b",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#a8343a"
+    }
+  }
+}

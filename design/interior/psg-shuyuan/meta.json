@@ -1,0 +1,34 @@
+{
+  "id": "psg-shuyuan",
+  "status": "v3",
+  "character": "傳統文獻與考據著作：楷宋相間的書院刻本氣質。書名如匾額；章首中軸一個圓窗，章號居窗中；引文與史料楷體退格，按語上下石色細線；注釋字級放大。適合注釋型專著、文獻考證、經學。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "kai",
+    "folio": "bottom-center",
+    "leading": 1.75,
+    "partIntro": "next"
+  },
+  "epub": {
+    "accent": "#64775e",
+    "headFont": "kai",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "center",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": "#333b34",
+      "rule": {
+        "side": "left",
+        "w": 0.8,
+        "color": "#b9a98d"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 1.5,
+      "color": "#b9a98d"
+    }
+  }
+}

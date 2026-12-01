@@ -1,0 +1,33 @@
+{
+  "id": "psg-pinggu",
+  "status": "v3",
+  "character": "指標體系與評估研究：朱紅點陣從訂口漸散如熱力圖；章號朱紅等寬數字加刻度尺、章名靠右；表格首欄朱紅、數字等寬；論點框像評估結論卡；頁碼旁朱紅刻度條。適合績效評估、指標研究與經濟分析。",
+  "layout": {
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#b23a2a",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#ffffff",
+      "color": "#191919",
+      "rule": {
+        "side": "left",
+        "w": 0.8,
+        "color": "#b23a2a"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#b23a2a"
+    }
+  }
+}

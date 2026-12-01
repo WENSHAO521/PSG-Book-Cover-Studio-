@@ -449,6 +449,13 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
       if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
+      // 規劃原文框裡的出處行、省略行與說明，各有版式
+      if (b.box?.kind === 'plan-text') {
+        const text = runsText(b.runs).trim();
+        if (/^[…⋯.]{2,}$/.test(text)) cls.push('is-src-gap');
+        else if (/^(說明|说明|注|Note)[：:]/.test(text)) cls.push('is-src-note');
+        else if (/^《[^》]+》/.test(text) && text.length <= 60) cls.push('is-src-line');
+      }
       if (cont) cls.push('ip-cont');
       if (split && justifyLast) cls.push('ip-split');
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）

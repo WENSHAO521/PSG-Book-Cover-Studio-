@@ -23,7 +23,7 @@ jobs:
           path: dist
           retention-days: 3
   e2e:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

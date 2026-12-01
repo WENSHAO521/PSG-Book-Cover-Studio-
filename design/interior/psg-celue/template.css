@@ -1,0 +1,71 @@
+/* psg-celue · 策略 · 正文模板 3.0
+ * 政策設計：制度框架與流程。藍色幾何網格、下緣斜向色塊，像一份設計精良的政策方案。
+ * 書名頁下緣藍色斜切塊與點格；章首頁點格背景、下緣兩道藍色斜塊，章號細藍框方格；
+ * 節題前藍色方形編號；方框框線完整、標籤在框頂；書眉頂端藍色點格條。
+ */
+.psg-v3.tpl-psg-celue { --accent: #2c6fb7; --deep: #1c4f8a; --ink: #1c2430; --soft: #5f6b7a; --hair: .4pt; --pale: #e6eff9; --dot: #c9d9ee; }
+
+/* ── 書名頁：上方淡點格；下緣兩道藍色斜塊 ── */
+.psg-v3.tpl-psg-celue .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-block: 0 auto; inset-inline: 0 0; block-size: 45%; z-index: -1; background: radial-gradient(circle, var(--dot) .5mm, transparent .55mm) 0 0 / 5mm 5mm; }
+.psg-v3.tpl-psg-celue .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-end: 0; block-size: 30%; z-index: -1; background: linear-gradient(160deg, transparent 0 40%, var(--accent) 40.2% 62%, var(--deep) 62.2%); }
+.psg-v3.tpl-psg-celue .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: start; padding-block-start: 30%; }
+.psg-v3.tpl-psg-celue .ip-t-main { font-family: var(--f-sans); font-weight: 900; font-size: 2.6em; line-height: 1.25; color: var(--deep); }
+.psg-v3.tpl-psg-celue .ip-t-sub { font-family: var(--f-sans); color: var(--accent); margin-block-start: .9em; }
+.psg-v3.tpl-psg-celue .ip-t-authors { font-family: var(--f-sans); font-weight: 700; margin-block-start: 10mm; }
+.psg-v3.tpl-psg-celue .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-block-start: auto; margin-block-end: 4mm; font-family: var(--f-sans); color: #fff; align-self: flex-end; }
+.psg-v3.tpl-psg-celue .ip-title-half .ip-t-main { font-size: 1.5em; }
+
+/* ── 章首頁：點格背景，下緣斜塊；章號在細藍框方格內 ── */
+.psg-v3.tpl-psg-celue .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { content: ""; position: absolute; inset: 0; z-index: -1; background: linear-gradient(165deg, transparent 0 72%, var(--accent) 72.2% 84%, var(--deep) 84.2%), radial-gradient(circle, var(--dot) .45mm, transparent .5mm) 0 0 / 6mm 6mm; }
+.psg-v3.tpl-psg-celue .ip-chead:is(.kind-body, .kind-part) { padding-block: 12% 0; padding-inline: 0 0; text-align: start; justify-content: flex-start; }
+.psg-v3.tpl-psg-celue .ip-chead:is(.kind-body, .kind-part) .ip-cnum { margin-block: 0 8mm; margin-inline: 0 0; display: flex; align-items: center; gap: 4mm; font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-celue .ip-chead.kind-body .ip-cnum-n { inline-size: 18mm; block-size: 18mm; display: grid; place-items: center; border: 1.2pt solid var(--accent); background: #fff; font-weight: 700; font-size: 2.4em; }
+.psg-v3.tpl-psg-celue .ip-chead.kind-body .ip-cnum-t { font-size: .85em; font-weight: 700; letter-spacing: .3em; }
+.psg-v3.tpl-psg-celue .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: var(--deep); font-size: 2.2em; line-height: 1.3; background: #fff; box-shadow: 0 0 0 2mm #fff; }
+.psg-v3.tpl-psg-celue .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
+.psg-v3.tpl-psg-celue .ip-chead.kind-part .ip-cnum { font-weight: 900; font-size: 1.3em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-celue .ip-chead.kind-part .ip-ctitle { font-size: 2.8em; }
+
+.psg-v3.tpl-psg-celue.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-celue.ip-book .ip-page .ip-chead.kind-toc { padding-block: 4mm 8mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-celue.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: var(--deep); font-size: 1.85em; letter-spacing: .1em; }
+.psg-v3.tpl-psg-celue.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 3mm; margin-block: 3mm 0; margin-inline: 0 0; border: 0; background: linear-gradient(105deg, var(--accent) 0 30%, var(--pale) 30.2%); }
+
+/* ── 目錄：章號藍色方格；頁碼藍色 ── */
+.psg-v3.tpl-psg-celue .ip-toc { font-family: var(--f-sans); line-height: 1.95; }
+.psg-v3.tpl-psg-celue .ip-toc .ip-toc-p { color: var(--accent); }
+.psg-v3.tpl-psg-celue .ip-toc .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-celue .ip-toc.l1 { margin-block-start: .6em; }
+.psg-v3.tpl-psg-celue .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-celue .ip-toc.l1:not(.is-part) .ip-toc-n { min-inline-size: 4.4em; color: var(--accent); }
+.psg-v3.tpl-psg-celue .ip-toc.l2 { padding-inline-start: 4.75em !important; font-size: .92em; color: var(--soft); }
+.psg-v3.tpl-psg-celue .ip-toc.is-part { margin-block-start: 1.1em; color: var(--deep); padding-block-end: .15em !important; }
+
+/* ── 正文：節號在藍色方格內；方框完整框線、標籤在框頂 ── */
+.psg-v3.tpl-psg-celue .ip-h { font-family: var(--f-sans); color: var(--deep); }
+.psg-v3.tpl-psg-celue .ip-h2 { font-size: 1.24em; font-weight: 900; }
+.psg-v3.tpl-psg-celue .ip-h2 .ip-hn { display: inline-block; color: #fff; background: var(--accent); padding: 0 .4em; margin-inline-end: .55em; }
+.psg-v3.tpl-psg-celue .ip-h3 { font-size: 1.04em; font-weight: 700; color: var(--accent); }
+.psg-v3.tpl-psg-celue .ip-h4 { color: var(--ink); font-weight: 700; }
+.psg-v3.tpl-psg-celue .ip-quote { margin-inline: 2em 0; color: var(--soft); }
+.psg-v3.tpl-psg-celue .ip-box { --box-bg: none; background: none; border-inline: 1pt solid var(--accent); font-family: var(--f-sans); font-size: .95em; }
+.psg-v3.tpl-psg-celue .ip-box.is-box-first { border-block-start: 1pt solid var(--accent); }
+.psg-v3.tpl-psg-celue .ip-box.is-box-last { border-block-end: 1pt solid var(--accent); }
+.psg-v3.tpl-psg-celue .ip-box-l { color: #fff; background: var(--accent); padding: 0 .45em; font-family: var(--f-sans); }
+.psg-v3.tpl-psg-celue .ip-box-t { font-family: var(--f-sans); color: var(--deep); }
+.psg-v3.tpl-psg-celue .ip-box-plan-text { border: 0; border-inline-start: 2pt solid var(--dot); font-family: var(--f-body); }
+.psg-v3.tpl-psg-celue .ip-box-plan-text.is-box-first, .psg-v3.tpl-psg-celue .ip-box-plan-text.is-box-last { border-block-start: 0; border-block-end: 0; }
+.psg-v3.tpl-psg-celue .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-celue .ip-box-thesis { border: 0; background: linear-gradient(105deg, var(--pale) 0 85%, var(--dot) 85.2%); padding: .9em 1.3em; margin-block: 1em; font-weight: 700; color: var(--deep); font-size: 1.04em; line-height: 1.75; }
+.psg-v3.tpl-psg-celue .ip-box-thesis.is-box-first, .psg-v3.tpl-psg-celue .ip-box-thesis.is-box-last { border: 0; }
+.psg-v3.tpl-psg-celue .ip-tbl table { border-block-start: 1.4pt solid var(--accent); border-block-end: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-celue .ip-tbl th { background: var(--pale); color: var(--deep); }
+.psg-v3.tpl-psg-celue .ip-cl { color: var(--accent); font-weight: 700; }
+.psg-v3.tpl-psg-celue .ip-fig figcaption { text-align: start; }
+.psg-v3.tpl-psg-celue .ip-notes::before { inline-size: 15mm; border-block-start: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-celue .ip-fnref { color: var(--accent); font-weight: 700; }
+.psg-v3.tpl-psg-celue .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：頂端藍色點格條；頁碼藍 ── */
+.psg-v3.tpl-psg-celue .ip-rh { font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .08em; color: var(--soft); padding-block-end: 1.2mm; background: radial-gradient(circle, var(--accent) .35mm, transparent .4mm) 0 100% / 2.4mm 1mm repeat-x; border: 0; }
+.psg-v3.tpl-psg-celue .ip-folio { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }
+.psg-v3.tpl-psg-celue .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part) > .ip-folio { color: #fff; }

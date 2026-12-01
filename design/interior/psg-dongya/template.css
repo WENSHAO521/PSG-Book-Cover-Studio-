@@ -1,0 +1,65 @@
+/* psg-dongya · 東亞 · 正文模板 3.0
+ * 漢和融合：朱與墨。章首沿用切口上角短梅枝；章號寫在朱色直排題簽中，章名在旁；
+ * 書名頁朱色方印＋楷體副題；節題前朱色粗短條；論點句淡朱底、左上右下朱色鉤角，如訓讀的返點。
+ */
+.psg-v3.tpl-psg-dongya { --accent: #a8343a; --ink: #1d1c1b; --soft: #6c6560; --hair: .4pt; --blush: #f8efee; }
+
+/* ── 書名頁：書名、楷體副題，左下一枚朱色方印 ── */
+.psg-v3.tpl-psg-dongya .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: start; padding-top: calc(var(--ph) * .2); }
+.psg-v3.tpl-psg-dongya .ip-t-main { font-weight: 700; font-size: 2.5em; letter-spacing: .12em; line-height: 1.35; }
+.psg-v3.tpl-psg-dongya .ip-t-sub { margin-block-start: .8em; font-family: var(--f-kai); color: var(--soft); letter-spacing: .2em; }
+.psg-v3.tpl-psg-dongya .ip-t-authors { margin-block-start: auto; letter-spacing: .2em; }
+.psg-v3.tpl-psg-dongya .ip-t-pub { color: var(--accent); letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-dongya .ip-t-pub::before { content: ""; display: block; inline-size: 9mm; block-size: 9mm; margin-block-end: 4mm; background: var(--accent); box-shadow: inset 0 0 0 1mm var(--accent), inset 0 0 0 1.3mm #fff; }
+.psg-v3.tpl-psg-dongya .ip-title-half .ip-t-main { font-size: 1.6em; }
+
+/* ── 章首頁：章號在朱色直排題簽內，章名在題簽旁 ── */
+.psg-v3.tpl-psg-dongya .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-body { display: grid !important; grid-template-columns: auto 1fr; grid-template-rows: auto auto 1fr; column-gap: 6mm; align-content: start; text-align: start; padding-top: calc(var(--ph) * .3); }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-body .ip-cnum { grid-row: 1 / 3; writing-mode: vertical-rl; background: var(--accent); color: #fff; font-size: 1em; letter-spacing: .35em; padding: 4mm 1.6mm 3mm; margin: 0; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-body .ip-ctitle { grid-column: 2; font-weight: 700; font-size: 2.1em; letter-spacing: .1em; line-height: 1.45; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-body .ip-corn { grid-column: 2; inline-size: 18mm; margin-block: 5mm 0; margin-inline: 0 0; border-block-start: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); text-align: center; align-items: center; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-part .ip-cnum { color: var(--accent); letter-spacing: .4em; margin-bottom: 5mm; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-part .ip-ctitle { font-size: 2.5em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-dongya .ip-chead.kind-part .ip-corn { inline-size: 18mm; margin-block: 6mm 0; margin-inline: auto auto; border-block-start: .8pt solid var(--accent); }
+
+.psg-v3.tpl-psg-dongya.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-dongya.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; display: flex; flex-direction: row; align-items: center; gap: 4mm; }
+.psg-v3.tpl-psg-dongya.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 700; font-size: 1.8em; letter-spacing: .4em; }
+.psg-v3.tpl-psg-dongya.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { order: -1; inline-size: 2.4mm; block-size: 7mm; margin: 0; border: 0; background: var(--accent); }
+
+/* ── 目錄：章號朱色、楷體節名 ── */
+.psg-v3.tpl-psg-dongya .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-dongya .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-dongya .ip-toc.l1 .ip-toc-n { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-toc.l2 { font-family: var(--f-kai); font-size: .95em; }
+.psg-v3.tpl-psg-dongya .ip-toc-d { opacity: .45; }
+.psg-v3.tpl-psg-dongya .ip-toc.is-part { margin-block-start: 1.2em; color: var(--accent); letter-spacing: .3em; }
+
+/* ── 正文：節題前朱色粗短條；小節楷體 ── */
+.psg-v3.tpl-psg-dongya .ip-h2 { font-size: 1.22em; padding-inline-start: .7em; border-inline-start: 3pt solid var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .6em; }
+.psg-v3.tpl-psg-dongya .ip-h3 { font-family: var(--f-kai); font-size: 1.08em; }
+.psg-v3.tpl-psg-dongya .ip-h3 .ip-hn { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-h4 { font-weight: 700; }
+.psg-v3.tpl-psg-dongya .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; }
+.psg-v3.tpl-psg-dongya .ip-epigraph { margin-inline-start: 32%; font-family: var(--f-kai); color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-box { --box-bg: var(--blush); background: var(--box-bg); }
+.psg-v3.tpl-psg-dongya .ip-box-l { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-box-plan-text { background: none; border-inline-start: .8pt solid var(--accent); padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-dongya .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-box-thesis { position: relative; background: var(--blush); padding: 1em 1.5em; margin-block: 1.1em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.9; }
+.psg-v3.tpl-psg-dongya .ip-box-thesis::before, .psg-v3.tpl-psg-dongya .ip-box-thesis::after { content: ""; position: absolute; inline-size: 5mm; block-size: 5mm; border: 0 solid var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-box-thesis::before { inset-inline-start: 0; inset-block-start: 0; border-block-width: 1.6pt 0; border-inline-width: 1.6pt 0; }
+.psg-v3.tpl-psg-dongya .ip-box-thesis::after { inset-inline-end: 0; inset-block-end: 0; border-block-width: 0 1.6pt; border-inline-width: 0 1.6pt; }
+.psg-v3.tpl-psg-dongya .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-notes::before { inline-size: 18mm; border-block-start: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-dongya .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：細線；頁碼朱色 ── */
+.psg-v3.tpl-psg-dongya .ip-rh { border-block-end: var(--hair) solid var(--ink); font-size: 7.5pt; letter-spacing: .25em; }
+.psg-v3.tpl-psg-dongya .ip-folio { font-size: 8.5pt; color: var(--accent); }

@@ -1,0 +1,30 @@
+{
+  "id": "psg-english-humanities",
+  "status": "v3",
+  "character": "深藍英式人文：深藍「CHAPTER 1」小字下襯細線，章名兩行、下緣淡藍遠山。書名頁下緣淡藍水平細線帶；書眉小字疏排無線；論點句淡藍整塊、深藍字。適合人文社科英文專著、國際關係史。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterNumbering": "en",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#1f3a68",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#e9eef6",
+      "color": "#1f3a68",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#1f3a68"
+    }
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "id": "psg-modian",
+  "status": "v3",
+  "character": "古籍刻本氣質的書香專著：書名頁與章首頁雙線版框，書名直排題簽；節號朱色方框，按語上下雙線，書眉為版心黑口、頁碼以菱形相夾。適合古典文學、文獻學、書畫藝術。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "leading": 1.85
+  },
+  "epub": {
+    "accent": "#8c382c",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#f5f1e8",
+      "color": "#252620",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 1.5,
+      "color": "#8c382c"
+    }
+  }
+}

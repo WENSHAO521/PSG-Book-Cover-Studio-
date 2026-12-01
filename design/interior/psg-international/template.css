@@ -1,0 +1,62 @@
+/* psg-international · International · 正文模板 3.0
+ * 國際論文集雙欄本：灰藍與墨，襯線為主。章首沿用上方線描地球儀，章名居中於地球下；
+ * 書名頁一枚細線地球（經緯線）；「Chapter」小字寬距；論點句四周雙細線框，如國際公約條文。
+ */
+.psg-v3.tpl-psg-international { --accent: %233b5b7a; --ink: #161c24; --soft: #5b6672; --hair: .4pt; --pale: #edf1f5; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：上方細線地球，書名居中在下 ── */
+.psg-v3.tpl-psg-international .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 50%; inset-block-start: 11%; inline-size: 46%; aspect-ratio: 1; transform: translateX(-50%); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www%2Ew3%2Eorg/2000/svg%22 viewBox=%220 0 100 100%22 fill=%22none%22 stroke=%22%233b5b7a%22%3E%3Ccircle cx=%2250%22 cy=%2250%22 r=%2249%22 stroke-width=%22%2E9%22/%3E%3Cg stroke-width=%22%2E45%22 opacity=%22%2E7%22%3E%3Cline x1=%2211%2E3%22 y1=%2220%22 x2=%2288%2E7%22 y2=%2220%22/%3E%3Cline x1=%223%2E4%22 y1=%2235%22 x2=%2296%2E6%22 y2=%2235%22/%3E%3Cline x1=%221%2E0%22 y1=%2250%22 x2=%2299%2E0%22 y2=%2250%22/%3E%3Cline x1=%223%2E4%22 y1=%2265%22 x2=%2296%2E6%22 y2=%2265%22/%3E%3Cline x1=%2211%2E3%22 y1=%2280%22 x2=%2288%2E7%22 y2=%2280%22/%3E%3Cellipse cx=%2250%22 cy=%2250%22 rx=%2212%22 ry=%2249%22/%3E%3Cellipse cx=%2250%22 cy=%2250%22 rx=%2226%22 ry=%2249%22/%3E%3Cellipse cx=%2250%22 cy=%2250%22 rx=%2240%22 ry=%2249%22/%3E%3Cline x1=%2250%22 y1=%221%22 x2=%2250%22 y2=%2299%22/%3E%3C/g%3E%3C/svg%3E") center / contain no-repeat; }
+.psg-v3.tpl-psg-international .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .46); }
+.psg-v3.tpl-psg-international .ip-t-main { color: var(--accent); font-weight: 700; font-size: 2.3em; letter-spacing: .05em; line-height: 1.35; }
+.psg-v3.tpl-psg-international .ip-t-sub { margin-block-start: .8em; color: var(--soft); }
+.psg-v3.tpl-psg-international .ip-t-authors { letter-spacing: .15em; }
+.psg-v3.tpl-psg-international .ip-t-pub { font-family: var(--latin); color: var(--accent); letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-international .ip-title-half .ip-t-main { font-size: 1.6em; }
+
+/* ── 章首頁：地球在上，章號、章名居中於下 ── */
+.psg-v3.tpl-psg-international .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-international .ip-chead:is(.kind-body, .kind-part) { text-align: center; align-items: center; padding-top: calc(var(--ph) * .38); }
+.psg-v3.tpl-psg-international .kind-opening:not(:has(> .psg-deco)) .ip-chead.kind-body { padding-top: calc(var(--ph) * .06); }
+.psg-v3.tpl-psg-international .ip-chead:is(.kind-body, .kind-part) .ip-cnum { font-family: var(--latin); color: var(--accent); font-size: .95em; letter-spacing: .4em; text-transform: uppercase; margin-block-end: 5mm; }
+.psg-v3.tpl-psg-international .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-international .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 700; font-size: 2em; letter-spacing: .05em; line-height: 1.35; }
+.psg-v3.tpl-psg-international .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 30mm; block-size: 1.2mm; margin-block: 6mm 0; margin-inline: auto auto; border-block-start: .5pt solid var(--accent); border-block-end: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-international .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); }
+
+.psg-v3.tpl-psg-international.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-international.ip-book .ip-page .ip-chead.kind-toc { padding-block: 10mm 10mm; padding-inline: 0 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-international.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { color: var(--accent); font-weight: 700; font-size: 1.8em; letter-spacing: .5em; padding-inline-start: .5em; }
+.psg-v3.tpl-psg-international.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 30mm; block-size: 1.2mm; margin-block: 5mm 0; margin-inline: auto auto; border-block-start: .5pt solid var(--accent); border-block-end: .5pt solid var(--accent); }
+
+/* ── 目錄 ── */
+.psg-v3.tpl-psg-international .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-international .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-international .ip-toc .ip-toc-n { color: var(--accent); font-family: var(--latin); }
+.psg-v3.tpl-psg-international .ip-toc.l2 { font-size: .93em; color: var(--soft); }
+.psg-v3.tpl-psg-international .ip-toc-d { opacity: .4; }
+.psg-v3.tpl-psg-international .ip-toc .ip-toc-p { font-family: var(--latin); }
+.psg-v3.tpl-psg-international .ip-toc.is-part { margin-block-start: 1.2em; justify-content: center; color: var(--accent); letter-spacing: .3em; }
+
+/* ── 正文（雙欄）：節題藍色、節號英文數字；小節粗體 ── */
+.psg-v3.tpl-psg-international .ip-h2 { color: var(--accent); font-size: 1.16em; }
+.psg-v3.tpl-psg-international .ip-h2 .ip-hn { font-family: var(--latin); margin-inline-end: .6em; }
+.psg-v3.tpl-psg-international .ip-h2::after { content: ""; display: block; inline-size: 8mm; margin-block-start: .3em; border-block-start: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-international .ip-h3 { font-size: 1.03em; }
+.psg-v3.tpl-psg-international .ip-h4 { color: var(--accent); font-weight: 400; }
+.psg-v3.tpl-psg-international .ip-quote { margin-inline: 1.5em 0; font-size: .95em; }
+.psg-v3.tpl-psg-international .ip-epigraph { margin-inline-start: 25%; color: var(--soft); }
+.psg-v3.tpl-psg-international .ip-box { --box-bg: var(--pale); background: var(--box-bg); }
+.psg-v3.tpl-psg-international .ip-box-l { color: var(--accent); }
+.psg-v3.tpl-psg-international .ip-box-plan-text { background: none; border-inline-start: .7pt solid var(--accent); padding-inline-start: 1em; }
+.psg-v3.tpl-psg-international .ip-box-plan-text.is-src-line { color: var(--accent); }
+/* 論點句：四周雙細線框，如公約條文 */
+.psg-v3.tpl-psg-international .ip-box-thesis { background: none; border: .5pt solid var(--accent); outline: .5pt solid var(--accent); outline-offset: -1.2mm; padding: 1em 1.3em; margin-block: 1em; font-weight: 600; line-height: 1.8; color: var(--ink); }
+.psg-v3.tpl-psg-international .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-international .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-international .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-international .ip-notes::before { inline-size: 16mm; border-block-start: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-international .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-international .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：細線；頁碼 ── */
+.psg-v3.tpl-psg-international .ip-rh { border-block-end: var(--hair) solid var(--accent); font-size: 7.5pt; letter-spacing: .2em; color: var(--accent); }
+.psg-v3.tpl-psg-international .ip-folio { font-family: var(--latin); font-size: 9pt; color: var(--accent); }

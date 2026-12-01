@@ -1,0 +1,68 @@
+/* psg-modian · 墨典 · 正文模板 3.0
+ * 書香風雅：古籍刻本的版框語言。書名頁雙線版框、書名如題簽；章首頁四周雙線版框；
+ * 節號朱色方框、書眉為版心「黑口」短條，頁碼居中以菱形相夾；按語上下雙線。
+ */
+.psg-v3.tpl-psg-modian { --accent: #8c382c; --ink: #252620; --soft: #6c6a60; --hair: .4pt; --paper: #f5f1e8; }
+
+/* ── 書名頁：雙線版框，書名直排題簽 ── */
+.psg-v3.tpl-psg-modian .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset: 14mm 13mm; border: 1.6pt solid var(--ink); box-shadow: inset 0 0 0 1.2mm #fff, inset 0 0 0 1.5mm var(--ink); pointer-events: none; }
+.psg-v3.tpl-psg-modian .ip-title:not(.ip-title-preliminary) { padding-block-start: 16%; }
+.psg-v3.tpl-psg-modian .ip-t-main { writing-mode: vertical-rl; font-weight: 700; font-size: 2.2em; letter-spacing: .3em; line-height: 1.5; padding: .7em .35em; border: .8pt solid var(--ink); background: var(--paper); margin-inline: auto; max-height: 62%; }
+.psg-v3.tpl-psg-modian .ip-t-sub { margin-block-start: 1.4em; color: var(--soft); letter-spacing: .2em; }
+.psg-v3.tpl-psg-modian .ip-t-authors { letter-spacing: .3em; }
+.psg-v3.tpl-psg-modian .ip-t-pub { letter-spacing: .3em; color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-t-pub::before { content: ""; display: block; inline-size: 7mm; block-size: 7mm; margin-block: 0 3mm; margin-inline: auto auto; border: 1.2pt solid var(--accent); background: color-mix(in srgb, var(--accent) 14%, transparent); }
+.psg-v3.tpl-psg-modian .ip-title-half .ip-t-main { writing-mode: horizontal-tb; font-size: 1.5em; padding: .4em 1em; max-height: none; }
+
+/* ── 章首頁：四周雙線版框；章號在朱色方框中 ── */
+.psg-v3.tpl-psg-modian .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::after { content: ""; position: absolute; inset: 11mm 10mm; border: 1.2pt solid var(--ink); box-shadow: inset 0 0 0 1mm #fff, inset 0 0 0 1.3mm var(--ink); pointer-events: none; }
+.psg-v3.tpl-psg-modian .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-modian .ip-chead:is(.kind-body, .kind-part) { text-align: center; align-items: center; padding-top: calc(var(--ph) * .08); }
+.psg-v3.tpl-psg-modian .ip-chead:is(.kind-body, .kind-part) .ip-cnum { display: inline-flex; align-items: center; gap: .5em; padding-block: .25em .25em; padding-inline: 1em .7em; border: .9pt solid var(--accent); color: var(--accent); letter-spacing: .4em; font-size: 1em; margin-block-end: 8mm; }
+.psg-v3.tpl-psg-modian .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-modian .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 700; font-size: 2.1em; letter-spacing: .3em; line-height: 1.5; }
+.psg-v3.tpl-psg-modian .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 3mm; block-size: 3mm; transform: rotate(45deg); border: 0; background: var(--accent); margin-block: 7mm 0; margin-inline: auto auto; }
+
+.psg-v3.tpl-psg-modian.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-modian.ip-book .ip-page .ip-chead.kind-toc { padding-block: 16mm 10mm; padding-inline: 0 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-modian.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-size: 1.7em; letter-spacing: .6em; padding-block: .15em .15em; padding-inline: 1em .4em; border-block-start: 1.2pt solid var(--ink); border-block-end: 1.2pt solid var(--ink); display: inline-block; }
+.psg-v3.tpl-psg-modian.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+
+/* ── 目錄：楷體章名、朱色章號 ── */
+.psg-v3.tpl-psg-modian .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-modian .ip-toc.l1 { font-family: var(--f-kai); font-size: 1.04em; }
+.psg-v3.tpl-psg-modian .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-modian .ip-toc.l1 .ip-toc-n { color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-toc.l2 { font-size: .94em; }
+.psg-v3.tpl-psg-modian .ip-toc.is-part { margin-block-start: 1.2em; justify-content: center; letter-spacing: .5em; }
+.psg-v3.tpl-psg-modian .ip-toc.is-part .ip-toc-n { padding-block: 0 0; padding-inline: .5em .2em; border: .6pt solid var(--accent); margin-inline-end: 1em; }
+
+/* ── 正文：節號朱色方框，節題宋體粗；小節楷體 ── */
+.psg-v3.tpl-psg-modian .ip-h2 { font-size: 1.24em; letter-spacing: .12em; }
+.psg-v3.tpl-psg-modian .ip-h2 .ip-hn { display: inline-block; padding: 0 .3em; margin-inline-end: .7em; border: .8pt solid var(--accent); color: var(--accent); font-weight: 400; line-height: 1.35; }
+.psg-v3.tpl-psg-modian .ip-h3 { font-family: var(--f-kai); font-size: 1.06em; }
+.psg-v3.tpl-psg-modian .ip-h3 .ip-hn { color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-h4 { font-weight: 700; }
+.psg-v3.tpl-psg-modian .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; }
+.psg-v3.tpl-psg-modian .ip-epigraph { margin-inline-start: 30%; font-family: var(--f-kai); color: var(--accent); }
+/* 方框作按語：上下雙線，名稱在左上 */
+.psg-v3.tpl-psg-modian .ip-box { background: none; padding-inline: .6em; }
+.psg-v3.tpl-psg-modian .ip-box.is-box-first { border-block-start: 2pt double var(--ink); }
+.psg-v3.tpl-psg-modian .ip-box.is-box-last { border-block-end: 2pt double var(--ink); }
+.psg-v3.tpl-psg-modian .ip-box-l { color: var(--accent); font-family: var(--f-kai); }
+/* 規劃原文：左側行界雙線；論點句：刻本「黑口」標記起首，宣紙底色 */
+.psg-v3.tpl-psg-modian .ip-box-plan-text { border: 0 !important; border-inline-start: 2.2pt double var(--accent) !important; padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-modian .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-box-thesis { border: 0 !important; background: var(--paper); padding-block: 1em 1em; padding-inline: 2.2em 1.4em; margin-block: 1.1em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.9; position: relative; }
+.psg-v3.tpl-psg-modian .ip-box-thesis::before { content: ""; position: absolute; inset-inline-start: .8em; inset-block-start: 1.1em; inset-block-end: 1.1em; inline-size: 1.4mm; background: var(--ink); }
+.psg-v3.tpl-psg-modian .ip-tbl table { border-block-start: 2pt double var(--ink); border-block-end: 2pt double var(--ink); }
+.psg-v3.tpl-psg-modian .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-fig figcaption { font-family: var(--f-kai); }
+.psg-v3.tpl-psg-modian .ip-notes::before { inline-size: 100%; border-block-start: .4pt solid var(--ink); }
+.psg-v3.tpl-psg-modian .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-modian .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：居中，兩側為版心黑口短條；頁碼居中、菱形相夾 ── */
+.psg-v3.tpl-psg-modian .ip-rh { inset-inline-start: 0 !important; inset-inline-end: 0 !important; justify-content: center !important; border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .4em; gap: 3mm; }
+.psg-v3.tpl-psg-modian .ip-rh::before, .psg-v3.tpl-psg-modian .ip-rh::after { content: ""; inline-size: 9mm; block-size: 1.2mm; background: var(--ink); align-self: center; }
+.psg-v3.tpl-psg-modian .ip-folio { inset-inline-start: 0 !important; inset-inline-end: 0 !important; text-align: center; font-size: 8.5pt; }
+.psg-v3.tpl-psg-modian .ip-folio > span::before, .psg-v3.tpl-psg-modian .ip-folio > span::after { content: "◆"; font-size: .6em; color: var(--accent); margin: 0 2mm; vertical-align: .2em; }

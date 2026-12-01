@@ -44,7 +44,8 @@ test('preliminary title leaves preserve recto order and body folios in seven mas
           if(type!=='full')correct=correct&&after.pages[i+1]?.kind==='blank';
         }
         const parsed=parseInterior(interior,'tc',2);
-        results.push({id,sequence,correct,series:book.classList.contains('title-series-'+series),frontDelta:after.frontCount-before.frontCount,bodyFirst:after.bodyFirst,bodyLast:after.bodyLast===before.bodyLast,mapped:after.contents.every(e=>after.pages[e.page]?.folio===e.folio),persisted:parsed?.front.halfTitle===true&&parsed.front.seriesTitle==='校樣叢書'&&parsed.front.volumeTitlePage===true});
+        // 3.0 母版不掛舊的 title-series-* 樣式層
+        results.push({id,sequence,correct,series:book.classList.contains('psg-v3')||book.classList.contains('title-series-'+series),frontDelta:after.frontCount-before.frontCount,bodyFirst:after.bodyFirst,bodyLast:after.bodyLast===before.bodyLast,mapped:after.contents.every(e=>after.pages[e.page]?.folio===e.folio),persisted:parsed?.front.halfTitle===true&&parsed.front.seriesTitle==='校樣叢書'&&parsed.front.volumeTitlePage===true});
       }finally{m.destroy();book.remove();}
     }
     return results;

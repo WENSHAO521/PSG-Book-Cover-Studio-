@@ -1,0 +1,33 @@
+{
+  "id": "psg-zonghe",
+  "status": "v3",
+  "character": "應用創新的綜合出版：淡紫與墨，以「三角」為母題。書名頁下緣疊合三角山形，章首下緣淡紫幾何山形；章號與節題前紫色小三角；論點句上緣紫色粗條、淡紫底。通用於各種內容結構的應用型專著。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#6f5ca8",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#efecf7",
+      "color": "#1b1a22",
+      "rule": {
+        "side": "top",
+        "w": 3,
+        "color": "#6f5ca8"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#6f5ca8"
+    }
+  }
+}

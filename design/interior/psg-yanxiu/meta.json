@@ -1,0 +1,34 @@
+{
+  "id": "psg-yanxiu",
+  "status": "v3",
+  "character": "培訓教材：黑體正文、綠色色帶與知識模組。書名頁與章首切口綠色寬帶，章名下括號副題；「學習目標」側欄淡綠圓角；節號綠色圓角標籤反白、表頭綠底；論點句綠色圓角框如重點提示；頁碼在綠色圓角塊中。適合研修手冊、課程講義、操作指南。",
+  "layout": {
+    "bodyFont": "sans",
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#3d8b4f",
+    "headFont": "sans",
+    "bodyFont": "sans",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#ffffff",
+      "color": "#1a1f1b",
+      "rule": {
+        "side": "left",
+        "w": 0.8,
+        "color": "#3d8b4f"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#3d8b4f"
+    }
+  }
+}

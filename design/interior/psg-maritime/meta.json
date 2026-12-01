@@ -1,0 +1,33 @@
+{
+  "id": "psg-maritime",
+  "status": "v3",
+  "character": "靛藍與浪：航海圖的航線虛線、浪紋。書名頁下緣兩層浪、上方繩色航線虛線；章首羅盤與海浪；節號在靛藍圓錨中反白；論點句淺海藍底、左緣靛藍粗線、下緣一列浪紋；書眉下一條航線虛線。適合海洋史、航運貿易、海洋政策報告。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#1f3f73",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#e8f0f7",
+      "color": "#16202e",
+      "rule": {
+        "side": "left",
+        "w": 3,
+        "color": "#1f3f73"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#3d74a8"
+    }
+  }
+}

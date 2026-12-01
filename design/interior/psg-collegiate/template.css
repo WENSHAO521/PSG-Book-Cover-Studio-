@@ -1,0 +1,62 @@
+/* psg-collegiate · Collegiate · 正文模板 3.0
+ * 經典英式學術：朱紅斜體「Chapter 1」與黑色小章名，純文字、不用插畫。天頭窄、地腳寬；
+ * 書眉與頁碼同列在天頭；節號朱色斜體；論點句前一條朱色短線、楷體，如牛津書系的提要。
+ */
+.psg-v3.tpl-psg-collegiate { --accent: #9b1c1c; --ink: #1a1a1a; --soft: #5e5a56; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
+
+/* ── 書名頁：居中，書名上下各一條極細朱線；作者斜體 ── */
+.psg-v3.tpl-psg-collegiate .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .16); }
+.psg-v3.tpl-psg-collegiate .ip-t-main { font-weight: 400; font-size: 2.4em; letter-spacing: .06em; line-height: 1.35; padding: .5em 0; border-block-start: var(--hair) solid var(--accent); border-block-end: var(--hair) solid var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-t-sub { margin-block-start: 1em; font-family: var(--f-kai); color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-collegiate .ip-t-authors { font-style: italic; font-family: var(--latin); letter-spacing: .08em; }
+.psg-v3.tpl-psg-collegiate .ip-t-pub { color: var(--accent); font-family: var(--latin); letter-spacing: .25em; font-size: .8em; }
+.psg-v3.tpl-psg-collegiate .ip-title-half .ip-t-main { font-size: 1.5em; border: 0; }
+
+/* ── 章首頁：朱紅斜體章號、黑色小章名，左對齊，章名下一條短朱線 ── */
+.psg-v3.tpl-psg-collegiate .ip-chead:is(.kind-body, .kind-part) { text-align: start; padding-top: calc(var(--ph) * .1); }
+.psg-v3.tpl-psg-collegiate .ip-chead:is(.kind-body, .kind-part) .ip-cnum { font-family: var(--latin); font-style: italic; color: var(--accent); font-size: 1.7em; letter-spacing: .02em; margin-block-end: 4mm; }
+.psg-v3.tpl-psg-collegiate .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-collegiate .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 700; font-size: 1.75em; letter-spacing: .04em; line-height: 1.4; }
+.psg-v3.tpl-psg-collegiate .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 14mm; margin-block: 6mm 0; margin-inline: 0 0; border-block-start: .7pt solid var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); align-items: center; text-align: center; }
+.psg-v3.tpl-psg-collegiate .ip-chead.kind-part .ip-cnum { font-size: 1.3em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-collegiate .ip-chead.kind-part .ip-ctitle { font-size: 2.3em; font-weight: 400; }
+.psg-v3.tpl-psg-collegiate .ip-chead.kind-part .ip-corn { margin-inline: auto; }
+
+.psg-v3.tpl-psg-collegiate.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-collegiate.ip-book .ip-page .ip-chead.kind-toc { padding-block: 10mm 10mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-collegiate.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 400; font-size: 1.8em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-collegiate.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 14mm; margin-block: 5mm 0; margin-inline: 0 0; border-block-start: .7pt solid var(--accent); }
+
+/* ── 目錄：章號朱色斜體；引線細點 ── */
+.psg-v3.tpl-psg-collegiate .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-collegiate .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-collegiate .ip-toc .ip-toc-n { font-family: var(--latin); font-style: italic; color: var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-toc.l2 { font-size: .94em; }
+.psg-v3.tpl-psg-collegiate .ip-toc-d { opacity: .45; }
+.psg-v3.tpl-psg-collegiate .ip-toc .ip-toc-p { font-family: var(--latin); }
+.psg-v3.tpl-psg-collegiate .ip-toc.is-part { margin-block-start: 1.2em; letter-spacing: .2em; }
+
+/* ── 正文：節號朱色斜體；小節斜體感（楷體） ── */
+.psg-v3.tpl-psg-collegiate .ip-h2 { font-size: 1.2em; }
+.psg-v3.tpl-psg-collegiate .ip-h2 .ip-hn { font-family: var(--latin); font-style: italic; font-weight: 400; color: var(--accent); margin-inline-end: .8em; }
+.psg-v3.tpl-psg-collegiate .ip-h3 { font-family: var(--f-kai); font-weight: 400; font-size: 1.08em; }
+.psg-v3.tpl-psg-collegiate .ip-h3 .ip-hn { font-family: var(--latin); font-style: italic; color: var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-h4 { font-weight: 700; }
+.psg-v3.tpl-psg-collegiate .ip-quote { margin-inline: 2em; font-size: .95em; }
+.psg-v3.tpl-psg-collegiate .ip-epigraph { margin-inline-start: 35%; font-family: var(--f-kai); color: var(--soft); }
+.psg-v3.tpl-psg-collegiate .ip-box { --box-bg: #f6f1ee; background: var(--box-bg); }
+.psg-v3.tpl-psg-collegiate .ip-box-l { color: var(--accent); }
+/* 規劃原文：灰細線；論點句：朱色短線領起，楷體 */
+.psg-v3.tpl-psg-collegiate .ip-box-plan-text { background: none; border-inline-start: var(--hair) solid var(--soft); padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-collegiate .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-box-thesis { background: none; padding-block: .3em .2em; padding-inline: 1.5em 1.5em; margin-block: 1.2em; font-family: var(--f-kai); font-size: 1.1em; line-height: 1.9; }
+.psg-v3.tpl-psg-collegiate .ip-box-thesis::before { content: ""; display: block; inline-size: 14mm; margin-block-end: .6em; border-block-start: 1pt solid var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-tbl table { border-block-start: 1pt solid var(--ink); border-block-end: 1pt solid var(--ink); }
+.psg-v3.tpl-psg-collegiate .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-notes::before { inline-size: 25mm; border-block-start: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-collegiate .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-collegiate .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：天頭細線，書眉小字寬距；頁碼同列在切口 ── */
+.psg-v3.tpl-psg-collegiate .ip-rh { border-block-end: var(--hair) solid var(--ink); font-size: 7.5pt; letter-spacing: .25em; }
+.psg-v3.tpl-psg-collegiate .ip-folio { font-family: var(--latin); font-size: 9pt; }

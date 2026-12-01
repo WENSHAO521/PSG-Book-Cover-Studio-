@@ -1,0 +1,34 @@
+{
+  "id": "psg-cangshu",
+  "status": "v3",
+  "character": "精裝典藏的典籍新編：深朱紅與墨黑。書名頁訂口深朱寬條、書名夾在雙線之間；章首切口錢紋條，章號以〔〕括起；節題居中，書眉下雙線；論點句淡朱底上下雙線，如藏書票。適合版本目錄學、典籍整理、古籍新編。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "partIntro": "next",
+    "folio": "bottom-center",
+    "runningHead": "both"
+  },
+  "epub": {
+    "accent": "#7f1d1d",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "center",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#f7eeec",
+      "color": "#1e1a18",
+      "rule": {
+        "side": "top",
+        "w": 2.3,
+        "color": "#7f1d1d"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 1.5,
+      "color": "#7f1d1d"
+    }
+  }
+}

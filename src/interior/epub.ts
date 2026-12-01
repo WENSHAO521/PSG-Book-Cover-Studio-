@@ -14,6 +14,7 @@ import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Interior, Project } from '../core/types';
 import { applyCitations } from './cite';
 import { masterBodyWeight } from './masters';
+import { epubThemeCss } from './design';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
@@ -213,7 +214,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, uuid, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
@@ -357,6 +358,10 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 [class*="ip-structured-"] :is(th,td) { text-align: start; vertical-align: top; overflow-wrap: anywhere; }
 [class*="ip-structured-"] tbody th { font-weight: bold; }
 .ip-research-diagram > svg { display: block; max-width: 100%; height: auto; margin: auto; }
+.ip-box-plan-text { border-inline-start: 1px solid #777; padding-inline-start: 1em; text-indent: 0; }
+.ip-box-plan-text.is-src-line { font-size: .92em; }
+.ip-box-plan-text.is-src-note { font-size: .9em; color: #555; }
+.ip-box-thesis { background: #f2f1ec; padding: .8em 1em; margin-block: 1em; text-indent: 0; page-break-inside: avoid; break-inside: avoid; }
 .ip-box-mixed { border-inline-start: 1px solid #777; padding-inline-start: .5em; margin-block: .3em; }
 .ip-plate-record { margin: .8em 0; }
 .ip-plate-record dt { font-weight: bold; }

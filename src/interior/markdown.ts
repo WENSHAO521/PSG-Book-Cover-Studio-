@@ -35,7 +35,7 @@ export type Align = 'left' | 'center' | 'right' | '';
 export type StructuredTableKind = 'policy-matrix' | 'timeline' | 'variants' | 'research-model' | 'artwork-record' | 'edition-record';
 const STRUCTURED_TABLE_COLUMNS: Record<StructuredTableKind,number> = {'policy-matrix':4,timeline:3,variants:4,'research-model':4,'artwork-record':2,'edition-record':3};
 
-export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry';
+export type BoxKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'editor' | 'note' | 'source' | 'exercise' | 'summary' | 'policy-brief' | 'legal-provision' | 'judgment' | 'historical-source' | 'apparatus' | 'learning-objective' | 'catalogue-entry' | 'plan-text' | 'thesis';
 
 /** 學術區塊的名稱（稿件寫哪個詞就印哪個詞）。前四種依章編號。 */
 export const BOX_WORDS: Record<BoxKind, string[]> = {
@@ -56,6 +56,10 @@ export const BOX_WORDS: Record<BoxKind, string[]> = {
   apparatus: ['校勘記', '校勘记', 'Critical apparatus'],
   'learning-objective': ['學習目標', '学习目标', 'Learning objectives'],
   'catalogue-entry': ['作品著錄', '作品著录', 'Catalogue entry'],
+  /** 照錄的規劃、法規原文：通常很長、會跨頁，版式宜輕 */
+  'plan-text': ['規劃原文', '规划原文', '政策原文', 'Policy text'],
+  /** 全書的論點句：短，版式宜醒目；不印名稱 */
+  thesis: ['核心判斷', '核心判断', 'Thesis'],
   summary: ['章末總結', '章末总结', '本章小結', '本章小结', '本章總結', '本章总结', 'Summary'],
 };
 export const NUMBERED_BOXES: BoxKind[] = ['definition', 'theorem', 'proposition', 'hypothesis', 'catalogue-entry'];
@@ -72,6 +76,8 @@ export const BOX_DEFAULT: Record<BoxKind, [string, string, string]> = {
   apparatus: ['校勘記','校勘记','Critical apparatus'],
   'learning-objective': ['學習目標','学习目标','Learning objectives'],
   'catalogue-entry': ['作品著錄','作品著录','Catalogue entry'],
+  'plan-text': ['規劃原文','规划原文','Policy text'],
+  thesis: ['','',''],
 };
 
 export interface BoxInfo {
@@ -388,6 +394,19 @@ const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-c
 const DIV_CLOSE = /^:{3,}\s*$/;
 const BOX_ALIASES = Object.entries(BOX_WORDS).flatMap(([k, ws]) => ws.map((w) => [w, k as BoxKind] as const)).sort((a, b) => b[0].length - a[0].length);
 const BOX_CLASS = /^:{3,}\s*\{\s*\.([a-z-]+)\s*\}\s*(.*)$/i;
+/** 引文寫成的區塊：粗體首行是區塊名稱（如「**規劃原文0-1 標題**」），或整段只有一段粗體（論點句）。 */
+export function quoteAsBox(quote: string[]): string[] | null {
+  const text = quote.filter((l) => l.trim());
+  const head = /^\*\*(.+?)\*\*\s*$/.exec(text[0]?.trim() ?? '');
+  const box = head ? boxOpen('::: ' + head[1]!) : null;
+  if (box && box.kind === 'plan-text') {
+    const rest = quote.slice(quote.findIndex((l) => l.trim()) + 1);
+    while (rest.length && !rest[0]!.trim()) rest.shift();
+    return ['::: ' + head![1]!.trim(), ...rest, ':::'];
+  }
+  if (text.length === 1 && head && !head[1]!.includes('**')) return ['::: {.thesis}', head[1]!.trim(), ':::'];
+  return null;
+}
 /** 學術區塊的開頭：::: 定理 標題、::: {.theorem} 標題。回傳種類、印出的名稱與標題。 */
 export function boxOpen(line: string): { kind: BoxKind; word: string; title: string } | null {
   const c = BOX_CLASS.exec(line);
@@ -401,6 +420,9 @@ export function boxOpen(line: string): { kind: BoxKind; word: string; title: str
   for (const [w, kind] of BOX_ALIASES) {
     if (m[1]!.toLowerCase().startsWith(w.toLowerCase())) {
       const rest = m[1]!.slice(w.length);
+      // 不自動編號的區塊可帶作者自己的編號：「規劃原文0-1 標題」
+      const own = NUMBERED_BOXES.includes(kind) ? null : /^[\s\u3000]*((?:\d+|[⺀-鿿])(?:[-－.．]\d+)+)(?=$|[\s\u3000:：])/.exec(rest);
+      if (own) return { kind, word: m[1]!.slice(0, w.length) + own[1], title: rest.slice(own[0].length).replace(/^[\s\u3000:：]+/, '') };
       if (rest && !/^[\s\u3000:：]/.test(rest)) continue;
       return { kind, word: m[1]!.slice(0, w.length), title: rest.replace(/^[\s\u3000:：]+/, '') };
     }
@@ -533,6 +555,7 @@ export function parseChapter(md: string): ParsedChapter {
 }
 
 function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string) => boolean, nested = false): Block[] {
+  lines = lines.slice();
   const blocks: Block[] = [];
   let para: string[] = [];
   const flushPara = () => {
@@ -848,9 +871,18 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (line.startsWith('>')) {
       flushPara();
       const quote: string[] = [];
+      const start = i;
       while (i < lines.length && lines[i]!.trim().startsWith('>')) {
         quote.push(lines[i]!.trim().replace(/^>\s?/, ''));
         i++;
+      }
+      // 引文其實是區塊：第一行是粗體的「規劃原文0-1 標題」，或整段粗體的論點句。
+      // 改寫成 ::: 區塊重新解析，作者不必改稿。
+      const asBox = quoteAsBox(quote);
+      if (asBox && !nested) {
+        lines.splice(start, quote.length, ...asBox);
+        i = start - 1;
+        continue;
       }
       i--;
       for (const b of parseBlocks(quote, ctx, undefined, true)) {

@@ -1,0 +1,70 @@
+/* psg-shilun · 史論 · 正文模板 3.0
+ * 歷史敘事：朱紅與墨，帶時間軸。章首沿用下緣殿堂水墨，章號朱色大字；書名頁左側一條朱色時間軸、刻度點；
+ * 節題前接時間軸圓點，小節空心圓；論點句上粗朱線、下細墨線，如史評「論曰」。
+ */
+.psg-v3.tpl-psg-shilun { --accent: #a3262a; --ink: #1d1b19; --soft: #6b625b; --hair: .4pt; --sand: #f5efe8; }
+
+/* ── 書名頁：訂口一側朱色時間軸，五個刻度點；書名靠左 ── */
+.psg-v3.tpl-psg-shilun .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-block-start: 14%; inset-block-end: 14%; inline-size: 2.6mm; background: radial-gradient(circle, var(--accent) 1.2mm, transparent 1.3mm) center top / 2.6mm 20% repeat-y, linear-gradient(var(--accent), var(--accent)) center / .6pt 100% no-repeat; }
+.psg-v3.tpl-psg-shilun .kind-title.is-recto:has(.ip-title:not(.ip-title-preliminary))::before { inset-inline-start: calc(var(--mi) - 7mm); }
+.psg-v3.tpl-psg-shilun .kind-title.is-verso:has(.ip-title:not(.ip-title-preliminary))::before { inset-inline-end: calc(var(--mi) - 7mm); }
+.psg-v3.tpl-psg-shilun .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: start; padding-top: calc(var(--ph) * .26); }
+.psg-v3.tpl-psg-shilun .ip-t-main { font-weight: 900; font-size: 2.7em; letter-spacing: .06em; line-height: 1.3; }
+.psg-v3.tpl-psg-shilun .ip-t-sub { margin-block-start: 1em; color: var(--accent); letter-spacing: .15em; }
+.psg-v3.tpl-psg-shilun .ip-t-authors { margin-block-start: auto; letter-spacing: .2em; }
+.psg-v3.tpl-psg-shilun .ip-t-pub { letter-spacing: .3em; font-size: .85em; color: var(--soft); }
+.psg-v3.tpl-psg-shilun .ip-title-half .ip-t-main { font-size: 1.7em; }
+
+/* ── 章首頁：殿堂在下緣；章號朱色大字，章名下一條時間軸 ── */
+.psg-v3.tpl-psg-shilun .ip-page .psg-deco > .psg-art { display: block; }
+/* 插畫佔滿下緣，章首頁不排頁碼（與舊版一致） */
+.psg-v3.tpl-psg-shilun .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
+.psg-v3.tpl-psg-shilun .ip-chead:is(.kind-body, .kind-part) { text-align: start; padding-top: calc(var(--ph) * .06); }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-body .ip-cnum { display: flex; flex-direction: column; color: var(--accent); margin-block-end: 5mm; }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-body .ip-cnum-t { font-size: .9em; letter-spacing: .4em; }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-body .ip-cnum-n { display: none; }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-body .ip-cnum::before { content: ""; inline-size: 14mm; block-size: 14mm; margin-block-end: 4mm; background: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 900; font-size: 2.3em; letter-spacing: .08em; line-height: 1.35; }
+.psg-v3.tpl-psg-shilun .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 100%; block-size: 2.4mm; margin-block: 8mm 0; margin-inline: 0 0; border: 0; background: radial-gradient(circle, var(--accent) .9mm, transparent 1mm) left center / 25% 2.4mm repeat-x, linear-gradient(var(--accent), var(--accent)) center / 100% .5pt no-repeat; }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-part { padding-top: calc(var(--ph) * .18); }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-part .ip-cnum { color: var(--accent); font-size: 1.2em; letter-spacing: .4em; margin-block-end: 5mm; }
+.psg-v3.tpl-psg-shilun .ip-chead.kind-part .ip-ctitle { font-size: 2.7em; }
+
+.psg-v3.tpl-psg-shilun.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-shilun.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-shilun.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 900; font-size: 1.9em; letter-spacing: .25em; }
+.psg-v3.tpl-psg-shilun.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 2.4mm; margin-block: 4mm 0; margin-inline: 0 0; border: 0; background: radial-gradient(circle, var(--accent) .9mm, transparent 1mm) left center / 2.4mm 2.4mm no-repeat, linear-gradient(var(--accent), var(--accent)) center / 100% .5pt no-repeat; }
+
+/* ── 目錄：章號朱色；編名朱色、前一枚朱點 ── */
+.psg-v3.tpl-psg-shilun .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-shilun .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-shilun .ip-toc.l1 .ip-toc-n { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-toc.l2 { color: var(--soft); font-size: .93em; }
+.psg-v3.tpl-psg-shilun .ip-toc-d { opacity: .5; }
+.psg-v3.tpl-psg-shilun .ip-toc.is-part { margin-block-start: 1.2em; color: var(--accent); letter-spacing: .25em; }
+.psg-v3.tpl-psg-shilun .ip-toc.is-part::before { content: ""; flex: 0 0 auto; inline-size: 2mm; block-size: 2mm; border-radius: 50%; background: var(--accent); margin-inline-end: 2.5mm; align-self: center; }
+
+/* ── 正文：節題前時間軸朱點，小節空心圓 ── */
+.psg-v3.tpl-psg-shilun .ip-h2 { font-size: 1.24em; font-weight: 900; }
+.psg-v3.tpl-psg-shilun .ip-h2::before { content: ""; display: inline-block; inline-size: .55em; block-size: .55em; border-radius: 50%; background: var(--accent); margin-inline-end: .55em; vertical-align: .1em; box-shadow: 0 0 0 .18em var(--sand); }
+.psg-v3.tpl-psg-shilun .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .5em; }
+.psg-v3.tpl-psg-shilun .ip-h3 { font-size: 1.06em; }
+.psg-v3.tpl-psg-shilun .ip-h3::before { content: ""; display: inline-block; inline-size: .45em; block-size: .45em; border-radius: 50%; border: 1pt solid var(--accent); margin-inline-end: .5em; vertical-align: .1em; }
+.psg-v3.tpl-psg-shilun .ip-h4 { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; }
+.psg-v3.tpl-psg-shilun .ip-epigraph { margin-inline-start: 30%; font-family: var(--f-kai); color: var(--soft); }
+.psg-v3.tpl-psg-shilun .ip-box { --box-bg: var(--sand); background: var(--box-bg); }
+.psg-v3.tpl-psg-shilun .ip-box-l { color: var(--accent); }
+/* 規劃原文：朱細線；論點句：上粗朱線下細墨線 */
+.psg-v3.tpl-psg-shilun .ip-box-plan-text { background: none; border-inline-start: .8pt solid var(--accent); padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-shilun .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-box-thesis { background: none; border-block-start: 2.4pt solid var(--accent); border-block-end: .5pt solid var(--ink); padding: .8em .4em; margin-block: 1.1em; font-weight: 700; font-size: 1.06em; line-height: 1.85; }
+.psg-v3.tpl-psg-shilun .ip-tbl table { border-block-start: 1.6pt solid var(--accent); border-block-end: 1pt solid var(--ink); }
+.psg-v3.tpl-psg-shilun .ip-tbl th { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-cl { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-notes::before { inline-size: 20mm; border-block-start: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-fnref { color: var(--accent); }
+.psg-v3.tpl-psg-shilun .ip-li .ip-mk { color: var(--accent); }
+
+/* ── 書眉：細墨線，切口一枚朱點；頁碼切口粗體 ── */
+.psg-v3.tpl-psg-shilun .ip-rh { border-block-end: var(--hair) solid var(--ink); font-size: 7.5pt; letter-spacing: .2em; }
+.psg-v3.tpl-psg-shilun .ip-folio { font-weight: 700; font-size: 8.5pt; color: var(--accent); }

@@ -1,0 +1,33 @@
+{
+  "id": "psg-moxing",
+  "status": "v3",
+  "character": "實證研究與計量模型：冷靜精確、近乎工程圖。書名頁與章首線框立方體；章號等寬「§ 01」、章名細黑體、下方刻度線；節題前短橫，公式編號與表格數字等寬；書眉細線、頁碼細框。適合經濟學、管理科學與實證研究。",
+  "layout": {
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#16181b",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": "#16181b",
+      "rule": {
+        "side": "left",
+        "w": 0.8,
+        "color": "#16181b"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#16181b"
+    }
+  }
+}
