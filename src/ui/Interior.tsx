@@ -42,6 +42,8 @@ import { Fold } from './Fold';
 import { TemplatePicker } from './StyleCenter';
 import { chapterRole } from '../core/structure';
 import { MissingImages, StructureTree } from './manuscript/Structure';
+import { PageOverlayPanel } from './PageOverlays';
+import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
@@ -522,10 +524,10 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
-      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays }),
       glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result, fontsReady],
+    [chapters, interior.chapters, interior.images, interior.layout, interior.overlays, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
@@ -778,7 +780,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
                   <p className="img-meta num">
-                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {n ? `引用 ${n} 次` : '未使用'}
+                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {n ? `引用 ${n} 次` : ''}{interior.overlays?.some((o) => o.imageId === img.id) ? `${n ? ' · ' : ''}頁面圖片` : n ? '' : '未使用'}
                   </p>
                   <div className="img-actions">
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
@@ -970,6 +972,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
       <OpeningSettings interior={interior} size={size} />
+      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} edit={editInterior} />
       <fieldset className="group">
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
@@ -1549,6 +1552,8 @@ const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show
 
 function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
+  const editInterior = useEditInterior();
+  const overlayEditing = useEditingOverlay();
   // 從預覽點進來選章時，預覽留在原處，不捲回章首
   const pickedHere = useRef<string | null>(null);
   const [spread, setSpread] = useState(() => {
@@ -1705,13 +1710,21 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
           <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
+              onPointerDown={overlayEditing ? (e) => {
+                startOverlayDrag(e, (d) => editInterior(`overlays.${d.id}`, (it) => {
+                  const o = it.overlays?.find((x) => x.id === d.id);
+                  if (o) { o.x = d.x; o.y = d.y; o.width = d.width; }
+                }));
+              } : undefined}
               onClick={(e) => {
+                if (overlayEditing && (e.target as HTMLElement).closest('.ip-ov')) return;
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
                 if (!id) return;
                 pickedHere.current = id;
                 onPick(id, previewHit(e.clientX, e.clientY, e.target as HTMLElement));
               }}>
+              {overlayEditing && <style>{`.pv-stage.ov-edit .ip-ov[data-ov="${CSS.escape(overlayEditing)}"]{outline:2px solid #2563eb}`}</style>}
               {groups.map((g, gi) => (
                 <PreviewGroup key={gi} group={g} groupIndex={gi} pages={r!.pages} show={!lazy || visible.has(gi)} selected={selected} width={pw} height={ph} />
               ))}

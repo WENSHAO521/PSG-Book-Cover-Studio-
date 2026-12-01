@@ -1384,3 +1384,13 @@
 /* {place=page} 單獨成頁的圖：在版心裡垂直置中 */
 .ip-fig-page { height: 100%; display: flex; flex-direction: column; justify-content: center; }
 .ip-fig-page > .ip-fig { margin-top: 0; margin-bottom: 0; }
+
+/* 頁面圖片：獨立於文字排版的一層，以中心點定位；下層在書眉、版心之下，上層在最上面。 */
+.ip-ov { position: absolute; transform: translate(-50%, -50%); pointer-events: none; }
+.ip-ov > img { display: block; width: 100%; height: 100%; object-fit: contain; }
+.ip-ov.is-below { z-index: 0; }
+.ip-page > .ip-body, .ip-page > .ip-rh, .ip-page > .ip-folio { z-index: 1; }
+.ip-ov.is-above { z-index: 20; }
+/* 預覽上設定頁面圖片時：圖片可拖曳，右下角是調大小的把手；只在預覽，不會印出 */
+.pv-stage.ov-edit .ip-ov { pointer-events: auto; cursor: move; z-index: 30; outline: 1px dashed rgba(37, 99, 235, 0.55); touch-action: none; }
+.pv-stage.ov-edit .ip-ov::after { content: ''; position: absolute; right: -1px; bottom: -1px; width: 10px; height: 10px; background: #2563eb; border: 1px solid #fff; cursor: nwse-resize; }

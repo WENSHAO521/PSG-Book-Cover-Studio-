@@ -1,6 +1,6 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -363,7 +363,32 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     terms: str(x.terms).slice(0, 200000),
   };
   const bib = parseBib(raw.bib, layout.script);
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}) };
+  const overlays = parseOverlays(raw.overlays);
+  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}) };
+}
+
+/** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */
+export function parseOverlays(raw: unknown): PageOverlay[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isObj).slice(0, 200).flatMap((o): PageOverlay[] => {
+    if (typeof o.imageId !== 'string' || !o.imageId) return [];
+    return [{
+      id: str(o.id) || uid(),
+      imageId: o.imageId,
+      scope: pick(o.scope, ['all', 'body', 'opening', 'part', 'front', 'chapter', 'pages'] as const, 'opening'),
+      ...(typeof o.chapter === 'string' && o.chapter ? { chapter: o.chapter } : {}),
+      ...(o.chapterPages === 'all' || o.chapterPages === 'opening' ? { chapterPages: o.chapterPages } : {}),
+      ...(typeof o.pages === 'string' ? { pages: o.pages.slice(0, 500) } : {}),
+      side: pick(o.side, ['both', 'recto', 'verso'] as const, 'both'),
+      x: num(o.x, 50, -50, 150),
+      y: num(o.y, 50, -50, 150),
+      width: num(o.width, 40, 5, 150),
+      opacity: num(o.opacity, 100, 5, 100),
+      layer: pick(o.layer, ['below', 'above'] as const, 'below'),
+      mirror: o.mirror !== false,
+      ...(o.hidden === true ? { hidden: true } : {}),
+    }];
+  });
 }
 
 function parseBib(raw: unknown, script: ChineseScript): BibSettings | undefined {

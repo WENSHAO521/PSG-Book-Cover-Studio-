@@ -583,9 +583,43 @@ export interface Interior {
   /** 依分冊 id */
   paging: Record<string, VolumePaging>;
   index: IndexSettings;
+  /** 頁面圖片：獨立放在頁面上的圖，不參與文字排版；舊專案沒有 */
+  overlays?: PageOverlay[];
 }
 
-/** 某一冊實際要排版的全部資料。 */
+/** 頁面圖片套用到哪些頁。 */
+export type OverlayScope = 'all' | 'body' | 'opening' | 'part' | 'front' | 'chapter' | 'pages';
+
+/**
+ * 頁面圖片：不佔版面、不推動文字，像版式模板上的一層。位置與大小以成品頁面的百分比記錄，換開本時跟著縮放。
+ */
+export interface PageOverlay {
+  id: string;
+  /** 圖片庫裡的圖 */
+  imageId: string;
+  scope: OverlayScope;
+  /** scope 為 chapter 時的章節 */
+  chapter?: string;
+  /** scope 為 chapter 時：只放章首頁或本章每一頁 */
+  chapterPages?: 'opening' | 'all';
+  /** scope 為 pages 時的頁碼，例如「3, 12-15, iii」（頁面上印的頁碼）；#5 表示第 5 張 */
+  pages?: string;
+  /** 只放奇數頁（右頁）、偶數頁（左頁），或兩邊都放 */
+  side: 'both' | 'recto' | 'verso';
+  /** 圖片中心點的水平、垂直位置（頁寬、頁高的 %，0–100） */
+  x: number;
+  y: number;
+  /** 圖片寬度（頁寬的 %，5–150）；高度依原圖比例 */
+  width: number;
+  /** 不透明度 % */
+  opacity: number;
+  /** 放在文字下方（預設）或上方 */
+  layer: 'below' | 'above';
+  /** 偶數頁左右對調（內外側對稱） */
+  mirror: boolean;
+  /** 暫時隱藏 */
+  hidden?: boolean;
+}
 export interface Book {
   /** 套書書脊連圖：本冊書脊在全部書脊中的起點與總寬（毫米） */
   spineOffset: number;

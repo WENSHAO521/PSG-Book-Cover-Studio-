@@ -1,13 +1,14 @@
 import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
-import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
+import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
 import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { checkTextFonts } from '../core/fonts';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
 import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
+import { overlayPPI } from './overlays';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
 
@@ -61,10 +62,12 @@ export interface InteriorCheckInput {
   layout: InteriorLayout;
   size: PageSize;
   result: ComposedVolume | null;
+  /** 頁面圖片（獨立放在頁面上的圖） */
+  overlays?: PageOverlay[];
 }
 
 /** 內文印前檢查：缺圖、圖片解析度、沒用到的圖片、版心溢出、連續空白頁、排版提示。 */
-export function checkInterior({ chapters, allChapters, images, layout, size, result }: InteriorCheckInput): InteriorFinding[] {
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
   const out: InteriorFinding[] = [];
   const missing: InteriorFinding[] = [];
   const lowRes = new Map<string, InteriorFinding>();
@@ -156,9 +159,19 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     if(!img)out.push({id:'part-art-missing',severity:'warning',title:'編首插畫還沒選圖片',detail:'編首頁暫時保持純文字。'});
     else if(frame){const ppi=artPPI(img,frame,partArt.fit);if(ppi<300)out.push({id:'part-art-ppi',severity:ppi<150?'error':'warning',title:`編首插畫 ${img.name} 約 ${ppi} ppi`,detail:'印刷建議 300 ppi 以上。'});}
   }
+  // 頁面圖片：依頁寬百分比算出印刷寬度
+  for (const o of overlays) {
+    if (o.hidden) continue;
+    const img = images.find((i) => i.id === o.imageId);
+    if (!img) { out.push({ id: `ov-missing-${o.id}`, severity: 'warning', title: '頁面圖片的圖已刪除', detail: '版式設定的「頁面圖片」有一張圖在圖片庫裡找不到，這張不會印出。到版式設定換圖或刪除。' }); continue; }
+    const ppi = overlayPPI(o, img, size.width);
+    const mm = Math.round((size.width * o.width) / 100);
+    if (ppi < 300 && !out.some((f) => f.id === `ov-ppi-${img.id}`)) out.push({ id: `ov-ppi-${img.id}`, severity: ppi < 150 ? 'error' : 'warning', title: `頁面圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${mm} mm 寬。印刷建議 300 ppi，請在版式設定把圖縮小，或換至少 ${Math.ceil((mm / 25.4) * 300)} 像素寬的圖。` });
+  }
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   if (partArt?.mode === 'custom' && partArt.imageId) used.add(partArt.imageId);
+  for (const o of overlays) used.add(o.imageId);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });
