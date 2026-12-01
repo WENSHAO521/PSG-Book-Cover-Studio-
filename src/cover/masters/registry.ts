@@ -30,7 +30,7 @@ const all = [scholarly, governance, history, philosophy, global, science, arts].
 
 export const MASTERS: MasterDef[] = [WENHENG, ...all.sort((a, b) => a.no - b.no)];
 
-/** 舊模板 ID：退出選單，但舊書稿仍照原樣渲染（Cover-04 實作）。 */
-export const RETIRED_TEMPLATE_IDS = ['rule', 'band', 'night', 'axis', 'vertical', 'sidebar', 'framed', 'foot', 'seal', 'grid', 'diagonal', 'guji', 'split', 'oversize', 'journal', 'minimal', 'gilded', 'stripes', 'window'];
+/** 舊模板 ID：退出選單，但舊書稿仍照原樣渲染（登記在正式註冊表）。 */
+export { RETIRED_TEMPLATE_IDS } from '../../template/masters/registry';
 
 export const masterById = (id: string) => MASTERS.find((m) => m.id === id);
