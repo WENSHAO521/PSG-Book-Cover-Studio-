@@ -24,6 +24,8 @@ export interface SafetyIssue {
   what: string;
   /** 超出安全區的最大距離（毫米）；overflow 為 0 */
   by: number;
+  /** 元素經過專業編輯（位移、字級或字體） */
+  edited?: boolean;
 }
 
 const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-barcode, .cm-logo):not([data-deco] *, [data-deco])';
@@ -65,9 +67,76 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
       if (!box) continue;
       const by = Math.max(safe.l - box.left, box.right - safe.r, safe.t - box.top, box.bottom - safe.b) / k;
       const what = el.classList.contains('cm-barcode') ? '條碼' : el.classList.contains('cm-logo') ? '標誌' : (el.textContent ?? '').trim().slice(0, 16);
-      if (by > 0.25) out.push({ panel: key, kind: 'outside', what, by: Math.round(by * 10) / 10 });
+      if (by > 0.25) out.push({ panel: key, kind: 'outside', what, by: Math.round(by * 10) / 10, ...(el.closest('[data-edited]') ? { edited: true } : {}) });
     }
     for (const el of panel.querySelectorAll('[data-over]')) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').replace('書名過長', '').trim().slice(0, 16), by: 0 });
+  }
+  return out;
+}
+
+export interface InkIssue {
+  panel: string;
+  what: string;
+  /** 字級（pt） */
+  pt: number;
+  color: string;
+}
+
+/**
+ * 小字的黑色：交印 CMYK 只把中性灰（R≈G≈B）轉成單色黑版，
+ * 看起來近黑但帶色偏的小字（例如 #1a1a2e）會變成四色疊印，套印不準時出現彩色毛邊。
+ * 只看 9 pt 以下、看起來就是黑色（每個通道都低於 40）的文字；深藍、深棕等刻意的有色深字不列。
+ */
+export function checkInk(flat: HTMLElement, maxPt = 9): InkIssue[] {
+  const out: InkIssue[] = [];
+  const view = flat.ownerDocument.defaultView;
+  if (!view) return out;
+  for (const panel of flat.querySelectorAll<HTMLElement>('.cm-panel')) {
+    const seen = new Set<string>();
+    for (const el of panel.querySelectorAll<HTMLElement>(':is(.cm-fit-in, .cm-txt, .cm-blurb), :is(.cm-fit-in, .cm-txt, .cm-blurb) *')) {
+      if (el.closest('[data-hidden]') || el.closest('[data-deco]')) continue;
+      const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+      if (!own) continue;
+      const cs = view.getComputedStyle(el);
+      const m = cs.color.match(/\d+(\.\d+)?/g)?.map(Number);
+      if (!m || m.length < 3 || (m[3] !== undefined && m[3] < 1)) continue;
+      const [r, g, b] = m as [number, number, number];
+      const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+      if (hi >= 40 || hi - lo <= 3) continue;
+      // 母版以毫米排版，計算後的字級不受畫布縮放影響
+      const real = Math.round(parseFloat(cs.fontSize) * 0.75 * 10) / 10;
+      if (real > maxPt) continue;
+      const color = '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+      const k = `${color}|${own.slice(0, 8)}`;
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push({ panel: panel.dataset.panel!, what: own.slice(0, 16), pt: real, color });
+    }
+  }
+  return out;
+}
+
+/** 經過專業編輯的文字與同一面的其他文字重疊（兩邊各重疊 1 mm 以上）。 */
+export function checkOverlap(flat: HTMLElement): { panel: string; a: string; b: string }[] {
+  const out: { panel: string; a: string; b: string }[] = [];
+  for (const panel of flat.querySelectorAll<HTMLElement>('.cm-panel')) {
+    const wmm = Number(panel.dataset.w);
+    const pw = panel.getBoundingClientRect().width;
+    if (!wmm || !pw) continue;
+    const k = pw / wmm;
+    const items = [...panel.querySelectorAll<HTMLElement>('[data-el]')]
+      .filter((el) => !el.closest('[data-hidden]') && !el.parentElement?.closest('[data-el]'))
+      .map((el) => ({ el, box: extent(el) }))
+      .filter((x): x is { el: HTMLElement; box: DOMRect } => !!x.box);
+    for (const a of items) {
+      if (!a.el.hasAttribute('data-edited')) continue;
+      for (const b of items) {
+        if (a === b || (b.el.hasAttribute('data-edited') && items.indexOf(b) < items.indexOf(a))) continue;
+        const ox = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+        const oy = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+        if (ox > k && oy > k) out.push({ panel: panel.dataset.panel!, a: (a.el.textContent ?? '').trim().slice(0, 12), b: (b.el.textContent ?? '').trim().slice(0, 12) });
+      }
+    }
   }
   return out;
 }

@@ -127,7 +127,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK_PDFX-1a.pdf`;
+      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK.pdf`;
       document.body.append(a);
       a.click();
       a.remove();
@@ -148,9 +148,9 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   const busy = state.kind === 'busy';
   return (
     <section className="cmyk-export" aria-labelledby="cmyk-title">
-      <h3 id="cmyk-title" className="group-title">CMYK 交印 PDF（PDF/X-1a）</h3>
+      <h3 id="cmyk-title" className="group-title">點陣 CMYK 交印 PDF（PDF/X-1a 結構，未經獨立預檢）</h3>
       <p className="note">
-        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。已內建 ECI 標準設定檔；印廠另給的設定檔可以匯入。文字也會點陣化，建議 400 dpi 以上。
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。已內建 ECI 標準設定檔；印廠另給的設定檔可以匯入。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
       </p>
       {profiles.length ? (
         <div className="cmyk-grid">

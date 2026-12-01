@@ -69,7 +69,7 @@ const ROWS: Row[] = [
   ['pcm-guangpu', 40, '光譜', 'Spectrum', 'science', ['#f6f4ef', '#151515', '#2a2a2a', '#8a8a8a'], ["D13", "E10", "W13"], []],
   ['pcm-yunju', 41, '雲矩', 'Matrix', 'science', ['#eef0f2', '#1c2633', '#3a7bd5', '#9aa8b8'], ["D03", "D04", "W13"], []],
   ['pcm-suanheng', 42, '算衡', 'Algorithm', 'science', ['#f4f1e8', '#1b2a3a', '#c23b22', '#8fa3b5'], ["D04", "D17", "W13"], []],
-  ['pcm-qianyan', 43, '前沿', 'Frontier', 'science', ['#f3f2ee', '#14171c', '#4d8dff', '#0f1a2e'], ["W14", "D13", "D04"], []],
+  ['pcm-qianyan', 43, '前沿', 'Frontier', 'science', ['#f3f2ee', '#171717', '#4d8dff', '#0f1a2e'], ["W14", "D13", "D04"], []],
   ['pcm-moyun', 44, '墨韻', 'Ink Resonance', 'arts', ['#f2ede2', '#1e1e1e', '#b3261e', '#7a746a'], ["E15", "E17", "W14"], ["met-49134"]],
   ['pcm-qingge', 45, '清歌', 'Cantabile', 'arts', ['#f2ede4', '#2a2420', '#b04a2f', '#8e8577'], ["D10", "D11", "W13"], []],
   ['pcm-liuguang', 46, '流光', 'Luminous Time', 'arts', ['#15141b', '#efe9dc', '#f2b84b', '#8f8aa0'], ["W14", "D06", "W06"], []],

@@ -2,9 +2,10 @@ import { bookSetOf, currencyOf, priceWithCurrency, setActive, setIsbnClashes, su
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
-import { checkSafety, type SafetyIssue } from '../cover/engine/safety';
+import { checkInk, checkOverlap, checkSafety, type SafetyIssue } from '../cover/engine/safety';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
-import type { OutputMode, Project, Spec } from './types';
+import type { FinishTarget, OutputMode, Project, Spec } from './types';
+import { FINISH_TARGETS, finishTargets } from '../template/finishes';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -85,6 +86,19 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
     }
   }
   out.push(...checkSet(p));
+  if (mode !== 'digital') out.push(...checkFinishes(p));
+  return out;
+}
+
+/** 特殊工藝的設定：擊凸與壓凹避開書脊；換母版後對不上的加工元素不會出版。 */
+export function checkFinishes(p: Project): Finding[] {
+  const f = p.style.finishes ?? {};
+  const out: Finding[] = [];
+  const targets = finishTargets(p.style.template);
+  const spinePress = (['spineTitle', 'spineAuthor', 'spinePress'] as const).filter((t) => f[t]?.some((x) => x === 'emboss' || x === 'deboss'));
+  if (spinePress.length) out.push({ id: 'finish-spine', severity: 'warning', title: '書脊設定了擊凸或壓凹', detail: `${spinePress.map((t) => targets.find((x) => x.id === t)?.label ?? t).join('、')}在書脊上；書脊會彎折，擊凸、壓凹容易破紙或走位，請和印廠確認。`, field: 'style.finishes' });
+  const orphan = (Object.keys(f) as FinishTarget[]).filter((t) => f[t]?.length && !targets.some((x) => x.id === t));
+  if (orphan.length) out.push({ id: 'finish-orphan', severity: 'warning', title: '部分工藝設定在這款母版沒有對應元素', detail: `${orphan.map((t) => FINISH_TARGETS.find((x) => x.id === t)?.label ?? t).join('、')}是原母版的元素，目前的母版不會為它們出工藝版。請在「特殊工藝」重新勾選。`, field: 'style.finishes' });
   return out;
 }
 
@@ -133,7 +147,7 @@ function safetyFinding(i: SafetyIssue, n: number): Finding {
   const where = PANEL_LABEL[i.panel] ?? '版面';
   return i.kind === 'overflow'
     ? { id: `safety-over-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」放不下`, detail: '縮到最小字級仍超出欄位。請縮短文字，或加寬開本與書脊。', field: `panel:${i.panel}` }
-    : { id: `safety-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」超出安全區 ${i.by} mm`, detail: '離裁切線、折線或書槽太近，裁切時可能被切到。請縮短文字或調整開本。', field: `panel:${i.panel}` };
+    : { id: `safety-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」超出安全區 ${i.by} mm`, detail: i.edited ? '這個元素在專業編輯裡移動或放大過，離裁切線、折線或書槽太近。請在專業編輯把它移回來或還原。' : '離裁切線、折線或書槽太近，裁切時可能被切到。請縮短文字或調整開本。', field: `panel:${i.panel}` };
 }
 
 /** 需要實際排版結果的檢查：文字溢出與字型載入。傳入畫布上的展開封面節點。 */
@@ -143,7 +157,18 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
   const overflow: Finding[] = [];
   // 新母版（母版引擎）：量測每段文字、條碼與標誌是否在安全區內、自動縮字是否放得下
   const engine = jacket.classList.contains('cm-flat');
-  if (engine) overflow.push(...checkSafety(jacket).map(safetyFinding));
+  if (engine) {
+    overflow.push(...checkSafety(jacket).map(safetyFinding));
+    checkOverlap(jacket).forEach((o, n) => overflow.push({
+      id: `overlap-${o.panel}-${n}`, severity: 'warning', title: `${PANEL_LABEL[o.panel] ?? '版面'}「${o.a}」與「${o.b}」重疊`,
+      detail: '專業編輯移動或放大後壓到其他文字。若不是刻意的疊排，請在專業編輯調整位置。', field: `panel:${o.panel}`,
+    }));
+    const ink = checkInk(jacket);
+    if (ink.length) out.push({
+      id: 'ink-black', severity: 'warning', title: `${ink.length} 處小字用近黑色而非中性黑`,
+      detail: `例如${ink.slice(0, 3).map((i) => `${PANEL_LABEL[i.panel] ?? ''}「${i.what}」${i.pt} pt ${i.color}`).join('、')}。CMYK 交印只把中性灰轉成單色黑版，這些字會四色疊印，套印不準時有彩色毛邊；可在專業編輯把顏色改成中性黑（例如 #1a1a1a）。`,
+    });
+  }
   if (!engine) jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
     const clipped = clippedText(panel);
     if (clipped) {

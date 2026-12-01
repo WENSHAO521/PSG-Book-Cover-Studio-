@@ -47,13 +47,13 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     <ScaleCtx.Provider value={designScale(g)}>
     <div className="cm-flat" data-master={def.id} data-script={c.book?.style.script} lang={c.book ? (sc ? 'zh-Hans' : 'zh-Hant') : undefined} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
-        {def.base?.(c)}
-        {!c.noArt && def.deco?.(c)}
+        <g className="cm-base">{def.base?.(c)}</g>
+        {!c.noArt && <g className="cm-deco">{def.deco?.(c)}</g>}
       </svg>
       {(def.htmlBase || def.htmlDeco) && (
         <div className="cm-layer" style={{ left: b + 'mm', top: b + 'mm', width: g.total + 'mm', height: g.H + 'mm' }}>
-          {def.htmlBase?.(c)}
-          {!c.noArt && def.htmlDeco?.(c)}
+          {def.htmlBase && <div className="cm-base" style={{ display: 'contents' }}>{def.htmlBase(c)}</div>}
+          {!c.noArt && def.htmlDeco && <div className="cm-deco" style={{ display: 'contents' }}>{def.htmlDeco(c)}</div>}
         </div>
       )}
       {panel('backFlap', g.x.bf, g.F, def.flapB ? def.flapB(c) : <StdFlapB c={c} name={name} />)}

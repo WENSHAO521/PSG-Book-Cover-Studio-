@@ -116,6 +116,8 @@ export function elemProps(el: ReturnType<typeof useElem>, color?: string) {
     'data-el': el.key,
     'data-field': EDITOR_FIELD[el.field],
     'data-hidden': e?.hidden ? '' : undefined,
+    // 位移、字級或字體經過專業編輯，印前檢查據此提示重疊與還原
+    'data-edited': e && (e.dx || e.dy || e.size || e.font) ? '' : undefined,
   };
   const style: CSSProperties = {};
   if (e?.dx || e?.dy) style.translate = `${e.dx ?? 0}mm ${e.dy ?? 0}mm`;

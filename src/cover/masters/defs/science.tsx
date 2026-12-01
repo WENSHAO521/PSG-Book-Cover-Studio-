@@ -449,7 +449,7 @@ function tracks(c: Ctx, cx: number, cy: number, seed: number, n: number) {
 
 export const qianyan: MasterDef = {
   id: 'pcm-qianyan', no: 43, zh: '前沿', en: 'Frontier', series: 'science',
-  pal: { paper: '#f3f2ee', ink: '#14171c', accent: '#4d8dff', mute: '#0f1a2e' },
+  pal: { paper: '#f3f2ee', ink: '#171717', accent: '#4d8dff', mute: '#0f1a2e' },
   refs: ['W14', 'D13', 'D04'],
   base: (c) => {
     const { W, H, b, x } = c.g;

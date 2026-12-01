@@ -51,11 +51,11 @@ describe('Cover-06 新母版接入正式編輯器', () => {
     expect(parseProject(serializeProject(p)).style.template).toBe('grid');
   });
 
-  it('新母版的工藝版尚未接入，不輸出工藝版', () => {
+  it('新母版也輸出工藝版；母版沒有的加工元素（書法水印）不算', () => {
     const p = createProject('sample', 'classic');
-    p.style.finishes = { title: ['gold'] };
-    expect(usedProcesses(p.style)).toEqual(['gold']);
-    expect(usedProcesses({ ...p.style, template: 'pcm-cangzhen' })).toEqual([]);
+    p.style.finishes = { title: ['gold'], watermark: ['uv'] };
+    expect(usedProcesses(p.style)).toEqual(['gold', 'uv']);
+    expect(usedProcesses({ ...p.style, template: 'pcm-cangzhen' })).toEqual(['gold']);
   });
 
   it('分冊名稱帶進母版文字', () => {
@@ -63,5 +63,21 @@ describe('Cover-06 新母版接入正式編輯器', () => {
     p.volumes.push({ ...p.volumes[0]!, id: 'v2', label: '下册' });
     p.volumes[0]!.label = '上册';
     expect(coverTextFromBook(bookOf(p, 1)).volLabel).toBe('下册');
+  });
+});
+
+describe('Cover-09 印前檢查與配對', () => {
+  it('工藝設定的檢查、正文配對建議', async () => {
+    const { checkFinishes } = await import('../src/core/preflight');
+    const { interiorPairings } = await import('../src/template/coverPairing');
+    const p = createProject('sample', 'pcm-shuyuan');
+    p.style.finishes = { spineTitle: ['emboss'], watermark: ['gold'] };
+    expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine', 'finish-orphan']);
+    p.style.template = 'classic';
+    expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine']);
+    expect(interiorPairings('pcm-shuyuan').map((x) => x.id)).toEqual(['psg-shuyuan', 'psg-boya-research', 'psg-xueyuan']);
+    expect(interiorPairings('classic')[0]!.id).toBe('psg-wenheng');
+    expect(interiorPairings('pcm-xingtu').map((x) => x.id)).toEqual(['psg-keji', 'psg-shuju', 'psg-moxing']);
+    expect(interiorPairings('grid')).toHaveLength(3);
   });
 });

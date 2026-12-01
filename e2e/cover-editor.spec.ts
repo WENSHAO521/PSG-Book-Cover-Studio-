@@ -122,3 +122,32 @@ test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', asy
   await page.locator('.pro-custom li', { hasText: '我的墨韻' }).getByRole('button', { name: '套用' }).click();
   await expect(page.locator('#canvas-jacket [data-el="front.subtitle"]').first()).toHaveAttribute('data-hidden', '');
 });
+
+test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-shuyuan"]').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-shuyuan"]')).toBeVisible();
+
+  // 工藝：新母版的加工元素，書法水印不在其中
+  const finish = page.getByRole('group', { name: '特殊工藝' });
+  await expect(finish.getByText('母版設計建議：線描燙金或壓凹。')).toBeVisible();
+  await expect(finish.getByRole('rowheader', { name: '書法水印' })).toHaveCount(0);
+  await finish.getByRole('checkbox', { name: '封面書名燙金' }).check();
+  await finish.getByRole('checkbox', { name: /^框線、色塊與飾線.*壓凹$/ }).check();
+  await page.getByLabel('輔助線').check();
+  await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
+
+  // 正文配對：同名母版排第一
+  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('書院');
+
+  // 輸出：印刷內容列出燙金版與壓凹版
+  await page.getByRole('button', { name: '輸出', exact: true }).click();
+  const plates = page.getByRole('radiogroup', { name: '印刷內容' });
+  await expect(plates.getByRole('radio', { name: '燙金版' })).toBeVisible();
+  await expect(plates.getByRole('radio', { name: '壓凹版' })).toBeVisible();
+  await expect(page.getByText(/點陣 CMYK 交印 PDF（PDF\/X-1a 結構，未經獨立預檢）/)).toBeVisible();
+});

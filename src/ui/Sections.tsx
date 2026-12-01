@@ -12,6 +12,7 @@ import { CoverMasterPicker } from './CoverStyleCenter';
 import { CoverProEditor } from './CoverProEditor';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
+import { interiorPairings } from '../template/coverPairing';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { VolumeMarkPicker } from './Thumbs';
@@ -44,7 +45,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   if (field.startsWith('colophon')) return 'colophon';
   // 有後勒口時 QR Code 印在出版機構下方，設定也放在「勒口」分頁
   if (field === 'qr' || field.startsWith('qr.')) return hasBackFlap ? 'flaps' : 'back';
-  if (field.startsWith('art.')) return 'style';
+  if (field.startsWith('art.') || field === 'style.finishes') return 'style';
   if (['trimWidth', 'trimHeight', 'spine', 'frontFlap', 'backFlap', 'bleed', 'binding', 'pages', 'paper', 'paperThickness', 'bindingAllowance', 'autoSpine'].includes(field)) return 'spec';
   if (['palette', 'watermarkStyle', 'template', 'logoTone', 'script', 'qjywMark'].includes(field) || field.startsWith('wm.')) return 'style';
   return 'cover';
@@ -428,7 +429,26 @@ function EngineMasterNote() {
       <p className="note">
         這款母版的插圖、出版社標誌、冊次標示與版面裝飾由母版本身決定，下列舊版設定不套用：封面與書脊背景圖、書法水印、標誌配色、Books 與全景印務標誌、冊次樣式、QR Code、勒口與封底小標題。換回文衡即可使用。
       </p>
-      <p className="note">燙金、UV 等工藝版目前只支援文衡與舊模板，新母版的工藝版會在之後的版本接入。</p>
+    </Group>
+  );
+}
+
+/** 封面與正文母版的配對建議；只列出建議與前往正文版式的連結，不自動改正文。 */
+function PairingGroup({ project }: { project: Project }) {
+  const list = interiorPairings(project.style.template);
+  if (!list.length) return null;
+  const cur = project.interior?.layout.template;
+  return (
+    <Group title="正文配對建議">
+      <ul className="pairing-list">
+        {list.map((p) => (
+          <li key={p.id}>
+            <strong>{p.name}</strong><span className="muted">・{p.sub}・{p.why}</span>
+            {cur === p.id && <span className="pairing-on">目前正文使用</span>}
+          </li>
+        ))}
+      </ul>
+      <p className="note">正文母版在<a href={`#/p/${encodeURIComponent(project.id)}/layout/design`}>正文排版的「版式模板」</a>更換；換正文母版會套用該款的版式預設值。</p>
     </Group>
   );
 }
@@ -461,12 +481,9 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
         </button>
       </Group>
       {engine && <CoverProEditor project={project} />}
-      {engine ? <EngineMasterNote /> : (
-        <>
-          <CoverArtGroups project={project} />
-          <FinishGroup project={project} />
-        </>
-      )}
+      {engine ? <EngineMasterNote /> : <CoverArtGroups project={project} />}
+      <FinishGroup project={project} />
+      <PairingGroup project={project} />
       <Group title="中文字形">
         <Field name="script" label="封面字形" hint="同一個字在簡體與繁體字型裡寫法不同（例如「說」「骨」）。繁體書請選繁體，封面會改用思源黑體與思源宋體的繁體版">
           {(id) => (
