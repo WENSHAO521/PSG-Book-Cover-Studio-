@@ -1,9 +1,10 @@
-import { memo, useDeferredValue } from 'react';
+import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
 import { shallow } from 'zustand/shallow';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
-import { Jacket } from '../template/Jacket';
-import { TEMPLATES, VOLUME_MARKS, volumeNumber } from '../template/templates';
+import { CoverBody } from '../template/CoverBody';
+import { coverTemplateDef, PICKABLE_BY_SERIES, pickableOf } from '../template/coverTemplates';
+import { VOLUME_MARKS, volumeNumber } from '../template/templates';
 import type { Palette } from '../core/types';
 
 /** Book 是每次 bookOf 新建的包裝；只比較實際影響縮圖的資料。
@@ -23,7 +24,7 @@ export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Boo
   return (
     <div className="thumb" style={{ width: front.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-front.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <Jacket book={book} />
+        <CoverBody book={book} />
       </div>
     </div>
   );
@@ -37,26 +38,60 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
   return (
     <div className="thumb" style={{ width: back.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-back.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <Jacket book={book} />
+        <CoverBody book={book} />
       </div>
     </div>
   );
 }, (a, b) => a.height === b.height && sameThumbBook(a.book, b.book));
 
-/** 封面模板縮圖保留各自預設配色；書稿操作優先，縮圖可稍後更新。 */
+/** 進入視窗附近才渲染縮圖：50 款母版各自是一整張展開面，一次全畫會拖慢面板。 */
+function LazyThumb({ book, height }: { book: Book; height: number }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
+  useEffect(() => {
+    const el = ref.current;
+    if (seen || !el) return;
+    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setSeen(true); }, { rootMargin: '200px' });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [seen]);
+  const g = geometry(book.spec, 'digital');
+  const front = g.panels.find((p) => p.key === 'front')!;
+  if (seen) return <FrontThumb book={book} height={height} />;
+  return <div ref={ref} className="thumb" style={{ width: (front.width / g.trim.height) * height, height, background: book.style.palette.paper }} aria-hidden="true" />;
+}
+
+/**
+ * 封面母版選擇器：01–50 依書系分組，縮圖保留各母版預設配色；書稿操作優先，縮圖可稍後更新。
+ * 退役舊模板不列，但書稿若仍在用，頂端另列一格標明，保持選取狀態。
+ */
 export function TemplateGallery({ book, value, onPick, height = 132 }: { book: Book; value: string; onPick: (id: string) => void; height?: number }) {
   const previewBook = useDeferredValue(book);
+  const item = (id: string, name: string, title: string, no?: number | null) => {
+    const def = coverTemplateDef(id);
+    const preview: Book = { ...previewBook, style: { ...previewBook.style, template: def.id, palette: def.palette } };
+    return (
+      <button key={id} type="button" role="radio" aria-checked={value === id} className="gallery-item" data-template={id} onClick={() => onPick(id)} title={title}>
+        <LazyThumb book={preview} height={height} />
+        <span className="gallery-name">{no ? <span className="gallery-no num">{String(no).padStart(2, '0')}</span> : null}{name}</span>
+      </button>
+    );
+  };
+  const legacy = pickableOf(value) ? null : coverTemplateDef(value);
   return (
-    <div className="gallery" role="radiogroup" aria-label="封面模板">
-      {TEMPLATES.map((t) => {
-        const preview: Book = { ...previewBook, style: { ...previewBook.style, template: t.id, palette: t.palette } };
-        return (
-          <button key={t.id} type="button" role="radio" aria-checked={value === t.id} className="gallery-item" onClick={() => onPick(t.id)} title={t.note}>
-            <FrontThumb book={preview} height={height} />
-            <span className="gallery-name">{t.name}</span>
-          </button>
-        );
-      })}
+    <div className="gallery-groups" role="radiogroup" aria-label="封面模板">
+      {legacy && (
+        <section className="gallery-group" aria-label="目前使用的舊版模板">
+          <h4 className="gallery-series">目前使用的舊版模板</h4>
+          <div className="gallery">{item(legacy.id, legacy.name, `${legacy.note}（已退出選單，換成其他母版後無法再選回）`)}</div>
+        </section>
+      )}
+      {PICKABLE_BY_SERIES.map(({ series, items }) => (
+        <section key={series.id} className="gallery-group" aria-label={series.zh}>
+          <h4 className="gallery-series">{series.zh}<span className="gallery-series-en">{series.en}</span></h4>
+          <div className="gallery">{items.map(({ master, templateId }) => item(templateId, master.name.zh, `${master.no} ${master.name.zh} ${master.name.en}`, master.no))}</div>
+        </section>
+      ))}
     </div>
   );
 }
@@ -100,7 +135,7 @@ export const SpineThumb = memo(function SpineThumb({ book, height }: { book: Boo
   return (
     <div className="thumb spine-thumb" style={{ width: spine.width * PX_PER_MM * scale, height }}>
       <div style={{ transform: `translateX(${-spine.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <Jacket book={book} />
+        <CoverBody book={book} />
       </div>
     </div>
   );

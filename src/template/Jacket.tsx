@@ -1,5 +1,6 @@
 import { mentionsQjyw, QjywMark } from './QjywMark';
-import { memo } from 'react';
+import { memo, useRef } from 'react';
+import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
@@ -19,6 +20,8 @@ import { PRESS_ON_BAND, SPINE_SOLID, templateDef, volumeMarkDef, volumeNumber } 
 export function Jacket({ book, screen = false }: { book: Book; screen?: boolean }) {
   const { content: c, spec, style } = book;
   const tpl = templateDef(style.template);
+  const root = useRef<HTMLDivElement>(null);
+  useClassicFit(root, tpl.id === 'classic');
   const f = flaps(spec);
   const height = mmToPx(spec.trimHeight);
   const panelWidth = mmToPx(spec.trimWidth);
@@ -118,7 +121,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   );
 
   return (
-    <div className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-script={style.script} lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
+    <div ref={root} className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-script={style.script} lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
         <aside className="flap back-flap" data-panel="backFlap" style={{ width: mmToPx(f.back), flexBasis: mmToPx(f.back) }}>
           {panelArt('backFlap')}

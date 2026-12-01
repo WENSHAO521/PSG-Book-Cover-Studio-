@@ -107,7 +107,7 @@ function mirror(c: Ctx, cx: number, cy: number, r: number, idp: string) {
       <circle cx={cx} cy={cy} r={r * 0.86} strokeWidth={r * 0.006} />
       <circle cx={cx} cy={cy} r={r * 0.7} strokeWidth={r * 0.006} />
       <path id={idp} d={`M${cx - r * 0.75},${cy} a${r * 0.75},${r * 0.75} 0 1,1 ${r * 1.5},0 a${r * 0.75},${r * 0.75} 0 1,1 ${-r * 1.5},0`} stroke="none" />
-      <text fill={col} stroke="none" fontFamily={FONT.serif} fontSize={r * 0.085} letterSpacing={r * 0.06}>
+      <text fill={col} stroke="none" style={{ fontFamily: FONT.serif }} fontSize={r * 0.085} letterSpacing={r * 0.06}>
         <textPath href={'#' + idp}>鑑往知來{'\u3000'}以史為鏡{'\u3000'}明德慎行{'\u3000'}與時偕行{'\u3000'}鑑往知來{'\u3000'}以史為鏡{'\u3000'}明德慎行</textPath>
       </text>
       <g strokeWidth={r * 0.008}>{arcs}</g>

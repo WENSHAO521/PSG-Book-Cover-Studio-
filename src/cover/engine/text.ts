@@ -35,6 +35,7 @@ export function coverTextFromBook(book: Book): CoverText {
     isbn: digits,
     isbnLabel: /-/.test(book.isbn) ? book.isbn.trim() : digits,
     price: book.price.trim(),
+    volLabel: book.volumeLabel.trim(),
     years: [],
   };
 }

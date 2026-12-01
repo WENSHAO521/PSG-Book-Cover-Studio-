@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { bookOf, fullTitle, volumeName } from '../core/project';
 import type { Project } from '../core/types';
-import { Jacket } from '../template/Jacket';
+import { coverImageNode, coverSelect } from '../template/CoverBody';
 import { downloadDataUrl, renderToImage } from './snapshot';
 import type { ImageFormat } from './snapshot';
 import { Bookshelf } from './Thumbs';
@@ -35,10 +35,7 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
         const books = project.volumes.map((_, i) => bookOf(project, i));
         url = await renderToImage(<Bookshelf books={books} height={600} />, { width, format, background: '#ffffff', select: (h) => h.querySelector('.bookshelf') });
       } else {
-        url = await renderToImage(<Jacket book={book} />, {
-          width, format, background,
-          select: (h) => (target === 'front' ? h.querySelector('[data-panel="front"]') : h.querySelector('.psg-jacket')),
-        });
+        url = await renderToImage(coverImageNode(book, target), { width, format, background, select: coverSelect(book, target) });
       }
       const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}`;
       await downloadDataUrl(`${name}_${width}px.${format === 'png' ? 'png' : 'jpg'}`, url);

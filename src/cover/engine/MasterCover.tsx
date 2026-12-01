@@ -5,10 +5,14 @@ import { Jacket } from '../../template/Jacket';
 import { coverMaster, masterForTemplate } from '../../template/masters';
 import { ctxOf, Flat } from '../masters/Flat';
 import { masterById } from '../masters/registry';
+import type { Pal } from '../masters/types';
 import { geoForBook } from './geometry';
 import { coverTextFromBook } from './text';
 
 let uidN = 0;
+
+/** 書稿六色 → 母版四色。 */
+export const palFromBook = (book: Book): Pal => ({ paper: book.style.palette.paper, ink: book.style.palette.ink, accent: book.style.palette.accent, mute: book.style.palette.band });
 
 /**
  * 母版渲染入口：輸入一冊書稿與母版 ID，輸出 1:1 毫米尺寸的展開面（含出血或包邊）。
@@ -18,8 +22,9 @@ let uidN = 0;
  *   外層只做毫米換算，舊書稿畫面不變。
  *
  * masterId 省略時依書稿的 style.template 找對應母版。
+ * palette 為 'book' 時新母版改用書稿配色（紙→paper、主色→ink、強調→accent、色塊→mute），省略時用母版預設色。
  */
-export function MasterCover({ book: src, masterId, noArt = false }: { book: Book; masterId?: string; noArt?: boolean }) {
+export function MasterCover({ book: src, masterId, noArt = false, palette }: { book: Book; masterId?: string; noArt?: boolean; palette?: 'book' | 'master' }) {
   const uid = useMemo(() => 'mc' + uidN++, []);
   const master = masterId ? coverMaster(masterId) : masterForTemplate(src.style.template);
   // 明確指定的母版若以 Jacket 版面渲染（文衡、退役模板），書稿的模板 ID 要換成它，否則 Jacket 仍畫原模板
@@ -36,5 +41,7 @@ export function MasterCover({ book: src, masterId, noArt = false }: { book: Book
       </div>
     );
   }
-  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt, vol: book.volumeIndex, vols: book.volumeCount, uid, book })} />;
+  // 新母版的四色取自書稿配色（選母版時已換成母版預設色，使用者可再調整）
+  const pal = !def.whole && palette === 'book' ? palFromBook(book) : undefined;
+  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt, vol: book.volumeIndex, vols: book.volumeCount, uid, book, pal })} />;
 }

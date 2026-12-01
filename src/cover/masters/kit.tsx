@@ -7,10 +7,27 @@ import type { Ctx, CoverText } from './types';
 
 /* ---------------- 字體 ---------------- */
 
+/**
+ * 字族堆疊：繁體書以 TC 字型優先，簡體書（Ctx.book.style.script = 'sc'）由 Flat 設定 --cm-* 變數換成 SC 優先。
+ * HTML 與 SVG 都經 style 套用（SVG 的 font-family 屬性不能用 var()）。mono 只排拉丁字母與數字，不分繁簡。
+ */
+export const FONT_STACKS = {
+  tc: {
+    serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
+    sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
+    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+  },
+  sc: {
+    serif: "'QJ Latin Serif', 'Noto Serif SC', 'Noto Serif TC', serif",
+    sans: "'QJ Latin Sans', 'Noto Sans SC', 'Noto Sans TC', sans-serif",
+    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif SC', serif",
+  },
+} as const;
+
 export const FONT = {
-  serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
-  sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
-  kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+  serif: `var(--cm-serif, ${FONT_STACKS.tc.serif})`,
+  sans: `var(--cm-sans, ${FONT_STACKS.tc.sans})`,
+  kai: `var(--cm-kai, ${FONT_STACKS.tc.kai})`,
   mono: "'IBM Plex Mono', 'Noto Sans TC', monospace",
 } as const;
 export type FontKey = keyof typeof FONT;
@@ -324,7 +341,7 @@ export function VolMark({ c, y, color, font = 'serif' }: { c: Ctx; y: number; co
   if (c.vols < 2) return null;
   return (
     <Txt x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', height: '14mm' }}>
-      {VOL_LABELS[c.vol] ?? String(c.vol + 1)}
+      {c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1))}
     </Txt>
   );
 }
@@ -426,13 +443,13 @@ export function Seal({ x, y, s, text = '全景', color = '#b3261e' }: { x: numbe
       <rect x={x + s * 0.07} y={y + s * 0.07} width={s * 0.86} height={s * 0.86} fill="none" stroke="#fff" strokeWidth={s * 0.025} />
       {two ? (
         chars.map((ch, i) => (
-          <text key={i} x={x + s / 2} y={y + s * (chars.length === 1 ? 0.5 : i ? 0.71 : 0.3)} fill="#fff" fontFamily={FONT.kai} fontWeight={700} fontSize={s * (chars.length === 1 ? 0.62 : 0.4)} textAnchor="middle" dominantBaseline="central">
+          <text key={i} x={x + s / 2} y={y + s * (chars.length === 1 ? 0.5 : i ? 0.71 : 0.3)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * (chars.length === 1 ? 0.62 : 0.4)} textAnchor="middle" dominantBaseline="central">
             {ch}
           </text>
         ))
       ) : (
         chars.slice(0, 4).map((ch, i) => (
-          <text key={i} x={x + s * (i < 2 ? 0.72 : 0.28)} y={y + s * (i % 2 ? 0.75 : 0.33)} fill="#fff" fontFamily={FONT.kai} fontWeight={700} fontSize={s * 0.36} textAnchor="middle" dominantBaseline="central">
+          <text key={i} x={x + s * (i < 2 ? 0.72 : 0.28)} y={y + s * (i % 2 ? 0.75 : 0.33)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * 0.36} textAnchor="middle" dominantBaseline="central">
             {ch}
           </text>
         ))

@@ -8,7 +8,7 @@ for (const theme of ['light','dark'] as const) {
     await page.goto(`/#/p/${id}/cover/style`);
     // The cover artwork uses the same class name as the master gallery.
     // The cover must retain its spread layout, not become a card grid.
-    const gridCover = page.locator('.gallery-item .psg-jacket[data-template="grid"]').first();
+    const gridCover = page.locator('.gallery-item .psg-jacket[data-template="classic"]').first();
     await expect(gridCover).toHaveCSS('display', 'flex');
     const color = page.locator('.swatch').first();
     await expect(color).toBeVisible();

@@ -222,7 +222,7 @@ export const guangpu: MasterDef = {
         {FRAUNHOFER.map(([lab, n, wd], i) => (
           <g key={i}>
             <line x1={X(n)} x2={X(n)} y1={y0} y2={y0 + h} stroke="#000" strokeWidth={wd} opacity={0.85} />
-            {(i === 0 || FRAUNHOFER[i - 1]![0] !== lab) && <text x={X(n)} y={y0 - 1.6} fontSize={2.6} textAnchor="middle" fill={c.p.ink} fontFamily={FONT.serif} fontStyle="italic">{lab}</text>}
+            {(i === 0 || FRAUNHOFER[i - 1]![0] !== lab) && <text x={X(n)} y={y0 - 1.6} fontSize={2.6} textAnchor="middle" fill={c.p.ink} style={{ fontFamily: FONT.serif }} fontStyle="italic">{lab}</text>}
           </g>
         ))}
         <rect x={x.spine} y={y0} width={S} height={h} fill={`url(#${id})`} />

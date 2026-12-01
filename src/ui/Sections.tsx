@@ -6,7 +6,8 @@ import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core
 import { validateIsbn } from '../core/isbn';
 import { createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
-import { templateDef, TEMPLATES, VOLUME_MARKS } from '../template/templates';
+import { VOLUME_MARKS } from '../template/templates';
+import { coverTemplateDef, isEngineTemplate, PICKABLE } from '../template/coverTemplates';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
@@ -410,23 +411,47 @@ const PALETTE_LABEL: Record<keyof Palette, string> = {
   price: '定價',
 };
 
+/** 新母版的四色名稱（其餘兩色不顯示）。 */
+const ENGINE_PALETTE_LABEL: Partial<Record<keyof Palette, string>> = {
+  paper: '紙色',
+  ink: '主色（書名、正文）',
+  accent: '強調色（飾線、第二色、定價）',
+  band: '輔助色（色塊、細線）',
+};
+
+/** 新母版不套用的舊版設定，集中說明，避免使用者以為設定失效。 */
+function EngineMasterNote() {
+  return (
+    <Group title="母版自帶的元素">
+      <p className="note">
+        這款母版的插圖、出版社標誌、冊次標示與版面裝飾由母版本身決定，下列舊版設定不套用：封面與書脊背景圖、書法水印、標誌配色、Books 與全景印務標誌、冊次樣式、QR Code、勒口與封底小標題。換回文衡即可使用。
+      </p>
+      <p className="note">燙金、UV 等工藝版目前只支援文衡與舊模板，新母版的工藝版會在之後的版本接入。</p>
+    </Group>
+  );
+}
+
 function StyleSection({ project, book }: { project: Project; book: Book }) {
   const edit = useEditor((s) => s.edit);
   const { style } = project;
-  const tpl = templateDef(style.template);
+  const tpl = coverTemplateDef(style.template);
+  const engine = isEngineTemplate(style.template);
   const setWm = <K extends keyof WatermarkSettings>(k: K, v: WatermarkSettings[K]) => edit(`style.wm.${k}`, (p) => { p.style.wm[k] = v; });
-  const changed = (Object.keys(PALETTE_LABEL) as (keyof Palette)[]).some((k) => style.palette[k].toLowerCase() !== tpl.palette[k].toLowerCase());
+  // 新母版只用四色（紙、主色、強調、輔助色），正文與定價跟主色、強調色走
+  const keys = (Object.keys(PALETTE_LABEL) as (keyof Palette)[]).filter((k) => !engine || ENGINE_PALETTE_LABEL[k]);
+  const label = (k: keyof Palette) => (engine ? ENGINE_PALETTE_LABEL[k] : undefined) ?? PALETTE_LABEL[k];
+  const changed = keys.some((k) => style.palette[k].toLowerCase() !== tpl.palette[k].toLowerCase());
   return (
     <>
       <Group title="封面模板">
-        <p className="note">共 {TEMPLATES.length} 種版式，文字與開本不變。換模板會一併換上它的預設配色，可隨時復原。</p>
+        <p className="note">共 {PICKABLE.length} 款母版，依書系分組，文字與開本不變。換母版會一併換上它的預設配色，可隨時復原。</p>
         <TemplateGallery book={book} value={style.template} height={112}
-          onPick={(id) => edit('style.template', (p) => { const d = templateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
+          onPick={(id) => edit('style.template', (p) => { const d = coverTemplateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
       </Group>
       <Group title="配色">
         <div className="palette-grid">
-          {(Object.keys(PALETTE_LABEL) as (keyof Palette)[]).map((k) => (
-            <ColorInput key={k} coverPreview={`palette.${k}`} label={PALETTE_LABEL[k]} value={style.palette[k]}
+          {keys.map((k) => (
+            <ColorInput key={k} coverPreview={`palette.${k}`} label={label(k)} value={style.palette[k]}
               onChange={(v) => edit(`style.palette.${k}`, (p) => { p.style.palette[k] = v; })} />
           ))}
         </div>
@@ -434,8 +459,12 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           恢復「{tpl.name}」預設配色
         </button>
       </Group>
-      <CoverArtGroups project={project} />
-      <FinishGroup project={project} />
+      {engine ? <EngineMasterNote /> : (
+        <>
+          <CoverArtGroups project={project} />
+          <FinishGroup project={project} />
+        </>
+      )}
       <Group title="中文字形">
         <Field name="script" label="封面字形" hint="同一個字在簡體與繁體字型裡寫法不同（例如「說」「骨」）。繁體書請選繁體，封面會改用思源黑體與思源宋體的繁體版">
           {(id) => (
@@ -450,6 +479,8 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           )}
         </Field>
       </Group>
+      {!engine && (
+        <>
       <Group title="出版社標誌">
         <Field name="logoTone" label="標誌與社名配色" hint="自動：深色底用淺色版（白色與 #cc0000 紅），淺色底用深色版">
           {(id) => (
@@ -521,6 +552,8 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           <p className="note">水印文字在「封面」分頁填寫，打開後可選字體、位置、濃淡與大小。</p>
         )}
       </Group>
+        </>
+      )}
       <SeriesGroup project={project} />
     </>
   );
@@ -674,13 +707,17 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
           </Field>
         )}
       </Group>
-      <SpineArtGroup project={project} />
-      <Group title="冊次樣式">
+      {!isEngineTemplate(project.style.template) && <SpineArtGroup project={project} />}
+      {isEngineTemplate(project.style.template) ? (
+        <Group title="冊次樣式">
+          <p className="note">目前的封面母版自帶冊次標示（印在書脊與封面上的冊次名稱），不套用這裡的樣式。</p>
+        </Group>
+      ) : <Group title="冊次樣式">
         <p className="note">封面與書脊上的冊次標示，共 {VOLUME_MARKS.length} 種，全部分冊一起套用。</p>
         <VolumeMarkPicker palette={project.style.palette} index={current} label={vols[current]?.label.trim() || (count > 1 ? `第${cn(current + 1)}册` : '上册')}
           value={project.style.volumeMark} onPick={(id) => edit('style.volumeMark', (p) => { p.style.volumeMark = id as VolumeMarkId; })} />
         {count === 1 && !vols[0]?.label.trim() && <p className="note">目前是單冊且沒有冊次名稱，封面不會顯示冊次。</p>}
-      </Group>
+      </Group>}
     </>
   );
 }

@@ -2,6 +2,7 @@ import { bookSetOf, currencyOf, priceWithCurrency, setActive, setIsbnClashes, su
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
+import { checkSafety, type SafetyIssue } from '../cover/engine/safety';
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
 import type { OutputMode, Project, Spec } from './types';
 
@@ -128,12 +129,22 @@ const GENERIC = new Set(['serif', 'sans-serif', 'monospace', 'cursive', 'fantasy
 
 const PANEL_LABEL: Record<string, string> = { backFlap: '後勒口', back: '封底', spine: '書脊', front: '封面', frontFlap: '前勒口' };
 
+function safetyFinding(i: SafetyIssue, n: number): Finding {
+  const where = PANEL_LABEL[i.panel] ?? '版面';
+  return i.kind === 'overflow'
+    ? { id: `safety-over-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」放不下`, detail: '縮到最小字級仍超出欄位。請縮短文字，或加寬開本與書脊。', field: `panel:${i.panel}` }
+    : { id: `safety-${i.panel}-${n}`, severity: 'error', title: `${where}「${i.what}」超出安全區 ${i.by} mm`, detail: '離裁切線、折線或書槽太近，裁切時可能被切到。請縮短文字或調整開本。', field: `panel:${i.panel}` };
+}
+
 /** 需要實際排版結果的檢查：文字溢出與字型載入。傳入畫布上的展開封面節點。 */
 export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Finding[] {
   const out: Finding[] = [];
   if (!jacket) return out;
   const overflow: Finding[] = [];
-  jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
+  // 新母版（母版引擎）：量測每段文字、條碼與標誌是否在安全區內、自動縮字是否放得下
+  const engine = jacket.classList.contains('cm-flat');
+  if (engine) overflow.push(...checkSafety(jacket).map(safetyFinding));
+  if (!engine) jacket.querySelectorAll<HTMLElement>('[data-panel]').forEach((panel) => {
     const clipped = clippedText(panel);
     if (clipped) {
       const key = panel.dataset.panel ?? '';
@@ -156,7 +167,7 @@ export function checkLayout(jacket: HTMLElement | null, fonts?: FontFaceSet): Fi
       });
     }
   });
-  jacket.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
+  if (!engine) jacket.querySelectorAll<HTMLElement>('[data-fit]').forEach((el) => {
     const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
     if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) {
       overflow.push({

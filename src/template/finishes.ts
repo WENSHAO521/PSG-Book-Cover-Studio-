@@ -1,4 +1,5 @@
 import type { FinishProcess, FinishTarget, Style } from '../core/types';
+import { isEngineTemplate } from './coverTemplates';
 
 /**
  * 特殊工藝（燙金、燙銀、局部 UV、擊凸、壓凹）。
@@ -37,8 +38,9 @@ export const plateFile = (p: Plate) => (p === 'dieline' ? 'Dieline' : FINISH_PRO
 
 export const finishesOf = (style: Style) => style.finishes ?? {};
 
-/** 這本書用到哪些工藝（依固定順序）。 */
+/** 這本書用到哪些工藝（依固定順序）。新母版的工藝版尚未接入（加工範圍的選擇器只對 Jacket 版面有效），一律不輸出。 */
 export const usedProcesses = (style: Style): FinishProcess[] => {
+  if (isEngineTemplate(style.template)) return [];
   const used = new Set(Object.values(finishesOf(style)).flat());
   return FINISH_PROCESSES.map((p) => p.id).filter((id) => used.has(id));
 };
@@ -50,7 +52,7 @@ export function selectorsFor(style: Style, process: FinishProcess): string[] {
 
 /** 工藝版的樣式：只留下要加工的元素並一律印成 100% 黑。 */
 export function plateCss(style: Style, plate: Plate, scope = '.psg-sheet[data-plate]'): string {
-  const base = `${scope}{background:#fff!important}${scope} .psg-bleed-band{display:none!important}${scope} .psg-jacket,${scope} .psg-jacket *{visibility:hidden!important;box-shadow:none!important}`;
+  const base = `${scope}{background:#fff!important}${scope} .psg-bleed-band{display:none!important}${scope} .psg-jacket,${scope} .psg-jacket *,${scope} .psg-cover-engine,${scope} .psg-cover-engine *{visibility:hidden!important;box-shadow:none!important}`;
   if (plate === 'dieline') return base;
   const sel = selectorsFor(style, plate).flatMap((s) => s.split(',').map((x) => `${scope} ${x.trim()}`));
   if (!sel.length) return base;

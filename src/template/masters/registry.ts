@@ -26,7 +26,7 @@ export const WENHENG: CoverMaster = {
 
 type Row = [id: string, no: number, zh: string, en: string, series: CoverSeriesId, swatch: [string, string, string, string], refs: string[], assets: string[]];
 
-/** 02–50：與 /cover-masters/ 樣張庫一一對應（測試會逐項比對）。 */
+/** 02–50：與 /cover-masters/ 樣張庫一一對應（測試會逐項比對）。Cover-06 起正式接入編輯器。 */
 const ROWS: Row[] = [
   ['pcm-yazheng', 2, '雅正', 'Elegance', 'scholarly', ['#f6f1e7', '#3b2a1e', '#a8823a', '#7a6a58'], ["D11", "W01", "E17"], []],
   ['pcm-hongwen', 3, '弘文', 'Humanitas', 'scholarly', ['#f2efe8', '#161616', '#8c1d18', '#77706a'], ["W03", "W07", "E03"], ["met-39914"]],
@@ -79,7 +79,7 @@ const ROWS: Row[] = [
   ['pcm-cangzhen', 50, '藏真', 'Collectanea', 'arts', ['#2b3a35', '#c9a65a', '#c9a65a', '#1f2b27'], ["D06", "D15", "W01", "D16"], []],];
 
 const NEW_MASTERS: CoverMaster[] = ROWS.map(([id, no, zh, en, series, [paper, ink, accent, mute], refs, assets]) => ({
-  id, no, name: { zh, en }, series, version: '0.1.0', status: 'preview', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
+  id, no, name: { zh, en }, series, version: '1.0.0', status: 'active', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
 }));
 
 /** 19 款舊模板：退出選擇器，舊書稿照原 ID 渲染。 */
@@ -98,5 +98,5 @@ export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED
 
 export const coverMaster = (id: string) => COVER_MASTERS.find((m) => m.id === id);
 
-/** 可出現在選擇器的母版（retired 永遠不列；preview 在 Cover-06 前不列）。 */
+/** 可出現在選擇器的母版：01–50 依編號排列（retired 與 preview 不列）。 */
 export const selectableMasters = () => COVER_MASTERS.filter((m) => m.status === 'active');

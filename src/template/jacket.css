@@ -130,6 +130,11 @@
   color: var(--psg-body); text-align: justify; font-weight: 400;
 }
 .psg-jacket .back .abstract + .abstract { margin-top: 7.5px; }
+/* 文衡小開本：封底放不下時由 classicFit 設定 --psg-back-k（只在需要時出現，原本放得下的開本不受影響） */
+.psg-jacket.tpl-classic .back[data-fit-k] { padding-top: calc(74px * var(--psg-back-k)); }
+.psg-jacket.tpl-classic .back[data-fit-k] .abstract { font-size: calc(9.8px * var(--psg-back-k)); margin-top: calc(18px * var(--psg-back-k)); }
+.psg-jacket.tpl-classic .back[data-fit-k] .abstract + .abstract { margin-top: calc(7.5px * var(--psg-back-k)); }
+.psg-jacket.tpl-classic .back[data-fit-k] .kw { font-size: calc(9px * var(--psg-back-k)); margin-top: calc(20px * var(--psg-back-k)); }
 .psg-jacket .back .kw { margin: 20px 0 0; font-size: 9px; letter-spacing: 0.04em; color: var(--psg-sub); line-height: 2; }
 .psg-jacket .back .kw i { font-style: normal; color: var(--psg-kw-sep); padding: 0 5px; }
 .psg-jacket .back .kw .kw-item { white-space: nowrap; }

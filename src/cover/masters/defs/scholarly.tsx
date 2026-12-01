@@ -229,7 +229,7 @@ function emblem(c: Ctx, cx: number, cy: number, r: number, id: string, text = tr
       {text && (
         <>
           <path id={id} d={`M${cx - r * 0.81},${cy} a${r * 0.81},${r * 0.81} 0 1,1 ${r * 1.62},0 a${r * 0.81},${r * 0.81} 0 1,1 ${-r * 1.62},0`} />
-          <text fill={gold} stroke="none" fontFamily={FONT.serif} fontSize={r * 0.12} letterSpacing={r * 0.035}>
+          <text fill={gold} stroke="none" style={{ fontFamily: FONT.serif }} fontSize={r * 0.12} letterSpacing={r * 0.035}>
             <textPath href={'#' + id}>PANORAMA SCHOLARLY GROUP · 全景學術文庫 · VERITAS ET RATIO ·</textPath>
           </text>
         </>
@@ -335,8 +335,8 @@ export const zhiben: MasterDef = {
     return (
       <>
         <clipPath id={c.uid + 'bk'}><rect x={x.back} y={-c.g.b} width={W} height={H + 2 * c.g.b} /></clipPath>
-        <text x={x.front + W / 2} y={H * 0.52} fontSize={size} fontFamily={FONT.serif} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
-        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} fontFamily={FONT.serif} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
+        <text x={x.front + W / 2} y={H * 0.52} fontSize={size} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
+        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
       </>
     );
   },

@@ -30,7 +30,7 @@ test('並排比較三款母版', async ({ page }) => {
 
 /**
  * 等每份展開面的安全區檢查跑完，回傳有問題的母版與內容。
- * 文衡版面維持原樣（小開本封底資訊會超出、長書名不自動縮字，與正式編輯器印前檢查的報錯一致），這裡不計入。
+ * 文衡另由下方專門的測試檢查（它的版面固定，極端長書名配大 32 開時縮到下限仍放不下，交給印前檢查報錯）。
  */
 async function safety(page: import('@playwright/test').Page) {
   await page.evaluate(() => document.fonts.ready);
@@ -56,4 +56,19 @@ test('Cover-05 引擎：文衡改由引擎渲染，仍用原有版面並套用�
   // A5：展開寬 = 80 + 148 + 書脊 + 148 + 80，加 3 mm 出血
   const w = await flat.evaluate((e) => e.style.width);
   expect(w).toBe(`${80 + 148 + 28 + 148 + 80 + 6}mm`);
+});
+
+test('Cover-06：文衡小開本自動調整封底與長書名，16 開不介入', async ({ page }) => {
+  test.setTimeout(120_000);
+  const wenheng = async (q: string) => {
+    await page.goto('/cover-masters/#/m/pcm-wenheng?' + q);
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForFunction(() => ![...document.querySelectorAll<HTMLElement>('[data-safety]')].some((e) => e.dataset.safety === 'pending'), null, { timeout: 30_000 });
+    return page.$$eval('[data-safety]', (els) => els.map((e) => (e as HTMLElement).dataset.safety));
+  };
+  expect(await wenheng('v=spread')).toEqual(['ok']);
+  await expect(page.locator('.psg-jacket .back[data-fit-k]')).toHaveCount(0);
+  for (const q of ['v=spread&t=a5', 'v=spread&t=32k', 'v=case&t=a5&p=multi', 'v=spread&sp=thin&p=long', 'v=jacket&t=d16k&p=mixed']) expect(await wenheng(q), q).toEqual(['ok']);
+  await wenheng('v=spread&t=32k');
+  await expect(page.locator('.psg-jacket .back[data-fit-k]')).toHaveCount(1);
 });

@@ -18,7 +18,7 @@ export function usePreflight(project: Project, mode: OutputMode, volume: number)
     let alive = true;
     const run = () => {
       if (!alive) return;
-      const jacket = document.querySelector<HTMLElement>('#canvas-jacket .psg-jacket');
+      const jacket = document.querySelector<HTMLElement>('#canvas-jacket .psg-jacket, #canvas-jacket .cm-flat');
       setLayout({ findings: checkLayout(jacket, document.fonts), for: project, volume });
     };
     // 第一次（例如剛開啟輸出視窗）下一畫格就檢查；之後的修改等停手再檢查

@@ -2,7 +2,7 @@ import { finishPreviewCss } from '../template/finishes';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
-import { Jacket } from '../template/Jacket';
+import { CoverBody } from '../template/CoverBody';
 import { Icon } from './fields';
 import { useEditor } from './store';
 import { applyCoverDraft, useCoverPreview } from './coverPreview';
@@ -77,7 +77,7 @@ export function Canvas({ book, onPick }: { book: Book; onPick: (field: string) =
               ))}
             </div>
             <div className="canvas-jacket" id="canvas-jacket">
-              <Jacket book={previewBook} screen />
+              <CoverBody book={previewBook} screen />
               {guides && <ScreenGuides book={book} />}
               {guides && <style>{finishPreviewCss(previewBook.style, '#canvas-jacket')}</style>}
             </div>

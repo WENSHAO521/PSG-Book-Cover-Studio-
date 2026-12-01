@@ -36,13 +36,14 @@ describe('Cover-04 封面母版註冊表', () => {
       expect(m.swatch).toEqual(s.pal);
       expect(m.refs).toEqual(s.refs);
       expect(m.assets.filter((a) => a.startsWith('met-'))).toEqual(s.art ?? []);
-      expect(m.status).toBe('preview');
+      expect(m.status).toBe('active');
       expect(m.renderer).toBe('engine');
     }
   });
 
-  it('文衡是唯一可選的母版，由引擎渲染並存 classic', () => {
-    expect(selectableMasters()).toEqual([WENHENG]);
+  it('選擇器列出 01–50，文衡由引擎渲染並存 classic', () => {
+    expect(selectableMasters().map((m) => m.no)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+    expect(selectableMasters()[0]).toBe(WENHENG);
     expect(WENHENG).toMatchObject({ id: 'pcm-wenheng', no: 1, renderer: 'engine', templateId: 'classic', status: 'active' });
     const pal = TEMPLATES.find((t) => t.id === 'classic')!.palette;
     expect(WENHENG.swatch).toEqual({ paper: pal.paper.toLowerCase(), ink: pal.ink.toLowerCase(), accent: pal.accent.toLowerCase(), mute: pal.band.toLowerCase() });
@@ -88,7 +89,7 @@ describe('Cover-04 舊 ID 映射', () => {
     expect(resolveStoredTemplate('classic')).toEqual({ template: 'classic', known: true });
     for (const id of RETIRED_TEMPLATE_IDS) expect(resolveStoredTemplate(id)).toEqual({ template: id, known: true });
     expect(resolveStoredTemplate('pcm-wenheng')).toEqual({ template: 'classic', known: true });
-    expect(resolveStoredTemplate('pcm-moyun')).toEqual({ template: 'classic', known: false });
+    expect(resolveStoredTemplate('pcm-moyun')).toEqual({ template: 'pcm-moyun', known: true });
     expect(resolveStoredTemplate('whatever')).toEqual({ template: 'classic', known: false });
     expect(resolveStoredTemplate(undefined)).toEqual({ template: 'classic', known: false });
   });
