@@ -6,67 +6,71 @@
 .psg-v3.tpl-psg-xueyuan { --accent: #1d3557; --ink: #1b1f26; --soft: #5a6270; --hair: .4pt; --pale: #e8edf4; }
 
 /* ── 書名頁：上方深藍校徽式色塊 ── */
-.psg-v3.tpl-psg-xueyuan .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 42%; background: var(--accent); z-index: -1; }
-.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) { padding-top: 0; justify-content: flex-start; }
-.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) .ip-t-main { margin-top: 18%; color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: 2.6em; letter-spacing: .1em; }
-.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) .ip-t-sub { color: #dbe3ee; font-family: var(--f-sans); margin-top: 1em; letter-spacing: .08em; }
+.psg-v3.tpl-psg-xueyuan .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-start: 0; block-size: 42%; background: var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) { padding-block-start: 0; justify-content: flex-start; }
+.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) .ip-t-main { margin-block-start: 18%; color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: 2.6em; letter-spacing: .1em; }
+.psg-v3.tpl-psg-xueyuan .ip-title:not(.ip-title-preliminary) .ip-t-sub { color: #dbe3ee; font-family: var(--f-sans); margin-block-start: 1em; letter-spacing: .08em; }
 .psg-v3.tpl-psg-xueyuan .ip-t-authors { font-family: var(--f-sans); font-weight: 700; letter-spacing: .15em; }
-.psg-v3.tpl-psg-xueyuan .ip-t-pub { font-family: var(--f-sans); letter-spacing: .2em; color: var(--accent); padding-top: 3mm; border-top: 2pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan .ip-t-pub { font-family: var(--f-sans); letter-spacing: .2em; color: var(--accent); padding-block-start: 3mm; border-block-start: 2pt solid var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-title-half .ip-t-main { font-family: var(--f-sans); color: var(--accent); font-size: 1.6em; }
 
 /* ── 章首頁：訂口一側深藍寬條（28%），條內白色大章號；章名深藍黑體在條外 ── */
-.psg-v3.tpl-psg-xueyuan .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { content: ""; position: absolute; top: 0; bottom: 0; width: 28%; background: var(--accent); z-index: -1; }
-.psg-v3.tpl-psg-xueyuan .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { left: 0; }
-.psg-v3.tpl-psg-xueyuan .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { right: 0; }
-.psg-v3.tpl-psg-xueyuan .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part) > .ip-body { left: calc(28% + 10mm); }
-.psg-v3.tpl-psg-xueyuan .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part) > .ip-body { right: calc(28% + 10mm); }
-.psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) { padding: 30% 0 0; text-align: left; justify-content: flex-start; }
+.psg-v3.tpl-psg-xueyuan .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { content: ""; position: absolute; inset-block-start: 0; inset-block-end: 0; inline-size: 28%; background: var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-xueyuan .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { inset-inline-start: 0; }
+.psg-v3.tpl-psg-xueyuan .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { inset-inline-end: 0; }
+.psg-v3.tpl-psg-xueyuan .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part) > .ip-body { inset-inline-start: calc(28% + 10mm); }
+.psg-v3.tpl-psg-xueyuan .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part) > .ip-body { inset-inline-end: calc(28% + 10mm); }
+.psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) { padding-block: 30% 0; padding-inline: 0 0; text-align: start; justify-content: flex-start; }
 .psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) .ip-cnum { position: absolute; top: 30%; margin: 0; color: #fff; text-align: center; width: calc(var(--pw) * .28); }
 .psg-v3.tpl-psg-xueyuan .kind-opening.is-recto .ip-chead:is(.kind-body, .kind-part) .ip-cnum { left: calc(-10mm - var(--pw) * .28); }
 .psg-v3.tpl-psg-xueyuan .kind-opening.is-verso .ip-chead:is(.kind-body, .kind-part) .ip-cnum { right: calc(-10mm - var(--pw) * .28); }
 .psg-v3.tpl-psg-xueyuan .ip-chead.kind-body .ip-cnum-n { display: block; font-family: var(--f-sans); font-weight: 900; font-size: 4.2em; line-height: 1; letter-spacing: 0; }
-.psg-v3.tpl-psg-xueyuan .ip-chead.kind-body .ip-cnum-t { display: block; font-family: var(--f-sans); font-size: .8em; letter-spacing: .35em; margin-top: 4mm; opacity: .85; }
+.psg-v3.tpl-psg-xueyuan .ip-chead.kind-body .ip-cnum-t { display: block; font-family: var(--f-sans); font-size: .8em; letter-spacing: .35em; margin-block-start: 4mm; opacity: .85; }
 .psg-v3.tpl-psg-xueyuan .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 700; font-size: 1.4em; letter-spacing: .2em; writing-mode: vertical-rl; display: flex; align-items: center; }
 .psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; color: var(--accent); font-size: 2.1em; line-height: 1.35; letter-spacing: .03em; }
-.psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 100%; margin: 8mm 0 0; border-top: 2pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 100%; margin-block: 8mm 0; margin-inline: 0 0; border-block-start: 2pt solid var(--accent); }
 
 /* 序、目錄、參考文獻、後記：深藍黑體，下方粗細雙線 */
-.psg-v3.tpl-psg-xueyuan.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 8mm; text-align: left; border: 0; }
-.psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; color: var(--accent); font-size: 1.85em; letter-spacing: .15em; padding-bottom: 3mm; border-bottom: 2pt solid var(--accent); }
-.psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; margin: .8mm 0 0; border-top: .4pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 8mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; color: var(--accent); font-size: 1.85em; letter-spacing: .15em; padding-block-end: 3mm; border-block-end: 2pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; margin-block: .8mm 0; margin-inline: 0 0; border-block-start: .4pt solid var(--accent); }
 
 /* ── 目錄：編行深藍底反白；章行黑體；頁碼深藍 ── */
 .psg-v3.tpl-psg-xueyuan .ip-toc { line-height: 1.95; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.l1 { font-family: var(--f-sans); margin-top: .55em; }
+.psg-v3.tpl-psg-xueyuan .ip-toc.l1 { font-family: var(--f-sans); margin-block-start: .55em; }
 .psg-v3.tpl-psg-xueyuan .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.l1 .ip-toc-n { color: var(--accent); min-width: 4.4em; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.l2 { padding-left: 4.75em !important; font-size: .93em; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.is-part { background: var(--accent); color: #fff; padding: .12em .6em !important; margin-top: 1em; letter-spacing: .15em; }
+.psg-v3.tpl-psg-xueyuan .ip-toc.l1 .ip-toc-n { color: var(--accent); min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-xueyuan .ip-toc.l2 { padding-inline-start: 4.75em !important; font-size: .93em; }
+.psg-v3.tpl-psg-xueyuan .ip-toc.is-part { background: var(--accent); color: #fff; padding: .12em .6em !important; margin-block-start: 1em; letter-spacing: .15em; }
 .psg-v3.tpl-psg-xueyuan .ip-toc.is-part .ip-toc-n { color: #fff; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.in-part.l1 { padding-left: 0; }
+.psg-v3.tpl-psg-xueyuan .ip-toc.in-part.l1 { padding-inline-start: 0; }
 .psg-v3.tpl-psg-xueyuan .ip-toc-p { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-xueyuan .ip-toc-d { opacity: .5; }
 
 /* ── 正文：深藍黑體節題，節號淺藍底；小節深藍；細目黑體 ── */
 .psg-v3.tpl-psg-xueyuan .ip-h { font-family: var(--f-sans); color: var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-h2 { font-size: 1.24em; font-weight: 700; }
-.psg-v3.tpl-psg-xueyuan .ip-h2 .ip-hn { background: var(--pale); padding: 0 .35em; margin-right: .6em; }
+.psg-v3.tpl-psg-xueyuan .ip-h2 .ip-hn { background: var(--pale); padding: 0 .35em; margin-inline-end: .6em; }
 .psg-v3.tpl-psg-xueyuan .ip-h3 { font-size: 1.05em; }
 .psg-v3.tpl-psg-xueyuan .ip-h4 { font-family: var(--f-sans); color: var(--ink); font-weight: 700; }
 .psg-v3.tpl-psg-xueyuan .ip-quote { margin-inline: 2em 0; font-size: .95em; }
 .psg-v3.tpl-psg-xueyuan .ip-epigraph { color: var(--accent); }
-.psg-v3.tpl-psg-xueyuan .ip-box { --box-bg: var(--pale); background: var(--box-bg); border-left: 2pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan .ip-box { --box-bg: var(--pale); background: var(--box-bg); border-inline-start: 2pt solid var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-box-l { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-xueyuan .ip-box-t { font-family: var(--f-sans); }
-.psg-v3.tpl-psg-xueyuan .ip-tbl table { border-top: 1.4pt solid var(--accent); border-bottom: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan .ip-tbl table { border-block-start: 1.4pt solid var(--accent); border-block-end: 1.4pt solid var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-tbl th { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-xueyuan .ip-cl { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-xueyuan .ip-fig figcaption { font-family: var(--f-sans); }
-.psg-v3.tpl-psg-xueyuan .ip-notes::before { width: 30%; border-top: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-xueyuan .ip-notes::before { inline-size: 30%; border-block-start: .6pt solid var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-fnref { color: var(--accent); }
 .psg-v3.tpl-psg-xueyuan .ip-li .ip-mk { color: var(--accent); font-family: var(--f-sans); font-weight: 700; }
 
 /* ── 書眉：下深藍細線；頁碼外側，旁邊一段深藍粗條 ── */
-.psg-v3.tpl-psg-xueyuan .ip-rh { border-bottom: .6pt solid var(--accent); color: var(--accent); font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .1em; }
+.psg-v3.tpl-psg-xueyuan .ip-rh { border-block-end: .6pt solid var(--accent); color: var(--accent); font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .1em; }
 .psg-v3.tpl-psg-xueyuan .ip-folio { font-family: var(--f-sans); font-weight: 700; color: var(--accent); display: flex; align-items: center; gap: 2mm; }
-.psg-v3.tpl-psg-xueyuan .is-recto > .ip-folio::before, .psg-v3.tpl-psg-xueyuan .is-verso > .ip-folio::after { content: ""; width: 8mm; height: 1.6mm; background: var(--accent); }
+.psg-v3.tpl-psg-xueyuan .is-recto > .ip-folio::before, .psg-v3.tpl-psg-xueyuan .is-verso > .ip-folio::after { content: ""; inline-size: 8mm; block-size: 1.6mm; background: var(--accent); }
+
+/* ── 直排：章首與正文同頁，章號與章名回到文字流，改用主色 ── */
+.psg-v3.tpl-psg-xueyuan.is-vertical .ip-chead.kind-body .ip-cnum { width: auto; color: var(--accent); text-align: start; margin-block-end: 3mm; }
+.psg-v3.tpl-psg-xueyuan.is-vertical .ip-chead.kind-part .ip-cnum { position: static; writing-mode: inherit; width: auto; color: var(--accent); margin-block-end: 4mm; }

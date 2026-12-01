@@ -6,13 +6,13 @@
 .psg-v3.tpl-psg-shuju { --accent: #1d3f73; --ink: #17202c; --soft: #5c6675; --hair: .4pt; --pale: #e9eef5; --tint: #f4f6fa; }
 
 /* ── 書名頁：下半整版深藍，書名反白；上方一排高低不一的數據長條 ── */
-.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: var(--accent); z-index: -1; }
-.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: var(--mi); right: var(--mo); top: 22%; height: 22%; z-index: -1;
+.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-end: 0; block-size: 52%; background: var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; inset-inline-start: var(--mi); inset-inline-end: var(--mo); inset-block-start: 22%; block-size: 22%; z-index: -1;
   background: linear-gradient(var(--pale) 0 0) 0% 100% / 9% 35% no-repeat, linear-gradient(var(--pale) 0 0) 13% 100% / 9% 55% no-repeat, linear-gradient(var(--pale) 0 0) 26% 100% / 9% 45% no-repeat, linear-gradient(var(--pale) 0 0) 39% 100% / 9% 70% no-repeat, linear-gradient(var(--pale) 0 0) 52% 100% / 9% 60% no-repeat, linear-gradient(var(--pale) 0 0) 65% 100% / 9% 82% no-repeat, linear-gradient(color-mix(in srgb, var(--accent) 35%, #fff) 0 0) 78% 100% / 9% 100% no-repeat; }
-.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: left; justify-content: flex-end; padding-bottom: 6mm; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: start; justify-content: flex-end; padding-block-end: 6mm; }
 .psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-main { color: #fff; font-family: var(--f-sans); font-weight: 900; font-size: 2.8em; line-height: 1.35; }
-.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-sub { color: #c9d5e6; font-family: var(--f-sans); margin-top: .8em; }
-.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-authors { color: #fff; font-family: var(--f-sans); font-weight: 700; margin-top: 14mm; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-sub { color: #c9d5e6; font-family: var(--f-sans); margin-block-start: .8em; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-authors { color: #fff; font-family: var(--f-sans); font-weight: 700; margin-block-start: 14mm; }
 .psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-pub { color: #c9d5e6; font-family: var(--f-sans); font-size: .85em; }
 .psg-v3.tpl-psg-shuju .ip-title-half .ip-t-main { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }
 
@@ -40,36 +40,43 @@
 .psg-v3.tpl-psg-shuju .ip-toc { font-family: var(--f-sans); line-height: 2; }
 .psg-v3.tpl-psg-shuju .ip-toc .ip-toc-d { opacity: .3; }
 .psg-v3.tpl-psg-shuju .ip-toc .ip-toc-p { color: var(--accent); font-weight: 400; }
-.psg-v3.tpl-psg-shuju .ip-toc.l1 { margin-top: 0; }
+.psg-v3.tpl-psg-shuju .ip-toc.l1 { margin-block-start: 0; }
 .psg-v3.tpl-psg-shuju .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
-.psg-v3.tpl-psg-shuju .ip-toc.l1 .ip-toc-n { min-width: 4.4em; color: var(--accent); }
-.psg-v3.tpl-psg-shuju .ip-toc.l2 { padding-left: 4.75em !important; font-size: .92em; color: var(--soft); }
-.psg-v3.tpl-psg-shuju .ip-toc.is-part { margin-top: .9em; background: var(--pale); padding-inline: .5em !important; color: var(--accent); font-weight: 900; }
+.psg-v3.tpl-psg-shuju .ip-toc.l1 .ip-toc-n { min-inline-size: 4.4em; color: var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-toc.l2 { padding-inline-start: 4.75em !important; font-size: .92em; color: var(--soft); }
+.psg-v3.tpl-psg-shuju .ip-toc.is-part { margin-block-start: .9em; background: var(--pale); padding-inline: .5em !important; color: var(--accent); font-weight: 900; }
 
 /* ── 正文：節號深藍底反白；表格深藍表頭；方框淡藍底 ── */
 .psg-v3.tpl-psg-shuju .ip-h { font-family: var(--f-sans); color: var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-h2 { font-size: 1.22em; font-weight: 900; }
-.psg-v3.tpl-psg-shuju .ip-h2 .ip-hn { background: var(--accent); color: #fff; padding: 0 .35em; margin-right: .5em; }
-.psg-v3.tpl-psg-shuju .ip-h3 { font-size: 1.04em; font-weight: 700; border-bottom: .4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-h2 .ip-hn { background: var(--accent); color: #fff; padding: 0 .35em; margin-inline-end: .5em; }
+.psg-v3.tpl-psg-shuju .ip-h3 { font-size: 1.04em; font-weight: 700; border-block-end: .4pt solid var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-h4 { color: var(--ink); font-weight: 700; }
-.psg-v3.tpl-psg-shuju .ip-quote { font-size: .93em; margin-inline: 1em 0; padding-left: .8em; border-left: 2pt solid var(--pale); }
-.psg-v3.tpl-psg-shuju .ip-box { --box-bg: var(--tint); background: var(--box-bg); border-top: 1.4pt solid var(--accent); }
-.psg-v3.tpl-psg-shuju .ip-box:not(.is-box-first) { border-top: 0; }
+.psg-v3.tpl-psg-shuju .ip-quote { font-size: .93em; margin-inline: 1em 0; padding-inline-start: .8em; border-inline-start: 2pt solid var(--pale); }
+.psg-v3.tpl-psg-shuju .ip-box { --box-bg: var(--tint); background: var(--box-bg); border-block-start: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-box:not(.is-box-first) { border-block-start: 0; }
 .psg-v3.tpl-psg-shuju .ip-box-l { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-shuju .ip-box-t { font-family: var(--f-sans); }
-.psg-v3.tpl-psg-shuju .ip-box-plan-text { background: none; border-top: 0; border-left: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-box-plan-text { background: none; border-block-start: 0; border-inline-start: 1.4pt solid var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-box-plan-text.is-src-line { color: var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-box-thesis { background: var(--accent); color: #fff; border: 0; padding: .9em 1.1em; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; font-size: 1.04em; line-height: 1.7; }
-.psg-v3.tpl-psg-shuju .ip-tbl table { border-top: 0; border-bottom: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-tbl table { border-block-start: 0; border-block-end: 1.4pt solid var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-tbl th { background: var(--accent); color: #fff; font-weight: 700; }
 .psg-v3.tpl-psg-shuju .ip-tbl tbody tr:nth-child(even) td { background: var(--tint); }
 .psg-v3.tpl-psg-shuju .ip-cl { color: var(--accent); font-weight: 700; }
-.psg-v3.tpl-psg-shuju .ip-fig figcaption { text-align: left; }
-.psg-v3.tpl-psg-shuju .ip-notes::before { width: 100%; border-top: .4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-fig figcaption { text-align: start; }
+.psg-v3.tpl-psg-shuju .ip-notes::before { inline-size: 100%; border-block-start: .4pt solid var(--accent); }
 .psg-v3.tpl-psg-shuju .ip-fnref { color: var(--accent); font-weight: 700; }
 .psg-v3.tpl-psg-shuju .ip-li .ip-mk { color: var(--accent); font-weight: 700; }
 
 /* ── 書眉：深藍細條；頁碼深藍方塊反白 ── */
-.psg-v3.tpl-psg-shuju .ip-rh { font-family: var(--f-sans); font-size: 7.5pt; color: var(--accent); border-bottom: 2pt solid var(--accent); letter-spacing: .06em; }
+.psg-v3.tpl-psg-shuju .ip-rh { font-family: var(--f-sans); font-size: 7.5pt; color: var(--accent); border-block-end: 2pt solid var(--accent); letter-spacing: .06em; }
 .psg-v3.tpl-psg-shuju .ip-folio { font-family: var(--f-sans); font-weight: 700; font-size: 8pt; }
 .psg-v3.tpl-psg-shuju .ip-folio > span { background: var(--accent); color: #fff; padding: .4mm 2mm; }
+
+/* ── 直排：章首與正文同頁，章號與章名回到文字流，改用主色 ── */
+.psg-v3.tpl-psg-shuju.is-vertical .ip-chead.kind-body .ip-cnum { writing-mode: inherit; width: auto; height: auto; background: none; color: var(--accent); padding: 0; margin-block-end: 3mm; }
+
+/* ── 直排：書名頁色帶改到左半，書名直排在色帶上 ── */
+.psg-v3.tpl-psg-shuju.is-vertical .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { inset: 0 auto 0 0; width: 52%; height: auto; }
+.psg-v3.tpl-psg-shuju.is-vertical .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { display: none; }

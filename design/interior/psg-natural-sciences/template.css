@@ -5,54 +5,54 @@
 .psg-v3.tpl-psg-natural-sciences { --accent: #3f6b35; --leaf: #6e9a4f; --ink: #1f2a1c; --soft: #6b7563; --paper: #f5f2e6; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
 
 /* ── 書名頁：標本簽雙線框，下方比例尺 ── */
-.psg-v3.tpl-psg-natural-sciences .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 12%; right: 12%; top: 24%; height: 34%; border: 2.4pt double var(--accent); background: linear-gradient(var(--accent) 0 0) 0 0 / 100% 5mm no-repeat, var(--paper); }
-.psg-v3.tpl-psg-natural-sciences .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: 12%; width: 40mm; bottom: 14%; height: 2.2mm; background: linear-gradient(90deg, var(--ink) 0 10mm, transparent 10mm 20mm, var(--ink) 20mm 30mm, transparent 30mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--ink) 0 0) 0 1mm / 100% .4pt no-repeat; }
+.psg-v3.tpl-psg-natural-sciences .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 12%; inset-inline-end: 12%; inset-block-start: 24%; block-size: 34%; border: 2.4pt double var(--accent); background: linear-gradient(var(--accent) 0 0) 0 0 / 100% 5mm no-repeat, var(--paper); }
+.psg-v3.tpl-psg-natural-sciences .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; inset-inline-start: 12%; inline-size: 40mm; inset-block-end: 14%; block-size: 2.2mm; background: linear-gradient(90deg, var(--ink) 0 10mm, transparent 10mm 20mm, var(--ink) 20mm 30mm, transparent 30mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--ink) 0 0) 0 1mm / 100% .4pt no-repeat; }
 .psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .3); }
 .psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-main { position: relative; font-weight: 600; font-size: 2.3em; letter-spacing: .1em; line-height: 1.4; color: var(--accent); }
-.psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-sub { position: relative; margin-top: .9em; font-style: italic; color: var(--soft); letter-spacing: .1em; }
-.psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-top: auto; letter-spacing: .25em; }
+.psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-sub { position: relative; margin-block-start: .9em; font-style: italic; color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-block-start: auto; letter-spacing: .25em; }
 .psg-v3.tpl-psg-natural-sciences .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-bottom: calc(var(--ph) * .06); color: var(--accent); letter-spacing: .25em; font-size: .8em; }
 .psg-v3.tpl-psg-natural-sciences .ip-title-half .ip-t-main { font-size: 1.6em; color: var(--accent); }
 
 /* ── 章首頁：葉片標本（母版裝飾），章號綠色 ── */
 .psg-v3.tpl-psg-natural-sciences .ip-page .psg-deco > .psg-art { display: block; }
 .psg-v3.tpl-psg-natural-sciences .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
-.psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) { text-align: left; }
+.psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) { text-align: start; }
 .psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--leaf); letter-spacing: .3em; font-size: .9em; }
 .psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 600; font-size: 2em; letter-spacing: .05em; line-height: 1.45; color: var(--ink); }
-.psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 30mm; height: 2.2mm; margin: 5mm 0 0; border: 0; background: linear-gradient(90deg, var(--accent) 0 10mm, transparent 10mm 20mm, var(--accent) 20mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--accent) 0 0) 0 1mm / 100% .4pt no-repeat; }
+.psg-v3.tpl-psg-natural-sciences .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 30mm; block-size: 2.2mm; margin-block: 5mm 0; margin-inline: 0 0; border: 0; background: linear-gradient(90deg, var(--accent) 0 10mm, transparent 10mm 20mm, var(--accent) 20mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--accent) 0 0) 0 1mm / 100% .4pt no-repeat; }
 .psg-v3.tpl-psg-natural-sciences .ip-chead.kind-part { padding-top: calc(var(--ph) * .22); }
 
-.psg-v3.tpl-psg-natural-sciences.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-natural-sciences.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-natural-sciences.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-natural-sciences.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
 .psg-v3.tpl-psg-natural-sciences.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 600; font-size: 1.75em; letter-spacing: .35em; color: var(--accent); }
-.psg-v3.tpl-psg-natural-sciences.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; height: 2.2mm; margin: 4mm 0 0; border: 0; background: linear-gradient(90deg, var(--accent) 0 10mm, transparent 10mm 20mm, var(--accent) 20mm 30mm, transparent 30mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--accent) 0 0) 0 1mm / 100% .4pt no-repeat; }
+.psg-v3.tpl-psg-natural-sciences.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 2.2mm; margin-block: 4mm 0; margin-inline: 0 0; border: 0; background: linear-gradient(90deg, var(--accent) 0 10mm, transparent 10mm 20mm, var(--accent) 20mm 30mm, transparent 30mm) 0 0 / 100% 1mm no-repeat, linear-gradient(var(--accent) 0 0) 0 1mm / 100% .4pt no-repeat; }
 
 /* ── 目錄：綠色章號，編名標籤 ── */
 .psg-v3.tpl-psg-natural-sciences .ip-toc { line-height: 2.05; }
-.psg-v3.tpl-psg-natural-sciences .ip-toc.l1 { margin-top: .4em; }
+.psg-v3.tpl-psg-natural-sciences .ip-toc.l1 { margin-block-start: .4em; }
 .psg-v3.tpl-psg-natural-sciences .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
 .psg-v3.tpl-psg-natural-sciences .ip-toc .ip-toc-n { color: var(--accent); }
 .psg-v3.tpl-psg-natural-sciences .ip-toc.l2 { color: var(--soft); font-size: .93em; }
 .psg-v3.tpl-psg-natural-sciences .ip-toc-d { opacity: .35; }
 .psg-v3.tpl-psg-natural-sciences .ip-toc .ip-toc-p { font-weight: 400; }
-.psg-v3.tpl-psg-natural-sciences .ip-toc.is-part { margin-top: 1.2em; background: var(--paper); color: var(--accent); padding: .1em .6em !important; border-left: 2pt solid var(--accent); }
+.psg-v3.tpl-psg-natural-sciences .ip-toc.is-part { margin-block-start: 1.2em; background: var(--paper); color: var(--accent); padding: .1em .6em !important; border-inline-start: 2pt solid var(--accent); }
 
 /* ── 正文：節題後細線延伸；論點句標本簽 ── */
 .psg-v3.tpl-psg-natural-sciences .ip-h2 { font-weight: 700; font-size: 1.18em; letter-spacing: .03em; color: var(--ink); overflow: hidden; }
-.psg-v3.tpl-psg-natural-sciences .ip-h2::after { content: ""; display: inline-block; width: 100%; margin-right: -100%; margin-left: .6em; vertical-align: middle; border-top: .5pt solid var(--leaf); }
-.psg-v3.tpl-psg-natural-sciences .ip-h2 .ip-hn { color: var(--accent); margin-right: .5em; }
+.psg-v3.tpl-psg-natural-sciences .ip-h2::after { content: ""; display: inline-block; inline-size: 100%; margin-inline-end: -100%; margin-inline-start: .6em; vertical-align: middle; border-block-start: .5pt solid var(--leaf); }
+.psg-v3.tpl-psg-natural-sciences .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .5em; }
 .psg-v3.tpl-psg-natural-sciences .ip-h3 { font-size: 1.04em; font-weight: 700; color: var(--accent); }
 .psg-v3.tpl-psg-natural-sciences .ip-h4 { font-weight: 600; font-style: italic; }
 .psg-v3.tpl-psg-natural-sciences .ip-epigraph { color: var(--soft); font-style: italic; }
 .psg-v3.tpl-psg-natural-sciences .ip-box { --box-bg: var(--paper); background: var(--box-bg); }
 .psg-v3.tpl-psg-natural-sciences .ip-box-l, .psg-v3.tpl-psg-natural-sciences .ip-box-t { color: var(--accent); }
-.psg-v3.tpl-psg-natural-sciences .ip-box-plan-text { background: none; padding-left: 1.2em; border-left: 1pt solid var(--leaf); }
+.psg-v3.tpl-psg-natural-sciences .ip-box-plan-text { background: none; padding-inline-start: 1.2em; border-inline-start: 1pt solid var(--leaf); }
 .psg-v3.tpl-psg-natural-sciences .ip-box-plan-text.is-src-line { color: var(--accent); }
-.psg-v3.tpl-psg-natural-sciences .ip-box-thesis { background: var(--paper) linear-gradient(var(--accent) 0 0) 0 0 / 16mm 1.6mm no-repeat; border: 2.4pt double var(--accent); padding: 1.1em 1.2em .9em; margin-block: 1.1em; font-weight: 500; line-height: 1.85; }
-.psg-v3.tpl-psg-natural-sciences .ip-tbl table { border-top: 1.2pt solid var(--accent); border-bottom: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-natural-sciences .ip-box-thesis { background: var(--paper) linear-gradient(var(--accent) 0 0) 0 0 / 16mm 1.6mm no-repeat; border: 2.4pt double var(--accent); padding-block: 1.1em .9em; padding-inline: 1.2em 1.2em; margin-block: 1.1em; font-weight: 500; line-height: 1.85; }
+.psg-v3.tpl-psg-natural-sciences .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
 .psg-v3.tpl-psg-natural-sciences .ip-tbl th { color: var(--accent); }
 .psg-v3.tpl-psg-natural-sciences .ip-cl { color: var(--accent); font-style: italic; }
-.psg-v3.tpl-psg-natural-sciences .ip-notes::before { width: 16mm; border-top: .7pt solid var(--leaf); }
+.psg-v3.tpl-psg-natural-sciences .ip-notes::before { inline-size: 16mm; border-block-start: .7pt solid var(--leaf); }
 .psg-v3.tpl-psg-natural-sciences .ip-fnref { color: var(--accent); }
 
 /* ── 書眉：綠色；頁碼 ── */

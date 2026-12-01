@@ -7,10 +7,10 @@
 /* ── 書名頁：居中，菱點、書名、菱點；整頁淡米細框 ── */
 .psg-v3.tpl-psg-shiyi .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset: 10mm; border: .5pt solid var(--accent); opacity: .6; }
 .psg-v3.tpl-psg-shiyi .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .12); }
-.psg-v3.tpl-psg-shiyi .ip-t-main { font-family: var(--f-kai); font-weight: 400; font-size: 2.3em; letter-spacing: .35em; padding-left: .35em; line-height: 1.5; }
-.psg-v3.tpl-psg-shiyi .ip-t-main::before, .psg-v3.tpl-psg-shiyi .ip-t-main::after { content: ""; display: block; width: 3.2mm; height: 3.2mm; margin: 0 auto; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--accent); }
-.psg-v3.tpl-psg-shiyi .ip-t-main::before { margin-bottom: 5mm; } .psg-v3.tpl-psg-shiyi .ip-t-main::after { margin-top: 5mm; }
-.psg-v3.tpl-psg-shiyi .ip-t-sub { margin-top: 1.4em; font-family: var(--f-kai); color: var(--soft); letter-spacing: .25em; }
+.psg-v3.tpl-psg-shiyi .ip-t-main { font-family: var(--f-kai); font-weight: 400; font-size: 2.3em; letter-spacing: .35em; padding-inline-start: .35em; line-height: 1.5; }
+.psg-v3.tpl-psg-shiyi .ip-t-main::before, .psg-v3.tpl-psg-shiyi .ip-t-main::after { content: ""; display: block; inline-size: 3.2mm; block-size: 3.2mm; margin: 0 auto; clip-path: polygon(50% 0, 100% 50%, 50% 100%, 0 50%); background: var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-t-main::before { margin-block-end: 5mm; } .psg-v3.tpl-psg-shiyi .ip-t-main::after { margin-block-start: 5mm; }
+.psg-v3.tpl-psg-shiyi .ip-t-sub { margin-block-start: 1.4em; font-family: var(--f-kai); color: var(--soft); letter-spacing: .25em; }
 .psg-v3.tpl-psg-shiyi .ip-t-authors { font-family: var(--f-kai); letter-spacing: .3em; }
 .psg-v3.tpl-psg-shiyi .ip-t-pub { color: var(--accent); letter-spacing: .35em; font-size: .85em; }
 .psg-v3.tpl-psg-shiyi .ip-title-half .ip-t-main { font-size: 1.5em; }
@@ -19,17 +19,17 @@
 /* ── 章首頁：卷草紋條在切口；講次兩側金線，章名楷體居中 ── */
 .psg-v3.tpl-psg-shiyi .ip-page .psg-deco > .psg-art { display: block; }
 .psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) { text-align: center; align-items: center; padding-top: calc(var(--ph) * .2); }
-.psg-v3.tpl-psg-shiyi .is-recto .ip-chead:is(.kind-body, .kind-part) { margin-right: 9%; }
-.psg-v3.tpl-psg-shiyi .is-verso .ip-chead:is(.kind-body, .kind-part) { margin-left: 9%; }
-.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum { display: flex; align-items: center; gap: 3mm; color: var(--accent); font-family: var(--f-kai); letter-spacing: .35em; margin-bottom: 8mm; }
-.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum::before, .psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum::after { content: ""; width: 9mm; border-top: var(--hair) solid var(--accent); }
+.psg-v3.tpl-psg-shiyi .is-recto .ip-chead:is(.kind-body, .kind-part) { margin-inline-end: 9%; }
+.psg-v3.tpl-psg-shiyi .is-verso .ip-chead:is(.kind-body, .kind-part) { margin-inline-start: 9%; }
+.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum { display: flex; align-items: center; gap: 3mm; color: var(--accent); font-family: var(--f-kai); letter-spacing: .35em; margin-block-end: 8mm; }
+.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum::before, .psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-cnum::after { content: ""; inline-size: 9mm; border-block-start: var(--hair) solid var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-chead.kind-body .ip-cnum-n { display: none; }
 .psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.1em; letter-spacing: .25em; line-height: 1.55; }
-.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 2mm; height: 2mm; transform: rotate(45deg); border: 0; background: var(--accent); margin: 8mm auto 0; }
+.psg-v3.tpl-psg-shiyi .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 2mm; block-size: 2mm; transform: rotate(45deg); border: 0; background: var(--accent); margin-block: 8mm 0; margin-inline: auto auto; }
 
-.psg-v3.tpl-psg-shiyi.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead.kind-toc { padding: 18mm 0 10mm; text-align: center; border: 0; }
-.psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 1.7em; letter-spacing: .8em; padding-left: .8em; }
-.psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 1.8mm; height: 1.8mm; transform: rotate(45deg); margin: 5mm auto 0; border: 0; background: var(--accent); }
+.psg-v3.tpl-psg-shiyi.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead.kind-toc { padding-block: 18mm 10mm; padding-inline: 0 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 1.7em; letter-spacing: .8em; padding-inline-start: .8em; }
+.psg-v3.tpl-psg-shiyi.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 1.8mm; block-size: 1.8mm; transform: rotate(45deg); margin-block: 5mm 0; margin-inline: auto auto; border: 0; background: var(--accent); }
 
 /* ── 目錄：居中講題式；楷體章名，金色頁碼 ── */
 .psg-v3.tpl-psg-shiyi .ip-toc { line-height: 2.15; }
@@ -39,34 +39,34 @@
 .psg-v3.tpl-psg-shiyi .ip-toc.l2 { color: var(--soft); font-size: .92em; }
 .psg-v3.tpl-psg-shiyi .ip-toc-d { opacity: .35; }
 .psg-v3.tpl-psg-shiyi .ip-toc .ip-toc-p { color: var(--accent); }
-.psg-v3.tpl-psg-shiyi .ip-toc.is-part { justify-content: center; margin: 1.3em 0 .3em; letter-spacing: .5em; }
+.psg-v3.tpl-psg-shiyi .ip-toc.is-part { justify-content: center; margin-block: 1.3em .3em; margin-inline: 0 0; letter-spacing: .5em; }
 
 /* ── 正文：節題居中楷體，兩側金線；詩行置中不縮排 ── */
 .psg-v3.tpl-psg-shiyi .ip-h { font-family: var(--f-kai); font-weight: 400; }
 .psg-v3.tpl-psg-shiyi .ip-h2 { font-size: 1.28em; letter-spacing: .2em; text-align: center; }
-.psg-v3.tpl-psg-shiyi .ip-h2::before, .psg-v3.tpl-psg-shiyi .ip-h2::after { content: ""; display: inline-block; width: 6mm; vertical-align: .3em; border-top: var(--hair) solid var(--accent); }
-.psg-v3.tpl-psg-shiyi .ip-h2::before { margin-right: .8em; } .psg-v3.tpl-psg-shiyi .ip-h2::after { margin-left: .6em; }
-.psg-v3.tpl-psg-shiyi .ip-h2 .ip-hn { color: var(--accent); margin-right: .5em; white-space: nowrap; }
+.psg-v3.tpl-psg-shiyi .ip-h2::before, .psg-v3.tpl-psg-shiyi .ip-h2::after { content: ""; display: inline-block; inline-size: 6mm; vertical-align: .3em; border-block-start: var(--hair) solid var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-h2::before { margin-inline-end: .8em; } .psg-v3.tpl-psg-shiyi .ip-h2::after { margin-inline-start: .6em; }
+.psg-v3.tpl-psg-shiyi .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .5em; white-space: nowrap; }
 .psg-v3.tpl-psg-shiyi .ip-h3 { font-size: 1.1em; color: var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-h4 { font-weight: 700; }
-.psg-v3.tpl-psg-shiyi .ip-quote { font-family: var(--f-kai); margin-left: 2em; color: #3c352c; }
-.psg-v3.tpl-psg-shiyi .ip-epigraph { margin-left: 28%; font-family: var(--f-kai); color: var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; color: #3c352c; }
+.psg-v3.tpl-psg-shiyi .ip-epigraph { margin-inline-start: 28%; font-family: var(--f-kai); color: var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-center { font-family: var(--f-kai); letter-spacing: .15em; }
 .psg-v3.tpl-psg-shiyi .ip-box { --box-bg: var(--paper); background: var(--box-bg); }
 .psg-v3.tpl-psg-shiyi .ip-box-l { color: var(--accent); font-family: var(--f-kai); }
 /* 規劃原文：金色細線；論點句：詩箋 */
-.psg-v3.tpl-psg-shiyi .ip-box-plan-text { background: none; border-left: var(--hair) solid var(--accent); padding-left: 1.3em; }
+.psg-v3.tpl-psg-shiyi .ip-box-plan-text { background: none; border-inline-start: var(--hair) solid var(--accent); padding-inline-start: 1.3em; }
 .psg-v3.tpl-psg-shiyi .ip-box-plan-text.is-src-line { color: var(--accent); }
-.psg-v3.tpl-psg-shiyi .ip-box-thesis { background: var(--paper); border-top: 1.6pt double var(--accent); border-bottom: 1.6pt double var(--accent); padding: 1em 1.6em; margin-block: 1.2em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.95; text-align: center; }
-.psg-v3.tpl-psg-shiyi .ip-tbl table { border-top: .8pt solid var(--accent); border-bottom: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-box-thesis { background: var(--paper); border-block-start: 1.6pt double var(--accent); border-block-end: 1.6pt double var(--accent); padding: 1em 1.6em; margin-block: 1.2em; font-family: var(--f-kai); font-size: 1.08em; line-height: 1.95; text-align: center; }
+.psg-v3.tpl-psg-shiyi .ip-tbl table { border-block-start: .8pt solid var(--accent); border-block-end: .8pt solid var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-tbl th { color: var(--accent); font-weight: 400; }
 .psg-v3.tpl-psg-shiyi .ip-cl { color: var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-fig figcaption { font-family: var(--f-kai); }
-.psg-v3.tpl-psg-shiyi .ip-notes::before { width: 12mm; border-top: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-notes::before { inline-size: 12mm; border-block-start: .5pt solid var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-fnref { color: var(--accent); }
 .psg-v3.tpl-psg-shiyi .ip-li .ip-mk { color: var(--accent); }
 
 /* ── 書眉：楷體居中；頁碼居中，兩側菱點 ── */
-.psg-v3.tpl-psg-shiyi .ip-rh { left: 0 !important; right: 0 !important; justify-content: center !important; border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .4em; color: var(--soft); }
-.psg-v3.tpl-psg-shiyi .ip-folio { left: 0 !important; right: 0 !important; text-align: center; font-family: var(--f-kai); font-size: 8.5pt; color: var(--accent); }
-.psg-v3.tpl-psg-shiyi .ip-folio > span::before, .psg-v3.tpl-psg-shiyi .ip-folio > span::after { content: ""; display: inline-block; width: 1.2mm; height: 1.2mm; transform: rotate(45deg); background: var(--accent); vertical-align: .2em; margin: 0 2.2mm; }
+.psg-v3.tpl-psg-shiyi .ip-rh { inset-inline-start: 0 !important; inset-inline-end: 0 !important; justify-content: center !important; border: 0; font-family: var(--f-kai); font-size: 8pt; letter-spacing: .4em; color: var(--soft); }
+.psg-v3.tpl-psg-shiyi .ip-folio { inset-inline-start: 0 !important; inset-inline-end: 0 !important; text-align: center; font-family: var(--f-kai); font-size: 8.5pt; color: var(--accent); }
+.psg-v3.tpl-psg-shiyi .ip-folio > span::before, .psg-v3.tpl-psg-shiyi .ip-folio > span::after { content: ""; display: inline-block; inline-size: 1.2mm; block-size: 1.2mm; transform: rotate(45deg); background: var(--accent); vertical-align: .2em; margin: 0 2.2mm; }

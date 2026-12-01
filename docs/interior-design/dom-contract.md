@@ -70,3 +70,13 @@ CSS 變數（`bookVars()`）：`--pw --ph`（開本）、`--mt --mb --mi --mo`�
 ## 書末
 
 參考文獻：`ip-chead.matter-bibliography`，條目為懸掛縮排的 `ip-p`。後記：`ip-chead.matter-afterword`。索引頁：`kind-index` 下的 `ip-ixg`（字頭）`ip-ixe`（條目）`ip-ixs`（子條目）`ip-ixt` `ip-ixp`（頁碼）`ip-ix-also`。
+
+## 三種排法（橫排單欄、橫排雙欄、直排）
+
+每一款都要在橫排單欄、橫排雙欄、直排（單欄或上下兩段）下成立。設計樣張頁可用 `?dir=h|v&cols=1|2` 切換。
+
+- **一律寫邏輯方向屬性**：`border-inline-start`、`padding-block-end`、`inline-size`、`text-align: start` 等。
+  橫排時與 left／bottom／width 完全等價；直排時版心內的元素會自動轉向（左線變上線、下線變左線）。
+- 用頁面尺寸（`--ph`、`--pw`）換算的整頁構圖留白，以及本身用 `writing-mode` 改成直排的元素，照物理方向寫。
+- `v3-base.css` 在直排時統一處理：章首與正文同頁，頁面層裝飾（`::before`／`::after`、底色）在有正文的章首頁收起；
+  章名從版心頂端起排；章號、章名回到文字流；書名頁從版心右上起排。個別款式需要時再以 `.psg-v3.tpl-<id>.is-vertical` 補寫。

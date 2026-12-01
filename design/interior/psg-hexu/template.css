@@ -5,24 +5,24 @@
 .psg-v3.tpl-psg-hexu { --accent: #b8322a; --ink: #1a1a1a; --soft: #6a6560; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
 
 /* ── 書名頁：直排書名居右上，朱色細直線相伴 ── */
-.psg-v3.tpl-psg-hexu .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .06); align-items: flex-end; padding-right: 8%; }
+.psg-v3.tpl-psg-hexu .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .06); align-items: flex-end; padding-inline-end: 8%; }
 .psg-v3.tpl-psg-hexu .ip-t-main { writing-mode: vertical-rl; font-weight: 500; font-size: 2.3em; letter-spacing: .3em; line-height: 1.4; max-height: 58%; padding-right: 5mm; border-right: .6pt solid var(--accent); }
-.psg-v3.tpl-psg-hexu .ip-t-sub { margin-top: 1.4em; color: var(--soft); letter-spacing: .15em; align-self: center; }
+.psg-v3.tpl-psg-hexu .ip-t-sub { margin-block-start: 1.4em; color: var(--soft); letter-spacing: .15em; align-self: center; }
 .psg-v3.tpl-psg-hexu .ip-t-authors { letter-spacing: .3em; align-self: center; }
 .psg-v3.tpl-psg-hexu .ip-t-pub { color: var(--accent); letter-spacing: .3em; font-size: .8em; align-self: center; }
 .psg-v3.tpl-psg-hexu .ip-title-half .ip-t-main { writing-mode: horizontal-tb; font-size: 1.5em; border: 0; padding: 0; }
 
 /* ── 章首頁：章名在版心上部，左側朱線；下方鳥居 ── */
 .psg-v3.tpl-psg-hexu .ip-page .psg-deco > .psg-art { display: block; }
-.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) { text-align: left; padding-top: calc(var(--ph) * .12); }
-.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent); font-size: .95em; letter-spacing: .4em; margin: 0 0 4mm 5mm; }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) { text-align: start; padding-top: calc(var(--ph) * .12); }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent); font-size: .95em; letter-spacing: .4em; margin-block: 0 4mm; margin-inline: 5mm 0; }
 .psg-v3.tpl-psg-hexu .ip-chead.kind-body .ip-cnum-n { display: none; }
-.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 500; font-size: 2em; letter-spacing: .12em; line-height: 1.5; padding-left: 5mm; border-left: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-weight: 500; font-size: 2em; letter-spacing: .12em; line-height: 1.5; padding-inline-start: 5mm; border-inline-start: .8pt solid var(--accent); }
 .psg-v3.tpl-psg-hexu .ip-chead:is(.kind-body, .kind-part) .ip-corn { display: none; }
 .psg-v3.tpl-psg-hexu .ip-chead.kind-part { padding-top: calc(var(--ph) * .24); }
 
-.psg-v3.tpl-psg-hexu.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
-.psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 500; font-size: 1.7em; letter-spacing: .5em; padding-left: 4mm; border-left: .8pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 500; font-size: 1.7em; letter-spacing: .5em; padding-inline-start: 4mm; border-inline-start: .8pt solid var(--accent); }
 .psg-v3.tpl-psg-hexu.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
 
 /* ── 目錄：安靜，無粗體章號；朱色編名 ── */
@@ -31,24 +31,24 @@
 .psg-v3.tpl-psg-hexu .ip-toc.l2 { font-size: .93em; color: var(--soft); }
 .psg-v3.tpl-psg-hexu .ip-toc-d { opacity: .3; }
 .psg-v3.tpl-psg-hexu .ip-toc .ip-toc-p { font-family: var(--latin); }
-.psg-v3.tpl-psg-hexu .ip-toc.is-part { margin-top: 1.2em; color: var(--accent); letter-spacing: .3em; }
+.psg-v3.tpl-psg-hexu .ip-toc.is-part { margin-block-start: 1.2em; color: var(--accent); letter-spacing: .3em; }
 
 /* ── 正文：節題上下細線、佔三行；小節前朱色短直線 ── */
-.psg-v3.tpl-psg-hexu .ip-h2 { font-size: 1.18em; font-weight: 600; padding: .55em 0; border-top: .5pt solid var(--ink); border-bottom: .5pt solid var(--ink); }
-.psg-v3.tpl-psg-hexu .ip-h2 .ip-hn { color: var(--accent); margin-right: .8em; }
-.psg-v3.tpl-psg-hexu .ip-h3 { font-size: 1.04em; padding-left: .7em; border-left: 1.6pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-h2 { font-size: 1.18em; font-weight: 600; padding: .55em 0; border-block-start: .5pt solid var(--ink); border-block-end: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-hexu .ip-h2 .ip-hn { color: var(--accent); margin-inline-end: .8em; }
+.psg-v3.tpl-psg-hexu .ip-h3 { font-size: 1.04em; padding-inline-start: .7em; border-inline-start: 1.6pt solid var(--accent); }
 .psg-v3.tpl-psg-hexu .ip-h4 { font-weight: 600; }
 .psg-v3.tpl-psg-hexu .ip-quote { margin-inline: 2em 0; font-size: .95em; }
-.psg-v3.tpl-psg-hexu .ip-epigraph { margin-left: 35%; color: var(--soft); }
+.psg-v3.tpl-psg-hexu .ip-epigraph { margin-inline-start: 35%; color: var(--soft); }
 .psg-v3.tpl-psg-hexu .ip-box { --box-bg: #f6f3f0; background: var(--box-bg); }
 .psg-v3.tpl-psg-hexu .ip-box-l { color: var(--accent); }
-.psg-v3.tpl-psg-hexu .ip-box-plan-text { background: none; border-left: .6pt solid var(--accent); padding-left: 1.2em; }
+.psg-v3.tpl-psg-hexu .ip-box-plan-text { background: none; border-inline-start: .6pt solid var(--accent); padding-inline-start: 1.2em; }
 .psg-v3.tpl-psg-hexu .ip-box-plan-text.is-src-line { color: var(--accent); }
 /* 論點句：左右兩條朱色細直線夾住，如縱罫 */
-.psg-v3.tpl-psg-hexu .ip-box-thesis { background: none; border-left: .6pt solid var(--accent); border-right: .6pt solid var(--accent); padding: .6em 1.4em; margin-block: 1.1em; font-weight: 600; line-height: 1.85; }
-.psg-v3.tpl-psg-hexu .ip-tbl table { border-top: .8pt solid var(--ink); border-bottom: .8pt solid var(--ink); }
+.psg-v3.tpl-psg-hexu .ip-box-thesis { background: none; border-inline-start: .6pt solid var(--accent); border-inline-end: .6pt solid var(--accent); padding: .6em 1.4em; margin-block: 1.1em; font-weight: 600; line-height: 1.85; }
+.psg-v3.tpl-psg-hexu .ip-tbl table { border-block-start: .8pt solid var(--ink); border-block-end: .8pt solid var(--ink); }
 .psg-v3.tpl-psg-hexu .ip-cl { color: var(--accent); }
-.psg-v3.tpl-psg-hexu .ip-notes::before { width: 15mm; border-top: .5pt solid var(--accent); }
+.psg-v3.tpl-psg-hexu .ip-notes::before { inline-size: 15mm; border-block-start: .5pt solid var(--accent); }
 .psg-v3.tpl-psg-hexu .ip-fnref { color: var(--accent); }
 .psg-v3.tpl-psg-hexu .ip-li .ip-mk { color: var(--accent); }
 

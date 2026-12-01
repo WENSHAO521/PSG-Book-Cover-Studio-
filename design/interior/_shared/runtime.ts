@@ -42,7 +42,8 @@ app.innerHTML = `<header class="ds-head">
   <div class="ds-tools">
     <label><input type="checkbox" id="mono"> 灰階</label>
     <label><input type="checkbox" id="noart"> 關閉插畫</label>
-    <label><input type="checkbox" id="vertical"> 直排</label>
+    <label>方向 <select id="dir"><option value="">母版預設</option><option value="h">橫排</option><option value="v">直排</option></select></label>
+    <label>欄數 <select id="cols"><option value="">母版預設</option><option value="1">單欄</option><option value="2">雙欄</option></select></label>
     <label><input type="checkbox" id="single"> 單頁</label>
     <label>縮放 <select id="zoom"><option value="0.6">60%</option><option value="0.8" selected>80%</option><option value="1">100%</option><option value="1.5">150%</option></select></label>
     <span class="ds-status" id="status" role="status"></span>
@@ -53,12 +54,18 @@ app.innerHTML = `<header class="ds-head">
 const out = document.querySelector<HTMLElement>('#out')!;
 const status = document.querySelector<HTMLElement>('#status')!;
 const box = (k: string) => document.querySelector<HTMLInputElement>('#' + k)!;
-for (const k of ['mono', 'noart', 'vertical', 'single']) {
+for (const k of ['mono', 'noart', 'single']) {
   box(k).checked = query.has(k);
   box(k).addEventListener('change', () => (k === 'mono' || k === 'single' ? view() : void render()));
 }
 const zoom = document.querySelector<HTMLSelectElement>('#zoom')!;
 if (query.get('zoom')) zoom.value = query.get('zoom')!;
+// ?dir=h|v（舊網址 ?vertical 等同 v）與 ?cols=1|2：橫排／直排、單欄／雙欄，四種排法都能檢查
+const dir = document.querySelector<HTMLSelectElement>('#dir')!;
+dir.value = query.has('vertical') ? 'v' : ['h', 'v'].includes(query.get('dir') ?? '') ? query.get('dir')! : '';
+const cols = document.querySelector<HTMLSelectElement>('#cols')!;
+cols.value = ['1', '2'].includes(query.get('cols') ?? '') ? query.get('cols')! : '';
+for (const s of [dir, cols]) s.addEventListener('change', () => void render());
 zoom.addEventListener('change', view);
 function view() {
   out.classList.toggle('is-mono', box('mono').checked);
@@ -85,7 +92,8 @@ async function render() {
   // ?md=<同源網址>：改排作者自己的一章（例如 /@fs/… 的本機檔案），圖片暫以示例圖代替
   const own = await ownChapter();
   const layout = layoutFor(id, own?.script ?? 'tc');
-  if (box('vertical').checked) layout.direction = 'vertical';
+  if (dir.value) layout.direction = dir.value === 'v' ? 'vertical' : 'horizontal';
+  if (cols.value) layout.columns = cols.value === '2' ? 2 : 1;
   if (box('noart').checked) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
   const size = { width: spec.trim[0], height: spec.trim[1] };
   const images = [{ id: 'design-figure', name: SAMPLE_FIGURE, src: SAMPLE_FIGURE_SRC, width: 1800, height: 1000 }];

@@ -5,11 +5,11 @@
 .psg-v3.tpl-psg-chosonhak { --accent: #3f6e5e; --accent2: #a3262a; --ink: #1c1d1c; --soft: #636a66; --hair: .4pt; --jade: #edf3f0; --dancheong: linear-gradient(var(--accent) 0 40%, #fff 40% 50%, var(--accent2) 50% 70%, #fff 70% 80%, var(--accent) 80%); }
 
 /* ── 書名頁：頂端丹青色帶；書名綠色 ── */
-.psg-v3.tpl-psg-chosonhak .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 9mm; background: var(--dancheong); }
+.psg-v3.tpl-psg-chosonhak .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-start: 0; block-size: 9mm; background: var(--dancheong); }
 .psg-v3.tpl-psg-chosonhak .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .2); }
 .psg-v3.tpl-psg-chosonhak .ip-t-main { color: var(--accent); font-weight: 700; font-size: 2.4em; letter-spacing: .15em; line-height: 1.4; }
-.psg-v3.tpl-psg-chosonhak .ip-t-main::after { content: ""; display: block; width: 26mm; height: 2.4mm; margin: 6mm auto 0; background: var(--dancheong); }
-.psg-v3.tpl-psg-chosonhak .ip-t-sub { margin-top: 1em; color: var(--soft); letter-spacing: .15em; }
+.psg-v3.tpl-psg-chosonhak .ip-t-main::after { content: ""; display: block; inline-size: 26mm; block-size: 2.4mm; margin-block: 6mm 0; margin-inline: auto auto; background: var(--dancheong); }
+.psg-v3.tpl-psg-chosonhak .ip-t-sub { margin-block-start: 1em; color: var(--soft); letter-spacing: .15em; }
 .psg-v3.tpl-psg-chosonhak .ip-t-authors { letter-spacing: .25em; }
 .psg-v3.tpl-psg-chosonhak .ip-t-pub { color: var(--accent2); letter-spacing: .3em; font-size: .8em; }
 .psg-v3.tpl-psg-chosonhak .ip-title-half .ip-t-main { font-size: 1.6em; }
@@ -17,16 +17,16 @@
 /* ── 章首頁：屋頂在下緣；章號朱色，章名綠色，下接丹青細帶 ── */
 .psg-v3.tpl-psg-chosonhak .ip-page .psg-deco > .psg-art { display: block; }
 .psg-v3.tpl-psg-chosonhak .kind-opening:has(> .psg-deco) > .ip-folio { display: none; }
-.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) { text-align: left; padding-top: calc(var(--ph) * .08); }
-.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent2); letter-spacing: .35em; font-size: 1em; margin-bottom: 5mm; }
+.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) { text-align: start; padding-top: calc(var(--ph) * .08); }
+.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--accent2); letter-spacing: .35em; font-size: 1em; margin-block-end: 5mm; }
 .psg-v3.tpl-psg-chosonhak .ip-chead.kind-body .ip-cnum-n { display: none; }
 .psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { color: var(--accent); font-weight: 700; font-size: 2.1em; letter-spacing: .1em; line-height: 1.45; }
-.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 30mm; height: 2.4mm; margin: 6mm 0 0; border: 0; background: var(--dancheong); }
+.psg-v3.tpl-psg-chosonhak .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 30mm; block-size: 2.4mm; margin-block: 6mm 0; margin-inline: 0 0; border: 0; background: var(--dancheong); }
 .psg-v3.tpl-psg-chosonhak .ip-chead.kind-part { padding-top: calc(var(--ph) * .22); }
 
-.psg-v3.tpl-psg-chosonhak.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-chosonhak.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-chosonhak.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-chosonhak.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
 .psg-v3.tpl-psg-chosonhak.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { color: var(--accent); font-weight: 700; font-size: 1.8em; letter-spacing: .35em; }
-.psg-v3.tpl-psg-chosonhak.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; height: 2mm; margin: 4mm 0 0; border: 0; background: var(--dancheong); }
+.psg-v3.tpl-psg-chosonhak.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 2mm; margin-block: 4mm 0; margin-inline: 0 0; border: 0; background: var(--dancheong); }
 
 /* ── 目錄：章號朱色、章名綠色 ── */
 .psg-v3.tpl-psg-chosonhak .ip-toc { line-height: 2.05; }
@@ -35,28 +35,28 @@
 .psg-v3.tpl-psg-chosonhak .ip-toc .ip-toc-n { color: var(--accent2); }
 .psg-v3.tpl-psg-chosonhak .ip-toc.l2 { color: var(--ink); font-size: .93em; }
 .psg-v3.tpl-psg-chosonhak .ip-toc-d { opacity: .4; }
-.psg-v3.tpl-psg-chosonhak .ip-toc.is-part { margin-top: 1.2em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-chosonhak .ip-toc.is-part { margin-block-start: 1.2em; letter-spacing: .3em; }
 
 /* ── 正文：節號朱色、節題綠色；小節綠 ── */
 .psg-v3.tpl-psg-chosonhak .ip-h2 { color: var(--accent); font-size: 1.22em; letter-spacing: .05em; }
-.psg-v3.tpl-psg-chosonhak .ip-h2 .ip-hn { color: var(--accent2); margin-right: .6em; }
+.psg-v3.tpl-psg-chosonhak .ip-h2 .ip-hn { color: var(--accent2); margin-inline-end: .6em; }
 .psg-v3.tpl-psg-chosonhak .ip-h3 { color: var(--accent); font-size: 1.05em; font-weight: 400; }
 .psg-v3.tpl-psg-chosonhak .ip-h4 { color: var(--accent2); font-weight: 400; }
-.psg-v3.tpl-psg-chosonhak .ip-quote { font-family: var(--f-kai); margin-left: 2em; }
-.psg-v3.tpl-psg-chosonhak .ip-epigraph { margin-left: 32%; color: var(--soft); }
+.psg-v3.tpl-psg-chosonhak .ip-quote { font-family: var(--f-kai); margin-inline-start: 2em; }
+.psg-v3.tpl-psg-chosonhak .ip-epigraph { margin-inline-start: 32%; color: var(--soft); }
 .psg-v3.tpl-psg-chosonhak .ip-box { --box-bg: var(--jade); background: var(--box-bg); }
 .psg-v3.tpl-psg-chosonhak .ip-box-l { color: var(--accent2); }
-.psg-v3.tpl-psg-chosonhak .ip-box-plan-text { background: none; border-left: .8pt solid var(--accent); padding-left: 1.2em; }
+.psg-v3.tpl-psg-chosonhak .ip-box-plan-text { background: none; border-inline-start: .8pt solid var(--accent); padding-inline-start: 1.2em; }
 .psg-v3.tpl-psg-chosonhak .ip-box-plan-text.is-src-line { color: var(--accent2); }
-.psg-v3.tpl-psg-chosonhak .ip-box-thesis { position: relative; background: var(--jade); padding: 1.3em 1.3em .9em; margin-block: 1.1em; font-weight: 600; line-height: 1.85; color: #1e2b26; }
-.psg-v3.tpl-psg-chosonhak .ip-box-thesis::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2mm; background: var(--dancheong); }
-.psg-v3.tpl-psg-chosonhak .ip-tbl table { border-top: 1.2pt solid var(--accent); border-bottom: 1.2pt solid var(--accent); }
+.psg-v3.tpl-psg-chosonhak .ip-box-thesis { position: relative; background: var(--jade); padding-block: 1.3em .9em; padding-inline: 1.3em 1.3em; margin-block: 1.1em; font-weight: 600; line-height: 1.85; color: #1e2b26; }
+.psg-v3.tpl-psg-chosonhak .ip-box-thesis::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-start: 0; block-size: 2mm; background: var(--dancheong); }
+.psg-v3.tpl-psg-chosonhak .ip-tbl table { border-block-start: 1.2pt solid var(--accent); border-block-end: 1.2pt solid var(--accent); }
 .psg-v3.tpl-psg-chosonhak .ip-tbl th { color: var(--accent); }
 .psg-v3.tpl-psg-chosonhak .ip-cl { color: var(--accent2); }
-.psg-v3.tpl-psg-chosonhak .ip-notes::before { width: 18mm; border-top: .6pt solid var(--accent); }
+.psg-v3.tpl-psg-chosonhak .ip-notes::before { inline-size: 18mm; border-block-start: .6pt solid var(--accent); }
 .psg-v3.tpl-psg-chosonhak .ip-fnref { color: var(--accent2); }
 .psg-v3.tpl-psg-chosonhak .ip-li .ip-mk { color: var(--accent2); }
 
 /* ── 書眉：綠細線；頁碼綠 ── */
-.psg-v3.tpl-psg-chosonhak .ip-rh { border-bottom: var(--hair) solid var(--accent); font-size: 7.5pt; letter-spacing: .2em; color: var(--accent); }
+.psg-v3.tpl-psg-chosonhak .ip-rh { border-block-end: var(--hair) solid var(--accent); font-size: 7.5pt; letter-spacing: .2em; color: var(--accent); }
 .psg-v3.tpl-psg-chosonhak .ip-folio { font-size: 8.5pt; color: var(--accent); }

@@ -10,3 +10,19 @@
 
 /* 3.0 的裝飾一律用 CSS 畫在頁面座標上 */
 .psg-v3 .ip-page { isolation: isolate; }
+
+/* 直排時章首不另起一頁，章名與正文同頁：各款畫在章首頁上的整頁裝飾（色塊、網點、插畫）會壓到正文，
+   所以只要這頁有正文段落，就把頁面層的裝飾收起來。獨立的編首頁、書名頁不受影響。 */
+.psg-v3.is-vertical .kind-opening:has(.ip-p)::before, .psg-v3.is-vertical .kind-opening:has(.ip-p)::after { display: none !important; }
+.psg-v3.is-vertical .kind-opening:has(.ip-p) { background: none !important; }
+/* 直排時阿拉伯數字章號直立（縱中橫） */
+.psg-v3.is-vertical .ip-cnum-n { text-combine-upright: all; }
+/* 直排時章名、序跋標題從版心頂端起排：各款橫排用整頁高度換算的上方留白（--ph）在直排裡會把標題壓到頁中 */
+.psg-v3.is-vertical .ip-chead:not(.kind-part) { padding-top: 0 !important; }
+/* 直排時章首與正文同頁，章號、章名、章飾回到文字流裡（橫排時有些款把它們絕對定位到切口或色帶上） */
+.psg-v3.is-vertical .ip-chead:not(.kind-part) :is(.ip-cnum, .ip-ctitle, .ip-corn) { position: static !important; }
+.psg-v3.is-vertical .ip-chead:not(.kind-part) :is(.ip-cnum, .ip-ctitle) { inline-size: auto !important; block-size: auto !important; }
+/* 直排書名頁：橫排用來把書名壓到頁面某一高度的留白，在直排裡會變成左右推移，直排一律從版心右上起排；
+   書名行距略放寬，直排時字面不被行框裁切。 */
+.psg-v3.is-vertical .ip-title:not(.ip-title-preliminary) { padding: 0 !important; }
+.psg-v3.is-vertical .ip-title:not(.ip-title-preliminary) .ip-t-main { line-height: 1.45 !important; }

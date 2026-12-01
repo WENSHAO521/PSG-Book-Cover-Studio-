@@ -5,55 +5,55 @@
 .psg-v3.tpl-psg-maritime { --indigo: #1f3f73; --sea: #3d74a8; --foam: #e8f0f7; --ink: #182231; --soft: #5e6b7c; --rope: #b0874c; --hair: .4pt; --latin: 'QJ Latin Serif', var(--f-body); }
 
 /* ── 書名頁：下緣三層浪，上方航線虛線 ── */
-.psg-v3.tpl-psg-maritime .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: radial-gradient(circle at 50% 0, transparent 6.2mm, var(--indigo) 6.4mm) 0 7mm / 16mm 100% repeat-x, radial-gradient(circle at 50% 0, transparent 6.2mm, color-mix(in srgb, var(--sea) 55%, #fff) 6.4mm) 8mm 0 / 16mm 100% repeat-x; }
-.psg-v3.tpl-psg-maritime .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: 12%; right: 12%; top: 12%; height: 1pt; background: linear-gradient(90deg, var(--rope) 50%, transparent 50%) 0 0 / 3mm 100% repeat-x; }
+.psg-v3.tpl-psg-maritime .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; inset-inline-start: 0; inset-inline-end: 0; inset-block-end: 0; block-size: 22%; background: radial-gradient(circle at 50% 0, transparent 6.2mm, var(--indigo) 6.4mm) 0 7mm / 16mm 100% repeat-x, radial-gradient(circle at 50% 0, transparent 6.2mm, color-mix(in srgb, var(--sea) 55%, #fff) 6.4mm) 8mm 0 / 16mm 100% repeat-x; }
+.psg-v3.tpl-psg-maritime .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; inset-inline-start: 12%; inset-inline-end: 12%; inset-block-start: 12%; block-size: 1pt; background: linear-gradient(90deg, var(--rope) 50%, transparent 50%) 0 0 / 3mm 100% repeat-x; }
 .psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) { padding-top: calc(var(--ph) * .2); }
 .psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.55em; letter-spacing: .1em; line-height: 1.35; color: var(--indigo); }
-.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-sub { margin-top: .9em; color: var(--sea); letter-spacing: .14em; }
-.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-top: 3em; letter-spacing: .25em; }
-.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-top: auto; margin-bottom: calc(var(--ph) * .26); color: var(--soft); letter-spacing: .3em; font-size: .8em; }
+.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-sub { margin-block-start: .9em; color: var(--sea); letter-spacing: .14em; }
+.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-authors { margin-block-start: 3em; letter-spacing: .25em; }
+.psg-v3.tpl-psg-maritime .ip-title:not(.ip-title-preliminary) .ip-t-pub { margin-block-start: auto; margin-bottom: calc(var(--ph) * .26); color: var(--soft); letter-spacing: .3em; font-size: .8em; }
 .psg-v3.tpl-psg-maritime .ip-title-half .ip-t-main { font-family: var(--f-sans); font-size: 1.6em; color: var(--indigo); }
 
 /* ── 章首頁：羅盤與海浪（母版裝飾），章名靛藍 ── */
 .psg-v3.tpl-psg-maritime .ip-page .psg-deco > .psg-art { display: block; }
-.psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) { text-align: left; }
+.psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) { text-align: start; }
 .psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) .ip-cnum { color: var(--rope); font-family: var(--f-sans); letter-spacing: .35em; font-size: .88em; }
 .psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.05em; letter-spacing: .06em; line-height: 1.4; color: var(--indigo); }
-.psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) .ip-corn { width: 32mm; height: 2.4mm; margin: 5mm 0 0; border: 0; background: radial-gradient(circle at 50% 0, transparent 1.5mm, var(--sea) 1.55mm 1.95mm, transparent 2mm) 0 100% / 4mm 2.4mm repeat-x; }
+.psg-v3.tpl-psg-maritime .ip-chead:is(.kind-body, .kind-part) .ip-corn { inline-size: 32mm; block-size: 2.4mm; margin-block: 5mm 0; margin-inline: 0 0; border: 0; background: radial-gradient(circle at 50% 0, transparent 1.5mm, var(--sea) 1.55mm 1.95mm, transparent 2mm) 0 100% / 4mm 2.4mm repeat-x; }
 .psg-v3.tpl-psg-maritime .ip-chead.kind-part { padding-top: calc(var(--ph) * .22); }
 
-.psg-v3.tpl-psg-maritime.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-maritime.ip-book .ip-page .ip-chead.kind-toc { padding: 8mm 0 9mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-maritime.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-maritime.ip-book .ip-page .ip-chead.kind-toc { padding-block: 8mm 9mm; padding-inline: 0 0; text-align: start; border: 0; }
 .psg-v3.tpl-psg-maritime.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.75em; letter-spacing: .3em; color: var(--indigo); }
-.psg-v3.tpl-psg-maritime.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; height: 2.4mm; margin: 4mm 0 0; border: 0; background: radial-gradient(circle at 50% 0, transparent 1.5mm, var(--sea) 1.55mm 1.95mm, transparent 2mm) 0 100% / 4mm 2.4mm repeat-x; opacity: .7; }
+.psg-v3.tpl-psg-maritime.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; block-size: 2.4mm; margin-block: 4mm 0; margin-inline: 0 0; border: 0; background: radial-gradient(circle at 50% 0, transparent 1.5mm, var(--sea) 1.55mm 1.95mm, transparent 2mm) 0 100% / 4mm 2.4mm repeat-x; opacity: .7; }
 
 /* ── 目錄：編名靛藍，頁碼繩色 ── */
 .psg-v3.tpl-psg-maritime .ip-toc { line-height: 2; }
-.psg-v3.tpl-psg-maritime .ip-toc.l1 { font-family: var(--f-sans); margin-top: .45em; color: var(--indigo); }
+.psg-v3.tpl-psg-maritime .ip-toc.l1 { font-family: var(--f-sans); margin-block-start: .45em; color: var(--indigo); }
 .psg-v3.tpl-psg-maritime .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
 .psg-v3.tpl-psg-maritime .ip-toc.l2 { color: var(--soft); font-size: .92em; }
 .psg-v3.tpl-psg-maritime .ip-toc-d { opacity: .35; }
 .psg-v3.tpl-psg-maritime .ip-toc .ip-toc-p { font-weight: 400; color: var(--rope); }
-.psg-v3.tpl-psg-maritime .ip-toc.is-part { margin-top: 1.2em; padding-bottom: .2em !important; border-bottom: 1pt dashed var(--rope); }
+.psg-v3.tpl-psg-maritime .ip-toc.is-part { margin-block-start: 1.2em; padding-block-end: .2em !important; border-block-end: 1pt dashed var(--rope); }
 
 /* ── 正文：節號靛藍圓錨；論點句淺海藍底 ── */
 .psg-v3.tpl-psg-maritime .ip-h { font-family: var(--f-sans); }
 .psg-v3.tpl-psg-maritime .ip-h2 { font-size: 1.19em; font-weight: 700; letter-spacing: .05em; color: var(--indigo); }
-.psg-v3.tpl-psg-maritime .ip-h2 .ip-hn { display: inline-block; min-width: 1.7em; margin-right: .6em; padding: 0 .4em; border-radius: 1em; background: var(--indigo); color: #fff; text-align: center; font-size: .85em; line-height: 1.6; }
+.psg-v3.tpl-psg-maritime .ip-h2 .ip-hn { display: inline-block; min-inline-size: 1.7em; margin-inline-end: .6em; padding: 0 .4em; border-radius: 1em; background: var(--indigo); color: #fff; text-align: center; font-size: .85em; line-height: 1.6; }
 .psg-v3.tpl-psg-maritime .ip-h3 { font-size: 1.03em; font-weight: 700; color: var(--sea); }
 .psg-v3.tpl-psg-maritime .ip-h4 { font-weight: 500; }
 .psg-v3.tpl-psg-maritime .ip-epigraph { color: var(--soft); }
 .psg-v3.tpl-psg-maritime .ip-box { --box-bg: var(--foam); background: var(--box-bg); }
 .psg-v3.tpl-psg-maritime .ip-box-l, .psg-v3.tpl-psg-maritime .ip-box-t { font-family: var(--f-sans); color: var(--indigo); }
-.psg-v3.tpl-psg-maritime .ip-box-plan-text { background: none; padding-left: 1.2em; border-left: 1pt dashed var(--sea); }
+.psg-v3.tpl-psg-maritime .ip-box-plan-text { background: none; padding-inline-start: 1.2em; border-inline-start: 1pt dashed var(--sea); }
 .psg-v3.tpl-psg-maritime .ip-box-plan-text.is-src-line { color: var(--sea); }
-.psg-v3.tpl-psg-maritime .ip-box-thesis { background: var(--foam); border-left: 3pt solid var(--indigo); padding: .95em 1.2em 1.25em; margin-block: 1.1em; font-weight: 500; line-height: 1.85; background-image: radial-gradient(circle at 50% 0, transparent 1.1mm, color-mix(in srgb, var(--sea) 50%, #fff) 1.15mm 1.45mm, transparent 1.5mm); background-size: 3mm 1.8mm; background-position: 0 100%; background-repeat: repeat-x; }
-.psg-v3.tpl-psg-maritime .ip-tbl table { border-top: 1.4pt solid var(--indigo); border-bottom: 1.4pt solid var(--indigo); }
+.psg-v3.tpl-psg-maritime .ip-box-thesis { background: var(--foam); border-inline-start: 3pt solid var(--indigo); padding-block: .95em 1.25em; padding-inline: 1.2em 1.2em; margin-block: 1.1em; font-weight: 500; line-height: 1.85; background-image: radial-gradient(circle at 50% 0, transparent 1.1mm, color-mix(in srgb, var(--sea) 50%, #fff) 1.15mm 1.45mm, transparent 1.5mm); background-size: 3mm 1.8mm; background-position: 0 100%; background-repeat: repeat-x; }
+.psg-v3.tpl-psg-maritime .ip-tbl table { border-block-start: 1.4pt solid var(--indigo); border-block-end: 1.4pt solid var(--indigo); }
 .psg-v3.tpl-psg-maritime .ip-tbl th { font-family: var(--f-sans); color: var(--indigo); }
 .psg-v3.tpl-psg-maritime .ip-cl { font-family: var(--f-sans); color: var(--sea); }
-.psg-v3.tpl-psg-maritime .ip-notes::before { width: 18mm; border-top: .8pt dashed var(--sea); }
+.psg-v3.tpl-psg-maritime .ip-notes::before { inline-size: 18mm; border-block-start: .8pt dashed var(--sea); }
 .psg-v3.tpl-psg-maritime .ip-fnref { color: var(--sea); }
 
 /* ── 書眉：靛藍，下方航線虛線；頁碼黑體 ── */
-.psg-v3.tpl-psg-maritime .ip-rh { border: 0; border-bottom: .6pt dashed var(--rope); padding-bottom: 1mm; font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .2em; color: var(--indigo); }
+.psg-v3.tpl-psg-maritime .ip-rh { border: 0; border-block-end: .6pt dashed var(--rope); padding-block-end: 1mm; font-family: var(--f-sans); font-size: 7.5pt; letter-spacing: .2em; color: var(--indigo); }
 .psg-v3.tpl-psg-maritime .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: var(--indigo); font-weight: 600; }
 .psg-v3.tpl-psg-maritime .kind-opening:has(> .psg-deco) .ip-chead.kind-body { padding-top: calc(var(--ph) * .53); }
