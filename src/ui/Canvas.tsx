@@ -102,7 +102,8 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
     const my = (e.clientY - d.y) / k;
     if (!d.moved && Math.hypot(mx, my) < 0.3) return;
     d.moved = true;
-    d.els.forEach((el) => { el.style.translate = `${d.dx + mx}mm ${d.dy + my}mm`; });
+    // SVG 元素（館藏圖像）以使用者座標（毫米）位移，HTML 元素以 mm
+    d.els.forEach((el) => { el.style.translate = el instanceof SVGElement ? `${d.dx + mx}px ${d.dy + my}px` : `${d.dx + mx}mm ${d.dy + my}mm`; });
   };
   const onPointerUp = (e: React.PointerEvent) => {
     const d = drag.current;

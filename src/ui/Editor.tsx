@@ -69,6 +69,15 @@ export function CoverWorkbench({ project, section }: { project: Project; section
     else navigate(fieldRoute(project.id, target));
   };
 
+  // 專業編輯的「編輯文字內容」：跳到對應的書稿欄位
+  const pickRef = useRef(pick);
+  pickRef.current = pick;
+  useEffect(() => {
+    const f = (e: Event) => pickRef.current((e as CustomEvent<string>).detail);
+    addEventListener('cover:pick-field', f);
+    return () => removeEventListener('cover:pick-field', f);
+  }, []);
+
   return (
     <div className={`workbench cover-bench${checkOpen ? '' : ' is-check-collapsed'}`}>
       <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} checkOpen={checkOpen} onToggleCheck={toggleCheck} />

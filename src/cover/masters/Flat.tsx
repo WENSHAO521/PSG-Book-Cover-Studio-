@@ -32,13 +32,13 @@ const NO_EDITS: ElemEdits = {};
 function SvgLayer({ id, className, children }: { id: string; className: string; children: ReactNode }) {
   const a = useArt(id);
   const { attrs, style } = elemProps(a, { svg: true });
-  return <g {...attrs} className={className} style={style}>{children}</g>;
+  return <g {...attrs} data-layer="" className={className} style={style}>{children}</g>;
 }
 function HtmlLayer({ id, className, children }: { id: string; className: string; children: ReactNode }) {
   const a = useArt(id);
   const { attrs, style } = elemProps(a);
   // 與圖層同大小的框，子元素照原座標排；整層的位移、透明度、隱藏套在這個框上
-  return <div {...attrs} className={className + ' cm-hlayer'} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', ...style }}>{children}</div>;
+  return <div {...attrs} data-layer="" className={className + ' cm-hlayer'} style={{ position: 'absolute', left: 0, top: 0, width: '100%', height: '100%', ...style }}>{children}</div>;
 }
 
 /** 書法水印（front.watermark）：依書稿的水印字體、位置、大小與濃淡，壓在封面文字之下。 */
