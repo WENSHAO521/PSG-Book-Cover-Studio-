@@ -12,6 +12,7 @@ import { sectionOf } from './Sections';
 import { ProjectHeader, WorkspaceTabs } from './Shell';
 import { useEditor } from './store';
 import { useTypesetChecks, useTypesetPages } from './usePreflight';
+import { fontFaces, useFontCssLoaded } from './fontCss';
 import type { TypesetCheck } from '../core/storage';
 
 /**
@@ -74,11 +75,12 @@ export function qualityAreas(project: Project, typeset: Record<string, number>, 
 export function useQuality(project: Project) {
   const typeset = useTypesetPages(project.id);
   const checks = useTypesetChecks(project.id);
+  const fontsReady = useFontCssLoaded();
   return useMemo(() => {
-    const areas = qualityAreas(project, typeset, checks, typeof document !== 'undefined' && document.fonts ? document.fonts : []);
+    const areas = qualityAreas(project, typeset, checks, fontFaces(fontsReady));
     const sum = (k: 'errors' | 'warnings' | 'suggestions') => areas.reduce((n, a) => n + a[k], 0);
     return { areas, errors: sum('errors'), warnings: sum('warnings'), suggestions: sum('suggestions'), notRun: areas.filter((a) => a.level === 'not-run').length };
-  }, [project, typeset, checks]);
+  }, [project, typeset, checks, fontsReady]);
 }
 
 const CHECK_LABEL = { overview: '總覽', interior: '正文', cover: '封面' } as const;

@@ -32,4 +32,16 @@ describe('正文缺字檢查', () => {
     const merged = withGlyphs([{ id: 'ok', severity: 'pass', title: '', detail: '' }], [{ id: 'glyph-x', severity: 'warning', title: '', detail: '' }]);
     expect(merged.map((f) => f.id)).toEqual(['glyph-x']);
   });
+
+  it('圖檔名、隱藏索引詞、注碼與屬性不算印出的字', () => {
+    const md = '# 第一章\n\n![圖說](𠀋.png){#𠀋 width=50%}\n\n正文[[|𠀋]]與[[人名|𠀋]]。[^𠀋]\n\n[^𠀋]: 注。';
+    expect(glyphFindings([createChapter(md)], layout, fonts)).toHaveLength(0);
+  });
+
+  it('缺字同時出現在檔名與正文時，指到正文那一處', () => {
+    const md = '# 第一章\n\n![圖說](𠀋.png)\n\n正文有𠀋字。';
+    const f = glyphFindings([createChapter(md)], layout, fonts);
+    expect(f).toHaveLength(1);
+    expect(f[0]!.offset).toBe(md.indexOf('有𠀋') + 1);
+  });
 });

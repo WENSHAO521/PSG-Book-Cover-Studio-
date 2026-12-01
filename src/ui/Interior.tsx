@@ -28,6 +28,7 @@ import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSP
 import type { InteriorTab } from './route';
 import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
 import { locateInPages, locateInSource } from '../interior/sourceMap';
+import { fontFaces, useFontCssLoaded } from './fontCss';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
@@ -518,12 +519,13 @@ interface PreviewHit { after: string; before: string }
 
 function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
   const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
+  const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
       checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
-      glyphFindings(chapters, interior.layout, typeof document !== 'undefined' && document.fonts ? document.fonts : []),
+      glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result],
+    [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');

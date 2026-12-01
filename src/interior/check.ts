@@ -1,4 +1,4 @@
-import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Run } from './markdown';
+import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
@@ -185,13 +185,31 @@ export function pageFindings(result: ComposedVolume): InteriorFinding[] {
   return out;
 }
 
-/** 檢查缺字時略過的部分：公式（KaTeX 自帶字型）、行內程式碼與程式碼區塊、HTML 標籤。 */
-const GLYPH_SKIP = /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|```[\s\S]*?```|`[^`\n]*`|<[^>\n]+>/g;
+/** 印出來的文字：章名、段落、標題、表格、圖說與注釋；公式、圖檔名、錨點、索引鍵等不印的資料不算。 */
+function visibleText(md: string): string {
+  const { titleText, blocks, notes } = parseChapter(md);
+  const runs = (list: Run[] | undefined) => (list ?? []).map((r) => (r.math !== undefined || r.code ? '' : r.wari !== undefined ? r.wari : r.t)).join('');
+  const block = (b: Block): string => {
+    switch (b.type) {
+      case 'para': return runs(b.runs) + runs(b.box?.first ? b.box.title : undefined);
+      case 'heading': return runs(b.runs);
+      case 'table': return [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runs).join('');
+      case 'figure': return runs(b.caption) + (b.record?.rows.flat().map(runs).join('') ?? '');
+      case 'diagram': return runs(b.caption);
+      case 'parallel': return runs(b.left) + runs(b.right);
+      default: return '';
+    }
+  };
+  return [titleText, ...blocks.map(block), ...[...notes.values()].map(runs)].join('');
+}
+
+/** 找缺字在原稿的位置時，先遮掉不印的部分（公式、程式碼、標籤、圖檔路徑、屬性、注碼與文獻鍵、索引的隱藏詞）。 */
+const GLYPH_MASK = /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|```[\s\S]*?```|`[^`\n]*`|<[^>\n]+>|\]\([^)\n]*\)|\{[^}\n]*\}|\[\^[^\]\n]*\]|\[@[^\]\n]*\]|\|[^\]\n]*\]\]/g;
 
 /**
- * 正文缺字：正文字族堆疊（含西文與日韓、阿拉伯等補充字族）都沒有字形的字。
+ * 正文缺字：正文字族堆疊（含西文與日韓、阿拉伯等補充字族）都沒有字形、而且會印出來的字。
  * 這些字在畫面與 PDF 上會改用電腦裡的系統字型，換一台電腦可能變成方塊。
- * 需要瀏覽器的字型清單（document.fonts），測試或伺服器環境傳空清單就不檢查。
+ * 需要瀏覽器的字型清單（document.fonts），清單還沒載入或在測試環境傳空清單時不檢查。
  */
 export function glyphFindings(chapters: Chapter[], layout: InteriorLayout, fonts: Iterable<FontFace>): InteriorFinding[] {
   const faces = [...fonts];
@@ -199,9 +217,9 @@ export function glyphFindings(chapters: Chapter[], layout: InteriorLayout, fonts
   const families = fontStack(layout.bodyFont, layout);
   const out: InteriorFinding[] = [];
   for (const c of chapters) {
-    const text = c.md.replace(GLYPH_SKIP, (m) => ' '.repeat(m.length));
     const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
-    checkTextFonts(faces, families, 400, 'normal', text, report);
+    checkTextFonts(faces, families, 400, 'normal', visibleText(c.md), report);
+    const text = c.md.replace(GLYPH_MASK, (m) => ' '.repeat(m.length));
     if (!report.uncovered.size) continue;
     const chars = [...report.uncovered];
     const first = Math.min(...chars.map((ch) => text.indexOf(ch)).filter((i) => i >= 0));
