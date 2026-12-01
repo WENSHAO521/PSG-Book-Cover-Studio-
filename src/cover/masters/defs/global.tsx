@@ -1,6 +1,6 @@
 import { LAND_LAT0, LAND_LON0, LAND_ROWS, LAND_STEP } from '../../../interior/masters/worldDots';
 import { img } from '../artworks';
-import { authorLine, authorsBlock, B, Fit, FONT, Logo, Pic, rect, StdBack, StdSpine, Txt } from '../kit';
+import { authorLine, authorsBlock, B, Fit, FONT, Logo, Pic, Plate, rect, StdBack, StdSpine, Txt } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 30 寰域：三段橫向分割 ---------- */
@@ -276,38 +276,46 @@ export const yuanjian: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 600, color: '#ffffff', top: 14, bottom: c.g.H * 0.62 - 6, logoColor: c.p.ink, volY: c.g.H * 0.7, volColor: c.p.ink, authors: false }} />,
 };
 
-/* ---------- 35 同道：多個文字框 ---------- */
+/* ---------- 35 同道：深藍書名框＋沃爾帕托《雅典學院》版畫 ---------- */
+
+const ATHENS = 716834;
+
+function athensBox(c: Ctx) {
+  const { W, H } = c.g;
+  const m = 12;
+  const iw = W - 2 * m;
+  const th = H * 0.34;
+  const ph = iw / (2000 / 1395);
+  return { m, iw, th, py: m + th + 4, ph };
+}
 
 export const tongdao: MasterDef = {
   id: 'pcm-tongdao', no: 35, zh: '同道', en: 'Forum', series: 'global',
   pal: { paper: '#ece8e0', ink: '#1f2a44', accent: '#e3b23c', mute: '#c8c1b3' },
-  refs: ['W04', 'D04', 'W15'],
+  refs: ['W04', 'D04', 'W15'], art: ['met-716834'],
+  htmlBase: (c) => {
+    const { m, iw, py, ph } = athensBox(c);
+    const fx = c.g.x.front;
+    return <B x={fx + m - 0.2} y={py - 0.2} w={iw + 0.4} h={ph + 0.4} style={{ border: `0.2mm solid ${c.p.ink}` }} />;
+  },
+  htmlDeco: (c) => {
+    const { m, iw, py, ph } = athensBox(c);
+    return <Plate src={img(ATHENS)} x={c.g.x.front + m} y={py} w={iw} h={ph} style={{ mixBlendMode: 'multiply' }} />;
+  },
   front: (c) => {
-    const { W, H } = c.g;
-    const m = 12;
-    const g = 4;
-    const iw = W - 2 * m;
-    const qy = m + H * 0.4 + g;
-    const qw = iw * 0.56;
-    const n = c.t.authors.length;
-    const aw = iw - qw - g;
-    const avail = H - m - 22 - qy;
-    const ah = Math.min(30, (avail - g * (n - 1)) / n);
+    const { H } = c.g;
+    const { m, iw, th, py, ph } = athensBox(c);
+    const ay = py + ph + 5;
     return (
       <>
-        <B x={m} y={m} w={iw} h={H * 0.4} style={{ background: c.p.ink }} />
-        <Fit x={m + 6} y={m + 6} w={iw - 12} h={H * 0.4 - 24} max={32} min={13} lines={3} font="sans" weight={700} color="#f4f1ea" lh={1.12} field="title">{c.t.title}</Fit>
-        <Fit x={m + 6} y={m + H * 0.4 - 16} w={iw - 12} h={10} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.35}>{c.t.subtitle}</Fit>
-        <B x={m} y={qy} w={qw} h={avail} style={{ background: c.p.accent }} />
-        <Fit x={m + 5} y={qy + 5} w={qw - 10} h={avail - 10} max={15} min={8} lines={6} color={c.p.ink} weight={600} lh={1.4}>「{c.t.quote}」</Fit>
-        {c.t.authors.map((a, i) => (
-          <div key={a}>
-            <B x={m + qw + g} y={qy + i * (ah + g)} w={aw} h={ah} style={{ border: `0.35mm solid ${c.p.ink}` }} />
-            <Fit x={m + qw + g + 3} y={qy + i * (ah + g) + 2} w={aw - 6} h={ah - 4} max={12} min={6.5} lines={2} font="sans" weight={600} color={c.p.ink} place="end">{a}</Fit>
-          </div>
-        ))}
+        <B x={m} y={m} w={iw} h={th} style={{ background: c.p.ink }} />
+        <B x={m} y={m + th - 1.6} w={iw} h={1.6} style={{ background: c.p.accent }} />
+        <Fit x={m + 7} y={m + 7} w={iw - 14} h={th - 28} max={32} min={13} lines={3} font="sans" weight={700} color="#f4f1ea" lh={1.12} field="title">{c.t.title}</Fit>
+        <Fit x={m + 7} y={m + th - 19} w={iw - 14} h={11} max={9} min={6.5} lines={2} font="sans" color={c.p.accent} lh={1.35}>{c.t.subtitle}</Fit>
+        <B x={m} y={ay + 1} w={4} h={4} style={{ background: c.p.accent }} />
+        <Fit x={m + 7} y={ay} w={iw - 7} h={H - m - 12 - ay} max={10} min={6.5} lines={2} font="sans" weight={600} color={c.p.ink} lh={1.35}>{authorLine(c.t)}</Fit>
         <Logo x={m} y={H - m - 7} s={7} color={c.p.ink} />
-        <Txt x={m + 9} y={H - m - 6.4} size={7} font="sans" color={c.p.ink}>{c.t.publisher}{'\u3000'}{c.t.role}</Txt>
+        <Txt x={m + 9} y={H - m - 6.4} size={7} font="sans" color={c.p.ink}>{c.t.publisher}</Txt>
       </>
     );
   },

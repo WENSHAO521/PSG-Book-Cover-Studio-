@@ -888,5 +888,49 @@
    }
   ],
   "visuallyReviewed": false
+ },
+ {
+  "id": "met-716834",
+  "objectId": 716834,
+  "title": "The School of Athens, after the fresco by Raphael in the Stanza della Segnatura",
+  "artist": "Giovanni Volpato",
+  "culture": null,
+  "date": "ca. 1781",
+  "medium": "Engraving and etching",
+  "creditLine": "Gift of Lucy Chauncey, in memory of her father, Henry Chauncey, 1935",
+  "accessionNumber": "35.85.45",
+  "sourcePage": "https://www.metmuseum.org/art/collection/search/716834",
+  "imageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP-42510-001.jpg",
+  "rights": "CC0-1.0",
+  "rightsBasis": "The Met Open Access (isPublicDomain: true)",
+  "original": {
+   "width": 4000,
+   "height": 3042
+  },
+  "crop": {
+   "x": 80,
+   "y": 61,
+   "width": 3860,
+   "height": 2692
+  },
+  "preview": {
+   "file": "met-716834.jpg",
+   "width": 2000,
+   "height": 1395,
+   "sha256": "86d740ff4784c08ada6983ca26c9181132b18e552d9bd720dfda3b3d715604ef"
+  },
+  "uses": [
+   {
+    "master": "pcm-tongdao",
+    "use": "封面拱形版畫",
+    "placedMm": [
+     146,
+     102
+    ],
+    "effectivePpiFromOriginal": 670,
+    "printReady": true
+   }
+  ],
+  "visuallyReviewed": false
  }
 ]
