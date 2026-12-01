@@ -48,8 +48,7 @@
 .psg-v3.tpl-psg-jinshi .ip-toc.l1:not(.is-part) .ip-toc-n { background: var(--ink); color: #fff; padding: 0 .4em; font-size: .9em; letter-spacing: .1em; }
 .psg-v3.tpl-psg-jinshi .ip-toc-d { background: none; }
 .psg-v3.tpl-psg-jinshi .ip-toc-p { font-weight: 400; }
-.psg-v3.tpl-psg-jinshi .ip-toc.is-part { border-top: 3pt solid var(--ink); padding-top: .3em; margin-top: 1.2em; font-weight: 900; letter-spacing: .3em; }
-.psg-v3.tpl-psg-jinshi .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-jinshi .ip-toc.is-part .ip-toc-p { display: none; }
+.psg-v3.tpl-psg-jinshi .ip-toc.is-part { padding-top: .3em; margin-top: 1.2em; font-weight: 900; letter-spacing: .3em; }
 .psg-v3.tpl-psg-jinshi .ip-toc.in-part.l1, .psg-v3.tpl-psg-jinshi .ip-toc.in-part.l2 { padding-left: 0; }
 .psg-v3.tpl-psg-jinshi .ip-toc.l2 { padding-left: 4.4em !important; font-size: .95em; }
 

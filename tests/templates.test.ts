@@ -104,9 +104,13 @@ describe('PSG 編輯母版註冊表', () => {
       const classes = bookClass(layoutFor('psg-'+id)).split(/\s+/);
       expect(classes.filter(c=>c.startsWith('tpl-'))).toEqual(['tpl-universal','tpl-psg-'+id]);
     }
-    const legacy = layoutFor('psg-jingwei');
-    expect(bookClass(legacy)).toContain('tpl-psg-jingwei');
+    // 任選一款仍走舊樣式層的母版（逐批改版後會越來越少）
+    const legacyId = CATALOG.map((c) => c.id).find((id) => !isRedesigned(id));
+    if (legacyId) {
+    const legacy = layoutFor(legacyId);
+    expect(bookClass(legacy)).toContain('tpl-' + legacyId);
     expect(bookClass(legacy)).toContain(' psg ');
+    }
     // 3.0 新版：只有 psg-v3 與自己的 tpl-，外觀交給 template.css；A01 直排書仍用獨立章首
     const l = layoutFor('psg-wenheng');
     expect(bookClass(l).split(/\s+/).filter(c=>c.startsWith('tpl-'))).toEqual(['tpl-psg-wenheng']);

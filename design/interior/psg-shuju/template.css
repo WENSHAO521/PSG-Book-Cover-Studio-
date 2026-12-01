@@ -1,4 +1,75 @@
-/* psg-shuju · 正文模板 3.0
- * 這款的全部外觀。只在 meta.json 的 status 為 "v3" 時生效；
- * 選擇器一律以 .psg-v3.tpl-psg-shuju 開頭，只用 DOM 契約（docs/interior-design/dom-contract.md）列出的 class。
+/* psg-shuju · 數據 · 正文模板 3.0
+ * 研究報告：雙欄、黑體正文、資料密集。深藍為主，像一份統計年報。
+ * 書名頁深藍整版下半、上方一排數據長條；章首訂口一側深藍直向色帶，章號在帶內直排；
+ * 節題深藍底白字編號；表格深藍表頭反白、斑馬紋；書眉為深藍滿版細條，頁碼在條內。
  */
+.psg-v3.tpl-psg-shuju { --accent: #1d3f73; --ink: #17202c; --soft: #5c6675; --hair: .4pt; --pale: #e9eef5; --tint: #f4f6fa; }
+
+/* ── 書名頁：下半整版深藍，書名反白；上方一排高低不一的數據長條 ── */
+.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-shuju .kind-title:has(.ip-title:not(.ip-title-preliminary))::after { content: ""; position: absolute; left: var(--mi); right: var(--mo); top: 22%; height: 22%; z-index: -1;
+  background: linear-gradient(var(--pale) 0 0) 0% 100% / 9% 35% no-repeat, linear-gradient(var(--pale) 0 0) 13% 100% / 9% 55% no-repeat, linear-gradient(var(--pale) 0 0) 26% 100% / 9% 45% no-repeat, linear-gradient(var(--pale) 0 0) 39% 100% / 9% 70% no-repeat, linear-gradient(var(--pale) 0 0) 52% 100% / 9% 60% no-repeat, linear-gradient(var(--pale) 0 0) 65% 100% / 9% 82% no-repeat, linear-gradient(color-mix(in srgb, var(--accent) 35%, #fff) 0 0) 78% 100% / 9% 100% no-repeat; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) { align-items: flex-start; text-align: left; justify-content: flex-end; padding-bottom: 6mm; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-main { color: #fff; font-family: var(--f-sans); font-weight: 900; font-size: 2.8em; line-height: 1.35; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-sub { color: #c9d5e6; font-family: var(--f-sans); margin-top: .8em; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-authors { color: #fff; font-family: var(--f-sans); font-weight: 700; margin-top: 14mm; }
+.psg-v3.tpl-psg-shuju .ip-title:not(.ip-title-preliminary) .ip-t-pub { color: #c9d5e6; font-family: var(--f-sans); font-size: .85em; }
+.psg-v3.tpl-psg-shuju .ip-title-half .ip-t-main { font-family: var(--f-sans); font-weight: 700; color: var(--accent); }
+
+/* ── 章首頁：訂口深藍直向色帶，帶內直排章號；章名深藍黑體，章名下一排小長條 ── */
+.psg-v3.tpl-psg-shuju .kind-opening:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { content: ""; position: absolute; top: 0; bottom: 0; width: 15mm; background: var(--accent); z-index: -1; }
+.psg-v3.tpl-psg-shuju .kind-opening.is-recto:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { left: 0; }
+.psg-v3.tpl-psg-shuju .kind-opening.is-verso:has(.ip-chead.kind-body, .ip-chead.kind-part)::before { right: 0; }
+.psg-v3.tpl-psg-shuju .ip-chead:is(.kind-body, .kind-part) { padding: 16% 0 0; text-align: left; justify-content: flex-start; }
+.psg-v3.tpl-psg-shuju .ip-chead:is(.kind-body, .kind-part) .ip-cnum { position: absolute; top: 0; margin: 0; width: 15mm; writing-mode: vertical-rl; display: flex; align-items: center; gap: 3mm; padding-top: 8mm; color: #fff; font-family: var(--f-sans); }
+.psg-v3.tpl-psg-shuju .kind-opening.is-recto .ip-chead:is(.kind-body, .kind-part) .ip-cnum { left: calc(var(--mi) * -1); }
+.psg-v3.tpl-psg-shuju .kind-opening.is-verso .ip-chead:is(.kind-body, .kind-part) .ip-cnum { right: calc(var(--mi) * -1); }
+.psg-v3.tpl-psg-shuju .ip-chead.kind-body .ip-cnum-n { display: block; font-weight: 900; font-size: 2.4em; text-combine-upright: all; }
+.psg-v3.tpl-psg-shuju .ip-chead.kind-body .ip-cnum-t { font-size: .8em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-shuju .ip-chead:is(.kind-body, .kind-part) .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: var(--accent); font-size: 2.2em; line-height: 1.3; }
+.psg-v3.tpl-psg-shuju .ip-chead:is(.kind-body, .kind-part) .ip-corn { margin: 8mm 0 0; width: 60%; height: 10mm; border: 0;
+  background: linear-gradient(var(--accent) 0 0) 0 100% / 12% 40% no-repeat, linear-gradient(var(--accent) 0 0) 16% 100% / 12% 70% no-repeat, linear-gradient(var(--accent) 0 0) 32% 100% / 12% 55% no-repeat, linear-gradient(var(--accent) 0 0) 48% 100% / 12% 100% no-repeat, linear-gradient(var(--pale) 0 0) 64% 100% / 12% 80% no-repeat; }
+.psg-v3.tpl-psg-shuju .ip-chead.kind-part .ip-cnum { font-weight: 900; font-size: 1.3em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-shuju .ip-chead.kind-part .ip-ctitle { font-size: 2.8em; }
+
+.psg-v3.tpl-psg-shuju.ip-book .ip-page.kind-opening .ip-chead:is(.kind-front, .kind-back), .psg-v3.tpl-psg-shuju.ip-book .ip-page .ip-chead.kind-toc { padding: 0 0 8mm; text-align: left; border: 0; }
+.psg-v3.tpl-psg-shuju.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 900; color: #fff; background: var(--accent); font-size: 1.6em; letter-spacing: .1em; padding: 2mm 4mm; align-self: flex-start; }
+.psg-v3.tpl-psg-shuju.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { width: 100%; margin: 0; border-top: 1.4pt solid var(--accent); }
+
+/* ── 目錄：像資料表，每行細分隔線，頁碼深藍 ── */
+.psg-v3.tpl-psg-shuju .ip-toc { font-family: var(--f-sans); line-height: 2; }
+.psg-v3.tpl-psg-shuju .ip-toc .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-shuju .ip-toc .ip-toc-p { color: var(--accent); font-weight: 400; }
+.psg-v3.tpl-psg-shuju .ip-toc.l1 { margin-top: 0; }
+.psg-v3.tpl-psg-shuju .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-shuju .ip-toc.l1 .ip-toc-n { min-width: 4.4em; color: var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-toc.l2 { padding-left: 4.75em !important; font-size: .92em; color: var(--soft); }
+.psg-v3.tpl-psg-shuju .ip-toc.is-part { margin-top: .9em; background: var(--pale); padding-inline: .5em !important; color: var(--accent); font-weight: 900; }
+
+/* ── 正文：節號深藍底反白；表格深藍表頭；方框淡藍底 ── */
+.psg-v3.tpl-psg-shuju .ip-h { font-family: var(--f-sans); color: var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-h2 { font-size: 1.22em; font-weight: 900; }
+.psg-v3.tpl-psg-shuju .ip-h2 .ip-hn { background: var(--accent); color: #fff; padding: 0 .35em; margin-right: .5em; }
+.psg-v3.tpl-psg-shuju .ip-h3 { font-size: 1.04em; font-weight: 700; border-bottom: .4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-h4 { color: var(--ink); font-weight: 700; }
+.psg-v3.tpl-psg-shuju .ip-quote { font-size: .93em; margin-inline: 1em 0; padding-left: .8em; border-left: 2pt solid var(--pale); }
+.psg-v3.tpl-psg-shuju .ip-box { --box-bg: var(--tint); background: var(--box-bg); border-top: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-box:not(.is-box-first) { border-top: 0; }
+.psg-v3.tpl-psg-shuju .ip-box-l { color: var(--accent); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-shuju .ip-box-t { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-shuju .ip-box-plan-text { background: none; border-top: 0; border-left: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-box-plan-text.is-src-line { color: var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-box-thesis { background: var(--accent); color: #fff; border: 0; padding: .9em 1.1em; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; font-size: 1.04em; line-height: 1.7; }
+.psg-v3.tpl-psg-shuju .ip-tbl table { border-top: 0; border-bottom: 1.4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-tbl th { background: var(--accent); color: #fff; font-weight: 700; }
+.psg-v3.tpl-psg-shuju .ip-tbl tbody tr:nth-child(even) td { background: var(--tint); }
+.psg-v3.tpl-psg-shuju .ip-cl { color: var(--accent); font-weight: 700; }
+.psg-v3.tpl-psg-shuju .ip-fig figcaption { text-align: left; }
+.psg-v3.tpl-psg-shuju .ip-notes::before { width: 100%; border-top: .4pt solid var(--accent); }
+.psg-v3.tpl-psg-shuju .ip-fnref { color: var(--accent); font-weight: 700; }
+.psg-v3.tpl-psg-shuju .ip-li .ip-mk { color: var(--accent); font-weight: 700; }
+
+/* ── 書眉：深藍細條；頁碼深藍方塊反白 ── */
+.psg-v3.tpl-psg-shuju .ip-rh { font-family: var(--f-sans); font-size: 7.5pt; color: var(--accent); border-bottom: 2pt solid var(--accent); letter-spacing: .06em; }
+.psg-v3.tpl-psg-shuju .ip-folio { font-family: var(--f-sans); font-weight: 700; font-size: 8pt; }
+.psg-v3.tpl-psg-shuju .ip-folio > span { background: var(--accent); color: #fff; padding: .4mm 2mm; }

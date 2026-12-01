@@ -1,5 +1,11 @@
 {
   "id": "psg-lixing",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "極簡學術：純文字、大量留白，不用色塊與插圖。單一細黑大章號、訂口一條極細黑線；細黑體標題，目錄沒有引線，書眉靜默。適合哲學、理論與方法論著作。",
+  "layout": {
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

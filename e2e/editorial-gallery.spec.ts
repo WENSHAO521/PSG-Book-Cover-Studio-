@@ -3,10 +3,11 @@ import { legacy } from './redesigned';
 
 test('the official master gallery uses real 2.0 pagination and artwork', async ({ page }, info) => {
   test.setTimeout(120_000);
-  await page.goto('/masters/?master=psg-celue&uniform');
+  const master = ['psg-celue', 'psg-zonghe', 'psg-modern-academic', 'psg-international'].find(legacy) ?? 'psg-celue';
+  await page.goto('/masters/?master=' + master + '&uniform');
   await expect(page.locator('button[data-master]')).toHaveCount(48);
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-celue', { timeout: 60000 });
-  await expect(page.locator('#proof-output .psg-design-r2')).toBeVisible();
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', master, { timeout: 60000 });
+  if (legacy(master)) await expect(page.locator('#proof-output .psg-design-r2')).toBeVisible();
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
   await expect(page.locator('#proof-output .kind-toc-first')).toBeVisible();
   await expect(page.locator('#proof-output .kind-opening .psg-art[data-medium="css"]')).toBeVisible();

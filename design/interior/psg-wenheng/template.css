@@ -42,7 +42,6 @@
 .psg-v3.tpl-psg-wenheng .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
 .psg-v3.tpl-psg-wenheng .ip-toc.l2 { font-weight: 400; font-size: .95em; }
 .psg-v3.tpl-psg-wenheng .ip-toc.is-part { justify-content: center; color: var(--zhu); font-weight: 700; letter-spacing: .3em; margin: 1.1em 0 .3em; padding: 0; }
-.psg-v3.tpl-psg-wenheng .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-wenheng .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-wenheng .ip-toc.is-part .ip-toc-n { margin-right: 1em; }
 .psg-v3.tpl-psg-wenheng .ip-toc.in-part.l1 { padding-left: 0; }
 .psg-v3.tpl-psg-wenheng .ip-toc.in-part.l2 { padding-left: 2em; }

@@ -32,7 +32,6 @@
 .psg-v3.tpl-psg-shuyuan .ip-toc.l2 { font-size: .95em; }
 .psg-v3.tpl-psg-shuyuan .ip-toc-d { background: radial-gradient(circle, var(--stone) .07em, transparent .085em) left center / 1em .2em repeat-x; opacity: 1; }
 .psg-v3.tpl-psg-shuyuan .ip-toc.is-part { justify-content: center; font-family: var(--f-kai); letter-spacing: .5em; color: var(--accent); margin: 1.2em 0 .4em; padding: 0; }
-.psg-v3.tpl-psg-shuyuan .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-shuyuan .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-shuyuan .ip-toc.in-part.l1 { padding-left: 0; }
 .psg-v3.tpl-psg-shuyuan .ip-toc.in-part.l2 { padding-left: 2em; }
 

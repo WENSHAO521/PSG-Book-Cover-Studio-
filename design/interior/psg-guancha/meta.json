@@ -1,5 +1,11 @@
 {
   "id": "psg-guancha",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "智庫研究：暖灰紙感、金棕點題，切口案例側欄。書名頁暖灰底、金棕細框與淡圓弧；章首訂口金棕粗條、下方大圓弧；節題前金棕小標籤；書眉細線、頁碼金棕。適合智庫報告、時政評論與政策觀察。",
+  "layout": {
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

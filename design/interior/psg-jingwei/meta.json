@@ -1,5 +1,12 @@
 {
   "id": "psg-jingwei",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "瑞士式現代網格：黑體標題、宋體正文、切口旁註欄，朱紅只用在網格標記與頁碼。書名頁網格細線與朱色方格；章首左上特大章號、靠左粗黑章名、下緣深灰色帶；節題前朱色方塊；目錄頁碼在左欄；書眉頁碼同在頁頂。適合社會科學、設計與跨學科研究。",
+  "layout": {
+    "headFont": "sans",
+    "folio": "top-outer",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }

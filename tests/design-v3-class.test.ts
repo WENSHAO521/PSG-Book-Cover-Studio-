@@ -1,12 +1,15 @@
 import { bookClass, bookVars } from '../src/interior/engine';
-import { DESIGN_META } from '../src/interior/design';
+import { DESIGN_META, isRedesigned } from '../src/interior/design';
+import { CATALOG } from '../src/interior/masters';
 import { layoutFor } from '../src/core/interior';
 
 describe('正文模板 3.0 切換', () => {
   it('legacy 母版仍輸出舊樣式層', () => {
-    const c = bookClass(layoutFor('psg-jingwei', 'tc'));
+    const legacyId = CATALOG.map((c) => c.id).find((id) => !isRedesigned(id));
+    if (!legacyId) return;
+    const c = bookClass(layoutFor(legacyId, 'tc'));
     expect(c).not.toContain('psg-v3');
-    expect(c).toContain('tpl-psg-jingwei');
+    expect(c).toContain('tpl-' + legacyId);
   });
   it('v3 母版只輸出機制 class，不帶舊樣式層與舊變數', () => {
     const saved = DESIGN_META['psg-jingwei'];

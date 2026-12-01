@@ -35,7 +35,6 @@
 .psg-v3.tpl-psg-boya-research .ip-toc.l1 { font-family: var(--f-body); font-weight: 400; font-size: 1.05em; margin-top: .9em; }
 .psg-v3.tpl-psg-boya-research .ip-toc.l2 { color: var(--soft); font-size: .92em; }
 .psg-v3.tpl-psg-boya-research .ip-toc.is-part { justify-content: center; letter-spacing: .6em; font-weight: 300; margin: 1.6em 0 .2em; padding: 0 !important; }
-.psg-v3.tpl-psg-boya-research .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-boya-research .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-boya-research .ip-toc.in-part.l1 { padding-left: 0; }
 .psg-v3.tpl-psg-boya-research .ip-toc.in-part.l2 { padding-left: 2em; }
 .psg-v3.tpl-psg-boya-research .ip-toc .ip-toc-n { margin-right: 1em; }

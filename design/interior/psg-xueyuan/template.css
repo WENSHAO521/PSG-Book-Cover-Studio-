@@ -43,7 +43,6 @@
 .psg-v3.tpl-psg-xueyuan .ip-toc.l2 { padding-left: 4.75em !important; font-size: .93em; }
 .psg-v3.tpl-psg-xueyuan .ip-toc.is-part { background: var(--accent); color: #fff; padding: .12em .6em !important; margin-top: 1em; letter-spacing: .15em; }
 .psg-v3.tpl-psg-xueyuan .ip-toc.is-part .ip-toc-n { color: #fff; }
-.psg-v3.tpl-psg-xueyuan .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-xueyuan .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-xueyuan .ip-toc.in-part.l1 { padding-left: 0; }
 .psg-v3.tpl-psg-xueyuan .ip-toc-p { color: var(--accent); font-family: var(--f-sans); }
 .psg-v3.tpl-psg-xueyuan .ip-toc-d { opacity: .5; }

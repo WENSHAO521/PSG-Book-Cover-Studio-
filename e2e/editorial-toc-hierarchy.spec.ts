@@ -38,7 +38,7 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
             const folio=el.querySelector<HTMLElement>('.ip-toc-p')!;
             const leader=el.querySelector<HTMLElement>('.ip-toc-d')!;
             visible=visible&&getComputedStyle(folio).visibility==='visible'&&folio.textContent===part.folio;
-            leaders=leaders&&getComputedStyle(leader).visibility==='visible'&&parseFloat(getComputedStyle(leader).borderBlockEndWidth)>0;
+            const ls=getComputedStyle(leader);leaders=leaders&&ls.visibility==='visible'&&ls.display!=='none'&&(parseFloat(ls.borderBlockEndWidth)>0||ls.backgroundImage!=='none');
           }
           const frame=el.closest('.ip-frame')!;
           bounds=bounds&&el.getBoundingClientRect().bottom<=frame.getBoundingClientRect().bottom+1;

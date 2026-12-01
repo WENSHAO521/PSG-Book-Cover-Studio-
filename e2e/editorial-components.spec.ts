@@ -68,6 +68,8 @@ test('master component treatments affect real composed scholarly text', async ({
 test('modern opening structures render eight distinct chapter label treatments',async({page})=>{
   test.setTimeout(180000);
   const ids=['jingwei','lixing','shuju','guancha','lunzheng','celue','pinggu','moxing'];
+  // 現代理性 8 款已改為 3.0 整本設計，外觀由 design-interior.spec.ts 驗收
+  test.skip(ids.some(id=>!legacy('psg-'+id)),'modern masters redesigned in 3.0');
   const results=[];
   for(const id of ids){
     const master='psg-'+id;

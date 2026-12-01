@@ -39,7 +39,6 @@
 .psg-v3.tpl-psg-jingshi .ip-toc.l1:not(.is-part) .ip-toc-n { color: var(--accent); min-width: 4.5em; }
 .psg-v3.tpl-psg-jingshi .ip-toc.l2 { padding-left: 4.85em !important; color: var(--soft); font-size: .92em; }
 .psg-v3.tpl-psg-jingshi .ip-toc.is-part { background: var(--grey); padding: .15em .6em !important; margin-top: 1em; font-weight: 900; letter-spacing: .1em; }
-.psg-v3.tpl-psg-jingshi .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-jingshi .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-jingshi .ip-toc.in-part.l1 { padding-left: 0; }
 .psg-v3.tpl-psg-jingshi .ip-toc-d { background: none; }
 .psg-v3.tpl-psg-jingshi .ip-toc-p { font-weight: 400; color: var(--ink); }

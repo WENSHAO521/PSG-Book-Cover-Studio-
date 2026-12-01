@@ -60,7 +60,6 @@
 .psg-v3.tpl-psg-yunzhang .ip-toc-d { background: linear-gradient(var(--gold), var(--gold)) center / 100% .4pt no-repeat; height: .6em; opacity: .7; margin: 0 .4em; }
 .psg-v3.tpl-psg-yunzhang .ip-toc-p { color: var(--accent); }
 .psg-v3.tpl-psg-yunzhang .ip-toc.is-part { background: var(--accent); color: #fff; padding: .1em .8em; margin: 1em 0 .4em; letter-spacing: .4em; font-family: var(--f-kai); }
-.psg-v3.tpl-psg-yunzhang .ip-toc.is-part .ip-toc-d, .psg-v3.tpl-psg-yunzhang .ip-toc.is-part .ip-toc-p { display: none; }
 .psg-v3.tpl-psg-yunzhang .ip-toc.in-part.l1 { padding-left: 1em; }
 .psg-v3.tpl-psg-yunzhang .ip-toc.in-part.l2 { padding-left: 3em; }
 .psg-v3.tpl-psg-yunzhang .ip-toc-n { color: var(--gold); }

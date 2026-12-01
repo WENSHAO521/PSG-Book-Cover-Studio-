@@ -1,5 +1,11 @@
 {
   "id": "psg-lunzheng",
-  "status": "legacy",
-  "character": ""
+  "status": "v3",
+  "character": "分析型專著：論證步驟清楚。書名頁與章首頁訂口半頁深藍塊，章號反白巨大、章名在白底；節題上粗線、小節前箭頭；論點框深藍粗框；頁碼在深藍方塊內。適合政治學、法學與分析哲學。",
+  "layout": {
+    "headFont": "sans",
+    "chapterNumbering": "arabic",
+    "partIntro": "next",
+    "headingNumbers": false
+  }
 }
