@@ -1,15 +1,23 @@
 import type { ReactNode } from 'react';
 import type { Book } from '../../core/types';
 
-/** 母版排版用的書稿文字；正式書稿由 src/cover/engine/text.ts 的 coverTextFromBook 轉換。 */
+/** 母版排版用的書稿文字；正式書稿由 src/cover/engine/text.ts 的 coverTextFromBook 轉換，欄位與文衡（Jacket）一一對應。 */
 export interface CoverText {
+  /** 完整主書名（第一行＋連接字＋第二行），書名欄自動縮字用 */
   title: string;
+  /** 主書名第一行、連接字、第二行（書稿 titleLine1／titleConnector／titleLine2） */
+  title1: string;
+  connector: string;
+  title2: string;
   /** 書脊書名；省略時用 title（書稿可另填較短的書脊書名） */
   spineTitle?: string;
   subtitle: string;
+  /** 書名拼音或外文書名（書稿 pinyin，可多行） */
   titleEn: string;
   authors: string[];
+  /** 署名方式（著、編著、主編…） */
   role: string;
+  /** 書稿目前沒有叢書名欄位，正式封面一律為空字串 */
   series: string;
   publisher: string;
   publisherEn: string;
@@ -22,7 +30,7 @@ export interface CoverText {
   price: string;
   /**
    * 封底實際要印的條碼與定價（多卷本可印本冊、全套或兩者，依書稿的全套設定）；
-   * 省略時印 isbn 與 price（樣張庫）。
+   * 省略時印 isbn 與 price。
    */
   codes?: { isbn: string; isbnLabel: string; tag?: string }[];
   prices?: string[];
@@ -30,6 +38,24 @@ export interface CoverText {
   volLabel?: string;
   /** 年代時間軸等可選欄位 */
   years: string[];
+  /** 書法水印文字 */
+  watermark: string;
+  keywords: string[];
+  /** 出版發行、裝幀設計、上架建議等資訊行 */
+  meta: string[];
+  /** 固定小標，取自書稿（依書稿繁簡） */
+  heads: { abstract: string; authors: string; publisher: string; intro: string; values: string; readers: string };
+  /** 前勒口：著作簡介、研究價值、讀者對象 */
+  intro: string[];
+  values: { title: string; text: string }[];
+  readers: string;
+  /** 後勒口：出版機構介紹與官方網站 */
+  publisherIntro: string;
+  publisherUrl: string;
+  /** QR Code（書稿開啟且有網址時） */
+  qr?: { url: string; caption: string };
+  /** 簡體書稿（固定字樣與圖片署名依此換字形） */
+  sc: boolean;
 }
 
 export type Part = 'flapped' | 'paperback' | 'case' | 'jacket';
@@ -73,8 +99,12 @@ export interface Ctx {
   uid: string;
   /** 完整書稿（正式渲染時才有）；需要書稿全部欄位的母版（文衡）從這裡取 */
   book?: Book;
-  /** 正式編輯器的逐元素調整（有值時元素可個別選取與調整） */
+  /** 逐元素調整（正式編輯器；樣張庫為空） */
   edits?: import('../engine/edits').ElemEdits;
+  /** 母版圖像的署名行（依書稿繁簡，由 credits.ts 產生） */
+  credits?: string[];
+  /** 驗收用：顯示母版預設隱藏的元素 */
+  showAll?: boolean;
 }
 
 export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
@@ -88,8 +118,10 @@ export interface MasterDef {
   pal: Pal;
   /** 參考案例編號（docs/cover-masters/references/cases.md） */
   refs: string[];
-  /** 使用的館藏作品 id */
+  /** 使用的外部素材 id（館藏作品 met-*、資料圖形 data-*），署名由 credits.ts 產生 */
   art?: string[];
+  /** 書法水印在封面上的預設位置（毫米，相對封面；書稿水印位置為「自動」時使用） */
+  wm?(c: Ctx): { x: number; y: number; w: number; h: number; v: boolean };
   /** 結構層（色域、框線、網格）：無裝飾模式下保留 */
   base?(c: Ctx): ReactNode;
   /** 圖像與裝飾層：無裝飾模式下隱藏 */

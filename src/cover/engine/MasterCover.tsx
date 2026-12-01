@@ -25,7 +25,7 @@ export const palFromBook = (book: Book): Pal => ({ paper: book.style.palette.pap
  * masterId 省略時依書稿的 style.template 找對應母版。
  * palette 為 'book' 時新母版改用書稿配色（紙→paper、主色→ink、強調→accent、色塊→mute），省略時用母版預設色。
  */
-export function MasterCover({ book: src, masterId, noArt = false, palette }: { book: Book; masterId?: string; noArt?: boolean; palette?: 'book' | 'master' }) {
+export function MasterCover({ book: src, masterId, noArt = false, palette, showAll }: { book: Book; masterId?: string; noArt?: boolean; palette?: 'book' | 'master'; showAll?: boolean }) {
   const uid = useMemo(() => 'mc' + uidN++, []);
   const master = masterId ? coverMaster(masterId) : masterForTemplate(src.style.template);
   // 明確指定的母版若以 Jacket 版面渲染（文衡、退役模板），書稿的模板 ID 要換成它，否則 Jacket 仍畫原模板
@@ -47,5 +47,5 @@ export function MasterCover({ book: src, masterId, noArt = false, palette }: { b
   const pal = editor ? palFromBook(book) : undefined;
   // 正式編輯器：疊上使用者對這款母版的逐元素調整與「隱藏圖像層」
   const edits = editor ? (book.style.coverEdits?.[def.id] ?? NO_EDITS) : undefined;
-  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt: noArt || (editor && !!book.style.coverNoArt), vol: book.volumeIndex, vols: book.volumeCount, uid, book, pal, edits })} />;
+  return <Flat def={def} c={ctxOf(def, g, coverTextFromBook(book), { noArt: noArt || (editor && !!book.style.coverNoArt), vol: book.volumeIndex, vols: book.volumeCount, uid, book, pal, edits, showAll })} />;
 }

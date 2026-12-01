@@ -1,13 +1,24 @@
 /**
- * 專業編輯（Cover-08）：新母版的逐元素調整。
+ * 專業編輯：新母版的逐元素調整。
  *
- * 母版排版不變，使用者的調整疊在上面：位移（毫米）、字級（百分比）、顏色、字體、隱藏。
- * 調整依母版分開存（style.coverEdits[母版 ID][元素鍵]），換母版再換回來時保留。
- * 元素鍵＝面板＋書稿欄位，例如 front.title、back.abstract、spine.authors；
- * 與書稿欄位對不上的固定文字（例如「內容提要」小標）用 label: 加文字。
+ * 母版排版不變，使用者的調整疊在上面。調整依母版分開存（style.coverEdits[母版 ID][元素鍵]），換母版再換回來時保留。
+ *
+ * 元素鍵是永久的「面板．欄位」ID，由母版在程式裡明確指定，不由文字內容推斷：
+ * - 文字：front.title、front.title1、back.abstract、spine.authors、backFlap.qr…（見 FIELD_LABEL）；
+ * - 母版的固定裝飾字樣：<面板>.deco:<名稱>；
+ * - 圖像：art.<名稱>（母版插畫、館藏圖像，以及 art.user 書稿自己的封面圖片）。
  */
 
 export type EditFont = 'serif' | 'sans' | 'kai';
+export type EditAlign = 'left' | 'center' | 'right' | 'justify';
+
+/** 使用者替換的圖片（data URL 與原始像素尺寸）。 */
+export interface EditImage {
+  url: string;
+  w: number;
+  h: number;
+  name?: string;
+}
 
 export interface ElemEdit {
   /** 水平、垂直位移（毫米，向右、向下為正） */
@@ -17,16 +28,44 @@ export interface ElemEdit {
   size?: number;
   color?: string;
   font?: EditFont;
+  /** 字重（100–900） */
+  weight?: number;
+  align?: EditAlign;
+  /** 不透明度百分比（0–100，100 為母版原值） */
+  opacity?: number;
+  /** true 隱藏；false 顯示母版預設隱藏的元素；省略照母版預設 */
   hidden?: boolean;
+  /* ---- 圖像 ---- */
+  /** 圖框大小百分比（以圖框中心縮放） */
+  scale?: number;
+  /** 裁切：圖像在圖框裡的放大百分比（100 為剛好填滿） */
+  zoom?: number;
+  /** 裁切：焦點位置（0–100，50 為置中） */
+  fx?: number;
+  fy?: number;
+  /** 替換圖片 */
+  src?: EditImage;
+  /** 圖層：移到最底層或最上層（省略照母版順序） */
+  z?: 'bottom' | 'top';
 }
 
 export type ElemEdits = Record<string, ElemEdit>;
 export type CoverEdits = Record<string, ElemEdits>;
 
-export const EDIT_LIMITS = { d: 200, size: { min: 40, max: 250 } } as const;
+export const EDIT_LIMITS = {
+  d: 200,
+  size: { min: 40, max: 250 },
+  weight: { min: 100, max: 900 },
+  opacity: { min: 0, max: 100 },
+  scale: { min: 20, max: 400 },
+  zoom: { min: 100, max: 400 },
+} as const;
 const HEX = /^#[0-9a-f]{6}$/i;
 const FONTS: EditFont[] = ['serif', 'sans', 'kai'];
-const KEY = /^(front|back|spine|frontFlap|backFlap)\.[^\s]{1,60}$/;
+const ALIGNS: EditAlign[] = ['left', 'center', 'right', 'justify'];
+const KEY = /^(front|back|spine|frontFlap|backFlap|art)\.[^\s]{1,60}$/;
+/** 替換圖片只收內嵌的點陣圖（與書稿封面圖片相同，存在書稿檔裡） */
+const IMG_URL = /^data:image\/(png|jpe?g|webp|gif);base64,/;
 
 const clamp = (n: unknown, lo: number, hi: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.round(Math.min(hi, Math.max(lo, n)) * 100) / 100 : undefined);
 
@@ -35,16 +74,48 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
   const e: ElemEdit = {};
-  const dx = clamp(r.dx, -EDIT_LIMITS.d, EDIT_LIMITS.d);
-  const dy = clamp(r.dy, -EDIT_LIMITS.d, EDIT_LIMITS.d);
-  const size = clamp(r.size, EDIT_LIMITS.size.min, EDIT_LIMITS.size.max);
+  const L = EDIT_LIMITS;
+  const dx = clamp(r.dx, -L.d, L.d);
+  const dy = clamp(r.dy, -L.d, L.d);
+  const size = clamp(r.size, L.size.min, L.size.max);
+  const weight = clamp(r.weight, L.weight.min, L.weight.max);
+  const opacity = clamp(r.opacity, L.opacity.min, L.opacity.max);
+  const scale = clamp(r.scale, L.scale.min, L.scale.max);
+  const zoom = clamp(r.zoom, L.zoom.min, L.zoom.max);
+  const fx = clamp(r.fx, 0, 100);
+  const fy = clamp(r.fy, 0, 100);
   if (dx) e.dx = dx;
   if (dy) e.dy = dy;
   if (size !== undefined && size !== 100) e.size = size;
   if (typeof r.color === 'string' && HEX.test(r.color)) e.color = r.color.toLowerCase();
   if (FONTS.includes(r.font as EditFont)) e.font = r.font as EditFont;
-  if (r.hidden === true) e.hidden = true;
+  if (weight !== undefined) e.weight = Math.round(weight / 100) * 100;
+  if (ALIGNS.includes(r.align as EditAlign)) e.align = r.align as EditAlign;
+  if (opacity !== undefined && opacity !== 100) e.opacity = opacity;
+  if (typeof r.hidden === 'boolean') e.hidden = r.hidden;
+  if (scale !== undefined && scale !== 100) e.scale = scale;
+  if (zoom !== undefined && zoom !== 100) e.zoom = zoom;
+  if (fx !== undefined && fx !== 50) e.fx = fx;
+  if (fy !== undefined && fy !== 50) e.fy = fy;
+  const src = r.src as Record<string, unknown> | undefined;
+  if (src && typeof src.url === 'string' && IMG_URL.test(src.url) && typeof src.w === 'number' && typeof src.h === 'number' && src.w > 0 && src.h > 0) {
+    e.src = { url: src.url, w: Math.round(src.w), h: Math.round(src.h), ...(typeof src.name === 'string' ? { name: src.name.slice(0, 120) } : {}) };
+  }
+  if (r.z === 'top' || r.z === 'bottom') e.z = r.z;
   return Object.keys(e).length ? e : undefined;
+}
+
+/**
+ * 舊版元素鍵（以文字推斷）→ 永久 ID。外文書名改稱拼音；以文字內容命名的固定字樣（label:…）無法對應，捨棄。
+ */
+export function migrateKey(key: string): string | undefined {
+  const [panel, ...rest] = key.split('.');
+  const f = rest.join('.');
+  if (f.startsWith('label:')) return undefined;
+  if (f === 'titleEn') return `${panel}.pinyin`;
+  if (f === 'title' && panel === 'spine') return 'spine.spineTitle';
+  if (f === 'bios' && panel === 'frontFlap') return 'frontFlap.intro';
+  return key;
 }
 
 /** 讀檔：只留 pcm- 母版、格式正確的元素鍵與有效調整。 */
@@ -54,53 +125,119 @@ export function parseCoverEdits(raw: unknown): CoverEdits | undefined {
   for (const [id, els] of Object.entries(raw as Record<string, unknown>)) {
     if (!/^pcm-[a-z]+$/.test(id) || !els || typeof els !== 'object') continue;
     const m: ElemEdits = {};
-    for (const [k, v] of Object.entries(els as Record<string, unknown>)) {
-      const e = KEY.test(k) ? cleanEdit(v) : undefined;
-      if (e) m[k] = e;
+    for (const [k0, v] of Object.entries(els as Record<string, unknown>)) {
+      const k = KEY.test(k0) ? migrateKey(k0) : undefined;
+      const e = k ? cleanEdit(v) : undefined;
+      if (k && e) m[k] = { ...m[k], ...e };
     }
     if (Object.keys(m).length) out[id] = m;
   }
   return Object.keys(out).length ? out : undefined;
 }
 
-/** 元素的書稿欄位 → 編輯器欄位（畫布點選時跳到對應的輸入框）。 */
+/** 元素的欄位 → 編輯器的輸入欄位（畫布點選時跳到對應的輸入框）。 */
 export const EDITOR_FIELD: Record<string, string> = {
+  pinyin: 'pinyin',
   title: 'titleLine1',
+  title1: 'titleLine1',
+  connector: 'titleConnector',
+  title2: 'titleLine2',
   spineTitle: 'spineTitle',
   subtitle: 'subtitle',
-  titleEn: 'pinyin',
   authors: 'authors',
+  role: 'authorRole',
+  volume: 'volumeLabel',
+  watermark: 'watermark',
+  logo: 'publisher',
   publisher: 'publisher',
-  abstract: 'abstract',
+  publisherEn: 'publisherEn',
   quote: 'abstract',
-  bios: 'authors',
+  absHead: 'headings.abstract',
+  abstract: 'abstract',
+  keywords: 'keywords',
+  meta: 'meta',
+  booksLogo: 'booksLogo',
   isbn: 'isbn',
   price: 'price',
-  volume: 'volumeLabel',
+  introHead: 'headings.intro',
+  intro: 'intro',
+  valuesHead: 'headings.values',
+  values: 'values',
+  readersHead: 'headings.readers',
+  readers: 'readers',
+  biosHead: 'headings.authors',
+  bios: 'authors',
+  pressHead: 'headings.publisher',
+  publisherIntro: 'publisherIntro',
+  qr: 'qr',
+  qrCaption: 'qr.caption',
+  url: 'publisherUrl',
+  user: 'art.image',
+  texture: 'art.texture',
 };
 
 export const FIELD_LABEL: Record<string, string> = {
-  title: '書名',
+  pinyin: '拼音',
+  title: '主書名',
+  title1: '主書名第一行',
+  connector: '連接字',
+  title2: '主書名第二行',
   spineTitle: '書脊書名',
   subtitle: '副書名',
-  titleEn: '外文書名',
   authors: '作者',
-  publisher: '出版社',
-  abstract: '內容提要',
-  quote: '引言',
-  bios: '作者簡介',
-  isbn: '書號',
-  price: '定價',
+  role: '署名',
   volume: '冊次',
+  watermark: '書法水印',
+  logo: '出版社標誌',
+  publisher: '出版社中文名',
+  publisherEn: '出版社英文名',
+  quote: '引言',
+  absHead: '內容提要標題',
+  abstract: '內容提要',
+  keywords: '關鍵詞',
+  meta: '出版發行資訊',
+  booksLogo: '品牌標誌',
+  isbn: 'ISBN 與條碼',
+  price: '定價',
+  credits: '圖片來源',
+  introHead: '著作簡介標題',
+  intro: '著作簡介',
+  valuesHead: '研究價值標題',
+  values: '研究價值',
+  readersHead: '讀者對象標題',
+  readers: '讀者對象',
+  biosHead: '作者簡介標題',
+  bios: '作者簡介',
+  pressHead: '出版機構標題',
+  publisherIntro: '出版機構介紹',
+  qr: 'QR Code',
+  qrCaption: 'QR Code 說明',
+  url: '官方網站',
   series: '叢書名',
+  user: '書稿封面圖片',
+  texture: '底紋',
 };
 
-export const PANEL_LABEL: Record<string, string> = { front: '封面', back: '封底', spine: '書脊', frontFlap: '前勒口', backFlap: '後勒口' };
+export const PANEL_LABEL: Record<string, string> = { front: '封面', back: '封底', spine: '書脊', frontFlap: '前勒口', backFlap: '後勒口', art: '圖像' };
 
-/** 元素鍵的顯示名稱，例如「封面・書名」「封底・小標『內容提要』」。 */
+/** 元素鍵的顯示名稱，例如「封面・主書名」「圖像・main」「封面・裝飾字樣 table」。 */
 export function elemLabel(key: string): string {
   const [panel, ...rest] = key.split('.');
   const f = rest.join('.');
-  const name = f.startsWith('label:') ? `「${f.slice(6)}」` : FIELD_LABEL[f] ?? f;
+  const name = f.startsWith('deco:') ? `裝飾字樣 ${f.slice(5)}` : panel === 'art' ? FIELD_LABEL[f] ?? ARTWORK_LABEL[f] ?? f : FIELD_LABEL[f] ?? f;
   return `${PANEL_LABEL[panel!] ?? panel}・${name}`;
 }
+
+/** 母版圖像的通用名稱（art.<名稱>）。 */
+const ARTWORK_LABEL: Record<string, string> = {
+  main: '主圖',
+  back: '封底圖',
+  spine: '書脊圖',
+  flap: '勒口圖',
+  pano: '跨頁長圖',
+  spinePano: '書脊連圖',
+  illus: '母版插畫',
+};
+
+/** 是否為圖像元素。 */
+export const isArtKey = (key: string) => key.startsWith('art.');
