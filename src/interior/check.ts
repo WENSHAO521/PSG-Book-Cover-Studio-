@@ -2,7 +2,8 @@ import { parseChapter, figureTrackSpan, figureSpread, type Run } from './markdow
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout } from '../core/types';
-import { asymmetricGrid, modularGrid, usesMasterOpening, type PageSize } from './engine';
+import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
+import { checkTextFonts } from '../core/fonts';
 import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
 import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
@@ -19,6 +20,9 @@ export interface InteriorFinding {
   chapter?: string;
   /** 相關頁面（本冊第幾張，0 起） */
   page?: number;
+  /** 稿件裡的位置（字元位移與長度），點選後選取這段文字 */
+  offset?: number;
+  length?: number;
 }
 
 const FIG = /^\s*!\[[^\]]*\]\(\s*<?([^)\s>]+)>?(?:\s+["'][^"']*["'])?\s*\)\s*(\{[^}]*\})?\s*$/gm;
@@ -160,7 +164,14 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });
   }
 
-  if (result) {
+  if (result) out.push(...pageFindings(result));
+  if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
+  return out;
+}
+
+/** 只看排版結果的項目：溢出版心的頁、連續空白頁、排版提示。排版完成後另存一份摘要給品質檢查總覽。 */
+export function pageFindings(result: ComposedVolume): InteriorFinding[] {
+  const out: InteriorFinding[] = [];
     result.pages.forEach((p, i) => {
       if (p.overflow) out.push({ id: `overflow-${i}`, severity: 'error', title: `第 ${p.folio || `#${i + 1}`} 頁內容超出版心`, detail: p.kind==='title'?'扉頁文字超出版心，請調整書名、作者資訊、開本或版心。':p.kind==='opening'?'編章首頁內容超出可用範圍，請檢查標題、圖表、字號及版心。':p.kind==='index'||p.kind==='index-first'?'索引詞條超出版心，請精簡詞條、增加欄寬或改用單欄。':p.kind==='toc'||p.kind==='toc-first'?'目錄條目超出版心，請調整長標題、字號或開本。':'圖或表太大放不進一頁。縮小圖片寬度、拆開表格，或調整版心。', page: i, chapter: p.chapter });
     });
@@ -171,7 +182,46 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     });
     // 缺圖已在上面逐張列出
     for (const [i, w] of result.warnings.entries()) if (!w.includes('還沒上傳')) out.push({ id: `warn-${i}`, severity: 'warning', title: '排版提示', detail: w });
-  }
-  if (!out.some((f) => f.severity !== 'pass')) out.push({ id: 'ok', severity: 'pass', title: '內文檢查通過', detail: '沒有缺圖、低解析度圖片或溢出的頁面。' });
   return out;
+}
+
+/** 檢查缺字時略過的部分：公式（KaTeX 自帶字型）、行內程式碼與程式碼區塊、HTML 標籤。 */
+const GLYPH_SKIP = /\$\$[\s\S]*?\$\$|\$[^$\n]+\$|```[\s\S]*?```|`[^`\n]*`|<[^>\n]+>/g;
+
+/**
+ * 正文缺字：正文字族堆疊（含西文與日韓、阿拉伯等補充字族）都沒有字形的字。
+ * 這些字在畫面與 PDF 上會改用電腦裡的系統字型，換一台電腦可能變成方塊。
+ * 需要瀏覽器的字型清單（document.fonts），測試或伺服器環境傳空清單就不檢查。
+ */
+export function glyphFindings(chapters: Chapter[], layout: InteriorLayout, fonts: Iterable<FontFace>): InteriorFinding[] {
+  const faces = [...fonts];
+  if (!faces.length) return [];
+  const families = fontStack(layout.bodyFont, layout);
+  const out: InteriorFinding[] = [];
+  for (const c of chapters) {
+    const text = c.md.replace(GLYPH_SKIP, (m) => ' '.repeat(m.length));
+    const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
+    checkTextFonts(faces, families, 400, 'normal', text, report);
+    if (!report.uncovered.size) continue;
+    const chars = [...report.uncovered];
+    const first = Math.min(...chars.map((ch) => text.indexOf(ch)).filter((i) => i >= 0));
+    const title = chapterTitle(c.md) || '未命名章節';
+    out.push({
+      id: `glyph-${c.id}`,
+      severity: 'warning',
+      title: `「${title}」有 ${chars.length} 個字沒有對應字型`,
+      detail: `「${chars.slice(0, 12).join(' ')}${chars.length > 12 ? ' …' : ''}」不在本站提供的字型裡，畫面與 PDF 會改用電腦的系統字型，字形與粗細會和前後文不同，換電腦可能顯示成方塊。可改用通行字形，或以圖片排入。點標題跳到第一處。`,
+      chapter: c.id,
+      ...(Number.isFinite(first) ? { offset: first, length: [...chars].find((ch) => text.indexOf(ch) === first)?.length ?? 1 } : {}),
+    });
+  }
+  return out;
+}
+
+/** 把缺字項目併入檢查結果；有缺字時拿掉「內文檢查通過」。 */
+export function withGlyphs(findings: InteriorFinding[], glyphs: InteriorFinding[]): InteriorFinding[] {
+  if (!glyphs.length) return findings;
+  const rest = findings.filter((f) => f.id !== 'ok');
+  const errors = rest.filter((f) => f.severity === 'error');
+  return [...errors, ...glyphs, ...rest.filter((f) => f.severity !== 'error')];
 }

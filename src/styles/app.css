@@ -806,6 +806,8 @@ select.input { appearance: auto; }
 .deliver-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .deliver-table th, .deliver-table td { padding: var(--space-xs) var(--space-sm) var(--space-xs) 0; border-bottom: 1px solid var(--color-rule); text-align: left; white-space: nowrap; }
 .deliver-table thead th { font-size: var(--text-xs); color: var(--color-muted); font-weight: 500; border-bottom: var(--rule-bar) solid var(--color-ink); }
+.deliver-sync { display: inline-flex; align-items: center; gap: var(--space-xs); margin-left: var(--space-sm); }
+.deliver-sync .q-warn-text { color: var(--color-error); font-size: var(--text-xs); }
 .deliver-table .muted { color: var(--color-muted); }
 .deliver-backup { padding-top: var(--space-md); border-top: var(--rule-bar) solid var(--color-ink); }
 

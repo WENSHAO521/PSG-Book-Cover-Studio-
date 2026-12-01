@@ -7,6 +7,7 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
+import { writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
@@ -25,10 +26,10 @@ import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
-import { checkInterior } from '../interior/check';
+import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
-import { saveTypesetPages } from '../core/storage';
+import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -65,6 +66,15 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   useEffect(() => {
     if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
   }, [project.id, volumeId, typesetPages]);
+  // 分頁檢查的摘要存起來，品質檢查總覽與出版交付不必重排也能顯示上次的結果
+  const pageCheck = useMemo(() => {
+    if (!ts.fresh || !ts.result) return null;
+    const f = pageFindings(ts.result);
+    return { pages: ts.result.pages.length, errors: f.filter((x) => x.severity === 'error').length, warnings: f.filter((x) => x.severity === 'warning').length };
+  }, [ts.fresh, ts.result]);
+  useEffect(() => {
+    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, pageCheck);
+  }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
@@ -139,7 +149,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         void droppedFiles(e.dataTransfer).then(runImport);
       }}
     >
-      <InteriorTopBar project={project} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
+      <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
         <PanelResizer />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
@@ -173,10 +183,27 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   );
 }
 
-function InteriorTopBar({ project, title, ts, onPrint }: { project: Project; title: string; ts: Typeset; onPrint: () => void }) {
+/** 排出的頁數與開本記錄不同時，在頂列提醒並可一鍵寫入（書脊與版權頁印張都依開本頁數計算）。 */
+function PageSyncChip({ project, volume, ts }: { project: Project; volume: number; ts: Typeset }) {
+  const edit = useEditor((s) => s.edit);
+  const total = ts.fresh ? ts.result?.pages.length ?? 0 : 0;
+  const recorded = project.volumes[volume]?.spec.pages ?? 0;
+  if (!total) return null;
+  const even = total + (total % 2);
+  if (even === recorded) return null;
+  return (
+    <button type="button" className="check-chip is-warn" title="書脊寬度與版權頁印張依開本頁數計算"
+      onClick={() => writeVolumePages(edit, volume, even)}>
+      開本記 <span className="num">{recorded || 0}</span> 頁 · 寫入 <span className="num">{even}</span> 頁
+    </button>
+  );
+}
+
+function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Project; volume: number; title: string; ts: Typeset; onPrint: () => void }) {
   const pages = ts.result?.pages.length ?? 0;
   return (
     <ProjectHeader project={project} title={title}>
+      <PageSyncChip project={project} volume={volume} ts={ts} />
       <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
         {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
       </span>
@@ -479,7 +506,10 @@ let caretRequest: { chapter: string; offset: number; length: number } | null = n
 function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
   const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
   const findings = useMemo(
-    () => checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
+    () => withGlyphs(
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null }),
+      glyphFindings(chapters, interior.layout, typeof document !== 'undefined' && document.fonts ? document.fonts : []),
+    ),
     [chapters, interior.chapters, interior.images, interior.layout, ts.size, ts.fresh, ts.result],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
@@ -495,7 +525,7 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
             <li key={f.id} className={`check check-${f.severity}`}>
               <span className="check-badge">{f.severity === 'error' ? '需修正' : f.severity === 'warning' ? '提醒' : '通過'}</span>
               <div className="check-body">
-                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
+                {f.chapter ? <button type="button" className="check-title link-btn" onClick={() => onOpen(f.chapter!, f.offset, f.length)}>{f.title}</button> : <p className="check-title">{f.title}</p>}
                 <p className="check-detail">{f.detail}</p>
               </div>
             </li>
@@ -999,15 +1029,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const written = multi && project.volumes.every((v, i) => (!ts.totals[i] || v.spec.pages === ts.totals[i]!.pages + (ts.totals[i]!.pages % 2)) && v.wordCount === thousandWords(perVolume[i] ?? 0, script));
   const setFront = <K extends keyof typeof f>(k: K, v: (typeof f)[K]) => editInterior(`front.${k}`, (it) => { it.front[k] = v; });
 
-  const writePages = () =>
-    edit(`volumes.${volume}.spec.pages`, (p) => {
-      const s = p.volumes[volume]!.spec;
-      s.pages = even;
-      if (s.autoSpine) {
-        const v = autoSpineValue(s);
-        if (v !== null) s.spine = v;
-      }
-    });
+  const writePages = () => writeVolumePages(edit, volume, even);
   const exportMd = () => {
     const md = volumeChapters(interior, volume).map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
     download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
