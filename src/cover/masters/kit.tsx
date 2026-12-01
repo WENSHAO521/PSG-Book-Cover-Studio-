@@ -305,8 +305,8 @@ export function Txt({ x, y, w, h, size = 8, font = 'serif', weight = 400, color,
 /* ---------------- 條碼、標誌 ---------------- */
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-export function Barcode({ x, y, t, scale = 0.8, price = true }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean }) {
-  const mods = ean13Modules(t.isbn);
+function OneCode({ x, y, isbn, isbnLabel, tag, price, scale }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; price: string[]; scale: number }) {
+  const mods = ean13Modules(isbn);
   if (!mods) return null;
   const m = 0.33 * scale;
   const w = mods.length * m;
@@ -324,13 +324,34 @@ export function Barcode({ x, y, t, scale = 0.8, price = true }: { x: number; y: 
   }
   return (
     <B x={x} y={y} w={w} className="cm-barcode">
-      <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>ISBN {t.isbnLabel}</div>
+      <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>{tag ? `${tag} ` : ''}ISBN {isbnLabel}</div>
       <svg width={w + 'mm'} height={bar + 1.65 * scale + 'mm'} viewBox={`0 0 ${w} ${bar + 1.65 * scale}`} fill="#000">
         {rects}
       </svg>
-      <div className="cm-hr" style={{ fontSize: 8 * scale + 'pt' }}>{humanReadable(t.isbn)}</div>
-      {price && <div className="cm-price" style={{ fontSize: 8 * scale + 'pt' }}>{t.price}</div>}
+      <div className="cm-hr" style={{ fontSize: 8 * scale + 'pt' }}>{humanReadable(isbn)}</div>
+      {price.map((p, i) => <div key={i} className="cm-price" style={{ fontSize: 8 * scale + 'pt' }}>{p}</div>)}
     </B>
+  );
+}
+
+/**
+ * 封底條碼與定價。書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；
+ * 兩個條碼時第二個排在旁邊（grow 為 left 時往左長，用於右下角的條碼）。
+ */
+export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left' }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right' }) {
+  const codes = t.codes ?? [{ isbn: t.isbn, isbnLabel: t.isbnLabel }];
+  const prices = price ? (t.prices ?? (t.price ? [t.price] : [])) : [];
+  const step = 113 * 0.33 * scale + 4;
+  // 定價印在最靠版心外側（原位置）的條碼下方
+  return (
+    <>
+      {codes.map((c, i) => {
+        const k = codes.length - 1 - i;
+        const cx = grow === 'left' ? x - k * step : x + i * step;
+        const last = grow === 'left' ? i === codes.length - 1 : i === 0;
+        return <OneCode key={i} x={cx} y={y} {...c} price={last ? prices : []} scale={scale} />;
+      })}
+    </>
   );
 }
 
@@ -376,7 +397,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
           <p key={i}>{p}</p>
         ))}
       </B>
-      {code && <Barcode x={codeX} y={H - 46} t={c.t} />}
+      {code && <Barcode x={code === 'bc' && (c.t.codes?.length ?? 1) > 1 ? codeX + (codeW + 4) / 2 : codeX} y={H - 46} t={c.t} grow={code === 'bl' ? 'right' : 'left'} />}
       {logo && code !== 'bl' && (
         <>
           <Logo x={20} y={H - 30} s={7} color={color} />
@@ -418,7 +439,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
         {c.t.spineTitle || c.t.title}
       </Fit>
       {authors && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={(c.vols > 1 ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
+        <Fit x={2} y={bottom + 6} w={S - 4} h={(hasVolMark(c) ? volY : H - 24) - bottom - 10} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1}>
           {names}
         </Fit>
       )}
@@ -431,8 +452,11 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
 const PT_MM = 25.4 / 72;
 
 /** 多冊時書脊上的冊次，所有冊位置固定。 */
+/** 書脊要不要印冊次：多冊，或單冊書稿另填了分冊名稱（例如單獨出版的「上册」）。 */
+export const hasVolMark = (c: Ctx) => c.vols > 1 || (!!c.book && !!c.t.volLabel);
+
 export function VolMark({ c, y, color, font = 'serif' }: { c: Ctx; y: number; color?: string; font?: FontKey }) {
-  if (c.vols < 2) return null;
+  if (!hasVolMark(c)) return null;
   return (
     <Txt x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', height: '14mm' }}>
       {c.t.volLabel || (VOL_LABELS[c.vol] ?? String(c.vol + 1))}

@@ -20,6 +20,12 @@ export interface CoverText {
   /** 帶連字號的書號，印在條碼上方 */
   isbnLabel: string;
   price: string;
+  /**
+   * 封底實際要印的條碼與定價（多卷本可印本冊、全套或兩者，依書稿的全套設定）；
+   * 省略時印 isbn 與 price（樣張庫）。
+   */
+  codes?: { isbn: string; isbnLabel: string; tag?: string }[];
+  prices?: string[];
   /** 冊次名稱（書稿分冊名，例如「上册」）；省略時用「卷一」等預設 */
   volLabel?: string;
   /** 年代時間軸等可選欄位 */

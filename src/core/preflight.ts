@@ -6,6 +6,9 @@ import { checkInk, checkOverlap, checkSafety, type SafetyIssue } from '../cover/
 import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project';
 import type { FinishTarget, OutputMode, Project, Spec } from './types';
 import { FINISH_TARGETS, finishTargets } from '../template/finishes';
+import { isEngineTemplate } from '../template/coverTemplates';
+import { masterForTemplate } from '../template/masters';
+import { ARTWORKS } from '../cover/masters/artworks';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -294,6 +297,8 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
     else if (ppi < 300) out.push({ id, severity: 'warning', title: `${label}解析度偏低（約 ${ppi} ppi）`, detail: '印刷建議 300 ppi 以上，近看可能略顯模糊。', field });
     else out.push({ id, severity: 'pass', title: `${label}解析度足夠（約 ${ppi} ppi）`, detail: '以成品尺寸加出血計算。', field });
   };
+  // 新母版不畫舊版的封面圖片與書脊連圖（留在書稿裡但不輸出），改檢查母版內建的館藏圖
+  if (isEngineTemplate(style.template)) return checkBuiltinArt(book);
   const img = style.art.image;
   if (img) {
     const h = spec.trimHeight + bleed * 2;
@@ -306,6 +311,30 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
     rate('img-spine', '書脊連圖', effectivePpi(sp.image.width, sp.image.height, Math.max(book.spineTotal, spec.spine), spec.trimHeight + bleed * 2), 'spineArt');
   }
   return out;
+}
+
+/**
+ * 新母版內建的館藏圖：以實際輸出的檔案（倉庫內的預覽檔）和放置尺寸計算有效解析度。
+ * 放置尺寸登記在樣張基準 170×240 mm，依開本等比換算。關閉圖像層時不檢查。
+ */
+function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
+  if (book.style.coverNoArt) return [];
+  const m = masterForTemplate(book.style.template);
+  if (!m) return [];
+  const sx = book.spec.trimWidth / 170;
+  const sy = book.spec.trimHeight / 240;
+  const uses = ARTWORKS.flatMap((a) => a.uses.filter((u) => u.master === m.id).map((u) => ({
+    title: a.title,
+    use: u.use,
+    ppi: Math.round(Math.min(a.preview.width / (u.placedMm[0] * sx), a.preview.height / (u.placedMm[1] * sy)) * 25.4),
+  })));
+  if (!uses.length) return [];
+  const worst = uses.reduce((a, b) => (b.ppi < a.ppi ? b : a));
+  const where = `${worst.use}（${worst.title}）`;
+  const tail = '這張圖是母版內建的大都會博物館公有領域作品，尚未逐張人工審閱；正式印刷前請換用博物館原圖並核對，或在專業編輯關閉圖像層。';
+  if (worst.ppi < 150) return [{ id: 'img-builtin', severity: 'error', title: `母版內建圖像解析度太低（約 ${worst.ppi} ppi）`, detail: `${where}印刷會明顯模糊。${tail}`, field: 'template' }];
+  if (worst.ppi < 300) return [{ id: 'img-builtin', severity: 'warning', title: `母版內建圖像解析度偏低（約 ${worst.ppi} ppi）`, detail: `${where}。${tail}`, field: 'template' }];
+  return [{ id: 'img-builtin', severity: 'warning', title: '母版內建圖像尚未人工審閱', detail: `解析度約 ${worst.ppi} ppi 以上。${tail}` , field: 'template' }];
 }
 
 /** 內文實際排出的頁數與開本記錄的頁數不同時，書脊與印張都會算錯。 */
