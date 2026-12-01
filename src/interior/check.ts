@@ -9,6 +9,7 @@ import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 import { overlayPPI } from './overlays';
+import { chapterStyleFrame, genericOpening } from './chapterStyle';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
 
@@ -159,6 +160,17 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     if(!img)out.push({id:'part-art-missing',severity:'warning',title:'編首插畫還沒選圖片',detail:'編首頁暫時保持純文字。'});
     else if(frame){const ppi=artPPI(img,frame,partArt.fit);if(ppi<300)out.push({id:'part-art-ppi',severity:ppi<150?'error':'warning',title:`編首插畫 ${img.name} 約 ${ppi} ppi`,detail:'印刷建議 300 ppi 以上。'});}
   }
+  // 通用章首樣式的圖片
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  if (cs?.imageId) {
+    const img = images.find((i) => i.id === cs.imageId);
+    const frame = chapterStyleFrame(cs, size);
+    if (!img) out.push({ id: 'cs-missing', severity: 'warning', title: '章首樣式的圖片已刪除', detail: '版式設定的「章首樣式」選的圖在圖片庫裡找不到，章首頁先只排章名。' });
+    else if (frame) {
+      const ppi = artPPI(img, frame, cs.fit);
+      if (ppi < 300) out.push({ id: 'cs-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換大一點的圖或把圖片框調小。` });
+    }
+  }
   // 頁面圖片：依頁寬百分比算出印刷寬度
   for (const o of overlays) {
     if (o.hidden) continue;
@@ -172,6 +184,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   if (partArt?.mode === 'custom' && partArt.imageId) used.add(partArt.imageId);
   for (const o of overlays) used.add(o.imageId);
+  if (layout.chapterStyle?.imageId) used.add(layout.chapterStyle.imageId);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });

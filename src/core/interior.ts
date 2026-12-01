@@ -1,6 +1,6 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -241,6 +241,8 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
+  const cs = parseChapterStyle(l.chapterStyle);
+  if (cs) out.chapterStyle = cs;
   for (const key of ['art','partArt'] as const) {
     const a = l[key];
     if (!isObj(a)) continue;
@@ -255,6 +257,40 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
     };
   }
   return out;
+}
+
+export const CHAPTER_STYLE_KINDS = ['center', 'left', 'number', 'band', 'image-top', 'image-bottom', 'image-side', 'background'] as const;
+
+/** 各構圖的預設值；圖片構圖預設獨佔一頁。 */
+export function chapterStyleDefaults(kind: ChapterStyle['kind']): ChapterStyle {
+  const base = { kind, dedicated: false, align: 'left' as const, top: 28, rule: true, imageSize: 40, opacity: 100, fit: 'cover' as const };
+  switch (kind) {
+    case 'center': return { ...base, align: 'center', top: 30 };
+    case 'left': return base;
+    case 'number': return { ...base, top: 24, rule: false };
+    case 'band': return { ...base, dedicated: true, top: 34, imageSize: 14 };
+    case 'image-top': return { ...base, top: 50, imageSize: 42 };
+    case 'image-bottom': return { ...base, dedicated: true, top: 22, imageSize: 45 };
+    case 'image-side': return { ...base, dedicated: true, top: 36, imageSize: 38 };
+    case 'background': return { ...base, dedicated: true, align: 'center', top: 38, opacity: 35, rule: false };
+  }
+}
+
+export function parseChapterStyle(raw: unknown): ChapterStyle | undefined {
+  if (!isObj(raw) || !CHAPTER_STYLE_KINDS.includes(raw.kind as never)) return undefined;
+  const d = chapterStyleDefaults(raw.kind as ChapterStyle['kind']);
+  return {
+    kind: d.kind,
+    dedicated: typeof raw.dedicated === 'boolean' ? raw.dedicated : d.dedicated,
+    align: pick(raw.align, ['left', 'center', 'right'] as const, d.align),
+    top: num(raw.top, d.top, 5, 85),
+    rule: typeof raw.rule === 'boolean' ? raw.rule : d.rule,
+    ...(typeof raw.imageId === 'string' && raw.imageId ? { imageId: raw.imageId } : {}),
+    imageSize: num(raw.imageSize, d.imageSize, 5, 100),
+    opacity: num(raw.opacity, d.opacity, 5, 100),
+    fit: pick(raw.fit, ['cover', 'contain'] as const, d.fit),
+    ...(typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? { color: raw.color } : {}),
+  };
 }
 
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {

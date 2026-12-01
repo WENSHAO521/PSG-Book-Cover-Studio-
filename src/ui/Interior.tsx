@@ -42,7 +42,9 @@ import { Fold } from './Fold';
 import { TemplatePicker } from './StyleCenter';
 import { chapterRole } from '../core/structure';
 import { MissingImages, StructureTree } from './manuscript/Structure';
+import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
+import { ChapterStyleSettings } from './ChapterStyleSettings';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -780,7 +782,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
                   <p className="img-meta num">
-                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {n ? `引用 ${n} 次` : ''}{interior.overlays?.some((o) => o.imageId === img.id) ? `${n ? ' · ' : ''}頁面圖片` : n ? '' : '未使用'}
+                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : ''].filter(Boolean).join(' · ') || '未使用'}
                   </p>
                   <div className="img-actions">
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
@@ -968,9 +970,10 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction }; })}
+          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}) }; })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
       </fieldset>
+      <ChapterStyleSettings interior={interior} size={size} edit={editInterior} />
       <OpeningSettings interior={interior} size={size} />
       <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} edit={editInterior} />
       <fieldset className="group">
@@ -1021,7 +1024,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
         <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
-        {usesMasterOpening(l) && l.chapterOpening!=='inline' && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
+        {((usesMasterOpening(l) && l.chapterOpening!=='inline') || (l.chapterStyle && l.direction !== 'vertical' && chapterStyleDedicated(l.chapterStyle))) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>

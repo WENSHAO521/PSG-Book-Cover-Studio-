@@ -449,6 +449,8 @@ export interface InteriorLayout {
   chapterTitleSize?: number;
   /** 母版章首插畫：用預設、關閉，或換成圖片庫的圖；沒有這一項就用母版預設 */
   art?: OpeningArt;
+  /** 通用章首樣式：取代母版章首（任何母版都能用）；沒有這一項就用母版章首 */
+  chapterStyle?: ChapterStyle;
   /** 頁碼前後的符號，例如「— 12 —」；只加在頁面上，目錄與索引照樣只寫數字 */
   folioPrefix?: string;
   folioSuffix?: string;
@@ -490,6 +492,31 @@ export interface OpeningArt {
   y: number;
   /** 自訂圖片：cover 填滿插畫框（多出的裁掉）；contain 整張放進框裡 */
   fit: 'cover' | 'contain';
+}
+
+/** 通用章首樣式的構圖 */
+export type ChapterStyleKind = 'center' | 'left' | 'number' | 'band' | 'image-top' | 'image-bottom' | 'image-side' | 'background';
+
+/** 通用章首樣式：與母版無關，換母版時保留。位置與大小以成品頁面的百分比記錄。 */
+export interface ChapterStyle {
+  kind: ChapterStyleKind;
+  /** 章首頁獨佔一頁，正文從下一頁起排 */
+  dedicated: boolean;
+  /** 章名區塊對齊 */
+  align: 'left' | 'center' | 'right';
+  /** 章名區塊頂端距頁頂（頁高 %） */
+  top: number;
+  /** 章名下方的線 */
+  rule: boolean;
+  /** 章首圖片（圖片庫 ID）；有圖片框的構圖才用 */
+  imageId?: string;
+  /** 圖片框大小：上下構圖是頁高 %，側邊構圖與色帶是頁寬 % */
+  imageSize: number;
+  /** 不透明度 % */
+  opacity: number;
+  fit: 'cover' | 'contain';
+  /** 重點色（色帶、大號章號、線）；空白用母版重點色 */
+  color?: string;
 }
 
 export type QuoteStyle = 'auto' | 'corner' | 'curly' | 'keep';
