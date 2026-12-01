@@ -361,6 +361,18 @@ export interface Chapter {
   md: string;
   /** 結構：編或章。不填時依標題自動判定（src/core/structure.ts）；判定不了的在稿件管理標為待確認 */
   role?: 'part' | 'chapter';
+  /** 本章的例外設定：不填就沿用全書版式 */
+  opts?: ChapterOptions;
+}
+
+/** 單章例外設定（例如附錄改雙欄、某章不印書眉）。 */
+export interface ChapterOptions {
+  /** 欄數；只用在橫排、沒有特殊網格的母版 */
+  columns?: 1 | 2;
+  /** 不印書眉 */
+  noHead?: boolean;
+  /** 從奇數頁開始：true 一定、false 接續前頁；不填沿用全書 */
+  recto?: boolean;
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */

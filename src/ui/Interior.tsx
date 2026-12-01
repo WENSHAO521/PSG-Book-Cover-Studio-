@@ -658,6 +658,7 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           </label>
         )}
       </div>
+      <ChapterOverrides interior={interior} chapter={chapter} />
       <div className="ce-tools" role="toolbar" aria-label="插入">
         {SNIPPETS.map((s) => (
           <button key={s.label} type="button" className="chip" title={s.title}
@@ -686,6 +687,50 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
         onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
+  );
+}
+
+/** 本章例外設定：欄數、書眉、起排頁；不設就沿用全書版式。 */
+function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: Chapter }) {
+  const editInterior = useEditInterior();
+  const o = chapter.opts ?? {};
+  const set = (fn: (opts: NonNullable<Chapter['opts']>) => void) => editInterior(`opts.${chapter.id}`, (it) => {
+    const c = it.chapters.find((x) => x.id === chapter.id);
+    if (!c) return;
+    const next = { ...(c.opts ?? {}) };
+    fn(next);
+    if (Object.keys(next).length) c.opts = next;
+    else delete c.opts;
+  });
+  const count = Object.keys(o).length;
+  const l = interior.layout;
+  return (
+    <details className="ce-overrides">
+      <summary>本章例外設定{count ? `（${count} 項）` : ''}</summary>
+      <div className="ce-overrides-grid">
+        <label>欄數
+          <select className="input" value={o.columns ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.columns = Number(e.target.value) as 1 | 2; else delete x.columns; })}>
+            <option value="">沿用全書（{l.columns === 2 ? '雙欄' : '單欄'}）</option>
+            <option value="1">單欄</option>
+            <option value="2">雙欄</option>
+          </select>
+        </label>
+        <label>書眉
+          <select className="input" value={o.noHead ? 'none' : ''} onChange={(e) => set((x) => { if (e.target.value) x.noHead = true; else delete x.noHead; })}>
+            <option value="">沿用全書</option>
+            <option value="none">本章不印書眉</option>
+          </select>
+        </label>
+        <label>起排
+          <select className="input" value={o.recto === undefined ? '' : o.recto ? 'recto' : 'flow'} onChange={(e) => set((x) => { if (e.target.value) x.recto = e.target.value === 'recto'; else delete x.recto; })}>
+            <option value="">沿用全書（{l.chapterRecto ? '奇數頁' : '接續前頁'}）</option>
+            <option value="recto">從奇數頁開始</option>
+            <option value="flow">接續前頁</option>
+          </select>
+        </label>
+      </div>
+      <p className="note">只影響這一章。欄數例外不適用於直排書與使用特殊網格的母版，排版提示會說明。</p>
+    </details>
   );
 }
 

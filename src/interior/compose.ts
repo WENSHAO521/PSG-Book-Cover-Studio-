@@ -161,6 +161,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const fronts = chapters.filter((c) => c.kind === 'front');
   const mains = chapters.filter((c) => c.kind !== 'front');
   const warnings = chapters.flatMap((c) => layouts.get(c.id)?.warnings ?? []);
+  const optsOf = new Map(interior.chapters.map((c) => [c.id, c.opts]));
 
   const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = []) => {
     const pages: (PageData & { title?: string })[] = [];
@@ -186,7 +187,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
-      if (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto) toRecto();
+      const own = optsOf.get(c.id)?.recto;
+      if (own ?? (c.part ? (layout.partRecto ?? layout.chapterRecto) : layout.chapterRecto)) toRecto();
       chapterStart[c.id] = pages.length;
       const mapping: number[] = [];
       const leaves=layouts.get(c.id)?.pages??[];
@@ -338,7 +340,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         const hs = sectionsOf(p.chapter!).filter((h) => (r.chapterPages[p.chapter!]?.[h.page] ?? start + h.page) <= idx);
         return hs.length ? hs[hs.length - 1]!.text : own;
       };
-      head = src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
+      head = (inChapter && optsOf.get(p.chapter!)?.noHead) || src === 'none' ? '' : src === 'book' ? bookTitle : src === 'volume' ? volName : src === 'custom' ? layout.headCustom?.trim() || bookTitle : src === 'part' ? (inChapter && part) || own : src === 'section' ? section() : own;
     }
     const titleOverflow = p.kind==='title' && !!p.html && measurer.specialOverflow(p.html,'title',recto);
     if(titleOverflow)warnings.push(en?'Title leaf exceeds the text area; shorten metadata or adjust the trim.':'扉頁文字超出版心，請縮短文字或調整開本與版心。');

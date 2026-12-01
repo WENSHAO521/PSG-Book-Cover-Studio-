@@ -80,6 +80,20 @@ export interface PageSize {
 
 /** Horizontal outer note rail, respecting manually selected columns/endnotes.
  * The geometry kernel rejects narrow trims; a warning accompanies the footnote fallback. */
+/**
+ * 章節實際使用的版式：套用單章欄數例外。只有橫排、改欄數後也不會啟用特殊網格（旁註、側欄、不等寬、十二欄）的母版才允許，
+ * 否則預覽樣式與量測會不一致；不允許時回傳全書版式與原因。
+ */
+export function chapterLayout(layout: InteriorLayout, size: PageSize, opts: { columns?: 1 | 2 } | undefined): { layout: InteriorLayout; refused?: string } {
+  const cols = opts?.columns;
+  if (!cols || cols === layout.columns) return { layout };
+  if (isVertical(layout)) return { layout, refused: '直排書不支援單章改欄數' };
+  const next = { ...layout, columns: cols };
+  const special = (l: InteriorLayout) => !!(marginGrid(l, size) || caseGrid(l, size) || asymmetricGrid(l, size) || modularGrid(l, size));
+  if (special(layout) || special(next)) return { layout, refused: '這款母版的欄位是特殊網格，不支援單章改欄數' };
+  return { layout: next };
+}
+
 export function marginGrid(layout: InteriorLayout, size: PageSize) {
   const spec = SPECS[layout.template];
   if (isVertical(layout) || layout.columns !== 1 || layout.noteNumbering === 'endnote' || spec?.cols !== 'side') return undefined;

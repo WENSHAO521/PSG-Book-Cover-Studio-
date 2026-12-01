@@ -1,6 +1,6 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -337,6 +337,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
+    ...chapterOpts(c.opts),
   }));
   const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
     typeof i.src === 'string' && IMAGE_URL.test(i.src)
@@ -440,4 +441,16 @@ export function remapChapterVolumes(p: Project, before: string[]): void {
     for (let k = c.volume - 1; j < 0 && k >= 0; k--) j = after.indexOf(before[k] ?? '');
     c.volume = Math.max(0, Math.min(j, after.length - 1));
   }
+}
+
+/** 讀回單章例外設定：只留認得的欄位，全部沒填就不加 opts。 */
+function chapterOpts(raw: unknown): { opts?: ChapterOptions } {
+  if (!raw || typeof raw !== 'object') return {};
+  const o = raw as Record<string, unknown>;
+  const opts: ChapterOptions = {
+    ...(o.columns === 1 || o.columns === 2 ? { columns: o.columns } : {}),
+    ...(o.noHead === true ? { noHead: true } : {}),
+    ...(typeof o.recto === 'boolean' ? { recto: o.recto } : {}),
+  };
+  return Object.keys(opts).length ? { opts } : {};
 }
