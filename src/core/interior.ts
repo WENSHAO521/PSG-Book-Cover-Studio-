@@ -1,6 +1,6 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, Project, VolumePaging } from './types';
+import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -241,6 +241,8 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
+  const cs = parseChapterStyle(l.chapterStyle);
+  if (cs) out.chapterStyle = cs;
   for (const key of ['art','partArt'] as const) {
     const a = l[key];
     if (!isObj(a)) continue;
@@ -255,6 +257,42 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
     };
   }
   return out;
+}
+
+export const CHAPTER_STYLE_KINDS = ['center', 'left', 'number', 'band', 'image-top', 'image-bottom', 'image-side', 'background'] as const;
+
+/** 各構圖的預設值；圖片構圖預設獨佔一頁。 */
+export function chapterStyleDefaults(kind: ChapterStyle['kind']): ChapterStyle {
+  const base = { kind, dedicated: false, align: 'left' as const, top: 28, rule: true, imageSize: 40, opacity: 100, fit: 'cover' as const };
+  switch (kind) {
+    case 'center': return { ...base, align: 'center', top: 30 };
+    case 'left': return base;
+    case 'number': return { ...base, top: 24, rule: false };
+    case 'band': return { ...base, dedicated: true, top: 34, imageSize: 14 };
+    case 'image-top': return { ...base, top: 50, imageSize: 42 };
+    case 'image-bottom': return { ...base, dedicated: true, top: 22, imageSize: 45 };
+    case 'image-side': return { ...base, dedicated: true, top: 36, imageSize: 38 };
+    case 'background': return { ...base, dedicated: true, align: 'center', top: 38, opacity: 35, rule: false };
+  }
+}
+
+export function parseChapterStyle(raw: unknown): ChapterStyle | undefined {
+  if (!isObj(raw) || !CHAPTER_STYLE_KINDS.includes(raw.kind as never)) return undefined;
+  const d = chapterStyleDefaults(raw.kind as ChapterStyle['kind']);
+  return {
+    kind: d.kind,
+    dedicated: typeof raw.dedicated === 'boolean' ? raw.dedicated : d.dedicated,
+    align: pick(raw.align, ['left', 'center', 'right'] as const, d.align),
+    top: num(raw.top, d.top, 5, 85),
+    rule: typeof raw.rule === 'boolean' ? raw.rule : d.rule,
+    ...(typeof raw.imageId === 'string' && raw.imageId ? { imageId: raw.imageId } : {}),
+    imageSize: num(raw.imageSize, d.imageSize, 5, 100),
+    opacity: num(raw.opacity, d.opacity, 5, 100),
+    fit: pick(raw.fit, ['cover', 'contain'] as const, d.fit),
+    ...(typeof raw.color === 'string' && /^#[0-9a-f]{6}$/i.test(raw.color) ? { color: raw.color } : {}),
+    ...(raw.parts === true ? { parts: true } : {}),
+    ...(raw.matter === true ? { matter: true } : {}),
+  };
 }
 
 export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: number): Interior | undefined {
@@ -337,6 +375,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
+    ...chapterOpts(c.opts),
   }));
   const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
     typeof i.src === 'string' && IMAGE_URL.test(i.src)
@@ -362,7 +401,32 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     terms: str(x.terms).slice(0, 200000),
   };
   const bib = parseBib(raw.bib, layout.script);
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}) };
+  const overlays = parseOverlays(raw.overlays);
+  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}) };
+}
+
+/** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */
+export function parseOverlays(raw: unknown): PageOverlay[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter(isObj).slice(0, 200).flatMap((o): PageOverlay[] => {
+    if (typeof o.imageId !== 'string' || !o.imageId) return [];
+    return [{
+      id: str(o.id) || uid(),
+      imageId: o.imageId,
+      scope: pick(o.scope, ['all', 'body', 'opening', 'part', 'front', 'title', 'toc', 'front-opening', 'back-opening', 'index', 'chapter', 'pages'] as const, 'opening'),
+      ...(typeof o.chapter === 'string' && o.chapter ? { chapter: o.chapter } : {}),
+      ...(o.chapterPages === 'all' || o.chapterPages === 'opening' ? { chapterPages: o.chapterPages } : {}),
+      ...(typeof o.pages === 'string' ? { pages: o.pages.slice(0, 500) } : {}),
+      side: pick(o.side, ['both', 'recto', 'verso'] as const, 'both'),
+      x: num(o.x, 50, -50, 150),
+      y: num(o.y, 50, -50, 150),
+      width: num(o.width, 40, 5, 400),
+      opacity: num(o.opacity, 100, 5, 100),
+      layer: pick(o.layer, ['below', 'above'] as const, 'below'),
+      mirror: o.mirror !== false,
+      ...(o.hidden === true ? { hidden: true } : {}),
+    }];
+  });
 }
 
 function parseBib(raw: unknown, script: ChineseScript): BibSettings | undefined {
@@ -440,4 +504,16 @@ export function remapChapterVolumes(p: Project, before: string[]): void {
     for (let k = c.volume - 1; j < 0 && k >= 0; k--) j = after.indexOf(before[k] ?? '');
     c.volume = Math.max(0, Math.min(j, after.length - 1));
   }
+}
+
+/** 讀回單章例外設定：只留認得的欄位，全部沒填就不加 opts。 */
+function chapterOpts(raw: unknown): { opts?: ChapterOptions } {
+  if (!raw || typeof raw !== 'object') return {};
+  const o = raw as Record<string, unknown>;
+  const opts: ChapterOptions = {
+    ...(o.columns === 1 || o.columns === 2 ? { columns: o.columns } : {}),
+    ...(o.noHead === true ? { noHead: true } : {}),
+    ...(typeof o.recto === 'boolean' ? { recto: o.recto } : {}),
+  };
+  return Object.keys(opts).length ? { opts } : {};
 }

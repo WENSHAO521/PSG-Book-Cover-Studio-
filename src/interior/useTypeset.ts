@@ -11,7 +11,7 @@ import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
-import { collectAnchors, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
+import { chapterLayout, collectAnchors, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -217,6 +217,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
       let lastProgress = performance.now();
       let lastYield = lastProgress;
       const laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string, ChapterLayout> }[] = [];
+      // 單章改欄數時另用一個量測器（依版式與開本）
+      const extra = new Map<string, Measurer>();
       try {
         // 第一步：各冊逐章排版（有快取）
         for (let v = first; v <= last; v++) {
@@ -243,16 +245,26 @@ export function useTypeset(project: Project, volume: number): Typeset {
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
             const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : [])]);
-            let l = cache.get(key);
+            const own = chapterLayout(layout, vsize, ch.opts);
+            if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
+            const cl = own.layout;
+            const ckey = cl === layout ? key : JSON.stringify([key, cl.columns]);
+            let cm = m;
+            if (cl !== layout) {
+              const mk = JSON.stringify([cl.columns, vsize]);
+              cm = extra.get(mk) ?? new Measurer(cl, vsize);
+              extra.set(mk, cm);
+            }
+            let l = cache.get(ckey);
             if (!l) {
               await loadFonts(layout, pc.text);
               if (md.includes('$')) await loadMathFonts();
               if (!alive) return;
               // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
-              const out = await paginateChapterAsync(pc, m, layout, interior.images, () => alive);
+              const out = await paginateChapterAsync(pc, cm, cl, interior.images, () => alive);
               if (!out || !alive) return;
               l = out;
-              remember(key, l);
+              remember(ckey, l);
               // 讓出主執行緒，打字不卡
               await new Promise((r) => setTimeout(r, 0));
               if (!alive) return;
@@ -282,6 +294,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
         }
       } finally {
         for (const l of laid) l.m.destroy();
+        for (const x of extra.values()) x.destroy();
       }
     };
     return () => {

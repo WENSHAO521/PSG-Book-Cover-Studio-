@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { checkContent, checkLayout, SEVERITY_ORDER, summarizeFindings } from '../core/preflight';
 import type { Finding } from '../core/preflight';
-import { loadTypesetPages } from '../core/storage';
+import { loadTypesetChecks, loadTypesetPages, type TypesetCheck } from '../core/storage';
 import type { OutputMode, Project } from '../core/types';
 
 /** 排版檢查要量測整個畫布，打字時等停手一下再跑，不在每個按鍵上執行。 */
@@ -66,4 +66,17 @@ export function useTypesetPages(projectId: string) {
     return () => { alive = false; };
   }, [projectId]);
   return pages;
+}
+
+const NO_CHECKS: Record<string, TypesetCheck> = {};
+
+/** 正文上次排版時的分頁檢查摘要（依分冊 ID）；品質檢查總覽與出版交付讀一次。 */
+export function useTypesetChecks(projectId: string) {
+  const [checks, setChecks] = useState(NO_CHECKS);
+  useEffect(() => {
+    let alive = true;
+    void loadTypesetChecks(projectId).then((v) => { if (alive) setChecks(v); });
+    return () => { alive = false; };
+  }, [projectId]);
+  return checks;
 }

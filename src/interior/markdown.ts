@@ -93,7 +93,7 @@ export type Block = (
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
-  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
@@ -449,6 +449,15 @@ export function figureSpread(attrs: string | undefined): boolean {
   return /(?:^|[\s{])spread\s*=\s*["']?true(?:["']|[\s}]|$)/i.test(attrs ?? '');
 }
 
+export type FigurePlace = 'page' | 'span';
+/** 圖片排法：{place=page}（單獨成頁）、{place=span}（跨欄）；中文也可寫 {單獨成頁}、{跨欄}。 */
+export function figurePlace(attrs: string | undefined): FigurePlace | undefined {
+  if (!attrs) return undefined;
+  if (/(?:^|[\s{])place\s*=\s*["']?page\b|單獨成頁|单独成页|獨立成頁|独立成页/i.test(attrs)) return 'page';
+  if (/(?:^|[\s{])place\s*=\s*["']?span\b|跨欄|跨栏/i.test(attrs)) return 'span';
+  return undefined;
+}
+
 export function figureTrackSpan(attrs: string | undefined): { start: number; count: number } | undefined {
   const match = attrs && /(?:^|[\s{])tracks\s*=\s*["']?(\d{1,3}):(\d{1,3})(?:["']|[\s}]|$)/i.exec(attrs);
   return match ? { start: Number(match[1]) - 1, count: Number(match[2]) } : undefined;
@@ -631,7 +640,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
         const tracks = figureTrackSpan(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), ...(figurePlace(fig[4]) ? { place: figurePlace(fig[4]) } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
