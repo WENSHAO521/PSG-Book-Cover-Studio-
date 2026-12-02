@@ -773,7 +773,15 @@ function MetaLines({ c }: { c: Ctx }) {
 export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const { W, H } = c.g;
   const t = c.t;
-  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, box, info = color, infoBox } = o;
+  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, info = color } = o;
+  // 內容提要字級向文衡靠攏（不小於 9 pt，放不下時段落流自動縮字）
+  const size = Math.max(o.size ?? 9, 9);
+  // 文字底板：母版圖像與紋樣不壓在內容提要與資訊區底下（同書脊的乾淨文字區）。
+  // 底板色預設為紙色；文字色與紙色同深淺時（例如淺字壓在深色色塊上）改用母版裡與文字對比的深／淺色。
+  const card = typeof o.box?.background === 'string' ? o.box.background : isDark(color) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(color)) ?? c.p.paper);
+  const box: CSSProperties = o.box ?? { background: card, padding: '1.5mm 2mm' };
+  const infoBox: CSSProperties | undefined = o.infoBox;
+  const footCard = isDark(info) !== isDark(card) ? card : isDark(info) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(info)) ?? c.p.paper);
   // 無勒口時圖片來源印在封底底部，資訊區讓出位置
   const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
   const scale = 0.8;
@@ -816,7 +824,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const ttop = y;
   return (
     <>
-      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 6} lh={1.75} font={font} color={color} align={align} inner={box}>
+      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 5.5} lh={1.75} font={font} color={color} align={align} inner={box}>
         {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
         {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
@@ -826,6 +834,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
         )}
         {t.keywords.length > 0 && <Para field="keywords" hide={o.textHide} className="cm-kw">{t.keywords.join('／')}</Para>}
       </Flow>
+      {!infoBox && <B x={fx - 3} y={Math.min(iTop, footTop) - 3} w={fw + 6} h={bottom - Math.min(iTop, footTop) + 5} style={{ background: footCard }} />}
       {infoBox && <B x={iX} y={iTop} w={iW} h={iH} style={infoBox} />}
       {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} hide={o.infoHide} />}
       {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} font={font} logo={logo === 'hide' ? 'hide' : true} />}

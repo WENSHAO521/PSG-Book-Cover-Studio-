@@ -319,7 +319,7 @@ export const jinshu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.4, head: false, align: 'center', textBottom: 26 + c.g.H * 0.46 - 6, foot: { x: 20, w: c.g.W - 40 }, info: c.p.ink, infoBox: { background: '#f3ead6' }, dark: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.4, head: false, align: 'center', box: {}, textBottom: 26 + c.g.H * 0.46 - 6, foot: { x: 20, w: c.g.W - 40 }, info: c.p.ink, infoBox: { background: '#f3ead6' }, dark: false }} />,
   spine: (c) => <StdSpine c={c} o={{ color: '#f3ead6', logoColor: '#f3ead6', red: false, volColor: '#f3ead6' }} />,
 };
 
