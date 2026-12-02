@@ -72,7 +72,7 @@ export const TYPE_FIELDS: { key: NumKey; label: string; group: string; min: numb
   { key: 'authorTracking', label: '作者字距', group: '副書名與作者', min: 0, max: 0.4, step: 0.01, unit: 'em' },
   { key: 'pinyinSize', label: '拼音字級', group: '副書名與作者', min: 5, max: 12, step: 0.5, unit: 'pt' },
   { key: 'pinyinTracking', label: '拼音字距', group: '副書名與作者', min: 0, max: 0.5, step: 0.01, unit: 'em' },
-  { key: 'top', label: '書名區起點（離上緣）', group: '封面間距', min: 20, max: 90, step: 1, unit: 'mm' },
+  { key: 'top', label: '書名區起點（離上緣）', group: '封面間距', min: 10, max: 200, step: 1, unit: 'mm' },
   { key: 'gapPinyin', label: '拼音 → 書名', group: '封面間距', min: 0, max: 20, step: 0.5, unit: 'mm' },
   { key: 'gapTitle', label: '書名 → 副書名', group: '封面間距', min: 0, max: 30, step: 0.5, unit: 'mm' },
   { key: 'gapSub', label: '副書名 → 作者', group: '封面間距', min: 0, max: 30, step: 0.5, unit: 'mm' },

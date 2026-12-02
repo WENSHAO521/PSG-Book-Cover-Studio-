@@ -552,7 +552,7 @@ export function titleLines(c: Ctx, n = 8, long = 4) {
   return len > n ? long : 2;
 }
 
-export function TitleText({ c, vol = true }: { c: Ctx; vol?: boolean }) {
+export function TitleText({ c, vol = true, accent2 }: { c: Ctx; vol?: boolean; accent2?: string }) {
   const lines = useContext(LinesCtx);
   const { title1, connector, title2, title } = c.t;
   const split = title1 || title2 || connector;
@@ -563,7 +563,7 @@ export function TitleText({ c, vol = true }: { c: Ctx; vol?: boolean }) {
           {title1 && <Span field="title1">{title1}</Span>}
           {title1 && (title2 || connector) && lines > 1 ? <br /> : null}
           {connector && <Span field="connector" className="cm-conn">{connector}</Span>}
-          {title2 && <Span field="title2">{title2}</Span>}
+          {title2 && <Span field="title2" style={accent2 ? { color: accent2 } : undefined}>{title2}</Span>}
         </>
       ) : title}
       {vol && hasVolMark(c) && <Span field="volume" extra className="cm-vol-line">{volText(c)}</Span>}
@@ -678,6 +678,9 @@ export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7,
   const elEn = useElem('publisherEn', !en);
   const zh = elemProps(elZh, { color });
   const enp = elemProps(elEn, { color });
+  // 專業編輯的字級百分比：只縮放該行，組合位置不變
+  const kz = (elZh?.e?.size ?? 100) / 100;
+  const ke = (elEn?.e?.size ?? 100) / 100;
   let lx: number, ly: number, ls: number, nx: number, ny: number;
   if (layout === 'col') {
     ls = Math.min(g.H * 1.3, 12);
@@ -700,13 +703,13 @@ export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7,
     <>
       {hasLogo && <Logo x={lx} y={ly} s={ls} color={color} red={red} hide={logo === 'hide'} />}
       {t.publisher && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(nx, ny, g.nw, g.zhH), display: 'flex', justifyContent: [...t.publisher.trim()].length > 1 ? 'space-between' : 'center', alignItems: 'flex-start', fontFamily: ff, fontSize: g.zhPt + 'pt', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', ...zh.style }}>
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(nx, ny, g.nw * kz, g.zhH * kz), display: 'flex', justifyContent: [...t.publisher.trim()].length > 1 ? 'space-between' : 'center', alignItems: 'flex-start', fontFamily: ff, fontSize: g.zhPt * kz + 'pt', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', ...zh.style }}>
           {[...t.publisher.trim()].map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
       {t.publisherEn && (elEn || showEn) && (
-        <div {...enp.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(nx, ny + g.zhH + g.gap, g.nw, eh), ...enp.style }}>
-          <svg width={g.nw + 'mm'} height={eh + 'mm'} viewBox={`0 0 ${g.nw} ${eh}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
+        <div {...enp.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(nx, ny + g.zhH + g.gap, g.nw * ke, eh * ke), ...enp.style }}>
+          <svg width={g.nw * ke + 'mm'} height={eh * ke + 'mm'} viewBox={`0 0 ${g.nw} ${eh}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
             <text x="0" y={eh * 0.78} textLength={g.nw} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: ff, fontSize: g.enPt * PT_MM + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
           </svg>
         </div>
@@ -1039,7 +1042,9 @@ function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH,
   const elEn = useElem('publisherEn', !enCol || !press);
   const zh = elemProps(elZh, { color });
   const en = elemProps(elEn, { color });
-  const pt = Math.min(zhPt, len / Math.max(1, zhChars.length) / PT_MM / 1.02);
+  const kz = (elZh?.e?.size ?? 100) / 100;
+  const ke = (elEn?.e?.size ?? 100) / 100;
+  const pt = Math.min(zhPt, len / Math.max(1, zhChars.length) / PT_MM / 1.02) * kz;
   const zx = enCol ? x0 + enW + 0.6 : x0;
   const ex = enCol ? x0 : x0 + (pubW - enW) / 2;
   const ey = enCol ? top : enTop;
@@ -1049,13 +1054,13 @@ function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH,
   return (
     <>
       {zhChars.length > 0 && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(zx, top, pubW, len), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: FONT.serif, fontSize: pt + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(zx, top, pubW * kz, len * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: FONT.serif, fontSize: pt + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
           {zhChars.map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
       {t.publisherEn && (enCol || elEn) && (
-        <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(ex, ey, enW, el), ...en.style }}>
-          <svg width={enW + 'mm'} height={el + 'mm'} viewBox={`0 0 ${enW} ${el}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
+        <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(ex, ey, enW * ke, el * ke), ...en.style }}>
+          <svg width={enW * ke + 'mm'} height={el * ke + 'mm'} viewBox={`0 0 ${enW} ${el}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
             <text transform={`translate(${enW / 2 - fs * 0.26} 0) rotate(90)`} x="0" y="0" textLength={el} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: FONT.serif, fontSize: fs + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
           </svg>
         </div>

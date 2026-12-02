@@ -115,7 +115,8 @@ const DEFAULT_ORDER: Block[] = ['pinyin', 'title', 'subtitle', 'authors'];
 function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const T0 = L.text;
   // by：另成一組的作者區（byline）
-  const T = by && T0.byline ? { ...T0, ...T0.byline, order: ['authors'] as Block[], slip: undefined } : T0;
+  // byline 不沿用書名區的底色（on）與直排，未指定時視為橫排、在紙色上
+  const T = by && T0.byline ? { ...T0, on: undefined, dir: 'h' as const, ...T0.byline, order: ['authors'] as Block[], slip: undefined } : T0;
   const ty = c.ty;
   const X = kx(c);
   const Y = ky(c);
@@ -183,7 +184,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
       case 'title':
         return (
           <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={ty.titleFont} weight={ty.titleWeight} tracking={ty.titleTracking} color={col.main} align={ta} style={s}>
-            {v ? <TitleText c={c} /> : <HTitle c={c} accent={col.accent} />}
+            {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
           </Fit>
         );
       case 'subtitle':

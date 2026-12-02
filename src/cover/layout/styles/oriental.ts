@@ -34,7 +34,7 @@ export const cBlock: LayoutSpec = {
   panels: [{ box: { x: 102, y: 0, w: 50, h: 184 }, tone: 'accent', bleed: { t: true } }],
   text: {
     box: { x: 106, y: 18, w: 42, h: 156 }, align: 'center', valign: 'top', dir: 'v', on: 'accent', order: ['title', 'subtitle'], titleLines: 2,
-    byline: { box: { x: 20, y: 196, w: 74, h: 22 }, align: 'left', valign: 'bottom' },
+    byline: { box: { x: 18, y: 196, w: 80, h: 22 }, align: 'left', valign: 'bottom' },
   },
   press: { x: 100, y: 224, w: 56, align: 'right', s: 6.5, pt: 7.5 },
   type: { titleFont: 'serif', titleWeight: 700, titleSize: 30, titleTracking: 0.1, gapTitle: 5, top: 18 },
