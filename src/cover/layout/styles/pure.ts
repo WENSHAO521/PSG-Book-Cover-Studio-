@@ -39,10 +39,9 @@ export const aDarkV: LayoutSpec = {
   type: { titleFont: 'serif', titleWeight: 900, titleSize: 54, titleLeading: 1.12, titleTracking: 0.06, gapTitle: 6, gapSub: 4, top: 26 },
 };
 
-/** A4 墨痕：第一作者姓名放大成淺色書法底紋，小字書名直排疊在上面（參考 A6 文明論衡）。 */
+/** A4 墨痕：大片素白，小字書名直排靠右（參考 A6 文明論衡；作者名書法底紋已拿掉）。 */
 export const aCalli: LayoutSpec = {
-  id: 'a-calli', zh: '書法底紋', note: '作者名書法放大成底紋，小字直排書名',
-  big: [{ box: { x: 8, y: 14, w: 100, h: 222 }, source: 'author', tone: 'mute', font: 'kai', weight: 400, v: true, opacity: 0.2 }],
+  id: 'a-calli', zh: '直排素白', note: '大片素白，小字直排書名靠右',
   text: { box: { x: 112, y: 30, w: 46, h: 172 }, align: 'right', valign: 'top', dir: 'v', order: ['title', 'subtitle', 'authors'], titleLines: 2 },
   press: { x: 96, y: 224, w: 62, align: 'right', s: 7, pt: 8 },
   type: { titleFont: 'serif', titleWeight: 700, titleSize: 28, titleTracking: 0.12, gapTitle: 5, gapSub: 4, top: 30 },

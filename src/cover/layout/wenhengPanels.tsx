@@ -1,0 +1,230 @@
+import type { ReactNode } from 'react';
+import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
+import { B, backCodes, backPrices, BooksLogo, Barcode, codeBox, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, Txt } from '../masters/kit';
+import type { Ctx } from '../masters/types';
+
+/**
+ * 文衡的封底與前後勒口版式，給版式母版（A–E）共用。
+ * 尺寸照文衡（設計比例 593 px = 240 mm，這裡換成毫米與 pt），
+ * 顏色改取各母版配色：標題與正文用主色、短線與圓點用強調色、次要文字與細線由主色往紙色調淡。
+ * 字級與行距仍跟著樣式表（字體與間距面板）按比例調整。
+ */
+
+/** 文衡設計比例：1 px = 0.40472 mm */
+const PX = 240 / 593;
+/** px → pt */
+const PT = PX / (25.4 / 72);
+
+export interface WhColors {
+  /** 標題、正文 */
+  main: string;
+  /** 短線、圓點、定價 */
+  accent: string;
+}
+
+const mix = (a: string, pct: number, b: string) => `color-mix(in srgb, ${a} ${pct}%, ${b})`;
+
+function tones(c: Ctx, col: WhColors) {
+  const paper = c.p.paper;
+  return {
+    main: col.main,
+    accent: col.accent,
+    sub: mix(col.main, 58, paper),
+    meta: mix(col.main, 52, paper),
+    hair: mix(col.main, 16, paper),
+    sep: mix(col.main, 25, paper),
+  };
+}
+
+/** 小標＋強調色短線（文衡 .sec-label）。size 為相對段落字級的倍數。 */
+function Head({ field, text, color, accent, size, tracking, weight, rule, gap }: { field: string; text: string; color: string; accent: string; size: number; tracking: number; weight: number; rule: [number, number, number]; gap?: number }) {
+  return (
+    <Para field={field} className="cm-wh-head" style={{ fontSize: size + 'em', letterSpacing: tracking + 'em', fontWeight: weight, color, lineHeight: 1.2, marginTop: gap ? gap + 'em' : 0 }}>
+      {text}
+      <i aria-hidden="true" style={{ display: 'block', width: rule[0] + 'em', height: rule[1] + 'em', background: accent, marginTop: rule[2] + 'em' }} />
+    </Para>
+  );
+}
+
+/** 封底：內容提要、關鍵詞，細線下方是品牌標誌、出版資訊與定價、條碼（無後勒口時 QR Code 在條碼上方）。 */
+export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
+  const { W, H } = c.g;
+  const t = c.t;
+  const k = tones(c, col);
+  const ty = c.ty;
+  const hinge = c.g.hinge ?? 0;
+  const x = 48 * PX;
+  const w = W - 2 * x - hinge;
+  const top = 74 * PX * (ty.backTop / 31);
+  const bottom0 = H - 40 * PX;
+  const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - hinge) - 2) : bottom0;
+  // 條碼與 QR Code
+  const scale = 1.04;
+  const cb = codeBox(scale);
+  const codes = backCodes(t);
+  const prices = backPrices(t);
+  const qrOnBack = !!t.qr && c.g.F <= 0;
+  const qrS = 54 * PX;
+  const step = cb.w + 2;
+  const codesW = codes.length ? codes.length * step - 2 : 0;
+  const colW = Math.max(codesW, qrOnBack ? qrS : 0);
+  const codeH = codes.length ? cb.h : 0;
+  const qrH = qrOnBack ? qrS + 8 * PX : 0;
+  // 左側：品牌標誌、出版資訊與定價（文衡 8.5 px、行距 2）
+  const bl = c.book?.style.booksLogo ?? true;
+  const blH = 56 * PX;
+  const blW = 40 * PX;
+  const gap = 14 * PX;
+  const metaPt = 8.5 * PT;
+  const metaLines = t.meta.length + (prices.length ? prices.length * 1.2 + 0.3 : 0);
+  const metaH = metaLines * metaPt * (25.4 / 72) * 2;
+  const footH = Math.max(codeH + qrH, bl ? blH : 0, Math.min(metaH, 60), 14);
+  const footTop = bottom - footH;
+  const ruleY = footTop - 13 * PX;
+  const mx = x + (bl ? blW + gap : 0);
+  const mw = Math.max(10, w - (bl ? blW + gap : 0) - colW - gap);
+  const codeX = x + w - colW;
+  const mark = c.book?.style.qjywMark ?? true;
+  const light = isDark(c.p.paper);
+  const base = 9.8 * PT * (ty.abstractSize / 9.5);
+  const lh = 1.82 * (ty.abstractLeading / 1.8);
+  return (
+    <ScaleCtx.Provider value={1}>
+      <Flow x={x} y={top} w={w} h={Math.max(8, ruleY - 4 - top)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.main} align="justify" className="cm-wh">
+        {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
+        {t.abstract.length > 0 && (
+          <Para field="abstract" className="cm-wh-abs" style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: '0.02em' }}>
+            {t.abstract.map((p, i) => <p key={i} style={{ textIndent: '2em', margin: i ? 7.5 / 9.8 + 'em 0 0' : 0 }}>{p}</p>)}
+          </Para>
+        )}
+        {t.keywords.length > 0 && (
+          <Para field="keywords" className="cm-wh-kw" style={{ fontSize: 9 / 9.8 + 'em', marginTop: 20 / 9 + 'em', letterSpacing: '0.04em', lineHeight: 2, color: k.sub, textAlign: 'left' }}>
+            {t.keywords.map((kw, i) => (
+              <span key={i}>
+                {i > 0 && <i style={{ fontStyle: 'normal', color: k.sep, padding: `0 ${5 / 9}em` }}>／</i>}
+                <span style={{ whiteSpace: 'nowrap' }}>{kw}</span>
+              </span>
+            ))}
+          </Para>
+        )}
+      </Flow>
+      <B x={x} y={ruleY} w={w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />
+      {bl && <BooksLogo x={x} y={bottom - blH} h={blH} light={light} />}
+      {(t.meta.length > 0 || prices.length > 0) && (
+        <Flow x={mx} y={footTop} w={mw} h={footH} size={metaPt} min={5} lh={2} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
+          {t.meta.length > 0 && (
+            <Para field="meta" className="cm-meta">
+              {t.meta.map((m, i) => (
+                <div key={i} className="cm-meta-line">
+                  {mark && mentionsQjyw(m) && <QjywMark className="cm-qjyw" decorative />}
+                  {m}
+                </div>
+              ))}
+            </Para>
+          )}
+          {prices.length > 0 && (
+            <Para field="price" style={{ marginTop: 5 / 8.5 + 'em', fontSize: 10 / 8.5 + 'em', lineHeight: 1.6, color: k.accent, letterSpacing: '0.12em', fontWeight: 500, whiteSpace: 'nowrap' }}>
+              {prices.map((p, i) => <div key={i}>{p}</div>)}
+            </Para>
+          )}
+        </Flow>
+      )}
+      {qrOnBack && <Qr url={t.qr!.url} x={codeX + colW - qrS} y={bottom - codeH - qrH} s={qrS} />}
+      {qrOnBack && t.qr!.caption && (
+        <Txt field="qrCaption" x={codeX + colW - qrS - 5} y={bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PT} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
+      )}
+      {codes.length > 0 && <Barcode x={codeX + colW - cb.w} y={bottom - codeH} t={t} scale={scale} price={false} grow="left" bare={!light} />}
+    </ScaleCtx.Provider>
+  );
+}
+
+/** 勒口段落的共用排法（文衡 8.2 px、行高 12.6 px，四周 40 px／22 px 留白）。 */
+function flapBox(c: Ctx, F: number) {
+  const ty = c.ty;
+  return {
+    x: 22 * PX,
+    w: F - 44 * PX,
+    top: 40 * PX,
+    bottom: c.g.H - 40 * PX,
+    size: 8.2 * PT * (ty.flapSize / 8),
+    lh: (12.6 / 8.2) * (ty.flapLeading / 1.65),
+  };
+}
+
+const LABEL = { size: 10 / 8.2, tracking: 0.26, weight: 700, rule: [1.6, 0.12, 0.6] as [number, number, number] };
+const GAP = 17.5 / 10;
+const AFTER = 9 / 8.2 + 'em';
+
+function List({ field, items, k, bullet, gap }: { field: string; items: { b: string; text: string }[]; k: ReturnType<typeof tones>; bullet?: boolean; gap: number }) {
+  return (
+    <Para field={field} style={{ marginTop: AFTER, display: 'flex', flexDirection: 'column', gap: gap + 'em', letterSpacing: '0.01em' }}>
+      {items.map((v, i) => (
+        <p key={i} style={{ margin: 0, position: 'relative', paddingLeft: bullet ? 10 / 8.2 + 'em' : 0 }}>
+          {bullet && <i aria-hidden="true" style={{ position: 'absolute', left: 0, top: 4.8 / 8.2 + 'em', width: 3 / 8.2 + 'em', height: 3 / 8.2 + 'em', borderRadius: '50%', background: k.accent }} />}
+          {v.b && <b style={{ color: k.main, fontWeight: 700, letterSpacing: bullet ? '0.04em' : '0.05em', marginRight: (bullet ? 5 : 4.5) / 8.2 + 'em', fontSize: bullet ? undefined : 8.5 / 8.2 + 'em' }}>{v.b}</b>}
+          {v.text}
+        </p>
+      ))}
+    </Para>
+  );
+}
+
+function Paras({ field, paras, indent }: { field: string; paras: string[]; indent: boolean }) {
+  return (
+    <Para field={field} style={{ marginTop: AFTER, letterSpacing: '0.01em' }}>
+      {paras.map((p, i) => <p key={i} style={{ margin: i ? 5 / 8.2 + 'em 0 0' : 0, textIndent: indent ? '2em' : undefined }}>{p}</p>)}
+    </Para>
+  );
+}
+
+/** 前勒口：著作簡介、研究價值（強調色圓點）、讀者對象。 */
+export function WhFlapF({ c, col }: { c: Ctx; col: WhColors }) {
+  const t = c.t;
+  const k = tones(c, col);
+  const f = flapBox(c, c.g.Ff);
+  const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
+  return (
+    <ScaleCtx.Provider value={1}>
+      <Flow x={f.x} y={f.top} w={f.w} h={f.bottom - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.main} align="justify" className="cm-wh">
+        {t.intro.length > 0 && t.heads.intro && head('introHead', t.heads.intro, false)}
+        {t.intro.length > 0 && <Paras field="intro" paras={t.intro} indent />}
+        {t.values.length > 0 && t.heads.values && head('valuesHead', t.heads.values, true)}
+        {t.values.length > 0 && <List field="values" items={t.values.map((v) => ({ b: v.title, text: v.text }))} k={k} bullet gap={7 / 8.2} />}
+        {t.readers && t.heads.readers && head('readersHead', t.heads.readers, true)}
+        {t.readers && <Paras field="readers" paras={[t.readers]} indent={false} />}
+      </Flow>
+    </ScaleCtx.Provider>
+  );
+}
+
+/** 後勒口：作者簡介、出版機構，細線下方 QR Code 與說明、官方網站。 */
+export function WhFlapB({ c, col }: { c: Ctx; col: WhColors }) {
+  const t = c.t;
+  const k = tones(c, col);
+  const f = flapBox(c, c.g.F);
+  const bottom = creditsShown(c) ? Math.min(f.bottom, creditsTop(c, c.g.F - 20) - 3) : f.bottom;
+  const urlPt = 8.5 * PT;
+  const urlH = t.publisherUrl ? urlPt * (25.4 / 72) * 1.6 : 0;
+  const qrS = 52 * PX;
+  const urlY = bottom - urlH;
+  const qrY = urlY - (t.qr ? 9 * PX + qrS : 0);
+  const ruleY = qrY - (t.qr ? 12 : 9) * PX;
+  const hasFoot = !!(t.qr || t.publisherUrl);
+  const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
+  return (
+    <ScaleCtx.Provider value={1}>
+      <Flow x={f.x} y={f.top} w={f.w} h={(hasFoot ? ruleY - 4 : bottom) - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.main} align="justify" className="cm-wh">
+        {t.bios.length > 0 && t.heads.authors && head('biosHead', t.heads.authors, false)}
+        {t.bios.length > 0 && <List field="bios" items={t.bios.map((b) => ({ b: b.name, text: b.bio }))} k={k} gap={8.6 / 8.2} />}
+        {t.publisherIntro && t.heads.publisher && head('pressHead', t.heads.publisher, true)}
+        {t.publisherIntro && <Paras field="publisherIntro" paras={[t.publisherIntro]} indent />}
+      </Flow>
+      {hasFoot && <B x={f.x} y={ruleY} w={f.w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />}
+      {t.qr && <Qr url={t.qr.url} x={f.x} y={qrY} s={qrS} />}
+      {t.qr?.caption && (
+        <Txt field="qrCaption" x={f.x + qrS + 9 * PX} y={qrY} w={f.w - qrS - 9 * PX} h={qrS} size={7.5 * PT} font="sans" color={k.sub} lh={1.5} tracking={0.16} style={{ display: 'flex', alignItems: 'flex-end' }}>{t.qr.caption}</Txt>
+      )}
+      {t.publisherUrl && <Txt field="url" x={f.x} y={urlY} w={f.w} size={urlPt} font="serif" color={k.main} tracking={0.04} lh={1.6}>{t.publisherUrl}</Txt>}
+    </ScaleCtx.Provider>
+  );
+}

@@ -2,8 +2,9 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
+import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
+import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, Tone } from './spec';
 
 /**
@@ -23,22 +24,13 @@ const pt = (c: Ctx, v: number) => (v * Math.min(kx(c), ky(c))) / designScale(c.g
 const ptRaw = (c: Ctx, v: number) => v * Math.min(kx(c), ky(c));
 
 export function toneOf(c: Ctx, t: Tone): string {
-  if (t === 'series') return seriesOf(c).color;
+  if (t === 'series') return seriesColor(c);
   return t === 'paper' || t === 'ink' || t === 'accent' || t === 'mute' ? c.p[t] : t;
 }
 
-/** 樣張庫（沒有書稿）用的示範書系 */
-const SAMPLE_SERIES = { name: '全景學術文庫', no: '14' };
-
-/**
- * 書系：名稱、色碼、編號。書稿設了書系就用書稿的；樣張庫顯示示範書系；
- * 書稿沒有書系時名稱為空、編號退回冊次（多卷本）或空白。
- */
-export function seriesOf(c: Ctx): { name: string; no: string; color: string } {
-  const bs = c.book?.style.bookSeries;
-  if (!c.book) return { ...SAMPLE_SERIES, color: c.p.accent };
-  const volNo = String(c.vol + 1).padStart(2, '0');
-  return { name: bs?.name ?? '', no: bs?.no ?? volNo, color: bs?.color ?? c.p.accent };
+/** 書系色：書稿設了書系色就用它，否則用母版強調色。 */
+export function seriesColor(c: Ctx): string {
+  return c.book?.style.bookSeries?.color ?? c.p.accent;
 }
 
 /** 書系色碼取代母版強調色（書稿有書系色時）。 */
@@ -313,16 +305,14 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
   );
 }
 
-/** 巨大字樣（書系編號、首字、作者書法底紋）：依框大小定字級，可在逐元素編輯調整或隱藏。 */
+/** 巨大字樣（首字、英文首字母、作者書法底紋）：依框大小定字級，可在逐元素編輯調整或隱藏。 */
 function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   const el = useElem(i ? 'big' + (i + 1) : 'big');
   const { attrs, style: es } = elemProps(el, { color: toneOf(c, b.tone) });
   const X = kx(c);
   const Y = ky(c);
   const t = c.t;
-  const ser = seriesOf(c);
-  const text = b.source === 'seriesNo' ? ser.no
-    : b.source === 'initial' ? (t.titleEn.trim()[0] ?? '').toUpperCase()
+  const text = b.source === 'initial' ? (t.titleEn.trim()[0] ?? '').toUpperCase()
       : b.source === 'titleChar' ? ([...(t.title1 || t.title)].find((ch) => /[\u3400-\u9fff]/.test(ch)) ?? '')
         : (t.authors[0] ?? '');
   if (!text) return null;
@@ -344,25 +334,17 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   );
 }
 
-/** 書系標記：書系色塊，色塊上印書系名與編號（書稿沒有書系時只留色塊）。 */
+/** 書系標記：一塊書系色（不印書系名稱與編號）。 */
 function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const mk = L.mark!;
   const el = useElem('seriesMark');
   const { attrs, style: es } = elemProps(el);
-  const ser = seriesOf(c);
   const X = kx(c);
   const Y = ky(c);
-  const fg = isDark(ser.color) ? '#ffffff' : '#1a1a1a';
-  const label = mk.label && (ser.name || ser.no) ? `${ser.name}${ser.name && ser.no ? (mk.v ? '・' : '　') : ''}${ser.no}` : '';
-  const size = Math.min(mk.v ? mk.box.w * X * 0.62 : mk.box.h * Y * 0.42, 4) ;
   return (
-    <div {...attrs} className={'cm-b cm-l-mark' + (mk.v ? ' cm-v' : '')} style={{
-      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X + 'mm', height: mk.box.h * Y + 'mm', background: ser.color,
-      color: fg, fontFamily: FONT.sans, fontWeight: 500, fontSize: size + 'mm', letterSpacing: '0.12em', lineHeight: 1.2,
-      display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', ...es,
-    }}>
-      {label}
-    </div>
+    <div {...attrs} className="cm-b cm-l-mark" style={{
+      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X + 'mm', height: mk.box.h * Y + 'mm', background: seriesColor(c), ...es,
+    }} />
   );
 }
 
@@ -419,16 +401,20 @@ export function fromSpec(M: MasterSpec): MasterDef {
         </>
       );
     },
+    // 封底與前後勒口一律用文衡的版式，顏色取各母版配色
     back: (c0) => {
       const c = withSeries(c0);
-      const X = kx(c);
-      const Y = ky(c);
-      const o = opt(L.back, c) ?? {};
-      return <StdBack c={c} o={{ x: 20 * X, w: c.g.W - 40 * X, y: c.ty.backTop * Y, bottom: c.g.H - 14 * Y, size: ptRaw(c, c.ty.abstractSize), lh: c.ty.abstractLeading, code: 'br', ...o }} />;
+      return <WhBack c={c} col={inks(c, 'paper')} />;
     },
     spine: (c0) => <StdSpine c={withSeries(c0)} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'kai' ? 'kai' : 'serif', ...opt(L.spine, withSeries(c0)) }} />,
-    flapF: (c0) => <StdFlapF c={withSeries(c0)} o={{ size: ptRaw(c0, c0.ty.flapSize), lh: c0.ty.flapLeading, ...L.flapF }} />,
-    flapB: (c0) => <StdFlapB c={withSeries(c0)} o={{ size: ptRaw(c0, c0.ty.flapSize), lh: c0.ty.flapLeading, ...L.flapB }} />,
+    flapF: (c0) => {
+      const c = withSeries(c0);
+      return <WhFlapF c={c} col={inks(c, 'paper')} />;
+    },
+    flapB: (c0) => {
+      const c = withSeries(c0);
+      return <WhFlapB c={c} col={inks(c, 'paper')} />;
+    },
   };
 }
 
