@@ -16,6 +16,11 @@ const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }>
   science: { series: ['applied', 'modern'], prefer: ['psg-keji', 'psg-shuju', 'psg-moxing'] },
   arts: { series: ['humanities', 'signature'], prefer: ['psg-shiyi', 'psg-creative-arts', 'psg-yaji'] },
   legacy: { series: ['classic'], prefer: ['psg-wenheng'] },
+  pure: { series: ['classic'], prefer: ['psg-wenheng', 'psg-xueyuan'] },
+  serieskit: { series: ['classic', 'international'], prefer: ['psg-boya-research', 'psg-collegiate'] },
+  oriental: { series: ['eastasia', 'humanities'], prefer: ['psg-modian', 'psg-hexu', 'psg-cangshu'] },
+  image: { series: ['humanities', 'signature'], prefer: ['psg-shilun', 'psg-fengwu', 'psg-shiyi'] },
+  geometric: { series: ['modern', 'applied'], prefer: ['psg-guancha', 'psg-shuju', 'psg-moxing'] },
 };
 
 export interface Pairing {

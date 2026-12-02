@@ -258,7 +258,7 @@ function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => v
 }
 
 function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
-  const list = s.series === 'unified' ? PREVIEW_MASTERS : MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
+  const list = PREVIEW_MASTERS.some((m) => m.series === s.series) ? PREVIEW_MASTERS.filter((m) => m.series === s.series) : MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
   const toggle = (id: string) => set({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id].slice(-3) });
   return (
     <>

@@ -9,7 +9,18 @@ import { parseCoverEdits } from '../cover/engine/edits';
 import { parseCoverType } from '../cover/engine/coverType';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+import type { Book, BookSeries, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+
+/** 書系：名稱必填；色碼只收 #rrggbb；編號最多 8 字。 */
+export function parseBookSeries(raw: unknown): BookSeries | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : '';
+  if (!name) return undefined;
+  const color = typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : undefined;
+  const no = typeof r.no === 'string' && r.no.trim() ? r.no.trim().slice(0, 8) : undefined;
+  return { name, ...(color ? { color } : {}), ...(no ? { no } : {}) };
+}
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -373,6 +384,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     ...(coverEdits ? { coverEdits } : {}),
     ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
     ...(coverType ? { coverType } : {}),
+    ...(parseBookSeries(st.bookSeries) ? { bookSeries: parseBookSeries(st.bookSeries) } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);

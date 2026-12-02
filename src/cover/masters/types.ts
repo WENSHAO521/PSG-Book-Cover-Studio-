@@ -109,7 +109,7 @@ export interface Ctx {
   ty: import('../engine/coverType').CoverType;
 }
 
-export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'unified';
+export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'unified' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
 
 export interface MasterDef {
   id: string;
@@ -149,6 +149,8 @@ export interface MasterDef {
   type?: Partial<import('../engine/coverType').CoverType>;
   /** 以統一骨架（unified.tsx）排版：吃樣式表，顯示「字體與間距」面板 */
   unified?: boolean;
+  /** 版式 id（src/cover/layout/styles）；由版式引擎產生的母版才有 */
+  layout?: string;
   front(c: Ctx): ReactNode;
   back?(c: Ctx): ReactNode;
   spine?(c: Ctx): ReactNode;

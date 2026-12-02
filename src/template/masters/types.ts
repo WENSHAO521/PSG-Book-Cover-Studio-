@@ -5,7 +5,7 @@
  */
 
 /** 七個書系＋品牌經典；舊模板歸在 legacy。 */
-export type CoverSeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'legacy';
+export type CoverSeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'legacy' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
 
 /**
  * active：正式可選。

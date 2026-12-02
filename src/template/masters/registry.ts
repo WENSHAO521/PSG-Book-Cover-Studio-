@@ -1,4 +1,5 @@
 import { TEMPLATES } from '../templates';
+import { LAYOUT_MASTER_SPECS } from '../../cover/layout/catalog';
 import type { CoverMaster, CoverSeriesId } from './types';
 
 /** 註冊表格式版本。欄位有不相容變動時加一。 */
@@ -14,6 +15,11 @@ export const COVER_SERIES: { id: CoverSeriesId; zh: string; en: string }[] = [
   { id: 'science', zh: '科技現代', en: 'Science & Innovation' },
   { id: 'arts', zh: '人文藝文', en: 'Arts & Humanities' },
   { id: 'legacy', zh: '舊版模板', en: 'Legacy Templates' },
+  { id: 'pure', zh: 'A 純字排・大留白', en: 'A · Typographic' },
+  { id: 'serieskit', zh: 'B 書系色碼', en: 'B · Series Colour' },
+  { id: 'oriental', zh: 'C 東方古典意趣', en: 'C · Oriental Classic' },
+  { id: 'image', zh: 'D 圖像主導', en: 'D · Image-led' },
+  { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
 ];
 
 /** 01 文衡：由母版引擎渲染（版面沿用原有結構與 jacket.css，外觀零改動）；書稿仍存 classic。 */
@@ -97,16 +103,13 @@ const RETIRED: CoverMaster[] = RETIRED_TEMPLATE_IDS.map((id) => {
   };
 });
 
-/** 統一骨架（B5）第一階段樣張：只在樣張庫預覽，不進選擇器（四色與 src/cover/masters/unified.tsx 相同）。 */
-const UNIFIED_PREVIEW: CoverMaster[] = ([
-  ['pcm-u-hongwen', '弘文（統一骨架）', 'Humanitas · Unified', 'scholarly', ['#f4f1ea', '#1c1a17', '#8c1d18', '#7d756c']],
-  ['pcm-u-shuyuan', '書院（統一骨架）', 'Academy · Unified', 'scholarly', ['#ffffff', '#2c3a2e', '#5a7a4a', '#8a8f86']],
-  ['pcm-u-zhidao', '治道（統一骨架）', 'Governance · Unified', 'governance', ['#f1f2f4', '#1b2433', '#2f4f7a', '#7a828e']],
-] as [string, string, string, CoverSeriesId, [string, string, string, string]][]).map(([id, zh, en, series, [paper, ink, accent, mute]]) => ({
-  id, no: null, name: { zh, en }, series, version: '0.1.0', status: 'preview', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs: [], assets: [],
+/** 新版式母版（A–E，src/cover/layout）：審稿期間只在樣張庫預覽，不進選擇器。 */
+const LAYOUT_PREVIEW: CoverMaster[] = LAYOUT_MASTER_SPECS.map((m) => ({
+  id: m.id, no: null, name: { zh: m.zh, en: m.en }, series: m.series as CoverSeriesId, version: '0.1.0', status: 'preview', renderer: 'engine',
+  swatch: { ...m.pal }, refs: m.refs ?? [], assets: (m.art ?? []).map((a) => `met-${a.met}`),
 }));
 
-export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED, ...UNIFIED_PREVIEW];
+export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED, ...LAYOUT_PREVIEW];
 
 export const coverMaster = (id: string) => COVER_MASTERS.find((m) => m.id === id);
 
