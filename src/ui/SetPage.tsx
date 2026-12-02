@@ -46,7 +46,7 @@ function SingleVolume({ project }: { project: Project }) {
   return (
     <section className="set-empty">
       <h2>目前是單冊</h2>
-      <p className="note">全套書號與全套定價用於兩冊以上的多卷本。先在封面的「分冊」分頁新增分冊，再回到這裡填寫。</p>
+      <p className="note">全套書號與全套定價用於兩冊以上的多卷本。先在出版資訊的「分冊」分頁新增分冊，再回到這裡填寫。</p>
       <a className="btn btn-primary" href={`#/book/${encodeURIComponent(project.id)}/volumes`}>
         <Icon name="plus" /> 到「分冊」新增一冊
       </a>
