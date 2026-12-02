@@ -39,10 +39,10 @@ export const eCircles: LayoutSpec = {
   type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 3, gapSub: 3, top: 22 },
 };
 
-/** E4 期號：一個巨大的書名首字，書名放左上（參考 E6 思想史 14；不印書系編號）。 */
+/** E4 期號：書名首字放大成淡色書法水印，書名放左上（參考 E6 思想史 14；不印書系編號）。 */
 export const eNumber: LayoutSpec = {
-  id: 'e-number', zh: '巨大編號', note: '巨大的書名首字，書名在左上',
-  big: [{ box: { x: 18, y: 112, w: 140, h: 108 }, source: 'titleChar', tone: 'ink', font: 'serif', weight: 700, align: 'right' }],
+  id: 'e-number', zh: '巨大編號', note: '書名首字書法水印，書名在左上',
+  big: [{ box: { x: 18, y: 104, w: 140, h: 116 }, source: 'titleChar', tone: 'ink', font: 'calli', weight: 400, align: 'right', opacity: 0.1 }],
   text: { box: { x: 22, y: 24, w: 132, h: 84 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 22, y: 226, w: 90, align: 'left', s: 6.5, pt: 7.5 },
   type: { titleFont: 'kai', titleWeight: 700, titleSize: 36, titleAccent2: false, gapTitle: 4, gapSub: 3, top: 24 },

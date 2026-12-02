@@ -93,7 +93,8 @@ export interface BigSpec {
   box: Box;
   source: 'initial' | 'titleChar' | 'author';
   tone: Tone;
-  font?: 'serif' | 'sans' | 'kai';
+  /** calli：書法字（書稿選的水印字體，沒選時用志莽行書） */
+  font?: 'serif' | 'sans' | 'kai' | 'calli';
   weight?: number;
   align?: 'left' | 'center' | 'right';
   /** 直排（書法底紋） */

@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
+import { watermarkStyle } from '../../core/project';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
 import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
@@ -305,6 +306,13 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
   );
 }
 
+/** 書法字體：書稿選的水印字體（選「不用水印」或宋體時用志莽行書）。 */
+function calliFont(c: Ctx): string {
+  const id = c.book?.style.watermark;
+  const fam = id && id !== 'serif' ? watermarkStyle(id).family : null;
+  return `"${fam ?? 'Zhi Mang Xing'}", ${FONT.kai}`;
+}
+
 /** 巨大字樣（首字、英文首字母、作者書法底紋）：依框大小定字級，可在逐元素編輯調整或隱藏。 */
 function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   const el = useElem(i ? 'big' + (i + 1) : 'big');
@@ -326,7 +334,7 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
     <div {...attrs} className={'cm-b cm-l-big' + (b.v ? ' cm-v' : '')} style={{
       left: b.box.x * X + 'mm', top: b.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm',
       display: 'flex', alignItems: b.v ? 'flex-start' : 'flex-end', justifyContent: b.align === 'center' ? 'center' : b.align === 'right' ? 'flex-end' : 'flex-start',
-      fontFamily: FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
+      fontFamily: b.font === 'calli' ? calliFont(c) : FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
       color: toneOf(c, b.tone), opacity: b.opacity, whiteSpace: 'nowrap', overflow: 'hidden', ...es,
     }}>
       {text}
