@@ -11,6 +11,7 @@ import { VOLUME_MARKS } from '../template/templates';
 import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
 import { CoverMasterPicker } from './CoverStyleCenter';
 import { CoverProEditor } from './CoverProEditor';
+import { CoverTypePanel } from './CoverTypePanel';
 import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { interiorPairings } from '../template/coverPairing';
@@ -525,6 +526,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           恢復「{tpl.name}」預設配色
         </button>
       </Group>
+      {engine && <CoverTypePanel project={project} />}
       {engine && <CoverProEditor project={project} />}
       {engine ? <EngineMasterNote /> : <CoverArtGroups project={project} />}
       <FinishGroup project={project} />

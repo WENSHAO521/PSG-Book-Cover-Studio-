@@ -277,6 +277,8 @@ export interface Style {
   coverEdits?: import('../cover/engine/edits').CoverEdits;
   /** 新母版隱藏圖像與裝飾層，只留結構與文字 */
   coverNoArt?: boolean;
+  /** 封面樣式表覆寫（字體、字級、字距、行距、間距），整本書套用，換母版保留 */
+  coverType?: Partial<import('../cover/engine/coverType').CoverType>;
 }
 
 export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';

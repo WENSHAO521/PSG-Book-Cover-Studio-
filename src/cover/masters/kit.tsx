@@ -163,7 +163,7 @@ export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolea
     'data-hidden': el.hidden ? '' : undefined,
     'data-default-hidden': el.defHidden ? '' : undefined,
     // 位移、字級、字體或圖框經過專業編輯，印前檢查據此提示重疊與還原
-    'data-edited': e && (e.dx || e.dy || e.size || e.font || e.scale || e.zoom || e.weight) ? '' : undefined,
+    'data-edited': e && (e.dx || e.dy || e.size || e.font || e.scale || e.zoom || e.weight || e.tracking !== undefined || e.leading !== undefined) ? '' : undefined,
   };
   const style: CSSProperties = {};
   if (e?.dx || e?.dy) style.translate = o.svg ? `${e.dx ?? 0}px ${e.dy ?? 0}px` : `${e.dx ?? 0}mm ${e.dy ?? 0}mm`;
@@ -171,6 +171,8 @@ export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolea
   else if (o.color) style.color = o.color;
   if (e?.opacity !== undefined) style.opacity = e.opacity / 100;
   if (e?.weight) style.fontWeight = e.weight;
+  if (e?.tracking !== undefined) style.letterSpacing = e.tracking + 'em';
+  if (e?.leading !== undefined) style.lineHeight = e.leading;
   if (e?.align) style.textAlign = e.align;
   if (e?.font) style.fontFamily = FONT[e.font];
   if (el.hidden) {
@@ -340,11 +342,13 @@ interface FitProps extends BoxProps {
 export const isEmptyNode = (n: ReactNode): boolean =>
   n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
 
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
   const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
   const ek = (el0?.e?.size ?? 100) / 100;
+  const lh = el0?.e?.leading ?? lh0;
+  const trk = el0?.e?.tracking ?? tracking;
   const k = useContext(ScaleCtx) * ek;
   const max = max0 * k;
   // 最小字級跟著縮，但不低於 6 pt（原本就更小的保留原值）
@@ -362,7 +366,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
-    const params = [max, min, lines, lh, v, w, h, oneFirst].join(',');
+    const params = [max, min, lines, lh, trk, v, w, h, oneFirst].join(',');
     if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
     if (clippedOut(b)) return;
     const done = (o: boolean) => {
@@ -425,7 +429,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[f], fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: tracking ? tracking + 'em' : undefined, fontSize: max + 'pt' }}>
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[f], fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt' }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
@@ -818,6 +822,8 @@ export interface BackOpts {
   textBottom?: number;
   /** 段落流的最小字級（預設 6 pt） */
   min?: number;
+  /** 內容提要行距（預設 1.75） */
+  lh?: number;
   /** 內容提要等文字預設隱藏（例如布面書殼，使用者可打開） */
   textHide?: boolean;
   /** 出版發行資訊與品牌標誌預設隱藏 */
@@ -917,7 +923,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
           <B x={bx0} y={Math.min(iTop, footTop) - 6 - fade} w={W - bx0} h={H + c.g.b - Math.min(iTop, footTop) + 6 + fade} style={{ background: fade ? `linear-gradient(to bottom, transparent, ${footBand} ${fade}mm)` : footBand }} />
         </>
       )}
-      <Flow x={x} y={ttop} w={w} h={textH} size={size} min={o.min ?? 5.5} lh={1.75} font={font} color={color} align={align} inner={box}>
+      <Flow x={x} y={ttop} w={w} h={textH} size={size} min={o.min ?? 5.5} lh={o.lh ?? 1.75} font={font} color={color} align={align} inner={box}>
         {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
         {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
@@ -958,6 +964,9 @@ export interface SpineOpts {
   /** 冊次標記的固定高度 */
   volY?: number;
   volColor?: string;
+  /** 書名字距（預設 0.18 em）與作者字級（預設 8.6 pt） */
+  tracking?: number;
+  authorSize?: number;
   /** 書脊出版社中文名；false 為預設隱藏 */
   press?: boolean;
   /** 出版社區（標誌與社名）下緣，預設 H − 12 */
@@ -1002,12 +1011,13 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   // 書名：約 14 pt，字距 0.18 em；長度依字數估算，放不下時在文字區內縮字
   const em = (s: string, pt: number, tr: number) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 + tr : 0.62 + tr * 0.5), 0) * pt * PT_MM;
   const title = t.spineTitle || t.title;
-  const tPt0 = Math.min(o.max ?? 14, 14) * k;
+  const trk = o.tracking ?? 0.18;
+  const tPt0 = (o.max ?? 14) * k;
   const region = bottom - top;
-  const titleL0 = Math.min(region, em(title, tPt0, 0.18) + 1);
+  const titleL0 = Math.min(region, em(title, tPt0, trk) + 1);
   // 作者：全部列出，每列三位；放不下先縮小書名（不小於 10 pt）、縮短間距，
   // 仍放不下改「第一位作者 等」，再放不下才不印
-  const aPt = 8.6 * k;
+  const aPt = (o.authorSize ?? 8.6) * k;
   const gap0 = 10 * k;
   const colW = aPt * PT_MM * 1.85;
   const cols = (names: string[][]) => names.length * colW <= S - 3;
@@ -1035,7 +1045,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const cx = S / 2;
   return (
     <>
-      <Fit x={1.5} y={y0} w={S - 3} h={titleL} max={tPt} min={Math.min(S < 16 ? 6 : 8, tPt)} lines={1} v place="center" font={font} weight={weight} color={color} lh={1} tracking={0.18} field="spineTitle">
+      <Fit x={1.5} y={y0} w={S - 3} h={titleL} max={tPt} min={Math.min(S < 16 ? 6 : 8, tPt)} lines={1} v place="center" font={font} weight={weight} color={color} lh={1} tracking={trk} field="spineTitle">
         {title}
       </Fit>
       {rows.length > 0 && (
@@ -1075,6 +1085,8 @@ export interface FlapOpts {
   split?: [number, number];
   /** 文字底板 */
   box?: CSSProperties;
+  /** 行距（預設 1.7） */
+  lh?: number;
 }
 
 /** 前勒口：著作簡介、研究價值、讀者對象（與文衡相同的三段）。 */
@@ -1101,7 +1113,7 @@ export function StdFlapF({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
     </>
   );
   const fl = (y0: number, y1: number, kids: ReactNode, place: 'start' | 'end' = 'start') => (
-    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={1.7} font={font} color={color} align="justify" place={place} inner={box}>{kids}</Flow>
+    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={o.lh ?? 1.7} font={font} color={color} align="justify" place={place} inner={box}>{kids}</Flow>
   );
   if (split) return <>{fl(top, split[0], intro)}{fl(split[1], bottom, rest)}</>;
   return fl(top, bottom, <>{intro}{rest}</>);
@@ -1129,7 +1141,7 @@ export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
     </>
   );
   const fl = (y0: number, y1: number, kids: ReactNode) => (
-    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={1.7} font={font} color={color} align="justify" inner={box}>{kids}</Flow>
+    <Flow x={pad} y={y0} w={F - 2 * pad} h={y1 - y0} size={size} min={5.5} lh={o.lh ?? 1.7} font={font} color={color} align="justify" inner={box}>{kids}</Flow>
   );
   const textBottom = bottom - footH - (footH ? 3 : 0);
   const fy = bottom - footH;
@@ -1163,7 +1175,8 @@ export const creditsTop = (c: Ctx, w: number) => c.g.H - 9 - creditsH(c, w);
 /** 圖片來源（母版素材的署名），印在後勒口底部，無勒口時在封底底部。 */
 export function Credits({ c, x, w, color, align = 'left' }: { c: Ctx; x: number; y?: number; w: number; color?: string; align?: 'left' | 'center' | 'right' }) {
   if (!c.credits?.length) return null;
-  const h = creditsH(c, w) || c.credits.length * 5.2 * PT_MM * 1.3 + 0.8;
+  // 預設隱藏時也照實際行數留高度（打開後才不會溢出）
+  const h = creditLines(c, w) * 5.2 * PT_MM * 1.3 + 0.8;
   return (
     <Fit field="credits" hide x={x} y={c.g.H - 9 - h} w={w} h={h} max={5.2} min={4} lines={creditLines(c, w) + 1} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
       {c.credits.join('\n')}

@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef, useState } from 'react';
 import { designScale } from '../engine/geometry';
+import type { CoverType } from '../engine/coverType';
 import { img } from './artworks';
-import { Fit, hasVolMark, Pinyin, Plate, Press, Span, StdBack, StdSpine, volText, AuthorText, type FontKey } from './kit';
+import { Fit, hasVolMark, Plate, Press, Span, StdBack, StdFlapB, StdFlapF, StdSpine, volText } from './kit';
 import type { Ctx, MasterDef, Pal, SeriesId } from './types';
 
 /**
@@ -8,6 +10,7 @@ import type { Ctx, MasterDef, Pal, SeriesId } from './types';
  *
  * 所有母版共用同一套網格：書名、副書名、作者、出版社、封底提要、條碼資訊、書脊、勒口位置固定，
  * 各款只換「圖」（館藏圖與圖區樣式）、「色」（四色色票）與「書名字體」。
+ * 字體、字級、字距、行距與間距來自樣式表（Ctx.ty：母版預設＋書稿「字體與間距」覆寫）。
  * 網格以 B5 176×250 mm 訂定，其他開本依寬高比例換算（文字欄寬隨寬、縱向位置隨高）。
  * 規格說明見 docs/cover-masters/unified-grid.md。
  */
@@ -15,23 +18,19 @@ import type { Ctx, MasterDef, Pal, SeriesId } from './types';
 /** 設計基準開本：B5。 */
 export const U_TRIM = { W: 176, H: 250 } as const;
 
-/** 封面網格（B5 毫米，相對封面左上裁切線）。 */
+/** 封面網格（B5 毫米，相對封面左上裁切線）。文字區由樣式表的 top 起依序往下排，到圖區上緣為止。 */
 export const U_FRONT = {
   /** 文字欄左右邊距（左＝靠書脊一側） */
   left: 23,
   right: 23,
-  pinyin: { y: 44, h: 10, pt: 7 },
-  title: { y: 56, h: 50, pt: 50, min: 20 },
-  subtitle: { y: 110, h: 11, pt: 11 },
-  authors: { y: 123, h: 9, pt: 11 },
-  /** 圖區（橫跨封面或內縮窗格）；書名區永遠只有底色 */
+  /** 圖區（橫跨封面或內縮窗格）；文字區永遠只有底色 */
   art: { y: 140, h: 76 },
   /** 出版社標誌＋社名，置中 */
-  press: { y: 226, s: 8, pt: 8 },
+  press: { y: 225, s: 9, pt: 11 },
 } as const;
 
 /** 封底網格（B5 毫米，相對封底）。 */
-export const U_BACK = { x: 20, y: 31, bottom: 236, pt: 9.5 } as const;
+export const U_BACK = { x: 20, bottom: 236 } as const;
 
 /** 圖區樣式：band 滿版圖帶、window 內縮窗格、none 無圖（純字與色）。 */
 export type ArtZone = 'band' | 'window' | 'none';
@@ -48,22 +47,22 @@ export interface UniSpec {
   zone: ArtZone;
   /** 圖的裁切焦點（CSS background-position） */
   focus?: string;
-  /** 書名字體與字重 */
-  font: FontKey;
-  weight: number;
-  /** 第二行書名與連接字用強調色（文衡做法） */
-  accent2?: boolean;
+  /** 樣式表預設（書名字體、字重、強調色等） */
+  type?: Partial<CoverType>;
+  /** 書脊底部色帶（預設強調色；有館藏圖時放主圖局部） */
+  spineBand?: (c: Ctx) => string;
 }
 
-/** 依開本換算網格座標。 */
 const kx = (c: Ctx) => c.g.W / U_TRIM.W;
 const ky = (c: Ctx) => c.g.H / U_TRIM.H;
-/** Fit 會再乘上 designScale；先除掉，讓字級在 B5 等於規格值、其他開本依比例。 */
+/** Fit 會再乘上 designScale；先除掉，讓字級在 B5 等於樣式表的值、其他開本依比例。 */
 const pt = (c: Ctx, v: number) => (v * Math.min(kx(c), ky(c))) / designScale(c.g);
+/** 不經 Fit 的字級（樣式表值依開本比例） */
+const ptRaw = (c: Ctx, v: number) => v * Math.min(kx(c), ky(c));
 
-function UTitle({ c, accent2 }: { c: Ctx; accent2?: boolean }) {
+function UTitle({ c }: { c: Ctx }) {
   const { title1, connector, title2, title } = c.t;
-  const col = accent2 ? c.p.accent : undefined;
+  const col = c.ty.titleAccent2 ? c.p.accent : undefined;
   const split = title1 || title2 || connector;
   return (
     <>
@@ -72,7 +71,7 @@ function UTitle({ c, accent2 }: { c: Ctx; accent2?: boolean }) {
           {title1 && <Span field="title1">{title1}</Span>}
           {title1 && (title2 || connector) ? <br /> : null}
           {connector && (
-            <Span field="connector" className="cm-conn" style={{ color: col ?? c.p.accent, fontWeight: 500, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '0.86em', height: '0.86em', fontSize: '0.62em', lineHeight: 1, border: `0.05em solid ${col ?? c.p.accent}`, borderRadius: '50%', verticalAlign: '0.3em', marginRight: '0.2em', padding: '0.18em', boxSizing: 'content-box' }}>{connector}</Span>
+            <Span field="connector" className="cm-conn" style={{ color: col ?? c.p.accent, fontWeight: 500, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '0.86em', height: '0.86em', fontSize: '0.62em', lineHeight: 1, letterSpacing: 0, border: `0.05em solid ${col ?? c.p.accent}`, borderRadius: '50%', verticalAlign: '0.3em', marginRight: '0.2em', padding: '0.18em', boxSizing: 'content-box' }}>{connector}</Span>
           )}
           {title2 && <Span field="title2" style={{ color: col }}>{title2}</Span>}
         </>
@@ -82,24 +81,56 @@ function UTitle({ c, accent2 }: { c: Ctx; accent2?: boolean }) {
   );
 }
 
-function UFront({ c, u }: { c: Ctx; u: UniSpec }) {
+/** 流式排列：拿掉 Fit 的絕對定位，改為依序往下排。 */
+const flow = (mt: number) => ({ position: 'relative' as const, left: 0, top: 0, marginTop: mt + 'mm', flex: 'none' });
+
+function UFront({ c }: { c: Ctx }) {
   const { W } = c.g;
+  const ty = c.ty;
   const X = kx(c);
   const Y = ky(c);
   const F = U_FRONT;
   const l = F.left * X + (c.g.hinge ?? 0);
   const w = W - l - F.right * X;
+  const top = ty.top * Y;
+  const bottom = (F.art.y - 4) * Y;
+  // 文字區超出圖區上緣時，逐步縮小書名字級（每次 7%，最多到 55%）
+  const [k, setK] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  const sig = [c.t.title, c.t.subtitle, c.t.titleEn, c.t.authors.join(), ty.titleSize, ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin, ty.subSize, ty.authorSize, ty.titleLeading, W, c.g.H].join('|');
+  const last = useRef(sig);
+  // 每次渲染都量（字型載入、Fit 縮字都會改高度）；只在溢出時縮小，k 有下限，不會無限迴圈
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (last.current !== sig) {
+      last.current = sig;
+      if (k !== 1) return setK(1);
+    }
+    const b = box.current;
+    if (b && b.scrollHeight > b.clientHeight + 1 && k > 0.56) setK((v) => Math.round(v * 0.93 * 1000) / 1000);
+  });
   // 出版社標誌＋社名整組置中：寬度依中文社名字數估算（英文社名在 Fit 內自動縮字）
-  const pw = Math.min(w, F.press.s * X + 2 + Math.max(24, [...c.t.publisher].length * F.press.pt * 0.3528 * 1.08));
+  const pw = Math.min(w, F.press.s * X + 2 + Math.max(30, [...c.t.publisher].length * F.press.pt * 0.3528 * 1.1));
+  const role = c.t.role && <><span> </span><Span field="role" style={{ color: c.p.mute, fontWeight: 400 }}>{c.t.role}</Span></>;
+  const names = c.t.authors.length > 8 ? [...c.t.authors.slice(0, 7), '等'] : c.t.authors;
+  const tMax = pt(c, ty.titleSize) * k;
   return (
     <>
-      <Pinyin c={c} x={l} y={F.pinyin.y * Y} w={w} h={F.pinyin.h * Y} max={pt(c, F.pinyin.pt)} min={4.5} color={c.p.mute} tracking={0.2} place="end" />
-      <Fit x={l} y={F.title.y * Y} w={w} h={F.title.h * Y} max={pt(c, F.title.pt)} min={F.title.min} lines={3} lh={1.18} font={u.font} weight={u.weight} color={c.p.ink} field="title">
-        <UTitle c={c} accent2={u.accent2} />
-      </Fit>
-      <Fit x={l} y={F.subtitle.y * Y} w={w} h={F.subtitle.h * Y} max={pt(c, F.subtitle.pt)} min={7} lines={2} lh={1.45} color={c.p.mute} tracking={0.04} field="subtitle">{c.t.subtitle}</Fit>
-      <Fit x={l} y={F.authors.y * Y} w={w} h={F.authors.h * Y} max={pt(c, F.authors.pt)} min={7} lines={2} lh={1.4} weight={500} color={c.p.ink} tracking={0.05} field="authors"><AuthorText c={c} max={8} sep=" " /></Fit>
-      <Press c={c} x={W / 2 - pw / 2} y={F.press.y * Y} w={pw} s={F.press.s * X} layout="row" color={c.p.ink} size={F.press.pt} />
+      <div ref={box} className="cm-b cm-u-stack" style={{ left: l + 'mm', top: top + 'mm', width: w + 'mm', height: Math.max(20, bottom - top) + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
+        {c.t.titleEn && (
+          <Fit field="pinyin" x={0} y={0} w={w} max={pt(c, ty.pinyinSize)} min={4.5} lines={3} oneFirst lh={1.45} color={c.p.mute} tracking={ty.pinyinTracking} style={{ ...flow(0), textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
+            {c.t.titleEn}
+          </Fit>
+        )}
+        <Fit x={0} y={0} w={w} max={tMax} min={Math.min(18, tMax)} lines={3} lh={ty.titleLeading} font={ty.titleFont} weight={ty.titleWeight} tracking={ty.titleTracking} color={c.p.ink} field="title" style={flow(c.t.titleEn ? ty.gapPinyin * Y : 0)}>
+          <UTitle c={c} />
+        </Fit>
+        <Fit x={0} y={0} w={w} max={pt(c, ty.subSize)} min={7} lines={2} lh={1.45} color={c.p.mute} tracking={ty.subTracking} field="subtitle" style={flow(ty.gapTitle * Y)}>{c.t.subtitle}</Fit>
+        <Fit x={0} y={0} w={w} max={pt(c, ty.authorSize)} min={7} lines={2} lh={1.4} weight={500} color={c.p.ink} tracking={ty.authorTracking} field="authors" style={flow((c.t.subtitle ? ty.gapSub : ty.gapTitle) * Y)}>
+          {names.join(' ')}{role}
+        </Fit>
+      </div>
+      <Press c={c} x={W / 2 - pw / 2} y={F.press.y * Y} w={pw} s={F.press.s * X} layout="row" color={c.p.ink} size={ptRaw(c, F.press.pt)} />
     </>
   );
 }
@@ -121,7 +152,7 @@ function artZone(c: Ctx, u: UniSpec) {
   return <Plate id="main" src={src} x={x.front + l} y={y} w={W - l - U_FRONT.right * X} h={h} pos={u.focus ?? 'center'} />;
 }
 
-/** 無圖款：書名區下方一條強調色短線（同文衡小標）。 */
+/** 無圖款：文字區下方一條強調色短線（同文衡小標）。 */
 function plainMark(c: Ctx) {
   const X = kx(c);
   const Y = ky(c);
@@ -133,16 +164,20 @@ export function uni(u: UniSpec): MasterDef {
   return {
     id: u.id, no: u.no, zh: u.zh, en: u.en, series: u.series, pal: u.pal, refs: [],
     art: u.met ? [`met-${u.met}`] : undefined,
+    type: u.type,
+    unified: true,
     htmlBase: (c) => (u.zone === 'none' ? plainMark(c) : null),
     htmlDeco: (c) => artZone(c, u),
-    spineBand: (c) => c.p.accent,
-    front: (c) => <UFront c={c} u={u} />,
+    spineBand: u.spineBand ?? ((c) => c.p.accent),
+    front: (c) => <UFront c={c} />,
     back: (c) => {
       const X = kx(c);
       const Y = ky(c);
-      return <StdBack c={c} o={{ x: U_BACK.x * X, w: c.g.W - 2 * U_BACK.x * X, y: U_BACK.y * Y, bottom: U_BACK.bottom * Y, size: U_BACK.pt, code: 'br' }} />;
+      return <StdBack c={c} o={{ x: U_BACK.x * X, w: c.g.W - 2 * U_BACK.x * X, y: c.ty.backTop * Y, bottom: U_BACK.bottom * Y, size: ptRaw(c, c.ty.abstractSize), lh: c.ty.abstractLeading, code: 'br' }} />;
     },
-    spine: (c) => <StdSpine c={c} />,
+    spine: (c) => <StdSpine c={c} o={{ max: c.ty.spineTitleSize, authorSize: c.ty.spineAuthorSize, tracking: c.ty.spineTracking, font: c.ty.titleFont === 'kai' ? 'kai' : 'serif' }} />,
+    flapF: (c) => <StdFlapF c={c} o={{ size: ptRaw(c, c.ty.flapSize), lh: c.ty.flapLeading }} />,
+    flapB: (c) => <StdFlapB c={c} o={{ size: ptRaw(c, c.ty.flapSize), lh: c.ty.flapLeading }} />,
   };
 }
 
@@ -152,16 +187,16 @@ export const uSamples: MasterDef[] = [
   uni({
     id: 'pcm-u-hongwen', no: 101, zh: '弘文（統一骨架）', en: 'Humanitas · Unified', series: 'unified',
     pal: { paper: '#f4f1ea', ink: '#1c1a17', accent: '#8c1d18', mute: '#7d756c' },
-    met: 45780, zone: 'window', focus: '85% 50%', font: 'serif', weight: 800, accent2: true,
+    met: 45780, zone: 'window', focus: '85% 50%', type: { titleFont: 'serif', titleWeight: 800 },
   }),
   uni({
     id: 'pcm-u-shuyuan', no: 102, zh: '書院（統一骨架）', en: 'Academy · Unified', series: 'unified',
     pal: { paper: '#ffffff', ink: '#2c3a2e', accent: '#5a7a4a', mute: '#8a8f86' },
-    met: 39654, zone: 'band', focus: '50% 60%', font: 'sans', weight: 900, accent2: true,
+    met: 39654, zone: 'band', focus: '50% 60%', type: { titleFont: 'sans', titleWeight: 900 },
   }),
   uni({
     id: 'pcm-u-zhidao', no: 103, zh: '治道（統一骨架）', en: 'Governance · Unified', series: 'unified',
     pal: { paper: '#f1f2f4', ink: '#1b2433', accent: '#2f4f7a', mute: '#7a828e' },
-    met: 348799, zone: 'band', focus: '50% 45%', font: 'serif', weight: 700, accent2: false,
+    met: 348799, zone: 'band', focus: '50% 45%', type: { titleFont: 'serif', titleWeight: 700, titleAccent2: false },
   }),
 ];

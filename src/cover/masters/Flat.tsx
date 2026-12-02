@@ -4,6 +4,7 @@ import { watermarkStyle } from '../../core/project';
 import type { Book } from '../../core/types';
 import { spinePanorama as panoCss, spineSlice, textureCss } from '../../template/art';
 import { designScale, geoFromSpec, sampleSpec } from '../engine/geometry';
+import { resolveType } from '../engine/coverType';
 import { img } from './artworks';
 import { creditLines } from './credits';
 import { Credits, EditCtx, elemProps, FONT, FONT_STACKS, PanelCtx, Plate, ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine, useArt, useElem, ZCtx, type ZSlots } from './kit';
@@ -23,6 +24,7 @@ export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean
     g, t, p: o.pal ?? def.pal, noArt: !!o.noArt, vol: o.vol ?? 0, vols: o.vols ?? 1, uid: o.uid,
     ...(o.book ? { book: o.book } : {}), ...(o.edits ? { edits: o.edits } : {}),
     credits: creditLines(def.art, t.sc),
+    ty: resolveType(def.type, o.book?.style.coverType),
     ...(o.showAll ? { showAll: true } : {}),
   };
 }

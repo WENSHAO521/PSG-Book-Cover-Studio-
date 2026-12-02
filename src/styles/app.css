@@ -1315,3 +1315,8 @@ select.input { appearance: auto; }
 .cs-thumb-background .t-img { inset: 0; background: #c9d5e2; } .cs-thumb-background .t-title { left: 8px; top: 20px; } .cs-thumb-background .t-no { left: 13px; top: 15px; } .cs-thumb-background .t-rule { display: none; }
 .cs-thumb-master { display: grid; place-items: center; font-size: 10px; color: var(--color-muted); }
 .cs-color { width: 44px; height: 30px; padding: 0; border: 1px solid var(--ui-control-border); border-radius: var(--ui-control-radius); background: none; }
+
+/* 字體與間距（封面樣式表） */
+.cover-type .ty-group { border-top: 1px solid var(--ui-control-border); padding-block: var(--space-2xs); }
+.cover-type .ty-group > summary { cursor: pointer; font-weight: 600; padding-block: var(--space-2xs); }
+.cover-type .ty-dot { color: var(--ui-selected-border); font-size: 0.7em; }

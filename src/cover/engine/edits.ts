@@ -30,6 +30,10 @@ export interface ElemEdit {
   font?: EditFont;
   /** 字重（100–900） */
   weight?: number;
+  /** 字距（em） */
+  tracking?: number;
+  /** 行距（倍） */
+  leading?: number;
   align?: EditAlign;
   /** 不透明度百分比（0–100，100 為母版原值） */
   opacity?: number;
@@ -59,6 +63,8 @@ export const EDIT_LIMITS = {
   opacity: { min: 0, max: 100 },
   scale: { min: 20, max: 400 },
   zoom: { min: 100, max: 400 },
+  tracking: { min: -0.1, max: 0.6 },
+  leading: { min: 0.8, max: 2.6 },
 } as const;
 const HEX = /^#[0-9a-f]{6}$/i;
 const FONTS: EditFont[] = ['serif', 'sans', 'kai'];
@@ -82,6 +88,8 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   const opacity = clamp(r.opacity, L.opacity.min, L.opacity.max);
   const scale = clamp(r.scale, L.scale.min, L.scale.max);
   const zoom = clamp(r.zoom, L.zoom.min, L.zoom.max);
+  const tracking = clamp(r.tracking, L.tracking.min, L.tracking.max);
+  const leading = clamp(r.leading, L.leading.min, L.leading.max);
   const fx = clamp(r.fx, 0, 100);
   const fy = clamp(r.fy, 0, 100);
   if (dx) e.dx = dx;
@@ -90,6 +98,8 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   if (typeof r.color === 'string' && HEX.test(r.color)) e.color = r.color.toLowerCase();
   if (FONTS.includes(r.font as EditFont)) e.font = r.font as EditFont;
   if (weight !== undefined) e.weight = Math.round(weight / 100) * 100;
+  if (tracking !== undefined) e.tracking = tracking;
+  if (leading !== undefined) e.leading = leading;
   if (ALIGNS.includes(r.align as EditAlign)) e.align = r.align as EditAlign;
   if (opacity !== undefined && opacity !== 100) e.opacity = opacity;
   if (typeof r.hidden === 'boolean') e.hidden = r.hidden;
