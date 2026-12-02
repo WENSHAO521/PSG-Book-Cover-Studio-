@@ -386,8 +386,8 @@ export const cangzhen: MasterDef = {
   spine: (c) => (
     <>
       <StdSpine c={c} o={{ color: c.p.ink, weight: 600, red: false, volText: VOL_SYMBOLS[c.vol] ?? String(c.vol + 1) }} />
-      <div className="cm-b" style={{ left: '4mm', top: '18mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
-      <div className="cm-b" style={{ left: '4mm', top: c.g.H - 22 + 'mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
+      <div className="cm-b" style={{ left: '4mm', top: '10mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
+      <div className="cm-b" style={{ left: '4mm', top: c.g.H - 19.5 + 'mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
     </>
   ),
 };
