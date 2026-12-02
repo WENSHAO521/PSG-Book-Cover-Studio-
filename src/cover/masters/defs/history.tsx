@@ -168,13 +168,19 @@ export const shanhe: MasterDef = {
     return <rect x={cv.x} y={H * 0.32} width={cv.w} height={H * 0.65} fill="#ddd5c4" />;
   },
   deco: (c) => {
-    const { H } = c.g;
+    const { H, W, x } = c.g;
     const cv = rect(c, 'cover');
     const im = img(MI_FU);
     return (
       <>
         <Pic c={c} id="pano" src={im} x={cv.x} y={H * 0.32} w={cv.w} h={H * 0.65} />
         {c.vols > 1 && spinePanorama(c, im, H * 0.32, H * 0.65)}
+        {/* 封底：畫面上緣漸隱進紙色，接內容提要時沒有硬邊 */}
+        <linearGradient id={c.uid + 'pf'} x1={0} x2={0} y1={0} y2={1}>
+          <stop offset={0} stopColor={c.p.paper} />
+          <stop offset={1} stopColor={c.p.paper} stopOpacity={0} />
+        </linearGradient>
+        <rect x={Math.min(cv.x, x.back - c.g.b)} y={H * 0.32 - 0.5} width={x.back + W - Math.min(cv.x, x.back - c.g.b)} height={24} fill={`url(#${c.uid}pf)`} />
       </>
     );
   },
@@ -190,7 +196,7 @@ export const shanhe: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.4, head: false, box: { background: 'rgba(241,236,225,.9)', padding: '3mm' } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, soft: true, x: 20, w: c.g.W - 40, y: 14, size: 7.4, head: false }} />,
   spine: (c) => (
     <>
       <StdSpine c={c} />
@@ -387,7 +393,7 @@ export const changjuan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
   spine: (c) => <StdSpine c={c} />,
   flapF: (c) => <StdFlapF c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,

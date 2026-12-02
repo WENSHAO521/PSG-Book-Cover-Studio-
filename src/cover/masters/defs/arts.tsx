@@ -83,7 +83,7 @@ export const qingge: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 18, size: 7.4, head: false, box: { background: 'rgba(242,237,228,.86)', padding: '2mm' } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 18, size: 7.4, head: false, box: { background: 'rgba(242,237,228,.86)', padding: '2mm' } }} />,
   spine: (c) => (
     <>
       <StdSpine c={c} />
@@ -135,7 +135,7 @@ export const liuguang: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42, color: c.p.ink, font: 'sans', size: 7.4, head: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: c.g.H * 0.42, color: c.p.ink, font: 'sans', size: 7.4, head: false }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, font: 'sans', weight: 300, logoColor: c.p.ink, red: false }} />,
 };
 
@@ -299,7 +299,6 @@ export const jinshu: MasterDef = {
       <>
         {brocade(c)}
         {cartouche(x.front + W * 0.18, H * 0.3, W * 0.64, H * 0.34, '#f3ead6', c.p.accent)}
-        {cartouche(x.back + 20, 26, W - 40, H * 0.46, '#f3ead6', c.p.accent)}
         {cartouche(x.spine + 3, 14, S - 6, H * 0.58, '#f3ead6', c.p.accent)}
       </>
     );
@@ -319,7 +318,7 @@ export const jinshu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.4, head: false, align: 'center', box: {}, textBottom: 26 + c.g.H * 0.46 - 6, foot: { x: 20, w: c.g.W - 40 }, info: c.p.ink, infoBox: { background: '#f3ead6' }, dark: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, soft: true, band: '#f3ead6', x: 24, w: c.g.W - 48, y: 30, size: 7.4, head: false, align: 'center', foot: { x: 20, w: c.g.W - 40 }, info: c.p.ink, dark: false }} />,
   spine: (c) => <StdSpine c={c} o={{ color: '#f3ead6', logoColor: '#f3ead6', red: false, volColor: '#f3ead6' }} />,
 };
 
@@ -381,8 +380,8 @@ export const cangzhen: MasterDef = {
       </>
     );
   },
-  // 布面書殼：慣例不印條碼與發行資訊（預設隱藏，可打開）；內容提要以燙金小字排在框內
-  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.2, align: 'center', bottom: c.g.H - 18, code: false, infoHide: true }} />,
+  // 布面書殼：內容提要以燙金字排在框內，條碼與發行資訊照文衡放在框內底部
+  back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: 32, size: 7.2, align: 'center', bottom: c.g.H - 20, foot: { x: 22, w: c.g.W - 44 } }} />,
   spine: (c) => (
     <>
       <StdSpine c={c} o={{ color: c.p.ink, weight: 600, red: false, volText: VOL_SYMBOLS[c.vol] ?? String(c.vol + 1) }} />

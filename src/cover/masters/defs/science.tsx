@@ -42,7 +42,7 @@ export const xingtu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 30, color: c.p.ink, font: 'sans', size: 7.6 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 30, color: c.p.ink, font: 'sans', size: 7.6 }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, font: 'sans', weight: 300, logoColor: c.p.ink, red: false }} />,
 };
 
@@ -142,7 +142,7 @@ export const shuyu: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 14, w: c.g.W - 28, y: 18, font: 'sans', size: 7.6, box: { background: c.p.paper, borderTop: `0.7mm solid ${c.p.ink}`, borderBottom: `0.7mm solid ${c.p.ink}`, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
+      <StdBack c={c} o={{ clear: true, x: 14, w: c.g.W - 28, y: 18, font: 'sans', size: 7.6, box: { background: c.p.paper, borderTop: `0.7mm solid ${c.p.ink}`, borderBottom: `0.7mm solid ${c.p.ink}`, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
     </>
   ),
   spine: (c) => (
@@ -420,7 +420,7 @@ export const suanheng: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 16, w: c.g.W - 32, y: 18, font: 'sans', size: 7.6 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 16, w: c.g.W - 32, y: 18, font: 'sans', size: 7.6 }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 
@@ -490,6 +490,6 @@ export const qianyan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.56, y: c.g.H * 0.5, font: 'sans', size: 7.4, head: false, code: 'br', foot: { x: 18, w: c.g.W - 36 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.56, y: c.g.H * 0.5, font: 'sans', size: 7.4, head: false, code: 'br', foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };

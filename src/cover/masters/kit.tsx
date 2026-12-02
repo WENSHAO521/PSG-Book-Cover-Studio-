@@ -597,7 +597,7 @@ export function codeBox(scale = 0.8) {
 }
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean }) {
+function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);
@@ -617,7 +617,7 @@ function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number
     i = j;
   }
   return (
-    <div {...attrs} className="cm-b cm-barcode" style={{ ...boxStyle(x, y, w), ...es, color: '#000' }}>
+    <div {...attrs} className="cm-b cm-barcode" style={{ ...boxStyle(x, y, w), ...(bare ? { background: 'transparent' } : {}), ...es, color: '#000' }}>
       <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>{tag ? `${tag} ` : ''}ISBN {isbnLabel}</div>
       <svg width={w + 'mm'} height={bar + 1.65 * scale + 'mm'} viewBox={`0 0 ${w} ${bar + 1.65 * scale}`} fill="#000">
         {rects}
@@ -635,7 +635,7 @@ export const backPrices = (t: CoverText) => t.prices ?? (t.price ? [t.price] : [
  * 封底條碼（back.isbn、全套為 back.isbnSet）與定價（back.price，獨立元素，印在最外側條碼下方）。
  * 書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；兩個條碼時第二個排在旁邊（grow 為 left 時往左長）。
  */
-export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', color, hide }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right'; color?: string; hide?: boolean }) {
+export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', color, hide, bare }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right'; color?: string; hide?: boolean; bare?: boolean }) {
   const codes = backCodes(t);
   const prices = price ? backPrices(t) : [];
   const { w, h } = codeBox(scale);
@@ -646,7 +646,7 @@ export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', col
       {codes.map((c, i) => {
         const k = codes.length - 1 - i;
         const cx = grow === 'left' ? x - k * step : x + i * step;
-        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} />;
+        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} bare={bare} />;
       })}
       {prices.length > 0 && (
         <Txt field="price" hide={hide} x={lastX} y={y + h + 1} w={w} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>
@@ -730,8 +730,14 @@ export interface BackOpts {
   logo?: boolean | 'hide';
   /** 封底底部資訊區下緣（預設 H − 14） */
   bottom?: number;
-  /** 內容提要欄的底板（例如半透明紙色，壓在圖像上時用） */
+  /** 舊參數（已不使用）：內容提要不再加底板，改用乾淨文字區 clear */
   box?: CSSProperties;
+  /** 乾淨文字區：內容提要與資訊區各蓋一條同底色滿版橫帶，圖像不進文字區（文字壓到母版圖像的母版才開） */
+  clear?: boolean;
+  /** clear 橫帶的顏色（預設自動取與文字對比的紙色） */
+  band?: string;
+  /** clear 橫帶上下緣柔化（漸隱進圖），適合整幅畫作的封底 */
+  soft?: boolean;
   /** 資訊區（出版發行、品牌標誌）的文字色 */
   info?: string;
   /** 資訊區的底板 */
@@ -776,12 +782,23 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, info = color } = o;
   // 內容提要字級向文衡靠攏（不小於 9 pt，放不下時段落流自動縮字）
   const size = Math.max(o.size ?? 9, 9);
-  // 文字底板：母版圖像與紋樣不壓在內容提要與資訊區底下（同書脊的乾淨文字區）。
-  // 底板色預設為紙色；文字色與紙色同深淺時（例如淺字壓在深色色塊上）改用母版裡與文字對比的深／淺色。
-  const card = typeof o.box?.background === 'string' ? o.box.background : isDark(color) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(color)) ?? c.p.paper);
-  const box: CSSProperties = o.box ?? { background: card, padding: '1.5mm 2mm' };
-  const infoBox: CSSProperties | undefined = o.infoBox;
-  const footCard = isDark(info) !== isDark(card) ? card : isDark(info) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(info)) ?? c.p.paper);
+  // 乾淨文字區（不加框）：內容提要與底部資訊區各自蓋上一整條同底色的橫帶（滿版寬、含出血），
+  // 母版圖像與紋樣只留在橫帶以外，所以字底下沒有圖，也沒有框線。o.clear 為 false 時不加。
+  // 橫帶色：與文字對比的紙色；文字與紙色同深淺時（淺字在深色塊上）用母版裡與文字對比的顏色。
+  const bandOf = (fg: string) => (isDark(fg) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(fg)) ?? c.p.paper));
+  const textBand = o.band ?? bandOf(color);
+  const footBand = o.band ?? bandOf(info);
+  // 柔化：橫帶上下緣用模糊陰影漸隱（約 10 mm），不出現硬邊
+  const fade = o.soft ? 10 : 0;
+  // 內容提要的橫帶跟著實際文字高度：用陰影把文字底色向左右延伸到版面邊緣（不影響量測），再裁到封底範圍內
+  const L = x - (c.g.F > 0 ? 0 : -c.g.b);
+  const R = W - x - w;
+  const box: CSSProperties | undefined = !o.clear ? undefined : {
+    background: textBand,
+    boxShadow: `${-L}mm 0 ${fade}mm 6mm ${textBand}, ${R}mm 0 ${fade}mm 6mm ${textBand}, 0 0 ${fade}mm 6mm ${textBand}`,
+    clipPath: `inset(${-6 - fade}mm ${-R}mm ${-6 - fade}mm ${-L}mm)`,
+  };
+  const infoBox: CSSProperties | undefined = undefined;
   // 無勒口時圖片來源印在封底底部，資訊區讓出位置
   const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
   const scale = 0.8;
@@ -822,9 +839,17 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const light = o.dark ?? isDark(c.p.paper);
   const codeX = gx + (qrOnBack ? qrS + 3 : 0);
   const ttop = y;
+  const textH = Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop);
+  // 封底左緣是裁切線（無勒口）時橫帶延伸到出血
+  const bx0 = c.g.F > 0 ? 0 : -c.g.b;
   return (
     <>
-      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 5.5} lh={1.75} font={font} color={color} align={align} inner={box}>
+      {o.clear && (
+        <>
+          <B x={bx0} y={Math.min(iTop, footTop) - 6 - fade} w={W - bx0} h={H + c.g.b - Math.min(iTop, footTop) + 6 + fade} style={{ background: fade ? `linear-gradient(to bottom, transparent, ${footBand} ${fade}mm)` : footBand }} />
+        </>
+      )}
+      <Flow x={x} y={ttop} w={w} h={textH} size={size} min={o.min ?? 5.5} lh={1.75} font={font} color={color} align={align} inner={box}>
         {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
         {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
@@ -834,7 +859,6 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
         )}
         {t.keywords.length > 0 && <Para field="keywords" hide={o.textHide} className="cm-kw">{t.keywords.join('／')}</Para>}
       </Flow>
-      {!infoBox && <B x={fx - 3} y={Math.min(iTop, footTop) - 3} w={fw + 6} h={bottom - Math.min(iTop, footTop) + 5} style={{ background: footCard }} />}
       {infoBox && <B x={iX} y={iTop} w={iW} h={iH} style={infoBox} />}
       {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} hide={o.infoHide} />}
       {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} font={font} logo={logo === 'hide' ? 'hide' : true} />}
@@ -844,7 +868,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
         </Flow>
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={gx} y={bottom - qrS - (codes.length ? priceH(prices.length, scale) : 0)} s={qrS} />}
-      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} />}
+      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} bare={!isDark(o.clear ? footBand : c.p.paper)} />}
     </>
   );
 }

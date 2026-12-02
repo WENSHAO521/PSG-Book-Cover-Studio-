@@ -319,13 +319,15 @@ export const zhiben: MasterDef = {
   refs: ['E02', 'W04', 'D05', 'E13'],
   base: (c) => {
     const { W, H, x } = c.g;
-    const ch = [...c.t.title][0] ?? '';
+    // 大字自動取書名第一個字（略過引號、括號等標點）
+    const ch = [...c.t.title].find((v) => /[\p{L}\p{N}]/u.test(v)) ?? '';
     const size = H * 0.7;
     return (
       <>
         <clipPath id={c.uid + 'bk'}><rect x={x.back} y={-c.g.b} width={W} height={H + 2 * c.g.b} /></clipPath>
         <text x={x.front + W / 2} y={H * 0.52} fontSize={size} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
-        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
+        {/* 封底大字放在內容提要左側的空欄，左緣出血，不壓字 */}
+        <text x={x.back + W * 0.1} y={H * 0.4} fontSize={W * 0.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.2} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
       </>
     );
   },

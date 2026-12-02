@@ -60,7 +60,7 @@ export const xuansi: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.34, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.5, y: c.g.H * 0.34, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.accent, weight: 500, logoColor: c.p.ink, red: false }} />,
 };
 
@@ -90,7 +90,7 @@ export const wendao: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 26, size: 8, code: 'bc' }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 22, w: c.g.W - 44, y: 26, size: 8, code: 'bc' }} />,
   spine: (c) => <StdSpine c={c} />,
 };
 
@@ -260,7 +260,7 @@ export const zongyuan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 24, w: c.g.W * 0.56, y: 26, size: 7.8, code: 'bl', foot: { x: 20, w: c.g.W - 40 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 24, w: c.g.W * 0.56, y: 26, size: 7.8, code: 'bl', foot: { x: 20, w: c.g.W - 40 } }} />,
   spine: (c) => (
     <>
       <StdSpine c={c} o={{ top: 20 + c.g.S * 0.32 + 6 }} />

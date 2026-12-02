@@ -78,7 +78,7 @@ export const jingjie: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 14, w: c.g.W - 28, y: 20, font: 'sans', size: 7.6, box: { background: 'rgba(239,238,232,.94)', padding: '5mm 6mm' }, infoBox: { background: 'rgba(239,238,232,.94)' } }} />
+      <StdBack c={c} o={{ clear: true, x: 14, w: c.g.W - 28, y: 20, font: 'sans', size: 7.6, box: { background: 'rgba(239,238,232,.94)', padding: '5mm 6mm' }, infoBox: { background: 'rgba(239,238,232,.94)' } }} />
     </>
   ),
   spine: (c) => (
@@ -127,7 +127,7 @@ export const huiliu: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 16, w: c.g.W - 32, y: 22, font: 'sans', size: 7.6, box: { background: c.p.paper, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
+      <StdBack c={c} o={{ clear: true, x: 16, w: c.g.W - 32, y: 22, font: 'sans', size: 7.6, box: { background: c.p.paper, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
     </>
   ),
   spine: (c) => (
@@ -216,7 +216,7 @@ export const huantu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 20 + (c.g.W - 40) / 2 + 10, font: 'sans', size: 7.6 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 20 + (c.g.W - 40) / 2 + 10, font: 'sans', size: 7.6 }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 

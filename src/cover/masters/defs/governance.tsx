@@ -52,7 +52,7 @@ export const jingshi: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, foot: { x: 13.5, w: c.g.W - 27 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, foot: { x: 13.5, w: c.g.W - 27 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
@@ -189,7 +189,7 @@ export const dingxin: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800 }} />,
 };
 
@@ -260,7 +260,7 @@ export const honggui: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 16, y: 22, w: c.g.W * 0.62, color: '#eef2ec', info: c.p.ink, font: 'sans', size: 7.8, box: { background: c.p.accent, padding: '6mm' }, foot: { x: 16, w: c.g.W - 32 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 16, y: 22, w: c.g.W * 0.62, color: '#eef2ec', info: c.p.ink, font: 'sans', size: 7.8, box: { background: c.p.accent, padding: '6mm' }, foot: { x: 16, w: c.g.W - 32 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', color: '#f2f4ef', logoColor: '#f2f4ef', red: false }} />,
 };
 
@@ -290,7 +290,7 @@ export const shouzheng: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8 }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8, clear: true }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, logoColor: c.p.accent, red: false }} />,
 };
 
@@ -323,6 +323,8 @@ export const hongce: MasterDef = {
     const marks = [0.2, 0.55, 0.7, 0.9];
     for (const fx of [x.front, x.back]) {
       for (let i = 0; i < marks.length; i++) {
+        // 封底上兩枚箭頭會壓到內容提要，只留在封面
+        if (fx === x.back && i < 2) continue;
         const y = H * marks[i]!;
         const ax = fx + W * (0.2 + 0.18 * i);
         arrows.push(
@@ -347,7 +349,7 @@ export const hongce: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', logoColor: '#f3efe6', red: false, volColor: '#f3efe6' }} />,
