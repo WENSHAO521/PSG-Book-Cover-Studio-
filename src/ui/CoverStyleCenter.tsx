@@ -51,7 +51,7 @@ const SpreadThumb = memo(function SpreadThumb({ book, height }: { book: Book; he
   return (
     <div className="thumb" style={{ width: g.trim.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );

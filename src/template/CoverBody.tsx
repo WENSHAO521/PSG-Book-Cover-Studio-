@@ -1,6 +1,7 @@
 import { flaps, mmToPx, PRINT_SCALE, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { MasterCover } from '../cover/engine/MasterCover';
+import { ThumbArtCtx } from '../cover/masters/kit';
 import { geoForBook } from '../cover/engine/geometry';
 import { isEngineTemplate } from './coverTemplates';
 import { Jacket } from './Jacket';
@@ -14,7 +15,8 @@ import { Jacket } from './Jacket';
  *
  * 根節點都帶 data-cover，輸出時用 [data-cover] 選取整張展開面。
  */
-export function CoverBody({ book, screen = false }: { book: Book; screen?: boolean }) {
+/** thumb：畫面縮圖，館藏圖改用小尺寸版本。 */
+export function CoverBody({ book, screen = false, thumb = false }: { book: Book; screen?: boolean; thumb?: boolean }) {
   if (!isEngineTemplate(book.style.template)) return <Jacket book={book} screen={screen} />;
   const g = geoForBook(book);
   const f = flaps(book.spec);
@@ -28,7 +30,9 @@ export function CoverBody({ book, screen = false }: { book: Book; screen?: boole
       style={{ position: 'relative', overflow: screen ? 'hidden' : undefined, width: mmToPx(f.back + 2 * book.spec.trimWidth + book.spec.spine + f.front), height: mmToPx(book.spec.trimHeight) }}
     >
       <div style={{ position: 'absolute', left: -b, top: -b, transform: `scale(${1 / PRINT_SCALE})`, transformOrigin: '0 0' }}>
-        <MasterCover book={book} masterId={book.style.template} palette="book" />
+        <ThumbArtCtx.Provider value={thumb}>
+          <MasterCover book={book} masterId={book.style.template} palette="book" />
+        </ThumbArtCtx.Provider>
       </div>
     </div>
   );

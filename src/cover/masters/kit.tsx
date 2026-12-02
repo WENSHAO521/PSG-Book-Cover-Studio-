@@ -8,6 +8,7 @@ import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
+import { thumbUrl } from './artworks';
 
 /* ---------------- 字體 ---------------- */
 
@@ -219,6 +220,13 @@ export interface ZSlots {
 }
 export const ZCtx = createContext<ZSlots | null>(null);
 
+/** 縮圖裡改用館藏圖的小尺寸版本（只影響畫面縮圖，主畫布與輸出仍用原圖）。 */
+export const ThumbArtCtx = createContext(false);
+function useSrc(src: Img): Img {
+  const thumb = useContext(ThumbArtCtx);
+  return thumb ? { ...src, url: thumbUrl(src.url) } : src;
+}
+
 /** 依調整計算圖框與圖像位置（毫米）：scale 以圖框中心縮放；zoom、fx、fy 決定裁切。 */
 export function artGeometry(e: ElemEdit | undefined, src: Img, x: number, y: number, w: number, h: number) {
   const k = (e?.scale ?? 100) / 100;
@@ -244,7 +252,8 @@ function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
  * HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。
  * id 是永久的圖像元素 ID（art.<id>）。
  */
-export function Plate({ id, src, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+  const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
   const g = artGeometry(e, src, x, y, w, h);
@@ -262,10 +271,11 @@ let picN = 0;
  * 館藏圖片放入矩形（裁切填滿）。id 是永久的圖像元素 ID（art.<id>）。
  * clipShape 換成圓形等其他裁切形狀；place 指定圖像本身的位置（書脊連圖用），預設 cover 裁切。
  */
-export function Pic({ c, id, src, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
+export function Pic({ c, id, src: src0, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
   c: Ctx; id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; fit?: 'slice' | 'meet'; clip?: boolean; opacity?: number; filter?: string;
   clipShape?: ReactNode; place?: { x: number; y: number; w: number; h: number }; hide?: boolean; style?: CSSProperties;
 }) {
+  const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
   const g = artGeometry(e, src, x, y, w, h);

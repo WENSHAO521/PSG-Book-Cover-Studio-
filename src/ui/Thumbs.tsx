@@ -25,7 +25,7 @@ export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Boo
   return (
     <div className="thumb" style={{ width: front.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-front.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );
@@ -39,7 +39,7 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
   return (
     <div className="thumb" style={{ width: back.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-back.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );
@@ -129,7 +129,7 @@ export const SpineThumb = memo(function SpineThumb({ book, height }: { book: Boo
   return (
     <div className="thumb spine-thumb" style={{ width: spine.width * PX_PER_MM * scale, height }}>
       <div style={{ transform: `translateX(${-spine.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );

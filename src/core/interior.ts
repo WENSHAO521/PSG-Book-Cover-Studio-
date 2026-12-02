@@ -187,8 +187,21 @@ export function findImage(images: InteriorImage[], ref: string): InteriorImage |
 
 const CJK = /[㐀-鿿豈-﫿\u{20000}-\u{3134f}]/u;
 
+// 稿件頁每次重繪都要算各章與全書字數；長書稿每次要掃幾十萬字，所以按內容記住結果。
+const wordCache = new Map<string, number>();
+const WORD_CACHE_MAX = 400;
+
 /** 字數：中日韓字元每字算一字，西文每個單字算一字。Markdown 標記不算。 */
 export function wordCount(md: string): number {
+  const hit = wordCache.get(md);
+  if (hit !== undefined) return hit;
+  const n = countWords(md);
+  if (wordCache.size >= WORD_CACHE_MAX) wordCache.delete(wordCache.keys().next().value!);
+  wordCache.set(md, n);
+  return n;
+}
+
+function countWords(md: string): number {
   const text = md
     .replace(/```[\s\S]*?```/g, ' ')
     // 索引標記只算顯示的文字：[[詞]]、[[顯示|索引詞]]、[[|只標記]]
