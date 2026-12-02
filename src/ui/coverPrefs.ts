@@ -55,4 +55,4 @@ export const useCoverPrefs = create<CoverPrefs>((set, get) => ({
 }));
 
 /** 沒有最近使用時顯示的常用母版（各書系各取一款代表）。 */
-export const COMMON_COVERS = ['classic', 'pcm-yazheng', 'pcm-zhidao', 'pcm-shanhe', 'pcm-huanyu', 'pcm-xingtu'];
+export const COMMON_COVERS = ['classic', 'pcm-a-sujian', 'pcm-b-jingdian', 'pcm-c-tiqian', 'pcm-d-changtian', 'pcm-e-qihao'];

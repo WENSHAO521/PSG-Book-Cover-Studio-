@@ -133,7 +133,7 @@ export function parseCoverEdits(raw: unknown): CoverEdits | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const out: CoverEdits = {};
   for (const [id, els] of Object.entries(raw as Record<string, unknown>)) {
-    if (!/^pcm-[a-z]+$/.test(id) || !els || typeof els !== 'object') continue;
+    if (!/^pcm-[a-z]+(?:-[a-z]+)?$/.test(id) || !els || typeof els !== 'object') continue;
     const m: ElemEdits = {};
     for (const [k0, v] of Object.entries(els as Record<string, unknown>)) {
       const k = KEY.test(k0) ? migrateKey(k0) : undefined;

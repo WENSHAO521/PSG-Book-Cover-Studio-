@@ -10,7 +10,7 @@ export const cSlip: LayoutSpec = {
   id: 'c-slip', zh: '紋樣題簽', note: '滿版紋樣，直排題簽是唯一焦點',
   pattern: [{ box: { x: 0, y: 0, w: 176, h: 250 }, bleed: { t: true, b: true, l: true, r: true }, kind: 'huiwen', tone: 'mute' }],
   text: {
-    box: { x: 114, y: 22, w: 42, h: 168 }, align: 'right', valign: 'top', dir: 'v', order: ['title', 'authors'], titleLines: 1,
+    box: { x: 114, y: 22, w: 42, h: 168 }, align: 'right', valign: 'top', dir: 'v', order: ['title', 'authors'], titleLines: 2,
     slip: { bg: '#f3ecdc', line: 'accent' },
   },
   press: { x: 20, y: 224, w: 120, align: 'left', s: 7, pt: 8 },

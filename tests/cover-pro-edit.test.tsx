@@ -19,6 +19,8 @@ describe('Cover-08 逐元素調整資料', () => {
       classic: { 'front.title': { dx: 3 } },
       'pcm-xingtu': 'x',
     })).toEqual({ 'pcm-moyun': { 'front.title': { dx: 3 } } });
+    // A–E 版式母版的 ID 帶兩段（pcm-a-yedu）
+    expect(parseCoverEdits({ 'pcm-a-yedu': { 'front.title': { dx: 5 } } })).toEqual({ 'pcm-a-yedu': { 'front.title': { dx: 5 } } });
     expect(parseCoverEdits({})).toBeUndefined();
     const p = createProject('sample', 'pcm-moyun');
     const raw = JSON.parse(JSON.stringify(p));

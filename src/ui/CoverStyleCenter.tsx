@@ -113,7 +113,7 @@ export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; 
     onPick(id);
   };
   const recentIds = recent.filter((id) => id !== value && pickableOf(id)).slice(0, 6);
-  const quick = (recentIds.length ? recentIds : COMMON_COVERS.filter((id) => id !== value)).slice(0, 6);
+  const quick = (recentIds.length ? recentIds : COMMON_COVERS.filter((id) => id !== value && pickableOf(id))).slice(0, 6);
   const favIds = favorites.filter((id) => id !== value && pickableOf(id));
   const row = (title: string, ids: string[]) =>
     ids.length > 0 && (
