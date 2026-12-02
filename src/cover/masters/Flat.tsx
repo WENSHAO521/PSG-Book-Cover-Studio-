@@ -166,13 +166,11 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     w > 0 ? (
       <div className="cm-panel" data-panel={key} data-w={w} data-left={edge(key, 'l')} data-right={edge(key, 'r')} data-hinge={g.hinge || undefined}
         style={{ left: x + b + 'mm', top: b + 'mm', width: w + 'mm', height: g.H + 'mm' }}>
-        {def.whole ? null : (
-          <PanelCtx.Provider value={key}>
-            {key === 'front' && <Watermark c={c} />}
-            {node}
-            {key === credit && <Credits c={c} x={key === 'back' ? 14 + (g.hinge ?? 0) : 10} y={g.H - 11.2} w={w - (key === 'back' ? 28 : 20) - (g.hinge ?? 0)} />}
-          </PanelCtx.Provider>
-        )}
+        <PanelCtx.Provider value={key}>
+          {key === 'front' && !def.ownWatermark && <Watermark c={c} />}
+          {node}
+          {key === credit && <Credits c={c} x={key === 'back' ? 14 + (g.hinge ?? 0) : 10} y={g.H - 11.2} w={w - (key === 'back' ? 28 : 20) - (g.hinge ?? 0)} />}
+        </PanelCtx.Provider>
       </div>
     ) : null;
   // 簡體書稿換成 SC 字型優先（繁體書稿用預設的 TC 堆疊）
@@ -184,7 +182,7 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     <EditCtx.Provider value={edit}>
     <ScaleCtx.Provider value={designScale(g)}>
     <ZCtx.Provider value={slots}>
-    <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={sc ? 'zh-Hans' : 'zh-Hant'} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : c.p.paper, color: c.p.ink }}>
+    <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={sc ? 'zh-Hans' : 'zh-Hant'} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
         <g className="cm-z-bottom" ref={refs.svgBottom} />
         <g className="cm-z-top" ref={refs.svgTop} />
@@ -193,8 +191,8 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
         <div className="cm-zh-bottom" ref={refs.htmlBottom} style={{ display: 'contents' }} />
         {def.htmlBase && <HtmlLayer id="base" className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
         {!c.noArt && def.htmlDeco && <HtmlLayer id="illus" className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
-        {!def.whole && <SpinePlate c={c} def={def} />}
-        {!def.whole && <BookArt c={c} />}
+        <SpinePlate c={c} def={def} />
+        <BookArt c={c} />
         <div className="cm-zh-top" ref={refs.htmlTop} style={{ display: 'contents' }} />
       </div>
       {panel('backFlap', g.x.bf, g.F, def.flapB ? def.flapB(c) : <StdFlapB c={c} />)}

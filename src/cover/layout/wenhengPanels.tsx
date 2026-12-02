@@ -20,6 +20,13 @@ export interface WhColors {
   main: string;
   /** 短線、圓點、定價 */
   accent: string;
+  /** 以下可另外指定（文衡用書稿配色與原版灰階）；省略時由主色往紙色調淡 */
+  body?: string;
+  price?: string;
+  sub?: string;
+  meta?: string;
+  hair?: string;
+  sep?: string;
 }
 
 const mix = (a: string, pct: number, b: string) => `color-mix(in srgb, ${a} ${pct}%, ${b})`;
@@ -29,10 +36,12 @@ function tones(c: Ctx, col: WhColors) {
   return {
     main: col.main,
     accent: col.accent,
-    sub: mix(col.main, 58, paper),
-    meta: mix(col.main, 52, paper),
-    hair: mix(col.main, 16, paper),
-    sep: mix(col.main, 25, paper),
+    body: col.body ?? col.main,
+    price: col.price ?? col.accent,
+    sub: col.sub ?? mix(col.main, 58, paper),
+    meta: col.meta ?? mix(col.main, 52, paper),
+    hair: col.hair ?? mix(col.main, 16, paper),
+    sep: col.sep ?? mix(col.main, 25, paper),
   };
 }
 
@@ -104,7 +113,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const lh = 1.82 * (ty.abstractLeading / 1.8);
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={x} y={top} w={w} h={Math.max(8, ruleY - 4 - top)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.main} align="justify" className="cm-wh">
+      <Flow x={x} y={top} w={w} h={Math.max(8, ruleY - 4 - top)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh">
         {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
         {t.abstract.length > 0 && (
           <Para field="abstract" className="cm-wh-abs" style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: '0.02em' }}>
@@ -137,7 +146,7 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
             </Para>
           )}
           {prices.length > 0 && (
-            <Para field="price" style={{ marginTop: 5 / 8.5 + 'em', fontSize: 10 / 8.5 + 'em', lineHeight: 1.6, color: k.accent, letterSpacing: '0.12em', fontWeight: 500, whiteSpace: 'nowrap' }}>
+            <Para field="price" style={{ marginTop: 5 / 8.5 + 'em', fontSize: 10 / 8.5 + 'em', lineHeight: 1.6, color: k.price, letterSpacing: '0.12em', fontWeight: 500, whiteSpace: 'nowrap' }}>
               {prices.map((p, i) => <div key={i}>{p}</div>)}
             </Para>
           )}
@@ -201,7 +210,7 @@ export function WhFlapF({ c, col }: { c: Ctx; col: WhColors }) {
   const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={f.x} y={f.top} w={f.w} h={f.bottom - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.main} align="justify" className="cm-wh">
+      <Flow x={f.x} y={f.top} w={f.w} h={f.bottom - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.body} align="justify" className="cm-wh">
         {t.intro.length > 0 && t.heads.intro && head('introHead', t.heads.intro, false)}
         {t.intro.length > 0 && <Paras field="intro" paras={t.intro} indent />}
         {t.values.length > 0 && t.heads.values && head('valuesHead', t.heads.values, true)}
@@ -229,7 +238,7 @@ export function WhFlapB({ c, col }: { c: Ctx; col: WhColors }) {
   const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={f.x} y={f.top} w={f.w} h={(hasFoot ? ruleY - 4 : bottom) - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.main} align="justify" className="cm-wh">
+      <Flow x={f.x} y={f.top} w={f.w} h={(hasFoot ? ruleY - 4 : bottom) - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.body} align="justify" className="cm-wh">
         {t.bios.length > 0 && t.heads.authors && head('biosHead', t.heads.authors, false)}
         {t.bios.length > 0 && <List field="bios" items={t.bios.map((b) => ({ b: b.name, text: b.bio }))} k={k} gap={8.6 / 8.2} />}
         {t.publisherIntro && t.heads.publisher && head('pressHead', t.heads.publisher, true)}

@@ -27,7 +27,7 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   // 換回文衡，畫布回到原有版面
   await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
-  await expect(page.locator('#canvas-jacket .psg-jacket.tpl-classic')).toBeVisible();
+  await expect(page.locator('#canvas-jacket [data-panel="front"] .psg-jacket.tpl-classic')).toBeVisible();
 });
 
 test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', async ({ page }) => {

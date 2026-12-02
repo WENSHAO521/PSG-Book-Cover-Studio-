@@ -1,8 +1,9 @@
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useRef } from 'react';
+import { elemProps, FONT, useElem } from '../cover/masters/kit';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
-import { flaps, mmToPx } from '../core/geometry';
+import { flaps, mmToPx, PRINT_SCALE } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
 import qrcode from 'qrcode-generator';
@@ -31,23 +32,7 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
   const f = flaps(spec);
   const height = mmToPx(spec.trimHeight);
   const panelWidth = mmToPx(spec.trimWidth);
-  const wm = watermarkStyle(style.wm.show ? style.watermark : 'none');
-  const firstChar = [...fullTitle(c)][0] ?? '';
-  // 底部橫排時整行要放得進封面寬度
-  const wmChars = Math.max(1, [...c.watermark.trim()].length);
-  const wmFontSize = Math.round(
-    Math.min((wm.size * style.wm.size) / 100, style.wm.position === 'bottom' ? (panelWidth - 48) / wmChars : Infinity),
-  );
-  const names = authorNames(c);
-  const vars = {
-    '--psg-paper': style.palette.paper,
-    '--psg-body': style.palette.text,
-    '--psg-ink': style.palette.ink,
-    '--psg-accent': style.palette.accent,
-    '--psg-band': style.palette.band,
-    '--psg-price': style.palette.price,
-    '--psg-h': `${height}px`,
-  } as CSSProperties;
+  const vars = jacketVars(book);
 
   // QR Code：有後勒口時放在出版機構下方，平裝無勒口時才留在封底條碼旁
   const qrUrl = c.qr.show ? c.qr.url.trim() : '';
@@ -105,27 +90,11 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
     if (spineArtStyle) spineArtStyle.opacity = spineArt.opacity / 100;
   }
 
-  // 出版社標誌依底色自動換深色版或淺色版；封面圖片滿版時以圖片為底，預設改用淺色版
   const pal = style.palette;
-  const imageUnderPress = img && art.placement !== 'frontTop' && art.opacity >= 60 && img.bottomLuma !== undefined;
-  const frontBg = imageUnderPress ? (img.bottomLuma! < 0.35 ? '#000000' : '#ffffff') : PRESS_ON_BAND.has(tpl.id) ? pal.band : pal.paper;
-  const spineBg = SPINE_SOLID.has(tpl.id) ? pal.band : pal.paper;
-  const pressVars = logoVars(style.logoTone, frontBg) as CSSProperties;
-  const spinePressVars = logoVars(style.logoTone, spineBg) as CSSProperties;
+  const { front: pressVars, spine: spinePressVars } = pressVarsOf(book);
   const backDark = logoVars(style.logoTone, img && art.placement === 'spread' && art.opacity >= 60 && img.bottomLuma !== undefined ? (img.bottomLuma < 0.35 ? '#000000' : '#ffffff') : pal.paper)['--psg-logo-mark'] === '#ffffff';
 
-  const spineScale = spec.spine < 20 ? Math.max(0.55, spec.spine / 22) : 1;
-  const spineAuthors = chunk(names, 3);
   const mark = volumeMarkDef(style.volumeMark);
-  const volNum = book.volumeCount > 1 ? volumeNumber(mark, book.volumeIndex) : '';
-  const showVol = Boolean(book.volumeLabel || volNum);
-  const volInner = (
-    <>
-      {volNum && <span className="vol-num">{volNum}</span>}
-      {book.volumeLabel && <span className="vol-text">{book.volumeLabel}</span>}
-    </>
-  );
-
   return (
     <div ref={root} className={`psg-jacket tpl-${tpl.id}`} style={vars} data-template={tpl.id} data-script={style.script} lang={style.script === 'tc' ? 'zh-Hant' : 'zh-Hans'} data-vol={mark.id} data-binding={spec.binding} data-screen={screen ? '' : undefined}>
       {f.back > 0 && (
@@ -222,124 +191,15 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
         </div>
       </section>
 
-      <aside className="spine" data-panel="spine" style={{ width: mmToPx(spec.spine), flexBasis: mmToPx(spec.spine) }}>
-        {panelArt('spine')}
-        {spineArtStyle && <i className="spine-art" aria-hidden="true" style={spineArtStyle} />}
-        <div className="mid" style={spineScale < 1 ? { transform: `scale(${spineScale.toFixed(3)})` } : undefined}>
-          <div className="s-title vd" data-field="spineTitle" data-fit="">
-            {spineTitle(c)}
-          </div>
-          {spineAuthors.length > 0 && (
-            <div className="s-author vd" data-field="authors">
-              {spineAuthors.map((row, i) => (
-                <span key={i} className="s-author-row">
-                  {row.join(' ')}
-                </span>
-              ))}
-            </div>
-          )}
-          {showVol && (
-            <div className="s-vol" data-field="volumeLabel">
-              {volInner}
-            </div>
-          )}
-          <div className="spine-press" data-field="publisher" style={spinePressVars}>
-            <div className="sp-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
-            <div className="sp-names">
-              <div className="sp-names-inner">
-                <svg className="sp-en" width="11" height="190" viewBox="0 0 11 190" aria-label={c.publisherEn}>
-                  <text transform="translate(2.4 0) rotate(90)" x="0" y="0" textLength="190" lengthAdjust="spacingAndGlyphs">
-                    {c.publisherEn}
-                  </text>
-                </svg>
-                <div className="sp-zh">{spread(c.publisherZh)}</div>
-              </div>
-            </div>
-          </div>
-        </div>
-        {tpl.spineBand && <div className="band" />}
-      </aside>
+      <JacketSpine book={book} width={mmToPx(spec.spine)} art={<>{panelArt('spine')}{spineArtStyle && <i className="spine-art" aria-hidden="true" style={spineArtStyle} />}</>} band={tpl.spineBand} pressVars={spinePressVars} />
 
-      <main className="face" data-panel="front" style={{ width: panelWidth, flexBasis: panelWidth }}>
+      <JacketFace book={book} width={panelWidth} pressVars={pressVars} art={<>
         {panelArt('front')}
         {img && art.placement !== 'spread' && (
           <i className="cover-img" data-place={art.placement} aria-hidden="true"
             style={{ backgroundImage: `url("${img.src}")`, backgroundPosition: `50% ${art.focusY}%`, opacity: imgOpacity }} />
         )}
-        <div className="fold" />
-        <div className="fold-right" />
-        <div className="orn orn-a" aria-hidden="true" />
-        <div className="orn orn-b" aria-hidden="true" />
-        <div className="orn orn-c" aria-hidden="true" />
-        <div className="big-char" aria-hidden="true">
-          {firstChar}
-        </div>
-        <div className="seal" aria-hidden="true">
-          {[...c.publisherZh.trim()].slice(0, 2).join('')}
-        </div>
-        {wm.family && c.watermark.trim() && (
-          <div
-            className="wm"
-            data-pos={style.wm.position}
-            data-field="watermark"
-            style={{ fontFamily: `"${wm.family}", var(--psg-serif)`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100) }}
-          >
-            {spread(c.watermark)}
-          </div>
-        )}
-        {showVol && mark.placement === 'edge' && (
-          <div className="vol-edge" data-field="volumeLabel">
-            {volInner}
-          </div>
-        )}
-        <div className="content">
-          <div className="pinyin" data-field="pinyin">
-            {lines(c.pinyin)}
-          </div>
-          <h2 className="title">
-            <span className="line line1" data-field="titleLine1" data-fit="">
-              {c.titleLine1}
-            </span>
-            <span className="line line2" data-field="titleLine2" data-fit="">
-              {c.titleConnector.trim() && (
-                <span className="circ" data-field="titleConnector">
-                  <b>{c.titleConnector.trim()}</b>
-                </span>
-              )}
-              {c.titleLine2}
-            </span>
-          </h2>
-          {showVol && mark.placement === 'inline' && (
-            <p className="vol" data-field="volumeLabel">
-              {volInner}
-            </p>
-          )}
-          {c.subtitle.trim() && (
-            <p className="subline" data-field="subtitle">
-              {c.subtitle}
-            </p>
-          )}
-          <p className="author" data-field="authors" data-fit="">
-            {names.join(' ')}
-            {c.authorRole.trim() && <em> /{c.authorRole.trim()}</em>}
-          </p>
-        </div>
-        <div className="press-wrap" data-field="publisher" style={pressVars}>
-          <div className="press">
-            <div className="press-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
-            <div className="press-names">
-              <div className="press-names-inner">
-                <div className="name-zh">{spread(c.publisherZh)}</div>
-                <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn}>
-                  <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs">
-                    {c.publisherEn}
-                  </text>
-                </svg>
-              </div>
-            </div>
-          </div>
-        </div>
-      </main>
+      </>} />
 
       {f.front > 0 && (
         <aside className="flap front-flap" data-panel="frontFlap" style={{ width: mmToPx(f.front), flexBasis: mmToPx(f.front) }}>
@@ -378,6 +238,200 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
         </aside>
       )}
     </div>
+  );
+}
+
+/**
+ * 專業編輯的逐元素調整（文衡）：Jacket 以設計比例（px）排版、外層再縮放成毫米，
+ * 位移換回設計比例，字級以 scale 縮放（不改版面）。不在母版引擎裡時（舊模板、輸出）不加任何屬性。
+ */
+/** 版面的配色變數（設計比例 px 的高度）。 */
+export function jacketVars(book: Book): CSSProperties {
+  const p = book.style.palette;
+  return {
+    '--psg-paper': p.paper, '--psg-body': p.text, '--psg-ink': p.ink, '--psg-accent': p.accent, '--psg-band': p.band, '--psg-price': p.price,
+    '--psg-h': `${mmToPx(book.spec.trimHeight)}px`,
+  } as CSSProperties;
+}
+
+/** 出版社標誌依底色自動換深色版或淺色版；封面圖片滿版時以圖片為底，預設改用淺色版。 */
+export function pressVarsOf(book: Book): { front: CSSProperties; spine: CSSProperties } {
+  const { style } = book;
+  const { image: img, placement, opacity } = style.art;
+  const tpl = templateDef(style.template);
+  const pal = style.palette;
+  const imageUnderPress = img && placement !== 'frontTop' && opacity >= 60 && img.bottomLuma !== undefined;
+  const frontBg = imageUnderPress ? (img.bottomLuma! < 0.35 ? '#000000' : '#ffffff') : PRESS_ON_BAND.has(tpl.id) ? pal.band : pal.paper;
+  const spineBg = SPINE_SOLID.has(tpl.id) ? pal.band : pal.paper;
+  return { front: logoVars(style.logoTone, frontBg) as CSSProperties, spine: logoVars(style.logoTone, spineBg) as CSSProperties };
+}
+
+function useJacketElem(field: string, dataField: string, origin = 'left top') {
+  const el = useElem(field);
+  const { attrs, style } = elemProps(el);
+  const e = el?.e;
+  if (e?.dx || e?.dy) style.translate = `${((e.dx ?? 0) * 96) / 25.4 / PRINT_SCALE}px ${((e.dy ?? 0) * 96) / 25.4 / PRINT_SCALE}px`;
+  if (e?.size) Object.assign(style, { scale: String(e.size / 100), transformOrigin: origin });
+  if (e?.font) style.fontFamily = e.font === 'sans' ? 'var(--psg-sans)' : e.font === 'kai' ? FONT.kai : 'var(--psg-serif)';
+  return { ...attrs, 'data-field': attrs['data-field'] ?? dataField, style };
+}
+
+function volParts(book: Book) {
+  const mark = volumeMarkDef(book.style.volumeMark);
+  const volNum = book.volumeCount > 1 ? volumeNumber(mark, book.volumeIndex) : '';
+  const show = Boolean(book.volumeLabel || volNum);
+  const inner = (
+    <>
+      {volNum && <span className="vol-num">{volNum}</span>}
+      {book.volumeLabel && <span className="vol-text">{book.volumeLabel}</span>}
+    </>
+  );
+  return { mark, show, inner };
+}
+
+/** 書脊（設計比例 px）。art 為底紋、連圖等底層；band 為底部色帶。 */
+export function JacketSpine({ book, width, art, band, pressVars }: { book: Book; width: number; art?: ReactNode; band?: boolean; pressVars: CSSProperties }) {
+  const { content: c, spec } = book;
+  const spineScale = spec.spine < 20 ? Math.max(0.55, spec.spine / 22) : 1;
+  const spineAuthors = chunk(authorNames(c), 3);
+  const vol = volParts(book);
+  const pTitle = useJacketElem('spineTitle', 'spineTitle', 'center top');
+  const pAuthors = useJacketElem('authors', 'authors', 'center top');
+  const pVol = useJacketElem('volume', 'volumeLabel', 'center top');
+  const pPress = useJacketElem('publisher', 'publisher', 'center bottom');
+  return (
+    <aside className="spine" data-panel="spine" style={{ width, flexBasis: width }}>
+      {art}
+      <div className="mid" style={spineScale < 1 ? { transform: `scale(${spineScale.toFixed(3)})` } : undefined}>
+        <div className="s-title vd" data-fit="" {...pTitle}>
+          {spineTitle(c)}
+        </div>
+        {spineAuthors.length > 0 && (
+          <div className="s-author vd" {...pAuthors}>
+            {spineAuthors.map((row, i) => (
+              <span key={i} className="s-author-row">
+                {row.join(' ')}
+              </span>
+            ))}
+          </div>
+        )}
+        {vol.show && (
+          <div className="s-vol" {...pVol}>
+            {vol.inner}
+          </div>
+        )}
+        <div className="spine-press" {...pPress} style={{ ...pressVars, ...pPress.style }}>
+          <div className="sp-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
+          <div className="sp-names">
+            <div className="sp-names-inner">
+              <svg className="sp-en" width="11" height="190" viewBox="0 0 11 190" aria-label={c.publisherEn}>
+                <text transform="translate(2.4 0) rotate(90)" x="0" y="0" textLength="190" lengthAdjust="spacingAndGlyphs">
+                  {c.publisherEn}
+                </text>
+              </svg>
+              <div className="sp-zh">{spread(c.publisherZh)}</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      {band && <div className="band" />}
+    </aside>
+  );
+}
+
+/** 封面（設計比例 px）。art 為底紋、封面圖片等底層。 */
+export function JacketFace({ book, width, art, pressVars }: { book: Book; width: number; art?: ReactNode; pressVars: CSSProperties }) {
+  const { content: c, style } = book;
+  const wm = watermarkStyle(style.wm.show ? style.watermark : 'none');
+  const firstChar = [...fullTitle(c)][0] ?? '';
+  // 底部橫排時整行要放得進封面寬度
+  const wmChars = Math.max(1, [...c.watermark.trim()].length);
+  const wmFontSize = Math.round(Math.min((wm.size * style.wm.size) / 100, style.wm.position === 'bottom' ? (width - 48) / wmChars : Infinity));
+  const names = authorNames(c);
+  const vol = volParts(book);
+  const pWm = useJacketElem('watermark', 'watermark', 'center top');
+  const pVolEdge = useJacketElem('volume', 'volumeLabel');
+  const pPinyin = useJacketElem('pinyin', 'pinyin');
+  const pLine1 = useJacketElem('title1', 'titleLine1');
+  const pLine2 = useJacketElem('title2', 'titleLine2');
+  const pConn = useJacketElem('connector', 'titleConnector', 'center');
+  const pVol = useJacketElem('volume', 'volumeLabel');
+  const pSub = useJacketElem('subtitle', 'subtitle');
+  const pAuthor = useJacketElem('authors', 'authors');
+  const pPress = useJacketElem('publisher', 'publisher', 'center');
+  return (
+    <main className="face" data-panel="front" style={{ width, flexBasis: width }}>
+      {art}
+      <div className="fold" />
+      <div className="fold-right" />
+      <div className="orn orn-a" aria-hidden="true" />
+      <div className="orn orn-b" aria-hidden="true" />
+      <div className="orn orn-c" aria-hidden="true" />
+      <div className="big-char" aria-hidden="true">
+        {firstChar}
+      </div>
+      <div className="seal" aria-hidden="true">
+        {[...c.publisherZh.trim()].slice(0, 2).join('')}
+      </div>
+      {wm.family && c.watermark.trim() && (
+        <div className="wm" data-pos={style.wm.position} {...pWm}
+          style={{ fontFamily: `"${wm.family}", var(--psg-serif)`, fontSize: wmFontSize, lineHeight: wm.lineHeight, fontWeight: wm.weight, opacity: Math.min(0.4, (wm.opacity * style.wm.strength) / 100), ...pWm.style }}>
+          {spread(c.watermark)}
+        </div>
+      )}
+      {vol.show && vol.mark.placement === 'edge' && (
+        <div className="vol-edge" {...pVolEdge}>
+          {vol.inner}
+        </div>
+      )}
+      <div className="content">
+        <div className="pinyin" {...pPinyin}>
+          {lines(c.pinyin)}
+        </div>
+        <h2 className="title">
+          <span className="line line1" data-fit="" {...pLine1}>
+            {c.titleLine1}
+          </span>
+          <span className="line line2" data-fit="" {...pLine2}>
+            {c.titleConnector.trim() && (
+              <span className="circ" {...pConn}>
+                <b>{c.titleConnector.trim()}</b>
+              </span>
+            )}
+            {c.titleLine2}
+          </span>
+        </h2>
+        {vol.show && vol.mark.placement === 'inline' && (
+          <p className="vol" {...pVol}>
+            {vol.inner}
+          </p>
+        )}
+        {c.subtitle.trim() && (
+          <p className="subline" {...pSub}>
+            {c.subtitle}
+          </p>
+        )}
+        <p className="author" data-fit="" {...pAuthor}>
+          {names.join(' ')}
+          {c.authorRole.trim() && <em> /{c.authorRole.trim()}</em>}
+        </p>
+      </div>
+      <div className="press-wrap" {...pPress} style={{ ...pressVars, ...pPress.style }}>
+        <div className="press">
+          <div className="press-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
+          <div className="press-names">
+            <div className="press-names-inner">
+              <div className="name-zh">{spread(c.publisherZh)}</div>
+              <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn}>
+                <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs">
+                  {c.publisherEn}
+                </text>
+              </svg>
+            </div>
+          </div>
+        </div>
+      </div>
+    </main>
   );
 }
 

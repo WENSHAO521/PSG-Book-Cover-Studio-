@@ -9,15 +9,15 @@ import { Jacket } from './Jacket';
 /**
  * 正式編輯器的封面入口，取代直接使用 Jacket 的地方（畫布、縮圖、印張、圖片與 EPUB 輸出）。
  *
- * - 文衡（classic）與 19 款退役舊模板：原封不動交給 Jacket，外觀零改動。
- * - A–E 版式母版：交給母版引擎（MasterCover），外層換回 Jacket 的設計比例（593 px = 240 mm），
+ * - 19 款退役舊模板：原封不動交給 Jacket，外觀零改動。
+ * - 文衡（classic）與 A–E 版式母版：交給母版引擎（MasterCover），外層換回 Jacket 的設計比例（593 px = 240 mm），
  *   左上角對齊淨尺寸的裁切線，出血落在框外，所以呼叫端的縮放、位移與裁切照舊。
  *
  * 根節點都帶 data-cover，輸出時用 [data-cover] 選取整張展開面。
  */
 /** thumb：畫面縮圖，館藏圖改用小尺寸版本。 */
 export function CoverBody({ book, screen = false, thumb = false }: { book: Book; screen?: boolean; thumb?: boolean }) {
-  if (!isEngineTemplate(book.style.template)) return <Jacket book={book} screen={screen} />;
+  if (!isEngineTemplate(book.style.template) && book.style.template !== 'classic') return <Jacket book={book} screen={screen} />;
   const g = geoForBook(book);
   const f = flaps(book.spec);
   const b = g.b * PX_PER_MM;
@@ -31,7 +31,7 @@ export function CoverBody({ book, screen = false, thumb = false }: { book: Book;
     >
       <div style={{ position: 'absolute', left: -b, top: -b, transform: `scale(${1 / PRINT_SCALE})`, transformOrigin: '0 0' }}>
         <ThumbArtCtx.Provider value={thumb}>
-          <MasterCover book={book} masterId={book.style.template} palette="book" />
+          <MasterCover book={book} masterId={book.style.template === 'classic' ? 'pcm-wenheng' : book.style.template} palette="book" />
         </ThumbArtCtx.Provider>
       </div>
     </div>
