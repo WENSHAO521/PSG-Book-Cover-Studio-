@@ -13,7 +13,7 @@ for (const theme of ['light','dark'] as const) {
     const color = page.locator('.swatch').first();
     await expect(color).toBeVisible();
     await expect(color).toHaveCSS('border-radius','5px');
-    await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+    await page.getByRole('button', { name: /瀏覽全部 \d+ 款母版/ }).click();
     const coverDialog = page.getByRole('dialog', { name: '封面母版' });
     const selected = coverDialog.locator('.gallery-item[aria-checked="true"]').first();
     await expect(selected).toBeVisible();
