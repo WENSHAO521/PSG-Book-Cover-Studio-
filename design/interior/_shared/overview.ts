@@ -1,4 +1,4 @@
-/** 48 款設計樣張總覽：按系列列出，標示哪些已改為 3.0 新版。 */
+/** 正文模板設計樣張總覽：按系列列出，標示哪些已改為 3.0 新版。 */
 import './design.css';
 import { CATALOG, SERIES, SPECS } from '../../../src/interior/masters';
 import { DESIGN_META } from '../../../src/interior/design';

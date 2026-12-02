@@ -46,4 +46,4 @@ export const useTemplatePrefs = create<TemplatePrefs>((set, get) => ({
 }));
 
 /** 沒有最近使用時顯示的常用模板。 */
-export const COMMON_TEMPLATES = ['psg-wenheng', 'psg-jingwei', 'psg-qingxu', 'psg-shuju', 'psg-guancha', 'psg-collegiate'];
+export const COMMON_TEMPLATES = ['psg-sujian', 'psg-plain', 'psg-congshu', 'psg-guya', 'psg-tuban', 'psg-pangzhu'];

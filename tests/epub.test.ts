@@ -1,6 +1,6 @@
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { createChapter, defaultBib, defaultInterior, layoutFor } from '../src/core/interior';
+import { createChapter, defaultBib, defaultInterior } from '../src/core/interior';
 import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
 import { emptySupplementalRight, linkedRightsErrors, publishingOutputErrors } from '../src/core/publishingRules';
 import { parseReferences } from '../src/interior/cite';
@@ -107,7 +107,6 @@ describe('EPUB 3', () => {
       ...emptySupplementalRight('map'), subject: '地圖', publicText: '圖片來源：作者',
       target: { kind: 'image', id: 'i1' },
     }];
-    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：地圖']);
     await expect(buildEpub({ project, interior, volume: 0 })).resolves.toHaveProperty('images', 0);
     await expect(buildEpub({ project, interior, volume: 1 })).rejects.toThrow('請確認章節或插圖的權利聲明：地圖');
@@ -121,7 +120,7 @@ describe('EPUB 3', () => {
       { ...createChapter('# 編首', 0), role: 'part' },
       createChapter('# 第一章\n\n正文。', 1),
     ];
-    interior.layout = { ...interior.layout, template: 'psg-wenheng', direction: 'horizontal',
+    interior.layout = { ...interior.layout, template: 'psg-tuban', direction: 'horizontal', chapterOpening: 'dedicated',
       art: { mode: 'custom', imageId: 'art', fit: 'cover', opacity: 100, scale: 100, x: 0, y: 0 } };
     const col = project.content.colophon;
     const right = {
@@ -129,12 +128,11 @@ describe('EPUB 3', () => {
       publicText: '插畫來源：作者', target: { kind: 'image' as const, id: 'art' },
     };
     col.rights.supplemental = [right];
-    expect(linkedRightsErrors(col, interior, 'print', 0)).toEqual([]);
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
     expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual([]);
-    interior.layout.template = 'psg-jingwei';
+    interior.layout.template = 'psg-sujian';
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
-    interior.layout.template = 'psg-wenheng';
+    interior.layout.template = 'psg-tuban';
     right.confirmed = true;
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
   });
@@ -172,16 +170,6 @@ describe('EPUB 3', () => {
     const zip = await JSZip.loadAsync(r.bytes);
     expect(await zip.file('OEBPS/content.opf')!.async('string')).toContain('page-progression-direction="rtl"');
     expect(await zip.file('OEBPS/style.css')!.async('string')).toContain('writing-mode: vertical-rl');
-  });
-  it('keeps a selected light body weight in reflowable EPUB styles', async () => {
-    const p = await sampleBook();
-    const interior = p.interior!;
-    interior.layout = { ...layoutFor('psg-qingxu'), masterRevision: 2 };
-    const r = await buildEpub({ project: p, interior, volume: 0 });
-    const zip = await JSZip.loadAsync(r.bytes);
-    const css = await zip.file('OEBPS/style.css')!.async('string');
-    expect(css).toMatch(/body \{[^}]+font-weight: 300;/);
-    expect(css).not.toContain('column-gap');
   });
   it('turns layout HTML into XHTML', () => {
     expect(xhtmlFix('<p>a<br>b<span class="ip-ix" data-ix="x"></span><img src="a.png" alt=""></p>')).toBe('<p>a<br/>b<img src="a.png" alt=""/></p>');

@@ -1,12 +1,12 @@
 import { expect, test } from '@playwright/test';
 
-/** 正文模板 3.0 設計樣張：總覽頁列出 48 款，每個系列抽一款確認整本樣稿由正式引擎排出。 */
+/** 正文模板 3.0 設計樣張：總覽頁列出全部模板，每個系列抽一款確認整本樣稿由正式引擎排出。 */
 test('設計樣張總覽', async ({ page }) => {
   await page.goto('/design/interior/');
-  await expect(page.locator('.ov li')).toHaveCount(48);
+  await expect(page.locator('.ov li')).toHaveCount(6);
 });
 
-for (const id of ['psg-wenheng', 'psg-jingwei', 'psg-qingxu', 'psg-collegiate', 'psg-hexu', 'psg-keji', 'psg-dunhuang']) {
+for (const id of ['psg-sujian', 'psg-plain', 'psg-congshu', 'psg-guya', 'psg-tuban', 'psg-pangzhu']) {
   test(`設計樣張 ${id}`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors: string[] = [];

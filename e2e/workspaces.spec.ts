@@ -22,21 +22,21 @@ test('七個工作區都能開啟，舊網址導到新工作區', async ({ page 
 test('樣式中心：系列、搜尋、比較與套用母版', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: /瀏覽全部 48 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 6 款母版/ }).click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(48);
-  await dialog.getByRole('button', { name: /特色出版/ }).click();
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(8);
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
+  await dialog.getByRole('button', { name: /圖像主導/ }).click();
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(1);
   await expect(dialog.locator('.tpl-grid .psg-art').first()).toBeAttached();
   await dialog.getByRole('button', { name: /^全部/ }).click();
-  await dialog.getByLabel('搜尋模板').fill('Collegiate');
-  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['Collegiate']);
+  await dialog.getByLabel('搜尋模板').fill('Plain');
+  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['Plain']);
   await dialog.getByLabel('搜尋模板').fill('');
-  await dialog.getByLabel('比較清序', { exact: true }).check();
-  await dialog.getByLabel('比較文衡', { exact: true }).check();
+  await dialog.getByLabel('比較古雅', { exact: true }).check();
+  await dialog.getByLabel('比較叢書', { exact: true }).check();
   await expect(dialog.locator('.tpl-compare-table')).toBeVisible();
-  await dialog.getByRole('button', { name: '套用清序' }).click();
-  await expect(page.locator('.tpl-current-name')).toContainText('清序');
+  await dialog.getByRole('button', { name: '套用古雅' }).click();
+  await expect(page.locator('.tpl-current-name')).toContainText('古雅');
 });
 
 test('品質檢查與出版交付互相連通', async ({ page }) => {

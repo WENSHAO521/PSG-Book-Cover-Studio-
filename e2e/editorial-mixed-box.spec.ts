@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('mixed scholarly groups preserve component order and continued headings',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-wenheng');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  await page.goto('/masters/?master=psg-sujian');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
-    const layout={...layoutFor('psg-wenheng','tc'),columns:1 as const,floatFigures:true},size={width:170,height:240};
+    const layout={...layoutFor('psg-sujian','tc'),columns:1 as const,floatFigures:true},size={width:170,height:240};
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="400"><rect width="1000" height="400" fill="#ddd"/></svg>';
     const images=[{id:'proof',name:'proof.svg',src:'data:image/svg+xml,'+encodeURIComponent(svg),width:1000,height:400}];
     const ids=Array.from({length:48},(_,i)=>'R'+String(i+1).padStart(3,'0'));

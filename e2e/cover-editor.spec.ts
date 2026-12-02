@@ -144,7 +144,7 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
 
   // 正文配對：沒有同名正文母版時，依書系推薦（B 書系色碼→博雅）
-  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('博雅');
+  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('叢書');
 
   // 輸出：印刷內容列出燙金版與壓凹版
   await page.getByRole('button', { name: '輸出', exact: true }).click();

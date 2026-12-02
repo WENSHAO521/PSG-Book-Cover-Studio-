@@ -13,9 +13,9 @@ function valid(result: GridResult) {
 }
 
 describe('Editorial 2.0 physical grid geometry (not runtime pagination)', () => {
-  it('preserves all 48 catalog IDs and declared grid kinds at recommended trim and fixed comparison trim', () => {
-    expect(CATALOG).toHaveLength(48);
-    expect(new Set(CATALOG.map(c => c.id)).size).toBe(48);
+  it('preserves all catalog IDs and declared grid kinds at recommended trim and fixed comparison trim', () => {
+    expect(CATALOG).toHaveLength(6);
+    expect(new Set(CATALOG.map(c => c.id)).size).toBe(6);
     for (const c of CATALOG) {
       const spec = SPECS[c.id]!;
       expect(spec.id).toBe(c.id);
@@ -58,7 +58,7 @@ describe('Editorial 2.0 physical grid geometry (not runtime pagination)', () => 
   });
 
   it('respects effective margins and nonstandard trim and uses the declared 7 mm gutter', () => {
-    const grid = valid(resolveEditorialGrid(SPECS['psg-comparative']!, {
+    const grid = valid(resolveEditorialGrid({ cols: 2, gutter: 7 }, {
       ...input, width: 180, margins: { ...input.margins, i: 25 },
     }));
     expect(grid.content.width).toBe(137);

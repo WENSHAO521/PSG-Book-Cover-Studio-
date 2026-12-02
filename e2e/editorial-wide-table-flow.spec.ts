@@ -2,22 +2,22 @@ import {expect,test} from '@playwright/test';
 
 test('wide tables with long notes retain manuscript order and every row across double-column pages',async({page})=>{
   test.setTimeout(150000);
-  await page.goto('/masters/?master=psg-shuju');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-shuju',{timeout:60000});
+  await page.goto('/masters/?master=psg-pangzhu');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-pangzhu',{timeout:60000});
   const rows=await page.evaluate(async({engineURL,coreURL,composeURL,markdownURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {runsText}=(await import(markdownURL)) as typeof import('../src/interior/markdown');
     const results=[];
-    for(const id of ['psg-shuju','psg-maritime']){
+    for(const id of ['psg-pangzhu','psg-congshu']){
       const layout={...layoutFor(id,'tc'),columns:2 as const,direction:'horizontal' as const,chapterOpening:'dedicated' as const,noteNumbering:'chapter' as const};
       const size={width:185,height:240};
       // Maritime has a wider eight-track first column. Use a broader table
       // there, rather than assume a ten-column numeric fixture must span.
-      const columnCount=id==='psg-maritime'?12:10;
+      const columnCount=id==='psg-tuban'?12:10;
       const headers=Array.from({length:columnCount},(_,i)=>'H'+(i+1));
-      const data=Array.from({length:65},(_,i)=>['ROW'+String(i+1).padStart(3,'0')+(i===0?'[^a]':''),...Array.from({length:columnCount-1},(_,j)=>String((id==='psg-maritime'?1000:100)+j+i))]);
+      const data=Array.from({length:65},(_,i)=>['ROW'+String(i+1).padStart(3,'0')+(i===0?'[^a]':''),...Array.from({length:columnCount-1},(_,j)=>String((id==='psg-tuban'?1000:100)+j+i))]);
       const table=[headers,headers.map(()=> '---'),...data].map(r=>'| '+r.join(' | ')+' |').join('\n');
       const note='長注起始。'+'資料來源與政策證據必須完整保留。'.repeat(170)+'**長注結束。**';
       const raw=createChapter('# 跨欄表格校樣\n\n前置唯一標記。'+ '先讀正文再讀表格。'.repeat(20)+'\n\n'+table+'\n\n後置唯一標記。'+ '後續雙欄內容維持順序。'.repeat(50)+'\n\n[^a]: '+note,0,'body');

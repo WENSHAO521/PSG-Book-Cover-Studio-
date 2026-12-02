@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('Comparative source and translation stay aligned and retain content on fallback', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-comparative');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-comparative',{timeout:60000});
+  await page.goto('/masters/?master=psg-congshu');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-congshu',{timeout:60000});
   const result=await page.evaluate(async ({engineURL,coreURL,composeURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter,PX_PER_MM}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
-    const layout=layoutFor('psg-comparative','tc'),size={width:176,height:250};
+    const layout={...layoutFor('psg-congshu','tc'),columns:2 as const},size={width:176,height:250};
     const md='# 比較研究\n\n前文完整性。\n\n::: parallel\nSource example one.\n::: translation\n譯文唯一識別一。\n:::\n\n::: parallel\nSource example two.\n::: translation\n譯文唯一識別二。\n:::\n\n後文完整性。\n\n::: parallel\nSource with footnote.[^a]\n::: translation\n含注譯文完整性。\n:::\n\n[^a]: 注釋唯一識別。\n\n::: parallel\n'+ '長原文完整性。'.repeat(350)+'\n::: translation\n長譯文結尾唯一識別。\n:::\n\n終段完整性。';
     const prepared=prepareChapter(createChapter(md,0,'body'),1,layout,[]);
     await loadFonts(layout,prepared.text);
@@ -34,7 +34,7 @@ test('Comparative source and translation stay aligned and retain content on fall
   expect(result.pairs).toBe(2);
   expect(result.delta).toBeLessThan(1);
   expect(result.equalWidth).toBeLessThan(1);
-  expect(result.gap).toBeCloseTo(7,1);
+  expect(result.gap).toBeCloseTo(6,1);
   expect(result.order.every((n,i)=>n>=0&&(i===0||n>result.order[i-1]!))).toBe(true);
   expect(result.notes).toBe(true);
   expect(result.fallback).toBe(2);

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('scholarly component proof renders semantic components and six structured table families', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-wenheng&components');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  await page.goto('/masters/?master=psg-congshu&components');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-congshu',{timeout:60000});
   const kinds=['policy-brief','legal-provision','judgment','historical-source','apparatus','learning-objective','catalogue-entry'];
   for(const kind of kinds){
     const first=page.locator('#proof-output .ip-box-'+kind+'.is-box-first');

@@ -4,9 +4,8 @@ import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
 import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { checkTextFonts } from '../core/fonts';
-import { approvedOpeningArtwork, artPPI, masterColumnGap, openingArtFrame } from './masters';
+import { PILOT, artPPI, defaultPlateOf, masterColumnGap, openingArtFrame } from './masters';
 import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
-import { artworkEffectivePpi } from './masters/artworkSources';
 import type { ComposedVolume } from './compose';
 import { overlayPPI } from './overlays';
 import { chapterStyleFrame, genericOpening } from './chapterStyle';
@@ -96,7 +95,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
         continue;
       }
       const normal = printedWidth(layout, size, ref.width, ref.tracks);
-      const spread = ref.spread && ['psg-maritime','psg-creative-arts'].includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
+      const spread = ref.spread && PILOT.spread.includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
       const plateWidth = plateSources.has(ref.src) || (ref.span && layout.columns === 2) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
       const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
       const ppi = Math.round(img.width / (mm / 25.4));
@@ -153,27 +152,16 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
 
-  // The default local museum artwork must meet the actual selected trim, not merely its original slot.
-  if (art?.mode !== 'off' && usesMasterOpening(layout) && !(art?.mode === 'custom' && art.imageId && images.some(i => i.id === art.imageId))) {
-    const approved = approvedOpeningArtwork(layout.template);
+  // 預設圖版（公版名畫）放大後的有效解析度
+  if ((art?.mode ?? 'default') === 'default' && usesMasterOpening(layout) && layout.chapterOpening !== 'inline') {
+    const plate = defaultPlateOf(layout.template);
     const frame = openingArtFrame(layout.template, size, art?.scale ?? 100);
-    if (approved && frame) {
-      const ppi = artworkEffectivePpi(approved.source, { width: frame.w, height: frame.h }, approved.candidate.fit);
-      if (ppi === undefined || ppi < 300) out.push({
-        id: 'art-museum-ppi', severity: ppi === undefined || ppi < 150 ? 'error' : 'warning',
-        title: '館藏章首插畫的有效解析度不足',
-        detail: `${approved.candidate.artist} — ${approved.candidate.title}（The Met #${approved.candidate.objectId}），目前約 ${ppi === undefined ? '無法計算' : Math.floor(ppi)} ppi。請縮小插畫或選擇更高解析度的自訂圖片。`,
-      });
+    if (plate && frame) {
+      const ppi = artPPI(plate, frame, 'cover');
+      if (ppi < 300) out.push({ id: 'art-museum-ppi', severity: ppi < 150 ? 'error' : 'warning', title: '預設章首圖版的有效解析度不足', detail: `${plate.credit}，目前約 ${ppi} ppi。請縮小圖版或換成更高解析度的自訂圖片。` });
     }
   }
 
-  const partArt=layout.partArt;
-  if(layout.template==='psg-wenheng' && layout.partIntro==='next' && partArt?.mode==='custom') {
-    const img=images.find(i=>i.id===partArt.imageId);
-    const frame=openingArtFrame(layout.template,size,partArt.scale);
-    if(!img)out.push({id:'part-art-missing',severity:'warning',title:'編首插畫還沒選圖片',detail:'編首頁暫時保持純文字。'});
-    else if(frame){const ppi=artPPI(img,frame,partArt.fit);if(ppi<300)out.push({id:'part-art-ppi',severity:ppi<150?'error':'warning',title:`編首插畫 ${img.name} 約 ${ppi} ppi`,detail:'印刷建議 300 ppi 以上。'});}
-  }
   // 通用章首樣式的圖片
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   if (cs?.imageId) {
@@ -196,7 +184,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   }
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
-  if (partArt?.mode === 'custom' && partArt.imageId) used.add(partArt.imageId);
+  if (layout.partArt?.mode === 'custom' && layout.partArt.imageId) used.add(layout.partArt.imageId);
   for (const o of overlays) used.add(o.imageId);
   if (layout.chapterStyle?.imageId) used.add(layout.chapterStyle.imageId);
   const unused = images.filter((i) => !used.has(i.id));

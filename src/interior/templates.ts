@@ -38,6 +38,8 @@ const base: InteriorTemplate['defaults'] = {
   latinFont: 'match',
   parenFont: 'kai',
   parenScale: 1,
+  // 雙欄時章末兩欄平衡（只在改成雙欄時生效）
+  balanceLastColumns: true,
 };
 
 /** 母版規格 → 引擎預設值。版心用母版的天頭、地腳、訂口、切口（毫米），字級與行距用母版的點數。 */
@@ -46,7 +48,7 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
   const font = (f: string): InteriorLayout['bodyFont'] => (f === 'sans' ? 'sans' : f === 'kai' ? 'kai' : 'serif');
   const en = ENGLISH_MASTERS.has(c.id);
   const latinLabel = /^[A-Za-z]/.test(s.chapter.label);
-  const numbered = c.series === 'modern' || c.series === 'applied' || /^\d/.test(s.sections[0]);
+  const numbered = /^\d/.test(s.sections[0]);
   return {
     id: c.id,
     name: c.name,
@@ -54,7 +56,6 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
     accent: s.accent,
     defaults: {
       ...base,
-      ...(c.id === 'psg-wenheng' ? {partIntro:'next' as const, chapterOpening:'dedicated' as const, partFolio:false, chapterFolio:false, balanceLastColumns:true} : {}),
       bodyFont: font(s.body.font),
       headFont: font(s.head),
       fontSize: s.body.size,
@@ -76,10 +77,10 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
   };
 }
 
-/** 48 款 PSG 編輯母版（2026-11 起取代原有 40 款模板） */
+/** 正文模板：參考板 A–E 六款（2026-12-02 起取代原有 48 款母版與文衡） */
 export const INTERIOR_TEMPLATES: InteriorTemplate[] = CATALOG.map(fromMaster);
 
-export const DEFAULT_INTERIOR_TEMPLATE = 'psg-wenheng';
+export const DEFAULT_INTERIOR_TEMPLATE = 'psg-sujian';
 
 /** 舊模板 ID 換成對應的新母版 ID；新 ID 原樣返回，不認得的返回 undefined */
 export function resolveTemplateId(id: unknown): string | undefined {

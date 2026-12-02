@@ -315,7 +315,8 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
 
 /**
  * 版式母版內建的館藏圖（或從館藏圖庫換上的作品）：以實際輸出的檔案（倉庫內的預覽檔）和版式裡的放置尺寸計算有效解析度。
- * 放置框以 B5 176×250 mm 為基準，依開本等比換算，出血邊延伸到出血線。關閉圖像層或換成自己上傳的圖時不檢查。
+ * 放置框以 B5 176×250 mm 為基準，依開本等比換算，出血邊延伸到出血線，並計入專業編輯的圖框大小與裁切放大。
+ * 關閉或隱藏圖像層、隱藏這張圖、或換成自己上傳的圖時不檢查。
  */
 function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
   if (book.style.coverNoArt) return [];
@@ -329,14 +330,18 @@ function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
   const uses = M.layout.art.flatMap((z, i) => {
     const key = i === 0 ? 'main' : 'art' + (i + 1);
     const e = edits['art.' + key];
-    if (e?.src) return [];
+    // 換成自己上傳的圖、或圖片／整個圖像層被隱藏時不印這張館藏圖
+    if (e?.src || e?.hidden || edits['art.illus']?.hidden) return [];
     const met = e?.met ?? M.art?.[z.n ?? 0]?.met;
     const a = met ? ARTWORKS.find((x) => x.objectId === met) : undefined;
     if (!a) return [];
     const bl = z.bleed ?? {};
     const w = z.box.w * kx + (bl.l ? z.box.x * kx : 0) + (bl.r ? W - (z.box.x + z.box.w) * kx + bleed : 0);
     const h = z.box.h * ky + (bl.t ? z.box.y * ky + bleed : 0) + (bl.b ? H - (z.box.y + z.box.h) * ky + bleed : 0);
-    return [{ title: a.title, use: i === 0 ? '封面主圖' : `封面第 ${i + 1} 幅圖`, ppi: Math.round(Math.min(a.preview.width / w, a.preview.height / h) * 25.4) }];
+    // 與 artGeometry 相同：圖框大小（scale）與裁切放大（zoom）都會把圖放大印
+    const k = (e?.scale ?? 100) / 100;
+    const mmPerPx = Math.max((w * k) / a.preview.width, (h * k) / a.preview.height) * ((e?.zoom ?? 100) / 100);
+    return [{ title: a.title, use: i === 0 ? '封面主圖' : `封面第 ${i + 1} 幅圖`, ppi: Math.round(25.4 / mmPerPx) }];
   });
   if (!uses.length) return [];
   const worst = uses.reduce((a, b) => (b.ppi < a.ppi ? b : a));

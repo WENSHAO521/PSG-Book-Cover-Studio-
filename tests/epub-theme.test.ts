@@ -4,8 +4,8 @@ import { DESIGN_META, epubThemeCss } from '../src/interior/design';
 describe('EPUB 主題（每款正文母版）', () => {
   const ids = Object.keys(DESIGN_META).filter((id) => DESIGN_META[id]!.status === 'v3');
 
-  it('每款 v3 母版都有 epub 主題', () => {
-    expect(ids.length).toBe(48);
+  it('每款模板都有 epub 主題', () => {
+    expect(ids.length).toBe(6);
     for (const id of ids) expect(DESIGN_META[id]!.epub, id).toBeTruthy();
   });
 

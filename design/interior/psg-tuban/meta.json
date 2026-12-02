@@ -1,0 +1,22 @@
+{
+  "id": "psg-tuban",
+  "status": "v3",
+  "character": "參考板 D・圖像主導：章首上半頁一幅滿版公版名畫（預設文徵明《拙政園圖》冊頁，大都會博物館 CC0，可換成自己的圖或關閉），章名落在圖下白處，不疊框不加底。編首頁灰藍滿底反白；圖說小字黑體靠左；圖版可跨頁。適合歷史、藝術史、文化地理與圖文書。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#3d5866",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": { "bg": null, "color": null, "rule": { "side": "top", "w": 1.4, "color": "#3d5866" } },
+    "plan": { "side": "left", "w": 0.8, "color": "#3d5866" }
+  }
+}

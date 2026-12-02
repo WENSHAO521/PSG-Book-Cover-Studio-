@@ -75,7 +75,7 @@ function FavButton({ id, name }: { id: string; name: string }) {
 
 /**
  * 正文版式的樣式中心：側欄只放目前模板、最近使用（或常用）與收藏；
- * 全部 48 款 PSG 編輯母版在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
+ * 全部 6 款正文模板（參考板 A–E）在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
  */
 export function TemplatePicker({ layout, size, onPick, onReset, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; differs: boolean }) {
   const [browsing, setBrowsing] = useState(false);

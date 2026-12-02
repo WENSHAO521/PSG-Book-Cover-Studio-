@@ -7,13 +7,13 @@ import type { CoverSeriesId } from './masters/types';
  * 其次依書系對應到正文系列裡氣質相近的款式。只是建議，不會自動改正文。
  */
 const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }> = {
-  brand: { series: ['classic'], prefer: ['psg-wenheng'] },
-  legacy: { series: ['classic'], prefer: ['psg-wenheng'] },
-  pure: { series: ['classic'], prefer: ['psg-wenheng', 'psg-xueyuan'] },
-  serieskit: { series: ['classic', 'international'], prefer: ['psg-boya-research', 'psg-collegiate'] },
-  oriental: { series: ['eastasia', 'humanities'], prefer: ['psg-modian', 'psg-hexu', 'psg-cangshu'] },
-  image: { series: ['humanities', 'signature'], prefer: ['psg-shilun', 'psg-fengwu', 'psg-shiyi'] },
-  geometric: { series: ['modern', 'applied'], prefer: ['psg-guancha', 'psg-shuju', 'psg-moxing'] },
+  brand: { series: ['a'], prefer: ['psg-sujian'] },
+  legacy: { series: ['a'], prefer: ['psg-sujian'] },
+  pure: { series: ['a'], prefer: ['psg-sujian', 'psg-plain'] },
+  serieskit: { series: ['b'], prefer: ['psg-congshu', 'psg-sujian'] },
+  oriental: { series: ['c'], prefer: ['psg-guya', 'psg-sujian'] },
+  image: { series: ['d'], prefer: ['psg-tuban', 'psg-sujian'] },
+  geometric: { series: ['e'], prefer: ['psg-pangzhu', 'psg-congshu'] },
 };
 
 export interface Pairing {

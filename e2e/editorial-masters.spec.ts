@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 
 for (const revision of [2] as const) {
-  test('正文第 ' + revision + ' 版：48 款使用相同稿件的黑白比較', async ({ page }, info) => {
+  test('正文第 ' + revision + ' 版：各款使用相同稿件的黑白比較', async ({ page }, info) => {
     test.setTimeout(120_000);
     await page.goto('/');
     const rows = await page.evaluate(async ({ engineURL, composeURL, mastersURL, projectURL, interiorURL, fontsURL, revision }) => {
@@ -100,17 +100,16 @@ for (const revision of [2] as const) {
       mastersURL: '/src/interior/masters/index.ts', projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
     });
 
-    expect(rows).toHaveLength(48);
-    expect(new Set(rows.map((r) => r.id)).size).toBe(48);
-    expect(rows.filter((r) => r.name === '博雅').map((r) => r.id)).toEqual(['psg-boya-research', 'psg-boya-humanities']);
+    expect(rows).toHaveLength(6);
+    expect(new Set(rows.map((r) => r.id)).size).toBe(6);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);
-    // 48 款都是 3.0 母版，外觀全由 template.css 負責
+    // 各款都是 3.0 模板，外觀全由 template.css 負責
     expect(rows.filter((r) => !r.v3).map((r) => r.id)).toEqual([]);
     if (revision === 2) {
       const duplicates = rows.filter((r,i)=>rows.some((other,j)=>j!==i&&other.fingerprint===r.fingerprint)).map(r=>r.id);
       expect(duplicates,'Computed geometry and monochrome typographic treatments must remain distinct').toEqual([]);
-      expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(48);
+      expect(new Set(rows.map((r) => r.fingerprint)).size).toBe(6);
     }
     await info.attach('editorial-v' + revision + '-runtime.json', { body: JSON.stringify(rows, null, 2), contentType: 'application/json' });
     const screenshot = await page.locator('#editorial-audit').screenshot();
@@ -125,48 +124,3 @@ for (const revision of [2] as const) {
     }));
   });
 }
-
-test('母版 2.0 預設套用欄距與細宋，讀檔統一升級', async ({ page }) => {
-  await page.goto('/');
-  const results = await page.evaluate(async ({ engineURL, interiorURL, fontsURL }) => {
-    const { Measurer, loadFonts, PX_PER_MM } = (await import(engineURL)) as typeof import('../src/interior/engine');
-    const { layoutFor, parseInterior } = (await import(interiorURL)) as typeof import('../src/core/interior');
-    await import(fontsURL);
-    const layout = layoutFor('psg-comparative');
-    const versioned = parseInterior({ layout: { ...layout, masterRevision: 2 } }, 'sc', 1)!.layout;
-    const legacy = parseInterior({ layout }, 'sc', 1)!.layout;
-    const light = parseInterior({ layout: { ...layoutFor('psg-qingxu'), masterRevision: 2 } }, 'sc', 1)!.layout;
-    await loadFonts(light, '正文排印');
-
-    const sample = (config: typeof layout) => {
-      const m = new Measurer(config, { width: 170, height: 240 });
-      try {
-        m.reset('body', config.columns);
-        m.append(m.frames[0]!, '<p class="ip-p">正文排印</p>');
-        const style = getComputedStyle(m.frames[0]!.firstElementChild!);
-        return {
-          gap: parseFloat(getComputedStyle(m.frames[0]!.parentElement!).columnGap) / PX_PER_MM,
-          frame: m.frames[0]!.getBoundingClientRect().width,
-          weight: style.fontWeight, family: style.fontFamily,
-        };
-      } finally {
-        m.destroy();
-      }
-    };
-    const faces = Array.from(document.fonts).some((face) => face.family.includes('PSG Noto Serif SC') && face.weight === '300' && face.status === 'loaded');
-    const originalLight = parseInterior({ layout: layoutFor('psg-qingxu') }, 'sc', 1)!.layout;
-    return { v1: sample(legacy), v2: sample(versioned), light: sample(light), originalLight: sample(originalLight), faces, oldVersion: legacy.masterRevision, version: versioned.masterRevision };
-  }, {
-    engineURL: '/src/interior/engine.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
-  });
-  expect(results.oldVersion).toBe(2);
-  expect(results.version).toBe(2);
-  expect(results.v1.gap).toBeCloseTo(7);
-  expect(results.v2.gap).toBeCloseTo(7);
-  expect(results.v2.frame).toBeCloseTo(results.v1.frame);
-  expect(results.light.weight).toBe('300');
-  expect(results.light.family).toContain('PSG Noto Serif SC');
-  expect(results.originalLight.weight).toBe('300');
-  expect(results.originalLight.family).toContain('PSG Noto Serif SC');
-  expect(results.faces).toBe(true);
-});

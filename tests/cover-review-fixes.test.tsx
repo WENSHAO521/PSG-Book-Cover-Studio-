@@ -65,6 +65,13 @@ describe('PR #64 審查修正', () => {
     expect(checkContent(c, 'print').find((x) => x.id === 'img-builtin')?.title).not.toBe(f?.title);
     c.style.coverEdits = { 'pcm-d-changtian': { 'art.main': { src: { url: 'data:image/png;base64,AA', w: 4000, h: 6000 } } } };
     expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
+    // 放大印會降低有效解析度；隱藏的圖不檢查
+    c.style.coverEdits = { 'pcm-d-changtian': { 'art.main': { zoom: 200 } } };
+    expect(checkContent(c, 'print').find((x) => x.id === 'img-builtin')?.severity).toBe('error');
+    c.style.coverEdits = { 'pcm-d-changtian': { 'art.main': { zoom: 200, hidden: true } } };
+    expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
+    c.style.coverEdits = { 'pcm-d-changtian': { 'art.illus': { hidden: true } } };
+    expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
     c.style.coverEdits = {};
     for (const id of ['pcm-b-jingdian', 'pcm-d-chuangjing']) expect(checkContent(createProject('sample', id), 'print').find((x) => x.id === 'img-builtin')?.severity, id).toBe('warning');
     c.style.coverNoArt = true;

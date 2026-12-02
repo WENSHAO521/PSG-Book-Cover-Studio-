@@ -312,19 +312,11 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   if (!isObj(raw)) return undefined;
   const stored = isObj(raw.layout) ? raw.layout : {};
   const template = resolveTemplateId(stored.template) ?? DEFAULT_INTERIOR_TEMPLATE;
-  // 舊模板（2026-11 以前的 40 款）一律換成對應的新母版並套用新版預設值；
+  // 舊模板（2026-11 以前的 40 款、2026-12-02 刪除的 48 款）一律換成對應的新模板並套用新版預設值；
   // 只保留排列方向（直排書仍直排）與字形（繁簡），其餘版式設定重設。
   const migrated = typeof stored.template === 'string' && stored.template !== template;
   const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : { ...stored };
   const d = layoutFor(template, script);
-  // A01 has one live design (4.2). Replace the exact retired preset, not a user's custom geometry.
-  if (template === 'psg-wenheng' && l.marginTop===23 && l.marginBottom===22 && l.marginInner===23 && l.marginOuter===19 && l.fontSize===10.5 && typeof l.leading==='number' && Math.abs(l.leading-19.11/10.5)<.002) {
-    Object.assign(l,{marginTop:d.marginTop,marginBottom:d.marginBottom,marginInner:d.marginInner,marginOuter:d.marginOuter,leading:l.columns===2&&l.direction!=='vertical'?+(17.5/10.5).toFixed(3):d.leading});
-  }
-  if (template === 'psg-wenheng') {
-    // The retired built-in artwork mode is not a selectable design anymore.
-    for(const key of ['art','partArt'] as const) if(isObj(l[key]) && l[key].mode==='default') l[key]={...l[key],mode:'off'};
-  }
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
@@ -339,14 +331,15 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     marginOuter: num(l.marginOuter, d.marginOuter, LAYOUT_RANGE.margin.min, LAYOUT_RANGE.margin.max),
     columns: l.columns === 2 ? 2 : l.columns === 1 ? 1 : d.columns,
     ...(typeof l.columnRule === 'boolean' ? { columnRule: l.columnRule } : {}),
-    ...(typeof l.balanceLastColumns === 'boolean' ? { balanceLastColumns: l.balanceLastColumns } : {}),
+    ...(typeof l.balanceLastColumns === 'boolean' ? { balanceLastColumns: l.balanceLastColumns } : d.balanceLastColumns !== undefined ? { balanceLastColumns: d.balanceLastColumns } : {}),
     chapterRecto: typeof l.chapterRecto === 'boolean' ? l.chapterRecto : d.chapterRecto,
     chapterNumbering: pick(l.chapterNumbering, ['cn', 'arabic', 'en', 'none'] as const, d.chapterNumbering),
     headingNumbers: typeof l.headingNumbers === 'boolean' ? l.headingNumbers : d.headingNumbers,
     noteNumbering: pick(l.noteNumbering, ['page', 'chapter', 'endnote'] as const, d.noteNumbering),
     runningHead: pick(l.runningHead, ['both', 'chapter', 'none'] as const, d.runningHead),
     folio: pick(l.folio, ['bottom-center', 'bottom-outer', 'top-outer', 'bottom-inner', 'top-inner'] as const, d.folio),
-    ...(template === 'psg-wenheng' ? { partIntro:d.partIntro, chapterOpening:d.chapterOpening, partFolio:d.partFolio, chapterFolio:d.chapterFolio, balanceLastColumns:typeof l.balanceLastColumns==='boolean'?l.balanceLastColumns:d.balanceLastColumns } : {}),
+    // 模板預設的章首起排方式（例如素簡、叢書是章題與正文同頁）：舊書換模板或尚未自訂時沿用
+    ...(l.chapterOpening === undefined && d.chapterOpening ? { chapterOpening: d.chapterOpening } : {}),
     ...optionalHeads(l),
     justify: typeof l.justify === 'boolean' ? l.justify : d.justify,
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
