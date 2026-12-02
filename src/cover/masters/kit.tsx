@@ -72,11 +72,13 @@ export function useFontsVersion() {
  * 自動縮字的量測結果：內容、框的尺寸、實際字族與字型版本都沒變時，上次縮好的字級仍然正確，不必重量。
  * 量測會反覆強迫瀏覽器重排版面；母版瀏覽器同時有上百個縮字框，每次重繪都重量會整頁卡住。
  */
-function fitSignature(box: HTMLElement, inner: HTMLElement, params: string): string {
+function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max: number): string {
   const cs = getComputedStyle(inner);
   const own = inner.style.cssText.replace(/font-size:[^;]*;?/, '');
-  // 字型載入後字形尺寸若改變，文字的實際尺寸也會變，所以不用字型版本當條件（只讀不寫，不會反覆重排）
-  return [params, box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
+  // 已縮小的文字：網路字型換掉後備字型，字形變窄時文字尺寸可能不變，卻放得下更大字級，所以字型載入後要重量。
+  // 維持最大字級的文字只可能因字型變寬而放不下，那會反映在下面的文字尺寸上（只讀不寫，不會反覆重排）。
+  const shrunk = parseFloat(inner.style.fontSize) < max - 0.001;
+  return [params, shrunk ? fontsVersion : '', box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
 }
 
 /**
@@ -351,10 +353,10 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     const e = el.current;
     if (!b || !e) return;
     const params = [max, min, lines, lh, v, w, h, oneFirst].join(',');
-    if (measured.current && measured.current === fitSignature(b, e, params)) return;
+    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
     if (clippedOut(b)) return;
     const done = (o: boolean) => {
-      measured.current = fitSignature(b, e, params);
+      measured.current = fitSignature(b, e, params, max);
       setOver(o);
     };
     let limit = lines;
@@ -456,10 +458,10 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
     const e = inner.current;
     if (!b || !e) return;
     const params = [max, floor].join(',');
-    if (measured.current && measured.current === fitSignature(b, e, params)) return;
+    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
     if (clippedOut(b)) return;
     const done = (o: boolean) => {
-      measured.current = fitSignature(b, e, params);
+      measured.current = fitSignature(b, e, params, max);
       setOver(o);
     };
     const test = (s: number) => {
