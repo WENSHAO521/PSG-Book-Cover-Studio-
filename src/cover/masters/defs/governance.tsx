@@ -297,7 +297,7 @@ export const shouzheng: MasterDef = {
 /* ---------- 15 鴻策：四段模組＋箭頭 ---------- */
 
 const BANDS15 = [0.2, 0.35, 0.15, 0.2, 0.1];
-/** 封底：整面紙色，左緣一條直立的色帶欄（同封面五段比例），右上一枚上升箭頭；內容提要排在乾淨的紙面上 */
+/** 封底：整面紙色，左緣一條直立的色帶欄（同封面五段比例）；內容提要排在乾淨的紙面上 */
 function hongceBack(c: Ctx, fills: string[]) {
   const { W, H, b, x, F } = c.g;
   const x0 = x.back - (F > 0 ? 0 : b);
@@ -312,10 +312,6 @@ function hongceBack(c: Ctx, fills: string[]) {
         y += k * H;
         return <rect key={'c' + i} x={x0} y={top} width={x.back + col - x0} height={h} fill={fills[i]} />;
       })}
-      <g stroke={c.p.accent} strokeWidth={0.6} fill="none" strokeLinecap="round">
-        <line x1={x.back + W - 52} y1={30} x2={x.back + W - 20} y2={12} />
-        <path d={`M${x.back + W - 20},12 l-5.4,0.4 M${x.back + W - 20},12 l-2.2,4.9`} />
-      </g>
     </>
   );
 }
