@@ -97,8 +97,8 @@ export const jingjie: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={W - 20} y={16} w={12} h={H * 0.62} max={30} min={9} lines={2} oneFirst v place="center" weight={700} color={c.p.ink} tracking={0.08} lh={1.05} field="title"><TitleText c={c} /></Fit>
-        <Pinyin c={c} x={W - 31} y={16} w={9} h={H * 0.62} v place="center" font="sans" color={c.p.accent} lh={1.1} max={11} min={4.5} lines={2} oneFirst join />
+        <Fit x={W - 26} y={16} w={18} h={H * 0.62} max={30} min={9} lines={2} v place="center" weight={700} color={c.p.ink} tracking={0.08} lh={1.05} field="title"><TitleText c={c} /></Fit>
+        <Pinyin c={c} x={W - 33.5} y={16} w={7} h={H * 0.62} v place="center" font="sans" color={c.p.accent} lh={1.1} max={11} min={4.5} lines={2} oneFirst join />
         <Fit x={W - 31} y={H * 0.62 + 20} w={22} h={H * 0.38 - 47} max={8.5} min={6} lines={3} oneFirst v font="sans" color={c.p.ink} lh={1.35} field="authors"><AuthorText c={c} max={3} /></Fit>
         <Press c={c} x={W - 33} y={H - 25} w={29} s={6} layout="col" color={c.p.ink} size={5.6} font="sans" />
         <Fit x={14} y={H - 26} w={W - 54} h={12} max={8.5} min={6} lines={2} font="sans" color={c.p.ink} lh={1.4} place="end" field="subtitle">{c.t.subtitle}</Fit>
@@ -237,7 +237,7 @@ export const huantu: MasterDef = {
     const gh = (H - 2 * m - 8) / 3;
     return (
       <>
-        <Fit x={m + 4} y={m + 4} w={gw - 8} h={gh - 20} max={22} min={9} lines={5} font="sans" weight={700} color={c.p.ink} lh={1.15} field="title"><TitleText c={c} /></Fit>
+        <Fit x={m + 4} y={m + 4} w={gw - 8} h={gh - 20} max={28} min={9} lines={5} font="sans" weight={700} color={c.p.ink} lh={1.15} field="title"><TitleText c={c} /></Fit>
         <Fit x={m + 4} y={m + gh - 15} w={gw - 8} h={11} max={7.5} min={5.5} lines={3} font="sans" color={c.p.ink} lh={1.35} field="subtitle">{c.t.subtitle}</Fit>
         <Pinyin c={c} x={m + gw + 8} y={m + gh + 8} w={gw - 8} h={gh - 8} font="sans" color={c.p.ink} place="end" max={6.5} lines={6} />
         <Fit x={m + 4} y={m + 2 * (gh + 4) + 4} w={gw - 8} h={gh - 24} max={9} min={6} lines={7} font="sans" weight={600} color={c.p.ink} lh={1.45} field="authors"><AuthorsBlock c={c} /></Fit>

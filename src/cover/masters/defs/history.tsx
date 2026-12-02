@@ -435,9 +435,9 @@ export const yiyun: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={(W - fw) / 2 - 6} y={H * 0.15 - 10} w={fw + 12} h={8} align="center" place="end" color={c.p.mute} max={5.5} />
-        <Fit x={(W - fw) / 2 - 6} y={y - 3} w={fw + 12} h={15} max={13} min={8} lines={3} align="center" weight={600} color={c.p.ink} lh={1.25} field="title"><TitleText c={c} /></Fit>
-        <Fit x={(W - fw) / 2 - 8} y={y + 13} w={fw + 16} h={9} max={7.5} min={6} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={(W - fw) / 2 - 8} y={y + 23} w={fw + 16} h={7} max={7.5} min={5.5} lines={2} align="center" color={c.p.accent} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
+        <Fit x={(W - fw) / 2 - 6} y={y - 3} w={fw + 12} h={24} max={24} min={8} lines={3} align="center" weight={700} color={c.p.ink} lh={1.25} field="title"><TitleText c={c} /></Fit>
+        <Fit x={(W - fw) / 2 - 8} y={y + 22} w={fw + 16} h={9} max={7.5} min={6} lines={2} align="center" color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={(W - fw) / 2 - 8} y={y + 31} w={fw + 16} h={7} max={7.5} min={5.5} lines={2} align="center" color={c.p.accent} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={20} y={H - 25} w={W - 40} s={5} layout="col" color={c.p.ink} size={6.2} tracking={0.3} />
       </>
     );

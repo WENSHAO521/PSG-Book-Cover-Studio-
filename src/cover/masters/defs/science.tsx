@@ -35,7 +35,7 @@ export const xingtu: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={W * 0.3} y={H * 0.62 - 9} w={W * 0.7 - 14} h={8} font="sans" align="right" place="end" color={c.p.accent} max={5.5} />
-        <Fit x={W * 0.3} y={H * 0.62} w={W * 0.7 - 14} h={34} max={22} min={9} lines={4} font="sans" weight={300} color={c.p.ink} align="right" lh={1.2} tracking={0.06} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={W * 0.3} y={H * 0.62} w={W * 0.7 - 14} h={34} max={28} min={9} lines={4} font="sans" weight={500} color={c.p.ink} align="right" lh={1.2} tracking={0.06} place="end" field="title"><TitleText c={c} /></Fit>
         <Fit x={W * 0.3} y={H * 0.62 + 35} w={W * 0.7 - 14} h={9} max={8} min={6} lines={2} font="sans" color={c.p.accent} align="right" lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={W * 0.3} y={H * 0.62 + 45} w={W * 0.7 - 14} h={8} max={8} min={6} lines={2} font="sans" color={c.p.ink} align="right" tracking={0.12} field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={14} y={H - 20} w={W - 28} s={6} color={c.p.ink} red={false} size={6.2} font="sans" />
@@ -400,7 +400,7 @@ export const suanheng: MasterDef = {
         <B x={bx} y={by} w={bw} h={48} style={{ ...cell, borderWidth: '0.5mm', background: c.p.paper }} />
         <B x={bx} y={by} w={bw} h={30} style={cell} />
         <Deco name="titleLabel" x={bx + 2} y={by + 1.2} size={5.5} font="mono" color={c.p.mute}>{zh(c.t, 'TITLE 書名', 'TITLE 书名')}</Deco>
-        <Fit x={bx + 2} y={by + 5} w={bw - 4} h={24} max={18} min={8} lines={4} font="sans" weight={700} color={c.p.ink} lh={1.12} field="title"><TitleText c={c} /></Fit>
+        <Fit x={bx + 2} y={by + 5} w={bw - 4} h={24} max={24} min={8} lines={4} font="sans" weight={700} color={c.p.ink} lh={1.12} field="title"><TitleText c={c} /></Fit>
         <B x={bx} y={by + 30} w={bw * 0.6} h={9} style={cell} />
         <Deco name="authorLabel" x={bx + 2} y={by + 30.6} size={5} font="mono" color={c.p.mute}>AUTHOR</Deco>
         <Fit x={bx + 2} y={by + 33.4} w={bw * 0.6 - 4} h={5} max={7.5} min={4.5} lines={1} font="sans" color={c.p.ink} field="authors"><AuthorText c={c} /></Fit>

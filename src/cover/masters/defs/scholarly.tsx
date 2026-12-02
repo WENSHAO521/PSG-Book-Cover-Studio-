@@ -1,5 +1,5 @@
 import { img } from '../artworks';
-import { AuthorsBlock, AuthorText, B, Fit, FONT, Pic, Pinyin, Plate, Press, rect, StdBack, StdFlapF, StdSpine, TitleText } from '../kit';
+import { AuthorsBlock, AuthorText, B, Fit, FONT, Pic, Pinyin, Plate, Press, rect, StdBack, StdFlapF, StdSpine, TitleText, titleLines } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 const PT = 25.4 / 72;
@@ -187,7 +187,7 @@ export const chongli: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={l} y={7} w={cw} h={10} font="sans" color={c.p.ink} max={5.5} min={3.5} lines={4} lh={1.3} tracking={0.04} />
-        <Fit x={l} y={18} w={cw} h={H * 0.6 - 22} max={30} min={12} lines={6} font="sans" weight={900} color={c.p.ink} lh={1.08} field="title"><TitleText c={c} /></Fit>
+        <Fit x={l} y={18} w={cw} h={H * 0.6 - 22} max={30} min={7} lines={titleLines(c)} font="sans" weight={900} color={c.p.ink} lh={1.08} field="title"><TitleText c={c} /></Fit>
         <Fit x={l} y={H * 0.6} w={cw} h={26} max={8.5} min={6} lines={5} font="sans" color={c.p.ink} lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={l} y={H * 0.6 + 30} w={cw} h={H * 0.4 - 30 - 26} max={8.5} min={6} lines={8} font="sans" weight={600} color={c.p.ink} lh={1.4} field="authors"><AuthorsBlock c={c} /></Fit>
         <Press c={c} x={l} y={H - 22} w={cw} s={7} color={c.p.ink} size={5.6} font="sans" tracking={0} />
@@ -335,8 +335,8 @@ export const zhiben: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={12} y={11} w={W - 24} h={6} max={10} min={6} lines={1} weight={600} color={c.p.ink} tracking={0.3} field="title"><TitleText c={c} /></Fit>
-        <Fit x={12} y={18} w={W - 24} h={5} max={7} min={5.5} lines={1} color={c.p.mute} tracking={0.1} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={12} y={11} w={W - 24} h={22} max={28} min={10} lines={2} weight={700} color={c.p.ink} tracking={0.08} lh={1.2} field="title"><TitleText c={c} /></Fit>
+        <Fit x={12} y={35} w={W - 24} h={5} max={8} min={5.5} lines={1} color={c.p.mute} tracking={0.1} field="subtitle">{c.t.subtitle}</Fit>
         <Pinyin c={c} x={W - 10} y={40} w={5} h={H - 80} v join max={6} color={c.p.mute} tracking={0.3} />
         <Fit x={12} y={H - 16} w={W * 0.55 - 14} h={6} max={8} min={5.5} lines={1} color={c.p.ink} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={W * 0.55} y={H - 18} w={W * 0.45 - 12} s={6} layout="rowR" color={c.p.ink} size={6.4} tracking={0.2} />
