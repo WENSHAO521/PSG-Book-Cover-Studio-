@@ -689,10 +689,13 @@ export function BooksLogo({ x, y, h, light, hide }: { x: number; y: number; h: n
   const k = (el?.e?.size ?? 100) / 100;
   return (
     <div {...attrs} className="cm-b cm-logo cm-books" style={{ ...boxStyle(x, y, h * k * (220 / 310), h * k), ...es }}>
-      <svg viewBox="90 70 220 240" preserveAspectRatio="xMidYMax meet" width="100%" height="100%" role="img" aria-label="Panorama Scholarly Books">
+      <svg viewBox="90 70 220 310" width="100%" height="100%" role="img" aria-label="Panorama Scholarly Books">
         <rect x="100" y="80" width="120" height="160" fill={a} />
         <rect x="130" y="110" width="120" height="160" fill={b} opacity="0.8" />
         <rect x="160" y="140" width="120" height="160" fill={c} opacity="0.6" />
+        <line x1="100" y1="310" x2="300" y2="310" stroke={a} strokeWidth="2" />
+        <text x="200" y="340" fontFamily="'Noto Sans SC', sans-serif" fontWeight="900" fontSize="28" fill={a} textAnchor="middle" letterSpacing="2">PANORAMA</text>
+        <text x="200" y="370" fontFamily="'Noto Sans SC', sans-serif" fontWeight="300" fontSize="16" fill={b} textAnchor="middle" letterSpacing="4">SCHOLARLY BOOKS</text>
       </svg>
     </div>
   );

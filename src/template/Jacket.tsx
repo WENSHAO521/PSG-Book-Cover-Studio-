@@ -387,16 +387,19 @@ function Label({ field, gap, children }: { field: string; gap?: boolean; childre
 }
 
 /**
- * Panorama Scholarly Books 品牌標誌（依官方 books-logo-light.svg 重繪，只留圖形、不印標誌下方小字）。
+ * Panorama Scholarly Books 品牌標誌（依官方 books-logo-light.svg 重繪）。
  * 深色底用淺色版（白、灰），淺色底用深色版。
  */
 function BooksLogo({ light }: { light: boolean }) {
   const [a, b, c] = light ? ['#FFFFFF', '#AAAAAA', '#777777'] : ['#141414', '#555555', '#888888'];
   return (
-    <svg className="books-logo" viewBox="90 70 220 240" preserveAspectRatio="xMidYMax meet" role="img" aria-label="Panorama Scholarly Books">
+    <svg className="books-logo" viewBox="90 70 220 310" role="img" aria-label="Panorama Scholarly Books">
       <rect x="100" y="80" width="120" height="160" fill={a} />
       <rect x="130" y="110" width="120" height="160" fill={b} opacity="0.8" />
       <rect x="160" y="140" width="120" height="160" fill={c} opacity="0.6" />
+      <line x1="100" y1="310" x2="300" y2="310" stroke={a} strokeWidth="2" />
+      <text x="200" y="340" fontFamily="'Noto Sans SC', sans-serif" fontWeight="900" fontSize="28" fill={a} textAnchor="middle" letterSpacing="2">PANORAMA</text>
+      <text x="200" y="370" fontFamily="'Noto Sans SC', sans-serif" fontWeight="300" fontSize="16" fill={b} textAnchor="middle" letterSpacing="4">SCHOLARLY BOOKS</text>
     </svg>
   );
 }
