@@ -62,12 +62,12 @@ test('chapter-opening art, part folios and pagination in all three modes',async(
     const vol=composeVolume({project:createProject('blank'),interior,volume:0,chapters,layouts,startPage:1,measurer:m});
     const p=vol.pages[vol.chapterStart[chapters[0]!.id]!],c=vol.pages[vol.chapterStart[chapters[1]!.id]!];
     const saved=parseInterior(interior,'tc',1)?.layout;
-    rows.push({direction,chapter:!!c?.deco?.includes('base64,AAAB'),partFolio:p?.showFolio,chapterFolio:c?.showFolio,contents:vol.contents.every(e=>vol.pages[e.page]?.folio===e.folio),saved:saved?.art?.imageId==='chapter',partBody:vol.pages.some(x=>x.chapter===chapters[0]!.id&&x.kind==='body'),chapterBody:vol.pages.some(x=>x.chapter===chapters[1]!.id&&x.kind==='body')});
+    rows.push({direction,chapter:!!c?.deco?.includes('base64,AAAB'),openingOverflow:!!c?.overflow,partFolio:p?.showFolio,chapterFolio:c?.showFolio,contents:vol.contents.every(e=>vol.pages[e.page]?.folio===e.folio),saved:saved?.art?.imageId==='chapter',partBody:vol.pages.some(x=>x.chapter===chapters[0]!.id&&x.kind==='body'),chapterBody:vol.pages.some(x=>x.chapter===chapters[1]!.id&&x.kind==='body')});
    }finally{m.destroy();}
   }
   return rows;
  },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
  expect(result).toHaveLength(3);
  // 直排不用母版章首構圖，章首插畫只在橫排出現
- for(const row of result)expect(row).toEqual({direction:row.direction,chapter:row.direction==='horizontal',partFolio:true,chapterFolio:row.chapterFolio,contents:true,saved:true,partBody:true,chapterBody:true});
+ for(const row of result)expect(row).toEqual({direction:row.direction,chapter:row.direction==='horizontal',openingOverflow:false,partFolio:true,chapterFolio:row.chapterFolio,contents:true,saved:true,partBody:true,chapterBody:true});
 });

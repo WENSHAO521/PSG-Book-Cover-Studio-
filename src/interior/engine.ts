@@ -625,8 +625,10 @@ export class Measurer {
       const bounds=limit.getBoundingClientRect();
       const artwork = page.querySelector<HTMLElement>('.psg-art.is-custom');
       if (artwork && page.closest('.psg-v3')) {
-        const a=artwork.getBoundingClientRect(),h=head.getBoundingClientRect();
-        if(a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top)return true;
+        // 只比對實際的章號與章名文字；章首標題容器常用上邊距讓出插畫位置，容器本身會蓋到插畫
+        const a=artwork.getBoundingClientRect();
+        const texts=Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n')).filter(el=>el.getClientRects().length);
+        if(texts.some(el=>{const h=el.getBoundingClientRect();return a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top;}))return true;
         if(a.left<bounds.left-1||a.right>bounds.right+1||a.top<bounds.top-1||a.bottom>bounds.bottom+1)return true;
       }
       return [head,...Array.from(head.querySelectorAll<HTMLElement>('.ip-ctitle,.ip-cnum-t,.ip-cnum-n'))].some(el=>{
