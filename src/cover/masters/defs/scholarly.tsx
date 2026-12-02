@@ -63,7 +63,6 @@ export const hongwen: MasterDef = {
       <>
         <rect x={x.front + W - 14 - fw} y={H * 0.5} width={fw} height={H * 0.38} fill="#d9d3c6" />
         <rect x={x.back + W - 18} y={H * 0.5} width={18} height={H * 0.38} fill="#d9d3c6" />
-        <rect x={x.spine} y={H * 0.62} width={c.g.S} height={H * 0.26} fill="#d9d3c6" />
         <line x1={x.front + 14} x2={x.front + W - 14} y1={H * 0.44} y2={H * 0.44} stroke={c.p.accent} strokeWidth={0.7} />
       </>
     );
@@ -75,7 +74,7 @@ export const hongwen: MasterDef = {
     return (
       <>
         <Pic c={c} id="main" src={im} x={x.front + W - 14 - fw} y={H * 0.5} w={fw} h={H * 0.38} pos="xMaxYMid" />
-        <Pic c={c} id="back" src={im} x={x.back + W - 18} y={H * 0.5} w={18 + c.g.S} h={H * 0.38} pos="xMinYMid" />
+        <Pic c={c} id="back" src={im} x={x.back + W - 18} y={H * 0.5} w={18} h={H * 0.38} pos="xMaxYMid" />
         {c.g.Ff > 0 && <Pic c={c} id="flap" src={im} x={x.ff} y={-c.g.b} w={c.g.Ff + c.g.b} h={52 + c.g.b} pos="xMidYMid" />}
       </>
     );
@@ -94,7 +93,7 @@ export const hongwen: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 50, y: 26 }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.58, authors: false, volY: c.g.H * 0.4 }} />,
+  spine: (c) => <StdSpine c={c} o={{ top: 14 }} />,
   flapF: (c) => <StdFlapF c={c} o={{ top: 60 }} />,
 };
 
@@ -173,7 +172,7 @@ export const chongli: MasterDef = {
     return (
       <>
         {lineField(c, x.back + W * 2 / 3, right.x + right.w)}
-        <rect x={x.spine + 4} y={14} width={S - 8} height={H * 0.62} fill={c.p.paper} />
+        <rect x={x.spine + 4} y={14} width={S - 8} height={H - 22} fill={c.p.paper} />
         <rect x={x.front + W / 3} y={-c.g.b} width={1.2} height={H + 2 * c.g.b} fill={c.p.accent} />
         {c.g.Ff > 0 && lineField(c, x.ff, x.ff + 10)}
         <rect x={x.front + W / 3 + 1.2} y={-c.g.b} width={W * 0.025} height={H + 2 * c.g.b} fill={c.p.paper} />
@@ -196,7 +195,7 @@ export const chongli: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 16, w: c.g.W * 2 / 3 - 26, font: 'sans', size: 8, code: 'bl' }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900, top: 18, bottom: c.g.H * 0.62 - 4, authors: false, volY: c.g.H * 0.7 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900, top: 18 }} />,
 };
 
 /* ---------- 06 明範：深色滿版＋章徽 ---------- */
@@ -341,5 +340,5 @@ export const zhiben: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: c.g.W * 0.42, w: c.g.W * 0.58 - 18, y: 26, size: 8, head: false }} />,
-  spine: (c) => <StdSpine c={c} o={{ authors: false, logo: false, top: 20, bottom: c.g.H - 30, weight: 500 }} />,
+  spine: (c) => <StdSpine c={c} o={{ top: 20, weight: 500 }} />,
 };

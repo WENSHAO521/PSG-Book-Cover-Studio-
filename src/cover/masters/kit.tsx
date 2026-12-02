@@ -848,7 +848,7 @@ export interface SpineOpts {
   top?: number;
   bottom?: number;
   max?: number;
-  /** 書脊作者；false 為母版預設隱藏 */
+  /** 舊參數（已不使用）：書脊作者一律排在書名下方，放不下才省略 */
   authors?: boolean;
   /** 書脊出版社標誌；false 為預設隱藏 */
   logo?: boolean;
@@ -868,49 +868,71 @@ export interface SpineOpts {
 }
 
 /**
- * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素）。
- * 由下往上排：標誌、社名（直排）、冊次，作者排在書名與冊次之間，互不重疊。
+ * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素），版式與文衡相同：
+ * - 書名約 14 pt、字距 0.18 em，單列直排，不再撐滿書脊寬度；
+ * - 作者全部列出（每列三位），排在書名正下方，與書名同屬 top–bottom 文字區，不會壓到母版圖像；
+ * - 出版社區由下往上：中英文社名並排直排、上方是標誌；冊次在出版社區之上。
+ * 書脊窄於 20 mm 時字級與間距按比例縮小（與文衡相同的 S / 22，最小 0.55）。
+ * 文字區頂端靠近天頭（≤ 24 mm）時從頂端排起，否則在區內垂直置中。
  */
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
   const t = c.t;
-  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, max = Math.min(22, (S - 3) / (PT_MM * 1.36)), authors = true, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 12 } = o;
-  const ls = Math.min(8, Math.max(4, S - 4));
-  const logoY = foot - ls;
-  const pubW = Math.min(4.6, Math.max(2.4, (S - 4) * 0.45));
+  const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 12 } = o;
+  const k = S < 20 ? Math.max(0.55, S / 22) : 1;
+  // 出版社區：社名（中英並排）在下，標誌在上
+  const ls = Math.min(6.6 * k, S - 3);
+  const zhPt = 8 * k;
+  const enPt = 4.8 * k;
   const zhN = Math.max(2, [...t.publisher].length);
-  const pubH = Math.min(H * 0.16, Math.max(12, zhN * 3.2));
+  const pubH = Math.min(H * 0.16, Math.max(10, zhN * zhPt * PT_MM * 1.2));
   const enCol = S >= 13;
-  const pubTop = logoY - 2.5 - pubH;
+  const pubW = zhPt * PT_MM * 1.15;
+  const enW = Math.max(2, enPt * PT_MM * 1.3);
+  const pubTop = foot - pubH;
   const enH = enCol ? pubH : Math.min(H * 0.18, 30);
-  const enTop = enCol ? pubTop : pubTop - 2 - enH;
-  const stackTop = (enCol ? pubTop : enTop);
+  const enTop = enCol ? pubTop : pubTop - 1.6 - enH;
+  const namesTop = enCol ? pubTop : enTop;
+  const logoY = namesTop - 1.6 - ls;
+  const stackTop = logo ? logoY : namesTop;
   const showVol = hasVolMark(c) && o.vol !== false;
   const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
-  const bottom = Math.min(o.bottom ?? H * 0.6, (showVol && volY > top + 20 ? volY : stackTop) - 8);
-  const authorsBottom = (showVol && volY > bottom ? volY : stackTop) - 4;
-  // 書脊作者：放不下全部就只印第一位加「等」，仍放不下則不印（6 pt、字距 0.1 em 估算）
-  const authH = authorsBottom - bottom - 6;
-  const em = (s: string) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1.1 : 0.72), 0) * 6 * PT_MM;
-  const cap = authH * (S >= 24 ? 2 : 1) * 0.85;
-  const first = t.authors[0] ? t.authors[0] + (t.authors.length > 1 ? ' 等' : '') : '';
-  const roleTail = t.role ? ' ' + t.role : '';
-  const names = [t.authors.length > 3 ? first : t.authors.join(' '), first].find((n) => n && em(n + roleTail) <= cap) ?? '';
+  const bottom = Math.min(o.bottom ?? Infinity, (showVol && volY > top + 20 ? volY : stackTop) - 8);
+  // 書名：約 14 pt，字距 0.18 em；長度依字數估算，放不下時在文字區內縮字
+  const em = (s: string, pt: number, tr: number) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 + tr : 0.62 + tr * 0.5), 0) * pt * PT_MM;
+  const title = t.spineTitle || t.title;
+  const tPt = Math.min(o.max ?? 14, 14) * k;
+  const region = bottom - top;
+  const titleL = Math.min(region, em(title, tPt, 0.18) + 1);
+  // 作者：全部列出，每列三位；放不下改「第一位作者 等」，仍放不下則不印
+  const aPt = 8.6 * k;
+  const gap = 10 * k;
+  const colW = aPt * PT_MM * 1.85;
+  const cols = (names: string[][]) => names.length * colW <= S - 3;
+  const chunk = (a: string[]) => a.reduce<string[][]>((r, n, i) => (i % 3 ? r[r.length - 1]!.push(n) : r.push([n]), r), []);
+  const full = chunk(t.authors);
+  const first = t.authors[0] ? [[t.authors[0] + (t.authors.length > 1 ? '　等' : '')]] : [];
+  const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r) => em(r.join('　'), aPt, 0.18)));
+  const room = region - titleL - gap;
+  const rows = [full, first].find((r) => r.length && cols(r) && colLen(r) + 1 <= room) ?? [];
+  const authH = rows.length ? colLen(rows) + 1 : 0;
+  // 文字區頂端靠近天頭時從頂端排起（同文衡），否則整組在區內垂直置中
+  const stackH = titleL + (rows.length ? gap + authH : 0);
+  const y0 = top <= 24 ? top : top + Math.max(0, (region - stackH) / 2);
   const cx = S / 2;
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={Math.min(S < 16 ? 7 : 9, max)} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
-        {t.spineTitle || t.title}
+      <Fit x={1.5} y={y0} w={S - 3} h={titleL} max={tPt} min={Math.min(S < 16 ? 6 : 8, tPt)} lines={1} v place="center" font={font} weight={weight} color={color} lh={1} tracking={0.18} field="spineTitle">
+        {title}
       </Fit>
-      {names && authH > 8 && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={authH} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1} field="authors" hide={!authors}>
-          {names}
-          {t.role && <> <Span field="role">{t.role}</Span></>}
+      {rows.length > 0 && (
+        <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={0.18} field="authors">
+          {rows.map((r) => r.join('　')).join('\n')}
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
-      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - pubW - 0.4 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={Math.min(7.5, pubW / PT_MM / 1.05)} min={4.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05} tracking={0.08}>{t.publisher}</Fit>}
-      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx + 0.4 : cx - pubW / 2} y={enTop} w={Math.min(3.4, pubW)} h={enH} max={Math.min(5.5, pubW / PT_MM / 1.1)} min={3.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05}>{t.publisherEn}</Fit>}
+      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - 0.2 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={zhPt} min={4.5} lines={1} v place="center" font="serif" weight={700} color={logoColor} lh={1} tracking={0.04}>{t.publisher}</Fit>}
+      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx - 0.6 - enW : cx - enW / 2} y={enTop} w={enW} h={enH} max={enPt} min={3.5} lines={1} v place="center" font="serif" weight={600} color={logoColor} lh={1}>{t.publisherEn}</Fit>}
       <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
     </>
   );

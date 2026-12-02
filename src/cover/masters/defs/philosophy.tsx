@@ -172,7 +172,7 @@ export const mingxin: MasterDef = {
           {[62, 50, 38, 26, 14].map((r, i) => <circle key={r} cx={cx + (i - 2) * 2.2} cy={cy - (i - 2) * 1.4} r={r} fill={cols[i]} opacity={0.42 - i * 0.03} />)}
         </g>
         <circle cx={x.back + W / 2} cy={H * 0.24} r={16} fill="none" stroke={c.p.accent} strokeWidth={1.4} opacity={0.8} />
-        <circle cx={x.spine + S / 2} cy={H * 0.32} r={2.4} fill={c.p.mute} />
+        <circle cx={x.spine + S / 2} cy={8.5} r={2.4} fill={c.p.mute} />
       </>
     );
   },
