@@ -1,4 +1,4 @@
-import { parseChapter, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
+import { parseChapter as parseChapterRaw, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
@@ -66,6 +66,20 @@ export interface InteriorCheckInput {
   /** 頁面圖片（獨立放在頁面上的圖） */
   overlays?: PageOverlay[];
 }
+
+// 品質檢查與出版交付每次打開都要掃全書；各章解析結果與印出文字按內容記住（這裡只讀不改）。
+function memo<T>(fn: (md: string) => T, max = 200): (md: string) => T {
+  const cache = new Map<string, T>();
+  return (md) => {
+    const hit = cache.get(md);
+    if (hit !== undefined) return hit;
+    const v = fn(md);
+    if (cache.size >= max) cache.delete(cache.keys().next().value!);
+    cache.set(md, v);
+    return v;
+  };
+}
+const parseChapter = memo(parseChapterRaw);
 
 /** 內文印前檢查：缺圖、圖片解析度、沒用到的圖片、版心溢出、連續空白頁、排版提示。 */
 export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
@@ -212,7 +226,8 @@ export function pageFindings(result: ComposedVolume): InteriorFinding[] {
 }
 
 /** 印出來的文字：章名、段落、標題、表格、圖說與注釋；公式、圖檔名、錨點、索引鍵等不印的資料不算。 */
-function visibleText(md: string): string {
+const visibleText = memo(visibleTextRaw);
+function visibleTextRaw(md: string): string {
   const { titleText, blocks, notes } = parseChapter(md);
   const runs = (list: Run[] | undefined) => (list ?? []).map((r) => (r.math !== undefined || r.code ? '' : r.wari !== undefined ? r.wari : r.t)).join('');
   const block = (b: Block): string => {

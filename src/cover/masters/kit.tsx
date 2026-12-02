@@ -8,6 +8,7 @@ import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
+import { thumbUrl } from './artworks';
 
 /* ---------------- 字體 ---------------- */
 
@@ -43,9 +44,16 @@ const PT_MM = 25.4 / 72;
 let fontsVersion = 0;
 const fontSubs = new Set<() => void>();
 if (typeof document !== 'undefined' && document.fonts) {
+  // 中文字型按字元切片載入，一次會連續觸發多個 loadingdone；同一畫格只通知一次
+  let queued = false;
   const bump = () => {
-    fontsVersion++;
-    fontSubs.forEach((f) => f());
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      fontsVersion++;
+      fontSubs.forEach((f) => f());
+    });
   };
   document.fonts.ready.then(bump);
   document.fonts.addEventListener?.('loadingdone', bump);
@@ -59,6 +67,31 @@ export function useFontsVersion() {
     return () => void fontSubs.delete(f);
   }, []);
   return v;
+}
+
+/**
+ * 自動縮字的量測結果：內容、框的尺寸、實際字族與字型版本都沒變時，上次縮好的字級仍然正確，不必重量。
+ * 量測會反覆強迫瀏覽器重排版面；母版瀏覽器同時有上百個縮字框，每次重繪都重量會整頁卡住。
+ */
+function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max: number): string {
+  const cs = getComputedStyle(inner);
+  const own = inner.style.cssText.replace(/font-size:[^;]*;?/, '');
+  // 已縮小的文字：網路字型換掉後備字型，字形變窄時文字尺寸可能不變，卻放得下更大字級，所以字型載入後要重量。
+  // 維持最大字級的文字只可能因字型變寬而放不下，那會反映在下面的文字尺寸上（只讀不寫，不會反覆重排）。
+  const shrunk = parseFloat(inner.style.fontSize) < max - 0.001;
+  return [params, shrunk ? fontsVersion : '', box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
+}
+
+/**
+ * 縮圖只露出封面的一部分（例如只看正面），被裁在外面的文字框不必量測：縮字結果看不到，
+ * 而封底長文的每次試排都很耗時。
+ */
+function clippedOut(box: HTMLElement): boolean {
+  const thumb = box.closest('.thumb');
+  if (!thumb) return false;
+  const t = thumb.getBoundingClientRect();
+  const r = box.getBoundingClientRect();
+  return r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom;
 }
 
 /** 依書稿繁簡選字樣（母版的固定字樣與圖片署名）。 */
@@ -187,6 +220,13 @@ export interface ZSlots {
 }
 export const ZCtx = createContext<ZSlots | null>(null);
 
+/** 縮圖裡改用館藏圖的小尺寸版本（只影響畫面縮圖，主畫布與輸出仍用原圖）。 */
+export const ThumbArtCtx = createContext(false);
+function useSrc(src: Img): Img {
+  const thumb = useContext(ThumbArtCtx);
+  return thumb ? { ...src, url: thumbUrl(src.url) } : src;
+}
+
 /** 依調整計算圖框與圖像位置（毫米）：scale 以圖框中心縮放；zoom、fx、fy 決定裁切。 */
 export function artGeometry(e: ElemEdit | undefined, src: Img, x: number, y: number, w: number, h: number) {
   const k = (e?.scale ?? 100) / 100;
@@ -212,7 +252,8 @@ function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
  * HTML 圖版：以背景圖填滿毫米方框（cover 裁切，pos 為 CSS background-position）。
  * id 是永久的圖像元素 ID（art.<id>）。
  */
-export function Plate({ id, src, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }: { id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; style?: CSSProperties; hide?: boolean }) {
+  const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
   const g = artGeometry(e, src, x, y, w, h);
@@ -230,10 +271,11 @@ let picN = 0;
  * 館藏圖片放入矩形（裁切填滿）。id 是永久的圖像元素 ID（art.<id>）。
  * clipShape 換成圓形等其他裁切形狀；place 指定圖像本身的位置（書脊連圖用），預設 cover 裁切。
  */
-export function Pic({ c, id, src, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
+export function Pic({ c, id, src: src0, x, y, w, h, pos = 'xMidYMid', fit = 'slice', clip = true, opacity, filter, clipShape, place, hide, style }: {
   c: Ctx; id: string; src: Img; x: number; y: number; w: number; h: number; pos?: string; fit?: 'slice' | 'meet'; clip?: boolean; opacity?: number; filter?: string;
   clipShape?: ReactNode; place?: { x: number; y: number; w: number; h: number }; hide?: boolean; style?: CSSProperties;
 }) {
+  const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
   const g = artGeometry(e, src, x, y, w, h);
@@ -313,12 +355,20 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
   // 字型載入後重新渲染，觸發下方量測
   useFontsVersion();
   const [over, setOver] = useState(false);
-  // 每次渲染都重新量測（文字、字型或尺寸任一改變都會影響結果）；setOver 值不變時不會再觸發渲染
+  const measured = useRef('');
+  // 每次渲染都檢查（文字、字型或尺寸任一改變都會影響結果），但量測條件沒變就沿用上次的字級；setOver 值不變時不會再觸發渲染
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
+    const params = [max, min, lines, lh, v, w, h, oneFirst].join(',');
+    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
+    if (clippedOut(b)) return;
+    const done = (o: boolean) => {
+      measured.current = fitSignature(b, e, params, max);
+      setOver(o);
+    };
     let limit = lines;
     const extra = () => [...e.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + (v ? x.offsetWidth : x.offsetHeight), 0);
     const test = (s: number) => {
@@ -333,7 +383,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     // 書脊等窄欄：先試單行（單列），放不下才允許換行
     if (oneFirst && lines > 1) {
       limit = 1;
-      if (test(max)) return setOver(false);
+      if (test(max)) return done(false);
       if (test(floor)) {
         let lo1 = floor;
         let hi1 = max;
@@ -343,21 +393,21 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
           else hi1 = m;
         }
         test(lo1);
-        return setOver(false);
+        return done(false);
       }
       limit = lines;
     }
-    if (test(max)) return setOver(false);
+    if (test(max)) return done(false);
     let lo = floor;
     let hi = max;
-    if (!test(lo)) return setOver(true);
+    if (!test(lo)) return done(true);
     while (hi - lo > 0.25) {
       const m = (lo + hi) / 2;
       if (test(m)) lo = m;
       else hi = m;
     }
     test(lo);
-    setOver(false);
+    done(false);
   });
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
@@ -411,17 +461,25 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
   const inner = useRef<HTMLDivElement>(null);
   useFontsVersion();
   const [over, setOver] = useState(false);
+  const measured = useRef('');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = box.current;
     const e = inner.current;
     if (!b || !e) return;
+    const params = [max, floor].join(',');
+    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
+    if (clippedOut(b)) return;
+    const done = (o: boolean) => {
+      measured.current = fitSignature(b, e, params, max);
+      setOver(o);
+    };
     const test = (s: number) => {
       e.style.fontSize = s + 'pt';
       return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
     };
-    if (test(max)) return setOver(false);
-    if (!test(floor)) return setOver(true);
+    if (test(max)) return done(false);
+    if (!test(floor)) return done(true);
     let lo = floor;
     let hi = max;
     while (hi - lo > 0.2) {
@@ -430,7 +488,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       else hi = m;
     }
     test(lo);
-    setOver(false);
+    done(false);
   });
   const jc = place === 'end' ? 'flex-end' : 'flex-start';
   return (

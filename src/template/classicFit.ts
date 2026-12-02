@@ -17,9 +17,16 @@ export function useClassicFit(root: RefObject<HTMLElement | null>, enabled: bool
   useLayoutEffect(() => {
     const f = typeof document !== 'undefined' ? document.fonts : undefined;
     if (!enabled || !f) return;
-    const bump = () => setFonts((n) => n + 1);
+    // 字型切片常連續載入完成，同一畫格只重量一次
+    let frame = 0;
+    const bump = () => {
+      if (!frame) frame = requestAnimationFrame(() => { frame = 0; setFonts((n) => n + 1); });
+    };
     f.addEventListener?.('loadingdone', bump);
-    return () => f.removeEventListener?.('loadingdone', bump);
+    return () => {
+      f.removeEventListener?.('loadingdone', bump);
+      cancelAnimationFrame(frame);
+    };
   }, [enabled]);
   // 每次渲染都重新量測（文字、開本、字型任一改變都會影響結果）
   useLayoutEffect(() => {

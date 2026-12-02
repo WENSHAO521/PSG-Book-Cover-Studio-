@@ -1,5 +1,6 @@
-import { memo, useDeferredValue, useEffect, useRef, useState } from 'react';
+import { memo, useDeferredValue, useRef } from 'react';
 import { shallow } from 'zustand/shallow';
+import { useLazyMount } from './useLazyMount';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { CoverBody } from '../template/CoverBody';
@@ -24,7 +25,7 @@ export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Boo
   return (
     <div className="thumb" style={{ width: front.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-front.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );
@@ -38,7 +39,7 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
   return (
     <div className="thumb" style={{ width: back.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-back.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );
@@ -47,14 +48,7 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
 /** 進入視窗附近才渲染縮圖：50 款母版各自是一整張展開面，一次全畫會拖慢面板。 */
 function LazyThumb({ book, height }: { book: Book; height: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    const el = ref.current;
-    if (seen || !el) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setSeen(true); }, { rootMargin: '200px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
+  const seen = useLazyMount(ref, '200px');
   const g = geometry(book.spec, 'digital');
   const front = g.panels.find((p) => p.key === 'front')!;
   if (seen) return <FrontThumb book={book} height={height} />;
@@ -135,7 +129,7 @@ export const SpineThumb = memo(function SpineThumb({ book, height }: { book: Boo
   return (
     <div className="thumb spine-thumb" style={{ width: spine.width * PX_PER_MM * scale, height }}>
       <div style={{ transform: `translateX(${-spine.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
-        <CoverBody book={book} />
+        <CoverBody book={book} thumb />
       </div>
     </div>
   );

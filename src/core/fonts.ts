@@ -46,31 +46,60 @@ function facesFor(byFamily: Map<string, Face[]>, family: string, weight: number,
   return pool.filter((f) => dist(f) === best);
 }
 
+// 全站有近四千個字型切片；按字族分組與「哪些切片涵蓋這個字」的結果，在字型清單沒變時重用。
+interface FaceIndex { size: number; first?: FontFace; last?: FontFace; byFamily: Map<string, Face[]>; chosen: Map<string, Face[]>; covering: Map<string, Map<number, Face[]>> }
+let index: FaceIndex | null = null;
+function faceIndex(fonts: Iterable<FontFace>): FaceIndex {
+  const faces = Array.isArray(fonts) ? (fonts as FontFace[]) : [...fonts];
+  if (index && index.size === faces.length && index.first === faces[0] && index.last === faces[faces.length - 1]) return index;
+  const byFamily = new Map<string, Face[]>();
+  for (const f of faces) {
+    const fi = info(f);
+    const list = byFamily.get(fi.family);
+    if (list) list.push(fi);
+    else byFamily.set(fi.family, [fi]);
+  }
+  index = { size: faces.length, first: faces[0], last: faces[faces.length - 1], byFamily, chosen: new Map(), covering: new Map() };
+  return index;
+}
+
 /**
  * 依字族堆疊逐字檢查：每個字從第一個字族往後找，找到有這個字的字族就檢查切片是否已載入；
  * 堆疊裡的網路字型都沒有這個字，就記為缺字。通用字族（serif、sans-serif 等）不算。
  */
 export function checkTextFonts(fonts: Iterable<FontFace>, families: string[], weight: number, style: string, text: string, report: TextFontReport) {
-  const byFamily = new Map<string, Face[]>();
-  for (const f of fonts) {
-    const fi = info(f);
-    if (!families.includes(fi.family)) continue;
-    const list = byFamily.get(fi.family) ?? [];
-    list.push(fi);
-    byFamily.set(fi.family, list);
-  }
-  const web = families.filter((f) => byFamily.has(f));
+  const idx = faceIndex(fonts);
+  const web = families.filter((f) => idx.byFamily.has(f));
   if (web.length === 0) return;
-  const chosen = new Map(web.map((f) => [f, facesFor(byFamily, f, weight, style)] as const));
+  const pick = (family: string) => {
+    const key = `${family}|${weight}|${style}`;
+    let faces = idx.chosen.get(key);
+    if (!faces) {
+      faces = facesFor(idx.byFamily, family, weight, style);
+      idx.chosen.set(key, faces);
+    }
+    let cover = idx.covering.get(key);
+    if (!cover) {
+      cover = new Map();
+      idx.covering.set(key, cover);
+    }
+    return { faces, cover };
+  };
+  const stacks = web.map(pick);
   for (const ch of new Set(text.replace(/\s+/g, ''))) {
     const cp = ch.codePointAt(0)!;
     if (cp < 0x20 || (cp >= 0xfe00 && cp <= 0xfe0f) || cp === 0x200b || cp === 0x200d) continue; // 控制字元與變體選擇符
     let found = false;
-    for (const family of web) {
-      const covering = chosen.get(family)!.filter((f) => f.ranges.some(([a, b]) => cp >= a && cp <= b));
+    for (let i = 0; i < web.length; i++) {
+      const { faces, cover } = stacks[i]!;
+      let covering = cover.get(cp);
+      if (!covering) {
+        covering = faces.filter((f) => f.ranges.some(([a, b]) => cp >= a && cp <= b));
+        cover.set(cp, covering);
+      }
       if (!covering.length) continue;
       found = true;
-      if (!covering.some((f) => f.face.status === 'loaded')) report.notLoaded.add(family);
+      if (!covering.some((f) => f.face.status === 'loaded')) report.notLoaded.add(web[i]!);
       break;
     }
     if (!found) report.uncovered.add(ch);
