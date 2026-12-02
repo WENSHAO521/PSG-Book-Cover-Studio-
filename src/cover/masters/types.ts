@@ -135,6 +135,14 @@ export interface MasterDef {
    * 此時五個面板只留空框，供安全區檢查量測。
    */
   whole?: boolean;
+  /**
+   * 書脊底板（與文衡相同的乾淨書脊）：書名到出版社的文字區蓋上單一底色，母版圖像與紋樣不進文字區；
+   * 底部一條色帶，有館藏圖的母版在色帶裡放主圖局部，否則用色帶色。
+   * spineBg 預設 paper，spineBand 預設 accent；spineCap 為底板上緣（保留書脊頂端徽記），預設從出血外開始。
+   */
+  spineBg?(c: Ctx): string;
+  spineBand?(c: Ctx): string;
+  spineCap?(c: Ctx): number;
   front(c: Ctx): ReactNode;
   back?(c: Ctx): ReactNode;
   spine?(c: Ctx): ReactNode;

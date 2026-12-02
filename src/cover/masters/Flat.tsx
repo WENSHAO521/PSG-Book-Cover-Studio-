@@ -4,6 +4,7 @@ import { watermarkStyle } from '../../core/project';
 import type { Book } from '../../core/types';
 import { spinePanorama as panoCss, spineSlice, textureCss } from '../../template/art';
 import { designScale, geoFromSpec, sampleSpec } from '../engine/geometry';
+import { img } from './artworks';
 import { creditLines } from './credits';
 import { Credits, EditCtx, elemProps, FONT, FONT_STACKS, PanelCtx, Plate, ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine, useArt, useElem, ZCtx, type ZSlots } from './kit';
 import type { ElemEdits } from '../engine/edits';
@@ -74,6 +75,26 @@ function Watermark({ c, def }: { c: Ctx; def: MasterDef }) {
  * 書稿自己的封面圖片（art.user）、底紋（art.texture）與套書書脊連圖（art.spinePano）：與文衡相同的書稿設定，
  * 疊在母版圖像之上、文字之下。圖片位置依書稿的「封面圖片位置」（封面、封面上半、封面下半、跨封面封底）。
  */
+/** 書脊色帶高度（mm），同文衡的 40 px 色帶。 */
+export const SPINE_BAND = 16;
+
+/** 書脊底板：文字區單一底色，底部色帶（館藏圖母版放主圖局部）。見 MasterDef.spineBg。 */
+function SpinePlate({ c, def }: { c: Ctx; def: MasterDef }) {
+  const { g } = c;
+  const b = g.b;
+  const top = def.spineCap?.(c) ?? -b;
+  const bandY = g.H - SPINE_BAND;
+  const met = def.art?.find((a) => a.startsWith('met-'));
+  const art = !c.noArt && met ? img(Number(met.slice(4))) : null;
+  return (
+    <>
+      <div className="cm-b cm-spine-plate" style={{ left: g.x.spine + 'mm', top: top + 'mm', width: g.S + 'mm', height: bandY - top + 'mm', background: def.spineBg?.(c) ?? c.p.paper }} />
+      <div className="cm-b cm-spine-band" style={{ left: g.x.spine + 'mm', top: bandY + 'mm', width: g.S + 'mm', height: SPINE_BAND + b + 'mm', background: def.spineBand?.(c) ?? c.p.accent }} />
+      {art && <Plate id="spineBand" src={art} x={g.x.spine} y={bandY} w={g.S} h={SPINE_BAND + b} />}
+    </>
+  );
+}
+
 function BookArt({ c }: { c: Ctx }) {
   const st = c.book?.style;
   const tex = st ? textureCss(st.art.texture, c.p.ink) : null;
@@ -177,6 +198,7 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
         <div className="cm-zh-bottom" ref={refs.htmlBottom} style={{ display: 'contents' }} />
         {def.htmlBase && <HtmlLayer id={def.base ? 'base2' : 'base'} className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
         {!c.noArt && def.htmlDeco && <HtmlLayer id={def.deco ? 'illus2' : 'illus'} className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
+        {!def.whole && <SpinePlate c={c} def={def} />}
         {!def.whole && <BookArt c={c} />}
         <div className="cm-zh-top" ref={refs.htmlTop} style={{ display: 'contents' }} />
       </div>

@@ -878,7 +878,7 @@ export interface SpineOpts {
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
   const t = c.t;
-  const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 12 } = o;
+  const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 22 } = o;
   const k = S < 20 ? Math.max(0.55, S / 22) : 1;
   // 出版社區：社名（中英並排）在下，標誌在上
   const ls = Math.min(6.6 * k, S - 3);
@@ -901,20 +901,32 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   // 書名：約 14 pt，字距 0.18 em；長度依字數估算，放不下時在文字區內縮字
   const em = (s: string, pt: number, tr: number) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 + tr : 0.62 + tr * 0.5), 0) * pt * PT_MM;
   const title = t.spineTitle || t.title;
-  const tPt = Math.min(o.max ?? 14, 14) * k;
+  const tPt0 = Math.min(o.max ?? 14, 14) * k;
   const region = bottom - top;
-  const titleL = Math.min(region, em(title, tPt, 0.18) + 1);
-  // 作者：全部列出，每列三位；放不下改「第一位作者 等」，仍放不下則不印
+  const titleL0 = Math.min(region, em(title, tPt0, 0.18) + 1);
+  // 作者：全部列出，每列三位；放不下先縮小書名（不小於 10 pt）、縮短間距，
+  // 仍放不下改「第一位作者 等」，再放不下才不印
   const aPt = 8.6 * k;
-  const gap = 10 * k;
+  const gap0 = 10 * k;
   const colW = aPt * PT_MM * 1.85;
   const cols = (names: string[][]) => names.length * colW <= S - 3;
   const chunk = (a: string[]) => a.reduce<string[][]>((r, n, i) => (i % 3 ? r[r.length - 1]!.push(n) : r.push([n]), r), []);
   const full = chunk(t.authors);
   const first = t.authors[0] ? [[t.authors[0] + (t.authors.length > 1 ? '　等' : '')]] : [];
-  const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r) => em(r.join('　'), aPt, 0.18)));
-  const room = region - titleL - gap;
-  const rows = [full, first].find((r) => r.length && cols(r) && colLen(r) + 1 <= room) ?? [];
+  // 署名（編著、主編）接在最後一列作者之後，是獨立元素 spine.role
+  const roleTail = t.role ? '　' + t.role : '';
+  const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r, i) => em(r.join('　') + (i === rows.length - 1 ? roleTail : ''), aPt, 0.18)));
+  const tryFit = (r: string[][]) => {
+    if (!r.length || !cols(r)) return null;
+    const need = colLen(r) + 1;
+    if (titleL0 + gap0 + need <= region) return { r, tPt: tPt0, titleL: titleL0, gap: gap0 };
+    const gap = 6 * k;
+    const titleL = region - gap - need;
+    const tPt = tPt0 * Math.min(1, titleL / titleL0);
+    return tPt >= 10 * k ? { r, tPt, titleL, gap } : null;
+  };
+  const pick = tryFit(full) ?? tryFit(first) ?? { r: [] as string[][], tPt: tPt0, titleL: titleL0, gap: gap0 };
+  const { r: rows, tPt, titleL, gap } = pick;
   const authH = rows.length ? colLen(rows) + 1 : 0;
   // 文字區頂端靠近天頭時從頂端排起（同文衡），否則整組在區內垂直置中
   const stackH = titleL + (rows.length ? gap + authH : 0);
@@ -928,6 +940,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
       {rows.length > 0 && (
         <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={0.18} field="authors">
           {rows.map((r) => r.join('　')).join('\n')}
+          {t.role && <>{'　'}<Span field="role">{t.role}</Span></>}
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}

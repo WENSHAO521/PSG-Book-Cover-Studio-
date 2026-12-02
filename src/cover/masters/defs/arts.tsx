@@ -37,7 +37,7 @@ export const moyun: MasterDef = {
   spine: (c) => (
     <>
       <div className="cm-b" style={{ left: '4mm', top: '10mm', width: c.g.S - 8 + 'mm', height: c.g.H * 0.6 + 'mm', background: 'rgba(242,237,226,.88)' }} />
-      <StdSpine c={c} o={{ font: 'kai', top: 14, bottom: c.g.H * 0.6 + 6, authors: false, volY: c.g.H * 0.6 + 12 }} />
+      <StdSpine c={c} o={{ font: 'kai' }} />
     </>
   ),
 };
@@ -86,7 +86,7 @@ export const qingge: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 18, size: 7.4, head: false, box: { background: 'rgba(242,237,228,.86)', padding: '2mm' } }} />,
   spine: (c) => (
     <>
-      <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.42 - 6, authors: false, volY: c.g.H * 0.42 + 52 }} />
+      <StdSpine c={c} />
     </>
   ),
 };
@@ -198,7 +198,7 @@ export const yaji: MasterDef = {
     const r = cells(c, 0, 2, 2)(0, 1);
     return <StdBack c={c} o={{ x: r.x, w: c.g.W - 24, y: r.y + 2, size: 7.4, head: false }} />;
   },
-  spine: (c) => <StdSpine c={c} o={{ top: 70, bottom: c.g.H * 0.72, authors: false }} />,
+  spine: (c) => <StdSpine c={c} />,
 };
 
 /* ---------- 48 霽月：月相 ---------- */
@@ -243,7 +243,7 @@ export const jiyue: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 24, w: c.g.W - 48, y: 90, color: c.p.ink, size: 7.6, align: 'center', foot: { x: 20, w: c.g.W - 40 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, top: 14, bottom: c.g.H * 0.55 - 8, authors: false, logo: false, volY: c.g.H - 30 }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink }} />,
 };
 
 /* ---------- 49 錦書：四方連續織錦＋題簽框 ---------- */
@@ -320,7 +320,7 @@ export const jinshu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.4, head: false, align: 'center', textBottom: 26 + c.g.H * 0.46 - 6, foot: { x: 20, w: c.g.W - 40 }, info: c.p.ink, infoBox: { background: '#f3ead6' }, dark: false }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 22, bottom: c.g.H * 0.58 + 6, authors: false, logoColor: '#f3ead6', red: false, volColor: '#f3ead6', volY: c.g.H * 0.62 + 4 }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: '#f3ead6', logoColor: '#f3ead6', red: false, volColor: '#f3ead6' }} />,
 };
 
 /* ---------- 50 藏真：布面精裝＋燙金小書名 ---------- */
@@ -385,7 +385,7 @@ export const cangzhen: MasterDef = {
   back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 56, y: 34, size: 7.2, align: 'center', bottom: c.g.H - 18, code: false, infoHide: true }} />,
   spine: (c) => (
     <>
-      <StdSpine c={c} o={{ color: c.p.ink, top: 30, bottom: c.g.H * 0.6, weight: 600, authors: false, red: false, max: 13, foot: c.g.H - 13, volY: c.g.H * 0.62, volText: VOL_SYMBOLS[c.vol] ?? String(c.vol + 1) }} />
+      <StdSpine c={c} o={{ color: c.p.ink, weight: 600, red: false, volText: VOL_SYMBOLS[c.vol] ?? String(c.vol + 1) }} />
       <div className="cm-b" style={{ left: '4mm', top: '18mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
       <div className="cm-b" style={{ left: '4mm', top: c.g.H - 22 + 'mm', width: c.g.S - 8 + 'mm', borderTop: `0.3mm solid ${c.p.ink}` }} />
     </>

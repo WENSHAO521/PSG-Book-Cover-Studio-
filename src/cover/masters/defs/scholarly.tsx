@@ -46,7 +46,7 @@ export const yazheng: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: c.g.W * 0.2, w: c.g.W * 0.6, y: 30, align: 'center', foot: { x: 20, w: c.g.W - 40 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 20, color: c.p.ink, logoColor: c.p.ink }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, logoColor: c.p.ink }} />,
 };
 
 /* ---------- 03 弘文：大書名＋文獻圖框 ---------- */
@@ -93,7 +93,7 @@ export const hongwen: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 50, y: 26 }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 14 }} />,
+  spine: (c) => <StdSpine c={c} />,
   flapF: (c) => <StdFlapF c={c} o={{ top: 60 }} />,
 };
 
@@ -149,7 +149,7 @@ export const boguan: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: c.g.H * 0.5 }} />,
-  spine: (c) => <StdSpine c={c} o={{ bottom: c.g.H * 0.55 }} />,
+  spine: (c) => <StdSpine c={c} />,
 };
 
 /* ---------- 05 崇理：1:2 分割＋漸密線場 ---------- */
@@ -195,7 +195,7 @@ export const chongli: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 16, w: c.g.W * 2 / 3 - 26, font: 'sans', size: 8, code: 'bl' }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900, top: 18 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
 /* ---------- 06 明範：深色滿版＋章徽 ---------- */
@@ -230,6 +230,7 @@ export const mingfan: MasterDef = {
   id: 'pcm-mingfan', no: 6, zh: '明範', en: 'Canon', series: 'scholarly',
   pal: { paper: '#1f3b33', ink: '#f1ead8', accent: '#c9a45c', mute: '#2c4b42' },
   refs: ['W01', 'D15', 'D06'],
+  spineCap: (c) => 24 + c.g.S * 0.28 + 2,
   base: (c) => {
     const { H, S, x } = c.g;
     return (
@@ -261,7 +262,7 @@ export const mingfan: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: 66, color: c.p.ink }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 36, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
+  spine: (c) => <StdSpine c={c} o={{ top: 24 + c.g.S * 0.28 + 6, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
 };
 
 /* ---------- 07 書院：文徵明《拙政園圖》冊頁＋朱紅書脊 ---------- */
@@ -273,6 +274,7 @@ export const shuyuan: MasterDef = {
   id: 'pcm-shuyuan', no: 7, zh: '書院', en: 'Academia', series: 'scholarly',
   pal: { paper: '#efe7d6', ink: '#2a2622', accent: RED, mute: '#8c7f68' },
   refs: ['D15', 'E12', 'E01'], art: ['met-39654'],
+  spineBg: () => RED,
   htmlBase: (c) => {
     const { W, H, S, b, x } = c.g;
     const pw = W - 28;
@@ -340,5 +342,5 @@ export const zhiben: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: c.g.W * 0.42, w: c.g.W * 0.58 - 18, y: 26, size: 8, head: false }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 20, weight: 500 }} />,
+  spine: (c) => <StdSpine c={c} o={{ weight: 500 }} />,
 };
