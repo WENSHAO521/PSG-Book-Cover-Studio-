@@ -4,6 +4,7 @@ import { remapChapterVolumes } from '../core/interior';
 import { seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
+import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
 import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
@@ -300,6 +301,45 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
   );
 }
 
+/** 常用開本：一鍵帶入寬高（勒口、出血不變），之後只需核對書脊。 */
+function TrimPresets({ W, H, onPick }: { W: number; H: number; onPick: (W: number, H: number) => void }) {
+  const cur = matchTrim(W, H);
+  const pick = (id: string) => {
+    const t = trimById(id);
+    if (t) onPick(t.W, t.H);
+  };
+  return (
+    <>
+      <Field name="trimPreset" label="常用開本" hint={cur ? `目前：${cur.label} ${cur.W}×${cur.H} mm${cur.note ? '（' + cur.note + '）' : ''}` : '目前為自訂尺寸'}>
+        {(id) => (
+          <div className="segmented segmented-wrap trim-quick" id={id} role="radiogroup" aria-label="常用開本">
+            {QUICK_TRIMS.map((q) => {
+              const t = trimById(q)!;
+              return (
+                <button key={q} type="button" role="radio" aria-checked={cur?.W === t.W && cur?.H === t.H} className="segment" onClick={() => pick(q)} title={`${t.W}×${t.H} mm`}>
+                  {t.label}
+                </button>
+              );
+            })}
+          </div>
+        )}
+      </Field>
+      <Field name="trimAll" label="全球常用尺寸">
+        {(id) => (
+          <select id={id} name="trimAll" className="input" value={cur?.id ?? ''} onChange={(e) => pick(e.target.value)}>
+            <option value="" disabled>{cur ? '' : '自訂尺寸'}</option>
+            {TRIM_GROUPS.map((g) => (
+              <optgroup key={g.id} label={g.label}>
+                {g.sizes.map((t) => <option key={t.id} value={t.id}>{`${t.label}\u3000${t.W}×${t.H} mm${t.note ? '\u3000' + t.note : ''}`}</option>)}
+              </optgroup>
+            ))}
+          </select>
+        )}
+      </Field>
+    </>
+  );
+}
+
 function SpecSection({ project, book }: { project: Project; book: Book }) {
   // 編輯的是書芯開本；精裝時封面排版另用書殼尺寸
   const spec = book.block;
@@ -332,6 +372,11 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
         </div>
       )}
       <Group title="成品尺寸">
+        <TrimPresets W={spec.trimWidth} H={spec.trimHeight}
+          onPick={(W, H) => editVol('spec.trim', (x) => {
+            x.spec.trimWidth = W;
+            x.spec.trimHeight = H;
+          })} />
         <div className="field-pair">
           <NumberInput name="trimWidth" label="寬" value={spec.trimWidth} min={80} max={400} onChange={(v) => setSpec('trimWidth', v)} />
           <NumberInput name="trimHeight" label="高" value={spec.trimHeight} min={100} max={500} onChange={(v) => setSpec('trimHeight', v)} />

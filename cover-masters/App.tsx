@@ -5,7 +5,7 @@ import { ARTWORKS } from '../src/cover/masters/artworks';
 import { PRESETS, sampleBook, type PresetId } from '../src/cover/masters/content';
 import { MasterCover } from '../src/cover/engine/MasterCover';
 import { geo, Guides } from '../src/cover/masters/Flat';
-import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
+import { MASTERS, masterById, PREVIEW_MASTERS, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
 import { useFontsVersion } from '../src/cover/masters/kit';
 
@@ -258,7 +258,7 @@ function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => v
 }
 
 function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
-  const list = MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
+  const list = s.series === 'unified' ? PREVIEW_MASTERS : MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
   const toggle = (id: string) => set({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id].slice(-3) });
   return (
     <>
@@ -325,9 +325,10 @@ function Credits({ def }: { def: MasterDef }) {
 
 function Detail({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
   const def = masterById(s.id)!;
-  const i = MASTERS.indexOf(def);
-  const prev = MASTERS[(i + MASTERS.length - 1) % MASTERS.length]!;
-  const next = MASTERS[(i + 1) % MASTERS.length]!;
+  const ring = MASTERS.includes(def) ? MASTERS : PREVIEW_MASTERS;
+  const i = ring.indexOf(def);
+  const prev = ring[(i + ring.length - 1) % ring.length]!;
+  const next = ring[(i + 1) % ring.length]!;
   const views = s.view === 'all' ? VIEWS.filter((v) => v.id !== 'all') : VIEWS.filter((v) => v.id === s.view);
   return (
     <>

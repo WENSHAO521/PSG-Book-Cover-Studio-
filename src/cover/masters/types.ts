@@ -107,7 +107,7 @@ export interface Ctx {
   showAll?: boolean;
 }
 
-export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
+export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'unified';
 
 export interface MasterDef {
   id: string;

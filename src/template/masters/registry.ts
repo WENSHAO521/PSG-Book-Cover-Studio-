@@ -97,7 +97,16 @@ const RETIRED: CoverMaster[] = RETIRED_TEMPLATE_IDS.map((id) => {
   };
 });
 
-export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED];
+/** 統一骨架（B5）第一階段樣張：只在樣張庫預覽，不進選擇器（四色與 src/cover/masters/unified.tsx 相同）。 */
+const UNIFIED_PREVIEW: CoverMaster[] = ([
+  ['pcm-u-hongwen', '弘文（統一骨架）', 'Humanitas · Unified', 'scholarly', ['#f4f1ea', '#1c1a17', '#8c1d18', '#7d756c']],
+  ['pcm-u-shuyuan', '書院（統一骨架）', 'Academy · Unified', 'scholarly', ['#ffffff', '#2c3a2e', '#5a7a4a', '#8a8f86']],
+  ['pcm-u-zhidao', '治道（統一骨架）', 'Governance · Unified', 'governance', ['#f1f2f4', '#1b2433', '#2f4f7a', '#7a828e']],
+] as [string, string, string, CoverSeriesId, [string, string, string, string]][]).map(([id, zh, en, series, [paper, ink, accent, mute]]) => ({
+  id, no: null, name: { zh, en }, series, version: '0.1.0', status: 'preview', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs: [], assets: [],
+}));
+
+export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED, ...UNIFIED_PREVIEW];
 
 export const coverMaster = (id: string) => COVER_MASTERS.find((m) => m.id === id);
 
