@@ -46,7 +46,7 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
   );
 }, (a, b) => a.height === b.height && sameThumbBook(a.book, b.book));
 
-/** 進入視窗附近才渲染縮圖：50 款母版各自是一整張展開面，一次全畫會拖慢面板。 */
+/** 進入視窗附近才渲染縮圖：每款母版都是一整張展開面，一次全畫會拖慢面板。 */
 function LazyThumb({ book, height }: { book: Book; height: number }) {
   const ref = useRef<HTMLDivElement>(null);
   const seen = useLazyMount(ref, '200px');

@@ -6,7 +6,7 @@ import { PRESETS, sampleBook, type PresetId } from '../src/cover/masters/content
 import { MasterCover } from '../src/cover/engine/MasterCover';
 import { geo, Guides } from '../src/cover/masters/Flat';
 import { masterCode } from '../src/template/masters/registry';
-import { CURRENT_MASTERS, MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
+import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
 import { useFontsVersion } from '../src/cover/masters/kit';
 
@@ -259,20 +259,14 @@ function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => v
 }
 
 function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
-  const list = s.series === 'all' ? CURRENT_MASTERS : (CURRENT_MASTERS.some((m) => m.series === s.series) ? CURRENT_MASTERS : MASTERS).filter((m) => m.series === s.series);
+  const list = s.series === 'all' ? MASTERS : MASTERS.filter((m) => m.series === s.series);
   const toggle = (id: string) => set({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id].slice(-3) });
   return (
     <>
       <Toolbar s={s} set={set}>
         <span className="grp">
-          <button className={s.series === 'all' ? 'on' : ''} onClick={() => set({ series: 'all' })}>現行 {CURRENT_MASTERS.length}</button>
-          {SERIES.filter((x) => CURRENT_MASTERS.some((m) => m.series === x.id && m.id !== 'pcm-wenheng')).map((x) => (
-            <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
-          ))}
-        </span>
-        <span className="grp" title="02–50 已退役，舊書稿會自動換成 A–E 對應款；這裏只供對照">
-          舊版：
-          {SERIES.filter((x) => !CURRENT_MASTERS.some((m) => m.series === x.id)).map((x) => (
+          <button className={s.series === 'all' ? 'on' : ''} onClick={() => set({ series: 'all' })}>全部 {MASTERS.length}</button>
+          {SERIES.filter((x) => x.id !== 'brand').map((x) => (
             <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
           ))}
         </span>
@@ -307,7 +301,7 @@ function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
 }
 
 function Credits({ def }: { def: MasterDef }) {
-  const recs = ARTWORKS.filter((a) => a.uses.some((u) => u.master === def.id));
+  const recs = ARTWORKS.filter((a) => def.art?.includes(a.id));
   if (!recs.length) return null;
   return (
     <section className="credits">
@@ -317,11 +311,7 @@ function Credits({ def }: { def: MasterDef }) {
           <li key={a.id}>
             <a href={a.sourcePage} target="_blank" rel="noreferrer">{a.title}</a>
             {a.artist ? `，${a.artist}` : ''}，{a.date}（{a.accessionNumber}）
-            {a.uses.filter((u) => u.master === def.id).map((u) => (
-              <span key={u.use} className={u.printReady ? 'ok' : 'warn'}>
-                {u.use} {u.placedMm[0]}×{u.placedMm[1]} mm，原圖有效 {u.effectivePpiFromOriginal} ppi{u.printReady ? '' : '（不足 300 ppi，只供樣張）'}
-              </span>
-            ))}
+            <span>原圖 {a.preview.width}×{a.preview.height} px</span>
             <span className="warn">待人工視覺審閱</span>
           </li>
         ))}
@@ -332,7 +322,7 @@ function Credits({ def }: { def: MasterDef }) {
 
 function Detail({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
   const def = masterById(s.id)!;
-  const ring = CURRENT_MASTERS.includes(def) ? CURRENT_MASTERS : MASTERS;
+  const ring = MASTERS;
   const i = ring.indexOf(def);
   const prev = ring[(i + ring.length - 1) % ring.length]!;
   const next = ring[(i + 1) % ring.length]!;
@@ -415,7 +405,7 @@ export function App() {
       <header className="lib-head">
         <h1><a href="#/">PSG Cover Masters · 封面母版樣張庫</a></h1>
         <p>
-          50 款封面母版以 HTML 與 SVG 按 1:1 毫米尺寸排版，文字為可選取的真實文字，書名欄會自動縮字，放不下時標示「書名過長」。
+          封面母版以 HTML 與 SVG 按 1:1 毫米尺寸排版，文字為可選取的真實文字，書名欄會自動縮字，放不下時標示「書名過長」。
           預設開本 170×240 mm、書脊 28 mm、勒口 80 mm，可切換其他開本與書脊厚度；精裝依一般精裝預設。勾選「安全區檢查」可看文字、條碼、標誌是否離裁切線、折線與書槽太近。館藏圖像均為大都會藝術博物館 CC0 作品，尚待人工審閱。美術試作尚待驗收。
         </p>
       </header>

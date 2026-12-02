@@ -83,8 +83,6 @@ export function sampleBook(o: { masterId: string; templateId?: string; preset: P
   const p = sampleProject(o.preset, o.templateId ?? o.masterId);
   const trim = o.trim ?? { W: 170, H: 240, S: 28 };
   if (o.noArt) p.style = { ...p.style, wm: { ...p.style.wm, show: false }, coverNoArt: true };
-  // 樣張用的示範書系（書系色沿用母版強調色），讓書系標記與巨大編號看得到
-  p.style = { ...p.style, bookSeries: { name: '全景學術文庫', no: '14' } };
   const spec = { ...p.volumes[0]!.spec, trimWidth: trim.W, trimHeight: trim.H, spine: trim.S };
   if (o.part === 'paperback') spec.binding = 'paperback';
   if (o.part === 'case') Object.assign(spec, { binding: 'paperback', hardcover: { ...DEFAULT_HARDCOVER, enabled: true } });

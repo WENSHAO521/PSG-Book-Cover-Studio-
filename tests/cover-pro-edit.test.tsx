@@ -22,35 +22,35 @@ describe('Cover-08 逐元素調整資料', () => {
 
   it('讀檔只留新母版與正確的元素鍵', () => {
     expect(parseCoverEdits({
-      'pcm-moyun': { 'front.title': { dx: 3 }, 'side.title': { dx: 1 }, 'back.abstract': { size: 100 } },
+      'pcm-d-chuangjing': { 'front.title': { dx: 3 }, 'side.title': { dx: 1 }, 'back.abstract': { size: 100 } },
       classic: { 'front.title': { dx: 3 } },
-      'pcm-xingtu': 'x',
-    })).toEqual({ 'pcm-moyun': { 'front.title': { dx: 3 } } });
+      'pcm-e-sejie': 'x',
+    })).toEqual({ 'pcm-d-chuangjing': { 'front.title': { dx: 3 } } });
     // A–E 版式母版的 ID 帶兩段（pcm-a-yedu）
     expect(parseCoverEdits({ 'pcm-a-yedu': { 'front.title': { dx: 5 } } })).toEqual({ 'pcm-a-yedu': { 'front.title': { dx: 5 } } });
     expect(parseCoverEdits({})).toBeUndefined();
-    const p = createProject('sample', 'pcm-moyun');
+    const p = createProject('sample', 'pcm-d-chuangjing');
     const raw = JSON.parse(JSON.stringify(p));
-    raw.style.coverEdits = { 'pcm-moyun': { 'front.title': { dy: 4, hidden: true } } };
+    raw.style.coverEdits = { 'pcm-d-chuangjing': { 'front.title': { dy: 4, hidden: true } } };
     raw.style.coverNoArt = true;
     const back = parseProject(JSON.stringify(raw));
-    expect(bookOf(back).style.coverEdits).toEqual({ 'pcm-moyun': { 'front.title': { dy: 4, hidden: true } } });
+    expect(bookOf(back).style.coverEdits).toEqual({ 'pcm-d-chuangjing': { 'front.title': { dy: 4, hidden: true } } });
     expect(bookOf(back).style.coverNoArt).toBe(true);
   });
 
   it('每個可編輯元素都帶固定 ID 與對應書稿欄位', () => {
-    const html = renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-moyun'))} palette="book" />);
+    const html = renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-d-chuangjing'))} palette="book" />);
     for (const [el, field] of [['front.title1', 'titleLine1'], ['front.subtitle', 'subtitle'], ['front.pinyin', 'pinyin'], ['back.abstract', 'abstract'], ['back.isbn', 'isbn'], ['spine.publisher', 'publisher'], ['frontFlap.intro', 'intro'], ['backFlap.bios', 'authors']])
       expect(html, el).toContain(`data-el="${el}" data-field="${field}"`);
     expect(elemLabel('front.title')).toBe('封面・主書名');
   });
 
   it('編輯器裡的新母版標出可調整元素並套用調整，樣張庫不受影響', () => {
-    const book = bookOf(createProject('sample', 'pcm-moyun'));
+    const book = bookOf(createProject('sample', 'pcm-d-chuangjing'));
     const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     expect(plain).toContain('data-el="front.title"');
     expect(plain).not.toContain('data-el="front.title" data-field="titleLine1" data-hidden');
-    book.style.coverEdits = { 'pcm-moyun': { 'front.title': { dx: 5, dy: -2, color: '#123456', hidden: true } } };
+    book.style.coverEdits = { 'pcm-d-chuangjing': { 'front.title': { dx: 5, dy: -2, color: '#123456', hidden: true } } };
     const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     const tag = html.match(/<[^>]*data-el="front\.title"[^>]*>/)![0];
     expect(tag).toContain('data-hidden');
@@ -65,7 +65,7 @@ describe('Cover-08 逐元素調整資料', () => {
     const c = cleanCustom({ name: '  我的題簽  ', base: 'pcm-c-tiqian', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
     expect(c).toMatchObject({ name: '我的題簽', base: 'pcm-c-tiqian', edits: { 'front.title': { dx: 2 } }, noArt: true });
     // 以退役母版存的自訂款換成對應新款
-    expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
+    expect(cleanCustom({ name: 'a', base: 'pcm-d-chuangjing', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
     expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })).toBeNull();
     expect(cleanCustom({ name: 'a', base: 'pcm-c-tiqian', palette: { ...pal, ink: 'black' } })).toBeNull();

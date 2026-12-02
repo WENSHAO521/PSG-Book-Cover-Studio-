@@ -8,16 +8,16 @@ import { CoverBody, CoverFace } from '../src/template/CoverBody';
 import { Sheet } from '../src/template/Sheet';
 
 /**
- * 02–50 新母版出版元素驗收：同一份書稿套進 49 款母版，逐款檢查元素覆蓋、固定 ID、
+ * A–E 版式母版出版元素驗收：同一份書稿套進 19 款母版，逐款檢查元素覆蓋、固定 ID、
  * 無寫死樣稿與母版名、繁簡一致、逐元素調整、各輸出共用同一份渲染。
  * 版面不疊壓、不越出安全區由 e2e/cover-masters.spec.ts 在瀏覽器裡量測。
  */
 
 const ENGINE = MASTERS.slice(1);
 
-/** 每款母版都必須有的元素（勒口只在帶勒口的展開面檢查）。 */
+/** 每款母版都必須有的元素（勒口只在帶勒口的展開面檢查）。副題與拼音由各版式的文字順序決定，不列為必有。 */
 const REQUIRED: Record<'front' | 'back' | 'spine' | 'frontFlap' | 'backFlap', string[]> = {
-  front: ['title', 'title1', 'connector', 'title2', 'subtitle', 'pinyin', 'authors', 'role', 'publisher', 'publisherEn', 'logo'],
+  front: ['title', 'title1', 'connector', 'title2', 'authors', 'role', 'publisher', 'publisherEn', 'logo'],
   back: ['absHead', 'abstract', 'keywords', 'meta', 'booksLogo', 'isbn', 'price'],
   spine: ['spineTitle', 'publisher', 'publisherEn', 'logo'],
   frontFlap: ['introHead', 'intro', 'valuesHead', 'values', 'readersHead', 'readers'],
@@ -32,8 +32,8 @@ const render = (id: string, preset: PresetId, part: Part, extra: { vols?: number
 const keysOf = (html: string) => [...html.matchAll(/data-el="([^"]+)"/g)].map((m) => m[1]!);
 const textOf = (html: string) => html.replace(/<style[^]*?<\/style>/g, '').replace(/<[^>]+>/g, ' ');
 
-describe('02–50 新母版出版元素驗收', () => {
-  it('同一份書稿：49 款都具備文衡的整套出版元素', () => {
+describe('A–E 版式母版出版元素驗收', () => {
+  it('同一份書稿：19 款都具備文衡的整套出版元素', () => {
     const missing: string[] = [];
     for (const m of ENGINE) {
       // 標準書稿有連接詞；三冊套書的第二冊有冊次與全套條碼；完整壓力稿有書法水印與 QR Code

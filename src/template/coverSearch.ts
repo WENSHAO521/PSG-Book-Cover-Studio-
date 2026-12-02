@@ -37,7 +37,7 @@ export const artOf = (m: CoverMaster): CoverArt =>
 export function searchText(m: CoverMaster): string {
   const series = COVER_SERIES.find((s) => s.id === m.series);
   const spec = MASTER_SPECS[m.id];
-  return [String(m.no ?? '').padStart(2, '0'), m.name.zh, m.name.en, m.id, m.templateId ?? '', series?.zh, series?.en, spec?.layout, spec?.title, spec?.image, spec?.craft, ART_LABEL[artOf(m)], TONE_LABEL[toneOf(m)]]
+  return [String(m.no ?? '').padStart(2, '0'), m.name.zh, m.name.en, m.id, m.templateId ?? '', series?.zh, series?.en, spec?.layout, spec?.title, spec?.image, ART_LABEL[artOf(m)], TONE_LABEL[toneOf(m)]]
     .filter(Boolean)
     .join(' ')
     .toLowerCase();

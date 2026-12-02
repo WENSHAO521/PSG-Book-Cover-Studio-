@@ -27,9 +27,9 @@ describe('special finishes', () => {
 
 describe('Cover-09 新母版的工藝版', () => {
   it('新母版用逐元素鍵與結構層、圖像層選擇器，沒有對應的元素不算', async () => {
-    const { finishTargets, craftSuggestion } = await import('../src/template/finishes');
-    const p = createProject('sample', 'pcm-yazheng');
-    expect(finishTargets('pcm-yazheng').map((t) => t.id)).not.toContain('watermark');
+    const { finishTargets } = await import('../src/template/finishes');
+    const p = createProject('sample', 'pcm-a-sujian');
+    expect(finishTargets('pcm-a-sujian').map((t) => t.id)).not.toContain('watermark');
     p.style.finishes = { title: ['deboss'], ornament: ['gold'], watermark: ['uv'] };
     expect(usedProcesses(p.style)).toEqual(['gold', 'deboss']);
     const gold = plateCss(p.style, 'gold');
@@ -39,9 +39,5 @@ describe('Cover-09 新母版的工藝版', () => {
     const deboss = plateCss(p.style, 'deboss');
     expect(deboss).toContain('[data-el="front.title"]:not([data-hidden])');
     expect(deboss).not.toContain('.cm-svg');
-    expect(craftSuggestion('書名壓凹。')).toEqual([{ target: 'title', process: 'deboss' }]);
-    expect(craftSuggestion('章徽與書名燙金；精裝版書殼布面＋燙金。')).toEqual([{ target: 'title', process: 'gold' }]);
-    expect(craftSuggestion('框線燙金。')).toEqual([]);
-    expect(craftSuggestion('無。')).toEqual([]);
   });
 });

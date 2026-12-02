@@ -244,18 +244,13 @@ export function elemLabel(key: string): string {
 /** 母版圖像的通用名稱（art.<名稱>）。 */
 const ARTWORK_LABEL: Record<string, string> = {
   main: '主圖',
-  back: '封底圖',
-  spine: '書脊圖',
-  flap: '勒口圖',
-  pano: '跨頁長圖',
+  art2: '第二幅圖',
+  art3: '第三幅圖',
+  spineBand: '書脊色帶圖',
   spinePano: '書脊連圖',
   illus: '母版插畫',
   base: '版面底紋',
-  base2: '版面底紋（二）',
-  illus2: '母版插畫（二）',
-  cell1: '圖版一', cell2: '圖版二', cell3: '圖版三', cell4: '圖版四', cell5: '圖版五', cell6: '圖版六', cell7: '圖版七',
-  back2: '封底圖（二）',
-};
+}
 
 /** 是否為圖像元素。 */
 export const isArtKey = (key: string) => key.startsWith('art.');

@@ -85,15 +85,3 @@ export function finishPreviewCss(style: Style, scope: string): string {
     return sel ? `${sel}{outline:1.5px dashed ${color};outline-offset:1px}` : '';
   }).join('');
 }
-
-/**
- * 母版設計規格建議的工藝（例如「書名壓凹」「章徽與書名燙金」）中能直接對應的部分：
- * 只認五種工藝，元素只對應書名；框線、紋樣、圖像等落在哪一層因母版而異，由使用者在表格裡勾選。
- * 「A 或 B」只取第一種；規格寫「無」、燙色、紙張或布面等沒有對應版的不轉。
- */
-export function craftSuggestion(craft: string): { target: FinishTarget; process: FinishProcess }[] {
-  const text = craft.split(/[；;]/)[0] ?? '';
-  const PROC: [RegExp, FinishProcess][] = [[/燙金/, 'gold'], [/燙銀/, 'silver'], [/局部\s*UV/i, 'uv'], [/壓凸|擊凸/, 'emboss'], [/壓凹/, 'deboss']];
-  const first = PROC.map(([re, p]) => ({ p, at: text.search(re) })).filter((x) => x.at >= 0).sort((a, b) => a.at - b.at)[0];
-  return first && /書名/.test(text) ? [{ target: 'title', process: first.p }] : [];
-}

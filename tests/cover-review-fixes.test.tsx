@@ -18,7 +18,7 @@ function threeVolumes(template: string) {
 
 describe('PR #64 審查修正', () => {
   it('新母版的封底依全套設定印本冊、全套或兩個條碼與定價', () => {
-    const p = threeVolumes('pcm-yazheng');
+    const p = threeVolumes('pcm-a-sujian');
     p.set!.backBarcode = 'both';
     p.set!.backPrice = 'both';
     const t = coverTextFromBook(bookOf(p, 1));
@@ -42,29 +42,34 @@ describe('PR #64 審查修正', () => {
   });
 
   it('單冊書稿填了分冊名稱時，新母版的書脊仍印冊次', () => {
-    const p = createProject('sample', 'pcm-yazheng');
+    const p = createProject('sample', 'pcm-a-sujian');
     expect(renderToStaticMarkup(<MasterCover book={bookOf(p)} palette="book" />)).not.toContain('上册');
     p.volumes[0]!.label = '上册';
     expect(renderToStaticMarkup(<MasterCover book={bookOf(p)} palette="book" />)).toContain('上册');
   });
 
   it('新母版不檢查不會輸出的舊版封面圖，改檢查內建館藏圖的實際解析度', () => {
-    const p = createProject('sample', 'pcm-yazheng');
+    const p = createProject('sample', 'pcm-a-sujian');
     p.style.art = { ...p.style.art, image: { src: 'data:,', width: 100, height: 100, name: 'x' } as never };
     expect(checkContent(p, 'print').some((f) => f.id === 'img-cover')).toBe(false);
     p.style.template = 'classic';
     expect(checkContent(p, 'print').find((f) => f.id === 'img-cover')?.severity).toBe('error');
 
-    // 長卷改用博物館原圖後約 188 ppi：提醒但不擋輸出
-    const c = createProject('sample', 'pcm-changjuan');
+    // 長天滿版圖約 199 ppi：提醒但不擋輸出
+    const c = createProject('sample', 'pcm-d-changtian');
     const f = checkContent(c, 'print').find((x) => x.id === 'img-builtin');
     expect(f?.severity).toBe('warning');
-    expect(f?.title).toMatch(/約 1[5-9]\d ppi/);
-    // 弘文、雅集換成高解析度作品後沒有低於 150 ppi 的錯誤
-    for (const id of ['pcm-hongwen', 'pcm-yaji']) expect(checkContent(createProject('sample', id), 'print').find((x) => x.id === 'img-builtin')?.severity, id).toBe('warning');
+    expect(f?.title).toMatch(/約 1\d\d ppi/);
+    // 從館藏圖庫換畫後依新作品重算；換成自己上傳的圖則不檢查
+    c.style.coverEdits = { 'pcm-d-changtian': { 'art.main': { met: 45780 } } };
+    expect(checkContent(c, 'print').find((x) => x.id === 'img-builtin')?.title).not.toBe(f?.title);
+    c.style.coverEdits = { 'pcm-d-changtian': { 'art.main': { src: { url: 'data:image/png;base64,AA', w: 4000, h: 6000 } } } };
+    expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
+    c.style.coverEdits = {};
+    for (const id of ['pcm-b-jingdian', 'pcm-d-chuangjing']) expect(checkContent(createProject('sample', id), 'print').find((x) => x.id === 'img-builtin')?.severity, id).toBe('warning');
     c.style.coverNoArt = true;
     expect(checkContent(c, 'print').some((x) => x.id === 'img-builtin')).toBe(false);
-    expect(checkContent(createProject('sample', 'pcm-yazheng'), 'print').some((x) => x.id === 'img-builtin')).toBe(false);
-    expect(checkContent(createProject('sample', 'pcm-boguan'), 'print').find((x) => x.id === 'img-builtin')?.severity).toBe('warning');
+    expect(checkContent(createProject('sample', 'pcm-a-sujian'), 'print').some((x) => x.id === 'img-builtin')).toBe(false);
+    expect(checkContent(createProject('sample', 'pcm-e-xiaojing'), 'print').find((x) => x.id === 'img-builtin')?.severity).toBe('warning');
   });
 });

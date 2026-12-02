@@ -5,8 +5,7 @@ import { ARTWORKS } from './artworks';
  *
  * 母版定義只登記用了哪些素材（MasterDef.art），署名文字由這裡依書稿繁簡產生，
  * 印在後勒口（無勒口時在封底）的「圖片來源」元素，使用者可以移動或隱藏，但預設保留。
- * 館藏作品為大都會藝術博物館開放資料（CC0），完整來源見 art/provenance.json；
- * 資料圖形（亮星表、陸地點陣）的授權見 template/masters/assets.ts。
+ * 館藏作品為大都會藝術博物館開放資料（CC0），完整來源見 art/provenance.json。
  */
 
 /** 作品的中文簡稱：[繁體, 簡體]。 */
@@ -34,12 +33,6 @@ const NAMES: Record<string, [string, string]> = {
   'met-716834': ['沃爾帕托〈雅典學院〉版畫（約 1781）', '沃尔帕托〈雅典学院〉版画（约 1781）'],
 };
 
-/** 資料圖形的來源：[繁體, 簡體]。 */
-const DATA: Record<string, [string, string]> = {
-  'data-bright-stars': ['星表：Hipparcos 亮星（d3-celestial，BSD-3-Clause）', '星表：Hipparcos 亮星（d3-celestial，BSD-3-Clause）'],
-  'data-natural-earth-land': ['地圖：Natural Earth 陸地資料（公有領域）', '地图：Natural Earth 陆地资料（公有领域）'],
-};
-
 /** 這款母版圖像的署名行；沒有外部素材時回傳空陣列。 */
 export function creditLines(art: string[] | undefined, sc: boolean): string[] {
   if (!art?.length) return [];
@@ -50,9 +43,6 @@ export function creditLines(art: string[] | undefined, sc: boolean): string[] {
     const names = met.map((id) => pick(NAMES[id] ?? [ARTWORKS.find((a) => a.id === id)!.title, ARTWORKS.find((a) => a.id === id)!.title]));
     out.push(sc ? `封面图：${names.join('、')}，大都会艺术博物馆藏，公有领域（CC0）` : `封面圖：${names.join('、')}，大都會藝術博物館藏，公有領域（CC0）`);
   }
-  for (const id of art) if (DATA[id]) out.push(pick(DATA[id]!));
   return out;
 }
 
-/** 測試用：所有登記的署名名稱。 */
-export const CREDIT_IDS = [...Object.keys(NAMES), ...Object.keys(DATA)];

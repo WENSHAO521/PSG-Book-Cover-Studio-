@@ -8,13 +8,6 @@ import type { CoverSeriesId } from './masters/types';
  */
 const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }> = {
   brand: { series: ['classic'], prefer: ['psg-wenheng'] },
-  scholarly: { series: ['classic'], prefer: ['psg-boya-research', 'psg-xueyuan', 'psg-gezhi'] },
-  governance: { series: ['modern'], prefer: ['psg-guancha', 'psg-celue', 'psg-jingshi'] },
-  history: { series: ['humanities'], prefer: ['psg-shilun', 'psg-cangshu', 'psg-fengwu'] },
-  philosophy: { series: ['humanities', 'eastasia'], prefer: ['psg-qingxu', 'psg-modian', 'psg-hexu'] },
-  global: { series: ['international'], prefer: ['psg-collegiate', 'psg-global-studies', 'psg-comparative'] },
-  science: { series: ['applied', 'modern'], prefer: ['psg-keji', 'psg-shuju', 'psg-moxing'] },
-  arts: { series: ['humanities', 'signature'], prefer: ['psg-shiyi', 'psg-creative-arts', 'psg-yaji'] },
   legacy: { series: ['classic'], prefer: ['psg-wenheng'] },
   pure: { series: ['classic'], prefer: ['psg-wenheng', 'psg-xueyuan'] },
   serieskit: { series: ['classic', 'international'], prefer: ['psg-boya-research', 'psg-collegiate'] },
