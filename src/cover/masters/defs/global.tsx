@@ -5,6 +5,34 @@ import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 30 寰域：三段橫向分割 ---------- */
 
+/** 封底深色段：以紅帶為地平線的透視網格（橫線越近地平線越密，縱線收向中央消失點），止於資訊區上方 */
+function horizonGrid(c: Ctx) {
+  const { W, H, x } = c.g;
+  const top = H * 0.55;
+  const bot = H - 46;
+  const cx = x.back + W / 2;
+  const id = c.uid + 'hz';
+  const out = [];
+  for (let i = 1; i <= 9; i++) {
+    const y = top + (bot - top) * Math.pow(i / 9, 1.8);
+    out.push(<line key={'h' + i} x1={x.back} x2={x.back + W} y1={y} y2={y} />);
+  }
+  for (let i = -8; i <= 8; i++) {
+    out.push(<line key={'v' + i} x1={cx + i * 1.6} y1={top} x2={cx + i * W * 0.16} y2={bot} />);
+  }
+  return (
+    <>
+      <linearGradient id={id} x1={0} x2={0} y1={0} y2={1}>
+        <stop offset={0} stopColor="#e3e7ea" stopOpacity={0.55} />
+        <stop offset={1} stopColor="#e3e7ea" stopOpacity={0.08} />
+      </linearGradient>
+      <clipPath id={id + 'c'}><rect x={x.back} y={top} width={W} height={bot - top} /></clipPath>
+      <g stroke={`url(#${id})`} strokeWidth={0.22} clipPath={`url(#${id}c)`}>{out}</g>
+      <circle cx={cx} cy={top} r={1.4} fill={c.p.accent} />
+    </>
+  );
+}
+
 export const huanyu: MasterDef = {
   id: 'pcm-huanyu', no: 30, zh: '寰域', en: 'Horizon', series: 'global',
   pal: { paper: '#fbfaf7', ink: '#141414', accent: '#d1432b', mute: '#20303f' },
@@ -16,6 +44,7 @@ export const huanyu: MasterDef = {
       <>
         <rect x={a.x} y={H * 0.45} width={a.w} height={H * 0.1} fill={c.p.accent} />
         <rect x={a.x} y={H * 0.55} width={a.w} height={H * 0.45 + c.g.b} fill={c.p.mute} />
+        {horizonGrid(c)}
       </>
     );
   },
@@ -31,7 +60,7 @@ export const huanyu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, y: 16, w: c.g.W - 36, font: 'sans', size: 7.8, head: false, quote: true, textBottom: c.g.H * 0.45 - 4, info: '#f2f2ee', dark: true }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, y: 18, w: c.g.W - 36, font: 'sans', size: 9, quote: true, textBottom: c.g.H * 0.45 - 6, info: '#f2f2ee', dark: true }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,

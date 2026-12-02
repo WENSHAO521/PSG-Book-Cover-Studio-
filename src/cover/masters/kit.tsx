@@ -868,7 +868,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
         </Flow>
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={gx} y={bottom - qrS - (codes.length ? priceH(prices.length, scale) : 0)} s={qrS} />}
-      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} bare={!isDark(o.clear ? footBand : c.p.paper)} />}
+      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} bare={!(o.clear ? isDark(footBand) : light)} />}
     </>
   );
 }

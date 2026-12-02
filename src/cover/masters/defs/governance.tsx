@@ -297,6 +297,28 @@ export const shouzheng: MasterDef = {
 /* ---------- 15 鴻策：四段模組＋箭頭 ---------- */
 
 const BANDS15 = [0.2, 0.35, 0.15, 0.2, 0.1];
+/** 封底：整面紙色，左緣一條直立的色帶欄（同封面五段比例），右上一枚上升箭頭；內容提要排在乾淨的紙面上 */
+function hongceBack(c: Ctx, fills: string[]) {
+  const { W, H, b, x, F } = c.g;
+  const x0 = x.back - (F > 0 ? 0 : b);
+  const col = 14;
+  let y = 0;
+  return (
+    <>
+      <rect x={x0} y={-b} width={x.back + W - x0} height={H + 2 * b} fill={c.p.paper} />
+      {BANDS15.map((k, i) => {
+        const top = i === 0 ? -b : y;
+        const h = k * H + (i === 0 || i === 4 ? b : 0);
+        y += k * H;
+        return <rect key={'c' + i} x={x0} y={top} width={x.back + col - x0} height={h} fill={fills[i]} />;
+      })}
+      <g stroke={c.p.accent} strokeWidth={0.6} fill="none" strokeLinecap="round">
+        <line x1={x.back + W - 52} y1={30} x2={x.back + W - 20} y2={12} />
+        <path d={`M${x.back + W - 20},12 l-5.4,0.4 M${x.back + W - 20},12 l-2.2,4.9`} />
+      </g>
+    </>
+  );
+}
 export const hongce: MasterDef = {
   id: 'pcm-hongce', no: 15, zh: '鴻策', en: 'Strategy', series: 'governance',
   pal: { paper: '#e6e1d6', ink: '#141414', accent: '#c4552e', mute: '#213b5c' },
@@ -314,6 +336,7 @@ export const hongce: MasterDef = {
           y += k * H;
           return <rect key={i} x={-b} y={top} width={total + 2 * b} height={h} fill={fills[i]} />;
         })}
+        {hongceBack(c, fills)}
       </>
     );
   },
@@ -321,10 +344,9 @@ export const hongce: MasterDef = {
     const { H, x, W } = c.g;
     const arrows = [];
     const marks = [0.2, 0.55, 0.7, 0.9];
-    for (const fx of [x.front, x.back]) {
+    // 封底另有設計（hongceBack），散落的箭頭只留在封面
+    for (const fx of [x.front]) {
       for (let i = 0; i < marks.length; i++) {
-        // 封底上兩枚箭頭會壓到內容提要，只留在封面
-        if (fx === x.back && i < 2) continue;
         const y = H * marks[i]!;
         const ax = fx + W * (0.2 + 0.18 * i);
         arrows.push(
@@ -349,7 +371,7 @@ export const hongce: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 46, y: 36, font: 'sans', size: 9, quote: true, color: c.p.ink, foot: { x: 28, w: c.g.W - 46 } }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', logoColor: '#f3efe6', red: false, volColor: '#f3efe6' }} />,
