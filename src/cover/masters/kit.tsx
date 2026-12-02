@@ -868,7 +868,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   };
   const infoBox: CSSProperties | undefined = undefined;
   // 無勒口時圖片來源印在封底底部，資訊區讓出位置
-  const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
+  const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
   const scale = 0.8;
   const cb = codeBox(scale);
   const codes = backCodes(t);
@@ -1112,7 +1112,7 @@ export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   const { F, H } = c.g;
   const t = c.t;
   const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom: bottom0 = H - 16, pad = 10, split, box } = o;
-  const bottom = c.credits?.length ? Math.min(bottom0, creditsTop(c, F - 20) - 3) : bottom0;
+  const bottom = creditsShown(c) ? Math.min(bottom0, creditsTop(c, F - 20) - 3) : bottom0;
   const qrS = 15;
   const urlH = t.publisherUrl ? 4 : 0;
   const footH = t.qr ? qrS + 1.5 + urlH : urlH;
@@ -1147,16 +1147,25 @@ export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
 /** 圖片來源的行數（5.2 pt，依欄寬估算折行）。 */
 const creditLines = (c: Ctx, w: number) => (c.credits ?? []).reduce((n, l) => n + Math.max(1, Math.ceil(([...l].length * 5.2 * PT_MM * 0.9) / Math.max(10, w))), 0);
 /** 圖片來源區塊高度（毫米）；底部對齊 H − 9。版面據此讓出位置。 */
-export const creditsH = (c: Ctx, w: number) => (c.credits?.length ? creditLines(c, w) * 5.2 * PT_MM * 1.3 + 0.8 : 0);
+/**
+ * 圖片來源署名預設隱藏（館藏圖為 CC0，不要求署名；使用者在逐元素編輯可打開）。
+ * 只有打開時才替它讓出版面高度。
+ */
+export const creditsShown = (c: Ctx) => {
+  if (!c.credits?.length) return false;
+  const e = c.edits?.[(c.g.F > 0 ? 'backFlap' : 'back') + '.credits'];
+  return e?.hidden === false || (e?.hidden === undefined && !!c.showAll);
+};
+export const creditsH = (c: Ctx, w: number) => (creditsShown(c) ? creditLines(c, w) * 5.2 * PT_MM * 1.3 + 0.8 : 0);
 /** 圖片來源區塊的上緣（後勒口或無勒口時的封底）。 */
 export const creditsTop = (c: Ctx, w: number) => c.g.H - 9 - creditsH(c, w);
 
 /** 圖片來源（母版素材的署名），印在後勒口底部，無勒口時在封底底部。 */
 export function Credits({ c, x, w, color, align = 'left' }: { c: Ctx; x: number; y?: number; w: number; color?: string; align?: 'left' | 'center' | 'right' }) {
   if (!c.credits?.length) return null;
-  const h = creditsH(c, w);
+  const h = creditsH(c, w) || c.credits.length * 5.2 * PT_MM * 1.3 + 0.8;
   return (
-    <Fit field="credits" x={x} y={c.g.H - 9 - h} w={w} h={h} max={5.2} min={4} lines={creditLines(c, w) + 1} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
+    <Fit field="credits" hide x={x} y={c.g.H - 9 - h} w={w} h={h} max={5.2} min={4} lines={creditLines(c, w) + 1} font="sans" color={color ?? c.p.ink} align={align} lh={1.3} style={{ opacity: 0.75 }}>
       {c.credits.join('\n')}
     </Fit>
   );
