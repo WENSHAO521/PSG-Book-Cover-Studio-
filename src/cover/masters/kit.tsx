@@ -1031,6 +1031,39 @@ export interface SpineOpts {
   volText?: string;
 }
 
+/** 書脊社名（依文衡）：英文社名轉 90° 與中文社名直排並排，兩列上下兩端對齊、長度相同。 */
+function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH, color, press }: { c: Ctx; x0: number; top: number; len: number; enW: number; pubW: number; zhPt: number; enPt: number; enCol: boolean; enTop: number; enH: number; color: string; press: boolean }) {
+  const t = c.t;
+  const zhChars = [...t.publisher.trim()];
+  const elZh = useElem('publisher', !press);
+  const elEn = useElem('publisherEn', !enCol || !press);
+  const zh = elemProps(elZh, { color });
+  const en = elemProps(elEn, { color });
+  const pt = Math.min(zhPt, len / Math.max(1, zhChars.length) / PT_MM / 1.02);
+  const zx = enCol ? x0 + enW + 0.6 : x0;
+  const ex = enCol ? x0 : x0 + (pubW - enW) / 2;
+  const ey = enCol ? top : enTop;
+  const el = enCol ? len : enH;
+  const fs = enPt * PT_MM;
+  if (!press && !elZh) return null;
+  return (
+    <>
+      {zhChars.length > 0 && (
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(zx, top, pubW, len), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: FONT.serif, fontSize: pt + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
+          {zhChars.map((ch, i) => <span key={i}>{ch}</span>)}
+        </div>
+      )}
+      {t.publisherEn && (enCol || elEn) && (
+        <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(ex, ey, enW, el), ...en.style }}>
+          <svg width={enW + 'mm'} height={el + 'mm'} viewBox={`0 0 ${enW} ${el}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
+            <text transform={`translate(${enW / 2 - fs * 0.26} 0) rotate(90)`} x="0" y="0" textLength={el} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: FONT.serif, fontSize: fs + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
+          </svg>
+        </div>
+      )}
+    </>
+  );
+}
+
 /**
  * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素），版式與文衡相同：
  * - 書名約 14 pt、字距 0.18 em，單列直排，不再撐滿書脊寬度；
@@ -1045,7 +1078,6 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 22 } = o;
   const k = S < 20 ? Math.max(0.55, S / 22) : 1;
   // 出版社區：社名（中英並排）在下，標誌在上
-  const ls = Math.min(6.6 * k, S - 3);
   const zhPt = 8 * k;
   const enPt = 4.8 * k;
   const zhN = Math.max(2, [...t.publisher].length);
@@ -1053,11 +1085,14 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const enCol = S >= 13;
   const pubW = zhPt * PT_MM * 1.15;
   const enW = Math.max(2, enPt * PT_MM * 1.3);
+  // 固定組合（依文衡）：標誌寬＝中英兩列社名的總寬，置中在社名上方
+  const gw = enCol ? enW + 0.6 + pubW : pubW;
+  const ls = Math.min(Math.max(gw, 6.6 * k * 0.8), S - 3);
   const pubTop = foot - pubH;
   const enH = enCol ? pubH : Math.min(H * 0.18, 30);
   const enTop = enCol ? pubTop : pubTop - 1.6 - enH;
   const namesTop = enCol ? pubTop : enTop;
-  const logoY = namesTop - 1.6 - ls;
+  const logoY = namesTop - 2.6 * k - ls;
   const stackTop = logo ? logoY : namesTop;
   const showVol = hasVolMark(c) && o.vol !== false;
   const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
@@ -1109,8 +1144,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
-      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - 0.2 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={zhPt} min={4.5} lines={1} v place="center" font="serif" weight={700} color={logoColor} lh={1} tracking={0.04}>{t.publisher}</Fit>}
-      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx - 0.6 - enW : cx - enW / 2} y={enTop} w={enW} h={enH} max={enPt} min={3.5} lines={1} v place="center" font="serif" weight={600} color={logoColor} lh={1}>{t.publisherEn}</Fit>}
+      <SpinePress c={c} x0={cx - gw / 2} top={pubTop} len={pubH} enW={enW} pubW={pubW} zhPt={zhPt} enPt={enPt} enCol={enCol} enTop={enTop} enH={enH} color={logoColor} press={press} />
       <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
     </>
   );

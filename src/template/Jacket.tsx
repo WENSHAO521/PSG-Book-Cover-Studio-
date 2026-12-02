@@ -11,7 +11,10 @@ import { logoVars, spinePanorama, spineSlice, textureCss } from './art';
 import logoRaw from './psg-logo.svg?raw';
 
 // 出版社標誌只留圖形，拿掉標誌下方的「PSG」與英文小字（與 49 款新母版一致）
-const logoSvg = logoRaw.replace(/<g fill="(?:#000000|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/i, '</svg>');
+// 拿掉文字後視框只框住圖形本身，標誌高度才能和兩行社名對齊（固定組合，新母版同此）
+const logoSvg = logoRaw
+  .replace(/viewBox="[^"]*"/, 'viewBox="93.75 93.75 178.125 187.5"')
+  .replace(/<g fill="(?:#000000|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/i, '</svg>');
 import { PRESS_ON_BAND, SPINE_SOLID, templateDef, volumeMarkDef, volumeNumber } from './templates';
 
 /**

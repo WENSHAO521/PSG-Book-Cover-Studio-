@@ -5,14 +5,14 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
   const gallery = page.getByRole('dialog', { name: '封面母版' }).getByRole('radiogroup', { name: '封面母版' });
-  await expect(gallery.locator('.gallery-item')).toHaveCount(50);
+  await expect(gallery.locator('.gallery-item')).toHaveCount(20);
   await expect(gallery.locator('.gallery-item[aria-checked="true"]')).toHaveAttribute('data-template', 'classic');
   await expect(gallery.locator('.gallery-item[data-template="grid"]')).toHaveCount(0);
 
-  await gallery.locator('.gallery-item[data-template="pcm-shanhe"]').click();
-  const flat = page.locator('#canvas-jacket .cm-flat[data-master="pcm-shanhe"]');
+  await gallery.locator('.gallery-item[data-template="pcm-c-huayi"]').click();
+  const flat = page.locator('#canvas-jacket .cm-flat[data-master="pcm-c-huayi"]');
   await expect(flat).toBeVisible();
   await expect(page.locator('#canvas-jacket .psg-jacket')).toHaveCount(0);
   await expect(page.getByText('母版自帶的元素', { exact: true })).toBeVisible();
@@ -22,10 +22,10 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   await page.waitForTimeout(800);
   await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
-  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-shanhe"]')).toBeVisible({ timeout: 15_000 });
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-c-huayi"]')).toBeVisible({ timeout: 15_000 });
 
   // 換回文衡，畫布回到原有版面
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
   await expect(page.locator('#canvas-jacket .psg-jacket.tpl-classic')).toBeVisible();
 });
@@ -33,8 +33,8 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
 test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
-  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-xingtu"]').click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]').click();
   const front = page.locator('#canvas-jacket .cm-flat [data-panel="front"]');
   await expect(front).toContainText('中国发展战略');
   await page.goto(`/#/p/${id}/cover/cover`);
@@ -47,22 +47,22 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
   const dlg = page.getByRole('dialog', { name: '封面母版' });
   const cells = dlg.locator('.tpl-cell');
-  await expect(cells).toHaveCount(50);
-  await dlg.locator('.tpl-cats').getByRole('button', { name: /^科技現代/ }).click();
-  await expect(cells).toHaveCount(7);
+  await expect(cells).toHaveCount(20);
+  await dlg.locator('.tpl-cats').getByRole('button', { name: /^E 現代平面/ }).click();
+  await expect(cells).toHaveCount(5);
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^全部/ }).click();
-  await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('山水');
-  await expect(dlg.locator('.gallery-item[data-template="pcm-shanhe"]')).toBeVisible();
+  await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('題簽');
+  await expect(dlg.locator('.gallery-item[data-template="pcm-c-tiqian"]')).toBeVisible();
   await dlg.getByRole('searchbox', { name: '搜尋封面母版' }).fill('');
   await dlg.getByLabel('色調').selectOption('dark');
   // 篩選後的重繪可能晚一個畫格，等數量落在預期範圍
-  await expect.poll(() => cells.count()).toBeGreaterThan(3);
+  await expect.poll(() => cells.count()).toBeGreaterThan(2);
   expect(await cells.count()).toBeLessThan(15);
   await dlg.getByLabel('色調').selectOption('');
-  await dlg.getByRole('button', { name: '收藏星圖' }).click();
+  await dlg.getByRole('button', { name: '收藏期號' }).click();
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^收藏/ }).click();
   await expect(cells).toHaveCount(1);
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^全部/ }).click();
@@ -73,23 +73,23 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   await expect(dlg.locator('.cover-grid .bookshelf').first().locator('.spine-thumb')).toHaveCount(3);
   await dlg.getByLabel('黑白預覽').check();
   await expect(dlg.locator('.cover-grid.is-bw')).toBeVisible();
-  await dlg.getByRole('checkbox', { name: '比較山河' }).check();
-  await dlg.getByRole('checkbox', { name: '比較遠見' }).check();
+  await dlg.getByRole('checkbox', { name: '比較畫意' }).check();
+  await dlg.getByRole('checkbox', { name: '比較長天' }).check();
   await expect(dlg.locator('.tpl-compare-table thead th')).toHaveCount(3);
-  await dlg.getByRole('button', { name: '套用遠見' }).click();
-  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-yuanjian"]')).toBeVisible();
+  await dlg.getByRole('button', { name: '套用長天' }).click();
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-d-changtian"]')).toBeVisible();
   // 收藏出現在側欄；最近使用不列目前的母版
-  await expect(page.getByRole('radiogroup', { name: '收藏的封面母版' }).locator('.gallery-item[data-template="pcm-xingtu"]')).toBeVisible();
+  await expect(page.getByRole('radiogroup', { name: '收藏的封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]')).toBeVisible();
 });
 
 test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', async ({ page }) => {
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
-  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-moyun"]').click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-moyun"]')).toBeVisible();
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
 
   const pro = page.getByRole('group', { name: '專業編輯' });
   await pro.getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
@@ -130,22 +130,22 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 50 款母版/ }).click();
-  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-shuyuan"]').click();
+  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-b-jingdian"]').click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-shuyuan"]')).toBeVisible();
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-b-jingdian"]')).toBeVisible();
 
   // 工藝：新母版的加工元素，書法水印不在其中
   const finish = page.getByRole('group', { name: '特殊工藝' });
-  await expect(finish.getByText('母版設計建議：線描燙金或壓凹。')).toBeVisible();
+  await expect(finish.getByText('母版設計建議：由使用者在工藝設定中指定。')).toBeVisible();
   await expect(finish.getByRole('rowheader', { name: '書法水印' })).toHaveCount(0);
   await finish.getByRole('checkbox', { name: '封面書名燙金' }).check();
   await finish.getByRole('checkbox', { name: /^框線、色塊與飾線.*壓凹$/ }).check();
   await page.getByLabel('輔助線').check();
   await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
 
-  // 正文配對：同名母版排第一
-  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('書院');
+  // 正文配對：沒有同名正文母版時，依書系推薦（B 書系色碼→博雅）
+  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('博雅');
 
   // 輸出：印刷內容列出燙金版與壓凹版
   await page.getByRole('button', { name: '輸出', exact: true }).click();
