@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
-import { B, backCodes, backPrices, BooksLogo, Barcode, codeBox, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, Txt } from '../masters/kit';
+import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, Txt } from '../masters/kit';
 import type { Ctx } from '../masters/types';
 
 /**
@@ -58,31 +58,45 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const top = 74 * PX * (ty.backTop / 31);
   const bottom0 = H - 40 * PX;
   const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - hinge) - 2) : bottom0;
-  // 條碼與 QR Code
-  const scale = 1.04;
-  const cb = codeBox(scale);
+  // 條碼與 QR Code：本冊與全套兩個條碼時縮小並排（上下疊放太高，小開本會擠掉內容提要）；
+  // QR Code 只有一個條碼時放在條碼上方（同文衡），兩個條碼時放在條碼左邊
   const codes = backCodes(t);
   const prices = backPrices(t);
+  const scale = codes.length > 1 ? 0.88 : 1.04;
+  const cb = codeBox(scale);
+  const codeGap = 2;
   const qrOnBack = !!t.qr && c.g.F <= 0;
   const qrS = 54 * PX;
-  const step = cb.w + 2;
-  const codesW = codes.length ? codes.length * step - 2 : 0;
-  const colW = Math.max(codesW, qrOnBack ? qrS : 0);
+  const codesW = codes.length ? codes.length * cb.w + (codes.length - 1) * codeGap : 0;
   const codeH = codes.length ? cb.h : 0;
-  const qrH = qrOnBack ? qrS + 8 * PX : 0;
+  const qrSide = qrOnBack && codes.length > 1;
+  const qrCap = qrOnBack && !!t.qr!.caption;
+  const qrSideW = qrSide ? qrS + 3 + (qrCap ? 5 : 0) : 0;
+  const colW = qrSide ? codesW + qrSideW : Math.max(codesW, qrOnBack ? qrS : 0);
+  const qrH = qrOnBack && !qrSide ? qrS + 8 * PX : 0;
   // 左側：品牌標誌、出版資訊與定價（文衡 8.5 px、行距 2）
   const bl = c.book?.style.booksLogo ?? true;
   const blH = 56 * PX;
   const blW = 40 * PX;
   const gap = 14 * PX;
-  const metaPt = 8.5 * PT;
+  // 標誌與條碼之間放不下出版資訊（小開本、兩個條碼）時，出版資訊移到它們上方，整行寬
+  const sideW = w - (bl ? blW + gap : 0) - colW - gap;
+  // 放不下時分兩排：上排品牌標誌＋出版資訊，下排 QR Code＋條碼靠右
+  const stack = sideW < 30;
+  // 分兩排時出版資訊縮小、行距收緊，讓出內容提要的高度
+  const metaPt = (stack ? 7 : 8.5) * PT;
+  const metaLh = stack ? 1.6 : 2;
   const metaLines = t.meta.length + (prices.length ? prices.length * 1.2 + 0.3 : 0);
-  const metaH = metaLines * metaPt * (25.4 / 72) * 2;
-  const footH = Math.max(codeH + qrH, bl ? blH : 0, Math.min(metaH, 60), 14);
+  const metaH = metaLines * metaPt * (25.4 / 72) * metaLh;
+  const mH = Math.min(metaH, 60);
+  const topH = Math.max(bl ? blH : 0, mH);
+  const footH = stack ? topH + 3 + codeH + qrH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
   const footTop = bottom - footH;
   const ruleY = footTop - 13 * PX;
   const mx = x + (bl ? blW + gap : 0);
-  const mw = Math.max(10, w - (bl ? blW + gap : 0) - colW - gap);
+  const mw = stack ? w - (bl ? blW + gap : 0) : sideW;
+  const mh = stack ? topH : footH;
+  const blY = stack ? footTop + topH - blH : bottom - blH;
   const codeX = x + w - colW;
   const mark = c.book?.style.qjywMark ?? true;
   const light = isDark(c.p.paper);
@@ -109,9 +123,9 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
         )}
       </Flow>
       <B x={x} y={ruleY} w={w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />
-      {bl && <BooksLogo x={x} y={bottom - blH} h={blH} light={light} />}
+      {bl && <BooksLogo x={x} y={blY} h={blH} light={light} />}
       {(t.meta.length > 0 || prices.length > 0) && (
-        <Flow x={mx} y={footTop} w={mw} h={footH} size={metaPt} min={5} lh={2} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
+        <Flow x={mx} y={footTop} w={mw} h={mh} size={metaPt} min={5} lh={metaLh} font="sans" color={k.meta} place="end" style={{ letterSpacing: '0.05em' }}>
           {t.meta.length > 0 && (
             <Para field="meta" className="cm-meta">
               {t.meta.map((m, i) => (
@@ -129,11 +143,13 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
           )}
         </Flow>
       )}
-      {qrOnBack && <Qr url={t.qr!.url} x={codeX + colW - qrS} y={bottom - codeH - qrH} s={qrS} />}
-      {qrOnBack && t.qr!.caption && (
-        <Txt field="qrCaption" x={codeX + colW - qrS - 5} y={bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PT} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
+      {qrOnBack && <Qr url={t.qr!.url} x={qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS} y={qrSide ? bottom - codeH : bottom - codeH - qrH} s={qrS} />}
+      {qrCap && (
+        <Txt field="qrCaption" x={(qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5} y={qrSide ? bottom - codeH : bottom - codeH - qrH} w={4} h={qrS} size={6.5 * PT} font="sans" color={k.meta} v tracking={0.2} style={{ display: 'flex', justifyContent: 'flex-end' }}>{t.qr!.caption}</Txt>
       )}
-      {codes.length > 0 && <Barcode x={codeX + colW - cb.w} y={bottom - codeH} t={t} scale={scale} price={false} grow="left" bare={!light} />}
+      {codes.map((cd, i) => (
+        <OneCode key={i} x={codeX + colW - codesW + i * (cb.w + codeGap)} y={bottom - codeH} {...cd} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} bare={!light} />
+      ))}
     </ScaleCtx.Provider>
   );
 }

@@ -742,7 +742,7 @@ export function codeBox(scale = 0.8) {
 }
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
+export function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);
