@@ -6,7 +6,7 @@ import { img } from '../masters/artworks';
 import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
-import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, Tone } from './spec';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
  * 版式引擎：把版式描述（spec.ts）畫成封面。
@@ -276,14 +276,6 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
         const ratio = (i === 0 && M?.pattern ? M.pattern : p.kind) === 'waves' ? 0.5 : 1;
         return <div key={'pt' + i} className="cm-b cm-l-pattern" data-pattern={p.kind} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', backgroundColor: p.bg ? m.tone(p.bg) : undefined, backgroundImage: pc.image, backgroundSize: `${pc.size}mm ${pc.size * ratio}mm`, opacity: p.opacity }} />;
       })}
-      {L.shapes?.map((sh, i) => {
-        const r = m.box(sh.box, sh.bleed);
-        const col = m.tone(sh.tone);
-        const base: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', opacity: sh.opacity, mixBlendMode: sh.multiply ? 'multiply' : undefined };
-        if (sh.kind === 'diag') return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, background: col, clipPath: 'polygon(0 100%, 100% 0, 100% 38%, 0 100%)' }} />;
-        const fill = sh.stroke ? { border: `${sh.stroke}mm solid ${col}`, boxSizing: 'border-box' as const } : { background: col };
-        return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, ...fill, borderRadius: sh.kind === 'circle' ? '50%' : undefined }} />;
-      })}
       {L.frame && (() => {
         const f = L.frame;
         const r = m.box({ x: f.inset, y: f.inset, w: BASE.W - 2 * f.inset, h: BASE.H - 2 * f.inset });
@@ -330,17 +322,43 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   );
 }
 
+/**
+ * 幾何圖形（圓、色條、斜塊）：封面上的個別元素（front.shape1…），專業編輯可逐個移動、縮放、改色、調透明度或隱藏。
+ * 縮放以圖形中心為準；顏色取代母版配色。
+ */
+function Shape({ c, sh, i }: { c: Ctx; sh: ShapeSpec; i: number }) {
+  const el = useElem('shape' + (i + 1));
+  const { attrs, style: es } = elemProps(el);
+  const X = kx(c);
+  const Y = ky(c);
+  const k = (el?.e?.size ?? 100) / 100;
+  const w = sh.box.w * X * k;
+  const h = sh.box.h * Y * k;
+  const x = (sh.box.x + sh.box.w / 2) * X - w / 2;
+  const y = (sh.box.y + sh.box.h / 2) * Y - h / 2;
+  const col = el?.e?.color ?? toneOf(c, sh.tone);
+  const fill: CSSProperties = sh.kind === 'diag' ? { background: col, clipPath: 'polygon(0 100%, 100% 0, 100% 38%, 0 100%)' }
+    : sh.stroke ? { border: `${sh.stroke}mm solid ${col}`, boxSizing: 'border-box' } : { background: col };
+  return (
+    <div {...attrs} data-shape="" className="cm-b cm-l-shape" style={{
+      left: x + 'mm', top: y + 'mm', width: w + 'mm', height: h + 'mm', opacity: sh.opacity, mixBlendMode: sh.multiply ? 'multiply' : undefined,
+      borderRadius: sh.kind === 'circle' ? '50%' : undefined, ...fill, ...es,
+    }} />
+  );
+}
+
 /** 書系標記：一塊強調色色塊。 */
 function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const mk = L.mark!;
   const el = useElem('seriesMark');
   const { attrs, style: es } = elemProps(el);
+  const k = (el?.e?.size ?? 100) / 100;
   const X = kx(c);
   const Y = ky(c);
   return (
     <div {...attrs} className="cm-b cm-l-mark" style={{
-      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X + 'mm', height: mk.box.h * Y + 'mm', background: c.p.accent, ...es,
-    }} />
+      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X * k + 'mm', height: mk.box.h * Y * k + 'mm', ...es, background: el?.e?.color ?? c.p.accent,
+    }} data-shape="" />
   );
 }
 
@@ -388,6 +406,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
     front: (c) => {
       return (
         <>
+          {L.shapes?.map((sh, i) => <Shape key={i} c={c} sh={sh} i={i} />)}
           {L.big?.map((b, i) => <Big key={i} c={c} b={b} i={i} />)}
           {L.mark && <SeriesMark c={c} L={L} />}
           <TextStack c={c} L={L} />

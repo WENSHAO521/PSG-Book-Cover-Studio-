@@ -60,12 +60,28 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(renderToStaticMarkup(<MasterCover book={book} palette="book" />).length).toBeLessThan(html.length);
   });
 
+  it('幾何圖形（圓融的兩個圓、色階色條、書系色塊）可逐個調整大小、顏色與隱藏', () => {
+    const book = bookOf(createProject('sample', 'pcm-e-yuanrong'));
+    const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+    expect(plain).toContain('data-el="front.shape1"');
+    expect(plain).toContain('data-el="front.shape2"');
+    book.style.coverEdits = { 'pcm-e-yuanrong': { 'front.shape1': { size: 50, color: '#123456' }, 'front.shape2': { hidden: true } } };
+    const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+    const tag = (k: string) => html.match(new RegExp(`<[^>]*data-el="front\\.${k}"[^>]*>`))![0];
+    expect(tag('shape1')).toContain('background:#123456');
+    expect(tag('shape1')).not.toBe(plain.match(/<[^>]*data-el="front\.shape1"[^>]*>/)![0]);
+    expect(tag('shape2')).toContain('data-hidden');
+    expect(elemLabel('front.shape1')).toBe('封面・圖形一');
+    expect(renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-e-sejie'))} palette="book" />)).toContain('data-el="front.shape6"');
+    expect(renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-b-wenku'))} palette="book" />)).toContain('data-el="front.seriesMark"');
+  });
+
   it('自訂母版只收啟用中的新母版與有效配色', () => {
     const pal = { paper: '#ffffff', ink: '#111111', text: '#222222', accent: '#aa0000', band: '#cccccc', price: '#333333' };
     const c = cleanCustom({ name: '  我的題簽  ', base: 'pcm-c-tiqian', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
     expect(c).toMatchObject({ name: '我的題簽', base: 'pcm-c-tiqian', edits: { 'front.title': { dx: 2 } }, noArt: true });
     // 以退役母版存的自訂款換成對應新款
-    expect(cleanCustom({ name: 'a', base: 'pcm-d-chuangjing', palette: pal })?.base).toBe('pcm-d-chuangjing');
+    expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
     expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })).toBeNull();
     expect(cleanCustom({ name: 'a', base: 'pcm-c-tiqian', palette: { ...pal, ink: 'black' } })).toBeNull();

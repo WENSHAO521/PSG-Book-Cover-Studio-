@@ -139,7 +139,7 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   const finish = page.getByRole('group', { name: '特殊工藝' });
   await expect(finish.getByRole('rowheader', { name: '書法水印' })).toHaveCount(0);
   await finish.getByRole('checkbox', { name: '封面書名燙金' }).check();
-  await finish.getByRole('checkbox', { name: /^框線、色塊與飾線.*壓凹$/ }).check();
+  await finish.getByRole('checkbox', { name: /^框線、色塊、飾線與幾何圖形壓凹$/ }).check();
   await page.getByLabel('輔助線').check();
   await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
 

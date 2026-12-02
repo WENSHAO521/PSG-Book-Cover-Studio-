@@ -80,7 +80,6 @@ export interface ShapeSpec {
   kind: 'circle' | 'rect' | 'diag';
   box: Box;
   tone: Tone;
-  bleed?: Bleed;
   opacity?: number;
   /** 正片疊底（重疊處變深） */
   multiply?: boolean;

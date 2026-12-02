@@ -125,7 +125,7 @@ export function checkOverlap(flat: HTMLElement): { panel: string; a: string; b: 
     if (!wmm || !pw) continue;
     const k = pw / wmm;
     const items = [...panel.querySelectorAll<HTMLElement>('[data-el]')]
-      .filter((el) => !el.closest('[data-hidden]') && !el.parentElement?.closest('[data-el]'))
+      .filter((el) => !el.closest('[data-hidden]') && !el.parentElement?.closest('[data-el]') && !el.hasAttribute('data-shape'))
       .map((el) => ({ el, box: extent(el) }))
       .filter((x): x is { el: HTMLElement; box: DOMRect } => !!x.box);
     for (const a of items) {

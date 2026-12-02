@@ -26,7 +26,7 @@ export const FINISH_TARGETS: { id: FinishTarget; label: string; selector: string
   { id: 'pinyin', label: '書名拼音', selector: '.face .pinyin', engine: '[data-el="front.pinyin"]' },
   { id: 'volume', label: '冊次標示', selector: '[data-field="volumeLabel"]', engine: '[data-el="front.volume"], [data-el="spine.volume"]' },
   { id: 'watermark', label: '書法水印', selector: '.face .wm' },
-  { id: 'ornament', label: '封面裝飾（大字、印章、飾線）', selector: '.face .big-char, .face .seal, .face .orn', engine: '.cm-base', engineLabel: '框線、色塊與飾線（母版結構層，整個展開面）' },
+  { id: 'ornament', label: '封面裝飾（大字、印章、飾線）', selector: '.face .big-char, .face .seal, .face .orn', engine: '.cm-base, .cm-l-shape, .cm-l-mark', engineLabel: '框線、色塊、飾線與幾何圖形' },
   { id: 'image', label: '封面圖片', selector: '.face .cover-img, .face .panel-art', engine: '.cm-deco', engineLabel: '圖像與裝飾層（館藏圖像、資料圖形，整個展開面）' },
   { id: 'frontPress', label: '封面出版社標誌', selector: '.face .press-wrap', engine: '[data-panel="front"] .cm-logo, [data-el="front.publisher"]', engineLabel: '封面出版社標誌與社名' },
   { id: 'spineTitle', label: '書脊書名', selector: '.spine .s-title', engine: '[data-el="spine.title"], [data-el="spine.spineTitle"]' },

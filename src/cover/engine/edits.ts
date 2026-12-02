@@ -229,7 +229,14 @@ export const FIELD_LABEL: Record<string, string> = {
   series: '叢書名',
   user: '書稿封面圖片',
   texture: '底紋',
+  big: '巨大字樣',
+  big2: '巨大字樣二',
+  seriesMark: '書系色塊',
+  shape1: '圖形一', shape2: '圖形二', shape3: '圖形三', shape4: '圖形四', shape5: '圖形五', shape6: '圖形六',
 };
+
+/** 幾何圖形元素（書系色塊、front.shape1…）：只有位置、大小、顏色與透明度。 */
+export const isShapeKey = (key: string) => /\.(shape\d+|seriesMark)$/.test(key);
 
 export const PANEL_LABEL: Record<string, string> = { front: '封面', back: '封底', spine: '書脊', frontFlap: '前勒口', backFlap: '後勒口', art: '圖像' };
 
