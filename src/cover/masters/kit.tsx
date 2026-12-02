@@ -8,7 +8,7 @@ import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
-import { thumbUrl } from './artworks';
+import { img as artImg, thumbUrl } from './artworks';
 
 /* ---------------- 字體 ---------------- */
 
@@ -229,6 +229,15 @@ function useSrc(src: Img): Img {
   return thumb ? { ...src, url: thumbUrl(src.url) } : src;
 }
 
+/** 館藏圖庫的作品（編號不在圖庫裡時退回母版原圖）。 */
+function libImg(met: number): Img | null {
+  try {
+    return artImg(met);
+  } catch {
+    return null;
+  }
+}
+
 /** 依調整計算圖框與圖像位置（毫米）：scale 以圖框中心縮放；zoom、fx、fy 決定裁切。 */
 export function artGeometry(e: ElemEdit | undefined, src: Img, x: number, y: number, w: number, h: number) {
   const k = (e?.scale ?? 100) / 100;
@@ -236,12 +245,19 @@ export function artGeometry(e: ElemEdit | undefined, src: Img, x: number, y: num
   const bh = h * k;
   const bx = x + (w - bw) / 2;
   const by = y + (h - bh) / 2;
-  const im = e?.src ? { url: e.src.url, w: e.src.w, h: e.src.h } : src;
-  const custom = !!e && (e.zoom !== undefined || e.fx !== undefined || e.fy !== undefined || !!e.src || e.scale !== undefined);
+  const lib = !e?.src && e?.met ? libImg(e.met) : null;
+  const im = e?.src ? { url: e.src.url, w: e.src.w, h: e.src.h } : lib ?? src;
+  const custom = !!e && (e.zoom !== undefined || e.fx !== undefined || e.fy !== undefined || !!e.src || !!lib || e.scale !== undefined);
   const s = Math.max(bw / im.w, bh / im.h) * ((e?.zoom ?? 100) / 100);
   const dw = im.w * s;
   const dh = im.h * s;
   return { bx, by, bw, bh, im, custom, dw, dh, ox: bx + (bw - dw) * ((e?.fx ?? 50) / 100), oy: by + (bh - dh) * ((e?.fy ?? 50) / 100) };
+}
+
+/** 縮圖裡換上的館藏圖也用小尺寸版本。 */
+function useThumbIm<G extends { im: Img }>(g: G): G {
+  const thumb = useContext(ThumbArtCtx);
+  return thumb ? { ...g, im: { ...g.im, url: thumbUrl(g.im.url) } } : g;
 }
 
 function useZ(e: ElemEdit | undefined, kind: 'svg' | 'html') {
@@ -258,7 +274,7 @@ export function Plate({ id, src: src0, x, y, w, h, pos = 'center', style, hide }
   const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
-  const g = artGeometry(e, src, x, y, w, h);
+  const g = useThumbIm(artGeometry(e, src, x, y, w, h));
   const { attrs, style: es } = elemProps(a);
   const bg: CSSProperties = g.custom
     ? { backgroundImage: `url(${g.im.url})`, backgroundSize: `${g.dw}mm ${g.dh}mm`, backgroundPosition: `${g.ox - g.bx}mm ${g.oy - g.by}mm`, backgroundRepeat: 'no-repeat' }
@@ -280,7 +296,7 @@ export function Pic({ c, id, src: src0, x, y, w, h, pos = 'xMidYMid', fit = 'sli
   const src = useSrc(src0);
   const a = useArt(id, hide);
   const e = a?.e;
-  const g = artGeometry(e, src, x, y, w, h);
+  const g = useThumbIm(artGeometry(e, src, x, y, w, h));
   const [n] = useState(() => picN++);
   const cid = `${c.uid}-clip-${id}-${n}`;
   const { attrs, style: es } = elemProps(a, { svg: true });
@@ -726,7 +742,7 @@ export function codeBox(scale = 0.8) {
 }
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
+export function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);

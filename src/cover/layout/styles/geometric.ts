@@ -2,7 +2,7 @@ import type { LayoutSpec, ShapeSpec } from '../spec';
 
 /**
  * E 現代平面・幾何：色塊、幾何圖形、巨大字母或編號。
- * 圖形是參數化圖層（ShapeSpec，顏色取自配色或書系色），巨大編號綁定書系編號。
+ * 圖形是參數化圖層（ShapeSpec，顏色取自配色或書系色）。
  */
 
 /** E1 色階：一疊同色、深淺遞減的色條，書名小字置頂（參考 E1 Interaction of Color）。 */
@@ -21,7 +21,7 @@ export const eLetter: LayoutSpec = {
   id: 'e-letter', zh: '巨字', note: '巨大字母或首字，細小資訊',
   big: [{ box: { x: 14, y: 18, w: 148, h: 150 }, source: 'initial', tone: 'ink', font: 'sans', weight: 900, align: 'left' }],
   text: { box: { x: 22, y: 178, w: 110, h: 40 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
-  mark: { box: { x: 140, y: 178, w: 14, h: 40 }, label: true, v: true },
+  mark: { box: { x: 140, y: 178, w: 14, h: 40 } },
   press: { x: 22, y: 226, w: 132, align: 'left', s: 6.5, pt: 7.5 },
   type: { titleFont: 'sans', titleWeight: 700, titleSize: 20, titleAccent2: false, gapTitle: 2.5, gapSub: 2.5, top: 178 },
   spineBand: 'series',
@@ -39,10 +39,10 @@ export const eCircles: LayoutSpec = {
   type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 3, gapSub: 3, top: 22 },
 };
 
-/** E4 期號：一個巨大的書系編號，書名放左上（參考 E6 思想史 14）。 */
+/** E4 期號：書名首字放大成淡色書法水印，書名放左上（參考 E6 思想史 14；不印書系編號）。 */
 export const eNumber: LayoutSpec = {
-  id: 'e-number', zh: '巨大編號', note: '巨大的書系編號，書名在左上',
-  big: [{ box: { x: 18, y: 112, w: 140, h: 108 }, source: 'seriesNo', tone: 'ink', font: 'serif', weight: 700, align: 'right' }],
+  id: 'e-number', zh: '巨大編號', note: '書名首字書法水印，書名在左上',
+  big: [{ box: { x: 18, y: 104, w: 140, h: 116 }, source: 'titleChar', tone: 'ink', font: 'calli', weight: 400, align: 'right', opacity: 0.1 }],
   text: { box: { x: 22, y: 24, w: 132, h: 84 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 22, y: 226, w: 90, align: 'left', s: 6.5, pt: 7.5 },
   type: { titleFont: 'kai', titleWeight: 700, titleSize: 36, titleAccent2: false, gapTitle: 4, gapSub: 3, top: 24 },

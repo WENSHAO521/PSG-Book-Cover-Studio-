@@ -13,6 +13,13 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(cleanEdit(null)).toBeUndefined();
   });
 
+  it('館藏圖庫換畫：只收正整數編號，上傳圖片優先', () => {
+    expect(cleanEdit({ met: 45780 })).toEqual({ met: 45780 });
+    expect(cleanEdit({ met: -3 })).toBeUndefined();
+    expect(cleanEdit({ met: '45780' })).toBeUndefined();
+    expect(cleanEdit({ met: 45780, src: { url: 'data:image/png;base64,AAAA', w: 10, h: 10 } })).toEqual({ src: { url: 'data:image/png;base64,AAAA', w: 10, h: 10 } });
+  });
+
   it('讀檔只留新母版與正確的元素鍵', () => {
     expect(parseCoverEdits({
       'pcm-moyun': { 'front.title': { dx: 3 }, 'side.title': { dx: 1 }, 'back.abstract': { size: 100 } },

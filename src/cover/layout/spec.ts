@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import type { CoverType } from '../engine/coverType';
-import type { BackOpts, FlapOpts, SpineOpts } from '../masters/kit';
+import type { SpineOpts } from '../masters/kit';
 import type { Ctx, Pal, SeriesId } from '../masters/types';
 
 /**
@@ -88,12 +88,13 @@ export interface ShapeSpec {
   stroke?: number;
 }
 
-/** 巨大字樣：書系編號、冊次、書名首字、英文首字母或第一作者姓名（書法底紋）。 */
+/** 巨大字樣：書名首字、英文首字母或第一作者姓名（書法底紋）。 */
 export interface BigSpec {
   box: Box;
-  source: 'seriesNo' | 'initial' | 'titleChar' | 'author';
+  source: 'initial' | 'titleChar' | 'author';
   tone: Tone;
-  font?: 'serif' | 'sans' | 'kai';
+  /** calli：書法字（書稿選的水印字體，沒選時用志莽行書） */
+  font?: 'serif' | 'sans' | 'kai' | 'calli';
   weight?: number;
   align?: 'left' | 'center' | 'right';
   /** 直排（書法底紋） */
@@ -101,13 +102,9 @@ export interface BigSpec {
   opacity?: number;
 }
 
-/** 書系標記（B 書系色碼）：色塊＋書系名與編號。 */
+/** 書系標記（B 書系色碼）：一塊書系色。 */
 export interface MarkSpec {
   box: Box;
-  /** 是否印書系名與編號（否則只有色塊） */
-  label?: boolean;
-  /** 書系名直排 */
-  v?: boolean;
 }
 
 /** 色塊（結構層：無裝飾模式仍保留）。 */
@@ -198,11 +195,8 @@ export interface LayoutSpec {
   structure?(c: Ctx, m: Mapper): ReactNode;
   /** 樣式表預設（例如這個版式的書名區起點、字級） */
   type?: Partial<CoverType>;
-  /** 封底、書脊、勒口的版式選項（疊在共用標準件之上） */
-  back?: BackOpts | ((c: Ctx) => BackOpts);
+  /** 書脊的版式選項（封底與勒口一律用文衡版式，見 wenhengPanels.tsx） */
   spine?: SpineOpts | ((c: Ctx) => SpineOpts);
-  flapF?: FlapOpts;
-  flapB?: FlapOpts;
   /** 書脊底部色帶（預設強調色；有館藏圖時放主圖局部） */
   spineBand?: Tone;
   /** 書脊文字區底色（預設 paper） */

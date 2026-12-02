@@ -91,6 +91,15 @@ test('專業編輯：在畫布上直接點選館藏圖像，整層圖層只給�
   await page.mouse.click(pt!.x, pt!.y);
   await expect(page.locator('.pro-inspector')).toHaveAttribute('aria-label', /主圖/);
   await expect(page.getByLabel('選擇替換圖片')).toBeVisible();
+  // 從館藏圖庫換畫：畫布上的主圖換成選的作品，可還原
+  const artSrc = () => img.evaluate((g) => g.querySelector('image')?.getAttribute('href') ?? getComputedStyle(g).backgroundImage);
+  const before = await artSrc();
+  const lib = page.getByRole('group', { name: /從館藏圖庫換畫/ });
+  await lib.locator('.pro-library-item[aria-pressed="false"]').nth(3).click();
+  await expect(lib.locator('.pro-library-item[aria-pressed="true"]')).toHaveCount(1);
+  await expect.poll(artSrc).not.toBe(before);
+  await page.getByRole('button', { name: '用母版圖片' }).click();
+  await expect.poll(artSrc).toBe(before);
   // 整層圖層（裝飾層）從圖層清單選取：沒有替換與裁切
   await page.locator('.pro-layers').getByRole('button', { name: /^圖像・母版插畫|母版插畫/ }).first().click();
   await expect(page.locator('.pro-inspector')).toHaveAttribute('aria-label', /母版插畫/);

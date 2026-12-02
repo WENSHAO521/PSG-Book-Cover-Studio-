@@ -474,7 +474,7 @@ function EngineMasterNote() {
   return (
     <Group title="母版自帶的元素">
       <p className="note">
-        這款母版的插圖、出版社標誌、冊次標示與版面裝飾由母版本身決定，下列舊版設定不套用：封面與書脊背景圖、書法水印、標誌配色、Books 與全景印務標誌、冊次樣式、QR Code、勒口與封底小標題。換回文衡即可使用。
+        這款母版的插圖、版面裝飾與冊次標示由母版本身決定；出版社標誌跟母版主色走，不套用文衡的「標誌與社名配色」與「冊次樣式」。封面圖片、底紋、書脊連圖、書法水印、品牌標誌與 QR Code 照常套用。
       </p>
     </Group>
   );
@@ -530,7 +530,8 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
       {engine && <BookSeriesPanel project={project} />}
       {engine && <CoverTypePanel project={project} />}
       {engine && <CoverProEditor project={project} />}
-      {engine ? <EngineMasterNote /> : <CoverArtGroups project={project} />}
+      {engine && <EngineMasterNote />}
+      <CoverArtGroups project={project} />
       <FinishGroup project={project} />
       <PairingGroup project={project} />
       <Group title="中文字形">
@@ -548,7 +549,6 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
         </Field>
       </Group>
       {!engine && (
-        <>
       <Group title="出版社標誌">
         <Field name="logoTone" label="標誌與社名配色" hint="自動：深色底用淺色版（白色與 #cc0000 紅），淺色底用深色版">
           {(id) => (
@@ -563,12 +563,13 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           )}
         </Field>
       </Group>
+      )}
       <Group title="Books 品牌標誌">
         <label className="toggle toggle-field">
           <input type="checkbox" name="booksLogo" checked={style.booksLogo} onChange={(e) => edit('style.booksLogo', (p) => { p.style.booksLogo = e.target.checked; })} />
           <span>在封底左下角放 Panorama Scholarly Books 標誌</span>
         </label>
-        <p className="note">配色跟上方「出版社標誌」的設定一起變。</p>
+        <p className="note">{engine ? '配色依封底底色自動選深色版或淺色版。' : '配色跟上方「出版社標誌」的設定一起變。'}</p>
       </Group>
       <Group title="全景印務標誌">
         <label className="toggle toggle-field">
@@ -620,8 +621,6 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           <p className="note">水印文字在「封面」分頁填寫，打開後可選字體、位置、濃淡與大小。</p>
         )}
       </Group>
-        </>
-      )}
       <SeriesGroup project={project} />
     </>
   );
@@ -775,7 +774,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
           </Field>
         )}
       </Group>
-      {!isEngineTemplate(project.style.template) && <SpineArtGroup project={project} />}
+      <SpineArtGroup project={project} />
       {isEngineTemplate(project.style.template) ? (
         <Group title="冊次樣式">
           <p className="note">目前的封面母版自帶冊次標示（印在書脊與封面上的冊次名稱），不套用這裡的樣式。</p>

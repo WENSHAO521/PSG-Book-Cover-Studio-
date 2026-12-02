@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { Project } from '../core/types';
 import { EDIT_LIMITS, elemLabel, isArtKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
+import { ARTWORKS, img as artImg, thumbUrl } from '../cover/masters/artworks';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { useCustomMasters } from './customMasters';
 import { NumberInput } from './fields';
@@ -195,15 +196,32 @@ export function CoverProEditor({ project }: { project: Project }) {
                         const f = e.target.files?.[0];
                         e.target.value = '';
                         if (!f) return;
-                        try { setImgErr(''); setEdit(element, { src: await readImage(f) }, 'src'); } catch { setImgErr('這個檔案無法讀取成圖片。'); }
+                        try { setImgErr(''); setEdit(element, { src: await readImage(f), met: undefined }, 'src'); } catch { setImgErr('這個檔案無法讀取成圖片。'); }
                       }} />
-                    {cur.src && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { src: undefined }, 'src')}>用母版圖片</button>}
+                    {(cur.src || cur.met) && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { src: undefined, met: undefined }, 'src')}>用母版圖片</button>}
                   </span>
                 </label>
               </>
             )}
           </div>
+          {pic && (
+            <div className="pro-library">
+              <p className="field-label" id="pro-library-label">從館藏圖庫換畫（公有領域，可直接印刷使用）</p>
+              <div className="pro-library-grid" role="group" aria-labelledby="pro-library-label">
+                {ARTWORKS.map((a) => (
+                  <button key={a.objectId} type="button" className="pro-library-item" aria-pressed={cur.met === a.objectId} title={`${a.title}${a.artist ? '／' + a.artist : ''}（${a.date}）`}
+                    onClick={() => setEdit(element, { met: a.objectId, src: undefined }, 'src')}>
+                    <img src={thumbUrl(artImg(a.objectId).url)} alt={a.title} loading="lazy" />
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
           {imgErr && <p className="note" role="alert">{imgErr}</p>}
+          {pic && cur.met && !cur.src && (() => {
+            const a = ARTWORKS.find((x) => x.objectId === cur.met);
+            return a ? <p className="note">換成館藏作品「{a.title}」{a.artist ? `（${a.artist}）` : ''}，大都會博物館 CC0。</p> : null;
+          })()}
           {pic && cur.src && <p className="note">替換為「{cur.src.name ?? '自選圖片'}」（{cur.src.w}×{cur.src.h} px）。請確認圖片授權，並在印前檢查看解析度。</p>}
           <div className="pro-actions">
             {!art && curEl?.field && (

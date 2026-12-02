@@ -47,8 +47,10 @@ export interface ElemEdit {
   /** 裁切：焦點位置（0–100，50 為置中） */
   fx?: number;
   fy?: number;
-  /** 替換圖片 */
+  /** 替換圖片（使用者上傳） */
   src?: EditImage;
+  /** 替換成館藏圖庫的作品（Met 物件編號）；與 src 擇一，src 優先 */
+  met?: number;
   /** 圖層：移到最底層或最上層（省略照母版順序） */
   z?: 'bottom' | 'top';
 }
@@ -111,6 +113,7 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   if (src && typeof src.url === 'string' && IMG_URL.test(src.url) && typeof src.w === 'number' && typeof src.h === 'number' && src.w > 0 && src.h > 0) {
     e.src = { url: src.url, w: Math.round(src.w), h: Math.round(src.h), ...(typeof src.name === 'string' ? { name: src.name.slice(0, 120) } : {}) };
   }
+  if (!e.src && typeof r.met === 'number' && Number.isInteger(r.met) && r.met > 0) e.met = r.met;
   if (r.z === 'top' || r.z === 'bottom') e.z = r.z;
   return Object.keys(e).length ? e : undefined;
 }
