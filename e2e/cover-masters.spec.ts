@@ -1,9 +1,9 @@
 import { expect, test } from '@playwright/test';
 
-test('封面母版樣張庫：50 款縮圖、文衡走正式 Jacket、標準內容不溢出', async ({ page }) => {
+test('封面母版樣張庫：現行 20 款縮圖、文衡走正式 Jacket、標準內容不溢出', async ({ page }) => {
   test.setTimeout(120_000);
   await page.goto('/cover-masters/');
-  await expect(page.locator('.card')).toHaveCount(50);
+  await expect(page.locator('.card')).toHaveCount(20);
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('[data-master="pcm-wenheng"] .psg-jacket.tpl-classic').first()).toBeVisible();
   await expect(page.locator('[data-over]')).toHaveCount(0);
@@ -38,11 +38,11 @@ async function safety(page: import('@playwright/test').Page) {
   return page.$$eval('[data-safety]', (els) => els.filter((e) => (e as HTMLElement).dataset.safety !== 'ok' && !e.querySelector('[data-master="pcm-wenheng"]')).map((e) => `${e.querySelector<HTMLElement>('.cm-flat')?.dataset.master} ${(e as HTMLElement).dataset.safety}`));
 }
 
-test('Cover-05 引擎：49 款新母版在多種開本、精裝部件與書脊厚度下都在安全區內', async ({ page }) => {
+test('Cover-05 引擎：A–E 19 款母版在多種開本、精裝部件與書脊厚度下都在安全區內', async ({ page }) => {
   test.setTimeout(300_000);
   for (const q of ['v=spread', 'v=case&t=a5&p=multi', 'v=jacket&t=d16k&p=mixed', 'v=paperback&t=32k&p=long', 'v=spread&sp=thick&t=b5&p=multi', 'v=spread&sp=thin']) {
     await page.goto('/cover-masters/#/?' + q);
-    await expect(page.locator('.card')).toHaveCount(50);
+    await expect(page.locator('.card')).toHaveCount(20);
     expect(await safety(page), q).toEqual([]);
   }
 });

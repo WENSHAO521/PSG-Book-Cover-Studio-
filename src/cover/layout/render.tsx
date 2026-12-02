@@ -1,0 +1,434 @@
+import { useLayoutEffect, useRef, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { designScale } from '../engine/geometry';
+import { img } from '../masters/artworks';
+import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
+import type { Ctx, MasterDef } from '../masters/types';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, Tone } from './spec';
+
+/**
+ * 版式引擎：把版式描述（spec.ts）畫成封面。
+ * 所有版式共用這裡的換算、文字堆疊、自動縮字、圖區與色塊；封底、書脊、勒口用 kit.tsx 的標準件，
+ * 字體、字級、字距、行距與間距一律取自樣式表（Ctx.ty），所以「字體與間距」面板對每一款都有效。
+ */
+
+/** 版式的設計基準開本：B5。 */
+export const BASE = { W: 176, H: 250 } as const;
+
+const kx = (c: Ctx) => c.g.W / BASE.W;
+const ky = (c: Ctx) => c.g.H / BASE.H;
+/** Fit 會再乘 designScale；先除掉，讓字級在 B5 等於樣式表的值、其他開本按比例。 */
+const pt = (c: Ctx, v: number) => (v * Math.min(kx(c), ky(c))) / designScale(c.g);
+/** 不經 Fit 的字級（樣式表值按開本比例） */
+const ptRaw = (c: Ctx, v: number) => v * Math.min(kx(c), ky(c));
+
+export function toneOf(c: Ctx, t: Tone): string {
+  if (t === 'series') return seriesOf(c).color;
+  return t === 'paper' || t === 'ink' || t === 'accent' || t === 'mute' ? c.p[t] : t;
+}
+
+/** 樣張庫（沒有書稿）用的示範書系 */
+const SAMPLE_SERIES = { name: '全景學術文庫', no: '14' };
+
+/**
+ * 書系：名稱、色碼、編號。書稿設了書系就用書稿的；樣張庫顯示示範書系；
+ * 書稿沒有書系時名稱為空、編號退回冊次（多卷本）或空白。
+ */
+export function seriesOf(c: Ctx): { name: string; no: string; color: string } {
+  const bs = c.book?.style.bookSeries;
+  if (!c.book) return { ...SAMPLE_SERIES, color: c.p.accent };
+  const volNo = String(c.vol + 1).padStart(2, '0');
+  return { name: bs?.name ?? '', no: bs?.no ?? volNo, color: bs?.color ?? c.p.accent };
+}
+
+/** 書系色碼取代母版強調色（書稿有書系色時）。 */
+function withSeries(c: Ctx): Ctx {
+  const col = c.book?.style.bookSeries?.color;
+  return col && col !== c.p.accent ? { ...c, p: { ...c.p, accent: col } } : c;
+}
+
+/** 半透明版本（#rrggbb → #rrggbbaa） */
+const alpha = (hex: string, a: number) => (/^#[0-9a-f]{6}$/i.test(hex) ? hex + Math.round(a * 255).toString(16).padStart(2, '0') : hex);
+
+export function mapper(c: Ctx): Mapper {
+  const X = kx(c);
+  const Y = ky(c);
+  const { W, H, b, Ff } = c.g;
+  const fx = c.g.x.front;
+  return {
+    X, Y, fx,
+    x: (v) => fx + v * X,
+    y: (v) => v * Y,
+    box: (r: Box, bl: Bleed = {}) => {
+      let x0 = fx + r.x * X;
+      let x1 = fx + (r.x + r.w) * X;
+      let y0 = r.y * Y;
+      let y1 = (r.y + r.h) * Y;
+      if (bl.l) x0 = fx;
+      if (bl.r) x1 = fx + W + (Ff > 0 ? 0 : b);
+      if (bl.t) y0 = -b;
+      if (bl.b) y1 = H + b;
+      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    },
+    tone: (t) => toneOf(c, t),
+  };
+}
+
+/** 文字顏色：依底色深淺自動選深字或淺字。 */
+function inks(c: Ctx, on: Tone = 'paper') {
+  const bg = toneOf(c, on);
+  const { ink, paper, accent, mute } = c.p;
+  if (!isDark(bg)) {
+    // 淺底：用母版裡較深的那個顏色（深底母版的 ink 是淺色，這時改用 paper）
+    const dark = isDark(ink) || !isDark(paper) ? (isDark(ink) ? ink : '#1a1a1a') : paper;
+    return { main: dark, mute: dark === ink ? mute : alpha(dark, 0.72), accent: isDark(accent) ? accent : dark };
+  }
+  const light = !isDark(ink) ? ink : !isDark(paper) ? paper : '#ffffff';
+  return { main: light, mute: light === ink && !isDark(mute) ? mute : alpha(light, 0.78), accent: isDark(accent) ? light : accent };
+}
+
+/** 橫排書名：第一行、連接字（圈）、第二行（可用強調色）、冊次。 */
+function HTitle({ c, accent }: { c: Ctx; accent: string }) {
+  const { title1, connector, title2, title } = c.t;
+  const col = c.ty.titleAccent2 ? accent : undefined;
+  const split = title1 || title2 || connector;
+  return (
+    <>
+      {split ? (
+        <>
+          {title1 && <Span field="title1">{title1}</Span>}
+          {title1 && (title2 || connector) ? <br /> : null}
+          {connector && (
+            <Span field="connector" className="cm-conn" style={{ color: accent, fontWeight: 500, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: '0.86em', height: '0.86em', fontSize: '0.62em', lineHeight: 1, letterSpacing: 0, border: `0.05em solid ${accent}`, borderRadius: '50%', verticalAlign: '0.3em', marginRight: '0.2em', padding: '0.18em', boxSizing: 'content-box' }}>{connector}</Span>
+          )}
+          {title2 && <Span field="title2" style={{ color: col }}>{title2}</Span>}
+        </>
+      ) : title}
+      {hasVolMark(c) && <Span field="volume" extra className="cm-vol-line" style={{ color: accent }}>{volText(c)}</Span>}
+    </>
+  );
+}
+
+const DEFAULT_ORDER: Block[] = ['pinyin', 'title', 'subtitle', 'authors'];
+
+/** 封面文字區：依版式順序排出版元素，塊與塊之間用樣式表的間距；放不下時逐步縮小書名。 */
+function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
+  const T0 = L.text;
+  // by：另成一組的作者區（byline）
+  // byline 不沿用書名區的底色（on）與直排，未指定時視為橫排、在紙色上
+  const T = by && T0.byline ? { ...T0, on: undefined, dir: 'h' as const, ...T0.byline, order: ['authors'] as Block[], slip: undefined } : T0;
+  const ty = c.ty;
+  const X = kx(c);
+  const Y = ky(c);
+  const v = T.dir === 'v';
+  const align = T.align ?? 'left';
+  const valign = T.valign ?? 'top';
+  const col = inks(c, T.slip ? T.slip.bg : T.on);
+  const hinge = c.g.hinge ?? 0;
+  // 樣式表的「書名區起點」：top 對齊時是文字起點（下緣不動），其他對齊時整區平移
+  const d = by ? 0 : ty.top - T.box.y;
+  const y0 = (valign === 'top' && !by ? ty.top : T.box.y + d) * Y;
+  const y1 = (T.box.y + T.box.h + (valign === 'top' ? 0 : d)) * Y;
+  const x0 = T.box.x * X + hinge;
+  const w = Math.max(10, T.box.w * X - (T.box.x < 1 ? hinge : 0));
+  const h = Math.max(12, y1 - y0);
+  const [k, setK] = useState(1);
+  const box = useRef<HTMLDivElement>(null);
+  const inner = useRef<HTMLDivElement>(null);
+  const sig = [c.t.title, c.t.subtitle, c.t.titleEn, c.t.authors.join(), ty.titleSize, ty.top, ty.gapTitle, ty.gapSub, ty.gapPinyin, ty.subSize, ty.authorSize, ty.pinyinSize, ty.titleLeading, ty.titleTracking, c.g.W, c.g.H].join('|');
+  const last = useRef(sig);
+  // 每次渲染都量（字型載入、Fit 縮字都會改尺寸）；只在溢出時縮小，k 有下限，不會無限迴圈
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    if (last.current !== sig) {
+      last.current = sig;
+      if (k !== 1) return setK(1);
+    }
+    const b = box.current;
+    const i = inner.current;
+    if (!b || !i) return;
+    const over = v ? i.offsetWidth > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
+    if (over && k > 0.56) setK((x) => Math.round(x * 0.93 * 1000) / 1000);
+  });
+  const order = (T.order ?? DEFAULT_ORDER).filter((b) => by || !T0.byline || b !== 'authors');
+  const tMax = pt(c, ty.titleSize) * (T.titleScale ?? 1) * k;
+  const names = c.t.authors.length > (T.authorsMax ?? 8) ? [...c.t.authors.slice(0, (T.authorsMax ?? 8) - 1), '等'] : c.t.authors;
+  // 各塊與上一塊的間距（毫米）
+  const gapBefore = (blk: Block, prev: Block | undefined) => {
+    if (!prev) return 0;
+    if (blk === 'title') return prev === 'pinyin' ? ty.gapPinyin : ty.gapTitle;
+    if (blk === 'subtitle') return ty.gapTitle;
+    if (blk === 'authors') return prev === 'subtitle' ? ty.gapSub : ty.gapTitle;
+    if (blk === 'rule') return ty.gapTitle * 0.6;
+    if (blk === 'pinyin') return ty.gapPinyin;
+    return ty.gapSub;
+  };
+  const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? c.t.authors.length > 0 : true));
+  const sp = (mm: number): CSSProperties => (v
+    ? { position: 'relative', left: 0, top: 0, marginRight: mm + 'mm', flex: 'none' }
+    : { position: 'relative', left: 0, top: 0, marginTop: mm + 'mm', flex: 'none' });
+  // 直排時 text-align 管的是每列的上下位置：一律從列頂排起
+  const ta = v ? undefined : align;
+  const node = (blk: Block, i: number) => {
+    const gap = gapBefore(blk, present[i - 1]) * (v ? X : Y);
+    const s = sp(gap);
+    const fw = v ? undefined : w - (T.slip ? 6 * X : 0);
+    const fh = v ? h - (T.slip ? 6 * X : 0) : undefined;
+    switch (blk) {
+      case 'pinyin':
+        return (
+          <Fit key={blk} field="pinyin" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.pinyinSize)} min={4.5} lines={v ? 2 : 3} oneFirst lh={1.45} color={col.mute} align={ta} tracking={ty.pinyinTracking} style={{ ...s, textTransform: ty.pinyinUpper ? 'uppercase' : undefined }}>
+            {c.t.titleEn}
+          </Fit>
+        );
+      case 'title':
+        return (
+          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={ty.titleFont} weight={ty.titleWeight} tracking={ty.titleTracking} color={col.main} align={ta} style={s}>
+            {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
+          </Fit>
+        );
+      case 'subtitle':
+        return (
+          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={v ? ty.titleFont : 'serif'} color={col.mute} align={ta} tracking={ty.subTracking} style={s}>
+            {c.t.subtitle}
+          </Fit>
+        );
+      case 'authors':
+        return (
+          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2} oneFirst={v} lh={1.4} weight={500} font={v ? ty.titleFont : 'serif'} color={col.main} align={ta} tracking={ty.authorTracking} style={s}>
+            {v ? <AuthorText c={c} max={3} /> : <>{names.join(' ')}{c.t.role && <><span> </span><Span field="role" style={{ color: col.mute, fontWeight: 400 }}>{c.t.role}</Span></>}</>}
+          </Fit>
+        );
+      case 'rule':
+        return <div key={blk} className="cm-u-rule" style={{ ...s, alignSelf: v ? undefined : align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start', width: v ? '0.5mm' : 16 * X + 'mm', height: v ? 16 * Y + 'mm' : '0.5mm', background: col.accent }} />;
+    }
+  };
+  const justify = { top: 'flex-start', center: 'center', bottom: 'flex-end' }[valign];
+  const innerStyle: CSSProperties = v
+    ? { position: 'absolute', top: 0, height: '100%', display: 'flex', flexDirection: 'row-reverse', alignItems: 'flex-start', ...(align === 'left' ? { left: 0 } : align === 'center' ? { left: '50%', transform: 'translateX(-50%)' } : { right: 0 }) }
+    : { position: 'absolute', left: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', ...(valign === 'top' ? { top: 0 } : valign === 'bottom' ? { bottom: 0 } : { top: '50%', transform: 'translateY(-50%)' }) };
+  const pad = 3 * X;
+  const slip: CSSProperties = T.slip ? { background: toneOf(c, T.slip.bg), padding: pad + 'mm', outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined, boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
+  return (
+    <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
+      <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{present.map(node)}</div>
+    </div>
+  );
+}
+
+/** 出版社標誌＋社名。 */
+function PressBlock({ c, L }: { c: Ctx; L: LayoutSpec }) {
+  const P = L.press;
+  if (P.w <= 0) return null;
+  const X = kx(c);
+  const Y = ky(c);
+  const col = inks(c, P.on);
+  const s = (P.s ?? 8) * X;
+  const size = ptRaw(c, P.pt ?? 9);
+  const x = P.x * X + (c.g.hinge ?? 0) * (P.x < 1 ? 1 : 0);
+  const w = P.w * X;
+  if (P.stack) return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="col" color={col.main} size={size} />;
+  if (P.align === 'right') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowR" color={col.main} size={size} />;
+  if (P.align === 'left') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="row" color={col.main} size={size} />;
+  return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowC" color={col.main} size={size} />;
+}
+
+const enc = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+
+/** 底紋：一個重複單元（SVG），回傳 CSS 背景與單元大小（毫米）。 */
+export function patternCss(kind: PatternKind, color: string, cell?: number): { image: string; size: number } {
+  const st = `fill="none" stroke="${color}"`;
+  switch (kind) {
+    case 'huiwen': {
+      // 回紋：方形螺旋，四方連續
+      const n = cell ?? 9;
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 12"><path d="M1 11V1h10v8H3V3h6v4H5" ${st} stroke-width="0.9" stroke-linecap="square"/></svg>`) };
+    }
+    case 'lattice': {
+      // 窗櫺：方格加斜十字
+      const n = cell ?? 10;
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><path d="M0 0H10V10H0Z M5 0V10 M0 5H10" ${st} stroke-width="0.35"/><path d="M5 1.5L8.5 5L5 8.5L1.5 5Z" ${st} stroke-width="0.35"/></svg>`) };
+    }
+    case 'slips': {
+      // 竹簡：寬窄不一的直條
+      const n = cell ?? 24;
+      const bars = [[0, 2.4], [3.2, 1.6], [5.6, 2.8], [9.4, 1.2], [11.4, 2.2], [14.4, 3], [18.2, 1.4], [20.4, 2.6]];
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" preserveAspectRatio="none">${bars.map(([x, w]) => `<rect x="${x}" y="0" width="${w}" height="24" fill="${color}"/>`).join('')}</svg>`) };
+    }
+    case 'dots': {
+      const n = cell ?? 4;
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 4"><circle cx="2" cy="2" r="0.7" fill="${color}"/></svg>`) };
+    }
+    case 'waves': {
+      // 海水紋：同心半圓（青海波）
+      const n = cell ?? 12;
+      const arcs = (cx: number, cy: number) => [6, 4.4, 2.8, 1.2].map((r) => `<path d="M${cx - r} ${cy}A${r} ${r} 0 0 1 ${cx + r} ${cy}" ${st} stroke-width="0.45"/>`).join('');
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 12 6" preserveAspectRatio="none">${arcs(0, 6)}${arcs(12, 6)}${arcs(6, 3)}${arcs(6, 9)}</svg>`) };
+    }
+    case 'hatch': {
+      const n = cell ?? 3;
+      return { size: n, image: enc(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 3 3"><path d="M-0.5 3.5L3.5 -0.5" ${st} stroke-width="0.25"/></svg>`) };
+    }
+  }
+}
+
+/** 色塊、線條（結構層）。 */
+function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
+  const m = mapper(c);
+  return (
+    <>
+      {L.panels?.map((p, i) => {
+        const r = m.box(p.box, p.bleed);
+        return <div key={'p' + i} className="cm-b cm-l-panel" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', background: m.tone(p.tone), opacity: p.opacity }} />;
+      })}
+      {L.rules?.map((l, i) => {
+        const wv = (l.w ?? 0.35);
+        const vert = Math.abs(l.x1 - l.x2) < 0.01;
+        const r = m.box({ x: Math.min(l.x1, l.x2), y: Math.min(l.y1, l.y2), w: Math.abs(l.x2 - l.x1), h: Math.abs(l.y2 - l.y1) }, l.bleed);
+        return <div key={'r' + i} className="cm-b cm-l-rule" style={vert
+          ? { left: r.x - wv / 2 + 'mm', top: r.y + 'mm', width: wv + 'mm', height: r.h + 'mm', background: m.tone(l.tone) }
+          : { left: r.x + 'mm', top: r.y - wv / 2 + 'mm', width: r.w + 'mm', height: wv + 'mm', background: m.tone(l.tone) }} />;
+      })}
+      {L.pattern?.map((p, i) => {
+        const r = m.box(p.box, p.bleed);
+        const pc = patternCss(i === 0 && M?.pattern ? M.pattern : p.kind, m.tone(p.tone), p.cell);
+        const ratio = (i === 0 && M?.pattern ? M.pattern : p.kind) === 'waves' ? 0.5 : 1;
+        return <div key={'pt' + i} className="cm-b cm-l-pattern" data-pattern={p.kind} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', backgroundColor: p.bg ? m.tone(p.bg) : undefined, backgroundImage: pc.image, backgroundSize: `${pc.size}mm ${pc.size * ratio}mm`, opacity: p.opacity }} />;
+      })}
+      {L.shapes?.map((sh, i) => {
+        const r = m.box(sh.box, sh.bleed);
+        const col = m.tone(sh.tone);
+        const base: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', opacity: sh.opacity, mixBlendMode: sh.multiply ? 'multiply' : undefined };
+        if (sh.kind === 'diag') return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, background: col, clipPath: 'polygon(0 100%, 100% 0, 100% 38%, 0 100%)' }} />;
+        const fill = sh.stroke ? { border: `${sh.stroke}mm solid ${col}`, boxSizing: 'border-box' as const } : { background: col };
+        return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, ...fill, borderRadius: sh.kind === 'circle' ? '50%' : undefined }} />;
+      })}
+      {L.frame && (() => {
+        const f = L.frame;
+        const r = m.box({ x: f.inset, y: f.inset, w: BASE.W - 2 * f.inset, h: BASE.H - 2 * f.inset });
+        return <div className="cm-b cm-l-frame" style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', border: `${f.w * m.X}mm solid ${m.tone(f.tone)}`, boxSizing: 'border-box' }} />;
+      })()}
+      {L.structure?.(c, m)}
+    </>
+  );
+}
+
+/** 巨大字樣（書系編號、首字、作者書法底紋）：依框大小定字級，可在逐元素編輯調整或隱藏。 */
+function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
+  const el = useElem(i ? 'big' + (i + 1) : 'big');
+  const { attrs, style: es } = elemProps(el, { color: toneOf(c, b.tone) });
+  const X = kx(c);
+  const Y = ky(c);
+  const t = c.t;
+  const ser = seriesOf(c);
+  const text = b.source === 'seriesNo' ? ser.no
+    : b.source === 'initial' ? (t.titleEn.trim()[0] ?? '').toUpperCase()
+      : b.source === 'titleChar' ? ([...(t.title1 || t.title)].find((ch) => /[\u3400-\u9fff]/.test(ch)) ?? '')
+        : (t.authors[0] ?? '');
+  if (!text) return null;
+  const n = [...text].length;
+  const w = b.box.w * X;
+  const h = b.box.h * Y;
+  // 字級（毫米）：直排依高度分配，橫排依寬度分配，不超過框高
+  const mm = b.v ? Math.min(w, h / n) : Math.min(h * 0.95, (w / n) * (b.font === 'sans' ? 1.55 : 1.25));
+  const k = (el?.e?.size ?? 100) / 100;
+  return (
+    <div {...attrs} className={'cm-b cm-l-big' + (b.v ? ' cm-v' : '')} style={{
+      left: b.box.x * X + 'mm', top: b.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm',
+      display: 'flex', alignItems: b.v ? 'flex-start' : 'flex-end', justifyContent: b.align === 'center' ? 'center' : b.align === 'right' ? 'flex-end' : 'flex-start',
+      fontFamily: FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
+      color: toneOf(c, b.tone), opacity: b.opacity, whiteSpace: 'nowrap', overflow: 'hidden', ...es,
+    }}>
+      {text}
+    </div>
+  );
+}
+
+/** 書系標記：書系色塊，色塊上印書系名與編號（書稿沒有書系時只留色塊）。 */
+function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
+  const mk = L.mark!;
+  const el = useElem('seriesMark');
+  const { attrs, style: es } = elemProps(el);
+  const ser = seriesOf(c);
+  const X = kx(c);
+  const Y = ky(c);
+  const fg = isDark(ser.color) ? '#ffffff' : '#1a1a1a';
+  const label = mk.label && (ser.name || ser.no) ? `${ser.name}${ser.name && ser.no ? (mk.v ? '・' : '　') : ''}${ser.no}` : '';
+  const size = Math.min(mk.v ? mk.box.w * X * 0.62 : mk.box.h * Y * 0.42, 4) ;
+  return (
+    <div {...attrs} className={'cm-b cm-l-mark' + (mk.v ? ' cm-v' : '')} style={{
+      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X + 'mm', height: mk.box.h * Y + 'mm', background: ser.color,
+      color: fg, fontFamily: FONT.sans, fontWeight: 500, fontSize: size + 'mm', letterSpacing: '0.12em', lineHeight: 1.2,
+      display: 'flex', alignItems: 'center', justifyContent: 'center', overflow: 'hidden', whiteSpace: 'nowrap', ...es,
+    }}>
+      {label}
+    </div>
+  );
+}
+
+function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<typeof img>; focus?: string; i: number }) {
+  const m = mapper(c);
+  const r = m.box(a.box, a.bleed);
+  const id = i === 0 ? 'main' : 'art' + (i + 1);
+  return (
+    <>
+      {a.frame && <div className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
+      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} style={{ ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}) }} />
+    </>
+  );
+}
+
+function artLayer(c: Ctx, L: LayoutSpec, M: MasterSpec) {
+  const m = mapper(c);
+  return (
+    <>
+      {L.art?.map((a, i) => {
+        const ref = M.art?.[a.n ?? 0];
+        return ref ? <ArtZone key={i} c={c} a={a} i={i} src={img(ref.met)} focus={ref.focus} /> : null;
+      })}
+      {L.decor?.(c, m)}
+    </>
+  );
+}
+
+const opt = <T,>(o: T | ((c: Ctx) => T) | undefined, c: Ctx): T | undefined => (typeof o === 'function' ? (o as (c: Ctx) => T)(c) : o);
+
+/** 版式＋母版設定 → 母版定義（MasterDef）。 */
+export function fromSpec(M: MasterSpec): MasterDef {
+  const L0 = M.layout;
+  const L: LayoutSpec = { ...L0, text: { ...L0.text, ...M.text }, press: { ...L0.press, ...M.press } };
+  return {
+    id: M.id, no: M.no, zh: M.zh, en: M.en, series: M.series, pal: M.pal, refs: M.refs ?? [],
+    art: M.art?.length ? M.art.map((a) => `met-${a.met}`) : undefined,
+    type: { top: L.text.box.y, ...L.type, ...M.type },
+    unified: true,
+    layout: L.id,
+    htmlBase: (c0) => structure(withSeries(c0), L, M),
+    htmlDeco: (c0) => artLayer(withSeries(c0), L, M),
+    spineBand: (c0) => toneOf(withSeries(c0), L.spineBand ?? 'accent'),
+    spineBg: (c0) => toneOf(withSeries(c0), L.spineBg ?? 'paper'),
+    front: (c0) => {
+      const c = withSeries(c0);
+      return (
+        <>
+          {L.big?.map((b, i) => <Big key={i} c={c} b={b} i={i} />)}
+          {L.mark && <SeriesMark c={c} L={L} />}
+          <TextStack c={c} L={L} />
+          {L.text.byline && <TextStack c={c} L={L} by />}
+          <PressBlock c={c} L={L} />
+        </>
+      );
+    },
+    back: (c0) => {
+      const c = withSeries(c0);
+      const X = kx(c);
+      const Y = ky(c);
+      const o = opt(L.back, c) ?? {};
+      return <StdBack c={c} o={{ x: 20 * X, w: c.g.W - 40 * X, y: c.ty.backTop * Y, bottom: c.g.H - 14 * Y, size: ptRaw(c, c.ty.abstractSize), lh: c.ty.abstractLeading, code: 'br', ...o }} />;
+    },
+    spine: (c0) => <StdSpine c={withSeries(c0)} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'kai' ? 'kai' : 'serif', ...opt(L.spine, withSeries(c0)) }} />,
+    flapF: (c0) => <StdFlapF c={withSeries(c0)} o={{ size: ptRaw(c0, c0.ty.flapSize), lh: c0.ty.flapLeading, ...L.flapF }} />,
+    flapB: (c0) => <StdFlapB c={withSeries(c0)} o={{ size: ptRaw(c0, c0.ty.flapSize), lh: c0.ty.flapLeading, ...L.flapB }} />,
+  };
+}
+

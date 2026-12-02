@@ -11,12 +11,13 @@ import {
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 describe('Cover-04 封面母版註冊表', () => {
-  it('50 款編號母版＋19 款退役模板，ID 唯一', () => {
+  it('文衡＋A–E 19 款現行，02–50 與 19 款舊模板退役，ID 唯一', () => {
     const numbered = COVER_MASTERS.filter((m) => m.no !== null);
-    expect(numbered.map((m) => m.no)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
-    expect(COVER_MASTERS.filter((m) => m.status === 'retired').map((m) => m.id)).toEqual([...RETIRED_TEMPLATE_IDS]);
+    expect(numbered.filter((m) => m.status === 'active').map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
+    expect(numbered.filter((m) => m.status === 'retired').map((m) => m.no)).toEqual(Array.from({ length: 49 }, (_, i) => i + 2));
+    expect(COVER_MASTERS.filter((m) => m.status === 'retired' && m.renderer === 'jacket').map((m) => m.id)).toEqual([...RETIRED_TEMPLATE_IDS]);
     expect(new Set(COVER_MASTERS.map((m) => m.id)).size).toBe(COVER_MASTERS.length);
-    for (const m of numbered) expect(m.id).toMatch(/^pcm-[a-z]+$/);
+    for (const m of numbered) expect(m.id).toMatch(/^pcm-[a-z-]+$/);
   });
 
   it('每款都有語意化版本、合法書系、可對應的渲染方式', () => {
@@ -28,7 +29,7 @@ describe('Cover-04 封面母版註冊表', () => {
     }
   });
 
-  it('02–50 與 /cover-masters/ 樣張庫逐項一致', () => {
+  it('02–50（已退役）與 /cover-masters/ 樣張庫逐項一致', () => {
     for (const s of MASTERS.slice(1)) {
       const m = coverMaster(s.id)!;
       expect(m, s.id).toBeDefined();
@@ -36,13 +37,13 @@ describe('Cover-04 封面母版註冊表', () => {
       expect(m.swatch).toEqual(s.pal);
       expect(m.refs).toEqual(s.refs);
       expect(m.assets.filter((a) => a.startsWith('met-'))).toEqual((s.art ?? []).filter((a) => a.startsWith('met-')));
-      expect(m.status).toBe('active');
+      expect(m.status).toBe('retired');
       expect(m.renderer).toBe('engine');
     }
   });
 
-  it('選擇器列出 01–50，文衡由引擎渲染並存 classic', () => {
-    expect(selectableMasters().map((m) => m.no)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  it('選擇器列出文衡與 A–E，文衡由引擎渲染並存 classic', () => {
+    expect(selectableMasters().map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
     expect(selectableMasters()[0]).toBe(WENHENG);
     expect(WENHENG).toMatchObject({ id: 'pcm-wenheng', no: 1, renderer: 'engine', templateId: 'classic', status: 'active' });
     const pal = TEMPLATES.find((t) => t.id === 'classic')!.palette;
@@ -89,7 +90,15 @@ describe('Cover-04 舊 ID 映射', () => {
     expect(resolveStoredTemplate('classic')).toEqual({ template: 'classic', known: true });
     for (const id of RETIRED_TEMPLATE_IDS) expect(resolveStoredTemplate(id)).toEqual({ template: id, known: true });
     expect(resolveStoredTemplate('pcm-wenheng')).toEqual({ template: 'classic', known: true });
-    expect(resolveStoredTemplate('pcm-moyun')).toEqual({ template: 'pcm-moyun', known: true });
+    expect(resolveStoredTemplate('pcm-e-qihao')).toEqual({ template: 'pcm-e-qihao', known: true });
+    // 退役的 02–50 依書系換成 A–E 對應款（有館藏圖的對到用圖的款）
+    expect(resolveStoredTemplate('pcm-moyun')).toEqual({ template: 'pcm-d-chuangjing', known: true });
+    expect(resolveStoredTemplate('pcm-yazheng')).toEqual({ template: 'pcm-a-sujian', known: true });
+    for (let n = 2; n <= 50; n++) {
+      const old = COVER_MASTERS.find((m) => m.no === n)!;
+      const up = resolveStoredTemplate(old.id);
+      expect(coverMaster(up.template)?.status, old.id).toBe('active');
+    }
     expect(resolveStoredTemplate('whatever')).toEqual({ template: 'classic', known: false });
     expect(resolveStoredTemplate(undefined)).toEqual({ template: 'classic', known: false });
   });
@@ -101,6 +110,16 @@ describe('Cover-04 舊 ID 映射', () => {
       expect(back.style.template, id).toBe(id);
       expect(back.style.palette).toEqual(p.style.palette);
     }
+  });
+
+  it('退役母版的舊書稿換成新款，配色一併換成新款預設色', () => {
+    const p = createProject('sample', 'classic');
+    const raw = JSON.parse(serializeProject(p));
+    raw.project.style.template = 'pcm-shanhe';
+    raw.project.style.palette.accent = '#123456';
+    const back = parseProject(JSON.stringify(raw));
+    expect(back.style.template).toBe('pcm-c-huayi');
+    expect(back.style.palette.accent).toBe(coverMaster('pcm-c-huayi')!.swatch.accent);
   });
 
   it('以 pcm-wenheng 存的書稿以文衡開啟', () => {

@@ -105,9 +105,11 @@ export interface Ctx {
   credits?: string[];
   /** 驗收用：顯示母版預設隱藏的元素 */
   showAll?: boolean;
+  /** 樣式表（母版預設＋書稿覆寫） */
+  ty: import('../engine/coverType').CoverType;
 }
 
-export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts';
+export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'unified' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
 
 export interface MasterDef {
   id: string;
@@ -143,6 +145,12 @@ export interface MasterDef {
   spineBg?(c: Ctx): string;
   spineBand?(c: Ctx): string;
   spineCap?(c: Ctx): number;
+  /** 樣式表預設值（字體、字級、間距）；書稿的「字體與間距」覆寫在其上 */
+  type?: Partial<import('../engine/coverType').CoverType>;
+  /** 以統一骨架（unified.tsx）排版：吃樣式表，顯示「字體與間距」面板 */
+  unified?: boolean;
+  /** 版式 id（src/cover/layout/styles）；由版式引擎產生的母版才有 */
+  layout?: string;
   front(c: Ctx): ReactNode;
   back?(c: Ctx): ReactNode;
   spine?(c: Ctx): ReactNode;

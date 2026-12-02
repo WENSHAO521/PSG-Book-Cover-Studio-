@@ -5,6 +5,7 @@ import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { CoverBody } from '../template/CoverBody';
 import { coverTemplateDef, PICKABLE_BY_SERIES, pickableOf } from '../template/coverTemplates';
+import { masterCode } from '../template/masters/registry';
 import { VOLUME_MARKS, volumeNumber } from '../template/templates';
 import type { Palette } from '../core/types';
 
@@ -83,7 +84,7 @@ export function TemplateGallery({ book, value, onPick, height = 132 }: { book: B
       {PICKABLE_BY_SERIES.map(({ series, items }) => (
         <section key={series.id} className="gallery-group" aria-label={series.zh}>
           <h4 className="gallery-series">{series.zh}<span className="gallery-series-en">{series.en}</span></h4>
-          <div className="gallery">{items.map(({ master, templateId }) => item(templateId, master.name.zh, `${master.no} ${master.name.zh} ${master.name.en}`, master.no))}</div>
+          <div className="gallery">{items.map(({ master, templateId }) => item(templateId, master.name.zh, `${masterCode(master.no)} ${master.name.zh} ${master.name.en}`, master.no))}</div>
         </section>
       ))}
     </div>

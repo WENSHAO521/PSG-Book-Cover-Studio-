@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { Palette } from '../core/types';
 import { cleanEdit, type ElemEdits } from '../cover/engine/edits';
-import { coverMaster } from '../template/masters';
+import { coverMaster, upgradeMasterId } from '../template/masters';
 
 /**
  * 自訂母版（Cover-08）：把一款新母版連同配色、逐元素調整與圖像層開關存成自己的版本，之後的書一鍵套用。
@@ -25,7 +25,8 @@ const PAL: (keyof Palette)[] = ['paper', 'ink', 'text', 'accent', 'band', 'price
 export function cleanCustom(raw: unknown): CustomMaster | null {
   if (!raw || typeof raw !== 'object') return null;
   const r = raw as Record<string, unknown>;
-  const base = typeof r.base === 'string' ? r.base : '';
+  const raw0 = typeof r.base === 'string' ? r.base : '';
+  const base = upgradeMasterId(raw0) ?? raw0;
   const m = coverMaster(base);
   if (!m || m.renderer !== 'engine' || m.templateId || m.status !== 'active') return null;
   const pal = (r.palette ?? {}) as Record<string, unknown>;

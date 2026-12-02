@@ -5,10 +5,23 @@ import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
 import { defaultArt, defaultColophon, defaultQr, defaultSpineArt, parseArt, parseColophon, parseQr, parseSpineArt } from './extras';
 import { resolveStoredTemplate } from '../template/masters/compat';
+import { upgradeMasterId } from '../template/masters/registry';
 import { parseCoverEdits } from '../cover/engine/edits';
+import { parseCoverType } from '../cover/engine/coverType';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+import type { Book, BookSeries, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+
+/** 書系：名稱必填；色碼只收 #rrggbb；編號最多 8 字。 */
+export function parseBookSeries(raw: unknown): BookSeries | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const r = raw as Record<string, unknown>;
+  const name = typeof r.name === 'string' ? r.name.trim().slice(0, 40) : '';
+  const color = typeof r.color === 'string' && /^#[0-9a-f]{6}$/i.test(r.color) ? r.color : undefined;
+  const no = typeof r.no === 'string' && r.no.trim() ? r.no.trim().slice(0, 8) : undefined;
+  if (!name && !color && !no) return undefined;
+  return { name, ...(color ? { color } : {}), ...(no ? { no } : {}) };
+}
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -337,6 +350,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   const color = (v: unknown, fb: string) => (typeof v === 'string' && HEX.test(v) ? v : fb);
   const { template } = resolveStoredTemplate(st.template);
   const fb = coverTemplateDef(template).palette;
+  // 退役母版換成新款時，配色一併換成新款預設色（舊配色是為舊版面調的）
+  const pv = typeof st.template === 'string' && upgradeMasterId(st.template) ? {} : pal;
   const volumeMark = VOLUME_MARKS.some((v) => v.id === st.volumeMark) ? (st.volumeMark as VolumeMarkId) : DEFAULT_VOLUME_MARK;
   const wmRaw = isObj(st.wm) ? st.wm : {};
   const wmDefault = watermarkFor(template);
@@ -348,6 +363,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     size: num(wmRaw.size, 100, WM_SIZE.min, WM_SIZE.max),
   };
   const coverEdits = parseCoverEdits(st.coverEdits);
+  const coverType = parseCoverType(st.coverType);
   const style: Style = {
     template,
     watermark: watermark === 'none' ? 'longcang' : watermark,
@@ -360,16 +376,18 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     art: parseArt(st.art),
     spineArt: parseSpineArt(st.spineArt),
     palette: {
-      paper: color(pal.paper, fb.paper),
-      ink: color(pal.ink, fb.ink),
-      text: color(pal.text, fb.text),
-      accent: color(pal.accent, fb.accent),
-      band: color(pal.band, fb.band),
-      price: color(pal.price, fb.price),
+      paper: color(pv.paper, fb.paper),
+      ink: color(pv.ink, fb.ink),
+      text: color(pv.text, fb.text),
+      accent: color(pv.accent, fb.accent),
+      band: color(pv.band, fb.band),
+      price: color(pv.price, fb.price),
     },
     ...(isObj(st.finishes) ? { finishes: parseFinishes(st.finishes) } : {}),
     ...(coverEdits ? { coverEdits } : {}),
     ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
+    ...(coverType ? { coverType } : {}),
+    ...(parseBookSeries(st.bookSeries) ? { bookSeries: parseBookSeries(st.bookSeries) } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);
