@@ -2,7 +2,7 @@
 
 各款 `design/interior/<id>/template.css` 只能以下列 class 為目標。這些標記由引擎產生（`engine.ts`、`render.ts`、`compose.ts`、`masters/index.ts`），設計樣張、正文排版預覽與列印輸出共用同一份。新增元件時先改引擎、再補這份清單與 `tests/design-contract.test.ts` 的前綴表。
 
-所有選擇器以 `.psg-v3.tpl-<id>` 開頭，例如 `.psg-v3.tpl-psg-wenheng .ip-h2`。
+所有選擇器以 `.psg-v3.tpl-<id>` 開頭，例如 `.psg-v3.tpl-psg-sujian .ip-h2`。
 
 ## 書（`.ip-book` 上）
 

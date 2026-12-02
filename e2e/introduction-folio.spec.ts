@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('legacy introduction starts main folios in both writing directions and contents agree', async ({ page }) => {
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-lixing');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-lixing',{timeout:60000});
+  await page.goto('/masters/?master=psg-sujian');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
   const results=await page.evaluate(async ({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter,isVertical}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,parseInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -11,7 +11,7 @@ test('legacy introduction starts main folios in both writing directions and cont
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
     const rows=[];
     for(const direction of ['horizontal','vertical'] as const){
-      const layout={...layoutFor('psg-lixing','tc'),direction,folioStyle:'arabic' as const,chapterRecto:true,columns:1 as const};
+      const layout={...layoutFor('psg-sujian','tc'),direction,folioStyle:'arabic' as const,chapterRecto:true,columns:1 as const};
       const interior=parseInterior({layout,chapters:[
         {id:'preface',kind:'front',md:'# 前言\n\n書前文字。',volume:0},
         {id:'intro',kind:'front',md:'# 導言\n\n研究的問題與背景。',volume:0},
@@ -47,8 +47,8 @@ test('legacy introduction starts main folios in both writing directions and cont
 
 test('A01 4.2 uses one semantic heading hierarchy for front, main and back matter', async ({page},info)=>{
   test.setTimeout(180000);
-  await page.goto('/masters/?master=psg-wenheng');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  await page.goto('/masters/?master=psg-sujian');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
   const modes=[{direction:'horizontal',columns:1},{direction:'horizontal',columns:2},{direction:'vertical',columns:1}] as const;
   for(const mode of modes){
     const rows=await page.evaluate(async({mode,engineURL,coreURL,composeURL,projectURL})=>{
@@ -62,7 +62,7 @@ test('A01 4.2 uses one semantic heading hierarchy for front, main and back matte
         ['appendix','附錄 A','back'],['bibliography','參考文獻','back'],['notes','注釋','back'],['glossary','術語表','back'],
         ['index','索引','back'],['afterword','後記','back'],['acknowledgements','致謝','back'],
       ] as const;
-      const layout={...layoutFor('psg-wenheng','tc'),...mode,chapterRecto:false,folioStyle:'arabic'};
+      const layout={...layoutFor('psg-sujian','tc'),...mode,chapterRecto:false,folioStyle:'arabic'};
       const interior=parseInterior({layout,chapters:cases.map(([id,title,kind])=>({id,kind,md:'# '+title+'\n\n本頁原稿文字。',volume:0,kindManual:true}))},'tc',1)!;
       const chapters=interior.chapters.map(c=>prepareChapter(c,0,interior.layout,[]));
       await loadFonts(interior.layout,chapters.map(c=>c.text).join(''));

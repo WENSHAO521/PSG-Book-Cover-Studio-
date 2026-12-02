@@ -6,10 +6,10 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   await page.goto('/masters/?matrix=all&focus=opening');
   const output=page.locator('#proof-output');
   await expect(output).toHaveAttribute('data-matrix','all',{timeout:300000});
-  await expect(output).toHaveAttribute('data-matrix-count','48');
+  await expect(output).toHaveAttribute('data-matrix-count','6');
   await expect(output).toHaveAttribute('data-matrix-errors','0');
   const lanes=output.locator('.proof-lane');
-  await expect(lanes).toHaveCount(48);
+  await expect(lanes).toHaveCount(6);
   await expect(page.locator('#uniform')).toBeDisabled();
   await expect(page.locator('#audit')).toBeChecked();
   const rows=await lanes.evaluateAll(nodes=>nodes.map(lane=>{
@@ -17,7 +17,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
     const tags=new Set(cards.flatMap(c=>(c.dataset.proofTags??'').split(' ')));
     return {id:lane.getAttribute('data-proof-master')??'',trim:lane.getAttribute('data-trim'),fixture:lane.getAttribute('data-fixture'),total:Number(lane.getAttribute('data-total-pages')),warnings:Number(lane.getAttribute('data-warnings')),representatives:cards.length,tags:[...tags],indices:cards.map(c=>Number(c.dataset.proofIndex)),mapped:cards.every(c=>c.dataset.proofIndex===c.querySelector<HTMLElement>('.ip-page')?.dataset.index)};
   }));
-  expect(new Set(rows.map(r=>r.id)).size).toBe(48);
+  expect(new Set(rows.map(r=>r.id)).size).toBe(6);
   for(const row of rows){
     expect(row.trim,row.id).toBe('170x240');
     expect(row.fixture,row.id).toBe('shared');
@@ -46,7 +46,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
     expect(row.rows,row.id??'').toBeGreaterThan(0);
     expect(row.borderless,row.id??'').toBe(true);
   }
-  for(let i=0;i<48;i++){
+  for(let i=0;i<6;i++){
     await lanes.nth(i).screenshot({path:info.outputPath('editorial-proof-toc-'+String(i+1).padStart(2,'0')+'.png')});
   }
   await page.locator('#proof-focus').selectOption('opening');
@@ -54,7 +54,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   await expect(output).toHaveClass(/proof-mono/);
   await output.screenshot({path:info.outputPath('editorial-proof-matrix-grayscale.png')});
   await lanes.first().locator('button[data-open-master]').click();
-  await expect(output).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  await expect(output).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
   await expect(lanes).toHaveCount(1);
   await expect(page.locator('#proof-matrix')).toHaveValue('');
   await expect(page.locator('#uniform')).toBeEnabled();

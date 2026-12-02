@@ -30,14 +30,14 @@ for (const theme of ['light','dark'] as const) {
     await command.getByRole('button',{name:'關閉快速命令'}).click();
     await expect(command).toBeHidden();
     await page.goto(`/#/p/${id}/layout/design`);
-    await page.getByRole('button',{name:/瀏覽全部 48 款母版/}).click();
+    await page.getByRole('button',{name:/瀏覽全部 6 款母版/}).click();
     const master = page.getByRole('dialog',{name:'PSG 編輯母版'});
     await expect(master.locator('.dialog-head')).toBeVisible();
     const chip = master.locator('.chip[aria-pressed="true"]').first();
     await expect(chip).toHaveCSS('background-color',expected.background);
     await expect(chip).toHaveCSS('color',expected.color);
     await expect(chip).toHaveCSS('border-top-color',expected.border);
-    await expect(master.locator('.tpl-grid .ip-tpl')).toHaveCount(48);
+    await expect(master.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-templates.png`)});
     const cards = master.locator('.tpl-cell');
     const favorite = cards.first().locator('.tpl-fav');
@@ -45,8 +45,8 @@ for (const theme of ['light','dark'] as const) {
     await expect(favorite).toHaveAttribute('aria-pressed', 'true');
     await master.getByRole('button', {name: /^收藏\s*1$/}).click();
     await expect(cards).toHaveCount(1);
-    await master.getByRole('button', {name: /^全部\s*48$/}).click();
-    await expect(cards).toHaveCount(48);
+    await master.getByRole('button', {name: /^全部\s*6$/}).click();
+    await expect(cards).toHaveCount(6);
     const compare = cards.locator('input[type="checkbox"]');
     for (let i = 0; i < 3; i++) await compare.nth(i).check();
     await expect(compare.nth(3)).toBeDisabled();
@@ -60,7 +60,7 @@ for (const theme of ['light','dark'] as const) {
     await expect(master.getByText('沒有符合條件的模板。')).toBeVisible();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-empty.png`)});
     await master.getByRole('button', {name:'清除篩選'}).click();
-    await expect(cards).toHaveCount(48);
+    await expect(cards).toHaveCount(6);
     await page.keyboard.press('Escape');
     await expect(master).toBeHidden();
     await page.getByRole('button',{name:'版本快照',exact:true}).click();

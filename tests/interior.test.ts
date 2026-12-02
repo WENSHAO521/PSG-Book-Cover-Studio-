@@ -173,8 +173,8 @@ describe('interior data', () => {
     const back = parseProject(serializeProject(p));
     expect(back.interior).toEqual(it);
     const bad = parseInterior({ layout: { fontSize: 99, template: 'nope', columns: 3 }, chapters: [{ md: 'x', volume: 7 }], images: [{ src: 'javascript:alert(1)' }] }, 'sc', 2)!;
-    expect(bad.layout.template).toBe('psg-wenheng');
-    expect(bad.layout.fontSize).toBe(10.5);
+    expect(bad.layout.template).toBe('psg-sujian');
+    expect(bad.layout.fontSize).toBe(10);
     expect(bad.chapters[0]!.volume).toBe(1);
     expect(bad.images).toHaveLength(0);
     expect(parseProject(serializeProject(createProject('blank'))).interior).toBeUndefined();

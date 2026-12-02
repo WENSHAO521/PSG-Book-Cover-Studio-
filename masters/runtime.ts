@@ -3,9 +3,7 @@ import '../src/interior/interior.css';
 import '../src/interior/masters/masters.css';
 import '../src/interior/design/styles';
 import './runtime.css';
-import { CATALOG, SERIES, SPECS, openingOf } from '../src/interior/masters';
-import { ARTWORK_DIRECTIONS, ARTWORK_PILOTS } from '../src/interior/masters/editorialArtwork';
-import { approvedArtworkFor } from '../src/interior/masters/approvedArtwork';
+import { CATALOG, PILOT, SERIES, SPECS, openingOf } from '../src/interior/masters';
 import { createProject } from '../src/core/project';
 import { createChapter, defaultInterior, layoutFor } from '../src/core/interior';
 import { Measurer, bookClass, bookLang, bookVars, loadFonts, marginGrid, caseGrid, asymmetricGrid, modularGrid, baselineEnabled, paginateChapterAsync, prepareChapter } from '../src/interior/engine';
@@ -68,7 +66,7 @@ app.innerHTML = `<div class="proof-layout">
       <label><input type="checkbox" id="actual"> 原尺寸（100%）</label>
       <label><input type="checkbox" id="audit"> 全頁型驗收稿</label>
       <label for="proof-compare">對照母版</label><select id="proof-compare" aria-label="對照母版"><option value="">不對照</option>${SERIES.map(series=>`<optgroup label="${esc(series.name)}">${CATALOG.filter(c=>c.series===series.id).map(c=>`<option value="${c.id}">${String(c.no).padStart(2,"0")} ${esc(c.name)} · ${esc(c.en)}</option>`).join("")}</optgroup>`).join("")}</select>
-      <label for="proof-matrix">全量矩陣</label><select id="proof-matrix"><option value="">單款／雙款</option><option value="all">全部 48 款</option>${SERIES.map(series=>`<option value="${series.id}">${esc(series.name)}（${CATALOG.filter(c=>c.series===series.id).length} 款）</option>`).join("")}</select>
+      <label for="proof-matrix">全量矩陣</label><select id="proof-matrix"><option value="">單款／雙款</option><option value="all">全部款式</option>${SERIES.map(series=>`<option value="${series.id}">${esc(series.name)}（${CATALOG.filter(c=>c.series===series.id).length} 款）</option>`).join("")}</select>
     </div>
     <div id="proof-summary"></div>
     <div id="proof-status" role="status" aria-live="polite"></div>
@@ -257,23 +255,22 @@ async function renderProof() {
   const layout = layoutFor(master.id, 'tc');
   if (checked('nodeco')) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
   const artSlot = openingOf(master.id)?.art;
-  const approved = artSlot ? approvedArtworkFor(artSlot) : undefined;
-  const medium = artSlot ? (approved ? '已核准館藏圖像' : ARTWORK_PILOTS[artSlot] ? '新版美術試作（待人工審閱）' : '現有插畫（待重審）') : '純排印構成';
+  const medium = artSlot ? '公版館藏圖版（可換）' : '純排印構成';
   const asym = asymmetricGrid(layout, size);
   const modular = modularGrid(layout, size);
   const gridLabel = modular?.ok ? '十二軌道（8＋4）' : modular ? '等寬雙欄（開本不足）' : asym?.ok ? '7:5 不等寬雙欄' : asym ? '等寬雙欄（開本不足）' : layout.columns + ' 個正文流欄';
   const description=document.createElement('section');
   description.className='proof-master-description';
-  description.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(ARTWORK_DIRECTIONS[master.id] ?? '未定') + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
+  description.innerHTML = '<h2>' + esc(master.name) + ' · ' + esc(master.en) + '</h2><p>' + size.width + ' × ' + size.height + ' mm · ' + esc(gridLabel) + (baselineEnabled(layout) ? ' · 行盒網格試作' : '') + ' · ' + esc(medium) + '</p><p class="proof-intent">美術規劃：' + esc(master.concept) + (spec.cols === 'side' ? (marginGrid(layout, size)?.ok ? '；切口旁註已接入（長注使用獨立續注頁）' : '；目前開本採頁下注') : spec.cols === 'aside' ? (caseGrid(layout, size)?.ok ? '；案例側欄已接入（長區塊保留正文）' : '；目前開本採正文案例') : '') + '</p>';
   if(!matrixActive)summary.append(description);
   const parallelSample = '\n\n::: parallel\nComparative research requires the evidence and interpretation to be clearly distinguished.\n::: translation\n比較研究應明確區分證據與解釋。\n:::\n\n::: parallel\nA parallel edition preserves the order of the original and translated texts.\n::: translation\n對照版本保留原文與譯文的閱讀順序。\n:::';
   const facingSample = '\n\n::: facing\nA facing-page edition presents the original text and its translation on separate leaves.\n::: translation\n對頁版本在左右兩張頁面分別呈現原文與譯文。\n:::';
-  const useSpread = !comparing && ['psg-maritime','psg-creative-arts'].includes(master.id);
+  const useSpread = !comparing && PILOT.spread.includes(master.id);
   const proofSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="2400" height="800" fill="#e9e1d0"/><path d="M0 600Q600 100 1200 400T2400 200V800H0Z" fill="#426d82"/><path d="M0 400Q600 700 1200 400T2400 600" fill="none" stroke="#a77c48" stroke-width="18"/></svg>';
   const images = (useSpread || checked('audit') || query.has('components')) ? [{id:'proof-spread',name:'proof-spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(proofSvg),width:2400,height:800}] : [];
   const spreadSample = '\n\n![跨頁裁切幾何示意（非館藏藝術原圖）](proof-spread.svg){spread=true}';
   const auditSample = checked('audit') ? '\n\n## 圖版與索引校樣\n\n[[制度]]與[[出版]]為索引測試詞。\n\n![統一圖版（合成圖形，非實證資料）](proof-spread.svg){width=75%}\n\n圖版後正文完整性檢核。' : '';
-  const chapter = createChapter(sample + auditSample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (!comparing && master.id === 'psg-comparative' ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
+  const chapter = createChapter(sample + auditSample + (query.has('components') ? '\n\n'+componentSample+'\n\n'+structuredSample+'\n\n'+recordsSample+'\n\n'+diagramSample+'\n\n'+plateSample : '') + (!comparing && PILOT.facing.includes(master.id) ? parallelSample + facingSample : '') + (useSpread ? spreadSample : ''), 0, 'body');
   const defaults=defaultInterior('tc');
   const interior = { ...defaults, layout, chapters: [chapter], images, front: {...defaults.front,...(query.has('titles')||checked('audit')?{halfTitle:true,seriesTitle:'學術出版校樣叢書'}:{})} };
   const prepared = prepareChapter(chapter, 1, layout, images);

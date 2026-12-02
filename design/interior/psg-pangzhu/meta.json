@@ -1,0 +1,21 @@
+{
+  "id": "psg-pangzhu",
+  "status": "v3",
+  "character": "參考板 E・網格＋寬側注：版心靠訂口，切口留 44 mm 側欄，注釋自動排成旁註。平面設計語言：黑體粗標題、巨大章號疊一枚橙色圓、節題上方粗黑線；目錄頁碼在左欄；書眉與頁碼在頁頂。適合社會科學、設計、科技與教材。",
+  "layout": {
+    "headFont": "sans",
+    "folio": "top-outer",
+    "chapterNumbering": "arabic",
+    "headingNumbers": false
+  },
+  "epub": {
+    "accent": "#c2461f",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": { "bg": "#151515", "color": "#ffffff", "rule": null },
+    "plan": { "side": "left", "w": 1, "color": "#151515" }
+  }
+}
