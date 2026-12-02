@@ -597,7 +597,7 @@ export function codeBox(scale = 0.8) {
 }
 
 /** EAN-13 書號條碼（ISO/IEC 15420，預設 80% 尺寸），白底。 */
-function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean }) {
+function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide, bare }: { x: number; y: number; isbn: string; isbnLabel: string; tag?: string; scale: number; field: string; hide?: boolean; bare?: boolean }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el);
   const mods = ean13Modules(isbn);
@@ -617,7 +617,7 @@ function OneCode({ x, y, isbn, isbnLabel, tag, scale, field, hide }: { x: number
     i = j;
   }
   return (
-    <div {...attrs} className="cm-b cm-barcode" style={{ ...boxStyle(x, y, w), ...es, color: '#000' }}>
+    <div {...attrs} className="cm-b cm-barcode" style={{ ...boxStyle(x, y, w), ...(bare ? { background: 'transparent' } : {}), ...es, color: '#000' }}>
       <div className="cm-isbn" style={{ fontSize: 7.2 * scale + 'pt' }}>{tag ? `${tag} ` : ''}ISBN {isbnLabel}</div>
       <svg width={w + 'mm'} height={bar + 1.65 * scale + 'mm'} viewBox={`0 0 ${w} ${bar + 1.65 * scale}`} fill="#000">
         {rects}
@@ -635,7 +635,7 @@ export const backPrices = (t: CoverText) => t.prices ?? (t.price ? [t.price] : [
  * 封底條碼（back.isbn、全套為 back.isbnSet）與定價（back.price，獨立元素，印在最外側條碼下方）。
  * 書稿有全套設定時依 t.codes／t.prices 印本冊、全套或兩者；兩個條碼時第二個排在旁邊（grow 為 left 時往左長）。
  */
-export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', color, hide }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right'; color?: string; hide?: boolean }) {
+export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', color, hide, bare }: { x: number; y: number; t: CoverText; scale?: number; price?: boolean; grow?: 'left' | 'right'; color?: string; hide?: boolean; bare?: boolean }) {
   const codes = backCodes(t);
   const prices = price ? backPrices(t) : [];
   const { w, h } = codeBox(scale);
@@ -646,7 +646,7 @@ export function Barcode({ x, y, t, scale = 0.8, price = true, grow = 'left', col
       {codes.map((c, i) => {
         const k = codes.length - 1 - i;
         const cx = grow === 'left' ? x - k * step : x + i * step;
-        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} />;
+        return <OneCode key={i} x={cx} y={y} {...c} scale={scale} field={i === 0 ? 'isbn' : 'isbnSet'} hide={hide} bare={bare} />;
       })}
       {prices.length > 0 && (
         <Txt field="price" hide={hide} x={lastX} y={y + h + 1} w={w} size={8 * scale / 0.8 * 0.95} font="sans" align="center" color={color} lh={1.35}>
@@ -730,8 +730,14 @@ export interface BackOpts {
   logo?: boolean | 'hide';
   /** 封底底部資訊區下緣（預設 H − 14） */
   bottom?: number;
-  /** 內容提要欄的底板（例如半透明紙色，壓在圖像上時用） */
+  /** 舊參數（已不使用）：內容提要不再加底板，改用乾淨文字區 clear */
   box?: CSSProperties;
+  /** 乾淨文字區：內容提要與資訊區各蓋一條同底色滿版橫帶，圖像不進文字區（文字壓到母版圖像的母版才開） */
+  clear?: boolean;
+  /** clear 橫帶的顏色（預設自動取與文字對比的紙色） */
+  band?: string;
+  /** clear 橫帶上下緣柔化（漸隱進圖），適合整幅畫作的封底 */
+  soft?: boolean;
   /** 資訊區（出版發行、品牌標誌）的文字色 */
   info?: string;
   /** 資訊區的底板 */
@@ -773,7 +779,26 @@ function MetaLines({ c }: { c: Ctx }) {
 export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const { W, H } = c.g;
   const t = c.t;
-  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', size = 8.4, align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, box, info = color, infoBox } = o;
+  const { x = 20, y = 28, w = W - 40, color = c.p.ink, head = true, font = 'serif', align = 'justify', code = 'br', quote = false, logo = false, bottom: bottom0 = H - 14, info = color } = o;
+  // 內容提要字級向文衡靠攏（不小於 9 pt，放不下時段落流自動縮字）
+  const size = Math.max(o.size ?? 9, 9);
+  // 乾淨文字區（不加框）：內容提要與底部資訊區各自蓋上一整條同底色的橫帶（滿版寬、含出血），
+  // 母版圖像與紋樣只留在橫帶以外，所以字底下沒有圖，也沒有框線。o.clear 為 false 時不加。
+  // 橫帶色：與文字對比的紙色；文字與紙色同深淺時（淺字在深色塊上）用母版裡與文字對比的顏色。
+  const bandOf = (fg: string) => (isDark(fg) !== isDark(c.p.paper) ? c.p.paper : ([c.p.mute, c.p.accent, c.p.ink].find((v) => isDark(v) !== isDark(fg)) ?? c.p.paper));
+  const textBand = o.band ?? bandOf(color);
+  const footBand = o.band ?? bandOf(info);
+  // 柔化：橫帶上下緣用模糊陰影漸隱（約 10 mm），不出現硬邊
+  const fade = o.soft ? 10 : 0;
+  // 內容提要的橫帶跟著實際文字高度：用陰影把文字底色向左右延伸到版面邊緣（不影響量測），再裁到封底範圍內
+  const L = x - (c.g.F > 0 ? 0 : -c.g.b);
+  const R = W - x - w;
+  const box: CSSProperties | undefined = !o.clear ? undefined : {
+    background: textBand,
+    boxShadow: `${-L}mm 0 ${fade}mm 6mm ${textBand}, ${R}mm 0 ${fade}mm 6mm ${textBand}, 0 0 ${fade}mm 6mm ${textBand}`,
+    clipPath: `inset(${-6 - fade}mm ${-R}mm ${-6 - fade}mm ${-L}mm)`,
+  };
+  const infoBox: CSSProperties | undefined = undefined;
   // 無勒口時圖片來源印在封底底部，資訊區讓出位置
   const bottom = c.g.F <= 0 && c.credits?.length ? Math.min(bottom0, creditsTop(c, W - 28 - (c.g.hinge ?? 0)) - 2) : bottom0;
   const scale = 0.8;
@@ -814,9 +839,17 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   const light = o.dark ?? isDark(c.p.paper);
   const codeX = gx + (qrOnBack ? qrS + 3 : 0);
   const ttop = y;
+  const textH = Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop);
+  // 封底左緣是裁切線（無勒口）時橫帶延伸到出血
+  const bx0 = c.g.F > 0 ? 0 : -c.g.b;
   return (
     <>
-      <Flow x={x} y={ttop} w={w} h={Math.max(8, Math.min(o.textBottom ?? Infinity, textBottom) - ttop)} size={size} min={o.min ?? 6} lh={1.75} font={font} color={color} align={align} inner={box}>
+      {o.clear && (
+        <>
+          <B x={bx0} y={Math.min(iTop, footTop) - 6 - fade} w={W - bx0} h={H + c.g.b - Math.min(iTop, footTop) + 6 + fade} style={{ background: fade ? `linear-gradient(to bottom, transparent, ${footBand} ${fade}mm)` : footBand }} />
+        </>
+      )}
+      <Flow x={x} y={ttop} w={w} h={textH} size={size} min={o.min ?? 5.5} lh={1.75} font={font} color={color} align={align} inner={box}>
         {t.quote && <Para field="quote" hide={!quote || o.textHide} className="cm-quote" style={{ fontSize: '1.45em' }}>{t.quote}</Para>}
         {t.heads.abstract && <Para field="absHead" hide={!head || o.textHide} className="cm-head">{t.heads.abstract}</Para>}
         {t.abstract.length > 0 && (
@@ -835,7 +868,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
         </Flow>
       )}
       {qrOnBack && <Qr url={t.qr!.url} x={gx} y={bottom - qrS - (codes.length ? priceH(prices.length, scale) : 0)} s={qrS} />}
-      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} />}
+      {(codes.length > 0 || prices.length > 0) && <Barcode x={where === 'bl' ? codeX : codeX + codesW - cb.w} y={footTop} t={t} grow={where === 'bl' ? 'right' : 'left'} color={info} hide={code === false} bare={!(o.clear ? isDark(footBand) : light)} />}
     </>
   );
 }
@@ -848,7 +881,7 @@ export interface SpineOpts {
   top?: number;
   bottom?: number;
   max?: number;
-  /** 書脊作者；false 為母版預設隱藏 */
+  /** 舊參數（已不使用）：書脊作者一律排在書名下方，放不下才省略 */
   authors?: boolean;
   /** 書脊出版社標誌；false 為預設隱藏 */
   logo?: boolean;
@@ -868,49 +901,84 @@ export interface SpineOpts {
 }
 
 /**
- * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素）。
- * 由下往上排：標誌、社名（直排）、冊次，作者排在書名與冊次之間，互不重疊。
+ * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素），版式與文衡相同：
+ * - 書名約 14 pt、字距 0.18 em，單列直排，不再撐滿書脊寬度；
+ * - 作者全部列出（每列三位），排在書名正下方，與書名同屬 top–bottom 文字區，不會壓到母版圖像；
+ * - 出版社區由下往上：中英文社名並排直排、上方是標誌；冊次在出版社區之上。
+ * 書脊窄於 20 mm 時字級與間距按比例縮小（與文衡相同的 S / 22，最小 0.55）。
+ * 文字區頂端靠近天頭（≤ 24 mm）時從頂端排起，否則在區內垂直置中。
  */
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
   const t = c.t;
-  const { color = c.p.ink, font = 'serif', weight = 600, top = 16, max = Math.min(22, (S - 3) / (PT_MM * 1.36)), authors = true, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 12 } = o;
-  const ls = Math.min(8, Math.max(4, S - 4));
-  const logoY = foot - ls;
-  const pubW = Math.min(4.6, Math.max(2.4, (S - 4) * 0.45));
+  const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 22 } = o;
+  const k = S < 20 ? Math.max(0.55, S / 22) : 1;
+  // 出版社區：社名（中英並排）在下，標誌在上
+  const ls = Math.min(6.6 * k, S - 3);
+  const zhPt = 8 * k;
+  const enPt = 4.8 * k;
   const zhN = Math.max(2, [...t.publisher].length);
-  const pubH = Math.min(H * 0.16, Math.max(12, zhN * 3.2));
+  const pubH = Math.min(H * 0.16, Math.max(10, zhN * zhPt * PT_MM * 1.2));
   const enCol = S >= 13;
-  const pubTop = logoY - 2.5 - pubH;
+  const pubW = zhPt * PT_MM * 1.15;
+  const enW = Math.max(2, enPt * PT_MM * 1.3);
+  const pubTop = foot - pubH;
   const enH = enCol ? pubH : Math.min(H * 0.18, 30);
-  const enTop = enCol ? pubTop : pubTop - 2 - enH;
-  const stackTop = (enCol ? pubTop : enTop);
+  const enTop = enCol ? pubTop : pubTop - 1.6 - enH;
+  const namesTop = enCol ? pubTop : enTop;
+  const logoY = namesTop - 1.6 - ls;
+  const stackTop = logo ? logoY : namesTop;
   const showVol = hasVolMark(c) && o.vol !== false;
   const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
-  const bottom = Math.min(o.bottom ?? H * 0.6, (showVol && volY > top + 20 ? volY : stackTop) - 8);
-  const authorsBottom = (showVol && volY > bottom ? volY : stackTop) - 4;
-  // 書脊作者：放不下全部就只印第一位加「等」，仍放不下則不印（6 pt、字距 0.1 em 估算）
-  const authH = authorsBottom - bottom - 6;
-  const em = (s: string) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1.1 : 0.72), 0) * 6 * PT_MM;
-  const cap = authH * (S >= 24 ? 2 : 1) * 0.85;
-  const first = t.authors[0] ? t.authors[0] + (t.authors.length > 1 ? ' 等' : '') : '';
-  const roleTail = t.role ? ' ' + t.role : '';
-  const names = [t.authors.length > 3 ? first : t.authors.join(' '), first].find((n) => n && em(n + roleTail) <= cap) ?? '';
+  const bottom = Math.min(o.bottom ?? Infinity, (showVol && volY > top + 20 ? volY : stackTop) - 8);
+  // 書名：約 14 pt，字距 0.18 em；長度依字數估算，放不下時在文字區內縮字
+  const em = (s: string, pt: number, tr: number) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 + tr : 0.62 + tr * 0.5), 0) * pt * PT_MM;
+  const title = t.spineTitle || t.title;
+  const tPt0 = Math.min(o.max ?? 14, 14) * k;
+  const region = bottom - top;
+  const titleL0 = Math.min(region, em(title, tPt0, 0.18) + 1);
+  // 作者：全部列出，每列三位；放不下先縮小書名（不小於 10 pt）、縮短間距，
+  // 仍放不下改「第一位作者 等」，再放不下才不印
+  const aPt = 8.6 * k;
+  const gap0 = 10 * k;
+  const colW = aPt * PT_MM * 1.85;
+  const cols = (names: string[][]) => names.length * colW <= S - 3;
+  const chunk = (a: string[]) => a.reduce<string[][]>((r, n, i) => (i % 3 ? r[r.length - 1]!.push(n) : r.push([n]), r), []);
+  const full = chunk(t.authors);
+  const first = t.authors[0] ? [[t.authors[0] + (t.authors.length > 1 ? '　等' : '')]] : [];
+  // 署名（編著、主編）接在最後一列作者之後，是獨立元素 spine.role
+  const roleTail = t.role ? '　' + t.role : '';
+  const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r, i) => em(r.join('　') + (i === rows.length - 1 ? roleTail : ''), aPt, 0.18)));
+  const tryFit = (r: string[][]) => {
+    if (!r.length || !cols(r)) return null;
+    const need = colLen(r) + 1;
+    if (titleL0 + gap0 + need <= region) return { r, tPt: tPt0, titleL: titleL0, gap: gap0 };
+    const gap = 6 * k;
+    const titleL = region - gap - need;
+    const tPt = tPt0 * Math.min(1, titleL / titleL0);
+    return tPt >= 10 * k ? { r, tPt, titleL, gap } : null;
+  };
+  const pick = tryFit(full) ?? tryFit(first) ?? { r: [] as string[][], tPt: tPt0, titleL: titleL0, gap: gap0 };
+  const { r: rows, tPt, titleL, gap } = pick;
+  const authH = rows.length ? colLen(rows) + 1 : 0;
+  // 文字區頂端靠近天頭時從頂端排起（同文衡），否則整組在區內垂直置中
+  const stackH = titleL + (rows.length ? gap + authH : 0);
+  const y0 = top <= 24 ? top : top + Math.max(0, (region - stackH) / 2);
   const cx = S / 2;
   return (
     <>
-      <Fit x={2} y={top} w={S - 4} h={bottom - top} max={max} min={Math.min(S < 16 ? 7 : 9, max)} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} weight={weight} color={color} lh={1.1} tracking={0.08} field="spineTitle">
-        {t.spineTitle || t.title}
+      <Fit x={1.5} y={y0} w={S - 3} h={titleL} max={tPt} min={Math.min(S < 16 ? 6 : 8, tPt)} lines={1} v place="center" font={font} weight={weight} color={color} lh={1} tracking={0.18} field="spineTitle">
+        {title}
       </Fit>
-      {names && authH > 8 && (
-        <Fit x={2} y={bottom + 6} w={S - 4} h={authH} max={9.5} min={6} lines={S >= 24 ? 2 : 1} oneFirst v place="center" font={font} color={color} lh={1.1} tracking={0.1} field="authors" hide={!authors}>
-          {names}
-          {t.role && <> <Span field="role">{t.role}</Span></>}
+      {rows.length > 0 && (
+        <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={0.18} field="authors">
+          {rows.map((r) => r.join('　')).join('\n')}
+          {t.role && <>{'　'}<Span field="role">{t.role}</Span></>}
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
-      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - pubW - 0.4 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={Math.min(7.5, pubW / PT_MM / 1.05)} min={4.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05} tracking={0.08}>{t.publisher}</Fit>}
-      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx + 0.4 : cx - pubW / 2} y={enTop} w={Math.min(3.4, pubW)} h={enH} max={Math.min(5.5, pubW / PT_MM / 1.1)} min={3.5} lines={1} v place="center" font={font} color={logoColor} lh={1.05}>{t.publisherEn}</Fit>}
+      {t.publisher && <Fit field="publisher" hide={!press} x={enCol ? cx - 0.2 : cx - pubW / 2} y={pubTop} w={pubW} h={pubH} max={zhPt} min={4.5} lines={1} v place="center" font="serif" weight={700} color={logoColor} lh={1} tracking={0.04}>{t.publisher}</Fit>}
+      {t.publisherEn && <Fit field="publisherEn" hide={!enCol || !press} x={enCol ? cx - 0.6 - enW : cx - enW / 2} y={enTop} w={enW} h={enH} max={enPt} min={3.5} lines={1} v place="center" font="serif" weight={600} color={logoColor} lh={1}>{t.publisherEn}</Fit>}
       <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
     </>
   );

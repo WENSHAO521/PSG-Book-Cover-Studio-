@@ -8,7 +8,10 @@ import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/proj
 import qrcode from 'qrcode-generator';
 import type { Book } from '../core/types';
 import { logoVars, spinePanorama, spineSlice, textureCss } from './art';
-import logoSvg from './psg-logo.svg?raw';
+import logoRaw from './psg-logo.svg?raw';
+
+// 出版社標誌只留圖形，拿掉標誌下方的「PSG」與英文小字（與 49 款新母版一致）
+const logoSvg = logoRaw.replace(/<g fill="(?:#000000|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/i, '</svg>');
 import { PRESS_ON_BAND, SPINE_SOLID, templateDef, volumeMarkDef, volumeNumber } from './templates';
 
 /**

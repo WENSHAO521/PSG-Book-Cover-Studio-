@@ -60,8 +60,8 @@ export const xuansi: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.34, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ color: c.p.accent, authors: false, weight: 500, logoColor: c.p.ink, red: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.5, y: c.g.H * 0.34, color: c.p.ink, size: 7.4, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: c.p.accent, weight: 500, logoColor: c.p.ink, red: false }} />,
 };
 
 /* ---------- 24 問道：一條路 ---------- */
@@ -90,7 +90,7 @@ export const wendao: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 26, size: 8, code: 'bc' }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 22, w: c.g.W - 44, y: 26, size: 8, code: 'bc' }} />,
   spine: (c) => <StdSpine c={c} />,
 };
 
@@ -118,7 +118,7 @@ export const chenghuai: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: 34, size: 8, head: false }} />,
-  spine: (c) => <StdSpine c={c} o={{ authors: false, logo: false, weight: 500, max: 13 }} />,
+  spine: (c) => <StdSpine c={c} o={{ weight: 500 }} />,
 };
 
 /* ---------- 26 靜觀：水平線與兩個色域 ---------- */
@@ -152,7 +152,7 @@ export const jingguan: MasterDef = {
   },
   // 內容提要排在水平線以上的色域，出版資訊與條碼在線下
   back: (c) => <StdBack c={c} o={{ x: 22, w: c.g.W - 44, y: 22, size: 7.4, head: false, textBottom: c.g.H * 0.58 - 6 }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 18, bottom: c.g.H * 0.58 - 6, authors: false }} />,
+  spine: (c) => <StdSpine c={c} />,
 };
 
 /* ---------- 27 明心：層疊透光同心圓 ---------- */
@@ -161,6 +161,7 @@ export const mingxin: MasterDef = {
   id: 'pcm-mingxin', no: 27, zh: '明心', en: 'Illumination', series: 'philosophy',
   pal: { paper: '#f4efe4', ink: '#2b2a28', accent: '#e2a33c', mute: '#d0663a' },
   refs: ['W06', 'D13', 'W14'],
+  spineCap: () => 12,
   deco: (c) => {
     const { W, H, S, x } = c.g;
     const cx = x.front + W / 2;
@@ -172,7 +173,7 @@ export const mingxin: MasterDef = {
           {[62, 50, 38, 26, 14].map((r, i) => <circle key={r} cx={cx + (i - 2) * 2.2} cy={cy - (i - 2) * 1.4} r={r} fill={cols[i]} opacity={0.42 - i * 0.03} />)}
         </g>
         <circle cx={x.back + W / 2} cy={H * 0.24} r={16} fill="none" stroke={c.p.accent} strokeWidth={1.4} opacity={0.8} />
-        <circle cx={x.spine + S / 2} cy={H * 0.32} r={2.4} fill={c.p.mute} />
+        <circle cx={x.spine + S / 2} cy={8.5} r={2.4} fill={c.p.mute} />
       </>
     );
   },
@@ -235,6 +236,7 @@ export const zongyuan: MasterDef = {
   id: 'pcm-zongyuan', no: 28, zh: '宗源', en: 'Origins', series: 'philosophy',
   pal: { paper: '#f0ebe0', ink: '#2a2420', accent: '#2f4f6f', mute: '#b08f4f' },
   refs: ['D17', 'E10', 'W10'],
+  spineCap: (c) => 20 + c.g.S * 0.32 + 2,
   deco: (c) => {
     const { W, H, S, x } = c.g;
     return (
@@ -258,11 +260,10 @@ export const zongyuan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 24, w: c.g.W * 0.56, y: 26, size: 7.8, code: 'bl', foot: { x: 20, w: c.g.W - 40 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 24, w: c.g.W * 0.56, y: 26, size: 7.8, code: 'bl', foot: { x: 20, w: c.g.W - 40 } }} />,
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '3mm', top: '30mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.5 + 'mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ top: 32, bottom: c.g.H * 0.5 + 28, authors: false, logo: false, volY: c.g.H * 0.75 }} />
+      <StdSpine c={c} o={{ top: 20 + c.g.S * 0.32 + 6 }} />
     </>
   ),
 };
@@ -295,5 +296,5 @@ export const konggu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: 30, font: 'kai', size: 8, head: false, foot: { x: 20, w: c.g.W - 40 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'kai', authors: false, weight: 500, max: 14, red: false, logoColor: c.p.mute }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'kai', weight: 500, red: false, logoColor: c.p.mute }} />,
 };

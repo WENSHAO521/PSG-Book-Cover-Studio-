@@ -5,6 +5,34 @@ import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 30 寰域：三段橫向分割 ---------- */
 
+/** 封底深色段：以紅帶為地平線的透視網格（橫線越近地平線越密，縱線收向中央消失點），止於資訊區上方 */
+function horizonGrid(c: Ctx) {
+  const { W, H, x } = c.g;
+  const top = H * 0.55;
+  const bot = H - 46;
+  const cx = x.back + W / 2;
+  const id = c.uid + 'hz';
+  const out = [];
+  for (let i = 1; i <= 9; i++) {
+    const y = top + (bot - top) * Math.pow(i / 9, 1.8);
+    out.push(<line key={'h' + i} x1={x.back} x2={x.back + W} y1={y} y2={y} />);
+  }
+  for (let i = -8; i <= 8; i++) {
+    out.push(<line key={'v' + i} x1={cx + i * 1.6} y1={top} x2={cx + i * W * 0.16} y2={bot} />);
+  }
+  return (
+    <>
+      <linearGradient id={id} x1={0} x2={0} y1={0} y2={1}>
+        <stop offset={0} stopColor="#e3e7ea" stopOpacity={0.55} />
+        <stop offset={1} stopColor="#e3e7ea" stopOpacity={0.08} />
+      </linearGradient>
+      <clipPath id={id + 'c'}><rect x={x.back} y={top} width={W} height={bot - top} /></clipPath>
+      <g stroke={`url(#${id})`} strokeWidth={0.22} clipPath={`url(#${id}c)`}>{out}</g>
+      <circle cx={cx} cy={top} r={1.4} fill={c.p.accent} />
+    </>
+  );
+}
+
 export const huanyu: MasterDef = {
   id: 'pcm-huanyu', no: 30, zh: '寰域', en: 'Horizon', series: 'global',
   pal: { paper: '#fbfaf7', ink: '#141414', accent: '#d1432b', mute: '#20303f' },
@@ -16,6 +44,7 @@ export const huanyu: MasterDef = {
       <>
         <rect x={a.x} y={H * 0.45} width={a.w} height={H * 0.1} fill={c.p.accent} />
         <rect x={a.x} y={H * 0.55} width={a.w} height={H * 0.45 + c.g.b} fill={c.p.mute} />
+        {horizonGrid(c)}
       </>
     );
   },
@@ -31,10 +60,10 @@ export const huanyu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, y: 16, w: c.g.W - 36, font: 'sans', size: 7.8, head: false, quote: true, textBottom: c.g.H * 0.45 - 4, info: '#f2f2ee', dark: true }} />,
+  back: (c) => <StdBack c={c} o={{ x: 18, y: 18, w: c.g.W - 36, font: 'sans', size: 9, quote: true, textBottom: c.g.H * 0.45 - 6, info: '#f2f2ee', dark: true }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: 12, bottom: c.g.H * 0.45 - 4, authors: false, logoColor: '#f2f2ee', volY: c.g.H * 0.6, volColor: '#f2f2ee' }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 
 /* ---------- 31 經界：經緯網＋右緣標題區 ---------- */
@@ -78,13 +107,12 @@ export const jingjie: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 14, w: c.g.W - 28, y: 20, font: 'sans', size: 7.6, box: { background: 'rgba(239,238,232,.94)', padding: '5mm 6mm' }, infoBox: { background: 'rgba(239,238,232,.94)' } }} />
+      <StdBack c={c} o={{ clear: true, x: 14, w: c.g.W - 28, y: 20, font: 'sans', size: 7.6, box: { background: 'rgba(239,238,232,.94)', padding: '5mm 6mm' }, infoBox: { background: 'rgba(239,238,232,.94)' } }} />
     </>
   ),
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '3mm', top: '14mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.6 + 'mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ top: 16, bottom: c.g.H * 0.6 + 12, authors: false }} />
+      <StdSpine c={c} />
     </>
   ),
 };
@@ -128,12 +156,11 @@ export const huiliu: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 16, w: c.g.W - 32, y: 22, font: 'sans', size: 7.6, box: { background: c.p.paper, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
+      <StdBack c={c} o={{ clear: true, x: 16, w: c.g.W - 32, y: 22, font: 'sans', size: 7.6, box: { background: c.p.paper, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
     </>
   ),
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '3mm', top: '12mm', width: c.g.S - 6 + 'mm', height: c.g.H - 24 + 'mm', background: c.p.paper }} />
       <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />
     </>
   ),
@@ -218,8 +245,8 @@ export const huantu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 20 + (c.g.W - 40) / 2 + 10, font: 'sans', size: 7.6 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: c.g.S < 16 ? c.g.H * 0.3 : c.g.H - 120, bottom: c.g.H - 40, authors: false, volY: c.g.H - 36, logo: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 20 + (c.g.W - 40) / 2 + 10, font: 'sans', size: 7.6 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 
 /* ---------- 34 遠見：上 62% 攝影視窗 ---------- */
@@ -229,6 +256,8 @@ export const yuanjian: MasterDef = {
   id: 'pcm-yuanjian', no: 34, zh: '遠見', en: 'Insight', series: 'global',
   pal: { paper: '#fbfaf6', ink: '#151515', accent: '#2e5c8a', mute: '#8b8b8b' },
   refs: ['W07', 'W06', 'W11'], art: ['met-288555'],
+  spineBg: (c) => c.p.accent,
+  spineBand: (c) => c.p.ink,
   base: (c) => {
     const { W, H, x, b } = c.g;
     const fr = rect(c, 'front');
@@ -265,7 +294,7 @@ export const yuanjian: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 600, color: '#ffffff', top: 14, bottom: c.g.H * 0.62 - 6, logoColor: c.p.ink, volY: c.g.H * 0.7, volColor: c.p.ink, authors: false }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 600, color: '#ffffff', logoColor: '#ffffff', red: false, volColor: '#ffffff' }} />,
 };
 
 /* ---------- 35 同道：深藍書名框＋沃爾帕托《雅典學院》版畫 ---------- */
@@ -285,6 +314,7 @@ export const tongdao: MasterDef = {
   id: 'pcm-tongdao', no: 35, zh: '同道', en: 'Forum', series: 'global',
   pal: { paper: '#ece8e0', ink: '#1f2a44', accent: '#e3b23c', mute: '#c8c1b3' },
   refs: ['W04', 'D04', 'W15'], art: ['met-716834'],
+  spineBg: (c) => c.p.ink,
   htmlBase: (c) => {
     const { m, iw, py, ph } = athensBox(c);
     const { x, S, H, b } = c.g;
@@ -337,11 +367,11 @@ export const tongdao: MasterDef = {
     );
   },
   spine: (c) => {
-    const { S, H } = c.g;
+    const { S } = c.g;
     return (
       <>
         <B x={(S - 6) / 2} y={12} w={6} h={1.6} style={{ background: c.p.accent }} />
-        <StdSpine c={c} o={{ font: 'sans', weight: 700, color: '#f4f1ea', top: 20, bottom: H * 0.62, logoColor: '#f4f1ea', red: false, volY: H * 0.66, volColor: c.p.accent, authors: true }} />
+        <StdSpine c={c} o={{ font: 'sans', weight: 700, color: '#f4f1ea', logoColor: '#f4f1ea', red: false, volColor: c.p.accent }} />
       </>
     );
   },

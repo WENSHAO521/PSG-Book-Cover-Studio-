@@ -66,7 +66,7 @@ export const chunqiu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 40, w: c.g.W - 58, y: 26, font: 'kai', foot: { x: 36, w: c.g.W - 54 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'kai', top: 16, bottom: c.g.H * 0.42 + 8, max: 17 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'kai' }} />,
 };
 
 /* ---------- 17 史鑑：原創銅鏡 ---------- */
@@ -150,7 +150,7 @@ export const shijian: MasterDef = {
   spine: (c) => (
     <>
       <div className="cm-b" style={{ left: '3mm', top: c.g.H * 0.5 - 36 + 'mm', width: c.g.S - 6 + 'mm', height: '72mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ top: c.g.H * 0.5 - 34, bottom: c.g.H * 0.5 + 34, authors: false }} />
+      <StdSpine c={c} />
     </>
   ),
 };
@@ -168,13 +168,19 @@ export const shanhe: MasterDef = {
     return <rect x={cv.x} y={H * 0.32} width={cv.w} height={H * 0.65} fill="#ddd5c4" />;
   },
   deco: (c) => {
-    const { H } = c.g;
+    const { H, W, x } = c.g;
     const cv = rect(c, 'cover');
     const im = img(MI_FU);
     return (
       <>
         <Pic c={c} id="pano" src={im} x={cv.x} y={H * 0.32} w={cv.w} h={H * 0.65} />
         {c.vols > 1 && spinePanorama(c, im, H * 0.32, H * 0.65)}
+        {/* 封底：畫面上緣漸隱進紙色，接內容提要時沒有硬邊 */}
+        <linearGradient id={c.uid + 'pf'} x1={0} x2={0} y1={0} y2={1}>
+          <stop offset={0} stopColor={c.p.paper} />
+          <stop offset={1} stopColor={c.p.paper} stopOpacity={0} />
+        </linearGradient>
+        <rect x={Math.min(cv.x, x.back - c.g.b)} y={H * 0.32 - 0.5} width={x.back + W - Math.min(cv.x, x.back - c.g.b)} height={24} fill={`url(#${c.uid}pf)`} />
       </>
     );
   },
@@ -190,11 +196,10 @@ export const shanhe: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.4, head: false, box: { background: 'rgba(241,236,225,.9)', padding: '3mm' } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, soft: true, x: 20, w: c.g.W - 40, y: 14, size: 7.4, head: false }} />,
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '4mm', top: '10mm', width: c.g.S - 8 + 'mm', height: c.g.H * 0.52 + 'mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ top: 14, authors: false, foot: c.g.H * 0.52 + 8 }} />
+      <StdSpine c={c} />
     </>
   ),
   flapF: (c) => <StdFlapF c={c} o={{ top: 22 }} />,
@@ -302,6 +307,7 @@ export const jinshi: MasterDef = {
   id: 'pcm-jinshi', no: 20, zh: '金石', en: 'Epigraphy', series: 'history',
   pal: { paper: '#f4f2ee', ink: '#121212', accent: '#8f1d1d', mute: '#777' },
   refs: ['E02', 'D07', 'E13'], art: ['met-64022'],
+  spineBg: (c) => c.p.ink,
   base: (c) => {
     const { W, H, b, x } = c.g;
     const fr = rect(c, 'front');
@@ -345,7 +351,7 @@ export const jinshi: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 54, y: 26 }} />,
-  spine: (c) => <StdSpine c={c} o={{ color: '#f6f3ec', top: 14, bottom: c.g.H * 0.6 - 6, logoColor: c.p.ink, volColor: c.p.ink }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: '#f6f3ec', logoColor: '#f6f3ec', red: false, volColor: '#f6f3ec' }} />,
 };
 
 /* ---------- 21 長卷：貫穿勒口的圖卷帶 ---------- */
@@ -387,8 +393,8 @@ export const changjuan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.33 - 4, authors: false, volY: c.g.H * 0.75 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 14, size: 7.2, head: false, box: { background: 'rgba(239,233,221,.9)', padding: '3mm' } }} />,
+  spine: (c) => <StdSpine c={c} />,
   flapF: (c) => <StdFlapF c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ top: 16, box: { background: 'rgba(239,233,221,.9)', padding: '2mm' } }} />,
 };
@@ -437,5 +443,5 @@ export const yiyun: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 30, w: c.g.W - 60, y: 82, size: 7.6, align: 'center' }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: c.g.H * 0.22, weight: 500 }} />,
+  spine: (c) => <StdSpine c={c} o={{ weight: 500 }} />,
 };

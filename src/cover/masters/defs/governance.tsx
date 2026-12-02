@@ -52,7 +52,7 @@ export const jingshi: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, foot: { x: 13.5, w: c.g.W - 27 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 12 + 1.5, w: (c.g.W - 24) / 2 - 3, y: 12 + 1.5, font: 'sans', size: 7.8, foot: { x: 13.5, w: c.g.W - 27 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
@@ -97,7 +97,7 @@ export const zhidao: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.3 + 10, font: 'sans', size: 7.8, box: { background: 'rgba(241,239,233,.88)', padding: '3mm' } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8, bottom: c.g.H * 0.72, authors: false, logoColor: c.p.ink }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', logoColor: c.p.ink }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8 }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: c.g.H * 0.3 + 8 }} />,
 };
@@ -110,6 +110,7 @@ export const hengce: MasterDef = {
   id: 'pcm-hengce', no: 11, zh: '衡策', en: 'Policy Balance', series: 'governance',
   pal: { paper: '#efe8dc', ink: '#4a1f24', accent: '#c9a45c', mute: '#d9cdb8' },
   refs: ['D03', 'W06', 'D13'], art: ['met-423841'],
+  spineBg: (c) => c.p.ink,
   htmlBase: (c) => {
     const { W, H, b, x } = c.g;
     const pw = W * 0.62 - 20;
@@ -188,8 +189,8 @@ export const dingxin: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, bottom: c.g.H * 0.55 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.5, y: c.g.H * 0.48, font: 'sans', size: 7.6, head: false, foot: { x: 18, w: c.g.W - 36 } }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800 }} />,
 };
 
 /* ---------- 13 宏規：規劃圖＋實色模組 ---------- */
@@ -239,6 +240,8 @@ export const honggui: MasterDef = {
   id: 'pcm-honggui', no: 13, zh: '宏規', en: 'Grand Design', series: 'governance',
   pal: { paper: '#e9ede6', ink: '#20302a', accent: '#2b4c3f', mute: '#8fa89a' },
   refs: ['D09', 'D13', 'E10'],
+  spineBg: (c) => c.p.accent,
+  spineBand: (c) => c.p.mute,
   base: (c) => <rect x={c.g.x.spine + 3} y={-c.g.b} width={c.g.S - 6} height={c.g.H + 2 * c.g.b} fill={c.p.accent} />,
   deco: (c) => <g>{planMap(c)}</g>,
   front: (c) => {
@@ -257,7 +260,7 @@ export const honggui: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 16, y: 22, w: c.g.W * 0.62, color: '#eef2ec', info: c.p.ink, font: 'sans', size: 7.8, box: { background: c.p.accent, padding: '6mm' }, foot: { x: 16, w: c.g.W - 32 } }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 16, y: 22, w: c.g.W * 0.62, color: '#eef2ec', info: c.p.ink, font: 'sans', size: 7.8, box: { background: c.p.accent, padding: '6mm' }, foot: { x: 16, w: c.g.W - 32 } }} />,
   spine: (c) => <StdSpine c={c} o={{ font: 'sans', color: '#f2f4ef', logoColor: '#f2f4ef', red: false }} />,
 };
 
@@ -287,17 +290,36 @@ export const shouzheng: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8 }} />,
-  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, top: c.g.H * 0.2 + 5, bottom: c.g.H * 0.64 - 4, logoColor: c.p.accent, red: false, volY: c.g.H * 0.64 + 6 }} />,
+  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: c.g.H * 0.42 + 5, color: c.p.ink, head: false, size: 7.8, clear: true }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, logoColor: c.p.accent, red: false }} />,
 };
 
 /* ---------- 15 鴻策：四段模組＋箭頭 ---------- */
 
 const BANDS15 = [0.2, 0.35, 0.15, 0.2, 0.1];
+/** 封底：整面紙色，左緣一條直立的色帶欄（同封面五段比例）；內容提要排在乾淨的紙面上 */
+function hongceBack(c: Ctx, fills: string[]) {
+  const { W, H, b, x, F } = c.g;
+  const x0 = x.back - (F > 0 ? 0 : b);
+  const col = 14;
+  let y = 0;
+  return (
+    <>
+      <rect x={x0} y={-b} width={x.back + W - x0} height={H + 2 * b} fill={c.p.paper} />
+      {BANDS15.map((k, i) => {
+        const top = i === 0 ? -b : y;
+        const h = k * H + (i === 0 || i === 4 ? b : 0);
+        y += k * H;
+        return <rect key={'c' + i} x={x0} y={top} width={x.back + col - x0} height={h} fill={fills[i]} />;
+      })}
+    </>
+  );
+}
 export const hongce: MasterDef = {
   id: 'pcm-hongce', no: 15, zh: '鴻策', en: 'Strategy', series: 'governance',
   pal: { paper: '#e6e1d6', ink: '#141414', accent: '#c4552e', mute: '#213b5c' },
   refs: ['W03', 'D04', 'W13'],
+  spineBg: (c) => c.p.mute,
   base: (c) => {
     const { H, b, total } = c.g;
     const fills = [c.p.paper, c.p.mute, c.p.accent, '#d6cfbf', c.p.ink];
@@ -310,6 +332,7 @@ export const hongce: MasterDef = {
           y += k * H;
           return <rect key={i} x={-b} y={top} width={total + 2 * b} height={h} fill={fills[i]} />;
         })}
+        {hongceBack(c, fills)}
       </>
     );
   },
@@ -317,7 +340,8 @@ export const hongce: MasterDef = {
     const { H, x, W } = c.g;
     const arrows = [];
     const marks = [0.2, 0.55, 0.7, 0.9];
-    for (const fx of [x.front, x.back]) {
+    // 封底另有設計（hongceBack），散落的箭頭只留在封面
+    for (const fx of [x.front]) {
       for (let i = 0; i < marks.length; i++) {
         const y = H * marks[i]!;
         const ax = fx + W * (0.2 + 0.18 * i);
@@ -343,8 +367,8 @@ export const hongce: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.2 + 6, color: '#eef0f3', size: 7.4, head: false, code: 'br', textBottom: c.g.H * 0.55 - 4, info: c.p.ink, infoBox: { background: c.p.paper }, dark: false }} />,
+  back: (c) => <StdBack c={c} o={{ x: 28, w: c.g.W - 46, y: 36, font: 'sans', size: 9, quote: true, color: c.p.ink, foot: { x: 28, w: c.g.W - 46 } }} />,
   flapF: (c) => <StdFlapF c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
   flapB: (c) => <StdFlapB c={c} o={{ font: 'sans', top: 16, box: { background: c.p.paper, padding: '2mm' } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', top: c.g.H * 0.2 + 4, bottom: c.g.H * 0.55 - 4, authors: false, logoColor: c.p.ink, volColor: c.p.ink, volY: c.g.H * 0.58, foot: c.g.H * 0.9 - 3 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 800, color: '#f3efe6', logoColor: '#f3efe6', red: false, volColor: '#f3efe6' }} />,
 };

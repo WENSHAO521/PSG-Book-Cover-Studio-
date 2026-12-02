@@ -42,7 +42,7 @@ export const xingtu: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 40, y: 30, color: c.p.ink, font: 'sans', size: 7.6 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 20, w: c.g.W - 40, y: 30, color: c.p.ink, font: 'sans', size: 7.6 }} />,
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, font: 'sans', weight: 300, logoColor: c.p.ink, red: false }} />,
 };
 
@@ -98,7 +98,7 @@ export const zhiyuan: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.36, font: 'sans', size: 7.8 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, bottom: c.g.H * 0.56, authors: false, volY: c.g.H * 0.78 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 
 /* ---------- 39 數域：資料點陣＋統計表格 ---------- */
@@ -142,13 +142,12 @@ export const shuyu: MasterDef = {
   },
   back: (c) => (
     <>
-      <StdBack c={c} o={{ x: 14, w: c.g.W - 28, y: 18, font: 'sans', size: 7.6, box: { background: c.p.paper, borderTop: `0.7mm solid ${c.p.ink}`, borderBottom: `0.7mm solid ${c.p.ink}`, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
+      <StdBack c={c} o={{ clear: true, x: 14, w: c.g.W - 28, y: 18, font: 'sans', size: 7.6, box: { background: c.p.paper, borderTop: `0.7mm solid ${c.p.ink}`, borderBottom: `0.7mm solid ${c.p.ink}`, padding: '4mm' }, infoBox: { background: c.p.paper } }} />
     </>
   ),
   spine: (c) => (
     <>
-      <div className="cm-b" style={{ left: '3mm', top: '12mm', width: c.g.S - 6 + 'mm', height: c.g.H * 0.55 + 'mm', background: c.p.paper }} />
-      <StdSpine c={c} o={{ font: 'sans', weight: 700, top: 14, bottom: c.g.H * 0.55 + 10, authors: false }} />
+      <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />
     </>
   ),
 };
@@ -243,7 +242,7 @@ export const guangpu: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: c.g.H * 0.36, font: 'sans', size: 7.8 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 400, top: c.g.H * 0.18 + 30, bottom: c.g.H * 0.68 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 400 }} />,
 };
 
 /* ---------- 41 雲矩：等角 4×4×4 線框 ---------- */
@@ -290,7 +289,7 @@ export const yunju: MasterDef = {
       <>
         {iso(c, x.front + W / 2, H * 0.4, 15.5, 4, [[3, 3, 0], [2, 3, 0], [3, 2, 0], [3, 3, 1], [1, 3, 0], [3, 3, 2]])}
         {iso(c, x.back + W / 2, 18, 7, 4, [[3, 3, 0]])}
-        {[0, 1, 2, 3, 4, 5].map((i) => <g key={i}>{iso(c, x.spine + S / 2, H * 0.62 + i * 9.5, 7, 1, i === 2 ? [[0, 0, 0]] : [])}</g>)}
+        {[0, 1, 2, 3].map((i) => <g key={i}>{iso(c, x.spine + S / 2, H * 0.62 + i * 9.5, 7, 1, i === 2 ? [[0, 0, 0]] : [])}</g>)}
       </>
     );
   },
@@ -307,7 +306,7 @@ export const yunju: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W - 36, y: 84, font: 'sans', size: 7.8 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 600, bottom: c.g.H * 0.56, authors: false, volY: c.g.H * 0.56 + 2 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 600 }} />,
 };
 
 /* ---------- 42 算衡：工程圖式尺規作圖＋標題欄 ---------- */
@@ -421,8 +420,8 @@ export const suanheng: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 16, w: c.g.W - 32, y: 18, font: 'sans', size: 7.6 }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, bottom: c.g.H * 0.56, authors: false, volY: c.g.H * 0.56 + 4 }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 16, w: c.g.W - 32, y: 18, font: 'sans', size: 7.6 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };
 
 /* ---------- 43 前沿：對角切割＋粒子軌跡 ---------- */
@@ -491,6 +490,6 @@ export const qianyan: MasterDef = {
       </>
     );
   },
-  back: (c) => <StdBack c={c} o={{ x: 18, w: c.g.W * 0.56, y: c.g.H * 0.5, font: 'sans', size: 7.4, head: false, code: 'br', foot: { x: 18, w: c.g.W - 36 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700, top: c.g.H * 0.12 + 8, bottom: c.g.H * 0.62, authors: false }} />,
+  back: (c) => <StdBack c={c} o={{ clear: true, x: 18, w: c.g.W * 0.56, y: c.g.H * 0.5, font: 'sans', size: 7.4, head: false, code: 'br', foot: { x: 18, w: c.g.W - 36 } }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 700 }} />,
 };

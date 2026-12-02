@@ -46,7 +46,7 @@ export const yazheng: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: c.g.W * 0.2, w: c.g.W * 0.6, y: 30, align: 'center', foot: { x: 20, w: c.g.W - 40 } }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 20, color: c.p.ink, logoColor: c.p.ink }} />,
+  spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, logoColor: c.p.ink }} />,
 };
 
 /* ---------- 03 弘文：大書名＋文獻圖框 ---------- */
@@ -63,7 +63,6 @@ export const hongwen: MasterDef = {
       <>
         <rect x={x.front + W - 14 - fw} y={H * 0.5} width={fw} height={H * 0.38} fill="#d9d3c6" />
         <rect x={x.back + W - 18} y={H * 0.5} width={18} height={H * 0.38} fill="#d9d3c6" />
-        <rect x={x.spine} y={H * 0.62} width={c.g.S} height={H * 0.26} fill="#d9d3c6" />
         <line x1={x.front + 14} x2={x.front + W - 14} y1={H * 0.44} y2={H * 0.44} stroke={c.p.accent} strokeWidth={0.7} />
       </>
     );
@@ -75,7 +74,7 @@ export const hongwen: MasterDef = {
     return (
       <>
         <Pic c={c} id="main" src={im} x={x.front + W - 14 - fw} y={H * 0.5} w={fw} h={H * 0.38} pos="xMaxYMid" />
-        <Pic c={c} id="back" src={im} x={x.back + W - 18} y={H * 0.5} w={18 + c.g.S} h={H * 0.38} pos="xMinYMid" />
+        <Pic c={c} id="back" src={im} x={x.back + W - 18} y={H * 0.5} w={18} h={H * 0.38} pos="xMaxYMid" />
         {c.g.Ff > 0 && <Pic c={c} id="flap" src={im} x={x.ff} y={-c.g.b} w={c.g.Ff + c.g.b} h={52 + c.g.b} pos="xMidYMid" />}
       </>
     );
@@ -94,7 +93,7 @@ export const hongwen: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 20, w: c.g.W - 50, y: 26 }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 14, bottom: c.g.H * 0.58, authors: false, volY: c.g.H * 0.4 }} />,
+  spine: (c) => <StdSpine c={c} />,
   flapF: (c) => <StdFlapF c={c} o={{ top: 60 }} />,
 };
 
@@ -150,7 +149,7 @@ export const boguan: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: c.g.H * 0.5 }} />,
-  spine: (c) => <StdSpine c={c} o={{ bottom: c.g.H * 0.55 }} />,
+  spine: (c) => <StdSpine c={c} />,
 };
 
 /* ---------- 05 崇理：1:2 分割＋漸密線場 ---------- */
@@ -173,7 +172,7 @@ export const chongli: MasterDef = {
     return (
       <>
         {lineField(c, x.back + W * 2 / 3, right.x + right.w)}
-        <rect x={x.spine + 4} y={14} width={S - 8} height={H * 0.62} fill={c.p.paper} />
+        <rect x={x.spine + 4} y={14} width={S - 8} height={H - 22} fill={c.p.paper} />
         <rect x={x.front + W / 3} y={-c.g.b} width={1.2} height={H + 2 * c.g.b} fill={c.p.accent} />
         {c.g.Ff > 0 && lineField(c, x.ff, x.ff + 10)}
         <rect x={x.front + W / 3 + 1.2} y={-c.g.b} width={W * 0.025} height={H + 2 * c.g.b} fill={c.p.paper} />
@@ -196,7 +195,7 @@ export const chongli: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 16, w: c.g.W * 2 / 3 - 26, font: 'sans', size: 8, code: 'bl' }} />,
-  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900, top: 18, bottom: c.g.H * 0.62 - 4, authors: false, volY: c.g.H * 0.7 }} />,
+  spine: (c) => <StdSpine c={c} o={{ font: 'sans', weight: 900 }} />,
 };
 
 /* ---------- 06 明範：深色滿版＋章徽 ---------- */
@@ -231,6 +230,7 @@ export const mingfan: MasterDef = {
   id: 'pcm-mingfan', no: 6, zh: '明範', en: 'Canon', series: 'scholarly',
   pal: { paper: '#1f3b33', ink: '#f1ead8', accent: '#c9a45c', mute: '#2c4b42' },
   refs: ['W01', 'D15', 'D06'],
+  spineCap: (c) => 24 + c.g.S * 0.28 + 2,
   base: (c) => {
     const { H, S, x } = c.g;
     return (
@@ -262,7 +262,7 @@ export const mingfan: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: 26, w: c.g.W - 52, y: 66, color: c.p.ink }} />,
-  spine: (c) => <StdSpine c={c} o={{ top: 36, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
+  spine: (c) => <StdSpine c={c} o={{ top: 24 + c.g.S * 0.28 + 6, color: c.p.ink, logoColor: c.p.accent, red: false, volColor: c.p.accent }} />,
 };
 
 /* ---------- 07 書院：文徵明《拙政園圖》冊頁＋朱紅書脊 ---------- */
@@ -274,6 +274,7 @@ export const shuyuan: MasterDef = {
   id: 'pcm-shuyuan', no: 7, zh: '書院', en: 'Academia', series: 'scholarly',
   pal: { paper: '#efe7d6', ink: '#2a2622', accent: RED, mute: '#8c7f68' },
   refs: ['D15', 'E12', 'E01'], art: ['met-39654'],
+  spineBg: () => RED,
   htmlBase: (c) => {
     const { W, H, S, b, x } = c.g;
     const pw = W - 28;
@@ -318,13 +319,15 @@ export const zhiben: MasterDef = {
   refs: ['E02', 'W04', 'D05', 'E13'],
   base: (c) => {
     const { W, H, x } = c.g;
-    const ch = [...c.t.title][0] ?? '';
+    // 大字自動取書名第一個字（略過引號、括號等標點）
+    const ch = [...c.t.title].find((v) => /[\p{L}\p{N}]/u.test(v)) ?? '';
     const size = H * 0.7;
     return (
       <>
         <clipPath id={c.uid + 'bk'}><rect x={x.back} y={-c.g.b} width={W} height={H + 2 * c.g.b} /></clipPath>
         <text x={x.front + W / 2} y={H * 0.52} fontSize={size} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.25}>{ch}</text>
-        <text x={x.back + W * 0.15} y={H * 0.62} fontSize={size * 1.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill="none" stroke={c.p.accent} strokeWidth={0.6} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
+        {/* 封底大字放在內容提要左側的空欄，左緣出血，不壓字 */}
+        <text x={x.back + W * 0.1} y={H * 0.4} fontSize={W * 0.6} style={{ fontFamily: FONT.serif }} fontWeight={900} textAnchor="middle" dominantBaseline="central" fill={c.p.accent} stroke={c.p.ink} strokeWidth={0.2} clipPath={`url(#${c.uid}bk)`}>{ch}</text>
       </>
     );
   },
@@ -341,5 +344,5 @@ export const zhiben: MasterDef = {
     );
   },
   back: (c) => <StdBack c={c} o={{ x: c.g.W * 0.42, w: c.g.W * 0.58 - 18, y: 26, size: 8, head: false }} />,
-  spine: (c) => <StdSpine c={c} o={{ authors: false, logo: false, top: 20, bottom: c.g.H - 30, weight: 500 }} />,
+  spine: (c) => <StdSpine c={c} o={{ weight: 500 }} />,
 };
