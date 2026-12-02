@@ -43,9 +43,16 @@ const PT_MM = 25.4 / 72;
 let fontsVersion = 0;
 const fontSubs = new Set<() => void>();
 if (typeof document !== 'undefined' && document.fonts) {
+  // 中文字型按字元切片載入，一次會連續觸發多個 loadingdone；同一畫格只通知一次
+  let queued = false;
   const bump = () => {
-    fontsVersion++;
-    fontSubs.forEach((f) => f());
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => {
+      queued = false;
+      fontsVersion++;
+      fontSubs.forEach((f) => f());
+    });
   };
   document.fonts.ready.then(bump);
   document.fonts.addEventListener?.('loadingdone', bump);
@@ -59,6 +66,29 @@ export function useFontsVersion() {
     return () => void fontSubs.delete(f);
   }, []);
   return v;
+}
+
+/**
+ * 自動縮字的量測結果：內容、框的尺寸、實際字族與字型版本都沒變時，上次縮好的字級仍然正確，不必重量。
+ * 量測會反覆強迫瀏覽器重排版面；母版瀏覽器同時有上百個縮字框，每次重繪都重量會整頁卡住。
+ */
+function fitSignature(box: HTMLElement, inner: HTMLElement, params: string): string {
+  const cs = getComputedStyle(inner);
+  const own = inner.style.cssText.replace(/font-size:[^;]*;?/, '');
+  // 字型載入後字形尺寸若改變，文字的實際尺寸也會變，所以不用字型版本當條件（只讀不寫，不會反覆重排）
+  return [params, box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
+}
+
+/**
+ * 縮圖只露出封面的一部分（例如只看正面），被裁在外面的文字框不必量測：縮字結果看不到，
+ * 而封底長文的每次試排都很耗時。
+ */
+function clippedOut(box: HTMLElement): boolean {
+  const thumb = box.closest('.thumb');
+  if (!thumb) return false;
+  const t = thumb.getBoundingClientRect();
+  const r = box.getBoundingClientRect();
+  return r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom;
 }
 
 /** 依書稿繁簡選字樣（母版的固定字樣與圖片署名）。 */
@@ -313,12 +343,20 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
   // 字型載入後重新渲染，觸發下方量測
   useFontsVersion();
   const [over, setOver] = useState(false);
-  // 每次渲染都重新量測（文字、字型或尺寸任一改變都會影響結果）；setOver 值不變時不會再觸發渲染
+  const measured = useRef('');
+  // 每次渲染都檢查（文字、字型或尺寸任一改變都會影響結果），但量測條件沒變就沿用上次的字級；setOver 值不變時不會再觸發渲染
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
+    const params = [max, min, lines, lh, v, w, h, oneFirst].join(',');
+    if (measured.current && measured.current === fitSignature(b, e, params)) return;
+    if (clippedOut(b)) return;
+    const done = (o: boolean) => {
+      measured.current = fitSignature(b, e, params);
+      setOver(o);
+    };
     let limit = lines;
     const extra = () => [...e.querySelectorAll<HTMLElement>('[data-fit-extra]')].reduce((n, x) => n + (v ? x.offsetWidth : x.offsetHeight), 0);
     const test = (s: number) => {
@@ -333,7 +371,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
     // 書脊等窄欄：先試單行（單列），放不下才允許換行
     if (oneFirst && lines > 1) {
       limit = 1;
-      if (test(max)) return setOver(false);
+      if (test(max)) return done(false);
       if (test(floor)) {
         let lo1 = floor;
         let hi1 = max;
@@ -343,21 +381,21 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh = 1.2, v =
           else hi1 = m;
         }
         test(lo1);
-        return setOver(false);
+        return done(false);
       }
       limit = lines;
     }
-    if (test(max)) return setOver(false);
+    if (test(max)) return done(false);
     let lo = floor;
     let hi = max;
-    if (!test(lo)) return setOver(true);
+    if (!test(lo)) return done(true);
     while (hi - lo > 0.25) {
       const m = (lo + hi) / 2;
       if (test(m)) lo = m;
       else hi = m;
     }
     test(lo);
-    setOver(false);
+    done(false);
   });
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
@@ -411,17 +449,25 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
   const inner = useRef<HTMLDivElement>(null);
   useFontsVersion();
   const [over, setOver] = useState(false);
+  const measured = useRef('');
   // eslint-disable-next-line react-hooks/exhaustive-deps
   useLayoutEffect(() => {
     const b = box.current;
     const e = inner.current;
     if (!b || !e) return;
+    const params = [max, floor].join(',');
+    if (measured.current && measured.current === fitSignature(b, e, params)) return;
+    if (clippedOut(b)) return;
+    const done = (o: boolean) => {
+      measured.current = fitSignature(b, e, params);
+      setOver(o);
+    };
     const test = (s: number) => {
       e.style.fontSize = s + 'pt';
       return e.scrollHeight <= b.clientHeight + 1 && e.scrollWidth <= b.clientWidth + 1;
     };
-    if (test(max)) return setOver(false);
-    if (!test(floor)) return setOver(true);
+    if (test(max)) return done(false);
+    if (!test(floor)) return done(true);
     let lo = floor;
     let hi = max;
     while (hi - lo > 0.2) {
@@ -430,7 +476,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
       else hi = m;
     }
     test(lo);
-    setOver(false);
+    done(false);
   });
   const jc = place === 'end' ? 'flex-end' : 'flex-start';
   return (

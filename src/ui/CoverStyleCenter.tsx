@@ -10,6 +10,7 @@ import { DialogHeader } from './DialogHeader';
 import { Icon } from './fields';
 import { COMMON_COVERS, useCoverPrefs } from './coverPrefs';
 import { Bookshelf, FrontThumb, SpineThumb } from './Thumbs';
+import { useLazyMount } from './useLazyMount';
 
 /**
  * 封面樣式中心（Cover-07）。
@@ -39,14 +40,7 @@ export function setBooks(books: Book[]): Book[] {
 /** 進入視窗附近才渲染（每格都是完整展開面）。 */
 function Lazy({ width, height, bg, children }: { width: number; height: number; bg: string; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(() => typeof IntersectionObserver === 'undefined');
-  useEffect(() => {
-    const el = ref.current;
-    if (seen || !el) return;
-    const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) setSeen(true); }, { rootMargin: '300px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
+  const seen = useLazyMount(ref, '300px');
   return seen ? <>{children}</> : <div ref={ref} className="thumb" style={{ width, height, background: bg }} aria-hidden="true" />;
 }
 
