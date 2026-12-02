@@ -96,9 +96,12 @@ test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', asy
   const title = page.locator('#canvas-jacket [data-el="front.title"]').first();
   await expect(title).toBeVisible();
   const box = (await title.boundingBox())!;
-  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  // 直排書名分兩列時，兩列文字各是書名分行元素；從書名框下緣的空白處拖曳整個書名
+  const gx = box.x + box.width / 2;
+  const gy = box.y + box.height * 0.95;
+  await page.mouse.move(gx, gy);
   await page.mouse.down();
-  await page.mouse.move(box.x + box.width / 2 + 10, box.y + box.height / 2 + 30, { steps: 6 });
+  await page.mouse.move(gx + 10, gy + 30, { steps: 6 });
   await page.mouse.up();
   await expect(title).toHaveAttribute('style', /translate:\s*[\d.]+mm [\d.]+mm/);
   await expect(page.getByLabel('調整封面・主書名')).toBeVisible();

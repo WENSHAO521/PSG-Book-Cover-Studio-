@@ -1,5 +1,5 @@
 import { img } from '../artworks';
-import { AuthorText, B, Fit, Pinyin, Plate, Press, rng, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText } from '../kit';
+import { AuthorText, B, Fit, Pinyin, Plate, Press, rng, StdBack, StdFlapB, StdFlapF, StdSpine, TitleText, titleLines } from '../kit';
 import type { Ctx, MasterDef } from '../types';
 
 /* ---------- 09 經世：12 欄可見網格＋制度方塊 ---------- */
@@ -139,7 +139,7 @@ export const hengce: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={l} y={14} w={lw - 8 - l} h={H * 0.4 - 20} font="sans" color={c.p.accent} max={6} lines={6} />
-        <Fit x={l} y={H * 0.4} w={lw - 6 - l} h={H * 0.34} max={26} min={11} lines={6} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
+        <Fit x={l} y={H * 0.4} w={lw - 6 - l} h={H * 0.34} max={26} min={7} lines={titleLines(c)} font="sans" weight={700} color={c.p.paper} lh={1.15} place="end" field="title"><TitleText c={c} /></Fit>
         <Fit x={l} y={H * 0.76} w={lw - 6 - l} h={H * 0.24 - 24} max={8} min={6} lines={5} font="sans" color={c.p.mute} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={l} y={H - 21} w={lw - 6 - l} h={10} max={8} min={5.5} lines={3} font="sans" weight={600} color={c.p.accent} place="end" field="authors"><AuthorText c={c} max={3} /></Fit>
         <Press c={c} x={lw + 10} y={H - 21} w={W - lw - 22} s={7} layout="rowR" color={c.p.ink} size={6.6} font="sans" />
@@ -253,7 +253,7 @@ export const honggui: MasterDef = {
       <>
         <B x={x0} y={22} w={bw} h={86} style={{ background: c.p.accent }} />
         <Pinyin c={c} x={x0 + 6} y={27} w={iw} h={8} font="sans" color={c.p.mute} max={6} />
-        <Fit x={x0 + 6} y={36} w={iw} h={34} max={22} min={11} lines={4} font="sans" weight={700} color="#f2f4ef" lh={1.18} field="title"><TitleText c={c} /></Fit>
+        <Fit x={x0 + 6} y={36} w={iw} h={34} max={30} min={11} lines={4} font="sans" weight={700} color="#f2f4ef" lh={1.18} field="title"><TitleText c={c} /></Fit>
         <Fit x={x0 + 6} y={72} w={iw} h={14} max={8} min={6} lines={3} font="sans" color="#d6dfd8" lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={x0 + 6} y={89} w={iw} h={14} max={8.5} min={6} lines={3} font="sans" weight={600} color="#f2f4ef" place="end" field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={x0} y={c.g.H - 22} w={bw} s={7} layout="rowR" color={c.p.ink} size={6.8} font="sans" />
@@ -294,7 +294,7 @@ export const shouzheng: MasterDef = {
   spine: (c) => <StdSpine c={c} o={{ color: c.p.ink, logoColor: c.p.accent, red: false }} />,
 };
 
-/* ---------- 15 鴻策：四段模組＋箭頭 ---------- */
+/* ---------- 15 鴻策：四段色帶模組 ---------- */
 
 const BANDS15 = [0.2, 0.35, 0.15, 0.2, 0.1];
 /** 封底：整面紙色，左緣一條直立的色帶欄（同封面五段比例）；內容提要排在乾淨的紙面上 */
@@ -335,25 +335,6 @@ export const hongce: MasterDef = {
         {hongceBack(c, fills)}
       </>
     );
-  },
-  deco: (c) => {
-    const { H, x, W } = c.g;
-    const arrows = [];
-    const marks = [0.2, 0.55, 0.7, 0.9];
-    // 封底另有設計（hongceBack），散落的箭頭只留在封面
-    for (const fx of [x.front]) {
-      for (let i = 0; i < marks.length; i++) {
-        const y = H * marks[i]!;
-        const ax = fx + W * (0.2 + 0.18 * i);
-        arrows.push(
-          <g key={fx + '-' + i} stroke={i === 1 ? c.p.paper : c.p.ink} strokeWidth={0.4} fill="none">
-            <line x1={ax} y1={y + 9} x2={ax + 16} y2={y - 9} />
-            <path d={`M${ax + 16},${y - 9} l-4.2,0.8 M${ax + 16},${y - 9} l-0.8,4.2`} />
-          </g>,
-        );
-      }
-    }
-    return <>{arrows}</>;
   },
   front: (c) => {
     const { W, H } = c.g;

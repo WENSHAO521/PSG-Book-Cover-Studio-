@@ -480,6 +480,16 @@ export const volText = (c: Ctx) => c.t.volLabel || (VOL_LABELS[c.vol] ?? String(
  * 書名欄允許兩行以上時第一行後換行（與文衡相同）。冊次（front.volume）排在書名下方，不計入書名行數。
  * vol 為 false 時冊次由母版另外排。
  */
+/**
+ * 窄欄書名的行數上限：書名每行都不長時只准原本的兩行（不在詞中間斷行），
+ * 有一行超過 n 字（長書名）時才放寬，讓它可以折行而不溢出。
+ */
+export function titleLines(c: Ctx, n = 8, long = 4) {
+  const t = c.t;
+  const len = Math.max(...[t.title1 || t.title, t.title2].map((v) => [...(v ?? '')].length));
+  return len > n ? long : 2;
+}
+
 export function TitleText({ c, vol = true }: { c: Ctx; vol?: boolean }) {
   const lines = useContext(LinesCtx);
   const { title1, connector, title2, title } = c.t;

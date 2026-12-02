@@ -52,10 +52,10 @@ export const xuansi: MasterDef = {
     const { W, H } = c.g;
     return (
       <>
-        <Fit x={14} y={14} w={W * 0.48} h={24} max={13} min={8} lines={4} weight={600} color={c.p.accent} lh={1.35} field="title"><TitleText c={c} /></Fit>
-        <Fit x={14} y={39} w={W * 0.48} h={10} max={7.5} min={6} lines={2} color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={14} y={50} w={W * 0.48} h={8} max={7.5} min={5.5} lines={2} color={c.p.ink} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
-        <Pinyin c={c} x={14} y={59} w={W * 0.48} h={8} color={c.p.mute} max={5.5} />
+        <Fit x={14} y={14} w={W * 0.48} h={32} max={28} min={8} lines={4} weight={700} color={c.p.accent} lh={1.35} field="title"><TitleText c={c} /></Fit>
+        <Fit x={14} y={47} w={W * 0.48} h={10} max={7.5} min={6} lines={2} color={c.p.ink} lh={1.4} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={14} y={58} w={W * 0.48} h={8} max={7.5} min={5.5} lines={2} color={c.p.ink} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
+        <Pinyin c={c} x={14} y={67} w={W * 0.48} h={8} color={c.p.mute} max={5.5} />
         <Press c={c} x={W * 0.4} y={H - 21} w={W * 0.6 - 14} s={6} layout="rowR" color={c.p.ink} red={false} size={6.4} />
       </>
     );
@@ -109,10 +109,10 @@ export const chenghuai: MasterDef = {
     const { W } = c.g;
     return (
       <>
-        <Fit x={18} y={22} w={W * 0.56} h={24} max={15} min={8.5} lines={4} weight={600} color={c.p.ink} lh={1.4} field="title"><TitleText c={c} /></Fit>
-        <Fit x={18} y={47} w={W * 0.56} h={10} max={8} min={6} lines={2} color={c.p.mute} lh={1.5} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={18} y={58} w={W * 0.56} h={8} max={8} min={6} lines={2} color={c.p.ink} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
-        <Pinyin c={c} x={18} y={67} w={W * 0.56} h={8} color={c.p.mute} max={5.5} />
+        <Fit x={18} y={22} w={W * 0.56} h={32} max={28} min={8.5} lines={4} weight={700} color={c.p.ink} lh={1.4} field="title"><TitleText c={c} /></Fit>
+        <Fit x={18} y={55} w={W * 0.56} h={10} max={8} min={6} lines={2} color={c.p.mute} lh={1.5} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={18} y={66} w={W * 0.56} h={8} max={8} min={6} lines={2} color={c.p.ink} tracking={0.15} field="authors"><AuthorText c={c} /></Fit>
+        <Pinyin c={c} x={18} y={75} w={W * 0.56} h={8} color={c.p.mute} max={5.5} />
         <Press c={c} x={18} y={c.g.H - 23} w={W - 78} s={6} color={c.p.mute} size={6.8} tracking={0.3} logo="hide" />
       </>
     );
@@ -143,8 +143,8 @@ export const jingguan: MasterDef = {
     return (
       <>
         <Pinyin c={c} x={20} y={y - 11} w={W - 40} h={9} place="end" color={c.p.mute} max={6} />
-        <Fit x={20} y={y + 4} w={W - 40} h={24} max={22} min={10} lines={3} weight={600} color={c.p.ink} lh={1.25} field="title"><TitleText c={c} /></Fit>
-        <Fit x={20} y={y + 29} w={W - 40} h={10} max={9} min={6.5} lines={2} color={c.p.mute} lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={20} y={y + 4} w={W - 40} h={26} max={28} min={10} lines={3} weight={700} color={c.p.ink} lh={1.25} field="title"><TitleText c={c} /></Fit>
+        <Fit x={20} y={y + 31} w={W - 40} h={10} max={9} min={6.5} lines={2} color={c.p.mute} lh={1.45} field="subtitle">{c.t.subtitle}</Fit>
         <Fit x={20} y={H - 24} w={W * 0.5 - 20} h={9} max={8.5} min={6} lines={2} color={c.p.ink} tracking={0.15} place="end" field="authors"><AuthorText c={c} /></Fit>
         <Press c={c} x={W * 0.5 + 4} y={H - 24} w={W * 0.5 - 24} s={7} layout="rowR" color={c.p.ink} size={6.4} />
       </>
@@ -287,10 +287,10 @@ export const konggu: MasterDef = {
     const { W } = c.g;
     return (
       <>
-        <Fit x={W - 27} y={18} w={11} h={70} max={12} min={7} lines={3} oneFirst v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title"><TitleText c={c} /></Fit>
-        <Fit x={W - 35} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.ink} tracking={0.1} lh={1.1} field="subtitle">{c.t.subtitle}</Fit>
-        <Fit x={W - 42.5} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.mute} tracking={0.1} lh={1.1} field="authors"><AuthorText c={c} max={3} /></Fit>
-        <Pinyin c={c} x={W - 52} y={22} w={8} h={c.g.H * 0.45} v color={c.p.mute} max={5} min={4} lines={3} />
+        <Fit x={W - 38} y={18} w={22} h={100} max={24} min={7} lines={2} v font="kai" weight={700} color={c.p.ink} tracking={0.15} lh={1.1} field="title"><TitleText c={c} /></Fit>
+        <Fit x={W - 46} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.ink} tracking={0.1} lh={1.1} field="subtitle">{c.t.subtitle}</Fit>
+        <Fit x={W - 53.5} y={22} w={6.5} h={66} max={7.5} min={5.5} lines={2} oneFirst v font="kai" color={c.p.mute} tracking={0.1} lh={1.1} field="authors"><AuthorText c={c} max={3} /></Fit>
+        <Pinyin c={c} x={W - 63} y={22} w={8} h={c.g.H * 0.45} v color={c.p.mute} max={5} min={4} lines={3} />
         <Press c={c} x={90} y={c.g.H - 21} w={W - 104} s={6} layout="rowR" color={c.p.mute} red={false} size={6.2} font="kai" />
       </>
     );
