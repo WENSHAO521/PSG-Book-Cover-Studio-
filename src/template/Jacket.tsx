@@ -10,7 +10,7 @@ import type { Book } from '../core/types';
 import { logoVars, spinePanorama, spineSlice, textureCss } from './art';
 import logoRaw from './psg-logo.svg?raw';
 
-// 出版社標誌只留圖形，拿掉標誌下方的「PSG」與英文小字（與 49 款新母版一致）
+// 出版社標誌只留圖形，拿掉標誌下方的「PSG」與英文小字（與 A–E 版式母版一致）
 // 拿掉文字後視框只框住圖形本身，標誌高度才能和兩行社名對齊（固定組合，新母版同此）
 const logoSvg = logoRaw
   .replace(/viewBox="[^"]*"/, 'viewBox="93.75 93.75 178.125 187.5"')

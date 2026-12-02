@@ -16,8 +16,8 @@ import type { Ctx, Pal, SeriesId } from '../masters/types';
  * 其他開本由底層按比例換算：橫向乘 W/176，縱向乘 H/250。
  */
 
-/** 顏色：母版四色之一、書系色碼（series：書稿有書系色時用它，否則用 accent），或固定色碼。 */
-export type Tone = 'paper' | 'ink' | 'accent' | 'mute' | 'series' | `#${string}`;
+/** 顏色：母版四色之一或固定色碼。 */
+export type Tone = 'paper' | 'ink' | 'accent' | 'mute' | `#${string}`;
 
 /** 矩形（B5 毫米，相對封面）。 */
 export interface Box {
@@ -80,7 +80,6 @@ export interface ShapeSpec {
   kind: 'circle' | 'rect' | 'diag';
   box: Box;
   tone: Tone;
-  bleed?: Bleed;
   opacity?: number;
   /** 正片疊底（重疊處變深） */
   multiply?: boolean;
@@ -102,7 +101,7 @@ export interface BigSpec {
   opacity?: number;
 }
 
-/** 書系標記（B 書系色碼）：一塊書系色。 */
+/** 書系標記（B 書系色碼）：一塊強調色色塊。 */
 export interface MarkSpec {
   box: Box;
 }

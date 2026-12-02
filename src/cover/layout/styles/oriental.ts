@@ -48,5 +48,3 @@ export const cSlips: LayoutSpec = {
   press: { x: 102, y: 226, w: 54, align: 'right', s: 6.5, pt: 7.5 },
   type: { titleFont: 'serif', titleWeight: 800, titleSize: 40, titleTracking: 0.06, gapTitle: 6, gapSub: 4, top: 24 },
 };
-
-export const ORIENTAL = [cSlip, cDetail, cBlock, cSlips];

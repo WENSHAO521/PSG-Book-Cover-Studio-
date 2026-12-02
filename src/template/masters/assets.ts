@@ -33,29 +33,6 @@ const ARTWORK_ASSETS: CoverAsset[] = (provenance as ProvenanceRecord[]).map((r) 
   reviewed: r.visuallyReviewed,
 }));
 
-const DATASET_ASSETS: CoverAsset[] = [
-  {
-    id: 'data-bright-stars',
-    kind: 'dataset',
-    title: '亮星表（視星等 4.5 以內 921 顆，源自 Hipparcos 星表）',
-    license: 'BSD-3-Clause',
-    rightsNote: 'Copyright (c) 2015, Olaf Frohn. All rights reserved. 須保留授權聲明，全文見 brightStars.LICENSE.txt',
-    sourcePage: 'https://github.com/ofrohn/d3-celestial/blob/master/data/stars.6.json',
-    file: 'cover/masters/brightStars.ts',
-    reviewed: true,
-  },
-  {
-    id: 'data-natural-earth-land',
-    kind: 'dataset',
-    title: '世界陸地點陣（Natural Earth 1:110m，經緯 2° 取樣）',
-    license: 'ISC',
-    rightsNote: 'Natural Earth 為公有領域；經 world-atlas 套件（ISC）取得，生成方式見 docs/masters/README.md',
-    sourcePage: 'https://www.naturalearthdata.com/',
-    file: 'interior/masters/worldDots.ts',
-    reviewed: true,
-  },
-];
-
-export const COVER_ASSETS: CoverAsset[] = [...ARTWORK_ASSETS, ...DATASET_ASSETS];
+export const COVER_ASSETS: CoverAsset[] = ARTWORK_ASSETS;
 
 export const coverAsset = (id: string) => COVER_ASSETS.find((a) => a.id === id);

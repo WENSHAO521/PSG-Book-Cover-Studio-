@@ -5,7 +5,7 @@
  */
 
 /** 七個書系＋品牌經典；舊模板歸在 legacy。 */
-export type CoverSeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'legacy' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
+export type CoverSeriesId = 'brand' | 'legacy' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
 
 /**
  * active：正式可選。
@@ -16,7 +16,7 @@ export type CoverMasterStatus = 'active' | 'preview' | 'retired';
 
 /**
  * jacket：由現有 Jacket 元件與 jacket.css 渲染（19 款退役舊模板）。
- * engine：由資料驅動母版引擎渲染（文衡與 49 款新母版）。
+ * engine：由資料驅動母版引擎渲染（文衡與 A–E 版式母版）。
  */
 export type CoverMasterRenderer = 'jacket' | 'engine';
 

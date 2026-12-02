@@ -10,7 +10,7 @@ import { Jacket } from './Jacket';
  * 正式編輯器的封面入口，取代直接使用 Jacket 的地方（畫布、縮圖、印張、圖片與 EPUB 輸出）。
  *
  * - 文衡（classic）與 19 款退役舊模板：原封不動交給 Jacket，外觀零改動。
- * - 02–50 新母版：交給母版引擎（MasterCover），外層換回 Jacket 的設計比例（593 px = 240 mm），
+ * - A–E 版式母版：交給母版引擎（MasterCover），外層換回 Jacket 的設計比例（593 px = 240 mm），
  *   左上角對齊淨尺寸的裁切線，出血落在框外，所以呼叫端的縮放、位移與裁切照舊。
  *
  * 根節點都帶 data-cover，輸出時用 [data-cover] 選取整張展開面。

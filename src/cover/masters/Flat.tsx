@@ -31,12 +31,7 @@ export function ctxOf(def: MasterDef, g: Geo, t: CoverText, o: { noArt?: boolean
 
 const NO_EDITS: ElemEdits = {};
 
-/** 圖層元素（art.base 版面裝飾、art.illus 母版插畫）：整層的顯示、透明度與位移。 */
-function SvgLayer({ id, className, children }: { id: string; className: string; children: ReactNode }) {
-  const a = useArt(id);
-  const { attrs, style } = elemProps(a, { svg: true });
-  return <g {...attrs} data-layer="" className={className} style={style}>{children}</g>;
-}
+/** 圖層元素（art.base 版面結構、art.illus 母版圖像）：整層的顯示、透明度與位移。 */
 function HtmlLayer({ id, className, children }: { id: string; className: string; children: ReactNode }) {
   const a = useArt(id);
   const { attrs, style } = elemProps(a);
@@ -45,7 +40,7 @@ function HtmlLayer({ id, className, children }: { id: string; className: string;
 }
 
 /** 書法水印（front.watermark）：依書稿的水印字體、位置、大小與濃淡，壓在封面文字之下。 */
-function Watermark({ c, def }: { c: Ctx; def: MasterDef }) {
+function Watermark({ c }: { c: Ctx }) {
   const st = c.book?.style;
   const text = c.t.watermark;
   const wm = st ? watermarkStyle(st.watermark) : null;
@@ -56,7 +51,7 @@ function Watermark({ c, def }: { c: Ctx; def: MasterDef }) {
   // 文衡以 593 px = 240 mm 的設計比例訂水印字號，這裡換成毫米並隨開本高度縮放
   const k = H / 240;
   const pos = st.wm.position;
-  const auto = def.wm?.(c) ?? { x: W - 26, y: 14, w: 22, h: H * 0.7, v: true };
+  const auto = { x: W - 26, y: 14, w: 22, h: H * 0.7, v: true };
   const box = pos === 'left' ? { x: 4, y: 14, w: 22, h: H * 0.7, v: true } : pos === 'center' ? { x: W / 2 - 13, y: H * 0.15, w: 26, h: H * 0.7, v: true } : pos === 'bottom' ? { x: 8, y: H - 46, w: W - 16, h: 26, v: false } : auto;
   let size = ((wm.size * st.wm.size) / 100) * (240 / 593) * k;
   size = Math.min(size, box.v ? box.w * 1.2 : (box.w - 4) / chars.length, box.v ? (box.h / chars.length) / wm.lineHeight : box.h);
@@ -84,7 +79,7 @@ export const SPINE_BAND = 16;
 function SpinePlate({ c, def }: { c: Ctx; def: MasterDef }) {
   const { g } = c;
   const b = g.b;
-  const top = def.spineCap?.(c) ?? -b;
+  const top = -b;
   const bandY = g.H - SPINE_BAND;
   const met = def.art?.find((a) => a.startsWith('met-'));
   const art = !c.noArt && met ? img(Number(met.slice(4))) : null;
@@ -173,7 +168,7 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
         style={{ left: x + b + 'mm', top: b + 'mm', width: w + 'mm', height: g.H + 'mm' }}>
         {def.whole ? null : (
           <PanelCtx.Provider value={key}>
-            {key === 'front' && <Watermark c={c} def={def} />}
+            {key === 'front' && <Watermark c={c} />}
             {node}
             {key === credit && <Credits c={c} x={key === 'back' ? 14 + (g.hinge ?? 0) : 10} y={g.H - 11.2} w={w - (key === 'back' ? 28 : 20) - (g.hinge ?? 0)} />}
           </PanelCtx.Provider>
@@ -192,14 +187,12 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
     <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={sc ? 'zh-Hans' : 'zh-Hant'} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: def.whole && c.book ? c.book.style.palette.paper : c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
         <g className="cm-z-bottom" ref={refs.svgBottom} />
-        {def.base && <SvgLayer id="base" className="cm-base">{def.base(c)}</SvgLayer>}
-        {!c.noArt && def.deco && <SvgLayer id="illus" className="cm-deco">{def.deco(c)}</SvgLayer>}
         <g className="cm-z-top" ref={refs.svgTop} />
       </svg>
       <div className="cm-layer" style={{ left: b + 'mm', top: b + 'mm', width: g.total + 'mm', height: g.H + 'mm' }}>
         <div className="cm-zh-bottom" ref={refs.htmlBottom} style={{ display: 'contents' }} />
-        {def.htmlBase && <HtmlLayer id={def.base ? 'base2' : 'base'} className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
-        {!c.noArt && def.htmlDeco && <HtmlLayer id={def.deco ? 'illus2' : 'illus'} className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
+        {def.htmlBase && <HtmlLayer id="base" className="cm-base">{def.htmlBase(c)}</HtmlLayer>}
+        {!c.noArt && def.htmlDeco && <HtmlLayer id="illus" className="cm-deco">{def.htmlDeco(c)}</HtmlLayer>}
         {!def.whole && <SpinePlate c={c} def={def} />}
         {!def.whole && <BookArt c={c} />}
         <div className="cm-zh-top" ref={refs.htmlTop} style={{ display: 'contents' }} />

@@ -7,24 +7,24 @@ test('封面母版樣張庫：現行 20 款縮圖、文衡走正式 Jacket、標
   await page.evaluate(() => document.fonts.ready);
   await expect(page.locator('[data-master="pcm-wenheng"] .psg-jacket.tpl-classic').first()).toBeVisible();
   await expect(page.locator('[data-over]')).toHaveCount(0);
-  await page.getByRole('button', { name: '科技現代' }).click();
-  await expect(page.locator('.card')).toHaveCount(7);
+  await page.getByRole('button', { name: 'E 現代平面・幾何' }).click();
+  await expect(page.locator('.card')).toHaveCount(5);
 });
 
 test('母版詳頁：全部視圖、灰階與無裝飾、書名可選取', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/cover-masters/#/m/pcm-shanhe?v=all&z=0.4');
+  await page.goto('/cover-masters/#/m/pcm-c-huayi?v=all&z=0.4');
   await expect(page.locator('.vs')).toHaveCount(10);
-  await expect(page.locator('[data-master="pcm-shanhe"] [data-el="front.title1"]').first()).toContainText(/中[國国]發?发?展/);
-  await expect(page.locator('.credits')).toContainText('Landscape in the Style of Mi Fu');
+  await expect(page.locator('[data-master="pcm-c-huayi"] [data-el="front.title1"]').first()).toContainText(/中[國国]發?发?展/);
+  await expect(page.locator('.credits')).toContainText('Autumn Landscape');
   await page.getByLabel('無裝飾').check();
-  await expect(page.locator('[data-master="pcm-shanhe"] image')).toHaveCount(0);
+  await expect(page.locator('[data-master="pcm-c-huayi"] .cm-deco')).toHaveCount(0);
   await page.getByLabel('灰階').check();
   await expect(page.locator('main.stage.bw')).toBeVisible();
 });
 
 test('並排比較三款母版', async ({ page }) => {
-  await page.goto('/cover-masters/#/c/pcm-yazheng,pcm-xingtu,pcm-cangzhen?v=spine');
+  await page.goto('/cover-masters/#/c/pcm-a-sujian,pcm-e-sejie,pcm-c-tiqian?v=spine');
   await expect(page.locator('main.compare > section')).toHaveCount(3);
 });
 

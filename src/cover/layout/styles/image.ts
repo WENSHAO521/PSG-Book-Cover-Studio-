@@ -38,5 +38,3 @@ export const dObject: LayoutSpec = {
   press: { x: 20, y: 224, w: 136, align: 'center', s: 6.5, pt: 7.5 },
   type: { titleFont: 'serif', titleWeight: 700, titleSize: 24, titleAccent2: false, gapTitle: 3, top: 24 },
 };
-
-export const IMAGE = [dWindow, dBleed, dObject];

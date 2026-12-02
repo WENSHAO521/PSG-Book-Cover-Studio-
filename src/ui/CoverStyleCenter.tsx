@@ -14,7 +14,7 @@ import { useLazyMount } from './useLazyMount';
 
 /**
  * 封面樣式中心（Cover-07）。
- * 側欄：目前母版、最近使用（或常用）、收藏與「瀏覽全部 50 款」。
+ * 側欄：目前母版、最近使用（或常用）、收藏與「瀏覽全部」。
  * 瀏覽對話框：書系、收藏、最近使用分類，色調與圖像類型篩選，關鍵字搜尋（名稱、ID、設計規格），
  * 封面／展開／書脊／套書四種預覽、黑白預覽、最多三款並排比較，直接套用。
  */
@@ -157,7 +157,6 @@ const COMPARE_ROWS: [string, (p: PickableMaster) => ReactNode][] = [
   ['骨架', (p) => MASTER_SPECS[p.master.id]?.layout],
   ['書名', (p) => MASTER_SPECS[p.master.id]?.title],
   ['圖像', (p) => MASTER_SPECS[p.master.id]?.image],
-  ['建議工藝', (p) => MASTER_SPECS[p.master.id]?.craft],
   ['色調', (p) => TONE_LABEL[toneOf(p.master)]],
   ['預設配色', (p) => (
     <span className="cover-swatches">

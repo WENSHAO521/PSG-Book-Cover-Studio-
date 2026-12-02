@@ -7,7 +7,7 @@ import { authorNames, bookOf, fontName, fullTitle, volumeName } from './project'
 import type { FinishTarget, OutputMode, Project, Spec } from './types';
 import { FINISH_TARGETS, finishTargets } from '../template/finishes';
 import { isEngineTemplate } from '../template/coverTemplates';
-import { masterForTemplate } from '../template/masters';
+import { LAYOUT_MASTER_SPECS } from '../cover/layout/catalog';
 import { ARTWORKS } from '../cover/masters/artworks';
 
 export type Severity = 'error' | 'warning' | 'pass';
@@ -314,20 +314,35 @@ function checkImages(book: ReturnType<typeof bookOf>, mode: OutputMode): Finding
 }
 
 /**
- * 新母版內建的館藏圖：以實際輸出的檔案（倉庫內的預覽檔）和放置尺寸計算有效解析度。
- * 放置尺寸登記在樣張基準 170×240 mm，依開本等比換算。關閉圖像層時不檢查。
+ * 版式母版內建的館藏圖（或從館藏圖庫換上的作品）：以實際輸出的檔案（倉庫內的預覽檔）和版式裡的放置尺寸計算有效解析度。
+ * 放置框以 B5 176×250 mm 為基準，依開本等比換算，出血邊延伸到出血線，並計入專業編輯的圖框大小與裁切放大。
+ * 關閉或隱藏圖像層、隱藏這張圖、或換成自己上傳的圖時不檢查。
  */
 function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
   if (book.style.coverNoArt) return [];
-  const m = masterForTemplate(book.style.template);
-  if (!m) return [];
-  const sx = book.spec.trimWidth / 170;
-  const sy = book.spec.trimHeight / 240;
-  const uses = ARTWORKS.flatMap((a) => a.uses.filter((u) => u.master === m.id).map((u) => ({
-    title: a.title,
-    use: u.use,
-    ppi: Math.round(Math.min(a.preview.width / (u.placedMm[0] * sx), a.preview.height / (u.placedMm[1] * sy)) * 25.4),
-  })));
+  const M = LAYOUT_MASTER_SPECS.find((x) => x.id === book.style.template);
+  if (!M?.layout.art?.length) return [];
+  const { trimWidth: W, trimHeight: H } = book.spec;
+  const bleed = book.spec.bleed;
+  const kx = W / 176;
+  const ky = H / 250;
+  const edits = book.style.coverEdits?.[M.id] ?? {};
+  const uses = M.layout.art.flatMap((z, i) => {
+    const key = i === 0 ? 'main' : 'art' + (i + 1);
+    const e = edits['art.' + key];
+    // 換成自己上傳的圖、或圖片／整個圖像層被隱藏時不印這張館藏圖
+    if (e?.src || e?.hidden || edits['art.illus']?.hidden) return [];
+    const met = e?.met ?? M.art?.[z.n ?? 0]?.met;
+    const a = met ? ARTWORKS.find((x) => x.objectId === met) : undefined;
+    if (!a) return [];
+    const bl = z.bleed ?? {};
+    const w = z.box.w * kx + (bl.l ? z.box.x * kx : 0) + (bl.r ? W - (z.box.x + z.box.w) * kx + bleed : 0);
+    const h = z.box.h * ky + (bl.t ? z.box.y * ky + bleed : 0) + (bl.b ? H - (z.box.y + z.box.h) * ky + bleed : 0);
+    // 與 artGeometry 相同：圖框大小（scale）與裁切放大（zoom）都會把圖放大印
+    const k = (e?.scale ?? 100) / 100;
+    const mmPerPx = Math.max((w * k) / a.preview.width, (h * k) / a.preview.height) * ((e?.zoom ?? 100) / 100);
+    return [{ title: a.title, use: i === 0 ? '封面主圖' : `封面第 ${i + 1} 幅圖`, ppi: Math.round(25.4 / mmPerPx) }];
+  });
   if (!uses.length) return [];
   const worst = uses.reduce((a, b) => (b.ppi < a.ppi ? b : a));
   const where = `${worst.use}（${worst.title}）`;

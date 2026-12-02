@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Project } from '../core/types';
-import { EDIT_LIMITS, elemLabel, isArtKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
+import { EDIT_LIMITS, elemLabel, isArtKey, isShapeKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
 import { ARTWORKS, img as artImg, thumbUrl } from '../cover/masters/artworks';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { useCustomMasters } from './customMasters';
@@ -102,6 +102,7 @@ export function CoverProEditor({ project }: { project: Project }) {
   const cur = element ? edits[element] ?? {} : null;
   const curEl = elems.find((x) => x.key === element);
   const art = !!element && isArtKey(element);
+  const shape = !!element && isShapeKey(element);
   // 替換、裁切、縮放與上下層只對單張圖像（Pic、Plate）有效，整層圖層沒有這些操作
   const pic = art && !curEl?.layer;
   return (
@@ -144,7 +145,19 @@ export function CoverProEditor({ project }: { project: Project }) {
             <NumberInput name="coverEdit.dx" label="水平位移" value={cur.dx ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dx: v }, 'dx')} />
             <NumberInput name="coverEdit.dy" label="垂直位移" value={cur.dy ?? 0} min={-EDIT_LIMITS.d} max={EDIT_LIMITS.d} step={0.5} onChange={(v) => setEdit(element, { dy: v }, 'dy')} />
             <NumberInput name="coverEdit.opacity" label="不透明度" unit="%" value={cur.opacity ?? 100} min={EDIT_LIMITS.opacity.min} max={EDIT_LIMITS.opacity.max} step={5} onChange={(v) => setEdit(element, { opacity: v }, 'opacity')} />
-            {!art && (
+            {shape && (
+              <>
+                <NumberInput name="coverEdit.size" label="圖形大小" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
+                <label className="field">
+                  <span className="field-label">顏色</span>
+                  <span className="pro-color">
+                    <input type="color" aria-label="圖形顏色" value={cur.color ?? project.style.palette.accent} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
+                  </span>
+                </label>
+              </>
+            )}
+            {!art && !shape && (
               <>
                 <NumberInput name="coverEdit.size" label="字級" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
                 <label className="field">
@@ -224,7 +237,7 @@ export function CoverProEditor({ project }: { project: Project }) {
           })()}
           {pic && cur.src && <p className="note">替換為「{cur.src.name ?? '自選圖片'}」（{cur.src.w}×{cur.src.h} px）。請確認圖片授權，並在印前檢查看解析度。</p>}
           <div className="pro-actions">
-            {!art && curEl?.field && (
+            {!art && !shape && curEl?.field && (
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => dispatchEvent(new CustomEvent('cover:pick-field', { detail: curEl.field }))}>編輯文字內容</button>
             )}
             <button type="button" className="btn btn-quiet btn-sm" disabled={!edits[element]} onClick={() => setEdit(element, null, 'reset')}>還原這個元素</button>

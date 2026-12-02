@@ -604,35 +604,6 @@ export function AuthorText({ c, max = 4, sep = '　', role = true }: { c: Ctx; m
   );
 }
 
-/** 作者分行（超過四人改用頓號連排），署名另起一行。 */
-export function AuthorsBlock({ c, role = true }: { c: Ctx; role?: boolean }) {
-  const t = c.t;
-  return (
-    <>
-      {t.authors.length > 4 ? t.authors.join('、') : t.authors.join('\n')}
-      {role && t.role && (
-        <>
-          {'\n'}
-          <Span field="role">{t.role}</Span>
-        </>
-      )}
-    </>
-  );
-}
-
-/** 兼容舊寫法：純文字作者行（書脊等不分署名元素的地方）。 */
-export const authorLine = (t: CoverText, max = 4) => {
-  const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
-  return `${names.join('　')}${t.role ? '　' + t.role : ''}`;
-};
-
-/** 書名拼音（書稿 pinyin，保留書稿的換行）。沒有資料時不排。 */
-export function Pinyin({ c, join, ...p }: Omit<FitProps, 'field' | 'children' | 'max'> & { c: Ctx; max?: number; join?: boolean }) {
-  if (!c.t.titleEn) return null;
-  const text = join ? c.t.titleEn.replace(/\s*\n\s*/g, ' ') : c.t.titleEn;
-  return <Fit field="pinyin" max={p.max ?? 7} min={p.min ?? 4} lines={p.lines ?? (join ? 2 : 3)} oneFirst={join || p.oneFirst} lh={p.lh ?? 1.4} tracking={p.tracking ?? 0.12} {...p}>{text}</Fit>;
-}
-
 /* ---------------- 條碼、標誌、QR Code ---------------- */
 
 const LOGO = logoRaw
@@ -1337,31 +1308,6 @@ export function rect(c: Ctx, key: 'all' | 'front' | 'back' | 'spine' | 'ff' | 'b
 
 export function Rect({ r, fill, ...rest }: { r: { x: number; y: number; w: number; h: number }; fill: string } & React.SVGProps<SVGRectElement>) {
   return <rect x={r.x} y={r.y} width={r.w} height={r.h} fill={fill} {...rest} />;
-}
-
-/** 原創方印：以字型排出印文，不是仿製任何既有印章。 */
-export function Seal({ x, y, s, text, color = '#b3261e' }: { x: number; y: number; s: number; text: string; color?: string }) {
-  const chars = [...text];
-  const two = chars.length <= 2;
-  return (
-    <g>
-      <rect x={x} y={y} width={s} height={s} rx={s * 0.06} fill={color} />
-      <rect x={x + s * 0.07} y={y + s * 0.07} width={s * 0.86} height={s * 0.86} fill="none" stroke="#fff" strokeWidth={s * 0.025} />
-      {two ? (
-        chars.map((ch, i) => (
-          <text key={i} x={x + s / 2} y={y + s * (chars.length === 1 ? 0.5 : i ? 0.71 : 0.3)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * (chars.length === 1 ? 0.62 : 0.4)} textAnchor="middle" dominantBaseline="central">
-            {ch}
-          </text>
-        ))
-      ) : (
-        chars.slice(0, 4).map((ch, i) => (
-          <text key={i} x={x + s * (i < 2 ? 0.72 : 0.28)} y={y + s * (i % 2 ? 0.75 : 0.33)} fill="#fff" style={{ fontFamily: FONT.kai }} fontWeight={700} fontSize={s * 0.36} textAnchor="middle" dominantBaseline="central">
-            {ch}
-          </text>
-        ))
-      )}
-    </g>
-  );
 }
 
 /** 依種子產生可重現的偽隨機數（圖形排佈用）。 */

@@ -279,16 +279,6 @@ export interface Style {
   coverNoArt?: boolean;
   /** 封面樣式表覆寫（字體、字級、字距、行距、間距），整本書套用，換母版保留 */
   coverType?: Partial<import('../cover/engine/coverType').CoverType>;
-  /** 書系（叢書）：名稱、色碼與本書編號。書系色碼取代母版強調色，標記、書脊色帶與巨大編號自動帶入 */
-  bookSeries?: BookSeries;
-}
-
-export interface BookSeries {
-  name: string;
-  /** 書系色碼（#rrggbb）；空白時沿用母版強調色 */
-  color?: string;
-  /** 本書在書系中的編號（例如 14、072） */
-  no?: string;
 }
 
 export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';

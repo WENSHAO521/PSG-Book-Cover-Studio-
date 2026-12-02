@@ -9,14 +9,14 @@ import type { LayoutSpec } from '../spec';
 /** A1 朱框：一道色框，書名在上、作者在下，中間大段留白（參考 A2 Capital）。 */
 export const aFrame: LayoutSpec = {
   id: 'a-frame', zh: '色框', note: '一道色框，書名與作者分上下兩組',
-  frame: { inset: 9, w: 1.8, tone: 'series' },
+  frame: { inset: 9, w: 1.8, tone: 'accent' },
   text: {
     box: { x: 24, y: 38, w: 128, h: 110 }, align: 'left', valign: 'top', order: ['pinyin', 'title', 'subtitle'],
     byline: { box: { x: 24, y: 176, w: 128, h: 30 }, align: 'left', valign: 'bottom' },
   },
   press: { x: 24, y: 222, w: 128, align: 'left', s: 7.5, pt: 8.5 },
   type: { titleFont: 'serif', titleWeight: 700, titleSize: 40, titleAccent2: false, gapTitle: 7 },
-  spineBand: 'series',
+  spineBand: 'accent',
 };
 
 /** A2 素箋：書名居中偏上，上下各一條細線，四周留白（參考 A1 岩波文庫、A3 Zone Books）。 */
@@ -46,5 +46,3 @@ export const aCalli: LayoutSpec = {
   press: { x: 96, y: 224, w: 62, align: 'right', s: 7, pt: 8 },
   type: { titleFont: 'serif', titleWeight: 700, titleSize: 28, titleTracking: 0.12, gapTitle: 5, gapSub: 4, top: 30 },
 };
-
-export const PURE = [aFrame, aCenter, aDarkV, aCalli];

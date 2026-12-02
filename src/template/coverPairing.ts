@@ -8,13 +8,6 @@ import type { CoverSeriesId } from './masters/types';
  */
 const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }> = {
   brand: { series: ['a'], prefer: ['psg-sujian'] },
-  scholarly: { series: ['a', 'b'], prefer: ['psg-sujian', 'psg-congshu'] },
-  governance: { series: ['b', 'e'], prefer: ['psg-congshu', 'psg-pangzhu'] },
-  history: { series: ['d', 'a'], prefer: ['psg-tuban', 'psg-sujian'] },
-  philosophy: { series: ['a', 'c'], prefer: ['psg-sujian', 'psg-guya'] },
-  global: { series: ['a', 'b'], prefer: ['psg-plain', 'psg-congshu'] },
-  science: { series: ['e'], prefer: ['psg-pangzhu', 'psg-congshu'] },
-  arts: { series: ['d', 'a'], prefer: ['psg-tuban', 'psg-sujian'] },
   legacy: { series: ['a'], prefer: ['psg-sujian'] },
   pure: { series: ['a'], prefer: ['psg-sujian', 'psg-plain'] },
   serieskit: { series: ['b'], prefer: ['psg-congshu', 'psg-sujian'] },

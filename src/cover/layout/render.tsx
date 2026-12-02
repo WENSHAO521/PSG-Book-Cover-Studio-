@@ -6,7 +6,7 @@ import { img } from '../masters/artworks';
 import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
-import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, Tone } from './spec';
+import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
  * 版式引擎：把版式描述（spec.ts）畫成封面。
@@ -25,19 +25,7 @@ const pt = (c: Ctx, v: number) => (v * Math.min(kx(c), ky(c))) / designScale(c.g
 const ptRaw = (c: Ctx, v: number) => v * Math.min(kx(c), ky(c));
 
 export function toneOf(c: Ctx, t: Tone): string {
-  if (t === 'series') return seriesColor(c);
   return t === 'paper' || t === 'ink' || t === 'accent' || t === 'mute' ? c.p[t] : t;
-}
-
-/** 書系色：書稿設了書系色就用它，否則用母版強調色。 */
-export function seriesColor(c: Ctx): string {
-  return c.book?.style.bookSeries?.color ?? c.p.accent;
-}
-
-/** 書系色碼取代母版強調色（書稿有書系色時）。 */
-function withSeries(c: Ctx): Ctx {
-  const col = c.book?.style.bookSeries?.color;
-  return col && col !== c.p.accent ? { ...c, p: { ...c.p, accent: col } } : c;
 }
 
 /** 半透明版本（#rrggbb → #rrggbbaa） */
@@ -288,14 +276,6 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
         const ratio = (i === 0 && M?.pattern ? M.pattern : p.kind) === 'waves' ? 0.5 : 1;
         return <div key={'pt' + i} className="cm-b cm-l-pattern" data-pattern={p.kind} style={{ left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', backgroundColor: p.bg ? m.tone(p.bg) : undefined, backgroundImage: pc.image, backgroundSize: `${pc.size}mm ${pc.size * ratio}mm`, opacity: p.opacity }} />;
       })}
-      {L.shapes?.map((sh, i) => {
-        const r = m.box(sh.box, sh.bleed);
-        const col = m.tone(sh.tone);
-        const base: CSSProperties = { left: r.x + 'mm', top: r.y + 'mm', width: r.w + 'mm', height: r.h + 'mm', opacity: sh.opacity, mixBlendMode: sh.multiply ? 'multiply' : undefined };
-        if (sh.kind === 'diag') return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, background: col, clipPath: 'polygon(0 100%, 100% 0, 100% 38%, 0 100%)' }} />;
-        const fill = sh.stroke ? { border: `${sh.stroke}mm solid ${col}`, boxSizing: 'border-box' as const } : { background: col };
-        return <div key={'s' + i} className="cm-b cm-l-shape" style={{ ...base, ...fill, borderRadius: sh.kind === 'circle' ? '50%' : undefined }} />;
-      })}
       {L.frame && (() => {
         const f = L.frame;
         const r = m.box({ x: f.inset, y: f.inset, w: BASE.W - 2 * f.inset, h: BASE.H - 2 * f.inset });
@@ -342,17 +322,43 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   );
 }
 
-/** 書系標記：一塊書系色（不印書系名稱與編號）。 */
+/**
+ * 幾何圖形（圓、色條、斜塊）：封面上的個別元素（front.shape1…），專業編輯可逐個移動、縮放、改色、調透明度或隱藏。
+ * 縮放以圖形中心為準；顏色取代母版配色。
+ */
+function Shape({ c, sh, i }: { c: Ctx; sh: ShapeSpec; i: number }) {
+  const el = useElem('shape' + (i + 1));
+  const { attrs, style: es } = elemProps(el);
+  const X = kx(c);
+  const Y = ky(c);
+  const k = (el?.e?.size ?? 100) / 100;
+  const w = sh.box.w * X * k;
+  const h = sh.box.h * Y * k;
+  const x = (sh.box.x + sh.box.w / 2) * X - w / 2;
+  const y = (sh.box.y + sh.box.h / 2) * Y - h / 2;
+  const col = el?.e?.color ?? toneOf(c, sh.tone);
+  const fill: CSSProperties = sh.kind === 'diag' ? { background: col, clipPath: 'polygon(0 100%, 100% 0, 100% 38%, 0 100%)' }
+    : sh.stroke ? { border: `${sh.stroke}mm solid ${col}`, boxSizing: 'border-box' } : { background: col };
+  return (
+    <div {...attrs} data-shape="" className="cm-b cm-l-shape" style={{
+      left: x + 'mm', top: y + 'mm', width: w + 'mm', height: h + 'mm', opacity: sh.opacity, mixBlendMode: sh.multiply ? 'multiply' : undefined,
+      borderRadius: sh.kind === 'circle' ? '50%' : undefined, ...fill, ...es,
+    }} />
+  );
+}
+
+/** 書系標記：一塊強調色色塊。 */
 function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const mk = L.mark!;
   const el = useElem('seriesMark');
   const { attrs, style: es } = elemProps(el);
+  const k = (el?.e?.size ?? 100) / 100;
   const X = kx(c);
   const Y = ky(c);
   return (
     <div {...attrs} className="cm-b cm-l-mark" style={{
-      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X + 'mm', height: mk.box.h * Y + 'mm', background: seriesColor(c), ...es,
-    }} />
+      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X * k + 'mm', height: mk.box.h * Y * k + 'mm', ...es, background: el?.e?.color ?? c.p.accent,
+    }} data-shape="" />
   );
 }
 
@@ -393,14 +399,14 @@ export function fromSpec(M: MasterSpec): MasterDef {
     type: { top: L.text.box.y, ...L.type, ...M.type },
     unified: true,
     layout: L.id,
-    htmlBase: (c0) => structure(withSeries(c0), L, M),
-    htmlDeco: (c0) => artLayer(withSeries(c0), L, M),
-    spineBand: (c0) => toneOf(withSeries(c0), L.spineBand ?? 'accent'),
-    spineBg: (c0) => toneOf(withSeries(c0), L.spineBg ?? 'paper'),
-    front: (c0) => {
-      const c = withSeries(c0);
+    htmlBase: (c0) => structure(c0, L, M),
+    htmlDeco: (c0) => artLayer(c0, L, M),
+    spineBand: (c0) => toneOf(c0, L.spineBand ?? 'accent'),
+    spineBg: (c0) => toneOf(c0, L.spineBg ?? 'paper'),
+    front: (c) => {
       return (
         <>
+          {L.shapes?.map((sh, i) => <Shape key={i} c={c} sh={sh} i={i} />)}
           {L.big?.map((b, i) => <Big key={i} c={c} b={b} i={i} />)}
           {L.mark && <SeriesMark c={c} L={L} />}
           <TextStack c={c} L={L} />
@@ -410,19 +416,10 @@ export function fromSpec(M: MasterSpec): MasterDef {
       );
     },
     // 封底與前後勒口一律用文衡的版式，顏色取各母版配色
-    back: (c0) => {
-      const c = withSeries(c0);
-      return <WhBack c={c} col={inks(c, 'paper')} />;
-    },
-    spine: (c0) => <StdSpine c={withSeries(c0)} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'kai' ? 'kai' : 'serif', ...opt(L.spine, withSeries(c0)) }} />,
-    flapF: (c0) => {
-      const c = withSeries(c0);
-      return <WhFlapF c={c} col={inks(c, 'paper')} />;
-    },
-    flapB: (c0) => {
-      const c = withSeries(c0);
-      return <WhFlapB c={c} col={inks(c, 'paper')} />;
-    },
+    back: (c) => <WhBack c={c} col={inks(c, 'paper')} />,
+    spine: (c0) => <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'kai' ? 'kai' : 'serif', ...opt(L.spine, c0) }} />,
+    flapF: (c) => <WhFlapF c={c} col={inks(c, 'paper')} />,
+    flapB: (c) => <WhFlapB c={c} col={inks(c, 'paper')} />,
   };
 }
 

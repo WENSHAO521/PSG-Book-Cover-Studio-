@@ -109,7 +109,7 @@ export interface Ctx {
   ty: import('../engine/coverType').CoverType;
 }
 
-export type SeriesId = 'brand' | 'scholarly' | 'governance' | 'history' | 'philosophy' | 'global' | 'science' | 'arts' | 'unified' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
+export type SeriesId = 'brand' | 'pure' | 'serieskit' | 'oriental' | 'image' | 'geometric';
 
 export interface MasterDef {
   id: string;
@@ -122,12 +122,6 @@ export interface MasterDef {
   refs: string[];
   /** 使用的外部素材 id（館藏作品 met-*、資料圖形 data-*），署名由 credits.ts 產生 */
   art?: string[];
-  /** 書法水印在封面上的預設位置（毫米，相對封面；書稿水印位置為「自動」時使用） */
-  wm?(c: Ctx): { x: number; y: number; w: number; h: number; v: boolean };
-  /** 結構層（色域、框線、網格）：無裝飾模式下保留 */
-  base?(c: Ctx): ReactNode;
-  /** 圖像與裝飾層：無裝飾模式下隱藏 */
-  deco?(c: Ctx): ReactNode;
   /** HTML 結構層（展開面座標，毫米，原點在左上裁切線）：無裝飾模式下保留 */
   htmlBase?(c: Ctx): ReactNode;
   /** HTML 裝飾層：無裝飾模式下隱藏 */
@@ -140,14 +134,13 @@ export interface MasterDef {
   /**
    * 書脊底板（與文衡相同的乾淨書脊）：書名到出版社的文字區蓋上單一底色，母版圖像與紋樣不進文字區；
    * 底部一條色帶，有館藏圖的母版在色帶裡放主圖局部，否則用色帶色。
-   * spineBg 預設 paper，spineBand 預設 accent；spineCap 為底板上緣（保留書脊頂端徽記），預設從出血外開始。
+   * spineBg 預設 paper，spineBand 預設 accent。
    */
   spineBg?(c: Ctx): string;
   spineBand?(c: Ctx): string;
-  spineCap?(c: Ctx): number;
   /** 樣式表預設值（字體、字級、間距）；書稿的「字體與間距」覆寫在其上 */
   type?: Partial<import('../engine/coverType').CoverType>;
-  /** 以統一骨架（unified.tsx）排版：吃樣式表，顯示「字體與間距」面板 */
+  /** 以版式引擎排版：吃樣式表，顯示「字體與間距」面板 */
   unified?: boolean;
   /** 版式 id（src/cover/layout/styles）；由版式引擎產生的母版才有 */
   layout?: string;

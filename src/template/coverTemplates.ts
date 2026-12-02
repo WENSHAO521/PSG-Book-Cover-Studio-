@@ -1,10 +1,10 @@
 import type { Palette } from '../core/types';
 import { COVER_SERIES, coverMaster, selectableMasters } from './masters/registry';
 import type { CoverMaster } from './masters/types';
-import { templateDef, TEMPLATES, type TemplateDef } from './templates';
+import { templateDef, type TemplateDef } from './templates';
 
 /**
- * 書稿 style.template 可存的版式：文衡存 classic，19 款退役舊模板存原 ID，49 款新母版存 pcm- ID。
+ * 書稿 style.template 可存的版式：文衡存 classic，19 款退役舊模板存原 ID，A–E 版式母版存 pcm- ID。
  * 這裡把三者統一成 TemplateDef，給樣式面板、書庫、讀檔與輸出共用。
  */
 
@@ -35,7 +35,7 @@ export interface PickableMaster {
   templateId: string;
 }
 
-/** 選擇器上的 50 款（文衡＋新母版，依編號）。 */
+/** 選擇器上的母版（文衡＋A–E，依編號）。 */
 export const PICKABLE: PickableMaster[] = selectableMasters().map((m) => ({ master: m, templateId: m.templateId ?? m.id }));
 
 /** 依書系分組，供選擇器分欄。 */
@@ -43,6 +43,3 @@ export const PICKABLE_BY_SERIES = COVER_SERIES.map((s) => ({ series: s, items: P
 
 /** 書稿存的 ID → 選擇器上的母版（退役舊模板回傳 undefined）。 */
 export const pickableOf = (templateId: string) => PICKABLE.find((p) => p.templateId === templateId);
-
-/** 書稿可存的全部 ID（讀檔驗證用）。 */
-export const isKnownTemplate = (id: string) => TEMPLATES.some((t) => t.id === id) || isEngineTemplate(id);

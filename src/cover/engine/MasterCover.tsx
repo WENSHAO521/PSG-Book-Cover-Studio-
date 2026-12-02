@@ -18,7 +18,7 @@ export const palFromBook = (book: Book): Pal => ({ paper: book.style.palette.pap
 /**
  * 母版渲染入口：輸入一冊書稿與母版 ID，輸出 1:1 毫米尺寸的展開面（含出血或包邊）。
  *
- * - renderer 為 engine 的母版（文衡與 49 款新母版）用母版定義排版：幾何來自書稿開本，文字來自書稿資料。
+ * - renderer 為 engine 的母版（文衡與 A–E 版式母版）用母版定義排版：幾何來自書稿開本，文字來自書稿資料。
  * - renderer 為 jacket 的母版（19 款退役舊模板）原封不動交給現有 Jacket 元件，
  *   外層只做毫米換算，舊書稿畫面不變。
  *

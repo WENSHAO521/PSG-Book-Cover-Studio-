@@ -8,7 +8,7 @@ import type { CoverMaster } from './types';
  * 書稿的 style.template 存的是 Jacket 認得的模板 ID：文衡存 classic，舊模板存原 ID。
  * 這樣舊檔案不用改寫，jacket.css 的作用域也不變，外觀零改動。
  * 讀檔時若遇到母版 ID（例如之後版本存下的 pcm-wenheng），換回它的模板 ID。
- * 02–50 新母版沒有對應的 Jacket 模板，書稿直接存母版 ID（pcm-…），由母版引擎渲染。
+ * A–E 版式母版沒有對應的 Jacket 模板，書稿直接存母版 ID（pcm-…），由母版引擎渲染。
  */
 
 /** 書稿中的模板 ID → 對應母版。classic → 文衡；舊模板 → 同名 retired 母版。 */

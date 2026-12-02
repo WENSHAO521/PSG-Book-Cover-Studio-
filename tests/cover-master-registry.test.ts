@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { MASTERS } from '../src/cover/masters/registry';
+import { upgradeMasterId } from '../src/template/masters/registry';
 import { createProject, parseProject, serializeProject } from '../src/core/project';
 import { TEMPLATES } from '../src/template/templates';
 import {
@@ -11,10 +12,10 @@ import {
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 describe('Cover-04 封面母版註冊表', () => {
-  it('文衡＋A–E 19 款現行，02–50 與 19 款舊模板退役，ID 唯一', () => {
+  it('文衡＋A–E 19 款現行，19 款舊模板退役，ID 唯一', () => {
     const numbered = COVER_MASTERS.filter((m) => m.no !== null);
     expect(numbered.filter((m) => m.status === 'active').map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
-    expect(numbered.filter((m) => m.status === 'retired').map((m) => m.no)).toEqual(Array.from({ length: 49 }, (_, i) => i + 2));
+    expect(numbered.filter((m) => m.status === 'retired')).toEqual([]);
     expect(COVER_MASTERS.filter((m) => m.status === 'retired' && m.renderer === 'jacket').map((m) => m.id)).toEqual([...RETIRED_TEMPLATE_IDS]);
     expect(new Set(COVER_MASTERS.map((m) => m.id)).size).toBe(COVER_MASTERS.length);
     for (const m of numbered) expect(m.id).toMatch(/^pcm-[a-z-]+$/);
@@ -29,7 +30,8 @@ describe('Cover-04 封面母版註冊表', () => {
     }
   });
 
-  it('02–50（已退役）與 /cover-masters/ 樣張庫逐項一致', () => {
+  it('註冊表與 /cover-masters/ 樣張庫逐項一致', () => {
+    expect(MASTERS.map((s) => s.id)).toEqual(selectableMasters().map((m) => m.id));
     for (const s of MASTERS.slice(1)) {
       const m = coverMaster(s.id)!;
       expect(m, s.id).toBeDefined();
@@ -37,7 +39,7 @@ describe('Cover-04 封面母版註冊表', () => {
       expect(m.swatch).toEqual(s.pal);
       expect(m.refs).toEqual(s.refs);
       expect(m.assets.filter((a) => a.startsWith('met-'))).toEqual((s.art ?? []).filter((a) => a.startsWith('met-')));
-      expect(m.status).toBe('retired');
+      expect(m.status).toBe('active');
       expect(m.renderer).toBe('engine');
     }
   });
@@ -52,16 +54,15 @@ describe('Cover-04 封面母版註冊表', () => {
 });
 
 describe('Cover-04 素材登記', () => {
-  it('母版引用的素材都有登記，登記的素材都有母版使用', () => {
+  it('母版引用的素材都有登記（其餘館藏圖供編輯器換畫）', () => {
     const used = new Set(COVER_MASTERS.flatMap((m) => m.assets));
     for (const id of used) expect(coverAsset(id), id).toBeDefined();
-    for (const a of COVER_ASSETS) expect(used.has(a.id), a.id).toBe(true);
     expect(new Set(COVER_ASSETS.map((a) => a.id)).size).toBe(COVER_ASSETS.length);
   });
 
   it('每件素材有授權、來源與倉庫內檔案；圖像雜湊相符', () => {
     for (const a of COVER_ASSETS) {
-      expect(a.license, a.id).toMatch(/^(CC0-1\.0|BSD-3-Clause|ISC)$/);
+      expect(a.license, a.id).toMatch(/^CC0-1\.0$/);
       expect(a.sourcePage, a.id).toMatch(/^https:\/\//);
       const url = new URL('../src/' + a.file, import.meta.url);
       expect(existsSync(url), a.file).toBe(true);
@@ -71,11 +72,6 @@ describe('Cover-04 素材登記', () => {
         expect(a.reviewed).toBe(false);
       }
     }
-  });
-
-  it('星表與地圖資料只用在星圖、寰圖', () => {
-    expect(COVER_MASTERS.filter((m) => m.assets.includes('data-bright-stars')).map((m) => m.id)).toEqual(['pcm-xingtu']);
-    expect(COVER_MASTERS.filter((m) => m.assets.includes('data-natural-earth-land')).map((m) => m.id)).toEqual(['pcm-huantu']);
   });
 });
 
@@ -94,11 +90,15 @@ describe('Cover-04 舊 ID 映射', () => {
     // 退役的 02–50 依書系換成 A–E 對應款（有館藏圖的對到用圖的款）
     expect(resolveStoredTemplate('pcm-moyun')).toEqual({ template: 'pcm-d-chuangjing', known: true });
     expect(resolveStoredTemplate('pcm-yazheng')).toEqual({ template: 'pcm-a-sujian', known: true });
-    for (let n = 2; n <= 50; n++) {
-      const old = COVER_MASTERS.find((m) => m.no === n)!;
-      const up = resolveStoredTemplate(old.id);
-      expect(coverMaster(up.template)?.status, old.id).toBe('active');
+    const OLD = 'yazheng hongwen boguan chongli mingfan shuyuan zhiben jingshi zhidao hengce dingxin honggui shouzheng hongce chunqiu shijian shanhe wenmai jinshi changjuan yiyun xuansi wendao chenghuai jingguan mingxin zongyuan konggu huanyu jingjie huiliu huantu yuanjian tongdao xiangdu xingtu zhiyuan shuyu guangpu yunju suanheng qianyan moyun qingge liuguang yaji jiyue jinshu cangzhen'.split(' ');
+    expect(OLD).toHaveLength(49);
+    for (const o of OLD) {
+      const id = 'pcm-' + o;
+      expect(coverMaster(id), id).toBeUndefined();
+      expect(coverMaster(upgradeMasterId(id)!)?.status, id).toBe('active');
+      expect(resolveStoredTemplate(id).known, id).toBe(true);
     }
+    expect(upgradeMasterId('pcm-a-sujian')).toBeUndefined();
     expect(resolveStoredTemplate('whatever')).toEqual({ template: 'classic', known: false });
     expect(resolveStoredTemplate(undefined)).toEqual({ template: 'classic', known: false });
   });

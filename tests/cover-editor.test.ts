@@ -55,11 +55,11 @@ describe('Cover-06 新母版接入正式編輯器', () => {
     const p = createProject('sample', 'classic');
     p.style.finishes = { title: ['gold'], watermark: ['uv'] };
     expect(usedProcesses(p.style)).toEqual(['gold', 'uv']);
-    expect(usedProcesses({ ...p.style, template: 'pcm-cangzhen' })).toEqual(['gold']);
+    expect(usedProcesses({ ...p.style, template: 'pcm-c-tiqian' })).toEqual(['gold']);
   });
 
   it('分冊名稱帶進母版文字', () => {
-    const p = createProject('sample', 'pcm-shijian');
+    const p = createProject('sample', 'pcm-c-zheshu');
     p.volumes.push({ ...p.volumes[0]!, id: 'v2', label: '下册' });
     p.volumes[0]!.label = '上册';
     expect(coverTextFromBook(bookOf(p, 1)).volLabel).toBe('下册');
@@ -70,14 +70,14 @@ describe('Cover-09 印前檢查與配對', () => {
   it('工藝設定的檢查、正文配對建議', async () => {
     const { checkFinishes } = await import('../src/core/preflight');
     const { interiorPairings } = await import('../src/template/coverPairing');
-    const p = createProject('sample', 'pcm-shuyuan');
+    const p = createProject('sample', 'pcm-b-jingdian');
     p.style.finishes = { spineTitle: ['emboss'], watermark: ['gold'] };
     expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine', 'finish-orphan']);
     p.style.template = 'classic';
     expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine']);
-    expect(interiorPairings('pcm-shuyuan').map((x) => x.id)).toEqual(['psg-sujian', 'psg-congshu', 'psg-plain']);
+    expect(interiorPairings('pcm-b-jingdian').map((x) => x.id)).toEqual(['psg-congshu', 'psg-sujian']);
     expect(interiorPairings('classic')[0]!.id).toBe('psg-sujian');
-    expect(interiorPairings('pcm-xingtu').map((x) => x.id)).toEqual(['psg-pangzhu', 'psg-congshu']);
+    expect(interiorPairings('pcm-e-sejie').map((x) => x.id)).toEqual(['psg-pangzhu', 'psg-congshu']);
     expect(interiorPairings('pcm-e-qihao').every((x) => x.id.startsWith('psg-'))).toBe(true);
     expect(interiorPairings('grid').length).toBeGreaterThan(0);
   });
