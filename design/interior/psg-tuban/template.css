@@ -1,0 +1,83 @@
+/* psg-tuban · 圖版 · 參考板 D 圖像主導
+ * 一張好圖就是論點。章首上半頁一幅滿版公版名畫（預設文徵明《拙政園圖》冊頁，大都會博物館 CC0），
+ * 章名落在圖下的白處，不疊框、不加底；圖可在「章首插畫」換成自己的圖或關閉，章名位置不變。
+ * 正文單欄、宋體；圖說小字黑體、靠左；書眉安靜，只有一條灰藍細線。
+ */
+.psg-v3.tpl-psg-tuban { --ink: #1b1d1e; --soft: #5b6267; --hair: .35pt; --slate: #3d5866; --plate-h: .4923; }
+
+/* ── 書名頁：上半頁留給圖的位置（灰藍細框窗口），書名在下方靠左 ── */
+.psg-v3.tpl-psg-tuban .kind-title:has(.ip-title:not(.ip-title-preliminary, .ip-title-half))::before { content: ""; position: absolute; inset-block-start: var(--mt); inset-inline: var(--mi) var(--mo); block-size: calc(var(--ph) * .34 - var(--mt)); background: var(--slate); z-index: -1; }
+.psg-v3.tpl-psg-tuban .ip-title { align-items: flex-start; text-align: start; padding-block: calc(var(--ph) * .34 + 16mm) 0; padding-inline: 0; }
+.psg-v3.tpl-psg-tuban .ip-t-main { font-family: var(--f-body); font-weight: 700; font-size: 2.6em; line-height: 1.3; letter-spacing: .06em; }
+.psg-v3.tpl-psg-tuban .ip-t-sub { margin-block-start: .8em; color: var(--soft); font-size: 1.05em; }
+.psg-v3.tpl-psg-tuban .ip-t-authors { margin-block-start: 1.8em; letter-spacing: .15em; }
+.psg-v3.tpl-psg-tuban .ip-t-pub { margin-block-start: auto; font-family: var(--f-sans); font-size: .8em; letter-spacing: .25em; color: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-title-half { padding-block-start: 30%; }
+.psg-v3.tpl-psg-tuban .ip-title-half .ip-t-main { font-size: 1.5em; }
+
+/* ── 章首頁：滿版圖在上（裝飾層，可換可關），章號與章名落在圖下白處 ── */
+.psg-v3.tpl-psg-tuban .ip-page .psg-deco > .psg-art { display: block; }
+.psg-v3.tpl-psg-tuban .ip-page .psg-deco > .psg-art img { filter: none; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-body { justify-content: flex-start; padding-block: calc(var(--ph) * var(--plate-h) - var(--mt) + 14mm) 0; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-body .ip-cnum { font-family: var(--f-sans); color: var(--slate); font-size: .85em; font-weight: 700; letter-spacing: .35em; margin-block-end: 1em; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-body .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 2.3em; line-height: 1.35; letter-spacing: .04em; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-body .ip-corn { inline-size: 12mm; margin-block-start: 6mm; margin-inline: 0; border-block-start: 1.4pt solid var(--slate); }
+/* 圖說：圖版出處一行小字，放在章名之下 */
+.psg-v3.tpl-psg-tuban .kind-opening:has(.psg-art[data-medium="museum-image"])::after { content: "章首圖版：文徵明《拙政園圖》冊頁（局部），大都會藝術博物館藏，CC0"; position: absolute; inset-block-end: calc(var(--mb) - 6mm); inset-inline: var(--mi) var(--mo); font-family: var(--f-sans); font-size: 6.5pt; color: var(--soft); letter-spacing: .04em; }
+.psg-v3.tpl-psg-tuban .is-verso.kind-opening:has(.psg-art[data-medium="museum-image"])::after { inset-inline: var(--mo) var(--mi); }
+/* 同頁起排時沒有圖，章名回到版心頂端 */
+.psg-v3.tpl-psg-tuban.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { padding-block: 10mm 8mm; border: 0; text-align: start; }
+
+/* 編首頁：整頁灰藍底，編名反白靠左下 */
+.psg-v3.tpl-psg-tuban .kind-opening:has(.ip-chead.kind-part) { background: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-part { justify-content: flex-end; padding-block: 0 18%; padding-inline: 0; text-align: start; color: #fff; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 700; letter-spacing: .4em; color: #c9d4da; margin-block-end: 1em; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-part .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 2.6em; letter-spacing: .1em; color: #fff; }
+.psg-v3.tpl-psg-tuban .ip-chead.kind-part .ip-corn { display: none; }
+.psg-v3.tpl-psg-tuban .kind-opening:has(.ip-chead.kind-part) :is(.ip-folio, .ip-rh) { display: none; }
+
+/* 序、目錄、參考文獻、後記：靠左，上方灰藍細線 */
+.psg-v3.tpl-psg-tuban.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 16mm 10mm; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-tuban.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-body); font-weight: 700; font-size: 1.8em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-tuban.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { order: -1; inline-size: 12mm; margin-block: 0 5mm; margin-inline: 0; border-block-start: 1.4pt solid var(--slate); }
+
+/* ── 目錄：章行黑體小字章號＋宋體章名，頁碼灰藍 ── */
+.psg-v3.tpl-psg-tuban .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-tuban .ip-toc.l1 { margin-block-start: .45em; }
+.psg-v3.tpl-psg-tuban .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-tuban .ip-toc.l1 .ip-toc-n { font-family: var(--f-sans); font-size: .85em; color: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-toc.l2 { font-size: .93em; color: #33383b; }
+.psg-v3.tpl-psg-tuban .ip-toc.is-part { color: var(--slate); margin-block-start: 1.1em; }
+.psg-v3.tpl-psg-tuban .ip-toc-d { opacity: .3; }
+.psg-v3.tpl-psg-tuban .ip-toc-p { font-weight: 400; color: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-toc-n { min-inline-size: 4.6em; }
+
+/* ── 正文標題 ── */
+.psg-v3.tpl-psg-tuban .ip-h { font-family: var(--f-body); }
+.psg-v3.tpl-psg-tuban .ip-h2 { font-size: 1.3em; font-weight: 700; letter-spacing: .04em; margin-block: calc(var(--ln) * 1.4) calc(var(--ln) * .7); }
+.psg-v3.tpl-psg-tuban .ip-h2 .ip-hn { font-family: var(--f-sans); font-size: .78em; color: var(--slate); margin-inline-end: .6em; }
+.psg-v3.tpl-psg-tuban .ip-h3 { font-size: 1.06em; font-weight: 700; }
+.psg-v3.tpl-psg-tuban .ip-h4 { font-family: var(--f-kai); font-weight: 400; }
+
+/* ── 圖與圖說：圖說小字黑體、靠左，圖號灰藍 ── */
+.psg-v3.tpl-psg-tuban .ip-fig figcaption { font-family: var(--f-sans); font-size: .82em; text-align: start; color: var(--soft); }
+.psg-v3.tpl-psg-tuban .ip-cl { color: var(--slate); font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-tuban .ip-tbl { font-size: .94em; }
+.psg-v3.tpl-psg-tuban .ip-tbl table { border-block-start: 1.2pt solid var(--ink); border-block-end: 1.2pt solid var(--ink); }
+
+/* ── 引文、方框 ── */
+.psg-v3.tpl-psg-tuban .ip-epigraph { margin-inline-start: 40%; color: var(--soft); }
+.psg-v3.tpl-psg-tuban .ip-quote { margin-inline: 2em 0; font-family: var(--f-kai); }
+.psg-v3.tpl-psg-tuban .ip-box { --box-bg: #eef2f4; background: var(--box-bg); padding: .8em 1em; }
+.psg-v3.tpl-psg-tuban .ip-box-l { color: var(--slate); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-tuban .ip-box-plan-text { background: none; border-inline-start: .8pt solid var(--slate); font-family: var(--f-kai); }
+.psg-v3.tpl-psg-tuban .ip-box-plan-text.is-src-line { font-family: var(--f-sans); color: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-box-thesis { background: none; border-block: 1.4pt solid var(--slate); padding: .8em .4em; margin-block: 1em; font-weight: 700; }
+
+/* ── 注釋、書眉、頁碼 ── */
+.psg-v3.tpl-psg-tuban .ip-notes { font-family: var(--f-body); }
+.psg-v3.tpl-psg-tuban .ip-notes::before { inline-size: 12mm; border-block-start: 1pt solid var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-fnref { color: var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-rh { font-family: var(--f-sans); font-size: 7pt; letter-spacing: .2em; color: var(--soft); border-block-end: .35pt solid var(--slate); }
+.psg-v3.tpl-psg-tuban .ip-folio { font-family: var(--f-sans); font-size: 8pt; font-weight: 700; color: var(--slate); }
+.psg-v3.tpl-psg-tuban .kind-body .ip-li .ip-mk { color: var(--slate); }

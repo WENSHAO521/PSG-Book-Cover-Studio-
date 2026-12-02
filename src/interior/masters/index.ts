@@ -1,35 +1,29 @@
 /**
- * PSG Editorial Masters：組版引擎用的母版介面。
+ * 正文模板：組版引擎用的模板介面。
  *
- * - 48 款母版取代原有 40 款正文模板（使用者 2026-11-27 決定）。
- * - 舊書稿記錄的舊模板 ID 由 LEGACY_TO_MASTER 對應到新母版，開啟時改用新母版的預設值。
- * - 章首構圖：每款一種構圖（樣張庫同一套參數），插畫按頁面比例縮放，換開本也不變形。
+ * - 2026-12-02 起只有參考板 A–E 六款；原有 48 款（含文衡）刪除，舊書開啟時換成新模板（使用者決定）。
+ * - 舊書稿記錄的舊模板 ID 由 LEGACY_TO_MASTER 對應到新模板，開啟時改用新模板的預設值。
+ * - 章首構圖：每款一種構圖，圖版按頁面比例縮放，換開本也不變形。
  */
 import type { InteriorLayout } from '../../core/types';
-import { CATALOG, SERIES, type CatalogEntry, type SeriesId } from './catalog';
+import { CATALOG, RETIRED_MASTERS, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
-import { ARTWORK_PILOTS, renderEditorialArtwork } from './editorialArtwork';
-import { approvedArtworkFor } from './approvedArtwork';
-import { UNIVERSAL_R2_ART, isUniversalMaster } from './universalR2';
+import tubanPlate from './plates/met-39654.jpg?url';
 
-export { CATALOG, SERIES, SPECS, ARTS };
+/** 圖版（D）章首的預設公版名畫：文徵明《拙政園圖》冊頁（大都會藝術博物館 CC0，Object 39654）；來源與裁切見 plates/provenance.json。 */
+export const DEFAULT_PLATES: Record<string, { url: string; objectId: number; width: number; height: number; credit: string }> = {
+  'D06-tuban-plate': { url: tubanPlate, objectId: 39654, width: 2583, height: 1787, credit: '文徵明《拙政園圖》冊頁，大都會藝術博物館藏（CC0）' },
+};
+
+/** 這款模板章首的預設圖版（沒有的話 undefined） */
+export const defaultPlateOf = (id: string) => { const a = openingOf(id)?.art; return a ? DEFAULT_PLATES[a] : undefined; };
+
+export { CATALOG, RETIRED_MASTERS, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
 
-/** 特色母版（41–48）與第一批的三款在樣張庫是逐款手排的章首；引擎用最接近的參數構圖重現。 */
-const SIGNATURE_OPENINGS: Record<string, Layout> = {
-  'psg-wenheng': { kind: 'bottom-art', art: 'A01-wenheng-landscape', size: 96 },
-  'psg-jingwei': { kind: 'giant', numFont: 'sans', size: 0 },
-  'psg-qingxu': { kind: 'corner', art: 'A17-qingxu-plum' },
-  'psg-ink-landscape': { kind: 'top-art', art: 'A41-ink-landscape-opening', size: 0 },
-  'psg-huizhou': { kind: 'top-art', art: 'V42-huizhou-elevation' },
-  'psg-dunhuang': { kind: 'object', art: 'V43-dunhuang-caisson', size: 96, dark: true },
-  'psg-maritime': { kind: 'top-art', art: 'V44-maritime-rose', size: 0 },
-  'psg-cosmic': { kind: 'bottom-art', art: 'V45-cosmic-stars', size: 150, dark: true },
-  'psg-urban': { kind: 'bottom-art', art: 'A46-urban-skyline', size: 138 },
-  'psg-creative-arts': { kind: 'bottom-art', art: 'V47-arts-composition', size: 150 },
-  'psg-natural-sciences': { kind: 'bottom-art', art: 'A48-natural-leaf', size: 140 },
-};
+/** 逐款手排的章首構圖（目前沒有；各款的構圖寫在 SPECS.layout）。 */
+const SIGNATURE_OPENINGS: Record<string, Layout> = {};
 
 const ENTRY = new Map(CATALOG.map((c) => [c.id, c]));
 
@@ -40,7 +34,6 @@ export const masterSpec = (id: string): MasterSpec | undefined => SPECS[id];
 
 /** 母版雙欄欄距。 */
 export function masterColumnGap(layout: Pick<InteriorLayout, 'template' | 'masterRevision' | 'columns'>): number {
-  if (layout.template === 'psg-wenheng' && layout.columns === 2) return 5;
   const spec = SPECS[layout.template];
   return layout.columns === 2 && spec?.cols === 2 ? spec.gutter ?? 6 : 6;
 }
@@ -57,15 +50,29 @@ export function openingOf(id: string): Layout | undefined {
   return s.layout ? { ...s.layout, ...(s.layout.kind === 'dark' ? { dark: true } : {}) } : SIGNATURE_OPENINGS[id];
 }
 
-/** 舊模板 ID → 新母版：取總目錄裡第一個列出該舊 ID 的母版。 */
+/** 舊模板 ID → 新模板：2026-11 以前的 40 款取總目錄裡第一個列出該舊 ID 的模板；2026-12-02 刪除的 48 款依 RETIRED_MASTERS。 */
 export const LEGACY_TO_MASTER: Record<string, string> = (() => {
   const out: Record<string, string> = {};
   for (const c of CATALOG) for (const old of c.legacy) out[old] ??= c.id;
-  return out;
+  return { ...out, ...RETIRED_MASTERS };
 })();
 
+/**
+ * 引擎的特殊網格與版面功能，各掛在適合的模板上：
+ * baseline 基線網格（純字排）、verticalGrid 直排網格、facing／parallel 左右對照（叢書的雙語對照）、
+ * spread 跨頁圖版（圖文書）。asymmetric、modular 兩種雙欄網格目前沒有模板使用。
+ */
+export const PILOT: Record<'baseline' | 'verticalGrid' | 'facing' | 'spread' | 'asymmetric' | 'modular', readonly string[]> = {
+  baseline: ['psg-sujian', 'psg-plain'],
+  verticalGrid: ['psg-guya'],
+  facing: ['psg-congshu'],
+  spread: ['psg-tuban'],
+  asymmetric: [],
+  modular: [],
+};
+
 /** 英文書（章號 Chapter 1、西文字族在前、彎引號） */
-export const ENGLISH_MASTERS = new Set(['psg-collegiate']);
+export const ENGLISH_MASTERS = new Set(['psg-plain']);
 
 /**
  * 正文細部（表格、程式碼、方框、直排規則）沿用的排印底層。
@@ -74,7 +81,6 @@ export const ENGLISH_MASTERS = new Set(['psg-collegiate']);
 export function masterBase(id: string, vertical: boolean): string {
   const legacy = ENTRY.get(id)?.legacy ?? [];
   if (vertical) return legacy.find((l) => l.startsWith('v-')) ?? 'v-classic';
-  if (isUniversalMaster(id)) return 'universal';
   return legacy.find((l) => !l.startsWith('v-')) ?? 'classic';
 }
 
@@ -124,23 +130,15 @@ const escAttr = (t: string) => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;').
 
 function slotHTML(slot: ArtSlot, set?: ArtSetting, image?: ArtImage): string {
   if (set?.mode === 'off') return '';
-  // A01 4.2: the stable slot is upload-only. Missing images must remain blank.
-  if (slot.art === 'A01-wenheng-landscape' && (set?.mode !== 'custom' || !image)) return '';
   const custom = set?.mode === 'custom' && image;
-  const approved = custom || UNIVERSAL_R2_ART[slot.art] ? undefined : approvedArtworkFor(slot.art);
   const box = { ...slot.box };
-  if (slot.art === 'A01-wenheng-landscape' && custom) box.opacity = String(set.opacity / 100);
   if (set && (set.scale !== 100 || set.x || set.y)) box.transform = `translate(${set.x}%, ${set.y}%) scale(${set.scale / 100})`;
   const style = Object.entries(box).map(([k, v]) => `${k}:${v}`).join(';');
-  const inner = custom
-    ? `<img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}">`
-    : approved
-      ? `<img src="${escAttr(approved.url)}" alt="" data-source-object="${approved.candidate.objectId}" style="width:100%;height:100%;display:block;object-fit:${approved.candidate.fit}">`
-      : renderEditorialArtwork(slot.art);
-  // New chapter openings must never silently substitute a legacy plate.
-  // Keep a diagnostic slot when an asset is missing; the catalogue audit fails it.
-  if (!inner) return `<div class="psg-art ${slot.cls}" data-art="${slot.art}" data-medium="missing" style="${style}" aria-hidden="true"></div>`;
-  return `<div class="psg-art ${slot.cls}${custom ? ' is-custom' : ''}" data-art="${custom ? 'custom' : slot.art}" data-medium="${custom ? 'image' : approved ? 'museum-image' : ARTWORK_PILOTS[slot.art]?.medium ?? 'missing'}" style="${style}">${inner}</div>`;
+  const plate = custom ? undefined : DEFAULT_PLATES[slot.art];
+  if (plate) return `<div class="psg-art ${slot.cls}" data-art="${slot.art}" data-medium="museum-image" data-source-object="${plate.objectId}" style="${style}"><img src="${escAttr(plate.url)}" alt="" style="width:100%;height:100%;display:block;object-fit:cover"></div>`;
+  // 沒有預設圖、也沒有自訂圖：留空（不印任何替代插畫）
+  if (!custom) return '';
+  return `<div class="psg-art ${slot.cls} is-custom" data-art="custom" data-medium="image" style="${style}"><img src="${escAttr(image.src)}" alt="" style="width:100%;height:100%;display:block;object-fit:${set.fit}"></div>`;
 }
 
 export interface OpeningPlacement {
@@ -155,18 +153,7 @@ export interface OpeningPlacement {
 /** Pure typographic designs are independent of the artwork registry.
  * Coordinates use the recommended trim and scale with the actual page.
  * Marks carry no invented manuscript text or data. */
-export const TYPOGRAPHIC_OPENINGS: Readonly<Partial<Record<string, { motif: string; top: number; align: 'left'|'center'; pieces: number }>>> = {
-  'psg-jingshi': { motif:'edict', top:.36, align:'left', pieces:8 },
-  'psg-jingwei': { motif:'module', top:.42, align:'left', pieces:3 },
-  'psg-lixing': { motif:'silence', top:.44, align:'left', pieces:1 },
-  'psg-shuju': { motif:'register', top:.23, align:'left', pieces:4 },
-  'psg-lunzheng': { motif:'argument', top:.34, align:'left', pieces:2 },
-  'psg-collegiate': { motif:'collegiate', top:.27, align:'center', pieces:2 },
-  'psg-english-theory': { motif:'thesis', top:.40, align:'left', pieces:1 },
-  'psg-comparative': { motif:'parallel', top:.22, align:'left', pieces:3 },
-  'psg-fengya': { motif:'stillness', top:.52, align:'center', pieces:1 },
-  'psg-yanxiu': { motif:'workbook', top:.25, align:'left', pieces:3 },
-};
+export const TYPOGRAPHIC_OPENINGS: Readonly<Partial<Record<string, { motif: string; top: number; align: 'left'|'center'; pieces: number }>>> = {};
 
 /** Formal opening placement; the production gallery uses the same engine. */
 export function openingPlacement(id: string): OpeningPlacement | undefined {
@@ -180,13 +167,8 @@ export function openingPlacement(id: string): OpeningPlacement | undefined {
   const A = L.art ? ARTS[L.art] : undefined;
   // Universal proof geometry. Title and art occupy separate normalized regions.
   const universal: Record<string, OpeningPlacement> = {
-    'psg-wenheng': {top:71/240,outer:out,inner:inn,align:'left'},
-    'psg-yunzhang': {top:.16,outer:43/170,inner:inn,align:'left'},
-    'psg-shuyuan': {top:.60,outer:out,inner:inn,align:'center'},
-    'psg-jinshi': {top:.22,outer:72/170,inner:inn,align:'left'},
-    'psg-gezhi': {top:.10,outer:out,inner:inn,align:'left'},
-    'psg-modian': {top:27/240,outer:26/170,inner:30/170,align:'left'},
   };
+
   if(universal[id])return universal[id];
   const type = TYPOGRAPHIC_OPENINGS[id];
   if(type) return {top:type.top,outer:L.kind==='band'||L.kind==='split'?(sz+14)/W:out,inner:inn,align:type.align};
@@ -237,24 +219,6 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
   };
   // Reuse stable art IDs and the same slot API for custom art, opacity and PPI.
   // The new slots follow the approved Universal R2 compositions.
-  if(id==='psg-wenheng'){
-    art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'35%'},W*.76,H*.35);return parts;
-  }
-  if(id==='psg-yunzhang'){
-    art(L.art,{inset:'0'},W,H,'u-yunzhang-page');return parts;
-  }
-  if(id==='psg-shuyuan'){
-    art(L.art,{left:'16.5%',right:'16.5%',top:'12%',height:'42%'},W*.67,H*.42);return parts;
-  }
-  if(id==='psg-jinshi'){
-    art(L.art,{top:'0',bottom:'0',width:'36.47%'},W*.3647,H,'at-outer');return parts;
-  }
-  if(id==='psg-modian'){
-    art(L.art,{left:'18%',right:'16%',bottom:'16%',height:'37.92%'},W*.66,H*.3792);return parts;
-  }
-  if(id==='psg-gezhi'){
-    art(L.art,{left:'12%',right:'12%',bottom:'12%',height:'36%'},W*.76,H*.36);return parts;
-  }
   if (L.dark) parts.push('<div class="psg-bg"></div>');
   switch (L.kind) {
     case 'bottom-art':
@@ -272,7 +236,6 @@ function layoutDeco(id: string, num: number, label = ''): (string | ArtSlot)[] {
     case 'giant':
       if (sz > 0 && sz < 10) parts.push(`<div class="psg-strip at-outer" style="width:${pct(sz, W)}"></div>`);
       if (no) parts.push(`<div class="psg-num nf-${L.numFont ?? 'serif'}" style="top:${pct(30, H)}">${no}</div>`);
-      if (id === 'psg-jingwei') parts.push(`<div class="psg-foot" style="height:${pct(40, H)}"></div>`);
       break;
     case 'object':
       art(L.art, { left: `calc(50% - ${pct(sz / 2, W)})`, top: pct(42, H), width: pct(sz, W), 'aspect-ratio': '1' }, sz, sz);
@@ -320,11 +283,6 @@ export function openingDecoHTML(id: string, num: number, label = '', set?: ArtSe
 
 export const hasOpeningArt = (id: string): boolean => layoutDeco(id, 1).some((part) => typeof part !== 'string');
 
-/** Approved source for the default opening, if a locally reviewed image exists. */
-export const approvedOpeningArtwork = (id: string) => {
-  const slot = openingOf(id)?.art;
-  return slot && slot !== 'A01-wenheng-landscape' && !UNIVERSAL_R2_ART[slot] ? approvedArtworkFor(slot) : undefined;
-};
 
 /** 主插畫框在實際開本上的大小（毫米）；沒有插畫的構圖返回 undefined */
 export function openingArtFrame(id: string, page: { width: number; height: number }, scale = 100): { w: number; h: number } | undefined {
@@ -378,61 +336,17 @@ export interface HeadType {
 const T = (label: number, title: number, weight: number, track: number, h2 = 1.3, h3 = 1.1): HeadType => ({ label, title, weight, track, h2, h3 });
 
 const HEAD_TYPE: Record<string, HeadType> = {
-  // 一 經典學術：宋體、對稱、莊重
-  'psg-wenheng': T(14, 24, 700, 0.015),
-  'psg-yunzhang': T(11, 25, 600, 0.11),
-  'psg-shuyuan': T(10, 23, 600, 0.1, 1.25, 1.08),
-  'psg-jinshi': T(9, 26, 700, 0.04, 1.2, 1.05),
-  'psg-jingshi': T(10, 25, 700, 0.035),
-  'psg-gezhi': T(10, 24, 600, 0.06),
-  'psg-boya-research': T(10.5, 25, 700, 0.06),
-  'psg-xueyuan': T(10.5, 24, 700, 0.04),
-  // 二 現代理性：黑體、緊字距、網格
-  'psg-jingwei': T(7.5, 21, 700, 0.02),
-  'psg-lixing': T(8, 20, 300, 0, 1.25, 1.05),
-  'psg-shuju': T(8, 24, 700, 0, 1.35, 1.1),
-  'psg-guancha': T(8.5, 26, 700, 0, 1.35, 1.1),
-  'psg-lunzheng': T(9, 22, 700, 0.02),
-  'psg-celue': T(8.5, 26, 800, 0, 1.35, 1.1),
-  'psg-pinggu': T(9, 23, 700, 0.02),
-  'psg-moxing': T(9, 22, 500, 0.04),
-  // 三 人文典藏：疏朗、輕字重、寬字距
-  'psg-qingxu': T(9.5, 19, 500, 0.22, 1.2, 1.05),
-  'psg-modian': T(15, 23, 700, 0.035, 1.5, 1.4),
-  'psg-yaji': T(10, 20, 400, 0.25, 1.2, 1.05),
-  'psg-cangshu': T(10.5, 24, 700, 0.15),
-  'psg-fengwu': T(10, 26, 600, 0.1),
-  'psg-boya-humanities': T(10, 22, 500, 0.12, 1.25, 1.08),
-  'psg-shiyi': T(10, 20, 400, 0.35, 1.2, 1.05),
-  'psg-shilun': T(10.5, 26, 700, 0.08),
-  // 四 國際學術：西文襯線章名、斜體 Chapter
-  'psg-collegiate': T(13, 26, 400, 0),
-  'psg-english-humanities': T(12, 25, 400, 0),
-  'psg-english-theory': T(11, 24, 400, 0),
-  'psg-modern-academic': T(9, 24, 700, 0),
-  'psg-comparative': T(12, 24, 400, 0, 1.25, 1.08),
-  'psg-global-studies': T(9, 25, 700, 0.02),
-  'psg-interdisciplinary': T(9, 24, 600, 0.02),
-  'psg-international': T(12, 26, 400, 0, 1.25, 1.08),
-  // 五 東亞精排：小開本、留白、字距
-  'psg-hexu': T(9, 19, 600, 0.15, 1.2, 1.05),
-  'psg-dongya': T(10, 22, 500, 0.18, 1.25, 1.08),
-  'psg-fengya': T(8.5, 17, 400, 0.3, 1.15, 1.05),
-  'psg-chosonhak': T(10, 23, 600, 0.1),
-  // 六 專業應用：大開本、粗黑體
-  'psg-yanxiu': T(9, 26, 800, 0, 1.35, 1.12),
-  'psg-keji': T(8.5, 28, 300, 0.02, 1.35, 1.1),
-  'psg-shengtai': T(9, 26, 700, 0.02, 1.35, 1.1),
-  'psg-zonghe': T(9, 25, 700, 0.02, 1.35, 1.1),
-  // 特色出版：構圖主導，章名隨插畫放大
-  'psg-ink-landscape': T(11, 26, 400, 0.3),
-  'psg-huizhou': T(10.5, 24, 600, 0.12),
-  'psg-dunhuang': T(11, 26, 500, 0.2),
-  'psg-maritime': T(10, 26, 700, 0.06),
-  'psg-cosmic': T(8, 28, 300, 0.04),
-  'psg-urban': T(9, 30, 800, 0),
-  'psg-creative-arts': T(9, 32, 900, -0.01),
-  'psg-natural-sciences': T(10, 26, 600, 0.04),
+  // A 純字排：章號小、章名中等，靠留白
+  'psg-sujian': T(9.5, 21, 600, 0.12, 1.2, 1.05),
+  'psg-plain': T(12, 24, 400, 0, 1.2, 1.05),
+  // B 書系：章號書系色、章名穩重
+  'psg-congshu': T(11, 23, 700, 0.08, 1.25, 1.08),
+  // C 直排：楷體章名
+  'psg-guya': T(10, 22, 400, 0.2, 1.2, 1.05),
+  // D 圖像：章名在圖下
+  'psg-tuban': T(10, 26, 700, 0.04, 1.3, 1.1),
+  // E 網格：粗黑體
+  'psg-pangzhu': T(9, 26, 800, 0, 1.3, 1.1),
 };
 
 /** 母版的標題字級設定 */

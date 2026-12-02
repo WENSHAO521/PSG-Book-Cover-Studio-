@@ -24,7 +24,7 @@ design/interior/
 ```bash
 npm run dev
 # 總覽：http://localhost:5173/design/interior/
-# 單款：http://localhost:5173/design/interior/psg-wenheng/
+# 單款：http://localhost:5173/design/interior/psg-sujian/
 ```
 
 改 `template.css` 存檔後，樣張自動用新樣式重新分頁。工具列可切灰階、關插畫、直排、單頁、縮放。`npm run build` 也會把設計樣張打包到 `dist/design/interior/`。

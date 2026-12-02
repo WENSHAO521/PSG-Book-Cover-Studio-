@@ -7,20 +7,20 @@ import type { CoverSeriesId } from './masters/types';
  * 其次依書系對應到正文系列裡氣質相近的款式。只是建議，不會自動改正文。
  */
 const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }> = {
-  brand: { series: ['classic'], prefer: ['psg-wenheng'] },
-  scholarly: { series: ['classic'], prefer: ['psg-boya-research', 'psg-xueyuan', 'psg-gezhi'] },
-  governance: { series: ['modern'], prefer: ['psg-guancha', 'psg-celue', 'psg-jingshi'] },
-  history: { series: ['humanities'], prefer: ['psg-shilun', 'psg-cangshu', 'psg-fengwu'] },
-  philosophy: { series: ['humanities', 'eastasia'], prefer: ['psg-qingxu', 'psg-modian', 'psg-hexu'] },
-  global: { series: ['international'], prefer: ['psg-collegiate', 'psg-global-studies', 'psg-comparative'] },
-  science: { series: ['applied', 'modern'], prefer: ['psg-keji', 'psg-shuju', 'psg-moxing'] },
-  arts: { series: ['humanities', 'signature'], prefer: ['psg-shiyi', 'psg-creative-arts', 'psg-yaji'] },
-  legacy: { series: ['classic'], prefer: ['psg-wenheng'] },
-  pure: { series: ['classic'], prefer: ['psg-wenheng', 'psg-xueyuan'] },
-  serieskit: { series: ['classic', 'international'], prefer: ['psg-boya-research', 'psg-collegiate'] },
-  oriental: { series: ['eastasia', 'humanities'], prefer: ['psg-modian', 'psg-hexu', 'psg-cangshu'] },
-  image: { series: ['humanities', 'signature'], prefer: ['psg-shilun', 'psg-fengwu', 'psg-shiyi'] },
-  geometric: { series: ['modern', 'applied'], prefer: ['psg-guancha', 'psg-shuju', 'psg-moxing'] },
+  brand: { series: ['a'], prefer: ['psg-sujian'] },
+  scholarly: { series: ['a', 'b'], prefer: ['psg-sujian', 'psg-congshu'] },
+  governance: { series: ['b', 'e'], prefer: ['psg-congshu', 'psg-pangzhu'] },
+  history: { series: ['d', 'a'], prefer: ['psg-tuban', 'psg-sujian'] },
+  philosophy: { series: ['a', 'c'], prefer: ['psg-sujian', 'psg-guya'] },
+  global: { series: ['a', 'b'], prefer: ['psg-plain', 'psg-congshu'] },
+  science: { series: ['e'], prefer: ['psg-pangzhu', 'psg-congshu'] },
+  arts: { series: ['d', 'a'], prefer: ['psg-tuban', 'psg-sujian'] },
+  legacy: { series: ['a'], prefer: ['psg-sujian'] },
+  pure: { series: ['a'], prefer: ['psg-sujian', 'psg-plain'] },
+  serieskit: { series: ['b'], prefer: ['psg-congshu', 'psg-sujian'] },
+  oriental: { series: ['c'], prefer: ['psg-guya', 'psg-sujian'] },
+  image: { series: ['d'], prefer: ['psg-tuban', 'psg-sujian'] },
+  geometric: { series: ['e'], prefer: ['psg-pangzhu', 'psg-congshu'] },
 };
 
 export interface Pairing {

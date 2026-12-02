@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('vertical pilots preserve upper/lower panels, right-to-left rhythm and mirrored margins', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-yunzhang');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-yunzhang',{timeout:60000});
+  await page.goto('/masters/?master=psg-guya');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-guya',{timeout:60000});
   const rows=await page.evaluate(async ({engineURL,coreURL,composeURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter,bookClass,bookVars,bookLang,verticalGrid,PX_PER_MM,PX_PER_PT}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const rows=[];
-    for(const [id,columns] of [['psg-yunzhang',1],['psg-hexu',2]] as const){
+    for(const [id,columns] of [['psg-guya',1],['psg-guya',2]] as const){
       const layout={...layoutFor(id,'tc'),direction:'vertical' as const,columns,marginInner:24,marginOuter:18},size={width:170,height:240};
       const grid=verticalGrid(layout,size);
       if(!grid?.ok)throw Error('Missing vertical grid');

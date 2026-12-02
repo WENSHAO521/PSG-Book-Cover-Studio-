@@ -2,15 +2,15 @@ import {expect,test} from '@playwright/test';
 
 test('optional chapter-end balancing preserves all text and physical page counts',async({page})=>{
   test.setTimeout(150000);
-  await page.goto('/masters/?master=psg-shuju');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-shuju',{timeout:60000});
+  await page.goto('/masters/?master=psg-pangzhu');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-pangzhu',{timeout:60000});
   const rows=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const rows=[];
     const prose=Array.from({length:8},(_,i)=>'段落'+(i+1)+'。制度與治理的研究證據。政策研究保持內容完整。').join('\n\n')+'\n\n**唯一尾句**：校樣結束。';
-    for(const id of ['psg-shuju','psg-maritime','psg-comparative']){
+    for(const id of ['psg-pangzhu','psg-tuban','psg-congshu']){
       const base={...layoutFor(id,'tc'),columns:2 as const,direction:'horizontal' as const,chapterOpening:'dedicated' as const};
       const size={width:185,height:260};
       const prepared=prepareChapter(createChapter('# 章末校樣\n\n'+prose,0,'body'),1,base,[]);

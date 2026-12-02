@@ -18,7 +18,7 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
+import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead, genericOpening } from './chapterStyle';
 import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
@@ -132,7 +132,7 @@ export function caseGroup(blocks: Block[], index: number): Block[] | undefined {
  * No mirroring of flow order. Small trims revert to equal columns and report it. */
 export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
   const spec = SPECS[layout.template];
-  if (layout.template !== 'psg-shuju' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  if (!PILOT.asymmetric.includes(layout.template) || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
   return resolveEditorialGrid({ ...spec, modules: [7, 5] }, {
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
     outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
@@ -143,7 +143,7 @@ export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
 /** Maritime Studies: twelve actual tracks, 8 + 4 flow spans. */
 export function modularGrid(layout: InteriorLayout, size: PageSize) {
   const spec = SPECS[layout.template];
-  if (layout.template !== 'psg-maritime' || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
+  if (!PILOT.modular.includes(layout.template) || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
   return resolveModularGrid({
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
     outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
@@ -153,12 +153,12 @@ export function modularGrid(layout: InteriorLayout, size: PageSize) {
 
 /** Pilot masters: synchronize body line-box starts, without altering font metrics. */
 export function baselineEnabled(layout: InteriorLayout): boolean {
-  return !isVertical(layout) && (layout.template === 'psg-xueyuan' || layout.template === 'psg-international');
+  return !isVertical(layout) && PILOT.baseline.includes(layout.template);
 }
 
 /** East Asian pilot uses right-bound horizontal margins and vertical-rl flow. */
 export function verticalGrid(layout: InteriorLayout, size: PageSize) {
-  if (!isVertical(layout) || !['psg-yunzhang','psg-hexu'].includes(layout.template)) return;
+  if (!isVertical(layout) || !PILOT.verticalGrid.includes(layout.template)) return;
   return resolveVerticalGrid({
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
     outerEdge:'left',direction:'vertical',lineHeightPt:layout.fontSize*layout.leading,
@@ -216,7 +216,7 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
  * 直排書沿用直排底層的章首。
  */
-export const usesMasterOpening = (layout: InteriorLayout) => !genericOpening(layout) && isMasterId(layout.template) && (!isVertical(layout) || layout.template === 'psg-wenheng') && !!openingOf(layout.template);
+export const usesMasterOpening = (layout: InteriorLayout) => !genericOpening(layout) && isMasterId(layout.template) && !isVertical(layout) && !!openingOf(layout.template);
 
 /** Existing documents retain centered parts unless automatic design is selected. */
 export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
@@ -224,10 +224,10 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
   if(layout.direction==='vertical')return 'center';
   const series=CATALOG.find(c=>c.id===layout.template)?.series;
   switch(series){
-    case 'modern':return 'number';
-    case 'international':return 'left';
-    case 'applied':return 'half';
-    case 'eastasia':return 'top';
+    case 'e':return 'number';
+    case 'b':return 'left';
+    case 'd':return 'half';
+    case 'c':return 'top';
     default:return 'center';
   }
 }
@@ -240,7 +240,7 @@ const mechanicsClass = (layout: InteriorLayout) =>
 const v3BookClass = (layout: InteriorLayout) =>
   `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
-/** 48 款都是 3.0 母版；舊模板 ID 在讀檔時已換成新母版（resolveTemplateId）。 */
+/** 各款都是 3.0 模板；舊模板 ID 在讀檔時已換成新模板（resolveTemplateId）。 */
 export const bookClass = (layout: InteriorLayout) => v3BookClass(layout);
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
@@ -370,7 +370,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
     }
     if (b.type === 'heading' && part && isPartIntroTitle(runsText(b.runs))) return { ...b, num: undefined };
-    if (b.type === 'heading' && (layout.template === 'psg-wenheng' || isRedesigned(layout.template)) && (b.level===2 || b.level===3) && !b.num) {
+    if (b.type === 'heading' && isRedesigned(layout.template) && (b.level===2 || b.level===3) && !b.num) {
       const text=runsText(b.runs);
       const authored=OWN_HEADING_NUM.exec(text);
       if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined)) {
@@ -624,7 +624,7 @@ export class Measurer {
       if(!head||!limit)return false;
       const bounds=limit.getBoundingClientRect();
       const artwork = page.querySelector<HTMLElement>('.psg-art.is-custom');
-      if (artwork && page.closest('.tpl-psg-wenheng')) {
+      if (artwork && page.closest('.psg-v3')) {
         const a=artwork.getBoundingClientRect(),h=head.getBoundingClientRect();
         if(a.left<h.right && a.right>h.left && a.top<h.bottom && a.bottom>h.top)return true;
         if(a.left<bounds.left-1||a.right>bounds.right+1||a.top<bounds.top-1||a.bottom>bounds.bottom+1)return true;
@@ -663,12 +663,20 @@ export class Measurer {
     if ((this.baseline || this.verticalGrid?.ok) && this.page.classList.contains('kind-body') && parent.classList.contains('ip-frame')) {
       const body = this.page.querySelector<HTMLElement>('.ip-body')!;
       const e = element.getBoundingClientRect(), origin = body.getBoundingClientRect();
-      const offset = this.vertical ? origin.right - e.right : e.top - origin.top;
-      const advance = baselineAdvance(offset, this.lineH);
+      const offsetOf = () => {
+        const r = element.getBoundingClientRect();
+        return this.vertical ? origin.right - r.right : r.top - origin.top;
+      };
+      let advance = baselineAdvance(this.vertical ? origin.right - e.right : e.top - origin.top, this.lineH);
       if (advance > 0) {
-        const margin = parseFloat(this.vertical ? getComputedStyle(element).marginBlockStart : getComputedStyle(element).marginTop) || 0;
-        element.style.setProperty(this.vertical ? 'margin-block-start' : 'margin-top', `${(margin + advance).toFixed(4)}px`, 'important');
-        element.dataset.baselineAdvance = advance.toFixed(4);
+        // 上一塊的下邊距會與加大的上邊距合併（margin collapsing），加完重新量，最多補三次
+        let margin = parseFloat(this.vertical ? getComputedStyle(element).marginBlockStart : getComputedStyle(element).marginTop) || 0, total = 0;
+        for (let i = 0; i < 3 && advance > 0; i++) {
+          margin += advance; total += advance;
+          element.style.setProperty(this.vertical ? 'margin-block-start' : 'margin-top', `${margin.toFixed(4)}px`, 'important');
+          advance = baselineAdvance(offsetOf(), this.lineH);
+        }
+        element.dataset.baselineAdvance = total.toFixed(4);
       }
     }
     return element;
@@ -822,7 +830,6 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const wenhengPart = layout.template === 'psg-wenheng' && !!c.part && layout.partIntro === 'next';
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
@@ -956,13 +963,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     flushNotePages();
-    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical && !(layout.template === 'psg-wenheng' && (masterOpening || wenhengPart)), styledHead) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical, styledHead) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
     if (opening && masterOpening) page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, layout.art, layout.art?.mode === 'custom' && layout.art.imageId ? images.find((i) => i.id === layout.art!.imageId) : undefined);
     if (opening && styled) page.deco = chapterStyleDeco(styled, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, images);
-    if (opening && wenhengPart && !styled) {
-      const art = layout.partArt;
-      page.deco = openingDecoHTML(layout.template, 0, c.label, art, art?.mode === 'custom' && art.imageId ? images.find(i => i.id === art.imageId) : undefined);
-    }
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
@@ -1157,7 +1160,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
    * figure band, not arbitrary overlapping frames or side-by-side body wrapping. */
   const placeSpreadFigure = (b: Extract<Block, { type: 'figure' }>): boolean => {
     const image = findImage(images,b.src);
-    if (!b.spread || !image || !['psg-maritime','psg-creative-arts'].includes(layout.template) || vertical ||
+    if (!b.spread || !image || !PILOT.spread.includes(layout.template) || vertical ||
         c.kind !== 'body' || c.part || blockNoteIds(b).length || b.tracks || deferred.length) return false;
     const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
     const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
@@ -1317,7 +1320,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
-    if (!b.facing || layout.template !== 'psg-comparative' || vertical || c.kind !== 'body' || c.part ||
+    if (!b.facing || !PILOT.facing.includes(layout.template) || vertical || c.kind !== 'body' || c.part ||
         blockNoteIds(b).length || deferred.length) return false;
     const labels = en ? ['Source','Translation'] : layout.script === 'tc' ? ['原文','譯文'] : ['原文','译文'];
     const continued = en ? ' (continued)' : layout.script === 'tc' ? '（續）' : '（续）';
@@ -1380,7 +1383,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // First pilot: full-width paired paragraphs, each pair kept together.
     // The ordinary body resumes beneath the pair. Oversized pairs and note-bearing
     // pairs remain in normal splittable reading order rather than clipping.
-    const eligible = layout.template === 'psg-comparative' && cols === 2 && !vertical && c.kind === 'body' && !c.part
+    const eligible = PILOT.facing.includes(layout.template) && cols === 2 && !vertical && c.kind === 'body' && !c.part
       && !blockNoteIds(b).length && !deferred.length;
     if (eligible) {
       const html = '<div class="ip-parallel-band">' + sliceOf(b, 0, Infinity, false, false).html + '</div>';
@@ -1406,7 +1409,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // Measure a full-width page-top band, avoiding unreadably small SVG text
     // in narrow columns. Preserve all nodes/edges as prose if it cannot fit.
     const width=m.span.parentElement!.getBoundingClientRect().width/PX_PER_MM;
-    if(!vertical&&c.kind==='body'&&!c.part&&width>=110&&!blockNoteIds(b).length&&!deferred.length){
+    if(!vertical&&c.kind==='body'&&!c.part&&width>=109.5&&!blockNoteIds(b).length&&!deferred.length){
       const html=sliceOf(b,0,Infinity,false,false).html;
       const probe=m.append(m.span,html);
       const h=m.blockSize(probe);

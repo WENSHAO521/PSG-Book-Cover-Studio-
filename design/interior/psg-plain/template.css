@@ -1,0 +1,97 @@
+/* psg-plain · Plain · 參考板 A 純字排的英文版
+ * 以素簡為底：6×9 英寸、切口與地腳大於訂口；書眉小型大寫、疏排；章號「Chapter 1」斜體朱色、
+ * 章名正體；節題靠左斜體；頁碼舊式數字。下面是素簡的原始說明：
+ * 只靠字、比例和一點朱紅。切口、地腳大於訂口，版心偏向訂口與天頭；
+ * 書眉居中、無線、疏排；章題與正文同頁，正文下沉約三分之一頁；章號小字朱色、章名墨色，分兩級。
+ * 母題：一段極短的朱色細線，只出現在書名頁、章號下方與頁碼旁。
+ */
+.psg-v3.tpl-psg-plain { --ink: #1e1d1b; --soft: #6a665f; --hair: .3pt; --zhu: #8c2a22; }
+
+/* ── 書名頁：小書名置於上三分之一，作者與出版社各自沉到下方，中間大段留白 ── */
+.psg-v3.tpl-psg-plain .ip-title { padding-block-start: 22%; }
+.psg-v3.tpl-psg-plain .ip-t-main { font-family: var(--f-body); font-weight: 600; font-size: 1.95em; letter-spacing: .24em; padding-inline-start: .24em; line-height: 1.5; }
+.psg-v3.tpl-psg-plain .ip-t-sub { margin-block-start: 1.4em; font-size: .95em; letter-spacing: .14em; color: var(--soft); }
+.psg-v3.tpl-psg-plain .ip-t-main::after { content: ""; display: block; inline-size: 5mm; margin-block: 1.1em 0; margin-inline: auto; border-block-start: .7pt solid var(--zhu); }
+.psg-v3.tpl-psg-plain .ip-t-authors { margin-block-start: auto; font-size: 1em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-plain .ip-t-pub { font-size: .82em; letter-spacing: .4em; color: var(--soft); }
+.psg-v3.tpl-psg-plain .ip-title-half { padding-block-start: 30%; }
+.psg-v3.tpl-psg-plain .ip-title-half .ip-t-main { font-size: 1.3em; letter-spacing: .5em; }
+.psg-v3.tpl-psg-plain .ip-title-half .ip-t-main::after { display: none; }
+
+/* ── 章題（與正文同頁）：下沉三分之一頁；章號小、朱、疏排，章名大、墨、居中 ──
+ * 同頁起排的引擎底層規則選擇器較長，這裡用 .ip-book.chapter-inline 前綴蓋過 */
+.psg-v3.tpl-psg-plain.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 30mm 14mm; }
+.psg-v3.tpl-psg-plain.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-cnum { color: var(--zhu); font-size: .95em; margin-block: 0 1.3em; letter-spacing: .5em; }
+.psg-v3.tpl-psg-plain.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-ctitle { font-size: 1.95em; line-height: 1.5; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead.kind-body { padding-block: 26mm 15mm; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead.kind-body .ip-cnum { font-family: var(--f-body); color: var(--zhu); font-size: .95em; letter-spacing: .5em; padding-inline-start: .5em; margin-block-end: 1.3em; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-body); font-weight: 600; font-size: 1.95em; line-height: 1.5; letter-spacing: .12em; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 5mm; margin-block-start: 7mm; margin-inline: auto; border-block-start: .7pt solid var(--zhu); }
+.psg-v3.tpl-psg-plain .ip-chead .ip-cabs, .psg-v3.tpl-psg-plain .ip-chead .ip-cen { color: var(--soft); }
+
+/* 編首頁：獨立一頁，編號與編名疏排，在頁高四成處 */
+.psg-v3.tpl-psg-plain .ip-chead.kind-part { justify-content: flex-start; padding-block: 34% 0; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-plain .ip-chead.kind-part .ip-cnum { color: var(--zhu); font-family: var(--f-body); letter-spacing: .8em; padding-inline-start: .8em; font-size: .95em; margin-block-end: 1.6em; }
+.psg-v3.tpl-psg-plain .ip-chead.kind-part .ip-ctitle { font-family: var(--f-body); font-weight: 600; font-size: 2.1em; letter-spacing: .5em; padding-inline-start: .5em; }
+.psg-v3.tpl-psg-plain .ip-chead.kind-part .ip-corn { display: none; }
+
+/* 序、目錄、參考文獻、後記：比章題低一級，同樣居中、寬字距 */
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 24mm 12mm; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-body); font-weight: 600; font-size: 1.45em; letter-spacing: 1em; padding-inline-start: 1em; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 5mm; margin-block-start: 5mm; margin-inline: auto; border-block-start: .7pt solid var(--zhu); }
+
+/* ── 目錄：無引線，頁碼緊跟標題之後（岩波式），章行稍大 ── */
+.psg-v3.tpl-psg-plain .ip-toc { line-height: 2.1; }
+.psg-v3.tpl-psg-plain .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-plain .ip-toc-p { font-weight: 400; color: var(--soft); font-size: .9em; }
+.psg-v3.tpl-psg-plain .ip-toc.l1 { margin-block-start: .5em; }
+.psg-v3.tpl-psg-plain .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
+.psg-v3.tpl-psg-plain .ip-toc.l2 { font-size: .92em; color: #3b3935; }
+.psg-v3.tpl-psg-plain .ip-toc.is-part { color: var(--zhu); letter-spacing: .3em; margin-block-start: 1.2em; }
+.psg-v3.tpl-psg-plain .ip-toc-n { min-inline-size: 4.4em; }
+
+/* ── 正文標題：節題居中、不加色；小節靠左；細目楷體 ── */
+.psg-v3.tpl-psg-plain .ip-h { font-family: var(--f-body); }
+.psg-v3.tpl-psg-plain .ip-h2 { text-align: center; font-weight: 600; font-size: 1.16em; letter-spacing: .14em; margin-block: calc(var(--ln) * 1.5) calc(var(--ln) * 1); }
+.psg-v3.tpl-psg-plain .ip-h2 .ip-hn { color: var(--zhu); font-weight: 400; }
+.psg-v3.tpl-psg-plain .ip-h3 { font-weight: 600; font-size: 1.02em; margin-block: calc(var(--ln) * 1) calc(var(--ln) * .3); }
+.psg-v3.tpl-psg-plain .ip-h4 { font-family: var(--f-kai); font-weight: 400; }
+
+/* ── 引文、題辭、方框：方框只用一條細墨線 ── */
+.psg-v3.tpl-psg-plain .ip-epigraph { margin-inline-start: 45%; color: var(--soft); font-size: .94em; }
+.psg-v3.tpl-psg-plain .ip-quote { margin-inline: 2em 0; font-family: var(--f-kai); }
+.psg-v3.tpl-psg-plain .ip-box { --box-bg: none; background: none; border-inline-start: .5pt solid var(--ink); padding-inline-start: 1em; }
+.psg-v3.tpl-psg-plain .ip-box-l { color: var(--zhu); font-family: var(--f-body); }
+.psg-v3.tpl-psg-plain .ip-box-plan-text { font-family: var(--f-kai); color: #3a3833; border-inline-start: .4pt solid var(--soft); }
+.psg-v3.tpl-psg-plain .ip-box-plan-text.is-src-line { font-family: var(--f-body); color: var(--soft); }
+.psg-v3.tpl-psg-plain .ip-box-thesis { border: 0; padding: .4em 2.4em; margin-block: 1.1em; font-family: var(--f-body); font-weight: 600; line-height: 1.9; text-align: center; }
+.psg-v3.tpl-psg-plain .ip-box-thesis::before, .psg-v3.tpl-psg-plain .ip-box-thesis::after { content: ""; display: block; inline-size: 5mm; margin-inline: auto; border-block-start: .7pt solid var(--zhu); margin-block: .5em; }
+
+/* ── 圖表、注釋 ── */
+.psg-v3.tpl-psg-plain .ip-cl { color: var(--zhu); }
+.psg-v3.tpl-psg-plain .ip-tbl table { border-block-start-width: .8pt; border-block-end-width: .8pt; }
+.psg-v3.tpl-psg-plain .ip-notes::before { inline-size: 12%; border-block-start: .4pt solid var(--ink); }
+.psg-v3.tpl-psg-plain .ip-fnref { color: var(--zhu); }
+
+/* ── 書眉居中、無線、疏排；頁碼在地腳切口，小字 ── */
+.psg-v3.tpl-psg-plain .ip-rh { justify-content: center !important; border: 0; letter-spacing: .5em; font-size: 7pt; color: var(--soft); }
+.psg-v3.tpl-psg-plain .ip-folio { font-size: 8pt; color: var(--soft); letter-spacing: .06em; }
+
+/* ── 參考文獻 ── */
+.psg-v3.tpl-psg-plain .kind-body .ip-li .ip-mk { color: var(--zhu); }
+
+/* ── 英文版細部：斜體章號、靠左節題、小型大寫書眉、舊式數字 ── */
+.psg-v3.tpl-psg-plain { font-variant-numeric: oldstyle-nums; }
+.psg-v3.tpl-psg-plain .ip-t-main { letter-spacing: .02em; padding-inline-start: 0; font-weight: 400; font-size: 2.3em; line-height: 1.25; }
+.psg-v3.tpl-psg-plain .ip-t-sub { font-style: italic; letter-spacing: 0; }
+.psg-v3.tpl-psg-plain .ip-t-authors, .psg-v3.tpl-psg-plain .ip-t-pub { font-variant: small-caps; letter-spacing: .14em; }
+.psg-v3.tpl-psg-plain.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-cnum { font-style: italic; letter-spacing: .02em; font-size: 1.15em; }
+.psg-v3.tpl-psg-plain.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-ctitle { font-weight: 400; letter-spacing: .01em; font-size: 2.2em; line-height: 1.25; }
+.psg-v3.tpl-psg-plain .ip-chead.kind-part .ip-cnum { font-style: italic; letter-spacing: .04em; padding-inline-start: 0; }
+.psg-v3.tpl-psg-plain .ip-chead.kind-part .ip-ctitle { font-weight: 400; letter-spacing: .02em; padding-inline-start: 0; }
+.psg-v3.tpl-psg-plain.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-weight: 400; letter-spacing: .3em; font-variant: small-caps; }
+.psg-v3.tpl-psg-plain .ip-h2 { text-align: start; font-weight: 400; font-style: italic; font-size: 1.2em; letter-spacing: 0; }
+.psg-v3.tpl-psg-plain .ip-h2 .ip-hn { font-style: normal; }
+.psg-v3.tpl-psg-plain .ip-h3 { font-variant: small-caps; letter-spacing: .06em; font-weight: 400; }
+.psg-v3.tpl-psg-plain .ip-rh { font-variant: small-caps; text-transform: lowercase; letter-spacing: .22em; font-size: 8pt; }
+.psg-v3.tpl-psg-plain .ip-toc-d { visibility: visible; opacity: .35; }

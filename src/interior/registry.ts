@@ -1,7 +1,7 @@
 import { INTERIOR_TEMPLATES, type InteriorTemplate } from './templates';
 import { CATALOG, ENGLISH_MASTERS, LEGACY_TO_MASTER, openingOf, SERIES, SPECS, type SeriesId } from './masters';
 
-/** 母版的七個系列（「全部模板」只是總覽，不算一類）。 */
+/** 基礎盤＋參考板 A–E 五個方向（「全部模板」只是總覽，不算一類）。 */
 export const TEMPLATE_CATEGORIES = SERIES.map((s) => ({ id: s.id, name: s.name }));
 export type TemplateCategory = SeriesId;
 
@@ -17,7 +17,7 @@ export interface TemplateMeta {
   nameEn: string;
   /** 副名（典雅雲山、中式典範…） */
   sub: string;
-  /** 母版編號 1–48 */
+  /** 模板編號 1–7 */
   no: number;
   category: TemplateCategory;
   /** 適用出版類型 */
@@ -33,54 +33,12 @@ export interface TemplateMeta {
 
 /** 各母版適用的出版類型（搜尋與卡片說明用） */
 const KINDS: Record<string, string[]> = {
-  'psg-wenheng': ['學術專著', '哲學', '社會科學'],
-  'psg-yunzhang': ['古典文化', '歷史', '禮制研究'],
-  'psg-shuyuan': ['注釋型專著', '文獻考證', '經學'],
-  'psg-jinshi': ['大篇幅專著', '工具書', '金石考古'],
-  'psg-jingshi': ['公共政策', '法律', '制度研究'],
-  'psg-gezhi': ['理論', '哲學', '科學史'],
-  'psg-boya-research': ['研究型專著', '人文社科'],
-  'psg-xueyuan': ['碩博論文出版', '學位論文'],
-  'psg-jingwei': ['當代人文社科', '跨學科研究'],
-  'psg-lixing': ['現代思想', '理論', '設計'],
-  'psg-shuju': ['論文集', '資料密集型研究', '統計'],
-  'psg-guancha': ['智庫報告', '白皮書', '觀察報告'],
-  'psg-lunzheng': ['公共治理', '政治學', '論證型著作'],
-  'psg-celue': ['戰略研究', '管理學', '政策評估'],
-  'psg-pinggu': ['評估報告', '經濟學', '實證研究'],
-  'psg-moxing': ['經濟模型', '工程', '數學'],
-  'psg-qingxu': ['隨筆', '散文', '文學'],
-  'psg-modian': ['哲學', '宗教', '書畫'],
-  'psg-yaji': ['詩文集', '藝文', '文化隨筆'],
-  'psg-cangshu': ['文學經典', '再版', '收藏版'],
-  'psg-fengwu': ['方志', '地方文化', '民俗'],
-  'psg-boya-humanities': ['精品人文', '生活', '設計'],
-  'psg-shiyi': ['詩集', '詞', '短章'],
-  'psg-shilun': ['史學', '史論', '人物傳記'],
-  'psg-collegiate': ['英文學術著作', '英文書'],
-  'psg-english-humanities': ['人文學術', '中英混排', '歷史'],
-  'psg-english-theory': ['理論', '哲學', '中英混排'],
-  'psg-modern-academic': ['研究型著作', '實證研究', '跨學科研究'],
-  'psg-comparative': ['比較研究', '雙欄', '中英對照'],
-  'psg-global-studies': ['全球研究', '國際關係', '區域研究'],
-  'psg-interdisciplinary': ['跨學科研究', '人工智能', '社會科學'],
-  'psg-international': ['國際期刊', '論文集', '雙欄'],
-  'psg-hexu': ['日本研究', '東亞研究', '直排學術'],
-  'psg-dongya': ['東亞研究', '日本文學', '漢學'],
-  'psg-fengya': ['精品人文', '隨筆', '小開本'],
-  'psg-chosonhak': ['韓國研究', '朝鮮學', '東亞研究'],
-  'psg-yanxiu': ['大學教材', '培訓手冊', '研修讀本'],
-  'psg-keji': ['技術書', '科學與工程', '醫學'],
-  'psg-shengtai': ['科普', '生態', '少兒讀物'],
-  'psg-zonghe': ['文集', '專欄', '年度讀本'],
-  'psg-ink-landscape': ['書畫', '傳統文化', '哲學'],
-  'psg-huizhou': ['建築史', '地方文化', '徽學'],
-  'psg-dunhuang': ['敦煌學', '藝術史', '文物研究'],
-  'psg-maritime': ['海洋史', '航海', '國際貿易'],
-  'psg-cosmic': ['天文', '科技', '科普'],
-  'psg-urban': ['城市研究', '社會學', '公共治理'],
-  'psg-creative-arts': ['藝術', '文創', '展覽圖錄'],
-  'psg-natural-sciences': ['自然科學', '植物學', '圖譜'],
+  'psg-sujian': ['人文學術', '思想史', '文學', '隨筆'],
+  'psg-plain': ['英文學術著作', '英文書', '理論'],
+  'psg-congshu': ['叢書', '譯叢', '論文集', '期刊', '教材'],
+  'psg-guya': ['文史哲', '古籍整理', '直排學術', '東亞研究'],
+  'psg-tuban': ['歷史', '藝術史', '文化地理', '圖文書'],
+  'psg-pangzhu': ['社會科學', '設計', '科技', '教材', '跨學科研究'],
 };
 
 const zh = ['簡體中文', '繁體中文'];

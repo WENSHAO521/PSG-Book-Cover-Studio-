@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 
 test('special matter retains authored placement, unnumbered headings and real folios',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-wenheng');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-wenheng',{timeout:60000});
+  await page.goto('/masters/?master=psg-tuban');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-tuban',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {composeVolume}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
     const raw=[createChapter('# 序言：研究背景\n\n序言內容。'),createChapter('# 導論：研究問題\n\n導論內容。'),createChapter('# 序列分析\n\n正文內容。'),createChapter('# 結語\n\n結語內容。'),createChapter('# 致謝\n\n致謝內容。',0,'back'),createChapter('# 跋文\n\n跋文內容。')];
-    const layout=layoutFor('psg-wenheng','tc');
+    const layout=layoutFor('psg-tuban','tc');
     const chapters=raw.map((c,i)=>prepareChapter(c,i===2?1:0,layout,[]));
     await loadFonts(layout,chapters.map(c=>c.text).join(''));
     const m=new Measurer(layout,{width:170,height:240});
