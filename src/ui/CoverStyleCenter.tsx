@@ -5,7 +5,7 @@ import type { Book } from '../core/types';
 import { CoverBody } from '../template/CoverBody';
 import { ART_LABEL, artOf, filterCovers, TONE_LABEL, toneOf, type CoverArt, type CoverCategory, type CoverTone } from '../template/coverSearch';
 import { coverTemplateDef, PICKABLE, pickableOf, type PickableMaster } from '../template/coverTemplates';
-import { COVER_SERIES, MASTER_SPECS } from '../template/masters';
+import { COVER_SERIES, MASTER_SPECS, masterCode } from '../template/masters';
 import { DialogHeader } from './DialogHeader';
 import { Icon } from './fields';
 import { COMMON_COVERS, useCoverPrefs } from './coverPrefs';
@@ -85,14 +85,14 @@ function FavButton({ id, name }: { id: string; name: string }) {
 }
 
 const seriesName = (p: PickableMaster) => COVER_SERIES.find((s) => s.id === p.master.series)?.zh ?? '';
-const label = (p: PickableMaster) => `${String(p.master.no).padStart(2, '0')} ${p.master.name.zh}`;
+const label = (p: PickableMaster) => `${masterCode(p.master.no)} ${p.master.name.zh}`;
 
 function Card({ p, books, current, onPick, height, view = 'front' }: { p: PickableMaster; books: Book[]; current: boolean; onPick: () => void; height: number; view?: CoverView }) {
   const preview = useMemo(() => books.map((b) => previewOf(b, p.templateId)), [books, p.templateId]);
   return (
     <button type="button" role="radio" aria-checked={current} className="gallery-item" data-template={p.templateId} onClick={onPick} title={`${label(p)} ${p.master.name.en}`}>
       <CoverPreview books={preview} view={view} height={height} />
-      <span className="gallery-name"><span className="gallery-no num">{String(p.master.no).padStart(2, '0')}</span>{p.master.name.zh}</span>
+      <span className="gallery-name"><span className="gallery-no num">{masterCode(p.master.no)}</span>{p.master.name.zh}</span>
     </button>
   );
 }
@@ -153,7 +153,7 @@ export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; 
 }
 
 const COMPARE_ROWS: [string, (p: PickableMaster) => ReactNode][] = [
-  ['書系', (p) => `${seriesName(p)}・${String(p.master.no).padStart(2, '0')}`],
+  ['書系', (p) => `${seriesName(p)}・${masterCode(p.master.no)}`],
   ['骨架', (p) => MASTER_SPECS[p.master.id]?.layout],
   ['書名', (p) => MASTER_SPECS[p.master.id]?.title],
   ['圖像', (p) => MASTER_SPECS[p.master.id]?.image],

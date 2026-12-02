@@ -53,10 +53,12 @@ describe('Cover-08 逐元素調整資料', () => {
 
   it('自訂母版只收啟用中的新母版與有效配色', () => {
     const pal = { paper: '#ffffff', ink: '#111111', text: '#222222', accent: '#aa0000', band: '#cccccc', price: '#333333' };
-    const c = cleanCustom({ name: '  我的墨韻  ', base: 'pcm-moyun', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
-    expect(c).toMatchObject({ name: '我的墨韻', base: 'pcm-moyun', edits: { 'front.title': { dx: 2 } }, noArt: true });
+    const c = cleanCustom({ name: '  我的題簽  ', base: 'pcm-c-tiqian', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
+    expect(c).toMatchObject({ name: '我的題簽', base: 'pcm-c-tiqian', edits: { 'front.title': { dx: 2 } }, noArt: true });
+    // 以退役母版存的自訂款換成對應新款
+    expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
     expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })).toBeNull();
-    expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: { ...pal, ink: 'black' } })).toBeNull();
+    expect(cleanCustom({ name: 'a', base: 'pcm-c-tiqian', palette: { ...pal, ink: 'black' } })).toBeNull();
   });
 });

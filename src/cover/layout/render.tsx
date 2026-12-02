@@ -36,9 +36,9 @@ const SAMPLE_SERIES = { name: '全景學術文庫', no: '14' };
  */
 export function seriesOf(c: Ctx): { name: string; no: string; color: string } {
   const bs = c.book?.style.bookSeries;
-  if (bs) return { name: bs.name, no: bs.no ?? '', color: bs.color ?? c.p.accent };
   if (!c.book) return { ...SAMPLE_SERIES, color: c.p.accent };
-  return { name: '', no: c.vols > 1 ? String(c.vol + 1).padStart(2, '0') : '', color: c.p.accent };
+  const volNo = String(c.vol + 1).padStart(2, '0');
+  return { name: bs?.name ?? '', no: bs?.no ?? volNo, color: bs?.color ?? c.p.accent };
 }
 
 /** 書系色碼取代母版強調色（書稿有書系色時）。 */
@@ -229,9 +229,7 @@ function PressBlock({ c, L }: { c: Ctx; L: LayoutSpec }) {
   if (P.stack) return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="col" color={col.main} size={size} />;
   if (P.align === 'right') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowR" color={col.main} size={size} />;
   if (P.align === 'left') return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="row" color={col.main} size={size} />;
-  // 置中：標誌＋社名整組置中，寬度依中文社名字數估算（英文社名在 Fit 內自動縮字）
-  const pw = Math.min(w, s + 2 + Math.max(30, [...c.t.publisher].length * size * 0.3528 * 1.1));
-  return <Press c={c} x={x + (w - pw) / 2} y={P.y * Y} w={pw} s={s} layout="row" color={col.main} size={size} />;
+  return <Press c={c} x={x} y={P.y * Y} w={w} s={s} layout="rowC" color={col.main} size={size} />;
 }
 
 const enc = (svg: string) => `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;

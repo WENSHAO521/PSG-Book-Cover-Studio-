@@ -1,5 +1,5 @@
 import { DEFAULT_TEMPLATE, TEMPLATES } from '../templates';
-import { COVER_MASTERS, coverMaster } from './registry';
+import { COVER_MASTERS, coverMaster, upgradeMasterId } from './registry';
 import type { CoverMaster } from './types';
 
 /**
@@ -28,11 +28,14 @@ export interface ResolvedTemplate {
  * - 現有模板 ID（含 19 款 retired）原樣保留；
  * - 有對應模板 ID 的母版（pcm-wenheng）換成它的模板 ID；
  * - 正式可選（active）的引擎母版原樣保留母版 ID；
+ * - 退役的 02–50 換成對應的 A–E 新款（upgradeMasterId）；
  * - preview 母版與不認得的值退回文衡，並標記 known: false。
  */
 export function resolveStoredTemplate(raw: unknown): ResolvedTemplate {
   if (typeof raw !== 'string') return { template: DEFAULT_TEMPLATE, known: false };
   if (TEMPLATES.some((t) => t.id === raw)) return { template: raw, known: true };
+  const up = upgradeMasterId(raw);
+  if (up) return { template: up, known: true };
   const m = coverMaster(raw);
   if (m?.templateId) return { template: m.templateId, known: true };
   if (m && m.status === 'active' && m.renderer === 'engine') return { template: m.id, known: true };

@@ -5,7 +5,8 @@ import { ARTWORKS } from '../src/cover/masters/artworks';
 import { PRESETS, sampleBook, type PresetId } from '../src/cover/masters/content';
 import { MasterCover } from '../src/cover/engine/MasterCover';
 import { geo, Guides } from '../src/cover/masters/Flat';
-import { MASTERS, masterById, PREVIEW_MASTERS, SERIES } from '../src/cover/masters/registry';
+import { masterCode } from '../src/template/masters/registry';
+import { CURRENT_MASTERS, MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
 import { useFontsVersion } from '../src/cover/masters/kit';
 
@@ -231,7 +232,7 @@ function ViewSheet({ def, view, o, scale }: { def: MasterDef; view: Exclude<View
 
 /* ---------------- 頁面 ---------------- */
 
-const num = (d: MasterDef) => String(d.no).padStart(2, '0');
+const num = (d: MasterDef) => masterCode(d.no);
 
 function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => void; children?: ReactNode }) {
   return (
@@ -258,14 +259,20 @@ function Toolbar({ s, set, children }: { s: State; set: (p: Partial<State>) => v
 }
 
 function Gallery({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
-  const list = PREVIEW_MASTERS.some((m) => m.series === s.series) ? PREVIEW_MASTERS.filter((m) => m.series === s.series) : MASTERS.filter((m) => s.series === 'all' || m.series === s.series);
+  const list = s.series === 'all' ? CURRENT_MASTERS : (CURRENT_MASTERS.some((m) => m.series === s.series) ? CURRENT_MASTERS : MASTERS).filter((m) => m.series === s.series);
   const toggle = (id: string) => set({ ids: s.ids.includes(id) ? s.ids.filter((x) => x !== id) : [...s.ids, id].slice(-3) });
   return (
     <>
       <Toolbar s={s} set={set}>
         <span className="grp">
-          <button className={s.series === 'all' ? 'on' : ''} onClick={() => set({ series: 'all' })}>全部 50</button>
-          {SERIES.map((x) => (
+          <button className={s.series === 'all' ? 'on' : ''} onClick={() => set({ series: 'all' })}>現行 {CURRENT_MASTERS.length}</button>
+          {SERIES.filter((x) => CURRENT_MASTERS.some((m) => m.series === x.id && m.id !== 'pcm-wenheng')).map((x) => (
+            <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
+          ))}
+        </span>
+        <span className="grp" title="02–50 已退役，舊書稿會自動換成 A–E 對應款；這裏只供對照">
+          舊版：
+          {SERIES.filter((x) => !CURRENT_MASTERS.some((m) => m.series === x.id)).map((x) => (
             <button key={x.id} className={s.series === x.id ? 'on' : ''} onClick={() => set({ series: x.id })}>{x.zh}</button>
           ))}
         </span>
@@ -325,7 +332,7 @@ function Credits({ def }: { def: MasterDef }) {
 
 function Detail({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
   const def = masterById(s.id)!;
-  const ring = MASTERS.includes(def) ? MASTERS : PREVIEW_MASTERS;
+  const ring = CURRENT_MASTERS.includes(def) ? CURRENT_MASTERS : MASTERS;
   const i = ring.indexOf(def);
   const prev = ring[(i + ring.length - 1) % ring.length]!;
   const next = ring[(i + 1) % ring.length]!;

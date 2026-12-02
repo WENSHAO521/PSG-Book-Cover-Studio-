@@ -7,11 +7,11 @@ import { usedProcesses } from '../src/template/finishes';
 import { coverMaster, RETIRED_TEMPLATE_IDS } from '../src/template/masters';
 
 describe('Cover-06 新母版接入正式編輯器', () => {
-  it('選擇器 50 款依編號、依書系分組；文衡存 classic，其餘存母版 ID', () => {
-    expect(PICKABLE.map((p) => p.master.no)).toEqual(Array.from({ length: 50 }, (_, i) => i + 1));
+  it('選擇器 20 款依編號、依書系分組；文衡存 classic，其餘存母版 ID', () => {
+    expect(PICKABLE.map((p) => p.master.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
     expect(PICKABLE[0]!.templateId).toBe('classic');
     expect(PICKABLE.slice(1).every((p) => p.templateId === p.master.id && p.templateId.startsWith('pcm-'))).toBe(true);
-    expect(PICKABLE_BY_SERIES.flatMap((g) => g.items)).toHaveLength(50);
+    expect(PICKABLE_BY_SERIES.flatMap((g) => g.items)).toHaveLength(20);
     expect(PICKABLE_BY_SERIES.map((g) => g.series.id)).not.toContain('legacy');
     for (const id of RETIRED_TEMPLATE_IDS) expect(pickableOf(id)).toBeUndefined();
   });
@@ -25,8 +25,8 @@ describe('Cover-06 新母版接入正式編輯器', () => {
     }
   });
 
-  it('只有 02–50 走母版引擎；文衡與退役模板仍交給 Jacket', () => {
-    expect(isEngineTemplate('pcm-shanhe')).toBe(true);
+  it('只有 pcm- 新母版走母版引擎；文衡與退役模板仍交給 Jacket', () => {
+    expect(isEngineTemplate('pcm-c-huayi')).toBe(true);
     expect(isEngineTemplate('classic')).toBe(false);
     expect(isEngineTemplate('pcm-wenheng')).toBe(false);
     for (const id of RETIRED_TEMPLATE_IDS) expect(isEngineTemplate(id)).toBe(false);
@@ -35,15 +35,15 @@ describe('Cover-06 新母版接入正式編輯器', () => {
   });
 
   it('套用新母版：書稿存母版 ID 與母版配色，水印預設關閉；存檔再開啟不變', () => {
-    const p = createProject('sample', 'pcm-xingtu');
-    expect(p.style.template).toBe('pcm-xingtu');
-    expect(p.style.palette).toEqual(paletteOf(coverMaster('pcm-xingtu')!));
+    const p = createProject('sample', 'pcm-e-qihao');
+    expect(p.style.template).toBe('pcm-e-qihao');
+    expect(p.style.palette).toEqual(paletteOf(coverMaster('pcm-e-qihao')!));
     expect(p.style.wm.show).toBe(false);
     p.style.palette.accent = '#123456';
     const back = parseProject(serializeProject(p));
-    expect(back.style.template).toBe('pcm-xingtu');
+    expect(back.style.template).toBe('pcm-e-qihao');
     expect(back.style.palette.accent).toBe('#123456');
-    expect(styleFor('pcm-moyun').palette).toEqual(paletteOf(coverMaster('pcm-moyun')!));
+    expect(styleFor('pcm-c-tiqian').palette).toEqual(paletteOf(coverMaster('pcm-c-tiqian')!));
   });
 
   it('退役模板的舊書稿照舊開啟，不被換掉', () => {
@@ -78,6 +78,7 @@ describe('Cover-09 印前檢查與配對', () => {
     expect(interiorPairings('pcm-shuyuan').map((x) => x.id)).toEqual(['psg-shuyuan', 'psg-boya-research', 'psg-xueyuan']);
     expect(interiorPairings('classic')[0]!.id).toBe('psg-wenheng');
     expect(interiorPairings('pcm-xingtu').map((x) => x.id)).toEqual(['psg-keji', 'psg-shuju', 'psg-moxing']);
+    expect(interiorPairings('pcm-e-qihao').map((x) => x.id)).toEqual(['psg-guancha', 'psg-shuju', 'psg-moxing']);
     expect(interiorPairings('grid')).toHaveLength(3);
   });
 });

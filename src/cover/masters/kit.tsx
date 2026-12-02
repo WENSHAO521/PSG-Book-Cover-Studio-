@@ -637,28 +637,82 @@ export function Logo({ x, y, s = 7, color, red = true, field = 'logo', hide }: {
   );
 }
 
+/** 英文社名的估算寬度（每 pt 字級的毫米數，襯線體平均字寬約 0.5 em）。只用來決定組合寬度，實際寬度由 textLength 鎖定。 */
+const enWidth = (s: string, pt: number) => [...s].reduce((n, ch) => n + (ch === ' ' ? 0.27 : /[A-Z]/.test(ch) ? 0.68 : /[ilj.,]/.test(ch) ? 0.28 : 0.5), 0) * pt * PT_MM;
+
+/** 出版社組合的幾何（毫米）：標誌高度＝中英兩行社名的總高，中英文社名左右兩端對齊。 */
+export function pressGeom(t: { publisher: string; publisherEn: string }, size: number, en = true, logo = true) {
+  const zhN = [...t.publisher.trim()].length;
+  const zhPt = size;
+  const enPt = size * 0.58;
+  const zhH = zhPt * PT_MM;
+  const enH = en && t.publisherEn ? enPt * PT_MM * 1.05 : 0;
+  const gap = enH ? zhH * 0.42 : 0;
+  const H = zhH + gap + enH;
+  const zhW = zhN * zhPt * PT_MM * 1.12;
+  const enW = enH ? enWidth(t.publisherEn.trim(), enPt) : 0;
+  const nw = Math.max(zhW, enW);
+  const lw = logo ? H * 0.96 : 0;
+  const lg = logo ? H * 0.36 : 0;
+  return { zhPt, enPt, zhH, enH, gap, H, nw, lw, lg, total: lw + lg + nw };
+}
+
 /**
- * 出版社標誌＋中英文社名（三個獨立元素：logo、publisher、publisherEn）。
- * layout：row 標誌在左、社名在右；rowR 社名在左（靠右對齊）、標誌在右；col 標誌在上、社名置中在下。
+ * 出版社標誌＋中英文社名：固定組合（依文衡）。三個元素 logo、publisher、publisherEn 仍可逐一調整。
+ * - 標誌高度等於中英兩行社名的總高：上緣對齊中文頂、下緣對齊英文底。
+ * - 中文社名逐字撐開、英文社名以 textLength 鎖定，兩行左右兩端對齊。
+ * - 放不下時整組等比縮小，不拆開。
+ * layout：row 標誌在左；rowR 整組靠右（標誌仍在社名左邊）；rowC 整組置中；col 標誌在上、社名在下置中。
  */
-export function Press({ c, x, y, w, s = 7, color, red = true, layout = 'row', size = 7, font = 'serif', en = true, logo = true, tracking = 0.1 }: {
-  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'col'; size?: number; font?: FontKey; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
+export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, font = 'serif', en = true, logo = true }: {
+  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; font?: FontKey; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
 }) {
   const t = c.t;
-  const zhH = size * PT_MM * 1.35;
-  const enH = size * 0.78 * PT_MM * 1.35;
-  const names = (nx: number, ny: number, nw: number, align: 'left' | 'right' | 'center') => (
+  const sc = useContext(ScaleCtx);
+  const showEn = en && !!t.publisherEn;
+  const hasLogo = logo !== false;
+  let g = pressGeom(t, size * sc, showEn, hasLogo && layout !== 'col');
+  const avail = layout === 'col' ? g.nw : g.total;
+  if (avail > w && avail > 0) g = pressGeom(t, (size * sc * w) / avail, showEn, hasLogo && layout !== 'col');
+  const elZh = useElem('publisher');
+  const elEn = useElem('publisherEn', !en);
+  const zh = elemProps(elZh, { color });
+  const enp = elemProps(elEn, { color });
+  let lx: number, ly: number, ls: number, nx: number, ny: number;
+  if (layout === 'col') {
+    ls = Math.min(g.H * 1.3, 12);
+    lx = x + (w - ls) / 2;
+    ly = y;
+    nx = x + (w - g.nw) / 2;
+    ny = y + (hasLogo ? ls + g.H * 0.4 : 0);
+  } else {
+    const x0 = layout === 'rowR' ? x + w - g.total : layout === 'rowC' ? x + (w - g.total) / 2 : x;
+    ls = g.H;
+    lx = x0;
+    ly = y;
+    nx = x0 + g.lw + g.lg;
+    ny = y;
+  }
+  const ff = FONT[font];
+  // 英文社名預設隱藏時仍放一個元素（逐元素編輯可打開），高度照正常字級
+  const eh = g.enH || g.enPt * PT_MM * 1.05;
+  return (
     <>
-      {t.publisher && <Fit field="publisher" x={nx} y={ny} w={nw} h={zhH + 0.6} max={size} min={Math.min(4.5, size)} lines={1} font={font} color={color} align={align} tracking={tracking}>{t.publisher}</Fit>}
-      {t.publisherEn && <Fit field="publisherEn" hide={!en} x={nx} y={ny + zhH + 0.5} w={nw} h={2 * enH + 0.6} max={size * 0.78} min={Math.min(4.5, size * 0.78)} lines={2} oneFirst font={font} color={color} align={align} tracking={0.02} lh={1.25}>{t.publisherEn}</Fit>}
+      {hasLogo && <Logo x={lx} y={ly} s={ls} color={color} red={red} hide={logo === 'hide'} />}
+      {t.publisher && (
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(nx, ny, g.nw, g.zhH), display: 'flex', justifyContent: [...t.publisher.trim()].length > 1 ? 'space-between' : 'center', alignItems: 'flex-start', fontFamily: ff, fontSize: g.zhPt + 'pt', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', ...zh.style }}>
+          {[...t.publisher.trim()].map((ch, i) => <span key={i}>{ch}</span>)}
+        </div>
+      )}
+      {t.publisherEn && (elEn || showEn) && (
+        <div {...enp.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(nx, ny + g.zhH + g.gap, g.nw, eh), ...enp.style }}>
+          <svg width={g.nw + 'mm'} height={eh + 'mm'} viewBox={`0 0 ${g.nw} ${eh}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
+            <text x="0" y={eh * 0.78} textLength={g.nw} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: ff, fontSize: g.enPt * PT_MM + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
+          </svg>
+        </div>
+      )}
     </>
   );
-  const nh = zhH + 0.5 + enH;
-  const lg = logo !== false && <Logo x={layout === 'col' ? x + (w - s) / 2 : layout === 'rowR' ? x + w - s : x} y={layout === 'col' ? y : y + Math.max(0, (nh - s) / 2)} s={s} color={color} red={red} hide={logo === 'hide'} />;
-  const off = logo === false ? 0 : s + 2;
-  if (layout === 'col') return <>{lg}{names(x, y + (logo === false ? 0 : s + 1.5), w, 'center')}</>;
-  if (layout === 'rowR') return <>{lg}{names(x, y + Math.max(0, (s - nh) / 2), w - off, 'right')}</>;
-  return <>{lg}{names(x + off, y + Math.max(0, (s - nh) / 2), w - off, 'left')}</>;
 }
 
 /** 條碼方塊（含白底留白）的寬高（毫米）。 */

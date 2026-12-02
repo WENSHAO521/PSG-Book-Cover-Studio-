@@ -1,3 +1,5 @@
+import { LAYOUT_MASTER_SPECS } from '../../cover/layout/catalog';
+
 /**
  * 50 款母版的設計規格摘要，取自 docs/cover-masters/design-specification.md（02–50 逐字摘錄；文衡依原版版式描述）。
  * 樣式中心的搜尋與比較、Cover-09 的工藝預設都讀這裡。規格文件變動時要同步（測試會逐項比對）。
@@ -64,4 +66,17 @@ export const MASTER_SPECS: Record<string, MasterSpec> = {
   'pcm-jiyue': { layout: "夜色底；封面上方一列月相（新月到滿月共 8 個），其下大片留白；書名小字在下方偏左。", title: "橫排或直排可選，小字號；最多 3 行。", image: "SVG 月相（依幾何計算）。", craft: "月相燙銀。" },
   'pcm-jinshu': { layout: "全版原創織錦紋樣（連續四方紋），封面中央一個框形題簽（cartouche）放書名。", title: "橫排或直排，在題簽框內；最多 2 行。", image: "SVG 原創紋樣（四方連續，可換配色）。", craft: "紋樣燙金；精裝版布面。" },
   'pcm-cangzhen': { layout: "高端典藏精裝：書殼為仿布面材質，封面只有一個小小的燙金書名與一道壓凹邊框，極度克制；護封可選。", title: "橫排置中，小字號，燙金；最多 2 行。", image: "無；材質以向量紋理模擬（印刷時另以真實布面與工藝版輸出）。", craft: "燙金、壓凹、布面；工藝版輸出。" },
+  ...Object.fromEntries(
+    LAYOUT_MASTER_SPECS.map((m) => {
+      const L = m.layout;
+      const v = (m.text?.dir ?? L.text.dir) === 'v';
+      const art = (m.art?.length ?? 0) > 0;
+      return [m.id, {
+        layout: L.note + '。',
+        title: v ? '直排書名，靠右；最多 2 欄，過長自動縮字。' : '橫排書名，依版式對齊；最多 3 行，過長自動縮字。',
+        image: art ? '館藏 CC0 圖像（可換成自己的圖，或隱藏圖像層）。' : L.pattern ? '可換的底紋層（回紋、格紋、竹簡等），不用圖片。' : L.shapes || L.big ? '參數化幾何圖層，顏色取自配色或書系色。' : '無圖，只靠字和留白。',
+        craft: '由使用者在工藝設定中指定。',
+      } satisfies MasterSpec];
+    }),
+  ),
 };

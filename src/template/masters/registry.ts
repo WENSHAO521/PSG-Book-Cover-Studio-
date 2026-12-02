@@ -87,8 +87,9 @@ const ROWS: Row[] = [
 /** 外觀有變動的母版（語意化版本）：43 前沿主色由 #14171c 改為中性黑 #171717（Cover-09，CMYK 小字只用黑版）。 */
 const VERSIONS: Record<string, string> = { 'pcm-qianyan': '1.0.1' };
 
+/** 02–50 已退役（2026-12-02 改為 A–E 版式母版）：不進選擇器，舊書稿讀檔時依 UPGRADE 換成對應新款。 */
 const NEW_MASTERS: CoverMaster[] = ROWS.map(([id, no, zh, en, series, [paper, ink, accent, mute], refs, assets]) => ({
-  id, no, name: { zh, en }, series, version: VERSIONS[id] ?? '1.0.0', status: 'active', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
+  id, no, name: { zh, en }, series, version: VERSIONS[id] ?? '1.0.0', status: 'retired', renderer: 'engine', swatch: { paper, ink, accent, mute }, refs, assets,
 }));
 
 /** 19 款舊模板：退出選擇器，舊書稿照原 ID 渲染。 */
@@ -103,15 +104,44 @@ const RETIRED: CoverMaster[] = RETIRED_TEMPLATE_IDS.map((id) => {
   };
 });
 
-/** 新版式母版（A–E，src/cover/layout）：審稿期間只在樣張庫預覽，不進選擇器。 */
-const LAYOUT_PREVIEW: CoverMaster[] = LAYOUT_MASTER_SPECS.map((m) => ({
-  id: m.id, no: null, name: { zh: m.zh, en: m.en }, series: m.series as CoverSeriesId, version: '0.1.0', status: 'preview', renderer: 'engine',
+/** A–E 版式母版（src/cover/layout）：正式可選，編號 101–145。 */
+const LAYOUT_ACTIVE: CoverMaster[] = LAYOUT_MASTER_SPECS.map((m) => ({
+  id: m.id, no: m.no, name: { zh: m.zh, en: m.en }, series: m.series as CoverSeriesId, version: '1.0.0', status: 'active', renderer: 'engine',
   swatch: { ...m.pal }, refs: m.refs ?? [], assets: (m.art ?? []).map((a) => `met-${a.met}`),
 }));
 
-export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...NEW_MASTERS, ...RETIRED, ...LAYOUT_PREVIEW];
+export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...LAYOUT_ACTIVE, ...NEW_MASTERS, ...RETIRED];
+
+/**
+ * 退役的 02–50 → 氣質最接近的 A–E 新款（依原書系）。舊書稿讀檔、舊的自訂母版都經這裡換新。
+ * 有館藏圖的舊款優先對到也用圖的新款，沒圖的對到純字排或幾何款。
+ */
+const UPGRADE_BY_SERIES: Record<string, { art: string; plain: string }> = {
+  scholarly: { art: 'pcm-b-jingdian', plain: 'pcm-a-sujian' },
+  governance: { art: 'pcm-b-tongshi', plain: 'pcm-b-wenku' },
+  history: { art: 'pcm-c-huayi', plain: 'pcm-c-zheshu' },
+  philosophy: { art: 'pcm-e-xiaojing', plain: 'pcm-a-mohen' },
+  global: { art: 'pcm-d-changtian', plain: 'pcm-a-zhukuang' },
+  science: { art: 'pcm-d-qiwu', plain: 'pcm-e-sejie' },
+  arts: { art: 'pcm-d-chuangjing', plain: 'pcm-c-tiqian' },
+};
+
+/** 退役母版 ID → 現行母版 ID；不是退役的 02–50 時回傳 undefined。 */
+export function upgradeMasterId(id: string): string | undefined {
+  const m = NEW_MASTERS.find((x) => x.id === id);
+  if (!m) return undefined;
+  const u = UPGRADE_BY_SERIES[m.series];
+  return u ? (m.assets.some((a) => a.startsWith('met-')) ? u.art : u.plain) : undefined;
+}
+
+/** 母版顯示編號：文衡與舊款 01–50；A–E 版式母版（101–145）顯示為 A1、B2…。 */
+export function masterCode(no: number | null): string {
+  if (no == null) return '';
+  if (no > 100) return ('ABCDE'[Math.floor((no - 101) / 10)] ?? '') + (((no - 101) % 10) + 1);
+  return String(no).padStart(2, '0');
+}
 
 export const coverMaster = (id: string) => COVER_MASTERS.find((m) => m.id === id);
 
-/** 可出現在選擇器的母版：01–50 依編號排列（retired 與 preview 不列）。 */
+/** 可出現在選擇器的母版：文衡＋A–E，依編號排列（retired 與 preview 不列）。 */
 export const selectableMasters = () => COVER_MASTERS.filter((m) => m.status === 'active');
