@@ -1,4 +1,4 @@
-import type { ChapterStyle, InteriorImage, InteriorLayout } from '../core/types';
+import type { ChapterStyle, InteriorImage } from '../core/types';
 import { esc } from './render';
 
 /**
@@ -15,7 +15,7 @@ export const chapterStyleDedicated = (cs: ChapterStyle) => cs.dedicated || ALWAY
 export const chapterStyleForcesDedicated = (kind: ChapterStyle['kind']) => ALWAYS_DEDICATED.has(kind);
 
 /** 這本書的正文章首用通用樣式（直排書沿用母版章首）。 */
-export const genericOpening = (layout: Pick<InteriorLayout, 'chapterStyle' | 'direction'>) => !!layout.chapterStyle && layout.direction !== 'vertical';
+export { genericOpening } from './openingRule';
 
 /** 章名區塊的 class 與 style（加在 .ip-chead 上）。 */
 export function chapterStyleHead(cs: ChapterStyle, titlePt?: number, labelPt?: number): { cls: string; style: string } {

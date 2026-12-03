@@ -18,8 +18,9 @@ import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
-import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML, openingOf } from './masters';
-import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead, genericOpening } from './chapterStyle';
+import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
+import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
+import { genericOpening, usesMasterOpening } from './openingRule';
 import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
@@ -216,7 +217,7 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
  * 直排書沿用直排底層的章首。
  */
-export const usesMasterOpening = (layout: InteriorLayout) => !genericOpening(layout) && isMasterId(layout.template) && !isVertical(layout) && !!openingOf(layout.template);
+export { usesMasterOpening } from './openingRule';
 
 /** Existing documents retain centered parts unless automatic design is selected. */
 export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
