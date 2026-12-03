@@ -28,26 +28,18 @@ export const eLetter: LayoutSpec = {
 };
 
 /**
- * E3 疊印：兩塊錯位的矩形色塊在下半部疊印（正片疊底，重疊處自然變深），一條墨色細線收住上緣；
- * 書名在頂部（包浩斯式平面構成；原本的兩個重疊圓已換掉）。
+ * E3 圖版：下半部一大幅館藏圖（可在編輯器換圖、調位置與透明度），上緣一條墨線收住，
+ * 書名在頂部（使用者覺得幾何圓形、疊印色塊都不好看，改用真實圖像）。
  */
 export const eCircles: LayoutSpec = {
-  id: 'e-overprint', zh: '疊印色塊', note: '兩塊錯位矩形疊印，墨線收邊，兩色完成',
-  shapes: [
-    { kind: 'rect', box: { x: 20, y: 100, w: 62, h: 114 }, tone: 'accent', multiply: true },
-    { kind: 'rect', box: { x: 56, y: 132, w: 100, h: 62 }, tone: 'mute', multiply: true },
-    { kind: 'rect', box: { x: 20, y: 92, w: 136, h: 0.8 }, tone: 'ink' },
-  ],
+  id: 'e-plate', zh: '大幅圖版', note: '下半部一大幅圖，墨線收邊，書名在上',
+  rules: [{ x1: 20, y1: 92, x2: 156, y2: 92, tone: 'ink', w: 0.6 }],
+  art: [{ box: { x: 20, y: 100, w: 136, h: 114 } }],
   text: { box: { x: 20, y: 22, w: 136, h: 64 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 20, y: 228, w: 136, align: 'left', s: 6.5, pt: 7.5 },
   type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 4, gapSub: 6, top: 22, titleTracking: 0.02, subSize: 9.5, subTracking: 0.04, authorSize: 10.5, authorTracking: 0.1 },
 };
 
-/**
- * E4 期號：期刊式封面（參考 E6 思想史 14、學術輯刊）。頂端一道強調色粗線當刊頭，
- * 書名在左上；下半部是一欄「要目」：取書稿的研究價值（沒有時取關鍵詞），編號＋標題＋一行說明，
- * 細線分隔，像期刊封面上的本期目錄。不用書法水印，也不印書系編號。
- */
 /** 版式檔不引用 kit（會形成循環依賴），字體直接用封面的 CSS 變數。 */
 const SERIF = "var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
 const SANS = "var(--cm-sans, 'Noto Sans TC', 'Noto Sans SC', sans-serif)";

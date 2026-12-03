@@ -60,12 +60,12 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(renderToStaticMarkup(<MasterCover book={book} palette="book" />).length).toBeLessThan(html.length);
   });
 
-  it('幾何圖形（疊印的色塊、色階色條、書系色塊）可逐個調整大小、顏色與隱藏', () => {
-    const book = bookOf(createProject('sample', 'pcm-e-yuanrong'));
+  it('幾何圖形（色階色條、書系色塊）可逐個調整大小、顏色與隱藏', () => {
+    const book = bookOf(createProject('sample', 'pcm-e-sejie'));
     const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     expect(plain).toContain('data-el="front.shape1"');
     expect(plain).toContain('data-el="front.shape2"');
-    book.style.coverEdits = { 'pcm-e-yuanrong': { 'front.shape1': { size: 50, color: '#123456' }, 'front.shape2': { hidden: true } } };
+    book.style.coverEdits = { 'pcm-e-sejie': { 'front.shape1': { size: 50, color: '#123456' }, 'front.shape2': { hidden: true } } };
     const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     const tag = (k: string) => html.match(new RegExp(`<[^>]*data-el="front\\.${k}"[^>]*>`))![0];
     expect(tag('shape1')).toContain('background:#123456');
