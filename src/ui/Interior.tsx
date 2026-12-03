@@ -35,6 +35,7 @@ import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
 import { typesetSignature } from '../interior/signature';
 import { extendToBleed } from '../interior/bleed';
+import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -418,6 +419,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
           </div>
         </section>
       )}
+      {interior.chapters.length > 0 && <ScriptConvert project={project} />}
       {interior.chapters.length > 0 && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} />}
       <MarkdownHelp />
     </>

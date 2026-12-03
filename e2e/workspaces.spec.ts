@@ -114,6 +114,19 @@ test('正文輸出可加 3 mm 出血，頁面四周各大 3 mm', async ({ page }
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
 });
 
+test('稿件一鍵轉繁體，可以復原', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/manuscript/text`);
+  await page.getByRole('button', { name: '載入範例內文' }).click();
+  await expect(page.locator('.ch-title').first()).toHaveText('前言');
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
+  await page.getByRole('button', { name: '開始轉換' }).click();
+  await expect(page.getByRole('status').filter({ hasText: '已轉成繁體' })).toBeVisible({ timeout: 20_000 });
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('轉化鏈：一個分析框架');
+  await page.keyboard.press('Control+z');
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);
