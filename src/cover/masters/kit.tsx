@@ -9,6 +9,7 @@ import { VOL_LABELS } from './content';
 import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
 import { img as artImg, thumbUrl } from './artworks';
+import { isFontCssLoaded } from '../../ui/fontCss';
 
 /* ---------------- 字體 ---------------- */
 
@@ -126,8 +127,11 @@ function fitPut(key: string, size: number, over: boolean) {
   while (m.size > FIT_MAX) m.delete(m.keys().next().value!);
   fitSave();
 }
-/** 字型都已載入（量到的是正式字型，不是後備字型）。 */
-const fontsSettled = () => typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded';
+/**
+ * 字型都已載入（量到的是正式字型，不是後備字型）。字型樣式表（fonts.css）在首屏後才非同步載入，
+ * 載入前 document.fonts 沒有宣告、狀態也是 loaded，那時量到的是後備字型，不能存。
+ */
+const fontsSettled = () => isFontCssLoaded() && (typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded');
 /**
  * 不讀版面就能算出的量測條件：框的寬高都以毫米寫在樣式上才可用（否則框大小要看版面，回傳 null 改走舊的量測簽名）。
  * 只讀樣式與 innerHTML，不會強迫重排。
