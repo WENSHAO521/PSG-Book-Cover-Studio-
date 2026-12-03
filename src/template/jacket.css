@@ -29,9 +29,9 @@
   --psg-shade-clear: rgb(0 0 0 / 0);
   --psg-crease: color-mix(in srgb, var(--psg-accent) 28%, transparent);
 
-  /* 全部是本站提供的網路字型。中文字族沒有的字（日文、韓文、希臘文、阿拉伯文、泰文、藏文、蒙古文）依序往後找。 */
-  --psg-world-sans: "Noto Sans JP", "Noto Sans KR", "Noto Sans", "Noto Sans Arabic", "Noto Sans Thai", "Noto Serif Tibetan", "Noto Sans Mongolian";
-  --psg-world-serif: "Noto Serif JP", "Noto Serif KR", "Noto Serif", "Noto Naskh Arabic", "Noto Serif Thai", "Noto Serif Tibetan", "Noto Sans Mongolian";
+  /* 全部是本站提供的網路字型。中文字族沒有的字依序往後找；清單與 src/core/worldFonts.ts 相同（tests/fonts.test.ts 檢查）。 */
+  --psg-world-sans: "Noto Sans HK", "Noto Sans JP", "Noto Sans KR", "Noto Sans", "Noto Sans Hebrew", "Noto Sans Arabic", "Noto Sans Syriac", "Noto Sans Devanagari", "Noto Sans Bengali", "Noto Sans Gurmukhi", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Sinhala", "Noto Sans Thai", "Noto Sans Lao", "Noto Sans Khmer", "Noto Sans Myanmar", "Noto Serif Tibetan", "Noto Sans Mongolian", "Noto Sans Yi", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Ethiopic", "Noto Sans Math", "Noto Sans Symbols 2";
+  --psg-world-serif: "Noto Sans HK", "Noto Serif JP", "Noto Serif KR", "Noto Serif", "Noto Serif Hebrew", "Noto Naskh Arabic", "Noto Sans Syriac", "Noto Serif Devanagari", "Noto Sans Bengali", "Noto Sans Gurmukhi", "Noto Sans Gujarati", "Noto Sans Tamil", "Noto Sans Telugu", "Noto Sans Kannada", "Noto Sans Malayalam", "Noto Sans Sinhala", "Noto Serif Thai", "Noto Sans Lao", "Noto Sans Khmer", "Noto Sans Myanmar", "Noto Serif Tibetan", "Noto Sans Mongolian", "Noto Sans Yi", "Noto Sans Georgian", "Noto Sans Armenian", "Noto Sans Ethiopic", "Noto Sans Math", "Noto Sans Symbols 2";
   --psg-sans: "Noto Sans SC", "Noto Sans TC", var(--psg-world-sans), sans-serif;
   --psg-serif: "Noto Serif TC", "Noto Serif SC", var(--psg-world-serif), serif;
   --psg-en-serif: "Noto Serif", "Noto Serif SC", var(--psg-world-serif), serif;

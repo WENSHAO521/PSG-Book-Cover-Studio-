@@ -10,6 +10,8 @@ import type { Ctx, CoverText } from './types';
 import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
 import { img as artImg, thumbUrl } from './artworks';
 import { isFontCssLoaded } from '../../ui/fontCss';
+import { isLatinText, WORLD_SANS, WORLD_SERIF, worldCss } from '../../core/worldFonts';
+import { spineK } from '../../core/geometry';
 
 /* ---------------- 字體 ---------------- */
 
@@ -17,16 +19,18 @@ import { isFontCssLoaded } from '../../ui/fontCss';
  * 字族堆疊：繁體書以 TC 字型優先，簡體書（Ctx.book.style.script = 'sc'）由 Flat 設定 --cm-* 變數換成 SC 優先。
  * HTML 與 SVG 都經 style 套用（SVG 的 font-family 屬性不能用 var()）。mono 只排拉丁字母與數字，不分繁簡。
  */
+const W_SERIF = worldCss(WORLD_SERIF);
+const W_SANS = worldCss(WORLD_SANS);
 export const FONT_STACKS = {
   tc: {
-    serif: "'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', serif",
-    sans: "'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', sans-serif",
-    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', serif",
+    serif: `'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
+    sans: `'QJ Latin Sans', 'Noto Sans TC', 'Noto Sans SC', ${W_SANS}, sans-serif`,
+    kai: `'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
   },
   sc: {
-    serif: "'QJ Latin Serif', 'Noto Serif SC', 'Noto Serif TC', serif",
-    sans: "'QJ Latin Sans', 'Noto Sans SC', 'Noto Sans TC', sans-serif",
-    kai: "'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif SC', serif",
+    serif: `'QJ Latin Serif', 'Noto Serif SC', 'Noto Serif TC', ${W_SERIF}, serif`,
+    sans: `'QJ Latin Sans', 'Noto Sans SC', 'Noto Sans TC', ${W_SANS}, sans-serif`,
+    kai: `'QJ Latin Serif', 'LXGW WenKai TC', 'Noto Serif SC', 'Noto Serif TC', ${W_SERIF}, serif`,
   },
 } as const;
 
@@ -34,7 +38,7 @@ export const FONT = {
   serif: `var(--cm-serif, ${FONT_STACKS.tc.serif})`,
   sans: `var(--cm-sans, ${FONT_STACKS.tc.sans})`,
   kai: `var(--cm-kai, ${FONT_STACKS.tc.kai})`,
-  mono: "'IBM Plex Mono', 'Noto Sans TC', monospace",
+  mono: `'IBM Plex Mono', 'Noto Sans TC', ${W_SANS}, monospace`,
 } as const;
 export type FontKey = keyof typeof FONT;
 
@@ -625,12 +629,12 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
 }
 
 /** 段落流裡的一個出版元素（標題、內容提要、關鍵詞…）；size 調整以 em 套用，跟著整框縮字。 */
-export function Para({ field, hide, className, style, children, foot }: { field: string; hide?: boolean; className?: string; style?: CSSProperties; children?: ReactNode; foot?: boolean }) {
+export function Para({ field, hide, className, style, children, foot, lang }: { field: string; hide?: boolean; className?: string; style?: CSSProperties; children?: ReactNode; foot?: boolean; lang?: string }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el, { flow: true });
   const e = el?.e;
   return (
-    <div {...attrs} className={'cm-para' + (className ? ' ' + className : '')} style={{ ...(foot ? { marginTop: 'auto' } : {}), ...style, ...(e?.size ? { fontSize: e.size / 100 + 'em' } : {}), ...es }}>
+    <div {...attrs} lang={lang} className={'cm-para' + (className ? ' ' + className : '')} style={{ ...(foot ? { marginTop: 'auto' } : {}), ...style, ...(e?.size ? { fontSize: e.size / 100 + 'em' } : {}), ...es }}>
       {children}
     </div>
   );
@@ -1163,14 +1167,14 @@ function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH,
  * - 書名約 14 pt、字距 0.18 em，單列直排，不再撐滿書脊寬度；
  * - 作者全部列出（每列三位），排在書名正下方，與書名同屬 top–bottom 文字區，不會壓到母版圖像；
  * - 出版社區由下往上：中英文社名並排直排、上方是標誌；冊次在出版社區之上。
- * 書脊窄於 20 mm 時字級與間距按比例縮小（與文衡相同的 S / 22，最小 0.55）。
+ * 字級與間距隨書脊寬度縮放（與文衡相同的 spineK：窄於 20 mm 縮小、厚於 26 mm 放大）。
  * 文字區頂端靠近天頭（≤ 24 mm）時從頂端排起，否則在區內垂直置中。
  */
 export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const { S, H } = c.g;
   const t = c.t;
   const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 22 } = o;
-  const k = S < 20 ? Math.max(0.55, S / 22) : 1;
+  const k = spineK(S);
   // 出版社區：社名（中英並排）在下，標誌在上
   const zhPt = 8 * k;
   const enPt = 4.8 * k;
@@ -1278,20 +1282,20 @@ export function StdFlapF({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   const { color = c.p.ink, font = 'serif', size = 7.6, top = 22, bottom = H - 14, pad = 10, split, box } = o;
   const intro = (
     <>
-      {t.intro.length > 0 && t.heads.intro && <Para field="introHead" className="cm-head">{t.heads.intro}</Para>}
-      {t.intro.length > 0 && <Para field="intro" className="cm-indent">{t.intro.map((p, i) => <p key={i}>{p}</p>)}</Para>}
+      {t.intro.length > 0 && t.heads.intro && <Para field="introHead" {...latinProps(t.heads.intro, 'cm-head')}>{t.heads.intro}</Para>}
+      {t.intro.length > 0 && <Para field="intro" {...latinProps(t.intro.join(' '), 'cm-indent')}>{t.intro.map((p, i) => <p key={i}>{p}</p>)}</Para>}
     </>
   );
   const rest = (
     <>
-      {t.values.length > 0 && t.heads.values && <Para field="valuesHead" className="cm-head cm-gap">{t.heads.values}</Para>}
+      {t.values.length > 0 && t.heads.values && <Para field="valuesHead" {...latinProps(t.heads.values, 'cm-head cm-gap')}>{t.heads.values}</Para>}
       {t.values.length > 0 && (
         <Para field="values" className="cm-values">
           {t.values.map((v, i) => <p key={i}><b>{v.title}</b>{v.title && v.text ? '　' : ''}{v.text}</p>)}
         </Para>
       )}
-      {t.readers && t.heads.readers && <Para field="readersHead" className="cm-head cm-gap">{t.heads.readers}</Para>}
-      {t.readers && <Para field="readers">{t.readers}</Para>}
+      {t.readers && t.heads.readers && <Para field="readersHead" {...latinProps(t.heads.readers, 'cm-head cm-gap')}>{t.heads.readers}</Para>}
+      {t.readers && <Para field="readers" {...latinProps(t.readers)}>{t.readers}</Para>}
     </>
   );
   const fl = (y0: number, y1: number, kids: ReactNode, place: 'start' | 'end' = 'start') => (
@@ -1300,6 +1304,13 @@ export function StdFlapF({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   if (split) return <>{fl(top, split[0], intro)}{fl(split[1], bottom, rest)}</>;
   return fl(top, bottom, <>{intro}{rest}</>);
 }
+
+/** 西文段落加 lang="en" 與 cm-latin（靠左、斷字、不加中文字距、不首行縮排；樣式在 cover-masters.css）。 */
+export const latinProps = (text: string, className?: string) => {
+  const l = isLatinText(text);
+  const cls = [className, l ? 'cm-latin' : ''].filter(Boolean).join(' ');
+  return { lang: l ? 'en' : undefined, className: cls || undefined };
+};
 
 /** 後勒口：作者簡介、出版機構介紹、QR Code 與說明、官方網站。 */
 export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
@@ -1312,14 +1323,19 @@ export function StdFlapB({ c, o = {} }: { c: Ctx; o?: FlapOpts }) {
   const footH = t.qr ? qrS + 1.5 + urlH : urlH;
   const bios = (
     <>
-      {t.bios.length > 0 && t.heads.authors && <Para field="biosHead" className="cm-head">{t.heads.authors}</Para>}
-      {t.bios.length > 0 && <Para field="bios" className="cm-bios">{t.bios.map((b, i) => <p key={i}><b>{b.name}</b>{b.name && b.bio ? '　' : ''}{b.bio}</p>)}</Para>}
+      {t.bios.length > 0 && t.heads.authors && <Para field="biosHead" {...latinProps(t.heads.authors, 'cm-head')}>{t.heads.authors}</Para>}
+      {t.bios.length > 0 && <Para field="bios" className="cm-bios">{t.bios.map((b, i) => {
+        const l = isLatinText(b.bio || b.name);
+        // 西文名字＋中文簡介：名字單獨一行，免得名字後面那一行中文被左右撐開
+        const own = !l && !!b.bio && isLatinText(b.name);
+        return <p key={i} lang={l ? 'en' : undefined} className={l ? 'cm-latin' : undefined}><b style={own ? { display: 'block' } : undefined}>{b.name}</b>{b.name && b.bio && !own ? (l ? ' ' : '　') : ''}{b.bio}</p>;
+      })}</Para>}
     </>
   );
   const press = (
     <>
-      {t.publisherIntro && t.heads.publisher && <Para field="pressHead" className="cm-head cm-gap">{t.heads.publisher}</Para>}
-      {t.publisherIntro && <Para field="publisherIntro" className="cm-indent">{t.publisherIntro}</Para>}
+      {t.publisherIntro && t.heads.publisher && <Para field="pressHead" {...latinProps(t.heads.publisher, 'cm-head cm-gap')}>{t.heads.publisher}</Para>}
+      {t.publisherIntro && <Para field="publisherIntro" {...latinProps(t.publisherIntro, 'cm-indent')}>{t.publisherIntro}</Para>}
     </>
   );
   const fl = (y0: number, y1: number, kids: ReactNode) => (

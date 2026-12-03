@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
 import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, Txt } from '../masters/kit';
 import type { Ctx } from '../masters/types';
+import { isLatinText } from '../../core/worldFonts';
 
 /**
  * 文衡的封底與前後勒口版式，給版式母版（A–E）共用。
@@ -47,8 +48,10 @@ function tones(c: Ctx, col: WhColors) {
 
 /** 小標＋強調色短線（文衡 .sec-label）。size 為相對段落字級的倍數。 */
 function Head({ field, text, color, accent, size, tracking, weight, rule, gap }: { field: string; text: string; color: string; accent: string; size: number; tracking: number; weight: number; rule: [number, number, number]; gap?: number }) {
+  // 西文小標不套中文的寬字距（0.26–0.34 em 會把單字拆散），只留一點點
+  const latin = isLatinText(text);
   return (
-    <Para field={field} className="cm-wh-head" style={{ fontSize: size + 'em', letterSpacing: tracking + 'em', fontWeight: weight, color, lineHeight: 1.2, marginTop: gap ? gap + 'em' : 0 }}>
+    <Para field={field} lang={latin ? 'en' : undefined} className="cm-wh-head" style={{ fontSize: size + 'em', letterSpacing: (latin ? Math.min(tracking, 0.06) : tracking) + 'em', fontWeight: weight, color, lineHeight: 1.2, marginTop: gap ? gap + 'em' : 0 }}>
       {text}
       <i aria-hidden="true" style={{ display: 'block', width: rule[0] + 'em', height: rule[1] + 'em', background: accent, marginTop: rule[2] + 'em' }} />
     </Para>
@@ -110,14 +113,15 @@ export function WhBack({ c, col }: { c: Ctx; col: WhColors }) {
   const mark = c.book?.style.qjywMark ?? true;
   const light = isDark(c.p.paper);
   const base = 9.8 * PT * (ty.abstractSize / 9.5);
+  const absLatin = isLatinText(t.abstract.join(' '));
   const lh = 1.82 * (ty.abstractLeading / 1.8);
   return (
     <ScaleCtx.Provider value={1}>
       <Flow x={x} y={top} w={w} h={Math.max(8, ruleY - 4 - top)} size={base} min={base * 0.6} lh={lh} font="sans" color={k.body} align="justify" className="cm-wh">
         {t.heads.abstract && <Head field="absHead" text={t.heads.abstract} color={k.main} accent={k.accent} size={9 / 9.8} tracking={0.34} weight={600} rule={[16 / 9, 1 / 9, 1]} />}
         {t.abstract.length > 0 && (
-          <Para field="abstract" className="cm-wh-abs" style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: '0.02em' }}>
-            {t.abstract.map((p, i) => <p key={i} style={{ textIndent: '2em', margin: i ? 7.5 / 9.8 + 'em 0 0' : 0 }}>{p}</p>)}
+          <Para field="abstract" lang={absLatin ? 'en' : undefined} className={absLatin ? 'cm-wh-abs cm-latin' : 'cm-wh-abs'} style={{ marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: absLatin ? 0 : '0.02em' }}>
+            {t.abstract.map((p, i) => <p key={i} style={{ textIndent: absLatin ? 0 : '2em', margin: i ? 7.5 / 9.8 + 'em 0 0' : 0 }}>{p}</p>)}
           </Para>
         )}
         {t.keywords.length > 0 && (
@@ -183,21 +187,29 @@ const AFTER = 9 / 8.2 + 'em';
 function List({ field, items, k, bullet, gap }: { field: string; items: { b: string; text: string }[]; k: ReturnType<typeof tones>; bullet?: boolean; gap: number }) {
   return (
     <Para field={field} style={{ marginTop: AFTER, display: 'flex', flexDirection: 'column', gap: gap + 'em', letterSpacing: '0.01em' }}>
-      {items.map((v, i) => (
-        <p key={i} style={{ margin: 0, position: 'relative', paddingLeft: bullet ? 10 / 8.2 + 'em' : 0 }}>
+      {items.map((v, i) => {
+        // 西文條目（英文作者簡介等）同樣改成靠左斷字、不加字距；西文名字不加中文字距
+        const latin = isLatinText(v.text || v.b);
+        const latinB = isLatinText(v.b);
+        return (
+        <p key={i} lang={latin ? 'en' : undefined} className={latin ? 'cm-latin' : undefined} style={{ margin: 0, position: 'relative', paddingLeft: bullet ? 10 / 8.2 + 'em' : 0, letterSpacing: latin ? 0 : undefined }}>
           {bullet && <i aria-hidden="true" style={{ position: 'absolute', left: 0, top: 4.8 / 8.2 + 'em', width: 3 / 8.2 + 'em', height: 3 / 8.2 + 'em', borderRadius: '50%', background: k.accent }} />}
-          {v.b && <b style={{ color: k.main, fontWeight: 700, letterSpacing: bullet ? '0.04em' : '0.05em', marginRight: (bullet ? 5 : 4.5) / 8.2 + 'em', fontSize: bullet ? undefined : 8.5 / 8.2 + 'em' }}>{v.b}</b>}
+          {/* 西文名字＋中文簡介：名字單獨一行，免得名字後面那一行中文被左右撐開 */}
+          {v.b && <b lang={latinB ? 'en' : undefined} style={{ ...(latinB && !latin && v.text ? { display: 'block' } : {}), color: k.main, fontWeight: 700, letterSpacing: latinB ? '0.01em' : bullet ? '0.04em' : '0.05em', marginRight: (bullet ? 5 : 4.5) / 8.2 + 'em', fontSize: bullet ? undefined : 8.5 / 8.2 + 'em' }}>{v.b}</b>}
           {v.text}
         </p>
-      ))}
+        );
+      })}
     </Para>
   );
 }
 
 function Paras({ field, paras, indent }: { field: string; paras: string[]; indent: boolean }) {
+  // 西文段落：靠左、自動斷字、不加字距、不首行縮排（窄欄左右對齊會把英文字距拉得很開）
+  const latin = isLatinText(paras.join(' '));
   return (
-    <Para field={field} style={{ marginTop: AFTER, letterSpacing: '0.01em' }}>
-      {paras.map((p, i) => <p key={i} style={{ margin: i ? 5 / 8.2 + 'em 0 0' : 0, textIndent: indent ? '2em' : undefined }}>{p}</p>)}
+    <Para field={field} lang={latin ? 'en' : undefined} className={latin ? 'cm-latin' : undefined} style={{ marginTop: AFTER, letterSpacing: latin ? 0 : '0.01em' }}>
+      {paras.map((p, i) => <p key={i} style={{ margin: i ? 5 / 8.2 + 'em 0 0' : 0, textIndent: indent && !latin ? '2em' : undefined }}>{p}</p>)}
     </Para>
   );
 }
@@ -247,7 +259,7 @@ export function WhFlapB({ c, col }: { c: Ctx; col: WhColors }) {
       {hasFoot && <B x={f.x} y={ruleY} w={f.w} h={PX} style={{ background: k.hair }} className="cm-wh-rule" />}
       {t.qr && <Qr url={t.qr.url} x={f.x} y={qrY} s={qrS} />}
       {t.qr?.caption && (
-        <Txt field="qrCaption" x={f.x + qrS + 9 * PX} y={qrY} w={f.w - qrS - 9 * PX} h={qrS} size={7.5 * PT} font="sans" color={k.sub} lh={1.5} tracking={0.16} style={{ display: 'flex', alignItems: 'flex-end' }}>{t.qr.caption}</Txt>
+        <Txt field="qrCaption" x={f.x + qrS + 9 * PX} y={qrY} w={f.w - qrS - 9 * PX} h={qrS} size={7.5 * PT} font="sans" color={k.sub} lh={1.5} tracking={isLatinText(t.qr.caption) ? 0.02 : 0.16} style={{ display: 'flex', alignItems: 'flex-end' }}>{t.qr.caption}</Txt>
       )}
       {t.publisherUrl && <Txt field="url" x={f.x} y={urlY} w={f.w} size={urlPt} font="serif" color={k.main} tracking={0.04} lh={1.6}>{t.publisherUrl}</Txt>}
     </ScaleCtx.Provider>

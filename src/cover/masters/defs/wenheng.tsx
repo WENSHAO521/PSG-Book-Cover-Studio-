@@ -55,7 +55,7 @@ export const wenheng: MasterDef = {
     ) : null,
   spine: (c) =>
     c.book ? (
-      <JacketPanel book={c.book} w={c.g.S}>
+      <JacketPanel book={c.book} w={c.g.S} fit>
         <JacketSpine book={c.book} width={mmToPx(c.g.S)} pressVars={pressVarsOf(c.book).spine} band />
       </JacketPanel>
     ) : null,
