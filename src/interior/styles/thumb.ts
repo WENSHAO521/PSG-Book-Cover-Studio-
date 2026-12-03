@@ -2,6 +2,9 @@ import type { Chapter, Interior, InteriorLayout } from '../../core/types';
 import { openingPage, prepareChapter } from '../engine';
 import { bookLanguage, isLatinLanguage } from '../language';
 import { blockHTML, type RenderCtx } from '../render';
+import { tocEntryAtoms, tocHeadHTML, type TocEntry } from '../compose';
+import { TERMS, termsOf } from '../language';
+import { tocStyleOf } from './toc';
 import { applyStyle } from './data';
 import type { StyleKind } from './types';
 import { renderLayout } from './index';
@@ -39,8 +42,58 @@ export function layoutWithPreset(interior: Pick<Interior, 'layout' | 'styles'>, 
   return renderLayout(it);
 }
 
+type Entry = Omit<TocEntry, 'page' | 'chapter'>;
+const TOC_SAMPLE: Record<'tc' | 'sc' | 'latin', Entry[]> = {
+  tc: [
+    { level: 1, num: '', text: '前言', folio: 'i' },
+    { level: 1, part: true, num: '', text: '第一編　制度與轉化', folio: '1', alt: 'Part I Institutions and Delivery' },
+    { level: 1, inPart: true, num: '第一章', text: '轉化鏈分析', folio: '3', alt: 'The Delivery Chain' },
+    { level: 2, inPart: true, num: '第一節', text: '問題的提出', folio: '4' },
+    { level: 2, inPart: true, num: '第二節', text: '分析框架', folio: '12' },
+    { level: 1, inPart: true, num: '第二章', text: '制度供給與組織能力', folio: '27', alt: 'Institutions and Capacity' },
+    { level: 2, inPart: true, num: '第一節', text: '財政汲取', folio: '28' },
+    { level: 1, part: true, num: '', text: '第二編　回饋與調適', folio: '55', alt: 'Part II Feedback' },
+    { level: 1, inPart: true, num: '第三章', text: '地方經驗的回饋機制', folio: '57', alt: 'Local Feedback' },
+    { level: 1, num: '', text: '參考文獻', folio: '89', alt: 'References' },
+  ],
+  sc: [
+    { level: 1, num: '', text: '前言', folio: 'i' },
+    { level: 1, part: true, num: '', text: '第一编　制度与转化', folio: '1', alt: 'Part I Institutions and Delivery' },
+    { level: 1, inPart: true, num: '第一章', text: '转化链分析', folio: '3', alt: 'The Delivery Chain' },
+    { level: 2, inPart: true, num: '第一节', text: '问题的提出', folio: '4' },
+    { level: 2, inPart: true, num: '第二节', text: '分析框架', folio: '12' },
+    { level: 1, inPart: true, num: '第二章', text: '制度供给与组织能力', folio: '27', alt: 'Institutions and Capacity' },
+    { level: 2, inPart: true, num: '第一节', text: '财政汲取', folio: '28' },
+    { level: 1, part: true, num: '', text: '第二编　反馈与调适', folio: '55', alt: 'Part II Feedback' },
+    { level: 1, inPart: true, num: '第三章', text: '地方经验的反馈机制', folio: '57', alt: 'Local Feedback' },
+    { level: 1, num: '', text: '参考文献', folio: '89', alt: 'References' },
+  ],
+  latin: [
+    { level: 1, num: '', text: 'Preface', folio: 'ix' },
+    { level: 1, part: true, num: '', text: 'Part I Institutions and Delivery', folio: '1' },
+    { level: 1, inPart: true, num: '1', text: 'The Delivery Chain', folio: '3' },
+    { level: 2, inPart: true, num: '1.1', text: 'Framing the Question', folio: '4' },
+    { level: 2, inPart: true, num: '1.2', text: 'An Analytical Frame', folio: '12' },
+    { level: 1, inPart: true, num: '2', text: 'Institutions and Capacity', folio: '27' },
+    { level: 2, inPart: true, num: '2.1', text: 'Fiscal Extraction', folio: '28' },
+    { level: 1, part: true, num: '', text: 'Part II Feedback', folio: '55' },
+    { level: 1, inPart: true, num: '3', text: 'Local Feedback', folio: '57' },
+    { level: 1, num: '', text: 'References', folio: '89' },
+  ],
+};
+
 /** 一頁示範內容的 HTML（.ip-page），外層要包 bookClass／bookVars。 */
 export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images: Interior['images'] = []): string {
+  if (kind === 'toc') {
+    const st = tocStyleOf({ layout, styles: layout.styles }, 'volume');
+    const entries = TOC_SAMPLE[isLatinLanguage(bookLanguage(layout)) ? 'latin' : layout.script === 'sc' ? 'sc' : 'tc'];
+    const html = tocEntryAtoms(entries, false, 'volume', true, true, { ...st, lang2: layout.language2 }).map((a) => a.html);
+    const second = layout.language2 ? TERMS[layout.language2].toc : undefined;
+    const head = tocHeadHTML(termsOf(layout).toc, '', st, second, false, layout.language2);
+    const half = Math.ceil(html.length / 2);
+    const frames = st.cols === 2 ? [html.slice(0, half), html.slice(half)] : [html];
+    return `<div class="ip-page is-recto kind-toc-first"><div class="ip-body"><div class="ip-span">${head}</div><div class="ip-cols">${frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div></div><div class="ip-folio"><span>v</span></div></div>`;
+  }
   const s = sampleSet(layout);
   const md = kind === 'part' ? s.part : kind === 'chapter' ? s.chapter : s.body;
   const ch: Chapter = { id: `sample-${kind}`, kind: 'body', volume: 0, md };

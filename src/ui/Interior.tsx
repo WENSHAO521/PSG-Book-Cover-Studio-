@@ -1231,6 +1231,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         )}
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
+      {f.toc || (multi && f.setToc !== 'off') ? (
+        <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄樣式"
+          hint="12 款目錄，縮圖用目前母版與開本真的排出來。分冊目錄與總目錄可以各用一款；也可以只改引導線、頁碼位置、欄數或開啟雙語目錄。" />
+      ) : null}
       <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
         <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"
           onChange={(on) => editInterior('layout.heads', (it) => {

@@ -314,6 +314,8 @@ export interface PreparedChapter {
   fixes: number;
   /** 章名後的 {#錨點}，頁碼交叉引用找章首頁用 */
   titleId?: string;
+  /** 章名後的 {= 副語言章名}，雙語目錄用 */
+  titleAlt?: string;
   /** 本章自己的章首圖（圖片庫 ID） */
   artImage?: string;
   /** 樣式系統解析出的本章樣式（章首／編首 class、節標題與次級標題 class、本章章首構圖） */
@@ -549,7 +551,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part);
-  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
 /** 章首頁的標題區與裝飾層（插畫、色帶、大數字）。排版與樣式挑選器的縮圖共用。 */
@@ -614,6 +616,8 @@ export interface HeadingMark {
   /** 編名（目錄裡排得比章名醒目） */
   part?: boolean;
   partIntro?: boolean;
+  /** 副語言標題（作者寫在標題後的 {= …}），雙語目錄用 */
+  alt?: string;
 }
 
 export interface ChapterLayout {
@@ -857,7 +861,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cols = layout.columns;
   const en = isEnglishLayout(layout);
   const pages: PageData[] = [];
-  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}), ...(c.specialRole === 'part-intro' ? {partIntro:true} : {}) }];
+  const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}), ...(c.specialRole === 'part-intro' ? {partIntro:true} : {}), ...(c.titleAlt ? { alt: c.titleAlt } : {}) }];
   const warnings = [...c.warnings];
   const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
   // Track actual authored box groups, not their display names. Repeated
@@ -1560,7 +1564,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if (toc && b.level <= 3) {
         const text = runsText(b.runs.filter((r) => !r.fn));
         const partIntro = !!c.part && isPartIntroTitle(text);
-        headings.push({ level: b.level as 2 | 3, text, num: partIntro ? '' : b.num ?? '', page: pages.length - 1, ...(partIntro ? {partIntro:true} : {}) });
+        headings.push({ level: b.level as 2 | 3, text, num: partIntro ? '' : b.num ?? '', page: pages.length - 1, ...(partIntro ? {partIntro:true} : {}), ...(b.alt ? { alt: b.alt } : {}) });
       }
       return;
     }

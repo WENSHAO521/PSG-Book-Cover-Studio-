@@ -14,7 +14,7 @@ import { useLazyMount } from './useLazyMount';
 
 type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
 type Size = { width: number; height: number };
-type Scope = Exclude<StyleScope, { level: 'chapters' } | { level: 'pageType' }>;
+type Scope = Exclude<StyleScope, { level: 'chapters' }>;
 
 const SOURCE_LABEL: Record<string, string> = { system: '系統預設', master: '母版', book: '全書', volume: '本冊', pageType: '頁面類型', chapter: '本章', local: '局部' };
 
@@ -42,16 +42,19 @@ const StyleThumb = memo(function StyleThumb({ interior, kind, preset, size, widt
 
 /** 範圍選擇：全書、本冊、指定章節。 */
 function ScopePicker({ project, interior, kind, scope, onScope }: { project: Project; interior: Interior; kind: StyleKind; scope: Scope; onScope: (s: Scope) => void }) {
-  const chapters = interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c) === 'part' : kind === 'chapter' ? chapterRole(c) !== 'part' : true));
-  const value = scope.level === 'book' ? 'book' : scope.level === 'volume' ? `v:${scope.id}` : `c:${scope.id}`;
+  const toc = kind === 'toc';
+  const chapters = toc ? [] : interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c) === 'part' : kind === 'chapter' ? chapterRole(c) !== 'part' : true));
+  const value = scope.level === 'book' ? 'book' : scope.level === 'volume' ? `v:${scope.id}` : scope.level === 'pageType' ? `t:${scope.id}` : `c:${scope.id}`;
   return (
     <Field name={`styles.${kind}.scope`} label="套用範圍" hint={scope.level === 'book' ? '全書沒有另外設定的章節都用這款。' : '只改這個範圍，其他章節照全書設定。'}>
       {(id) => (
         <select id={id} className="input" value={value} onChange={(e) => {
           const v = e.target.value;
-          onScope(v === 'book' ? { level: 'book' } : v.startsWith('v:') ? { level: 'volume', id: v.slice(2) } : { level: 'chapter', id: v.slice(2) });
+          onScope(v === 'book' ? { level: 'book' } : v.startsWith('v:') ? { level: 'volume', id: v.slice(2) } : v.startsWith('t:') ? { level: 'pageType', id: v.slice(2) as 'setToc' | 'volumeToc' } : { level: 'chapter', id: v.slice(2) });
         }}>
-          <option value="book">全書</option>
+          <option value="book">{toc ? '全部目錄' : '全書'}</option>
+          {toc && <option value="t:volumeToc">只改分冊目錄</option>}
+          {toc && project.volumes.length > 1 && <option value="t:setToc">只改總目錄</option>}
           {project.volumes.length > 1 && project.volumes.map((v, i) => <option key={v.id} value={`v:${v.id}`}>{`第 ${i + 1} 冊`}</option>)}
           {chapters.length > 0 && (
             <optgroup label="單一章節">
@@ -64,10 +67,10 @@ function ScopePicker({ project, interior, kind, scope, onScope }: { project: Pro
   );
 }
 
-const ctxOf = (scope: Scope) => (scope.level === 'volume' ? { volumeId: scope.id } : scope.level === 'chapter' ? { chapterId: scope.id } : {});
+const ctxOf = (scope: Scope) => (scope.level === 'volume' ? { volumeId: scope.id } : scope.level === 'chapter' ? { chapterId: scope.id } : scope.level === 'pageType' ? { pageType: scope.id } : {});
 const storedAt = (interior: Interior, scope: Scope, kind: StyleKind) => {
   const st = interior.styles;
-  const map = scope.level === 'book' ? st?.book : scope.level === 'volume' ? st?.volumes?.[scope.id] : st?.chapters?.[scope.id];
+  const map = scope.level === 'book' ? st?.book : scope.level === 'volume' ? st?.volumes?.[scope.id] : scope.level === 'pageType' ? st?.pageTypes?.[scope.id] : st?.chapters?.[scope.id];
   return map?.[kind];
 };
 
@@ -110,7 +113,46 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
           );
         })}
       </div>
+      {kind === 'toc' && <TocOptions interior={interior} scope={scope} edit={edit} />}
     </Fold>
+  );
+}
+
+const LEADER_LABEL: Record<string, string> = { dots: '引導點', line: '細實線', none: '不拉線' };
+const FOLIO_LABEL: Record<string, string> = { right: '靠右', after: '接在標題後', left: '頁碼在前' };
+
+/** 目錄細項：引導線、頁碼位置、欄數、雙語。改的是目前選定的範圍。 */
+function TocOptions({ interior, scope, edit }: { interior: Interior; scope: Scope; edit: EditInterior }) {
+  const p = resolveSlot(interior, 'toc', ctxOf(scope)).props;
+  const set = (key: string, v: string | boolean) => edit(`styles.toc.${key}`, (it) => setStyleProp(it, scope, 'toc', key, { m: 'set', v }));
+  const select = (key: string, label: string, labels: Record<string, string>) => (
+    <Field name={`styles.toc.${key}`} label={label}>
+      {(id) => (
+        <select id={id} className="input" value={String(p[key]?.value ?? '')} onChange={(e) => set(key, e.target.value)}>
+          {Object.entries(labels).map(([v, t]) => <option key={v} value={v}>{t}</option>)}
+        </select>
+      )}
+    </Field>
+  );
+  const lang2 = interior.layout.language2;
+  return (
+    <>
+      <div className="field-pair">
+        {select('leader', '引導線', LEADER_LABEL)}
+        {select('folio', '頁碼位置', FOLIO_LABEL)}
+      </div>
+      {select('columns', '欄數', { '1': '單欄', '2': '雙欄（長目錄省頁）' })}
+      <div className="toggle-field">
+        <label className="toggle">
+          <input type="checkbox" checked={p.bilingual?.value === true} onChange={(e) => set('bilingual', e.target.checked)} />
+          雙語目錄
+        </label>
+        <p className="field-hint">
+          在標題後寫 {'{= 副語言標題}'}，例如「# 轉化鏈分析 {'{= The Delivery Chain}'}」，目錄就在下方加一行。不會自動翻譯。
+          {lang2 ? '' : '在「版式」分頁設定副語言後，目錄標題也會加上副語言字樣。'}
+        </p>
+      </div>
+    </>
   );
 }
 
