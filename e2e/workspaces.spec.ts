@@ -134,6 +134,9 @@ test('配色可以直接貼色碼改色', async ({ page }) => {
   await hex.fill('#123ABC');
   await hex.press('Enter');
   await expect(page.locator('.color-row .swatch').first()).toHaveValue('#123abc');
+  // 儲存有防抖，等寫入後再重新整理
+  await page.waitForTimeout(800);
+  await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
   await expect(page.locator('.color-row .hex-input').first()).toHaveValue('#123ABC');
 });
