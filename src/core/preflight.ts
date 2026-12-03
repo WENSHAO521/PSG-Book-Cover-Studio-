@@ -271,7 +271,9 @@ function clippedText(panel: HTMLElement): string | null {
     const text = node.textContent?.trim();
     if (!text) continue;
     const host = node.parentElement;
-    if (!host || host.closest('[aria-hidden="true"], .wm, svg')) continue;
+    // 只看版面內的裝飾標記；版面外層（例如背景量測容器）的 aria-hidden 不算
+    const deco = host?.closest('[aria-hidden="true"], .wm, svg');
+    if (!host || (deco && panel.contains(deco))) continue;
     range.selectNodeContents(node);
     if (typeof range.getBoundingClientRect !== 'function') return null;
     const r = range.getBoundingClientRect();
