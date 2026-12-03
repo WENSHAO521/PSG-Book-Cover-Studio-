@@ -18,20 +18,8 @@ for (const theme of ['light', 'dark'] as const) {
       }
     }
     await page.goto(`/#/p/${id}/layout/design`);
-    await page.getByRole('button',{name:/瀏覽全部 10 款母版/}).click();
-    const master = page.getByRole('dialog',{name:'PSG 編輯母版'});
-    await expect(master.locator('.tpl-cell')).toHaveCount(10);
-    await expect(master.locator('.tpl-fav').first()).toHaveCSS('min-width','44px');
-    await expect(master.locator('.tpl-fav').first()).toHaveCSS('min-height','44px');
-    await expect.poll(() => master.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+    await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
     await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-templates.png`)});
-    const compare = master.locator('.tpl-cell input[type="checkbox"]');
-    await compare.nth(0).check();
-    await compare.nth(1).check();
-    await master.locator('.tpl-compare-view').scrollIntoViewIfNeeded();
-    await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-compare.png`)});
-    await master.getByRole('button',{name:'關閉',exact:true}).click();
-    await expect(master).toBeHidden();
     await page.goto('/#/');
     await expect(page.getByRole('button',{name:/新建/}).first()).toBeVisible();
     await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-library.png`)});

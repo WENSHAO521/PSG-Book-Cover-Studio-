@@ -19,22 +19,12 @@ test('七個工作區都能開啟，舊網址導到新工作區', async ({ page 
   expect(errors).toEqual([]);
 });
 
-test('樣式中心：系列、搜尋、比較與套用母版', async ({ page }) => {
+test('正文模板：依系列列出 10 款，按一下就換', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: /瀏覽全部 10 款母版/ }).click();
-  const dialog = page.getByRole('dialog');
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(10);
-  await dialog.getByRole('button', { name: /現代網格/ }).click();
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(3);
-  await dialog.getByRole('button', { name: /^全部/ }).click();
-  await dialog.getByLabel('搜尋模板').fill('人文書卷');
-  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['人文書卷']);
-  await dialog.getByLabel('搜尋模板').fill('');
-  await dialog.getByLabel('比較和式縱書', { exact: true }).check();
-  await dialog.getByLabel('比較國標政經', { exact: true }).check();
-  await expect(dialog.locator('.tpl-compare-table')).toBeVisible();
-  await dialog.getByRole('button', { name: '套用和式縱書' }).click();
+  await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
+  await expect(page.getByRole('radiogroup', { name: '現代網格的版式模板' }).locator('.ip-tpl')).toHaveCount(3);
+  await page.getByRole('radiogroup', { name: '東亞學術的版式模板' }).getByRole('radio', { name: /和式縱書/ }).click();
   await expect(page.locator('.tpl-current-name')).toContainText('和式縱書');
 });
 
