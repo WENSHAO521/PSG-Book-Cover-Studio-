@@ -156,6 +156,12 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-notice')).not.toContainText('除适用法律允许或现有许可授权的使用外');
   await page.getByLabel('版權聲明方式').selectOption('reserved');
   await expect(page.getByRole('alert')).toHaveCount(0);
+  // 正文排版完成後頁數會自動寫入開本（版權頁的頁數、印張跟著變），先排一次再取版權頁內容
+  await page.goto(origin + '/#/p/' + id + '/layout/design');
+  await expect(page.locator('.ip-preview .kind-colophon .cp')).toHaveCount(1, { timeout: 20_000 });
+  await page.waitForTimeout(500);
+  await page.goto(origin + '/#/p/' + id + '/info/colophon');
+  await expect(preview).toBeVisible();
   await page.evaluate(() => document.fonts.ready.then(() => true));
   await page.locator('.cp-preview .cp-page').screenshot({ path: info.outputPath('colophon-after-screen.png') });
 
