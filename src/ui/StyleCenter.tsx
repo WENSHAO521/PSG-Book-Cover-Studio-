@@ -10,10 +10,15 @@ import { interiorTemplate } from '../interior/templates';
 import { Icon } from './fields';
 import { COMMON_TEMPLATES, useTemplatePrefs } from './templatePrefs';
 
+/** 模板縮圖的示意內頁：章首加幾段正文，縮小後看得出版心、欄數與字面灰度（不是一片空白）。 */
 const MINI_HTML = (script: 'sc' | 'tc', deco = '') => {
   const t = script === 'tc';
-  if (deco) return `<div class="ip-page is-recto kind-opening has-deco">${deco}<div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"></div></div></div></div>`;
-  return `<div class="ip-page is-recto kind-opening"><div class="ip-body"><div class="ip-span"><header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header></div><div class="ip-cols"><div class="ip-frame"><h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3><p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p><p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p></div></div></div><div class="ip-folio"><span>1</span></div></div>`;
+  const head = `<header class="ip-chead kind-body"><p class="ip-cnum"><span class="ip-cnum-t">第一章</span><span class="ip-cnum-n">01</span></p><h1 class="ip-ctitle">${t ? '轉化鏈分析' : '转化链分析'}</h1><span class="ip-corn"></span></header>`;
+  const p1 = `<p class="ip-p">${t ? '改革開放以來，中國通過五年規劃持續設定國家發展目標，並以財政、金融、土地與人才等資源加以支撐。然而目標與成效之間並非自動銜接。' : '改革开放以来，中国通过五年规划持续设定国家发展目标，并以财政、金融、土地与人才等资源加以支撑。然而目标与成效之间并非自动衔接。'}</p>`;
+  const p2 = `<p class="ip-p">${t ? '本章把這一現象稱為轉化缺口，並嘗試從制度供給、組織能力與回饋機制三個維度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻畫。' : '本章把这一现象称为转化缺口，并尝试从制度供给、组织能力与反馈机制三个维度（<span class="ip-pa">institution, capacity, feedback</span>）加以刻画。'}</p>`;
+  const h2 = `<h3 class="ip-h ip-h2"><span class="ip-ht">${t ? '問題的提出' : '问题的提出'}</span></h3>`;
+  const body = h2 + (p1 + p2).repeat(4);
+  return `<div class="ip-page is-recto kind-opening${deco ? ' has-deco' : ''}">${deco}<div class="ip-body"><div class="ip-span">${head}</div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 };
 
 /** 量測元素的內容寬度（容器變寬變窄時跟著更新）。 */

@@ -6,6 +6,8 @@ import { bookOf, volumeName } from '../core/project';
 import type { BookSet, Project, SetShow } from '../core/types';
 import { ColophonCard, CurrencyInput } from './ColophonStudio';
 import { InfoTabs, ProjectHeader } from './Shell';
+import { Canvas } from './Canvas';
+import { PanelResizer } from './PanelResizer';
 import { Icon, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
@@ -26,19 +28,21 @@ export function SetWorkbench({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const multi = project.volumes.length > 1;
+  const book = bookOf(project, volume);
   return (
-    <div className="setpage">
+    <div className="workbench info-bench">
       <ProjectHeader project={project} title="出版資訊" />
-      <main className="set-main">
+      <aside className="panel panel-edit" aria-label="全套書號與定價">
+        <PanelResizer />
         <InfoTabs project={project} current="set" />
-        <header className="set-head">
-          <h1>全套書號與定價</h1>
+        <div className="panel-scroll">
           <p className="note">
             多卷本除了每一冊各自的書號與定價，通常還有一個全套書號（套書 ISBN）和全套定價。這裡集中管理全套與各冊的書號、定價，並決定封底與版權頁要印哪些。
           </p>
-        </header>
-        {multi ? <SetEditor project={project} volume={volume} /> : <SingleVolume project={project} />}
-      </main>
+          {multi ? <SetEditor project={project} volume={volume} /> : <SingleVolume project={project} />}
+        </div>
+      </aside>
+      {multi ? <section className="canvas info-canvas" aria-label="預覽"><SetPreview project={project} volume={volume} /></section> : <Canvas book={book} onPick={() => undefined} />}
     </div>
   );
 }
@@ -76,7 +80,6 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
   const count = project.volumes.length;
 
   return (
-    <div className="set-grid">
       <div className="set-form">
         <label className="toggle set-switch">
           <input type="checkbox" name="set.enabled" checked={enabled} onChange={(e) => editSet('enabled', e.target.checked)} />
@@ -161,8 +164,6 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
           </Group>
         </div>
       </div>
-      <SetPreview project={project} volume={volume} />
-    </div>
   );
 }
 

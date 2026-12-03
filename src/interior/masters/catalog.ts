@@ -35,7 +35,7 @@ const E = (no: number, id: string, name: string, sub: string, en: string, series
 
 export const CATALOG: CatalogEntry[] = [
   E(1, 'sujian', '素簡', '純字排・寬邊距', 'Sujian · Pure Typography', 'a', '單欄橫排，切口與地腳大於訂口；書眉居中細線；章首正文下沉三分之一頁，章號、章名分兩級', ['classic', 'annotated', 'critical', 'compact', 'thesis', 'report', 'legal', 'ink', 'scroll', 'annals', 'airy', 'literary', 'nordic', 'poetry', 'mono', 'german']),
-  E(2, 'plain', 'Plain', '英文純字排', 'Plain · English Edition', 'a', '素簡的英文版：小型大寫書眉、Chapter One 章號、舊式數字頁碼；英文學術書與中譯本', ['western', 'british', 'american']),
+  E(2, 'plain', '素簡英文', '英文純字排', 'Plain · English Edition', 'a', '素簡的英文版：小型大寫書眉、Chapter One 章號、舊式數字頁碼；英文學術書與中譯本', ['western', 'british', 'american']),
   E(3, 'congshu', '叢書', '書系統一版心', 'Congshu · Series Edition', 'b', '整個書系同一版心、同一頁眉與注釋格式；書系色只落在書口色標、章號與注號；支援左右對照', ['journal', 'thinktank', 'governance', 'economics', 'textbook']),
   E(4, 'guya', '古雅', '直排古典', 'Guya · Vertical Classic', 'c', '由右至左直排；書眉移到書口外側直排；章名在上方留白中，朱色雙細線；仿清華學報、中華書局直排學術書', ['guji', 'v-classic', 'v-guji', 'v-commentary', 'v-academic', 'v-literary', 'v-poetry', 'japanese']),
   E(5, 'tuban', '圖版', '圖文書', 'Tuban · Illustrated', 'd', '章首上半頁一幅公版名畫（可換成自己的圖），章名落在下方空白；圖版可跨頁，圖說小字；正文單欄', ['magazine', 'kids']),

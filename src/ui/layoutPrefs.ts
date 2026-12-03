@@ -9,6 +9,9 @@ export const PANEL_MAX = 640;
 type Widths = Partial<Record<Workspace, number | null>>;
 interface Saved { panelW: number | null; workspaceWidths: Widths; coverCheckOpen: boolean; navCompact: boolean }
 
+/** 寬度 64rem 以下時印前檢查會擠到畫布下方，沒存過偏好就預設收起（頂欄「N 項提醒」可展開）。 */
+const narrowScreen = () => { try { return window.matchMedia('(max-width: 64rem)').matches; } catch { return false; } };
+
 function widthOf(value: unknown): number | null {
   return typeof value === 'number' && Number.isFinite(value) ? Math.round(Math.min(PANEL_MAX, Math.max(PANEL_MIN, value))) : null;
 }
@@ -20,9 +23,9 @@ function load(): Saved {
     for (const ws of WORKSPACES) {
       if (v.workspaceWidths && Object.prototype.hasOwnProperty.call(v.workspaceWidths, ws)) workspaceWidths[ws] = widthOf(v.workspaceWidths[ws]);
     }
-    return { panelW: widthOf(v.panelW), workspaceWidths, coverCheckOpen: v.coverCheckOpen !== false, navCompact: v.navCompact === true };
+    return { panelW: widthOf(v.panelW), workspaceWidths, coverCheckOpen: typeof v.coverCheckOpen === 'boolean' ? v.coverCheckOpen : !narrowScreen(), navCompact: v.navCompact === true };
   } catch {
-    return { panelW: null, workspaceWidths: {}, coverCheckOpen: true, navCompact: false };
+    return { panelW: null, workspaceWidths: {}, coverCheckOpen: !narrowScreen(), navCompact: false };
   }
 }
 

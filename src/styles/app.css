@@ -1329,3 +1329,12 @@ select.input { appearance: auto; }
 .cover-type .ty-group { border-top: 1px solid var(--ui-control-border); padding-block: var(--space-2xs); }
 .cover-type .ty-group > summary { cursor: pointer; font-weight: 600; padding-block: var(--space-2xs); }
 .cover-type .ty-dot { color: var(--ui-selected-border); font-size: 0.7em; }
+
+/* 出版資訊的版權頁與全套頁：和書目、分冊、開本同一種版面（左欄填寫，右邊預覽） */
+.info-canvas { overflow: auto; align-items: center; padding: var(--space-xl) var(--space-lg); }
+.info-canvas .cp-preview { position: static; justify-items: center; }
+.info-canvas .set-preview { width: min(100%, 36rem); }
+.info-bench .panel-scroll .set-form, .info-bench .panel-scroll .cp-form { min-width: 0; }
+.info-bench .panel-scroll .set-table-wrap { overflow-x: auto; }
+.btn-danger-text { color: var(--color-error); }
+.btn-danger-text:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
