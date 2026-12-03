@@ -1459,3 +1459,14 @@ select.input { appearance: auto; }
 .es-id { display: block; font-size: 10px; color: var(--color-ink-3, #777); letter-spacing: 0.04em; }
 .gallery-item[aria-checked="true"] .es-id { color: inherit; opacity: 0.8; }
 .es-current { margin-top: 0; }
+.es-fav { color: var(--color-accent, #b23a2e); margin-right: 2px; }
+.es-actions { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; margin: 8px 0; }
+.es-saveas { display: flex; gap: 6px; align-items: center; flex: 1 1 100%; }
+.es-saveas .input { flex: 1; min-width: 0; }
+.es-recent { margin: 6px 0 0; }
+.es-library { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.es-lib-row { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 6px; align-items: center; }
+.es-lib-row .input { grid-column: 1; min-width: 0; }
+.es-lib-meta { grid-column: 1 / -1; grid-row: 2; font-size: 11px; color: var(--color-ink-3, #777); }
+.es-lib-note { grid-column: 1 / -1; margin: 0; }
+.es-lib-note { color: var(--color-danger, #b3261e); }

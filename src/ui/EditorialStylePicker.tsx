@@ -5,8 +5,10 @@ import type { Interior, InteriorLayout, Project } from '../core/types';
 import { bookClass, bookLang, bookVars, chapterNumberLabel, PX_PER_MM } from '../interior/engine';
 import {
   HEADING_FORMAT_LABEL, HEADING_FORMATS, KIND_LABEL, MASTER, NUMBER_FORMAT_LABEL, NUMBER_FORMATS, numberingOf, presetsOf, RESET_LABEL, RESET_SCOPES,
-  applyStyle, renderLayout, resolveSlot, setStyleProp, type StyleKind, type StyleScope,
+  applyStyle, deleteCustomStyle, exportCustomStyles, importCustomStyles, markRecent, presetById, renameCustomStyle, renderLayout, resolveSlot, saveAsCustomStyle,
+  setStyleProp, styleReferences, toggleFavorite, type StyleKind, type StyleScope,
 } from '../interior/styles';
+import { download } from './download';
 import { layoutWithPreset, styleSampleHTML } from '../interior/styles/thumb';
 import { Field, TextInput } from './fields';
 import { Fold } from './Fold';
@@ -90,9 +92,15 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   const resolved = resolveSlot(interior, kind, ctxOf(scope));
   const own = storedAt(interior, scope, kind);
   const vertical = interior.layout.direction === 'vertical';
-  const options = [MASTER, ...presetsOf(kind).map((p) => p.id).sort(), ...(interior.styles?.custom ?? []).filter((c) => c.kind === kind).map((c) => c.id)];
+  const favs = new Set(interior.styles?.favorites ?? []);
+  const all = [...presetsOf(kind).map((p) => p.id).sort(), ...(interior.styles?.custom ?? []).filter((c) => c.kind === kind).map((c) => c.id)];
+  // 收藏的排在母版設計之後、其他樣式之前
+  const options = [MASTER, ...all.filter((id) => favs.has(id)), ...all.filter((id) => !favs.has(id))];
   const nameOf = (id: string) => (id === MASTER ? '母版設計' : presetsOf(kind).find((p) => p.id === id)?.name['zh-Hant'] ?? interior.styles?.custom?.find((c) => c.id === id)?.name ?? id);
-  const pick = (id: string) => edit(`styles.${kind}`, (it) => applyStyle(it, scope, kind, id));
+  const pick = (id: string) => edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); });
+  const recent = (interior.styles?.recent ?? []).filter((id) => id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
+  const [naming, setNaming] = useState<string | null>(null);
+  const isCustom = resolved.preset.startsWith('custom-');
   const thumbW = 96;
   return (
     <Fold id={`styles.${kind}`} title={title ?? `${KIND_LABEL[kind]}樣式`}>
@@ -113,11 +121,36 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
             <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
               title={def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
               <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />
-              <span className="gallery-name">{nameOf(id)}{def && <span className="es-id">{def.id}</span>}</span>
+              <span className="gallery-name">{favs.has(id) && <span className="es-fav" aria-label="已收藏">★</span>}{nameOf(id)}{def ? <span className="es-id">{def.id}</span> : id !== MASTER && <span className="es-id">自訂</span>}</span>
             </button>
           );
         })}
       </div>
+      {recent.length > 0 && (
+        <p className="field-hint es-recent">最近使用：{recent.map((id, i) => <span key={id}>{i > 0 && '、'}<button type="button" className="link-btn" onClick={() => pick(id)}>{nameOf(id)}</button></span>)}</p>
+      )}
+      {resolved.preset !== MASTER && (
+        <div className="es-actions">
+          <button type="button" className="btn btn-quiet btn-sm" aria-pressed={favs.has(resolved.preset)} onClick={() => edit('styles.favorites', (it) => toggleFavorite(it, resolved.preset))}>
+            {favs.has(resolved.preset) ? '★ 取消收藏' : '☆ 收藏這款'}
+          </button>
+          {naming === null
+            ? <button type="button" className="btn btn-quiet btn-sm" onClick={() => setNaming(`${nameOf(resolved.preset)}・自訂`)}>另存為自訂樣式</button>
+            : (
+              <form className="es-saveas" onSubmit={(e) => {
+                e.preventDefault();
+                const name = naming.trim();
+                if (name) edit(`styles.${kind}`, (it) => { const c = saveAsCustomStyle(it, scope, kind, name); if (c) markRecent(it, c.id); });
+                setNaming(null);
+              }}>
+                <input className="input" aria-label="自訂樣式名稱" value={naming} maxLength={60} autoFocus onChange={(e) => setNaming(e.target.value)} />
+                <button type="submit" className="btn btn-sm">儲存</button>
+                <button type="button" className="btn btn-quiet btn-sm" onClick={() => setNaming(null)}>取消</button>
+              </form>
+            )}
+        </div>
+      )}
+      {isCustom && <p className="field-hint">自訂樣式可在「樣式庫」改名、刪除、匯出。</p>}
       {kind === 'toc' && <TocOptions interior={interior} scope={scope} edit={edit} />}
     </Fold>
   );
@@ -213,5 +246,71 @@ export function NumberingFold({ project, interior, edit }: { project: Project; i
         )}
       </Field>
     </Fold>
+  );
+}
+
+/**
+ * 樣式庫：這本書的自訂樣式。改名、收藏、刪除（仍被使用時拒絕並列出引用處），
+ * 匯出成 JSON 給其他書用，或匯入別本書的樣式檔。
+ */
+export function StyleLibraryFold({ interior, edit }: { interior: Interior; edit: EditInterior }) {
+  const list = interior.styles?.custom ?? [];
+  const favs = new Set(interior.styles?.favorites ?? []);
+  const [note, setNote] = useState<{ id?: string; text: string; refs?: string[] } | null>(null);
+  const fileRef = useRef<HTMLInputElement>(null);
+  const baseName = (id: string) => (id === MASTER ? '母版設計' : presetById(id) ? `${presetById(id)!.id} ${presetById(id)!.name['zh-Hant']}` : id);
+  const remove = (id: string) => {
+    // 先在目前資料上檢查，避免 edit 內的結果拿不回來
+    const refs = styleReferences(interior.styles, id);
+    if (refs.length) { setNote({ id, text: '這款樣式仍在使用中，請先改用其他樣式。', refs }); return; }
+    edit('styles.custom', (it) => { deleteCustomStyle(it, id); if (it.styles?.favorites?.includes(id)) toggleFavorite(it, id); if (it.styles?.recent) it.styles.recent = it.styles.recent.filter((x) => x !== id); });
+    setNote(null);
+  };
+  const onFile = async (f: File | undefined) => {
+    if (!f) return;
+    const text = await f.text();
+    // 先在副本上試一次，取得結果訊息；再用同樣的內容寫入書稿
+    const probe = importCustomStyles(structuredClone({ layout: interior.layout, chapters: [], styles: interior.styles } as unknown as Interior), text);
+    if (probe.added.length) edit('styles.custom', (it) => { importCustomStyles(it, text); });
+    setNote({ text: probe.added.length ? `已匯入 ${probe.added.length} 款樣式。${probe.errors.join('')}` : probe.errors.join('') || '檔案裡沒有樣式。' });
+    if (fileRef.current) fileRef.current.value = '';
+  };
+  return (
+    <Fold id="styles.library" title="樣式庫">
+      <p className="field-hint">在上面任一類樣式按「另存為自訂樣式」就會存到這裡。樣式檔可以帶到其他書使用。</p>
+      {list.length === 0 && <p className="field-hint">還沒有自訂樣式。</p>}
+      {list.length > 0 && (
+        <ul className="es-library">
+          {list.map((c) => (
+            <li key={c.id} className="es-lib-row">
+              <RenameInput label={`${KIND_LABEL[c.kind]}自訂樣式名稱`} value={c.name} onCommit={(v) => edit('styles.custom.name', (it) => { renameCustomStyle(it, c.id, v); })} />
+              <span className="es-lib-meta">{KIND_LABEL[c.kind]}・以 {baseName(c.base)} 為底</span>
+              <button type="button" className="btn btn-quiet btn-sm" aria-pressed={favs.has(c.id)} aria-label={favs.has(c.id) ? `取消收藏 ${c.name}` : `收藏 ${c.name}`}
+                onClick={() => edit('styles.favorites', (it) => toggleFavorite(it, c.id))}>{favs.has(c.id) ? '★' : '☆'}</button>
+              <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(c.id)}>刪除</button>
+              {note?.id === c.id && (
+                <p className="field-hint es-lib-note" role="alert">{note.text}{note.refs?.length ? `（${note.refs.join('；')}）` : ''}</p>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <div className="es-actions">
+        <button type="button" className="btn btn-outline btn-sm" disabled={!list.length} onClick={() => download('正文樣式.psg-styles.json', exportCustomStyles(list), 'application/json')}>匯出樣式檔</button>
+        <button type="button" className="btn btn-outline btn-sm" onClick={() => fileRef.current?.click()}>匯入樣式檔</button>
+        <input ref={fileRef} type="file" accept=".json,application/json" hidden aria-label="選擇樣式檔" onChange={(e) => void onFile(e.target.files?.[0])} />
+      </div>
+      {note && !note.id && <p className="field-hint" role="status">{note.text}</p>}
+    </Fold>
+  );
+}
+
+/** 改名：打字時只改本地，離開欄位或按 Enter 才寫入；清空則恢復原名。 */
+function RenameInput({ label, value, onCommit }: { label: string; value: string; onCommit: (v: string) => void }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const commit = () => { if (draft !== null && draft.trim() && draft.trim() !== value) onCommit(draft.trim()); setDraft(null); };
+  return (
+    <input className="input" aria-label={label} value={draft ?? value} maxLength={60} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } else if (e.key === 'Escape') setDraft(null); }} />
   );
 }

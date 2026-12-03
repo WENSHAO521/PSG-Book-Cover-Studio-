@@ -251,7 +251,7 @@ const v3BookClass = (layout: InteriorLayout) =>
   `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
 /** 各款都是 3.0 模板；舊模板 ID 在讀檔時已換成新模板（resolveTemplateId）。 */
-export const bookClass = (layout: InteriorLayout) => [v3BookClass(layout), paletteClass(layout), styleClasses(resolveBookStyles({ layout, styles: layout.styles }, ['part', 'chapter', 'running', 'paragraph', 'character', 'object']))].filter(Boolean).join(' ');
+export const bookClass = (layout: InteriorLayout) => [v3BookClass(layout), paletteClass(layout), styleClasses(resolveBookStyles({ layout, styles: layout.styles }, ['part', 'chapter', 'running', 'paragraph', 'character', 'object']), layout.styles)].filter(Boolean).join(' ');
 
 export const bookLang = (layout: InteriorLayout): string => (ENGLISH_MASTERS.has(layout.template) ? 'en' : bookLanguage(layout));
 

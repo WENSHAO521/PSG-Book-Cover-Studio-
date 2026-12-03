@@ -16,7 +16,7 @@ import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
-import { renderLayout } from '../interior/styles';
+import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
@@ -55,7 +55,7 @@ import { MissingImages, StructureTree } from './manuscript/Structure';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
-import { EditorialStylePicker, NumberingFold } from './EditorialStylePicker';
+import { EditorialStylePicker, NumberingFold, StyleLibraryFold } from './EditorialStylePicker';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', chapters: '章節', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -1032,10 +1032,17 @@ function Toggle({ label, checked, onChange, hint }: { label: string; checked: bo
   );
 }
 
+const SWITCH_HINT: Record<MasterSwitchMode, string> = {
+  inherit: '換模板後，你選過的章首、目錄等樣式照舊；沒選過的跟著新模板。',
+  keep: '換模板後，目前生效的編首、章首等樣式（包括舊設定帶來的）一律固定；仍用「母版設計」的部分換成新模板的設計。',
+  reset: '換模板後，清除全書、分冊與單章的樣式設定，全部用新模板預設（樣式庫保留）。',
+};
+
 function DesignPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
   const edit = useEditor((s) => s.edit);
   const l = interior.layout;
+  const [switchMode, setSwitchMode] = useState<MasterSwitchMode>('inherit');
   const spec = project.volumes[volume]!.spec;
   const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
   const size = { width: spec.trimWidth, height: spec.trimHeight };
@@ -1055,10 +1062,18 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) }; })}
+          onPick={(id) => editInterior('template', (it) => {
+            // 固定目前樣式要在換版式之前解析（舊母版的編首、章首設定會隨版式重建而消失）
+            if (switchMode === 'keep') switchMasterStyles(it, 'keep');
+            const cs = switchMode === 'reset' ? undefined : it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout;
+            it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) };
+            if (switchMode === 'reset') switchMasterStyles(it, 'reset');
+          })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })}
           onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
+        <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
+        <p className="field-hint">{SWITCH_HINT[switchMode]}</p>
       </fieldset>
       <fieldset className="group">
         <legend className="group-title">文字</legend>
@@ -1153,6 +1168,7 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
       <EditorialStylePicker project={project} interior={interior} kind="character" size={size} edit={editInterior} title="強調樣式" hint="以 *星號* 標起來的強調文字。" />
       <EditorialStylePicker project={project} interior={interior} kind="object" size={size} edit={editInterior} title="表格樣式" />
       <NumberingFold project={project} interior={interior} edit={editInterior} />
+      <StyleLibraryFold interior={interior} edit={editInterior} />
       <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
     </>
   );
