@@ -9,6 +9,9 @@ import { moduleSpanRect, spreadImageGeometry } from './masters/gridGeometry';
 import type { ComposedVolume } from './compose';
 import { overlayPPI } from './overlays';
 import { chapterStyleFrame, genericOpening } from './chapterStyle';
+import { KIND_LABEL } from './styles/registry';
+import { resolveSlot } from './styles/resolver';
+import type { PageType, SlotMap, StyleKind } from './styles/types';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
 
@@ -81,8 +84,32 @@ function memo<T>(fn: (md: string) => T, max = 200): (md: string) => T {
 const parseChapter = memo(parseChapterRaw);
 
 /** 內文印前檢查：缺圖、圖片解析度、沒用到的圖片、版心溢出、連續空白頁、排版提示。 */
-export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
+/** 樣式系統：每個範圍、每類子樣式都解析一次，引用不存在或不相容的樣式要指出在哪一層。 */
+export function styleFindings(layout: InteriorLayout, chapters: Pick<Chapter, 'id' | 'md'>[]): InteriorFinding[] {
+  const st = layout.styles;
+  if (!st) return [];
   const out: InteriorFinding[] = [];
+  const kinds = Object.keys(KIND_LABEL) as StyleKind[];
+  // 問題只報在設定它的那一層（下層繼承來的不重複報）
+  const scopes: { label: string; ctx: Parameters<typeof resolveSlot>[2]; own?: SlotMap; chapter?: string }[] = [
+    { label: '全書', ctx: {} },
+    ...Object.entries(st.volumes ?? {}).map(([id, own]) => ({ label: '分冊', ctx: { volumeId: id }, own })),
+    ...Object.entries(st.pageTypes ?? {}).map(([id, own]) => ({ label: '頁面類型', ctx: { pageType: id as PageType }, own })),
+    ...Object.entries(st.chapters ?? {}).map(([id, own]) => ({ label: `「${chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '章節'}」`, ctx: { chapterId: id }, own, chapter: id })),
+  ];
+  const seen = new Set<string>();
+  for (const s of scopes) for (const k of kinds) for (const w of s.own && s.own[k]?.preset === undefined ? [] : resolveSlot({ layout, styles: st }, k, s.ctx).warnings) {
+    const key = `${s.label}|${k}|${w}`;
+    if (seen.has(key)) continue;
+    seen.add(key);
+    const missing = w.startsWith('引用了不存在');
+    out.push({ id: `style-${seen.size}`, severity: missing ? 'error' : 'warning', title: `${KIND_LABEL[k]}樣式${missing ? '不存在' : '不相容'}（${s.label}）`, detail: `${w}${missing ? '請到章節或目錄設計重新選一款樣式。' : ''}`, ...(s.chapter ? { chapter: s.chapter } : {}) });
+  }
+  return out;
+}
+
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
+  const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters)];
   const missing: InteriorFinding[] = [];
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {

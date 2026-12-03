@@ -5,6 +5,7 @@ import type { Project } from '../core/types';
 import { pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
 import { interiorOf } from '../core/interior';
+import { renderLayout } from '../interior/styles';
 import { useTypeset } from '../interior/useTypeset';
 import { CoverFace } from '../template/CoverBody';
 import { DialogHeader } from './DialogHeader';
@@ -19,7 +20,7 @@ export function BookPreview({ project, volume, onClose }: { project: Project; vo
   const ref = useRef<HTMLDialogElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const ts = useTypeset(project, volume);
-  const layout = interiorOf(project).layout;
+  const layout = renderLayout(interiorOf(project));
   const book = bookOf(project, volume);
   const pages = useMemo(() => ts.result?.pages ?? [], [ts.result]);
   const rtl = isVertical(layout);

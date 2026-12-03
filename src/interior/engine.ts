@@ -1,4 +1,9 @@
 import { CATALOG } from './masters/catalog';
+import { bookLanguage, isLatinLanguage, termsOf } from './language';
+import { legacyValue, presetById } from './styles/registry';
+import { resolveBookStyles, resolveSlot, styleClasses } from './styles/resolver';
+import { MASTER } from './styles/types';
+import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { diagramText } from './researchDiagram';
 /**
  * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
@@ -16,7 +21,7 @@ import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, noteSymbol, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
@@ -29,12 +34,6 @@ import { WORLD_SANS, WORLD_SERIF } from '../core/worldFonts';
 
 // ---------- 字型與頁面變數 ----------
 
-const STACKS: Record<FontRole, Record<'sc' | 'tc', string[]>> = {
-  serif: { sc: ['Noto Serif SC', 'Noto Serif TC'], tc: ['Noto Serif TC', 'Noto Serif SC'] },
-  sans: { sc: ['Noto Sans SC', 'Noto Sans TC'], tc: ['Noto Sans TC', 'Noto Sans SC'] },
-  kai: { sc: ['LXGW WenKai TC', 'Noto Serif SC'], tc: ['LXGW WenKai TC', 'Noto Serif TC'] },
-};
-const LATIN: Record<FontRole, string> = { serif: 'Noto Serif', sans: 'Noto Sans', kai: 'Noto Serif' };
 const WORLD: Record<FontRole, readonly string[]> = { serif: WORLD_SERIF, sans: WORLD_SANS, kai: WORLD_SERIF };
 
 /**
@@ -45,9 +44,9 @@ export const LATIN_ONLY: Record<FontRole, string> = { serif: 'QJ Latin Serif', s
 
 /** 字族堆疊：中文書中文字族在前（標點用全形，英數用西文字體），西文模板西文字族在前。 */
 export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
-  const cjk = STACKS[role][layout.script];
-  const latin = LATIN[role];
-  const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [LATIN_ONLY[role], ...cjk, latin];
+  const cjk = cjkFamilies(role, layout);
+  const latin = latinFamily(role, layout);
+  const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [latinOnlyFamily(role, layout), ...cjk, latin];
   return [...list, ...WORLD[role]];
 }
 /** 細宋的字族隔離於已存書稿依賴的 Noto Serif SC 字重之外。 */
@@ -202,7 +201,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     // 括號裡的文字、英文語境的引號
     '--f-paren': layout.parenFont === 'none' ? 'inherit' : cssStack(fontStack(layout.parenFont, layout), layout.parenFont === 'sans' ? 'sans-serif' : 'serif'),
     '--paren-scale': `${layout.parenScale}em`,
-    '--f-lq': `"${LATIN[layout.bodyFont]}", serif`,
+    '--f-lq': `"${latinFamily(layout.bodyFont, layout)}", serif`,
     ...(isMasterId(layout.template) ? masterVars(layout.template) : {}),
     ...paletteVars(layout),
     ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
@@ -214,7 +213,8 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
 export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
 
 /** 英文書：西文字族在前、Chapter 1 章號、彎引號 */
-export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENGLISH_MASTERS.has(layout.template);
+export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'> & Partial<Pick<InteriorLayout, 'language' | 'script'>>) =>
+  ENGLISH_MASTERS.has(layout.template) || (!!layout.language && isLatinLanguage(layout.language));
 
 /**
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
@@ -223,8 +223,14 @@ export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'>) => ENG
 export { usesMasterOpening } from './openingRule';
 
 /** Existing documents retain centered parts unless automatic design is selected. */
-export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
-  if(layout.partStyle!=='auto')return layout.partStyle??'center';
+export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partStyle'|'direction'> & Partial<Pick<InteriorLayout,'chapterStyle'|'styles'>>): Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'> {
+  // 經由統一樣式解析器：舊欄位 partStyle 與 interior.styles 的全書層合併解析
+  const slot=resolveSlot({layout:layout as InteriorLayout,styles:layout.styles},'part');
+  if(slot.preset!==MASTER){
+    const legacy=legacyValue(presetById(slot.preset)?.id??slot.preset,'partStyle');
+    if(legacy&&legacy!=='auto')return legacy as Exclude<NonNullable<InteriorLayout['partStyle']>,'auto'>;
+    return 'center';
+  }
   if(layout.direction==='vertical')return 'center';
   const series=CATALOG.find(c=>c.id===layout.template)?.series;
   switch(series){
@@ -235,16 +241,16 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 
 /** 排印機制需要的 class（各款共用，與外觀無關）。 */
 const mechanicsClass = (layout: InteriorLayout) =>
-  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}`;
+  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}`;
 
 /** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
 const v3BookClass = (layout: InteriorLayout) =>
   `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
 /** 各款都是 3.0 模板；舊模板 ID 在讀檔時已換成新模板（resolveTemplateId）。 */
-export const bookClass = (layout: InteriorLayout) => [v3BookClass(layout), paletteClass(layout)].filter(Boolean).join(' ');
+export const bookClass = (layout: InteriorLayout) => [v3BookClass(layout), paletteClass(layout), styleClasses(resolveBookStyles({ layout, styles: layout.styles }, ['part', 'chapter']))].filter(Boolean).join(' ');
 
-export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
+export const bookLang = (layout: InteriorLayout): string => (ENGLISH_MASTERS.has(layout.template) ? 'en' : bookLanguage(layout));
 
 /** 各字型描述已經載入過的字元：同一個字只載入一次 */
 const loadedChars = new Map<string, Set<string>>();
@@ -344,6 +350,7 @@ function dropLeading(runs: Run[], n: number): Run[] {
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
 export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string, part = false): (b: Block) => Block {
   const en = isEnglishLayout(layout);
+  const terms = termsOf(layout);
   let fig = 0;
   let tbl = 0;
   const boxes: Partial<Record<string, number>> = {};
@@ -354,15 +361,15 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
   return (b) => {
     if (b.type === 'diagram') {
       fig++;
-      return { ...b, label: `${figureWord(layout.script,en)} ${prefix}${fig}${en ? '.' : ''}` };
+      return { ...b, label: `${terms.figure} ${prefix}${fig}${terms.labelDot ? '.' : ''}` };
     }
     if (b.type === 'figure') {
       fig++;
-      return { ...b, label: b.own ?? `${figureWord(layout.script, en)} ${prefix}${fig}${en ? '.' : ''}` };
+      return { ...b, label: b.own ?? `${terms.figure} ${prefix}${fig}${terms.labelDot ? '.' : ''}` };
     }
     if (b.type === 'table') {
       tbl++;
-      return { ...b, label: b.own ?? `${tableWord(en)} ${prefix}${tbl}${en ? '.' : ''}` };
+      return { ...b, label: b.own ?? `${terms.table} ${prefix}${tbl}${terms.labelDot ? '.' : ''}` };
     }
     if (b.type === 'math' && b.id) {
       eq++;
@@ -402,7 +409,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering, termsOf(layout)) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
@@ -476,7 +483,8 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 先標索引再整理標點：詞表照稿件原文比對，標點整理不會讓索引詞對不上
   // 標點與中英混排整理（只影響排版結果，不改稿件）
   let fixes = 0;
-  if (layout.punct) {
+  // 韓文用半形標點、詞間有空格：中文標點整理與中英間距都不適用
+  if (layout.punct && bookLanguage(layout) !== 'ko') {
     const opt: PunctOptions = { quotes: quoteStyleFor(layout.quotes, layout.script), autospace: layout.autospace };
     const fix = (runs: Run[]) => {
       const r = fixRuns(runs, opt);
@@ -502,7 +510,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const part = chapterRole(ch) === 'part';
   // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
   const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
-  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterLabel(number, layout.chapterNumbering) : '';
+  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterLabel(number, layout.chapterNumbering, termsOf(layout)) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
@@ -872,10 +880,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
-  const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
+  const deco = { paren: layout.parenFont !== 'none' && bookLanguage(layout).startsWith('zh'), space: layout.autospace && bookLanguage(layout) !== 'ko' && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
-  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco, tableMeasure });
+  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, continued: termsOf(layout).continued, label: makeLabel(pending), vertical, deco, tableMeasure });
   const updateTableMeasure = () => {
     const f = m.frames[fi];
     const px = f ? (vertical ? f.clientHeight : f.clientWidth) : 0;
