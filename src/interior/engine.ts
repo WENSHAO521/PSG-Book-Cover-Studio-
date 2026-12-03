@@ -1053,7 +1053,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
       !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined)
       ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
-    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
+    return {html,noteIds:ids,...(group&&b.type==='para'?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {

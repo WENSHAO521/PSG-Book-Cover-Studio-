@@ -45,8 +45,8 @@ for (const theme of ['light','dark'] as const) {
     await expect(favorite).toHaveAttribute('aria-pressed', 'true');
     await master.getByRole('button', {name: /^收藏\s*1$/}).click();
     await expect(cards).toHaveCount(1);
-    await master.getByRole('button', {name: /^全部\s*6$/}).click();
-    await expect(cards).toHaveCount(6);
+    await master.getByRole('button', {name: /^全部\s*10$/}).click();
+    await expect(cards).toHaveCount(10);
     const compare = cards.locator('input[type="checkbox"]');
     for (let i = 0; i < 3; i++) await compare.nth(i).check();
     await expect(compare.nth(3)).toBeDisabled();
@@ -60,7 +60,7 @@ for (const theme of ['light','dark'] as const) {
     await expect(master.getByText('沒有符合條件的模板。')).toBeVisible();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-empty.png`)});
     await master.getByRole('button', {name:'清除篩選'}).click();
-    await expect(cards).toHaveCount(6);
+    await expect(cards).toHaveCount(10);
     await page.keyboard.press('Escape');
     await expect(master).toBeHidden();
     await page.getByRole('button',{name:'版本快照',exact:true}).click();
