@@ -10,7 +10,8 @@ import { parseCoverEdits } from '../cover/engine/edits';
 import { parseCoverType } from '../cover/engine/coverType';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
-import type { Book, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
+import { SAMPLE_TC } from './sampleTc';
+import type { Book, ChineseScript, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -103,8 +104,35 @@ const PUBLISHER = {
     '全景学术集团有限公司（Panorama Scholarly Group Limited）是一家面向全球的独立学术出版与学术服务机构，致力于学术著作、学术期刊及研究成果的出版与传播，倡导学术独立、严谨求实与开放交流，促进跨学科研究与国际学术合作。',
 };
 
-/** 原版範例《中国发展战略与政策实践》的全部文字。 */
-export function sampleContent(): Content {
+/** 原版範例《中国发展战略与政策实践》的全部文字；script 為 tc 時給繁體字版。 */
+export function sampleContent(script: ChineseScript = 'sc'): Content {
+  if (script === 'tc') {
+    const colophon = defaultColophon(true);
+    colophon.language = 'zh-Hant';
+    colophon.subjects = [...SAMPLE_TC.subjects];
+    return {
+      pinyin: 'ZHONGGUO FAZHAN ZHANLUE\nYU ZHENGCE SHIJIAN',
+      titleLine1: SAMPLE_TC.titleLine1,
+      titleConnector: SAMPLE_TC.titleConnector,
+      titleLine2: SAMPLE_TC.titleLine2,
+      subtitle: SAMPLE_TC.subtitle,
+      authors: SAMPLE_TC.authors.map((a) => ({ id: uid(), ...a })),
+      authorRole: SAMPLE_TC.authorRole,
+      spineTitle: '',
+      watermark: SAMPLE_TC.watermark,
+      abstract: [...SAMPLE_TC.abstract],
+      keywords: [...SAMPLE_TC.keywords],
+      meta: [...SAMPLE_TC.meta],
+      intro: [...SAMPLE_TC.intro],
+      values: SAMPLE_TC.values.map((v) => ({ id: uid(), ...v })),
+      readers: SAMPLE_TC.readers,
+      ...PUBLISHER,
+      publisherIntro: SAMPLE_TC.publisherIntro,
+      headings: { ...SAMPLE_TC.headings },
+      qr: defaultQr(`https://${PUBLISHER.publisherUrl}`),
+      colophon,
+    };
+  }
   return {
     pinyin: 'ZHONGGUO FAZHAN ZHANLUE\nYU ZHENGCE SHIJIAN',
     titleLine1: '中国发展战略',
@@ -145,7 +173,10 @@ export function sampleContent(): Content {
   };
 }
 
-export function blankContent(): Content {
+export function blankContent(script: ChineseScript = 'sc'): Content {
+  const tc = script === 'tc';
+  const colophon = defaultColophon();
+  if (tc) colophon.language = 'zh-Hant';
   return {
     pinyin: '',
     titleLine1: '',
@@ -158,14 +189,15 @@ export function blankContent(): Content {
     watermark: '',
     abstract: [''],
     keywords: [],
-    meta: ['出版发行 全景學術集團有限公司'],
+    meta: [tc ? '出版發行 全景學術集團有限公司' : '出版发行 全景學術集團有限公司'],
     intro: [''],
     values: [],
     readers: '',
     ...PUBLISHER,
-    headings: { ...DEFAULT_HEADINGS },
+    ...(tc ? { publisherIntro: SAMPLE_TC.publisherIntro } : {}),
+    headings: tc ? { ...SAMPLE_TC.headings } : { ...DEFAULT_HEADINGS },
     qr: defaultQr(`https://${PUBLISHER.publisherUrl}`),
-    colophon: defaultColophon(),
+    colophon,
   };
 }
 
@@ -185,22 +217,24 @@ export function createVolume(spec: Spec = DEFAULT_SPEC, label = ''): Volume {
   return { id: uid(), label, isbn: '', price: '', spec: { ...spec } };
 }
 
-export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPLATE, name?: string): Project {
+/** script：書稿用字（簡體 sc／繁體 tc），決定範例文字、封面與正文的用字及版權頁語言。 */
+export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPLATE, name?: string, script: ChineseScript = 'sc'): Project {
   const now = Date.now();
-  const content = kind === 'sample' ? sampleContent() : blankContent();
+  const tc = script === 'tc';
+  const content = kind === 'sample' ? sampleContent(script) : blankContent(script);
   const volume = createVolume();
   if (kind === 'sample') {
     volume.isbn = '978-7-01-026815-6';
-    volume.price = '定价 128.00 元';
+    volume.price = tc ? SAMPLE_TC.price : '定价 128.00 元';
   }
   return {
     schema: 2,
     id: uid(),
-    name: name ?? (kind === 'sample' ? '中国发展战略与政策实践' : '未命名書稿'),
+    name: name ?? (kind === 'sample' ? (tc ? SAMPLE_TC.name : '中国发展战略与政策实践') : '未命名書稿'),
     createdAt: now,
     updatedAt: now,
     content,
-    style: styleFor(template),
+    style: { ...styleFor(template), script },
     volumes: [volume],
   };
 }

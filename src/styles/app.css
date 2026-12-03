@@ -1097,7 +1097,7 @@ select.input { appearance: auto; }
   .library-heading { display: grid; gap: var(--space-2xs); }
   .library-heading .note, .ui-eyebrow { margin: 0; }
   .ui-eyebrow { font: 600 11px/1.4 var(--font-outlier); letter-spacing: .09em; color: var(--ui-primary); }
-  .library-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-lg); }
+  .library-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-lg); }
   .library-summary > div { display: grid; gap: var(--space-xs); border: 1px solid var(--ui-divider); background: var(--ui-surface); border-radius: var(--ui-dialog-radius); padding: var(--space-md); }
   .library-summary strong { font-size: var(--text-2xl); line-height: 1.1; }
   .library-filter { padding: var(--space-sm); background: var(--ui-surface); border: 1px solid var(--ui-divider); border-radius: var(--ui-dialog-radius); }
@@ -1112,6 +1112,7 @@ select.input { appearance: auto; }
   .gnav-item[aria-current="page"] { border-left-color: transparent; border-bottom-color: var(--ui-nav-marker); }
   .doc-identity .topbar-ws { display: block; }
   .library-header-label { display: none; }
+  .library-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .library-summary > div { padding: var(--space-xs); }
   .library-summary .note { font-size: var(--text-xs); }
   .library-summary strong { font-size: var(--text-xl); }
@@ -1339,3 +1340,11 @@ select.input { appearance: auto; }
 .btn-danger-text { color: var(--color-error); }
 .btn-danger-text:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
 .info-panel-title { margin: 0 0 var(--space-xs); font-size: var(--text-lg); font-weight: 600; }
+
+/* 品質檢查在畫面外排一次封面量測版面；不可見、不可點，但保留真實尺寸讓量測正確 */
+.cover-probe { position: fixed; left: -200000px; top: 0; visibility: hidden; pointer-events: none; contain: layout style; }
+.q-stale { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--ui-warning); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--ui-warning); background: var(--ui-warning-bg); vertical-align: 1px; }
+.workspace-loading { display: grid; place-items: center; min-height: 40vh; }
+.print-package { display: grid; gap: var(--space-sm); }
+.print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); }
+.print-package-list .is-warn { color: var(--ui-warning); }

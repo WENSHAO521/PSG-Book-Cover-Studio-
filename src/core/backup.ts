@@ -91,3 +91,10 @@ export function saveErrorText(e: unknown): string {
   if (name === 'InvalidStateError' || name === 'UnknownError') return '瀏覽器拒絕寫入（可能是私密瀏覽或磁碟問題）。請先下載專案檔備份。';
   return '無法儲存，請先下載專案檔備份。';
 }
+
+/** 書庫概況顯示的「上次備份」：今天、N 天前，或還沒有。 */
+export function backupAgo(last: number | null | undefined, now: number): string {
+  if (!last) return '還沒有';
+  const days = Math.floor((now - last) / 86_400_000);
+  return days <= 0 ? '今天' : `${days} 天前`;
+}

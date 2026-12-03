@@ -18,6 +18,7 @@ import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, 
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
+import { SAMPLE_CHAPTERS_TC } from '../interior/sampleTc';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
@@ -32,6 +33,7 @@ import { fontFaces, useFontCssLoaded } from './fontCss';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
+import { typesetSignature } from '../interior/signature';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -90,7 +92,11 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     return { pages: ts.result.pages.length, errors: f.filter((x) => x.severity === 'error').length, warnings: f.filter((x) => x.severity === 'warning').length };
   }, [ts.fresh, ts.result]);
   useEffect(() => {
-    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, pageCheck);
+    // 記下排版當下的內容指紋，之後稿件改了品質檢查就能提示「結果已過期」
+    const current = useEditor.getState().project;
+    const sig = current?.id === project.id ? typesetSignature(current, volume) : null;
+    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, sig ? { ...pageCheck, sig } : pageCheck);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -306,7 +312,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
     const img = sampleChart(SAMPLE_FIGURE, interior.layout.script);
     editInterior('sample', (it) => {
       if (!it.images.some((i) => i.name === SAMPLE_FIGURE)) it.images.push(img);
-      for (const md of SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
+      for (const md of interior.layout.script === 'tc' ? SAMPLE_CHAPTERS_TC : SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
     });
   };
   /** 把章節移到同一冊、同一類（書前、正文、書後各自分組）裡另一章的前面或後面，只記一次修改、只重排一次 */
