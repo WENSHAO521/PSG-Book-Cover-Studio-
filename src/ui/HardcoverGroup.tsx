@@ -4,7 +4,7 @@ import type { Hardcover, Spec } from '../core/types';
 import { download } from './download';
 import { Field, NumberInput } from './fields';
 
-/** 「開本」裡的精裝書殼設定：灰板、飄口、書槽、包邊、方脊或圓脊，可存成印廠參數檔。 */
+/** 出版資訊「開本與裝幀」裡的精裝書殼設定：灰板、飄口、書槽、包邊、方脊或圓脊，可存成印廠參數檔。 */
 export function HardcoverGroup({ spec, onChange }: { spec: Spec; onChange: (hc: Hardcover) => void }) {
   const hc = spec.hardcover ?? DEFAULT_HARDCOVER;
   const set = <K extends keyof Hardcover>(k: K, v: Hardcover[K]) => onChange({ ...hc, [k]: v });

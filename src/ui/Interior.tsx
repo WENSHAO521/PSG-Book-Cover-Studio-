@@ -7,7 +7,7 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
-import { writeVolumePages } from './pageSync';
+import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
@@ -70,8 +70,19 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const volumeId = project.volumes[volume]?.id;
   const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
   useEffect(() => {
-    if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
+    if (!volumeId || !typesetPages) return;
+    void saveTypesetPages(project.id, volumeId, typesetPages);
+    syncTypesetPages({ [volumeId]: typesetPages });
   }, [project.id, volumeId, typesetPages]);
+  // 接續編頁碼時會一併排好前面各冊，那些冊的頁數也一起同步
+  const totals = ts.fresh ? ts.totals : undefined;
+  useEffect(() => {
+    if (!totals) return;
+    const byId: Record<string, number> = {};
+    for (const [i, t] of Object.entries(totals)) { const id = project.volumes[Number(i)]?.id; if (id && t.pages) byId[id] = t.pages; }
+    syncTypesetPages(byId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totals]);
   // 分頁檢查的摘要存起來，品質檢查總覽與出版交付不必重排也能顯示上次的結果
   const pageCheck = useMemo(() => {
     if (!ts.fresh || !ts.result) return null;
@@ -195,18 +206,20 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   );
 }
 
-/** 排出的頁數與開本記錄不同時，在頂列提醒並可一鍵寫入（書脊與版權頁印張都依開本頁數計算）。 */
+/**
+ * 頁數平常會自動寫入開本；只有在開本手動填過頁數、又和排版結果不同時，才在頂列提醒並可一鍵改回自動。
+ */
 function PageSyncChip({ project, volume, ts }: { project: Project; volume: number; ts: Typeset }) {
   const edit = useEditor((s) => s.edit);
   const total = ts.fresh ? ts.result?.pages.length ?? 0 : 0;
-  const recorded = project.volumes[volume]?.spec.pages ?? 0;
-  if (!total) return null;
-  const even = total + (total % 2);
-  if (even === recorded) return null;
+  const spec = project.volumes[volume]?.spec;
+  if (!total || !spec?.pagesManual) return null;
+  const even = printPages(total);
+  if (even === spec.pages) return null;
   return (
-    <button type="button" className="check-chip is-warn" title="書脊寬度與版權頁印張依開本頁數計算"
+    <button type="button" className="check-chip is-warn" title="開本頁數是手動填的。按一下改用排版頁數，並恢復自動同步；書脊寬度與版權頁印張依開本頁數計算"
       onClick={() => writeVolumePages(edit, volume, even)}>
-      開本記 <span className="num">{recorded || 0}</span> 頁 · 寫入 <span className="num">{even}</span> 頁
+      開本手動填 <span className="num">{spec.pages || 0}</span> 頁 · 改用 <span className="num">{even}</span> 頁
     </button>
   );
 }
@@ -217,7 +230,7 @@ function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Proj
     <ProjectHeader project={project} title={title}>
       <PageSyncChip project={project} volume={volume} ts={ts} />
       <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
-        {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
+        {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁{pages % 2 ? <span className="muted">（印刷 <span className="num">{pages + 1}</span>）</span> : null}</>}
       </span>
       <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
     </ProjectHeader>
@@ -1096,6 +1109,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         const t = ts.totals[i];
         if (!t) return;
         v.spec.pages = t.pages + (t.pages % 2);
+        delete v.spec.pagesManual;
         if (v.spec.autoSpine) {
           const w = autoSpineValue(v.spec);
           if (w !== null) v.spec.spine = w;
@@ -1215,7 +1229,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             <p className="note">頁數寫入各冊開本（書脊、印張跟著算），字數寫入各冊版權頁，全書字數另存一份。{!allTyped && '「—」是還沒排過的冊，這次只寫字數；切換到那一冊排好後再按一次。'}</p>
           </>
         )}
-        <p className="note">寫入開本後，封面的書脊試算{spec.autoSpine ? '會自動更新書脊寬度' : '會用這個頁數；在封面「開本」開啟「自動書脊」即可自動算寬度'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
+        <p className="note">{spec.pagesManual ? '開本頁數目前是手動填的，不會跟著排版變；按上面的按鈕改用排版頁數並恢復自動同步。' : '排版完成後頁數會自動寫入開本。'}書脊{spec.autoSpine ? '會依頁數自動更新寬度' : '寬度是手動設定的；到出版資訊的「開本與裝幀」開啟「依頁數與紙張自動計算書脊」即可自動算'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
       </fieldset>
     </>
   );

@@ -1,5 +1,5 @@
 import type { Palette } from '../core/types';
-import { COVER_SERIES, coverMaster, selectableMasters } from './masters/registry';
+import { COVER_SERIES, coverMaster, masterCode, selectableMasters } from './masters/registry';
 import type { CoverMaster } from './masters/types';
 import { templateDef, type TemplateDef } from './templates';
 
@@ -43,3 +43,10 @@ export const PICKABLE_BY_SERIES = COVER_SERIES.map((s) => ({ series: s, items: P
 
 /** 書稿存的 ID → 選擇器上的母版（退役舊模板回傳 undefined）。 */
 export const pickableOf = (templateId: string) => PICKABLE.find((p) => p.templateId === templateId);
+
+/** 書庫、新建書稿等處顯示的名稱：母版編號＋中文名（例如「01 文衡」「A1 朱框」）；退役舊模板顯示原名並註明。 */
+export function coverTemplateLabel(templateId: string): string {
+  const p = pickableOf(templateId);
+  if (p) return `${masterCode(p.master.no)} ${p.master.name.zh}`;
+  return `${coverTemplateDef(templateId).name}（舊模板）`;
+}

@@ -10,7 +10,7 @@ import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOS
 import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
-import { takeAction } from './route';
+import { projectRoute, routeHref, takeAction } from './route';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
@@ -131,7 +131,7 @@ export function ColophonStudio({ project }: { project: Project }) {
     if (takeAction('colophon-print')) void print();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-  const id = encodeURIComponent(project.id);
+  const id = project.id;
   const multi = project.volumes.length > 1;
   const interiorOn = project.interior?.front.colophon ?? true;
   return (
@@ -149,8 +149,8 @@ export function ColophonStudio({ project }: { project: Project }) {
           <div className="set-form cp-form">
             <ColophonFields project={project} volume={volume} />
             <p className="note cp-links">
-              書名、作者與出版社在封面的<a href={`#/book/${id}/cover`}>「封面」</a>、ISBN 與定價在<a href={`#/book/${id}/back`}>「封底」</a>{multi ? <>與<a href={`#/set/${id}`}>「全套」</a></> : null}、開本與頁數在<a href={`#/book/${id}/spec`}>「開本」</a>修改。
-              內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={`#/layout/${id}/pages`}>關閉了版權頁</a></>}。
+              書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在封面設計的<a href={routeHref(projectRoute(id, 'cover', 'back'))}>「封底」</a>{multi ? <>與<a href={routeHref(projectRoute(id, 'info', 'set'))}>「全套書號與定價」</a></> : null}、開本與頁數在<a href={routeHref(projectRoute(id, 'info', 'spec'))}>「開本與裝幀」</a>修改。
+              內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={routeHref(projectRoute(id, 'layout', 'pages'))}>關閉了版權頁</a></>}。
             </p>
           </div>
           <aside className="cp-preview" aria-label="版權頁預覽">

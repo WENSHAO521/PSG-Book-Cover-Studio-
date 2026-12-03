@@ -100,8 +100,8 @@ export function DeliverWorkspace({ project }: { project: Project }) {
                           if (!even || even === v.spec.pages) return null;
                           return (
                             <span className="deliver-sync">
-                              <span className="q-warn-text">正文排出 {even} 頁</span>
-                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>寫入開本</button>
+                              <span className="q-warn-text">{v.spec.pagesManual ? '手動填寫，' : ''}正文排出 {even} 頁</span>
+                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>改用排版頁數</button>
                             </span>
                           );
                         })()}

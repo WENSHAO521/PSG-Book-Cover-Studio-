@@ -9,6 +9,7 @@ import { InfoTabs, ProjectHeader } from './Shell';
 import { Icon, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
+import { projectRoute, routeHref } from './route';
 import { BackThumb } from './Thumbs';
 
 /** 「全套」頁：多卷本的全套書號與全套定價，以及各冊書號、定價一覽。 */
@@ -47,7 +48,7 @@ function SingleVolume({ project }: { project: Project }) {
     <section className="set-empty">
       <h2>目前是單冊</h2>
       <p className="note">全套書號與全套定價用於兩冊以上的多卷本。先在出版資訊的「分冊」分頁新增分冊，再回到這裡填寫。</p>
-      <a className="btn btn-primary" href={`#/book/${encodeURIComponent(project.id)}/volumes`}>
+      <a className="btn btn-primary" href={routeHref(projectRoute(project.id, 'info', 'volumes'))}>
         <Icon name="plus" /> 到「分冊」新增一冊
       </a>
     </section>
@@ -253,18 +254,18 @@ function MiniBarcode({ isbn }: { isbn: string }) {
 /** 右側預覽：目前分冊的封底與版權頁。 */
 function SetPreview({ project, volume }: { project: Project; volume: number }) {
   const book = bookOf(project, volume);
-  const id = encodeURIComponent(project.id);
+  const id = project.id;
   return (
     <aside className="set-preview" aria-label="預覽">
       <h2 className="set-preview-title">{volumeName(project, volume)}的封底</h2>
-      <a className="set-back" href={`#/book/${id}/back`} title="到封面編輯封底">
+      <a className="set-back" href={routeHref(projectRoute(id, 'cover', 'back'))} title="到封面編輯封底">
         <BackThumb book={book} height={420} />
       </a>
       <h2 className="set-preview-title">{volumeName(project, volume)}的版權頁</h2>
       <ColophonCard project={project} volume={volume} />
       <p className="note">
         版權頁其他欄位在
-        <a href={`#/colophon/${id}`}>「版權頁」頁面</a>
+        <a href={routeHref(projectRoute(id, 'info', 'colophon'))}>「版權頁」頁面</a>
         填寫；封面與內文排版用的是同一張版權頁。
       </p>
     </aside>

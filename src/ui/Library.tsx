@@ -6,7 +6,7 @@ import { deleteProject, listProjects, listSeries, requestPersistence, saveProjec
 import type { Project } from '../core/types';
 import { fromSeries } from '../core/series';
 import { DEFAULT_TEMPLATE } from '../template/templates';
-import { coverTemplateDef } from '../template/coverTemplates';
+import { coverTemplateDef, coverTemplateLabel } from '../template/coverTemplates';
 import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
 import { Icon, Wordmark } from './fields';
@@ -233,7 +233,7 @@ export function Library() {
                       {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
                     </td>
                     <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
-                    <td className="nowrap">{coverTemplateDef(p.style.template).name}</td>
+                    <td className="nowrap">{coverTemplateLabel(p.style.template)}</td>
                     <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
                     <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
@@ -251,7 +251,7 @@ export function Library() {
                 <div className="library-card-meta">
                   <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
                   <span className="muted book-sub">{authorNames(p.content).join('、') || '作者未填'}</span>
-                  <span className="note">{coverTemplateDef(p.style.template).name} · {p.volumes.length} 冊</span>
+                  <span className="note">{coverTemplateLabel(p.style.template)} · {p.volumes.length} 冊</span>
                   <span className="note num">{dateFmt.format(p.updatedAt)}</span>
                   <span className="note num">{p.volumes[0]?.isbn || 'ISBN 未填'}</span>
                 </div>
@@ -323,7 +323,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <fieldset className="group">
           <legend className="group-title">封面模板</legend>
           <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} />
-          <p className="note">{coverTemplateDef(template).name}：{coverTemplateDef(template).note}。之後可在「樣式」隨時更換。</p>
+          <p className="note">{coverTemplateLabel(template)}：{coverTemplateDef(template).note}。之後可在「樣式」隨時更換。</p>
         </fieldset>
         <div className="new-options">
           <fieldset className="group">

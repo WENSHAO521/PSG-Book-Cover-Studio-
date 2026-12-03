@@ -67,7 +67,7 @@ export const DEFAULT_SPEC: Spec = {
   pages: 0,
   paperThickness: 0.1,
   bindingAllowance: 1,
-  autoSpine: false,
+  autoSpine: true,
 };
 
 export const WM_STRENGTH = { min: 25, max: 300 } as const;
@@ -408,6 +408,7 @@ function parseSpec(s: Record<string, unknown>): Spec {
     paperThickness: num(s.paperThickness, d.paperThickness, 0, 2),
     bindingAllowance: num(s.bindingAllowance, d.bindingAllowance, 0, 20),
     autoSpine: s.autoSpine === true,
+    ...(s.pagesManual === true ? { pagesManual: true } : {}),
     ...(s.hardcover ? { hardcover: parseHardcover(s.hardcover) } : {}),
   };
 }

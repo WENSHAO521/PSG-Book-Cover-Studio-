@@ -19,7 +19,7 @@ import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { VolumeMarkPicker } from './Thumbs';
 import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
-import type { SectionId } from './route';
+import { projectRoute, routeHref, type SectionId } from './route';
 import { useEditor } from './store';
 
 export const SECTION_LABEL: Record<SectionId, string> = {
@@ -254,7 +254,7 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
   const edit = useEditor((s) => s.edit);
   const select = useEditor((s) => s.select);
   if (book.spec.binding === 'paperback') {
-    return <p className="note">目前為無勒口平裝。到「開本」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
+    return <p className="note">目前為無勒口平裝。到出版資訊的「開本與裝幀」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
   }
   const setValues = (values: Content['values']) => edit('content.values', (p) => { p.content.values = values; });
   return (
@@ -419,8 +419,15 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             onChange={(e) => setSpec('autoSpine', e.target.checked)} />
           <span>依頁數與紙張自動計算書脊</span>
         </label>
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="pagesSync" checked={!spec.pagesManual}
+            onChange={(e) => editVol('spec.pagesManual', (x) => { if (e.target.checked) delete x.spec.pagesManual; else x.spec.pagesManual = true; })} />
+          <span>頁數跟著正文排版自動更新</span>
+        </label>
         <div className="field-pair">
-          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁" onChange={(v) => setSpec('pages', v)} hint="含所有內頁" />
+          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁"
+            onChange={(v) => editVol('spec.pages', (x) => { x.spec.pages = v; x.spec.pagesManual = true; if (x.spec.autoSpine) { const w = autoSpineValue(x.spec); if (w !== null) x.spec.spine = w; } })}
+            hint={spec.pagesManual ? '手動填寫，不跟正文排版同步' : '排版後自動寫入'} />
           <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
         </div>
         <Field name="paper" label="內文紙張">
@@ -725,7 +732,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
       <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
         <p className="note">
           多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
-          {count > 1 && <> 全套書號與全套定價在<a href={`#/set/${encodeURIComponent(project.id)}`}>「全套」頁</a>。</>}
+          {count > 1 && <> 全套書號與全套定價在<a href={routeHref(projectRoute(project.id, 'info', 'set'))}>「全套書號與定價」</a>。</>}
         </p>
         <div className="vol-list" role="list">
           {vols.map((v, i) => (

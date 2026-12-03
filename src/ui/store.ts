@@ -47,6 +47,8 @@ interface EditorState {
   open: (p: Project) => void;
   close: () => void;
   edit: (key: string, recipe: (draft: Project) => void) => void;
+  /** 程式自動同步的資料（例如正文頁數寫入開本）：照樣存檔，但不進復原紀錄 */
+  sync: (recipe: (draft: Project) => void) => void;
   undo: () => void;
   redo: () => void;
   select: (field: string | null) => void;
@@ -99,6 +101,13 @@ export const useEditor = create<EditorState>((set, get) => ({
       lastKey: key,
       lastAt: now,
     });
+  },
+  sync: (recipe) => {
+    const { project } = get();
+    if (!project) return;
+    const changed = produce(project, recipe);
+    if (changed === project) return;
+    set({ project: { ...changed, updatedAt: Date.now() }, lastKey: null });
   },
   undo: () => {
     flushContinuousInputs();
