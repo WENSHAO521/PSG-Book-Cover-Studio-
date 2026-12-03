@@ -1345,3 +1345,6 @@ select.input { appearance: auto; }
 .cover-probe { position: fixed; left: -200000px; top: 0; visibility: hidden; pointer-events: none; contain: layout style; }
 .q-stale { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--ui-warning); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--ui-warning); background: var(--ui-warning-bg); vertical-align: 1px; }
 .workspace-loading { display: grid; place-items: center; min-height: 40vh; }
+.print-package { display: grid; gap: var(--space-sm); }
+.print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); }
+.print-package-list .is-warn { color: var(--ui-warning); }

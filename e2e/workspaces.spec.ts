@@ -65,6 +65,33 @@ test('品質檢查不必先開封面畫布，就會在背景量測封面版面',
   await expect(page.locator('.q-banner')).toContainText('1 項還沒檢查', { timeout: 20_000 });
 });
 
+test('一鍵交印包：多個 PDF 一次加框並打包下載', async ({ page }) => {
+  const { PDFDocument } = await import('pdf-lib');
+  const mm = 72 / 25.4;
+  const make = async (w: number, h: number, n: number) => {
+    const doc = await PDFDocument.create();
+    for (let i = 0; i < n; i++) doc.addPage([w * mm, h * mm]);
+    return Buffer.from(await doc.save());
+  };
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/deliver/all`);
+  // 範例書 170 × 240 mm 內文；封面尺寸不符的檔案標為未認出
+  const download = page.waitForEvent('download');
+  await page.getByLabel('選擇交印 PDF').setInputFiles([
+    { name: '內文.pdf', mimeType: 'application/pdf', buffer: await make(170, 240, 3) },
+    { name: '雜項.pdf', mimeType: 'application/pdf', buffer: await make(100, 100, 1) },
+  ]);
+  // 無頭 Chromium 對中文下載檔名一律回報 download，這裡改驗 ZIP 內容
+  const { default: JSZip } = await import('jszip');
+  const { readFileSync } = await import('node:fs');
+  const zip = await JSZip.loadAsync(readFileSync((await (await download).path())!));
+  expect(Object.keys(zip.files)).toEqual(expect.arrayContaining(['內文_交印.pdf', '雜項_交印.pdf']));
+  expect(Object.keys(zip.files).some((n) => n.endsWith('_印製規格單.txt'))).toBe(true);
+  const status = page.locator('.print-package [role=status]');
+  await expect(status).toContainText('內文 內文_交印.pdf：3 頁都加上裁切框與出血框');
+  await expect(status).toContainText('未認出 雜項_交印.pdf');
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);

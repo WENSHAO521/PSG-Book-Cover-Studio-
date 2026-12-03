@@ -10,6 +10,7 @@ import { routeHref } from './route';
 import { useTypesetPages } from './usePreflight';
 import { useEditor } from './store';
 import { writeVolumePages } from './pageSync';
+import { PrintPackage } from './PrintPackage';
 
 interface Output {
   /** 對應的檢查項目（QualityArea.id 的前綴） */
@@ -130,6 +131,11 @@ export function DeliverWorkspace({ project }: { project: Project }) {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="deliver-group" aria-labelledby="dl-package">
+          <h2 id="dl-package" className="group-title">一鍵交印包</h2>
+          <PrintPackage project={project} />
         </section>
 
         <section className="deliver-group" aria-labelledby="dl-bib">
