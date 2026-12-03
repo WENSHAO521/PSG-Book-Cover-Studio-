@@ -72,7 +72,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           <p>
             <strong>交付前檢查：</strong>
             {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}
-            {q.notRun ? `；${q.notRun} 項要在對應工作區開啟後才會檢查` : ''}。
+            {q.notRun ? `；${q.notRun} 項還沒檢查（正文要先排版）` : ''}。
           </p>
           <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>開啟品質檢查</a>
         </section>
@@ -157,6 +157,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           <p className="note">備份不是交付物：專案檔只用來在另一台電腦或瀏覽器還原這本書，含封面、內文、圖片與版本快照。全部書稿一次備份在書庫頁。</p>
           <button type="button" className="btn btn-quiet" onClick={() => downloadProject(project)}>下載這本書的專案檔（.qjyw.json）</button>
         </section>
+        {q.probe}
       </main>
     </div>
   );

@@ -1339,3 +1339,6 @@ select.input { appearance: auto; }
 .btn-danger-text { color: var(--color-error); }
 .btn-danger-text:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
 .info-panel-title { margin: 0 0 var(--space-xs); font-size: var(--text-lg); font-weight: 600; }
+
+/* 品質檢查在畫面外排一次封面量測版面；不可見、不可點，但保留真實尺寸讓量測正確 */
+.cover-probe { position: fixed; left: -200000px; top: 0; visibility: hidden; pointer-events: none; contain: layout style; }

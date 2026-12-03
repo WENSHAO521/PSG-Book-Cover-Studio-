@@ -14,9 +14,10 @@ import { useEditor } from './store';
 import { useTypesetChecks, useTypesetPages } from './usePreflight';
 import { fontFaces, useFontCssLoaded } from './fontCss';
 import type { TypesetCheck } from '../core/storage';
+import { useCoverLayout } from './CoverLayoutProbe';
 
 /**
- * 品質檢查中心。等級：需修正（擋輸出）、提醒（建議處理）、建議（校對等可疑處，不擋輸出）、未執行（要在對應工作區排版或開啟畫布後才會檢查）。
+ * 品質檢查中心。等級：需修正（擋輸出）、提醒（建議處理）、建議（校對等可疑處，不擋輸出）、未執行（正文還沒排版，或封面版面還在背景量測）。
  * 這裡只彙整現有的檢查，不另立規則：封面資料檢查同 core/preflight，正文同 interior/check，校對同 interior/proof。
  */
 export type QualityLevel = 'error' | 'warning' | 'suggestion' | 'not-run' | 'pass';
@@ -42,13 +43,18 @@ const countText = (a: { errors: number; warnings: number; suggestions: number })
   [a.errors && `${a.errors} 項需修正`, a.warnings && `${a.warnings} 項提醒`, a.suggestions && `${a.suggestions} 處建議`].filter(Boolean).join('，') || '沒有待處理的項目';
 
 /** 彙整每冊的封面、正文與校對檢查結果。 */
-export function qualityAreas(project: Project, typeset: Record<string, number>, checks: Record<string, TypesetCheck> = {}, fonts: Iterable<FontFace> = []): QualityArea[] {
+export function qualityAreas(project: Project, typeset: Record<string, number>, checks: Record<string, TypesetCheck> = {}, fonts: Iterable<FontFace> = [], layout: Record<number, Finding[] | undefined> = {}): QualityArea[] {
   const interior = project.interior ?? null;
   const out: QualityArea[] = [];
   project.volumes.forEach((_, i) => {
     const cover = summarizeFindings(checkContent(project, 'print', i, typeset));
     out.push({ id: `cover-${i}`, name: '封面資料', volume: i, level: levelOf(cover.errors, cover.warnings), errors: cover.errors, warnings: cover.warnings, suggestions: 0, summary: countText({ ...cover, suggestions: 0 }), route: projectRoute(project.id, 'check', 'cover') });
-    out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: '文字是否排得下、有沒有超出出血，要在封面設計開啟畫布後才會量測', route: projectRoute(project.id, 'cover', 'cover') });
+    const lf = layout[i];
+    if (lf) {
+      const ls = summarizeFindings(lf);
+      out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: levelOf(ls.errors, ls.warnings), errors: ls.errors, warnings: ls.warnings, suggestions: 0, summary: `文字溢出、安全區與缺字：${countText({ ...ls, suggestions: 0 })}`, route: projectRoute(project.id, 'check', 'cover') });
+    } else
+      out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: '正在量測文字是否排得下、有沒有超出出血…', route: projectRoute(project.id, 'check', 'cover') });
     if (!interior || interior.chapters.length === 0) {
       out.push({ id: `interior-${i}`, name: '正文', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: '還沒有稿件', route: projectRoute(project.id, 'manuscript', 'text') });
       return;
@@ -76,11 +82,15 @@ export function useQuality(project: Project) {
   const typeset = useTypesetPages(project.id);
   const checks = useTypesetChecks(project.id);
   const fontsReady = useFontCssLoaded();
-  return useMemo(() => {
-    const areas = qualityAreas(project, typeset, checks, fontFaces(fontsReady));
+  const { results, probe } = useCoverLayout(project);
+  const quality = useMemo(() => {
+    // 書稿改過、還沒重新量測的分冊沿用上次結果，避免數字一直跳；第一次量完前顯示「量測中」
+    const layout = Object.fromEntries(Object.entries(results).map(([i, r]) => [i, r.findings]));
+    const areas = qualityAreas(project, typeset, checks, fontFaces(fontsReady), layout);
     const sum = (k: 'errors' | 'warnings' | 'suggestions') => areas.reduce((n, a) => n + a[k], 0);
     return { areas, errors: sum('errors'), warnings: sum('warnings'), suggestions: sum('suggestions'), notRun: areas.filter((a) => a.level === 'not-run').length };
-  }, [project, typeset, checks, fontsReady]);
+  }, [project, typeset, checks, fontsReady, results]);
+  return { ...quality, probe, layout: results };
 }
 
 const CHECK_LABEL = { overview: '總覽', interior: '正文', cover: '封面' } as const;
@@ -111,7 +121,7 @@ export function QualityCenter({ project }: { project: Project }) {
       <main className="set-main quality">
         <header className="set-head">
           <h1>品質檢查</h1>
-          <p className="note">封面、正文與校對的檢查結果集中在這裡。「需修正」會擋住輸出；「提醒」建議處理；「建議」是校對找到的可疑處，不擋輸出；「未執行」表示要在對應的工作區開啟畫布或排版後才會檢查。</p>
+          <p className="note">封面、正文與校對的檢查結果集中在這裡。「需修正」會擋住輸出；「提醒」建議處理；「建議」是校對找到的可疑處，不擋輸出；「未執行」表示正文還沒排版，或封面版面還在量測。</p>
         </header>
         <CheckTabs project={project} current="overview" />
         <ul className="q-totals" aria-label="檢查結果統計">
@@ -142,6 +152,7 @@ export function QualityCenter({ project }: { project: Project }) {
           </ul>
         </section>
         <p className="note">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。此處的檢查不等同 PDF/X 合規預檢，請依印廠要求使用專業工具驗證。</p>
+        {q.probe}
       </main>
     </div>
   );
@@ -154,9 +165,10 @@ export function CoverCheck({ project }: { project: Project }) {
   const select = useEditor((s) => s.select);
   const outputMode = useEditor((s) => s.outputMode);
   const typeset = useTypesetPages(project.id);
+  const { results: layout, probe } = useCoverLayout(project);
   const volumes = useMemo(
-    () => project.volumes.map((_, i) => checkContent(project, outputMode, i, typeset).sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])),
-    [project, outputMode, typeset],
+    () => project.volumes.map((_, i) => [...checkContent(project, outputMode, i, typeset), ...(layout[i]?.findings ?? [])].sort((a, b) => SEVERITY_ORDER[a.severity] - SEVERITY_ORDER[b.severity])),
+    [project, outputMode, typeset, layout],
   );
   const multi = project.volumes.length > 1;
   const pick = (volume: number, f: Finding) => {
@@ -173,7 +185,7 @@ export function CoverCheck({ project }: { project: Project }) {
       <main className="set-main quality">
         <header className="set-head">
           <h1>封面檢查</h1>
-          <p className="note">書名、ISBN、條碼、定價、書脊寬度與圖片解析度等資料檢查。文字是否排得下、有沒有超出出血，要在<a href={routeHref(projectRoute(project.id, 'cover', 'cover'))}>封面設計</a>開啟畫布後量測，結果顯示在右側。點項目名稱可跳到對應欄位。</p>
+          <p className="note">書名、ISBN、條碼、定價、書脊寬度與圖片解析度等資料檢查，以及文字是否排得下、有沒有超出安全區、有沒有缺字的版面量測（與<a href={routeHref(projectRoute(project.id, 'cover', 'cover'))}>封面設計</a>右側的印前檢查相同）。點項目名稱可跳到對應欄位。</p>
         </header>
         <CheckTabs project={project} current="cover" />
         {volumes.map((findings, i) => {
@@ -181,7 +193,7 @@ export function CoverCheck({ project }: { project: Project }) {
           const passed = findings.filter((f) => f.severity === 'pass');
           return (
             <section key={project.volumes[i]!.id} className="deliver-group" aria-labelledby={`qc-${i}`}>
-              <h2 id={`qc-${i}`} className="group-title">{multi ? volumeName(project, i) : '本書'}<span className="muted num">{'　'}{open.length ? `${open.length} 項待處理` : '沒有待處理的項目'}</span></h2>
+              <h2 id={`qc-${i}`} className="group-title">{multi ? volumeName(project, i) : '本書'}<span className="muted num">{'　'}{open.length ? `${open.length} 項待處理` : '沒有待處理的項目'}{layout[i] ? '' : '（版面量測中）'}</span></h2>
               <ul className="check-list">
                 {open.map((f) => <CoverItem key={f.id} f={f} onPick={() => pick(i, f)} />)}
               </ul>
@@ -194,6 +206,7 @@ export function CoverCheck({ project }: { project: Project }) {
             </section>
           );
         })}
+        {probe}
       </main>
     </div>
   );

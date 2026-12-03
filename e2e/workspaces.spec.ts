@@ -52,6 +52,19 @@ test('品質檢查與出版交付互相連通', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/layout/design$`));
 });
 
+test('品質檢查不必先開封面畫布，就會在背景量測封面版面', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/check/overview`);
+  const row = page.locator('.q-row', { hasText: '封面版面' });
+  await expect(row.locator('.check-badge')).not.toHaveClass(/q-not-run/, { timeout: 20_000 });
+  await expect(row).toContainText('文字溢出、安全區與缺字');
+  await page.goto(`/#/p/${id}/check/cover`);
+  await expect(page.locator('.check-list .check-title', { hasText: '沒有文字溢出' })).toBeAttached({ timeout: 20_000 });
+  await page.goto(`/#/p/${id}/deliver/all`);
+  // 只剩正文分頁（要先排版）未檢查，封面版面已量完
+  await expect(page.locator('.q-banner')).toContainText('1 項還沒檢查', { timeout: 20_000 });
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);
