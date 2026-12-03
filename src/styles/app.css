@@ -746,6 +746,8 @@ input[type="number"].input { text-align: right; }
 .snapshot-diff ul { margin: var(--space-xs) 0 0; padding-left: 1.2em; }
 .series-list { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
 .series-list li { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2xs, 4px) 0; border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
+.series-list li { gap: var(--space-xs); }
+.series-list li > span { flex: 1; min-width: 0; }
 
 /* CMYK 交印 PDF */
 .cmyk-export { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); display: grid; gap: var(--space-xs); }
