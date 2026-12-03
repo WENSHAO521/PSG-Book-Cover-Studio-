@@ -152,6 +152,37 @@ test('書前可加圖目錄與表目錄', async ({ page }) => {
   await expect(page.locator('.ip-preview .ip-page:has(.kind-list) .ip-toc')).toHaveCount(2);
 });
 
+test('多冊正文一次輸出，再切成每冊一個交印 PDF', async ({ page }) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/');
+  await page.getByRole('button', { name: /新建/ }).first().click();
+  await page.getByRole('button', { name: '增加一冊' }).click();
+  await page.getByRole('button', { name: '建立並開始編輯' }).click();
+  await page.waitForURL(/#\/p\//);
+  const id = decodeURIComponent(page.url().split('#/')[1]!.split('/')[1]!);
+  await page.goto(`/#/p/${id}/manuscript/text`);
+  await page.getByRole('button', { name: '載入範例內文' }).click();
+  await page.goto(`/#/p/${id}/layout/design`);
+  await expect(page.getByRole('button', { name: '輸出 PDF', exact: true })).toBeEnabled({ timeout: 60_000 });
+  await page.evaluate(() => { window.print = () => { document.body.dataset.allPrint = 'ready'; }; });
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '輸出內文 PDF' });
+  await dialog.getByLabel('全部 2 冊一次輸出').check();
+  await expect(dialog).toContainText('2 冊都排好了', { timeout: 60_000 });
+  await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-all-print', 'ready', { timeout: 60_000 });
+  const pages = await page.locator('#print-root .ip-page').count();
+  const bytes = await page.pdf({ printBackground: true, preferCSSPageSize: true });
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+  // 重新打開對話框做第二步
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  await dialog.getByLabel('全部 2 冊一次輸出').check();
+  await expect(dialog).toContainText('2 冊都排好了', { timeout: 60_000 });
+  await dialog.getByLabel('選擇全套 PDF').setInputFiles({ name: 'all.pdf', mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
+  await expect(dialog.getByRole('status')).toContainText('切成 2 個檔案', { timeout: 30_000 });
+  expect(pages).toBeGreaterThan(4);
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);
