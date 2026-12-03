@@ -14,7 +14,7 @@ test('the marginal-note master render measured mirrored outer rails', async ({ p
     for (const id of ['psg-ch-swiss']) {
       const layout = layoutFor(id, 'tc');
       const size = { width: 170, height: 240 };
-      const text = '# 旁註校樣\n\n這是正文與注釋。[^a]\n\n[^a]: 旁註完整性檢核。\n\n' + Array.from({length: 20}, () => '正文排版需保持閱讀連續性。'.repeat(10)).join('\n\n') + '\n\n正文末尾完整性檢核。';
+      const text = '# 旁註校樣\n\n' + Array.from({length: 20}, () => '正文排版需保持閱讀連續性。'.repeat(10)).join('\n\n') + '\n\n這是正文與注釋。[^a]\n\n[^a]: 旁註完整性檢核。\n\n正文末尾完整性檢核。';
       const prepared = prepareChapter(createChapter(text,0,'body'),1,layout,[]);
       await loadFonts(layout, prepared.text);
       const m = new Measurer(layout,size);

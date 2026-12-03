@@ -41,10 +41,10 @@
 .psg-v3.tpl-psg-us-chicago .ip-toc { font-family: var(--f-sans); line-height: 1.95; }
 .psg-v3.tpl-psg-us-chicago .ip-toc.l1 { margin-block-start: .35em; }
 .psg-v3.tpl-psg-us-chicago .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
-.psg-v3.tpl-psg-us-chicago .ip-toc.is-part { color: var(--navy); margin-block-start: 1em; border-block-start: .5pt solid var(--navy); padding-block-start: .2em !important; }
+.psg-v3.tpl-psg-us-chicago .ip-toc.is-part { color: var(--navy); margin-block-start: 1em; background: linear-gradient(var(--navy), var(--navy)) top / 100% .5pt no-repeat; padding-block-start: .2em !important; }
 .psg-v3.tpl-psg-us-chicago .ip-toc.l2 { font-size: .92em; color: var(--soft); }
 .psg-v3.tpl-psg-us-chicago .ip-toc-d { opacity: .3; }
-.psg-v3.tpl-psg-us-chicago .ip-toc-p { font-weight: 500; font-variant-numeric: tabular-nums; }
+.psg-v3.tpl-psg-us-chicago .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
 .psg-v3.tpl-psg-us-chicago .ip-toc-n { min-inline-size: 4.4em; }
 
 /* ── 正文標題：節題黑體，上一條 1.6pt 黑線；小節深藍 ── */

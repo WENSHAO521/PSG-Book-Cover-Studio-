@@ -10,7 +10,7 @@ test('automatic part composition and independent recto placement preserve actual
     const {composeVolume}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
     const raw=[createChapter('# 第一編 制度研究\n\n編首語。',0,'body'),createChapter('# 研究方法\n\n正文開頭。\n\n## 第一節 研究資料\n\n正文內容。',0,'body'),createChapter('# 第二編 政策研究\n\n第二編首語。',0,'body')];
-    const layout={...layoutFor('psg-ch-swiss','tc'),partStyle:'auto' as const,partRecto:true,chapterRecto:false,chapterTextRecto:true,partIntro:'next' as const};
+    const layout={...layoutFor('psg-ch-swiss','tc'),chapterOpening:'dedicated' as const,partStyle:'auto' as const,partRecto:true,chapterRecto:false,chapterTextRecto:true,partIntro:'next' as const};
     const chapters=raw.map((c,i)=>prepareChapter(c,i+1,layout,[]));
     await loadFonts(layout,chapters.map(c=>c.text).join(''));
     const m=new Measurer(layout,{width:170,height:240});
@@ -27,8 +27,8 @@ test('automatic part composition and independent recto placement preserve actual
       return {styles:['psg-fr-gallimard','psg-uk-penguin','psg-cn-gb','psg-jp-bunko','psg-kr-essay','psg-ch-swiss'].map(template=>resolvedPartStyle({...layout,template})),cls:bookClass(layout),legacy:resolvedPartStyle({...layout,partStyle:undefined}),manual:resolvedPartStyle({...layout,partStyle:'left'}),parts:parts.length,partRecto:parts.every(p=>p?.recto&&!p.showFolio&&!p.showHead),opening:volume.pages[start]?.kind==='opening',bodyRecto:firstBody>=0&&volume.pages[firstBody]?.recto,bodyAfterOpening:firstBody>start,mapped:volume.contents.every(e=>volume.pages[e.page]?.folio===e.folio),saved:parsed?.layout.partStyle==='auto'&&parsed.layout.partRecto===true&&parsed.layout.chapterTextRecto===true};
     }finally{m.destroy();}
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',projectURL:'/src/core/project.ts'});
-  expect(result.styles).toEqual(['center','center','left','top','half','number']);
-  expect(result.cls).toContain('part-number part-auto');
+  expect(result.styles).toEqual(['center','center','center','center','center','left']);
+  expect(result.cls).toContain('part-left part-auto');
   expect(result.legacy).toBe('center');
   expect(result.manual).toBe('left');
   expect(result.parts).toBe(2);

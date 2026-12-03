@@ -39,13 +39,13 @@
 /* ── 目錄：編行紅色、章行粗黑、條目間細線；頁碼靠右等寬 ── */
 .psg-v3.tpl-psg-ch-swiss .ip-toc { font-family: var(--f-sans); line-height: 1.85; }
 .psg-v3.tpl-psg-ch-swiss .ip-toc-d { visibility: hidden; }
-.psg-v3.tpl-psg-ch-swiss .ip-toc.l1 { margin-block-start: .3em; padding-block-start: .15em !important; border-block-start: .4pt solid #d4d4d8; }
+.psg-v3.tpl-psg-ch-swiss .ip-toc.l1 { margin-block-start: .3em; padding-block-start: .15em !important; background: linear-gradient(#d4d4d8, #d4d4d8) top / 100% .4pt no-repeat; }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 800; }
-.psg-v3.tpl-psg-ch-swiss .ip-toc.is-part { color: var(--rot); border-block-start: 2pt solid var(--ink); margin-block-start: 1em; }
+.psg-v3.tpl-psg-ch-swiss .ip-toc.is-part { color: var(--rot); background: linear-gradient(var(--ink), var(--ink)) top / 100% 2pt no-repeat; padding-block-start: .3em !important; margin-block-start: 1em; }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.l2 { font-size: .9em; color: var(--soft); }
 .psg-v3.tpl-psg-ch-swiss .ip-toc-n { min-inline-size: 4.6em; color: var(--rot); }
 .psg-v3.tpl-psg-ch-swiss .ip-toc.l2 .ip-toc-n { color: var(--soft); }
-.psg-v3.tpl-psg-ch-swiss .ip-toc-p { font-weight: 700; font-variant-numeric: tabular-nums; }
+.psg-v3.tpl-psg-ch-swiss .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
 
 /* ── 正文標題：節題上一條 2pt 黑線，節號紅色 ── */
 .psg-v3.tpl-psg-ch-swiss .ip-h { font-family: var(--f-sans); }
