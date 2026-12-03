@@ -1691,13 +1691,13 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
               <input id="pv-jump" className="num" value={jump} placeholder="頁碼" inputMode="text" autoComplete="off"
                 title="輸入頁面上印的頁碼，如 12 或 iii；#12 表示第 12 張"
                 onChange={(e) => { setJump(e.target.value); setJumpMiss(false); }} />
-              <button type="submit" className="btn btn-quiet btn-sm" aria-label="前往指定頁碼">前往</button>
+              <button type="submit" className="btn btn-outline btn-sm" aria-label="前往指定頁碼">前往</button>
               {jumpMiss && <span className="pv-jump-miss" role="status">沒有這一頁</span>}
             </form>
           )}
           {r && r.pages.length > 1 && <div className="pv-edge-nav" role="group" aria-label="書頁快速定位">
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
           </div>}
           <label className="pv-guides" title="版心（藍）、欄（紫）、書眉與頁碼區（橙）、圖表（綠）、行格；只顯示在預覽，不會輸出">
             <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> 輔助線

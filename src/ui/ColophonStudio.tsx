@@ -11,6 +11,7 @@ import { authorNames, bookOf, uid, volumeName } from '../core/project';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { projectRoute, routeHref, takeAction } from './route';
+import { PanelResizer } from './PanelResizer';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { useEditor } from './store';
@@ -135,32 +136,33 @@ export function ColophonStudio({ project }: { project: Project }) {
   const multi = project.volumes.length > 1;
   const interiorOn = project.interior?.front.colophon ?? true;
   return (
-    <div className="setpage">
+    <div className="workbench info-bench">
       <ProjectHeader project={project} title="出版資訊" />
-      <main className="set-main">
+      <aside className="panel panel-edit" aria-label="版權頁">
+        <PanelResizer />
         <InfoTabs project={project} current="colophon" />
-        <header className="set-head">
-          <h1>版權頁</h1>
+        <div className="panel-scroll">
+          <h1 className="info-panel-title">版權頁</h1>
           <p className="note">
             封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
           </p>
-        </header>
-        <div className="set-grid cp-grid">
-          <div className="set-form cp-form">
+          <div className="cp-form">
             <ColophonFields project={project} volume={volume} />
             <p className="note cp-links">
               書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在封面設計的<a href={routeHref(projectRoute(id, 'cover', 'back'))}>「封底」</a>{multi ? <>與<a href={routeHref(projectRoute(id, 'info', 'set'))}>「全套書號與定價」</a></> : null}、開本與頁數在<a href={routeHref(projectRoute(id, 'info', 'spec'))}>「開本與裝幀」</a>修改。
               內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={routeHref(projectRoute(id, 'layout', 'pages'))}>關閉了版權頁</a></>}。
             </p>
           </div>
-          <aside className="cp-preview" aria-label="版權頁預覽">
+        </div>
+      </aside>
+      <section className="canvas info-canvas" aria-label="版權頁預覽">
+          <div className="cp-preview">
             {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
             <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} draftPreview /></div>
             {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
             <ColophonButtons project={project} volume={volume} />
-          </aside>
-        </div>
-      </main>
+          </div>
+      </section>
       <ColophonPrintRoot project={project} volume={volume} />
     </div>
   );

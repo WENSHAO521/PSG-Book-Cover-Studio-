@@ -29,8 +29,8 @@ test('樣式中心：系列、搜尋、比較與套用母版', async ({ page }) 
   await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(1);
   await expect(dialog.locator('.tpl-grid .psg-art').first()).toBeAttached();
   await dialog.getByRole('button', { name: /^全部/ }).click();
-  await dialog.getByLabel('搜尋模板').fill('Plain');
-  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['Plain']);
+  await dialog.getByLabel('搜尋模板').fill('素簡英文');
+  await expect(dialog.locator('.tpl-grid .gallery-name')).toHaveText(['素簡英文']);
   await dialog.getByLabel('搜尋模板').fill('');
   await dialog.getByLabel('比較古雅', { exact: true }).check();
   await dialog.getByLabel('比較叢書', { exact: true }).check();

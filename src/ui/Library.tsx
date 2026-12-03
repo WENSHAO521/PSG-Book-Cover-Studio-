@@ -240,7 +240,7 @@ export function Library() {
                     <td className="row-tools">
                       <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
+                      <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
                     </td>
                   </tr>
                 ))}
@@ -258,7 +258,7 @@ export function Library() {
                 <div className="library-card-actions">
                   <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
                   <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
+                  <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
                 </div>
               </li>)}
             </ul>}

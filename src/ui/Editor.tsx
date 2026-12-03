@@ -20,6 +20,7 @@ import { ColophonSheet } from './ColophonStudio';
 import { specSheet } from '../core/specsheet';
 import { download } from './download';
 import { PdfFinish } from './PdfFinish';
+import { Fold } from './Fold';
 import { CmykExport } from './CmykExport';
 import { hardcoverOf } from '../core/hardcover';
 import { plateLabel, usedProcesses } from '../template/finishes';
@@ -257,6 +258,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     <dialog ref={ref} className="dialog" aria-labelledby="export-title" onClose={onClose}>
       <form method="dialog" className="dialog-body" onSubmit={(e) => e.preventDefault()}>
         <DialogHeader id="export-title" title="輸出" closeLabel="關閉輸出" onClose={() => ref.current?.close()} />
+        <h3 className="group-title export-step">{mode === 'digital' ? '選版本，列印為 PDF' : '第一步：選版本，列印為 PDF'}</h3>
         <div className="mode-list" role="radiogroup" aria-label="輸出版本">
           {(Object.keys(MODE_LABEL) as OutputMode[]).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} className="mode" onClick={() => setMode(m)}>
@@ -308,12 +310,6 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>
             取消
           </button>
-          <button type="button" className="btn btn-outline" onClick={() => download(`${fullTitle(project.content) || project.name}_印製規格單.txt`, specSheet(project), 'text/plain')}>
-            印製規格單
-          </button>
-          <button type="button" className="btn btn-outline" onClick={() => downloadProject(project)}>
-            下載專案檔
-          </button>
           <button type="button" className="btn btn-primary" disabled={blocked || checking} onClick={print}>
             {checking ? '檢查中' : '列印為 PDF'}
           </button>
@@ -330,8 +326,22 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
             }}
           />
         )}
-        {mode === 'print' && <CmykExport project={project} volumes={targets} part={part} plate={plate} blocked={blocked || checking} />}
-        <ImageExport project={project} volume={volume} />
+        {mode === 'print' && (
+          <Fold id="export.cmyk" title="進階：點陣 CMYK 交印 PDF">
+            <CmykExport project={project} volumes={targets} part={part} plate={plate} blocked={blocked || checking} />
+          </Fold>
+        )}
+        <Fold id="export.more" title="其他檔案：預覽圖片、印製規格單、專案檔">
+          <div className="btn-row">
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => download(`${fullTitle(project.content) || project.name}_印製規格單.txt`, specSheet(project), 'text/plain')}>
+              印製規格單
+            </button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => downloadProject(project)}>
+              下載專案檔
+            </button>
+          </div>
+          <ImageExport project={project} volume={volume} />
+        </Fold>
       </form>
     </dialog>
   );
