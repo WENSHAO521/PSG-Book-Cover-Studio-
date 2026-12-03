@@ -18,6 +18,7 @@ import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, 
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
+import { SAMPLE_CHAPTERS_TC } from '../interior/sampleTc';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
@@ -311,7 +312,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
     const img = sampleChart(SAMPLE_FIGURE, interior.layout.script);
     editInterior('sample', (it) => {
       if (!it.images.some((i) => i.name === SAMPLE_FIGURE)) it.images.push(img);
-      for (const md of SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
+      for (const md of interior.layout.script === 'tc' ? SAMPLE_CHAPTERS_TC : SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
     });
   };
   /** 把章節移到同一冊、同一類（書前、正文、書後各自分組）裡另一章的前面或後面，只記一次修改、只重排一次 */

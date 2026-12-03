@@ -3,7 +3,7 @@ import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } f
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupAgo, backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
-import type { Project } from '../core/types';
+import type { ChineseScript, Project } from '../core/types';
 import { fromSeries } from '../core/series';
 import { DEFAULT_TEMPLATE } from '../template/templates';
 import { coverTemplateDef, coverTemplateLabel } from '../template/coverTemplates';
@@ -293,11 +293,21 @@ export function Library() {
   );
 }
 
-/** 新建書稿：選模板、起點與冊數。 */
+const SCRIPT_KEY = 'psg.newBook.script';
+/** 上一本新書選的用字；沒有紀錄時用簡體（與舊版範例相同）。 */
+function lastScript(): ChineseScript {
+  try { return localStorage.getItem(SCRIPT_KEY) === 'tc' ? 'tc' : 'sc'; } catch { return 'sc'; }
+}
+function rememberScript(script: ChineseScript) {
+  try { localStorage.setItem(SCRIPT_KEY, script); } catch { /* 無痕視窗等不能存時下次用預設 */ }
+}
+
+/** 新建書稿：選模板、起點、用字與冊數。 */
 function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [kind, setKind] = useState<'sample' | 'blank'>('sample');
+  const [script, setScript] = useState<ChineseScript>(lastScript);
   const [volumes, setVolumes] = useState(1);
   const [series, setSeries] = useState<SeriesPreset[]>([]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
@@ -307,12 +317,14 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
     void listSeries().then(setSeries, () => undefined);
   }, []);
   const preset = series.find((x) => x.id === seriesId);
-  const preview = createProject('sample', template);
+  const preview = createProject('sample', template, undefined, script);
   const create = () => {
-    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template);
+    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template, undefined, script);
+    if (!preset) rememberScript(script);
     for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
     if (volumes > 1) {
-      const labels = volumes === 2 ? ['上册', '下册'] : volumes === 3 ? ['上册', '中册', '下册'] : null;
+      const tc = p.style.script === 'tc';
+      const labels = volumes === 2 ? (tc ? ['上冊', '下冊'] : ['上册', '下册']) : volumes === 3 ? (tc ? ['上冊', '中冊', '下冊'] : ['上册', '中册', '下册']) : null;
       p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
     }
     onCreate(p);
@@ -338,6 +350,16 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
             </div>
             {preset && <p className="note">套用書系的模板、配色、開本、出版社與內文版式，上面選的封面模板不會用到。</p>}
           </fieldset>
+          {!preset && (
+            <fieldset className="group">
+              <legend className="group-title">用字</legend>
+              <div className="segmented" role="radiogroup" aria-label="用字">
+                <button type="button" role="radio" aria-checked={script === 'tc'} className="segment" onClick={() => setScript('tc')}>繁體</button>
+                <button type="button" role="radio" aria-checked={script === 'sc'} className="segment" onClick={() => setScript('sc')}>簡體</button>
+              </div>
+              <p className="note">決定{kind === 'sample' ? '範例文字、' : ''}封面與正文的用字和版權頁語言，之後可在出版資訊更改。預設跟上一本新書相同。</p>
+            </fieldset>
+          )}
           <fieldset className="group">
             <legend className="group-title">冊數</legend>
             <div className="stepper">
