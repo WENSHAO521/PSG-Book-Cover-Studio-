@@ -76,9 +76,9 @@ describe('Cover-09 印前檢查與配對', () => {
     expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine', 'finish-orphan']);
     p.style.template = 'classic';
     expect(checkFinishes(p).map((f) => f.id)).toEqual(['finish-spine']);
-    expect(interiorPairings('pcm-b-jingdian').map((x) => x.id)).toEqual(['psg-congshu', 'psg-sujian']);
-    expect(interiorPairings('classic')[0]!.id).toBe('psg-sujian');
-    expect(interiorPairings('pcm-e-sejie').map((x) => x.id)).toEqual(['psg-pangzhu', 'psg-congshu']);
+    expect(interiorPairings('pcm-b-jingdian').map((x) => x.id)).toEqual(['psg-cn-gb', 'psg-us-chicago', 'psg-tw-wenku']);
+    expect(interiorPairings('classic')[0]!.id).toBe('psg-cn-gb');
+    expect(interiorPairings('pcm-e-sejie').map((x) => x.id)).toEqual(['psg-ch-swiss', 'psg-de-bauhaus', 'psg-se-nordic']);
     expect(interiorPairings('pcm-e-qihao').every((x) => x.id.startsWith('psg-'))).toBe(true);
   });
 });

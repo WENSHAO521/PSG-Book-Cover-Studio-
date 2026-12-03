@@ -76,7 +76,6 @@ describe('mixed Chinese and English rendering', () => {
     const l = layoutFor('classic', 'tc');
     expect(fontStack('serif', l)[0]).toBe('QJ Latin Serif');
     expect(fontStack('serif', { ...l, latinFont: 'cjk' })[0]).toBe('Noto Serif TC');
-    expect(fontStack('serif', layoutFor('western'))[0]).toBe('Noto Serif');
   });
 });
 
@@ -94,12 +93,11 @@ describe('parentheses font', () => {
     expect(blockHTML(b, ctx, 3)).toContain('<span class="ip-pa">丙丁</span>）戊');
   });
   it('is configurable per template and saved with the project', () => {
-    expect(layoutFor('psg-sujian').parenFont).toBe('kai');
-    expect(layoutFor('psg-plain').parenFont).toBe('none');
-    const it2 = parseInterior({ layout: { template: 'psg-sujian', parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false } }, 'tc', 1)!;
+    expect(layoutFor('psg-fr-gallimard').parenFont).toBe('kai');
+    const it2 = parseInterior({ layout: { template: 'psg-fr-gallimard', parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false } }, 'tc', 1)!;
     expect(it2.layout).toMatchObject({ parenFont: 'sans', parenScale: 0.9, quotes: 'curly', punct: false, autospace: true, latinFont: 'match' });
     // 舊模板的書稿換成新母版，版式設定改用新母版的預設值
-    expect(parseInterior({ layout: { template: 'guji', parenFont: 'sans', parenScale: 0.8 } }, 'tc', 1)!.layout).toMatchObject({ template: 'psg-guya', punct: true, quotes: 'auto', parenFont: 'kai', parenScale: 1 });
+    expect(parseInterior({ layout: { template: 'guji', parenFont: 'sans', parenScale: 0.8 } }, 'tc', 1)!.layout).toMatchObject({ template: 'psg-jp-bunko', punct: true, quotes: 'auto', parenFont: 'kai', parenScale: 1 });
   });
 });
 

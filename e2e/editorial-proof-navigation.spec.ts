@@ -2,9 +2,9 @@ import {expect,test} from '@playwright/test';
 
 test('full proof inspection keeps real indices and never separates a facing spread',async({page})=>{
   test.setTimeout(150000);
-  await page.goto('/masters/?master=psg-tuban&uniform&audit');
+  await page.goto('/masters/?master=psg-kr-essay&uniform&audit');
   const output=page.locator('#proof-output');
-  await expect(output).toHaveAttribute('data-master','psg-tuban',{timeout:60000});
+  await expect(output).toHaveAttribute('data-master','psg-kr-essay',{timeout:60000});
   const cards=output.locator('.proof-page');
   const before=await cards.evaluateAll(nodes=>nodes.map(el=>({index:el.getAttribute('data-proof-index'),folio:el.getAttribute('data-proof-folio'),kind:el.getAttribute('data-proof-kind'),html:el.querySelector('.ip-page')?.getAttribute('data-index')})));
   expect(before.map(x=>Number(x.index))).toEqual(before.map((_,i)=>i));
@@ -27,8 +27,8 @@ test('full proof inspection keeps real indices and never separates a facing spre
   await expect(output.locator('.ip-fig img:visible').first()).toBeVisible();
   await focus.selectOption('all');
   expect(await output.locator('.proof-page:visible').count()).toBe(before.length);
-  await page.locator('button[data-master="psg-congshu"]').click();
-  await expect(output).toHaveAttribute('data-master','psg-congshu',{timeout:60000});
+  await page.locator('button[data-master="psg-cn-gb"]').click();
+  await expect(output).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
   await focus.selectOption('body');
   await expect(output.locator('.proof-facing-spread:visible .proof-page:visible')).toHaveCount(2);
 });

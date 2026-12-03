@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('international masters paginate a long English quotation without losing source text',async({page})=>{
   test.setTimeout(180000);
-  await page.goto('/masters/?master=psg-plain');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-plain',{timeout:60000});
+  await page.goto('/masters/?master=psg-uk-penguin');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-uk-penguin',{timeout:60000});
   const results=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');

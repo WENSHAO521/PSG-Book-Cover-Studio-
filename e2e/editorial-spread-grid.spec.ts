@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('spread figures retain identical scale and complementary clipping on physical leaves', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-tuban');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-tuban',{timeout:60000});
+  await page.goto('/masters/?master=psg-kr-essay');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-kr-essay',{timeout:60000});
   const rows=await page.evaluate(async ({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter,bookClass,bookVars,bookLang,PX_PER_MM}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -12,7 +12,7 @@ test('spread figures retain identical scale and complementary clipping on physic
     const svg='<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="800"><rect width="1200" height="800" fill="#284a69"/><rect x="1200" width="1200" height="800" fill="#c1ad86"/></svg>';
     const images=[{id:'spread-test',name:'spread.svg',src:'data:image/svg+xml,'+encodeURIComponent(svg),width:2400,height:800}];
     const rows=[];
-    for(const id of ['psg-tuban']){
+    for(const id of ['psg-kr-essay']){
       const layout=layoutFor(id,'tc'),size={width:185,height:260};
       const raw=createChapter('# 跨頁校樣\n\n前文唯一識別。\n\n![跨頁圖說唯一識別](spread.svg){spread=true width=100%}\n\n## 跨頁後小節\n\n後文唯一識別。',0,'body');
       const chapter=prepareChapter(raw,1,layout,images);

@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('facing texts align to physical leaves and remap actual contents and folios', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-congshu');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-congshu',{timeout:60000});
+  await page.goto('/masters/?master=psg-cn-gb');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
   const result=await page.evaluate(async ({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter,bookClass,bookVars,bookLang}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {composeVolume,pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
-    const layout={...layoutFor('psg-congshu','tc'),chapterRecto:false,chapterOpening:'dedicated' as const},size={width:176,height:250};
+    const layout={...layoutFor('psg-cn-gb','tc'),chapterRecto:false,chapterOpening:'dedicated' as const},size={width:176,height:250};
     const md='# 對頁校樣\n\n前文完整性。\n\n::: facing\nOriginal facing text.\n::: translation\n對頁譯文唯一識別。\n:::\n\n## 對頁後小節\n\n後文唯一識別。\n\n::: facing\nSecond original.\n::: translation\n第二組譯文。\n:::';
     const raw=createChapter(md,0,'body'),chapter=prepareChapter(raw,1,layout,[]);
     await loadFonts(layout,chapter.text);

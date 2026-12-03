@@ -54,7 +54,7 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   await expect(output).toHaveClass(/proof-mono/);
   await output.screenshot({path:info.outputPath('editorial-proof-matrix-grayscale.png')});
   await lanes.first().locator('button[data-open-master]').click();
-  await expect(output).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await expect(output).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   await expect(lanes).toHaveCount(1);
   await expect(page.locator('#proof-matrix')).toHaveValue('');
   await expect(page.locator('#uniform')).toBeEnabled();

@@ -86,10 +86,10 @@ describe('vertical layout', () => {
     expect(verticalText('3.14 與 v2')).toBe('3.14 與 v2');
   });
   it('keeps the direction through a file round trip and when an old vertical template is migrated', () => {
-    // 只有古雅（參考板 C）預設直排；排列方向是書稿自己的設定
-    expect(INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'vertical').map((t) => t.id)).toEqual(['psg-guya']);
+    // 只有和式縱書預設直排；排列方向是書稿自己的設定
+    expect(INTERIOR_TEMPLATES.filter((t) => t.defaults.direction === 'vertical').map((t) => t.id)).toEqual(['psg-jp-bunko']);
     const migrated = parseInterior({ layout: { template: 'v-guji', direction: 'vertical', fontSize: 14 } }, 'tc', 1)!;
-    expect(migrated.layout).toMatchObject({ template: 'psg-guya', direction: 'vertical', fontSize: 10.5 });
+    expect(migrated.layout).toMatchObject({ template: 'psg-jp-bunko', direction: 'vertical', fontSize: 10 });
     const it0 = defaultInterior('tc');
     expect(it0.index.sort).toBe('stroke');
     const raw = JSON.parse(JSON.stringify({ ...it0, layout: { ...it0.layout, direction: 'vertical' }, index: { ...it0.index, terms: '孔子', scope: 'volume', columns: 3 } }));

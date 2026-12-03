@@ -8,12 +8,12 @@ test('PSG Editorial Masters 樣張庫', async ({ page }) => {
   await expect(page.locator('button[data-master]')).toHaveCount(6);
   const ids = await page.locator('button[data-master]').evaluateAll(nodes => nodes.map(n => n.getAttribute('data-master')));
   expect(new Set(ids).size).toBe(6);
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-sujian');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-fr-gallimard');
   await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
   await expect(page.locator('#proof-output .psg-art[data-art]')).toHaveCount(0);
   await expect(page.locator('#proof-output .kind-body').first()).toBeVisible();
-  await page.locator('button[data-master="psg-tuban"]').click();
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-tuban', { timeout: 60000 });
-  await expect(page.locator('button[data-master="psg-tuban"]')).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('button[data-master="psg-kr-essay"]').click();
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-kr-essay', { timeout: 60000 });
+  await expect(page.locator('button[data-master="psg-kr-essay"]')).toHaveAttribute('aria-pressed', 'true');
   await expect(page.locator('#proof-output .kind-opening .ip-ctitle')).toContainText('出版設計');
 });

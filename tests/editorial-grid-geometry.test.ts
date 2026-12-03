@@ -14,8 +14,8 @@ function valid(result: GridResult) {
 
 describe('Editorial 2.0 physical grid geometry (not runtime pagination)', () => {
   it('preserves all catalog IDs and declared grid kinds at recommended trim and fixed comparison trim', () => {
-    expect(CATALOG).toHaveLength(6);
-    expect(new Set(CATALOG.map(c => c.id)).size).toBe(6);
+    expect(CATALOG).toHaveLength(10);
+    expect(new Set(CATALOG.map(c => c.id)).size).toBe(10);
     for (const c of CATALOG) {
       const spec = SPECS[c.id]!;
       expect(spec.id).toBe(c.id);

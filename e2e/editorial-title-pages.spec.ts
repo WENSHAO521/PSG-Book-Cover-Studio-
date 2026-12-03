@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('preliminary title leaves preserve recto order and body folios in seven master series',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian&titles');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard&titles');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const rows=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior,parseInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -16,7 +16,7 @@ test('preliminary title leaves preserve recto order and body folios in seven mas
     project.volumes[0]!.label='上冊';
     project.volumes.push(createVolume(project.volumes[0]!.spec,'下冊'));
     const results=[];
-    for(const [id,series] of [['psg-sujian','classic'],['psg-pangzhu','modern'],['psg-sujian','humanities'],['psg-plain','international'],['psg-guya','eastasia'],['psg-congshu','applied'],['psg-tuban','signature']]){
+    for(const [id,series] of [['psg-fr-gallimard','classic'],['psg-ch-swiss','modern'],['psg-fr-gallimard','humanities'],['psg-uk-penguin','international'],['psg-jp-bunko','eastasia'],['psg-cn-gb','applied'],['psg-kr-essay','signature']]){
       const layout=layoutFor(id!,'tc'),size={width:170,height:240};
       const raw=createChapter('# 正文校樣\n\n正文資料。',0,'body');
       const chapter=prepareChapter(raw,1,layout,[]);
@@ -59,8 +59,8 @@ test('preliminary title leaves preserve recto order and body folios in seven mas
 });
 
 test('oversized title metadata is flagged, not silently cropped',async({page})=>{
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -69,7 +69,7 @@ test('oversized title metadata is flagged, not silently cropped',async({page})=>
     const project=createProject('blank');
     project.content.titleLine1='超長書名校樣'.repeat(250);
     project.content.titleLine2='';
-    const layout=layoutFor('psg-sujian','tc');
+    const layout=layoutFor('psg-fr-gallimard','tc');
     await loadFonts(layout,project.content.titleLine1);
     const m=new Measurer(layout,{width:120,height:180});
     try{

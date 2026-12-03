@@ -120,7 +120,7 @@ describe('EPUB 3', () => {
       { ...createChapter('# 編首', 0), role: 'part' },
       createChapter('# 第一章\n\n正文。', 1),
     ];
-    interior.layout = { ...interior.layout, template: 'psg-tuban', direction: 'horizontal', chapterOpening: 'dedicated',
+    interior.layout = { ...interior.layout, template: 'psg-kr-essay', direction: 'horizontal', chapterOpening: 'dedicated',
       art: { mode: 'custom', imageId: 'art', fit: 'cover', opacity: 100, scale: 100, x: 0, y: 0 } };
     const col = project.content.colophon;
     const right = {
@@ -130,9 +130,9 @@ describe('EPUB 3', () => {
     col.rights.supplemental = [right];
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual(['請確認章節或插圖的權利聲明：章首插畫']);
     expect(linkedRightsErrors(col, interior, 'epub', 1)).toEqual([]);
-    interior.layout.template = 'psg-sujian';
+    interior.layout.template = 'psg-fr-gallimard';
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
-    interior.layout.template = 'psg-tuban';
+    interior.layout.template = 'psg-kr-essay';
     right.confirmed = true;
     expect(linkedRightsErrors(col, interior, 'print', 1)).toEqual([]);
   });

@@ -2,8 +2,8 @@ import {expect,test} from '@playwright/test';
 
 test('contents 3: part intros are optional independently and chapter titles are bold across all masters',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async ({engineURL,coreURL,composeURL,projectURL,catalogURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -11,7 +11,7 @@ test('contents 3: part intros are optional independently and chapter titles are 
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
     const {CATALOG}=(await import(catalogURL)) as typeof import('../src/interior/masters/catalog');
     const size={width:170,height:240};
-    const layout={...layoutFor('psg-sujian','tc'),headingNumbers:true};
+    const layout={...layoutFor('psg-fr-gallimard','tc'),headingNumbers:true};
     const raw=[createChapter('# 第三編 文化\n\n## 編首語：導讀\n\n文化研究背景。'),createChapter('# 第七章 文化自信\n\n## 第一節 文化基礎\n\n正文內容。')];
     const chapters=raw.map((c,i)=>prepareChapter(c,i,layout,[]));
     await loadFonts(layout,chapters.map(c=>c.text).join(''));
