@@ -180,7 +180,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.goto(origin + '/#/p/' + id + '/layout/design');
   await expect(page.locator('.ip-preview .kind-colophon .cp')).toHaveCount(1, { timeout: 20_000 });
   expect(await page.locator('.ip-preview .kind-colophon .cp').innerHTML()).toBe(expected);
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
   const interior = await printProof(page, '列印為 PDF', '.kind-colophon .cp', info.outputPath('colophon-interior.pdf'));
   expect(interior.contents).toBe(expected);
   expect(interior.pages).toBeGreaterThan(1);
@@ -210,7 +210,7 @@ test('權利聲明可從版權頁設定連結到章首並隨權利變更重排',
   await page.getByLabel('確認權利紀錄與公開聲明').check();
   await page.goto(url + '/layout/design');
   await expect(credit).toHaveText('Revised chapter credit', { timeout: 20_000 });
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
   const proof = await printProof(page, '列印為 PDF', '.ip-chead', info.outputPath('chapter-rights.pdf'));
   expect(proof.contents).toContain('Revised chapter credit');
   expect(proof.contents).not.toContain('私人合同');

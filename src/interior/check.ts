@@ -187,6 +187,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   if (layout.partArt?.mode === 'custom' && layout.partArt.imageId) used.add(layout.partArt.imageId);
   for (const o of overlays) used.add(o.imageId);
   if (layout.chapterStyle?.imageId) used.add(layout.chapterStyle.imageId);
+  for (const c of allChapters) if (c.opts?.art) used.add(c.opts.art);
   const unused = images.filter((i) => !used.has(i.id));
   if (unused.length) {
     out.push({ id: 'unused', severity: 'warning', title: `${unused.length} 張圖片沒有用到`, detail: `${unused.slice(0, 8).map((i) => i.name).join('、')}${unused.length > 8 ? ' 等' : ''}。不影響輸出，但會讓書稿檔變大；確定不用可在「圖片」刪除。` });

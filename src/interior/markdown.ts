@@ -29,6 +29,8 @@ export interface Run {
   math?: string;
   /** 雙行夾注：注文，t 為空；短注排成一行高的兩行小字，整段不拆行 */
   wari?: string;
+  /** 注音（ruby）：注音文字，t 為被注的字；整組不拆行 */
+  ruby?: string;
 }
 
 export type Align = 'left' | 'center' | 'right' | '';
@@ -212,6 +214,16 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
         continue;
       }
     }
+    // 注音 {漢字|かんじ}：被注的字 1–20 字、注音 1–40 字，都不能含括號與換行
+    if (c === '{' && s[i + 1] !== '{') {
+      const m = /^\{([^{}|\n]{1,20})\|([^{}|\n]{1,40})\}/.exec(rest);
+      if (m && m[1]!.trim() && m[2]!.trim()) {
+        flush();
+        out.push({ t: m[1]!, ...flags, ruby: m[2]!.trim() });
+        i += m[0].length;
+        continue;
+      }
+    }
     if (c === '`') {
       const end = s.indexOf('`', i + 1);
       if (end > i) {
@@ -360,7 +372,7 @@ function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     const last = out[out.length - 1];
-    if (last && r.math === undefined && last.math === undefined && r.wari === undefined && last.wari === undefined && sameFlags(last, r)) last.t += r.t;
+    if (last && r.math === undefined && last.math === undefined && r.wari === undefined && last.wari === undefined && r.ruby === undefined && last.ruby === undefined && sameFlags(last, r)) last.t += r.t;
     else if (r.t || r.fn || r.br || r.ix || r.math !== undefined || r.wari !== undefined) out.push({ ...r });
   }
   return out;

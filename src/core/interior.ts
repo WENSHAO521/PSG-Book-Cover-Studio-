@@ -256,6 +256,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.partFolio === 'boolean') out.partFolio = l.partFolio;
   if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
+  if (l.hyphenate === false) out.hyphenate = false;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
@@ -534,6 +535,7 @@ function chapterOpts(raw: unknown): { opts?: ChapterOptions } {
     ...(o.columns === 1 || o.columns === 2 ? { columns: o.columns } : {}),
     ...(o.noHead === true ? { noHead: true } : {}),
     ...(typeof o.recto === 'boolean' ? { recto: o.recto } : {}),
+    ...(typeof o.art === 'string' && o.art ? { art: o.art } : {}),
   };
   return Object.keys(opts).length ? { opts } : {};
 }

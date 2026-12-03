@@ -496,6 +496,9 @@
 /* 雙行夾注：注文縮成半字大小，分兩行排在正文一個字高裡；直排時兩行由右而左 */
 .ip-wari { display: inline-block; font-size: 0.5em; line-height: 1.05; vertical-align: 0.05em; text-indent: 0; margin: 0 0.15em; white-space: nowrap; text-align: justify; text-align-last: justify; }
 .ip-wari-r { display: block; }
+/* 注音：浮在被注字上方（直排在右側），不撐高行距 */
+.ip-ruby { position: relative; display: inline; }
+.ip-rt { position: absolute; inset-block-start: -1.1em; inset-inline: -4em; font-size: 0.5em; line-height: 1; text-align: center; text-indent: 0; white-space: nowrap; letter-spacing: 0; font-weight: normal; font-style: normal; pointer-events: none; }
 .ip-wari.is-long { display: inline; font-size: 0.72em; line-height: inherit; vertical-align: baseline; white-space: normal; margin: 0 0.1em; }
 .ip-book.is-vertical .ip-wari { vertical-align: middle; margin: 0; margin-block: 0.15em; }
 .ip-book.is-vertical .ip-wari.is-long { margin: 0; }
@@ -895,3 +898,13 @@
 .ip-csdeco .cs-band { position: absolute; top: 0; bottom: 0; background: var(--cs-color); overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
 .ip-csdeco .cs-band > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ip-csdeco .cs-band-no { position: relative; margin-top: calc(var(--ph) * 0.3); font-family: var(--f-head); font-size: 26pt; font-weight: 700; line-height: 1; color: #fff; }
+
+/* 英文斷字：長英文詞標了 lang="en"（render.ts hyphenSpans），兩端對齊時可加連字號斷開 */
+.ip-book .ip-en { -webkit-hyphens: auto; hyphens: auto; }
+.ip-book.no-hyphen .ip-en { -webkit-hyphens: manual; hyphens: manual; }
+
+/* 校樣標記（只在校樣輸出時加）：頁頂外側一行小字，加上淡淡的斜向「校樣」 */
+.ip-proofmark { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.ip-proofmark span { position: absolute; top: 3mm; right: 4mm; font: 7pt/1 var(--ip-sans, sans-serif); color: #c8102e; letter-spacing: 0.05em; }
+.ip-proofmark b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 64pt/1 var(--ip-sans, sans-serif); color: rgb(200 16 46 / 0.07); }
+.ip-page.is-verso .ip-proofmark span { right: auto; left: 4mm; }

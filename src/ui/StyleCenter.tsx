@@ -1,5 +1,4 @@
-import { DialogHeader } from './DialogHeader';
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { layoutFor } from '../core/interior';
 import type { InteriorLayout } from '../core/types';
@@ -7,10 +6,8 @@ import { bookClass, bookLang, bookVars, PX_PER_MM, usesMasterOpening } from '../
 import { openingDecoHTML } from '../interior/masters';
 import { PALETTE_GROUPS, PALETTES, paletteOf, resolvedPalette } from '../interior/palettes';
 import { SPECS } from '../interior/masters';
-import { COLOR_LABEL, filterTemplates, TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, templateInfo, type ColorMode, type TemplateFilter, type TemplateInfo } from '../interior/registry';
+import { COLOR_LABEL, TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, templateInfo, type TemplateInfo } from '../interior/registry';
 import { interiorTemplate } from '../interior/templates';
-import { Icon } from './fields';
-import { COMMON_TEMPLATES, useTemplatePrefs } from './templatePrefs';
 
 /** 模板縮圖的示意內頁：章首加幾段正文，縮小後看得出版心、欄數與字面灰度（不是一片空白）。 */
 const MINI_HTML = (script: 'sc' | 'tc', deco = '') => {
@@ -70,20 +67,6 @@ export function TemplateCard({ id, script, size, current, onPick, maxH = 180 }: 
 
 const catName = (t: TemplateInfo) => TEMPLATE_CATEGORIES.find((c) => c.id === t.category)!.name;
 
-function FavButton({ id, name }: { id: string; name: string }) {
-  const on = useTemplatePrefs((s) => s.favorites.includes(id));
-  const toggle = useTemplatePrefs((s) => s.toggleFavorite);
-  return (
-    <button type="button" className={`icon-btn tpl-fav${on ? ' is-on' : ''}`} aria-pressed={on} aria-label={on ? `取消收藏${name}` : `收藏${name}`} title={on ? '取消收藏' : '收藏'} onClick={() => toggle(id)}>
-      <Icon name="star" />
-    </button>
-  );
-}
-
-/**
- * 正文版式的樣式中心：側欄只放目前模板、最近使用（或常用）與收藏；
- * 全部 10 款正文模板（十國版式）在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
- */
 export type ColorChoice = { palette?: string; accentColor?: string; accentColor2?: string };
 
 /** 配色：每款模板保留版式，只換主色、淺色底與色塊；可選預設色、漸變，或自訂顏色。 */
@@ -129,194 +112,46 @@ function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onColors: (c
   );
 }
 
-export function TemplatePicker({ layout, size, onPick, onReset, onColors, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; differs: boolean }) {
-  const [browsing, setBrowsing] = useState(false);
-  const { favorites, recent, used } = useTemplatePrefs();
+/**
+ * 正文版式模板：上方是目前模板與配色，下方依系列直接列出全部 10 款（十國版式），按一下就換。
+ */
+export function TemplatePicker({ layout, size, onPick, onReset, onColors, onTrim, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; onTrim?: (width: number, height: number) => void; differs: boolean }) {
   const cur = templateInfo(interiorTemplate(layout.template));
-  const pick = (id: string) => {
-    used(id);
-    onPick(id);
-  };
-  const recentIds = recent.filter((id) => id !== cur.id && TEMPLATE_REGISTRY.some((t) => t.id === id)).slice(0, 6);
-  const quick = recentIds.length ? recentIds : COMMON_TEMPLATES.filter((id) => id !== cur.id).slice(0, 6);
-  const favIds = favorites.filter((id) => TEMPLATE_REGISTRY.some((t) => t.id === id));
+  const trim = cur.trims[0];
+  const trimDiffers = !!trim && (trim[0] !== size.width || trim[1] !== size.height);
   return (
     <>
       <div className="tpl-current">
-        <TemplateCard id={cur.id} script={layout.script} size={size} current onPick={() => setBrowsing(true)} maxH={150} />
+        <TemplateCard id={cur.id} script={layout.script} size={size} current onPick={() => undefined} maxH={150} />
         <div className="tpl-current-info">
-          <p className="tpl-current-name">
-            <span>{cur.name}</span>
-            <FavButton id={cur.id} name={cur.name} />
-          </p>
+          <p className="tpl-current-name"><span>{cur.name}</span></p>
           <p className="muted tpl-meta">{String(cur.no).padStart(2, '0')}・{cur.sub}・{catName(cur)}・{cur.columns === 2 ? '雙欄' : '單欄'}・{COLOR_LABEL[cur.color]}{layout.direction === 'vertical' ? '・直排' : ''}</p>
           <p className="note">{cur.note}</p>
+          {trim && (
+            <p className="note tpl-trim">
+              原設計開本 <span className="num">{trim[0]} × {trim[1]} mm</span>{trimDiffers ? <>，這本書是 <span className="num">{size.width} × {size.height} mm</span>。</> : '，和這本書相同。'}
+              {trimDiffers && onTrim && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onTrim(trim[0], trim[1])}>改用原設計開本</button>}
+            </p>
+          )}
           {onColors && <PaletteRow layout={layout} onColors={onColors} />}
-          <div className="tpl-current-actions">
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => setBrowsing(true)}>瀏覽全部 {TEMPLATE_REGISTRY.length} 款母版</button>
-            {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={onReset}>恢復模板預設值</button>}
-          </div>
+          {differs && (
+            <div className="tpl-current-actions">
+              <button type="button" className="btn btn-quiet btn-sm" onClick={onReset}>恢復模板預設值</button>
+            </div>
+          )}
         </div>
       </div>
-      <QuickRow label={recentIds.length ? '最近使用' : '常用'} ids={quick} layout={layout} size={size} onPick={pick} />
-      {favIds.length > 0 && <QuickRow label="收藏" ids={favIds.filter((id) => id !== cur.id)} layout={layout} size={size} onPick={pick} />}
-      <p className="note">換模板會把下方設定換成該模板的預設值（配色保留），可以復原。</p>
-      {browsing && <TemplateBrowser layout={layout} size={size} onPick={(id) => { pick(id); setBrowsing(false); }} onClose={() => setBrowsing(false)} />}
-    </>
-  );
-}
-
-function QuickRow({ label, ids, layout, size, onPick }: { label: string; ids: string[]; layout: InteriorLayout; size: Size; onPick: (id: string) => void }) {
-  if (!ids.length) return null;
-  return (
-    <div className="ip-gallery-group">
-      <p className="ip-gallery-label">{label}</p>
-      <div className="gallery ip-gallery" role="radiogroup" aria-label={`${label}的版式模板`}>
-        {ids.map((id) => (
-          <TemplateCard key={id} id={id} script={layout.script} size={size} current={id === layout.template} onPick={() => onPick(id)} maxH={120} />
-        ))}
-      </div>
-    </div>
-  );
-}
-
-type Cat = NonNullable<TemplateFilter['category']>;
-const COMPARE_MAX = 3;
-
-const NUMBERING: Record<string, string> = { cn: '第一章', arabic: '第 1 章', en: 'Chapter 1', none: '不編號' };
-const RUNNING: Record<string, string> = { both: '左書名右章名', chapter: '都用章名', none: '無' };
-const FOLIO: Record<string, string> = { 'bottom-outer': '下方外側', 'bottom-center': '下方置中', 'top-outer': '上方外側' };
-const FONT: Record<string, string> = { serif: '宋體', sans: '黑體', kai: '楷體' };
-
-const COMPARE_ROWS: [string, (t: TemplateInfo) => string][] = [
-  ['分類', catName],
-  ['適用', (t) => t.kinds.join('、')],
-  ['系列與編號', (t) => `${catName(t)}・${String(t.no).padStart(2, '0')} ${t.sub}`],
-  ['欄數', (t) => (t.columns === 2 ? '雙欄' : '單欄')],
-  ['章首插畫', (t) => (t.art ? `${t.art}（可替換、可關閉）` : '排印構圖，無插畫')],
-  ['正文／標題字體', (t) => `${FONT[t.defaults.bodyFont]}／${FONT[t.defaults.headFont]}`],
-  ['字號與行距', (t) => `${t.defaults.fontSize} pt・${t.defaults.leading} 倍`],
-  ['天頭／地腳／訂口／切口', (t) => `${t.defaults.marginTop}／${t.defaults.marginBottom}／${t.defaults.marginInner}／${t.defaults.marginOuter} mm`],
-  ['章號', (t) => NUMBERING[t.defaults.chapterNumbering] ?? ''],
-  ['小標編號', (t) => (t.defaults.headingNumbers ? '自動編號' : '不編號')],
-  ['書眉', (t) => RUNNING[t.defaults.runningHead] ?? ''],
-  ['頁碼', (t) => FOLIO[t.defaults.folio] ?? ''],
-  ['色彩', (t) => COLOR_LABEL[t.color]],
-  ['建議開本', (t) => t.trims.map(([w, h]) => `${w}×${h}`).join('、') + ' mm'],
-];
-
-export function TemplateBrowser({ layout, size, onPick, onClose }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onClose: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
-  }, []);
-  const { favorites, recent } = useTemplatePrefs();
-  const [q, setQ] = useState('');
-  const [category, setCategory] = useState<Cat>('all');
-  const [columns, setColumns] = useState<'' | '1' | '2'>('');
-  const [color, setColor] = useState<'' | ColorMode>('');
-  const [compare, setCompare] = useState<string[]>([]);
-  const [large, setLarge] = useState(false);
-  const list = useMemo(
-    () => filterTemplates(TEMPLATE_REGISTRY, { q, category, columns: columns ? (Number(columns) as 1 | 2) : undefined, color: color || undefined }, favorites, recent),
-    [q, category, columns, color, favorites, recent],
-  );
-  const count = (c: Cat) => filterTemplates(TEMPLATE_REGISTRY, { category: c }, favorites, recent).length;
-  const cats: [Cat, string][] = [['all', '全部'], ['favorites', '收藏'], ['recent', '最近使用'], ...TEMPLATE_CATEGORIES.map((c) => [c.id, c.name] as [Cat, string])];
-  const toggleCompare = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= COMPARE_MAX ? c : [...c, id]));
-  const compared = compare.map((id) => TEMPLATE_REGISTRY.find((t) => t.id === id)!).filter(Boolean);
-  const reset = () => { setQ(''); setCategory('all'); setColumns(''); setColor(''); };
-  return (
-    <dialog ref={ref} className="dialog dialog-wide tpl-browser" aria-labelledby="tpl-browser-title" onClose={onClose}>
-      <div className="dialog-body">
-        <DialogHeader id="tpl-browser-title" title="PSG 編輯母版" closeLabel="關閉" onClose={() => ref.current?.close()} />
-        <div className="tpl-filters">
-          <input className="input" type="search" placeholder="搜尋名稱、適用類型，例如：法律、敦煌、雙欄、Collegiate" aria-label="搜尋模板" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="tpl-filter">欄數
-            <select className="input" value={columns} onChange={(e) => setColumns(e.target.value as typeof columns)}>
-              <option value="">全部</option><option value="1">單欄</option><option value="2">雙欄</option>
-            </select>
-          </label>
-          <label className="tpl-filter">色彩
-            <select className="input" value={color} onChange={(e) => setColor(e.target.value as typeof color)}>
-              <option value="">全部</option>
-              {(Object.keys(COLOR_LABEL) as ColorMode[]).map((c) => <option key={c} value={c}>{COLOR_LABEL[c]}</option>)}
-            </select>
-          </label>
-        </div>
-        <div className="tpl-cats chip-row" role="group" aria-label="模板分類">
-          {cats.map(([id, name]) => (
-            <button key={id} type="button" aria-pressed={category === id} className="chip" onClick={() => setCategory(id)}>
-              {name}<span className="num muted"> {count(id)}</span>
-            </button>
-          ))}
-        </div>
-        <div className="tpl-results-bar">
-          <p className="muted tpl-count" aria-live="polite">{list.length} 款{compare.length > 0 ? `・已選 ${compare.length} 款比較（最多 ${COMPARE_MAX} 款）` : '・勾選「比較」可並排看兩三款的規格'}</p>
-          <div className="tpl-view-switch" role="group" aria-label="母版預覽尺寸">
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={!large} onClick={() => setLarge(false)}>標準</button>
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={large} onClick={() => setLarge(true)}>大圖</button>
-          </div>
-          {compare.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCompare([])}>清除比較</button>}
-        </div>
-        {list.length === 0 ? (
-          <div className="tpl-empty">
-            <p>沒有符合條件的模板。</p>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={reset}>清除篩選</button>
-          </div>
-        ) : (
-          <div className={`tpl-grid${large ? ' is-large' : ''}`} role="radiogroup" aria-label="版式模板">
-            {list.map((t) => (
-              <div key={t.id} className="tpl-cell">
-                <TemplateCard id={t.id} script={layout.script} size={size} current={t.id === layout.template} onPick={() => onPick(t.id)} maxH={large ? 260 : 170} />
-                <p className="tpl-cell-meta muted">{String(t.no).padStart(2, '0')}・{t.sub}・{catName(t)}</p>
-                <div className="tpl-cell-actions">
-                  <FavButton id={t.id} name={t.name} />
-                  <label className="tpl-compare">
-                    <input type="checkbox" aria-label={`比較${t.name}`} checked={compare.includes(t.id)} disabled={!compare.includes(t.id) && compare.length >= COMPARE_MAX} onChange={() => toggleCompare(t.id)} />
-                    比較
-                  </label>
-                </div>
-              </div>
+      {TEMPLATE_CATEGORIES.map((c) => (
+        <div key={c.id} className="ip-gallery-group">
+          <p className="ip-gallery-label">{c.name}</p>
+          <div className="gallery ip-gallery" role="radiogroup" aria-label={`${c.name}的版式模板`}>
+            {TEMPLATE_REGISTRY.filter((t) => t.category === c.id).map((t) => (
+              <TemplateCard key={t.id} id={t.id} script={layout.script} size={size} current={t.id === layout.template} onPick={() => onPick(t.id)} maxH={120} />
             ))}
           </div>
-        )}
-        {compared.length >= 2 && (
-          <section className="tpl-compare-view" aria-labelledby="tpl-compare-title">
-            <h3 id="tpl-compare-title">並排比較</h3>
-            <div className="table-scroll">
-              <table className="tpl-compare-table">
-                <thead>
-                  <tr>
-                    <th scope="col"><span className="visually-hidden">項目</span></th>
-                    {compared.map((t) => (
-                      <th key={t.id} scope="col">
-                        <TemplateThumb id={t.id} script={layout.script} size={size} maxH={200} />
-                        <span className="tpl-compare-name">{t.name}</span>
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {COMPARE_ROWS.map(([k, f]) => (
-                    <tr key={k}>
-                      <th scope="row">{k}</th>
-                      {compared.map((t) => <td key={t.id}>{f(t)}</td>)}
-                    </tr>
-                  ))}
-                  <tr>
-                    <th scope="row"><span className="visually-hidden">套用</span></th>
-                    {compared.map((t) => (
-                      <td key={t.id}><button type="button" className="btn btn-outline btn-sm" onClick={() => onPick(t.id)}>套用{t.name}</button></td>
-                    ))}
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-      </div>
-    </dialog>
+        </div>
+      ))}
+      <p className="note">換模板會把下方設定換成該模板的預設值（配色保留），可以復原。</p>
+    </>
   );
 }

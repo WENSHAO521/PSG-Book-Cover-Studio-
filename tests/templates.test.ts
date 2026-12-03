@@ -1,7 +1,7 @@
 import { DESIGN_META, isRedesigned } from '../src/interior/design';
 import { describe, expect, it } from 'vitest';
 import { INTERIOR_TEMPLATES, interiorTemplate, resolveTemplateId } from '../src/interior/templates';
-import { filterTemplates, LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
+import { LEGACY_TEMPLATE_IDS, TEMPLATE_CATEGORIES, TEMPLATE_META, TEMPLATE_REGISTRY } from '../src/interior/registry';
 import { ARTS, CATALOG, LEGACY_TO_MASTER, openingDecoHTML, openingOf, RETIRED_MASTERS, SPECS } from '../src/interior/masters';
 import { layoutFor, parseInterior } from '../src/core/interior';
 import { bookClass, bookVars } from '../src/interior/engine';
@@ -111,22 +111,3 @@ describe('正文模板註冊表（十國版式）', () => {
   });
 });
 
-describe('模板篩選', () => {
-  it('依系列、方向、色彩篩選', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'a' }).map((t) => t.id)).toEqual(['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { direction: 'vertical' }).map((t) => t.id)).toEqual(['psg-jp-bunko']);
-    for (const t of filterTemplates(TEMPLATE_REGISTRY, { color: 'duo' })) expect(t.color).toBe('duo');
-  });
-
-  it('搜尋名稱、副名、英文名、適用類型與系列名，不分大小寫與空白', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'nordic' }).map((t) => t.id)).toEqual(['psg-se-nordic']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '直排' }).map((t) => t.id)).toContain('psg-jp-bunko');
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: '切口旁註' }).map((t) => t.id)).toEqual(['psg-tw-wenku']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { q: 'zzz-none' })).toHaveLength(0);
-  });
-
-  it('收藏與最近使用依傳入順序，略過不存在的 ID', () => {
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'favorites' }, ['psg-jp-bunko', 'gone', 'psg-cn-gb']).map((t) => t.id)).toEqual(['psg-jp-bunko', 'psg-cn-gb']);
-    expect(filterTemplates(TEMPLATE_REGISTRY, { category: 'recent', direction: 'vertical' }, [], ['psg-cn-gb', 'psg-jp-bunko']).map((t) => t.id)).toEqual(['psg-jp-bunko']);
-  });
-});

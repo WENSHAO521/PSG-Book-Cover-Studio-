@@ -337,7 +337,7 @@ export function fixRuns(runs: Run[], opt: PunctOptions, paraStart = true): { run
   const locked: boolean[] = [];
   const owner: number[] = [];
   runs.forEach((r, k) => {
-    if (r.fn || r.ix || r.math !== undefined || r.wari !== undefined) {
+    if (r.fn || r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined) {
       chars.push('￼');
       locked.push(true);
       owner.push(k);
@@ -382,11 +382,11 @@ export function fixRuns(runs: Run[], opt: PunctOptions, paraStart = true): { run
   for (let i = 0; i < chars.length; i++) {
     const k = owner[i]!;
     const r = runs[k]!;
-    if (!(r.fn || r.ix || r.br || r.math !== undefined || r.wari !== undefined)) texts[k] = texts[k]! + out[i]!;
+    if (!(r.fn || r.ix || r.br || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined)) texts[k] = texts[k]! + out[i]!;
   }
   const next: Run[] = [];
   runs.forEach((r, k) => {
-    if (r.fn || r.ix || r.br || r.math !== undefined || r.wari !== undefined) next.push(r);
+    if (r.fn || r.ix || r.br || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined) next.push(r);
     else if (texts[k]) next.push({ ...r, t: texts[k]! });
   });
   return { runs: next, fixes };

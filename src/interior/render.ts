@@ -80,7 +80,20 @@ export function wariHTML(text: string, vertical: boolean): string {
   return `<span class="ip-wari">${row(chars.slice(0, half))}${row(chars.slice(half))}</span>`;
 }
 
-const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined;
+/**
+ * 注音：注音文字以絕對定位放在被注字上方（直排在右側），不撐高行距，基線格不跑位。
+ * 注音用空白分成與被注字同樣多段時逐字對齊（單字注音），否則整組置中（詞注音）。
+ */
+export function rubyHTML(base: string, ruby: string, vertical: boolean): string {
+  const txt = (t: string) => (vertical ? verticalText(t) : esc(t));
+  const chars = [...base];
+  const parts = ruby.split(/\s+/);
+  const one = (b: string, rt: string) => `<span class="ip-ruby"><span class="ip-rb">${txt(b)}</span><span class="ip-rt" aria-hidden="true">${esc(rt)}</span></span>`;
+  if (chars.length > 1 && parts.length === chars.length) return chars.map((c, i) => one(c, parts[i]!)).join('');
+  return one(base, parts.join(' '));
+}
+
+const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined;
 const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
 export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
 
@@ -91,7 +104,7 @@ export function unitChars(runs: Run[]): string[] {
     if (r.fn) out.push('\uFFFC');
     else if (r.br) out.push('\n');
     else if (r.ix) out.push('\u200B');
-    else if (r.math !== undefined || r.wari !== undefined) out.push('x');
+    else if (r.math !== undefined || r.wari !== undefined || r.ruby !== undefined) out.push('x');
     else out.push(...r.t);
   }
   return out;
@@ -144,6 +157,8 @@ export const textHTML = (t: string, vertical = false) => (vertical ? verticalTex
 export interface Deco {
   paren: boolean;
   space: boolean;
+  /** 中文書裡的英文片語標上 lang="en"，行尾長詞可斷字（英文書本來就是 en，不必再標） */
+  hyphen?: boolean;
 }
 
 let native: boolean | undefined;
@@ -272,6 +287,35 @@ export function markUrls(t: string): string {
   });
 }
 
+/**
+ * 英文斷字：含七個字母以上長詞的英文片語包上 lang="en"，CSS 開 hyphens:auto，兩端對齊時行尾長詞可加連字號斷開，
+ * 不會把整行字距撐開（中文書的 lang 是 zh，瀏覽器只對標了英文的詞斷字）。只動 HTML 文字，不碰標籤。
+ */
+export function hyphenSpans(h: string): string {
+  if (!/[A-Za-z]{7}/.test(h)) return h;
+  // 網址（URL_OPEN…URL_CLOSE）照字斷行，不另外斷字
+  if (h.includes(URL_OPEN)) return h.split(/(\uE0B0[^\uE0B1]*\uE0B1)/).map((x, i) => (i % 2 ? x : hyphenSpans(x))).join('');
+  // 整個英文片語（連同中間的空白與標點）包成一段，只要裡面有七個字母以上的詞
+  return h.replace(/(^|>)([^<]+)/g, (_, gt: string, text: string) => gt + text.replace(/(?<![A-Za-z0-9&#])[A-Za-z][A-Za-z'’-]*(?:[ ,.;:]+[A-Za-z][A-Za-z'’-]*)*[.,;:]?(?![A-Za-z0-9;])/g, (w) => (/[A-Za-z]{7}/.test(w) ? `<span class="ip-en" lang="en">${w}</span>` : w)));
+}
+
+/** 頁碼交叉引用 [@名稱:頁] 的暫用字元：私用區開頭、結尾，中間是登記號（私用區數字，不受標點整理與中英間距影響）。 */
+export const PAGE_REF_OPEN = '\uE0B4';
+export const PAGE_REF_CLOSE = '\uE0B5';
+const PAGE_REF_IDS: string[] = [];
+export const pageRefCode = (id: string) => {
+  let n = PAGE_REF_IDS.indexOf(id);
+  if (n < 0) n = PAGE_REF_IDS.push(id) - 1;
+  return PAGE_REF_OPEN + [...String(n)].map((d) => String.fromCharCode(0xe0c0 + Number(d))).join('') + PAGE_REF_CLOSE;
+};
+/** 排版時把暫用字元換成固定寬度的頁碼佔位（三位數寬），分頁後再填入實際頁碼。 */
+export function pageRefHTML(h: string): string {
+  if (!h.includes(PAGE_REF_OPEN)) return h;
+  return h.replace(/\uE0B4([\uE0C0-\uE0C9]+)\uE0B5/g, (_, code: string) => {
+    const id = PAGE_REF_IDS[Number([...code].map((c) => c.charCodeAt(0) - 0xe0c0).join(''))] ?? '';
+    return `<span class="ip-pref" data-ref="${esc(id)}">000</span>`;
+  });
+}
 const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<span class="ip-url">').replaceAll(URL_CLOSE, '</span>') : h);
 
 export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
@@ -292,8 +336,14 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
         st.prev = 'x';
         return wariHTML(r.wari, vertical);
       }
+      if (r.ruby !== undefined) {
+        st.prev = [...r.t].pop() ?? st.prev;
+        return rubyHTML(r.t, r.ruby, vertical);
+      }
       const t = markUrls(r.t);
       let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
+      if (!r.code && !vertical && deco?.hyphen) h = hyphenSpans(h);
+      if (!r.code) h = pageRefHTML(h);
       st.prev = [...r.t].pop() ?? st.prev;
       if (r.code) h = `<code>${h}</code>`;
       if (r.sup) h = `<sup>${h}</sup>`;
@@ -446,7 +496,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
       const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
-      return `<h${b.level + 1} class="ip-h ip-h${b.level}">${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}"${b.id ? ` id="${esc(b.id)}"` : ''}>${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
       const cls = ['ip-p'];

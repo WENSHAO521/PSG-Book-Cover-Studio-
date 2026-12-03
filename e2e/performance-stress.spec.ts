@@ -29,12 +29,12 @@ async function fixture(page: Page, leaves: number, volumes: number) {
   }, { leaves, volumes, projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', storageURL: '/src/core/storage.ts' });
 }
 async function ready(page: Page) {
-  await expect(page.getByRole('button', { name: '輸出 PDF', exact: true })).toBeEnabled({ timeout: 180_000 });
+  await expect(page.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 180_000 });
 }
 async function proof(page: Page, expected: number, last: string) {
   await page.evaluate(() => { window.print = () => { document.body.dataset.stressPrint = 'ready'; }; });
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '輸出內文 PDF' });
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '輸出正文' });
   await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-stress-print', 'ready', { timeout: 60_000 });
   const root = page.locator('#print-root');

@@ -3,8 +3,8 @@ import { flushContinuousInputs } from './continuousInputs';
 
 export type SectionId = 'cover' | 'spine' | 'back' | 'flaps' | 'volumes' | 'spec' | 'style' | 'colophon' | 'book';
 
-export type InteriorTab = 'text' | 'images' | 'design' | 'pages' | 'refs' | 'index' | 'check';
-export const INTERIOR_TABS: InteriorTab[] = ['text', 'images', 'design', 'pages', 'refs', 'index', 'check'];
+export type InteriorTab = 'text' | 'images' | 'design' | 'chapters' | 'pages' | 'refs' | 'index' | 'check';
+export const INTERIOR_TABS: InteriorTab[] = ['text', 'images', 'design', 'chapters', 'pages', 'refs', 'index', 'check'];
 
 /** 封面設計的分頁；分冊、開本、書目與版權頁在出版資訊。 */
 export const COVER_SECTIONS: SectionId[] = ['cover', 'spine', 'back', 'flaps', 'style'];
@@ -21,7 +21,7 @@ export const WORKSPACE_PANELS: Record<Workspace, readonly string[]> = {
   info: ['book', 'volumes', 'spec', 'colophon', 'set'] satisfies InfoPanel[],
   manuscript: ['text', 'images'] satisfies InteriorTab[],
   cover: COVER_SECTIONS,
-  layout: ['design', 'pages', 'refs', 'index'] satisfies InteriorTab[],
+  layout: ['design', 'chapters', 'pages', 'refs', 'index'] satisfies InteriorTab[],
   check: ['overview', 'interior', 'cover'] satisfies CheckPanel[],
   deliver: ['all'],
 };

@@ -1379,3 +1379,4 @@ select.input { appearance: auto; }
 .bp-leaf.is-void { background: transparent; }
 .bp-nav { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .bp-scrub { flex: 1; min-width: 8rem; }
+.pv-empty-hint { position: sticky; top: var(--space-sm); z-index: 2; margin: var(--space-sm) auto; max-width: 560px; }

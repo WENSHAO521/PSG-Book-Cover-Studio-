@@ -303,6 +303,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
   const [kind, setKind] = useState<'sample' | 'blank'>('sample');
   const [script, setScript] = useState<ChineseScript>(lastScript);
   const [volumes, setVolumes] = useState(1);
+  const [withText, setWithText] = useState(true);
   const [series, setSeries] = useState<SeriesPreset[]>([]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
   useEffect(() => {
@@ -321,7 +322,8 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
       const labels = volumes === 2 ? (tc ? ['上冊', '下冊'] : ['上册', '下册']) : volumes === 3 ? (tc ? ['上冊', '中冊', '下冊'] : ['上册', '中册', '下册']) : null;
       p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
     }
-    onCreate(p);
+    if (!preset && kind === 'sample' && withText) void import('./sampleInterior').then(({ withSampleInterior }) => onCreate(withSampleInterior(p)));
+    else onCreate(p);
   };
   return (
     <dialog ref={ref} className="dialog dialog-wide" aria-labelledby="new-title" onClose={onClose}>
@@ -342,6 +344,12 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
                 <button key={x.id} type="button" role="radio" aria-checked={seriesId === x.id} className="segment" onClick={() => setSeriesId(x.id)}>書系：{x.name}</button>
               ))}
             </div>
+            {!preset && kind === 'sample' && (
+              <label className="toggle">
+                <input type="checkbox" checked={withText} onChange={(e) => setWithText(e.target.checked)} />
+                同時放入範例正文（前言、兩章與參考文獻，含圖表與注釋）
+              </label>
+            )}
             {preset && <p className="note">套用書系的模板、配色、開本、出版社與內文版式，上面選的封面模板不會用到。</p>}
           </fieldset>
           {!preset && (
