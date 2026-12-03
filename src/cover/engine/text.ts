@@ -14,7 +14,7 @@ export function firstSentence(s: string): string {
  * - 主書名分第一行、連接字、第二行三段，另合成完整書名供自動縮字；
  * - titleEn 用書稿的拼音／外文行；
  * - 固定小標（內容提要、作者簡介、出版機構、著作簡介、研究價值、讀者對象）用書稿的 headings，跟著書稿繁簡；
- * - 書稿沒有叢書名欄位，series 為空字串；沒有資料的欄位為空，母版據此隱藏，不填示例文字；
+ * - 叢書名取書稿 seriesName（沒填為空字串，B 系列色塊只留色）；沒有資料的欄位為空，母版據此隱藏，不填示例文字；
  * - 引言框沒有專屬欄位時，取內容提要第一句。
  */
 export function coverTextFromBook(book: Book): CoverText {
@@ -49,7 +49,8 @@ export function coverTextFromBook(book: Book): CoverText {
     titleEn: c.pinyin.trim(),
     authors,
     role: c.authorRole.trim(),
-    series: '',
+    series: (c.seriesName ?? '').trim(),
+    seriesNo: (c.seriesNo ?? '').trim(),
     publisher: c.publisherZh.trim(),
     publisherEn: c.publisherEn.trim(),
     abstract: nonEmpty(c.abstract),

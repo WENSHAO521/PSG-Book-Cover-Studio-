@@ -17,8 +17,9 @@ export interface CoverText {
   authors: string[];
   /** 署名方式（著、編著、主編…） */
   role: string;
-  /** 書稿目前沒有叢書名欄位，正式封面一律為空字串 */
+  /** 叢書名（出版資訊・書目；沒填為空字串）與本冊編號 */
   series: string;
+  seriesNo: string;
   publisher: string;
   publisherEn: string;
   abstract: string[];

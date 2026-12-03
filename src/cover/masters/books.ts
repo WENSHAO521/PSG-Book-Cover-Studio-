@@ -21,6 +21,8 @@ export interface OwnBook {
   shelf: string;
   price: string;
   spine?: string;
+  /** 叢書名與本冊編號（B 系列色塊等處會印出） */
+  series?: [string, string];
 }
 
 export const OWN_BOOKS: Record<string, OwnBook> = {
@@ -61,6 +63,7 @@ export const OWN_BOOKS: Record<string, OwnBook> = {
     keywords: ['書法史', '士人文化', '魏晉隋唐'], shelf: '藝術・書法／學術專著', price: '定價 HKD 158',
   },
   'pcm-b-wenku': {
+    series: ['全景海洋史叢書', '03'],
     t1: '東亞海域', t2: '貿易史論', sub: '十四至十七世紀的港口、商人與航線', pinyin: 'DONGYA HAIYU MAOYI SHILUN',
     authors: [['梁海川', '歷史學博士，研究員，專攻東亞海洋史與中外關係史。'], ['蘇曉嵐', '歷史學博士，研究琉球、日本與東南亞貿易文書。']], role: '著',
     abstract: ['本書以寧波、泉州、那霸、長崎與馬尼拉五個港口為節點，重建十四至十七世紀東亞海域的貿易網絡。', '作者利用中、日、琉、西多語文獻，考察朝貢、走私與互市之間的轉換，說明海域秩序如何在國家與商人的拉扯中成形。'],
@@ -70,6 +73,7 @@ export const OWN_BOOKS: Record<string, OwnBook> = {
     keywords: ['海洋史', '東亞', '貿易網絡'], shelf: '歷史・海洋／學術專著', price: '定價 HKD 188',
   },
   'pcm-b-jingdian': {
+    series: ['西方思想經典導讀', '01'],
     t1: '古希臘哲學', t2: '導論', sub: '從泰勒斯到亞里士多德', pinyin: 'GU XILA ZHEXUE DAOLUN',
     authors: [['鄭安禾', '哲學博士，教授，研究古希臘哲學與西方倫理學，譯有柏拉圖對話多種。']], role: '著',
     abstract: ['本書是一部寫給初學者的古希臘哲學導論，從米利都學派追問「萬物的本原」開始，一路講到柏拉圖的理型論與亞里士多德的實體學說。', '每章以一個問題開頭，引用原典段落並附新譯，幫助讀者在兩千多年前的爭論裡找到今天仍然有效的思考方式。'],
@@ -79,6 +83,7 @@ export const OWN_BOOKS: Record<string, OwnBook> = {
     keywords: ['古希臘', '哲學史', '導論'], shelf: '哲學／教材', price: '定價 HKD 118',
   },
   'pcm-b-tongshi': {
+    series: ['全景通識講堂', '07'],
     t1: '羅馬建築十講', t2: '', sub: '從萬神殿到公共浴場', pinyin: 'LUOMA JIANZHU SHIJIANG',
     authors: [['陳若谷', '建築史博士，副教授，研究古典建築與城市考古。']], role: '著',
     abstract: ['萬神殿的穹頂為什麼兩千年不倒？本書以十講介紹羅馬建築的材料、結構與城市生活，從混凝土的配方講到浴場的供水系統。', '作者結合考古報告與實地測繪，讓讀者看見建築背後的工程、政治與日常。'],
@@ -160,6 +165,7 @@ export const OWN_BOOKS: Record<string, OwnBook> = {
     keywords: ['數字經濟', '國民核算', '統計方法'], shelf: '經濟・統計／學術專著', price: '定價 HKD 148',
   },
   'pcm-e-zibiao': {
+    series: ['城市研究叢書', '12'],
     t1: '城市更新', conn: '與', t2: '社區治理', sub: '上海、深圳與香港的比較研究', pinyin: 'CHENGSHI GENGXIN YU SHEQU ZHILI',
     authors: [['許明遠', '社會學博士，研究城市社會學與基層治理。'], ['周曉楠', '公共管理博士，研究住房政策。'], ['郭致和', '規劃師，參與多個舊區改造項目。']], role: '著',
     abstract: ['舊區改造如何兼顧發展與居民權益？本書比較上海、深圳與香港三地二十個城市更新項目，考察政府、開發商與社區之間的協商過程。', '作者提出「協商式更新」的分析框架，並討論其制度條件。'],
@@ -204,7 +210,7 @@ export function applyOwnBook(c: Content, b: OwnBook, uid: () => string) {
   Object.assign(c, {
     pinyin: b.pinyin, titleLine1: b.t1, titleConnector: b.conn ?? '', titleLine2: b.t2, subtitle: b.sub,
     authors: b.authors.map(([name, bio]) => ({ id: uid(), name, bio })), authorRole: b.role,
-    spineTitle: b.spine ?? '', watermark: b.t1,
+    spineTitle: b.spine ?? '', watermark: b.t1, seriesName: b.series?.[0] ?? '', seriesNo: b.series?.[1] ?? '',
     abstract: [...b.abstract], intro: [...b.intro], keywords: [...b.keywords], readers: b.readers,
     values: b.values.map(([title, text]) => ({ id: uid(), title, text })),
     meta: ['出版發行 全景學術集團有限公司', '裝幀設計 全景印務', `上架建議 ${b.shelf}`],

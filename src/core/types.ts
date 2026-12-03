@@ -93,6 +93,9 @@ export interface Content {
   authorRole: string;
   /** 書脊書名，留空則自動由兩行書名組成 */
   spineTitle: string;
+  /** 叢書名與本冊在叢書中的編號（選填）：封面 B 系列色塊、正文叢書扉頁、版權頁 CIP 共用 */
+  seriesName?: string;
+  seriesNo?: string;
   watermark: string;
   abstract: string[];
   keywords: string[];

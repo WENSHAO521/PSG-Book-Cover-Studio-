@@ -375,10 +375,27 @@ function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const k = (el?.e?.size ?? 100) / 100;
   const X = kx(c);
   const Y = ky(c);
+  const bg = el?.e?.color ?? c.p.accent;
+  const w = mk.box.w * X * k;
+  const h = mk.box.h * Y * k;
+  // 有叢書名時反白印在色塊裡（直的色塊直排）；字級依色塊短邊，太長時按字數縮小
+  const label = [c.t.series, c.t.seriesNo].filter(Boolean).join('　');
+  const vert = h > w;
+  const long = vert ? h : w;
+  const short = vert ? w : h;
+  const size = label ? Math.min(short * 0.46, (long - 4) / Math.max(1, [...label].length * 1.12)) : 0;
   return (
     <div {...attrs} className="cm-b cm-l-mark" style={{
-      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: mk.box.w * X * k + 'mm', height: mk.box.h * Y * k + 'mm', ...es, background: el?.e?.color ?? c.p.accent,
-    }} data-shape="" />
+      left: mk.box.x * X + 'mm', top: mk.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm', ...es, background: bg,
+      ...(label ? { display: 'flex', alignItems: 'center', justifyContent: 'flex-start', padding: vert ? '2mm 0' : '0 2mm', boxSizing: 'border-box', overflow: 'hidden' } : {}),
+    }} data-shape="">
+      {label && (
+        <span data-el="front.series" style={{ font: `500 ${size}mm/1 ${FONT.serif}`, letterSpacing: '0.12em', whiteSpace: 'nowrap', color: isDark(bg) ? c.p.paper : c.p.ink, writingMode: vert ? 'vertical-rl' : undefined, margin: vert ? '0 auto' : undefined }}>
+          {c.t.series}
+          {c.t.seriesNo && <>{c.t.series && '　'}<span style={vert && c.t.seriesNo.length <= 3 ? { textCombineUpright: 'all' } : undefined}>{c.t.seriesNo}</span></>}
+        </span>
+      )}
+    </div>
   );
 }
 

@@ -293,6 +293,8 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     })),
     authorRole: str(c.authorRole, base.authorRole),
     spineTitle: str(c.spineTitle),
+    ...(typeof c.seriesName === 'string' ? { seriesName: c.seriesName } : {}),
+    ...(typeof c.seriesNo === 'string' ? { seriesNo: c.seriesNo } : {}),
     watermark: str(c.watermark),
     abstract: strList(c.abstract),
     keywords: strList(c.keywords),
