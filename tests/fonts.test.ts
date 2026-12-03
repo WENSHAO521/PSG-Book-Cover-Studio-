@@ -21,7 +21,7 @@ describe('self-hosted fonts', () => {
   });
   it('bundles the cover and interface families', () => {
     const css = ['src/template/jacket.css', 'src/styles/tokens.css'].map(read).join('\n');
-    for (const family of ['Noto Sans SC', 'Noto Sans TC', 'Noto Serif TC', 'Noto Serif SC', 'Noto Serif', 'IBM Plex Mono', 'Chivo Mono']) {
+    for (const family of ['Noto Sans SC', 'Noto Sans TC', 'Noto Serif TC', 'Noto Serif SC', 'Noto Serif', 'IBM Plex Mono']) {
       expect(css).toContain(`"${family}"`);
       expect(fontsCss).toContain(`@fontsource/${pkg(family)}/`);
     }

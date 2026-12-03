@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/');
     const button = page.getByRole('button', { name: /新建/ }).first();
     await expect(button).toBeVisible();
-    await expect(button).toHaveCSS('border-radius', '5px');
+    await expect(button).toHaveCSS('border-radius', '8px');
     const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
     await button.hover();
     await expect(button).not.toHaveCSS('background-color', before);
@@ -16,7 +16,7 @@ for (const theme of ['light', 'dark'] as const) {
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveCSS('border-radius', '8px');
+    await expect(dialog).toHaveCSS('border-radius', '14px');
   });
 }
 
@@ -35,11 +35,13 @@ test('封面檢查面板可收合，重新開啟仍保留偏好', async ({ page 
   await expect(panel).toBeVisible();
 });
 
-test('書庫可切換真實書稿卡片、列表及排序', async ({ page }) => {
+test('書庫預設書架，可切換列表及排序', async ({ page }) => {
   await newBook(page);
   await page.goto('/#/');
+  await expect(page.locator('.library-card')).toHaveCount(1);
+  await page.getByRole('button', { name: '列表', exact: true }).click();
   await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
-  await page.getByRole('button', { name: '卡片', exact: true }).click();
+  await page.getByRole('button', { name: '書架', exact: true }).click();
   await expect(page.locator('.library-card')).toHaveCount(1);
   await expect(page.locator('.library-card .thumb')).toBeVisible();
   await page.getByLabel('書庫排序').selectOption('title');
@@ -78,10 +80,10 @@ test('緊湊導航保留可存取名稱及偏好', async ({ page }) => {
 test('書庫保留視圖與排序偏好', async ({ page }) => {
   await newBook(page);
   await page.goto('/#/');
-  await page.getByRole('button', { name: '卡片', exact: true }).click();
+  await page.getByRole('button', { name: '列表', exact: true }).click();
   await page.getByLabel('書庫排序').selectOption('created');
   await page.reload();
-  await expect(page.locator('.library-card')).toHaveCount(1);
+  await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
   await expect(page.getByLabel('書庫排序')).toHaveValue('created');
 });
 
@@ -164,13 +166,14 @@ for (const theme of ['light', 'dark'] as const) {
     const layout = nav.getByRole('link', { name: '正文排版', exact: true });
     await expect(cover).toHaveAttribute('aria-current', 'page');
     await expect(cover).toHaveCSS('border-left-width', '0px');
-    await expect(cover).toHaveCSS('border-radius', '6px');
-    await expect(cover.locator('svg')).toHaveCSS('width', '20px');
+    await expect(cover).toHaveCSS('border-radius', '8px');
+    await expect(cover.locator('svg')).toHaveCSS('width', '16px');
     const marker = () => nav.locator('a[aria-current="page"]').evaluate(el => {
       const s = getComputedStyle(el, '::before');
       return { width: s.width, height: s.height, background: s.backgroundColor };
     });
-    expect(await marker()).toEqual({ width: '3px', height: '24px', background: 'rgb(168, 201, 255)' });
+    // 介面 2.0：朱紅 2px 短線，只在導航選中處出現
+    expect(await marker()).toEqual({ width: '2px', height: '16px', background: theme === 'dark' ? 'rgb(224, 56, 79)' : 'rgb(200, 16, 46)' });
     await layout.hover();
     await expect(layout).not.toHaveAttribute('aria-current', 'page');
     await layout.click();
@@ -183,7 +186,7 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(layout).toBeFocused();
     await expect(layout).toHaveCSS('outline-style', 'solid');
     await nav.getByRole('button', { name: '緊湊導航' }).click();
-    await expect.poll(async () => (await marker()).height).toBe('20px');
-    await expect(layout.locator('svg')).toHaveCSS('width', '20px');
+    await expect.poll(async () => (await marker()).height).toBe('16px');
+    await expect(layout.locator('svg')).toHaveCSS('width', '16px');
   });
 }

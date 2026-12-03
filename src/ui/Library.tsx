@@ -23,8 +23,8 @@ const dateFmt = new Intl.DateTimeFormat('zh-Hant', { year: 'numeric', month: '2-
 function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' | 'created' } {
   try {
     const p = JSON.parse(localStorage.getItem('qjyw.library-ui') ?? '{}');
-    return { view: p?.view === 'grid' ? 'grid' : 'list', sort: p?.sort === 'title' || p?.sort === 'created' ? p.sort : 'recent' };
-  } catch { return { view: 'list', sort: 'recent' }; }
+    return { view: p?.view === 'list' ? 'list' : 'grid', sort: p?.sort === 'title' || p?.sort === 'created' ? p.sort : 'recent' };
+  } catch { return { view: 'grid', sort: 'recent' }; }
 }
 
 export function Library() {
@@ -152,7 +152,7 @@ export function Library() {
       </header>
       <main className="library-main">
         <div className="library-head">
-          <div className="library-heading"><p className="ui-eyebrow">PSG PRINT STUDIO</p><h1>書庫</h1><p className="note">集中管理出版專案、分冊及書稿備份。</p></div>
+          <div className="library-heading"><h1>書庫</h1>{load.state === 'ready' ? <p className="library-summary" aria-label="書庫概況"><span><b className="num">{items.length}</b> 個出版專案</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</b> 冊</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</b> 冊已填 ISBN</span></p> : <p className="note">集中管理出版專案、分冊及書稿備份</p>}</div>
           <div className="library-actions">
             <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
               匯入專案檔
@@ -164,11 +164,6 @@ export function Library() {
           </div>
         </div>
 
-        {load.state === 'ready' && <div className="library-summary" aria-label="書庫概況">
-          <div><span className="note">出版專案</span><strong className="num">{items.length}</strong></div>
-          <div><span className="note">全部分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</strong></div>
-          <div><span className="note">已填 ISBN 分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</strong></div>
-        </div>}
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
         {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
           <p className="banner banner-warn" role="status">
@@ -204,8 +199,8 @@ export function Library() {
                   <option value="recent">最近編輯</option><option value="title">書名排序</option><option value="created">最近建立</option>
                 </select>
                 <div className="library-view-switch" role="group" aria-label="書庫視圖">
+                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>書架</button>
                   <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
-                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>卡片</button>
                 </div>
               </div>
             </div>
