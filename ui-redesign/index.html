@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>介面 2.0 樣張</title>
+  <meta name="description" content="全景印務工作台的新介面方向：設計規範與書庫、封面設計、品質檢查三個代表畫面。" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./style.css" />
+  <script type="module" src="./main.ts"></script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="logo" viewBox="0 0 64 64"><rect x="8" y="4" width="48" height="56" rx="5" fill="#c8102e"/><rect x="2" y="24" width="60" height="16" fill="#fff"/><path d="M2 36.5C10 36.5 13 30 19 30S26 34.5 32 34.5 40 27 46 27 55 33 62 33" fill="none" stroke="#16181d" stroke-width="3.2"/></symbol>
+  <symbol id="i-library" viewBox="0 0 24 24"><path d="m16 6 4 14"/><path d="M12 6v14"/><path d="M8 8v12"/><path d="M4 4v16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/></symbol>
+  <symbol id="i-pen" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.4 3.6a1 1 0 0 1 3 3L7.4 18.6a2 2 0 0 1-.9.5l-2.9.8a.5.5 0 0 1-.6-.6l.8-2.9a2 2 0 0 1 .5-.9z"/></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a1 1 0 0 1 0-5H20"/></symbol>
+  <symbol id="i-text" viewBox="0 0 24 24"><path d="M3 6h18"/><path d="M3 12h18"/><path d="M3 18h12"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.7 9a1 1 0 0 1-.6 0C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.2-2.7a1.2 1.2 0 0 1 1.6 0C14.5 3.8 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-package" viewBox="0 0 24 24"><path d="M11 21.7a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.7l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.7z"/><path d="M12 22V12"/><path d="m3.3 7 7.7 4.7a2 2 0 0 0 2 0L20.7 7"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></symbol>
+  <symbol id="i-redo" viewBox="0 0 24 24"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></symbol>
+  <symbol id="i-history" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 9-9 9.8 9.8 0 0 0-6.7 2.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></symbol>
+  <symbol id="i-max" viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="M12 5v14"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-upload" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m17 8-5-5-5 5"/><path d="M12 3v12"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/><path d="M12 15V3"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6 9 17l-5-5"/></symbol>
+  <symbol id="i-more" viewBox="0 0 24 24"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></symbol>
+  <symbol id="i-grid" viewBox="0 0 24 24"><rect width="7" height="9" x="3" y="3" rx="1"/><rect width="7" height="9" x="14" y="3" rx="1"/><rect width="7" height="5" x="14" y="16" rx="1"/><rect width="7" height="5" x="3" y="16" rx="1"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M8 6h13"/><path d="M8 12h13"/><path d="M8 18h13"/><path d="M3 6h.01"/><path d="M3 12h.01"/><path d="M3 18h.01"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect width="18" height="18" x="3" y="3" rx="2"/><path d="M9 3v18"/></symbol>
+  <symbol id="i-contrast" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 17a5 5 0 0 0 0-10z"/></symbol>
+</svg>
+
+<main class="doc">
+  <header class="doc-top">
+    <a class="brand" href="/"><svg><use href="#logo"/></svg>全景印務 <small>介面 2.0 樣張</small></a>
+    <div class="theme-switch" role="group" aria-label="主題">
+      <button type="button" data-theme-set="light" aria-pressed="false">亮色</button>
+      <button type="button" data-theme-set="dark" aria-pressed="false">深色</button>
+      <button type="button" data-theme-set="system" aria-pressed="true">跟隨系統</button>
+    </div>
+  </header>
+
+  <section class="intro">
+    <div>
+      <h1>工作台的新介面</h1>
+      <p>這一頁是全站介面的新設計方向，只是樣張，現有工作台沒有任何改動。下面三個畫面挑的是最常用、也最能看出差別的：書庫、封面設計、品質檢查。</p>
+      <p>確認方向後，再依批次把同一套規範套用到其他工作區與對話框。紙張預覽（封面、書頁、版權頁）照舊是白紙黑字，不跟介面換色。</p>
+    </div>
+    <dl class="direction">
+      <dt>產品</dt><dd>全景印務內部的出版工作台，編輯把一本學術書從書目、稿件、封面、正文一路做到交印檔。</dd>
+      <dt>個性</dt><dd>精確、沉靜、帶一點紙墨溫度</dd>
+      <dt>場景</dt><dd>印刷廠的打樣台：校樣紙、墨、朱筆、裁切角標。介面是中性灰白的台面，書是放在上面的東西。</dd>
+      <dt>亮點</dt><dd>書本身。書庫裡的封面是有書脊陰影的實物，工作台中央的展開封面與書頁是畫面上唯一有顏色的地方。</dd>
+      <dt>記號</dt><dd>裁切角標。只框住正在看的那張紙或打開的那本書，其他地方不出現。</dd>
+    </dl>
+  </section>
+
+  <!-- ───────── 畫面一：書庫 ───────── -->
+  <section class="sec" id="library">
+    <div class="sec-head">
+      <h2><span class="sec-num">01</span>書庫</h2>
+      <p>預設改成書架：一眼認出是哪本書。統計卡併成一行文字，備份與書目匯出收進工具列。</p>
+    </div>
+    <div class="window"><div class="window-scroll">
+      <div class="screen s-library">
+        <div class="topbar">
+          <a class="brand" href="#library"><svg><use href="#logo"/></svg>全景印務</a>
+          <span class="spacer"></span>
+          <button class="icon-btn" type="button" aria-label="主題"><svg class="ico"><use href="#i-contrast"/></svg></button>
+        </div>
+        <div class="lib">
+          <div class="lib-head">
+            <div>
+              <h3>書庫</h3>
+              <p>12 本書稿，共 18 冊，15 冊已有 ISBN</p>
+            </div>
+            <div style="display:flex;gap:8px">
+              <button class="btn btn-secondary" type="button"><svg class="ico"><use href="#i-upload"/></svg>匯入專案檔</button>
+              <button class="btn btn-primary" type="button"><svg class="ico"><use href="#i-plus"/></svg>新建書稿</button>
+            </div>
+          </div>
+          <div class="lib-tools">
+            <label class="search"><svg class="ico"><use href="#i-search"/></svg><input class="input" placeholder="書名、作者或 ISBN" aria-label="搜尋" /></label>
+            <select class="input select" style="width:136px" aria-label="排序"><option>最近編輯</option><option>書名</option><option>ISBN</option></select>
+            <span class="mono count">12 本</span>
+            <div class="push">
+              <button class="btn btn-quiet btn-sm" type="button"><svg class="ico"><use href="#i-download"/></svg>備份與匯出</button>
+              <div class="seg" role="group" aria-label="檢視">
+                <button type="button" aria-pressed="true" aria-label="書架"><svg class="ico"><use href="#i-grid"/></svg></button>
+                <button type="button" aria-pressed="false" aria-label="列表"><svg class="ico"><use href="#i-list"/></svg></button>
+              </div>
+            </div>
+          </div>
+          <div class="shelf">
+            <a class="bk is-open" href="#cover">
+              <div class="marked"><div class="book"><img src="./img/front-1.jpg" alt="中国发展战略与政策实践 封面" /></div><i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i></div>
+              <div><div class="bk-title">中国发展战略与政策实践</div><div class="bk-sub">宋成文、吳夢舟 等編著</div>
+                <div class="bk-meta"><span class="mono">170×240 · 單冊</span><span class="status"><i class="dot dot-warn"></i>1 提醒</span></div></div>
+            </a>
+            <a class="bk" href="#library">
+              <div class="book"><div class="cv cv-navy"><span class="t">東亞海域貿易史論</span><span class="a">林書遠 著</span><span class="pub">全景學術</span></div></div>
+              <div><div class="bk-title">東亞海域貿易史論</div><div class="bk-sub">林書遠 著</div>
+                <div class="bk-meta"><span class="mono">170×240 · 上下冊</span><span class="status"><i class="dot dot-ok"></i>可交印</span></div></div>
+            </a>
+            <a class="bk" href="#library">
+              <div class="book"><div class="cv cv-red"><div class="blk"><span class="t">宋代書院與地方社會</span></div><span class="pub">全景學術</span></div></div>
+              <div><div class="bk-title">宋代書院與地方社會</div><div class="bk-sub">周敬之 著</div>
+                <div class="bk-meta"><span class="mono">148×210 · 單冊</span><span class="status"><i class="dot dot-idle"></i>排版中</span></div></div>
+            </a>
+            <a class="bk" href="#library">
+              <div class="book"><div class="cv cv-plain"><i class="rule"></i><span class="t">近代漢語<br>語法研究</span><span class="a">陳若谷 著</span><span class="pub">全景學術</span></div></div>
+              <div><div class="bk-title">近代漢語語法研究</div><div class="bk-sub">陳若谷 著</div>
+                <div class="bk-meta"><span class="mono">170×240 · 單冊</span><span class="status"><i class="dot dot-bad"></i>2 需修正</span></div></div>
+            </a>
+            <a class="bk" href="#library">
+              <div class="book"><div class="cv cv-green"><span class="t">簡牘所見秦漢律令</span><span class="pub">全景學術</span></div></div>
+              <div><div class="bk-title">簡牘所見秦漢律令</div><div class="bk-sub">黃以寧 編</div>
+                <div class="bk-meta"><span class="mono">185×260 · 全三冊</span><span class="status"><i class="dot dot-ok"></i>可交印</span></div></div>
+            </a>
+            <a class="bk" href="#library">
+              <div class="book"><div class="cv cv-ochre"><div class="strip"><span class="t">城市更新與社區治理</span></div><span class="a">許明哲 等著</span><span class="pub">全景學術</span></div></div>
+              <div><div class="bk-title">城市更新與社區治理</div><div class="bk-sub">許明哲 等著</div>
+                <div class="bk-meta"><span class="mono">170×240 · 單冊</span><span class="status"><i class="dot dot-idle"></i>整理稿件</span></div></div>
+            </a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-plain"><i class="rule"></i><span class="t">數字經濟<br>統計方法</span><span class="a">鄭安禾 著</span><span class="pub">全景學術</span></div></div><div><div class="bk-title">數字經濟統計方法</div></div></a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-green"><span class="t">明清江南園林圖錄</span><span class="pub">全景學術</span></div></div><div><div class="bk-title">明清江南園林圖錄</div></div></a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-navy"><span class="t">海上絲路考古報告</span><span class="a">梁海川 主編</span><span class="pub">全景學術</span></div></div><div><div class="bk-title">海上絲路考古報告</div></div></a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-red"><div class="blk"><span class="t">晚清報刊與公共輿論</span></div><span class="pub">全景學術</span></div></div><div><div class="bk-title">晚清報刊與公共輿論</div></div></a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-ochre"><div class="strip"><span class="t">嶺南方志文獻輯要</span></div><span class="a">何靜文 輯</span><span class="pub">全景學術</span></div></div><div><div class="bk-title">嶺南方志文獻輯要</div></div></a>
+            <a class="bk" href="#library"><div class="book"><div class="cv cv-plain"><i class="rule"></i><span class="t">中國土地<br>制度變遷</span><span class="a">馮立言 著</span><span class="pub">全景學術</span></div></div><div><div class="bk-title">中國土地制度變遷</div></div></a>
+          </div>
+        </div>
+      </div>
+    </div></div>
+    <p class="note">第一本是網站內建的範例書（實際封面）；其餘書名與作者是示意資料，封面用 CSS 仿母版畫出。列表檢視照舊保留，在右上角切換。</p>
+  </section>
+
+  <!-- ───────── 畫面二：封面設計 ───────── -->
+  <section class="sec" id="cover">
+    <div class="sec-head">
+      <h2><span class="sec-num">02</span>封面設計工作台</h2>
+      <p>側欄依出版流程編號，選中只用白底細框與一條朱紅標記。中央打樣台是畫面上唯一有顏色的地方。</p>
+    </div>
+    <div class="window"><div class="window-scroll">
+      <div class="screen s-cover">
+        <div class="topbar">
+          <a class="brand" href="#library" aria-label="全景印務"><svg><use href="#logo"/></svg></a>
+          <div class="crumb"><span>書庫</span><span>/</span><b>中国发展战略与政策实践</b><button class="vol btn-quiet" type="button" style="border:0;background:none">單冊<svg class="ico" style="width:14px;height:14px"><use href="#i-down"/></svg></button></div>
+          <span class="spacer"></span>
+          <span class="saved">已儲存</span>
+          <button class="icon-btn" type="button" aria-label="搜尋"><svg class="ico"><use href="#i-search"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="復原"><svg class="ico"><use href="#i-undo"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="重做"><svg class="ico"><use href="#i-redo"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="版本紀錄"><svg class="ico"><use href="#i-history"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="專注模式"><svg class="ico"><use href="#i-max"/></svg></button>
+          <span class="sep"></span>
+          <button class="btn btn-primary btn-sm" type="button">輸出</button>
+        </div>
+        <nav class="nav" aria-label="工作區">
+          <a href="#library"><svg class="ico"><use href="#i-library"/></svg>書庫</a>
+          <div class="nav-label">本書</div>
+          <a href="#cover"><svg class="ico"><use href="#i-info"/></svg>出版資訊<span class="step">01</span></a>
+          <a href="#cover"><svg class="ico"><use href="#i-pen"/></svg>稿件管理<span class="step">02</span></a>
+          <a href="#cover" aria-current="page"><svg class="ico"><use href="#i-book"/></svg>封面設計<span class="step">03</span></a>
+          <a href="#cover"><svg class="ico"><use href="#i-text"/></svg>正文排版<span class="step">04</span></a>
+          <a href="#check"><svg class="ico"><use href="#i-shield"/></svg>品質檢查<span class="meta"><i class="dot dot-warn"></i>1</span></a>
+          <a href="#cover"><svg class="ico"><use href="#i-package"/></svg>出版交付<span class="step">06</span></a>
+          <span class="grow"></span>
+          <div class="foot"><button class="icon-btn" type="button" aria-label="收合側欄"><svg class="ico"><use href="#i-panel"/></svg></button><span class="spacer" style="flex:1"></span><button class="icon-btn" type="button" aria-label="主題"><svg class="ico"><use href="#i-contrast"/></svg></button></div>
+        </nav>
+        <aside class="props">
+          <div class="tabs" role="tablist">
+            <button role="tab" aria-selected="true">封面</button><button role="tab" aria-selected="false">書脊</button><button role="tab" aria-selected="false">封底</button><button role="tab" aria-selected="false">勒口</button><button role="tab" aria-selected="false">樣式</button>
+          </div>
+          <div class="props-body">
+            <h5 class="group-title">書名</h5>
+            <label class="field"><span>第一行</span><input class="input" value="中国发展战略" /></label>
+            <div class="row-2">
+              <label class="field"><span>圓圈字</span><input class="input" value="与" /></label>
+              <label class="field"><span>第二行</span><input class="input" value="政策实践" /></label>
+            </div>
+            <span class="hint">圓圈字留空就不顯示</span>
+            <label class="field"><span>拼音</span><textarea class="input" rows="2">ZHONGGUO FAZHAN ZHANLUE
+YU ZHENGCE SHIJIAN</textarea></label>
+            <label class="field"><span>副書名</span><textarea class="input" rows="2">“十五五”时期的体制机制改革与现代化路径探索</textarea></label>
+            <div class="divider"></div>
+            <h5 class="group-title">作者與簡介<button class="icon-btn" type="button" aria-label="新增作者"><svg class="ico"><use href="#i-plus"/></svg></button></h5>
+            <div class="author"><span class="author-name">宋成文</span><button class="icon-btn" type="button" aria-label="更多"><svg class="ico"><use href="#i-more"/></svg></button>
+              <span class="author-bio">经济学博士，研究员，长期从事宏观经济政策、国家发展规划与制度经济学研究</span></div>
+            <div class="author"><span class="author-name">吳夢舟</span><button class="icon-btn" type="button" aria-label="更多"><svg class="ico"><use href="#i-more"/></svg></button>
+              <span class="author-bio">管理学博士，副教授，主要研究方向为公共政策分析、产业转型升级与区域经济治理</span></div>
+          </div>
+        </aside>
+        <div class="desk">
+          <div class="spread marked">
+            <div class="ruler" aria-hidden="true"><span>後勒口 80</span><span>封底 170</span><span>脊 28</span><span>封面 170</span><span>前勒口 80</span></div>
+            <img src="./img/spread-1.jpg" alt="展開封面：後勒口、封底、書脊、封面、前勒口" />
+            <i class="cm tl"></i><i class="cm tr"></i><i class="cm bl"></i><i class="cm br"></i>
+          </div>
+        </div>
+        <div class="statusbar">
+          <span class="toggle" style="color:var(--text-3)">淨尺寸 <span class="mono" style="color:var(--text-2)">528 × 240 mm</span></span>
+          <span class="toggle" style="color:var(--text-3)">含出血 <span class="mono" style="color:var(--text-2)">534 × 246 mm</span></span>
+          <span class="spacer"></span>
+          <span class="toggle"><i class="switch"></i>輔助線</span>
+          <span class="zoom"><button class="icon-btn" type="button" aria-label="縮小"><svg class="ico"><use href="#i-minus"/></svg></button><span class="mono">72%</span><button class="icon-btn" type="button" aria-label="放大"><svg class="ico"><use href="#i-plus"/></svg></button></span>
+          <button class="btn btn-quiet btn-sm" type="button">符合視窗</button>
+        </div>
+        <aside class="check">
+          <h4>印前檢查</h4>
+          <div class="tally"><span><i class="dot dot-bad"></i>0 需修正</span><span><i class="dot dot-warn"></i>1 提醒</span><span><i class="dot dot-ok"></i>4 通過</span></div>
+          <div class="issue"><i class="dot dot-warn"></i><b>定價幣別未標明</b><p>在版權頁指定幣別，或在定價前填入 HKD、CNY、USD 等代碼</p><a href="#cover">到版權頁填寫</a></div>
+          <div class="passed"><svg class="ico"><use href="#i-check"/></svg>已通過 4 項<svg class="ico" style="margin-left:auto;color:var(--text-3)"><use href="#i-right"/></svg></div>
+          <p class="small">一般輸出為 RGB 向量 PDF，可加入裁切框與出血框；另有 ICC CMYK 黑版 PDF/X-1a 結構輸出。請依印廠要求做專業預檢。</p>
+        </aside>
+      </div>
+    </div></div>
+    <p class="note">紙張四角的裁切角標是這套介面唯一的記號。正文排版工作台用同一個骨架，中央換成對頁書頁。</p>
+  </section>
+
+  <!-- ───────── 畫面三：品質檢查 ───────── -->
+  <section class="sec" id="check">
+    <div class="sec-head">
+      <h2><span class="sec-num">03</span>品質檢查</h2>
+      <p>四張彩色頂線卡改成一條分格數字列，狀態色只出現在小圓點上；「未執行」不再用虛線框。</p>
+    </div>
+    <div class="window"><div class="window-scroll">
+      <div class="screen s-check">
+        <div class="topbar">
+          <a class="brand" href="#library" aria-label="全景印務"><svg><use href="#logo"/></svg></a>
+          <div class="crumb"><span>書庫</span><span>/</span><b>中国发展战略与政策实践</b></div>
+          <span class="spacer"></span>
+          <span class="saved">已儲存</span>
+          <button class="icon-btn" type="button" aria-label="搜尋"><svg class="ico"><use href="#i-search"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="復原"><svg class="ico"><use href="#i-undo"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="重做"><svg class="ico"><use href="#i-redo"/></svg></button>
+          <button class="icon-btn" type="button" aria-label="版本紀錄"><svg class="ico"><use href="#i-history"/></svg></button>
+          <span class="sep"></span>
+          <button class="btn btn-primary btn-sm" type="button">輸出</button>
+        </div>
+        <nav class="nav" aria-label="工作區">
+          <a href="#library"><svg class="ico"><use href="#i-library"/></svg>書庫</a>
+          <div class="nav-label">本書</div>
+          <a href="#check"><svg class="ico"><use href="#i-info"/></svg>出版資訊<span class="step">01</span></a>
+          <a href="#check"><svg class="ico"><use href="#i-pen"/></svg>稿件管理<span class="step">02</span></a>
+          <a href="#cover"><svg class="ico"><use href="#i-book"/></svg>封面設計<span class="step">03</span></a>
+          <a href="#check"><svg class="ico"><use href="#i-text"/></svg>正文排版<span class="step">04</span></a>
+          <a href="#check" aria-current="page"><svg class="ico"><use href="#i-shield"/></svg>品質檢查<span class="meta"><i class="dot dot-warn"></i>1</span></a>
+          <a href="#check"><svg class="ico"><use href="#i-package"/></svg>出版交付<span class="step">06</span></a>
+          <span class="grow"></span>
+          <div class="foot"><button class="icon-btn" type="button" aria-label="收合側欄"><svg class="ico"><use href="#i-panel"/></svg></button><span class="spacer" style="flex:1"></span><button class="icon-btn" type="button" aria-label="主題"><svg class="ico"><use href="#i-contrast"/></svg></button></div>
+        </nav>
+        <div class="qc"><div class="qc-inner">
+          <h3>品質檢查</h3>
+          <p class="lead">封面、正文與校對的結果都在這裡。需修正的項目會擋住輸出，提醒與建議不會；未執行的項目要先開啟對應工作區。</p>
+          <dl class="figures">
+            <div class="zero"><dt><i class="dot dot-bad"></i>需修正</dt><dd>0</dd></div>
+            <div><dt><i class="dot dot-warn"></i>提醒</dt><dd>2</dd></div>
+            <div class="zero"><dt><i class="dot dot-idle"></i>建議</dt><dd>0</dd></div>
+            <div><dt><i class="dot dot-idle"></i>未執行</dt><dd>2</dd></div>
+          </dl>
+          <div class="list-head">
+            <h4>檢查項目</h4>
+            <div style="display:flex;align-items:center;gap:12px"><span class="mono">3 項</span>
+              <div class="seg" role="group" aria-label="篩選"><button type="button" aria-pressed="true">全部</button><button type="button" aria-pressed="false">需修正</button><button type="button" aria-pressed="false">提醒</button></div></div>
+          </div>
+          <div class="rows">
+            <div class="rw"><span class="status"><i class="dot dot-warn"></i>提醒</span><div><b>封面資料</b><small>定價幣別未標明；書脊作者名距摺線 1.5 mm</small></div><button class="btn btn-secondary btn-sm" type="button">查看</button></div>
+            <div class="rw"><span class="status"><i class="dot dot-idle"></i>未執行</span><div><b>封面版面</b><small>文字是否排得下、有沒有超出出血，開啟封面畫布後量測</small></div><button class="btn btn-secondary btn-sm" type="button">開啟封面</button></div>
+            <div class="rw"><span class="status"><i class="dot dot-idle"></i>未執行</span><div><b>正文</b><small>還沒有稿件，匯入 Word 或 Markdown 後自動檢查</small></div><button class="btn btn-secondary btn-sm" type="button">匯入稿件</button></div>
+          </div>
+          <p class="foot">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 黑版 PDF/X-1a 結構輸出。這裡的檢查不等同 PDF/X 合規預檢。</p>
+        </div></div>
+      </div>
+    </div></div>
+  </section>
+
+  <!-- ───────── 規範 ───────── -->
+  <section class="sec" id="system">
+    <div class="sec-head">
+      <h2><span class="sec-num">04</span>設計規範</h2>
+      <p>沿用 tokens.css 的結構，只換數值與用法。亮色與深色各一套，紙張預覽不受影響。</p>
+    </div>
+    <div class="spec">
+      <div class="card wide">
+        <h3>色彩</h3>
+        <div class="swatches">
+          <div class="sw"><i style="background:var(--bg)"></i><span>底色</span><span class="mono">#f6f6f4</span></div>
+          <div class="sw"><i style="background:var(--surface)"></i><span>面板</span><span class="mono">#ffffff</span></div>
+          <div class="sw"><i style="background:var(--raised)"></i><span>凸起、選中</span><span class="mono">#efefec</span></div>
+          <div class="sw"><i style="background:var(--desk)"></i><span>打樣台</span><span class="mono">#e3e2de</span></div>
+          <div class="sw"><i style="background:var(--text)"></i><span>主要文字、主按鈕</span><span class="mono">#1a1a18</span></div>
+          <div class="sw"><i style="background:var(--text-2)"></i><span>次要文字</span><span class="mono">#55544e</span></div>
+          <div class="sw"><i style="background:var(--text-3)"></i><span>輔助文字、圖示</span><span class="mono">#6c6b65</span></div>
+          <div class="sw"><i style="background:var(--accent)"></i><span>朱印（品牌色）</span><span class="mono">#c8102e</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>狀態</h3>
+        <div class="comp" style="display:grid;gap:12px">
+          <span class="status"><i class="dot dot-bad"></i>需修正，擋住輸出</span>
+          <span class="status"><i class="dot dot-warn"></i>提醒，建議處理</span>
+          <span class="status"><i class="dot dot-ok"></i>通過、可交印</span>
+          <span class="status"><i class="dot dot-idle"></i>未執行、進行中</span>
+        </div>
+        <p class="hint" style="margin:16px 0 0">需修正用赭紅 #a3262a，與品牌朱紅分開；狀態一律是圓點加文字，不靠顏色單獨表達</p>
+      </div>
+      <div class="card wide">
+        <h3>字體</h3>
+        <div class="type-row"><span class="mono">頁標題 30</span><span style="font:500 30px/1.2 var(--serif)">品質檢查</span></div>
+        <div class="type-row"><span class="mono">區塊標題 15</span><span style="font-size:15px;font-weight:500">印前檢查</span></div>
+        <div class="type-row"><span class="mono">內文 14</span><span>需修正的項目會擋住輸出，提醒與建議不會</span></div>
+        <div class="type-row"><span class="mono">標籤 13</span><span style="font-size:13px;color:var(--text-2)">圓圈字留空就不顯示</span></div>
+        <div class="type-row"><span class="mono">尺寸 12</span><span class="mono" style="color:var(--text-2)">528 × 240 mm · 書脊 28 mm · 72%</span></div>
+        <p class="hint" style="margin:12px 0 0">頁標題 Noto Serif TC 500；介面 Noto Sans TC 400 與 500；尺寸、頁碼、縮放比例 IBM Plex Mono。全站不用 700 粗黑，也不用大寫寬字距的英文小標。</p>
+      </div>
+      <div class="card">
+        <h3>間距與圓角</h3>
+        <div class="scale" aria-hidden="true">
+          <div><i style="width:4px;height:4px"></i><span class="mono">4</span></div>
+          <div><i style="width:8px;height:8px"></i><span class="mono">8</span></div>
+          <div><i style="width:12px;height:12px"></i><span class="mono">12</span></div>
+          <div><i style="width:16px;height:16px"></i><span class="mono">16</span></div>
+          <div><i style="width:20px;height:20px"></i><span class="mono">20</span></div>
+          <div><i style="width:24px;height:24px"></i><span class="mono">24</span></div>
+          <div><i style="width:32px;height:32px"></i><span class="mono">32</span></div>
+          <div><i style="width:48px;height:48px"></i><span class="mono">48</span></div>
+        </div>
+        <p class="hint" style="margin:16px 0 0">所有間距落在 4 的倍數。圓角：標記 4、按鈕與輸入框 8、卡片 12、視窗 14。導覽列每列 34 高、間隔 2。</p>
+      </div>
+      <div class="card wide">
+        <h3>元件</h3>
+        <div class="comp">
+          <button class="btn btn-primary" type="button">新建書稿</button>
+          <button class="btn btn-secondary" type="button">匯入專案檔</button>
+          <button class="btn btn-quiet" type="button">取消</button>
+          <button class="icon-btn" type="button" aria-label="復原"><svg class="ico"><use href="#i-undo"/></svg></button>
+          <span class="status">復原 <span class="kbd">⌘</span><span class="kbd">Z</span></span>
+        </div>
+        <div class="comp">
+          <input class="input" style="width:200px" value="中国发展战略" aria-label="示意輸入框" />
+          <select class="input select" style="width:150px" aria-label="示意下拉"><option>16 開 170×240</option></select>
+          <div class="seg" role="group" aria-label="示意分段"><button type="button" aria-pressed="true">對頁</button><button type="button" aria-pressed="false">單頁</button></div>
+        </div>
+        <div class="comp" style="width:100%">
+          <div class="tabs" role="tablist" style="padding:0;flex:1"><button role="tab" aria-selected="true">版式</button><button role="tab" aria-selected="false">書前與頁碼</button><button role="tab" aria-selected="false">文獻</button><button role="tab" aria-selected="false">索引</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h3>用法</h3>
+        <ul class="rules">
+          <li><svg class="ico"><use href="#i-check"/></svg>介面只用中性灰白，顏色留給封面、書頁與插圖</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>朱紅一個畫面最多兩處：標誌與目前所在的工作區</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>主要按鈕墨黑，一個畫面一顆</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>選中是白底細框，不再大面積染藍</li>
+          <li><svg class="ico"><use href="#i-check"/></svg>動效只有顏色變化與按下時縮 2%</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <!-- ───────── 盤點 ───────── -->
+  <section class="sec" id="audit">
+    <div class="sec-head">
+      <h2><span class="sec-num">05</span>現況盤點</h2>
+      <p>依技能的九層逐項看過現在的網站（main 最新版）。整體屬於「輕度」：結構與功能是對的，問題集中在字重、藍色用得太多、彩色狀態框與幾處樣板化的排法。</p>
+    </div>
+    <table class="audit">
+      <thead><tr><th>位置</th><th>現況</th><th>改為</th></tr></thead>
+      <tbody>
+        <tr><td>全站</td><td>介面字重大量用 700（app.css 有 43 處），標題靠加粗分層</td><td>頁標題改宋體 500，其餘 400／500，層級靠字號與顏色</td></tr>
+        <tr><td>全站</td><td>主要按鈕飽和藍，分頁、符合視窗、列表切換、選中項目也都染藍</td><td>主要按鈕墨黑；選中改白底細框；藍色全部退場</td></tr>
+        <tr><td>側欄</td><td>76 px 深藍窄欄，圖示下擠一行小字，選中是淺藍底加藍標</td><td>208 px 淺色側欄，圖示與文字同一行，依流程編號 01–06，選中白底加朱紅細標；可收合成窄欄</td></tr>
+        <tr><td>書庫</td><td>「PSG PRINT STUDIO」大寫寬字距藍色小標</td><td>拿掉，頁名就是標題</td></tr>
+        <tr><td>書庫</td><td>三張等寬統計卡，數字都是 1</td><td>併成標題下一行文字</td></tr>
+        <tr><td>書庫</td><td>封面縮圖 56 px 夾在表格裡，看不出是哪本書</td><td>預設書架檢視，封面是帶書脊陰影的實物；列表檢視保留</td></tr>
+        <tr><td>書庫</td><td>搜尋列外再包一層白卡；備份、CSV、ONIX 散在頁尾</td><td>工具列直接放在頁面上，匯出收進「備份與匯出」</td></tr>
+        <tr><td>表單</td><td>輸入框邊框偏重、圓角 5 px，左欄一整片框線</td><td>細邊、8 px 圓角，群組之間用一條分隔線</td></tr>
+        <tr><td>分頁</td><td>選中分頁藍底加底線</td><td>只留 2 px 墨色底線</td></tr>
+        <tr><td>頂欄</td><td>「1 項提醒 ▲」黃色膠囊、「開本記 0 頁・寫入 2 頁」黃框</td><td>圓點加文字；頁數同步提示移到狀態列</td></tr>
+        <tr><td>品質檢查</td><td>四張卡各有紅黃藍灰彩色頂線；「未執行」用虛線框</td><td>一條分格數字列，狀態色只在圓點</td></tr>
+        <tr><td>出版交付</td><td>黃色左邊線的灰底提示框</td><td>改用品質檢查同一種狀態列</td></tr>
+        <tr><td>數字</td><td>Chivo Mono 加寬字距排「1 / 1 本」、日期、頁數</td><td>等寬字只用在尺寸、頁碼與縮放；其他數字用表格數字</td></tr>
+        <tr><td>封面畫布</td><td>摺線尺寸標籤很小，浮在紙張上方</td><td>貼著紙張的尺規，與摺線對齊</td></tr>
+        <tr><td>按鈕</td><td>同一列有框線按鈕、純文字按鈕混用（前往、首頁、末頁）</td><td>三種固定：墨黑主按鈕、細框次按鈕、無框安靜按鈕</td></tr>
+        <tr><td>文案</td><td>短標語結尾加句號，例如「集中管理出版專案、分冊及書稿備份。」</td><td>短句與標籤不加句號，多句段落才加</td></tr>
+      </tbody>
+    </table>
+  </section>
+
+  <p class="credit">修訂流程依 unslop（Damir Sokolovsky，<a href="https://x.com/heydamir">@heydamir</a>，CC BY 4.0）。</p>
+</main>
+</body>
+</html>
