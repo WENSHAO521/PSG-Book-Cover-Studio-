@@ -37,7 +37,7 @@ test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', 
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]').click();
   const front = page.locator('#canvas-jacket .cm-flat [data-panel="front"]');
   await expect(front).toContainText('中国发展战略');
-  await page.goto(`/#/p/${id}/cover/cover`);
+  await page.goto(`/#/p/${id}/info/book`);
   const field = page.locator('input[name="titleLine1"]');
   await field.fill('測試新書名');
   await expect(page.locator('#canvas-jacket .cm-flat [data-panel="front"]')).toContainText('測試新書名');

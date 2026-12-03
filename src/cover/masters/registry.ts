@@ -13,7 +13,8 @@ export { wenheng as WENHENG } from './defs/wenheng';
 /** 現行母版：文衡（基礎盤）＋ A–E 五個方向的版式母版。舊 02–50 已退役，舊書稿讀檔時自動換成對應新款。 */
 export const MASTERS: MasterDef[] = [wenheng, ...LAYOUT_MASTERS];
 
-/** 舊模板 ID：退出選單，但舊書稿仍照原樣渲染（登記在正式註冊表）。 */
+
+/** 已刪除的 19 款舊模板 ID（舊書稿讀檔時換成 A–E 新款）。 */
 export { RETIRED_TEMPLATE_IDS } from '../../template/masters/registry';
 
 export const masterById = (id: string) => MASTERS.find((m) => m.id === id);

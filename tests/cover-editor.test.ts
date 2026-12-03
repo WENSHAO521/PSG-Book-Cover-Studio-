@@ -46,9 +46,10 @@ describe('Cover-06 新母版接入正式編輯器', () => {
     expect(styleFor('pcm-c-tiqian').palette).toEqual(paletteOf(coverMaster('pcm-c-tiqian')!));
   });
 
-  it('退役模板的舊書稿照舊開啟，不被換掉', () => {
-    const p = createProject('sample', 'grid');
-    expect(parseProject(serializeProject(p)).style.template).toBe('grid');
+  it('已刪除的舊模板書稿開啟時換成對應的 A–E 新款', () => {
+    const raw = JSON.parse(serializeProject(createProject('sample', 'classic')));
+    raw.project.style.template = 'grid';
+    expect(parseProject(raw).style.template).toBe('pcm-e-zibiao');
   });
 
   it('新母版也輸出工藝版；母版沒有的加工元素（書法水印）不算', () => {
@@ -79,6 +80,5 @@ describe('Cover-09 印前檢查與配對', () => {
     expect(interiorPairings('classic')[0]!.id).toBe('psg-sujian');
     expect(interiorPairings('pcm-e-sejie').map((x) => x.id)).toEqual(['psg-pangzhu', 'psg-congshu']);
     expect(interiorPairings('pcm-e-qihao').every((x) => x.id.startsWith('psg-'))).toBe(true);
-    expect(interiorPairings('grid').length).toBeGreaterThan(0);
   });
 });

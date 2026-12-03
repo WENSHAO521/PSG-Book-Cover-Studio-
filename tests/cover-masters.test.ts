@@ -18,8 +18,8 @@ describe('PSG Cover Masters 樣張庫', () => {
     }
   });
 
-  it('舊模板 ID 仍留在正式登錄表，舊書稿不會被改成文衡', () => {
-    for (const id of RETIRED_TEMPLATE_IDS) expect(templateDef(id).id).toBe(id);
+  it('已刪除的舊模板 ID 只留升級對照，不再有自己的版面', () => {
+    for (const id of RETIRED_TEMPLATE_IDS) expect(templateDef(id).id).toBe('classic');
   });
 
   it('館藏圖像逐件登記 CC0、來源頁、預覽檔雜湊，且尚未標為已審閱', () => {

@@ -1,4 +1,3 @@
-import { TEMPLATES } from '../templates';
 import { LAYOUT_MASTER_SPECS } from '../../cover/layout/catalog';
 import type { CoverMaster, CoverSeriesId } from './types';
 
@@ -42,28 +41,30 @@ const UPGRADE: Record<string, string> = Object.fromEntries(
   }).flatMap(([to, from]) => from.split(' ').map((f) => ['pcm-' + f, 'pcm-' + to])),
 );
 
-/** 19 款舊模板：退出選擇器，舊書稿照原 ID 渲染。 */
-export const RETIRED_TEMPLATE_IDS = ['rule', 'band', 'night', 'axis', 'vertical', 'sidebar', 'framed', 'foot', 'seal', 'grid', 'diagonal', 'guji', 'split', 'oversize', 'journal', 'minimal', 'gilded', 'stripes', 'window'] as const;
-
-const RETIRED: CoverMaster[] = RETIRED_TEMPLATE_IDS.map((id) => {
-  const t = TEMPLATES.find((x) => x.id === id)!;
-  return {
-    id, no: null, name: { zh: t.name, en: id }, series: 'legacy', version: '1.0.0', status: 'retired', renderer: 'jacket', templateId: id,
-    swatch: { paper: t.palette.paper, ink: t.palette.ink, accent: t.palette.accent, mute: t.palette.band },
-    refs: [], assets: [],
-  };
-});
-
 /** A–E 版式母版（src/cover/layout）：正式可選，編號 101–145。 */
 const LAYOUT_ACTIVE: CoverMaster[] = LAYOUT_MASTER_SPECS.map((m) => ({
   id: m.id, no: m.no, name: { zh: m.zh, en: m.en }, series: m.series as CoverSeriesId, version: '1.0.0', status: 'active', renderer: 'engine',
   swatch: { ...m.pal }, refs: m.refs ?? [], assets: (m.art ?? []).map((a) => `met-${a.met}`),
 }));
 
-export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...LAYOUT_ACTIVE, ...RETIRED];
+export const COVER_MASTERS: CoverMaster[] = [WENHENG, ...LAYOUT_ACTIVE];
 
-/** 退役母版 ID → 現行母版 ID；不是退役的 02–50 時回傳 undefined。 */
-export const upgradeMasterId = (id: string): string | undefined => UPGRADE[id];
+/**
+ * 2026-11 以前的 19 款舊模板（墨線、色帶……）→ 氣質最接近的 A–E 新款。
+ * 2026-12-03 起不再保留舊版面，舊書稿讀檔時自動換新（與 02–50 的處理一致）。
+ */
+const LEGACY_UPGRADE: Record<string, string> = {
+  rule: 'pcm-a-sujian', band: 'pcm-b-wenku', night: 'pcm-a-yedu', axis: 'pcm-a-sujian', vertical: 'pcm-c-tiqian',
+  sidebar: 'pcm-c-zheshu', framed: 'pcm-a-zhukuang', foot: 'pcm-a-mohen', seal: 'pcm-e-yuanrong', grid: 'pcm-e-zibiao',
+  diagonal: 'pcm-e-sejie', guji: 'pcm-c-tiqian', split: 'pcm-b-tongshi', oversize: 'pcm-e-qihao', journal: 'pcm-e-qihao',
+  minimal: 'pcm-a-sujian', gilded: 'pcm-a-yedu', stripes: 'pcm-c-jiandu', window: 'pcm-d-chuangjing',
+};
+
+/** 已刪除的 19 款舊模板 ID（舊書稿讀檔時換新）。 */
+export const RETIRED_TEMPLATE_IDS = Object.keys(LEGACY_UPGRADE);
+
+/** 退役母版或舊模板 ID → 現行母版 ID；不是退役的 ID 時回傳 undefined。 */
+export const upgradeMasterId = (id: string): string | undefined => UPGRADE[id] ?? LEGACY_UPGRADE[id];
 
 /** 母版顯示編號：文衡 01；A–E 版式母版（101–145）顯示為 A1、B2…。 */
 export function masterCode(no: number | null): string {

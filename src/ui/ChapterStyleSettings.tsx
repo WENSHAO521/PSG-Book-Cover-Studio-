@@ -1,3 +1,4 @@
+import { Fold } from './Fold';
 import { useState } from 'react';
 import { CHAPTER_SIZE, CHAPTER_STYLE_KINDS, chapterStyleDefaults } from '../core/interior';
 import type { ChapterStyle, Interior, Project } from '../core/types';
@@ -64,8 +65,7 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
   const sizes = isMasterId(l.template) ? masterHeadSizes(l.template) : { label: 10.5, title: 20 };
   const usesImage = cs && (IMAGE_STYLES.has(cs.kind) || cs.kind === 'band');
   return (
-    <fieldset className="group">
-      <legend className="group-title">章首樣式</legend>
+    <Fold id="layout.chapterStyle" title={cs ? '章首樣式：通用章首' : '章首樣式（進階：改用通用章首）'} defaultOpen={!!cs}>
       <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
         <button type="button" role="radio" aria-checked={!cs} className="cs-option" onClick={() => choose('master')}>
           <span className="cs-thumb cs-thumb-master" aria-hidden="true">母版</span>
@@ -166,6 +166,6 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
           </Field>
         </>
       )}
-    </fieldset>
+    </Fold>
   );
 }
