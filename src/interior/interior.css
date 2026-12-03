@@ -895,3 +895,13 @@
 .ip-csdeco .cs-band { position: absolute; top: 0; bottom: 0; background: var(--cs-color); overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
 .ip-csdeco .cs-band > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ip-csdeco .cs-band-no { position: relative; margin-top: calc(var(--ph) * 0.3); font-family: var(--f-head); font-size: 26pt; font-weight: 700; line-height: 1; color: #fff; }
+
+/* 英文斷字：長英文詞標了 lang="en"（render.ts hyphenSpans），兩端對齊時可加連字號斷開 */
+.ip-book .ip-en { -webkit-hyphens: auto; hyphens: auto; }
+.ip-book.no-hyphen .ip-en { -webkit-hyphens: manual; hyphens: manual; }
+
+/* 校樣標記（只在校樣輸出時加）：頁頂外側一行小字，加上淡淡的斜向「校樣」 */
+.ip-proofmark { position: absolute; inset: 0; pointer-events: none; z-index: 30; }
+.ip-proofmark span { position: absolute; top: 3mm; right: 4mm; font: 7pt/1 var(--ip-sans, sans-serif); color: #c8102e; letter-spacing: 0.05em; }
+.ip-proofmark b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 64pt/1 var(--ip-sans, sans-serif); color: rgb(200 16 46 / 0.07); }
+.ip-page.is-verso .ip-proofmark span { right: auto; left: 4mm; }

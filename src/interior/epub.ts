@@ -74,7 +74,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const { interior } = await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters);
   const rights = linkedRights(p.content.colophon, 'epub');
   const prepared: PreparedChapter[] = volumeChapters(interior, volume).map((ch) => {
-    const md = resolveRefs(ch.md, anchors);
+    const md = resolveRefs(ch.md, anchors, [], false);
     return prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, null, rights);
   });
 

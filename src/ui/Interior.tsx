@@ -18,6 +18,8 @@ import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type Fig
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { addSampleChapters } from './sampleInterior';
+import { esc } from '../interior/render';
+import { pageListMatcher } from '../interior/overlays';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
@@ -504,7 +506,7 @@ function MarkdownHelp() {
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
         <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{wrap=left}'}</code>（圖左文右）、<code>{'{wrap=right}'}</code>（圖右文左）讓文字從圖旁排起；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；也可以用上方工具列的「佈局」「大小」直接改；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
-        <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
+        <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新；寫 <code>見第 [@地圖:頁] 頁</code> 會排成那張圖所在的頁碼</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
         <dt><code>- 項目</code> <code>1. 項目</code></dt><dd>清單，可縮排成多層</dd>
@@ -780,8 +782,16 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
             <option value="flow">接續前頁</option>
           </select>
         </label>
+        {(usesMasterOpening(l) || (l.chapterStyle && l.direction !== 'vertical')) && (
+          <label>章首圖
+            <select className="input" value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
+              <option value="">沿用全書</option>
+              {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          </label>
+        )}
       </div>
-      <p className="note">只影響這一章。欄數例外不適用於直排書與使用特殊網格的模板，排版提示會說明。</p>
+      <p className="note">只影響這一章；章首圖從圖片庫選（先在稿件管理的「圖片」上傳）。欄數例外不適用於直排書與使用特殊網格的模板，排版提示會說明。</p>
     </details>
   );
 }
@@ -828,7 +838,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
                   <p className="img-meta num">
-                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : ''].filter(Boolean).join(' · ') || '未使用'}
+                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : '', interior.chapters.some((c) => c.opts?.art === img.id) ? '本章章首圖' : ''].filter(Boolean).join(' · ') || '未使用'}
                   </p>
                   <div className="img-actions">
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
@@ -1039,6 +1049,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
           <Segmented label="引號" value={l.quotes} options={[['auto', l.script === 'tc' ? '依字形（「」）' : '依字形（“”）'], ['corner', '「直角」'], ['curly', '“彎引號”'], ['keep', '不改']]} onChange={(v) => set('quotes', v)} />
         )}
         <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="漢字與英文、數字之間自動留約八分之一字寬；稿件裡手打的空格會改成這個間距，避免兩端對齊時被拉得很寬。" />
+        <Toggle label="英文長詞行尾斷字" checked={l.hyphenate !== false} onChange={(v) => editInterior('layout.hyphenate', (it) => { if (v) delete it.layout.hyphenate; else it.layout.hyphenate = false; })} hint="七個字母以上的英文詞在行尾可加連字號斷開，兩端對齊時不會把整行字距撐開；直排不適用。" />
         <Segmented label="正文英文字體" value={l.latinFont} options={[['match', l.bodyFont === 'sans' ? 'Noto Sans' : 'Noto Serif'], ['cjk', '用中文字體自帶的']]} onChange={(v) => set('latinFont', v)} />
         <Segmented label="括號內文字" value={l.parenFont} options={[['none', '不換字體'], ...(['kai', 'serif', 'sans'] as const).map((f): [typeof f, string] => [f, FONT_LABEL[f]])]} onChange={(v) => set('parenFont', v)} />
         {l.parenFont !== 'none' && (
@@ -1832,6 +1843,10 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const [crop, setCrop] = useState(false);
   const [bleed, setBleed] = useState(0);
   const [go, setGo] = useState(false);
+  // 校樣：加「校樣・日期・第幾校」標記，可只印部分頁碼
+  const [proof, setProof] = useState(false);
+  const [round, setRound] = useState('一校');
+  const [range, setRange] = useState('');
   const r = ts.result!;
   const size = ts.size;
   // 全套一次輸出：各冊開本相同時才能放進同一個列印工作（瀏覽器一次只能有一種頁面尺寸）
@@ -1839,7 +1854,9 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const canAll = project.volumes.length > 1 && sameTrim;
   const [all, setAll] = useState(false);
   const [others, setOthers] = useState<Record<number, ComposedVolume>>({});
-  const results = all ? project.volumes.map((_, i) => (i === volume ? r : others[i])) : [r];
+  const results = all && !proof ? project.volumes.map((_, i) => (i === volume ? r : others[i])) : [r];
+  const proofMatch = proof && range.trim() ? pageListMatcher(range) : null;
+  const proofCount = proofMatch ? r.pages.filter((p, i) => proofMatch({ index: i, folio: p.folio })).length : r.pages.length;
   const allReady = results.every(Boolean);
   const ready = (results.filter(Boolean) as ComposedVolume[]);
   const onVolume = useCallback((i: number, res: ComposedVolume) => setOthers((o) => (o[i] === res ? o : { ...o, [i]: res })), []);
@@ -1867,7 +1884,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     const before = style?.textContent ?? '';
     if (style) style.textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
     const title = document.title;
-    document.title = `${project.name || 'book'}-內文${all ? '-全套' : project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}`;
+    document.title = `${project.name || 'book'}-內文${all && !proof ? '-全套' : project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}${proof ? `-校樣-${round}` : ''}`;
     let done = false;
     const restore = () => {
       if (done) return;
@@ -1884,7 +1901,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
       void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print());
     }));
     return () => window.removeEventListener('afterprint', restore);
-  }, [go, crop, bleed, size, project, volume, onClose, all]);
+  }, [go, crop, bleed, size, project, volume, onClose, all, proof, round]);
   return (
     <>
       <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
@@ -1900,7 +1917,18 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               <span className="mode-detail">四周各留 {SLUG} mm 並畫上裁切線，方便核對與手工裁切</span>
             </button>
           </div>
-          {canAll && (
+          <label className="toggle">
+            <input type="checkbox" name="interiorProof" checked={proof} onChange={(e) => setProof(e.target.checked)} />
+            <span>校樣（每頁加「校樣・日期・校次」，可只印部分頁）</span>
+          </label>
+          {proof && (
+            <div className="field-pair">
+              <SelectField name="proofRound" label="校次" value={round} options={['一校', '二校', '三校', '付印前'].map((x) => [x, x] as [string, string])} onChange={setRound} />
+              <TextInput name="proofRange" label="頁碼範圍（留空＝全部）" value={range} onChange={setRange} placeholder="例如 1-20, iii, #5" />
+            </div>
+          )}
+          {proof && range.trim() !== '' && <p className="note field-hint">符合的頁：<span className="num">{proofCount}</span> 頁{proofCount === 0 ? '，請檢查頁碼範圍' : ''}。頁碼照頁面上印的寫；#5 表示第 5 張。</p>}
+          {canAll && !proof && (
             <>
               <label className="toggle">
                 <input type="checkbox" name="interiorAll" checked={all} onChange={(e) => setAll(e.target.checked)} />
@@ -1915,7 +1943,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           </label>
           <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
           <dl className="readout">
-            <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
+            <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，{proofMatch ? <>校樣印 <span className="num">{proofCount}</span> / {r.pages.length} 頁</> : <>共 <span className="num">{r.pages.length}</span> 頁</>}</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
             <dt>印刷帖數</dt><dd>{fill.blanks ? `每帖 ${fill.signature} 頁，${fill.signatures} 帖還差 ${fill.blanks} 頁，印廠會補空白頁；可加內封、廣告頁或微調版心湊齊` : `每帖 ${fill.signature} 頁，剛好 ${fill.signatures} 帖`}</dd>
           </dl>
@@ -1925,7 +1953,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0} onClick={async () => {
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0 || proofCount === 0} onClick={async () => {
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;
@@ -1933,7 +1961,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               setGo(true);
             }}>{ts.fresh && allReady ? '列印為 PDF' : '排版中…'}</button>
           </div>
-          {all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
+          {proof ? <p className="note">校樣只供校對，不做交印的裁切框與書籤；定稿後取消勾選「校樣」再輸出交印 PDF。</p> : all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
               targets: [{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }],
@@ -1948,7 +1976,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
         </form>
       </dialog>
       {all && project.volumes.map((_, i) => i === volume ? null : <VolumeTypesetProbe key={i} project={project} volume={i} onDone={onVolume} />)}
-      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} />}
+      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} proof={proof ? { word: layout.script === 'tc' ? '校樣' : '校样', label: `${layout.script === 'tc' ? '校樣' : '校样'}・${new Date().toLocaleDateString('sv-SE')}・${round}`, match: proofMatch } : undefined} />}
     </>
   );
 }
@@ -2004,7 +2032,7 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
   );
 }
 
-function InteriorPrint({ results, layout, size, crop, bleed }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number }) {
+function InteriorPrint({ results, layout, size, crop, bleed, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
   const host = document.getElementById('print-root');
   const root = useRef<HTMLDivElement>(null);
   // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
@@ -2021,7 +2049,12 @@ function InteriorPrint({ results, layout, size, crop, bleed }: { results: Compos
     else box.setAttribute('style', prev);
   }, [bleed, size.width, results]);
   if (!host) return null;
-  const pages = results.flatMap((result) => result.pages.map((p, i) => pageHTML(p, i)));
+  const mark = proof ? `<div class="ip-proofmark" aria-hidden="true"><span>${esc(proof.label)}</span><b>${esc(proof.word)}</b></div>` : '';
+  const pages = results.flatMap((result) => result.pages.flatMap((p, i) => {
+    if (proof?.match && !proof.match({ index: i, folio: p.folio })) return [];
+    const h = pageHTML(p, i);
+    return [mark ? h.replace(/<\/div>$/, `${mark}</div>`) : h];
+  }));
   const marks = (() => {
     // 裁切線：離成品邊 3 mm 起畫 6 mm
     const o = SLUG;

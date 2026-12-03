@@ -11,7 +11,7 @@ import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
-import { chapterLayout, collectAnchors, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
+import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -232,7 +232,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const missingRefs: string[] = [];
             const md = resolveRefs(ch.md, anchors, missingRefs);
             // 解析與標點整理也有快取：改一章時其他章不必重新解析
-            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig]);
+            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
             let base = prepCache.get(pkey);
             if (!base) {
               base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights);
@@ -244,7 +244,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : [])]);
+            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
             const own = chapterLayout(layout, vsize, ch.opts);
             if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
             const cl = own.layout;
@@ -284,7 +284,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
             }
           }
         }
-        const composed=composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll);
+        // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼
+        const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll)) as ReturnType<typeof composePreparedVolumes>;
         composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
         const result = composed[volume - first] ?? null;
         if (alive) {

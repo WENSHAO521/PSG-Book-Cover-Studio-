@@ -384,6 +384,8 @@ export interface ChapterOptions {
   noHead?: boolean;
   /** 從奇數頁開始：true 一定、false 接續前頁；不填沿用全書 */
   recto?: boolean;
+  /** 本章章首圖（圖片庫的圖）：換掉全書共用的章首插畫或通用章首圖片 */
+  art?: string;
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */
@@ -483,6 +485,8 @@ export interface InteriorLayout {
   quotes: QuoteStyle;
   /** 中英文之間自動加一點間距（約八分之一字寬） */
   autospace: boolean;
+  /** 英文長詞行尾斷字（加連字號）；不填＝開啟 */
+  hyphenate?: boolean;
   /** 正文裡的西文字母與數字：match 用對應的西文字體（Noto Serif／Noto Sans），cjk 用中文字體自帶的西文 */
   latinFont: 'match' | 'cjk';
   /** 全形括號（）裡的文字改用的字體；none 不換 */

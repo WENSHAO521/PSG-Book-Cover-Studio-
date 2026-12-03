@@ -165,8 +165,8 @@ describe('long URLs', () => {
   });
   it('marks DOIs and paths but leaves ordinary words, numbers and short tokens alone', () => {
     expect(runsHTML([{ t: 'doi:10.1000/xyz123abc' }])).toBe(U('doi:10.1000/xyz123abc'));
-    expect(runsHTML([{ t: 'internationalization 1234567890.5 e.g. U.S.' }])).toBe('internationalization 1234567890.5 e.g. U.S.');
-    expect(runsHTML([{ t: 'internationalization. Introduction: questionable? (internationalization) a.b.c.....' }])).toBe(
+    expect(runsHTML([{ t: 'internationalization 1234567890.5 e.g. U.S.' }])).toBe('<span class="ip-en" lang="en">internationalization</span> 1234567890.5 e.g. U.S.');
+    expect(runsHTML([{ t: 'internationalization. Introduction: questionable? (internationalization) a.b.c.....' }]).replace(/<span class="ip-en" lang="en">([A-Za-z]+)<\/span>/g, '$1')).toBe(
       'internationalization. Introduction: questionable? (internationalization) a.b.c.....',
     );
   });
