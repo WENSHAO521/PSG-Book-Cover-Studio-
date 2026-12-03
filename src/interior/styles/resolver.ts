@@ -131,6 +131,7 @@ export function resolveBookStyles(interior: Pick<Interior, 'layout'> & { styles?
 }
 
 /** 書本根節點的樣式 class：es-<類>-<樣式 ID>；沿用母版時是 es-<類>-master。 */
-export function styleClasses(slots: Partial<Record<StyleKind, ResolvedSlot>>): string {
-  return Object.values(slots).map((s) => `es-${s!.kind}-${s!.preset}`).join(' ');
+export function styleClasses(slots: Partial<Record<StyleKind, ResolvedSlot>>, styles?: EditorialStyles): string {
+  // 自訂樣式用底樣式的外觀（class 以底樣式 ID 命名）
+  return Object.values(slots).map((s) => `es-${s!.kind}-${customOf(styles, s!.preset)?.base ?? s!.preset}`).join(' ');
 }

@@ -278,3 +278,32 @@ export function toggleFavorite(it: Interior, id: string): void {
   if (!st.favorites.length) delete st.favorites;
   tidy(it);
 }
+
+/** 改名（只限自訂樣式）。 */
+export function renameCustomStyle(it: Interior, id: string, name: string): boolean {
+  const c = it.styles?.custom?.find((x) => x.id === id);
+  const n = name.trim().slice(0, 60);
+  if (!c || !n) return false;
+  c.name = n;
+  return true;
+}
+
+/**
+ * 把某個範圍目前看到的樣式（底樣式＋改過的屬性）另存成自訂樣式，並讓該範圍改用它。
+ * 沿用母版設計時沒有底樣式可存，回傳 undefined。
+ */
+export function saveAsCustomStyle(it: Interior, scope: Exclude<StyleScope, { level: 'chapters' }>, kind: StyleKind, name: string): CustomStylePreset | undefined {
+  const ctx = scope.level === 'volume' ? { volumeId: scope.id } : scope.level === 'chapter' ? { chapterId: scope.id } : scope.level === 'pageType' ? { pageType: scope.id } : {};
+  const slot = resolveSlot(it, kind, ctx);
+  if (slot.preset === MASTER) return undefined;
+  const from = it.styles?.custom?.find((c) => c.id === slot.preset);
+  const base = from ? from.base : slot.preset;
+  const props: Record<string, PropValue> = {};
+  for (const [k, p] of Object.entries(slot.props)) if (p.source !== 'system' && !p.off && p.value !== null) props[k] = p.value;
+  const c = createCustomStyle(it, kind, base, name, props);
+  if (from?.group) c.group = from.group;
+  // 改過的屬性已存進自訂樣式，這一層只留樣式引用
+  delete slotMapAt(it.styles!, scope, true)![kind];
+  applyStyle(it, scope, kind, c.id);
+  return c;
+}
