@@ -266,8 +266,7 @@ input[type="number"].input { text-align: right; }
 .canvas-jacket { position: relative; box-shadow: var(--shadow-card); width: max-content; }
 .canvas-jacket [data-field] { cursor: pointer; outline: 1px solid transparent; outline-offset: 1px; transition: outline-color var(--dur-micro) var(--ease-out); }
 .canvas-jacket [data-field]:hover { outline-color: var(--color-accent); }
-/* 畫布上選中的文字：只描一圈細線、離文字留一點距離，不鋪底色（不像文字後面多了一個框） */
-.canvas-jacket .is-picked { outline: 1px solid var(--color-ink-2, #555); outline-offset: 2px; background-color: transparent; }
+.canvas-jacket .is-picked { outline: 1.5px solid var(--color-accent); background-color: var(--color-select); }
 .canvas-jacket [data-panel].is-picked { outline-offset: -2px; }
 .screen-guides { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .guide-safe { fill: none; stroke: var(--color-accent); stroke-width: 0.25; stroke-dasharray: 1.2 1.2; }
