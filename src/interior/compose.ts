@@ -8,7 +8,8 @@ import { flowAtoms, isEnglishLayout, isVertical } from './engine';
 import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
-import { termsOf } from './language';
+import { TERMS, termsOf } from './language';
+import { tocStyleOf, type TocStyle } from './styles/toc';
 import { pageOverlays } from './overlays';
 
 export interface ComposedPage extends PageData {
@@ -35,6 +36,8 @@ export interface TocEntry {
   folio: string;
   page: number;
   chapter: string;
+  /** 副語言標題（雙語目錄） */
+  alt?: string;
 }
 
 export interface ComposedVolume {
@@ -115,16 +118,21 @@ export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 
   return out;
 }
 
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean, chapterBold: boolean) =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
+type EntryStyle = { entry?: string; bilingual?: boolean; lang2?: string };
+const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean, chapterBold: boolean, st: EntryStyle = {}) =>
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}${st.entry ? ` ${st.entry}` : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}${st.bilingual && e.alt ? `<span class="ip-toc-alt"${st.lang2 ? ` lang="${st.lang2}"` : ''}>${textHTML(e.alt, vertical)}</span>` : ''}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
+
+/** 目錄標題（分冊目錄、總目錄）；雙語目錄時在下方加副語言字樣。 */
+export const tocHeadHTML = (title: string, cls: string, st: Pick<TocStyle, 'head' | 'bilingual'>, alt: string | undefined, vertical: boolean, lang2?: string) =>
+  `<header class="ip-chead kind-toc${cls}${st.head ? ` ${st.head}` : ''}"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1>${st.bilingual && alt && alt !== title ? `<p class="ip-toc-title2"${lang2 ? ` lang="${lang2}"` : ''}>${textHTML(alt, vertical)}</p>` : ''}<span class="ip-corn" aria-hidden="true"></span></header>`;
 
 /** A parent entry must not be stranded at the end of a TOC page.
  * Keep only when the following item is a real child, not a peer. */
-export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true, chapterBold = true) {
+export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true, chapterBold = true, st: EntryStyle = {}) {
   return entries.map((entry,i)=>{
     const next=entries[i+1];
     const keep=!!next && (next.level>entry.level || (!!entry.part && !next.part && !!next.inPart));
-    return {html:tocHTML(entry,vertical,scope,showPartFolio,chapterBold),keep};
+    return {html:tocHTML(entry,vertical,scope,showPartFolio,chapterBold,st),keep};
   });
 }
 
@@ -138,8 +146,8 @@ export function captionParts(html: string): { num: string; text: string } {
   return { num, text };
 }
 
-const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
-  `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}" data-toc-scope="set"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
+const setTocVolHTML = (label: string, current: boolean, vertical: boolean, entry = '') =>
+  `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}${entry ? ` ${entry}` : ''}" data-toc-scope="set"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
 
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
@@ -265,7 +273,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         if (h.partIntro ? !showPartIntro : h.level > depth) continue;
         const page = r.chapterPages[c.id]?.[h.page] ?? start + h.page;
         const under = inPart && !h.part;
-        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(h.partIntro ? { partIntro: true } : {}), ...(under ? { inPart: true } : {}) });
+        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(h.partIntro ? { partIntro: true } : {}), ...(under ? { inPart: true } : {}), ...(h.alt ? { alt: h.alt } : {}) });
       }
     }
     if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '' });
@@ -297,8 +305,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   // 索引放在書末，不影響前面的頁碼；排目錄時先用一頁佔位，算出索引從第幾頁開始
   const placeholder: PageData[] = [{ kind: 'index-first', frames: [[]], notes: [] }];
 
-  const tocSpan = `<header class="ip-chead kind-toc"><h1 class="ip-ctitle">${textHTML(front.tocTitle, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
-  const setSpan = `<header class="ip-chead kind-toc kind-settoc"><h1 class="ip-ctitle">${textHTML(front.setTocTitle, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  // 目錄樣式：分冊目錄與總目錄各自解析（樣式系統的 toc 槽）
+  const volumeId = project.volumes[volume]?.id;
+  const tocSt = { ...tocStyleOf(interior, 'volume', volumeId), lang2: layout.language2 };
+  const setSt = { ...tocStyleOf(interior, 'set', volumeId), lang2: layout.language2 };
+  const second = layout.language2 ? TERMS[layout.language2] : undefined;
+  const tocHead = (cls: string, title: string, st: TocStyle, alt: string | undefined) => tocHeadHTML(title, cls, st, alt, vertical, layout.language2);
+  const tocSpan = tocHead('', front.tocTitle, tocSt, second?.toc);
+  const setSpan = tocHead(' kind-settoc', front.setTocTitle, setSt, second?.setToc);
   const wantToc = front.toc && chapters.length > 0;
   const wantSet = !!setIn && setIn.groups.length > 0;
   /** 總目錄條目：本冊用即時頁碼，其他冊用帶入的頁碼。 */
@@ -309,7 +323,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       const list = current ? own : g.entries.filter((e) => e.partIntro ? front.setTocPartIntro === true : e.level <= front.setTocDepth);
       if (!list.length) return [];
       // 冊名與下一行綁在一起，不留在頁末
-      return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false,front.setTocChapterBold !== false)];
+      return [{ html: setTocVolHTML(g.label, current, vertical, setSt.entry), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false,front.setTocChapterBold !== false,setSt)];
     });
   };
   // 圖目錄、表目錄：從排好的正文頁抓圖說與表題。正文頁碼從 1 起算，不受書前頁數影響，所以條目本身是穩定的
@@ -355,8 +369,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
-      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false)) : [];
-      const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
+      const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false,tocSt), tocSt.cols) : [];
+      const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r), setSt.cols) : [];
       const nextLists = listPagesFor(r);
       const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length || nextLists.map((l) => l.pages.length).join() !== listPages.map((l) => l.pages.length).join();
       tocPages = nextToc;

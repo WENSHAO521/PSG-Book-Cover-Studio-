@@ -103,7 +103,7 @@ export interface PlateRecord { kind: 'artwork' | 'facsimile'; rows: [Run[],Run[]
 export type Block = (
   | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
-  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
+  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string; /** 副語言標題（雙語目錄） */ alt?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
   | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; /** 圖文繞排：圖在左（右），文字排在另一側，排完再回到通欄 */ wrap?: FigureWrap; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
@@ -119,6 +119,8 @@ export interface ParsedChapter {
   titleText: string;
   /** 章名後的 {#錨點}，給交叉引用用 */
   titleId?: string;
+  /** 章名後的 {= 副語言章名}，雙語目錄用 */
+  titleAlt?: string;
   blocks: Block[];
   notes: Map<string, Run[]>;
 }
@@ -461,6 +463,20 @@ export const takeAnchor = (text: string): { text: string; id?: string } => {
   const m = ANCHOR_TAIL.exec(text);
   return m ? { text: text.slice(0, m.index), id: m[1] } : { text };
 };
+/** 標題行尾的 {= 副語言標題}，可以和 {#錨點} 任意先後。 */
+const ALT_TAIL = /\s*\{=\s*([^{}]*?)\s*\}\s*$/;
+export const takeHeadingTail = (text: string): { text: string; id?: string; alt?: string } => {
+  let t = text;
+  let id: string | undefined;
+  let alt: string | undefined;
+  for (let k = 0; k < 2; k++) {
+    const a = ANCHOR_TAIL.exec(t);
+    if (a && !id) { id = a[1]; t = t.slice(0, a.index); continue; }
+    const b = ALT_TAIL.exec(t);
+    if (b && alt === undefined) { alt = b[1]!.trim(); t = t.slice(0, b.index); continue; }
+  }
+  return { text: t, ...(id ? { id } : {}), ...(alt ? { alt } : {}) };
+};
 const attrAnchor = (attrs: string | undefined) => (attrs ? /(?:^|[\s{])#([^\s{}#]+)/.exec(attrs)?.[1] : undefined);
 
 function splitRow(line: string): string[] {
@@ -556,11 +572,13 @@ export function parseChapter(md: string): ParsedChapter {
   let title: Run[] = [];
   let titleText = '';
   let titleId: string | undefined;
-  const blocks = parseBlocks(body, ctx, (runs, id) => {
+  let titleAlt: string | undefined;
+  const blocks = parseBlocks(body, ctx, (runs, id, alt) => {
     if (titleText) return false;
     title = runs;
     titleText = runsText(runs).trim();
     titleId = id;
+    titleAlt = alt;
     return true;
   });
   // 章名後緊接的引文當作題詞
@@ -576,10 +594,10 @@ export function parseChapter(md: string): ParsedChapter {
   attachTableNotes(blocks);
   // 稿件自己給表格編號時，沒有表題的表格（例如專欄、引文裡的表）不再自動編號，以免和稿件的編號混在一起
   if (blocks.some((b) => b.type === 'table' && b.own)) for (const b of blocks) if (b.type === 'table' && !b.own && !b.caption.length) b.own = '';
-  return { title, titleText, titleId, blocks, notes: ctx.notes };
+  return { title, titleText, titleId, ...(titleAlt ? { titleAlt } : {}), blocks, notes: ctx.notes };
 }
 
-function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string) => boolean, nested = false): Block[] {
+function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id?: string, alt?: string) => boolean, nested = false): Block[] {
   lines = lines.slice();
   const blocks: Block[] = [];
   let para: string[] = [];
@@ -666,11 +684,11 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     const h = HEADING.exec(line);
     if (h) {
       flushPara();
-      const a = takeAnchor(h[2]!);
+      const a = takeHeadingTail(h[2]!);
       const runs = parseInline(a.text, ctx);
       const level = h[1]!.length;
-      if (level === 1 && onTitle?.(runs, a.id)) continue;
-      blocks.push({ type: 'heading', level: Math.min(4, Math.max(2, level)) as 2 | 3 | 4, runs, ...(a.id ? { id: a.id } : {}) });
+      if (level === 1 && onTitle?.(runs, a.id, a.alt)) continue;
+      blocks.push({ type: 'heading', level: Math.min(4, Math.max(2, level)) as 2 | 3 | 4, runs, ...(a.id ? { id: a.id } : {}), ...(a.alt ? { alt: a.alt } : {}) });
       continue;
     }
     if (HR.test(line) && para.length === 0) {

@@ -25,6 +25,12 @@ export const KIND_PROPS: Partial<Record<StyleKind, Record<string, PropDef>>> = {
     rule: { type: 'bool', default: true, label: '分隔線' },
     image: { type: 'enum', default: 'top', options: ['top', 'bottom', 'side', 'background'], label: '圖片位置' },
   },
+  toc: {
+    leader: { type: 'enum', default: 'dots', options: ['dots', 'line', 'none'], label: '引導線' },
+    folio: { type: 'enum', default: 'right', options: ['right', 'after', 'left'], label: '頁碼位置' },
+    columns: { type: 'enum', default: '1', options: ['1', '2'], label: '欄數' },
+    bilingual: { type: 'bool', default: false, label: '雙語目錄' },
+  },
   numbering: {
     format: { type: 'enum', default: 'auto', options: ['auto', 'cn', 'cn-plain', 'cn-upper', 'arabic', 'pad2', 'pad3', 'roman', 'chapter', 'CHAPTER', 'bilingual', 'custom', 'none'], label: '章號格式' },
     pattern: { type: 'text', default: '第{cn}章', label: '自訂格式' },
@@ -79,6 +85,18 @@ export const PRESETS: EditorialStylePreset[] = [
   P({ id: 'SUB-04', kind: 'subhead', schema: 1, name: { 'zh-Hant': '細線標記式', 'zh-Hans': '細線標記式', en: 'Marker' }, design: '標題前一段重點色短線', suits: [], recommended: [], defaults: {}, limits: { vertical: '直排書沿用母版直排設計' } }),
   P({ id: 'SUB-05', kind: 'subhead', schema: 1, name: { 'zh-Hant': '層級字重式', 'zh-Hans': '層級字重式', en: 'Weighted' }, design: '三級半粗、四級楷體常規，以字重區分層級', suits: [], recommended: [], defaults: {}, limits: { vertical: '直排書沿用母版直排設計' } }),
   P({ id: 'SUB-06', kind: 'subhead', schema: 1, name: { 'zh-Hant': '無編號極簡式', 'zh-Hans': '無編號極簡式', en: 'Unnumbered' }, design: '不印小標編號，只以粗體區分', suits: [], recommended: [], defaults: {}, limits: { vertical: '直排書沿用母版直排設計' } }),
+  P({ id: 'TOC-01', kind: 'toc', schema: 1, name: { 'zh-Hant': '典錄', 'zh-Hans': '典录', en: 'Classic' }, design: '經典學術式：章名黑體，引導點連到頁碼，節名縮排一級', suits: ['學術專著', '研究報告'], recommended: ['psg-cn-gb', 'psg-tw-wenku'], defaults: { leader: 'dots', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-02', kind: 'toc', schema: 1, name: { 'zh-Hant': '細界', 'zh-Hans': '细界', en: 'Hairline' }, design: '細線引導：章名與頁碼之間一道細實線', suits: ['人文社科', '現代學術'], recommended: ['psg-ch-swiss', 'psg-se-nordic'], defaults: { leader: 'line', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-03', kind: 'toc', schema: 1, name: { 'zh-Hant': '隨頁', 'zh-Hans': '随页', en: 'Run-in' }, design: '頁碼緊跟標題：不拉引導線，頁碼以間隔號接在標題後', suits: ['文學', '散文'], recommended: ['psg-fr-gallimard', 'psg-kr-essay'], defaults: { leader: 'none', folio: 'after' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-04', kind: 'toc', schema: 1, name: { 'zh-Hant': '左碼', 'zh-Hans': '左码', en: 'Folio first' }, design: '頁碼在前：頁碼排成左側窄欄，標題對齊在右', suits: ['設計', '藝術'], recommended: ['psg-ch-swiss', 'psg-de-bauhaus'], defaults: { leader: 'none', folio: 'left' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-05', kind: 'toc', schema: 1, name: { 'zh-Hant': '章冠', 'zh-Hans': '章冠', en: 'Numeral' }, design: '大號章號：章號放大成重點色懸掛欄，章名與節名排在右側', suits: ['教材', '知識讀本'], recommended: ['psg-us-chicago', 'psg-de-bauhaus'], defaults: { leader: 'dots', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-06', kind: 'toc', schema: 1, name: { 'zh-Hant': '中軸', 'zh-Hans': '中轴', en: 'Centered' }, design: '居中對稱：每條目錄置中，頁碼排在標題下方或後方，不拉引導線', suits: ['文學', '典藏版'], recommended: ['psg-fr-gallimard', 'psg-uk-penguin'], defaults: { leader: 'none', folio: 'after' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-07', kind: 'toc', schema: 1, name: { 'zh-Hant': '雙欄', 'zh-Hans': '双栏', en: 'Two columns' }, design: '雙欄目錄：長目錄分兩欄排，省頁且一目了然', suits: ['論文集', '工具書', '大型叢書'], recommended: ['psg-cn-gb', 'psg-us-chicago'], defaults: { leader: 'dots', folio: 'right', columns: '2' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-08', kind: 'toc', schema: 1, name: { 'zh-Hant': '分編', 'zh-Hans': '分编', en: 'Parts' }, design: '編章分層：編名加上方粗線與字距，章名縮排，層次清楚', suits: ['多編專著', '叢書'], recommended: ['psg-cn-gb', 'psg-uk-penguin'], defaults: { leader: 'dots', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-09', kind: 'toc', schema: 1, name: { 'zh-Hant': '墨錄', 'zh-Hans': '墨录', en: 'Ink' }, design: '東方典雅：楷體章名，朱色章號，細點引導', suits: ['文史', '古籍整理', '藝術'], recommended: ['psg-tw-wenku', 'psg-jp-bunko'], defaults: { leader: 'dots', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-10', kind: 'toc', schema: 1, name: { 'zh-Hant': '素錄', 'zh-Hans': '素录', en: 'Minimal' }, design: '現代極簡：細體、寬行距，無引導線，頁碼靠右', suits: ['設計', '現代學術'], recommended: ['psg-se-nordic', 'psg-kr-essay'], defaults: { leader: 'none', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-11', kind: 'toc', schema: 1, name: { 'zh-Hant': '格錄', 'zh-Hans': '格录', en: 'Ruled' }, design: '分隔線式：每章之間一道細線，頁碼靠右', suits: ['報告', '教材'], recommended: ['psg-us-chicago', 'psg-ch-swiss'], defaults: { leader: 'none', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
+  P({ id: 'TOC-12', kind: 'toc', schema: 1, name: { 'zh-Hant': '詳錄', 'zh-Hans': '详录', en: 'Detailed' }, design: '學術詳目：章名粗體，節與小節逐級縮小字號並淡化', suits: ['學位論文', '研究報告'], recommended: ['psg-cn-gb', 'psg-us-chicago'], defaults: { leader: 'dots', folio: 'right' }, limits: { vertical: '直排書沿用母版直排目錄' } }),
 ];
 
 const BY_ID = new Map(PRESETS.map((p) => [p.id, p]));
