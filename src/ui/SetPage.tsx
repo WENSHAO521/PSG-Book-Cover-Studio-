@@ -36,6 +36,7 @@ export function SetWorkbench({ project }: { project: Project }) {
         <PanelResizer />
         <InfoTabs project={project} current="set" />
         <div className="panel-scroll">
+          <h1 className="info-panel-title">全套書號與定價</h1>
           <p className="note">
             多卷本除了每一冊各自的書號與定價，通常還有一個全套書號（套書 ISBN）和全套定價。這裡集中管理全套與各冊的書號、定價，並決定封底與版權頁要印哪些。
           </p>

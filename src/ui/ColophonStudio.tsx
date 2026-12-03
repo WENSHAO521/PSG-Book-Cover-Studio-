@@ -142,6 +142,7 @@ export function ColophonStudio({ project }: { project: Project }) {
         <PanelResizer />
         <InfoTabs project={project} current="colophon" />
         <div className="panel-scroll">
+          <h1 className="info-panel-title">版權頁</h1>
           <p className="note">
             封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
           </p>
