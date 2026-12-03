@@ -153,3 +153,24 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   await expect(plates.getByRole('radio', { name: '壓凹版' })).toBeVisible();
   await expect(page.getByText(/點陣 CMYK 交印 PDF（PDF\/X-1a 結構，未經獨立預檢）/)).toBeVisible();
 });
+
+test('Cover-08：文衡的元素也能在畫布上拖曳，移出安全區時印前檢查報錯', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await expect(page.locator('#canvas-jacket [data-panel="front"] .psg-jacket.tpl-classic')).toBeVisible();
+  const pro = page.getByRole('group', { name: '專業編輯' });
+  await pro.getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const pinyin = page.locator('#canvas-jacket [data-el="front.pinyin"]').first();
+  await expect(pinyin).toBeVisible();
+  const box = (await pinyin.boundingBox())!;
+  const gx = box.x + box.width / 2;
+  const gy = box.y + box.height / 2;
+  await page.mouse.move(gx, gy);
+  await page.mouse.down();
+  await page.mouse.move(gx + 400, gy, { steps: 8 });
+  await page.mouse.up();
+  await expect(pinyin).toHaveAttribute('style', /translate:\s*[\d.]+px/);
+  await expect(page.getByLabel(/^調整封面・/)).toBeVisible();
+  await expect(page.locator('#cover-preflight-panel')).toContainText(/封面「.*」超出安全區/, { timeout: 15_000 });
+});

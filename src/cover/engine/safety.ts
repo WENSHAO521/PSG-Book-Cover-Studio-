@@ -59,8 +59,8 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     const k = pr.width / wmm;
     const ins = insets(panel, m);
     const safe = { l: pr.left + ins.left * k, r: pr.right - ins.right * k, t: pr.top + ins.top * k, b: pr.bottom - ins.bottom * k };
-    // 整層渲染的母版（文衡）：量測圖層裡對應面板的書稿欄位，水印屬裝飾不計
-    const layered = flat.querySelectorAll(`.cm-layer [data-panel="${key}"] [data-field]:not([data-field="watermark"]):not([data-field] [data-field])`);
+    // 文衡的封面與書脊沿用原版結構（.psg-jacket）：量測其中的書稿欄位，水印屬裝飾不計
+    const layered = panel.querySelectorAll('.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field])');
     for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
       if (el.closest('.cm-over') || el.closest('[data-hidden]')) continue;
       const box = extent(el);
@@ -68,6 +68,12 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
       const by = Math.max(safe.l - box.left, box.right - safe.r, safe.t - box.top, box.bottom - safe.b) / k;
       const what = el.classList.contains('cm-barcode') ? '條碼' : el.classList.contains('cm-logo') ? '標誌' : (el.textContent ?? '').trim().slice(0, 16);
       if (by > 0.25) out.push({ panel: key, kind: 'outside', what, by: Math.round(by * 10) / 10, ...(el.closest('[data-edited]') ? { edited: true } : {}) });
+    }
+    // 原版結構的單行文字（data-fit）縮到最小仍放不下
+    for (const el of panel.querySelectorAll<HTMLElement>('.psg-jacket [data-fit]')) {
+      if (el.closest('[data-hidden]')) continue;
+      const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
+      if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').trim().slice(0, 16), by: 0 });
     }
     for (const el of panel.querySelectorAll('[data-over]')) out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').replace('書名過長', '').trim().slice(0, 16), by: 0 });
   }

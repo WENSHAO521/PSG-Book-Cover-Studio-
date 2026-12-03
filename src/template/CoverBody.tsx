@@ -3,7 +3,7 @@ import type { Book } from '../core/types';
 import { MasterCover } from '../cover/engine/MasterCover';
 import { ThumbArtCtx } from '../cover/masters/kit';
 import { geoForBook } from '../cover/engine/geometry';
-import { isEngineTemplate } from './coverTemplates';
+import { isEngineRendered } from './coverTemplates';
 import { Jacket } from './Jacket';
 
 /**
@@ -17,7 +17,7 @@ import { Jacket } from './Jacket';
  */
 /** thumb：畫面縮圖，館藏圖改用小尺寸版本。 */
 export function CoverBody({ book, screen = false, thumb = false }: { book: Book; screen?: boolean; thumb?: boolean }) {
-  if (!isEngineTemplate(book.style.template) && book.style.template !== 'classic') return <Jacket book={book} screen={screen} />;
+  if (!isEngineRendered(book.style.template)) return <Jacket book={book} screen={screen} />;
   const g = geoForBook(book);
   const f = flaps(book.spec);
   const b = g.b * PX_PER_MM;
@@ -61,14 +61,14 @@ export function CoverFace({ book, face }: { book: Book; face: 'front' | 'back' |
 
 /**
  * 圖片與 EPUB 輸出：要渲染的節點與要擷取的元素。
- * 舊模板與文衡照舊擷取 Jacket 的封面面板或整張展開面；新母版的圖層畫在整張展開面上，封面圖改用 CoverFace 裁出。
+ * 退役舊模板照舊擷取 Jacket 的封面面板或整張展開面；文衡與 A–E 的圖層畫在整張展開面上，封面圖改用 CoverFace 裁出。
  */
 export function coverImageNode(book: Book, target: 'front' | 'spread') {
-  return target === 'front' && isEngineTemplate(book.style.template) ? <CoverFace book={book} face="front" /> : <CoverBody book={book} />;
+  return target === 'front' && isEngineRendered(book.style.template) ? <CoverFace book={book} face="front" /> : <CoverBody book={book} />;
 }
 
 export function coverSelect(book: Book, target: 'front' | 'spread') {
-  const engine = isEngineTemplate(book.style.template);
+  const engine = isEngineRendered(book.style.template);
   return (h: HTMLElement) =>
     h.querySelector<HTMLElement>(target === 'front' ? (engine ? '.psg-cover-face' : '[data-panel="front"]') : engine ? '.psg-cover-engine' : '.psg-jacket');
 }
