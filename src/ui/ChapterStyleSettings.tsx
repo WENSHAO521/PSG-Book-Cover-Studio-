@@ -17,6 +17,7 @@ const LABEL: Record<ChapterStyle['kind'], string> = {
   'image-bottom': '底部圖片',
   'image-side': '側邊圖片',
   background: '滿版底圖',
+  block: '大面積色塊',
 };
 
 /** 樣式按鈕上的小示意圖 */
@@ -31,7 +32,7 @@ function Thumb({ kind }: { kind: ChapterStyle['kind'] }) {
 /**
  * 章首樣式：用模板章首，或換成通用章首樣式（任何模板都能用），可換圖、調圖片大小與透明度、章名對齊與高度。
  */
-export function ChapterStyleSettings({ interior, size, edit, children }: { interior: Interior; size: { width: number; height: number }; edit: EditInterior; children?: ReactNode }) {
+export function ChapterStyleSettings({ interior, size, edit, children, hidePicker }: { interior: Interior; size: { width: number; height: number }; edit: EditInterior; children?: ReactNode; hidePicker?: boolean }) {
   const l = interior.layout;
   const cs = l.chapterStyle;
   const [busy, setBusy] = useState(false);
@@ -66,7 +67,7 @@ export function ChapterStyleSettings({ interior, size, edit, children }: { inter
   return (
     <fieldset className="group">
       <legend className="group-title">章首</legend>
-      <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
+      {!hidePicker && <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
         <button type="button" role="radio" aria-checked={!cs} className="cs-option" onClick={() => choose('master')}>
           <span className="cs-thumb cs-thumb-master" aria-hidden="true">模板</span>
           <span>模板章首</span>
@@ -77,10 +78,10 @@ export function ChapterStyleSettings({ interior, size, edit, children }: { inter
             <span>{LABEL[k]}</span>
           </button>
         ))}
-      </div>
+      </div>}
       {!cs ? (
         <>
-          <p className="field-hint">目前用模板設計的章首。選任一樣式就換成通用章首，換模板時照樣保留；正文、書眉與其他頁仍是模板的設計。</p>
+          <p className="field-hint">{hidePicker ? '目前用母版設計的章首。在上面的「章首設計」選任一款就換成該款，換母版時照樣保留。' : '目前用模板設計的章首。選任一樣式就換成通用章首，換模板時照樣保留；正文、書眉與其他頁仍是模板的設計。'}</p>
           {children}
         </>
       ) : (

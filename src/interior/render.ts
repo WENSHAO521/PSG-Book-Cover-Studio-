@@ -365,6 +365,8 @@ export interface RenderCtx {
   en: boolean;
   /** 續表字樣，依書籍語言；沒有時用中文字形或英文 */
   continued?: string;
+  /** 樣式系統：各級標題加上的樣式 class */
+  headCls?: Partial<Record<2 | 3 | 4, string>>;
   label: (id: string) => string;
   vertical?: boolean;
   /** 正文文字修飾（括號字體、中英間距）；沒有時照原文輸出 */
@@ -500,7 +502,8 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
       const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
-      return `<h${b.level + 1} class="ip-h ip-h${b.level}"${b.id ? ` id="${esc(b.id)}"` : ''}>${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
+      const es = ctx.headCls?.[b.level as 2 | 3 | 4];
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}${es ? ` ${es}` : ''}"${b.id ? ` id="${esc(b.id)}"` : ''}>${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
       const cls = ['ip-p'];

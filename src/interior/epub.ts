@@ -67,7 +67,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const vertical = isVertical(layout);
   const lang = isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
   const en = isEnglishLayout(layout);
-  const numbers = chapterNumbers(source, p.volumes.length);
+  const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
     ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
     : new Map<string, string>();

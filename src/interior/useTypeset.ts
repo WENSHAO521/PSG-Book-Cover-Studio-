@@ -9,7 +9,7 @@ import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
 import { parseTerms, termMatcher } from './indexer';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
-import { renderLayout } from './styles';
+import { assignNumbers, renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
 import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
@@ -55,12 +55,20 @@ export function volumeChapters(interior: Interior, volume: number): Chapter[] {
     .map(({ c }) => c);
 }
 
-/** 正文章序跨冊連續：上冊排到第九章，下冊從第十章開始。 */
-export function chapterNumbers(interior: Interior, volumeCount: number): Map<string, number> {
-  const out = new Map<string, number>();
-  let n = 0;
-  for (let v = 0; v < volumeCount; v++) for (const c of volumeChapters(interior, v)) if (c.kind === 'body' && chapterRole(c) !== 'part' && !isUnnumbered(chapterTitle(c.md))) out.set(c.id, ++n);
+/** 本章改用母版章首：拿掉通用章首設定。 */
+const withoutChapterStyle = <T extends { chapterStyle?: unknown }>(l: T): T => {
+  const out = { ...l };
+  delete out.chapterStyle;
   return out;
+};
+
+/** 正文章序：預設跨冊連續（上冊排到第九章，下冊從第十章開始）；編號系統可改起始號或每冊、每編重新起算。 */
+export function chapterNumbers(interior: Interior, volumeCount: number, volumeIds?: string[]): Map<string, number> {
+  const vols = Array.from({ length: volumeCount }, (_, v) => ({
+    volumeId: volumeIds?.[v],
+    chapters: volumeChapters(interior, v).map((c) => ({ id: c.id, part: c.kind === 'body' && chapterRole(c) === 'part', numbered: c.kind === 'body' && chapterRole(c) !== 'part' && !isUnnumbered(chapterTitle(c.md)) })),
+  }));
+  return assignNumbers(vols, { ...interior.layout, styles: interior.styles });
 }
 
 // 各章排版結果快取：只要章節原文、章號、版式、開本與用到的圖片不變，就不必重排。
@@ -190,7 +198,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
       if (!alive) return;
       const p = project;
       const layout = renderLayout(source);
-      const numbers = chapterNumbers(source, p.volumes.length);
+      const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
       // 交叉引用：有 [@名稱] 時才掃全書的錨點
       const anchors = source.chapters.some((c) => c.md.includes('[@'))
         ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
@@ -233,10 +241,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const missingRefs: string[] = [];
             const md = resolveRefs(ch.md, anchors, missingRefs);
             // 解析與標點整理也有快取：改一章時其他章不必重新解析
-            const pkey = JSON.stringify([layout, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
+            const pkey = JSON.stringify([layout, p.volumes[v]!.id, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
             let base = prepCache.get(pkey);
             if (!base) {
-              base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights);
+              base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights, { volumeId: p.volumes[v]!.id });
               prepCache.set(pkey, base, 2 * pkey.length + 8 * base.text.length + 512 * base.blocks.length);
             }
             const pc: PreparedChapter = { ...base, warnings: [...base.warnings] };
@@ -248,11 +256,13 @@ export function useTypeset(project: Project, volume: number): Typeset {
             const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
             const own = chapterLayout(layout, vsize, ch.opts);
             if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
-            const cl = own.layout;
-            const ckey = cl === layout ? key : JSON.stringify([key, cl.columns]);
+            // 樣式系統：本章（或本冊、本類頁面）的章首構圖與全書不同時，本章用自己的通用章首設定排
+            const csOwn = pc.es?.chapterStyle;
+            const cl = csOwn === undefined ? own.layout : csOwn === null ? withoutChapterStyle(own.layout) : { ...own.layout, chapterStyle: csOwn };
+            const ckey = cl === layout ? key : JSON.stringify([key, cl.columns, cl.chapterStyle ?? null]);
             let cm = m;
             if (cl !== layout) {
-              const mk = JSON.stringify([cl.columns, vsize]);
+              const mk = JSON.stringify([cl.columns, vsize, cl.chapterStyle ? 'cs' : 'master']);
               cm = extra.get(mk) ?? new Measurer(cl, vsize);
               extra.set(mk, cm);
             }

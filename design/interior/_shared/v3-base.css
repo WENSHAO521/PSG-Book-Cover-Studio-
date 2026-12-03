@@ -4,9 +4,12 @@
 .psg-v3 .psg-deco > :not(.psg-art.is-custom) { display: none; }
 
 /* 獨立章首頁：版心只有章首，章首區塊撐滿版心高度，方便各款用 flex 或絕對定位安排構圖 */
-.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-span { flex: 1 1 auto; display: flex; flex-direction: column; }
-.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-chead { flex: 1 1 auto; position: relative; display: flex; flex-direction: column; }
-.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body, > .ip-body .ip-chead.kind-part) .ip-cols:has(> .ip-frame:empty:only-child) { display: none; }
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body:not(.cs), > .ip-body .ip-chead.kind-part:not(.cs)) .ip-span,
+.psg-v3:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.es-master-head) .ip-span { flex: 1 1 auto; display: flex; flex-direction: column; }
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body:not(.cs), > .ip-body .ip-chead.kind-part:not(.cs)) .ip-chead,
+.psg-v3:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.es-master-head) .ip-chead { flex: 1 1 auto; position: relative; display: flex; flex-direction: column; }
+.psg-v3.v3-master-opening:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.kind-body:not(.cs), > .ip-body .ip-chead.kind-part:not(.cs)) .ip-cols:has(> .ip-frame:empty:only-child),
+.psg-v3:not(.chapter-inline) .kind-opening:has(> .ip-body .ip-chead.es-master-head) .ip-cols:has(> .ip-frame:empty:only-child) { display: none; }
 
 /* 3.0 的裝飾一律用 CSS 畫在頁面座標上 */
 .psg-v3 .ip-page { isolation: isolate; }

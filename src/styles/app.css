@@ -1451,3 +1451,11 @@ select.input { appearance: auto; }
   .cover-browser .tpl-filters > input { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { .cover-browser .tpl-cell { transition: none; } }
+
+/* 正文樣式系統：樣式挑選器（縮圖是真的排版結果） */
+.es-gallery { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.es-item { padding: 6px 2px; }
+.es-thumb { display: block; }
+.es-id { display: block; font-size: 10px; color: var(--color-ink-3, #777); letter-spacing: 0.04em; }
+.gallery-item[aria-checked="true"] .es-id { color: inherit; opacity: 0.8; }
+.es-current { margin-top: 0; }

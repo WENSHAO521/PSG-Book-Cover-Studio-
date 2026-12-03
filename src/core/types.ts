@@ -524,7 +524,7 @@ export interface OpeningArt {
 }
 
 /** 通用章首樣式的構圖 */
-export type ChapterStyleKind = 'center' | 'left' | 'number' | 'band' | 'image-top' | 'image-bottom' | 'image-side' | 'background';
+export type ChapterStyleKind = 'center' | 'left' | 'number' | 'band' | 'image-top' | 'image-bottom' | 'image-side' | 'background' | 'block';
 
 /** 通用章首樣式：與母版無關，換母版時保留。位置與大小以成品頁面的百分比記錄。 */
 export interface ChapterStyle {

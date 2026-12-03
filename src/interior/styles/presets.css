@@ -1,0 +1,210 @@
+/*
+ * 正文樣式系統 3.0：各款編首、章首、節標題、小標樣式的版式。
+ * 只有解析器在元素上加了 es-* class 才生效（舊書稿不會有），所以不影響沿用母版的書。
+ * 這個檔在各母版 template.css 之後載入，選擇器的權重也都高過母版，量測頁、預覽與 PDF 共用。
+ * 直排書不套用（解析器會改用母版設計並提出警告）。
+ */
+
+.ip-book { --es-seal: #b23a2e; }
+
+/* ============ 編首（PART） ============
+   es-part 先把母版的編首版面歸零，位置由 --es-top（版心高的比例）與 --es-align 決定。 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part {
+  display: block; position: static; inset: auto; transform: none; min-height: 0;
+  margin: 0; padding: calc(var(--th) * var(--es-top, 0.3)) 0 12mm; border: 0; background: none;
+  text-align: var(--es-align, center); writing-mode: horizontal-tb;
+}
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part::before,
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part::after { content: none; display: none; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part .ip-cnum {
+  display: block; inline-size: auto; margin: 0 0 0.8em; padding: 0; background: none; border: 0;
+  font-family: var(--f-head); font-size: 1.05em; font-weight: 400; letter-spacing: 0.5em; line-height: 1.3; color: var(--ink);
+}
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part .ip-cnum-t { display: inline; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part .ip-cnum-n { display: none; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part .ip-ctitle {
+  margin: 0; padding: 0; border: 0; font-family: var(--f-head); font-size: 2.2em; font-weight: 700; letter-spacing: 0.15em; line-height: 1.35; color: var(--ink);
+}
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part .ip-corn {
+  display: block; position: static; inline-size: 18mm; block-size: 0; margin: 6mm auto 0; border: 0; border-top: 0.8pt solid var(--accent); background: none;
+}
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part[style*="--es-align:start"] .ip-corn { margin-inline: 0 auto; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-part[style*="--es-align:end"] .ip-corn { margin-inline: auto 0; }
+
+/* PART-01 典序：版心三分之一處居中 */
+/* （用 es-part 的預設即可） */
+
+/* PART-02 開卷：貼近天頭，其下整頁留白 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-02 .ip-corn { inline-size: 10mm; }
+
+/* PART-03 經緯：上半頁編名，細線分隔，編首語接排下半頁 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-03 { padding-bottom: calc(var(--th) * 0.12); margin-bottom: 6mm; border-bottom: var(--hair) solid var(--ink); }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-03 .ip-corn { display: none; }
+
+/* PART-04 墨章：楷體編名，朱色方印式編號 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-04 .ip-cnum {
+  display: inline-block; margin: 0 0 1.4em; padding: 0.35em 0.3em 0.35em 0.6em; border: 1.2pt solid var(--es-seal);
+  font-family: var(--f-kai); font-size: 1.1em; letter-spacing: 0.3em; color: var(--es-seal);
+}
+.ip-book:not(.is-vertical):not(.is-latin) .ip-chead.kind-part.es-PART-04 .ip-cnum { writing-mode: vertical-rl; padding: 0.6em 0.35em 0.3em; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-04 .ip-ctitle { font-family: var(--f-kai); font-weight: 400; font-size: 2.4em; letter-spacing: 0.25em; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-04 .ip-corn { display: none; }
+
+/* PART-05 界域：超大編號壓在編名之上 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-05 .ip-cnum { font-size: 3.4em; font-weight: 900; letter-spacing: 0.1em; line-height: 1.1; color: var(--accent); margin-bottom: 4mm; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-05 .ip-corn { display: none; }
+
+/* PART-06 重華：雙線框 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-06 {
+  margin: calc(var(--th) * var(--es-top, 0.3)) 6mm 12mm; padding: 11mm 6mm 10mm; border: 2.4pt double var(--accent);
+}
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-06 .ip-cnum { color: var(--accent); }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-06 .ip-corn { display: none; }
+
+/* PART-07 山河：上半頁淡色底面（或編首圖），編名在下半頁 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 { position: relative; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07::before {
+  content: ''; display: block; position: absolute; left: calc(var(--mi) * -1); right: calc(var(--mo) * -1); top: calc(var(--mt) * -1);
+  height: calc(var(--th) * var(--es-top, 0.58) - 10mm + var(--mt)); background: color-mix(in srgb, var(--accent) 12%, white);
+}
+.ip-book:not(.is-vertical) .is-verso .ip-chead.kind-part.es-PART-07::before { left: calc(var(--mo) * -1); right: calc(var(--mi) * -1); }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 .ip-cnum,
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 .ip-ctitle,
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 .ip-corn { position: relative; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 .ip-cnum { color: var(--accent); letter-spacing: 0.3em; }
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-07 .ip-corn { inline-size: 100%; border-top-width: 0.6pt; }
+
+/* PART-08 星序：靠左，下接通欄長線 */
+.ip-book:not(.is-vertical) .ip-chead.kind-part.es-PART-08 .ip-corn { inline-size: 100%; margin: 5mm 0 0; }
+
+/* ============ 章首（CH） ============
+   章首都建在通用章首（.cs）上，這裡只改版式；!important 用來壓過 .cs 本身的 !important。 */
+
+/* CH-02 簡序：小字章號加寬字距，章名細體大字 */
+.ip-book .ip-chead.cs.es-CH-02 .ip-cnum { font-size: 0.78em !important; letter-spacing: 0.45em !important; color: var(--cs-color) !important; margin-bottom: 1.1em !important; }
+.ip-book .ip-chead.cs.es-CH-02 .ip-ctitle { font-weight: 300 !important; font-size: var(--cs-title, 2.3em) !important; letter-spacing: 0.06em !important; }
+
+/* CH-05 經界：左欄大號章號，右欄章名底對齊，通欄線 */
+.ip-book .ip-chead.cs.es-CH-05 { display: grid !important; grid-template-columns: 26% 1fr; align-items: end; column-gap: 4mm; text-align: left !important; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-cnum { margin: 0 !important; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-cnum-t { display: none !important; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-cnum-n { display: block !important; font-size: 3.4em; font-weight: 800; line-height: 0.9; letter-spacing: 0; color: var(--cs-color); }
+.ip-book .ip-chead.cs.es-CH-05 .ip-ctitle { grid-column: 2; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-cnum + .ip-ctitle { grid-column: 2; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-ctitle:first-child { grid-column: 1 / -1; }
+.ip-book .ip-chead.cs.es-CH-05 .ip-corn { grid-column: 1 / -1; width: 100% !important; margin: 5mm 0 0 !important; border-top-width: 0.6pt !important; }
+
+/* CH-06 雅典：章號夾在兩段短線之間，章名加寬字距，下接雙線 */
+.ip-book .ip-chead.cs.es-CH-06 .ip-cnum::before,
+.ip-book .ip-chead.cs.es-CH-06 .ip-cnum::after { content: '' !important; display: inline-block !important; width: 7mm; vertical-align: middle; border-top: 0.6pt solid var(--cs-color); }
+.ip-book .ip-chead.cs.es-CH-06 .ip-cnum::before { margin-right: 0.9em; }
+.ip-book .ip-chead.cs.es-CH-06 .ip-cnum::after { margin-left: 0.65em; }
+.ip-book .ip-chead.cs.es-CH-06 .ip-ctitle { letter-spacing: 0.16em !important; font-weight: 400 !important; }
+.ip-book .ip-chead.cs.es-CH-06 .ip-corn { width: 28mm !important; border-top: 2.4pt double var(--cs-color) !important; }
+
+/* CH-08 方章：章號與章名收在細雙線框內（框外留出天頭位置） */
+.ip-book .ip-chead.cs.es-CH-08 {
+  margin: max(0mm, calc(var(--ph) * var(--cs-top) - var(--mt))) 4mm 8mm !important;
+  padding: 9mm 6mm 8mm !important; border: 2.4pt double var(--cs-color) !important;
+}
+.ip-book .ip-chead.cs.es-CH-08 .ip-cnum { color: var(--cs-color) !important; }
+
+/* CH-09 深序：色塊由章首裝飾層畫，這裡只放大章名 */
+.ip-book .ip-chead.cs.es-CH-09 .ip-cnum { letter-spacing: 0.35em !important; font-size: 0.9em !important; }
+.ip-book .ip-chead.cs.es-CH-09 .ip-ctitle { font-size: var(--cs-title, 2.2em) !important; font-weight: 700 !important; }
+
+/* CH-10 墨韻：朱色方印式章號，楷體章名，大量留白 */
+.ip-book .ip-chead.cs.es-CH-10 .ip-cnum {
+  display: inline-block !important; margin: 0 0 1.4em !important; padding: 0.3em 0.3em 0.3em 0.55em !important;
+  border: 1.2pt solid var(--es-seal) !important; color: var(--es-seal) !important; font-family: var(--f-kai) !important; letter-spacing: 0.25em !important;
+}
+.ip-book:not(.is-latin) .ip-chead.cs.es-CH-10 .ip-cnum { writing-mode: vertical-rl; padding: 0.55em 0.3em 0.3em !important; }
+.ip-book .ip-chead.cs.es-CH-10 .ip-ctitle { font-family: var(--f-kai) !important; font-weight: 400 !important; letter-spacing: 0.2em !important; }
+
+/* CH-12 書典：章名上下文武雙線，楷體章號 */
+.ip-book .ip-chead.cs.es-CH-12 .ip-cnum { font-family: var(--f-kai) !important; letter-spacing: 0.3em !important; }
+.ip-book .ip-chead.cs.es-CH-12 .ip-ctitle {
+  display: table !important; padding: 0.3em 1em !important; margin: 0 auto !important;
+  border-top: 2.4pt solid var(--ink) !important; border-bottom: 0.6pt solid var(--ink) !important; box-shadow: 0 -4pt 0 -3.4pt var(--ink);
+}
+.ip-book .ip-chead.cs.es-CH-12.cs-a-left .ip-ctitle { margin: 0 !important; }
+.ip-book .ip-chead.cs.es-CH-12.cs-a-right .ip-ctitle { margin: 0 0 0 auto !important; }
+
+/* ============ 節標題（SEC，## 二級標題） ============ */
+.ip-book:not(.is-vertical) .ip-h.es-sec {
+  padding: 0; border: 0; background: none; text-align: left; font-family: var(--f-head); color: var(--ink);
+  margin-block: calc(var(--ln) * 1.2) calc(var(--ln) * 0.6);
+}
+.ip-book:not(.is-vertical) .ip-h.es-sec::before, .ip-book:not(.is-vertical) .ip-h.es-sec::after { content: none; display: none; }
+.ip-book:not(.is-vertical) .ip-h.es-sec .ip-hn { margin: 0 0.5em 0 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+
+/* SEC-01 正序：黑體加粗，節號同行 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-01 { font-size: 1.18em; font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-01 .ip-hn { color: var(--accent); }
+
+/* SEC-02 微界：下方細線貫通版心 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-02 { font-size: 1.15em; font-weight: 700; padding-bottom: 0.25em; border-bottom: var(--hair) solid var(--ink); }
+
+/* SEC-03 側序：重點色粗豎線 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-03 { font-size: 1.15em; font-weight: 700; padding-left: 0.6em; border-left: 3pt solid var(--accent); }
+
+/* SEC-04 知章：節號放大成重點色數字 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-04 { font-size: 1.15em; font-weight: 700; display: flex; align-items: baseline; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-04 .ip-hn { font-size: 1.9em; font-weight: 800; line-height: 1; color: var(--accent); margin-right: 0.35em; }
+
+/* SEC-05 雅標：居中、加寬字距、短飾線 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-05 { font-size: 1.12em; font-weight: 400; letter-spacing: 0.2em; text-align: center; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-05::after { content: ''; display: block; width: 10mm; margin: 0.45em auto 0; border-top: 0.6pt solid var(--accent); }
+
+/* SEC-06 方序：節號收在細線框標籤裡（不加底色） */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-06 { font-size: 1.12em; font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-06 .ip-hn { display: inline-block; padding: 0 0.4em; border: 0.6pt solid var(--accent); color: var(--accent); font-size: 0.85em; line-height: 1.5; vertical-align: 0.08em; }
+
+/* SEC-07 墨標：楷體，朱色節號獨立一行居中 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-07 { font-family: var(--f-kai); font-size: 1.2em; font-weight: 400; letter-spacing: 0.12em; text-align: center; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-07 .ip-hn { display: block; margin: 0 0 0.2em; font-size: 0.8em; color: var(--es-seal); letter-spacing: 0.3em; }
+
+/* SEC-08 經標：上方粗線通欄，節號懸掛欄 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-08 { font-size: 1.12em; font-weight: 700; padding-top: 0.35em; border-top: 1.4pt solid var(--ink); display: grid; grid-template-columns: minmax(3em, max-content) 1fr; column-gap: 0.8em; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-08 .ip-hn { margin: 0; color: var(--accent); }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-08 .ip-ht:first-child { grid-column: 1 / -1; }
+
+/* SEC-09 層序：大號細體節號與粗體標題基線對齊 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-09 { font-size: 1.15em; font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SEC-09 .ip-hn { font-size: 1.6em; font-weight: 300; line-height: 1; color: var(--soft); margin-right: 0.4em; }
+
+/* SEC-10 清簡：與正文同字體加粗，不著色 */
+.ip-book:not(.is-vertical) .ip-h.es-SEC-10 { font-family: var(--f-body, inherit); font-size: 1.05em; font-weight: 700; letter-spacing: 0; }
+
+/* ============ 小標（SUB，###、#### 三、四級標題） ============ */
+.ip-book:not(.is-vertical) .ip-h.es-sub {
+  padding: 0; border: 0; background: none; text-align: left; font-family: var(--f-head); color: var(--ink);
+  margin-block: calc(var(--ln) * 0.8) calc(var(--ln) * 0.4);
+}
+.ip-book:not(.is-vertical) .ip-h.es-sub::before, .ip-book:not(.is-vertical) .ip-h.es-sub::after { content: none; display: none; }
+.ip-book:not(.is-vertical) .ip-h.es-sub .ip-hn { margin: 0 0.5em 0 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; }
+.ip-book:not(.is-vertical) .ip-h.ip-h3.es-sub { font-size: 1.06em; }
+.ip-book:not(.is-vertical) .ip-h.ip-h4.es-sub { font-size: 1em; }
+
+/* SUB-01 標準學術式 */
+.ip-book:not(.is-vertical) .ip-h.es-SUB-01 { font-weight: 700; }
+
+/* SUB-02 行內編號式：重點色編號，後空一字 */
+.ip-book:not(.is-vertical) .ip-h.es-SUB-02 { font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SUB-02 .ip-hn { color: var(--accent); margin-right: 1em; }
+
+/* SUB-03 懸掛縮排式：編號懸掛，標題換行對齊首字 */
+.ip-book:not(.is-vertical) .ip-h.es-SUB-03 { font-weight: 700; padding-left: 2.6em; text-indent: -2.6em; }
+.ip-book:not(.is-vertical) .ip-h.es-SUB-03 .ip-hn { display: inline-block; min-width: 2.6em; margin: 0; text-indent: 0; }
+
+/* SUB-04 細線標記式：標題前一段重點色短線 */
+.ip-book:not(.is-vertical) .ip-h.es-SUB-04 { font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SUB-04::before { content: ''; display: inline-block; width: 1.1em; margin-right: 0.45em; vertical-align: 0.32em; border-top: 1.2pt solid var(--accent); }
+
+/* SUB-05 層級字重式：三級半粗、四級楷體常規 */
+.ip-book:not(.is-vertical) .ip-h.ip-h3.es-SUB-05 { font-weight: 600; }
+.ip-book:not(.is-vertical) .ip-h.ip-h4.es-SUB-05 { font-family: var(--f-kai); font-weight: 400; }
+
+/* SUB-06 無編號極簡式 */
+.ip-book:not(.is-vertical) .ip-h.es-SUB-06 { font-weight: 700; }
+.ip-book:not(.is-vertical) .ip-h.es-SUB-06 .ip-hn { display: none; }
