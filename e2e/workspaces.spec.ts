@@ -127,6 +127,17 @@ test('稿件一鍵轉繁體，可以復原', async ({ page }) => {
   await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
 });
 
+test('配色可以直接貼色碼改色', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  const hex = page.locator('.color-row .hex-input').first();
+  await hex.fill('#123ABC');
+  await hex.press('Enter');
+  await expect(page.locator('.color-row .swatch').first()).toHaveValue('#123abc');
+  await page.reload();
+  await expect(page.locator('.color-row .hex-input').first()).toHaveValue('#123ABC');
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);

@@ -8,7 +8,7 @@ import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes
 import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
-import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
+import { coverTemplateDef, coverTemplateLabel, isEngineTemplate } from '../template/coverTemplates';
 import { CoverMasterPicker } from './CoverStyleCenter';
 import { CoverProEditor } from './CoverProEditor';
 import { CoverTypePanel } from './CoverTypePanel';
@@ -549,7 +549,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           ))}
         </div>
         <button type="button" className="btn btn-outline" disabled={!changed} onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...tpl.palette }; })}>
-          恢復「{tpl.name}」預設配色
+          恢復「{coverTemplateLabel(style.template)}」預設配色
         </button>
       </Group>
       {engine && <CoverTypePanel project={project} />}

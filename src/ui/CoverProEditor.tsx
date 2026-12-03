@@ -5,7 +5,7 @@ import { ARTWORKS, img as artImg, thumbUrl } from '../cover/masters/artworks';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { masterForTemplate } from '../template/masters';
 import { useCustomMasters } from './customMasters';
-import { NumberInput } from './fields';
+import { HexInput, NumberInput } from './fields';
 import { useEditor } from './store';
 
 /**
@@ -154,6 +154,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                   <span className="field-label">顏色</span>
                   <span className="pro-color">
                     <input type="color" aria-label="圖形顏色" value={cur.color ?? project.style.palette.accent} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    <HexInput label="圖形顏色" value={cur.color ?? project.style.palette.accent} onChange={(v) => setEdit(element, { color: v }, 'color')} />
                     {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
                   </span>
                 </label>
@@ -184,6 +185,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                   <span className="field-label">顏色</span>
                   <span className="pro-color">
                     <input type="color" aria-label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    <HexInput label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(v) => setEdit(element, { color: v }, 'color')} />
                     {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
                   </span>
                 </label>

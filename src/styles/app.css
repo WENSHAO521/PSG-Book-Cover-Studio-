@@ -165,6 +165,8 @@ input[type="number"].input { text-align: right; }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch, .swatch::-moz-color-swatch { border: 0; border-radius: 2px; }
 .swatch:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+.hex-input { width: 7.5em; min-width: 0; font-family: var(--f-mono, ui-monospace, monospace); text-transform: uppercase; }
+.hex-input.is-invalid { border-color: var(--color-error); }
 
 .readout { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
 .readout dt { color: var(--color-muted); }
