@@ -1,2 +1,87 @@
-/* psg-jp-bunko */
-.psg-v3.tpl-psg-jp-bunko { }
+/* psg-jp-bunko · 和式縱書 · 日本新書／文庫
+ * 預設由右至左直排、右翻。章題在版心上端，章號是反白小方塊，章名黑體；
+ * 章題下一條藍色細線界欄；注號＊1，注釋集中在頁末（直排為左端）。
+ * 改橫排時是「白書」樣式：藍色細線、注 1) 頁下注。
+ * 改進：設計稿直排時章題字疊在一起、目錄點線與頁碼斷開；這裡全交給引擎的直排底層，
+ * 只寫邏輯方向屬性，頁碼與阿拉伯數字縱中橫。
+ */
+.psg-v3.tpl-psg-jp-bunko { --ink: #1c1917; --soft: #6b6560; --hair: .35pt; --ai: #23439b; }
+
+/* ── 書名頁：黑體書名、藍色細線，作者與出版社 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; letter-spacing: .14em; line-height: 1.45; }
+.psg-v3.tpl-psg-jp-bunko .ip-t-main::after { content: ""; display: block; inline-size: 12mm; margin-block: 5mm 0; margin-inline: auto; border-block-start: .8pt solid var(--ai); }
+.psg-v3.tpl-psg-jp-bunko .ip-t-sub { margin-block-start: 1.2em; color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-jp-bunko .ip-t-authors { margin-block-start: auto; letter-spacing: .3em; }
+.psg-v3.tpl-psg-jp-bunko .ip-t-pub { font-family: var(--f-sans); font-size: .85em; letter-spacing: .4em; color: var(--ai); }
+.psg-v3.tpl-psg-jp-bunko:not(.is-vertical) .ip-title { padding-block-start: 26%; }
+.psg-v3.tpl-psg-jp-bunko .ip-title-half .ip-t-main { font-size: 1.4em; }
+.psg-v3.tpl-psg-jp-bunko .ip-title-half .ip-t-main::after { display: none; }
+
+/* ── 章題：反白章號方塊＋黑體章名，下一條藍色細線 ── */
+.psg-v3.tpl-psg-jp-bunko.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 8mm 7mm; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead.kind-body { padding-block: 8mm 7mm; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead.kind-body .ip-cnum { display: inline-block; inline-size: fit-content; margin-block: 0 .9em; padding-block: .25em; padding-inline: .5em .3em; background: var(--ink); color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: .82em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-jp-bunko.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-cnum { background: var(--ink); color: #fff; padding-block: .25em; padding-inline: .5em .3em; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead.kind-body .ip-cnum-t { color: #fff; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.7em; line-height: 1.45; letter-spacing: .06em; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 100%; margin-block-start: 5mm; margin-inline: 0; border-block-start: .6pt solid var(--ai); }
+.psg-v3.tpl-psg-jp-bunko .ip-chead .ip-cabs { color: var(--soft); }
+
+/* ── 編首頁：反白編號、大黑體編名，藍線在下 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part { padding-inline: 0; }
+.psg-v3.tpl-psg-jp-bunko:not(.is-vertical) .ip-chead.kind-part { justify-content: flex-start; padding-block: 30% 0; }
+.psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-cnum { inline-size: fit-content; margin-inline: auto; padding-block: .3em; padding-inline: .7em .4em; background: var(--ink); color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: .95em; letter-spacing: .3em; margin-block-end: 1.2em; }
+.psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.1em; letter-spacing: .14em; line-height: 1.4; }
+.psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-corn { inline-size: 18mm; margin-block-start: 7mm; margin-inline: auto; border-block-start: .8pt solid var(--ai); }
+.psg-v3.tpl-psg-jp-bunko .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { color: #3d3833; }
+
+/* ── 序、目錄、參考文獻、後記 ── */
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 8mm 7mm; padding-inline: 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.5em; letter-spacing: .6em; }
+.psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; margin-block-start: 4mm; margin-inline: 0; border-block-start: .6pt solid var(--ai); }
+
+/* ── 目錄：章行黑體、編行藍色；引線淡 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc.is-part { color: var(--ai); margin-block-start: 1em; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc.l2 { font-size: .93em; color: #3d3833; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc-p { font-weight: 400; }
+.psg-v3.tpl-psg-jp-bunko .ip-toc-n { min-inline-size: 4.4em; }
+
+/* ── 正文標題：節題黑體、節號藍色 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-jp-bunko .ip-h2 { font-size: 1.15em; font-weight: 700; margin-block: calc(var(--ln) * 1.2) calc(var(--ln) * .5); }
+.psg-v3.tpl-psg-jp-bunko .ip-h2 .ip-hn { color: var(--ai); margin-inline-end: .4em; }
+.psg-v3.tpl-psg-jp-bunko .ip-h3 { font-size: 1.03em; font-weight: 700; }
+.psg-v3.tpl-psg-jp-bunko .ip-h4 { font-weight: 500; color: var(--soft); }
+
+.psg-v3.tpl-psg-jp-bunko .ip-epigraph { margin-inline-start: 36%; color: var(--soft); }
+.psg-v3.tpl-psg-jp-bunko .ip-quote { margin-inline: 2em 0; font-size: .95em; }
+
+/* ── 方框：細線框（日本白書的囲み）；規劃原文藍色左線；重點黑體粗、藍色細線 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-box { --box-bg: none; background: none; border-inline: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-jp-bunko .ip-box.is-box-first { border-block-start: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-jp-bunko .ip-box.is-box-last { border-block-end: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-jp-bunko .ip-box-l { color: var(--ai); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-jp-bunko .ip-box-plan-text { border-inline: 0; border-inline-start: 1pt solid var(--ai); font-family: var(--f-body); }
+.psg-v3.tpl-psg-jp-bunko .ip-box-plan-text.is-box-first, .psg-v3.tpl-psg-jp-bunko .ip-box-plan-text.is-box-last { border-block: 0; }
+.psg-v3.tpl-psg-jp-bunko .ip-box-thesis { border: 0; border-inline-start: 1.6pt solid var(--ai); padding-block: .3em; padding-inline: 1em 0; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; }
+
+.psg-v3.tpl-psg-jp-bunko .ip-cl { color: var(--ai); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-jp-bunko .ip-tbl table { border-block-start-width: 1pt; border-block-end-width: 1pt; }
+
+/* ── 注：＊1（直排）／注 1)（橫排白書） ── */
+.psg-v3.tpl-psg-jp-bunko .ip-fnref { color: var(--ai); }
+.psg-v3.tpl-psg-jp-bunko.is-vertical .ip-fnref::before { content: "＊"; }
+.psg-v3.tpl-psg-jp-bunko:not(.is-vertical) .ip-fnref::after { content: ")"; }
+.psg-v3.tpl-psg-jp-bunko .ip-note .ip-nl { inline-size: auto; min-inline-size: 2.4em; color: var(--ai); }
+.psg-v3.tpl-psg-jp-bunko.is-vertical .ip-note .ip-nl::before { content: "＊"; }
+.psg-v3.tpl-psg-jp-bunko:not(.is-vertical) .ip-note .ip-nl::before { content: "注"; }
+.psg-v3.tpl-psg-jp-bunko:not(.is-vertical) .ip-note .ip-nl::after { content: ")"; }
+.psg-v3.tpl-psg-jp-bunko .ip-notes::before { border-color: var(--ai); }
+
+/* ── 書眉、頁碼：黑體小字；頁碼縱中橫 ── */
+.psg-v3.tpl-psg-jp-bunko .ip-rh { font-family: var(--f-sans); font-size: 7pt; letter-spacing: .2em; color: var(--soft); border-color: var(--ai); }
+.psg-v3.tpl-psg-jp-bunko .ip-folio { font-family: var(--f-sans); font-size: 8pt; }
+.psg-v3.tpl-psg-jp-bunko .kind-body .ip-li .ip-mk { color: var(--ai); }

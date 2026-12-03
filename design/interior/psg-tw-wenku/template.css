@@ -18,17 +18,19 @@
 
 /* ── 章題：楷體章名靠左，章號是朱砂直書書籤標（右上） ── */
 .psg-v3.tpl-psg-tw-wenku.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 10mm 9mm; }
-.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body { position: relative; padding-block: 12mm 9mm; padding-inline: 0 12mm; text-align: start; }
-.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page .ip-chead.kind-body .ip-cnum { position: absolute; inset-block-start: 0; inset-inline-end: 0; writing-mode: vertical-rl; margin: 0; padding: 2.2mm 1.4mm; border: .9pt solid var(--zhu); color: var(--zhu); font-family: var(--f-kai); font-size: .9em; letter-spacing: .3em; line-height: 1; }
+.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page.kind-opening .ip-chead.kind-body { position: relative; }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body { padding-block: 12mm 9mm; padding-inline: 0 12mm; text-align: start; }
+.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page .ip-chead.kind-body .ip-cnum { position: absolute; top: 0; right: 0; writing-mode: vertical-rl; margin: 0; padding: 2.2mm 1.4mm; border: .9pt solid var(--zhu); color: var(--zhu); font-family: var(--f-kai); font-size: .9em; letter-spacing: .3em; line-height: 1; }
+.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page .ip-chead.kind-body .ip-cnum .ip-cnum-t { writing-mode: vertical-rl; }
 .psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-kai); font-size: 1.85em; line-height: 1.45; letter-spacing: .1em; }
-.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 14mm; margin-block-start: 5mm; border-block-start: .5pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 14mm; margin-block-start: 5mm; margin-inline: 0; border-block-start: .5pt solid var(--zhu); }
 .psg-v3.tpl-psg-tw-wenku .ip-chead .ip-cabs { color: var(--soft); font-family: var(--f-kai); }
 
 /* ── 編首頁：朱色小編號、楷體大編名靠左；編首語朱色左線 ── */
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part { justify-content: flex-start; padding-block: 18% 0; padding-inline: 0; text-align: start; }
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-cnum { color: var(--zhu); font-family: var(--f-kai); letter-spacing: .4em; font-size: 1em; margin-block-end: 1em; }
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-ctitle { font-family: var(--f-kai); font-size: 2.3em; letter-spacing: .14em; line-height: 1.4; }
-.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-corn { inline-size: 14mm; margin-block-start: 8mm; border-block-start: .6pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-corn { inline-size: 14mm; margin-block-start: 8mm; margin-inline: 0; border-block-start: .6pt solid var(--zhu); }
 .psg-v3.tpl-psg-tw-wenku .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { border-inline-start: 1pt solid var(--zhu); padding-inline-start: 1em; color: #3c342d; }
 
 /* ── 序、目錄、參考文獻、後記：楷體靠左，朱色短線；右上一枚空心書籤標 ── */

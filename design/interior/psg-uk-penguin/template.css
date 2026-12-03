@@ -1,2 +1,86 @@
-/* psg-uk-penguin */
-.psg-v3.tpl-psg-uk-penguin { }
+/* psg-uk-penguin · 英倫古典 · 中軸對稱
+ * 全書嚴格中軸：書眉、章題、節題、頁碼、方框標題都居中。書眉小號疏排；章號字距大開、赭紅色；
+ * 章首段首字下沉兩行；節題上方一枚 ❧ 花飾；強調句斜體居中、上下花飾；頁下注 * † ‡ § 每頁重排。
+ * 改進：首字下沉改用 initial-letter，不再把引號單獨拉大；節題不用中文偽斜體，改楷體。
+ */
+.psg-v3.tpl-psg-uk-penguin { --ink: #1f1d1a; --soft: #6f665c; --hair: .3pt; --rust: #7c2d12; }
+
+/* ── 書名頁：全中軸，書名疏排、花飾、作者；出版社小號疏排 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-title { padding-block-start: 24%; }
+.psg-v3.tpl-psg-uk-penguin .ip-t-main { font-family: var(--f-body); font-weight: 500; font-size: 2.1em; letter-spacing: .3em; padding-inline-start: .3em; line-height: 1.45; }
+.psg-v3.tpl-psg-uk-penguin .ip-t-main::after { content: "❧"; display: block; margin-block-start: .6em; font-size: .55em; letter-spacing: 0; color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .ip-t-sub { margin-block-start: .9em; font-family: var(--f-kai); font-size: 1em; color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-uk-penguin .ip-t-authors { margin-block-start: auto; letter-spacing: .4em; }
+.psg-v3.tpl-psg-uk-penguin .ip-t-pub { font-size: .78em; letter-spacing: .5em; color: var(--soft); }
+.psg-v3.tpl-psg-uk-penguin .ip-title-half { padding-block-start: 30%; }
+.psg-v3.tpl-psg-uk-penguin .ip-title-half .ip-t-main { font-size: 1.3em; }
+
+/* ── 章題（與正文同頁）：章號赭紅、字距大開；章名居中；花飾收束 ── */
+.psg-v3.tpl-psg-uk-penguin.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 16mm 8mm; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead.kind-body { padding-block: 16mm 8mm; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead.kind-body .ip-cnum { color: var(--rust); font-family: var(--f-body); font-size: .9em; letter-spacing: .7em; padding-inline-start: .7em; margin-block-end: 1em; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-body); font-weight: 500; font-size: 1.8em; line-height: 1.45; letter-spacing: .06em; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: auto; margin-block-start: 4mm; margin-inline: auto; border: 0; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead.kind-body .ip-corn::before { content: "❧"; color: var(--rust); font-size: 1em; }
+.psg-v3.tpl-psg-uk-penguin .ip-chead .ip-cabs { font-family: var(--f-kai); color: var(--soft); }
+
+/* 章首第一段首字下沉兩行（跳過題辭、引文、方框與續段） */
+.psg-v3.tpl-psg-uk-penguin:not(.is-vertical) .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq)) { text-indent: 0; }
+.psg-v3.tpl-psg-uk-penguin:not(.is-vertical) .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq))::first-letter { initial-letter: 2; font-weight: 500; color: var(--rust); margin-inline-end: .12em; }
+
+/* ── 編首頁：全中軸，編號疏排，花飾，編首語楷體居中 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part { justify-content: flex-start; padding-block: 32% 0; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-cnum { color: var(--rust); font-family: var(--f-body); letter-spacing: .8em; padding-inline-start: .8em; font-size: .95em; margin-block-end: 1.4em; }
+.psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-ctitle { font-family: var(--f-body); font-weight: 500; font-size: 2.1em; letter-spacing: .3em; padding-inline-start: .3em; }
+.psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-corn { border: 0; margin-block-start: 6mm; }
+.psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-corn::before { content: "❧"; color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { font-family: var(--f-kai); text-align: center; text-indent: 0; color: #4a4239; padding-inline: 2em; }
+
+/* ── 序、目錄、參考文獻、後記：居中疏排，下方花飾 ── */
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 16mm 9mm; padding-inline: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-body); font-weight: 500; font-size: 1.45em; letter-spacing: 1em; padding-inline-start: 1em; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { border: 0; margin-block-start: 3mm; margin-inline: auto; inline-size: auto; }
+.psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn::before { content: "❧"; color: var(--rust); }
+
+/* ── 目錄：中軸排列（編號在上、標題居中、頁碼緊跟），不用引線 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-toc { line-height: 1.95; justify-content: center; text-align: center; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc-d { display: none; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc-t { flex: 0 1 auto; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc-p { margin-inline-start: 1em; color: var(--soft); font-weight: 400; font-size: .88em; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc-n { min-inline-size: 0; margin-inline-end: .8em; color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .ip-toc.l1 { margin-block-start: .5em; padding-inline: 0 !important; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc.is-part { color: var(--rust); letter-spacing: .35em; margin-block-start: 1.3em; font-size: .9em; }
+.psg-v3.tpl-psg-uk-penguin .ip-toc.l2 { font-size: .9em; color: #4a4239; padding-inline: 0 !important; }
+
+/* ── 正文標題：節題居中，楷體；上方一枚花飾 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-h2 { text-align: center; font-family: var(--f-body); font-weight: 600; font-size: 1.12em; letter-spacing: .12em; margin-block: calc(var(--ln) * 1.4) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-uk-penguin .ip-h2 .ip-hn { color: var(--rust); font-weight: 400; margin-inline-end: .5em; }
+.psg-v3.tpl-psg-uk-penguin .ip-h3 { text-align: center; font-family: var(--f-kai); font-weight: 400; font-size: 1.05em; }
+.psg-v3.tpl-psg-uk-penguin .ip-h4 { font-family: var(--f-kai); font-weight: 400; color: var(--soft); }
+
+.psg-v3.tpl-psg-uk-penguin .ip-epigraph { margin-inline: 25%; text-align: center; font-family: var(--f-kai); color: var(--soft); }
+.psg-v3.tpl-psg-uk-penguin .ip-quote { margin-inline: 2em; font-family: var(--f-kai); }
+
+/* ── 方框：細赭紅單線框、標題居中；強調句楷體居中，上下花飾，不加框 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-box { --box-bg: none; background: none; border-inline: .5pt solid var(--rust); padding-inline: 1.2em; }
+.psg-v3.tpl-psg-uk-penguin .ip-box.is-box-first { border-block-start: .5pt solid var(--rust); padding-block-start: .7em; }
+.psg-v3.tpl-psg-uk-penguin .ip-box.is-box-last { border-block-end: .5pt solid var(--rust); padding-block-end: .7em; }
+.psg-v3.tpl-psg-uk-penguin .ip-box-l { color: var(--rust); font-family: var(--f-body); }
+.psg-v3.tpl-psg-uk-penguin .ip-box-plan-text { font-family: var(--f-body); }
+.psg-v3.tpl-psg-uk-penguin .ip-box-plan-text.is-box-first { text-align: center; }
+.psg-v3.tpl-psg-uk-penguin .ip-box-thesis { border: 0; padding: 0 2em; margin-block: 1em; font-family: var(--f-kai); font-size: 1.05em; text-align: center; text-indent: 0; }
+.psg-v3.tpl-psg-uk-penguin .ip-box-thesis::before, .psg-v3.tpl-psg-uk-penguin .ip-box-thesis::after { content: "❧"; display: block; color: var(--rust); font-family: var(--f-body); font-size: .85em; margin-block: .2em; }
+
+.psg-v3.tpl-psg-uk-penguin .ip-cl { color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .ip-tcap, .psg-v3.tpl-psg-uk-penguin .ip-fig figcaption { text-align: center; }
+.psg-v3.tpl-psg-uk-penguin .ip-tbl table { border-block-start-width: .8pt; border-block-end-width: .8pt; }
+
+/* ── 頁下注：* † ‡ §，通欄極細分隔線 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-notes::before { inline-size: 100%; border-block-start: .25pt solid var(--ink); }
+.psg-v3.tpl-psg-uk-penguin .ip-fnref { color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .ip-note .ip-nl { color: var(--rust); }
+
+/* ── 書眉居中、疏排、無線；頁碼居中 ── */
+.psg-v3.tpl-psg-uk-penguin .ip-rh { justify-content: center !important; border: 0; font-size: 7pt; letter-spacing: .45em; color: var(--soft); }
+.psg-v3.tpl-psg-uk-penguin .ip-folio { font-size: 8.5pt; color: var(--ink); }
+.psg-v3.tpl-psg-uk-penguin .kind-body .ip-li .ip-mk { color: var(--rust); }
