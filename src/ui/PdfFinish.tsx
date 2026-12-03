@@ -30,7 +30,7 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
   return (
     <section className="pdf-finish" aria-labelledby="pdf-finish-title">
       <h3 id="pdf-finish-title" className="group-title">第二步：整理成交印 PDF</h3>
-      <p className="note">瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '與章節書籤' : ''}，另存一份給印廠。</p>
+      <p className="note">瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</p>
       <button
         type="button"
         className={`drop-zone${over ? ' is-over' : ''}`}
@@ -46,7 +46,7 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
       {state.kind === 'done' && (
         <p className={`note${state.r.matched < state.r.total ? ' is-warn' : ''}`} role="status">
           {state.r.matched === state.r.total
-            ? `已下載。${state.r.total} 頁都寫入了裁切框與出血框（${state.r.sizes.join('、')}）。`
+            ? `已下載。${state.r.total} 頁都寫入了裁切框與出血框（${state.r.sizes.join('、')}）${state.r.links ? `，目錄 ${state.r.links} 個條目可點擊跳頁` : ''}。`
             : `已下載，但只有 ${state.r.matched} / ${state.r.total} 頁對得上書稿開本，其餘頁面保持原樣。請確認列印時縮放為 100%，且輸出的是這本書目前的開本。`}
         </p>
       )}

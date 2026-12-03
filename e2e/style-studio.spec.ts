@@ -53,13 +53,20 @@ test('樣式工作室：另存自訂樣式、收藏、改名、刪除檢查、�
 
   // 換模板：全部重設 → 章首回到新模板預設，樣式庫保留
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('radiogroup', { name: '換模板時的正文樣式' }).getByRole('radio', { name: '全部重設' }).click();
-  await page.locator('.ip-gallery [role="radio"][aria-checked="false"]').first().click();
+  const resetMode = page.getByRole('radiogroup', { name: '換模板時的正文樣式' }).getByRole('radio', { name: '全部重設' });
+  await resetMode.click();
+  await expect(resetMode).toHaveAttribute('aria-checked', 'true');
+  const title = await page.locator('.ip-gallery [role="radio"][aria-checked="false"]').first().getAttribute('title');
+  const target = page.locator(`.ip-gallery [role="radio"][title="${title}"]`);
+  await target.click();
+  await expect(target).toHaveAttribute('aria-checked', 'true');
   await expect(page.locator('.pv-stage .ip-page').first()).toBeVisible({ timeout: 60_000 });
   await expect(page.locator('.pv-stage .ip-chead.es-CH-05')).toHaveCount(0, { timeout: 60_000 });
+  await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
   await page.goto(`/#/p/${id}/layout/chapters`);
-  await page.getByText('樣式庫', { exact: true }).click();
+  await expect(page.locator('.es-current').first()).toHaveText(/目前：母版設計/);
+  // 收合狀態會記住；樣式庫前面已經打開過
   await expect(page.getByLabel('章首頁自訂樣式名稱')).toHaveCount(2);
   expect(errors).toEqual([]);
 });

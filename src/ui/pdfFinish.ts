@@ -1,5 +1,6 @@
 import type { PDFDocument as Doc, PDFRef } from 'pdf-lib';
 import { boxesFor, MM_TO_PT, type PageTarget } from '../core/pdfboxes';
+import { attachLinks, detachLinks } from './pdfLinks';
 
 export interface OutlineItem {
   title: string;
@@ -23,6 +24,8 @@ export interface FinishResult {
   /** 認出成品尺寸、寫入裁切框的頁數 */
   matched: number;
   sizes: string[];
+  /** 可點擊的內部連結數（目錄條目） */
+  links: number;
 }
 
 /**
@@ -54,7 +57,10 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   doc.setProducer('全景印務（pdf-lib）');
   doc.setModificationDate(new Date());
   if (opt.outline?.length) await addOutline(doc, opt.outline.filter((o) => o.page >= 0 && o.page < pages.length));
-  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes] };
+  // 目錄連結改成直接指向頁面（不靠具名目的地），切冊、合併後也不會斷
+  await detachLinks(doc);
+  const links = await attachLinks(doc);
+  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links };
 }
 
 interface Node {

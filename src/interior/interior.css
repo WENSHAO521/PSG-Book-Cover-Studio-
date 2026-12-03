@@ -922,3 +922,7 @@
 .ip-book.lang-ko :is(.ip-frame, .ip-notes, .ip-span, .ip-aside) :is(p, li, h1, h2, h3, h4, h5, dd, td, th, blockquote, .ip-toc-t, .ip-ctitle) { word-break: keep-all; overflow-wrap: anywhere; }
 .ip-book.lang-ko .ip-toc-t { word-break: keep-all; }
 .ip-book.lang-ja .ip-frame p { line-break: strict; }
+
+/* 交印 PDF 的可點擊目錄：連結只在列印用 DOM 裡加，蓋滿整行、看不見 */
+.ip-toc:has(> .ip-toc-link) { position: relative; }
+.ip-toc-link { position: absolute; inset: 0; z-index: 1; }

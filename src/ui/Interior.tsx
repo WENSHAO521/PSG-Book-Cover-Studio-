@@ -2102,6 +2102,16 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
   );
 }
 
+/**
+ * 交印 PDF 的可點擊目錄：每頁加錨點，目錄條目加一個蓋滿整行的透明連結指向目標頁。
+ * 只在列印用的 DOM 裡加（預覽不加，免得點了改掉網址的路由）；瀏覽器存 PDF 時寫成內部連結。
+ */
+export function printLinks(html: string, volume: number, index: number): string {
+  return html
+    .replace(` data-index="${index}"`, ` id="pdfp-${volume}-${index}" data-index="${index}"`)
+    .replace(/ data-toc-page="(\d+)">/g, (_, n: string) => ` data-toc-page="${n}"><a class="ip-toc-link" href="#pdfp-${volume}-${n}" tabindex="-1" aria-hidden="true"></a>`);
+}
+
 function InteriorPrint({ results, layout, size, crop, bleed, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
   const host = document.getElementById('print-root');
   const root = useRef<HTMLDivElement>(null);
@@ -2120,9 +2130,9 @@ function InteriorPrint({ results, layout, size, crop, bleed, proof }: { results:
   }, [bleed, size.width, results]);
   if (!host) return null;
   const mark = proof ? `<div class="ip-proofmark" aria-hidden="true"><span>${esc(proof.label)}</span><b>${esc(proof.word)}</b></div>` : '';
-  const pages = results.flatMap((result) => result.pages.flatMap((p, i) => {
+  const pages = results.flatMap((result, v) => result.pages.flatMap((p, i) => {
     if (proof?.match && !proof.match({ index: i, folio: p.folio })) return [];
-    const h = pageHTML(p, i);
+    const h = proof ? pageHTML(p, i) : printLinks(pageHTML(p, i), v, i);
     return [mark ? h.replace(/<\/div>$/, `${mark}</div>`) : h];
   }));
   const marks = (() => {
