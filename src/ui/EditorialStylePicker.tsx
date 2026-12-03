@@ -1,5 +1,5 @@
 import { memo, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { chapterTitle } from '../core/interior';
+import { chapterTitle, specialChapterRole } from '../core/interior';
 import { chapterRole } from '../core/structure';
 import type { Interior, InteriorLayout, Project } from '../core/types';
 import { bookClass, bookLang, bookVars, chapterNumberLabel, PX_PER_MM } from '../interior/engine';
@@ -15,6 +15,9 @@ import { useLazyMount } from './useLazyMount';
 type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
 type Size = { width: number; height: number };
 type Scope = Exclude<StyleScope, { level: 'chapters' }>;
+
+/** 這幾類加在書本根節點上，只有全書一層。 */
+const BOOK_ONLY = new Set<StyleKind>(['running', 'paragraph', 'character', 'object']);
 
 const SOURCE_LABEL: Record<string, string> = { system: '系統預設', master: '母版', book: '全書', volume: '本冊', pageType: '頁面類型', chapter: '本章', local: '局部' };
 
@@ -43,7 +46,9 @@ const StyleThumb = memo(function StyleThumb({ interior, kind, preset, size, widt
 /** 範圍選擇：全書、本冊、指定章節。 */
 function ScopePicker({ project, interior, kind, scope, onScope }: { project: Project; interior: Interior; kind: StyleKind; scope: Scope; onScope: (s: Scope) => void }) {
   const toc = kind === 'toc';
-  const chapters = toc ? [] : interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c) === 'part' : kind === 'chapter' ? chapterRole(c) !== 'part' : true));
+  const chapters = toc ? [] : kind === 'matter'
+    ? interior.chapters.filter((c) => c.kind !== 'body' || !!specialChapterRole(chapterTitle(c.md)))
+    : interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c) === 'part' : kind === 'chapter' ? chapterRole(c) !== 'part' : true));
   const value = scope.level === 'book' ? 'book' : scope.level === 'volume' ? `v:${scope.id}` : scope.level === 'pageType' ? `t:${scope.id}` : `c:${scope.id}`;
   return (
     <Field name={`styles.${kind}.scope`} label="套用範圍" hint={scope.level === 'book' ? '全書沒有另外設定的章節都用這款。' : '只改這個範圍，其他章節照全書設定。'}>
@@ -92,7 +97,7 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   return (
     <Fold id={`styles.${kind}`} title={title ?? `${KIND_LABEL[kind]}樣式`}>
       {hint && <p className="field-hint">{hint}</p>}
-      <ScopePicker project={project} interior={interior} kind={kind} scope={scope} onScope={setScope} />
+      {!BOOK_ONLY.has(kind) && <ScopePicker project={project} interior={interior} kind={kind} scope={scope} onScope={setScope} />}
       <p className="field-hint es-current">
         目前：{nameOf(resolved.preset)}（{SOURCE_LABEL[resolved.presetSource] ?? resolved.presetSource}）
         {scope.level !== 'book' && own?.preset !== undefined && (

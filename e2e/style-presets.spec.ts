@@ -65,3 +65,37 @@ test('雙語目錄：標題後的 {= 副語言標題} 排在目錄條目下方�
   if (dir) { mkdirSync(dir, { recursive: true }); await toc.screenshot({ path: `${dir}/toc-bilingual.png` }); }
   await info.attach('toc-bilingual.png', { body: await toc.screenshot(), contentType: 'image/png' });
 });
+
+/** Phase 4：書前書後頁、頁眉頁腳、引文、強調、表格。後三類是全書層的根節點 class，截含該元素的頁。 */
+const ROOT_KINDS = [
+  ['matter', 6, 'FM', '.ip-page:has(.ip-chead.kind-front)'],
+  ['running', 8, 'RUN', '.ip-page.kind-body:has(.ip-rh)'],
+  ['paragraph', 4, 'PARA', '.ip-page:has(.ip-quote)'],
+  ['character', 4, 'CHR', '.ip-page:has(.ip-frame em)'],
+  ['object', 4, 'OBJ', '.ip-page:has(.ip-tbl)'],
+] as const;
+for (const [kind, count, prefix, pageSel] of ROOT_KINDS) {
+  test(`psg-cn-gb ${kind} 樣式樣張`, async ({ page }, info) => {
+    test.setTimeout(180_000);
+    await page.goto('/');
+    for (let i = 1; i <= count; i++) {
+      const id = `${prefix}-${String(i).padStart(2, '0')}`;
+      const r = await page.evaluate(async ({ kind, id, url, stylesUrl }) => {
+        const { renderProof } = (await import(url)) as typeof import('./fixtures/styleProof');
+        const { applyStyle } = (await import(stylesUrl)) as typeof import('../src/interior/styles');
+        return renderProof({ template: 'psg-cn-gb', patch: (_l, it) => {
+          const ch = it.chapters.find((c) => c.md.startsWith('# 第一章'))!;
+          ch.md = ch.md.replace('## 第一節', '> 制度能力取決於不同層級能否交換資訊，地方經驗經過整理後才能回到中央決策。\n\n國家能力的*關鍵*在於*資訊*能否流通。\n\n| 層級 | 財政 | 人事 |\n| --- | --- | --- |\n| 中央 | 62 | 18 |\n| 地方 | 38 | 82 |\n\nTable: 各層級的財政與人事比重\n\n## 第一節');
+          applyStyle(it, { level: 'book' }, kind, id);
+        } });
+      }, { kind, id, url: '/e2e/fixtures/styleProof.ts', stylesUrl: '/src/interior/styles/index.ts' });
+      expect(r.overflowAt.filter((x) => !x.endsWith(':title:title')), `${id} ${JSON.stringify(r.warnings)}`).toEqual([]);
+      if (kind === 'matter') expect(await page.locator('#proof .ip-chead.kind-front').first().getAttribute('class')).toContain(`es-${id}`);
+      else expect(await page.locator('#proof').getAttribute('class')).toContain(`es-${kind}-${id}`);
+      const el = page.locator(`#proof ${pageSel}`).first();
+      const png = await el.screenshot();
+      if (dir) { mkdirSync(dir, { recursive: true }); await el.screenshot({ path: `${dir}/psg-cn-gb-${id}.png` }); }
+      await info.attach(`${id}.png`, { body: png, contentType: 'image/png' });
+    }
+  });
+}
