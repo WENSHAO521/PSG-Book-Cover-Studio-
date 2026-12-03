@@ -3,7 +3,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { geometry, PX_PER_MM, round } from '../core/geometry';
 import type { Book } from '../core/types';
 import { CoverBody } from '../template/CoverBody';
-import { isEngineTemplate } from '../template/coverTemplates';
+import { isEngineRendered } from '../template/coverTemplates';
+import { masterForTemplate } from '../template/masters';
 import { EDIT_LIMITS, type ElemEdit } from '../cover/engine/edits';
 import { Icon } from './fields';
 import { useEditor } from './store';
@@ -22,8 +23,9 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
   const element = useEditor((s) => s.element);
   const setElement = useEditor((s) => s.setElement);
   const edit = useEditor((s) => s.edit);
-  const pro = proOn && isEngineTemplate(book.style.template);
-  const tplId = book.style.template;
+  const pro = proOn && isEngineRendered(book.style.template);
+  // 文衡的書稿存 classic，調整存在母版 ID（pcm-wenheng）下
+  const tplId = masterForTemplate(book.style.template)?.id ?? book.style.template;
   const elemEdits = book.style.coverEdits?.[tplId];
   const setGuides = useEditor((s) => s.setGuides);
   const viewport = useRef<HTMLDivElement>(null);

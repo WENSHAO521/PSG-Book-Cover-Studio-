@@ -7,7 +7,7 @@ test('配色連續更新後封面、預設模板、儲存及復原一致', async
   const color = page.locator('input[type="color"]').first();
   // 常用母版的縮圖保留母版預設配色，不跟著書稿改色
   const thumb = page.getByRole('radiogroup', { name: '常用的封面母版' }).locator('.cm-flat').first();
-  const canvas = page.locator('#canvas-jacket .psg-jacket');
+  const canvas = page.locator('#canvas-jacket .psg-jacket').first();
   await expect(color).toBeVisible();
   const original = await color.inputValue();
   const palette = await thumb.evaluate(el => getComputedStyle(el).backgroundColor);
@@ -109,7 +109,7 @@ test('封面連續色彩先局部預覽，停止後提交且切換工作區不�
     return { before, afterBurst: useEditor.getState().project!.style.palette.paper, final };
   });
   expect(result.afterBurst).toBe(result.before);
-  await expect.poll(() => page.locator('#canvas-jacket .psg-jacket').evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(result.final);
+  await expect.poll(() => page.locator('#canvas-jacket .psg-jacket').first().evaluate(el => getComputedStyle(el).getPropertyValue('--psg-paper').trim())).toBe(result.final);
   await page.getByRole('link', { name: '正文排版', exact: true }).click();
   await page.getByRole('link', { name: '封面設計', exact: true }).click();
   await page.goto(`/#/p/${id}/cover/style`);

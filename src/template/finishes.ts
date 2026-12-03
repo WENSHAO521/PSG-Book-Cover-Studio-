@@ -1,5 +1,5 @@
 import type { FinishProcess, FinishTarget, Style } from '../core/types';
-import { isEngineTemplate } from './coverTemplates';
+import { isEngineRendered, isEngineTemplate } from './coverTemplates';
 
 /**
  * 特殊工藝（燙金、燙銀、局部 UV、擊凸、壓凹）。
@@ -39,6 +39,8 @@ const withGhosts = (sel: string) => sel.replace(/\[data-el="([^"]+)"\]/g, (m, k:
 
 /** 這款模板可加工的元素（新母版用 engine 選擇器）。 */
 export function finishTargets(template: string): { id: FinishTarget; label: string; selector: string }[] {
+  // 文衡：封面與書脊的文字沿用原版結構，書稿圖片改由引擎畫在 .face 之外（art.user）
+  if (isEngineRendered(template) && !isEngineTemplate(template)) return FINISH_TARGETS.map((t) => (t.id === 'image' ? { ...t, selector: '[data-el="art.user"]' } : t));
   if (!isEngineTemplate(template)) return FINISH_TARGETS;
   return FINISH_TARGETS.filter((t) => t.engine).map((t) => ({ id: t.id, label: t.engineLabel ?? t.label, selector: withGhosts(t.engine!) }));
 }
