@@ -21,6 +21,8 @@ export interface Spec {
   bindingAllowance: number;
   /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */
   autoSpine: boolean;
+  /** 頁數是手動填的：不再跟著正文排版自動同步（沒有這個欄位時，排版完成後自動寫入） */
+  pagesManual?: boolean;
   /** 精裝書殼；沒有或未啟用時為平裝 */
   hardcover?: Hardcover;
   /** 只出現在精裝書殼的排版開本裡：書槽寬與灰板厚，畫校樣標記用 */

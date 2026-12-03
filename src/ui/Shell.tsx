@@ -3,6 +3,7 @@ import { useContext, useEffect, useRef, useState, type CSSProperties, type React
 import { loadProject } from '../core/storage';
 import type { Project } from '../core/types';
 import { Icon, Wordmark } from './fields';
+import { useAutoPageSync } from './pageSync';
 import { navigate, projectRoute, routeHref, WORKSPACE_PANELS, WORKSPACES, type Route, type Workspace } from './route';
 import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
@@ -84,11 +85,18 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
         <GlobalNav project={project} current={route.ws} />
         <div className="shell-main">
           <Session project={project} />
+          <AutoPageSync project={project} />
           {children(project)}
         </div>
       </ShellFrame>
     </WorkspaceLayoutContext.Provider>
   );
+}
+
+/** 開書時用上次排版的頁數同步開本（沒有畫面）。 */
+function AutoPageSync({ project }: { project: Project }) {
+  useAutoPageSync(project);
+  return null;
 }
 
 /** 外框套上面板寬度與專注模式。 */

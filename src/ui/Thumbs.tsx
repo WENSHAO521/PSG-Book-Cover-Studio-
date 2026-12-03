@@ -68,7 +68,7 @@ export function TemplateGallery({ book, value, onPick, height = 132 }: { book: B
     return (
       <button key={id} type="button" role="radio" aria-checked={value === id} className="gallery-item" data-template={id} onClick={() => onPick(id)} title={title}>
         <LazyThumb book={preview} height={height} />
-        <span className="gallery-name">{no ? <span className="gallery-no num">{String(no).padStart(2, '0')}</span> : null}{name}</span>
+        <span className="gallery-name">{no ? <span className="gallery-no num">{masterCode(no)}</span> : null}{name}</span>
       </button>
     );
   };
