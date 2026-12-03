@@ -1149,6 +1149,9 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
       <EditorialStylePicker project={project} interior={interior} kind="part" size={size} edit={editInterior} title="編首設計" />
       <EditorialStylePicker project={project} interior={interior} kind="section" size={size} edit={editInterior} title="節標題樣式" hint="二級標題（##）。選「母版設計」沿用母版自己的節標題。" />
       <EditorialStylePicker project={project} interior={interior} kind="subhead" size={size} edit={editInterior} title="次級標題樣式" hint="三、四級標題（###、####）。" />
+      <EditorialStylePicker project={project} interior={interior} kind="paragraph" size={size} edit={editInterior} title="引文樣式" hint="以「>」開頭的引文段落。" />
+      <EditorialStylePicker project={project} interior={interior} kind="character" size={size} edit={editInterior} title="強調樣式" hint="以 *星號* 標起來的強調文字。" />
+      <EditorialStylePicker project={project} interior={interior} kind="object" size={size} edit={editInterior} title="表格樣式" />
       <NumberingFold project={project} interior={interior} edit={editInterior} />
       <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
     </>
@@ -1235,6 +1238,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄樣式"
           hint="12 款目錄，縮圖用目前母版與開本真的排出來。分冊目錄與總目錄可以各用一款；也可以只改引導線、頁碼位置、欄數或開啟雙語目錄。" />
       ) : null}
+      <EditorialStylePicker project={project} interior={interior} kind="matter" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="書前書後頁樣式"
+        hint="序、前言、後記、參考文獻、附錄等頁的標題樣式。章首設計已勾選「也套用到書前書後」時，以章首設計為準。" />
+      <EditorialStylePicker project={project} interior={interior} kind="running" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="頁眉頁腳樣式"
+        hint="書眉的線條、字體與頁碼的樣子；書眉內容與頁碼位置照上面的設定。" />
       <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
         <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"
           onChange={(on) => editInterior('layout.heads', (it) => {

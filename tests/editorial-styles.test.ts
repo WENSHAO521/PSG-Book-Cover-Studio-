@@ -20,7 +20,7 @@ describe('樣式註冊中心', () => {
     const ids = PRESETS.map((p) => p.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const p of PRESETS) {
-      expect(p.id).toMatch(/^(PART|CH|SEC|SUB|TOC|FM|RUN|NUM)-\d{2}$/);
+      expect(p.id).toMatch(/^(PART|CH|SEC|SUB|TOC|FM|RUN|NUM|PARA|CHR|OBJ)-\d{2}$/);
       expect(p.schema).toBeGreaterThanOrEqual(1);
       expect(p.name['zh-Hant'] && p.name['zh-Hans'] && p.name.en).toBeTruthy();
       // 預設值都在屬性定義的範圍內

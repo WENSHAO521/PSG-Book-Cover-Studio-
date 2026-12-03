@@ -53,7 +53,7 @@ const hasLegacy = (id: string) => !!presetById(id)?.legacy?.length;
 const sameStyle = (a: ChapterStyle | undefined | null, b: ChapterStyle | undefined | null) => JSON.stringify(a ?? null) === JSON.stringify(b ?? null);
 
 /** 解析一章的樣式。ctx 帶章節 ID、頁面類型與分冊。 */
-export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boolean): ChapterEs {
+export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boolean, matter = false): ChapterEs {
   const it = { layout, styles: layout.styles };
   // 自訂樣式用底樣式的版式
   const baseId = (p: string) => presetById(p)?.id ?? layout.styles?.custom?.find((c) => c.id === p)?.base ?? p;
@@ -84,6 +84,11 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
         }
       }
     }
+  }
+  // 書前書後頁（序、前言、後記、參考文獻…）：通用章首沒有套到這些頁時，才用特殊頁面樣式
+  if (matter && !part && !layout.chapterStyle?.matter) {
+    const fm = resolveSlot(it, 'matter', ctx);
+    if (fm.preset !== MASTER) out.head = [out.head, `es-fm es-${baseId(fm.preset)}`].filter(Boolean).join(' ');
   }
   const sec = resolveSlot(it, 'section', ctx);
   if (sec.preset !== MASTER) out.section = `es-sec es-${baseId(sec.preset)}`;

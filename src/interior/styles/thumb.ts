@@ -1,7 +1,7 @@
 import type { Chapter, Interior, InteriorLayout } from '../../core/types';
 import { openingPage, prepareChapter } from '../engine';
 import { bookLanguage, isLatinLanguage } from '../language';
-import { blockHTML, type RenderCtx } from '../render';
+import { blockHTML, esc, type RenderCtx } from '../render';
 import { tocEntryAtoms, tocHeadHTML, type TocEntry } from '../compose';
 import { TERMS, termsOf } from '../language';
 import { tocStyleOf } from './toc';
@@ -95,8 +95,22 @@ export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images:
     return `<div class="ip-page is-recto kind-toc-first"><div class="ip-body"><div class="ip-span">${head}</div><div class="ip-cols">${frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div></div><div class="ip-folio"><span>v</span></div></div>`;
   }
   const s = sampleSet(layout);
-  const md = kind === 'part' ? s.part : kind === 'chapter' ? s.chapter : s.body;
-  const ch: Chapter = { id: `sample-${kind}`, kind: 'body', volume: 0, md };
+  const latin = isLatinLanguage(bookLanguage(layout));
+  const extra: Partial<Record<StyleKind, string>> = latin ? {
+    matter: '# Preface\n\nThis book grew out of a decade of fieldwork. *Delivery*, not design, is its subject.\n\nI thank colleagues who read the drafts.',
+    paragraph: '# The Delivery Chain\n\nNational plans set targets and back them with resources.\n\n> Targets and outcomes do not connect by themselves; institutions must carry them.\n\nThis chapter calls the gap a delivery deficit.',
+    character: '# The Delivery Chain\n\nNational plans set targets, but *outcomes* depend on *institutions* that carry them.\n\nThis chapter calls the gap a *delivery deficit*.',
+    object: '# The Delivery Chain\n\nTable 1 summarises the cases.\n\n| Province | Target | Outcome |\n| --- | --- | --- |\n| North | 8.0 | 7.4 |\n| South | 7.5 | 7.9 |\n| West | 9.0 | 6.8 |\n\nTable: Targets and outcomes',
+    running: s.body,
+  } : {
+    matter: layout.script === 'sc' ? '# 序言\n\n本书源于十年的田野调查。书中讨论的是*落实*，而不是设计。\n\n谨向审阅书稿的同仁致谢。' : '# 序言\n\n本書源於十年的田野調查。書中討論的是*落實*，而不是設計。\n\n謹向審閱書稿的同仁致謝。',
+    paragraph: layout.script === 'sc' ? '# 转化链分析\n\n国家规划设定目标，并以资源加以支撑。\n\n> 目标与成效之间并非自动衔接，必须经由制度加以承接。\n\n本章把这一现象称为转化缺口。' : '# 轉化鏈分析\n\n國家規劃設定目標，並以資源加以支撐。\n\n> 目標與成效之間並非自動銜接，必須經由制度加以承接。\n\n本章把這一現象稱為轉化缺口。',
+    character: layout.script === 'sc' ? '# 转化链分析\n\n国家规划设定目标，但*成效*取决于承接目标的*制度*。\n\n本章把这一现象称为*转化缺口*。' : '# 轉化鏈分析\n\n國家規劃設定目標，但*成效*取決於承接目標的*制度*。\n\n本章把這一現象稱為*轉化缺口*。',
+    object: layout.script === 'sc' ? '# 转化链分析\n\n表 1 汇总各案例。\n\n| 省份 | 目标 | 成效 |\n| --- | --- | --- |\n| 北部 | 8.0 | 7.4 |\n| 南部 | 7.5 | 7.9 |\n| 西部 | 9.0 | 6.8 |\n\nTable: 目标与成效' : '# 轉化鏈分析\n\n表 1 彙總各案例。\n\n| 省份 | 目標 | 成效 |\n| --- | --- | --- |\n| 北部 | 8.0 | 7.4 |\n| 南部 | 7.5 | 7.9 |\n| 西部 | 9.0 | 6.8 |\n\nTable: 目標與成效',
+    running: s.body,
+  };
+  const md = extra[kind] ?? (kind === 'part' ? s.part : kind === 'chapter' ? s.chapter : s.body);
+  const ch: Chapter = { id: `sample-${kind}`, kind: kind === 'matter' ? 'front' : 'body', volume: 0, md };
   const l = kind === 'section' || kind === 'subhead' ? { ...layout, headingNumbers: true } : layout;
   const c = prepareChapter(ch, kind === 'part' ? 0 : 1, l, images);
   const ctx: RenderCtx = {
@@ -104,8 +118,9 @@ export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images:
     ...(c.es?.section || c.es?.subhead ? { headCls: { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } } : {}),
   };
   const body = c.blocks.map((b) => blockHTML(b, ctx)).join('');
-  if (kind === 'section' || kind === 'subhead') {
-    return `<div class="ip-page is-recto kind-body"><div class="ip-body"><div class="ip-span"></div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>2</span></div></div>`;
+  if (kind === 'section' || kind === 'subhead' || kind === 'running' || kind === 'paragraph' || kind === 'character' || kind === 'object') {
+    const rh = `<div class="ip-rh"><span class="ip-rh-t">${esc(c.title)}</span></div>`;
+    return `<div class="ip-page is-recto kind-body">${rh}<div class="ip-body"><div class="ip-span"></div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>27</span></div></div>`;
   }
   const op = openingPage(c, l, images);
   return `<div class="ip-page is-recto kind-opening${op.deco ? ' has-deco' : ''}">${op.deco ?? ''}<div class="ip-body"><div class="ip-span">${op.span}</div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>1</span></div></div>`;
