@@ -1,4 +1,3 @@
-import { FONT } from '../../masters/kit';
 import type { LayoutSpec, ShapeSpec } from '../spec';
 
 /**
@@ -49,6 +48,10 @@ export const eCircles: LayoutSpec = {
  * 書名在左上；下半部是一欄「要目」：取書稿的研究價值（沒有時取關鍵詞），編號＋標題＋一行說明，
  * 細線分隔，像期刊封面上的本期目錄。不用書法水印，也不印書系編號。
  */
+/** 版式檔不引用 kit（會形成循環依賴），字體直接用封面的 CSS 變數。 */
+const SERIF = "var(--cm-serif, 'Noto Serif TC', 'Noto Serif SC', serif)";
+const SANS = "var(--cm-sans, 'Noto Sans TC', 'Noto Sans SC', sans-serif)";
+
 export const eNumber: LayoutSpec = {
   id: 'e-number', zh: '期刊要目', note: '刊頭粗線，書名在左上，下半部列出本書要目',
   rules: [
@@ -68,13 +71,13 @@ export const eNumber: LayoutSpec = {
     const rowH = 19 * m.Y;
     return (
       <div className="cm-b cm-l-contents" data-el="deco:contents" style={{ left: m.x(22) + 'mm', top: m.y(128) + 'mm', width: 132 * m.X + 'mm', color: ink }}>
-        <div style={{ font: `500 ${7.2 * k}pt/1 ${FONT.sans}`, letterSpacing: '0.3em', color: mute, marginBottom: 4 * m.Y + 'mm' }}>本書要目</div>
+        <div style={{ font: `500 ${7.2 * k}pt/1 ${SANS}`, letterSpacing: '0.3em', color: mute, marginBottom: 4 * m.Y + 'mm' }}>本書要目</div>
         {rows.map((r, i) => (
           <div key={i} style={{ display: 'grid', gridTemplateColumns: `${12 * m.X}mm 1fr`, alignItems: 'baseline', height: rowH + 'mm', paddingTop: 3.2 * m.Y + 'mm', boxSizing: 'border-box', borderTop: `0.2mm solid ${mute}` }}>
-            <span style={{ font: `500 ${8 * k}pt/1 ${FONT.sans}`, color: acc, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>
+            <span style={{ font: `500 ${8 * k}pt/1 ${SANS}`, color: acc, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>
             <span style={{ minWidth: 0 }}>
-              <span style={{ display: 'block', font: `600 ${10.5 * k}pt/1.3 ${FONT.serif}`, letterSpacing: '0.08em' }}>{r.title}</span>
-              {r.text && <span style={{ display: 'block', marginTop: 1.6 * m.Y + 'mm', font: `400 ${7.4 * k}pt/1.45 ${FONT.serif}`, color: mute, letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>}
+              <span style={{ display: 'block', font: `600 ${10.5 * k}pt/1.3 ${SERIF}`, letterSpacing: '0.08em' }}>{r.title}</span>
+              {r.text && <span style={{ display: 'block', marginTop: 1.6 * m.Y + 'mm', font: `400 ${7.4 * k}pt/1.45 ${SERIF}`, color: mute, letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>}
             </span>
           </div>
         ))}
