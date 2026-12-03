@@ -1,3 +1,4 @@
+import { FONT } from '../../masters/kit';
 import type { LayoutSpec, ShapeSpec } from '../spec';
 
 /**
@@ -39,13 +40,43 @@ export const eCircles: LayoutSpec = {
   type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 4, gapSub: 6, top: 22, titleTracking: 0.02, subSize: 9.5, subTracking: 0.04, authorSize: 10.5, authorTracking: 0.1 },
 };
 
-/** E4 期號：書名首字放大成淡色書法水印，書名放左上（參考 E6 思想史 14；不印書系編號）。 */
+/**
+ * E4 期號：期刊式封面（參考 E6 思想史 14、學術輯刊）。頂端一道強調色粗線當刊頭，
+ * 書名在左上；下半部是一欄「要目」：取書稿的研究價值（沒有時取關鍵詞），編號＋標題＋一行說明，
+ * 細線分隔，像期刊封面上的本期目錄。不用書法水印，也不印書系編號。
+ */
 export const eNumber: LayoutSpec = {
-  id: 'e-number', zh: '巨大編號', note: '書名首字書法水印，書名在左上',
-  big: [{ box: { x: 18, y: 104, w: 140, h: 116 }, source: 'titleChar', tone: 'ink', font: 'calli', weight: 400, align: 'right', opacity: 0.1 }],
-  text: { box: { x: 22, y: 24, w: 132, h: 84 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
+  id: 'e-number', zh: '期刊要目', note: '刊頭粗線，書名在左上，下半部列出本書要目',
+  rules: [
+    { x1: 22, y1: 16, x2: 154, y2: 16, tone: 'accent', w: 2.4 },
+    { x1: 22, y1: 124, x2: 154, y2: 124, tone: 'ink', w: 0.5 },
+  ],
+  text: { box: { x: 22, y: 26, w: 132, h: 88 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 22, y: 226, w: 90, align: 'left', s: 6.5, pt: 7.5 },
-  type: { titleFont: 'kai', titleWeight: 700, titleSize: 36, titleAccent2: false, gapTitle: 5, gapSub: 6, top: 24, titleTracking: 0.06, subSize: 10, subTracking: 0.12, authorSize: 11, authorTracking: 0.2 },
+  type: { titleFont: 'serif', titleWeight: 700, titleSize: 40, titleAccent2: false, titleLeading: 1.15, gapTitle: 6, gapSub: 8, top: 26, titleTracking: 0.04, subSize: 10, subTracking: 0.1, authorSize: 11, authorTracking: 0.2 },
+  decor: (c, m) => {
+    const rows = c.t.values.length ? c.t.values.slice(0, 4) : c.t.keywords.slice(0, 4).map((k) => ({ title: k, text: '' }));
+    if (!rows.length) return null;
+    const ink = m.tone('ink');
+    const mute = m.tone('mute');
+    const acc = m.tone('accent');
+    const k = Math.min(m.X, m.Y);
+    const rowH = 19 * m.Y;
+    return (
+      <div className="cm-b cm-l-contents" data-el="deco:contents" style={{ left: m.x(22) + 'mm', top: m.y(128) + 'mm', width: 132 * m.X + 'mm', color: ink }}>
+        <div style={{ font: `500 ${7.2 * k}pt/1 ${FONT.sans}`, letterSpacing: '0.3em', color: mute, marginBottom: 4 * m.Y + 'mm' }}>本書要目</div>
+        {rows.map((r, i) => (
+          <div key={i} style={{ display: 'grid', gridTemplateColumns: `${12 * m.X}mm 1fr`, alignItems: 'baseline', height: rowH + 'mm', paddingTop: 3.2 * m.Y + 'mm', boxSizing: 'border-box', borderTop: `0.2mm solid ${mute}` }}>
+            <span style={{ font: `500 ${8 * k}pt/1 ${FONT.sans}`, color: acc, fontVariantNumeric: 'tabular-nums' }}>{String(i + 1).padStart(2, '0')}</span>
+            <span style={{ minWidth: 0 }}>
+              <span style={{ display: 'block', font: `600 ${10.5 * k}pt/1.3 ${FONT.serif}`, letterSpacing: '0.08em' }}>{r.title}</span>
+              {r.text && <span style={{ display: 'block', marginTop: 1.6 * m.Y + 'mm', font: `400 ${7.4 * k}pt/1.45 ${FONT.serif}`, color: mute, letterSpacing: '0.04em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{r.text}</span>}
+            </span>
+          </div>
+        ))}
+      </div>
+    );
+  },
 };
 
 /** E5 小景：一張刻意做小的照片在上，大字書名在下（參考 E4 Learning from Las Vegas）。 */
