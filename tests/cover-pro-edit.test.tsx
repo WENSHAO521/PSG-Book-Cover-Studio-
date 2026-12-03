@@ -97,7 +97,7 @@ describe('Cover-08 逐元素調整資料', () => {
     // 以退役母版存的自訂款換成對應新款
     expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
-    expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })).toBeNull();
+    expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })?.base).toBe('pcm-e-zibiao');
     expect(cleanCustom({ name: 'a', base: 'pcm-c-tiqian', palette: { ...pal, ink: 'black' } })).toBeNull();
   });
 });

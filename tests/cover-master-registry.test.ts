@@ -16,7 +16,8 @@ describe('Cover-04 封面母版註冊表', () => {
     const numbered = COVER_MASTERS.filter((m) => m.no !== null);
     expect(numbered.filter((m) => m.status === 'active').map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
     expect(numbered.filter((m) => m.status === 'retired')).toEqual([]);
-    expect(COVER_MASTERS.filter((m) => m.status === 'retired' && m.renderer === 'jacket').map((m) => m.id)).toEqual([...RETIRED_TEMPLATE_IDS]);
+    expect(COVER_MASTERS.filter((m) => m.status === 'retired')).toEqual([]);
+    expect(RETIRED_TEMPLATE_IDS).toHaveLength(19);
     expect(new Set(COVER_MASTERS.map((m) => m.id)).size).toBe(COVER_MASTERS.length);
     for (const m of numbered) expect(m.id).toMatch(/^pcm-[a-z-]+$/);
   });
@@ -78,13 +79,17 @@ describe('Cover-04 素材登記', () => {
 describe('Cover-04 舊 ID 映射', () => {
   it('classic 對應文衡，19 款舊模板對應同名退役母版', () => {
     expect(masterForTemplate('classic')?.id).toBe('pcm-wenheng');
-    for (const id of RETIRED_TEMPLATE_IDS) expect(masterForTemplate(id)).toMatchObject({ id, status: 'retired', templateId: id });
+    for (const id of RETIRED_TEMPLATE_IDS) expect(masterForTemplate(id)).toBeUndefined();
     expect(masterForTemplate('nope')).toBeUndefined();
   });
 
   it('讀檔：舊 ID 原樣保留，pcm-wenheng 換回 classic，其他退回文衡並標示', () => {
     expect(resolveStoredTemplate('classic')).toEqual({ template: 'classic', known: true });
-    for (const id of RETIRED_TEMPLATE_IDS) expect(resolveStoredTemplate(id)).toEqual({ template: id, known: true });
+    for (const id of RETIRED_TEMPLATE_IDS) {
+      const r = resolveStoredTemplate(id);
+      expect(r.known, id).toBe(true);
+      expect(coverMaster(r.template)?.status, id).toBe('active');
+    }
     expect(resolveStoredTemplate('pcm-wenheng')).toEqual({ template: 'classic', known: true });
     expect(resolveStoredTemplate('pcm-e-qihao')).toEqual({ template: 'pcm-e-qihao', known: true });
     // 退役的 02–50 依書系換成 A–E 對應款（有館藏圖的對到用圖的款）
@@ -104,7 +109,7 @@ describe('Cover-04 舊 ID 映射', () => {
   });
 
   it('舊書稿存檔後重新開啟，模板與配色不變', () => {
-    for (const id of ['classic', ...RETIRED_TEMPLATE_IDS]) {
+    for (const id of ['classic', 'pcm-e-qihao']) {
       const p = createProject('sample', id);
       const back = parseProject(serializeProject(p));
       expect(back.style.template, id).toBe(id);

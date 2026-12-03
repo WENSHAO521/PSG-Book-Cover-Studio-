@@ -33,9 +33,9 @@ export interface ResolvedTemplate {
  */
 export function resolveStoredTemplate(raw: unknown): ResolvedTemplate {
   if (typeof raw !== 'string') return { template: DEFAULT_TEMPLATE, known: false };
-  if (TEMPLATES.some((t) => t.id === raw)) return { template: raw, known: true };
   const up = upgradeMasterId(raw);
   if (up) return { template: up, known: true };
+  if (TEMPLATES.some((t) => t.id === raw)) return { template: raw, known: true };
   const m = coverMaster(raw);
   if (m?.templateId) return { template: m.templateId, known: true };
   if (m && m.status === 'active' && m.renderer === 'engine') return { template: m.id, known: true };

@@ -41,6 +41,8 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
     return k === 'front' ? 'cover' : k === 'spine' ? 'spine' : k === 'back' ? 'back' : 'flaps';
   }
   if (['spineTitle'].includes(field)) return 'spine';
+  // 書名與作者只在「書目」編輯
+  if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'authorRole', 'title'].includes(field)) return 'book';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
@@ -67,7 +69,7 @@ function useVolumeEdit(index: number) {
 
 export function SectionPanel({ project, book, section }: { project: Project; book: Book; section: SectionId }) {
   switch (section) {
-    case 'cover': return <CoverSection c={project.content} book={book} />;
+    case 'cover': return <CoverSection c={project.content} book={book} projectId={project.id} />;
     case 'spine': return <SpineSection c={project.content} />;
     case 'back': return <BackSection project={project} book={book} />;
     case 'flaps': return <FlapsSection project={project} book={book} />;
@@ -119,11 +121,28 @@ function TitleGroups({ c }: { c: Content }) {
   );
 }
 
-function CoverSection({ c, book }: { c: Content; book: Book }) {
+/** 書名、作者只在出版資訊的「書目」編輯（封面、書脊、扉頁、版權頁都讀那一份）；這裡只列出來，附上編輯入口。 */
+function TitleSummary({ c, projectId }: { c: Content; projectId: string }) {
+  const title = [c.titleLine1, c.titleConnector, c.titleLine2].filter(Boolean).join(' ');
+  const authors = c.authors.map((a) => a.name).filter(Boolean).join('、');
+  return (
+    <Group title="書名與作者">
+      <dl className="readout title-summary">
+        <dt>書名</dt><dd>{title || <span className="muted">未填</span>}</dd>
+        {c.subtitle && <><dt>副書名</dt><dd>{c.subtitle}</dd></>}
+        <dt>作者</dt><dd>{authors ? `${authors}${c.authorRole ? ` ${c.authorRole}` : ''}` : <span className="muted">未填</span>}</dd>
+      </dl>
+      <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(projectId, 'info', 'book'))}>在「書目」編輯書名、拼音與作者</a>
+      <p className="field-hint">點封面上的書名或作者也會直接跳到「書目」。</p>
+    </Group>
+  );
+}
+
+function CoverSection({ c, book, projectId }: { c: Content; book: Book; projectId: string }) {
   const set = useContent();
   return (
     <>
-      <TitleGroups c={c} />
+      <TitleSummary c={c} projectId={projectId} />
       <Group title="水印">
         <WatermarkToggle on={book.style.wm.show} />
         {book.style.wm.show && (

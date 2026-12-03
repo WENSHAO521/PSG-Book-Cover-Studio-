@@ -16,7 +16,7 @@ import logoRaw from './psg-logo.svg?raw';
 const logoSvg = logoRaw
   .replace(/viewBox="[^"]*"/, 'viewBox="93.75 93.75 178.125 187.5"')
   .replace(/<g fill="(?:#000000|#e30613)" fill-opacity="1"><g transform="translate\([^"]*337[^]*$/i, '</svg>');
-import { PRESS_ON_BAND, SPINE_SOLID, templateDef, volumeMarkDef, volumeNumber } from './templates';
+import { templateDef, volumeMarkDef, volumeNumber } from './templates';
 
 /**
  * 展開封面。所有模板共用同一份結構，版式差異由 tpl-<id> 樣式決定；
@@ -258,11 +258,10 @@ export function jacketVars(book: Book): CSSProperties {
 export function pressVarsOf(book: Book): { front: CSSProperties; spine: CSSProperties } {
   const { style } = book;
   const { image: img, placement, opacity } = style.art;
-  const tpl = templateDef(style.template);
   const pal = style.palette;
   const imageUnderPress = img && placement !== 'frontTop' && opacity >= 60 && img.bottomLuma !== undefined;
-  const frontBg = imageUnderPress ? (img.bottomLuma! < 0.35 ? '#000000' : '#ffffff') : PRESS_ON_BAND.has(tpl.id) ? pal.band : pal.paper;
-  const spineBg = SPINE_SOLID.has(tpl.id) ? pal.band : pal.paper;
+  const frontBg = imageUnderPress ? (img.bottomLuma! < 0.35 ? '#000000' : '#ffffff') : pal.paper;
+  const spineBg = pal.paper;
   return { front: logoVars(style.logoTone, frontBg) as CSSProperties, spine: logoVars(style.logoTone, spineBg) as CSSProperties };
 }
 

@@ -90,7 +90,7 @@ describe('project files', () => {
     expect(fixed.style.wm).toEqual({ show: true, position: 'auto', strength: 100, size: 100 });
   });
   it('keeps watermark settings, clamps them, and maps the old "none" font to hidden', () => {
-    const p = createProject('sample', 'band');
+    const p = createProject('sample', 'pcm-b-wenku');
     expect(p.style.wm.show).toBe(false);
     p.style.wm = { show: true, position: 'bottom', strength: 999, size: 120 };
     const back = parseProject(serializeProject(p));
@@ -171,18 +171,21 @@ describe('volumes', () => {
 });
 
 describe('templates', () => {
-  it('ships 20 templates with unique ids and complete palettes', () => {
-    expect(TEMPLATES).toHaveLength(20);
-    expect(new Set(TEMPLATES.map((t) => t.id)).size).toBe(20);
+  it('keeps only the 文衡 (classic) template with a complete palette', () => {
+    expect(TEMPLATES).toHaveLength(1);
     for (const t of TEMPLATES) {
       expect(Object.values(t.palette).every((c) => /^#[0-9A-F]{6}$/i.test(c))).toBe(true);
     }
     expect(TEMPLATES[0]!.id).toBe('classic');
   });
   it('switches palette with the template', () => {
-    const p = createProject('sample', 'night');
-    expect(p.style.template).toBe('night');
-    expect(p.style.palette).toEqual(TEMPLATES.find((t) => t.id === 'night')!.palette);
+    const p = createProject('sample', 'classic');
+    expect(p.style.template).toBe('classic');
+    expect(p.style.palette).toEqual(TEMPLATES[0]!.palette);
+    // 已刪除的舊模板 ID 讀檔時換成 A–E 新款，配色一併換成新款預設色
+    const raw = JSON.parse(serializeProject(p));
+    raw.project.style.template = 'night';
+    expect(parseProject(raw).style.template).toBe('pcm-a-yedu');
   });
 });
 
