@@ -48,7 +48,18 @@ const excerptAt = (text: string, i: number, len = 1) => {
   return `${a > 0 ? '…' : ''}${text.slice(a, b).replace(/\s+/g, ' ')}${b < text.length ? '…' : ''}`;
 };
 
+// 品質檢查總覽與出版交付每次量完封面版面都會重算全部檢查；稿件沒改時沿用上次的校對結果（每冊一份）。
+const recent: { chapters: { id: string; md: string }[]; script: ChineseScript; hits: ProofHit[] }[] = [];
 export function proofread(chapters: { id: string; md: string; title: string }[], script: ChineseScript): ProofHit[] {
+  const same = recent.find((r) => r.script === script && r.chapters.length === chapters.length && r.chapters.every((c, i) => c.id === chapters[i]!.id && c.md === chapters[i]!.md));
+  if (same) return same.hits;
+  const hits = proofreadNow(chapters, script);
+  recent.unshift({ chapters: chapters.map(({ id, md }) => ({ id, md })), script, hits });
+  if (recent.length > 8) recent.pop();
+  return hits;
+}
+
+function proofreadNow(chapters: { id: string; md: string; title: string }[], script: ChineseScript): ProofHit[] {
   const hits: ProofHit[] = [];
   const foreign = script === 'tc' ? S2T : T2S;
   const label = script === 'tc' ? '簡體字' : '繁體字';

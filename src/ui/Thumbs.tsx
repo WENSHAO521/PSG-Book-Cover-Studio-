@@ -24,7 +24,7 @@ export const FrontThumb = memo(function FrontThumb({ book, height }: { book: Boo
   const front = g.panels.find((p) => p.key === 'front')!;
   const scale = height / (g.trim.height * PX_PER_MM);
   return (
-    <div className="thumb" style={{ width: front.width * PX_PER_MM * scale, height }} aria-hidden="true">
+    <div className="thumb" data-face="front" style={{ width: front.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-front.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
         <CoverBody book={book} thumb />
       </div>
@@ -38,7 +38,7 @@ export const BackThumb = memo(function BackThumb({ book, height }: { book: Book;
   const back = g.panels.find((p) => p.key === 'back')!;
   const scale = height / (g.trim.height * PX_PER_MM);
   return (
-    <div className="thumb" style={{ width: back.width * PX_PER_MM * scale, height }} aria-hidden="true">
+    <div className="thumb" data-face="back" style={{ width: back.width * PX_PER_MM * scale, height }} aria-hidden="true">
       <div style={{ transform: `translateX(${-back.x * PX_PER_MM * scale}px) scale(${scale})`, transformOrigin: '0 0' }}>
         <CoverBody book={book} thumb />
       </div>

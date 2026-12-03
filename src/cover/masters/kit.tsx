@@ -83,12 +83,74 @@ function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max:
 }
 
 /**
+ * 縮字結果的共用快取：同一段文字、同一個框（毫米尺寸與樣式）、同樣字族字重，縮出來的字級必定相同。
+ * 書庫書架、封面工作台、母版瀏覽器常常同時或先後畫同一本書的同一個框，
+ * 命中快取就直接套用字級，不必反覆試排（每次試排都會強迫瀏覽器重排版面，是開頁卡頓的主因）。
+ * 只收字型全部載入完成後量到的結果；存在 localStorage，重新整理後書庫第一次打開也不必重量。
+ */
+const FIT_STORE = 'psg-fit-cache-v1';
+const FIT_MAX = 3000;
+let fitCache: Map<string, string> | null = null;
+let fitSaveQueued = false;
+function fitStore(): Map<string, string> {
+  if (fitCache) return fitCache;
+  fitCache = new Map();
+  try {
+    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(FIT_STORE) : null;
+    const arr = raw ? (JSON.parse(raw) as [string, string][]) : [];
+    if (Array.isArray(arr)) for (const [k, v] of arr) if (typeof k === 'string' && typeof v === 'string') fitCache.set(k, v);
+  } catch { /* 讀不到就從空的開始 */ }
+  return fitCache;
+}
+function fitSave() {
+  if (fitSaveQueued) return;
+  fitSaveQueued = true;
+  const run = () => {
+    fitSaveQueued = false;
+    try { localStorage.setItem(FIT_STORE, JSON.stringify([...fitStore()])); } catch { /* 存不下就只留在記憶體 */ }
+  };
+  if (typeof requestIdleCallback === 'function') requestIdleCallback(run, { timeout: 3000 });
+  else setTimeout(run, 1000);
+}
+function fitGet(key: string): { size: number; over: boolean } | null {
+  const v = fitStore().get(key);
+  if (!v) return null;
+  const [size, over] = v.split('|');
+  const n = parseFloat(size!);
+  return Number.isFinite(n) ? { size: n, over: over === '1' } : null;
+}
+function fitPut(key: string, size: number, over: boolean) {
+  const m = fitStore();
+  m.delete(key);
+  m.set(key, size + '|' + (over ? '1' : '0'));
+  while (m.size > FIT_MAX) m.delete(m.keys().next().value!);
+  fitSave();
+}
+/** 字型都已載入（量到的是正式字型，不是後備字型）。 */
+const fontsSettled = () => typeof document === 'undefined' || !document.fonts || document.fonts.status === 'loaded';
+/**
+ * 不讀版面就能算出的量測條件：框的寬高都以毫米寫在樣式上才可用（否則框大小要看版面，回傳 null 改走舊的量測簽名）。
+ * 只讀樣式與 innerHTML，不會強迫重排。
+ */
+function fitKey(kind: string, box: HTMLElement, inner: HTMLElement, params: string): string | null {
+  if (!box.style.width || !box.style.height) return null;
+  const cs = getComputedStyle(inner);
+  const own = inner.style.cssText.replace(/font-size:[^;]*;?/, '');
+  const scope = (box.closest('[data-master]')?.getAttribute('data-master') ?? '') + '/' + (box.closest('[data-layout]')?.getAttribute('data-layout') ?? '');
+  return [kind, params, scope, box.className, box.style.cssText, own, cs.fontFamily, cs.fontWeight, cs.fontStyle, cs.writingMode, cs.textTransform, inner.innerHTML].join('\u0001');
+}
+
+/**
  * 縮圖只露出封面的一部分（例如只看正面），被裁在外面的文字框不必量測：縮字結果看不到，
  * 而封底長文的每次試排都很耗時。
  */
 function clippedOut(box: HTMLElement): boolean {
-  const thumb = box.closest('.thumb');
+  const thumb = box.closest<HTMLElement>('.thumb');
   if (!thumb) return false;
+  // 單面縮圖：其他面板不排版（display: none），直接判定，不必讀版面位置（每次讀都會強迫重排）
+  const face = thumb.dataset.face;
+  const panel = face ? box.closest<HTMLElement>('.cm-panel')?.dataset.panel : undefined;
+  if (face && panel) return panel !== face;
   const t = thumb.getBoundingClientRect();
   const r = box.getBoundingClientRect();
   return r.right <= t.left || r.left >= t.right || r.bottom <= t.top || r.top >= t.bottom;
@@ -383,10 +445,28 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     const e = el.current;
     if (!b || !e) return;
     const params = [max, min, lines, lh, trk, v, w, h, oneFirst].join(',');
-    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    if (clippedOut(b)) return;
+    const key = fitKey('fit', b, e, params);
+    if (key !== null) {
+      // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
+      if (measured.current === key || measured.current === key + fontsVersion) return;
+      const hit = fitGet(key);
+      if (hit) {
+        e.style.fontSize = hit.size + 'pt';
+        measured.current = key;
+        setOver(hit.over);
+        return;
+      }
+    } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
+    if (clippedOut(b)) {
+      if (key !== null) measured.current = key;
+      return;
+    }
     const done = (o: boolean) => {
-      measured.current = fitSignature(b, e, params, max);
+      if (key === null) measured.current = fitSignature(b, e, params, max);
+      else if (fontsSettled()) {
+        measured.current = key;
+        fitPut(key, parseFloat(e.style.fontSize), o);
+      } else measured.current = key + fontsVersion;
       setOver(o);
     };
     let limit = lines;
@@ -488,10 +568,28 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
     const e = inner.current;
     if (!b || !e) return;
     const params = [max, floor].join(',');
-    if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
-    if (clippedOut(b)) return;
+    const key = fitKey('flow', b, e, params);
+    if (key !== null) {
+      // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
+      if (measured.current === key || measured.current === key + fontsVersion) return;
+      const hit = fitGet(key);
+      if (hit) {
+        e.style.fontSize = hit.size + 'pt';
+        measured.current = key;
+        setOver(hit.over);
+        return;
+      }
+    } else if (measured.current && measured.current === fitSignature(b, e, params, max)) return;
+    if (clippedOut(b)) {
+      if (key !== null) measured.current = key;
+      return;
+    }
     const done = (o: boolean) => {
-      measured.current = fitSignature(b, e, params, max);
+      if (key === null) measured.current = fitSignature(b, e, params, max);
+      else if (fontsSettled()) {
+        measured.current = key;
+        fitPut(key, parseFloat(e.style.fontSize), o);
+      } else measured.current = key + fontsVersion;
       setOver(o);
     };
     const test = (s: number) => {
