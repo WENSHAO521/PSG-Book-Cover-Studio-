@@ -12,7 +12,7 @@ export const eBars: LayoutSpec = {
   shapes: bars,
   text: { box: { x: 22, y: 24, w: 132, h: 80 }, align: 'left', valign: 'top', order: ['authors', 'title', 'subtitle'] },
   press: { x: 22, y: 226, w: 132, align: 'left', s: 7, pt: 8 },
-  type: { titleFont: 'sans', titleWeight: 700, titleSize: 30, titleAccent2: false, gapTitle: 3, gapSub: 3, top: 24 },
+  type: { titleFont: 'sans', titleWeight: 700, titleSize: 30, titleAccent2: false, gapTitle: 4, gapSub: 6, top: 24, titleTracking: 0.02, subSize: 9.5, subTracking: 0.04, authorSize: 10.5, authorTracking: 0.08 },
   spineBand: 'accent',
 };
 
@@ -23,7 +23,7 @@ export const eLetter: LayoutSpec = {
   text: { box: { x: 22, y: 178, w: 110, h: 40 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   mark: { box: { x: 140, y: 178, w: 14, h: 40 } },
   press: { x: 22, y: 226, w: 132, align: 'left', s: 6.5, pt: 7.5 },
-  type: { titleFont: 'sans', titleWeight: 700, titleSize: 20, titleAccent2: false, gapTitle: 2.5, gapSub: 2.5, top: 178 },
+  type: { titleFont: 'sans', titleWeight: 700, titleSize: 20, titleAccent2: false, gapTitle: 3, gapSub: 5, top: 178, titleTracking: 0.02, subSize: 9, subTracking: 0.04, authorSize: 10, authorTracking: 0.08 },
   spineBand: 'accent',
 };
 
@@ -36,7 +36,7 @@ export const eCircles: LayoutSpec = {
   ],
   text: { box: { x: 20, y: 22, w: 136, h: 64 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 20, y: 228, w: 136, align: 'left', s: 6.5, pt: 7.5 },
-  type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 3, gapSub: 3, top: 22 },
+  type: { titleFont: 'sans', titleWeight: 900, titleSize: 34, titleAccent2: false, gapTitle: 4, gapSub: 6, top: 22, titleTracking: 0.02, subSize: 9.5, subTracking: 0.04, authorSize: 10.5, authorTracking: 0.1 },
 };
 
 /** E4 期號：書名首字放大成淡色書法水印，書名放左上（參考 E6 思想史 14；不印書系編號）。 */
@@ -45,7 +45,7 @@ export const eNumber: LayoutSpec = {
   big: [{ box: { x: 18, y: 104, w: 140, h: 116 }, source: 'titleChar', tone: 'ink', font: 'calli', weight: 400, align: 'right', opacity: 0.1 }],
   text: { box: { x: 22, y: 24, w: 132, h: 84 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 22, y: 226, w: 90, align: 'left', s: 6.5, pt: 7.5 },
-  type: { titleFont: 'kai', titleWeight: 700, titleSize: 36, titleAccent2: false, gapTitle: 4, gapSub: 3, top: 24 },
+  type: { titleFont: 'kai', titleWeight: 700, titleSize: 36, titleAccent2: false, gapTitle: 5, gapSub: 6, top: 24, titleTracking: 0.06, subSize: 10, subTracking: 0.12, authorSize: 11, authorTracking: 0.2 },
 };
 
 /** E5 小景：一張刻意做小的照片在上，大字書名在下（參考 E4 Learning from Las Vegas）。 */
@@ -54,5 +54,5 @@ export const ePhoto: LayoutSpec = {
   art: [{ box: { x: 52, y: 28, w: 72, h: 52 } }],
   text: { box: { x: 18, y: 96, w: 140, h: 116 }, align: 'center', valign: 'top', order: ['title', 'subtitle', 'authors', 'pinyin'] },
   press: { x: 18, y: 226, w: 140, align: 'center', s: 7, pt: 8 },
-  type: { titleFont: 'serif', titleWeight: 600, titleSize: 46, titleAccent2: false, titleLeading: 1.12, gapTitle: 6, gapSub: 4, top: 96 },
+  type: { titleFont: 'serif', titleWeight: 600, titleSize: 46, titleAccent2: false, titleLeading: 1.12, gapTitle: 7, gapSub: 6, top: 96, titleTracking: 0.08, subSize: 10, subTracking: 0.14, authorSize: 11, authorTracking: 0.24 },
 };

@@ -3,7 +3,7 @@ import type { CSSProperties } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { AuthorText, Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
+import { Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
@@ -177,7 +177,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
       case 'authors':
         return (
           <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2} oneFirst={v} lh={1.4} weight={500} font={v ? ty.titleFont : 'serif'} color={col.main} align={ta} tracking={ty.authorTracking} style={s}>
-            {v ? <AuthorText c={c} max={3} /> : <>{names.join(' ')}{c.t.role && <><span> </span><Span field="role" style={{ color: col.mute, fontWeight: 400 }}>{c.t.role}</Span></>}</>}
+            <Byline names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} role={c.t.role} mute={col.mute} />
           </Fit>
         );
       case 'rule':
@@ -194,6 +194,26 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
       <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{present.map(node)}</div>
     </div>
+  );
+}
+
+/**
+ * 作者列：姓名之間空出約一字寬，責任方式（著、編著、主編）縮小、改淡色、與姓名隔半字，
+ * 讓「作者」與「著」在視覺上分成兩層，不再黏成一串。橫排、直排共用（用邏輯方向的 margin）。
+ */
+function Byline({ names, role, mute }: { names: string[]; role: string; mute: string }) {
+  return (
+    <>
+      {names.map((n, i) => (
+        <span key={i} style={i ? { marginInlineStart: '0.8em' } : undefined}>{n}</span>
+      ))}
+      {role && (
+        <>
+          <span> </span>
+          <Span field="role" style={{ color: mute, fontWeight: 400, fontSize: '0.82em', letterSpacing: '0.12em', marginInlineStart: '0.3em' }}>{role}</Span>
+        </>
+      )}
+    </>
   );
 }
 
