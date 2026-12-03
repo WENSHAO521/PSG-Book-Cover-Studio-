@@ -26,11 +26,11 @@ export function convertQuotes(s: string, toTc: boolean): string {
 }
 
 /**
- * 轉換 Markdown 稿件：程式碼區塊、行內程式碼與連結／圖片的網址或檔名不轉，
+ * 轉換 Markdown 稿件：程式碼區塊（``` 或 ~~~）、行內程式碼與連結／圖片的網址或檔名不轉，
  * 免得 ![圖說](图1.png) 轉成 圖1.png 對不到圖片。
  */
 export function convertMarkdown(md: string, conv: Convert, quotes: boolean, toTc: boolean): string {
-  const keep = /```[\s\S]*?```|`[^`\n]*`|\]\([^)\n]*\)|https?:\/\/\S+/g;
+  const keep = /```[\s\S]*?```|~~~[\s\S]*?~~~|`[^`\n]*`|\]\([^)\n]*\)|https?:\/\/\S+/g;
   let out = '';
   let last = 0;
   const text = (s: string) => { const t = conv(s); return quotes ? convertQuotes(t, toTc) : t; };

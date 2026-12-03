@@ -75,7 +75,10 @@ export function applySeries(p: Project, seed: Project): void {
   const spec = seed.volumes[0]?.spec;
   if (spec) for (const v of p.volumes) {
     const { pages, pagesManual } = v.spec;
-    v.spec = { ...structuredClone(spec), pages, ...(pagesManual ? { pagesManual } : {}) };
+    // 手動／自動頁數照這本書原本的設定，不沿用書系來源書的
+    const next = structuredClone(spec);
+    delete next.pagesManual;
+    v.spec = { ...next, pages, ...(pagesManual ? { pagesManual } : {}) };
     const spine = v.spec.autoSpine ? autoSpineValue(v.spec) : null;
     if (spine !== null) v.spec.spine = spine;
     if (seed.volumes[0]?.format) v.format = seed.volumes[0].format;

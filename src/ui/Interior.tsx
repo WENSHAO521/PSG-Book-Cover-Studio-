@@ -1816,10 +1816,12 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const hasColophon = r.pages.some((page) => page.kind === 'colophon');
   const colophonOverflow = useColophonOverflow(project, volume, hasColophon);
   const colophon = project.content.colophon;
-  const colophonErrors = [
-    ...(hasColophon ? publishingOutputErrors(colophon) : []),
-    ...linkedRightsErrors(colophon, interiorOf(project), 'print', volume),
-  ];
+  // 全套一次輸出時，每一冊的權利聲明都要檢查，不能只看目前這冊
+  const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
+  const colophonErrors = [...new Set([
+    ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? publishingOutputErrors(colophon) : []),
+    ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v)),
+  ])];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
     const d = ref.current;
@@ -1975,8 +1977,17 @@ function InteriorPrint({ results, layout, size, crop, bleed }: { results: Compos
   const host = document.getElementById('print-root');
   const root = useRef<HTMLDivElement>(null);
   // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
+  // 螢幕模式下 #print-root 是 display:none，量不到尺寸；量測時暫時在畫面外排版，量完還原
   useLayoutEffect(() => {
-    if (root.current && bleed > 0) extendToBleed(root.current, size.width, bleed);
+    const el = root.current;
+    const box = document.getElementById('print-root');
+    if (!el || !box || bleed <= 0) return;
+    const prev = box.getAttribute('style');
+    box.style.cssText = 'display:block;position:absolute;left:-100000px;top:0;visibility:hidden';
+    el.dataset.bleedExtended = String(extendToBleed(el, size.width, bleed));
+    el.dataset.bleedMeasured = el.querySelector('.ip-page')?.getBoundingClientRect().width ? 'yes' : 'no';
+    if (prev === null) box.removeAttribute('style');
+    else box.setAttribute('style', prev);
   }, [bleed, size.width, results]);
   if (!host) return null;
   const pages = results.flatMap((result) => result.pages.map((p, i) => pageHTML(p, i)));

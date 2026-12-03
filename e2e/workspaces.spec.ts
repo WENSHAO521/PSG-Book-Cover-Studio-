@@ -105,6 +105,8 @@ test('正文輸出可加 3 mm 出血，頁面四周各大 3 mm', async ({ page }
   await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
   await expect(page.locator('body')).toHaveAttribute('data-bleed-print', 'ready', { timeout: 60_000 });
   await expect(page.locator('#print-root .ip-bleed .ip-sheet').first()).toBeAttached();
+  // 延伸出血是在螢幕模式下量的，要真的量到頁面尺寸
+  await expect(page.locator('#print-root [data-bleed-measured]')).toHaveAttribute('data-bleed-measured', 'yes');
   const sheets = await page.locator('#print-root .ip-sheet').count();
   const pdf = await PDFDocument.load(await page.pdf({ printBackground: true, preferCSSPageSize: true }));
   const { width, height } = pdf.getPage(0).getSize();

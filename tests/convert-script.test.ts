@@ -10,6 +10,11 @@ describe('稿件繁簡轉換', () => {
     expect(convertMarkdown(md, tw, true, true)).toBe('# 軟體與發展\n\n他說「頭髮」很重要。見 https://example.com/中国 與 ![圖說](图1.png)，`代码`不轉。');
   });
 
+  it('~~~ 圍起來的程式碼也不轉', async () => {
+    const tw = await loadConverter('twp');
+    expect(convertMarkdown('软件\n\n~~~\n头发 = 1\n~~~\n\n头发', tw, false, true)).toBe('軟體\n\n~~~\n头发 = 1\n~~~\n\n頭髮');
+  });
+
   it('英文句子裡的彎引號不換', () => {
     expect(convertQuotes('He said “hello” and don’t.', true)).toBe('He said “hello” and don’t.');
     expect(convertQuotes('「十五五」', false)).toBe('“十五五”');

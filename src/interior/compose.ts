@@ -317,13 +317,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const figs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
     const tabs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
     rr.pages.forEach((p, idx) => {
-      if (p.kind !== 'body' || !p.chapter || idx < rr.bodyStart) return;
+      // 章首頁也可能排進圖表，一起掃
+      if ((p.kind !== 'body' && p.kind !== 'opening') || !p.chapter || idx < rr.bodyStart) return;
       const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + (p.aside ?? []).join('');
       for (const [re, out] of [[/<figcaption>([\s\S]*?)<\/figcaption>/g, figs], [/<p class="ip-tcap">([\s\S]*?)<\/p>/g, tabs]] as const) {
         for (const m of html.matchAll(re)) {
           const cap = captionParts(m[1]!);
           if (!cap.text && !cap.num) continue;
-          // 跨頁續排的表格會在下一頁重複表題，只列第一次
+          // 續排表題帶 is-cont，不會被上面的式子抓到；這裡再擋同號同題的重複
           if (out.some((e) => e.num === cap.num && e.text === cap.text)) continue;
           out.push({ level: 1, num: cap.num, text: cap.text, folio: folioAt(idx, rr.bodyStart) });
         }

@@ -53,4 +53,13 @@ describe('書系範本', () => {
     expect(book.interior!.chapters).toHaveLength(1);
     expect(book.interior!.index.terms).toBe('轉化鏈');
   });
+
+  it('書系來源書是手動頁數時，套用後這本書仍維持自動同步頁數', () => {
+    const src = createProject('sample', 'classic');
+    src.volumes[0]!.spec.pagesManual = true;
+    const book = createProject('sample');
+    delete book.volumes[0]!.spec.pagesManual;
+    applySeries(book, seriesSeed(src));
+    expect(book.volumes[0]!.spec.pagesManual).toBeUndefined();
+  });
 });

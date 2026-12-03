@@ -29,7 +29,10 @@ export async function splitVolumesPdf(data: ArrayBuffer, parts: VolumePart[], me
     at += part.pages;
     const bytes = await doc.save();
     const r = await finishPdf(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, { ...meta, title: part.title, outline: part.outline });
-    const name = `${part.name.replace(/[\\/:*?"<>|]/g, '_')}_交印.pdf`;
+    const base = part.name.replace(/[\\/:*?"<>|]/g, '_');
+    let name = `${base}_交印.pdf`;
+    // 冊名相同或清理後撞名時加序號，免得後一冊蓋掉前一冊
+    for (let k = 2; files.some((f) => f.name === name); k++) name = `${base}_${k}_交印.pdf`;
     zip.file(name, r.bytes);
     files.push({ name, pages: r.total, matched: r.matched });
   }

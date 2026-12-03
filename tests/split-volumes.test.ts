@@ -21,6 +21,11 @@ describe('全套一次輸出後切成各冊', () => {
     expect(down.getPageCount()).toBe(2);
     expect(down.getTitle()).toBe('書・下冊');
   });
+  it('冊名相同或清理後撞名時加序號，不會互相覆蓋', async () => {
+    const r = await splitVolumesPdf(await pdf(3), [{ name: 'A/B', pages: 1, title: 'a' }, { name: 'A:B', pages: 1, title: 'b' }, { name: 'A/B', pages: 1, title: 'c' }], meta);
+    expect(r.files.map((f) => f.name)).toEqual(['A_B_交印.pdf', 'A_B_2_交印.pdf', 'A_B_3_交印.pdf']);
+    expect(Object.keys((await JSZip.loadAsync(r.zip)).files)).toHaveLength(3);
+  });
   it('頁數對不上就不切', async () => {
     await expect(splitVolumesPdf(await pdf(5), [{ name: 'a', pages: 4, title: 'a' }, { name: 'b', pages: 2, title: 'b' }], meta)).rejects.toThrow('pages:5:6');
   });
