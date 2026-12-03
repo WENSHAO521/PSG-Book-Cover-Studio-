@@ -245,24 +245,39 @@ export function glyphFindings(chapters: Chapter[], layout: InteriorLayout, fonts
   if (!faces.length) return [];
   const families = fontStack(layout.bodyFont, layout);
   const out: InteriorFinding[] = [];
+  // 缺字只看字型宣告（不看載入狀態）；章節沒改、字族與字型清單相同就沿用上次結果
+  const memoKey = families.join(',') + '|' + faces.length;
   for (const c of chapters) {
-    const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
-    checkTextFonts(faces, families, 400, 'normal', visibleText(c.md), report);
-    const text = c.md.replace(GLYPH_MASK, (m) => ' '.repeat(m.length));
-    if (!report.uncovered.size) continue;
-    const chars = [...report.uncovered];
-    const first = Math.min(...chars.map((ch) => text.indexOf(ch)).filter((i) => i >= 0));
-    const title = chapterTitle(c.md) || '未命名章節';
-    out.push({
-      id: `glyph-${c.id}`,
-      severity: 'warning',
-      title: `「${title}」有 ${chars.length} 個字沒有對應字型`,
-      detail: `「${chars.slice(0, 12).join(' ')}${chars.length > 12 ? ' …' : ''}」不在本站提供的字型裡，畫面與 PDF 會改用電腦的系統字型，字形與粗細會和前後文不同，換電腦可能顯示成方塊。可改用通行字形，或以圖片排入。點標題跳到第一處。`,
-      chapter: c.id,
-      ...(Number.isFinite(first) ? { offset: first, length: [...chars].find((ch) => text.indexOf(ch) === first)?.length ?? 1 } : {}),
-    });
+    const memo = glyphMemo.get(c);
+    if (memo && memo.key === memoKey) {
+      if (memo.finding) out.push(memo.finding);
+      continue;
+    }
+    const before = out.length;
+    glyphOne(c, families, faces, out);
+    glyphMemo.set(c, { key: memoKey, finding: out.length > before ? out[out.length - 1]! : null });
   }
   return out;
+}
+
+const glyphMemo = new WeakMap<Chapter, { key: string; finding: InteriorFinding | null }>();
+
+function glyphOne(c: Chapter, families: string[], faces: FontFace[], out: InteriorFinding[]) {
+  const report = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
+  checkTextFonts(faces, families, 400, 'normal', visibleText(c.md), report);
+  const text = c.md.replace(GLYPH_MASK, (m) => ' '.repeat(m.length));
+  if (!report.uncovered.size) return;
+  const chars = [...report.uncovered];
+  const first = Math.min(...chars.map((ch) => text.indexOf(ch)).filter((i) => i >= 0));
+  const title = chapterTitle(c.md) || '未命名章節';
+  out.push({
+    id: `glyph-${c.id}`,
+    severity: 'warning',
+    title: `「${title}」有 ${chars.length} 個字沒有對應字型`,
+    detail: `「${chars.slice(0, 12).join(' ')}${chars.length > 12 ? ' …' : ''}」不在本站提供的字型裡，畫面與 PDF 會改用電腦的系統字型，字形與粗細會和前後文不同，換電腦可能顯示成方塊。可改用通行字形，或以圖片排入。點標題跳到第一處。`,
+    chapter: c.id,
+    ...(Number.isFinite(first) ? { offset: first, length: [...chars].find((ch) => text.indexOf(ch) === first)?.length ?? 1 } : {}),
+  });
 }
 
 /** 把缺字項目併入檢查結果；有缺字時拿掉「內文檢查通過」。 */

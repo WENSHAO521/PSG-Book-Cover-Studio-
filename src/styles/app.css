@@ -358,6 +358,9 @@ input[type="number"].input { text-align: right; }
 .thumb { overflow: hidden; box-shadow: 0 1px 0 var(--color-rule), 0 6px 12px -8px var(--color-scrim); background: var(--color-paper-3); }
 /* 每格縮圖都是完整封面；縮字量測時只重排這一格，不牽動整個母版清單 */
 .thumb { contain: strict; }
+/* 單面縮圖只露出一面：其他面板（封底長文、勒口）在框外看不到，不排版，省下大半重排與字型切片載入 */
+.thumb[data-face="front"] .cm-panel:not([data-panel="front"]),
+.thumb[data-face="back"] .cm-panel:not([data-panel="back"]) { display: none; }
 .book-link { font-weight: 500; font-size: var(--text-md); text-decoration: none; color: var(--color-ink); }
 .book-link:hover { color: var(--color-accent); text-decoration: underline; }
 .book-link:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }

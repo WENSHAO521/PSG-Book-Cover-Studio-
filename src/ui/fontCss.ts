@@ -12,6 +12,9 @@ export function markFontCssLoaded() {
   for (const l of listeners) l();
 }
 
+/** 字型樣式表已載入（非 React 環境用）。 */
+export const isFontCssLoaded = () => loaded;
+
 export function useFontCssLoaded(): boolean {
   return useSyncExternalStore(
     (cb) => { listeners.add(cb); return () => listeners.delete(cb); },

@@ -23,7 +23,12 @@ function info(f: FontFace): Face {
   let hit = parsed.get(f);
   if (!hit) {
     const w = String(f.weight).split(/\s+/).map(Number);
-    hit = { family: unquote(f.family), weight: [w[0] ?? 400, w[1] ?? w[0] ?? 400], style: f.style, ranges: parseUnicodeRange(f.unicodeRange), face: f };
+    // unicode-range 只在逐字比對時才解析：近四千個切片裡，實際用到的字族字重只有一小部分
+    let ranges: [number, number][] | null = null;
+    hit = {
+      family: unquote(f.family), weight: [w[0] ?? 400, w[1] ?? w[0] ?? 400], style: f.style, face: f,
+      get ranges() { return (ranges ??= parseUnicodeRange(f.unicodeRange)); },
+    };
     parsed.set(f, hit);
   }
   return hit;

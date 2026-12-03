@@ -200,7 +200,8 @@
 
   /* ---------- 對話框與提示 ---------- */
   .dialog { border: 1px solid var(--ui-divider); border-radius: 14px; box-shadow: 0 24px 64px -24px rgb(0 0 0 / 0.35), 0 2px 6px rgb(0 0 0 / 0.06); }
-  .dialog::backdrop { background: var(--color-scrim); backdrop-filter: blur(2px); }
+  /* 不加 backdrop-filter 模糊：背後是整張封面或排版頁時，每次捲動、開關視窗都要重算模糊，低階顯示卡會卡 */
+  .dialog::backdrop { background: var(--color-scrim); }
   .dialog-body { gap: var(--space-md); padding: var(--space-lg); }
   .dialog-body h2, .dialog-head h2 { font-size: var(--text-lg); line-height: 1.35; }
   .dialog-head { padding-bottom: var(--space-sm); border-bottom-color: var(--ui-divider); }
