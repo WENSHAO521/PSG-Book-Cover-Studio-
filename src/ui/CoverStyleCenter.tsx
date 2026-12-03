@@ -1,5 +1,5 @@
 import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
 import { CoverBody } from '../template/CoverBody';
@@ -87,14 +87,38 @@ function FavButton({ id, name }: { id: string; name: string }) {
 const seriesName = (p: PickableMaster) => COVER_SERIES.find((s) => s.id === p.master.series)?.zh ?? '';
 const label = (p: PickableMaster) => `${masterCode(p.master.no)} ${p.master.name.zh}`;
 
-function Card({ p, books, current, onPick, height, view = 'front' }: { p: PickableMaster; books: Book[]; current: boolean; onPick: () => void; height: number; view?: CoverView }) {
+function Card({ p, books, current, onPick, height, view = 'front', browser = false }: { p: PickableMaster; books: Book[]; current: boolean; onPick: () => void; height: number; view?: CoverView; browser?: boolean }) {
   const preview = useMemo(() => books.map((b) => previewOf(b, p.templateId)), [books, p.templateId]);
+  const thumb = <CoverPreview books={preview} view={view} height={height} />;
   return (
     <button type="button" role="radio" aria-checked={current} className="gallery-item" data-template={p.templateId} onClick={onPick} title={`${label(p)} ${p.master.name.en}`}>
-      <CoverPreview books={preview} view={view} height={height} />
-      <span className="gallery-name"><span className="gallery-no num">{masterCode(p.master.no)}</span>{p.master.name.zh}</span>
+      {browser ? <span className="cover-stage" aria-hidden="true">{thumb}</span> : thumb}
+      <span className="gallery-name">
+        <span><span className="gallery-no num">{masterCode(p.master.no)}</span>{p.master.name.zh}</span>
+        {browser && current && <span className="cover-card-current">使用中</span>}
+      </span>
     </button>
   );
+}
+
+/** 瀏覽視窗每種預覽方式的卡片最小寬度與縮圖最大高度（px）；縮圖依開本比例縮到放得進卡片。 */
+const CARD: Record<CoverView, { min: number; max: number }> = {
+  front: { min: 152, max: 176 },
+  spread: { min: 340, max: 150 },
+  spine: { min: 92, max: 210 },
+  set: { min: 188, max: 190 },
+};
+const STAGE_PAD = 16;
+
+/** 讓所有卡片的縮圖等高、且寬度不超過卡片：取該預覽方式的最大高度與「卡片內寬 ÷ 縮圖長寬比」較小者。 */
+export function fitThumbHeight(books: Book[], view: CoverView): number {
+  const book = books[0]!;
+  const g = geometry(book.spec, 'digital');
+  const front = g.panels.find((p) => p.key === 'front')!.width;
+  const widthMm = view === 'spread' ? g.trim.width : view === 'spine' ? book.spec.spine : view === 'set' ? book.spec.spine * books.length : front;
+  const { min, max } = CARD[view];
+  const inner = min - 2 * STAGE_PAD - (view === 'set' ? 16 : 0);
+  return Math.floor(Math.min(max, (inner * g.trim.height) / Math.max(widthMm, 0.1)));
 }
 
 /**
@@ -189,25 +213,21 @@ export function CoverBrowser({ books, value, onPick, onClose }: { books: Book[];
   const toggleCompare = (id: string) => setCompare((c) => (c.includes(id) ? c.filter((x) => x !== id) : c.length >= COMPARE_MAX ? c : [...c, id]));
   const compared = compare.map((id) => pickableOf(id)).filter((p): p is PickableMaster => !!p);
   const reset = () => { setQ(''); setCategory('all'); setTone(''); setArt(''); };
-  const height = view === 'spread' ? 150 : view === 'set' ? 190 : 170;
+  const height = useMemo(() => fitThumbHeight(shelf, view), [shelf, view]);
   return (
     <dialog ref={ref} className="dialog dialog-wide tpl-browser cover-browser" aria-labelledby="cover-browser-title" onClose={onClose}>
       <div className="dialog-body">
         <DialogHeader id="cover-browser-title" title="封面母版" closeLabel="關閉" onClose={() => ref.current?.close()} />
         <div className="tpl-filters cover-filters">
           <input className="input" type="search" placeholder="搜尋名稱、英文名、書系或構圖，例如：山水、星圖、燙金、Atlas" aria-label="搜尋封面母版" value={q} onChange={(e) => setQ(e.target.value)} />
-          <label className="tpl-filter">色調
-            <select className="input" value={tone} onChange={(e) => setTone(e.target.value as typeof tone)}>
-              <option value="">全部</option>
-              {(Object.keys(TONE_LABEL) as CoverTone[]).map((t) => <option key={t} value={t}>{TONE_LABEL[t]}</option>)}
-            </select>
-          </label>
-          <label className="tpl-filter">圖像
-            <select className="input" value={art} onChange={(e) => setArt(e.target.value as typeof art)}>
-              <option value="">全部</option>
-              {(Object.keys(ART_LABEL) as CoverArt[]).map((a) => <option key={a} value={a}>{ART_LABEL[a]}</option>)}
-            </select>
-          </label>
+          <select className="input" aria-label="色調" value={tone} onChange={(e) => setTone(e.target.value as typeof tone)}>
+            <option value="">全部色調</option>
+            {(Object.keys(TONE_LABEL) as CoverTone[]).map((t) => <option key={t} value={t}>{TONE_LABEL[t]}</option>)}
+          </select>
+          <select className="input" aria-label="圖像" value={art} onChange={(e) => setArt(e.target.value as typeof art)}>
+            <option value="">全部圖像</option>
+            {(Object.keys(ART_LABEL) as CoverArt[]).map((a) => <option key={a} value={a}>{ART_LABEL[a]}</option>)}
+          </select>
         </div>
         <div className="tpl-cats chip-row" role="group" aria-label="封面母版分類">
           {cats.map(([id, name]) => (
@@ -218,16 +238,16 @@ export function CoverBrowser({ books, value, onPick, onClose }: { books: Book[];
         </div>
         <div className="tpl-results-bar">
           <p className="muted tpl-count" aria-live="polite">{list.length} 款{compare.length > 0 ? `・已選 ${compare.length} 款比較（最多 ${COMPARE_MAX} 款）` : '・勾選「比較」可並排看兩三款'}</p>
+          {compare.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCompare([])}>清除比較</button>}
           <div className="tpl-view-switch" role="group" aria-label="預覽方式">
             {VIEWS.map(([v, name]) => (
-              <button key={v} type="button" className="btn btn-quiet btn-sm" aria-pressed={view === v} onClick={() => setView(v)}>{name}</button>
+              <button key={v} type="button" className="chip" aria-pressed={view === v} onClick={() => setView(v)}>{name}</button>
             ))}
           </div>
           <label className="toggle">
             <input type="checkbox" checked={bw} onChange={(e) => setBw(e.target.checked)} />
             <span>黑白預覽</span>
           </label>
-          {compare.length > 0 && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setCompare([])}>清除比較</button>}
         </div>
         {list.length === 0 ? (
           <div className="tpl-empty">
@@ -235,11 +255,11 @@ export function CoverBrowser({ books, value, onPick, onClose }: { books: Book[];
             <button type="button" className="btn btn-quiet btn-sm" onClick={reset}>清除篩選</button>
           </div>
         ) : (
-          <div className={`tpl-grid cover-grid view-${view}${bw ? ' is-bw' : ''}`} role="radiogroup" aria-label="封面母版">
+          <div className={`tpl-grid cover-grid view-${view}${bw ? ' is-bw' : ''}`} role="radiogroup" aria-label="封面母版" style={{ '--card-min': `${CARD[view].min}px`, '--stage-h': `${height + 2 * STAGE_PAD}px` } as CSSProperties}>
             {list.map((p) => (
               <div key={p.templateId} className="tpl-cell">
-                <Card p={p} books={shelf} current={p.templateId === value} onPick={() => onPick(p.templateId)} height={height} view={view} />
-                <p className="tpl-cell-meta muted">{seriesName(p)}・{p.master.name.en}</p>
+                <Card p={p} books={shelf} current={p.templateId === value} onPick={() => onPick(p.templateId)} height={height} view={view} browser />
+                <p className="tpl-cell-meta muted" title={`${seriesName(p)}・${p.master.name.en}`}>{p.master.name.en}</p>
                 <div className="tpl-cell-actions">
                   <FavButton id={p.templateId} name={p.master.name.zh} />
                   <label className="tpl-compare">

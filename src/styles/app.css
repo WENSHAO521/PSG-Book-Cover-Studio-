@@ -1380,3 +1380,73 @@ select.input { appearance: auto; }
 .bp-nav { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
 .bp-scrub { flex: 1; min-width: 8rem; }
 .pv-empty-hint { position: sticky; top: var(--space-sm); z-index: 2; margin: var(--space-sm) auto; max-width: 560px; }
+
+/* ---------- 縮圖選擇格（新建書稿、樣式面板、正文模板）2026-12-03 ----------
+ * 選中/懸停不再在縮圖與文字後面墊灰底框（框比縮圖大、各格不一致）；
+ * 改為紙張外一圈細框：懸停灰、選中墨黑。不位移、不改尺寸。 */
+@media screen {
+  .gallery-item, .gallery-item:hover, .gallery-item:active, .gallery-item[aria-checked="true"] { background: transparent; border-color: transparent; }
+  .gallery-item[aria-checked="true"] { color: var(--color-ink); }
+  .gallery-item[aria-checked="true"] .gallery-name { color: var(--color-ink); font-weight: 500; }
+  .gallery-item .thumb, .gallery-item .ip-tpl-thumb { outline: 1px solid transparent; outline-offset: 3px; transition: outline-color var(--dur-micro) var(--ease-out); }
+  .gallery-item:hover .thumb, .gallery-item:hover .ip-tpl-thumb, .gallery-item:active .thumb { transform: none; outline-color: var(--ui-selected-border); }
+  .gallery-item[aria-checked="true"] .thumb, .gallery-item[aria-checked="true"] .ip-tpl-thumb { outline: 2px solid var(--color-ink); outline-offset: 3px; }
+  .gallery-item:focus-visible { outline-offset: 4px; }
+  .cover-browser .gallery-item .thumb, .cover-browser .gallery-item:hover .thumb, .cover-browser .gallery-item[aria-checked="true"] .thumb { outline: none; }
+}
+
+/* ---------- 封面母版瀏覽視窗（2026-12-03 版面重整） ----------
+ * 每格是一張完整卡片：固定高度的縮圖台 + 名稱 + 書系一行 + 收藏/比較。
+ * 選中與懸停只換邊框顏色（外圈用 box-shadow），卡片尺寸不變。 */
+@media screen {
+  .cover-browser { width: min(72rem, calc(100vw - 48px)); max-width: none; }
+  /* 固定高度：切換預覽方式、篩選結果變少時視窗不跳動 */
+  .cover-browser .dialog-body { gap: var(--space-sm); height: min(60rem, calc(100dvh - 48px)); max-height: none; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
+  .cover-browser .tpl-filters { grid-template-columns: minmax(0, 1fr) 10rem 10rem; align-items: center; }
+  .cover-browser .tpl-filters > .input { min-height: 36px; height: 36px; margin: 0; }
+  .cover-browser .tpl-cats { gap: 6px; }
+  .cover-browser .tpl-cats .chip, .cover-browser .tpl-view-switch .chip { height: 30px; min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+  .cover-browser .tpl-results-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); padding-top: var(--space-2xs); border-top: 1px solid var(--ui-divider); }
+  .cover-browser .tpl-results-bar .tpl-count { flex: 1 1 14rem; margin: 0; }
+  .cover-browser .tpl-view-switch { display: inline-flex; gap: 6px; }
+  .cover-browser .tpl-results-bar .toggle { min-height: 30px; margin: 0; }
+
+  .cover-browser .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 164px)), 1fr)); gap: var(--space-sm); align-items: stretch; }
+  .cover-browser .tpl-cell {
+    display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 0; overflow: hidden;
+    border: 1px solid var(--ui-divider); border-radius: 10px; background: var(--ui-surface);
+    transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out);
+  }
+  .cover-browser .tpl-cell:hover { border-color: var(--ui-selected-border); }
+  .cover-browser .tpl-cell:has(.gallery-item[aria-checked="true"]) { border-color: var(--color-ink); box-shadow: 0 0 0 1px var(--color-ink); }
+  .cover-browser .tpl-cell:has(.gallery-item:focus-visible) { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+  .cover-browser .gallery-item,
+  .cover-browser .gallery-item:hover,
+  .cover-browser .gallery-item[aria-checked="true"] { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; padding: 0; border: 0 solid transparent; border-radius: var(--ui-control-radius); background: transparent; color: var(--color-ink); }
+  .cover-browser .gallery-item:focus-visible { outline: none; }
+  .cover-browser .gallery-item .thumb, .cover-browser .gallery-item:hover .thumb { transform: none; max-width: none; }
+  .cover-stage { display: grid; place-items: center; height: var(--stage-h, 208px); padding: 16px; overflow: hidden; background: var(--color-paper-2); border-bottom: 1px solid var(--ui-soft-border); }
+  .cover-stage .thumb { box-shadow: 0 1px 2px rgb(0 0 0 / 0.12), 0 4px 12px -6px rgb(0 0 0 / 0.25); }
+  .cover-stage .bookshelf { max-width: 100%; }
+  .cover-browser .gallery-name { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2xs); padding: 10px 12px 0; font-size: var(--text-sm); line-height: 1.4; text-align: left; }
+  .cover-browser .gallery-name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .cover-browser .gallery-item[aria-checked="true"] .gallery-name { color: var(--color-ink); font-weight: 500; }
+  .cover-card-current { flex: none; font-size: 11px; font-weight: 400; color: var(--color-ink-2); }
+  .cover-card-current::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--color-ink); vertical-align: 1px; }
+  .cover-browser .tpl-cell-meta { min-height: 0; margin: 0; padding: 2px 12px 0; font-size: 12px; line-height: 1.5; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; overflow-wrap: normal; }
+  .cover-browser .tpl-cell-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--space-2xs); flex-wrap: nowrap; margin-top: auto; padding: 4px 6px 6px 8px; }
+  .cover-browser .tpl-compare { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: var(--color-ink-2); cursor: pointer; }
+  .cover-browser .view-spine .gallery-name { padding-inline: 8px; font-size: var(--text-xs); }
+  .cover-browser .view-spine .tpl-cell-meta { display: none; }
+  .cover-browser .view-spine .cover-card-current { font-size: 0; }
+  .cover-browser .view-spine .cover-card-current::before { margin-right: 0; }
+  .cover-browser .view-spine .tpl-cell-actions { padding-inline: 2px; }
+  .cover-browser .view-spine .tpl-compare { font-size: 0; }
+  .cover-browser .view-spine .tpl-compare input { margin: 0; }
+}
+@media screen and (max-width: 40rem) {
+  .cover-browser { width: calc(100vw - 16px); }
+  .cover-browser .tpl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cover-browser .tpl-filters > input { grid-column: 1 / -1; }
+}
+@media (prefers-reduced-motion: reduce) { .cover-browser .tpl-cell { transition: none; } }
