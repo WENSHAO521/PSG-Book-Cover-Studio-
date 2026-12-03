@@ -908,3 +908,13 @@
 .ip-proofmark span { position: absolute; top: 3mm; right: 4mm; font: 7pt/1 var(--ip-sans, sans-serif); color: #c8102e; letter-spacing: 0.05em; }
 .ip-proofmark b { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-30deg); font: 700 64pt/1 var(--ip-sans, sans-serif); color: rgb(200 16 46 / 0.07); }
 .ip-page.is-verso .ip-proofmark span { right: auto; left: 4mm; }
+
+/* ---------- 書籍語言（src/interior/language.ts） ----------
+   西文書（英、德、法）：中文標題的加寬字距與擠壓規則不適用於西文；正文依頁面 lang 自動斷字。
+   韓文：以詞為單位斷行（word-break: keep-all），不在詞中間斷開。 */
+.ip-book:is(.is-latin, .lang-ko) :is(.ip-ctitle, .ip-cnum, .ip-cnum-t, .ip-toc, .ip-toc-t, .ip-toc-n, .ip-toc-vol, .ip-rh, .ip-h, .ip-t-main, .ip-t-sub, .ip-t-authors, .ip-t-pub) { letter-spacing: 0.02em !important; }
+.ip-book.is-latin:not(.no-hyphen) :is(.ip-frame, .ip-notes, .ip-aside) :is(p, li, dd, blockquote) { -webkit-hyphens: auto; hyphens: auto; }
+.ip-book.is-latin .ip-frame p { text-autospace: no-autospace; }
+.ip-book.lang-ko :is(.ip-frame, .ip-notes, .ip-span, .ip-aside) :is(p, li, h1, h2, h3, h4, h5, dd, td, th, blockquote, .ip-toc-t, .ip-ctitle) { word-break: keep-all; overflow-wrap: anywhere; }
+.ip-book.lang-ko .ip-toc-t { word-break: keep-all; }
+.ip-book.lang-ja .ip-frame p { line-break: strict; }

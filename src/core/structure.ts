@@ -12,7 +12,7 @@ export interface DetectedRole {
 }
 
 const NUM = '[一二三四五六七八九十百零〇两兩\\d]+';
-const PART = new RegExp(`^(?:第\\s*${NUM}\\s*[編编篇]|第\\s*${NUM}\\s*部(?!分)|[上中下][編编篇](?=$|[\\s\\u3000:：、．.—-])|part\\s+(?:[ivxlc]+|\\d+)\\b)`, 'i');
+const PART = new RegExp(`^(?:第\\s*${NUM}\\s*[編编篇]|第\\s*${NUM}\\s*部(?!分)|[上中下][編编篇](?=$|[\\s\\u3000:：、．.—-])|part\\s+(?:[ivxlc]+|\\d+)\\b|(?:teil|partie|livre)\\s+(?:[ivxlc]+|\\d+)\\b|(?:première|deuxième|troisième|quatrième|cinquième|\\d+e)\\s+partie\\b|제\\s*\\d+\\s*부(?=$|[\\s\\u3000:：.—-]))`, 'i');
 const AMBIGUOUS = new RegExp(`^(?:第\\s*${NUM}\\s*(?:部分|卷)|[上中下]卷(?=$|[\\s\\u3000:：、．.—-])|book\\s+(?:[ivxlc]+|\\d+)\\b)`, 'i');
 const CHAPTER = new RegExp(`^(?:第\\s*${NUM}\\s*[章講讲課课]|chapter\\s+(?:[ivxlc]+|\\d+)\\b)`, 'i');
 

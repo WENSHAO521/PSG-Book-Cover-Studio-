@@ -1,13 +1,14 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
 import { colophonBlockHTML } from '../core/colophonPage';
 import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
-import { indexOf, listTitle } from '../core/interior';
+import { indexOf } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
 import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
+import { termsOf } from './language';
 import { pageOverlays } from './overlays';
 
 export interface ComposedPage extends PageData {
@@ -312,8 +313,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     });
   };
   // 圖目錄、表目錄：從排好的正文頁抓圖說與表題。正文頁碼從 1 起算，不受書前頁數影響，所以條目本身是穩定的
-  const lofTitle = front.lofTitle?.trim() || listTitle('lof', layout.script, en);
-  const lotTitle = front.lotTitle?.trim() || listTitle('lot', layout.script, en);
+  const lofTitle = front.lofTitle?.trim() || termsOf(layout).lof;
+  const lotTitle = front.lotTitle?.trim() || termsOf(layout).lot;
   const listSpan = (title: string) => `<header class="ip-chead kind-toc kind-list"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
   const listsOf = (rr: ReturnType<typeof build>) => {
     const figs: Omit<TocEntry, 'page' | 'chapter'>[] = [];

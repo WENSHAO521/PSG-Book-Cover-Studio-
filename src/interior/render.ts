@@ -1,3 +1,4 @@
+import type { BookTerms } from './language';
 import { diagramSVG, diagramText } from './researchDiagram';
 import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/types';
 import { findImage } from '../core/interior';
@@ -43,8 +44,9 @@ const SYMBOLS = ['*', '†', '‡', '§', '‖', '¶'];
 export const noteSymbol = (n: number) => (n <= 0 ? String(n) : SYMBOLS[(n - 1) % SYMBOLS.length]!.repeat(Math.floor((n - 1) / SYMBOLS.length) + 1));
 
 /** 章號：第一章、第 1 章、Chapter 1。 */
-export function chapterLabel(n: number, style: ChapterNumbering): string {
+export function chapterLabel(n: number, style: ChapterNumbering, terms?: BookTerms): string {
   if (style === 'none' || n <= 0) return '';
+  if (terms) return terms.chapter(n, style, cnNumber(n));
   if (style === 'cn') return `第${cnNumber(n)}章`;
   if (style === 'arabic') return `第 ${n} 章`;
   return `Chapter ${n}`;
@@ -361,6 +363,8 @@ export interface RenderCtx {
   images: InteriorImage[];
   script: ChineseScript;
   en: boolean;
+  /** 續表字樣，依書籍語言；沒有時用中文字形或英文 */
+  continued?: string;
   label: (id: string) => string;
   vertical?: boolean;
   /** 正文文字修飾（括號字體、中英間距）；沒有時照原文輸出 */
@@ -568,7 +572,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const headRuns = (c: Run[]) => (from > 0 ? c.filter((r) => !r.fn) : c);
       const head = b.head ? `<thead><tr>${b.head.map((c, k) => cell('th', k, c, runsHTML(headRuns(c), ctx.label, ctx.vertical, ctx.deco))).join('')}</tr></thead>` : '';
       const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco), !!b.structured && k===0)).join('')}</tr>`).join('');
-      const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
+      const capText = cont ? `${b.label ?? ''}${(ctx.continued ?? continuedWord(ctx.script, ctx.en))}` : '';
       const cap = cont
         ? `<p class="ip-tcap is-cont"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';

@@ -494,6 +494,14 @@ export interface InteriorLayout {
   /** 括號裡文字的大小（相對正文的倍數） */
   parenScale: number;
   script: ChineseScript;
+  /** 書籍語言（src/interior/language.ts）；舊書稿沒有，依中文字形視為簡體或繁體中文 */
+  language?: import('../interior/language').BookLanguage;
+  /** 副語言（雙語目錄、雙語標題用）；只顯示作者填寫的內容，不自動翻譯 */
+  language2?: import('../interior/language').BookLanguage;
+  /** 各字體角色選用的字族（src/interior/fontFaces.ts）；不填依書籍語言預設 */
+  fontFaces?: import('../interior/fontFaces').FontFaces;
+  /** 排版時臨時帶入的 interior.styles（renderLayout）；不存檔，讀檔時一律丟掉 */
+  styles?: import('../interior/styles/types').EditorialStyles;
 }
 
 export type StrokeOrder = 'cns' | 'icu';
@@ -642,6 +650,8 @@ export interface Interior {
   index: IndexSettings;
   /** 頁面圖片：獨立放在頁面上的圖，不參與文字排版；舊專案沒有 */
   overlays?: PageOverlay[];
+  /** 正文樣式系統 3.0：各範圍的子樣式選擇與自訂樣式（src/interior/styles）；舊專案沒有＝全部沿用母版 */
+  styles?: import('../interior/styles/types').EditorialStyles;
 }
 
 /** 頁面圖片套用到哪些頁。 */

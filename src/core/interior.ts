@@ -2,6 +2,9 @@ import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '
 import { isPartIntroTitle } from './structure';
 import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
+import { isBookLanguage } from '../interior/language';
+import { parseFontFaces } from '../interior/fontFaces';
+import { parseEditorialStyles, pruneStyles } from '../interior/styles/data';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -116,7 +119,7 @@ export function appendixDesignator(title: string): string | undefined {
 }
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
-const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part)\s+[\divxlc]+)[\s\u3000:：.．、—-]*/i;
+const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part|kapitel|teil|chapitre|partie)\s+[\divxlc]+|제\s*\d+\s*[장부])[\s\u3000:：.．、—-]*/i;
 export function splitOwnNumber(title: string): { label: string; title: string } | null {
   const m = OWN_NUMBER.exec(title.trim());
   if (!m || m[0].trim().length >= title.trim().length) return null;
@@ -363,6 +366,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     parenFont: pick(l.parenFont, ['none', 'serif', 'sans', 'kai'] as const, d.parenFont),
     parenScale: num(l.parenScale, d.parenScale, 0.7, 1.2),
     script: l.script === 'tc' ? 'tc' : l.script === 'sc' ? 'sc' : script,
+    ...(isBookLanguage(stored.language) ? { language: stored.language } : {}),
+    ...(isBookLanguage(stored.language2) && stored.language2 !== stored.language ? { language2: stored.language2 } : {}),
+    ...(parseFontFaces(stored.fontFaces) ? { fontFaces: parseFontFaces(stored.fontFaces)! } : {}),
   };
   const f = isObj(raw.front) ? raw.front : {};
   const df = defaultFront(layout.script);
@@ -423,7 +429,9 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   };
   const bib = parseBib(raw.bib, layout.script);
   const overlays = parseOverlays(raw.overlays);
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}) };
+  // 分冊 ID 在讀檔這一層還不知道（只知道冊數），分冊設定原樣保留；指向已刪章節的設定清掉
+  const styles = pruneStyles(parseEditorialStyles(raw.styles), undefined, chapters.map((c) => c.id));
+  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}) };
 }
 
 /** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */

@@ -9,6 +9,7 @@ import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
 import { parseTerms, termMatcher } from './indexer';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
+import { renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
 import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
@@ -188,7 +189,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
       await (document.fonts?.ready ?? Promise.resolve());
       if (!alive) return;
       const p = project;
-      const layout = source.layout;
+      const layout = renderLayout(source);
       const numbers = chapterNumbers(source, p.volumes.length);
       // 交叉引用：有 [@名稱] 時才掃全書的錨點
       const anchors = source.chapters.some((c) => c.md.includes('[@'))

@@ -7,13 +7,16 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, listTitle, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
+import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
+import { renderLayout } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
@@ -210,9 +213,9 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
       </aside>
-      <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
+      <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
         onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} />
-      {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={interior.layout} onClose={() => setPrinting(false)} />}
+      {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={renderLayout(interior)} onClose={() => setPrinting(false)} />}
       {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
       {notice && <div className="toast" role="status"><span>{notice}</span></div>}
     </div>
@@ -552,10 +555,10 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
-      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: interior.layout, size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays }),
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays }),
       glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, interior.overlays, ts.size, ts.fresh, ts.result, fontsReady],
+    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
@@ -866,6 +869,33 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
 
 const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
 
+/** 字體選擇：三個字體角色各自指定中日韓字族與西文字族；只列本站內建的開源字型。 */
+function FontFacesFold({ layout: l, edit }: { layout: InteriorLayout; edit: ReturnType<typeof useEditInterior> }) {
+  const lang = bookLanguage(l);
+  const setFace = (key: keyof FontFaces, v: string) => edit(`layout.fontFaces.${key}`, (it) => {
+    const next: FontFaces = { ...it.layout.fontFaces };
+    if (v) next[key] = v; else delete next[key];
+    if (Object.keys(next).length) it.layout.fontFaces = next; else delete it.layout.fontFaces;
+  });
+  const opts = (role: 'serif' | 'sans' | 'kai', group: 'cjk' | 'latin'): [string, string][] => [
+    ['', '依書籍語言預設'],
+    ...FONT_FACES.filter((f) => f.group === group && f.roles.includes(role))
+      .sort((a, b) => Number(b.langs.includes(lang)) - Number(a.langs.includes(lang)))
+      .map((f): [string, string] => [f.family, f.name]),
+  ];
+  return (
+    <Fold id="layout.fontFaces" title="字體選擇">
+      <p className="field-hint">「正文字體」「標題字體」選的是宋、黑、楷哪一個角色；這裡決定每個角色實際用哪套字。漢字、假名、諺文用左欄，西文字母與數字用右欄。</p>
+      {(['serif', 'sans', 'kai'] as const).map((role) => (
+        <div className="field-pair" key={role}>
+          <SelectField name={`layout.fontFaces.${role}`} label={`${FONT_LABEL[role]}（中日韓）`} value={l.fontFaces?.[role] ?? ''} options={opts(role, 'cjk')} onChange={(v) => setFace(role, v)} />
+          <SelectField name={`layout.fontFaces.${role}Latin`} label={`${FONT_LABEL[role]}（西文）`} value={l.fontFaces?.[`${role}Latin`] ?? ''} options={opts(role, 'latin')} onChange={(v) => setFace(`${role}Latin`, v)} />
+        </div>
+      ))}
+    </Fold>
+  );
+}
+
 /**
  * 模板章首：章號與章名字號、章首插畫（預設、關閉或換成自己的圖，透明度、大小、位置），
  * 自訂圖片依插畫框的印刷尺寸算出有效解析度，低於 300 ppi 提醒。
@@ -1035,7 +1065,12 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊。“彎引號”自動改為「直角引號」，一兩位數字直立合字，圖片不旋轉。</p>}
         <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
         <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
-        <Segmented label="中文字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; if (it.front.tocTitle === '目录' || it.front.tocTitle === '目錄') it.front.tocTitle = v === 'tc' ? '目錄' : '目录'; if (it.front.setTocTitle === '总目录' || it.front.setTocTitle === '總目錄') it.front.setTocTitle = v === 'tc' ? '總目錄' : '总目录'; })} />
+        <SelectField name="layout.language" label="書籍語言" value={bookLanguage(l)} options={BOOK_LANGUAGES.map((x) => [x.id, x.name])}
+          onChange={(v) => editInterior('layout.language', (it) => applyBookLanguage(it, v))} />
+        <SelectField name="layout.language2" label="副語言（雙語標題、雙語目錄）" value={l.language2 ?? ''} options={[['', '無'], ...BOOK_LANGUAGES.filter((x) => x.id !== bookLanguage(l)).map((x): [string, string] => [x.id, x.name])]}
+          onChange={(v) => editInterior('layout.language2', (it) => { if (v) it.layout.language2 = v as BookLanguage; else delete it.layout.language2; })} />
+        <p className="field-hint">書籍語言決定斷行與連字規則、目錄與圖表的預設字樣和預設字體。原稿文字不會被翻譯，副語言只顯示你填寫的內容。</p>
+        {!bookLanguage(l).startsWith('zh') && <Segmented label="正文漢字字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; })} />}
         <div className="field-pair">
           <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
           <NumberInput name="layout.leading" label="行距" unit="倍" value={l.leading} step={0.05} min={LAYOUT_RANGE.leading.min} max={LAYOUT_RANGE.leading.max} onChange={(v) => set('leading', Math.round(v * 100) / 100)} />
@@ -1043,6 +1078,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />
         <Toggle label="段首縮排兩字" checked={l.indent} onChange={(v) => set('indent', v)} />
       </fieldset>
+      <FontFacesFold layout={l} edit={editInterior} />
       <Fold id="layout.punct" title="標點與中英混排">
         <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
           hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
@@ -1169,9 +1205,9 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           </>
         )}
         <Toggle label="圖目錄" checked={f.lof === true} onChange={(v) => setFront('lof', v)} hint="列出有圖說的圖與頁碼，排在目錄之後；沒有圖時不排。" />
-        {f.lof && <TextInput name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? listTitle('lof', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lofTitle', v)} />}
+        {f.lof && <TextInput name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? termsOf(interior.layout).lof} onChange={(v) => setFront('lofTitle', v)} />}
         <Toggle label="表目錄" checked={f.lot === true} onChange={(v) => setFront('lot', v)} hint="列出有表題的表格與頁碼，排在目錄之後；沒有表時不排。" />
-        {f.lot && <TextInput name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? listTitle('lot', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lotTitle', v)} />}
+        {f.lot && <TextInput name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? termsOf(interior.layout).lot} onChange={(v) => setFront('lotTitle', v)} />}
         {multi && (
           <>
             <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />
