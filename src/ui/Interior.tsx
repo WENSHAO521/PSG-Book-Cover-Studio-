@@ -8,7 +8,7 @@ import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, listTitle, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
@@ -1153,6 +1153,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
           </>
         )}
+        <Toggle label="圖目錄" checked={f.lof === true} onChange={(v) => setFront('lof', v)} hint="列出有圖說的圖與頁碼，排在目錄之後；沒有圖時不排。" />
+        {f.lof && <TextInput name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? listTitle('lof', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lofTitle', v)} />}
+        <Toggle label="表目錄" checked={f.lot === true} onChange={(v) => setFront('lot', v)} hint="列出有表題的表格與頁碼，排在目錄之後；沒有表時不排。" />
+        {f.lot && <TextInput name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? listTitle('lot', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lotTitle', v)} />}
         {multi && (
           <>
             <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />

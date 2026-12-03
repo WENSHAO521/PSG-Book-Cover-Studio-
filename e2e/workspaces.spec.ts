@@ -138,6 +138,20 @@ test('配色可以直接貼色碼改色', async ({ page }) => {
   await expect(page.locator('.color-row .hex-input').first()).toHaveValue('#123ABC');
 });
 
+test('書前可加圖目錄與表目錄', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/manuscript/text`);
+  await page.getByRole('button', { name: '載入範例內文' }).click();
+  await page.goto(`/#/p/${id}/layout/pages`);
+  await page.getByLabel('圖目錄', { exact: true }).check();
+  await page.getByLabel('表目錄', { exact: true }).check();
+  const lists = page.locator('.ip-preview .kind-list .ip-ctitle');
+  await expect(lists).toHaveText(['图目录', '表目录'], { timeout: 30_000 });
+  const fig = page.locator('.ip-preview .ip-page:has(.kind-list) .ip-toc').first();
+  await expect(fig).toContainText('样本领域综合转化指数');
+  await expect(page.locator('.ip-preview .ip-page:has(.kind-list) .ip-toc')).toHaveCount(2);
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);
