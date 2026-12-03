@@ -13,7 +13,7 @@ describe('叢書名＋本冊編號（出版資訊・書目）', () => {
     p.content.seriesName = '當代中國研究叢書';
     p.content.seriesNo = '3';
     const html = renderToStaticMarkup(<MasterCover book={bookOf(p)} palette="book" />);
-    expect(html).toMatch(/data-el="front\.series"[^>]*>當代中國研究叢書　<span[^>]*>3<\/span>/);
+    expect(html).toMatch(/data-el="front\.series"[^>]*>當代中國研究叢書\u3000<span[^>]*>3<\/span>/);
   });
 
   it('版權頁：書名後列出叢書項，出版者編目帶（叢書名；編號）', () => {
