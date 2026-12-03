@@ -157,6 +157,8 @@ export const textHTML = (t: string, vertical = false) => (vertical ? verticalTex
 export interface Deco {
   paren: boolean;
   space: boolean;
+  /** 中文書裡的英文片語標上 lang="en"，行尾長詞可斷字（英文書本來就是 en，不必再標） */
+  hyphen?: boolean;
 }
 
 let native: boolean | undefined;
@@ -286,14 +288,15 @@ export function markUrls(t: string): string {
 }
 
 /**
- * 英文斷字：七個字母以上的英文詞包上 lang="en"，CSS 開 hyphens:auto，兩端對齊時行尾長詞可加連字號斷開，
+ * 英文斷字：含七個字母以上長詞的英文片語包上 lang="en"，CSS 開 hyphens:auto，兩端對齊時行尾長詞可加連字號斷開，
  * 不會把整行字距撐開（中文書的 lang 是 zh，瀏覽器只對標了英文的詞斷字）。只動 HTML 文字，不碰標籤。
  */
 export function hyphenSpans(h: string): string {
   if (!/[A-Za-z]{7}/.test(h)) return h;
   // 網址（URL_OPEN…URL_CLOSE）照字斷行，不另外斷字
   if (h.includes(URL_OPEN)) return h.split(/(\uE0B0[^\uE0B1]*\uE0B1)/).map((x, i) => (i % 2 ? x : hyphenSpans(x))).join('');
-  return h.replace(/(^|>)([^<]+)/g, (_, gt: string, text: string) => gt + text.replace(/(?<![A-Za-z&#])[A-Za-z]{7,}(?![A-Za-z;])/g, (w) => `<span class="ip-en" lang="en">${w}</span>`));
+  // 整個英文片語（連同中間的空白與標點）包成一段，只要裡面有七個字母以上的詞
+  return h.replace(/(^|>)([^<]+)/g, (_, gt: string, text: string) => gt + text.replace(/(?<![A-Za-z0-9&#])[A-Za-z][A-Za-z'’-]*(?:[ ,.;:]+[A-Za-z][A-Za-z'’-]*)*[.,;:]?(?![A-Za-z0-9;])/g, (w) => (/[A-Za-z]{7}/.test(w) ? `<span class="ip-en" lang="en">${w}</span>` : w)));
 }
 
 /** 頁碼交叉引用 [@名稱:頁] 的暫用字元：私用區開頭、結尾，中間是登記號（私用區數字，不受標點整理與中英間距影響）。 */
@@ -339,7 +342,7 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       }
       const t = markUrls(r.t);
       let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);
-      if (!r.code && !vertical) h = hyphenSpans(h);
+      if (!r.code && !vertical && deco?.hyphen) h = hyphenSpans(h);
       if (!r.code) h = pageRefHTML(h);
       st.prev = [...r.t].pop() ?? st.prev;
       if (r.code) h = `<code>${h}</code>`;

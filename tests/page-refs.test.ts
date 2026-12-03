@@ -35,10 +35,16 @@ describe('頁碼交叉引用 [@名稱:頁]', () => {
 });
 
 describe('英文斷字', () => {
-  it('七個字母以上的英文詞標上 lang="en"，標籤與短詞不動', () => {
+  it('含長詞的英文片語整段標上 lang="en"，標籤與短詞不動', () => {
     expect(hyphenSpans('制度供給（<span class="ip-pa">institutional capacity</span>）')).toBe(
-      '制度供給（<span class="ip-pa"><span class="ip-en" lang="en">institutional</span> <span class="ip-en" lang="en">capacity</span></span>）');
+      '制度供給（<span class="ip-pa"><span class="ip-en" lang="en">institutional capacity</span></span>）');
+    expect(hyphenSpans('見 Source example one. 一文')).toBe('見 <span class="ip-en" lang="en">Source example one.</span> 一文');
     expect(hyphenSpans('short words only')).toBe('short words only');
+  });
+  it('只在中文書（deco.hyphen）才標', async () => {
+    const { runsHTML } = await import('../src/interior/render');
+    expect(runsHTML([{ t: 'internationalization' }])).toBe('internationalization');
+    expect(runsHTML([{ t: 'internationalization' }], undefined, false, { paren: false, space: false, hyphen: true })).toContain('lang="en"');
   });
 });
 

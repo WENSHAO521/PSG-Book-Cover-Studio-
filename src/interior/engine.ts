@@ -871,7 +871,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
-  const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace() };
+  const deco = { paren: layout.parenFont !== 'none', space: layout.autospace && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
   const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, label: makeLabel(pending), vertical, deco, tableMeasure });
