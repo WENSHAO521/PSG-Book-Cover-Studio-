@@ -1,6 +1,7 @@
 import type { Interior } from '../../core/types';
 import { KIND_LABEL, legacyValue, presetById } from './registry';
-import { resolveBookStyles } from './resolver';
+import { resolveBookStyles, resolveSlot } from './resolver';
+import { chapterStyleFromSlot } from './apply';
 import type { CustomStylePreset, EditorialStyles, PageType, PropState, PropValue, SlotMap, SlotSetting, StyleKind } from './types';
 import { MASTER } from './types';
 
@@ -122,8 +123,17 @@ export function applyStyle(it: Interior, scope: StyleScope, kind: StyleKind, pre
   if (scope.level === 'chapters') { for (const id of scope.ids) applyStyle(it, { level: 'chapter', id }, kind, preset, props); return; }
   const st = (it.styles ??= { schema: STYLES_SCHEMA });
   const map = slotMapAt(st, scope, true)!;
+  // 全書章首：先拿掉舊的通用章首設定（保留圖片與顏色），以免舊構圖的位置蓋過新樣式的預設
+  const prevCs = scope.level === 'book' && kind === 'chapter' ? it.layout.chapterStyle : undefined;
+  if (prevCs) delete it.layout.chapterStyle;
   if (preset === undefined && !props) delete map[kind];
   else map[kind] = { ...(preset !== undefined ? { preset } : {}), ...(props ? { props } : map[kind]?.props ? { props: map[kind]!.props } : {}) };
+  if (scope.level === 'book' && kind === 'chapter') {
+    const slot = resolveSlot(it, 'chapter');
+    const base = slot.preset === MASTER ? undefined : presetById(slot.preset)?.id ?? it.styles?.custom?.find((c) => c.id === slot.preset)?.base;
+    const cs = chapterStyleFromSlot(slot, prevCs, base);
+    if (cs) it.layout.chapterStyle = cs; else delete it.layout.chapterStyle;
+  }
   if (scope.level === 'book' && kind === 'part') {
     const legacy = preset === MASTER ? 'auto' : preset ? legacyValue(preset, 'partStyle') : undefined;
     if (legacy === 'center' || legacy === undefined) delete it.layout.partStyle; else it.layout.partStyle = legacy as NonNullable<typeof it.layout.partStyle>;

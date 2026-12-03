@@ -9,7 +9,7 @@ import { esc } from './render';
 /** 有圖片框的構圖 */
 export const IMAGE_STYLES = new Set<ChapterStyle['kind']>(['image-top', 'image-bottom', 'image-side', 'background']);
 /** 色帶或圖片會蓋到正文的構圖，一律獨佔一頁 */
-const ALWAYS_DEDICATED = new Set<ChapterStyle['kind']>(['band', 'image-bottom', 'image-side']);
+const ALWAYS_DEDICATED = new Set<ChapterStyle['kind']>(['band', 'image-bottom', 'image-side', 'block']);
 
 export const chapterStyleDedicated = (cs: ChapterStyle) => cs.dedicated || ALWAYS_DEDICATED.has(cs.kind);
 export const chapterStyleForcesDedicated = (kind: ChapterStyle['kind']) => ALWAYS_DEDICATED.has(kind);
@@ -44,6 +44,7 @@ export function chapterStyleDeco(cs: ChapterStyle, num: number, images: Interior
     case 'image-bottom': inner = pic && `<div class="cs-img" style="left:0;right:0;bottom:0;height:${size}">${pic}</div>`; break;
     case 'image-side': inner = pic && `<div class="cs-img cs-outer" style="top:0;bottom:0;width:${size}">${pic}</div>`; break;
     case 'background': inner = pic && `<div class="cs-img" style="inset:0">${pic}</div>`; break;
+    case 'block': inner = `<div class="cs-block" style="left:0;right:0;top:0;height:${size}">${pic}</div>`; break;
     case 'band': inner = `<div class="cs-band cs-outer" style="width:${size}">${pic}${num > 0 ? `<span class="cs-band-no">${String(num).padStart(2, '0')}</span>` : ''}</div>`; break;
     default: inner = '';
   }
@@ -59,6 +60,7 @@ export function chapterStyleFrame(cs: ChapterStyle, page: { width: number; heigh
     case 'image-side':
     case 'band': return { w: page.width * s, h: page.height };
     case 'background': return { w: page.width, h: page.height };
+    case 'block': return { w: page.width, h: page.height * s };
     default: return undefined;
   }
 }

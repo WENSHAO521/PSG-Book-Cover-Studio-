@@ -9,6 +9,7 @@ import { createProject } from '../../src/core/project';
 import { createChapter, defaultInterior, layoutFor } from '../../src/core/interior';
 import { chapterNumbers, volumeChapters } from '../../src/interior/useTypeset';
 import type { Interior, InteriorLayout } from '../../src/core/types';
+import { renderLayout } from '../../src/interior/styles';
 import '../../src/styles/fonts.css';
 import '../../src/interior/interior.css';
 import '../../src/interior/masters/masters.css';
@@ -67,21 +68,23 @@ export async function renderProof(o: ProofOptions) {
   layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
   const interior: Interior = { ...defaultInterior('tc'), layout, chapters: proofMd(o.lang).map(([k, md]) => createChapter(md, 0, k)) };
   o.patch?.(layout, interior);
+  // 樣式系統：排版用的版式帶著 interior.styles（與正式排版的 renderLayout 相同）
+  const layout2 = renderLayout(interior);
   const nums = chapterNumbers(interior, 1);
   const chapters = volumeChapters(interior, 0);
-  const prepared = chapters.map((c) => prepareChapter(c, nums.get(c.id) ?? 0, layout, []));
-  await loadFonts(layout, prepared.map((p) => p.text).join(''));
-  const m = new Measurer(layout, size);
+  const prepared = chapters.map((c) => prepareChapter(c, nums.get(c.id) ?? 0, layout2, []));
+  await loadFonts(layout2, prepared.map((p) => p.text).join(''));
+  const m = new Measurer(layout2, size);
   const t0 = performance.now();
   try {
-    const layouts = new Map(prepared.map((c) => [c.id, paginateChapter(c, m, layout, [])]));
+    const layouts = new Map(prepared.map((c) => [c.id, paginateChapter(c, m, layout2, [])]));
     const vol = composeVolume({ project: { ...project, interior }, interior, volume: 0, chapters: prepared, layouts, startPage: 1, measurer: m });
     const ms = performance.now() - t0;
     const book = document.createElement('div');
     book.id = 'proof';
-    book.className = bookClass(layout);
-    book.lang = bookLang(layout);
-    for (const [k, v] of Object.entries(bookVars(layout, size))) book.style.setProperty(k, v);
+    book.className = bookClass(layout2);
+    book.lang = bookLang(layout2);
+    for (const [k, v] of Object.entries(bookVars(layout2, size))) book.style.setProperty(k, v);
     book.style.cssText += `;display:flex;flex-wrap:wrap;gap:8px;width:${Math.ceil(size.width * 3.78 * 2 + 40)}px;zoom:${o.zoom ?? 1}`;
     book.innerHTML = vol.pages.map((p, i) => pageHTML(p, i)).join('');
     document.body.replaceChildren(book);

@@ -896,6 +896,10 @@
 .ip-page.is-recto .ip-csdeco .cs-outer { right: 0; }
 .ip-page.is-verso .ip-csdeco .cs-outer { left: 0; }
 .ip-csdeco .cs-band { position: absolute; top: 0; bottom: 0; background: var(--cs-color); overflow: hidden; display: flex; align-items: flex-start; justify-content: center; }
+.ip-csdeco .cs-block { position: absolute; background: var(--cs-color); overflow: hidden; }
+.ip-csdeco .cs-block > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+.ip-book .ip-chead.cs-block, .ip-book .ip-chead.cs-block .ip-cnum { color: #fff !important; }
+.ip-book .ip-chead.cs-block .ip-corn { border-top-color: #fff !important; }
 .ip-csdeco .cs-band > img { position: absolute; inset: 0; width: 100%; height: 100%; }
 .ip-csdeco .cs-band-no { position: relative; margin-top: calc(var(--ph) * 0.3); font-family: var(--f-head); font-size: 26pt; font-weight: 700; line-height: 1; color: #fff; }
 

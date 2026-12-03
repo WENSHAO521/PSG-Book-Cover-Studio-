@@ -55,6 +55,7 @@ import { MissingImages, StructureTree } from './manuscript/Structure';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
+import { EditorialStylePicker, NumberingFold } from './EditorialStylePicker';
 import { startOverlayDrag, useEditingOverlay } from './overlayEdit';
 
 const TAB_LABEL: Record<InteriorTab, string> = { text: '稿件', images: '圖片', design: '版式', chapters: '章節', pages: '書前與頁碼', refs: '文獻', index: '索引', check: '檢查' };
@@ -1126,7 +1127,9 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
   const hasParts = interior.chapters.some((c) => chapterRole(c) === 'part');
   return (
     <>
-      <ChapterStyleSettings interior={interior} size={size} edit={editInterior}>
+      <EditorialStylePicker project={project} interior={interior} kind="chapter" size={size} edit={editInterior} title="章首設計"
+        hint="12 款章首，縮圖是用目前母版、開本與語言真的排出來的。可以全書套用，也可以只改一冊或一章。" />
+      <ChapterStyleSettings interior={interior} size={size} edit={editInterior} hidePicker>
         <OpeningSettings interior={interior} size={size} />
       </ChapterStyleSettings>
       <Fold id="layout.chapters" title="章節與注釋" defaultOpen>
@@ -1139,11 +1142,14 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
       </Fold>
       <Fold id="layout.parts" title="編首頁">
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
-        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依模板自動'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
         <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
         <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
       </Fold>
+      <EditorialStylePicker project={project} interior={interior} kind="part" size={size} edit={editInterior} title="編首設計" />
+      <EditorialStylePicker project={project} interior={interior} kind="section" size={size} edit={editInterior} title="節標題樣式" hint="二級標題（##）。選「母版設計」沿用母版自己的節標題。" />
+      <EditorialStylePicker project={project} interior={interior} kind="subhead" size={size} edit={editInterior} title="次級標題樣式" hint="三、四級標題（###、####）。" />
+      <NumberingFold project={project} interior={interior} edit={editInterior} />
       <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
     </>
   );

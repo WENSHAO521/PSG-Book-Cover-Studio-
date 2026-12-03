@@ -4,6 +4,8 @@ export * from './types';
 export * from './registry';
 export * from './resolver';
 export * from './data';
+export * from './apply';
+export * from './numbering';
 
 const derived = new WeakMap<object, InteriorLayout>();
 

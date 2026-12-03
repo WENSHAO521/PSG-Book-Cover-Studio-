@@ -286,7 +286,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   return out;
 }
 
-export const CHAPTER_STYLE_KINDS = ['center', 'left', 'number', 'band', 'image-top', 'image-bottom', 'image-side', 'background'] as const;
+export const CHAPTER_STYLE_KINDS = ['center', 'left', 'number', 'band', 'image-top', 'image-bottom', 'image-side', 'background', 'block'] as const;
 
 /** 各構圖的預設值；圖片構圖預設獨佔一頁。 */
 export function chapterStyleDefaults(kind: ChapterStyle['kind']): ChapterStyle {
@@ -300,6 +300,8 @@ export function chapterStyleDefaults(kind: ChapterStyle['kind']): ChapterStyle {
     case 'image-bottom': return { ...base, dedicated: true, top: 22, imageSize: 45 };
     case 'image-side': return { ...base, dedicated: true, top: 36, imageSize: 38 };
     case 'background': return { ...base, dedicated: true, align: 'center', top: 38, opacity: 35, rule: false };
+    // 大面積色塊：頁面上方整片重點色，章名反白排在色塊裡
+    case 'block': return { ...base, dedicated: true, top: 14, imageSize: 46, rule: false };
   }
 }
 

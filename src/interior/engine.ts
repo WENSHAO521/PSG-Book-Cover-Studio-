@@ -3,6 +3,9 @@ import { bookLanguage, isLatinLanguage, termsOf } from './language';
 import { legacyValue, presetById } from './styles/registry';
 import { resolveBookStyles, resolveSlot, styleClasses } from './styles/resolver';
 import { MASTER } from './styles/types';
+import { chapterEs, pageTypeOf, type ChapterEs } from './styles/apply';
+import { formatChapterNumber, headingStyle, numberingOf } from './styles/numbering';
+import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { diagramText } from './researchDiagram';
 /**
@@ -21,7 +24,7 @@ import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
+import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
@@ -313,6 +316,8 @@ export interface PreparedChapter {
   titleId?: string;
   /** 本章自己的章首圖（圖片庫 ID） */
   artImage?: string;
+  /** 樣式系統解析出的本章樣式（章首／編首 class、節標題與次級標題 class、本章章首構圖） */
+  es?: ChapterEs;
 }
 
 const CN_NUM = '[一二三四五六七八九十百零〇两兩]+';
@@ -348,7 +353,13 @@ function dropLeading(runs: Run[], n: number): Run[] {
 }
 
 /** 圖號、表號與小標編號；排版與交叉引用共用，編號規則只寫一次。 */
+/** 章號文字：經由編號系統（沒設定時與舊版 chapterLabel 相同）。 */
+export function chapterNumberLabel(layout: InteriorLayout, n: number, ctx: StyleContext = {}): string {
+  return formatChapterNumber(n, numberingOf(layout, ctx), layout.chapterNumbering, termsOf(layout), cnNumber);
+}
+
 export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorLayout, appendix?: string, part = false): (b: Block) => Block {
+  const hStyle = headingStyle(numberingOf(layout), layout.chapterNumbering);
   const en = isEnglishLayout(layout);
   const terms = termsOf(layout);
   let fig = 0;
@@ -395,7 +406,8 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       counters[i] = (counters[i] ?? 0) + 1;
       for (let j = i + 1; j < counters.length; j++) counters[j] = 0;
       if (hasOwnHeadingNumber(runsText(b.runs))) return b;
-      return { ...b, num: appendix ? `${appendix}.${counters.slice(0,i+1).join('.')}` : headingLabel(kind === 'body' ? number : 0, counters, b.level, layout.chapterNumbering === 'cn' ? 'cn' : 'en', layout.script) };
+      if (hStyle === 'none') return b;
+      return { ...b, num: appendix ? `${appendix}.${counters.slice(0,i+1).join('.')}` : headingLabel(kind === 'body' ? number : 0, counters, b.level, hStyle, layout.script) };
     }
     return b;
   };
@@ -409,7 +421,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
     const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterLabel(number, layout.chapterNumbering, termsOf(layout)) : '';
+    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterNumberLabel(layout, number, { chapterId: ch.id }) : '';
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
@@ -465,7 +477,7 @@ export function fillPageRefs<P extends { html?: string; span?: string; frames: s
 }
 
 export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null,
-  rights?: ReturnType<typeof linkedRights>): PreparedChapter {
+  rights?: ReturnType<typeof linkedRights>, scope?: { volumeId?: string }): PreparedChapter {
   const parsed = parseChapter(ch.md);
   // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
   if (terms) {
@@ -510,7 +522,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const part = chapterRole(ch) === 'part';
   // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
   const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
-  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterLabel(number, layout.chapterNumbering, termsOf(layout)) : '';
+  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterNumberLabel(layout, number, { chapterId: ch.id, volumeId: scope?.volumeId }) : '';
   const warnings: string[] = [];
   const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
@@ -536,10 +548,30 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
-  return { id: ch.id, kind: ch.kind, ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part);
+  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
-export function chapterHeadHTML(c: PreparedChapter, vertical = false, style?: { cls: string; style: string }): string {
+/** 章首頁的標題區與裝飾層（插畫、色帶、大數字）。排版與樣式挑選器的縮圖共用。 */
+export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: InteriorImage[]): { span: string; deco?: string } {
+  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
+  const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
+  const out: { span: string; deco?: string } = { span: chapterHeadHTML(c, isVertical(layout), styledHead) };
+  // 本章章首圖：換掉全書共用的章首插畫或通用章首圖片
+  const ownArt = c.artImage ? images.find((i) => i.id === c.artImage) : undefined;
+  const num = layout.chapterNumbering === 'none' || !c.label ? 0 : c.number;
+  if (masterOpening) {
+    const art = ownArt ? { ...(layout.art ?? DEFAULT_OPENING_ART), mode: 'custom' as const, imageId: ownArt.id } : layout.art;
+    out.deco = openingDecoHTML(layout.template, num, c.label, art, art?.mode === 'custom' && art.imageId ? images.find((i) => i.id === art.imageId) : undefined);
+  }
+  if (styled) out.deco = chapterStyleDeco(ownArt ? { ...styled, imageId: ownArt.id } : styled, num, images);
+  return out;
+}
+
+export function chapterHeadHTML(c: PreparedChapter, vertical = false, styleIn?: { cls: string; style: string }): string {
+  const style = c.es?.head || c.es?.headVars ? { cls: [styleIn?.cls, c.es.head].filter(Boolean).join(' '), style: [styleIn?.style, c.es.headVars].filter(Boolean).join(';') } : styleIn;
   const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
   const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
   return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}${style ? ` ${style.cls}" style="${style.style}` : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
@@ -876,14 +908,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return pageMark(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
-  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
-  const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
-  const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
   const deco = { paren: layout.parenFont !== 'none' && bookLanguage(layout).startsWith('zh'), space: layout.autospace && bookLanguage(layout) !== 'ko' && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
-  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, continued: termsOf(layout).continued, label: makeLabel(pending), vertical, deco, tableMeasure });
+  const headCls = c.es?.section || c.es?.subhead ? { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } : undefined;
+  const ctxFor = (pending: string[]): RenderCtx => ({ images, script: layout.script, en, continued: termsOf(layout).continued, label: makeLabel(pending), vertical, deco, tableMeasure, ...(headCls ? { headCls } : {}) });
   const updateTableMeasure = () => {
     const f = m.frames[fi];
     const px = f ? (vertical ? f.clientHeight : f.clientWidth) : 0;
@@ -1009,14 +1038,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     flushNotePages();
-    page = { kind: opening ? 'opening' : 'body', span: opening ? chapterHeadHTML(c, vertical, styledHead) : undefined, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
-    // 本章章首圖：換掉全書共用的章首插畫或通用章首圖片
-    const ownArt = c.artImage ? images.find((i) => i.id === c.artImage) : undefined;
-    if (opening && masterOpening) {
-      const art = ownArt ? { ...(layout.art ?? DEFAULT_OPENING_ART), mode: 'custom' as const, imageId: ownArt.id } : layout.art;
-      page.deco = openingDecoHTML(layout.template, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, c.label, art, art?.mode === 'custom' && art.imageId ? images.find((i) => i.id === art.imageId) : undefined);
-    }
-    if (opening && styled) page.deco = chapterStyleDeco(ownArt ? { ...styled, imageId: ownArt.id } : styled, layout.chapterNumbering === 'none' || !c.label ? 0 : c.number, images);
+    const op = opening ? openingPage(c, layout, images) : undefined;
+    page = { kind: opening ? 'opening' : 'body', span: op?.span, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    if (op?.deco !== undefined) page.deco = op.deco;
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
@@ -1373,6 +1397,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
 
   startPage(true);
+  const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）

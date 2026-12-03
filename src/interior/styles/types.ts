@@ -85,6 +85,8 @@ export interface EditorialStylePreset {
   defaults: Record<string, PropValue>;
   /** 相容限制：不支援時的原因；解析器會改用母版設計並提出警告，不靜默失敗 */
   limits?: { vertical?: string };
+  /** 章首樣式的底層構圖（通用章首引擎的 kind）；版式差異再由 es-<ID> 的 CSS 決定 */
+  opening?: import('../../core/types').ChapterStyleKind;
   /** 舊版設定對應（例如 partStyle: 'number'），讀舊書稿時映射到這款 */
   legacy?: { field: string; value: string }[];
 }
