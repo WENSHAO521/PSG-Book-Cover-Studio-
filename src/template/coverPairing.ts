@@ -7,13 +7,13 @@ import type { CoverSeriesId } from './masters/types';
  * 其次依書系對應到正文系列裡氣質相近的款式。只是建議，不會自動改正文。
  */
 const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }> = {
-  brand: { series: ['a'], prefer: ['psg-sujian'] },
-  legacy: { series: ['a'], prefer: ['psg-sujian'] },
-  pure: { series: ['a'], prefer: ['psg-sujian', 'psg-plain'] },
-  serieskit: { series: ['b'], prefer: ['psg-congshu', 'psg-sujian'] },
-  oriental: { series: ['c'], prefer: ['psg-guya', 'psg-sujian'] },
-  image: { series: ['d'], prefer: ['psg-tuban', 'psg-sujian'] },
-  geometric: { series: ['e'], prefer: ['psg-pangzhu', 'psg-congshu'] },
+  brand: { series: ['a'], prefer: ['psg-cn-gb'] },
+  legacy: { series: ['a'], prefer: ['psg-cn-gb'] },
+  pure: { series: ['b'], prefer: ['psg-fr-gallimard', 'psg-uk-penguin'] },
+  serieskit: { series: ['a'], prefer: ['psg-cn-gb', 'psg-us-chicago'] },
+  oriental: { series: ['a'], prefer: ['psg-tw-wenku', 'psg-jp-bunko'] },
+  image: { series: ['a'], prefer: ['psg-kr-essay', 'psg-se-nordic'] },
+  geometric: { series: ['c'], prefer: ['psg-ch-swiss', 'psg-de-bauhaus'] },
 };
 
 export interface Pairing {

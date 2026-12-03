@@ -1,0 +1,38 @@
+{
+  "id": "psg-de-bauhaus",
+  "status": "v3",
+  "character": "德式比例：訂口:天頭:切口:地腳＝2:3:4:6 的非對稱版心，黑體正文左齊右不齊；大號阿拉伯編號 01 02、紅色豎條；編首頁一條紅色粗豎線；頁下注編號頂格齊左。適合設計、建築、工程與技術書。",
+  "layout": {
+    "bodyFont": "sans",
+    "headFont": "sans",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter",
+    "justify": false,
+    "chapterNumbering": "arabic"
+  },
+  "epub": {
+    "accent": "#c81e1e",
+    "headFont": "sans",
+    "bodyFont": "sans",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#f1f1ee",
+      "color": null,
+      "rule": {
+        "side": "left",
+        "w": 3,
+        "color": "#c81e1e"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 1.5,
+      "color": "#141413"
+    }
+  }
+}

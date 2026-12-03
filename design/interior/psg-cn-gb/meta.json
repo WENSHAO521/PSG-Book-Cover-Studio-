@@ -1,0 +1,38 @@
+{
+  "id": "psg-cn-gb",
+  "status": "v3",
+  "character": "中國大陸國標政經版：大 32 開，文武雙線書眉、居中黑體編章、紅色編號；規劃原文專欄淺米底上下紅色雙線，重點強調紅色左豎線；頁下注 1/3 版心寬分隔線、圈碼①②每頁重排；頁碼居中「— 17 —」。總目錄、分冊詳目、專欄索引都有對應樣式。適合政策讀本、輔導讀物與多冊叢書。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterOpening": "inline",
+    "folio": "bottom-center",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "page",
+    "folioPrefix": "— ",
+    "folioSuffix": " —"
+  },
+  "epub": {
+    "accent": "#9e1b1b",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#fbefe9",
+      "color": null,
+      "rule": {
+        "side": "left",
+        "w": 2,
+        "color": "#9e1b1b"
+      }
+    },
+    "plan": {
+      "side": "top",
+      "w": 1.2,
+      "color": "#9e1b1b"
+    }
+  }
+}

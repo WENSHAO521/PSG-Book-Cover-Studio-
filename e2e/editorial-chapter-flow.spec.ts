@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('chapter opening policy preserves manuscript, actual folios and independent part starts',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior,parseInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -13,7 +13,7 @@ test('chapter opening policy preserves manuscript, actual folios and independent
     const raw=[createChapter('# 第一編 制度研究\n\n編首語唯一文字。',0,'body'),createChapter('# 第一章 理論研究\n\n正文唯一文字。\n\n## 研究小節\n\n小節內容。',0,'body')];
     const results=[];
     for(const mode of ['dedicated','inline'] as const){
-      const layout={...layoutFor('psg-sujian','tc'),chapterOpening:mode,chapterRecto:false,partRecto:true,partIntro:'next' as const,chapterTextRecto:true};
+      const layout={...layoutFor('psg-fr-gallimard','tc'),chapterOpening:mode,chapterRecto:false,partRecto:true,partIntro:'next' as const,chapterTextRecto:true};
       const chapters=raw.map((c,i)=>prepareChapter(c,i,layout,[]));
       await loadFonts(layout,chapters.map(c=>c.text).join(''));
       const m=new Measurer(layout,size);

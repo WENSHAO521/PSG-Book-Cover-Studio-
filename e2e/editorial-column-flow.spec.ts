@@ -2,8 +2,8 @@ import {expect,test} from '@playwright/test';
 
 test('double-column flow preserves mixed-script source and gutter rules follow occupied frames',async({page})=>{
   test.setTimeout(150000);
-  await page.goto('/masters/?master=psg-pangzhu');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-pangzhu',{timeout:60000});
+  await page.goto('/masters/?master=psg-ch-swiss');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-ch-swiss',{timeout:60000});
   const results=await page.evaluate(async({engineURL,coreURL,composeURL,renderURL,breakURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -11,7 +11,7 @@ test('double-column flow preserves mixed-script source and gutter rules follow o
     const {unitChars}=(await import(renderURL)) as typeof import('../src/interior/render');
     const {safeFlowCut}=(await import(breakURL)) as typeof import('../src/interior/flowBreak');
     const results=[];
-    for(const [id,width] of [['psg-pangzhu',185],['psg-pangzhu',115],['psg-tuban',185],['psg-congshu',170]] as const){
+    for(const [id,width] of [['psg-ch-swiss',185],['psg-ch-swiss',115],['psg-kr-essay',185],['psg-cn-gb',170]] as const){
       const layout={...layoutFor(id,'tc'),columns:2 as const,chapterOpening:'inline' as const,autospace:false};
       const size={width,height:160};
       const prose=('制度研究（跨欄測試）與治理能力。 governance cross-cultural 12,345.67 administrative accountability 행정관리와 제도. 研究證據與政策。 ').repeat(90)+'終段唯一識別。';

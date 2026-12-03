@@ -2,14 +2,14 @@ import { expect, test } from '@playwright/test';
 
 test('set and volume contents retain part folios, hierarchy, leaders and actual page mapping',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-congshu');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-congshu',{timeout:60000});
+  await page.goto('/masters/?master=psg-cn-gb');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-cn-gb',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,projectURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {composeVolume,pageHTML,tocEntryAtoms}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
-    const layout={...layoutFor('psg-congshu','tc'),columns:1 as const},size={width:170,height:240};
+    const layout={...layoutFor('psg-cn-gb','tc'),columns:1 as const},size={width:170,height:240};
     const raw=[createChapter('# 第一編 制度研究',0,'body'),createChapter('# 分析研究\n\n'+Array.from({length:38},(_,i)=>'## 小節'+(i+1)+'：'+ '文獻與制度研究'.repeat(4)+'\n\n研究證據。').join('\n\n'),0,'body')];
     const chapters=raw.map((c,i)=>prepareChapter(c,i,layout,[]));
     await loadFonts(layout,chapters.map(c=>c.text).join(''));
@@ -100,8 +100,8 @@ test('set and volume contents retain part folios, hierarchy, leaders and actual 
 
 test('all contents profiles preserve their design contract, long titles and folios',async({page})=>{
   test.setTimeout(240000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL,mastersURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,flowAtoms}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -139,6 +139,6 @@ test('all contents profiles preserve their design contract, long titles and foli
     }
     return result;
   },{engineURL:'/src/interior/engine.ts',coreURL:'/src/core/interior.ts',composeURL:'/src/interior/compose.ts',mastersURL:'/src/interior/masters/index.ts'});
-  expect(result.length).toBe(6);
+  expect(result.length).toBe(10);
   for(const row of result){expect(row.violations,row.id+' measured layout').toEqual([]);expect(row.complete,row.id+' original folios').toBe(true);}
 });

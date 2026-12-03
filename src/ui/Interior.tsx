@@ -15,6 +15,7 @@ import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseRef
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
@@ -504,7 +505,7 @@ function MarkdownHelp() {
         <dt>回車、空行</dt><dd>按一次回車就是換行；空一行另起一段；再多空的每一行，排出來都留一行空白（署名與日期之間等）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
-        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{wrap=left}'}</code>（圖左文右）、<code>{'{wrap=right}'}</code>（圖右文左）讓文字從圖旁排起；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；也可以用上方工具列的「佈局」「大小」直接改；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
         <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
@@ -632,6 +633,20 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
   });
   const input = useFrameInput(chapter.md, setMd, undefined, 180);
+  // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
+  const [caret, setCaret] = useState(0);
+  const [figDefault, setFigDefault] = useState<{ layout: FigureLayout; size: FigureSize }>({ layout: 'center', size: 'full' });
+  const figAt = (() => {
+    const v = input.value, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
+    const fig = readFigure(v.slice(s, e));
+    return fig ? { s, e, text: v.slice(s, e), layout: fig.layout, size: sizeOf(fig.layout, fig.width) } : undefined;
+  })();
+  const figValue = figAt ? { layout: figAt.layout, size: figAt.size } : figDefault;
+  const setFigure = (next: { layout: FigureLayout; size: FigureSize }) => {
+    if (!figAt) { setFigDefault(next); return; }
+    const v = input.value;
+    input.update(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
+  };
   const insert = (text: string, line = false, note?: string) => {
     const el = area.current;
     const md = el?.value ?? input.value;
@@ -705,15 +720,24 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           <select className="chip ce-img" value="" aria-label="插入圖片"
             onChange={(e) => {
               const img = interior.images.find((i) => i.id === e.target.value);
-              if (img) insert(`![圖說](${img.name})`, true);
+              if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
             }}>
             <option value="">插入圖片…</option>
             {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         )}
+        <span className="ce-fig" title={figAt ? '改游標所在這張圖' : '下一張插入的圖；游標放在圖片那一行可改那張圖'}>
+          <span className="ce-fig-label">{figAt ? '這張圖' : '插圖'}</span>
+          <select className="chip" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
+            {FIGURE_LAYOUTS.map((f) => <option key={f.id} value={f.id} title={f.hint}>{f.name}</option>)}
+          </select>
+          <select className="chip" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
+            {FIGURE_SIZES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </span>
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
         onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
@@ -992,8 +1016,9 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}) }; })}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
+          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })}
+          onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
       </fieldset>
       <ChapterStyleSettings interior={interior} size={size} edit={editInterior} />
       <OpeningSettings interior={interior} size={size} />

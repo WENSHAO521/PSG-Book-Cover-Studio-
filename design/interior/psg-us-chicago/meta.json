@@ -1,0 +1,36 @@
+{
+  "id": "psg-us-chicago",
+  "status": "v3",
+  "character": "美式智庫：主欄約七成、切口三成側欄，注釋自動排成旁註；章題、節題黑體加 3pt 粗黑頂線；政策要點框深藍左粗線淺藍底；書眉頁碼小號黑體疏排。適合政策分析、智庫報告與社會科學。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#1e3a8a",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#eef2fb",
+      "color": null,
+      "rule": {
+        "side": "left",
+        "w": 3,
+        "color": "#1e3a8a"
+      }
+    },
+    "plan": {
+      "side": "top",
+      "w": 3,
+      "color": "#1e3a8a"
+    }
+  }
+}

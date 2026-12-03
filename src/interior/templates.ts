@@ -77,10 +77,10 @@ function fromMaster(c: CatalogEntry): InteriorTemplate {
   };
 }
 
-/** 正文模板：參考板 A–E 六款（2026-12-02 起取代原有 48 款母版與文衡） */
+/** 正文模板：「全球 10 大出版國」十款（2026-12-03 起取代參考板 A–E 六款） */
 export const INTERIOR_TEMPLATES: InteriorTemplate[] = CATALOG.map(fromMaster);
 
-export const DEFAULT_INTERIOR_TEMPLATE = 'psg-sujian';
+export const DEFAULT_INTERIOR_TEMPLATE = 'psg-cn-gb';
 
 /** 舊模板 ID 換成對應的新母版 ID；新 ID 原樣返回，不認得的返回 undefined */
 export function resolveTemplateId(id: unknown): string | undefined {

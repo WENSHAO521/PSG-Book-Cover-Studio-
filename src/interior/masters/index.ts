@@ -1,7 +1,7 @@
 /**
  * 正文模板：組版引擎用的模板介面。
  *
- * - 2026-12-02 起只有參考板 A–E 六款；原有 48 款（含文衡）刪除，舊書開啟時換成新模板（使用者決定）。
+ * - 2026-12-03 起為「全球 10 大出版國」十款；參考板 A–E 六款與更早的 48 款刪除，舊書開啟時換成新模板（使用者決定）。
  * - 舊書稿記錄的舊模板 ID 由 LEGACY_TO_MASTER 對應到新模板，開啟時改用新模板的預設值。
  * - 章首構圖：每款一種構圖，圖版按頁面比例縮放，換開本也不變形。
  */
@@ -9,12 +9,9 @@ import type { InteriorLayout } from '../../core/types';
 import { CATALOG, RETIRED_MASTERS, SERIES, type CatalogEntry, type SeriesId } from './catalog';
 import { SPECS, type Layout, type MasterSpec } from './specs';
 import { ARTS } from './arts';
-import tubanPlate from './plates/met-39654.jpg?url';
 
-/** 圖版（D）章首的預設公版名畫：文徵明《拙政園圖》冊頁（大都會藝術博物館 CC0，Object 39654）；來源與裁切見 plates/provenance.json。 */
-export const DEFAULT_PLATES: Record<string, { url: string; objectId: number; width: number; height: number; credit: string }> = {
-  'D06-tuban-plate': { url: tubanPlate, objectId: 39654, width: 2583, height: 1787, credit: '文徵明《拙政園圖》冊頁，大都會藝術博物館藏（CC0）' },
-};
+/** 章首圖版的預設圖（目前十款都沒有預設圖：韓式留白的章首上方留白可放使用者自己的圖）。 */
+export const DEFAULT_PLATES: Record<string, { url: string; objectId: number; width: number; height: number; credit: string }> = {};
 
 /** 這款模板章首的預設圖版（沒有的話 undefined） */
 export const defaultPlateOf = (id: string) => { const a = openingOf(id)?.art; return a ? DEFAULT_PLATES[a] : undefined; };
@@ -59,20 +56,20 @@ export const LEGACY_TO_MASTER: Record<string, string> = (() => {
 
 /**
  * 引擎的特殊網格與版面功能，各掛在適合的模板上：
- * baseline 基線網格（純字排）、verticalGrid 直排網格、facing／parallel 左右對照（叢書的雙語對照）、
- * spread 跨頁圖版（圖文書）。asymmetric、modular 兩種雙欄網格目前沒有模板使用。
+ * baseline 基線網格（法式、英倫純字排）、verticalGrid 直排網格（和式縱書）、facing／parallel 左右對照（國標政經的雙語對照）、
+ * spread 跨頁圖版（韓式留白）。asymmetric、modular 兩種雙欄網格目前沒有模板使用。
  */
 export const PILOT: Record<'baseline' | 'verticalGrid' | 'facing' | 'spread' | 'asymmetric' | 'modular', readonly string[]> = {
-  baseline: ['psg-sujian', 'psg-plain'],
-  verticalGrid: ['psg-guya'],
-  facing: ['psg-congshu'],
-  spread: ['psg-tuban'],
+  baseline: ['psg-fr-gallimard', 'psg-uk-penguin'],
+  verticalGrid: ['psg-jp-bunko'],
+  facing: ['psg-cn-gb'],
+  spread: ['psg-kr-essay'],
   asymmetric: [],
   modular: [],
 };
 
-/** 英文書（章號 Chapter 1、西文字族在前、彎引號） */
-export const ENGLISH_MASTERS = new Set(['psg-plain']);
+/** 英文書（章號 Chapter 1、西文字族在前、彎引號）：十款都是中文書版式，目前沒有英文母版。 */
+export const ENGLISH_MASTERS = new Set<string>([]);
 
 /**
  * 正文細部（表格、程式碼、方框、直排規則）沿用的排印底層。
@@ -336,17 +333,19 @@ export interface HeadType {
 const T = (label: number, title: number, weight: number, track: number, h2 = 1.3, h3 = 1.1): HeadType => ({ label, title, weight, track, h2, h3 });
 
 const HEAD_TYPE: Record<string, HeadType> = {
-  // A 純字排：章號小、章名中等，靠留白
-  'psg-sujian': T(9.5, 21, 600, 0.12, 1.2, 1.05),
-  'psg-plain': T(12, 24, 400, 0, 1.2, 1.05),
-  // B 書系：章號書系色、章名穩重
-  'psg-congshu': T(11, 23, 700, 0.08, 1.25, 1.08),
-  // C 直排：楷體章名
-  'psg-guya': T(10, 22, 400, 0.2, 1.2, 1.05),
-  // D 圖像：章名在圖下
-  'psg-tuban': T(10, 26, 700, 0.04, 1.3, 1.1),
-  // E 網格：粗黑體
-  'psg-pangzhu': T(9, 26, 800, 0, 1.3, 1.1),
+  // A 東亞學術
+  'psg-cn-gb': T(10.5, 20, 700, 0.06, 1.2, 1.06),
+  'psg-tw-wenku': T(10, 22, 400, 0.14, 1.22, 1.06),
+  'psg-jp-bunko': T(9, 20, 700, 0.1, 1.2, 1.05),
+  'psg-kr-essay': T(9.5, 24, 700, 0, 1.25, 1.08),
+  // B 歐美人文：中軸、細字重
+  'psg-uk-penguin': T(9, 22, 500, 0.04, 1.2, 1.06),
+  'psg-us-chicago': T(9, 22, 800, 0, 1.25, 1.08),
+  'psg-fr-gallimard': T(9, 21, 400, 0.08, 1.18, 1.05),
+  // C 現代網格：粗黑體
+  'psg-de-bauhaus': T(10, 22, 800, 0, 1.3, 1.1),
+  'psg-ch-swiss': T(10, 24, 800, -0.01, 1.3, 1.1),
+  'psg-se-nordic': T(9, 22, 700, 0, 1.25, 1.08),
 };
 
 /** 母版的標題字級設定 */

@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('long notes retain complete text and reference numbering in dedicated continuation leaves', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-pangzhu');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-pangzhu',{timeout:60000});
+  await page.goto('/masters/?master=psg-ch-swiss');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-ch-swiss',{timeout:60000});
   const rows=await page.evaluate(async ({engineURL,coreURL,composeURL,projectURL,markdownURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter,bookClass,bookVars,bookLang}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -11,7 +11,7 @@ test('long notes retain complete text and reference numbering in dedicated conti
     const {createProject}=(await import(projectURL)) as typeof import('../src/core/project');
     const {runsText}=(await import(markdownURL)) as typeof import('../src/interior/markdown');
     const rows=[];
-    for(const id of ['psg-pangzhu','psg-sujian']){
+    for(const id of ['psg-ch-swiss','psg-fr-gallimard']){
       const layout={...layoutFor(id,'tc'),noteNumbering:'chapter' as const},size={width:170,height:240};
       const note='長注起始。'+'注釋中的文獻證據必須完整保留。'.repeat(250)+'**長注末尾。**';
       const raw=createChapter('# 長注校樣\n\n引用位置。[^a]\n\n<!-- pagebreak -->\n\n## 續注後小節\n\n正文結尾。\n\n[^a]: '+note,0,'body');

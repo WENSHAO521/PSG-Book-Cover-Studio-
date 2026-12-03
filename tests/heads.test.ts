@@ -29,7 +29,9 @@ describe('書眉與頁碼', () => {
     expect(out.layout.folioPrefix).toBe('— ');
     expect(out.chapters[0]!.role).toBe('part');
     expect('role' in out.chapters[1]!).toBe(false);
-    const old = parseInterior(JSON.parse(JSON.stringify(it0)), 'tc', 1)!;
+    const plain = JSON.parse(JSON.stringify({ ...it0, layout: { ...it0.layout, template: 'psg-fr-gallimard' } })) as { layout: Record<string, unknown> };
+    for (const k of ['folioPrefix', 'folioSuffix']) delete plain.layout[k];
+    const old = parseInterior(plain, 'tc', 1)!;
     for (const k of ['headVerso', 'headRecto', 'headCustom', 'folioStyle', 'folioPrefix', 'folioSuffix']) expect(k in old.layout, k).toBe(false);
   });
 });

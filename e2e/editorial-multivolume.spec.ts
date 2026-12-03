@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('whole-set composition converges for independent and continuous folios',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,projectURL,typesetURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior,defaultIndex}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -12,7 +12,7 @@ test('whole-set composition converges for independent and continuous folios',asy
     const project=createProject('blank');
     project.volumes.push({...project.volumes[0]!,id:'proof-v2'});
     const raw=[createChapter('# 前言：上冊\n\n[[制度]] 校樣。',0),createChapter('# 上冊研究\n\n[[制度]] 原稿。\n\n'+Array.from({length:25},(_,i)=>'## 上冊節'+(i+1)+'\n\n原稿資料。').join('\n\n'),0),createChapter('# 前言：下冊\n\n[[制度]] 校樣。',1),createChapter('# 下冊研究\n\n[[制度]] 原稿。\n\n## 下冊節\n\n補充內容。',1)];
-    const layout={...layoutFor('psg-sujian','tc'),chapterOpening:'inline' as const};
+    const layout={...layoutFor('psg-fr-gallimard','tc'),chapterOpening:'inline' as const};
     const base=defaultInterior('tc'),results=[];
     for(const continuous of [false,true]){
       const interior={...base,layout,chapters:raw,front:{...base.front,setToc:'every' as const,setTocDepth:2 as const,tocDepth:2 as const},index:{...defaultIndex('tc'),scope:'book' as const},paging:{[project.volumes[0]!.id]:{startPage:7},[project.volumes[1]!.id]:{startPage:continuous?null:1}}};
@@ -47,8 +47,8 @@ test('whole-set composition converges for independent and continuous folios',asy
 
 test('three-volume mixed chains preserve real index hits and independent preview ranges',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,projectURL,typesetURL})=>{
     const {Measurer,loadFonts,prepareChapter,paginateChapter}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter,defaultInterior,defaultIndex}=(await import(coreURL)) as typeof import('../src/core/interior');
@@ -60,7 +60,7 @@ test('three-volume mixed chains preserve real index hits and independent preview
       createChapter('# 前言：第'+(v+1)+'冊\n\n[[制度]] 書前資料。',v),
       createChapter('# 第'+(v+1)+'冊研究\n\n[[制度]] 正文資料。\n\n'+Array.from({length:12},(_,i)=>'## 子節'+(i+1)+'\n\n'+ '研究資料。'.repeat(18)).join('\n\n'),v),
     ]).flat();
-    const layout={...layoutFor('psg-sujian','tc'),chapterOpening:'inline' as const};
+    const layout={...layoutFor('psg-fr-gallimard','tc'),chapterOpening:'inline' as const};
     const base=defaultInterior('tc');
     const interior={...base,layout,chapters:raw,front:{...base.front,setToc:'every' as const,setTocDepth:2 as const},index:{...defaultIndex('tc'),enabled:true,scope:'book' as const},paging:{[project.volumes[0]!.id]:{startPage:7},[project.volumes[1]!.id]:{startPage:1},[project.volumes[2]!.id]:{startPage:null}}};
     const withoutSet={...interior,front:{...interior.front,setToc:'off' as const},index:{...interior.index,enabled:false}};

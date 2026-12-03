@@ -45,9 +45,10 @@ const SIDE = { left: 'inline-start', top: 'block-start', bottom: 'block-end' } a
 const rule = (r: EpubRule, fallback: string) => `border-${SIDE[r.side]}: ${r.w}pt solid ${r.color ?? fallback};`;
 
 /** 3.0 母版的 EPUB 樣式：只用邏輯方向屬性，直排電子書時跟著轉向。 */
-export function epubThemeCss(id: string): string {
-  const t = DESIGN_META[id]?.status === 'v3' ? DESIGN_META[id]?.epub : undefined;
-  if (!t) return '';
+export function epubThemeCss(id: string, accent?: string): string {
+  const base = DESIGN_META[id]?.status === 'v3' ? DESIGN_META[id]?.epub : undefined;
+  if (!base) return '';
+  const t = accent ? { ...base, accent } : base;
   const th = t.thesis;
   return `
 /* 母版 ${id} */

@@ -17,13 +17,13 @@ describe('通用章首樣式', () => {
   });
 
   it('取代母版章首，但保留母版其他設計', () => {
-    const layout = { ...layoutFor('psg-pangzhu', 'sc'), chapterStyle: chapterStyleDefaults('left') };
+    const layout = { ...layoutFor('psg-ch-swiss', 'sc'), chapterStyle: chapterStyleDefaults('left') };
     expect(genericOpening(layout)).toBe(true);
     expect(usesMasterOpening(layout)).toBe(false);
     const cls = bookClass(layout);
     expect(cls).toContain('has-cs');
     expect(cls).not.toMatch(/\bmk-/);
-    expect(cls).toContain('tpl-psg-pangzhu');
+    expect(cls).toContain('tpl-psg-ch-swiss');
     expect(genericOpening({ ...layout, direction: 'vertical' })).toBe(false);
   });
 

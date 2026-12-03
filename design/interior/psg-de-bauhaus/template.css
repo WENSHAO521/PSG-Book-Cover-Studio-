@@ -1,0 +1,80 @@
+/* psg-de-bauhaus · 德式比例 · 奇辛格比例與包浩斯
+ * 版心：訂口:天頭:切口:地腳＝2:3:4:6（13:19.5:26:39 mm），版心偏向訂口與天頭，地腳留大片空白。
+ * 黑體正文、左齊右不齊；紅黑雙色：紅色粗豎條標示編首與重點，章號與目錄用大號阿拉伯數字。
+ * 注釋編號頂格齊左、紅色。
+ * 改進：設計稿取消首行縮排又沒有段距，中文段落分不開；這裡保留首行縮排，只把對齊改成左齊右不齊。
+ */
+.psg-v3.tpl-psg-de-bauhaus { --ink: #141413; --soft: #5f5f5a; --hair: .5pt; --rot: #c81e1e; --grau: #f1f1ee; }
+
+/* ── 書名頁：左上紅色粗豎條，書名黑體粗、靠左；底部粗線與出版社 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-title { padding-block: 6% 0; align-items: flex-start; text-align: start; }
+.psg-v3.tpl-psg-de-bauhaus .ip-title:not(.ip-title-preliminary)::before { content: ""; inline-size: 4mm; block-size: 16mm; background: var(--accent-fill, var(--rot)); margin-block-end: 8mm; }
+.psg-v3.tpl-psg-de-bauhaus .ip-t-main { font-family: var(--f-sans); font-weight: 800; font-size: 2.6em; line-height: 1.3; letter-spacing: -.01em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-t-sub { margin-block-start: .9em; font-family: var(--f-sans); font-size: 1em; color: var(--soft); }
+.psg-v3.tpl-psg-de-bauhaus .ip-t-authors { margin-block-start: auto; font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-de-bauhaus .ip-t-pub { align-self: stretch; padding-block-start: 2mm; border-block-start: 2pt solid var(--ink); font-family: var(--f-sans); font-weight: 700; font-size: .8em; letter-spacing: .12em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-title-half .ip-t-main { font-size: 1.5em; }
+
+/* ── 章題：紅色章號、黑體粗章名，下一條 1.5pt 黑線 ── */
+.psg-v3.tpl-psg-de-bauhaus.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 4mm 6mm; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead.kind-body { padding-block: 4mm 6mm; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead.kind-body .ip-cnum { color: var(--rot); font-family: var(--f-sans); font-weight: 800; font-size: 1em; letter-spacing: .05em; margin-block-end: .4em; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-sans); font-weight: 800; font-size: 1.85em; line-height: 1.28; letter-spacing: -.005em; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 100%; margin-block-start: 5mm; margin-inline: 0; border-block-start: 1.5pt solid var(--ink); }
+.psg-v3.tpl-psg-de-bauhaus .ip-chead .ip-cabs { font-family: var(--f-sans); color: var(--soft); }
+
+/* ── 編首頁：紅色粗豎條、編號粗黑、編名大；下 1.5pt 黑線 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-chead.kind-part { justify-content: flex-start; padding-block: 8% 0; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-de-bauhaus .ip-chead.kind-part::before { content: ""; inline-size: 4mm; block-size: 20mm; background: var(--accent-fill, var(--rot)); margin-block-end: 8mm; }
+.psg-v3.tpl-psg-de-bauhaus .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 800; font-size: 1em; letter-spacing: .1em; color: var(--ink); margin-block-end: .4em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 800; font-size: 2.3em; line-height: 1.22; }
+.psg-v3.tpl-psg-de-bauhaus .ip-chead.kind-part .ip-corn { inline-size: 100%; margin-block-start: 6mm; margin-inline: 0; border-block-start: 1.5pt solid var(--ink); }
+
+/* ── 序、目錄、參考文獻、後記：黑體粗、靠左；上一枚小紅方塊 ── */
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 4mm 7mm; padding-inline: 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 800; font-size: 1.8em; }
+.psg-v3.tpl-psg-de-bauhaus.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { order: -1; inline-size: 3mm; block-size: 3mm; margin-block: 0 4mm; margin-inline: 0; border: 0; background: var(--accent-fill, var(--rot)); }
+
+/* ── 目錄：編號大號紅色起頭、無引線；章行之間細線 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-toc { font-family: var(--f-sans); line-height: 1.9; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc-n { min-inline-size: 4.6em; color: var(--rot); font-weight: 800; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc.l1 { margin-block-start: .3em; padding-block-start: .2em !important; background: linear-gradient(#d4d4cf, #d4d4cf) top / 100% .5pt no-repeat; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc.is-part { background: linear-gradient(var(--ink), var(--ink)) top / 100% 1.5pt no-repeat; padding-block-start: .3em !important; margin-block-start: 1em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc.l2 { font-size: .9em; color: var(--soft); }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc.l2 .ip-toc-n { color: var(--soft); font-weight: 400; }
+.psg-v3.tpl-psg-de-bauhaus .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
+
+/* ── 正文標題：黑體粗；節號紅色 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-de-bauhaus .ip-h2 { font-size: 1.22em; font-weight: 800; margin-block: calc(var(--ln) * 1.3) calc(var(--ln) * .4); }
+.psg-v3.tpl-psg-de-bauhaus .ip-h2 .ip-hn { color: var(--rot); margin-inline-end: .5em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-h3 { font-size: 1.05em; font-weight: 700; }
+.psg-v3.tpl-psg-de-bauhaus .ip-h4 { font-weight: 700; color: var(--soft); }
+
+.psg-v3.tpl-psg-de-bauhaus .ip-epigraph { margin-inline-start: 40%; color: var(--soft); }
+.psg-v3.tpl-psg-de-bauhaus .ip-quote { margin-inline: 2em 0; color: #33332f; }
+
+/* ── 方框：淺灰底無框；規劃原文黑色細框；重點：紅色粗豎條＋灰底 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-box { --box-bg: var(--grau); background: var(--box-bg); border: 0; }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-l { color: var(--rot); font-family: var(--f-sans); }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-plan-text { --box-bg: #fff; border-inline: 1pt solid var(--ink); font-family: var(--f-body); }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-plan-text.is-box-first { border-block-start: 1pt solid var(--ink); padding-block-start: .6em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-plan-text.is-box-last { border-block-end: 1pt solid var(--ink); padding-block-end: .6em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-plan-text.is-box-first .ip-box-l::before { content: ""; display: inline-block; inline-size: .6em; block-size: .6em; background: var(--accent-fill, var(--rot)); margin-inline-end: .4em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-box-thesis { background: var(--grau); border-inline-start: 3pt solid var(--rot); padding: .7em 1em; margin-block: 1em; font-weight: 700; line-height: 1.7; }
+
+.psg-v3.tpl-psg-de-bauhaus .ip-cl { color: var(--rot); font-weight: 800; }
+.psg-v3.tpl-psg-de-bauhaus .ip-tbl table { border-block-start: 1.5pt solid var(--ink); border-block-end: 1.5pt solid var(--ink); }
+.psg-v3.tpl-psg-de-bauhaus .ip-fig figcaption { text-align: start; }
+
+/* ── 注：編號頂格齊左、紅色；分隔線通欄 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-fnref { color: var(--rot); font-weight: 700; }
+.psg-v3.tpl-psg-de-bauhaus .ip-note .ip-nl { color: var(--rot); font-weight: 700; inline-size: 1.6em; }
+.psg-v3.tpl-psg-de-bauhaus .ip-notes::before { inline-size: 100%; border-block-start: .5pt solid var(--ink); }
+
+/* ── 書眉：黑體粗小字、全形字距，下 .8pt 黑線；頁碼粗 ── */
+.psg-v3.tpl-psg-de-bauhaus .ip-rh { font-family: var(--f-sans); font-weight: 700; font-size: 7pt; letter-spacing: .12em; border-block-end: .8pt solid var(--ink); }
+.psg-v3.tpl-psg-de-bauhaus .ip-folio { font-family: var(--f-sans); font-weight: 700; font-size: 9pt; }
+.psg-v3.tpl-psg-de-bauhaus .kind-body .ip-li .ip-mk { color: var(--rot); }

@@ -1,0 +1,28 @@
+{
+  "id": "psg-fr-gallimard",
+  "status": "v3",
+  "character": "法式純排：不用任何框、底色與粗線，只靠字級、字距、斜體與留白；書眉斜體居中，章號紅色小字疏排，章名細宋居中；強調句以 « » 包住、斜體；頁下注分隔線欄寬 1/4。適合文學、哲學、散文與思想史。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "serif",
+    "chapterOpening": "inline",
+    "folio": "bottom-center",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#9f2b23",
+    "headFont": "serif",
+    "bodyFont": "serif",
+    "titleAlign": "center",
+    "h2Align": "start",
+    "h2Weight": 400,
+    "thesis": {
+      "bg": null,
+      "color": null,
+      "rule": null
+    },
+    "plan": null
+  }
+}

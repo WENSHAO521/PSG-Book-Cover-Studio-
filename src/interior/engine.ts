@@ -16,7 +16,7 @@ import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, noteSymbol, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
@@ -24,6 +24,7 @@ import { genericOpening, usesMasterOpening } from './openingRule';
 import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
+import { paletteClass, paletteVars } from './palettes';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -202,6 +203,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--paren-scale': `${layout.parenScale}em`,
     '--f-lq': `"${LATIN[layout.bodyFont]}", serif`,
     ...(isMasterId(layout.template) ? masterVars(layout.template) : {}),
+    ...paletteVars(layout),
     ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
     ...(layout.chapterTitleSize ? { '--c-title': `${layout.chapterTitleSize}pt` } : {}),
     ...(layout.art && layout.art.opacity < 100 ? { '--art-opacity': String(layout.art.opacity / 100) } : {}),
@@ -225,10 +227,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
   if(layout.direction==='vertical')return 'center';
   const series=CATALOG.find(c=>c.id===layout.template)?.series;
   switch(series){
-    case 'e':return 'number';
-    case 'b':return 'left';
-    case 'd':return 'half';
-    case 'c':return 'top';
+    case 'c':return 'left';
     default:return 'center';
   }
 }
@@ -242,7 +241,7 @@ const v3BookClass = (layout: InteriorLayout) =>
   `ip-book psg-v3 tpl-${layout.template}${usesMasterOpening(layout) ? ' v3-master-opening' : genericOpening(layout) ? ' has-cs' : ''}${mechanicsClass(layout)}`;
 
 /** 各款都是 3.0 模板；舊模板 ID 在讀檔時已換成新模板（resolveTemplateId）。 */
-export const bookClass = (layout: InteriorLayout) => v3BookClass(layout);
+export const bookClass = (layout: InteriorLayout) => [v3BookClass(layout), paletteClass(layout)].filter(Boolean).join(' ');
 
 export const bookLang = (layout: InteriorLayout) => (isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
@@ -823,14 +822,16 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const endnotes = layout.noteNumbering === 'endnote';
   const placedNotes = new Set<string>();
   let pageNoteOrder: string[] = [];
+  // 每頁重新編號的注號：圈碼①②，或英式符號 * † ‡ §（母版 noteMarks）
+  const pageMark = SPECS[layout.template]?.noteMarks === 'symbols' ? noteSymbol : circled;
   const makeLabel = (pending: string[]) => (id: string) => {
     if (continuous) {
       const n = chapterNotes.get(id) ?? chapterNotes.size + 1 + [...new Set(pending.filter((x) => !chapterNotes.has(x)))].indexOf(id);
       return String(n);
     }
     const idx = pageNoteOrder.indexOf(id);
-    if (idx >= 0) return circled(idx + 1);
-    return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
+    if (idx >= 0) return pageMark(idx + 1);
+    return pageMark(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
@@ -1040,7 +1041,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if(group){
       const previous=lastBoxPage.get(group.id);
       // 規劃原文是照錄的原文，左線延續到下一頁就看得出接續，不加「（續）」標題
-      if(previous&&previous!==page&&!(b.type==='para'&&b.box?.first&&from===0&&!cont)&&!(b.type==='para'&&b.box?.kind==='plan-text')){
+      // 方框裡的表、圖照正文排（不加框），換頁時也不加方框的「（續）」；方框接回的段落才加
+      if(b.type==='para'&&previous&&previous!==page&&!(b.box?.first&&from===0&&!cont)&&b.box?.kind!=='plan-text'){
         const suffix=en?' (continued)':layout.script==='tc'?'（續）':'（续）';
         const heading=group.label+(group.title?' · '+group.title:'')+suffix;
         // Insert in the fragment itself, so probes and committed markup
@@ -1051,7 +1053,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
       !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined)
       ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
-    return {html,noteIds:ids,...(group?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
+    return {html,noteIds:ids,...(group&&b.type==='para'?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
@@ -1494,6 +1496,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       warnings.push('「' + c.title + '」跨頁圖片無法套用；保留正文圖片。');
     }
     if (b.type === 'figure' && b.tracks && b.editorialGroup===undefined && placeTrackFigure(b)) return;
+    // 圖文繞排：圖就放在原稿位置（不往後挪），後面的段落從圖旁邊排起
+    if (b.type === 'figure' && b.wrap && !vertical && b.editorialGroup === undefined && !b.record) { placeAtom(b, false); return; }
     if (b.type === 'figure' && b.place && b.editorialGroup === undefined && !b.spread && !b.tracks && placeFigureByChoice(b)) return;
     if (spanTable(b)) return;
     if (blockUnits(b) > 0) placeSplittable(b);

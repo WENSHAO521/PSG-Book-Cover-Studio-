@@ -1,6 +1,6 @@
 # PSG Editorial Masters：48 款母版清單與相容映射
 
-> **2026-12-02 已退役。** 這 48 款（含文衡）已刪除，正文模板改為學術書參考板 A–E 六款：素簡 `psg-sujian`（預設）、Plain `psg-plain`、叢書 `psg-congshu`、古雅 `psg-guya`、圖版 `psg-tuban`、旁注 `psg-pangzhu`。舊書稿開啟時依 `src/interior/masters/catalog.ts` 的 `RETIRED_MASTERS` 自動換成新模板。本頁只留作歷史紀錄。
+> **2026-12-02 已退役。** 這 48 款（含文衡）已刪除，正文模板改為學術書參考板 A–E 六款：素簡 `psg-sujian`（預設）、Plain `psg-plain`、叢書 `psg-congshu`、古雅 `psg-guya`、圖版 `psg-tuban`、旁注 `psg-pangzhu`。2026-12-03 起再換成十國版式（國標政經 `psg-cn-gb` 為預設，見 `docs/interior-design/README.md`）。舊書稿開啟時依 `src/interior/masters/catalog.ts` 的 `RETIRED_MASTERS` 自動換成新模板。本頁只留作歷史紀錄。
 
 
 由 `masters/catalog.ts` 整理。新 ID 一律加 `psg-` 前綴，與現有 40 款正文模板 ID 不衝突；舊 ID 全部保留、既有書稿不自動升級。「相容入口」為最接近的舊模板，只作遷移建議。

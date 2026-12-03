@@ -2,13 +2,13 @@ import { expect, test } from '@playwright/test';
 
 test('bibliography entries and appendix identifiers retain source order and references',async({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const result=await page.evaluate(async({engineURL,coreURL,composeURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter,collectAnchors}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
-    const layout={...layoutFor('psg-sujian','tc'),columns:1 as const},size={width:170,height:240};
+    const layout={...layoutFor('psg-fr-gallimard','tc'),columns:1 as const},size={width:170,height:240};
     const entries=Array.from({length:36},(_,i)=>'R'+String(i+1).padStart(3,'0')+' '+('文獻資料與出版資訊完整保留。'.repeat(5))+' END'+String(i+1).padStart(3,'0'));
     const raw=createChapter('# 參考文獻\n\n'+entries.join('\n\n'));
     const appendix=createChapter('# 附錄 A：原始資料 {#app}\n\n表：校樣 {#tbl}\n\n| 項目 | 內容 |\n| --- | --- |\n| A | B |');
