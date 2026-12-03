@@ -37,8 +37,9 @@ export default defineConfig({
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
     // 第二、三個入口：正文母版樣張庫（/masters/）與封面母版樣張庫（/cover-masters/）
+    // 第五個入口：介面 2.0 樣張（/ui-redesign/）
     // 第四組入口：正文模板 3.0 設計樣張（/design/interior/），總覽頁＋每款一頁
-    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html', coverMasters: 'cover-masters/index.html', ...designPages() } },
+    rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html', coverMasters: 'cover-masters/index.html', uiRedesign: 'ui-redesign/index.html', ...designPages() } },
   },
   test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: false },
 });

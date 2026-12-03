@@ -250,6 +250,13 @@ function BiblioSection({ project, book }: { project: Project; book: Book }) {
       <p className="note">這裡是正式書目資料。封面、書脊、封底、勒口、扉頁與版權頁都從這裡讀取，改一次全部同步。</p>
       <TitleGroups c={c} />
       <IsbnGroup project={project} book={book} />
+      <Group title="叢書">
+        <div className="field-pair">
+          <TextInput name="seriesName" label="叢書名" value={c.seriesName ?? ''} onChange={(v) => set('seriesName', v)} hint="選填，例如：當代中國研究叢書" />
+          <TextInput name="seriesNo" label="本冊編號" value={c.seriesNo ?? ''} onChange={(v) => set('seriesNo', v)} hint="例如：3" />
+        </div>
+        <p className="note">填了會印在 B 系列封面的色塊上，並自動用於正文叢書扉頁與版權頁編目；色塊顏色跟著母版配色</p>
+      </Group>
       <Group title="出版社">
         <TextInput name="publisher" label="出版社" value={c.publisherZh} onChange={(v) => set('publisherZh', v)} />
       </Group>

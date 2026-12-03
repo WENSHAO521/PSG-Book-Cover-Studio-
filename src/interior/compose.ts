@@ -183,13 +183,15 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     const toRecto = () => {
       if (pages.length % 2 === 1) pages.push(blank());
     };
+    // 叢書扉頁：正文另填的叢書名優先，沒填時用出版資訊的叢書名
+    const seriesTitle = front.seriesTitle?.trim() || project.content.seriesName?.trim() || '';
     const preliminary = (kind: PreliminaryTitleKind) => {
       toRecto();
-      pages.push({kind:'title',frames:[],notes:[],html:preliminaryTitleHTML(project,volume,kind,front.seriesTitle??'',vertical)});
+      pages.push({kind:'title',frames:[],notes:[],html:preliminaryTitleHTML(project,volume,kind,seriesTitle,vertical)});
       pages.push(blank());
     };
     if(front.halfTitle)preliminary('half');
-    if(front.seriesTitle?.trim())preliminary('series');
+    if(seriesTitle)preliminary('series');
     if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
     if (front.titlePage) {
       pages.push({ kind: 'title', frames: [], notes: [], html: titlePageHTML(project, volume, vertical) });

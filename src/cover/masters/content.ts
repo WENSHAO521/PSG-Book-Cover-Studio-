@@ -3,12 +3,13 @@ import { DEFAULT_HARDCOVER } from '../../core/hardcover';
 import { bookOf, createProject, createVolume, uid } from '../../core/project';
 import type { Book, Project } from '../../core/types';
 import type { Part } from './types';
+import { OWN_BOOKS, applyOwnBook } from './books';
 
 /**
  * 樣張庫與逐款驗收共用的書稿：一律是正式的書稿資料（Project），經 coverTextFromBook 轉成封面文字，
  * 與正式編輯器走同一條路，不另外寫一份母版專用的示例文字。
  *
- * - std：原版範例《中国发展战略与政策实践》的全部出版內容（文衡的基準）；
+ * - std：原版範例《中国发展战略与政策实践》的全部出版內容（文衡的基準）；樣張庫另傳 own，A–E 各款改用 books.ts 的專屬範例書；
  * - long／multi／mixed：長書名、多作者、中英混排；
  * - full：壓力測試，所有出版元素同時打開且都偏長（長書名、六位作者與長簡介、長篇提要、
  *   兩冊套書兩個條碼與兩個定價、出版社完整名稱、水印、QR Code）。
@@ -35,9 +36,16 @@ const MORE_AUTHORS = [
 ];
 
 /** 依預設組成一份完整書稿。 */
-export function sampleProject(preset: PresetId, template = 'classic'): Project {
+export function sampleProject(preset: PresetId, template = 'classic', ownBook = false): Project {
   const p = createProject('sample', template);
   const c = p.content;
+  // 樣張庫的標準內容：A–E 各款用自己的專屬範例書，文衡用原版範例（驗收測試不開，仍是同一份書稿逐款比對）
+  const own = ownBook && preset === 'std' ? OWN_BOOKS[template] : undefined;
+  if (own) {
+    applyOwnBook(c, own, uid);
+    p.style = { ...p.style, script: 'tc' };
+    p.volumes[0]!.price = own.price;
+  }
   if (preset === 'long' || preset === 'full') {
     Object.assign(c, LONG_TITLE, { subtitle: LONG_SUB, pinyin: LONG_PINYIN, spineTitle: '国家治理现代化的制度逻辑与政策评估' });
   }
@@ -79,8 +87,8 @@ export function sampleProject(preset: PresetId, template = 'classic'): Project {
 }
 
 /** 樣張庫的一冊：指定母版、預設、裝幀部件與開本。 */
-export function sampleBook(o: { masterId: string; templateId?: string; preset: PresetId; part: Part; trim?: { W: number; H: number; S: number }; vols?: number; vol?: number; noArt?: boolean; showAll?: boolean }): Book {
-  const p = sampleProject(o.preset, o.templateId ?? o.masterId);
+export function sampleBook(o: { masterId: string; templateId?: string; preset: PresetId; part: Part; trim?: { W: number; H: number; S: number }; vols?: number; vol?: number; noArt?: boolean; showAll?: boolean; own?: boolean }): Book {
+  const p = sampleProject(o.preset, o.templateId ?? o.masterId, o.own);
   const trim = o.trim ?? { W: 170, H: 240, S: 28 };
   if (o.noArt) p.style = { ...p.style, wm: { ...p.style.wm, show: false }, coverNoArt: true };
   const spec = { ...p.volumes[0]!.spec, trimWidth: trim.W, trimHeight: trim.H, spine: trim.S };

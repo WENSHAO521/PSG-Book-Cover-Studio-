@@ -12,7 +12,7 @@ export const bBlock: LayoutSpec = {
   text: { box: { x: 26, y: 28, w: 124, h: 150 }, align: 'right', valign: 'top', dir: 'v', on: 'accent', order: ['title', 'subtitle', 'authors'], titleLines: 2 },
   mark: { box: { x: 14, y: 223, w: 58, h: 7 } },
   press: { x: 92, y: 222, w: 70, align: 'right', s: 7, pt: 8 },
-  type: { titleFont: 'serif', titleWeight: 800, titleSize: 40, titleTracking: 0.06, gapTitle: 6, gapSub: 4, top: 28 },
+  type: { titleFont: 'serif', titleWeight: 800, titleSize: 40, titleTracking: 0.06, gapTitle: 6, gapSub: 4, top: 28, subSize: 9.5, subTracking: 0.12, authorSize: 10.5, authorTracking: 0.28 },
   spineBand: 'accent',
 };
 
@@ -27,7 +27,7 @@ export const bClassic: LayoutSpec = {
   mark: { box: { x: 62, y: 160, w: 52, h: 6 } },
   text: { box: { x: 16, y: 172, w: 144, h: 44 }, align: 'center', valign: 'center', on: 'ink', order: ['title', 'subtitle', 'authors'] },
   press: { x: 16, y: 226, w: 144, align: 'center', on: 'ink', s: 6.5, pt: 7.5 },
-  type: { titleFont: 'serif', titleWeight: 700, titleSize: 28, titleAccent2: false, gapTitle: 3, gapSub: 2.5, top: 172 },
+  type: { titleFont: 'serif', titleWeight: 700, titleSize: 28, titleAccent2: false, gapTitle: 5, gapSub: 4, top: 172, titleTracking: 0.08, subSize: 9.5, subTracking: 0.12, authorSize: 10.5, authorTracking: 0.26 },
   spineBand: 'accent',
 };
 
@@ -38,6 +38,6 @@ export const bIntro: LayoutSpec = {
   text: { box: { x: 18, y: 136, w: 140, h: 76 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors', 'pinyin'] },
   mark: { box: { x: 18, y: 222, w: 36, h: 9 } },
   press: { x: 92, y: 223, w: 66, align: 'right', s: 7, pt: 8 },
-  type: { titleFont: 'sans', titleWeight: 700, titleSize: 34, titleAccent2: false, gapTitle: 5, gapSub: 5, top: 136 },
+  type: { titleFont: 'sans', titleWeight: 700, titleSize: 34, titleAccent2: false, gapTitle: 5, gapSub: 6, top: 136, titleTracking: 0.02, subSize: 10.5, subTracking: 0.04, authorSize: 11, authorTracking: 0.12 },
   spineBand: 'accent',
 };

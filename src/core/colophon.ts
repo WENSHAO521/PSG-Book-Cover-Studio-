@@ -13,7 +13,7 @@ export interface ColophonText {
 const LABELS = {
   'zh-Hans': {
     publisherCatalog: '出版者编目', official: '图书在版编目（CIP）数据', custom: '自订编目',
-    title: '书名', author: '著者', publisher: '出版发行', website: '网址',
+    title: '书名', series: '丛书', author: '著者', publisher: '出版发行', website: '网址',
     editor: '责任编辑', designer: '封面设计', printer: '印刷', place: '出版地', date: '出版年月',
     size: '成品尺寸', format: '开本', pages: '页数', sheets: '印张', setSheets: '全套印张',
     words: '字数', volumeWords: '本册字数', setWords: '全套字数', edition: '版次', printing: '印次',
@@ -24,7 +24,7 @@ const LABELS = {
   },
   'zh-Hant': {
     publisherCatalog: '出版者編目', official: '圖書在版編目（CIP）資料', custom: '自訂編目',
-    title: '書名', author: '著者', publisher: '出版發行', website: '網址',
+    title: '書名', series: '叢書', author: '著者', publisher: '出版發行', website: '網址',
     editor: '責任編輯', designer: '封面設計', printer: '印刷', place: '出版地', date: '出版年月',
     size: '成品尺寸', format: '開本', pages: '頁數', sheets: '印張', setSheets: '全套印張',
     words: '字數', volumeWords: '本冊字數', setWords: '全套字數', edition: '版次', printing: '印次',
@@ -35,7 +35,7 @@ const LABELS = {
   },
   en: {
     publisherCatalog: "Publisher's cataloging data", official: 'Cataloging-in-Publication Data', custom: 'Cataloging data',
-    title: 'Title', author: 'Authors', publisher: 'Publisher', website: 'Website',
+    title: 'Title', series: 'Series', author: 'Authors', publisher: 'Publisher', website: 'Website',
     editor: 'Editor', designer: 'Cover design', printer: 'Printer', place: 'Place', date: 'Publication date',
     size: 'Trim size', format: 'Format', pages: 'Pages', sheets: 'Print sheets', setSheets: 'Set print sheets',
     words: 'Word count', volumeWords: 'Volume word count', setWords: 'Set word count', edition: 'Edition', printing: 'Printing',
@@ -144,6 +144,9 @@ export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 
   const names = authorNames(c);
   const role = c.authorRole.trim();
   const byline = [names.join(en ? ', ' : '，'), role].filter(Boolean).join(en ? ' · ' : SP);
+  // 叢書項：叢書名；編號（出版資訊・書目）
+  const series = [(c.seriesName ?? '').trim(), (c.seriesNo ?? '').trim()].filter(Boolean).join(en ? '; ' : '；');
+  const seriesTag = (c.seriesName ?? '').trim() ? (en ? ' (' + series + ')' : '（' + series + '）') : '';
   const set = book.set?.colophon ? book.set : null;
   const volumeIsbn = !book.isbn.trim() && set?.isbn.trim() ? '' : isbnLine(book.isbn, label.pending);
   const setIsbn = set ? isbnLine(set.isbn, label.pending) : '';
@@ -162,7 +165,7 @@ export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 
     publisher: [
       label.publisherCatalog,
       [titleWithVol, byline].filter(Boolean).join(en ? ' / ' : '／'),
-      [imprint, col.date.trim()].filter(Boolean).join(en ? ', ' : '，'),
+      [imprint, col.date.trim()].filter(Boolean).join(en ? ', ' : '，') + seriesTag,
       isbnTag(volumeIsbn, vol), isbnTag(setIsbn, label.set),
       field(label.subjects, col.subjects.map((s) => s.trim()).filter(Boolean).join(en ? '; ' : '；')),
       field(label.classification, col.clc),
@@ -178,7 +181,7 @@ export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 
   const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
   const setSheets = multi && allSheets.every((n) => n !== null) ? allSheets.reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
   const rows: [string, string][] = [
-    [label.title, titleWithVol], [label.author, byline], [label.editor, col.editor], [label.designer, col.designer],
+    [label.title, titleWithVol], [label.series, (c.seriesName ?? '').trim() ? series : ''], [label.author, byline], [label.editor, col.editor], [label.designer, col.designer],
     [label.publisher, publisher], [en ? 'Imprint' : '出版品牌', col.imprint ?? ''], [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.printer, col.printer],
     [label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], [label.format, '1/' + print.format],
     [label.pages, spec.pages > 0 ? String(spec.pages) : ''],

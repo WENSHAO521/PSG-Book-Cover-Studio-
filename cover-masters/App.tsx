@@ -133,7 +133,7 @@ function useSafety(ref: RefObject<HTMLDivElement | null>, deps: unknown[]) {
 /** 一份展開面（文衡經 MasterCover 走正式 Jacket，其他走母版定義）。 */
 function AnyFlat({ def, g, o, vol = 0, vols = 1 }: { def: MasterDef; g: Geo; o: Opts; vol?: number; vols?: number }) {
   const ref = useRef<HTMLDivElement>(null);
-  const book = useMemo(() => sampleBook({ masterId: def.id, templateId: def.id === 'pcm-wenheng' ? 'classic' : def.id, preset: o.preset, part: g.part, trim: dims(o), vols, vol, noArt: o.noArt }), [def.id, o.preset, g.part, o, vols, vol]);
+  const book = useMemo(() => sampleBook({ masterId: def.id, templateId: def.id === 'pcm-wenheng' ? 'classic' : def.id, preset: o.preset, part: g.part, trim: dims(o), vols, vol, noArt: o.noArt, own: true }), [def.id, o.preset, g.part, o, vols, vol]);
   const issues = useSafety(ref, [def.id, g.W, g.H, g.S, g.part, o.preset, o.noArt, vol, vols]);
   const crop = useContext(CropCtx);
   return (

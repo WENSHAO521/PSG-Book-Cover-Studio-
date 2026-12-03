@@ -10,6 +10,7 @@ import './interior/masters/masters.css';
 import './interior/design/styles';
 import './styles/colophon.css';
 import './styles/app.css';
+import './styles/ui2.css';
 import { App } from './ui/App';
 import { applyTheme, loadTheme } from './ui/theme';
 import { markFontCssLoaded } from './ui/fontCss';
