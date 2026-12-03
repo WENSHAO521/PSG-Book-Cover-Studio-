@@ -10,6 +10,9 @@ import { routeHref } from './route';
 import { useTypesetPages } from './usePreflight';
 import { useEditor } from './store';
 import { writeVolumePages } from './pageSync';
+import { PrintPackage } from './PrintPackage';
+import { BookPreview } from './BookPreview';
+import { useState } from 'react';
 
 interface Output {
   /** 對應的檢查項目（QualityArea.id 的前綴） */
@@ -48,6 +51,8 @@ export function DeliverWorkspace({ project }: { project: Project }) {
   const q = useQuality(project);
   const typeset = useTypesetPages(project.id);
   const edit = useEditor((s) => s.edit);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewVolume, setPreviewVolume] = useState(0);
   const status = (o: Output) => {
     const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p)));
     if (!hit.length) return null;
@@ -72,7 +77,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           <p>
             <strong>交付前檢查：</strong>
             {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}
-            {q.notRun ? `；${q.notRun} 項要在對應工作區開啟後才會檢查` : ''}。
+            {q.notRun ? `；${q.notRun} 項還沒檢查（正文要先排版）` : ''}。
           </p>
           <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>開啟品質檢查</a>
         </section>
@@ -100,8 +105,8 @@ export function DeliverWorkspace({ project }: { project: Project }) {
                           if (!even || even === v.spec.pages) return null;
                           return (
                             <span className="deliver-sync">
-                              <span className="q-warn-text">正文排出 {even} 頁</span>
-                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>寫入開本</button>
+                              <span className="q-warn-text">{v.spec.pagesManual ? '手動填寫，' : ''}正文排出 {even} 頁</span>
+                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>改用排版頁數</button>
                             </span>
                           );
                         })()}
@@ -132,6 +137,27 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           </ul>
         </section>
 
+        <section className="deliver-group" aria-labelledby="dl-preview">
+          <h2 id="dl-preview" className="group-title">整書預覽</h2>
+          <div className="deliver-row">
+            <p className="note">從封面、扉頁、版權頁、目錄一路翻到正文與封底，確認封面母版和正文模板搭不搭。</p>
+            <div className="btn-row">
+              {project.volumes.length > 1 && (
+                <select className="input" aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
+                  {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
+                </select>
+              )}
+              <button type="button" className="btn btn-outline" onClick={() => setPreviewing(true)}>開啟整書預覽</button>
+            </div>
+          </div>
+          {previewing && <BookPreview project={project} volume={previewVolume} onClose={() => setPreviewing(false)} />}
+        </section>
+
+        <section className="deliver-group" aria-labelledby="dl-package">
+          <h2 id="dl-package" className="group-title">一鍵交印包</h2>
+          <PrintPackage project={project} />
+        </section>
+
         <section className="deliver-group" aria-labelledby="dl-bib">
           <h2 id="dl-bib" className="group-title">書目資料</h2>
           <ul className="deliver-list">
@@ -157,6 +183,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           <p className="note">備份不是交付物：專案檔只用來在另一台電腦或瀏覽器還原這本書，含封面、內文、圖片與版本快照。全部書稿一次備份在書庫頁。</p>
           <button type="button" className="btn btn-quiet" onClick={() => downloadProject(project)}>下載這本書的專案檔（.qjyw.json）</button>
         </section>
+        {q.probe}
       </main>
     </div>
   );

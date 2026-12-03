@@ -1,7 +1,7 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
 import { colophonBlockHTML } from '../core/colophonPage';
 import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
-import { indexOf } from '../core/interior';
+import { indexOf, listTitle } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
@@ -127,6 +127,16 @@ export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertic
   });
 }
 
+/** 從圖說／表題 HTML 拆出編號（.ip-cl）與文字，去掉注號與標籤。 */
+export function captionParts(html: string): { num: string; text: string } {
+  const unescape = (t: string) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&');
+  const strip = (t: string) => unescape(t.replace(/<sup[^>]*>[\s\S]*?<\/sup>/g, '').replace(/<span class="ip-rights-credit">[\s\S]*?<\/span>/g, '').replace(/<[^>]+>/g, '')).replace(/\s+/g, ' ').trim();
+  const m = html.match(/<span class="ip-cl">([\s\S]*?)<\/span>/);
+  const num = m ? strip(m[1]!) : '';
+  const text = strip(m ? html.replace(m[0], '') : html);
+  return { num, text };
+}
+
 const setTocVolHTML = (label: string, current: boolean, vertical: boolean) =>
   `<p class="ip-toc ip-toc-vol${current ? ' is-current' : ''}" data-toc-scope="set"><span class="ip-toc-t">${textHTML(label, vertical)}</span></p>`;
 
@@ -167,7 +177,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const warnings = chapters.flatMap((c) => layouts.get(c.id)?.warnings ?? []);
   const optsOf = new Map(interior.chapters.map((c) => [c.id, c.opts]));
 
-  const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = []) => {
+  const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = [], listPages: { title: string; pages: PageData[] }[] = []) => {
     const pages: (PageData & { title?: string })[] = [];
     const blank = (): PageData => ({ kind: 'blank', frames: [], notes: [] });
     const toRecto = () => {
@@ -220,6 +230,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       toRecto();
       tocStart = pages.length;
       for (const p of tocPages) pages.push({ ...p, title: front.tocTitle });
+    }
+    // 圖目錄、表目錄緊接在目錄之後，各自從奇數頁起
+    for (const list of listPages) {
+      if (!list.pages.length) continue;
+      toRecto();
+      for (const p of list.pages) pages.push({ ...p, title: list.title });
     }
     fronts.forEach(placeChapter);
     toRecto();
@@ -295,22 +311,57 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       return [{ html: setTocVolHTML(g.label, current, vertical), keep: true }, ...tocEntryAtoms(list,vertical,'set',front.setTocPartFolio !== false,front.setTocChapterBold !== false)];
     });
   };
+  // 圖目錄、表目錄：從排好的正文頁抓圖說與表題。正文頁碼從 1 起算，不受書前頁數影響，所以條目本身是穩定的
+  const lofTitle = front.lofTitle?.trim() || listTitle('lof', layout.script, en);
+  const lotTitle = front.lotTitle?.trim() || listTitle('lot', layout.script, en);
+  const listSpan = (title: string) => `<header class="ip-chead kind-toc kind-list"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  const listsOf = (rr: ReturnType<typeof build>) => {
+    const figs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
+    const tabs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
+    rr.pages.forEach((p, idx) => {
+      // 章首頁也可能排進圖表，一起掃
+      if ((p.kind !== 'body' && p.kind !== 'opening') || !p.chapter || idx < rr.bodyStart) return;
+      const html = (p.span ?? '') + p.frames.map((f) => f.join('')).join('') + (p.aside ?? []).join('');
+      for (const [re, out] of [[/<figcaption>([\s\S]*?)<\/figcaption>/g, figs], [/<p class="ip-tcap">([\s\S]*?)<\/p>/g, tabs]] as const) {
+        for (const m of html.matchAll(re)) {
+          const cap = captionParts(m[1]!);
+          if (!cap.text && !cap.num) continue;
+          // 續排表題帶 is-cont，不會被上面的式子抓到；這裡再擋同號同題的重複
+          if (out.some((e) => e.num === cap.num && e.text === cap.text)) continue;
+          out.push({ level: 1, num: cap.num, text: cap.text, folio: folioAt(idx, rr.bodyStart) });
+        }
+      }
+    });
+    return { figs, tabs };
+  };
+  const listPagesFor = (rr: ReturnType<typeof build>) => {
+    if (!front.lof && !front.lot) return [];
+    const { figs, tabs } = listsOf(rr);
+    const out: { title: string; pages: PageData[] }[] = [];
+    if (front.lof && figs.length) out.push({ title: lofTitle, pages: flowAtoms(measurer, 'toc-first', 'toc', listSpan(lofTitle), tocEntryAtoms(figs, vertical, 'volume', true, false)) });
+    if (front.lot && tabs.length) out.push({ title: lotTitle, pages: flowAtoms(measurer, 'toc-first', 'toc', listSpan(lotTitle), tocEntryAtoms(tabs, vertical, 'volume', true, false)) });
+    return out;
+  };
+  let listPages: { title: string; pages: PageData[] }[] = [];
   let tocPages: PageData[] = [];
   let setPages: PageData[] = [];
   const withIndex = wantIndex(hitsOf(build([])));
   const slot = withIndex ? placeholder : [];
   let r = build([], slot);
   let toc: TocEntry[] = [];
-  if (wantToc || wantSet) {
+  const wantLists = !!(front.lof || front.lot);
+  if (wantToc || wantSet || wantLists) {
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
       const nextToc = wantToc ? flowAtoms(measurer, 'toc-first', 'toc', tocSpan, tocEntryAtoms(entriesFor(r),vertical,'volume',front.tocPartFolio !== false,front.tocChapterBold !== false)) : [];
       const nextSet = wantSet ? flowAtoms(measurer, 'toc-first', 'toc', setSpan, setAtoms(r)) : [];
-      const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length;
+      const nextLists = listPagesFor(r);
+      const changed = nextToc.length !== tocPages.length || nextSet.length !== setPages.length || nextLists.map((l) => l.pages.length).join() !== listPages.map((l) => l.pages.length).join();
       tocPages = nextToc;
       setPages = nextSet;
-      r = build(tocPages, slot, setPages);
+      listPages = nextLists;
+      r = build(tocPages, slot, setPages, listPages);
       if (!changed && pass > 0) {settled=true;break;}
     }
     if(!settled)warnings.push(en?'Contents pagination did not converge; review the printed folios.':'目錄分頁未達穩定，請核對實際頁碼。');
@@ -322,7 +373,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     index = indexGroupsFor(indexHits);
     warnings.push(...indexReferenceIssues(index));
     const atoms = indexAtoms(index, { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
-    r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages);
+    r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages, listPages);
   }
 
   const [versoSrc, rectoSrc] = headSources(layout);

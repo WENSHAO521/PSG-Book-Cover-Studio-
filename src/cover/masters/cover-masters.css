@@ -42,3 +42,6 @@
 /* 主書名下的冊次另起一行（直排時另起一列） */
 .cm-vol-line { display: block; font-size: 0.6em; letter-spacing: 0.2em; margin-top: 0.3em; }
 .cm-v .cm-vol-line { margin-top: 0; margin-right: 0.3em; }
+
+/* 文衡封面與書脊沿用原版結構：底色交給引擎（書稿圖片、底紋與書脊連圖畫在下層） */
+.cm-wh-jacket .psg-jacket, .cm-wh-jacket .face, .cm-wh-jacket .spine, .cm-wh-jacket .spine .band { background: transparent; }

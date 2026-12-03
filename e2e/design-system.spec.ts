@@ -99,12 +99,12 @@ test('正文預覽檢視偏好可恢復', async ({ page }) => {
 test('母版大圖模式不改變篩選結果或目前模板', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByRole('button', { name: /瀏覽全部 6 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 10 款母版/ }).click();
   const dialog = page.getByRole('dialog', { name: 'PSG 編輯母版' });
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(10);
   await dialog.getByRole('button', { name: '大圖', exact: true }).click();
   await expect(dialog.locator('.tpl-grid')).toHaveClass(/is-large/);
-  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
+  await expect(dialog.locator('.tpl-grid .ip-tpl')).toHaveCount(10);
   await dialog.getByRole('button', { name: '標準', exact: true }).click();
   await expect(dialog.locator('.tpl-grid')).not.toHaveClass(/is-large/);
 });

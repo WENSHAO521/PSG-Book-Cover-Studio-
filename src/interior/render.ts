@@ -38,6 +38,9 @@ export function roman(n: number): string {
 
 const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 export const circled = (n: number) => CIRCLED[n - 1] ?? `(${n})`;
+/** 英式頁下注符號：* † ‡ § ‖ ¶，用完後重複（**、††…） */
+const SYMBOLS = ['*', '†', '‡', '§', '‖', '¶'];
+export const noteSymbol = (n: number) => (n <= 0 ? String(n) : SYMBOLS[(n - 1) % SYMBOLS.length]!.repeat(Math.floor((n - 1) / SYMBOLS.length) + 1));
 
 /** 章號：第一章、第 1 章、Chapter 1。 */
 export function chapterLabel(n: number, style: ChapterNumbering): string {
@@ -448,7 +451,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     case 'para': {
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
-      if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...(b.box.first && !cont ? ['is-box-first'] : []), ...(b.box.last && !split ? ['is-box-last'] : []));
+      if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...((b.box.first || b.box.resume) && !cont ? ['is-box-first'] : []), ...(b.box.resume && !cont ? ['is-box-resume'] : []), ...((b.box.last || b.box.pause) && !split ? ['is-box-last'] : []), ...(b.box.pause && !split ? ['is-box-pause'] : []));
       // 規劃原文框裡的出處行、省略行與說明，各有版式
       if (b.box?.kind === 'plan-text') {
         const text = runsText(b.runs).trim();
@@ -481,6 +484,11 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
         // 直排：圖高不超過行長（欄高）的 w%，圖寬不超過版心寬的 70%
         return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:auto;height:min(${w}cqh, calc(70cqw / ${ratio.toFixed(4)}))">${cap}</figure>`;
       }
+      // 圖文繞排：圖佔欄寬 w%（預設 45%），文字排在另一側
+      if (b.wrap) {
+        const ww = b.width ?? 45;
+        return `<figure class="ip-fig is-wrap is-wrap-${b.wrap}"${b.id ? ` id="${esc(b.id)}"` : ''} style="width:${ww}%"><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:100%">${cap}</figure>`;
+      }
       // 寬度不超過版心，高度不超過欄高的 72%
       return `<figure class="ip-fig"${b.id ? ` id="${esc(b.id)}"` : ''}><img src="${esc(img.src)}" alt="${esc(b.alt ?? '')}" style="aspect-ratio:${Number(img.width) || 1}/${Number(img.height) || 1};width:min(${w}%, calc(72cqh * ${ratio.toFixed(4)}))">${cap}</figure>`;
     }
@@ -512,7 +520,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco), !!b.structured && k===0)).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
-        ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
+        ? `<p class="ip-tcap is-cont"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       // 表注只排在表格最後一段的下面
       const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';

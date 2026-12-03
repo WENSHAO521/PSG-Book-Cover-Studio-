@@ -165,6 +165,8 @@ input[type="number"].input { text-align: right; }
 .swatch::-webkit-color-swatch-wrapper { padding: 0; }
 .swatch::-webkit-color-swatch, .swatch::-moz-color-swatch { border: 0; border-radius: 2px; }
 .swatch:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+.hex-input { width: 7.5em; min-width: 0; font-family: var(--f-mono, ui-monospace, monospace); text-transform: uppercase; }
+.hex-input.is-invalid { border-color: var(--color-error); }
 
 .readout { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
 .readout dt { color: var(--color-muted); }
@@ -173,6 +175,9 @@ input[type="number"].input { text-align: right; }
 
 /* ---------- 分頁計數、提示框、按鈕列 ---------- */
 .toggle-field { display: flex; width: fit-content; margin-bottom: var(--space-xs); }
+/* 勾選項的說明放在標籤下一行，和文字對齊（不黏在標籤後面） */
+.toggle-field:not(.toggle) { flex-direction: column; width: auto; }
+.toggle-field:not(.toggle) > .field-hint { margin: -4px 0 0 24px; }
 .range-row { display: flex; align-items: center; gap: var(--space-sm); }
 .range { flex: 1; min-width: 0; height: var(--ui-control-height-sm); margin: 0; accent-color: var(--ui-primary); cursor: pointer; }
 .range:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
@@ -743,6 +748,8 @@ input[type="number"].input { text-align: right; }
 .snapshot-diff ul { margin: var(--space-xs) 0 0; padding-left: 1.2em; }
 .series-list { list-style: none; margin: var(--space-sm) 0 0; padding: 0; }
 .series-list li { display: flex; justify-content: space-between; align-items: center; padding: var(--space-2xs, 4px) 0; border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
+.series-list li { gap: var(--space-xs); }
+.series-list li > span { flex: 1; min-width: 0; }
 
 /* CMYK 交印 PDF */
 .cmyk-export { margin-top: var(--space-lg); padding-top: var(--space-md); border-top: 1px solid var(--color-rule); display: grid; gap: var(--space-xs); }
@@ -880,6 +887,19 @@ select.input { appearance: auto; }
 .tpl-meta { margin: 0; font-size: var(--text-xs); }
 .tpl-current-info .note { margin: 0; }
 .tpl-current-actions { display: flex; flex-wrap: wrap; gap: var(--space-xs); margin-top: var(--space-2xs); }
+.ce-fig { display: inline-flex; align-items: center; gap: 4px; }
+.ce-fig-label { font-size: .8125rem; color: var(--color-muted, inherit); }
+.tpl-palette { display: grid; gap: var(--space-2xs); margin-block: var(--space-xs); }
+.tpl-palette-head { display: flex; gap: var(--space-xs); align-items: baseline; margin: 0; }
+.tpl-palette-label { font-weight: 500; }
+.tpl-palette-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.tpl-palette-gname { inline-size: 4.5em; flex: none; font-size: .8125rem; color: var(--color-muted, inherit); }
+.tpl-palette-pick { display: inline-flex; align-items: center; gap: 4px; font-size: .8125rem; }
+.tpl-palette-custom .swatch { inline-size: 36px; }
+.tpl-palette-dot { inline-size: 22px; block-size: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--ui-control-border); background: var(--dot); cursor: pointer; box-shadow: inset 0 0 0 3px var(--ui-surface); }
+.tpl-palette-dot[aria-checked="true"] { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.tpl-palette-dot:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+.tpl-palette-dot.is-mono { background: linear-gradient(135deg, #262626 50%, #e6e6e6 50%); }
 .tpl-fav { color: var(--color-ink-2); }
 .tpl-fav.is-on { color: var(--ui-primary); }
 .tpl-fav.is-on .icon path { fill: currentColor; }
@@ -892,7 +912,7 @@ select.input { appearance: auto; }
 .tpl-count { margin: 0; font-size: var(--text-xs); }
 .tpl-browser .tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: var(--space-md) var(--space-sm); }
 .tpl-cell { display: grid; align-content: start; gap: 2px; min-width: 0; }
-.tpl-cell-meta { margin: 0; font-size: 11px; text-align: center; }
+.tpl-cell-meta { margin: 0; font-size: 11px; line-height: 1.5; text-align: center; min-height: 3em; }
 .tpl-cell-actions { display: flex; align-items: center; justify-content: center; gap: var(--space-2xs); }
 .tpl-compare { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; font-size: var(--text-xs); cursor: pointer; }
 .tpl-empty { display: grid; justify-items: start; gap: var(--space-xs); padding: var(--space-lg) 0; }
@@ -1094,7 +1114,7 @@ select.input { appearance: auto; }
   .library-heading { display: grid; gap: var(--space-2xs); }
   .library-heading .note, .ui-eyebrow { margin: 0; }
   .ui-eyebrow { font: 500 11px/1.4 var(--font-outlier); letter-spacing: .09em; color: var(--ui-primary); }
-  .library-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-lg); }
+  .library-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--space-sm); margin-bottom: var(--space-lg); }
   .library-summary > div { display: grid; gap: var(--space-xs); border: 1px solid var(--ui-divider); background: var(--ui-surface); border-radius: var(--ui-dialog-radius); padding: var(--space-md); }
   .library-summary strong { font-size: var(--text-2xl); line-height: 1.1; }
   .library-filter { padding: var(--space-sm); background: var(--ui-surface); border: 1px solid var(--ui-divider); border-radius: var(--ui-dialog-radius); }
@@ -1109,6 +1129,7 @@ select.input { appearance: auto; }
   .gnav-item[aria-current="page"] { border-left-color: transparent; border-bottom-color: var(--ui-nav-marker); }
   .doc-identity .topbar-ws { display: block; }
   .library-header-label { display: none; }
+  .library-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .library-summary > div { padding: var(--space-xs); }
   .library-summary .note { font-size: var(--text-xs); }
   .library-summary strong { font-size: var(--text-xl); }
@@ -1326,3 +1347,32 @@ select.input { appearance: auto; }
 .cover-type .ty-group { border-top: 1px solid var(--ui-control-border); padding-block: var(--space-2xs); }
 .cover-type .ty-group > summary { cursor: pointer; font-weight: 500; padding-block: var(--space-2xs); }
 .cover-type .ty-dot { color: var(--ui-selected-border); font-size: 0.7em; }
+
+/* 出版資訊的版權頁與全套頁：和書目、分冊、開本同一種版面（左欄填寫，右邊預覽） */
+.info-canvas { overflow: auto; align-items: center; padding: var(--space-xl) var(--space-lg); }
+.info-canvas .cp-preview { position: static; justify-items: center; }
+.info-canvas .set-preview { width: min(100%, 36rem); }
+.info-bench .panel-scroll .set-form, .info-bench .panel-scroll .cp-form { min-width: 0; }
+.info-bench .panel-scroll .set-table-wrap { overflow-x: auto; }
+.btn-danger-text { color: var(--color-error); }
+.btn-danger-text:hover { background: color-mix(in srgb, var(--color-error) 10%, transparent); }
+.info-panel-title { margin: 0 0 var(--space-xs); font-size: var(--text-lg); font-weight: 500; }
+
+/* 品質檢查在畫面外排一次封面量測版面；不可見、不可點，但保留真實尺寸讓量測正確 */
+.cover-probe { position: fixed; left: -200000px; top: 0; visibility: hidden; pointer-events: none; contain: layout style; }
+.q-stale { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--ui-warning); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--ui-warning); background: var(--ui-warning-bg); vertical-align: 1px; }
+.workspace-loading { display: grid; place-items: center; min-height: 40vh; }
+.print-package { display: grid; gap: var(--space-sm); }
+.print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); }
+.print-package-list .is-warn { color: var(--ui-warning); }
+/* 整書預覽 */
+.dialog-book { width: min(96vw, 90rem); max-width: none; height: min(94vh, 60rem); }
+.bp-body { display: grid; grid-template-rows: auto 1fr auto; height: 100%; gap: var(--space-sm); }
+.bp-stage { min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--color-canvas); border-radius: var(--ui-control-radius); }
+.bp-spread { display: flex; gap: 0; }
+.bp-leaf:not(.is-void) { box-shadow: var(--shadow-card); }
+.bp-spread.is-rtl { flex-direction: row-reverse; }
+.bp-leaf { position: relative; overflow: hidden; background: #fff; }
+.bp-leaf.is-void { background: transparent; }
+.bp-nav { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.bp-scrub { flex: 1; min-width: 8rem; }

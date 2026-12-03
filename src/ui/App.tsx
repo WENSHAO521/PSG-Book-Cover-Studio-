@@ -1,21 +1,29 @@
-import { ColophonStudio } from './ColophonStudio';
-import { CoverWorkbench } from './Editor';
-import { DeliverWorkspace } from './Deliver';
+import { lazy, Suspense } from 'react';
 import { Global } from './Global';
-import { InfoWorkbench } from './Info';
-import { InteriorWorkbench } from './Interior';
 import { Library } from './Library';
 import { useRoute, type InteriorTab, type Route, type SectionId } from './route';
-import { CoverCheck, QualityCenter } from './Quality';
-import { SetWorkbench } from './SetPage';
 import { ProjectFrame } from './Shell';
 import type { Project } from '../core/types';
+
+// 各工作區按需載入：書庫先開，封面引擎、正文排版、引文庫等到進入對應工作區才下載
+const ColophonStudio = lazy(() => import('./ColophonStudio').then((m) => ({ default: m.ColophonStudio })));
+const CoverWorkbench = lazy(() => import('./Editor').then((m) => ({ default: m.CoverWorkbench })));
+const DeliverWorkspace = lazy(() => import('./Deliver').then((m) => ({ default: m.DeliverWorkspace })));
+const InfoWorkbench = lazy(() => import('./Info').then((m) => ({ default: m.InfoWorkbench })));
+const InteriorWorkbench = lazy(() => import('./Interior').then((m) => ({ default: m.InteriorWorkbench })));
+const QualityCenter = lazy(() => import('./Quality').then((m) => ({ default: m.QualityCenter })));
+const CoverCheck = lazy(() => import('./Quality').then((m) => ({ default: m.CoverCheck })));
+const SetWorkbench = lazy(() => import('./SetPage').then((m) => ({ default: m.SetWorkbench })));
+
+function Loading() {
+  return <div className="workspace-loading" role="status" aria-live="polite"><span className="note">載入中…</span></div>;
+}
 
 export function App() {
   const route = useRoute();
   return (
     <>
-      {route.view === 'library' ? <Library /> : <ProjectFrame route={route}>{(p) => <WorkspaceView project={p} route={route} />}</ProjectFrame>}
+      {route.view === 'library' ? <Library /> : <ProjectFrame route={route}>{(p) => <Suspense fallback={<Loading />}><WorkspaceView project={p} route={route} /></Suspense>}</ProjectFrame>}
       <Global />
     </>
   );

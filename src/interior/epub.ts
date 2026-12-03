@@ -21,6 +21,7 @@ import type { Block } from './markdown';
 import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
+import { paletteAccent } from './palettes';
 
 export interface EpubOptions {
   project: Project;
@@ -214,7 +215,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, uuid, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
@@ -362,7 +363,7 @@ figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 .ip-box-plan-text.is-src-line { font-size: .92em; }
 .ip-box-plan-text.is-src-note { font-size: .9em; color: #555; }
 .ip-box-thesis { background: #f2f1ec; padding: .8em 1em; margin-block: 1em; text-indent: 0; page-break-inside: avoid; break-inside: avoid; }
-.ip-box-mixed { border-inline-start: 1px solid #777; padding-inline-start: .5em; margin-block: .3em; }
+.ip-box-mixed { margin-block: .3em; }
 .ip-plate-record { margin: .8em 0; }
 .ip-plate-record dt { font-weight: bold; }
 .ip-plate-record dd { margin: .2em 0 .6em; }

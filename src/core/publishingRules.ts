@@ -1,4 +1,4 @@
-import { usesMasterOpening } from '../interior/engine';
+import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
 import { chapterRole } from './structure';
 import { parseChapter } from '../interior/markdown';

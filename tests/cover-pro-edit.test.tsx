@@ -76,6 +76,20 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(renderToStaticMarkup(<MasterCover book={bookOf(createProject('sample', 'pcm-b-wenku'))} palette="book" />)).toContain('data-el="front.seriesMark"');
   });
 
+  it('文衡也走母版引擎：封面、書脊、封底與勒口元素都可逐個調整', () => {
+    const book = bookOf(createProject('sample', 'classic'));
+    const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+    for (const k of ['front.title1', 'front.title2', 'front.connector', 'front.authors', 'front.publisher', 'spine.spineTitle', 'spine.publisher', 'back.abstract', 'back.isbn', 'frontFlap.intro', 'backFlap.bios'])
+      expect(plain, k).toContain(`data-el="${k}"`);
+    expect(plain).toContain('psg-jacket tpl-classic');
+    book.style.coverEdits = { 'pcm-wenheng': { 'front.title1': { dx: 5, color: '#123456' }, 'spine.publisher': { hidden: true } } };
+    const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
+    const tag = html.match(/<[^>]*data-el="front\.title1"[^>]*>/)![0];
+    expect(tag).toMatch(/translate:\d+(\.\d+)?px 0px/);
+    expect(tag).toContain('#123456');
+    expect(html.match(/<[^>]*data-el="spine\.publisher"[^>]*>/)![0]).toContain('data-hidden');
+  });
+
   it('自訂母版只收啟用中的新母版與有效配色', () => {
     const pal = { paper: '#ffffff', ink: '#111111', text: '#222222', accent: '#aa0000', band: '#cccccc', price: '#333333' };
     const c = cleanCustom({ name: '  我的題簽  ', base: 'pcm-c-tiqian', palette: pal, edits: { 'front.title': { dx: 2 }, 'x.y': { dx: 1 }, 'back.isbn': {} }, noArt: true });
@@ -83,7 +97,7 @@ describe('Cover-08 逐元素調整資料', () => {
     // 以退役母版存的自訂款換成對應新款
     expect(cleanCustom({ name: 'a', base: 'pcm-moyun', palette: pal })?.base).toBe('pcm-d-chuangjing');
     expect(cleanCustom({ name: 'a', base: 'pcm-wenheng', palette: pal })).toBeNull();
-    expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })).toBeNull();
+    expect(cleanCustom({ name: 'a', base: 'grid', palette: pal })?.base).toBe('pcm-e-zibiao');
     expect(cleanCustom({ name: 'a', base: 'pcm-c-tiqian', palette: { ...pal, ink: 'black' } })).toBeNull();
   });
 });

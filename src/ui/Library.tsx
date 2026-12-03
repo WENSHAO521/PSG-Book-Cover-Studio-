@@ -1,12 +1,12 @@
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
+import { backupAgo, backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
-import type { Project } from '../core/types';
+import type { ChineseScript, Project } from '../core/types';
 import { fromSeries } from '../core/series';
 import { DEFAULT_TEMPLATE } from '../template/templates';
-import { coverTemplateDef } from '../template/coverTemplates';
+import { coverTemplateDef, coverTemplateLabel } from '../template/coverTemplates';
 import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
 import { Icon, Wordmark } from './fields';
@@ -152,7 +152,7 @@ export function Library() {
       </header>
       <main className="library-main">
         <div className="library-head">
-          <div className="library-heading"><h1>書庫</h1>{load.state === 'ready' ? <p className="library-summary" aria-label="書庫概況"><span><b className="num">{items.length}</b> 個出版專案</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</b> 冊</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</b> 冊已填 ISBN</span></p> : <p className="note">集中管理出版專案、分冊及書稿備份</p>}</div>
+          <div className="library-heading"><h1>書庫</h1>{load.state === 'ready' ? <p className="library-summary" aria-label="書庫概況"><span><b className="num">{items.length}</b> 個出版專案</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</b> 冊</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</b> 冊已填 ISBN</span><span title={lastBackup ? dateFmt.format(lastBackup) : undefined}>上次備份 <b className="library-summary-text">{backupAgo(lastBackup, Date.now())}</b></span></p> : <p className="note">集中管理出版專案、分冊及書稿備份</p>}</div>
           <div className="library-actions">
             <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
               匯入專案檔
@@ -228,14 +228,14 @@ export function Library() {
                       {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
                     </td>
                     <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
-                    <td className="nowrap">{coverTemplateDef(p.style.template).name}</td>
+                    <td className="nowrap">{coverTemplateLabel(p.style.template)}</td>
                     <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
                     <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
                     <td className="num">{dateFmt.format(p.updatedAt)}</td>
                     <td className="row-tools">
                       <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
                       <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
+                      <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
                     </td>
                   </tr>
                 ))}
@@ -246,14 +246,14 @@ export function Library() {
                 <div className="library-card-meta">
                   <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
                   <span className="muted book-sub">{authorNames(p.content).join('、') || '作者未填'}</span>
-                  <span className="note">{coverTemplateDef(p.style.template).name} · {p.volumes.length} 冊</span>
+                  <span className="note">{coverTemplateLabel(p.style.template)} · {p.volumes.length} 冊</span>
                   <span className="note num">{dateFmt.format(p.updatedAt)}</span>
                   <span className="note num">{p.volumes[0]?.isbn || 'ISBN 未填'}</span>
                 </div>
                 <div className="library-card-actions">
                   <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
                   <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => remove(p)}>刪除</button>
+                  <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
                 </div>
               </li>)}
             </ul>}
@@ -287,11 +287,21 @@ export function Library() {
   );
 }
 
-/** 新建書稿：選模板、起點與冊數。 */
+const SCRIPT_KEY = 'psg.newBook.script';
+/** 上一本新書選的用字；沒有紀錄時用簡體（與舊版範例相同）。 */
+function lastScript(): ChineseScript {
+  try { return localStorage.getItem(SCRIPT_KEY) === 'tc' ? 'tc' : 'sc'; } catch { return 'sc'; }
+}
+function rememberScript(script: ChineseScript) {
+  try { localStorage.setItem(SCRIPT_KEY, script); } catch { /* 無痕視窗等不能存時下次用預設 */ }
+}
+
+/** 新建書稿：選模板、起點、用字與冊數。 */
 function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (p: Project) => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [template, setTemplate] = useState(DEFAULT_TEMPLATE);
   const [kind, setKind] = useState<'sample' | 'blank'>('sample');
+  const [script, setScript] = useState<ChineseScript>(lastScript);
   const [volumes, setVolumes] = useState(1);
   const [series, setSeries] = useState<SeriesPreset[]>([]);
   const [seriesId, setSeriesId] = useState<string | null>(null);
@@ -301,12 +311,14 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
     void listSeries().then(setSeries, () => undefined);
   }, []);
   const preset = series.find((x) => x.id === seriesId);
-  const preview = createProject('sample', template);
+  const preview = createProject('sample', template, undefined, script);
   const create = () => {
-    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template);
+    const p = preset ? fromSeries(preset.seed, `${preset.name}・新書`) : createProject(kind, template, undefined, script);
+    if (!preset) rememberScript(script);
     for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
     if (volumes > 1) {
-      const labels = volumes === 2 ? ['上册', '下册'] : volumes === 3 ? ['上册', '中册', '下册'] : null;
+      const tc = p.style.script === 'tc';
+      const labels = volumes === 2 ? (tc ? ['上冊', '下冊'] : ['上册', '下册']) : volumes === 3 ? (tc ? ['上冊', '中冊', '下冊'] : ['上册', '中册', '下册']) : null;
       p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
     }
     onCreate(p);
@@ -318,7 +330,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <fieldset className="group">
           <legend className="group-title">封面模板</legend>
           <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} />
-          <p className="note">{coverTemplateDef(template).name}：{coverTemplateDef(template).note}。之後可在「樣式」隨時更換。</p>
+          <p className="note">{coverTemplateLabel(template)}：{coverTemplateDef(template).note}。之後可在「樣式」隨時更換。</p>
         </fieldset>
         <div className="new-options">
           <fieldset className="group">
@@ -332,6 +344,16 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
             </div>
             {preset && <p className="note">套用書系的模板、配色、開本、出版社與內文版式，上面選的封面模板不會用到。</p>}
           </fieldset>
+          {!preset && (
+            <fieldset className="group">
+              <legend className="group-title">用字</legend>
+              <div className="segmented" role="radiogroup" aria-label="用字">
+                <button type="button" role="radio" aria-checked={script === 'tc'} className="segment" onClick={() => setScript('tc')}>繁體</button>
+                <button type="button" role="radio" aria-checked={script === 'sc'} className="segment" onClick={() => setScript('sc')}>簡體</button>
+              </div>
+              <p className="note">決定{kind === 'sample' ? '範例文字、' : ''}封面與正文的用字和版權頁語言，之後可在出版資訊更改。預設跟上一本新書相同。</p>
+            </fieldset>
+          )}
           <fieldset className="group">
             <legend className="group-title">冊數</legend>
             <div className="stepper">

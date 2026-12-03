@@ -21,6 +21,8 @@ export interface Spec {
   bindingAllowance: number;
   /** 改頁數、紙厚或裝訂預留時，自動把試算結果寫入書脊 */
   autoSpine: boolean;
+  /** 頁數是手動填的：不再跟著正文排版自動同步（沒有這個欄位時，排版完成後自動寫入） */
+  pagesManual?: boolean;
   /** 精裝書殼；沒有或未啟用時為平裝 */
   hardcover?: Hardcover;
   /** 只出現在精裝書殼的排版開本裡：書槽寬與灰板厚，畫校樣標記用 */
@@ -456,6 +458,12 @@ export interface InteriorLayout {
   /** 母版章首頁的章號、章名字號（pt）；沒填用母版預設 */
   chapterLabelSize?: number;
   chapterTitleSize?: number;
+  /** 正文配色（src/interior/palettes.ts）；沒有就用模板原色 */
+  palette?: string;
+  /** 自訂主色（#rrggbb），優先於 palette */
+  accentColor?: string;
+  /** 自訂漸變終色（#rrggbb），和 accentColor 一起用 */
+  accentColor2?: string;
   /** 母版章首插畫：用預設、關閉，或換成圖片庫的圖；沒有這一項就用母版預設 */
   art?: OpeningArt;
   /** 通用章首樣式：取代母版章首（任何母版都能用）；沒有這一項就用母版章首 */
@@ -569,6 +577,11 @@ export interface FrontMatter {
   /** Whether chapter titles are bold; default true. */
   tocChapterBold?: boolean;
   tocTitle: string;
+  /** 圖目錄、表目錄（排在目錄之後）；舊專案沒有，視為不排 */
+  lof?: boolean;
+  lofTitle?: string;
+  lot?: boolean;
+  lotTitle?: string;
   /** 多冊時的總目錄（列出各冊章節與頁碼）：不排、只排在第一冊、每冊都排 */
   setToc: 'off' | 'first' | 'every';
   setTocTitle: string;

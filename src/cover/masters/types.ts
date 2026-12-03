@@ -128,17 +128,14 @@ export interface MasterDef {
   /** HTML 裝飾層：無裝飾模式下隱藏 */
   htmlDeco?(c: Ctx): ReactNode;
   /**
-   * 整張展開面由 htmlBase 一層畫完（文衡沿用原有版面結構與樣式）。
-   * 此時五個面板只留空框，供安全區檢查量測。
-   */
-  whole?: boolean;
-  /**
    * 書脊底板（與文衡相同的乾淨書脊）：書名到出版社的文字區蓋上單一底色，母版圖像與紋樣不進文字區；
    * 底部一條色帶，有館藏圖的母版在色帶裡放主圖局部，否則用色帶色。
    * spineBg 預設 paper，spineBand 預設 accent。
    */
   spineBg?(c: Ctx): string;
   spineBand?(c: Ctx): string;
+  /** 書法水印由母版自己排（文衡）；Flat 不另外畫 */
+  ownWatermark?: boolean;
   /** 樣式表預設值（字體、字級、間距）；書稿的「字體與間距」覆寫在其上 */
   type?: Partial<import('../engine/coverType').CoverType>;
   /** 以版式引擎排版：吃樣式表，顯示「字體與間距」面板 */

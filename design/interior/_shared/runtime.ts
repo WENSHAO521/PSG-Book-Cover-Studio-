@@ -1,3 +1,4 @@
+import { isPaletteId, PALETTES } from '../../../src/interior/palettes';
 /**
  * 正文模板 3.0 設計樣張：用正式組版引擎即時排出標準樣稿。
  * 這裡看到的頁面與「正文排版」預覽、列印 PDF 使用同一份標記與同一份 CSS。
@@ -19,7 +20,7 @@ import { loadMathFonts } from '../../../src/interior/math';
 import { composeVolume, pageHTML, type ComposedPage } from '../../../src/interior/compose';
 import { SAMPLE_CH1, SAMPLE_CH2, SAMPLE_FIGURE, SAMPLE_FIGURE_SRC, SAMPLE_PART, SAMPLE_PREFACE, SAMPLE_REFS, SAMPLE_AFTERWORD } from './sample';
 
-const id = document.querySelector<HTMLMetaElement>('meta[name="psg-template"]')?.content ?? new URLSearchParams(location.search).get('t') ?? 'psg-sujian';
+const id = document.querySelector<HTMLMetaElement>('meta[name="psg-template"]')?.content ?? new URLSearchParams(location.search).get('t') ?? 'psg-cn-gb';
 const entry = CATALOG.find((c) => c.id === id);
 const app = document.querySelector<HTMLElement>('#app')!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
@@ -44,6 +45,7 @@ app.innerHTML = `<header class="ds-head">
     <label><input type="checkbox" id="noart"> 關閉插畫</label>
     <label>方向 <select id="dir"><option value="">母版預設</option><option value="h">橫排</option><option value="v">直排</option></select></label>
     <label>欄數 <select id="cols"><option value="">母版預設</option><option value="1">單欄</option><option value="2">雙欄</option></select></label>
+    <label>配色 <select id="palette">${PALETTES.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join('')}</select></label>
     <label><input type="checkbox" id="single"> 單頁</label>
     <label>縮放 <select id="zoom"><option value="0.6">60%</option><option value="0.8" selected>80%</option><option value="1">100%</option><option value="1.5">150%</option></select></label>
     <span class="ds-status" id="status" role="status"></span>
@@ -65,7 +67,9 @@ const dir = document.querySelector<HTMLSelectElement>('#dir')!;
 dir.value = query.has('vertical') ? 'v' : ['h', 'v'].includes(query.get('dir') ?? '') ? query.get('dir')! : '';
 const cols = document.querySelector<HTMLSelectElement>('#cols')!;
 cols.value = ['1', '2'].includes(query.get('cols') ?? '') ? query.get('cols')! : '';
-for (const s of [dir, cols]) s.addEventListener('change', () => void render());
+const palette = document.querySelector<HTMLSelectElement>('#palette')!;
+if (isPaletteId(query.get('palette'))) palette.value = query.get('palette')!;
+for (const s of [dir, cols, palette]) s.addEventListener('change', () => void render());
 zoom.addEventListener('change', view);
 function view() {
   out.classList.toggle('is-mono', box('mono').checked);
@@ -94,6 +98,7 @@ async function render() {
   const layout = layoutFor(id, own?.script ?? 'tc');
   if (dir.value) layout.direction = dir.value === 'v' ? 'vertical' : 'horizontal';
   if (cols.value) layout.columns = cols.value === '2' ? 2 : 1;
+  if (palette.value !== 'default') layout.palette = palette.value;
   if (box('noart').checked) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
   const size = { width: spec.trim[0], height: spec.trim[1] };
   const images = [{ id: 'design-figure', name: SAMPLE_FIGURE, src: SAMPLE_FIGURE_SRC, width: 1800, height: 1000 }];

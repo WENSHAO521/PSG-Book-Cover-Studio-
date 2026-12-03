@@ -1,0 +1,83 @@
+/* psg-se-nordic · 北歐留白 · 斯堪地極簡
+ * 165×220 方正開本，四邊寬留白；鼠尾草綠圓角色塊放方框與目錄條目；
+ * 章號、編號用膠囊形標籤；頁下注不用分隔線，只以留白和膠囊編號區隔。
+ * 改進：設計稿正文用 Inter（中文其實落到宋體），西文與中文字族不一致；這裡正文統一宋體、標題黑體。
+ */
+.psg-v3.tpl-psg-se-nordic { --ink: #1e2923; --soft: #5f6d65; --hair: .3pt; --salvia: #1f513b; --mint: #e8f0eb; --mint2: #dbe7df; }
+
+/* ── 書名頁：綠色膠囊小標，書名黑體靠左，四周大留白 ── */
+.psg-v3.tpl-psg-se-nordic .ip-title { padding-block: 30% 0; align-items: flex-start; text-align: start; }
+.psg-v3.tpl-psg-se-nordic .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.3em; line-height: 1.3; color: var(--ink); }
+.psg-v3.tpl-psg-se-nordic .ip-t-main::before { content: ""; display: block; inline-size: 12mm; block-size: 4mm; border-radius: 2mm; background: var(--mint2); margin-block-end: 6mm; }
+.psg-v3.tpl-psg-se-nordic .ip-t-sub { margin-block-start: .8em; font-family: var(--f-sans); color: var(--salvia); }
+.psg-v3.tpl-psg-se-nordic .ip-t-authors { margin-block-start: auto; font-family: var(--f-sans); }
+.psg-v3.tpl-psg-se-nordic .ip-t-pub { font-family: var(--f-sans); font-size: .8em; color: var(--soft); }
+.psg-v3.tpl-psg-se-nordic .ip-title-half .ip-t-main { font-size: 1.4em; }
+
+/* ── 章題：章號膠囊、章名黑體 ── */
+.psg-v3.tpl-psg-se-nordic.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 8mm 9mm; }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead.kind-body { padding-block: 8mm 9mm; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead.kind-body .ip-cnum { display: inline-block; inline-size: fit-content; padding-block: .2em; padding-inline: .9em .7em; border-radius: 99em; background: var(--mint); color: var(--salvia); font-family: var(--f-sans); font-weight: 700; font-size: .8em; letter-spacing: .2em; margin-block-end: .9em; }
+.psg-v3.tpl-psg-se-nordic.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body .ip-cnum { padding-block: .2em; padding-inline: .9em .7em; background: var(--mint); color: var(--salvia); }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.8em; line-height: 1.35; }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead.kind-body .ip-corn { display: none; }
+.psg-v3.tpl-psg-se-nordic .ip-chead .ip-cabs { font-family: var(--f-sans); color: var(--soft); }
+
+/* ── 編首頁：編號膠囊、大黑體編名；編首語無框 ── */
+.psg-v3.tpl-psg-se-nordic .ip-chead.kind-part { justify-content: flex-start; padding-block: 38% 0; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-cnum { inline-size: fit-content; padding-block: .25em; padding-inline: 1em .8em; border-radius: 99em; background: var(--mint); color: var(--salvia); font-family: var(--f-sans); font-weight: 700; font-size: .85em; letter-spacing: .25em; margin-block-end: 1em; }
+.psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; line-height: 1.3; }
+.psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-corn { display: none; }
+.psg-v3.tpl-psg-se-nordic .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { color: var(--soft); }
+
+/* ── 序、目錄、參考文獻、後記：黑體、綠色 ── */
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 10mm 9mm; padding-inline: 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.7em; color: var(--salvia); letter-spacing: .08em; }
+.psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+
+/* ── 目錄：章行圓角綠底條、編行小字膠囊色；無引線 ── */
+.psg-v3.tpl-psg-se-nordic .ip-toc { font-family: var(--f-sans); line-height: 2; }
+.psg-v3.tpl-psg-se-nordic .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-se-nordic .ip-toc.l1 { margin-block-start: .5em; }
+.psg-v3.tpl-psg-se-nordic .ip-toc.l1.is-chapter-bold { background: var(--mint); border-radius: 2.4mm; padding-inline: .8em !important; font-weight: 700; color: var(--ink); }
+.psg-v3.tpl-psg-se-nordic .ip-toc.is-part { color: var(--salvia); font-weight: 700; font-size: .88em; letter-spacing: .15em; margin-block-start: 1.2em; }
+.psg-v3.tpl-psg-se-nordic .ip-toc.l2 { font-size: .9em; color: var(--soft); padding-inline-start: 1.8em !important; }
+.psg-v3.tpl-psg-se-nordic .ip-toc-p { color: var(--salvia); font-weight: 400; }
+.psg-v3.tpl-psg-se-nordic .ip-toc-n { min-inline-size: 4.4em; color: var(--salvia); }
+
+/* ── 正文標題：黑體，節號綠色 ── */
+.psg-v3.tpl-psg-se-nordic .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-se-nordic .ip-h2 { font-size: 1.2em; font-weight: 700; color: var(--salvia); margin-block: calc(var(--ln) * 1.5) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-se-nordic .ip-h2 .ip-hn { margin-inline-end: .5em; }
+.psg-v3.tpl-psg-se-nordic .ip-h3 { font-size: 1.04em; font-weight: 700; }
+.psg-v3.tpl-psg-se-nordic .ip-h4 { font-weight: 500; color: var(--soft); }
+
+.psg-v3.tpl-psg-se-nordic .ip-epigraph { margin-inline-start: 36%; color: var(--soft); font-family: var(--f-sans); font-size: .9em; }
+.psg-v3.tpl-psg-se-nordic .ip-quote { margin-inline: 2em 0; color: #3c4a42; }
+
+/* ── 方框：圓角鼠尾草綠底，無框；規劃原文白底細綠框；名稱是膠囊 ── */
+.psg-v3.tpl-psg-se-nordic .ip-box { --box-bg: var(--mint); background: var(--box-bg); border: 0; padding-inline: 1.2em; }
+.psg-v3.tpl-psg-se-nordic .ip-box.is-box-first { border-start-start-radius: 3mm; border-start-end-radius: 3mm; padding-block-start: .9em; }
+.psg-v3.tpl-psg-se-nordic .ip-box.is-box-last { border-end-start-radius: 3mm; border-end-end-radius: 3mm; padding-block-end: .9em; }
+.psg-v3.tpl-psg-se-nordic .ip-box-l { display: inline-block; padding-inline: .7em; border-radius: 99em; background: var(--accent-fill, var(--salvia)); color: #fff; font-family: var(--f-sans); font-size: .85em; line-height: 1.6; }
+.psg-v3.tpl-psg-se-nordic .ip-box-t { font-family: var(--f-sans); color: var(--salvia); }
+.psg-v3.tpl-psg-se-nordic .ip-box-plan-text { --box-bg: #fff; border-inline: .6pt solid var(--mint2); font-family: var(--f-body); }
+.psg-v3.tpl-psg-se-nordic .ip-box-plan-text.is-box-first { border-block-start: .6pt solid var(--mint2); }
+.psg-v3.tpl-psg-se-nordic .ip-box-plan-text.is-box-last { border-block-end: .6pt solid var(--mint2); }
+.psg-v3.tpl-psg-se-nordic .ip-box-thesis { background: var(--mint); border-radius: 3mm; padding: .9em 1.2em; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; color: var(--salvia); line-height: 1.7; }
+
+.psg-v3.tpl-psg-se-nordic .ip-cl { color: var(--salvia); font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-se-nordic .ip-tbl { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-se-nordic .ip-tbl table { border-block-start: 1pt solid var(--salvia); border-block-end: 1pt solid var(--salvia); }
+.psg-v3.tpl-psg-se-nordic .ip-fig figcaption { font-family: var(--f-sans); text-align: start; }
+
+/* ── 注：不用分隔線；編號是綠色小膠囊 ── */
+.psg-v3.tpl-psg-se-nordic .ip-notes::before { display: none; }
+.psg-v3.tpl-psg-se-nordic .ip-notes { margin-block-start: 1.4em; color: #4a5750; }
+.psg-v3.tpl-psg-se-nordic .ip-fnref { color: var(--salvia); font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-se-nordic .ip-note .ip-nl { inline-size: auto; min-inline-size: 1.6em; margin-inline-end: .6em; padding-inline: .45em; border-radius: 99em; background: var(--mint); color: var(--salvia); font-family: var(--f-sans); font-weight: 700; text-align: center; }
+
+/* ── 書眉：淡、小、無線；頁碼綠色 ── */
+.psg-v3.tpl-psg-se-nordic .ip-rh { border: 0; font-family: var(--f-sans); font-size: 7pt; letter-spacing: .1em; color: #9aa7a0; }
+.psg-v3.tpl-psg-se-nordic .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: var(--salvia); }
+.psg-v3.tpl-psg-se-nordic .kind-body .ip-li .ip-mk { color: var(--salvia); }

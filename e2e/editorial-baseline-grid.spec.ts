@@ -2,15 +2,15 @@ import { expect, test } from '@playwright/test';
 
 test('baseline pilot aligns actual body block starts to shared page line grid', async ({page})=>{
   test.setTimeout(120000);
-  await page.goto('/masters/?master=psg-sujian');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await page.goto('/masters/?master=psg-fr-gallimard');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   const rows=await page.evaluate(async ({engineURL,coreURL,composeURL,mastersURL})=>{
     const {Measurer,bookClass,bookLang,bookVars,loadFonts,prepareChapter,paginateChapter,baselineEnabled,PX_PER_PT}=(await import(engineURL)) as typeof import('../src/interior/engine');
     const {layoutFor,createChapter}=(await import(coreURL)) as typeof import('../src/core/interior');
     const {pageHTML}=(await import(composeURL)) as typeof import('../src/interior/compose');
     const {SPECS}=(await import(mastersURL)) as typeof import('../src/interior/masters');
     const rows=[];
-    for(const id of ['psg-sujian','psg-plain']){
+    for(const id of ['psg-fr-gallimard','psg-uk-penguin']){
       const layout=layoutFor(id,'tc'),spec=SPECS[id]!,size={width:spec.trim[0],height:spec.trim[1]};
       const para='正文排印的行距及段落安排應維持閱讀節奏。'.repeat(9);
       const md='# 基線校樣\n\n'+Array.from({length:18},(_,i)=>'## 小節 '+i+'\n\n'+para+'\n\n'+para+'\n\n> 引文校樣：'+para.slice(0,42)).join('\n\n')+'\n\n終段唯一識別。';

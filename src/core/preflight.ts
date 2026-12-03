@@ -271,7 +271,9 @@ function clippedText(panel: HTMLElement): string | null {
     const text = node.textContent?.trim();
     if (!text) continue;
     const host = node.parentElement;
-    if (!host || host.closest('[aria-hidden="true"], .wm, svg')) continue;
+    // 只看版面內的裝飾標記；版面外層（例如背景量測容器）的 aria-hidden 不算
+    const deco = host?.closest('[aria-hidden="true"], .wm, svg');
+    if (!host || (deco && panel.contains(deco))) continue;
     range.selectNodeContents(node);
     if (typeof range.getBoundingClientRect !== 'function') return null;
     const r = range.getBoundingClientRect();
@@ -352,6 +354,8 @@ function checkBuiltinArt(book: ReturnType<typeof bookOf>): Finding[] {
   return [{ id: 'img-builtin', severity: 'warning', title: '母版內建圖像尚未人工審閱', detail: `解析度約 ${worst.ppi} ppi 以上。${tail}` , field: 'template' }];
 }
 
+const PAGES_FIX = '開本頁數是手動填的。到出版資訊的「開本與裝幀」勾選「頁數跟著正文排版自動更新」，或到正文排版的「書前與頁碼」按「把頁數寫入開本」。';
+
 /** 內文實際排出的頁數與開本記錄的頁數不同時，書脊與印張都會算錯。 */
 export function checkTypesetPages(spec: Spec, typesetPages: number, mode: OutputMode): Finding | null {
   if (!(typesetPages > 0)) return null;
@@ -367,8 +371,8 @@ export function checkTypesetPages(spec: Spec, typesetPages: number, mode: Output
     severity: off && mode !== 'digital' && spec.pages > 0 ? 'error' : 'warning',
     title: `內文排出 ${even} 頁，開本記錄 ${spec.pages || 0} 頁`,
     detail: off
-      ? `${spine === null ? '' : `依內文頁數試算書脊約 ${spine} mm，目前 ${spec.spine} mm。`}到內文排版的「頁碼與書前」按「寫入開本」，或在「開本」改頁數。`
-      : '書脊寬度影響不大，但版權頁的頁數與印張會不對。到內文排版的「頁碼與書前」按「寫入開本」。',
+      ? `${spine === null ? '' : `依內文頁數試算書脊約 ${spine} mm，目前 ${spec.spine} mm。`}${PAGES_FIX}`
+      : `書脊寬度影響不大，但版權頁的頁數與印張會不對。${PAGES_FIX}`,
     field: 'pages',
   };
 }

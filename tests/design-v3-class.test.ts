@@ -12,13 +12,13 @@ describe('正文模板 3.0 切換', () => {
     expect(c).toContain('tpl-' + legacyId);
   });
   it('v3 母版只輸出機制 class，不帶舊樣式層與舊變數', () => {
-    const saved = DESIGN_META['psg-pangzhu'];
-    DESIGN_META['psg-pangzhu'] = { id: 'psg-pangzhu', status: 'v3', character: 'test' };
+    const saved = DESIGN_META['psg-ch-swiss'];
+    DESIGN_META['psg-ch-swiss'] = { id: 'psg-ch-swiss', status: 'v3', character: 'test' };
     try {
-      const layout = layoutFor('psg-pangzhu', 'tc');
+      const layout = layoutFor('psg-ch-swiss', 'tc');
       const c = bookClass(layout).split(/\s+/);
       expect(c).toContain('psg-v3');
-      expect(c).toContain('tpl-psg-pangzhu');
+      expect(c).toContain('tpl-psg-ch-swiss');
       expect(c).toContain('cols-' + layout.columns);
       for (const old of c) expect(old).not.toMatch(/^(tpl-(modern|swiss|classic)|psg-design-r2|psg-components-r5|psg-toc-r6|psg-editorial-body|ed-|ec-|et-|mk-|rhs-|hf-|tn-|title-series-|wenheng-42|psg-universal-master)$/);
       const vars = bookVars(layout, { width: 170, height: 240 });
@@ -26,7 +26,7 @@ describe('正文模板 3.0 切換', () => {
       expect(vars['--et-font']).toBeUndefined();
       expect(vars['--pw']).toBe('170mm');
     } finally {
-      if (saved) DESIGN_META['psg-pangzhu'] = saved; else delete DESIGN_META['psg-pangzhu'];
+      if (saved) DESIGN_META['psg-ch-swiss'] = saved; else delete DESIGN_META['psg-ch-swiss'];
     }
   });
 });

@@ -1,0 +1,82 @@
+/* psg-fr-gallimard · 法式純排 · 法國文學叢書
+ * 全書不用任何框、底色與粗線：只靠字級、字距、斜體與留白建立層次。
+ * 書眉斜體居中；章號紅色小字疏排，章名細宋居中；強調句以 « » 包住、楷體；
+ * 頁下注分隔線只有欄寬 1/4、極細；頁碼斜體居中。
+ * 改進：中文不用偽斜體（字形會被硬斜切），斜體只留給西文、數字與書眉；中文的「斜體」語氣改用楷體。
+ */
+.psg-v3.tpl-psg-fr-gallimard { --ink: #24211e; --soft: #6e665d; --hair: .25pt; --rouge: #9f2b23; }
+
+/* ── 書名頁：書名細宋大字疏排居中，紅色小副題；作者、出版社沉底 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-title { padding-block-start: 26%; }
+.psg-v3.tpl-psg-fr-gallimard .ip-t-main { font-family: var(--f-body); font-weight: 300; font-size: 2.2em; letter-spacing: .35em; padding-inline-start: .35em; line-height: 1.5; }
+.psg-v3.tpl-psg-fr-gallimard .ip-t-sub { margin-block-start: 1.4em; font-size: .9em; letter-spacing: .3em; color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-t-authors { margin-block-start: auto; letter-spacing: .4em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-t-pub { font-size: .78em; letter-spacing: .5em; color: var(--soft); }
+.psg-v3.tpl-psg-fr-gallimard .ip-title-half { padding-block-start: 32%; }
+.psg-v3.tpl-psg-fr-gallimard .ip-title-half .ip-t-main { font-size: 1.3em; }
+
+/* ── 章題：章號紅色小字疏排、章名細宋，全居中，無線 ── */
+.psg-v3.tpl-psg-fr-gallimard.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 18mm 12mm; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead.kind-body { padding-block: 18mm 12mm; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead.kind-body .ip-cnum { color: var(--rouge); font-family: var(--f-body); font-size: .8em; letter-spacing: .6em; padding-inline-start: .6em; margin-block-end: 1.3em; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 1.75em; line-height: 1.5; letter-spacing: .1em; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead.kind-body .ip-corn { display: none; }
+.psg-v3.tpl-psg-fr-gallimard .ip-chead .ip-cabs { font-family: var(--f-kai); color: var(--soft); }
+
+/* ── 編首頁：只有字：紅色編號、細宋編名、楷體編首語，都居中 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-chead.kind-part { justify-content: flex-start; padding-block: 34% 0; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-fr-gallimard .ip-chead.kind-part .ip-cnum { color: var(--rouge); font-family: var(--f-body); font-size: .85em; letter-spacing: .8em; padding-inline-start: .8em; margin-block-end: 1.6em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-chead.kind-part .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 2em; letter-spacing: .3em; padding-inline-start: .3em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-chead.kind-part .ip-corn { display: none; }
+.psg-v3.tpl-psg-fr-gallimard .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { font-family: var(--f-kai); text-align: center; text-indent: 0; color: var(--soft); padding-inline: 1.5em; }
+
+/* ── 序、目錄、參考文獻、後記：疏排居中、紅色小字 ── */
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 18mm 11mm; padding-inline: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-body); font-weight: 400; font-size: 1.35em; letter-spacing: 1.2em; padding-inline-start: 1.2em; }
+.psg-v3.tpl-psg-fr-gallimard.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { display: none; }
+
+/* ── 目錄：編號紅色、無引線，頁碼斜體靠右 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-toc { line-height: 2.1; }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc-n { min-inline-size: 4.4em; color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc-p { font-style: italic; font-weight: 400; color: var(--soft); }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 600; }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc.is-part { margin-block-start: 1.2em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc.l2 { font-size: .92em; color: #4f4740; }
+.psg-v3.tpl-psg-fr-gallimard .ip-toc.l2 .ip-toc-n { color: var(--soft); }
+
+/* ── 正文標題：節題細宋、靠左、節號紅色；小節楷體 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-h { font-family: var(--f-body); }
+.psg-v3.tpl-psg-fr-gallimard .ip-h2 { font-size: 1.14em; font-weight: 400; letter-spacing: .1em; margin-block: calc(var(--ln) * 1.5) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-fr-gallimard .ip-h2 .ip-hn { color: var(--rouge); margin-inline-end: .6em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-h3 { font-family: var(--f-kai); font-weight: 400; font-size: 1.04em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-h4 { font-family: var(--f-kai); font-weight: 400; color: var(--soft); }
+
+.psg-v3.tpl-psg-fr-gallimard .ip-epigraph { margin-inline-start: 40%; font-family: var(--f-kai); color: var(--soft); }
+.psg-v3.tpl-psg-fr-gallimard .ip-quote { margin-inline: 2em 0; font-family: var(--f-kai); }
+
+/* ── 方框：沒有框也沒有底：縮排＋上下各一條極細短線；重點以 « » 包住 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-box { --box-bg: none; background: none; border: 0; padding-inline: 1.5em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-l { color: var(--rouge); font-family: var(--f-body); font-weight: 400; letter-spacing: .1em; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-t { font-weight: 400; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-plan-text { border: 0; font-family: var(--f-body); }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-plan-text.is-box-first { padding-block-start: .5em; background: linear-gradient(var(--ink), var(--ink)) center top / 30% .25pt no-repeat; text-align: start; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-plan-text.is-box-last { padding-block-end: .5em; background: linear-gradient(var(--ink), var(--ink)) center bottom / 30% .25pt no-repeat; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-thesis { border: 0; padding-block: .2em; padding-inline: 2.4em; margin-block: 1em; font-family: var(--f-kai); font-size: 1.04em; text-indent: 0; }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-thesis::before { content: "« "; color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-box-thesis::after { content: " »"; color: var(--rouge); }
+
+.psg-v3.tpl-psg-fr-gallimard .ip-cl { color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-tbl table { border-block-start-width: .5pt; border-block-end-width: .5pt; }
+.psg-v3.tpl-psg-fr-gallimard .ip-fig figcaption { font-family: var(--f-kai); }
+
+/* ── 頁下注：欄寬 1/4 極細線；注號上標小字 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-notes::before { inline-size: 25%; border-block-start: .25pt solid var(--ink); }
+.psg-v3.tpl-psg-fr-gallimard .ip-notes { color: #4f4740; }
+.psg-v3.tpl-psg-fr-gallimard .ip-fnref { color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-note .ip-nl::after { content: "."; }
+
+/* ── 書眉斜體居中、無線；頁碼斜體居中 ── */
+.psg-v3.tpl-psg-fr-gallimard .ip-rh { justify-content: center !important; border: 0; font-style: italic; font-size: 7.5pt; letter-spacing: .12em; color: var(--soft); }
+.psg-v3.tpl-psg-fr-gallimard .ip-folio { font-style: italic; font-size: 8.5pt; color: var(--soft); }
+.psg-v3.tpl-psg-fr-gallimard .kind-body .ip-li .ip-mk { color: var(--rouge); }

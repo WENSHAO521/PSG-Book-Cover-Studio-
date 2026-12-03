@@ -221,6 +221,7 @@
   }
   .library-summary > span { display: inline-flex; align-items: baseline; gap: 4px; }
   .library-summary b { font: 500 var(--text-md)/1 var(--font-outlier); color: var(--color-ink); }
+  .library-summary b.library-summary-text { font: 500 var(--text-sm)/1 var(--font-body); }
   .library-filter { gap: var(--space-sm); margin-bottom: var(--space-lg); padding: 0; background: none; border: 0; border-radius: 0; }
   .library-filter .input[type="search"] { max-width: 20rem; }
   .library-filter > .muted { font-size: 12px; }

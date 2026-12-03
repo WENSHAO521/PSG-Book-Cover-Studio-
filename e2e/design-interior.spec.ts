@@ -3,10 +3,10 @@ import { expect, test } from '@playwright/test';
 /** 正文模板 3.0 設計樣張：總覽頁列出全部模板，每個系列抽一款確認整本樣稿由正式引擎排出。 */
 test('設計樣張總覽', async ({ page }) => {
   await page.goto('/design/interior/');
-  await expect(page.locator('.ov li')).toHaveCount(6);
+  await expect(page.locator('.ov li')).toHaveCount(10);
 });
 
-for (const id of ['psg-sujian', 'psg-plain', 'psg-congshu', 'psg-guya', 'psg-tuban', 'psg-pangzhu']) {
+for (const id of ['psg-cn-gb', 'psg-tw-wenku', 'psg-jp-bunko', 'psg-kr-essay', 'psg-uk-penguin', 'psg-us-chicago', 'psg-de-bauhaus', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-se-nordic']) {
   test(`設計樣張 ${id}`, async ({ page }) => {
     test.setTimeout(120_000);
     const errors: string[] = [];

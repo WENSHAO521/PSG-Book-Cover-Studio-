@@ -2,8 +2,8 @@ import { expect, test } from '@playwright/test';
 
 test('the marginal-note master render measured mirrored outer rails', async ({ page }) => {
   test.setTimeout(120_000);
-  await page.goto('/masters/?master=psg-pangzhu&uniform');
-  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-pangzhu', { timeout: 60000 });
+  await page.goto('/masters/?master=psg-ch-swiss&uniform');
+  await expect(page.locator('#proof-output')).toHaveAttribute('data-master', 'psg-ch-swiss', { timeout: 60000 });
   const rows = await page.evaluate(async ({engineURL, composeURL, coreURL, mastersURL}) => {
     const { Measurer, bookClass, bookVars, bookLang, loadFonts, prepareChapter, paginateChapter, marginGrid, PX_PER_MM } =
       (await import(engineURL)) as typeof import('../src/interior/engine');
@@ -11,10 +11,10 @@ test('the marginal-note master render measured mirrored outer rails', async ({ p
     const { createChapter, layoutFor } = (await import(coreURL)) as typeof import('../src/core/interior');
     const { SPECS } = (await import(mastersURL)) as typeof import('../src/interior/masters');
     const rows = [];
-    for (const id of ['psg-pangzhu']) {
+    for (const id of ['psg-ch-swiss']) {
       const layout = layoutFor(id, 'tc');
       const size = { width: 170, height: 240 };
-      const text = '# 旁註校樣\n\n這是正文與注釋。[^a]\n\n[^a]: 旁註完整性檢核。\n\n' + Array.from({length: 20}, () => '正文排版需保持閱讀連續性。'.repeat(10)).join('\n\n') + '\n\n正文末尾完整性檢核。';
+      const text = '# 旁註校樣\n\n' + Array.from({length: 20}, () => '正文排版需保持閱讀連續性。'.repeat(10)).join('\n\n') + '\n\n這是正文與注釋。[^a]\n\n[^a]: 旁註完整性檢核。\n\n正文末尾完整性檢核。';
       const prepared = prepareChapter(createChapter(text,0,'body'),1,layout,[]);
       await loadFonts(layout, prepared.text);
       const m = new Measurer(layout,size);

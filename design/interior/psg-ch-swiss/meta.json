@@ -1,0 +1,33 @@
+{
+  "id": "psg-ch-swiss",
+  "status": "v3",
+  "character": "瑞士八欄網格：正文六欄、切口兩欄放注釋 [01]、圖說與座標，有注時自動排成旁註；章首巨大紅色編號、章名粗黑靠左；節題上粗黑線；重點框深炭灰反白；書眉頁碼小號黑體。適合設計、科技與跨學科教材。",
+  "layout": {
+    "bodyFont": "sans",
+    "headFont": "sans",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter",
+    "chapterNumbering": "arabic"
+  },
+  "epub": {
+    "accent": "#e11d48",
+    "headFont": "sans",
+    "bodyFont": "sans",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#27272a",
+      "color": "#ffffff",
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 2,
+      "color": "#18181b"
+    }
+  }
+}

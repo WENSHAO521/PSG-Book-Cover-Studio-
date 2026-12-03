@@ -1,5 +1,5 @@
 import { DialogHeader } from './DialogHeader';
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
@@ -7,17 +7,19 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { autoSpineValue } from '../core/geometry';
-import { writeVolumePages } from './pageSync';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, listTitle, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
 import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
+import { SAMPLE_CHAPTERS_TC } from '../interior/sampleTc';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
@@ -32,6 +34,11 @@ import { fontFaces, useFontCssLoaded } from './fontCss';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
+import { typesetSignature } from '../interior/signature';
+import { extendToBleed } from '../interior/bleed';
+import { splitVolumesPdf } from './splitVolumes';
+import type { PageTarget } from '../core/pdfboxes';
+import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -70,8 +77,19 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const volumeId = project.volumes[volume]?.id;
   const typesetPages = ts.fresh ? ts.result?.pages.length : undefined;
   useEffect(() => {
-    if (volumeId && typesetPages) void saveTypesetPages(project.id, volumeId, typesetPages);
+    if (!volumeId || !typesetPages) return;
+    void saveTypesetPages(project.id, volumeId, typesetPages);
+    syncTypesetPages({ [volumeId]: typesetPages });
   }, [project.id, volumeId, typesetPages]);
+  // 接續編頁碼時會一併排好前面各冊，那些冊的頁數也一起同步
+  const totals = ts.fresh ? ts.totals : undefined;
+  useEffect(() => {
+    if (!totals) return;
+    const byId: Record<string, number> = {};
+    for (const [i, t] of Object.entries(totals)) { const id = project.volumes[Number(i)]?.id; if (id && t.pages) byId[id] = t.pages; }
+    syncTypesetPages(byId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [totals]);
   // 分頁檢查的摘要存起來，品質檢查總覽與出版交付不必重排也能顯示上次的結果
   const pageCheck = useMemo(() => {
     if (!ts.fresh || !ts.result) return null;
@@ -79,7 +97,11 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     return { pages: ts.result.pages.length, errors: f.filter((x) => x.severity === 'error').length, warnings: f.filter((x) => x.severity === 'warning').length };
   }, [ts.fresh, ts.result]);
   useEffect(() => {
-    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, pageCheck);
+    // 記下排版當下的內容指紋，之後稿件改了品質檢查就能提示「結果已過期」
+    const current = useEditor.getState().project;
+    const sig = current?.id === project.id ? typesetSignature(current, volume) : null;
+    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, sig ? { ...pageCheck, sig } : pageCheck);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);
@@ -195,18 +217,20 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   );
 }
 
-/** 排出的頁數與開本記錄不同時，在頂列提醒並可一鍵寫入（書脊與版權頁印張都依開本頁數計算）。 */
+/**
+ * 頁數平常會自動寫入開本；只有在開本手動填過頁數、又和排版結果不同時，才在頂列提醒並可一鍵改回自動。
+ */
 function PageSyncChip({ project, volume, ts }: { project: Project; volume: number; ts: Typeset }) {
   const edit = useEditor((s) => s.edit);
   const total = ts.fresh ? ts.result?.pages.length ?? 0 : 0;
-  const recorded = project.volumes[volume]?.spec.pages ?? 0;
-  if (!total) return null;
-  const even = total + (total % 2);
-  if (even === recorded) return null;
+  const spec = project.volumes[volume]?.spec;
+  if (!total || !spec?.pagesManual) return null;
+  const even = printPages(total);
+  if (even === spec.pages) return null;
   return (
-    <button type="button" className="check-chip is-warn" title="書脊寬度與版權頁印張依開本頁數計算"
+    <button type="button" className="check-chip is-warn" title="開本頁數是手動填的。按一下改用排版頁數，並恢復自動同步；書脊寬度與版權頁印張依開本頁數計算"
       onClick={() => writeVolumePages(edit, volume, even)}>
-      開本記 <span className="num">{recorded || 0}</span> 頁 · 寫入 <span className="num">{even}</span> 頁
+      開本手動填 <span className="num">{spec.pages || 0}</span> 頁 · 改用 <span className="num">{even}</span> 頁
     </button>
   );
 }
@@ -217,7 +241,7 @@ function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Proj
     <ProjectHeader project={project} title={title}>
       <PageSyncChip project={project} volume={volume} ts={ts} />
       <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
-        {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁</>}
+        {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁{pages % 2 ? <span className="muted">（印刷 <span className="num">{pages + 1}</span>）</span> : null}</>}
       </span>
       <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
     </ProjectHeader>
@@ -293,7 +317,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
     const img = sampleChart(SAMPLE_FIGURE, interior.layout.script);
     editInterior('sample', (it) => {
       if (!it.images.some((i) => i.name === SAMPLE_FIGURE)) it.images.push(img);
-      for (const md of SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
+      for (const md of interior.layout.script === 'tc' ? SAMPLE_CHAPTERS_TC : SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
     });
   };
   /** 把章節移到同一冊、同一類（書前、正文、書後各自分組）裡另一章的前面或後面，只記一次修改、只重排一次 */
@@ -398,6 +422,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
           </div>
         </section>
       )}
+      {interior.chapters.length > 0 && <ScriptConvert project={project} />}
       {interior.chapters.length > 0 && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} />}
       <MarkdownHelp />
     </>
@@ -480,7 +505,7 @@ function MarkdownHelp() {
         <dt>回車、空行</dt><dd>按一次回車就是換行；空一行另起一段；再多空的每一行，排出來都留一行空白（署名與日期之間等）</dd>
         <dt><code>**粗體**</code> <code>*強調*</code></dt><dd>中文的強調用楷體表示</dd>
         <dt><code>正文[^1]</code> 與 <code>[^1]: 注釋</code></dt><dd>頁下注，自動編號；也可寫 <code>^[行內注]</code></dd>
-        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
+        <dt><code>![圖說](fig.png)</code></dt><dd>獨立一行的圖片，自動編號「圖 1-1」；<code>{'{width=60%}'}</code> 可設寬度；<code>{'{wrap=left}'}</code>（圖左文右）、<code>{'{wrap=right}'}</code>（圖右文左）讓文字從圖旁排起；<code>{'{place=page}'}</code>（或 <code>{'{單獨成頁}'}</code>）讓這張圖單獨一頁；也可以用上方工具列的「佈局」「大小」直接改；雙欄時 <code>{'{place=span}'}</code>（或 <code>{'{跨欄}'}</code>）放在下一頁頁頂、橫跨兩欄。<code>![替代文字](fig.png "圖說")</code> 可另寫給讀屏軟體的描述</dd>
         <dt><code>{'{#名稱}'}</code> 與 <code>[@名稱]</code></dt><dd>交叉引用：在圖的屬性（<code>{'{#地圖 width=60%}'}</code>）、表題或標題行尾加錨點，正文寫 <code>見[@地圖]</code> 會排成「見圖 2-1」，改稿後編號自動更新</dd>
         <dt><code>| 表頭 | 表頭 |</code></dt><dd>表格排成三線表；前一行寫「表 1-1 標題」當表題，跨頁自動加「續表」</dd>
         <dt><code>&gt; 引文</code></dt><dd>楷體縮排；章名下第一段引文是題詞</dd>
@@ -608,6 +633,20 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
   });
   const input = useFrameInput(chapter.md, setMd, undefined, 180);
+  // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
+  const [caret, setCaret] = useState(0);
+  const [figDefault, setFigDefault] = useState<{ layout: FigureLayout; size: FigureSize }>({ layout: 'center', size: 'full' });
+  const figAt = (() => {
+    const v = input.value, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
+    const fig = readFigure(v.slice(s, e));
+    return fig ? { s, e, text: v.slice(s, e), layout: fig.layout, size: sizeOf(fig.layout, fig.width) } : undefined;
+  })();
+  const figValue = figAt ? { layout: figAt.layout, size: figAt.size } : figDefault;
+  const setFigure = (next: { layout: FigureLayout; size: FigureSize }) => {
+    if (!figAt) { setFigDefault(next); return; }
+    const v = input.value;
+    input.update(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
+  };
   const insert = (text: string, line = false, note?: string) => {
     const el = area.current;
     const md = el?.value ?? input.value;
@@ -681,15 +720,24 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           <select className="chip ce-img" value="" aria-label="插入圖片"
             onChange={(e) => {
               const img = interior.images.find((i) => i.id === e.target.value);
-              if (img) insert(`![圖說](${img.name})`, true);
+              if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
             }}>
             <option value="">插入圖片…</option>
             {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
           </select>
         )}
+        <span className="ce-fig" title={figAt ? '改游標所在這張圖' : '下一張插入的圖；游標放在圖片那一行可改那張圖'}>
+          <span className="ce-fig-label">{figAt ? '這張圖' : '插圖'}</span>
+          <select className="chip" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
+            {FIGURE_LAYOUTS.map((f) => <option key={f.id} value={f.id} title={f.hint}>{f.name}</option>)}
+          </select>
+          <select className="chip" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
+            {FIGURE_SIZES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+          </select>
+        </span>
       </div>
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
         onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
       <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
@@ -968,8 +1016,9 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
-          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}) }; })}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })} />
+          onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })}
+          onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
       </fieldset>
       <ChapterStyleSettings interior={interior} size={size} edit={editInterior} />
       <OpeningSettings interior={interior} size={size} />
@@ -1096,6 +1145,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         const t = ts.totals[i];
         if (!t) return;
         v.spec.pages = t.pages + (t.pages % 2);
+        delete v.spec.pagesManual;
         if (v.spec.autoSpine) {
           const w = autoSpineValue(v.spec);
           if (w !== null) v.spec.spine = w;
@@ -1130,6 +1180,10 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
           </>
         )}
+        <Toggle label="圖目錄" checked={f.lof === true} onChange={(v) => setFront('lof', v)} hint="列出有圖說的圖與頁碼，排在目錄之後；沒有圖時不排。" />
+        {f.lof && <TextInput name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? listTitle('lof', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lofTitle', v)} />}
+        <Toggle label="表目錄" checked={f.lot === true} onChange={(v) => setFront('lot', v)} hint="列出有表題的表格與頁碼，排在目錄之後；沒有表時不排。" />
+        {f.lot && <TextInput name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? listTitle('lot', interior.layout.script, isEnglishLayout(interior.layout))} onChange={(v) => setFront('lotTitle', v)} />}
         {multi && (
           <>
             <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />
@@ -1215,7 +1269,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
             <p className="note">頁數寫入各冊開本（書脊、印張跟著算），字數寫入各冊版權頁，全書字數另存一份。{!allTyped && '「—」是還沒排過的冊，這次只寫字數；切換到那一冊排好後再按一次。'}</p>
           </>
         )}
-        <p className="note">寫入開本後，封面的書脊試算{spec.autoSpine ? '會自動更新書脊寬度' : '會用這個頁數；在封面「開本」開啟「自動書脊」即可自動算寬度'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
+        <p className="note">{spec.pagesManual ? '開本頁數目前是手動填的，不會跟著排版變；按上面的按鈕改用排版頁數並恢復自動同步。' : '排版完成後頁數會自動寫入開本。'}書脊{spec.autoSpine ? '會依頁數自動更新寬度' : '寬度是手動設定的；到出版資訊的「開本與裝幀」開啟「依頁數與紙張自動計算書脊」即可自動算'}，版權頁的印張也會跟著算。目前開本頁數：<span className="num">{spec.pages || '未填'}</span>。</p>
       </fieldset>
     </>
   );
@@ -1677,13 +1731,13 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
               <input id="pv-jump" className="num" value={jump} placeholder="頁碼" inputMode="text" autoComplete="off"
                 title="輸入頁面上印的頁碼，如 12 或 iii；#12 表示第 12 張"
                 onChange={(e) => { setJump(e.target.value); setJumpMiss(false); }} />
-              <button type="submit" className="btn btn-quiet btn-sm" aria-label="前往指定頁碼">前往</button>
+              <button type="submit" className="btn btn-outline btn-sm" aria-label="前往指定頁碼">前往</button>
               {jumpMiss && <span className="pv-jump-miss" role="status">沒有這一頁</span>}
             </form>
           )}
           {r && r.pages.length > 1 && <div className="pv-edge-nav" role="group" aria-label="書頁快速定位">
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
-            <button type="button" className="btn btn-quiet btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => scrollToPage(0)}>首頁</button>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => scrollToPage(r.pages.length - 1)}>末頁</button>
           </div>}
           <label className="pv-guides" title="版心（藍）、欄（紫）、書眉與頁碼區（橙）、圖表（綠）、行格；只顯示在預覽，不會輸出">
             <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} /> 輔助線
@@ -1770,17 +1824,29 @@ const SLUG = 12;
 function PrintDialog({ project, volume, ts, layout, onClose }: { project: Project; volume: number; ts: Typeset; layout: InteriorLayout; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [crop, setCrop] = useState(false);
+  const [bleed, setBleed] = useState(0);
   const [go, setGo] = useState(false);
   const r = ts.result!;
   const size = ts.size;
+  // 全套一次輸出：各冊開本相同時才能放進同一個列印工作（瀏覽器一次只能有一種頁面尺寸）
+  const sameTrim = project.volumes.every((v) => v.spec.trimWidth === size.width && v.spec.trimHeight === size.height);
+  const canAll = project.volumes.length > 1 && sameTrim;
+  const [all, setAll] = useState(false);
+  const [others, setOthers] = useState<Record<number, ComposedVolume>>({});
+  const results = all ? project.volumes.map((_, i) => (i === volume ? r : others[i])) : [r];
+  const allReady = results.every(Boolean);
+  const ready = (results.filter(Boolean) as ComposedVolume[]);
+  const onVolume = useCallback((i: number, res: ComposedVolume) => setOthers((o) => (o[i] === res ? o : { ...o, [i]: res })), []);
   const overflow = r.pages.filter((p) => p.overflow).length;
   const hasColophon = r.pages.some((page) => page.kind === 'colophon');
   const colophonOverflow = useColophonOverflow(project, volume, hasColophon);
   const colophon = project.content.colophon;
-  const colophonErrors = [
-    ...(hasColophon ? publishingOutputErrors(colophon) : []),
-    ...linkedRightsErrors(colophon, interiorOf(project), 'print', volume),
-  ];
+  // 全套一次輸出時，每一冊的權利聲明都要檢查，不能只看目前這冊
+  const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
+  const colophonErrors = [...new Set([
+    ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? publishingOutputErrors(colophon) : []),
+    ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v)),
+  ])];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
     const d = ref.current;
@@ -1789,12 +1855,13 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   useEffect(() => {
     if (!go) return;
     const style = document.getElementById('page-rule');
-    const w = size.width + (crop ? SLUG * 2 : 0);
-    const h = size.height + (crop ? SLUG * 2 : 0);
+    const pad = crop ? SLUG : bleed;
+    const w = size.width + pad * 2;
+    const h = size.height + pad * 2;
     const before = style?.textContent ?? '';
     if (style) style.textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
     const title = document.title;
-    document.title = `${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}`;
+    document.title = `${project.name || 'book'}-內文${all ? '-全套' : project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}`;
     let done = false;
     const restore = () => {
       if (done) return;
@@ -1811,7 +1878,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
       void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print());
     }));
     return () => window.removeEventListener('afterprint', restore);
-  }, [go, crop, size, project, volume, onClose]);
+  }, [go, crop, bleed, size, project, volume, onClose, all]);
   return (
     <>
       <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
@@ -1827,6 +1894,20 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               <span className="mode-detail">四周各留 {SLUG} mm 並畫上裁切線，方便核對與手工裁切</span>
             </button>
           </div>
+          {canAll && (
+            <>
+              <label className="toggle">
+                <input type="checkbox" name="interiorAll" checked={all} onChange={(e) => setAll(e.target.checked)} />
+                <span>全部 {project.volumes.length} 冊一次輸出</span>
+              </label>
+              <p className="note field-hint">{all ? (allReady ? `${project.volumes.length} 冊都排好了，共 ${ready.reduce((n, x) => n + x.pages.length, 0)} 頁，存成一個 PDF；第二步再拖回來切成每冊一個檔案。` : `正在排其他分冊（${ready.length} / ${project.volumes.length}）…`) : '一個列印工作印完全套，不必逐冊切換。'}</p>
+            </>
+          )}
+          <label className="toggle">
+            <input type="checkbox" name="interiorBleed" checked={bleed > 0} onChange={(e) => setBleed(e.target.checked ? 3 : 0)} />
+            <span>四周加 3 mm 出血</span>
+          </label>
+          <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
@@ -1838,37 +1919,103 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <p className="note">列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定。</p>
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
-            <button type="button" className="btn btn-primary" disabled={!ts.fresh || colophonOverflow || colophonErrors.length > 0} onClick={async () => {
+            <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0} onClick={async () => {
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;
               }
               setGo(true);
-            }}>{ts.fresh ? '列印為 PDF' : '排版中…'}</button>
+            }}>{ts.fresh && allReady ? '列印為 PDF' : '排版中…'}</button>
           </div>
-          <PdfFinish
+          {all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
-              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, insets: [0, SLUG], label: '內文' }],
+              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }],
               title: fullTitle(project.content) || project.name,
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,
               keywords: project.content.keywords,
               outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
             }}
-          />
+          />}
           <EpubExport project={project} volume={volume} />
         </form>
       </dialog>
-      {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}
+      {all && project.volumes.map((_, i) => i === volume ? null : <VolumeTypesetProbe key={i} project={project} volume={i} onDone={onVolume} />)}
+      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} />}
     </>
   );
 }
 
-function InteriorPrint({ result, layout, size, crop }: { result: ComposedVolume; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean }) {
+/** 全套一次輸出時在背景排其他分冊，排好就回報。 */
+function VolumeTypesetProbe({ project, volume, onDone }: { project: Project; volume: number; onDone: (volume: number, result: ComposedVolume) => void }) {
+  const ts = useTypeset(project, volume);
+  useEffect(() => { if (ts.fresh && ts.result) onDone(volume, ts.result); }, [ts.fresh, ts.result, volume, onDone]);
+  return null;
+}
+
+/** 全套一次輸出的第二步：把存好的 PDF 拖回來，依各冊頁數切成每冊一個交印 PDF，打包成 ZIP。 */
+function SplitFinish({ project, results, target }: { project: Project; results: ComposedVolume[]; target: PageTarget }) {
+  const input = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'done'; text: string } | { kind: 'error'; text: string }>({ kind: 'idle' });
+  const title = fullTitle(project.content) || project.name;
+  const run = async (file: File) => {
+    setState({ kind: 'busy' });
+    try {
+      const parts = results.map((res, i) => ({
+        name: `${project.name || 'book'}-內文-${volumeName(project, i)}`,
+        pages: res.pages.length,
+        title: `${title}・${volumeName(project, i)}`,
+        outline: res.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+      }));
+      const out = await splitVolumesPdf(await file.arrayBuffer(), parts, { targets: [target], author: authorNames(project.content).join('、'), subject: project.content.subtitle, keywords: project.content.keywords });
+      const url = URL.createObjectURL(new Blob([out.zip as BlobPart], { type: 'application/zip' }));
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${(project.name || 'book').replace(/[\\/:*?"<>|]/g, '_')}-內文-全套_交印.zip`;
+      document.body.append(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 2000);
+      setState({ kind: 'done', text: `已下載，切成 ${out.files.length} 個檔案：${out.files.map((f) => `${f.name}（${f.pages} 頁${f.matched < f.pages ? `，${f.pages - f.matched} 頁對不上開本` : ''}）`).join('、')}。` });
+    } catch (e) {
+      const m = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
+      setState({ kind: 'error', text: m ? `這個 PDF 有 ${m[1]} 頁，全套應該是 ${m[2]} 頁。請確認存的是剛才全套一次輸出的檔案，且列印時沒有選頁碼範圍。` : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
+    }
+  };
+  return (
+    <section className="pdf-finish" aria-labelledby="split-finish-title">
+      <h3 id="split-finish-title" className="group-title">第二步：切成每冊一個交印 PDF</h3>
+      <p className="note">把剛存好的全套 PDF 拖進來，會依各冊頁數切開，每冊加上裁切框、出血框、書名與章節書籤，打包成一個 ZIP。</p>
+      <button type="button" className="drop-zone" disabled={state.kind === 'busy'} onClick={() => input.current?.click()}
+        onDragOver={(e) => e.preventDefault()} onDrop={(e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) void run(f); }}>
+        {state.kind === 'busy' ? '處理中…' : '選擇或拖入全套 PDF'}
+      </button>
+      <input ref={input} type="file" accept="application/pdf,.pdf" hidden aria-label="選擇全套 PDF" onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(f); e.target.value = ''; }} />
+      {state.kind === 'done' && <p className="note" role="status">{state.text}</p>}
+      {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}
+    </section>
+  );
+}
+
+function InteriorPrint({ results, layout, size, crop, bleed }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number }) {
   const host = document.getElementById('print-root');
+  const root = useRef<HTMLDivElement>(null);
+  // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
+  // 螢幕模式下 #print-root 是 display:none，量不到尺寸；量測時暫時在畫面外排版，量完還原
+  useLayoutEffect(() => {
+    const el = root.current;
+    const box = document.getElementById('print-root');
+    if (!el || !box || bleed <= 0) return;
+    const prev = box.getAttribute('style');
+    box.style.cssText = 'display:block;position:absolute;left:-100000px;top:0;visibility:hidden';
+    el.dataset.bleedExtended = String(extendToBleed(el, size.width, bleed));
+    el.dataset.bleedMeasured = el.querySelector('.ip-page')?.getBoundingClientRect().width ? 'yes' : 'no';
+    if (prev === null) box.removeAttribute('style');
+    else box.setAttribute('style', prev);
+  }, [bleed, size.width, results]);
   if (!host) return null;
-  const pages = result.pages.map((p, i) => pageHTML(p, i));
+  const pages = results.flatMap((result) => result.pages.map((p, i) => pageHTML(p, i)));
   const marks = (() => {
     // 裁切線：離成品邊 3 mm 起畫 6 mm
     const o = SLUG;
@@ -1884,9 +2031,11 @@ function InteriorPrint({ result, layout, size, crop }: { result: ComposedVolume;
   })();
   const body = crop
     ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
-    : pages.join('');
+    : bleed > 0
+      ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${h}</div>`).join('')
+      : pages.join('');
   return createPortal(
-    <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
+    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
     host,
   );
 }

@@ -1,6 +1,6 @@
 /**
  * 正文模板的排印規格（毫米、點）：樣張庫與組版引擎共用的唯一來源。
- * 參考板 A–E 六款。
+ * 2026-12-03 起為「全球 10 大出版國」十款。
  */
 
 export type FontRole = 'serif' | 'serif-light' | 'sans' | 'kai';
@@ -40,6 +40,8 @@ export interface MasterSpec {
   figure?: { kind: 'chart' } | { kind: 'art'; art: string; caption: string; h: number };
   /** 額外的 CSS class，用於標題、書眉等細部 */
   tone?: string;
+  /** 頁下注（每頁重新編號）時的注號：圈碼 ①②（預設），或英式符號 * † ‡ § */
+  noteMarks?: 'circled' | 'symbols';
 }
 
 export type LayoutKind = 'bottom-art' | 'band' | 'giant' | 'object' | 'split' | 'dark' | 'corner' | 'circle' | 'disc' | 'english' | 'top-art' | 'torii';
@@ -59,88 +61,148 @@ export interface Layout {
   dark?: boolean;
 }
 
+const D = (spec: MasterSpec) => spec;
+
 export const SPECS: Record<string, MasterSpec> = {
-  'psg-sujian': {
-    id: 'psg-sujian', trim: [155, 230], m: { t: 22, b: 33, i: 18, o: 27 },
-    body: { font: 'serif', size: 10, lead: 18.5 }, head: 'serif', cols: 1, color: '雙色',
-    accent: '#b0322a', ink: '#1e1d1b', folio: 'bottom-outer', rh: 'quiet', toc: 'quiet',
-    book: '啟蒙與近代思想', chapter: { label: '第一章', num: '一', title: '思想的連續與斷裂' },
-    sections: ['一　問題的提出', '思想史的方法', ''],
+  'psg-cn-gb': D({
+    id: 'psg-cn-gb', trim: [148, 210], m: { t: 20, b: 19, i: 19, o: 16 },
+    body: { font: 'serif', size: 10, lead: 17.5 }, head: 'sans', cols: 1, color: '雙色',
+    accent: '#9e1b1b', ink: '#1e1b18', folio: 'bottom-center', rh: 'rule', toc: 'leaders',
+    book: '「十五五」規劃綱要學習輔導讀本', chapter: { label: '第一章', num: '一', title: '「十五五」時期的歷史方位與發展環境' },
+    sections: ['第一節　深刻認識戰略機遇與風險挑戰', '一、國際環境', '（一）'],
     layout: { kind: 'giant', size: 0 },
     decisions: [
-      '參考板 A：只靠字、比例和一點顏色。切口 27、地腳 33 mm，大於訂口 18 mm，版心偏向訂口與天頭（岩波文庫、Harvard 專著的經典比例）。',
-      '書眉居中、無線、疏排；章首正文下沉約三分之一頁，章號小字朱色、章名大字墨色，分兩級。',
-      '全書唯一的顏色是一點朱紅：章號、注號與章首短線，去色後仍成立。',
+      '大 32 開（148×210），版心偏寬，每行約 32 字，適合政策讀本與輔導讀物。',
+      '書眉文武雙線（上粗下細），編章標題居中黑體，編號紅色；頁碼居中「— 17 —」。',
+      '規劃原文專欄：淺米底、上下紅色雙線，專欄名在左上；重點強調用紅色左豎線淺底。',
+      '頁下注：版心 1/3 寬的分隔線、圈碼①②每頁重新編號（GB/T 7714 慣例）。',
     ],
-    refs: ['岩波文庫的居中小書名與大留白', 'Belknap Press / Harvard UP 學術專著的寬切口版心'],
-  },
-  'psg-plain': {
-    id: 'psg-plain', trim: [152, 229], m: { t: 20, b: 30, i: 18, o: 25 },
-    body: { font: 'serif', size: 10.5, lead: 15.5 }, head: 'serif', cols: 1, color: '雙色',
-    accent: '#8c2a22', ink: '#1c1b19', folio: 'bottom-outer', rh: 'quiet', toc: 'quiet', tone: 'latin',
-    book: 'The Society of the Spectacle', chapter: { label: 'Chapter', num: '1', title: 'Separation Perfected', en: 'Chapter One' },
-    sections: ['The Image and the Real', 'Appearance', ''],
-    layout: { kind: 'english' },
-    decisions: [
-      '參考板 A 的英文版：6×9 英寸（152×229 mm），切口與地腳大於訂口。',
-      '書眉小型大寫、疏排；章號「Chapter One」斜體朱色，章名大號正體；頁碼舊式數字。',
-    ],
-    refs: ['Zone Books、Harvard UP 的純字排英文學術書', 'Bringhurst《The Elements of Typographic Style》的頁面比例'],
-  },
-  'psg-congshu': {
-    id: 'psg-congshu', trim: [170, 240], m: { t: 22, b: 25, i: 23, o: 21 },
-    body: { font: 'serif', size: 10.5, lead: 18 }, head: 'serif', cols: 1, color: '雙色',
-    accent: '#2e5e3e', ink: '#1d211e', folio: 'top-outer', rh: 'rule', toc: 'leaders',
-    book: '漢譯學術名著', chapter: { label: '第一章', num: '一', title: '國家的起源' },
-    sections: ['第一節　自然狀態', '一、問題', '（一）文本'],
+    refs: ['人民出版社、中共中央黨校出版社的政策讀本版式', 'GB/T 7714 參考文獻著錄規則'],
+  }),
+  'psg-tw-wenku': D({
+    id: 'psg-tw-wenku', trim: [148, 210], m: { t: 20, b: 20, i: 18, o: 11 },
+    body: { font: 'serif', size: 9.5, lead: 18 }, head: 'kai', cols: 'side', sideW: 28, gutter: 5, color: '雙色',
+    accent: '#9e2a2b', ink: '#26211d', folio: 'bottom-outer', rh: 'quiet', toc: 'quiet',
+    book: '近代思想的轉折', chapter: { label: '第一章', num: '一', title: '思想的連續與斷裂' },
+    sections: ['第一節　問題的提出', '一、方法', '（一）'],
     layout: { kind: 'giant', size: 0 },
     decisions: [
-      '參考板 B：一套顏色規則管整個書系。書系色（預設 Loeb 希臘綠，可在配色改）只落在書口色標、章號、編號與注號。',
-      '整個書系同一版心、同一頁眉、同一注釋格式：頁碼與書眉同列頁頂（Loeb 古典叢書做法），頁下注以細線分隔。',
-      '章首頁書口一條書系色標，位置固定，整排上架時對齊。',
+      '25 開人文書：正文欄靠訂口，切口留 28 mm 旁註欄，注釋〔註 1〕排在引用處同一高度，免去翻到頁底。',
+      '章名、序跋標題用楷體；右上角一枚朱砂直書書籤標，寫本頁所屬（目錄、序、第一章）。',
+      '暖米色紙感、行距 1.9 倍，疏朗耐讀。',
     ],
-    refs: ['Loeb Classical Library 的固定版心與頁頂頁碼', '商務印書館漢譯世界學術名著叢書的分科色碼'],
-  },
-  'psg-guya': {
-    id: 'psg-guya', trim: [148, 210], m: { t: 20, b: 18, i: 18, o: 18 },
-    body: { font: 'serif', size: 10.5, lead: 21 }, head: 'kai', cols: 1, color: '雙色',
-    accent: '#b23a2a', ink: '#1f1d1a', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
-    book: '隋唐制度淵源略論稿', chapter: { label: '第一章', num: '一', title: '禮儀' },
-    sections: ['第一節　敘論', '一、問題', '（一）文本'],
+    refs: ['聯經、允晨人文書的楷體標題與朱色點題', 'Tufte 式旁註版面'],
+  }),
+  'psg-jp-bunko': D({
+    id: 'psg-jp-bunko', trim: [148, 210], m: { t: 20, b: 18, i: 18, o: 16 },
+    body: { font: 'serif', size: 10, lead: 19 }, head: 'sans', cols: 1, color: '雙色',
+    accent: '#23439b', ink: '#1c1917', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
+    book: '東亞的書籍文化', chapter: { label: '第一章', num: '一', title: '縱書的傳統' },
+    sections: ['第一節　版面的由來', '一、行與字', '（一）'],
     layout: { kind: 'giant', size: 0 },
     decisions: [
-      '參考板 C：預設由右至左直排，32 開（148×210）。書眉移到書口外側直排，章名在上方留白中，朱色雙細線為記。',
-      '章名用楷體如題簽；正文宋體；注號朱色。仿 1937 年《清華學報》與中華書局直排學術書。',
-      '也可改橫排：橫排時章名居中、朱色雙直線在章名兩側。',
+      '預設由右至左直排、右翻；章題在版心上方，藍色細線界欄；章號反白小方塊。',
+      '注號＊1、章末或頁下注；改橫排時為「白書」樣式，注 1) 頁下注。',
+      '阿拉伯數字、頁碼一律縱中橫。',
     ],
-    refs: ['《清華學報》1937 年直排學術論文的版面', '中華書局、上海古籍出版社直排整理本'],
-  },
-  'psg-tuban': {
-    id: 'psg-tuban', trim: [185, 260], m: { t: 22, b: 26, i: 22, o: 20 },
-    body: { font: 'serif', size: 10.5, lead: 18.5 }, head: 'serif', cols: 1, color: '彩色',
-    accent: '#3d5866', ink: '#1b1d1e', folio: 'bottom-outer', rh: 'quiet', toc: 'quiet',
-    book: '海港與城市', chapter: { label: '第一章', num: '一', title: '港口的形成' },
-    sections: ['第一節　海圖與航線', '一、口岸', ''],
-    layout: { kind: 'top-art', art: 'D06-tuban-plate', size: 0 },
+    refs: ['岩波新書、中公新書的縱組版面', 'JIS X 4051 日文排版規則'],
+  }),
+  'psg-kr-essay': D({
+    id: 'psg-kr-essay', trim: [152, 225], m: { t: 22, b: 24, i: 20, o: 18 },
+    body: { font: 'serif', size: 10, lead: 18 }, head: 'sans', cols: 1, color: '雙色',
+    accent: '#334155', ink: '#18181b', folio: 'bottom-outer', rh: 'quiet', toc: 'grid',
+    book: '城市的呼吸', chapter: { label: '第一章', num: '01', title: '安靜的街道' },
+    sections: ['第一節　觀察', '一、步行', '（一）'],
+    layout: { kind: 'top-art', art: 'K04-essay-window', size: 0 },
     decisions: [
-      '參考板 D：一張好圖就是論點。章首上半頁一幅公版名畫（大都會博物館 CC0），章名落在下方空白，不疊框不加底。',
-      '圖可換成自己的圖、可關閉；關閉後章名仍落在同一位置。',
-      '正文單欄；圖說小字黑體，圖版可跨頁。',
+      '新國版（152×225）。章首頁上方約 45% 留白，章號與章名沉到下方，是韓國現代人文書的標誌構圖；留白處可放自己的圖。',
+      '方框與目錄用莫蘭迪冷灰色塊、不加框線；標題黑體、正文明朝。',
+      '注號 1) 2)，頁下以短線分隔。',
     ],
-    refs: ['みすず書房的窗口構圖與小書名', '香港中文大學出版社以時代圖像滿版的歷史書'],
-  },
-  'psg-pangzhu': {
-    id: 'psg-pangzhu', trim: [185, 260], m: { t: 20, b: 24, i: 18, o: 14 },
-    body: { font: 'serif', size: 10, lead: 17 }, head: 'sans', cols: 'side', sideW: 44, gutter: 6, color: '雙色',
-    accent: '#d9542b', accent2: '#2b2b2b', ink: '#151515', folio: 'top-outer', rh: 'grid', toc: 'grid',
-    book: '南方的想像', chapter: { label: '第一章', num: '1', title: '城市與邊界' },
-    sections: ['1.1　問題', '1.1.1　範圍', ''],
+    refs: ['문학동네、민음사人文書的沉底章首', '韓國學術論文 각주 規範'],
+  }),
+  'psg-uk-penguin': D({
+    id: 'psg-uk-penguin', trim: [156, 234], m: { t: 22, b: 30, i: 19, o: 25 },
+    body: { font: 'serif', size: 10.5, lead: 17.5 }, head: 'serif', cols: 1, color: '雙色',
+    accent: '#7c2d12', ink: '#1f1d1a', folio: 'bottom-center', rh: 'quiet', toc: 'quiet', noteMarks: 'symbols',
+    book: '古典的回聲', chapter: { label: '第一章', num: 'I', title: '傳統與現代' },
+    sections: ['第一節　問題', '一、文本', '（一）'],
     layout: { kind: 'giant', size: 0 },
     decisions: [
-      '參考板 E：網格＋寬側注。版心靠訂口，切口留 44 mm 側欄放注釋、圖說；有注時自動排成旁註。',
-      '標題用黑體粗體；章首一個巨大的章號與橙色方塊，顏色取自配色。',
-      '書眉與頁碼在頁頂側欄。',
+      'Royal Octavo（156×234），全書嚴格中軸對稱：書眉、章題、節題、頁碼都居中。',
+      '書眉疏排小號，章號以字距拉開；首段首字下沉；節與節之間以 ❧ 花飾分隔。',
+      '頁下注用 * † ‡ § 符號（每頁重新起算），分隔線通欄極細。',
     ],
-    refs: ['MIT Press、Yale UP 設計類圖書的側注版式', 'Open Book Publishers 的旁註與網格'],
-  },
+    refs: ['英國人文經典書系的中軸版面', 'Jan Tschichold 為英國平裝書制定的排印規則'],
+  }),
+  'psg-us-chicago': D({
+    id: 'psg-us-chicago', trim: [152, 229], m: { t: 18, b: 20, i: 17, o: 11 },
+    body: { font: 'serif', size: 10, lead: 16.5 }, head: 'sans', cols: 'side', sideW: 38, gutter: 5, color: '雙色',
+    accent: '#1e3a8a', ink: '#111827', folio: 'bottom-outer', rh: 'rule', toc: 'leaders',
+    book: '政策分析導論', chapter: { label: '第一章', num: '1', title: '問題界定與證據' },
+    sections: ['第一節　政策問題', '一、指標', '（一）'],
+    layout: { kind: 'giant', size: 0 },
+    decisions: [
+      '6×9 英寸。主欄約七成、切口側欄約三成，注釋自動排成旁註（Sidenotes），與引用處同高。',
+      '章題、節題黑體，上方 3pt 粗黑頂線；政策要點框深藍左粗線淺藍底。',
+      '書眉與頁碼小號黑體、字距拉開。',
+    ],
+    refs: ['美國智庫政策報告的側注版面', 'The Chicago Manual of Style 注釋規則'],
+  }),
+  'psg-de-bauhaus': D({
+    id: 'psg-de-bauhaus', trim: [148, 210], m: { t: 19.5, b: 39, i: 13, o: 26 },
+    body: { font: 'sans', size: 9.5, lead: 16.5 }, head: 'sans', cols: 1, color: '雙色',
+    accent: '#c81e1e', ink: '#141413', folio: 'bottom-outer', rh: 'rule', toc: 'grid',
+    book: '形式與功能', chapter: { label: '第一章', num: '1', title: '比例的秩序' },
+    sections: ['第一節　網格', '一、版心', '（一）'],
+    layout: { kind: 'giant', size: 0 },
+    decisions: [
+      'DIN A5。訂口:天頭:切口:地腳＝2:3:4:6（13:19.5:26:39 mm），版心偏向訂口與天頭。',
+      '黑體正文、左齊右不齊；編號與頁碼用等寬比例的大號阿拉伯數字，紅色豎條標示重點。',
+      '目錄以 01 02 大號編號起頭，不用引線。',
+    ],
+    refs: ['Jan Tschichold《新版式》的非對稱版面', '包浩斯印刷工坊的紅黑雙色'],
+  }),
+  'psg-fr-gallimard': D({
+    id: 'psg-fr-gallimard', trim: [140, 205], m: { t: 20, b: 27, i: 16, o: 22 },
+    body: { font: 'serif-light', size: 10, lead: 17.5 }, head: 'serif', cols: 1, color: '雙色',
+    accent: '#9f2b23', ink: '#24211e', folio: 'bottom-center', rh: 'quiet', toc: 'quiet',
+    book: '文字的秩序', chapter: { label: '第一章', num: '一', title: '書寫與記憶' },
+    sections: ['第一節　問題的提出', '一、文本', '（一）'],
+    layout: { kind: 'giant', size: 0 },
+    decisions: [
+      '140×205 文學開本。全書不用任何框、底色與粗線，只靠字級、字距、斜體與留白建立層次。',
+      '書眉斜體居中；章號小字紅色疏排，章名細宋居中；強調句用法式引號 « » 包住、斜體。',
+      '頁下注分隔線只有欄寬 1/4、極細；頁碼斜體居中。',
+    ],
+    refs: ['法國文學叢書的純字排版面', 'Imprimerie nationale《Lexique des règles typographiques》'],
+  }),
+  'psg-ch-swiss': D({
+    id: 'psg-ch-swiss', trim: [170, 240], m: { t: 16, b: 18, i: 16, o: 12 },
+    body: { font: 'sans', size: 9.5, lead: 15.5 }, head: 'sans', cols: 'side', sideW: 40, gutter: 6, color: '雙色',
+    accent: '#e11d48', ink: '#18181b', folio: 'bottom-outer', rh: 'grid', toc: 'grid',
+    book: '網格系統', chapter: { label: '第一章', num: '01', title: '模組與座標' },
+    sections: ['第一節　八欄', '一、模組', '（一）'],
+    layout: { kind: 'giant', size: 0 },
+    decisions: [
+      '170×240 八欄網格：正文六欄，切口兩欄放注釋 [01]、圖說與座標，有注時自動排成旁註。',
+      '章首巨大紅色編號 01，章名粗黑體靠左；節題上一條粗黑線。',
+      '重點框深炭灰反白；書眉、頁碼小號等寬感黑體。',
+    ],
+    refs: ['Josef Müller-Brockmann《平面設計中的網格系統》', 'Lars Müller Publishers 的網格書'],
+  }),
+  'psg-se-nordic': D({
+    id: 'psg-se-nordic', trim: [165, 220], m: { t: 24, b: 26, i: 20, o: 20 },
+    body: { font: 'serif', size: 10, lead: 18.5 }, head: 'sans', cols: 1, color: '雙色',
+    accent: '#1f513b', ink: '#1e2923', folio: 'bottom-outer', rh: 'quiet', toc: 'grid',
+    book: '森林與人', chapter: { label: '第一章', num: '01', title: '光與季節' },
+    sections: ['第一節　北方', '一、森林', '（一）'],
+    layout: { kind: 'giant', size: 0 },
+    decisions: [
+      '165×220 方正開本，四邊寬留白，版面像空氣一樣輕。',
+      '鼠尾草綠圓角色塊放方框與目錄條目；章號、編號用膠囊形標籤。',
+      '頁下注不用分隔線，只以留白和 01 02 膠囊編號區隔。',
+    ],
+    refs: ['北歐設計書的大留白與柔和色塊', 'Norstedts、Gyldendal 的現代人文書'],
+  }),
 };

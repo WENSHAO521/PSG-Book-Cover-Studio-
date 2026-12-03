@@ -3,8 +3,9 @@ import type { Project } from '../core/types';
 import { EDIT_LIMITS, elemLabel, isArtKey, isShapeKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
 import { ARTWORKS, img as artImg, thumbUrl } from '../cover/masters/artworks';
 import { coverTemplateDef } from '../template/coverTemplates';
+import { masterForTemplate } from '../template/masters';
 import { useCustomMasters } from './customMasters';
-import { NumberInput } from './fields';
+import { HexInput, NumberInput } from './fields';
 import { useEditor } from './store';
 
 /**
@@ -70,7 +71,8 @@ export function CoverProEditor({ project }: { project: Project }) {
   const setPro = useEditor((s) => s.setPro);
   const element = useEditor((s) => s.element);
   const setElement = useEditor((s) => s.setElement);
-  const id = project.style.template;
+  // 調整依母版 ID 保存（文衡的書稿存 classic，調整存在 pcm-wenheng 下）
+  const id = masterForTemplate(project.style.template)?.id ?? project.style.template;
   const edits = project.style.coverEdits?.[id] ?? {};
   const elems = useCanvasElements(project);
   const count = Object.keys(edits).length;
@@ -152,6 +154,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                   <span className="field-label">顏色</span>
                   <span className="pro-color">
                     <input type="color" aria-label="圖形顏色" value={cur.color ?? project.style.palette.accent} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    <HexInput label="圖形顏色" value={cur.color ?? project.style.palette.accent} onChange={(v) => setEdit(element, { color: v }, 'color')} />
                     {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
                   </span>
                 </label>
@@ -182,6 +185,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                   <span className="field-label">顏色</span>
                   <span className="pro-color">
                     <input type="color" aria-label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(e) => setEdit(element, { color: e.target.value }, 'color')} />
+                    <HexInput label="文字顏色" value={cur.color ?? project.style.palette.ink} onChange={(v) => setEdit(element, { color: v }, 'color')} />
                     {cur.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => setEdit(element, { color: undefined }, 'color')}>用母版顏色</button>}
                   </span>
                 </label>
@@ -251,7 +255,7 @@ export function CoverProEditor({ project }: { project: Project }) {
         </button>
       )}
       <p className="note">調整依母版分開保存，換到別的母版再換回來仍在。調整後請看印前檢查的安全區結果。</p>
-      <CustomMasters project={project} />
+      {project.style.template !== 'classic' && <CustomMasters project={project} />}
     </fieldset>
   );
 }

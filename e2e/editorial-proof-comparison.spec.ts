@@ -2,10 +2,10 @@ import {expect,test} from '@playwright/test';
 
 test('two masters share the exact fixture and physical scale with separate real page counts',async({page})=>{
   test.setTimeout(150000);
-  await page.goto('/masters/?master=psg-sujian&compare=psg-pangzhu&audit');
+  await page.goto('/masters/?master=psg-fr-gallimard&compare=psg-ch-swiss&audit');
   const output=page.locator('#proof-output');
-  await expect(output).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
-  await expect(output).toHaveAttribute('data-compare','psg-pangzhu');
+  await expect(output).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
+  await expect(output).toHaveAttribute('data-compare','psg-ch-swiss');
   await expect(page.locator('#uniform')).toBeChecked();
   await expect(page.locator('#uniform')).toBeDisabled();
   const lanes=output.locator('.proof-lane');
@@ -31,7 +31,7 @@ test('two masters share the exact fixture and physical scale with separate real 
   await expect(output).toHaveClass(/proof-mono/);
   expect(await lanes.evaluateAll(nodes=>nodes.map(l=>Array.from(l.querySelectorAll<HTMLElement>('.ip-page')).map(p=>p.dataset.index)))).toEqual(original.map(x=>x.indices));
   await page.locator('#proof-compare').selectOption('');
-  await expect(output).toHaveAttribute('data-master','psg-sujian',{timeout:60000});
+  await expect(output).toHaveAttribute('data-master','psg-fr-gallimard',{timeout:60000});
   await expect(lanes).toHaveCount(1);
   await expect(page.locator('#uniform')).not.toBeChecked();
   await expect(page.locator('#uniform')).toBeEnabled();

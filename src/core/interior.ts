@@ -1,6 +1,7 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle } from './structure';
 import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import { isHexColor, isPaletteId } from '../interior/palettes';
 
 const uid = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -17,6 +18,10 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   const t = interiorTemplate(template);
   return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
+
+/** 圖目錄、表目錄的預設標題 */
+export const listTitle = (kind: 'lof' | 'lot', script: ChineseScript, en = false) =>
+  en ? (kind === 'lof' ? 'List of Figures' : 'List of Tables') : kind === 'lof' ? (script === 'tc' ? '圖目錄' : '图目录') : script === 'tc' ? '表目錄' : '表目录';
 
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
@@ -254,6 +259,11 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
+  if (isPaletteId(l.palette) && l.palette !== 'default') out.palette = l.palette;
+  if (isHexColor(l.accentColor)) {
+    out.accentColor = l.accentColor.toLowerCase();
+    if (isHexColor(l.accentColor2)) out.accentColor2 = l.accentColor2.toLowerCase();
+  }
   const cs = parseChapterStyle(l.chapterStyle);
   if (cs) out.chapterStyle = cs;
   for (const key of ['art','partArt'] as const) {
@@ -364,6 +374,10 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
     tocTitle: str(f.tocTitle, df.tocTitle),
+    ...(f.lof === true ? { lof: true } : {}),
+    ...(typeof f.lofTitle === 'string' ? { lofTitle: f.lofTitle } : {}),
+    ...(f.lot === true ? { lot: true } : {}),
+    ...(typeof f.lotTitle === 'string' ? { lotTitle: f.lotTitle } : {}),
     ...(typeof f.tocPartFolio === 'boolean' ? { tocPartFolio: f.tocPartFolio } : {}),
     ...(typeof f.setTocPartFolio === 'boolean' ? { setTocPartFolio: f.setTocPartFolio } : {}),
     ...(typeof f.tocPartIntro === 'boolean' ? { tocPartIntro: f.tocPartIntro } : {}),

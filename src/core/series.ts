@@ -1,4 +1,5 @@
 import { blankContent, createVolume, parseProject, serializeProject, uid } from './project';
+import { autoSpineValue } from './geometry';
 import type { Project } from './types';
 
 /**
@@ -43,4 +44,50 @@ export function fromSeries(seed: Project, name: string): Project {
   const p = parseProject(JSON.parse(serializeProject(seed)), { keepId: false });
   const now = Date.now();
   return { ...p, id: uid(), name, createdAt: now, updatedAt: now };
+}
+
+/**
+ * 把書系範本套用到已經在做的書（給 immer 的 edit 用，直接改 p）：
+ * 換上封面樣式、各冊開本與紙張、出版社資料、版權頁固定欄位與內文版式；
+ * 保留書名、作者、書號、定價、頁數、稿件、圖片與索引詞。
+ */
+export function applySeries(p: Project, seed: Project): void {
+  const s = seed.content;
+  const c = p.content;
+  // 封面：模板、配色、水印樣式等整組換上；用字（繁簡）跟著這本書，免得書名與稿件用字對不上
+  p.style = { ...structuredClone(seed.style), script: p.style.script };
+  c.publisherZh = s.publisherZh;
+  c.publisherEn = s.publisherEn;
+  c.publisherIntro = s.publisherIntro;
+  c.publisherUrl = s.publisherUrl;
+  c.headings = structuredClone(s.headings);
+  c.meta = [...s.meta];
+  c.qr = { ...s.qr };
+  const col = c.colophon;
+  const sc = s.colophon;
+  Object.assign(col, {
+    place: sc.place, designer: sc.designer, printer: sc.printer, mark: sc.mark, sheetsPerSheet: sc.sheetsPerSheet, notice: sc.notice,
+    language: sc.language, jurisdiction: sc.jurisdiction, imprint: sc.imprint, layout: { ...sc.layout },
+  });
+  col.catalog = { ...col.catalog, customTitle: sc.catalog.customTitle };
+  col.rights = { ...col.rights, mode: sc.rights.mode, cc: sc.rights.cc, publisher: sc.rights.publisher, url: sc.rights.url, editionUsesPublisher: sc.rights.editionUsesPublisher };
+  // 開本：尺寸、裝幀、紙張與勒口照書系，頁數與書脊試算跟著這本書
+  const spec = seed.volumes[0]?.spec;
+  if (spec) for (const v of p.volumes) {
+    const { pages, pagesManual } = v.spec;
+    // 手動／自動頁數照這本書原本的設定，不沿用書系來源書的
+    const next = structuredClone(spec);
+    delete next.pagesManual;
+    v.spec = { ...next, pages, ...(pagesManual ? { pagesManual } : {}) };
+    const spine = v.spec.autoSpine ? autoSpineValue(v.spec) : null;
+    if (spine !== null) v.spec.spine = spine;
+    if (seed.volumes[0]?.format) v.format = seed.volumes[0].format;
+    if (seed.volumes[0]?.pagesPerSheet) v.pagesPerSheet = seed.volumes[0].pagesPerSheet;
+  }
+  if (seed.interior && !p.interior) p.interior = { chapters: [], images: [], layout: { ...structuredClone(seed.interior.layout), script: p.style.script }, front: structuredClone(seed.interior.front), paging: {}, index: { ...structuredClone(seed.interior.index), terms: '' } };
+  else if (seed.interior && p.interior) {
+    p.interior.layout = { ...structuredClone(seed.interior.layout), script: p.interior.layout.script };
+    p.interior.front = structuredClone(seed.interior.front);
+    p.interior.index = { ...structuredClone(seed.interior.index), terms: p.interior.index.terms };
+  }
 }

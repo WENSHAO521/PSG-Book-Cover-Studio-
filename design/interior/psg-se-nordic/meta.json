@@ -1,0 +1,32 @@
+{
+  "id": "psg-se-nordic",
+  "status": "v3",
+  "character": "北歐留白：四邊寬留白，鼠尾草綠圓角色塊放方框與目錄條目；章號、編號用膠囊形標籤；頁下注不用分隔線，只以留白和 01 02 膠囊區隔。適合生態、教育、生活與科普。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#1f513b",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#e8f0eb",
+      "color": null,
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#1f513b"
+    }
+  }
+}

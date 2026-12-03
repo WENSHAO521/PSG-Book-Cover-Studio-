@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { remapChapterVolumes } from '../core/interior';
-import { seriesSeed } from '../core/series';
+import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
 import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
 import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
-import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
+import { coverTemplateDef, coverTemplateLabel, isEngineTemplate } from '../template/coverTemplates';
 import { CoverMasterPicker } from './CoverStyleCenter';
 import { CoverProEditor } from './CoverProEditor';
 import { CoverTypePanel } from './CoverTypePanel';
@@ -19,7 +19,7 @@ import { ColophonSummary, CurrencyInput } from './ColophonStudio';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { VolumeMarkPicker } from './Thumbs';
 import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
-import type { SectionId } from './route';
+import { projectRoute, routeHref, type SectionId } from './route';
 import { useEditor } from './store';
 
 export const SECTION_LABEL: Record<SectionId, string> = {
@@ -41,6 +41,8 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
     return k === 'front' ? 'cover' : k === 'spine' ? 'spine' : k === 'back' ? 'back' : 'flaps';
   }
   if (['spineTitle'].includes(field)) return 'spine';
+  // 書名與作者只在「書目」編輯
+  if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'authorRole', 'title'].includes(field)) return 'book';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
@@ -67,7 +69,7 @@ function useVolumeEdit(index: number) {
 
 export function SectionPanel({ project, book, section }: { project: Project; book: Book; section: SectionId }) {
   switch (section) {
-    case 'cover': return <CoverSection c={project.content} book={book} />;
+    case 'cover': return <CoverSection c={project.content} book={book} projectId={project.id} />;
     case 'spine': return <SpineSection c={project.content} />;
     case 'back': return <BackSection project={project} book={book} />;
     case 'flaps': return <FlapsSection project={project} book={book} />;
@@ -119,11 +121,28 @@ function TitleGroups({ c }: { c: Content }) {
   );
 }
 
-function CoverSection({ c, book }: { c: Content; book: Book }) {
+/** 書名、作者只在出版資訊的「書目」編輯（封面、書脊、扉頁、版權頁都讀那一份）；這裡只列出來，附上編輯入口。 */
+function TitleSummary({ c, projectId }: { c: Content; projectId: string }) {
+  const title = [c.titleLine1, c.titleConnector, c.titleLine2].filter(Boolean).join(' ');
+  const authors = c.authors.map((a) => a.name).filter(Boolean).join('、');
+  return (
+    <Group title="書名與作者">
+      <dl className="readout title-summary">
+        <dt>書名</dt><dd>{title || <span className="muted">未填</span>}</dd>
+        {c.subtitle && <><dt>副書名</dt><dd>{c.subtitle}</dd></>}
+        <dt>作者</dt><dd>{authors ? `${authors}${c.authorRole ? ` ${c.authorRole}` : ''}` : <span className="muted">未填</span>}</dd>
+      </dl>
+      <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(projectId, 'info', 'book'))}>在「書目」編輯書名、拼音與作者</a>
+      <p className="field-hint">點封面上的書名或作者也會直接跳到「書目」。</p>
+    </Group>
+  );
+}
+
+function CoverSection({ c, book, projectId }: { c: Content; book: Book; projectId: string }) {
   const set = useContent();
   return (
     <>
-      <TitleGroups c={c} />
+      <TitleSummary c={c} projectId={projectId} />
       <Group title="水印">
         <WatermarkToggle on={book.style.wm.show} />
         {book.style.wm.show && (
@@ -261,7 +280,7 @@ function FlapsSection({ project, book }: { project: Project; book: Book }) {
   const edit = useEditor((s) => s.edit);
   const select = useEditor((s) => s.select);
   if (book.spec.binding === 'paperback') {
-    return <p className="note">目前為無勒口平裝。到「開本」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
+    return <p className="note">目前為無勒口平裝。到出版資訊的「開本與裝幀」把裝幀改為帶勒口，即可編輯勒口內容。</p>;
   }
   const setValues = (values: Content['values']) => edit('content.values', (p) => { p.content.values = values; });
   return (
@@ -426,8 +445,15 @@ function SpecSection({ project, book }: { project: Project; book: Book }) {
             onChange={(e) => setSpec('autoSpine', e.target.checked)} />
           <span>依頁數與紙張自動計算書脊</span>
         </label>
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="pagesSync" checked={!spec.pagesManual}
+            onChange={(e) => editVol('spec.pagesManual', (x) => { if (e.target.checked) delete x.spec.pagesManual; else x.spec.pagesManual = true; })} />
+          <span>頁數跟著正文排版自動更新</span>
+        </label>
         <div className="field-pair">
-          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁" onChange={(v) => setSpec('pages', v)} hint="含所有內頁" />
+          <NumberInput name="pages" label="頁數" value={spec.pages} min={0} max={5000} step={2} unit="頁"
+            onChange={(v) => editVol('spec.pages', (x) => { x.spec.pages = v; x.spec.pagesManual = true; if (x.spec.autoSpine) { const w = autoSpineValue(x.spec); if (w !== null) x.spec.spine = w; } })}
+            hint={spec.pagesManual ? '手動填寫，不跟正文排版同步' : '排版後自動寫入'} />
           <NumberInput name="bindingAllowance" label="裝訂預留" value={spec.bindingAllowance} min={0} max={20} step={0.5} onChange={(v) => setSpec('bindingAllowance', v)} hint="膠裝一般 1 mm" />
         </div>
         <Field name="paper" label="內文紙張">
@@ -530,11 +556,11 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           ))}
         </div>
         <button type="button" className="btn btn-outline" disabled={!changed} onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...tpl.palette }; })}>
-          恢復「{tpl.name}」預設配色
+          恢復「{coverTemplateLabel(style.template)}」預設配色
         </button>
       </Group>
       {engine && <CoverTypePanel project={project} />}
-      {engine && <CoverProEditor project={project} />}
+      {(engine || style.template === 'classic') && <CoverProEditor project={project} />}
       {engine && <EngineMasterNote />}
       <CoverArtGroups project={project} />
       <FinishGroup project={project} />
@@ -636,6 +662,7 @@ function SeriesGroup({ project }: { project: Project }) {
   const [items, setItems] = useState<SeriesPreset[] | null>(null);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
+  const edit = useEditor((s) => s.edit);
   const refresh = () => void listSeries().then(setItems, () => setItems([]));
   useEffect(refresh, []);
   const save = async () => {
@@ -650,9 +677,13 @@ function SeriesGroup({ project }: { project: Project }) {
       setMsg('儲存失敗，瀏覽器空間可能不足。');
     }
   };
+  const apply = (x: SeriesPreset) => {
+    edit('series.apply', (p) => applySeries(p, x.seed));
+    setMsg(`已套用「${x.name}」的封面模板與配色、開本、出版社、版權頁固定欄位與內文版式；書名、作者、書號、頁數與稿件不變。不滿意可以按復原。`);
+  };
   return (
     <Group title="書系範本">
-      <p className="note">把封面模板與配色、開本與紙張、出版社資料、版權頁固定欄位、內文版式存成書系，同一套書系的新書一建立就套用。書名、作者、書號與稿件不會存進去。名稱相同會覆蓋。</p>
+      <p className="note">把封面模板與配色、開本與紙張、出版社資料、版權頁固定欄位、內文版式存成書系，同一套書系的新書一建立就套用；已經在做的書也可以按「套用到這本」統一換上。書名、作者、書號與稿件不會存進去，也不會被覆蓋。名稱相同會覆蓋。</p>
       <div className="snapshot-new">
         <label className="visually-hidden" htmlFor="series-name">書系名稱</label>
         <input id="series-name" className="input" name="seriesName" placeholder="書系名稱，例如：當代中國研究叢書" value={name} onChange={(e) => setName(e.target.value)} />
@@ -664,6 +695,7 @@ function SeriesGroup({ project }: { project: Project }) {
           {items.map((x) => (
             <li key={x.id}>
               <span>{x.name}</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => apply(x)}>套用到這本</button>
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => void deleteSeries(x.id).then(refresh)}>刪除</button>
             </li>
           ))}
@@ -732,7 +764,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
       <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
         <p className="note">
           多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
-          {count > 1 && <> 全套書號與全套定價在<a href={`#/set/${encodeURIComponent(project.id)}`}>「全套」頁</a>。</>}
+          {count > 1 && <> 全套書號與全套定價在<a href={routeHref(projectRoute(project.id, 'info', 'set'))}>「全套書號與定價」</a>。</>}
         </p>
         <div className="vol-list" role="list">
           {vols.map((v, i) => (

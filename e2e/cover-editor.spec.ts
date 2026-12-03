@@ -27,7 +27,7 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   // 換回文衡，畫布回到原有版面
   await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
-  await expect(page.locator('#canvas-jacket .psg-jacket.tpl-classic')).toBeVisible();
+  await expect(page.locator('#canvas-jacket [data-panel="front"] .psg-jacket.tpl-classic')).toBeVisible();
 });
 
 test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', async ({ page }) => {
@@ -37,7 +37,7 @@ test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', 
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]').click();
   const front = page.locator('#canvas-jacket .cm-flat [data-panel="front"]');
   await expect(front).toContainText('中国发展战略');
-  await page.goto(`/#/p/${id}/cover/cover`);
+  await page.goto(`/#/p/${id}/info/book`);
   const field = page.locator('input[name="titleLine1"]');
   await field.fill('測試新書名');
   await expect(page.locator('#canvas-jacket .cm-flat [data-panel="front"]')).toContainText('測試新書名');
@@ -143,13 +143,36 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   await page.getByLabel('輔助線').check();
   await expect(page.locator('#canvas-jacket [data-el="front.title"]').first()).toHaveCSS('outline-style', 'dashed');
 
-  // 正文配對：沒有同名正文母版時，依書系推薦（B 書系色碼→博雅）
-  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('叢書');
+  // 正文配對：沒有同名正文母版時，依書系推薦（書系色碼→國標政經）
+  await expect(page.getByRole('group', { name: '正文配對建議' }).locator('li').first()).toContainText('國標政經');
 
   // 輸出：印刷內容列出燙金版與壓凹版
   await page.getByRole('button', { name: '輸出', exact: true }).click();
   const plates = page.getByRole('radiogroup', { name: '印刷內容' });
   await expect(plates.getByRole('radio', { name: '燙金版' })).toBeVisible();
   await expect(plates.getByRole('radio', { name: '壓凹版' })).toBeVisible();
+  // 點陣 CMYK 收在「進階」折疊裡
+  await page.getByText('進階：點陣 CMYK 交印 PDF').click();
   await expect(page.getByText(/點陣 CMYK 交印 PDF（PDF\/X-1a 結構，未經獨立預檢）/)).toBeVisible();
+});
+
+test('Cover-08：文衡的元素也能在畫布上拖曳，移出安全區時印前檢查報錯', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await expect(page.locator('#canvas-jacket [data-panel="front"] .psg-jacket.tpl-classic')).toBeVisible();
+  const pro = page.getByRole('group', { name: '專業編輯' });
+  await pro.getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const pinyin = page.locator('#canvas-jacket [data-el="front.pinyin"]').first();
+  await expect(pinyin).toBeVisible();
+  const box = (await pinyin.boundingBox())!;
+  const gx = box.x + box.width / 2;
+  const gy = box.y + box.height / 2;
+  await page.mouse.move(gx, gy);
+  await page.mouse.down();
+  await page.mouse.move(gx + 400, gy, { steps: 8 });
+  await page.mouse.up();
+  await expect(pinyin).toHaveAttribute('style', /translate:\s*[\d.]+px/);
+  await expect(page.getByLabel(/^調整封面・/)).toBeVisible();
+  await expect(page.locator('#cover-preflight-panel')).toContainText(/封面「.*」超出安全區/, { timeout: 15_000 });
 });

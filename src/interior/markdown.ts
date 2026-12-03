@@ -86,6 +86,10 @@ export interface BoxInfo {
   word: string;
   first?: boolean;
   last?: boolean;
+  /** 方框裡夾著表、圖等：這段之後先收框（表圖照正文排、不加框） */
+  pause?: boolean;
+  /** 表、圖之後接回方框（不重印名稱） */
+  resume?: boolean;
   /** 區塊標題（::: 案例 標題） */
   title?: Run[];
   /** 編號後的名稱，例如「定理 2.1」；排版時加上 */
@@ -99,7 +103,7 @@ export type Block = (
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
   | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
-  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; /** 圖文繞排：圖在左（右），文字排在另一側，排完再回到通欄 */ wrap?: FigureWrap; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
   | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
@@ -473,6 +477,15 @@ export function figureSpread(attrs: string | undefined): boolean {
 
 export type FigurePlace = 'page' | 'span';
 /** 圖片排法：{place=page}（單獨成頁）、{place=span}（跨欄）；中文也可寫 {單獨成頁}、{跨欄}。 */
+export type FigureWrap = 'left' | 'right';
+/** {wrap=left}（圖左文右）、{wrap=right}（圖右文左），也接受中文「圖左文右」「圖右文左」 */
+export function figureWrap(attrs: string | undefined): FigureWrap | undefined {
+  if (!attrs) return undefined;
+  if (/(?:^|[\s{])wrap\s*=\s*["']?left\b|圖左文右|图左文右/i.test(attrs)) return 'left';
+  if (/(?:^|[\s{])wrap\s*=\s*["']?right\b|圖右文左|图右文左/i.test(attrs)) return 'right';
+  return undefined;
+}
+
 export function figurePlace(attrs: string | undefined): FigurePlace | undefined {
   if (!attrs) return undefined;
   if (/(?:^|[\s{])place\s*=\s*["']?page\b|單獨成頁|单独成页|獨立成頁|独立成页/i.test(attrs)) return 'page';
@@ -663,7 +676,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
         const id = attrAnchor(fig[4]);
         const tracks = figureTrackSpan(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), ...(figurePlace(fig[4]) ? { place: figurePlace(fig[4]) } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), ...(figurePlace(fig[4]) ? { place: figurePlace(fig[4]) } : {}), ...(figureWrap(fig[4]) ? { wrap: figureWrap(fig[4]) } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
@@ -854,11 +867,14 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const title = titleText ? parseInline(titleText, ctx) : undefined;
       let seen = 0;
       const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
+      // 前後最近一個非空行的區塊是不是表、圖等（方框在它前後收口、接回）
+      const neighbour = (from: number, step: 1 | -1) => { for (let j = from + step; j >= 0 && j < parsed.length; j += step) if (!isBlank(parsed[j]!)) return parsed[j]!; return undefined; };
       for (const [position,b] of parsed.entries()) {
         if (b.type !== 'para') { blocks.push({ ...b,...membership }); continue; }
         if (isBlank(b)) { blocks.push({ ...b,...membership, box: { ...info } }); continue; }
         seen++;
-        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
+        const seam = mixed ? { ...(neighbour(position, 1) && neighbour(position, 1)!.type !== 'para' ? { pause: true } : {}), ...(seen > 1 && neighbour(position, -1) && neighbour(position, -1)!.type !== 'para' ? { resume: true } : {}) } : {};
+        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...seam, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
       }
       continue;
     }

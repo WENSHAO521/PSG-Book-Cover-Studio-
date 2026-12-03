@@ -1,0 +1,32 @@
+{
+  "id": "psg-kr-essay",
+  "status": "v3",
+  "character": "韓國現代人文：章首頁上方約 45% 留白（可放自己的圖），章號與章名沉到下方；方框與目錄用莫蘭迪冷灰色塊、不加框線；標題黑體；注號 1) 2) 加短線分隔。適合人文隨筆、藝術與文化研究。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "chapterOpening": "dedicated",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#334155",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": "#e7e9ed",
+      "color": null,
+      "rule": null
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.6,
+      "color": "#64748b"
+    }
+  }
+}

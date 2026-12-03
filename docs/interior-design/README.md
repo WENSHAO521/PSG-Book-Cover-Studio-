@@ -1,12 +1,12 @@
 # 正文模板 3.0 · HTML 設計流程
 
-目標：48 款正文母版**整本**各有特色（書名頁、目錄、序、編首、章首、正文、注釋、圖表、參考文獻、後記），每款只由一個資料夾決定外觀，設計樣張就是實際輸出。
+目標：10 款正文模板**整本**各有特色（書名頁、目錄、序、編首、章首、正文、注釋、圖表、參考文獻、後記），每款只由一個資料夾決定外觀，設計樣張就是實際輸出。
 
 ## 資料夾
 
 ```
 design/interior/
-  index.html              總覽：48 款、按系列、標示已重做的款
+  index.html              總覽：10 款、按系列
   _shared/runtime.ts      設計樣張程式：用正式引擎排標準樣稿
   _shared/sample.ts       標準樣稿（序、編、兩章、參考文獻、後記）
   psg-<id>/
@@ -24,14 +24,31 @@ design/interior/
 ```bash
 npm run dev
 # 總覽：http://localhost:5173/design/interior/
-# 單款：http://localhost:5173/design/interior/psg-sujian/
+# 單款：http://localhost:5173/design/interior/psg-cn-gb/
 ```
 
 改 `template.css` 存檔後，樣張自動用新樣式重新分頁。工具列可切灰階、關插畫、直排、單頁、縮放。`npm run build` 也會把設計樣張打包到 `dist/design/interior/`。
 
+## 十國版式（2026-12-03）
+
+| 系列 | ID | 名稱 | 開本 | 特色 |
+|---|---|---|---|---|
+| A 東亞學術 | `psg-cn-gb` | 國標政經（預設） | 148×210 | 文武雙線書眉、紅色編號、規劃原文米底雙線框、圈碼頁下注 |
+| | `psg-tw-wenku` | 人文書卷 | 148×210 | 朱砂直書章號、楷體標題、切口旁註〔註1〕 |
+| | `psg-jp-bunko` | 和式縱書 | 148×210 | 預設直排、藍色細線、注號＊ |
+| | `psg-kr-essay` | 韓式留白 | 152×225 | 章首上方留白可放圖、標題沉底、冷灰圓角色塊 |
+| B 歐美人文 | `psg-uk-penguin` | 英倫古典 | 156×234 | 全書中軸、❧ 花飾、首字下沉、* † ‡ 頁下注 |
+| | `psg-us-chicago` | 美式智庫 | 152×229 | 粗頂線、寬側注欄、深藍要點框 |
+| | `psg-fr-gallimard` | 法式純排 | 140×205 | 不用框與底色、斜體書眉、« » 強調句 |
+| C 現代網格 | `psg-de-bauhaus` | 德式比例 | 148×210 | 2:3:4:6 版心、黑體左齊、紅色豎條 |
+| | `psg-ch-swiss` | 瑞士網格 | 170×240 | 八欄網格、切口旁註 [01]、大號紅色編號 |
+| | `psg-se-nordic` | 北歐留白 | 165×220 | 鼠尾草綠圓角色塊、膠囊編號 |
+
+參考板 A–E 六款（`psg-sujian` 等）已刪除，舊書稿開啟時由 `RETIRED_MASTERS` 換成上表最接近的一款。
+
 ## 樣式層
 
-48 款都是 `status: "v3"`。`bookClass()` 只輸出排印機制 class（`psg-v3 tpl-<id> cols-* folio-* rh-* is-*`…），`bookVars()` 只帶版心、字體與母版色，外觀完全由各款 `template.css` 決定。底層只剩：
+10 款都是 `status: "v3"`。`bookClass()` 只輸出排印機制 class（`psg-v3 tpl-<id> cols-* folio-* rh-* is-*`…），`bookVars()` 只帶版心、字體與母版色，外觀完全由各款 `template.css` 決定。底層只剩：
 
 - `interior.css`：不帶 `.tpl-` 的共用排印規則（版心、注釋、表格、方框、直排機制）。
 - `masters.css`、`universalR2.css`：章首裝飾層與 A0x 插畫的形狀。

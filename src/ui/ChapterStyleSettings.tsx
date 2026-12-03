@@ -1,9 +1,10 @@
+import { Fold } from './Fold';
 import { useState } from 'react';
 import { CHAPTER_SIZE, CHAPTER_STYLE_KINDS, chapterStyleDefaults } from '../core/interior';
 import type { ChapterStyle, Interior, Project } from '../core/types';
 import { chapterStyleFrame, chapterStyleForcesDedicated, IMAGE_STYLES } from '../interior/chapterStyle';
 import { artPPI, isMasterId, masterHeadSizes } from '../interior/masters';
-import { Field, NumberInput, RangeInput } from './fields';
+import { Field, HexInput, NumberInput, RangeInput } from './fields';
 import { readInteriorImage } from './interiorFiles';
 
 type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
@@ -64,8 +65,7 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
   const sizes = isMasterId(l.template) ? masterHeadSizes(l.template) : { label: 10.5, title: 20 };
   const usesImage = cs && (IMAGE_STYLES.has(cs.kind) || cs.kind === 'band');
   return (
-    <fieldset className="group">
-      <legend className="group-title">章首樣式</legend>
+    <Fold id="layout.chapterStyle" title={cs ? '章首樣式：通用章首' : '章首樣式（進階：改用通用章首）'} defaultOpen={!!cs}>
       <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
         <button type="button" role="radio" aria-checked={!cs} className="cs-option" onClick={() => choose('master')}>
           <span className="cs-thumb cs-thumb-master" aria-hidden="true">母版</span>
@@ -160,12 +160,13 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
             {(id) => (
               <div className="btn-row">
                 <input id={id} type="color" className="cs-color" value={cs.color ?? '#8a2b22'} onChange={(e) => set({ color: e.target.value })} />
+                <HexInput label="重點色" value={cs.color ?? '#8a2b22'} onChange={(v) => set({ color: v })} />
                 {cs.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('layout.chapterStyle', (it) => { delete it.layout.chapterStyle?.color; })}>用母版重點色</button>}
               </div>
             )}
           </Field>
         </>
       )}
-    </fieldset>
+    </Fold>
   );
 }
