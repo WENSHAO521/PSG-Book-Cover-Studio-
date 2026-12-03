@@ -11,6 +11,8 @@ import { useTypesetPages } from './usePreflight';
 import { useEditor } from './store';
 import { writeVolumePages } from './pageSync';
 import { PrintPackage } from './PrintPackage';
+import { BookPreview } from './BookPreview';
+import { useState } from 'react';
 
 interface Output {
   /** 對應的檢查項目（QualityArea.id 的前綴） */
@@ -49,6 +51,8 @@ export function DeliverWorkspace({ project }: { project: Project }) {
   const q = useQuality(project);
   const typeset = useTypesetPages(project.id);
   const edit = useEditor((s) => s.edit);
+  const [previewing, setPreviewing] = useState(false);
+  const [previewVolume, setPreviewVolume] = useState(0);
   const status = (o: Output) => {
     const hit = q.areas.filter((a) => o.areas.some((p) => a.id.startsWith(p)));
     if (!hit.length) return null;
@@ -131,6 +135,22 @@ export function DeliverWorkspace({ project }: { project: Project }) {
               </li>
             ))}
           </ul>
+        </section>
+
+        <section className="deliver-group" aria-labelledby="dl-preview">
+          <h2 id="dl-preview" className="group-title">整書預覽</h2>
+          <div className="deliver-row">
+            <p className="note">從封面、扉頁、版權頁、目錄一路翻到正文與封底，確認封面母版和正文模板搭不搭。</p>
+            <div className="btn-row">
+              {project.volumes.length > 1 && (
+                <select className="input" aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
+                  {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
+                </select>
+              )}
+              <button type="button" className="btn btn-outline" onClick={() => setPreviewing(true)}>開啟整書預覽</button>
+            </div>
+          </div>
+          {previewing && <BookPreview project={project} volume={previewVolume} onClose={() => setPreviewing(false)} />}
         </section>
 
         <section className="deliver-group" aria-labelledby="dl-package">

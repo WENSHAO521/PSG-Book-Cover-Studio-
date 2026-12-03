@@ -183,6 +183,22 @@ test('多冊正文一次輸出，再切成每冊一個交印 PDF', async ({ page
   expect(pages).toBeGreaterThan(4);
 });
 
+test('整書預覽從封面翻到封底', async ({ page }) => {
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/manuscript/text`);
+  await page.getByRole('button', { name: '載入範例內文' }).click();
+  await page.goto(`/#/p/${id}/deliver/all`);
+  await page.getByRole('button', { name: '開啟整書預覽' }).click();
+  const d = page.getByRole('dialog', { name: '整書預覽' });
+  await expect(d.locator('.bp-cover[aria-label="封面"]')).toBeVisible({ timeout: 30_000 });
+  await d.getByRole('button', { name: '下一對頁' }).click();
+  await expect(d.locator('.bp-leaf .ip-page').first()).toBeVisible();
+  await d.locator('.bp-scrub').focus();
+  await page.keyboard.press('End');
+  await expect(d.getByRole('status')).toContainText('封底');
+  await expect(d.locator('.bp-cover[aria-label="封底"]')).toBeVisible();
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);

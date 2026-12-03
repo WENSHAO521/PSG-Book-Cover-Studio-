@@ -1352,3 +1352,14 @@ select.input { appearance: auto; }
 .print-package { display: grid; gap: var(--space-sm); }
 .print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); }
 .print-package-list .is-warn { color: var(--ui-warning); }
+/* 整書預覽 */
+.dialog-book { width: min(96vw, 90rem); max-width: none; height: min(94vh, 60rem); }
+.bp-body { display: grid; grid-template-rows: auto 1fr auto; height: 100%; gap: var(--space-sm); }
+.bp-stage { min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--color-canvas); border-radius: var(--ui-control-radius); }
+.bp-spread { display: flex; gap: 0; }
+.bp-leaf:not(.is-void) { box-shadow: var(--shadow-card); }
+.bp-spread.is-rtl { flex-direction: row-reverse; }
+.bp-leaf { position: relative; overflow: hidden; background: #fff; }
+.bp-leaf.is-void { background: transparent; }
+.bp-nav { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.bp-scrub { flex: 1; min-width: 8rem; }
