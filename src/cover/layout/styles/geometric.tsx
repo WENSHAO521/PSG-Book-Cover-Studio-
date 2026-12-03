@@ -28,12 +28,16 @@ export const eLetter: LayoutSpec = {
   spineBand: 'accent',
 };
 
-/** E3 圓融：兩個大面積重疊圓，書名在頂部（參考 E5 南方的想像）。 */
+/**
+ * E3 疊印：兩塊錯位的矩形色塊在下半部疊印（正片疊底，重疊處自然變深），一條墨色細線收住上緣；
+ * 書名在頂部（包浩斯式平面構成；原本的兩個重疊圓已換掉）。
+ */
 export const eCircles: LayoutSpec = {
-  id: 'e-circles', zh: '重疊圓', note: '兩個重疊大圓，兩色完成',
+  id: 'e-overprint', zh: '疊印色塊', note: '兩塊錯位矩形疊印，墨線收邊，兩色完成',
   shapes: [
-    { kind: 'circle', box: { x: 8, y: 94, w: 112, h: 112 }, tone: 'accent', multiply: true },
-    { kind: 'circle', box: { x: 56, y: 108, w: 112, h: 112 }, tone: 'mute', multiply: true },
+    { kind: 'rect', box: { x: 20, y: 100, w: 62, h: 114 }, tone: 'accent', multiply: true },
+    { kind: 'rect', box: { x: 56, y: 132, w: 100, h: 62 }, tone: 'mute', multiply: true },
+    { kind: 'rect', box: { x: 20, y: 92, w: 136, h: 0.8 }, tone: 'ink' },
   ],
   text: { box: { x: 20, y: 22, w: 136, h: 64 }, align: 'left', valign: 'top', order: ['title', 'subtitle', 'authors'] },
   press: { x: 20, y: 228, w: 136, align: 'left', s: 6.5, pt: 7.5 },

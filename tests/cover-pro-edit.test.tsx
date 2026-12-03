@@ -60,7 +60,7 @@ describe('Cover-08 逐元素調整資料', () => {
     expect(renderToStaticMarkup(<MasterCover book={book} palette="book" />).length).toBeLessThan(html.length);
   });
 
-  it('幾何圖形（圓融的兩個圓、色階色條、書系色塊）可逐個調整大小、顏色與隱藏', () => {
+  it('幾何圖形（疊印的色塊、色階色條、書系色塊）可逐個調整大小、顏色與隱藏', () => {
     const book = bookOf(createProject('sample', 'pcm-e-yuanrong'));
     const plain = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
     expect(plain).toContain('data-el="front.shape1"');
