@@ -101,7 +101,9 @@
   .input[readonly] { background: var(--ui-panel); color: var(--color-ink-2); }
   select.input { padding-right: 28px; }
   .field { padding: 6px 8px; border-left: 0; border-radius: var(--ui-control-radius); }
-  .field.is-selected { background: var(--ui-selected); box-shadow: inset 2px 0 0 var(--color-ink); }
+  /* 畫布點選對應的欄位：不加底色框，只把這一欄的輸入框描成墨色（與聚焦同一種語彙，但沒有光暈） */
+  .field.is-selected { background: none; box-shadow: none; }
+  .field.is-selected .input { border-color: var(--color-ink); }
   .field-label { margin-bottom: 6px; font-size: 13px; font-weight: 500; color: var(--color-ink); }
   .field-hint { font-size: 12px; line-height: 1.5; }
   .field.has-error .field-hint { color: var(--ui-error); font-weight: 400; }

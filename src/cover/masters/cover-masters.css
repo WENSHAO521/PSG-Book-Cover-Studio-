@@ -35,6 +35,13 @@
 .cm-para.cm-quote { font-weight: 600; line-height: 1.5; }
 .cm-para.cm-kw { font-size: 0.92em; letter-spacing: 0.04em; }
 .cm-indent p { text-indent: 2em; }
+/* 西文段落（英文出版機構簡介、英文作者簡介等）：靠左不硬撐、自動斷字、不加中文字距、不首行縮兩字 */
+.cm-latin, .cm-latin p { text-align: left; hyphens: auto; -webkit-hyphens: auto; text-indent: 0; overflow-wrap: break-word; }
+.cm-latin { letter-spacing: 0; word-spacing: normal; }
+/* 斷字只斷 7 個字母以上的單字，前後各留 3 個字母，避免連續好幾行都是連字號 */
+.cm-latin, .cm-latin p { hyphenate-limit-chars: 7 3 3; }
+.cm-indent.cm-latin p, .cm-indent.cm-latin { text-indent: 0; }
+.cm-para.cm-head.cm-latin { letter-spacing: 0.06em; }
 .cm-values b, .cm-bios b { font-weight: 700; }
 .cm-meta-line { display: flex; align-items: center; gap: 0.35em; }
 .cm-meta { margin-top: 0 !important; }

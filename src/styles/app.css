@@ -122,7 +122,8 @@ input[type="number"].input { text-align: right; }
 .group > .note { margin-bottom: var(--space-sm); }
 
 .field { margin-bottom: var(--space-2xs); padding: 4px 8px; margin-inline: -8px; border-left: var(--rule-bar) solid transparent; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
-.field.is-selected { border-left-color: var(--ui-selected-border); background: var(--ui-selected); border-radius: var(--ui-control-radius); }
+.field.is-selected { border-left-color: transparent; background: none; }
+.field.is-selected .input { border-color: var(--color-ink); }
 .field-label { display: block; margin-bottom: 4px; font-size: var(--text-sm); font-weight: 500; }
 .field-hint:empty { display: none; }
 .field-hint { margin-top: 4px; font-size: var(--text-xs); color: var(--color-muted); }
@@ -1100,7 +1101,7 @@ select.input { appearance: auto; }
   .panel-scroll .group + .group { border-color: var(--ui-soft-border); }
   .panel-scroll .group-title { letter-spacing: .015em; }
   .panel-scroll .fold > .fold-title { border: 1px solid var(--ui-soft-border); background: var(--ui-surface); }
-  .panel-scroll .field.is-selected { border-radius: var(--ui-control-radius); }
+  .panel-scroll .field.is-selected { border-radius: 0; }
   .canvas, .ip-preview { background: var(--ui-canvas); }
   .canvas-bar, .pv-bar { background: var(--ui-toolbar); border-color: var(--ui-divider); }
   .set-main { background: var(--ui-workspace); }

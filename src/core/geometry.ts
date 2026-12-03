@@ -104,3 +104,10 @@ export function suggestedSpine(spec: Pick<Spec, 'pages' | 'paperThickness' | 'bi
 export const mmToPx = (mm: number) => round(mm * PX_PER_MM, 3);
 
 export const formatMm = (n: number) => `${round(n, 2)}`;
+
+/**
+ * 書脊內容隨書脊寬度縮放：窄於 20 mm 縮小（最小 55%），20–26 mm 照原版，
+ * 更厚的書脊放大書名、作者與出版社組合（每毫米 2.5%，最大 140%），不會在寬書脊上縮成一條細線。
+ * 書名太長時再由 classicFit 縮字到放得下。
+ */
+export const spineK = (spine: number) => (spine < 20 ? Math.max(0.55, spine / 22) : spine > 26 ? Math.min(1.4, 1 + (spine - 26) * 0.025) : 1);

@@ -34,6 +34,7 @@ export function useClassicFit(root: RefObject<HTMLElement | null>, enabled: bool
     if (!el) return;
     fitBack(el.querySelector<HTMLElement>(':scope > .back'), enabled);
     fitLines(el, enabled);
+    fitSpine(el.querySelector<HTMLElement>('.spine .mid'), enabled);
   });
   return fonts;
 }
@@ -75,4 +76,40 @@ function fitLines(root: HTMLElement, enabled: boolean) {
       el.style.fontSize = size + 'px';
     }
   }
+}
+
+/**
+ * 書脊書名：太長時不再被裁掉，縮小字級直到書名在最大長度內放得下、
+ * 書名＋作者＋冊次＋出版社整組不超出書脊（最小 50%）。
+ */
+export const SPINE_MIN = 0.5;
+export const SPINE_GAP = 18;
+function fitSpine(mid: HTMLElement | null, enabled: boolean) {
+  const title = mid?.querySelector<HTMLElement>('.s-title');
+  if (!mid || !title) return;
+  // 書名與作者一起等比縮小，書名仍比作者大
+  const author = mid.querySelector<HTMLElement>('.s-author');
+  const els = [title, author].filter((e): e is HTMLElement => !!e);
+  els.forEach((e) => e.style.removeProperty('font-size'));
+  if (!enabled) return;
+  // 作者（或冊次）與下方出版社組合之間至少留 SPINE_GAP px，不能貼在一起
+  const press = mid.querySelector<HTMLElement>('.spine-press');
+  const above = press?.previousElementSibling as HTMLElement | null;
+  const tight = () => !!press && !!above && press.offsetTop - (above.offsetTop + above.offsetHeight) < SPINE_GAP;
+  const over = () => title.scrollHeight > title.clientHeight + 1 || mid.scrollHeight > mid.clientHeight + 1 || tight();
+  if (!over()) return;
+  const base = els.map((e) => parseFloat(getComputedStyle(e).fontSize));
+  // 作者最多縮到 80%，再擠就只縮書名，免得作者小到看不清
+  const set = (k: number) => els.forEach((e, i) => (e.style.fontSize = base[i]! * (i ? Math.max(0.8, k) : k) + 'px'));
+  let lo = SPINE_MIN;
+  let hi = 1;
+  set(lo);
+  if (over()) return;
+  while (hi - lo > 0.01) {
+    const m = (lo + hi) / 2;
+    set(m);
+    if (over()) hi = m;
+    else lo = m;
+  }
+  set(lo);
 }

@@ -3,7 +3,7 @@ import { memo, useRef } from 'react';
 import { elemProps, FONT, useElem } from '../cover/masters/kit';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
-import { flaps, mmToPx, PRINT_SCALE } from '../core/geometry';
+import { flaps, mmToPx, PRINT_SCALE, spineK } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
 import qrcode from 'qrcode-generator';
@@ -291,7 +291,7 @@ function volParts(book: Book) {
 /** 書脊（設計比例 px）。art 為底紋、連圖等底層；band 為底部色帶。 */
 export function JacketSpine({ book, width, art, band, pressVars }: { book: Book; width: number; art?: ReactNode; band?: boolean; pressVars: CSSProperties }) {
   const { content: c, spec } = book;
-  const spineScale = spec.spine < 20 ? Math.max(0.55, spec.spine / 22) : 1;
+  const spineScale = spineK(spec.spine);
   const spineAuthors = chunk(authorNames(c), 3);
   const vol = volParts(book);
   const pTitle = useJacketElem('spineTitle', 'spineTitle', 'center top');
@@ -301,7 +301,8 @@ export function JacketSpine({ book, width, art, band, pressVars }: { book: Book;
   return (
     <aside className="spine" data-panel="spine" style={{ width, flexBasis: width }}>
       {art}
-      <div className="mid" style={spineScale < 1 ? { transform: `scale(${spineScale.toFixed(3)})` } : undefined}>
+      {/* 縮放後的高度仍要撐滿書脊（扣掉底部色帶），出版社標誌才會留在底部 */}
+      <div className="mid" style={spineScale !== 1 ? { transform: `scale(${spineScale.toFixed(3)})`, flex: 'none', height: `calc((100% - ${band ? 40 : 0}px) / ${spineScale.toFixed(3)})` } : undefined}>
         <div className="s-title vd" data-fit="" {...pTitle}>
           {spineTitle(c)}
         </div>

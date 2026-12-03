@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { checkTextFonts, parseUnicodeRange } from '../src/core/fonts';
 import { WATERMARKS } from '../src/core/project';
+import { isLatinText, WORLD_SANS, WORLD_SERIF } from '../src/core/worldFonts';
 
 const read = (f: string) => readFileSync(resolve(process.cwd(), f), 'utf8');
 const fontsCss = read('src/styles/fonts.css');
@@ -58,5 +59,30 @@ describe('font loading check', () => {
     for (const pkg of ['noto-sans-jp', 'noto-sans-kr', 'noto-sans-arabic', 'noto-sans-thai', 'noto-serif-tibetan', 'noto-sans-mongolian']) {
       expect(fontsCss).toContain(`@fontsource/${pkg}/`);
     }
+  });
+});
+
+describe('world scripts', () => {
+  it('bundles every family in the shared world stacks', () => {
+    for (const family of new Set([...WORLD_SANS, ...WORLD_SERIF])) expect(fontsCss).toContain(`@fontsource/${pkg(family)}/`);
+  });
+  it('keeps jacket.css in step with the shared world stacks', () => {
+    const css = read('src/template/jacket.css');
+    expect(css).toContain(`--psg-world-sans: ${WORLD_SANS.map((f) => `"${f}"`).join(', ')};`);
+    expect(css).toContain(`--psg-world-serif: ${WORLD_SERIF.map((f) => `"${f}"`).join(', ')};`);
+  });
+  it('gives the Latin-only families Greek, Cyrillic and Vietnamese', () => {
+    for (const sub of ['greek', 'cyrillic', 'vietnamese']) {
+      expect(fontsCss).toContain(`noto-serif-${sub}-400-normal.woff2`);
+      expect(fontsCss).toContain(`noto-sans-${sub}-400-normal.woff2`);
+    }
+  });
+  it('tells Latin paragraphs from Chinese ones', () => {
+    expect(isLatinText('Panorama Scholarly Group Limited is an independent publisher')).toBe(true);
+    expect(isLatinText('Publishing House')).toBe(true);
+    expect(isLatinText('全景學術集團（Panorama Scholarly Group Limited）是一家')).toBe(false);
+    expect(isLatinText('出版機構')).toBe(false);
+    expect(isLatinText('ISBN')).toBe(true);
+    expect(isLatinText('12')).toBe(false);
   });
 });

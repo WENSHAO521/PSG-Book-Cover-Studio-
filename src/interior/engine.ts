@@ -25,6 +25,7 @@ import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
 import { SPECS } from './masters/specs';
 import { paletteClass, paletteVars } from './palettes';
+import { WORLD_SANS, WORLD_SERIF } from '../core/worldFonts';
 
 // ---------- 字型與頁面變數 ----------
 
@@ -34,7 +35,7 @@ const STACKS: Record<FontRole, Record<'sc' | 'tc', string[]>> = {
   kai: { sc: ['LXGW WenKai TC', 'Noto Serif SC'], tc: ['LXGW WenKai TC', 'Noto Serif TC'] },
 };
 const LATIN: Record<FontRole, string> = { serif: 'Noto Serif', sans: 'Noto Sans', kai: 'Noto Serif' };
-const WORLD = ['Noto Serif JP', 'Noto Serif KR', 'Noto Naskh Arabic', 'Noto Serif Thai', 'Noto Serif Tibetan', 'Noto Sans Mongolian'];
+const WORLD: Record<FontRole, readonly string[]> = { serif: WORLD_SERIF, sans: WORLD_SANS, kai: WORLD_SERIF };
 
 /**
  * 只含西文字母、數字與半形標點的字族（latin.css，和 Noto Serif／Noto Sans 同一份字檔，限定 unicode-range）。
@@ -47,7 +48,7 @@ export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const cjk = STACKS[role][layout.script];
   const latin = LATIN[role];
   const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [LATIN_ONLY[role], ...cjk, latin];
-  return [...list, ...WORLD];
+  return [...list, ...WORLD[role]];
 }
 /** 細宋的字族隔離於已存書稿依賴的 Noto Serif SC 字重之外。 */
 const LIGHT_SC = 'PSG Noto Serif SC';
