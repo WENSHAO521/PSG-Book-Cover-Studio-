@@ -32,6 +32,7 @@ import { fontFaces, useFontCssLoaded } from './fontCss';
 import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
+import { typesetSignature } from '../interior/signature';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -90,7 +91,11 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     return { pages: ts.result.pages.length, errors: f.filter((x) => x.severity === 'error').length, warnings: f.filter((x) => x.severity === 'warning').length };
   }, [ts.fresh, ts.result]);
   useEffect(() => {
-    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, pageCheck);
+    // 記下排版當下的內容指紋，之後稿件改了品質檢查就能提示「結果已過期」
+    const current = useEditor.getState().project;
+    const sig = current?.id === project.id ? typesetSignature(current, volume) : null;
+    if (volumeId && pageCheck) void saveTypesetCheck(project.id, volumeId, sig ? { ...pageCheck, sig } : pageCheck);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
   const [printing, setPrinting] = useState(false);

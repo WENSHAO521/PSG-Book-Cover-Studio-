@@ -137,7 +137,8 @@ export async function loadTypesetPages(projectId: string): Promise<Record<string
 }
 
 /** 上次排版時的分頁檢查摘要（溢出頁、連續空白頁、排版提示），品質檢查總覽與出版交付用；鍵為 typesetcheck:<書稿 id>。 */
-export interface TypesetCheck { pages: number; errors: number; warnings: number; at: number }
+/** sig：排版當下的內容指紋（interior/signature.ts），舊紀錄沒有。 */
+export interface TypesetCheck { pages: number; errors: number; warnings: number; at: number; sig?: string }
 const TYPESET_CHECK = 'typesetcheck:';
 
 export async function saveTypesetCheck(projectId: string, volumeId: string, check: Omit<TypesetCheck, 'at'>): Promise<void> {

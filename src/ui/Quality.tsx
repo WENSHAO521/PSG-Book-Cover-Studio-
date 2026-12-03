@@ -7,6 +7,7 @@ import type { Project } from '../core/types';
 import { checkInterior, glyphFindings, withGlyphs, type InteriorFinding } from '../interior/check';
 import { proofread } from '../interior/proof';
 import { volumeChapters } from '../interior/useTypeset';
+import { typesetSignature } from '../interior/signature';
 import { fieldRoute, navigate, projectRoute, routeHref, type Route, type SectionId } from './route';
 import { sectionOf } from './Sections';
 import { ProjectHeader, WorkspaceTabs } from './Shell';
@@ -33,6 +34,8 @@ export interface QualityArea {
   suggestions: number;
   summary: string;
   route: Route;
+  /** 結果來自上次排版，之後稿件或版式改過 */
+  stale?: boolean;
 }
 
 export function levelOf(errors: number, warnings: number, suggestions = 0): QualityLevel {
@@ -69,7 +72,9 @@ export function qualityAreas(project: Project, typeset: Record<string, number>, 
     const pc = checks[project.volumes[i]!.id];
     if (pc) {
       const when = new Date(pc.at).toLocaleString('zh-Hant', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-      out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: levelOf(pc.errors, pc.warnings), errors: pc.errors, warnings: pc.warnings, suggestions: 0, summary: `${when} 排版 ${pc.pages} 頁：${countText({ errors: pc.errors, warnings: pc.warnings, suggestions: 0 })}`, route: projectRoute(project.id, 'check', 'interior') });
+      // 稿件或版式在排版後改過：結果照舊列出，但標明已過期並導去重新排版
+      const stale = !!pc.sig && pc.sig !== typesetSignature(project, i);
+      out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: levelOf(pc.errors, pc.warnings), errors: pc.errors, warnings: pc.warnings, suggestions: 0, stale, summary: `${when} 排版 ${pc.pages} 頁：${countText({ errors: pc.errors, warnings: pc.warnings, suggestions: 0 })}${stale ? '。稿件或版式在排版後改過，結果可能已過期，請重新排版' : ''}`, route: projectRoute(project.id, stale ? 'layout' : 'check', stale ? 'design' : 'interior') });
     } else
       out.push({ id: `interior-pages-${i}`, name: '正文分頁', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: pages ? `上次排版 ${pages} 頁；溢出頁與連續空白頁在正文檢查分頁排版後列出` : '排版後才能檢查溢出頁與連續空白頁', route: projectRoute(project.id, 'check', 'interior') });
     const hits = proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script).length;
@@ -143,10 +148,10 @@ export function QualityCenter({ project }: { project: Project }) {
               <li key={a.id} className="deliver-row q-row">
                 <LevelBadge level={a.level} />
                 <div>
-                  <h3>{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}</h3>
+                  <h3>{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}{a.stale && <span className="q-stale">已過期</span>}</h3>
                   <p className="note">{a.summary}</p>
                 </div>
-                <a className="btn btn-outline btn-sm" href={routeHref(a.route)} onClick={() => useEditor.getState().setVolume(a.volume)}>{a.level === 'not-run' ? '去執行' : '查看'}</a>
+                <a className="btn btn-outline btn-sm" href={routeHref(a.route)} onClick={() => useEditor.getState().setVolume(a.volume)}>{a.level === 'not-run' ? '去執行' : a.stale ? '重新排版' : '查看'}</a>
               </li>
             ))}
           </ul>
