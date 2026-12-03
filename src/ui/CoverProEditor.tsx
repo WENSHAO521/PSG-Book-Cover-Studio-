@@ -3,6 +3,7 @@ import type { Project } from '../core/types';
 import { EDIT_LIMITS, elemLabel, isArtKey, isShapeKey, type EditAlign, type EditFont, type EditImage, type ElemEdit } from '../cover/engine/edits';
 import { ARTWORKS, img as artImg, thumbUrl } from '../cover/masters/artworks';
 import { coverTemplateDef } from '../template/coverTemplates';
+import { masterForTemplate } from '../template/masters';
 import { useCustomMasters } from './customMasters';
 import { NumberInput } from './fields';
 import { useEditor } from './store';
@@ -70,7 +71,8 @@ export function CoverProEditor({ project }: { project: Project }) {
   const setPro = useEditor((s) => s.setPro);
   const element = useEditor((s) => s.element);
   const setElement = useEditor((s) => s.setElement);
-  const id = project.style.template;
+  // 調整依母版 ID 保存（文衡的書稿存 classic，調整存在 pcm-wenheng 下）
+  const id = masterForTemplate(project.style.template)?.id ?? project.style.template;
   const edits = project.style.coverEdits?.[id] ?? {};
   const elems = useCanvasElements(project);
   const count = Object.keys(edits).length;
@@ -251,7 +253,7 @@ export function CoverProEditor({ project }: { project: Project }) {
         </button>
       )}
       <p className="note">調整依母版分開保存，換到別的母版再換回來仍在。調整後請看印前檢查的安全區結果。</p>
-      <CustomMasters project={project} />
+      {project.style.template !== 'classic' && <CustomMasters project={project} />}
     </fieldset>
   );
 }

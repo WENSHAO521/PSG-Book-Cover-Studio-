@@ -167,7 +167,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   expect(single.height).toBeGreaterThan(single.width);
 
   await page.goto(origin + '/#/p/' + id + '/cover/back');
-  await expect(page.locator('[data-panel="back"] .code[data-field="set.isbn"]').first()).toBeVisible();
+  await expect(page.locator('[data-panel="back"] .cm-isbn', { hasText: '全套' }).first()).toBeVisible();
   await page.goto(origin + '/#/p/' + id + '/info/set');
   await expect(page.locator('.cp-card .cp')).toHaveCount(1);
   expect(await page.locator('.cp-card .cp').innerHTML()).toBe(expected);

@@ -43,7 +43,7 @@ export function MasterCover({ book: src, masterId, noArt = false, palette, showA
     );
   }
   // 新母版的四色取自書稿配色（選母版時已換成母版預設色，使用者可再調整）
-  const editor = !def.whole && palette === 'book';
+  const editor = palette === 'book';
   const pal = editor ? palFromBook(book) : undefined;
   // 正式編輯器：疊上使用者對這款母版的逐元素調整與「隱藏圖像層」
   const edits = editor ? (book.style.coverEdits?.[def.id] ?? NO_EDITS) : undefined;

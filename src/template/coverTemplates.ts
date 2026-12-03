@@ -1,5 +1,6 @@
 import type { Palette } from '../core/types';
 import { COVER_SERIES, coverMaster, masterCode, selectableMasters } from './masters/registry';
+import { masterForTemplate } from './masters/compat';
 import type { CoverMaster } from './masters/types';
 import { templateDef, type TemplateDef } from './templates';
 
@@ -21,6 +22,9 @@ export const isEngineTemplate = (id: string) => {
   const m = coverMaster(id);
   return !!m && m.renderer === 'engine' && !m.templateId;
 };
+
+/** 由母版引擎畫出來的封面（A–E 版式母版與文衡）；渲染、輸出擷取、專業編輯與工藝版都看這個。 */
+export const isEngineRendered = (id: string) => masterForTemplate(id)?.renderer === 'engine';
 
 /** 任一可存的版式 ID → TemplateDef；不認得時退回文衡。 */
 export function coverTemplateDef(id: string): TemplateDef {

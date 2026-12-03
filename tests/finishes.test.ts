@@ -15,6 +15,14 @@ describe('special finishes', () => {
     expect(css).toContain('brightness(0)');
     expect(plateCss(p.style, 'dieline')).not.toContain('brightness');
   });
+  it('文衡的書稿圖片由引擎畫在封面結構外，局部 UV 版改選 art.user', () => {
+    const p = createProject('sample');
+    p.style.template = 'classic';
+    p.style.finishes = { image: ['uv'] };
+    const css = plateCss(p.style, 'uv');
+    expect(css).toContain('[data-el="art.user"]');
+    expect(css).not.toContain('.face .cover-img');
+  });
   it('keeps finishes through save and load and names plate files', () => {
     const p = createProject('sample');
     p.style.finishes = { title: ['silver'], author: ['bogus' as never] };

@@ -534,7 +534,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
         </button>
       </Group>
       {engine && <CoverTypePanel project={project} />}
-      {engine && <CoverProEditor project={project} />}
+      {(engine || style.template === 'classic') && <CoverProEditor project={project} />}
       {engine && <EngineMasterNote />}
       <CoverArtGroups project={project} />
       <FinishGroup project={project} />
