@@ -1,7 +1,7 @@
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
+import { backupAgo, backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { Project } from '../core/types';
 import { fromSeries } from '../core/series';
@@ -168,6 +168,7 @@ export function Library() {
           <div><span className="note">出版專案</span><strong className="num">{items.length}</strong></div>
           <div><span className="note">全部分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</strong></div>
           <div><span className="note">已填 ISBN 分冊</span><strong className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</strong></div>
+          <div><span className="note">上次備份</span><strong className="num" title={lastBackup ? dateFmt.format(lastBackup) : undefined}>{backupAgo(lastBackup, Date.now())}</strong></div>
         </div>}
         {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
         {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
