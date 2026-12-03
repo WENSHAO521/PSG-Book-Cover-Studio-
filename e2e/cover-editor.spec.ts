@@ -151,6 +151,8 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   const plates = page.getByRole('radiogroup', { name: '印刷內容' });
   await expect(plates.getByRole('radio', { name: '燙金版' })).toBeVisible();
   await expect(plates.getByRole('radio', { name: '壓凹版' })).toBeVisible();
+  // 點陣 CMYK 收在「進階」折疊裡
+  await page.getByText('進階：點陣 CMYK 交印 PDF').click();
   await expect(page.getByText(/點陣 CMYK 交印 PDF（PDF\/X-1a 結構，未經獨立預檢）/)).toBeVisible();
 });
 
