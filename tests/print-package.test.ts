@@ -18,7 +18,10 @@ describe('一鍵交印包', () => {
     const p = createProject('sample');
     const t = packageTargets(p);
     expect(t.cover).toHaveLength(2);
-    expect(t.interior).toEqual([expect.objectContaining({ trimWidth: p.volumes[0]!.spec.trimWidth, bleed: 0 })]);
+    expect(t.interior).toEqual([
+      expect.objectContaining({ trimWidth: p.volumes[0]!.spec.trimWidth, bleed: 0 }),
+      expect.objectContaining({ trimWidth: p.volumes[0]!.spec.trimWidth, bleed: 3, insets: [3] }),
+    ]);
   });
 
   it('依頁面尺寸認出封面與內文，加框後連同規格單、書目打包', async () => {

@@ -92,6 +92,28 @@ test('一鍵交印包：多個 PDF 一次加框並打包下載', async ({ page }
   await expect(status).toContainText('未認出 雜項_交印.pdf');
 });
 
+test('正文輸出可加 3 mm 出血，頁面四周各大 3 mm', async ({ page }) => {
+  const { PDFDocument } = await import('pdf-lib');
+  const id = await newBook(page);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await expect(page.getByRole('button', { name: '輸出 PDF', exact: true })).toBeEnabled({ timeout: 60_000 });
+  await page.evaluate(() => { window.print = () => { document.body.dataset.bleedPrint = 'ready'; }; });
+  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '輸出內文 PDF' });
+  await dialog.getByLabel('四周加 3 mm 出血').check();
+  await expect(dialog).toContainText('176 × 246 mm');
+  await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-bleed-print', 'ready', { timeout: 60_000 });
+  await expect(page.locator('#print-root .ip-bleed .ip-sheet').first()).toBeAttached();
+  const sheets = await page.locator('#print-root .ip-sheet').count();
+  const pdf = await PDFDocument.load(await page.pdf({ printBackground: true, preferCSSPageSize: true }));
+  const { width, height } = pdf.getPage(0).getSize();
+  expect(width / (72 / 25.4)).toBeCloseTo(176, 0);
+  expect(height / (72 / 25.4)).toBeCloseTo(246, 0);
+  expect(pdf.getPageCount()).toBe(sheets);
+  await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+});
+
 test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/manuscript/text`);

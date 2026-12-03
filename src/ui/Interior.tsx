@@ -1,5 +1,5 @@
 import { DialogHeader } from './DialogHeader';
-import { memo, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
@@ -34,6 +34,7 @@ import { proofread, type ProofHit } from '../interior/proof';
 import { signatureFill } from '../core/specsheet';
 import { saveTypesetCheck, saveTypesetPages } from '../core/storage';
 import { typesetSignature } from '../interior/signature';
+import { extendToBleed } from '../interior/bleed';
 import { PdfFinish } from './PdfFinish';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -1790,6 +1791,7 @@ const SLUG = 12;
 function PrintDialog({ project, volume, ts, layout, onClose }: { project: Project; volume: number; ts: Typeset; layout: InteriorLayout; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [crop, setCrop] = useState(false);
+  const [bleed, setBleed] = useState(0);
   const [go, setGo] = useState(false);
   const r = ts.result!;
   const size = ts.size;
@@ -1809,8 +1811,9 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   useEffect(() => {
     if (!go) return;
     const style = document.getElementById('page-rule');
-    const w = size.width + (crop ? SLUG * 2 : 0);
-    const h = size.height + (crop ? SLUG * 2 : 0);
+    const pad = crop ? SLUG : bleed;
+    const w = size.width + pad * 2;
+    const h = size.height + pad * 2;
     const before = style?.textContent ?? '';
     if (style) style.textContent = `@page{size:${w}mm ${h}mm;margin:0}`;
     const title = document.title;
@@ -1831,7 +1834,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
       void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print());
     }));
     return () => window.removeEventListener('afterprint', restore);
-  }, [go, crop, size, project, volume, onClose]);
+  }, [go, crop, bleed, size, project, volume, onClose]);
   return (
     <>
       <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
@@ -1847,6 +1850,11 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               <span className="mode-detail">四周各留 {SLUG} mm 並畫上裁切線，方便核對與手工裁切</span>
             </button>
           </div>
+          <label className="toggle">
+            <input type="checkbox" name="interiorBleed" checked={bleed > 0} onChange={(e) => setBleed(e.target.checked ? 3 : 0)} />
+            <span>四周加 3 mm 出血</span>
+          </label>
+          <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，共 <span className="num">{r.pages.length}</span> 頁</dd>
             <dt>頁碼</dt><dd className="num">書前 {r.frontCount} 頁，正文 {r.bodyFirst}–{r.bodyLast}</dd>
@@ -1869,7 +1877,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <PdfFinish
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
-              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed: 0, insets: [0, SLUG], label: '內文' }],
+              targets: [{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }],
               title: fullTitle(project.content) || project.name,
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,
@@ -1880,13 +1888,18 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <EpubExport project={project} volume={volume} />
         </form>
       </dialog>
-      {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} />}
+      {go && <InteriorPrint result={r} layout={layout} size={size} crop={crop} bleed={bleed} />}
     </>
   );
 }
 
-function InteriorPrint({ result, layout, size, crop }: { result: ComposedVolume; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean }) {
+function InteriorPrint({ result, layout, size, crop, bleed }: { result: ComposedVolume; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number }) {
   const host = document.getElementById('print-root');
+  const root = useRef<HTMLDivElement>(null);
+  // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
+  useLayoutEffect(() => {
+    if (root.current && bleed > 0) extendToBleed(root.current, size.width, bleed);
+  }, [bleed, size.width, result]);
   if (!host) return null;
   const pages = result.pages.map((p, i) => pageHTML(p, i));
   const marks = (() => {
@@ -1904,9 +1917,11 @@ function InteriorPrint({ result, layout, size, crop }: { result: ComposedVolume;
   })();
   const body = crop
     ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
-    : pages.join('');
+    : bleed > 0
+      ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${h}</div>`).join('')
+      : pages.join('');
   return createPortal(
-    <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
+    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
     host,
   );
 }
