@@ -139,6 +139,33 @@ export function RangeInput({ name, label, value, onChange, min, max, step = 5, h
   );
 }
 
+/**
+ * 把使用者貼上的顏色轉成 #rrggbb：接受 #8A2B22、8a2b22、#abc、rgb(138, 43, 34) 或 138 43 34。認不出回傳 null。
+ */
+export function parseColor(input: string): string | null {
+  const s = input.trim().toLowerCase();
+  const hex = s.replace(/^#/, '');
+  if (/^[0-9a-f]{6}$/.test(hex)) return `#${hex}`;
+  if (/^[0-9a-f]{3}$/.test(hex)) return `#${[...hex].map((c) => c + c).join('')}`;
+  const nums = s.replace(/^rgba?\(|\)$/g, '').split(/[\s,，、]+/).filter(Boolean);
+  if (nums.length === 3 && nums.every((n) => /^\d{1,3}$/.test(n) && Number(n) <= 255)) return `#${nums.map((n) => Number(n).toString(16).padStart(2, '0')).join('')}`;
+  return null;
+}
+
+/** 色塊旁的色碼欄：直接打或貼上色碼就改色，不必在瀏覽器的 R/G/B 面板逐格輸入。 */
+export function HexInput({ value, onChange, label }: { value: string; onChange: (hex: string) => void; label: string }) {
+  const [draft, setDraft] = useState<string | null>(null);
+  const bad = draft !== null && draft.trim() !== '' && parseColor(draft) === null;
+  return (
+    <input className={`input hex-input num${bad ? ' is-invalid' : ''}`} aria-label={`${label}色碼`} aria-invalid={bad || undefined} spellCheck={false} placeholder="#RRGGBB"
+      value={draft ?? value.toUpperCase()}
+      onChange={(e) => { setDraft(e.target.value); const c = parseColor(e.target.value); if (c && c !== value.toLowerCase()) onChange(c); }}
+      onFocus={(e) => e.target.select()}
+      onBlur={() => setDraft(null)}
+      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setDraft(null); (e.target as HTMLInputElement).blur(); } }} />
+  );
+}
+
 /** 原生色彩選擇器保持即時顯示，合併同一畫格的輸入。 */
 export function ColorInput({ label, value, onChange, coverPreview }: { label: string; value: string; onChange: (v: string) => void; coverPreview: CoverPreviewKey }) {
   const input = useFrameInput(value, onChange, coverPreview);
@@ -148,7 +175,7 @@ export function ColorInput({ label, value, onChange, coverPreview }: { label: st
         <div className="color-row">
           <input id={id} type="color" className="swatch" value={input.value}
             onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
-          <code className="num">{input.value.toUpperCase()}</code>
+          <HexInput label={label} value={input.value} onChange={(v) => { input.update(v); input.flush(); }} />
         </div>
       )}
     </Field>

@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react';
 import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } from '../core/geometry';
 import { remapChapterVolumes } from '../core/interior';
-import { seriesSeed } from '../core/series';
+import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
 import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
 import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
-import { coverTemplateDef, isEngineTemplate } from '../template/coverTemplates';
+import { coverTemplateDef, coverTemplateLabel, isEngineTemplate } from '../template/coverTemplates';
 import { CoverMasterPicker } from './CoverStyleCenter';
 import { CoverProEditor } from './CoverProEditor';
 import { CoverTypePanel } from './CoverTypePanel';
@@ -549,7 +549,7 @@ function StyleSection({ project, book }: { project: Project; book: Book }) {
           ))}
         </div>
         <button type="button" className="btn btn-outline" disabled={!changed} onClick={() => edit('style.palette.reset', (p) => { p.style.palette = { ...tpl.palette }; })}>
-          恢復「{tpl.name}」預設配色
+          恢復「{coverTemplateLabel(style.template)}」預設配色
         </button>
       </Group>
       {engine && <CoverTypePanel project={project} />}
@@ -655,6 +655,7 @@ function SeriesGroup({ project }: { project: Project }) {
   const [items, setItems] = useState<SeriesPreset[] | null>(null);
   const [name, setName] = useState('');
   const [msg, setMsg] = useState('');
+  const edit = useEditor((s) => s.edit);
   const refresh = () => void listSeries().then(setItems, () => setItems([]));
   useEffect(refresh, []);
   const save = async () => {
@@ -669,9 +670,13 @@ function SeriesGroup({ project }: { project: Project }) {
       setMsg('儲存失敗，瀏覽器空間可能不足。');
     }
   };
+  const apply = (x: SeriesPreset) => {
+    edit('series.apply', (p) => applySeries(p, x.seed));
+    setMsg(`已套用「${x.name}」的封面模板與配色、開本、出版社、版權頁固定欄位與內文版式；書名、作者、書號、頁數與稿件不變。不滿意可以按復原。`);
+  };
   return (
     <Group title="書系範本">
-      <p className="note">把封面模板與配色、開本與紙張、出版社資料、版權頁固定欄位、內文版式存成書系，同一套書系的新書一建立就套用。書名、作者、書號與稿件不會存進去。名稱相同會覆蓋。</p>
+      <p className="note">把封面模板與配色、開本與紙張、出版社資料、版權頁固定欄位、內文版式存成書系，同一套書系的新書一建立就套用；已經在做的書也可以按「套用到這本」統一換上。書名、作者、書號與稿件不會存進去，也不會被覆蓋。名稱相同會覆蓋。</p>
       <div className="snapshot-new">
         <label className="visually-hidden" htmlFor="series-name">書系名稱</label>
         <input id="series-name" className="input" name="seriesName" placeholder="書系名稱，例如：當代中國研究叢書" value={name} onChange={(e) => setName(e.target.value)} />
@@ -683,6 +688,7 @@ function SeriesGroup({ project }: { project: Project }) {
           {items.map((x) => (
             <li key={x.id}>
               <span>{x.name}</span>
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => apply(x)}>套用到這本</button>
               <button type="button" className="btn btn-quiet btn-sm" onClick={() => void deleteSeries(x.id).then(refresh)}>刪除</button>
             </li>
           ))}

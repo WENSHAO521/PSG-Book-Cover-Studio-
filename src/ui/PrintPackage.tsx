@@ -38,6 +38,8 @@ export function packageTargets(project: Project): { cover: PageTarget[]; interio
     }
     const block = bookOf(project, i).block;
     interior.push({ trimWidth: block.trimWidth, trimHeight: block.trimHeight, bleed: 0, insets: [0, INTERIOR_SLUG], label: `${name}內文` });
+    // 正文輸出可勾「四周加 3 mm 出血」
+    interior.push({ trimWidth: block.trimWidth, trimHeight: block.trimHeight, bleed: 3, insets: [3], label: `${name}內文（含出血）` });
   });
   return { cover, interior };
 }

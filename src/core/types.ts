@@ -568,6 +568,11 @@ export interface FrontMatter {
   /** Whether chapter titles are bold; default true. */
   tocChapterBold?: boolean;
   tocTitle: string;
+  /** 圖目錄、表目錄（排在目錄之後）；舊專案沒有，視為不排 */
+  lof?: boolean;
+  lofTitle?: string;
+  lot?: boolean;
+  lotTitle?: string;
   /** 多冊時的總目錄（列出各冊章節與頁碼）：不排、只排在第一冊、每冊都排 */
   setToc: 'off' | 'first' | 'every';
   setTocTitle: string;

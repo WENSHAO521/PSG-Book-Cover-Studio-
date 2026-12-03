@@ -18,6 +18,10 @@ export function layoutFor(template: string, script: ChineseScript = 'sc'): Inter
   return { template: t.id, script, ...t.defaults, masterRevision: 2 };
 }
 
+/** 圖目錄、表目錄的預設標題 */
+export const listTitle = (kind: 'lof' | 'lot', script: ChineseScript, en = false) =>
+  en ? (kind === 'lof' ? 'List of Figures' : 'List of Tables') : kind === 'lof' ? (script === 'tc' ? '圖目錄' : '图目录') : script === 'tc' ? '表目錄' : '表目录';
+
 export const defaultFront = (script: ChineseScript = 'sc'): FrontMatter => ({ titlePage: true, colophon: true, toc: true, tocDepth: 2, tocTitle: script === 'tc' ? '目錄' : '目录', setToc: 'first', setTocTitle: script === 'tc' ? '總目錄' : '总目录', setTocDepth: 1 });
 
 /** 索引預設：繁體依筆畫、簡體依拼音排序，雙欄，多冊時集中在最後一冊。 */
@@ -364,6 +368,10 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
     tocTitle: str(f.tocTitle, df.tocTitle),
+    ...(f.lof === true ? { lof: true } : {}),
+    ...(typeof f.lofTitle === 'string' ? { lofTitle: f.lofTitle } : {}),
+    ...(f.lot === true ? { lot: true } : {}),
+    ...(typeof f.lotTitle === 'string' ? { lotTitle: f.lotTitle } : {}),
     ...(typeof f.tocPartFolio === 'boolean' ? { tocPartFolio: f.tocPartFolio } : {}),
     ...(typeof f.setTocPartFolio === 'boolean' ? { setTocPartFolio: f.setTocPartFolio } : {}),
     ...(typeof f.tocPartIntro === 'boolean' ? { tocPartIntro: f.tocPartIntro } : {}),

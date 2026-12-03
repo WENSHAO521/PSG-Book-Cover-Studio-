@@ -196,6 +196,8 @@
 .ip-sheet { position: relative; break-after: page; }
 .ip-sheet:last-child { break-after: auto; }
 .ip-crop { position: absolute; inset: 0; pointer-events: none; }
+/* 正文出血：頁面不裁，讓貼邊的圖與色塊延伸到外層 .ip-sheet 的出血區（interior/bleed.ts） */
+.ip-bleed .ip-page { overflow: visible; }
 .ip-crop i { position: absolute; background: #000; }
 @media print {
   #print-root .ip-book { display: block; }

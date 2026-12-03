@@ -512,7 +512,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const body = rows.map((r) => `<tr>${r.map((c, k) => cell('td', k, c, runsHTML(c, ctx.label, ctx.vertical, ctx.deco), !!b.structured && k===0)).join('')}</tr>`).join('');
       const capText = cont ? `${b.label ?? ''}${continuedWord(ctx.script, ctx.en)}` : '';
       const cap = cont
-        ? `<p class="ip-tcap"><span class="ip-cl">${esc(capText)}</span></p>`
+        ? `<p class="ip-tcap is-cont"><span class="ip-cl">${esc(capText)}</span></p>`
         : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       // 表注只排在表格最後一段的下面
       const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';

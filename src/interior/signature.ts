@@ -13,7 +13,7 @@ function fnv1a(s: string): string {
 }
 
 /**
- * 影響某冊分頁結果的內容指紋：該冊稿件、排版設定、書前、頁碼、索引、參考文獻、頁面圖片與開本。
+ * 影響某冊分頁結果的內容指紋：全部冊的稿件與頁碼設定、出版資訊、排版設定、書前、頁碼、索引、參考文獻、頁面圖片與開本。
  * 排版時記下，品質檢查與出版交付比對；不同就表示稿件在排版後改過，上次的分頁結果可能已過期。
  * 圖片只取 ID 與尺寸，不把整張 base64 算進去。
  */
@@ -23,10 +23,15 @@ export function typesetSignature(project: Project, volume: number): string | nul
   if (!interior || !vol) return null;
   const block = bookOf(project, volume).block;
   return fnv1a(JSON.stringify([
-    volumeChapters(interior, volume).map((c) => [c.id, c.kind, c.role ?? null, c.md, c.opts ?? null]),
+    // 頁碼接續、總目錄、跨冊索引與引用會用到其他冊，所以全部冊的稿件與頁碼設定都算進去
+    project.volumes.map((_, v) => volumeChapters(interior, v).map((c) => [c.id, c.kind, c.role ?? null, c.md, c.opts ?? null])),
+    // 扉頁、版權頁取自出版資訊與各冊書號、冊名
+    project.content,
+    project.volumes,
+    volume,
     interior.layout,
     interior.front,
-    interior.paging[vol.id] ?? null,
+    interior.paging,
     interior.index,
     interior.bib ?? null,
     interior.overlays ?? null,

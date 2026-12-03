@@ -4,7 +4,7 @@ import { CHAPTER_SIZE, CHAPTER_STYLE_KINDS, chapterStyleDefaults } from '../core
 import type { ChapterStyle, Interior, Project } from '../core/types';
 import { chapterStyleFrame, chapterStyleForcesDedicated, IMAGE_STYLES } from '../interior/chapterStyle';
 import { artPPI, isMasterId, masterHeadSizes } from '../interior/masters';
-import { Field, NumberInput, RangeInput } from './fields';
+import { Field, HexInput, NumberInput, RangeInput } from './fields';
 import { readInteriorImage } from './interiorFiles';
 
 type EditInterior = (key: string, recipe: (it: Interior, p: Project) => void) => void;
@@ -160,6 +160,7 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
             {(id) => (
               <div className="btn-row">
                 <input id={id} type="color" className="cs-color" value={cs.color ?? '#8a2b22'} onChange={(e) => set({ color: e.target.value })} />
+                <HexInput label="重點色" value={cs.color ?? '#8a2b22'} onChange={(v) => set({ color: v })} />
                 {cs.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('layout.chapterStyle', (it) => { delete it.layout.chapterStyle?.color; })}>用母版重點色</button>}
               </div>
             )}

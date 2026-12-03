@@ -59,6 +59,11 @@ describe('品質檢查中心', () => {
     expect(fresh.stale).toBe(false);
     it.chapters[0]!.md += '\n\n新增一段。';
     expect(typesetSignature(p, 0)).not.toBe(sig);
+    // 扉頁、版權頁用到的出版資訊改了也算過期
+    const sig2 = typesetSignature(p, 0)!;
+    p.content.publisherZh = '另一家出版社';
+    expect(typesetSignature(p, 0)).not.toBe(sig2);
+    p.content.publisherZh = '';
     const stale = qualityAreas(p, {}, { [vid]: { pages: 3, errors: 0, warnings: 0, at: Date.now(), sig } }).find((a) => a.id === 'interior-pages-0')!;
     expect(stale.stale).toBe(true);
     expect(stale.summary).toContain('過期');
