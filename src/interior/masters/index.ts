@@ -19,9 +19,6 @@ export const defaultPlateOf = (id: string) => { const a = openingOf(id)?.art; re
 export { CATALOG, RETIRED_MASTERS, SERIES, SPECS, ARTS };
 export type { CatalogEntry, SeriesId, MasterSpec, Layout };
 
-/** 逐款手排的章首構圖（目前沒有；各款的構圖寫在 SPECS.layout）。 */
-const SIGNATURE_OPENINGS: Record<string, Layout> = {};
-
 const ENTRY = new Map(CATALOG.map((c) => [c.id, c]));
 
 export const MASTER_IDS = CATALOG.map((c) => c.id);
@@ -44,7 +41,7 @@ export function masterBodyWeight(layout: Pick<InteriorLayout, 'template' | 'mast
 export function openingOf(id: string): Layout | undefined {
   const s = SPECS[id];
   if (!s) return undefined;
-  return s.layout ? { ...s.layout, ...(s.layout.kind === 'dark' ? { dark: true } : {}) } : SIGNATURE_OPENINGS[id];
+  return s.layout ? { ...s.layout, ...(s.layout.kind === 'dark' ? { dark: true } : {}) } : undefined;
 }
 
 /** 舊模板 ID → 新模板：2026-11 以前的 40 款取總目錄裡第一個列出該舊 ID 的模板；2026-12-02 刪除的 48 款依 RETIRED_MASTERS。 */

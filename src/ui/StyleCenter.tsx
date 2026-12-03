@@ -115,8 +115,10 @@ function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onColors: (c
 /**
  * 正文版式模板：上方是目前模板與配色，下方依系列直接列出全部 10 款（十國版式），按一下就換。
  */
-export function TemplatePicker({ layout, size, onPick, onReset, onColors, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; differs: boolean }) {
+export function TemplatePicker({ layout, size, onPick, onReset, onColors, onTrim, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; onTrim?: (width: number, height: number) => void; differs: boolean }) {
   const cur = templateInfo(interiorTemplate(layout.template));
+  const trim = cur.trims[0];
+  const trimDiffers = !!trim && (trim[0] !== size.width || trim[1] !== size.height);
   return (
     <>
       <div className="tpl-current">
@@ -125,6 +127,12 @@ export function TemplatePicker({ layout, size, onPick, onReset, onColors, differ
           <p className="tpl-current-name"><span>{cur.name}</span></p>
           <p className="muted tpl-meta">{String(cur.no).padStart(2, '0')}・{cur.sub}・{catName(cur)}・{cur.columns === 2 ? '雙欄' : '單欄'}・{COLOR_LABEL[cur.color]}{layout.direction === 'vertical' ? '・直排' : ''}</p>
           <p className="note">{cur.note}</p>
+          {trim && (
+            <p className="note tpl-trim">
+              原設計開本 <span className="num">{trim[0]} × {trim[1]} mm</span>{trimDiffers ? <>，這本書是 <span className="num">{size.width} × {size.height} mm</span>。</> : '，和這本書相同。'}
+              {trimDiffers && onTrim && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onTrim(trim[0], trim[1])}>改用原設計開本</button>}
+            </p>
+          )}
           {onColors && <PaletteRow layout={layout} onColors={onColors} />}
           {differs && (
             <div className="tpl-current-actions">

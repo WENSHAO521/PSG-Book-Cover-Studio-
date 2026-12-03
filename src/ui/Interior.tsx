@@ -992,6 +992,7 @@ function Toggle({ label, checked, onChange, hint }: { label: string; checked: bo
 
 function DesignPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
+  const edit = useEditor((s) => s.edit);
   const l = interior.layout;
   const spec = project.volumes[volume]!.spec;
   const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
@@ -1014,6 +1015,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <TemplatePicker layout={l} size={size} differs={differs}
           onPick={(id) => editInterior('template', (it) => { const cs = it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout; it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) }; })}
           onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })}
+          onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })}
           onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
       </fieldset>
       <fieldset className="group">
