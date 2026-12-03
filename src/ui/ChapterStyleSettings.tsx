@@ -30,7 +30,7 @@ function Thumb({ kind }: { kind: ChapterStyle['kind'] }) {
 }
 
 /**
- * 章首樣式：用母版章首，或換成通用章首樣式（任何母版都能用），可換圖、調圖片大小與透明度、章名對齊與高度。
+ * 章首樣式：用模板章首，或換成通用章首樣式（任何模板都能用），可換圖、調圖片大小與透明度、章名對齊與高度。
  */
 export function ChapterStyleSettings({ interior, size, edit }: { interior: Interior; size: { width: number; height: number }; edit: EditInterior }) {
   const l = interior.layout;
@@ -68,8 +68,8 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
     <Fold id="layout.chapterStyle" title={cs ? '章首樣式：通用章首' : '章首樣式（進階：改用通用章首）'} defaultOpen={!!cs}>
       <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
         <button type="button" role="radio" aria-checked={!cs} className="cs-option" onClick={() => choose('master')}>
-          <span className="cs-thumb cs-thumb-master" aria-hidden="true">母版</span>
-          <span>母版章首</span>
+          <span className="cs-thumb cs-thumb-master" aria-hidden="true">模板</span>
+          <span>模板章首</span>
         </button>
         {CHAPTER_STYLE_KINDS.map((k) => (
           <button key={k} type="button" role="radio" aria-checked={cs?.kind === k} className="cs-option" onClick={() => choose(k)}>
@@ -79,10 +79,10 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
         ))}
       </div>
       {!cs ? (
-        <p className="field-hint">目前用母版設計的章首。選任一樣式就換成通用章首，換母版時照樣保留；正文、書眉與其他頁仍是母版的設計。扉頁、目錄等其他頁要加圖，用下方的「頁面圖片」。</p>
+        <p className="field-hint">目前用模板設計的章首。選任一樣式就換成通用章首，換模板時照樣保留；正文、書眉與其他頁仍是模板的設計。扉頁、目錄等其他頁要加圖，用下方的「頁面圖片」。</p>
       ) : (
         <>
-          <p className="field-hint">套用到正文各章的章首頁，也可以勾選套用到編首頁、序與後記。換母版時這裡的設定會保留。</p>
+          <p className="field-hint">套用到正文各章的章首頁，也可以勾選套用到編首頁、序與後記。換模板時這裡的設定會保留。</p>
           <label className="toggle">
             <input type="checkbox" checked={!!cs.parts} onChange={(e) => set({ parts: e.target.checked || undefined })} />
             也套用到編首頁
@@ -161,7 +161,7 @@ export function ChapterStyleSettings({ interior, size, edit }: { interior: Inter
               <div className="btn-row">
                 <input id={id} type="color" className="cs-color" value={cs.color ?? '#8a2b22'} onChange={(e) => set({ color: e.target.value })} />
                 <HexInput label="重點色" value={cs.color ?? '#8a2b22'} onChange={(v) => set({ color: v })} />
-                {cs.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('layout.chapterStyle', (it) => { delete it.layout.chapterStyle?.color; })}>用母版重點色</button>}
+                {cs.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('layout.chapterStyle', (it) => { delete it.layout.chapterStyle?.color; })}>用模板重點色</button>}
               </div>
             )}
           </Field>

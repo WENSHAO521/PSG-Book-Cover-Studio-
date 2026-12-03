@@ -18,14 +18,13 @@ import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, 
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
 import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
-import { SAMPLE_CHAPTERS, SAMPLE_FIGURE } from '../interior/sample';
-import { SAMPLE_CHAPTERS_TC } from '../interior/sampleTc';
+import { addSampleChapters } from './sampleInterior';
 import { interiorTemplate } from '../interior/templates';
 import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
-import { droppedFiles, importFiles, readInteriorImage, sampleChart } from './interiorFiles';
+import { droppedFiles, importFiles, readInteriorImage } from './interiorFiles';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
 import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
@@ -209,7 +208,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
       </aside>
-      <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0} />
+      <Preview ts={ts} layout={interior.layout} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
+        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} />
       {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={interior.layout} onClose={() => setPrinting(false)} />}
       {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
       {notice && <div className="toast" role="status"><span>{notice}</span></div>}
@@ -243,7 +243,7 @@ function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Proj
       <span className={`ts-chip${ts.running ? ' is-running' : ''}`} role="status">
         {ts.running ? <>排版中 <span className="num">{Math.round(ts.progress * 100)}%</span></> : <>共 <span className="num">{pages}</span> 頁{pages % 2 ? <span className="muted">（印刷 <span className="num">{pages + 1}</span>）</span> : null}</>}
       </span>
-      <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出 PDF</button>
+      <button type="button" className="btn btn-primary" disabled={!ts.result || pages === 0 || !ts.fresh} title={ts.fresh ? undefined : '排版完成後才能輸出'} onClick={onPrint}>輸出正文</button>
     </ProjectHeader>
   );
 }
@@ -313,13 +313,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
     editInterior('add', (it) => { it.chapters.push(c); });
     onOpen(c.id);
   };
-  const loadSample = () => {
-    const img = sampleChart(SAMPLE_FIGURE, interior.layout.script);
-    editInterior('sample', (it) => {
-      if (!it.images.some((i) => i.name === SAMPLE_FIGURE)) it.images.push(img);
-      for (const md of interior.layout.script === 'tc' ? SAMPLE_CHAPTERS_TC : SAMPLE_CHAPTERS) it.chapters.push(createChapter(md, volume));
-    });
-  };
+  const loadSample = () => editInterior('sample', addSampleChapters(interior.layout.script, volume));
   /** 把章節移到同一冊、同一類（書前、正文、書後各自分組）裡另一章的前面或後面，只記一次修改、只重排一次 */
   const placeChapter = (id: string, targetId: string, after: boolean) => {
     if (id === targetId) return;
@@ -783,7 +777,7 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
           </select>
         </label>
       </div>
-      <p className="note">只影響這一章。欄數例外不適用於直排書與使用特殊網格的母版，排版提示會說明。</p>
+      <p className="note">只影響這一章。欄數例外不適用於直排書與使用特殊網格的模板，排版提示會說明。</p>
     </details>
   );
 }
@@ -858,7 +852,7 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
 const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
 
 /**
- * 母版章首：章號與章名字號、章首插畫（預設、關閉或換成自己的圖，透明度、大小、位置），
+ * 模板章首：章號與章名字號、章首插畫（預設、關閉或換成自己的圖，透明度、大小、位置），
  * 自訂圖片依插畫框的印刷尺寸算出有效解析度，低於 300 ppi 提醒。
  */
 function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Interior; size: { width: number; height: number }; target?: 'chapter'|'part' }) {
@@ -896,21 +890,21 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
       <legend className="group-title">{part?'編首插畫':'章首'}</legend>
       {!part && <>
       {hasArt && <Segmented label="章首起排" value={l.chapterOpening ?? 'dedicated'} options={[['dedicated', '獨立章首頁'], ['inline', '章題與正文同頁']]} onChange={(v) => editInterior('layout.chapterOpening', (it) => { if (v === 'dedicated') delete it.layout.chapterOpening; else it.layout.chapterOpening = v; })} />}
-      {hasArt && l.chapterOpening==='inline' && <p className="field-hint">同頁起排不使用獨立圖版；保留母版文字排印規則。</p>}
+      {hasArt && l.chapterOpening==='inline' && <p className="field-hint">同頁起排不使用獨立圖版；保留模板文字排印規則。</p>}
       <div className="field-pair">
         <NumberInput name="layout.chapterLabelSize" label="章號字號" unit="pt" value={l.chapterLabelSize ?? sizes.label} step={0.5} min={CHAPTER_SIZE.label.min} max={CHAPTER_SIZE.label.max}
-          onChange={(v) => editInterior('layout.chapterLabelSize', (it) => { it.layout.chapterLabelSize = v; })} hint={`「第一章」；母版預設 ${sizes.label} pt`} />
+          onChange={(v) => editInterior('layout.chapterLabelSize', (it) => { it.layout.chapterLabelSize = v; })} hint={`「第一章」；模板預設 ${sizes.label} pt`} />
         <NumberInput name="layout.chapterTitleSize" label="章名字號" unit="pt" value={l.chapterTitleSize ?? sizes.title} step={0.5} min={CHAPTER_SIZE.title.min} max={CHAPTER_SIZE.title.max}
-          onChange={(v) => editInterior('layout.chapterTitleSize', (it) => { it.layout.chapterTitleSize = v; })} hint={`母版預設 ${sizes.title} pt`} />
+          onChange={(v) => editInterior('layout.chapterTitleSize', (it) => { it.layout.chapterTitleSize = v; })} hint={`模板預設 ${sizes.title} pt`} />
       </div>
       {(l.chapterLabelSize !== undefined || l.chapterTitleSize !== undefined) && (
-        <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復母版預設</button>
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復模板預設</button>
       )}
       </>}
       {hasArt && (part ? l.partIntro==='next' : l.chapterOpening!=='inline') && (
         <>
-          <Segmented<OpeningArt['mode']> label={part?'編首插畫':'章首插畫'} value={activeMode} options={[['default', '母版圖版'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
-          {art.mode === 'default' && <p className="note">母版預設圖版：{ARTS[artName]?.name ?? artName}，每章章首頁相同。</p>}
+          <Segmented<OpeningArt['mode']> label={part?'編首插畫':'章首插畫'} value={activeMode} options={[['default', '模板圖版'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
+          {art.mode === 'default' && <p className="note">模板預設圖版：{ARTS[artName]?.name ?? artName}，每章章首頁相同。</p>}
           {art.mode === 'custom' && (
             <>
               <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
@@ -927,7 +921,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
                   </div>
                 )}
               </Field>
-              {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用母版圖版。</p>}
+              {!img && <p className="note is-warn">還沒選圖片，章首頁暫時用模板圖版。</p>}
               {img && frame && ppi !== null && (
                 <p className={`note${ppi < 300 ? ' is-warn' : ''}`}>
                   {img.width} × {img.height} 像素印成約 {Math.round(frame.w)} × {Math.round(frame.h)} mm，約 {ppi} ppi
@@ -945,7 +939,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
               <RangeInput name={`layout.${key}.y`} label="上下位置" value={art.y} min={-50} max={50} onChange={(v) => setArt({ y: v })} />
             </>
           )}
-          {l[key] && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior(`layout.${key}`, (it) => { delete it.layout[key]; })}>插畫恢復母版預設</button>}
+          {l[key] && <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior(`layout.${key}`, (it) => { delete it.layout[key]; })}>插畫恢復模板預設</button>}
         </>
       )}
     </fieldset>
@@ -1062,7 +1056,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
           <NumberInput name="layout.marginOuter" label="切口" value={l.marginOuter} min={LAYOUT_RANGE.margin.min} max={LAYOUT_RANGE.margin.max} onChange={(v) => set('marginOuter', v)} />
         </div>
         <dl className="readout">
-          <dt>開本</dt><dd className="num">{spec.trimWidth} × {spec.trimHeight} mm（取自{project.volumes.length > 1 ? `${volumeName(project, volume)}的` : ''}封面開本）</dd>
+          <dt>開本</dt><dd className="num">{spec.trimWidth} × {spec.trimHeight} mm（<a href={routeHref(projectRoute(project.id, 'info', 'spec'))}>在出版資訊修改{project.volumes.length > 1 ? `${volumeName(project, volume)}的` : ''}開本</a>）</dd>
           <dt>版心</dt><dd className="num">{textW.toFixed(1)} × {textH.toFixed(1)} mm</dd>
           <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行{vertical ? '（直行）' : ''}</dd>
         </dl>
@@ -1077,7 +1071,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       </Fold>
       <Fold id="layout.parts" title="編首頁">
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
-        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依母版系列自動設計'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
+        <SelectField name="layout.partStyle" label="版式" value={l.partStyle ?? 'center'} options={[['auto', '依模板自動'], ['center', '置中（版心三分之一處）'], ['top', '頂部置中'], ['half', '半頁，編首語接在下方'], ['left', '靠左加長線'], ['number', '大字編號']]} onChange={(v) => editInterior('layout.partStyle', (it) => { if (v === 'center') delete it.layout.partStyle; else it.layout.partStyle = v; })} />
         <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
         <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
@@ -1168,8 +1162,8 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <Toggle label="半扉頁" checked={f.halfTitle === true} onChange={(v) => setFront('halfTitle', v)} hint="僅列主書名；獨立奇數頁，背面留白" />
         <TextInput name="front.seriesTitle" label="叢書扉頁名稱（選填）" value={f.seriesTitle ?? ''} onChange={(v) => setFront('seriesTitle', v)} placeholder={project.content.seriesName?.trim() || '留空則用出版資訊的叢書名'} />
         {multi && <Toggle label="獨立分冊扉頁" checked={f.volumeTitlePage === true} onChange={(v) => setFront('volumeTitlePage', v)} hint="使用現有分冊名稱；沒有分冊名稱時不新增頁面" />}
-        <Toggle label="正扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自封面資料" />
-        <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在頂列的「版權頁」頁面填寫" />
+        <Toggle label="正扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自出版資訊" />
+        <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在出版資訊的「版權頁」填寫" />
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
         {f.toc && (
           <>
@@ -1604,7 +1598,7 @@ const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show
   );
 });
 
-function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean }) {
+function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string }) {
   const scroller = useRef<HTMLDivElement>(null);
   const editInterior = useEditInterior();
   const overlayEditing = useEditingOverlay();
@@ -1760,8 +1754,17 @@ function Preview({ ts, layout, selected, onPick, empty }: { ts: Typeset; layout:
         </ul>
       )}
       <div className="pv-scroll" ref={scroller} tabIndex={0} role="region" aria-label="書頁預覽">
+        {empty && onLoadSample && (
+          <div className="callout pv-empty-hint" role="note">
+            <p><b>正文還沒有內容</b>，目前只排出書前頁。載入範例內文或到稿件管理匯入 Markdown、Word 後，章節會排在這裡。</p>
+            <div className="btn-row">
+              <button type="button" className="btn btn-primary btn-sm" onClick={onLoadSample}>載入範例內文</button>
+              <a className="btn btn-quiet btn-sm" href={manuscriptHref}>到稿件管理匯入</a>
+            </div>
+          </div>
+        )}
         {empty && !r?.pages.length ? (
-          <div className="pv-empty"><p>匯入 Markdown 或載入範例內文後，書頁會排在這裡。</p></div>
+          null
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
             <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
@@ -1883,7 +1886,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     <>
       <dialog ref={ref} className="dialog" aria-labelledby="ip-print-title" onClose={() => { if (!go) onClose(); }}>
         <form method="dialog" className="dialog-body" onSubmit={(e) => e.preventDefault()}>
-          <DialogHeader id="ip-print-title" title="輸出內文 PDF" closeLabel="關閉輸出內文 PDF" onClose={() => ref.current?.close()} />
+          <DialogHeader id="ip-print-title" title="輸出正文" closeLabel="關閉輸出正文" onClose={() => ref.current?.close()} />
           <div className="mode-list" role="radiogroup" aria-label="輸出版本">
             <button type="button" role="radio" aria-checked={!crop} className="mode" onClick={() => setCrop(false)}>
               <span className="mode-name">成品尺寸</span>

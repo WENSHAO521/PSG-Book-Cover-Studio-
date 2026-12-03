@@ -34,6 +34,12 @@ export function writeVolumePages(edit: Edit, volume: number, pages: number) {
 export function syncTypesetPages(typeset: Record<string, number>) {
   const { project, sync } = useEditor.getState();
   if (!project) return;
+  // 還沒有稿件的冊只排得出扉頁、版權頁幾頁，不能拿來算書脊與印張
+  const chapters = project.interior?.chapters ?? [];
+  typeset = Object.fromEntries(Object.entries(typeset).filter(([id]) => {
+    const i = project.volumes.findIndex((v) => v.id === id);
+    return i >= 0 && chapters.some((c) => c.volume === i);
+  }));
   const todo = project.volumes.some((v) => !v.spec.pagesManual && typeset[v.id] && v.spec.pages !== printPages(typeset[v.id]!));
   if (!todo) return;
   sync((p) => {

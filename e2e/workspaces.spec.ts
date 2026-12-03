@@ -95,10 +95,10 @@ test('正文輸出可加 3 mm 出血，頁面四周各大 3 mm', async ({ page }
   const { PDFDocument } = await import('pdf-lib');
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
-  await expect(page.getByRole('button', { name: '輸出 PDF', exact: true })).toBeEnabled({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 60_000 });
   await page.evaluate(() => { window.print = () => { document.body.dataset.bleedPrint = 'ready'; }; });
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '輸出內文 PDF' });
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '輸出正文' });
   await dialog.getByLabel('四周加 3 mm 出血').check();
   await expect(dialog).toContainText('176 × 246 mm');
   await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
@@ -161,16 +161,17 @@ test('多冊正文一次輸出，再切成每冊一個交印 PDF', async ({ page
   await page.goto('/#/');
   await page.getByRole('button', { name: /新建/ }).first().click();
   await page.getByRole('button', { name: '增加一冊' }).click();
+  await page.getByLabel(/同時放入範例正文/).uncheck();
   await page.getByRole('button', { name: '建立並開始編輯' }).click();
   await page.waitForURL(/#\/p\//);
   const id = decodeURIComponent(page.url().split('#/')[1]!.split('/')[1]!);
   await page.goto(`/#/p/${id}/manuscript/text`);
   await page.getByRole('button', { name: '載入範例內文' }).click();
   await page.goto(`/#/p/${id}/layout/design`);
-  await expect(page.getByRole('button', { name: '輸出 PDF', exact: true })).toBeEnabled({ timeout: 60_000 });
+  await expect(page.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 60_000 });
   await page.evaluate(() => { window.print = () => { document.body.dataset.allPrint = 'ready'; }; });
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
-  const dialog = page.getByRole('dialog', { name: '輸出內文 PDF' });
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
+  const dialog = page.getByRole('dialog', { name: '輸出正文' });
   await dialog.getByLabel('全部 2 冊一次輸出').check();
   await expect(dialog).toContainText('2 冊都排好了', { timeout: 60_000 });
   await dialog.getByRole('button', { name: '列印為 PDF', exact: true }).click();
@@ -179,7 +180,7 @@ test('多冊正文一次輸出，再切成每冊一個交印 PDF', async ({ page
   const bytes = await page.pdf({ printBackground: true, preferCSSPageSize: true });
   await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
   // 重新打開對話框做第二步
-  await page.getByRole('button', { name: '輸出 PDF', exact: true }).click();
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
   await dialog.getByLabel('全部 2 冊一次輸出').check();
   await expect(dialog).toContainText('2 冊都排好了', { timeout: 60_000 });
   await dialog.getByLabel('選擇全套 PDF').setInputFiles({ name: 'all.pdf', mimeType: 'application/pdf', buffer: Buffer.from(bytes) });
