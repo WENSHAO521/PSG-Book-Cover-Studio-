@@ -119,8 +119,10 @@ export function chaptersInParts(chapters: Pick<PreparedChapter, 'id' | 'kind' | 
 }
 
 type EntryStyle = { entry?: string; bilingual?: boolean; lang2?: string };
-const tocHTML = (e: Omit<TocEntry, 'page' | 'chapter'>, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean, chapterBold: boolean, st: EntryStyle = {}) =>
-  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}${st.entry ? ` ${st.entry}` : ''}" data-toc-scope="${scope}">${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}${st.bilingual && e.alt ? `<span class="ip-toc-alt"${st.lang2 ? ` lang="${st.lang2}"` : ''}>${textHTML(e.alt, vertical)}</span>` : ''}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
+type EntryIn = Omit<TocEntry, 'page' | 'chapter'> & { page?: number };
+/** data-toc-page：目標頁在本冊的頁序（列印時改成可點擊連結）；別冊的條目沒有這一項。 */
+const tocHTML = (e: EntryIn, vertical: boolean, scope: 'set' | 'volume', showPartFolio: boolean, chapterBold: boolean, st: EntryStyle = {}) =>
+  `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}${st.entry ? ` ${st.entry}` : ''}" data-toc-scope="${scope}"${typeof e.page === 'number' ? ` data-toc-page="${e.page}"` : ''}>${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}${st.bilingual && e.alt ? `<span class="ip-toc-alt"${st.lang2 ? ` lang="${st.lang2}"` : ''}>${textHTML(e.alt, vertical)}</span>` : ''}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
 
 /** 目錄標題（分冊目錄、總目錄）；雙語目錄時在下方加副語言字樣。 */
 export const tocHeadHTML = (title: string, cls: string, st: Pick<TocStyle, 'head' | 'bilingual'>, alt: string | undefined, vertical: boolean, lang2?: string) =>
@@ -128,7 +130,7 @@ export const tocHeadHTML = (title: string, cls: string, st: Pick<TocStyle, 'head
 
 /** A parent entry must not be stranded at the end of a TOC page.
  * Keep only when the following item is a real child, not a peer. */
-export function tocEntryAtoms(entries: Omit<TocEntry,'page'|'chapter'>[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true, chapterBold = true, st: EntryStyle = {}) {
+export function tocEntryAtoms(entries: EntryIn[], vertical: boolean, scope: 'set'|'volume', showPartFolio = true, chapterBold = true, st: EntryStyle = {}) {
   return entries.map((entry,i)=>{
     const next=entries[i+1];
     const keep=!!next && (next.level>entry.level || (!!entry.part && !next.part && !!next.inPart));

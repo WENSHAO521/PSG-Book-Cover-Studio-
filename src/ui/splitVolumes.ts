@@ -1,5 +1,6 @@
 import type { PageTarget } from '../core/pdfboxes';
 import { finishPdf, type OutlineItem } from './pdfFinish';
+import { attachLinks, detachLinks } from './pdfLinks';
 
 export interface VolumePart {
   /** 檔名（不含副檔名） */
@@ -19,6 +20,8 @@ export async function splitVolumesPdf(data: ArrayBuffer, parts: VolumePart[], me
   const src = await PDFDocument.load(data, { updateMetadata: false });
   const expected = parts.reduce((n, p) => n + p.pages, 0);
   if (src.getPageCount() !== expected) throw new Error(`pages:${src.getPageCount()}:${expected}`);
+  // 連結先記成頁序，複製頁面時才不會把目標頁整頁帶進別冊
+  await detachLinks(src);
   const zip = new JSZip();
   const files: { name: string; pages: number; matched: number }[] = [];
   let at = 0;
@@ -26,6 +29,7 @@ export async function splitVolumesPdf(data: ArrayBuffer, parts: VolumePart[], me
     const doc = await PDFDocument.create();
     const copied = await doc.copyPages(src, Array.from({ length: part.pages }, (_, i) => at + i));
     copied.forEach((p) => doc.addPage(p));
+    await attachLinks(doc, at);
     at += part.pages;
     const bytes = await doc.save();
     const r = await finishPdf(bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer, { ...meta, title: part.title, outline: part.outline });
