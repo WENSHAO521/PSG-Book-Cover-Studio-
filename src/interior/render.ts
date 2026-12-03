@@ -38,6 +38,9 @@ export function roman(n: number): string {
 
 const CIRCLED = '①②③④⑤⑥⑦⑧⑨⑩⑪⑫⑬⑭⑮⑯⑰⑱⑲⑳';
 export const circled = (n: number) => CIRCLED[n - 1] ?? `(${n})`;
+/** 英式頁下注符號：* † ‡ § ‖ ¶，用完後重複（**、††…） */
+const SYMBOLS = ['*', '†', '‡', '§', '‖', '¶'];
+export const noteSymbol = (n: number) => (n <= 0 ? String(n) : SYMBOLS[(n - 1) % SYMBOLS.length]!.repeat(Math.floor((n - 1) / SYMBOLS.length) + 1));
 
 /** 章號：第一章、第 1 章、Chapter 1。 */
 export function chapterLabel(n: number, style: ChapterNumbering): string {

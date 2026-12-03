@@ -1,6 +1,6 @@
 /**
  * 章首圖版登記表：編號 → 名稱、設計成品尺寸（mm）。
- * 圖版內容不在這裡生成：預設圖是公版名畫（DEFAULT_PLATES），使用者可換成自己的圖或關閉。
+ * 圖版內容不在這裡生成：沒有預設圖時圖版位置留白，使用者可放自己的圖（DEFAULT_PLATES 為預設圖）。
  */
 
 export interface ArtEntry {
@@ -13,5 +13,6 @@ export interface ArtEntry {
 }
 
 export const ARTS: Record<string, ArtEntry> = {
-  'D06-tuban-plate': { name: '文徵明《拙政園圖》冊頁（大都會藝術博物館 CC0）', w: 185, h: 128, make: () => '' },
+  // 韓式留白：章首上方約 45% 的留白，預設空著，可放自己的圖
+  'K04-essay-window': { name: '章首上方留白（可放圖）', w: 152, h: 100, make: () => '' },
 };

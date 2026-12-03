@@ -1,0 +1,37 @@
+{
+  "id": "psg-jp-bunko",
+  "status": "v3",
+  "character": "日本縱書：預設由右至左直排、右翻；章題在版心上方，章號反白小方塊、藍色細線界欄；注號＊1；改橫排時為白書樣式（注 1) 頁下注）。適合直排學術、東亞研究與文學。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "sans",
+    "direction": "vertical",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#23439b",
+    "headFont": "sans",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": null,
+      "rule": {
+        "side": "left",
+        "w": 1.5,
+        "color": "#23439b"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 0.8,
+      "color": "#23439b"
+    }
+  }
+}

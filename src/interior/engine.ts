@@ -16,7 +16,7 @@ import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
+import { blockHTML, blockNoteIds, blockUnits, chapterLabel, circled, noteSymbol, esc, figureWord, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, tableWord, textHTML, unitChars, sliceRuns, unitCount } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
@@ -225,10 +225,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
   if(layout.direction==='vertical')return 'center';
   const series=CATALOG.find(c=>c.id===layout.template)?.series;
   switch(series){
-    case 'e':return 'number';
-    case 'b':return 'left';
-    case 'd':return 'half';
-    case 'c':return 'top';
+    case 'c':return 'left';
     default:return 'center';
   }
 }
@@ -823,14 +820,16 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const endnotes = layout.noteNumbering === 'endnote';
   const placedNotes = new Set<string>();
   let pageNoteOrder: string[] = [];
+  // 每頁重新編號的注號：圈碼①②，或英式符號 * † ‡ §（母版 noteMarks）
+  const pageMark = SPECS[layout.template]?.noteMarks === 'symbols' ? noteSymbol : circled;
   const makeLabel = (pending: string[]) => (id: string) => {
     if (continuous) {
       const n = chapterNotes.get(id) ?? chapterNotes.size + 1 + [...new Set(pending.filter((x) => !chapterNotes.has(x)))].indexOf(id);
       return String(n);
     }
     const idx = pageNoteOrder.indexOf(id);
-    if (idx >= 0) return circled(idx + 1);
-    return circled(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
+    if (idx >= 0) return pageMark(idx + 1);
+    return pageMark(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;

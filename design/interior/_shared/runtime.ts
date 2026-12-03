@@ -19,7 +19,7 @@ import { loadMathFonts } from '../../../src/interior/math';
 import { composeVolume, pageHTML, type ComposedPage } from '../../../src/interior/compose';
 import { SAMPLE_CH1, SAMPLE_CH2, SAMPLE_FIGURE, SAMPLE_FIGURE_SRC, SAMPLE_PART, SAMPLE_PREFACE, SAMPLE_REFS, SAMPLE_AFTERWORD } from './sample';
 
-const id = document.querySelector<HTMLMetaElement>('meta[name="psg-template"]')?.content ?? new URLSearchParams(location.search).get('t') ?? 'psg-sujian';
+const id = document.querySelector<HTMLMetaElement>('meta[name="psg-template"]')?.content ?? new URLSearchParams(location.search).get('t') ?? 'psg-cn-gb';
 const entry = CATALOG.find((c) => c.id === id);
 const app = document.querySelector<HTMLElement>('#app')!;
 const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');

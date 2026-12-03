@@ -1,7 +1,7 @@
 import { INTERIOR_TEMPLATES, type InteriorTemplate } from './templates';
 import { CATALOG, ENGLISH_MASTERS, LEGACY_TO_MASTER, openingOf, SERIES, SPECS, type SeriesId } from './masters';
 
-/** 基礎盤＋參考板 A–E 五個方向（「全部模板」只是總覽，不算一類）。 */
+/** 東亞學術、歐美人文、現代網格三類（「全部模板」只是總覽，不算一類）。 */
 export const TEMPLATE_CATEGORIES = SERIES.map((s) => ({ id: s.id, name: s.name }));
 export type TemplateCategory = SeriesId;
 
@@ -33,12 +33,16 @@ export interface TemplateMeta {
 
 /** 各母版適用的出版類型（搜尋與卡片說明用） */
 const KINDS: Record<string, string[]> = {
-  'psg-sujian': ['人文學術', '思想史', '文學', '隨筆'],
-  'psg-plain': ['英文學術著作', '英文書', '理論'],
-  'psg-congshu': ['叢書', '譯叢', '論文集', '期刊', '教材'],
-  'psg-guya': ['文史哲', '古籍整理', '直排學術', '東亞研究'],
-  'psg-tuban': ['歷史', '藝術史', '文化地理', '圖文書'],
-  'psg-pangzhu': ['社會科學', '設計', '科技', '教材', '跨學科研究'],
+  'psg-cn-gb': ['政策讀本', '輔導讀物', '黨政理論', '經濟', '多冊叢書'],
+  'psg-tw-wenku': ['人文學術', '思想史', '文史哲', '考據'],
+  'psg-jp-bunko': ['直排學術', '東亞研究', '文學', '古籍整理'],
+  'psg-kr-essay': ['人文隨筆', '藝術', '文化研究', '圖文書'],
+  'psg-uk-penguin': ['古典學', '文學研究', '歷史', '譯著'],
+  'psg-us-chicago': ['政策分析', '智庫報告', '社會科學', '研究報告'],
+  'psg-de-bauhaus': ['設計', '建築', '工程', '技術'],
+  'psg-fr-gallimard': ['文學', '哲學', '散文', '思想史'],
+  'psg-ch-swiss': ['設計', '科技', '跨學科研究', '教材'],
+  'psg-se-nordic': ['生態', '生活', '教育', '科普'],
 };
 
 const zh = ['簡體中文', '繁體中文'];

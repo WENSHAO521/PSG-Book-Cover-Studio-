@@ -1,0 +1,91 @@
+/* psg-cn-gb · 國標政經 · 中國大陸政經讀本
+ * 大 32 開。書眉文武雙線（上粗下細）；編章標題居中黑體，編號紅色；
+ * 規劃原文專欄：淺米底、上下紅色雙線；重點強調：紅色左豎線淺底；
+ * 頁下注：版心 1/3 寬分隔線、圈碼①②每頁重排；頁碼居中「— 17 —」。
+ * 改進：書眉只放書名與章名，不放裝飾英文；專欄名不再擠成兩行；目錄引線淡、頁碼等寬。
+ */
+.psg-v3.tpl-psg-cn-gb { --ink: #1e1b18; --soft: #6b625a; --hair: .35pt; --red: #9e1b1b; --rice: #fbf4ee; --rice2: #f7ebe5; }
+
+/* ── 書名頁：頂端文武雙線，書名黑體居中，出版社壓在雙線之上 ── */
+.psg-v3.tpl-psg-cn-gb .ip-title { padding-block: 24% 0; }
+.psg-v3.tpl-psg-cn-gb .ip-title:not(.ip-title-preliminary)::before { content: ""; align-self: stretch; block-size: 2.4mm; border-block: 1.4pt solid var(--ink); border-block-end-width: .4pt; margin-block-end: 18mm; }
+.psg-v3.tpl-psg-cn-gb .ip-t-main { font-family: var(--f-sans); font-weight: 700; font-size: 2.3em; letter-spacing: .08em; line-height: 1.4; }
+.psg-v3.tpl-psg-cn-gb .ip-t-sub { margin-block-start: 1.2em; font-family: var(--f-sans); font-size: .98em; color: var(--soft); letter-spacing: .06em; }
+.psg-v3.tpl-psg-cn-gb .ip-t-sub::before { content: ""; display: block; inline-size: 8mm; margin: 0 auto 1.1em; border-block-start: 1.6pt solid var(--red); }
+.psg-v3.tpl-psg-cn-gb .ip-t-authors { margin-block-start: auto; font-size: 1.05em; letter-spacing: .2em; }
+.psg-v3.tpl-psg-cn-gb .ip-t-pub { align-self: stretch; margin-block-start: 6mm; padding-block-start: 3mm; border-block-start: 1.4pt solid var(--ink); font-family: var(--f-sans); font-weight: 700; font-size: .9em; letter-spacing: .4em; color: var(--red); }
+.psg-v3.tpl-psg-cn-gb .ip-title-half { padding-block-start: 32%; }
+.psg-v3.tpl-psg-cn-gb .ip-title-half::before { display: none; }
+.psg-v3.tpl-psg-cn-gb .ip-title-half .ip-t-main { font-size: 1.45em; letter-spacing: .3em; }
+
+/* ── 書眉：文武雙線（粗線在上、細線在下），書名在訂口側、章名在切口側 ── */
+.psg-v3.tpl-psg-cn-gb .ip-rh { border-block-end: .35pt solid var(--ink); padding-block-end: 2.6mm; background: linear-gradient(var(--ink), var(--ink)) left bottom 1.1pt / 100% 1.2pt no-repeat; font-size: 7.5pt; letter-spacing: .1em; color: #3a342e; }
+.psg-v3.tpl-psg-cn-gb.is-vertical .ip-rh { background: none; }
+.psg-v3.tpl-psg-cn-gb .ip-folio { font-family: var(--f-sans); font-size: 8pt; color: #4a433c; letter-spacing: .1em; }
+
+/* ── 章題（與正文同頁）：紅色章號、黑體章名居中，短紅線收束 ── */
+.psg-v3.tpl-psg-cn-gb.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 8mm 8mm; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead.kind-body { padding-block: 10mm 8mm; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead.kind-body .ip-cnum { font-family: var(--f-sans); font-weight: 700; color: var(--red); font-size: 1em; letter-spacing: .3em; padding-inline-start: .3em; margin-block-end: .7em; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.75em; line-height: 1.42; letter-spacing: .04em; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 9mm; margin-block-start: 5mm; margin-inline: auto; border-block-start: 1.6pt solid var(--red); }
+.psg-v3.tpl-psg-cn-gb .ip-chead .ip-cabs { color: var(--soft); }
+
+/* ── 編首頁：紅底反白編號牌、黑體大編名；編首語上下紅線夾住 ── */
+.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part { justify-content: flex-start; padding-block: 30% 0; padding-inline: 0; text-align: center; }
+.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-cnum { align-self: center; inline-size: fit-content; margin-inline: auto; font-family: var(--f-sans); font-weight: 700; font-size: 1.05em; letter-spacing: .4em; padding-block: .3em; padding-inline: .9em .5em; color: #fff; background: var(--red); margin-block-end: 1.3em; }
+.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; letter-spacing: .12em; line-height: 1.4; }
+.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-corn { inline-size: 100%; margin-block-start: 9mm; border-block-start: 1.4pt solid var(--red); }
+.psg-v3.tpl-psg-cn-gb .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { background: var(--rice); padding-block: .2em; padding-inline: 1.1em; }
+.psg-v3.tpl-psg-cn-gb .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p:last-child { border-block-end: 1.4pt solid var(--red); padding-block-end: .8em; }
+.psg-v3.tpl-psg-cn-gb .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p:first-child { padding-block-start: .8em; }
+
+/* ── 序、目錄、參考文獻、後記：黑體居中，字距拉開，下方短紅線 ── */
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 12mm 9mm; padding-inline: 0; text-align: center; border: 0; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 1.6em; letter-spacing: .8em; padding-inline-start: .8em; }
+.psg-v3.tpl-psg-cn-gb.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 9mm; margin-block-start: 4.5mm; margin-inline: auto; border-block-start: 1.6pt solid var(--red); }
+
+/* ── 目錄：編行紅色黑體、章行黑體粗、節行宋體退兩格；淡點引線、等寬頁碼 ── */
+.psg-v3.tpl-psg-cn-gb .ip-toc { line-height: 2; }
+.psg-v3.tpl-psg-cn-gb .ip-toc.l1 { margin-block-start: .3em; }
+.psg-v3.tpl-psg-cn-gb .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-cn-gb .ip-toc.is-part { color: var(--red); margin-block-start: 1em; padding-block-end: .1em; border-block-end: .35pt solid color-mix(in srgb, var(--red) 45%, transparent); }
+.psg-v3.tpl-psg-cn-gb .ip-toc.l2 { font-size: .93em; color: #3a342e; }
+.psg-v3.tpl-psg-cn-gb .ip-toc-d { opacity: .35; }
+.psg-v3.tpl-psg-cn-gb .ip-toc-p { font-family: var(--f-sans); font-weight: 400; font-variant-numeric: tabular-nums; font-size: .92em; }
+.psg-v3.tpl-psg-cn-gb .ip-toc-n { min-inline-size: 4.4em; }
+.psg-v3.tpl-psg-cn-gb .ip-toc-vol { color: var(--red); font-family: var(--f-sans); font-weight: 700; }
+
+/* ── 正文標題：節題黑體靠左；小節黑體；細目楷體 ── */
+.psg-v3.tpl-psg-cn-gb .ip-h { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-cn-gb .ip-h2 { font-size: 1.18em; font-weight: 700; letter-spacing: .03em; margin-block: calc(var(--ln) * 1.2) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-cn-gb .ip-h2 .ip-hn { color: var(--red); margin-inline-end: .4em; }
+.psg-v3.tpl-psg-cn-gb .ip-h3 { font-size: 1.04em; font-weight: 700; }
+.psg-v3.tpl-psg-cn-gb .ip-h4 { font-family: var(--f-kai); font-weight: 400; }
+
+/* ── 引文與題辭 ── */
+.psg-v3.tpl-psg-cn-gb .ip-epigraph { margin-inline-start: 38%; color: var(--soft); font-family: var(--f-kai); }
+.psg-v3.tpl-psg-cn-gb .ip-quote { margin-inline: 2em 0; font-family: var(--f-kai); }
+
+/* ── 方框：學術方框淺米底；規劃原文專欄上下紅色雙線；重點強調紅色左豎線 ── */
+.psg-v3.tpl-psg-cn-gb .ip-box { --box-bg: var(--rice); background: var(--box-bg); }
+.psg-v3.tpl-psg-cn-gb .ip-box-l { color: var(--red); font-family: var(--f-sans); white-space: nowrap; }
+.psg-v3.tpl-psg-cn-gb .ip-box-t { font-family: var(--f-sans); }
+.psg-v3.tpl-psg-cn-gb .ip-box-plan-text { --box-bg: var(--rice); padding-inline: 1.1em; border-inline: 0; font-family: var(--f-body); }
+.psg-v3.tpl-psg-cn-gb .ip-box-plan-text.is-box-first { border-block-start: 2.2pt double var(--red); padding-block-start: .7em; }
+.psg-v3.tpl-psg-cn-gb .ip-box-plan-text.is-box-last { border-block-end: 2.2pt double var(--red); padding-block-end: .7em; }
+.psg-v3.tpl-psg-cn-gb .ip-box-plan-text.is-src-line { font-family: var(--f-sans); color: var(--red); }
+.psg-v3.tpl-psg-cn-gb .ip-box-thesis { background: var(--rice2); border-inline-start: 2.4pt solid var(--red); padding: .7em 1.1em; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; line-height: 1.75; }
+.psg-v3.tpl-psg-cn-gb :is(.ip-box-definition, .ip-box-case, .ip-box-theorem) { border-inline-start: 1pt solid var(--red); }
+
+/* ── 圖表：三線表、表題黑體；圖號紅色 ── */
+.psg-v3.tpl-psg-cn-gb .ip-cl { color: var(--red); font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-cn-gb .ip-tcap { font-family: var(--f-sans); font-weight: 700; }
+.psg-v3.tpl-psg-cn-gb .ip-tbl table { border-block-start-width: 1.2pt; border-block-end-width: 1.2pt; }
+.psg-v3.tpl-psg-cn-gb .ip-fig figcaption { font-family: var(--f-sans); }
+
+/* ── 頁下注：版心 1/3 寬分隔線，圈碼 ── */
+.psg-v3.tpl-psg-cn-gb .ip-notes::before { inline-size: 33%; border-block-start: .5pt solid var(--ink); }
+.psg-v3.tpl-psg-cn-gb .ip-notes { color: #3a342e; }
+.psg-v3.tpl-psg-cn-gb .ip-fnref { color: var(--red); }
+.psg-v3.tpl-psg-cn-gb .kind-body .ip-li .ip-mk { color: var(--red); }

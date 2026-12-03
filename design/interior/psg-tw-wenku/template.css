@@ -1,0 +1,88 @@
+/* psg-tw-wenku · 人文書卷 · 台灣繁體獨立人文
+ * 正文欄靠訂口，切口 28 mm 旁註欄：注釋〔註 1〕排在引用處同一高度，不必翻到頁底。
+ * 章名、序跋標題用楷體靠左、字距拉開；章號是右上角一枚朱砂直書書籤標。
+ * 改進：標題改楷體，與正文宋體拉開性格；旁註編號不再擠在上標裡；書眉只留書名、章名。
+ */
+.psg-v3.tpl-psg-tw-wenku { --ink: #26211d; --soft: #75695f; --hair: .3pt; --zhu: #9e2a2b; --paper2: #f6efe4; }
+
+/* ── 書名頁：楷體書名靠右上直立感，朱砂小印；作者、出版社在下 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-title { padding-block: 20% 0; align-items: flex-start; text-align: start; }
+.psg-v3.tpl-psg-tw-wenku .ip-t-main { font-family: var(--f-kai); font-size: 2.5em; letter-spacing: .2em; line-height: 1.45; }
+.psg-v3.tpl-psg-tw-wenku .ip-t-main::after { content: ""; display: block; inline-size: 7mm; block-size: 7mm; margin-block-start: 6mm; border: 1.2pt solid var(--zhu); box-shadow: inset 0 0 0 1.4pt #fff, inset 0 0 0 10pt var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-t-sub { margin-block-start: 1.4em; font-size: .95em; color: var(--soft); letter-spacing: .1em; }
+.psg-v3.tpl-psg-tw-wenku .ip-t-authors { margin-block-start: auto; font-family: var(--f-kai); font-size: 1.1em; letter-spacing: .3em; }
+.psg-v3.tpl-psg-tw-wenku .ip-t-pub { font-size: .85em; letter-spacing: .3em; color: var(--soft); }
+.psg-v3.tpl-psg-tw-wenku .ip-title-half { padding-block-start: 26%; }
+.psg-v3.tpl-psg-tw-wenku .ip-title-half .ip-t-main { font-size: 1.5em; }
+.psg-v3.tpl-psg-tw-wenku .ip-title-half .ip-t-main::after { display: none; }
+
+/* ── 章題：楷體章名靠左，章號是朱砂直書書籤標（右上） ── */
+.psg-v3.tpl-psg-tw-wenku.ip-book.chapter-inline .ip-page.kind-opening .ip-chead.kind-body { border: 0; margin: 0; padding-block: 10mm 9mm; }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body { position: relative; padding-block: 12mm 9mm; padding-inline: 0 12mm; text-align: start; }
+.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page .ip-chead.kind-body .ip-cnum { position: absolute; inset-block-start: 0; inset-inline-end: 0; writing-mode: vertical-rl; margin: 0; padding: 2.2mm 1.4mm; border: .9pt solid var(--zhu); color: var(--zhu); font-family: var(--f-kai); font-size: .9em; letter-spacing: .3em; line-height: 1; }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body .ip-ctitle { font-family: var(--f-kai); font-size: 1.85em; line-height: 1.45; letter-spacing: .1em; }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead.kind-body .ip-corn { inline-size: 14mm; margin-block-start: 5mm; border-block-start: .5pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-chead .ip-cabs { color: var(--soft); font-family: var(--f-kai); }
+
+/* ── 編首頁：朱色小編號、楷體大編名靠左；編首語朱色左線 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part { justify-content: flex-start; padding-block: 18% 0; padding-inline: 0; text-align: start; }
+.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-cnum { color: var(--zhu); font-family: var(--f-kai); letter-spacing: .4em; font-size: 1em; margin-block-end: 1em; }
+.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-ctitle { font-family: var(--f-kai); font-size: 2.3em; letter-spacing: .14em; line-height: 1.4; }
+.psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-corn { inline-size: 14mm; margin-block-start: 8mm; border-block-start: .6pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { border-inline-start: 1pt solid var(--zhu); padding-inline-start: 1em; color: #3c342d; }
+
+/* ── 序、目錄、參考文獻、後記：楷體靠左，朱色短線；右上一枚空心書籤標 ── */
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { position: relative; padding-block: 12mm 9mm; padding-inline: 0; text-align: start; border: 0; }
+.psg-v3.tpl-psg-tw-wenku.ip-book:not(.is-vertical) .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc)::after { content: ""; position: absolute; inset-block-start: 0; inset-inline-end: 0; inline-size: 4.5mm; block-size: 14mm; border: .9pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-ctitle { font-family: var(--f-kai); font-size: 1.65em; letter-spacing: .5em; }
+.psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) .ip-corn { inline-size: 100%; margin-block-start: 5mm; border-block-start: .3pt solid var(--ink); }
+
+/* ── 目錄：編行朱色、章行粗；無引線，頁碼朱色靠右 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-toc { line-height: 2.05; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc.l1 { margin-block-start: .4em; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc.is-part { color: var(--zhu); font-family: var(--f-kai); font-weight: 400; font-size: 1.08em; margin-block-start: 1em; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc.l2 { font-size: .92em; color: var(--soft); }
+.psg-v3.tpl-psg-tw-wenku .ip-toc-d { visibility: hidden; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc-p { color: var(--zhu); font-weight: 400; font-size: .9em; }
+.psg-v3.tpl-psg-tw-wenku .ip-toc-n { min-inline-size: 4.4em; }
+
+/* ── 正文標題：節題宋體粗、節號朱色；小節楷體 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-h2 { font-family: var(--f-body); font-size: 1.16em; font-weight: 700; letter-spacing: .06em; margin-block: calc(var(--ln) * 1.3) calc(var(--ln) * .6); }
+.psg-v3.tpl-psg-tw-wenku .ip-h2 .ip-hn { color: var(--zhu); margin-inline-end: .4em; }
+.psg-v3.tpl-psg-tw-wenku .ip-h3 { font-family: var(--f-kai); font-size: 1.08em; font-weight: 400; }
+.psg-v3.tpl-psg-tw-wenku .ip-h4 { font-family: var(--f-kai); font-weight: 400; color: var(--soft); }
+
+.psg-v3.tpl-psg-tw-wenku .ip-epigraph { margin-inline-start: 36%; font-family: var(--f-kai); color: var(--soft); }
+.psg-v3.tpl-psg-tw-wenku .ip-quote { margin-inline: 2em 0; font-family: var(--f-kai); }
+
+/* ── 方框：不鋪底，朱色左線；規劃原文朱色粗左線淺紙底；重點以 ◆ 引起 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-box { --box-bg: none; background: none; border-inline-start: .6pt solid var(--zhu); padding-inline-start: 1em; }
+.psg-v3.tpl-psg-tw-wenku .ip-box-l { color: var(--zhu); font-family: var(--f-kai); font-weight: 400; }
+.psg-v3.tpl-psg-tw-wenku .ip-box-t { font-family: var(--f-kai); font-weight: 400; }
+.psg-v3.tpl-psg-tw-wenku .ip-box-plan-text { background: var(--paper2); border-inline-start: 2pt solid var(--zhu); font-family: var(--f-body); }
+.psg-v3.tpl-psg-tw-wenku .ip-box-plan-text.is-src-line { color: var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-box-thesis { border: 0; padding-block: .4em; padding-inline: 1.4em 0; margin-block: 1em; font-family: var(--f-body); font-weight: 700; line-height: 1.85; text-indent: -1.4em; }
+.psg-v3.tpl-psg-tw-wenku .ip-box-thesis::before { content: "◆"; color: var(--zhu); display: inline-block; inline-size: 1.4em; text-indent: 0; font-size: .8em; }
+
+/* ── 圖表 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-cl { color: var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-tbl table { border-block-start-width: .9pt; border-block-end-width: .9pt; }
+.psg-v3.tpl-psg-tw-wenku .ip-fig figcaption { font-family: var(--f-kai); }
+
+/* ── 注釋：〔註 1〕；旁註欄小字、朱色編號另起一行 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-fnref { color: var(--zhu); font-size: .62em; }
+.psg-v3.tpl-psg-tw-wenku .ip-fnref::before { content: "〔註"; }
+.psg-v3.tpl-psg-tw-wenku .ip-fnref::after { content: "〕"; }
+.psg-v3.tpl-psg-tw-wenku .ip-note .ip-nl { inline-size: auto; color: var(--zhu); margin-inline-end: .3em; }
+.psg-v3.tpl-psg-tw-wenku .ip-note .ip-nl::before { content: "〔註"; }
+.psg-v3.tpl-psg-tw-wenku .ip-note .ip-nl::after { content: "〕"; }
+.psg-v3.tpl-psg-tw-wenku .ip-notes { color: #4a4038; }
+.psg-v3.tpl-psg-tw-wenku .ip-notes::before { inline-size: 20%; border-block-start: .4pt solid var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .is-margin-notes > .ip-notes { font-size: .74em; line-height: 1.6; }
+.psg-v3.tpl-psg-tw-wenku .is-margin-notes > .ip-notes .ip-nl { display: block; margin-block-end: .15em; }
+
+/* ── 書眉：小字、無線、淡；頁碼在切口，旁附書眉同色 ── */
+.psg-v3.tpl-psg-tw-wenku .ip-rh { border: 0; font-size: 7pt; letter-spacing: .3em; color: var(--soft); }
+.psg-v3.tpl-psg-tw-wenku .ip-folio { font-size: 8pt; color: var(--ink); letter-spacing: .08em; }
+.psg-v3.tpl-psg-tw-wenku .kind-body .ip-li .ip-mk { color: var(--zhu); }

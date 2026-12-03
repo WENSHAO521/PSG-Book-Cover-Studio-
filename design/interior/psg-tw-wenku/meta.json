@@ -1,0 +1,36 @@
+{
+  "id": "psg-tw-wenku",
+  "status": "v3",
+  "character": "台灣繁體人文書卷：正文欄靠訂口，切口 28 mm 旁註欄，注釋〔註 1〕排在引用處同高；章名與序跋標題用楷體，右上角朱砂直書書籤標；暖米紙色、行距 1.9 倍。適合人文學術、思想史、文史哲考據。",
+  "layout": {
+    "bodyFont": "serif",
+    "headFont": "kai",
+    "chapterOpening": "inline",
+    "folio": "bottom-outer",
+    "runningHead": "both",
+    "headingNumbers": false,
+    "noteNumbering": "chapter"
+  },
+  "epub": {
+    "accent": "#9e2a2b",
+    "headFont": "kai",
+    "bodyFont": "serif",
+    "titleAlign": "start",
+    "h2Align": "start",
+    "h2Weight": 700,
+    "thesis": {
+      "bg": null,
+      "color": null,
+      "rule": {
+        "side": "left",
+        "w": 1.2,
+        "color": "#9e2a2b"
+      }
+    },
+    "plan": {
+      "side": "left",
+      "w": 1.2,
+      "color": "#9e2a2b"
+    }
+  }
+}
