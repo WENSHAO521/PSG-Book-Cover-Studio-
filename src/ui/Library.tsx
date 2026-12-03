@@ -329,7 +329,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
         <DialogHeader id="new-title" title="新建書稿" closeLabel="關閉新建書稿" onClose={() => ref.current?.close()} />
         <fieldset className="group">
           <legend className="group-title">封面模板</legend>
-          <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} />
+          <TemplateGallery book={bookOf(preview, 0)} value={template} onPick={setTemplate} height={116} own />
           <p className="note">{coverTemplateLabel(template)}：{coverTemplateDef(template).note}。之後可在「樣式」隨時更換。</p>
         </fieldset>
         <div className="new-options">

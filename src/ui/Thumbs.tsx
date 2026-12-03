@@ -3,6 +3,9 @@ import { shallow } from 'zustand/shallow';
 import { useLazyMount } from './useLazyMount';
 import { geometry, PX_PER_MM } from '../core/geometry';
 import type { Book } from '../core/types';
+import { bookOf } from '../core/project';
+import { OWN_BOOKS } from '../cover/masters/books';
+import { sampleProject } from '../cover/masters/content';
 import { CoverBody } from '../template/CoverBody';
 import { coverTemplateDef, PICKABLE_BY_SERIES, pickableOf } from '../template/coverTemplates';
 import { masterCode } from '../template/masters/registry';
@@ -60,11 +63,21 @@ function LazyThumb({ book, height }: { book: Book; height: number }) {
  * 封面母版選擇器：01–50 依書系分組，縮圖保留各母版預設配色；書稿操作優先，縮圖可稍後更新。
  * 退役舊模板不列，但書稿若仍在用，頂端另列一格標明，保持選取狀態。
  */
-export function TemplateGallery({ book, value, onPick, height = 132 }: { book: Book; value: string; onPick: (id: string) => void; height?: number }) {
+/** 各款母版自己的範例書（只在還沒有書稿時用，例如新建書稿；編輯器裡仍顯示目前書稿套上去的樣子）。 */
+const ownSampleCache = new Map<string, Book>();
+function ownSample(id: string): Book | null {
+  if (!OWN_BOOKS[id]) return null;
+  let b = ownSampleCache.get(id);
+  if (!b) { b = bookOf(sampleProject('std', id, true), 0); ownSampleCache.set(id, b); }
+  return b;
+}
+
+export function TemplateGallery({ book, value, onPick, height = 132, own = false }: { book: Book; value: string; onPick: (id: string) => void; height?: number; own?: boolean }) {
   const previewBook = useDeferredValue(book);
   const item = (id: string, name: string, title: string, no?: number | null) => {
     const def = coverTemplateDef(id);
-    const preview: Book = { ...previewBook, style: { ...previewBook.style, template: def.id, palette: def.palette } };
+    const base = (own && ownSample(def.id)) || previewBook;
+    const preview: Book = { ...base, style: { ...base.style, template: def.id, palette: def.palette } };
     return (
       <button key={id} type="button" role="radio" aria-checked={value === id} className="gallery-item" data-template={id} onClick={() => onPick(id)} title={title}>
         <LazyThumb book={preview} height={height} />
