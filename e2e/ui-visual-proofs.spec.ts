@@ -31,11 +31,11 @@ for (const theme of ['light', 'dark'] as const) {
       // 再取有真實書稿的工作台，而不只有空白畫布。
       await p.goto(`/#/p/${id}/manuscript/text`);
       await p.getByRole('button', { name: '載入範例內文' }).click();
-      await expect(p.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 90_000 });
+      await expect(p.getByRole('button', { name: /^(輸出正文|輸出 PDF)$/ })).toBeEnabled({ timeout: 90_000 });
       await expect(p.locator('.pv-page:not(.is-void)').first()).toBeVisible();
       await shot('manuscript-populated');
       await p.goto(`/#/p/${id}/layout/design`);
-      await expect(p.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 90_000 });
+      await expect(p.getByRole('button', { name: /^(輸出正文|輸出 PDF)$/ })).toBeEnabled({ timeout: 90_000 });
       await expect(p.locator('.pv-page:not(.is-void)').first()).toBeVisible();
       await shot('layout-populated');
     };
