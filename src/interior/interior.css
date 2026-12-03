@@ -91,6 +91,13 @@
 .ip-fig img { display: block; margin: 0 auto; height: auto; max-width: 100%; }
 .ip-fig figcaption { margin-top: 0.5em; font-size: max(0.88em, 8pt); line-height: 1.5; text-indent: 0; text-align: center; }
 .ip-cl { font-weight: 700; margin-right: 0.8em; }
+/* 圖文繞排：圖靠一側，段落從圖旁排起；標題、表格、方框、其他圖另起在圖下方 */
+.ip-book:not(.is-vertical) .ip-fig.is-wrap { margin-block: .25em .6em; }
+.ip-book:not(.is-vertical) .ip-fig.is-wrap-left { float: inline-start; margin-inline: 0 1.2em; }
+.ip-book:not(.is-vertical) .ip-fig.is-wrap-right { float: inline-end; margin-inline: 1.2em 0; }
+.ip-book:not(.is-vertical) .ip-fig.is-wrap img { margin: 0; }
+.ip-book:not(.is-vertical) .ip-fig.is-wrap figcaption { text-align: start; }
+.ip-book:not(.is-vertical) .ip-frame > :is(.ip-h, .ip-tbl, .ip-box, .ip-box-mixed, .ip-fig:not(.is-wrap), .ip-math, .ip-code, .ip-quote) { clear: both; }
 .ip-missing { display: grid; place-items: center; margin: 0 auto; aspect-ratio: 4 / 3; max-height: 40cqh; padding: 1em; border: 1px dashed #b3261e; color: #b3261e; background: #fff6f5; font-size: 0.82em; line-height: 1.4; overflow-wrap: anywhere; }
 
 /* 表：學術三線表。
@@ -721,7 +728,10 @@
 
 /* Mixed box members retain their own measured figures, equations and tables.
  * A neutral rule preserves visual association without shrinking the content. */
-.ip-box-mixed { box-sizing: border-box; display: flow-root; border-inline-start: .35pt solid currentColor; padding-inline-start: .5em; margin-block: .2em; min-inline-size: 0; }
+/* 漸變配色：章題線、重點框的邊線改用漸變（色塊在各款 template.css 以 var(--accent-fill) 取用） */
+.ip-book.has-accent-fill .ip-chead .ip-corn, .ip-book.has-accent-fill .ip-box-thesis { border-image: var(--accent-fill) 1; }
+/* 方框裡的表、圖、公式照正文排：方框在前後收口，表圖本身不加框線、底色 */
+.ip-box-mixed { box-sizing: border-box; display: flow-root; margin-block: .2em; min-inline-size: 0; }
 .ip-box-mixed > :is(.ip-fig,.ip-tbl,.ip-math,.ip-code) { margin-block: .35em; }
 .ip-box-mixed > .ip-box-continued { margin-block-start: .25em; }
 

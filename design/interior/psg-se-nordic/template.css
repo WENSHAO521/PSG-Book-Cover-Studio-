@@ -59,7 +59,7 @@
 .psg-v3.tpl-psg-se-nordic .ip-box { --box-bg: var(--mint); background: var(--box-bg); border: 0; padding-inline: 1.2em; }
 .psg-v3.tpl-psg-se-nordic .ip-box.is-box-first { border-start-start-radius: 3mm; border-start-end-radius: 3mm; padding-block-start: .9em; }
 .psg-v3.tpl-psg-se-nordic .ip-box.is-box-last { border-end-start-radius: 3mm; border-end-end-radius: 3mm; padding-block-end: .9em; }
-.psg-v3.tpl-psg-se-nordic .ip-box-l { display: inline-block; padding-inline: .7em; border-radius: 99em; background: var(--salvia); color: #fff; font-family: var(--f-sans); font-size: .85em; line-height: 1.6; }
+.psg-v3.tpl-psg-se-nordic .ip-box-l { display: inline-block; padding-inline: .7em; border-radius: 99em; background: var(--accent-fill, var(--salvia)); color: #fff; font-family: var(--f-sans); font-size: .85em; line-height: 1.6; }
 .psg-v3.tpl-psg-se-nordic .ip-box-t { font-family: var(--f-sans); color: var(--salvia); }
 .psg-v3.tpl-psg-se-nordic .ip-box-plan-text { --box-bg: #fff; border-inline: .6pt solid var(--mint2); font-family: var(--f-body); }
 .psg-v3.tpl-psg-se-nordic .ip-box-plan-text.is-box-first { border-block-start: .6pt solid var(--mint2); }

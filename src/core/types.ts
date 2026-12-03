@@ -455,6 +455,12 @@ export interface InteriorLayout {
   /** 母版章首頁的章號、章名字號（pt）；沒填用母版預設 */
   chapterLabelSize?: number;
   chapterTitleSize?: number;
+  /** 正文配色（src/interior/palettes.ts）；沒有就用模板原色 */
+  palette?: string;
+  /** 自訂主色（#rrggbb），優先於 palette */
+  accentColor?: string;
+  /** 自訂漸變終色（#rrggbb），和 accentColor 一起用 */
+  accentColor2?: string;
   /** 母版章首插畫：用預設、關閉，或換成圖片庫的圖；沒有這一項就用母版預設 */
   art?: OpeningArt;
   /** 通用章首樣式：取代母版章首（任何母版都能用）；沒有這一項就用母版章首 */

@@ -17,7 +17,7 @@ body { margin: 0; background: #e7e5e0; color: #1d1d1b; font: 14px/1.6 system-ui,
 .ds-spread.is-rtl:first-child { padding-left: 0; padding-right: var(--pw); }
 .is-single .ds-spread { flex-direction: column; gap: 16px; padding: 0 !important; }
 .ds-leaf { margin: 0; position: relative; box-shadow: 0 1px 3px #0003; background: #fff; }
-.ds-leaf figcaption { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font: 11px system-ui, sans-serif; color: #8a877f; padding-top: 4px; }
+.ds-leaf > figcaption { position: absolute; top: 100%; left: 0; right: 0; text-align: center; font: 11px system-ui, sans-serif; color: #8a877f; padding-top: 4px; }
 .ds-spread { margin-bottom: 18px; }
 .is-mono .ds-leaf { filter: grayscale(1); }
 @media (max-width: 700px) { .ds-out { padding: 16px; } .ds-spread { flex-direction: column; padding: 0 !important; } }

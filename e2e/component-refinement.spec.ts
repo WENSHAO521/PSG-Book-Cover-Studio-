@@ -30,14 +30,14 @@ for (const theme of ['light','dark'] as const) {
     await command.getByRole('button',{name:'關閉快速命令'}).click();
     await expect(command).toBeHidden();
     await page.goto(`/#/p/${id}/layout/design`);
-    await page.getByRole('button',{name:/瀏覽全部 6 款母版/}).click();
+    await page.getByRole('button',{name:/瀏覽全部 10 款母版/}).click();
     const master = page.getByRole('dialog',{name:'PSG 編輯母版'});
     await expect(master.locator('.dialog-head')).toBeVisible();
     const chip = master.locator('.chip[aria-pressed="true"]').first();
     await expect(chip).toHaveCSS('background-color',expected.background);
     await expect(chip).toHaveCSS('color',expected.color);
     await expect(chip).toHaveCSS('border-top-color',expected.border);
-    await expect(master.locator('.tpl-grid .ip-tpl')).toHaveCount(6);
+    await expect(master.locator('.tpl-grid .ip-tpl')).toHaveCount(10);
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-templates.png`)});
     const cards = master.locator('.tpl-cell');
     const favorite = cards.first().locator('.tpl-fav');

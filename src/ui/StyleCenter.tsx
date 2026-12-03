@@ -5,6 +5,8 @@ import { layoutFor } from '../core/interior';
 import type { InteriorLayout } from '../core/types';
 import { bookClass, bookLang, bookVars, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { openingDecoHTML } from '../interior/masters';
+import { PALETTE_GROUPS, PALETTES, paletteOf, resolvedPalette } from '../interior/palettes';
+import { SPECS } from '../interior/masters';
 import { COLOR_LABEL, filterTemplates, TEMPLATE_CATEGORIES, TEMPLATE_REGISTRY, templateInfo, type ColorMode, type TemplateFilter, type TemplateInfo } from '../interior/registry';
 import { interiorTemplate } from '../interior/templates';
 import { Icon } from './fields';
@@ -80,9 +82,54 @@ function FavButton({ id, name }: { id: string; name: string }) {
 
 /**
  * 正文版式的樣式中心：側欄只放目前模板、最近使用（或常用）與收藏；
- * 全部 6 款正文模板（參考板 A–E）在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
+ * 全部 10 款正文模板（十國版式）在「瀏覽全部模板」對話框裡，可依系列、欄數、色彩篩選，搜尋、收藏與並排比較。
  */
-export function TemplatePicker({ layout, size, onPick, onReset, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; differs: boolean }) {
+export type ColorChoice = { palette?: string; accentColor?: string; accentColor2?: string };
+
+/** 配色：每款模板保留版式，只換主色、淺色底與色塊；可選預設色、漸變，或自訂顏色。 */
+function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onColors: (c: ColorChoice) => void }) {
+  const custom = !!layout.accentColor;
+  const cur = custom ? undefined : paletteOf(layout.palette) ?? PALETTES[0]!;
+  const original = SPECS[layout.template]?.accent ?? '#888888';
+  const resolved = resolvedPalette(layout);
+  const a1 = resolved.accent ?? original;
+  const [a2, setA2] = useState(resolved.accent2 ?? '#d08a1e');
+  const gradient = custom && !!layout.accentColor2;
+  return (
+    <div className="tpl-palette" role="group" aria-label="正文配色">
+      <p className="tpl-palette-head"><span className="tpl-palette-label">配色</span><span className="muted">{custom ? (gradient ? '自訂漸變' : '自訂顏色') : cur!.name}</span></p>
+      {PALETTE_GROUPS.map((g) => (
+        <div key={g.id} className="tpl-palette-group" role="radiogroup" aria-label={g.name}>
+          <span className="tpl-palette-gname">{g.name}</span>
+          {PALETTES.filter((p) => p.group === g.id).map((p) => (
+            <button key={p.id} type="button" role="radio" aria-checked={!custom && p.id === cur!.id} aria-label={p.name} title={p.note ? `${p.name}：${p.note}` : p.name}
+              className={`tpl-palette-dot${p.id === 'mono' ? ' is-mono' : ''}`}
+              style={{ '--dot': p.accent2 ? `linear-gradient(135deg, ${p.accent}, ${p.accent2})` : (p.accent ?? original) } as CSSProperties}
+              onClick={() => onColors({ palette: p.id === 'default' ? undefined : p.id })} />
+          ))}
+        </div>
+      ))}
+      <div className="tpl-palette-group tpl-palette-custom">
+        <span className="tpl-palette-gname">自訂</span>
+        <label className="tpl-palette-pick" title="自訂主色">
+          <input type="color" className="swatch" aria-label="自訂主色" value={a1}
+            onChange={(e) => onColors({ palette: layout.palette, accentColor: e.target.value, ...(gradient ? { accentColor2: layout.accentColor2 } : {}) })} />
+          主色
+        </label>
+        <label className="tpl-palette-pick">
+          <input type="checkbox" checked={gradient} onChange={(e) => onColors({ palette: layout.palette, accentColor: a1, ...(e.target.checked ? { accentColor2: a2 } : {}) })} />
+          漸變到
+        </label>
+        <input type="color" className="swatch" aria-label="漸變終色" value={layout.accentColor2 ?? a2} disabled={!gradient}
+          onChange={(e) => { setA2(e.target.value); onColors({ palette: layout.palette, accentColor: a1, accentColor2: e.target.value }); }} />
+        {custom && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onColors({ palette: layout.palette })}>取消自訂</button>}
+      </div>
+      <p className="note">文字用主色；漸變用在章號底、豎條、圓點、膠囊標籤與章題線等色塊。法式純排、英倫古典這類沒有色塊的模板只看得到主色。</p>
+    </div>
+  );
+}
+
+export function TemplatePicker({ layout, size, onPick, onReset, onColors, differs }: { layout: InteriorLayout; size: Size; onPick: (id: string) => void; onReset: () => void; onColors?: (c: ColorChoice) => void; differs: boolean }) {
   const [browsing, setBrowsing] = useState(false);
   const { favorites, recent, used } = useTemplatePrefs();
   const cur = templateInfo(interiorTemplate(layout.template));
@@ -104,6 +151,7 @@ export function TemplatePicker({ layout, size, onPick, onReset, differs }: { lay
           </p>
           <p className="muted tpl-meta">{String(cur.no).padStart(2, '0')}・{cur.sub}・{catName(cur)}・{cur.columns === 2 ? '雙欄' : '單欄'}・{COLOR_LABEL[cur.color]}{layout.direction === 'vertical' ? '・直排' : ''}</p>
           <p className="note">{cur.note}</p>
+          {onColors && <PaletteRow layout={layout} onColors={onColors} />}
           <div className="tpl-current-actions">
             <button type="button" className="btn btn-outline btn-sm" onClick={() => setBrowsing(true)}>瀏覽全部 {TEMPLATE_REGISTRY.length} 款母版</button>
             {differs && <button type="button" className="btn btn-quiet btn-sm" onClick={onReset}>恢復模板預設值</button>}
@@ -112,7 +160,7 @@ export function TemplatePicker({ layout, size, onPick, onReset, differs }: { lay
       </div>
       <QuickRow label={recentIds.length ? '最近使用' : '常用'} ids={quick} layout={layout} size={size} onPick={pick} />
       {favIds.length > 0 && <QuickRow label="收藏" ids={favIds.filter((id) => id !== cur.id)} layout={layout} size={size} onPick={pick} />}
-      <p className="note">換模板會把下方設定換成該模板的預設值，可以復原。</p>
+      <p className="note">換模板會把下方設定換成該模板的預設值（配色保留），可以復原。</p>
       {browsing && <TemplateBrowser layout={layout} size={size} onPick={(id) => { pick(id); setBrowsing(false); }} onClose={() => setBrowsing(false)} />}
     </>
   );

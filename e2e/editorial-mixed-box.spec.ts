@@ -53,6 +53,8 @@ test('mixed scholarly groups preserve component order and continued headings',as
   expect(result.first).toBe(1);
   expect(result.second).toBe(1);
   expect(result.heads.some(s=>s.includes('混合元件'))).toBe(true);
-  expect(result.repeat&&result.correct&&result.complete).toBe(true);
+  // 方框裡的表照正文排，跨頁不帶方框的「（續）」，方框接回的段落才帶
+  expect(result.repeat).toBe(false);
+  expect(result.correct&&result.complete).toBe(true);
   expect(result.overflow).toBe(false);
 });

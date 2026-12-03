@@ -100,7 +100,7 @@ for (const revision of [2] as const) {
       mastersURL: '/src/interior/masters/index.ts', projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', fontsURL: '/src/styles/fonts.css',
     });
 
-    expect(rows).toHaveLength(6);
+    expect(rows).toHaveLength(10);
     expect(new Set(rows.map((r) => r.id)).size).toBe(6);
     expect(rows.filter((r) => !r.hasToc || !r.complete || r.ordinaryHasArt)).toEqual([]);
     expect(rows.filter((r) => r.width <= 0 || r.height <= 0)).toEqual([]);

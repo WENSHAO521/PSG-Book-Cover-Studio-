@@ -66,7 +66,7 @@
 .psg-v3.tpl-psg-kr-essay .ip-box-t { font-family: var(--f-sans); }
 .psg-v3.tpl-psg-kr-essay .ip-box-plan-text { --box-bg: var(--mist2); font-family: var(--f-body); border: 0; }
 .psg-v3.tpl-psg-kr-essay .ip-box-thesis { background: var(--mist); border-radius: 2mm; padding: .8em 1.1em; margin-block: 1em; font-family: var(--f-sans); font-weight: 700; color: var(--slate); }
-.psg-v3.tpl-psg-kr-essay .ip-box-thesis::before { content: ""; display: inline-block; inline-size: 1.2mm; block-size: .9em; background: var(--slate); margin-inline-end: .6em; vertical-align: -.08em; }
+.psg-v3.tpl-psg-kr-essay .ip-box-thesis::before { content: ""; display: inline-block; inline-size: 1.2mm; block-size: .9em; background: var(--accent-fill, var(--slate)); margin-inline-end: .6em; vertical-align: -.08em; }
 
 .psg-v3.tpl-psg-kr-essay .ip-cl { color: var(--slate); font-family: var(--f-sans); font-weight: 700; }
 .psg-v3.tpl-psg-kr-essay .ip-tbl { font-family: var(--f-sans); }

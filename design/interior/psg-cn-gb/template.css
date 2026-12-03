@@ -33,7 +33,7 @@
 
 /* ── 編首頁：紅底反白編號牌、黑體大編名；編首語上下紅線夾住 ── */
 .psg-v3.tpl-psg-cn-gb .ip-chead.kind-part { justify-content: flex-start; padding-block: 30% 0; padding-inline: 0; text-align: center; }
-.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-cnum { align-self: center; inline-size: fit-content; margin-inline: auto; font-family: var(--f-sans); font-weight: 700; font-size: 1.05em; letter-spacing: .4em; padding-block: .3em; padding-inline: .9em .5em; color: #fff; background: var(--red); margin-block-end: 1.3em; }
+.psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-cnum { align-self: center; inline-size: fit-content; margin-inline: auto; font-family: var(--f-sans); font-weight: 700; font-size: 1.05em; letter-spacing: .4em; padding-block: .3em; padding-inline: .9em .5em; color: #fff; background: var(--accent-fill, var(--red)); margin-block-end: 1.3em; }
 .psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; letter-spacing: .12em; line-height: 1.4; }
 .psg-v3.tpl-psg-cn-gb .ip-chead.kind-part .ip-corn { inline-size: 100%; margin-block-start: 9mm; border-block-start: 1.4pt solid var(--red); }
 .psg-v3.tpl-psg-cn-gb .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { background: var(--rice); padding-block: .2em; padding-inline: 1.1em; }
