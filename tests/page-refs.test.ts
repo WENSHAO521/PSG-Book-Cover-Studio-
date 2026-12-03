@@ -41,3 +41,19 @@ describe('英文斷字', () => {
     expect(hyphenSpans('short words only')).toBe('short words only');
   });
 });
+
+import { parseInline } from '../src/interior/markdown';
+import { runsHTML as runsHTML2 } from '../src/interior/render';
+describe('注音', () => {
+  it('{字|注音} 變成注音，逐字對齊或整組置中', () => {
+    const runs = parseInline('他住在{東京|とう きょう}的{紐約|ニューヨーク}街。');
+    const r = runs.filter((x) => x.ruby);
+    expect(r.map((x) => [x.t, x.ruby])).toEqual([['東京', 'とう きょう'], ['紐約', 'ニューヨーク']]);
+    const h = runsHTML2(runs);
+    expect(h).toContain('<span class="ip-rb">東</span><span class="ip-rt" aria-hidden="true">とう</span>');
+    expect(h).toContain('<span class="ip-rb">紐約</span><span class="ip-rt" aria-hidden="true">ニューヨーク</span>');
+  });
+  it('一般大括號不受影響', () => {
+    expect(parseInline('集合 {a, b} 與 {x}').some((x) => x.ruby)).toBe(false);
+  });
+});

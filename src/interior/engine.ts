@@ -326,7 +326,7 @@ export const hasOwnHeadingNumber = (text: string) => OWN_HEADING_NUM.test(text.t
 function dropLeading(runs: Run[], n: number): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
-    if (n > 0 && !r.fn && !r.ix && r.math === undefined && r.wari === undefined) {
+    if (n > 0 && !r.fn && !r.ix && r.math === undefined && r.wari === undefined && r.ruby === undefined) {
       const cs = [...r.t];
       const k = Math.min(n, cs.length);
       n -= k;
@@ -334,7 +334,7 @@ function dropLeading(runs: Run[], n: number): Run[] {
       if (t) out.push({ ...r, t });
       continue;
     }
-    if (n > 0 && (r.math !== undefined || r.wari !== undefined)) n -= runsText([r]).length;
+    if (n > 0 && (r.math !== undefined || r.wari !== undefined || r.ruby !== undefined)) n -= runsText([r]).length;
     else out.push(r);
   }
   return out;
@@ -377,7 +377,7 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
     if (b.type === 'heading' && isRedesigned(layout.template) && (b.level===2 || b.level===3) && !b.num) {
       const text=runsText(b.runs);
       const authored=OWN_HEADING_NUM.exec(text);
-      if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined)) {
+      if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined || r.ruby!==undefined)) {
         if(layout.headingNumbers){const i=b.level-2;counters[i]=(counters[i]??0)+1;for(let j=i+1;j<counters.length;j++)counters[j]=0;}
         return {...b,num:authored[0],runs:dropLeading(b.runs,authored[0].length)};
       }
@@ -1089,7 +1089,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       }
     }
     const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
-      !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined)
+      !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined||r.ruby!==undefined)
       ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
     return {html,noteIds:ids,...(group&&b.type==='para'?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
   };

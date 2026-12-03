@@ -80,7 +80,20 @@ export function wariHTML(text: string, vertical: boolean): string {
   return `<span class="ip-wari">${row(chars.slice(0, half))}${row(chars.slice(half))}</span>`;
 }
 
-const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined;
+/**
+ * 注音：注音文字以絕對定位放在被注字上方（直排在右側），不撐高行距，基線格不跑位。
+ * 注音用空白分成與被注字同樣多段時逐字對齊（單字注音），否則整組置中（詞注音）。
+ */
+export function rubyHTML(base: string, ruby: string, vertical: boolean): string {
+  const txt = (t: string) => (vertical ? verticalText(t) : esc(t));
+  const chars = [...base];
+  const parts = ruby.split(/\s+/);
+  const one = (b: string, rt: string) => `<span class="ip-ruby"><span class="ip-rb">${txt(b)}</span><span class="ip-rt" aria-hidden="true">${esc(rt)}</span></span>`;
+  if (chars.length > 1 && parts.length === chars.length) return chars.map((c, i) => one(c, parts[i]!)).join('');
+  return one(base, parts.join(' '));
+}
+
+const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined;
 const runUnits = (r: Run) => (isAtom(r) ? 1 : [...r.t].length);
 export const unitCount = (runs: Run[]) => runs.reduce((n, r) => n + runUnits(r), 0);
 
@@ -91,7 +104,7 @@ export function unitChars(runs: Run[]): string[] {
     if (r.fn) out.push('\uFFFC');
     else if (r.br) out.push('\n');
     else if (r.ix) out.push('\u200B');
-    else if (r.math !== undefined || r.wari !== undefined) out.push('x');
+    else if (r.math !== undefined || r.wari !== undefined || r.ruby !== undefined) out.push('x');
     else out.push(...r.t);
   }
   return out;
@@ -319,6 +332,10 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       if (r.wari !== undefined) {
         st.prev = 'x';
         return wariHTML(r.wari, vertical);
+      }
+      if (r.ruby !== undefined) {
+        st.prev = [...r.t].pop() ?? st.prev;
+        return rubyHTML(r.t, r.ruby, vertical);
       }
       const t = markUrls(r.t);
       let h = r.code ? esc(t) : deco ? decoText(t, vertical, deco, st) : textHTML(t, vertical);

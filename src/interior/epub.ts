@@ -319,6 +319,8 @@ p { margin: 0; text-indent: 2em; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
 .ip-wari { display: inline-block; font-size: .5em; line-height: 1.1; vertical-align: middle; text-indent: 0; }
 .ip-wari-r { display: block; }
+.ip-ruby { position: relative; display: inline; }
+.ip-rt { position: absolute; inset-block-start: -1.1em; inset-inline: -4em; font-size: 0.5em; line-height: 1; text-align: center; text-indent: 0; white-space: nowrap; letter-spacing: 0; font-weight: normal; font-style: normal; pointer-events: none; }
 .ip-wari.is-long { display: inline; font-size: .75em; line-height: inherit; }
 .ip-epigraph { margin: 1em 4em; text-indent: 0; font-style: normal; }
 .ip-center { text-align: center; text-indent: 0; }
