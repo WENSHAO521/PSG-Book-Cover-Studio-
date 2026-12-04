@@ -664,9 +664,10 @@
 .ip-box-plan-text .ip-box-t { font-size: 1.1em; }
 .ip-box-plan-text .ip-box-t::before { content: none; }
 .ip-box-plan-text .ip-box-t::after, .ip-box-plan-text .ip-box-l:not(:has(+ .ip-box-t))::after { content: "\A"; white-space: pre; }
-.ip-box-plan-text.is-src-line { font-family: var(--f-head); font-weight: 700; font-size: .88em; text-indent: 0; margin-block-start: .5em; }
+/* 區塊內段落之間的間距一律用 padding（有底色的區塊才不會在段落中間露出白縫） */
+.ip-box-plan-text.is-src-line { font-family: var(--f-head); font-weight: 700; font-size: .88em; text-indent: 0; padding-block-start: .5em; }
 .ip-box-plan-text.is-src-gap { text-align: center; text-indent: 0; }
-.ip-box-plan-text.is-src-note { font-family: var(--f-body); font-size: .84em; text-indent: 0; margin-block-start: .4em; padding-block-start: .35em; background: linear-gradient(currentColor, currentColor) no-repeat 1em 0 / 4em var(--hair); }
+.ip-box-plan-text.is-src-note { font-family: var(--f-body); font-size: .84em; text-indent: 0; padding-block-start: .75em; background-image: linear-gradient(currentColor, currentColor); background-repeat: no-repeat; background-position: 1em .4em; background-size: 4em var(--hair); }
 /* 論點句：全書的核心判斷，短，版式醒目；稿件裡的整段粗體改由框表現。 */
 .ip-box-thesis { background: var(--box-bg); padding: .7em 1.2em; text-indent: 0; font-family: var(--f-head); }
 
