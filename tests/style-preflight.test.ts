@@ -39,6 +39,15 @@ describe('樣式交印前檢查', () => {
     expect(ids(it2)).toEqual([]);
   });
 
+  it('只設在某一冊或只設在總目錄的目錄選項也會檢查', () => {
+    const it = book();
+    setStyleProp(it, { level: 'volume', id: 'v2' }, 'toc', 'columns', { m: 'set', v: '2' });
+    expect(ids(it, small)).toContain('toc-cols-narrow-volume');
+    const it2 = book();
+    setStyleProp(it2, { level: 'pageType', id: 'setToc' }, 'toc', 'bilingual', { m: 'set', v: true });
+    expect(ids(it2)).toContain('toc-bilingual-empty');
+  });
+
   it('自訂章號格式沒有數字代號時提醒', () => {
     const it = book();
     setStyleProp(it, { level: 'book' }, 'numbering', 'format', { m: 'set', v: 'custom' });
