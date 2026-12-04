@@ -30,8 +30,8 @@
 .psg-v3.tpl-psg-kr-essay .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; line-height: 1.3; }
 .psg-v3.tpl-psg-kr-essay .ip-chead.kind-part .ip-corn { display: none; }
 .psg-v3.tpl-psg-kr-essay .is-part-leaf .ip-frame .ip-p { background: var(--mist); padding-block: .2em; padding-inline: 1em; color: #374151; }
-.psg-v3.tpl-psg-kr-essay .is-part-first .ip-frame .ip-p:first-of-type { padding-block-start: .9em; border-start-start-radius: 2mm; border-start-end-radius: 2mm; }
-.psg-v3.tpl-psg-kr-essay .is-part-last .ip-frame .ip-p:last-child { padding-block-end: .9em; border-end-start-radius: 2mm; border-end-end-radius: 2mm; }
+.psg-v3.tpl-psg-kr-essay .is-part-first .ip-frame:first-child .ip-p:first-of-type { padding-block-start: .9em; border-start-start-radius: 2mm; border-start-end-radius: 2mm; }
+.psg-v3.tpl-psg-kr-essay .is-part-last .ip-frame:not(:has(~ .ip-frame > *)) .ip-p:last-child { padding-block-end: .9em; border-end-start-radius: 2mm; border-end-end-radius: 2mm; }
 
 /* ── 序、目錄、參考文獻、後記：黑體粗、靠左，標題前一條灰色短豎線 ── */
 .psg-v3.tpl-psg-kr-essay.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 22mm 10mm; padding-inline: 0; text-align: start; border: 0; }

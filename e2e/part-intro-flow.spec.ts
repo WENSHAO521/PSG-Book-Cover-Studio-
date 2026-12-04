@@ -8,15 +8,16 @@ const md = (n: number) => [
 ];
 const TEMPLATES = ['psg-cn-gb', 'psg-kr-essay', 'psg-us-chicago', 'psg-tw-wenku', 'psg-uk-penguin', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-jp-bunko', 'psg-se-nordic', 'psg-de-bauhaus'];
 
-async function render(page: import('@playwright/test').Page, template: string, n: number, partIntro?: 'same' | 'next') {
-  return page.evaluate(async ({ url, chUrl, md, template, partIntro }) => {
+async function render(page: import('@playwright/test').Page, template: string, n: number, partIntro?: 'same' | 'next', columns?: 1 | 2) {
+  return page.evaluate(async ({ url, chUrl, md, template, partIntro, columns }) => {
     const { renderProof } = (await import(url)) as typeof import('./fixtures/styleProof');
     const { createChapter } = (await import(chUrl)) as typeof import('../src/core/interior');
     return renderProof({ template, size: { width: 170, height: 240 }, patch: (l, it) => {
       if (partIntro) l.partIntro = partIntro;
+      if (columns) l.columns = columns;
       it.chapters = md.map((m) => createChapter(m, 0, 'body'));
     } });
-  }, { url: '/e2e/fixtures/styleProof.ts', chUrl: '/src/core/interior.ts', md: md(n), template, partIntro });
+  }, { url: '/e2e/fixtures/styleProof.ts', chUrl: '/src/core/interior.ts', md: md(n), template, partIntro, columns });
 }
 
 test('編首語預設另起一頁；長文跨頁時底色延續，只在最後一頁收尾線（10 款模板）', async ({ page }) => {
@@ -72,4 +73,26 @@ test('明確選「與編名同頁」時仍接排在編名下方，跨頁也延�
   expect(pages[0]!.paras).toBeGreaterThan(0);
   expect(pages[pages.length - 1]!.last).toBe(true);
   expect(pages.length).toBeGreaterThanOrEqual(2);
+});
+
+test('雙欄：收尾線只畫在最後有字的一欄，開頭留白只在第一欄', async ({ page }) => {
+  test.setTimeout(60_000);
+  await page.goto('/');
+  // 找一個讓最後一頁兩欄都有字的長度
+  let rows: { rules: number[]; fill: number[] }[] = [];
+  for (const n of [7, 8, 9, 10, 11, 12]) {
+    await render(page, 'psg-cn-gb', n, undefined, 2);
+    rows = await page.locator('#proof .ip-page.is-part-leaf:not(.kind-opening)').evaluateAll((ps) => ps.map((p) => {
+      const frames = [...p.querySelectorAll<HTMLElement>('.ip-frame')];
+      return {
+        fill: frames.map((f) => f.querySelectorAll('.ip-p').length),
+        rules: frames.map((f) => { const ls = f.querySelectorAll<HTMLElement>('.ip-p'); return ls.length ? parseFloat(getComputedStyle(ls[ls.length - 1]!).borderBottomWidth) : 0; }),
+      };
+    }));
+    if (rows[rows.length - 1]!.fill.every((x) => x > 0)) break;
+  }
+  const last = rows[rows.length - 1]!;
+  expect(last.fill.every((x) => x > 0), JSON.stringify(rows)).toBe(true);
+  expect(last.rules.map((r) => r > 0)).toEqual([false, true]);
+  expect(rows.slice(0, -1).every((r) => r.rules.every((x) => x === 0))).toBe(true);
 });
