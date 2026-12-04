@@ -31,7 +31,7 @@
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-cnum { color: var(--zhu); font-family: var(--f-kai); letter-spacing: .4em; font-size: 1em; margin-block-end: 1em; }
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-ctitle { font-family: var(--f-kai); font-size: 2.3em; letter-spacing: .14em; line-height: 1.4; }
 .psg-v3.tpl-psg-tw-wenku .ip-chead.kind-part .ip-corn { inline-size: 14mm; margin-block-start: 8mm; margin-inline: 0; border-block-start: .6pt solid var(--zhu); }
-.psg-v3.tpl-psg-tw-wenku .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { border-inline-start: 1pt solid var(--zhu); padding-inline-start: 1em; color: #3c342d; }
+.psg-v3.tpl-psg-tw-wenku .is-part-leaf .ip-frame .ip-p { border-inline-start: 1pt solid var(--zhu); padding-inline-start: 1em; color: #3c342d; }
 
 /* ── 序、目錄、參考文獻、後記：楷體靠左，朱色短線；右上一枚空心書籤標 ── */
 .psg-v3.tpl-psg-tw-wenku.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { position: relative; padding-block: 12mm 9mm; padding-inline: 0; text-align: start; border: 0; }

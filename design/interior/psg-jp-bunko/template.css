@@ -33,7 +33,7 @@
 .psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-cnum { inline-size: fit-content; margin-inline: auto; padding-block: .3em; padding-inline: .7em .4em; background: var(--ink); color: #fff; font-family: var(--f-sans); font-weight: 700; font-size: .95em; letter-spacing: .3em; margin-block-end: 1.2em; }
 .psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.1em; letter-spacing: .14em; line-height: 1.4; }
 .psg-v3.tpl-psg-jp-bunko .ip-chead.kind-part .ip-corn { inline-size: 18mm; margin-block-start: 7mm; margin-inline: auto; border-block-start: .8pt solid var(--ai); }
-.psg-v3.tpl-psg-jp-bunko .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { color: #3d3833; }
+.psg-v3.tpl-psg-jp-bunko .is-part-leaf .ip-frame .ip-p { color: #3d3833; }
 
 /* ── 序、目錄、參考文獻、後記 ── */
 .psg-v3.tpl-psg-jp-bunko.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 8mm 7mm; padding-inline: 0; text-align: start; border: 0; }

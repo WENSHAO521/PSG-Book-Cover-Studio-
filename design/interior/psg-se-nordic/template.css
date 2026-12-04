@@ -28,7 +28,7 @@
 .psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-cnum { inline-size: fit-content; padding-block: .25em; padding-inline: 1em .8em; border-radius: 99em; background: var(--mint); color: var(--salvia); font-family: var(--f-sans); font-weight: 700; font-size: .85em; letter-spacing: .25em; margin-block-end: 1em; }
 .psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 700; font-size: 2.2em; line-height: 1.3; }
 .psg-v3.tpl-psg-se-nordic .ip-chead.kind-part .ip-corn { display: none; }
-.psg-v3.tpl-psg-se-nordic .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { color: var(--soft); }
+.psg-v3.tpl-psg-se-nordic .is-part-leaf .ip-frame .ip-p { color: var(--soft); }
 
 /* ── 序、目錄、參考文獻、後記：黑體、綠色 ── */
 .psg-v3.tpl-psg-se-nordic.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 10mm 9mm; padding-inline: 0; text-align: start; border: 0; }

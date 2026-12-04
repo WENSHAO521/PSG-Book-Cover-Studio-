@@ -213,6 +213,8 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
   };
 }
 
+/** 編首語另起一頁（預設）；只有明確選「與編名同頁」才接排在編名下方。 */
+export const partIntroOwnPage = (layout: Pick<InteriorLayout, 'partIntro'>) => layout.partIntro !== 'same';
 export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
 
 /** 英文書：西文字族在前、Chapter 1 章號、彎引號 */
@@ -533,7 +535,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 參考文獻：段落用懸掛縮排
   const isRefs = specialRole==='bibliography' || /^(文獻|文献)$/.test(title.trim());
   // 編首語另頁：編名獨占一頁，後面的文字從下一頁開始
-  if (part && layout.partIntro === 'next' && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
+  if (part && partIntroOwnPage(layout) && parsed.blocks.length) parsed.blocks.unshift({ type: 'pagebreak', force: true });
   const blocks = parsed.blocks.map((b): Block => {
     if (isRefs && b.type === 'para' && !b.role) return { ...b, role: 'ref' };
     if (b.type === 'figure') {
@@ -604,6 +606,12 @@ export interface PageData {
   /** 章首構圖的裝飾層（插畫、色帶、大數字），放在頁面座標上 */
   deco?: string;
   chapter?: string;
+  /** 編首頁與編首語各頁：模板的編首語樣式（底色、邊線）跨頁延續 */
+  partIntro?: boolean;
+  /** 編首語的第一頁：只在這頁開頭留上邊距 */
+  partStart?: boolean;
+  /** 編首語的最後一頁：只在這頁收尾線 */
+  partEnd?: boolean;
   overflow?: boolean;
 }
 
@@ -717,12 +725,17 @@ export class Measurer {
     }finally{page.remove();}
   }
 
-  reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false) {
-    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
+  reset(kind: PageKind, cols: number, span?: string, marginNotes = false, caseRail = false, extra = '') {
+    this.book.innerHTML = `<div class="ip-page is-recto kind-${kind}${extra}"><div class="ip-body${marginNotes ? ' is-margin-notes' : ''}${caseRail ? ' is-case-rail' : ''}"><div class="ip-span">${span ?? ''}</div><div class="ip-cols">${'<div class="ip-frame"></div>'.repeat(cols)}</div>${caseRail ? '<aside class="ip-aside"></aside>' : ''}<div class="ip-notes"></div></div></div>`;
     this.page = this.book.firstElementChild as HTMLDivElement;
     this.frames = [...this.page.querySelectorAll<HTMLDivElement>('.ip-frame')];
     this.notes = this.page.querySelector('.ip-notes')!;
     this.aside = this.page.querySelector('.ip-aside');
+  }
+
+  /** 量測頁加上 class（編首語最後一段的收尾線要算進高度） */
+  pageClass(cls: string) {
+    this.page.classList.add(cls);
   }
 
   /** 頁首跨欄區（章首標題、跨欄表格） */
@@ -861,6 +874,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cols = layout.columns;
   const en = isEnglishLayout(layout);
   const pages: PageData[] = [];
+  // 編首語各頁帶模板的編首語樣式；量測頁照實際位置加上「第一頁」（開頭留白）與「最後一段」（收尾線）
+  let partTail = false;
+  const partCls = () => !c.part ? '' : ' is-part-leaf' +
+    (pages.some((p) => p.partIntro && p.frames.some((f) => f.length)) ? '' : ' is-part-first') + (partTail ? ' is-part-last' : '');
   const headings: HeadingMark[] = [{ level: 1, text: c.title, num: c.label, page: 0, ...(c.part ? { part: true } : {}), ...(c.specialRole === 'part-intro' ? {partIntro:true} : {}), ...(c.titleAlt ? { alt: c.titleAlt } : {}) }];
   const warnings = [...c.warnings];
   const balanceRanges=new WeakMap<PageData,BalanceRange[]>();
@@ -1009,7 +1026,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const trySpan = (s: Slice, commit=false, force=false): boolean => {
     // Called only on a fresh body leaf: rollback is safe and changes no
     // committed note numbering or continuation queue.
-    m.reset(page.kind,cols,s.html,page.marginNotes,page.caseRail);
+    m.reset(page.kind,cols,s.html,page.marginNotes,page.caseRail,partCls());
     const plans=endnotes?[]:newNotes(s.noteIds).map(id=>notePlan(id,makeLabel(s.noteIds)(id)));
     const notes=plans.map(plan=>plan.first);
     for(const h of notes)m.append(m.notes,h);
@@ -1034,7 +1051,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       }
       return fits;
     }
-    m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+    m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail,partCls());
     return fits;
   };
   const flushNotePages = () => {
@@ -1043,13 +1060,13 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const startPage = (opening: boolean) => {
     flushNotePages();
     const op = opening ? openingPage(c, layout, images) : undefined;
-    page = { kind: opening ? 'opening' : 'body', span: op?.span, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id };
+    page = { kind: opening ? 'opening' : 'body', span: op?.span, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id, ...(c.part ? { partIntro: true } : {}) };
     if (op?.deco !== undefined) page.deco = op.deco;
     if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
     pageNoteOrder = [];
-    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail, partCls());
     fi = 0;
     if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok || m.modularGrid?.ok) {
       updateTableMeasure();
@@ -1280,7 +1297,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     // Keep manuscript order rather than queueing the figure past later text.
     if (!pageEmpty() || page.span) startPage(false);
     page.span = html;
-    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+    m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail, partCls());
     return true;
   };
 
@@ -1406,7 +1423,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   // 編首頁用色帶、側圖、底圖等會蓋到正文的構圖時，編首語一定另起一頁（否則正文排到色帶底下）
-  const partBreak = !!styled && c.part && chapterStyleForcesDedicated(styled.kind) && layout.partIntro !== 'next';
+  const partBreak = !!styled && c.part && chapterStyleForcesDedicated(styled.kind) && !partIntroOwnPage(layout);
   if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
@@ -1487,7 +1504,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         trial?.remove();
         if (total > m.bodySize - m.lineH * 3 && page.span) startPage(false);
         page.span = (page.span ?? '') + html;
-        m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail);
+        m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail, partCls());
         return;
       }
     }
@@ -1507,7 +1524,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if(h>0&&h<=m.bodySize-m.lineH*3){
         if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
         page.span=html;
-        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail,partCls());
         return;
       }
     }
@@ -1525,7 +1542,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       if(h>0&&h<=m.bodySize-m.lineH*3){
         if(page.kind!=='body'||!pageEmpty()||page.span)startPage(false);
         page.span=html;
-        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail);
+        m.reset(page.kind,cols,page.span,page.marginNotes,page.caseRail,partCls());
         return;
       }
     }
@@ -1607,6 +1624,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       el?.remove();
       warnings.push(`「${c.title}」第 ${pages.length} 頁案例側欄空間不足，保留正文區塊。`);
     }
+    if (c.part && i === c.blocks.length - 1) { partTail = true; m.pageClass('is-part-last'); }
     place(c.blocks[i]!, i, c.blocks);
     yield;
   }
@@ -1723,6 +1741,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     }
   }
   flushNotePages();
+  // 編首語收尾線只畫在最後一頁（量測時每頁都預留了收尾的空間）
+  if (c.part) {
+    const text = pages.filter((p) => p.partIntro && p.frames.some((f) => f.length));
+    if (text.length) { text[0]!.partStart = true; text[text.length - 1]!.partEnd = true; }
+  }
   return { pages, headings, warnings };
 }
 

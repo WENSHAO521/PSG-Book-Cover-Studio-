@@ -419,7 +419,7 @@
 .ip-book.part-number .ip-chead.kind-part .ip-cnum { letter-spacing: 0.1em; font-size: 3.4em; line-height: 1.1; font-weight: 900; color: var(--accent); margin-bottom: 4mm; }
 .ip-book.part-number .ip-chead.kind-part .ip-corn { display: none; }
 /* 編首語：比正文略小、置中排在編名下方（直排時靠在編名左側） */
-.ip-book .kind-opening:has(.kind-part) .ip-frame > .ip-p { font-size: 0.95em; }
+.ip-book .is-part-leaf .ip-frame > .ip-p { font-size: 0.95em; }
 .ip-book.is-vertical .ip-chead.kind-part { padding: 0; padding-inline-start: calc(var(--tw) * 0.3); text-align: start; border: 0; }
 .ip-book.is-vertical.part-top .ip-chead.kind-part { padding-inline-start: 3em; }
 .ip-book.is-vertical.part-half .ip-chead.kind-part { padding-inline-start: 2em; padding-inline-end: 2em; margin-inline-end: 4mm; border-inline-end: var(--hair) solid var(--ink); }

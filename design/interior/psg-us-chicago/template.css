@@ -28,9 +28,9 @@
 .psg-v3.tpl-psg-us-chicago .ip-chead.kind-part .ip-cnum { padding-block-start: 3mm; border-block-start: 3pt solid var(--navy); color: var(--navy); font-family: var(--f-sans); font-weight: 800; font-size: .95em; letter-spacing: .25em; margin-block-end: .8em; }
 .psg-v3.tpl-psg-us-chicago .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 800; font-size: 2.3em; line-height: 1.25; }
 .psg-v3.tpl-psg-us-chicago .ip-chead.kind-part .ip-corn { display: none; }
-.psg-v3.tpl-psg-us-chicago .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { background: var(--sky); border-inline-start: 3pt solid var(--navy); padding-block: .2em; padding-inline: 1em; }
-.psg-v3.tpl-psg-us-chicago .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p:first-child { padding-block-start: .8em; }
-.psg-v3.tpl-psg-us-chicago .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p:last-child { padding-block-end: .8em; }
+.psg-v3.tpl-psg-us-chicago .is-part-leaf .ip-frame .ip-p { background: var(--sky); border-inline-start: 3pt solid var(--navy); padding-block: .2em; padding-inline: 1em; }
+.psg-v3.tpl-psg-us-chicago .is-part-first .ip-frame:first-child .ip-p:first-of-type { padding-block-start: .8em; }
+.psg-v3.tpl-psg-us-chicago .is-part-last .ip-frame:not(:has(~ .ip-frame > *)) .ip-p:last-child { padding-block-end: .8em; }
 
 /* ── 序、目錄、參考文獻、後記：粗黑頂線＋黑體 ── */
 .psg-v3.tpl-psg-us-chicago.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 4mm 8mm; padding-inline: 0; text-align: start; border: 0; border-block-start: 3pt solid var(--ink); }
