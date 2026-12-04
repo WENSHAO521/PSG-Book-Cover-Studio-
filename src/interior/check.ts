@@ -11,6 +11,8 @@ import { overlayPPI } from './overlays';
 import { chapterStyleFrame, genericOpening } from './chapterStyle';
 import { KIND_LABEL } from './styles/registry';
 import { resolveSlot } from './styles/resolver';
+import { numberingOf } from './styles/numbering';
+import { ALT_TITLE_TAIL } from '../core/interior';
 import type { PageType, SlotMap, StyleKind } from './styles/types';
 
 export type CheckSeverity = 'error' | 'warning' | 'pass';
@@ -108,8 +110,53 @@ export function styleFindings(layout: InteriorLayout, chapters: Pick<Chapter, 'i
   return out;
 }
 
+/** 這幾類只有全書一層；分冊、頁面類型、章節層的設定不會生效。 */
+const BOOK_ONLY_KINDS: StyleKind[] = ['running', 'paragraph', 'character', 'object'];
+const NUMBER_TOKEN = /\{(?:n|nn|cn|CN|roman)\}/;
+
+/**
+ * 樣式系統的交印前檢查：設定本身合法，但排出來不會是使用者想要的結果。
+ * 雙欄目錄欄寬過窄、開了雙語目錄卻沒有任何副語言標題、直排書設了雙欄目錄、
+ * 自訂章號格式沒有數字（每章都一樣）、只有全書層的樣式設在分冊或章節。
+ */
+export function stylePreflight(layout: InteriorLayout, chapters: Pick<Chapter, 'id' | 'md'>[], size: PageSize): InteriorFinding[] {
+  const st = layout.styles;
+  if (!st) return [];
+  const out: InteriorFinding[] = [];
+  const it = { layout, styles: st };
+  const vertical = layout.direction === 'vertical';
+  const textW = size.width - layout.marginInner - layout.marginOuter;
+  // 與排版相同的解析範圍：目錄類型（分冊目錄／總目錄）× 全書與各分冊的覆寫
+  const volumeIds: (string | undefined)[] = [undefined, ...Object.keys(st.volumes ?? {})];
+  let bilingual = false;
+  for (const [scope, pageType, label] of [['volume', 'volumeToc', '分冊目錄'], ['set', 'setToc', '總目錄']] as const) {
+    let narrow = false, colsVertical = false;
+    for (const volumeId of volumeIds) {
+      const p = resolveSlot(it, 'toc', { pageType, ...(volumeId ? { volumeId } : {}) }).props;
+      if (p.columns?.value === '2') { if (vertical) colsVertical = true; else if (textW / 2 < 55) narrow = true; }
+      if (p.bilingual?.value === true) bilingual = true;
+    }
+    if (colsVertical) out.push({ id: `toc-cols-vertical-${scope}`, severity: 'warning', title: `${label}設為雙欄，但直排書不排雙欄目錄`, detail: '直排書的目錄沿用母版直排設計，雙欄設定不會生效。' });
+    if (narrow) out.push({ id: `toc-cols-narrow-${scope}`, severity: 'warning', title: `${label}雙欄太窄`, detail: `每欄只有約 ${Math.round(textW / 2 - 3)} mm，長章名會折成好幾行。雙欄目錄適合版心寬 110 mm 以上的開本，或改回單欄。` });
+  }
+  if (bilingual) {
+    const any = chapters.some((c) => c.md.split('\n').some((l) => /^#{1,3}\s/.test(l) && ALT_TITLE_TAIL.test(l)));
+    if (!any) out.push({ id: 'toc-bilingual-empty', severity: 'warning', title: '開了雙語目錄，但沒有任何章節寫副語言標題', detail: '在標題後寫 {= 副語言標題}，例如「# 轉化鏈分析 {= The Delivery Chain}」。不會自動翻譯。' });
+    else if (!layout.language2) out.push({ id: 'toc-bilingual-lang2', severity: 'warning', title: '雙語目錄沒有設定副語言', detail: '在「版式」分頁選副語言，目錄標題才會加副語言字樣，副語言標題也會用對的字體與斷行規則。' });
+  }
+  const scopes: [string, Parameters<typeof resolveSlot>[2]][] = [['全書', {}], ...Object.keys(st.volumes ?? {}).map((id): [string, Parameters<typeof resolveSlot>[2]] => ['分冊', { volumeId: id }]), ...Object.keys(st.chapters ?? {}).map((id): [string, Parameters<typeof resolveSlot>[2]] => [`「${chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '章節'}」`, { chapterId: id }])];
+  for (const [label, ctx] of scopes) {
+    const n = numberingOf(layout, ctx);
+    if (n.format === 'custom' && !NUMBER_TOKEN.test(n.pattern)) out.push({ id: `num-pattern-${label}`, severity: 'warning', title: `自訂章號格式沒有數字（${label}）`, detail: `「${n.pattern}」裡沒有 {n}、{cn} 這類代號，每一章都會印成同一個章號。` });
+  }
+  const misplaced = (m: SlotMap | undefined) => BOOK_ONLY_KINDS.filter((k) => m?.[k]);
+  const stray = [...Object.values(st.volumes ?? {}), ...Object.values(st.pageTypes ?? {}), ...Object.values(st.chapters ?? {})].flatMap(misplaced);
+  if (stray.length) out.push({ id: 'style-book-only', severity: 'warning', title: `${[...new Set(stray)].map((k) => KIND_LABEL[k]).join('、')}只能設在全書`, detail: '這幾類樣式加在整本書上，分冊或單章的設定不會生效（可能來自匯入的資料）。請在全書層設定。' });
+  return out;
+}
+
 export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
-  const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters)];
+  const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters), ...stylePreflight(layout, allChapters ?? chapters, size)];
   const missing: InteriorFinding[] = [];
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {
