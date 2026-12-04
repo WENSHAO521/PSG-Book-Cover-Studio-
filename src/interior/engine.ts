@@ -27,7 +27,7 @@ import type { Block, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
-import { chapterStyleDeco, chapterStyleDedicated, chapterStyleHead } from './chapterStyle';
+import { chapterStyleDeco, chapterStyleDedicated, chapterStyleForcesDedicated, chapterStyleHead } from './chapterStyle';
 import { genericOpening, usesMasterOpening } from './openingRule';
 import { isRedesigned } from './design';
 import { resolveEditorialGrid, resolveModularGrid, moduleSpanRect, baselineAdvance, spreadImageGeometry, resolveVerticalGrid } from './masters/gridGeometry';
@@ -1405,7 +1405,9 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
-  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled))) && c.blocks.length) startPage(false);
+  // 編首頁用色帶、側圖、底圖等會蓋到正文的構圖時，編首語一定另起一頁（否則正文排到色帶底下）
+  const partBreak = !!styled && c.part && chapterStyleForcesDedicated(styled.kind) && layout.partIntro !== 'next';
+  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak) && c.blocks.length) startPage(false);
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
     if (!b.facing || !PILOT.facing.includes(layout.template) || vertical || c.kind !== 'body' || c.part ||
