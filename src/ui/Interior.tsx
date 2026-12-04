@@ -946,7 +946,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.chapterSize', (it) => { delete it.layout.chapterLabelSize; delete it.layout.chapterTitleSize; })}>字號恢復模板預設</button>
       )}
       </>}
-      {hasArt && (part ? l.partIntro==='next' : l.chapterOpening!=='inline') && (
+      {hasArt && (part ? l.partIntro!=='same' : l.chapterOpening!=='inline') && (
         <>
           <Segmented<OpeningArt['mode']> label={part?'編首插畫':'章首插畫'} value={activeMode} options={[['default', '模板圖版'], ['custom', '自訂圖片'], ['off', '不用插畫']]} onChange={(v) => setArt({ mode: v })} />
           {art.mode === 'default' && <p className="note">模板預設圖版：{ARTS[artName]?.name ?? artName}，每章章首頁相同。</p>}
@@ -1158,7 +1158,7 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
       <Fold id="layout.parts" title="編首頁">
         <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
         <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
-        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'same'} options={[['same', '與編名同頁'], ['next', '另起一頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
+        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'next'} options={[['next', '另起一頁'], ['same', '與編名同頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
         <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
       </Fold>
       <EditorialStylePicker project={project} interior={interior} kind="part" size={size} edit={editInterior} title="編首設計" />

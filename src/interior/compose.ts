@@ -470,7 +470,7 @@ export function headSources(layout: InteriorLayout): [HeadSource, HeadSource] {
 
 /** 一頁的最終 HTML（預覽與列印共用）。 */
 export function pageHTML(p: ComposedPage, index: number): string {
-  const cls = `ip-page ${p.recto ? 'is-recto' : 'is-verso'} kind-${p.kind}${p.overflow ? ' is-overflow' : ''}`;
+  const cls = `ip-page ${p.recto ? 'is-recto' : 'is-verso'} kind-${p.kind}${p.partIntro ? ' is-part-leaf' : ''}${p.partStart ? ' is-part-first' : ''}${p.partEnd ? ' is-part-last' : ''}${p.overflow ? ' is-overflow' : ''}`;
   const head = p.showHead ? `<div class="ip-rh"><span class="ip-rh-t">${esc(p.head)}</span></div>` : '';
   const folio = p.showFolio ? `<div class="ip-folio"><span>${esc(p.folioMark ?? p.folio)}</span></div>` : '';
   const body = p.html

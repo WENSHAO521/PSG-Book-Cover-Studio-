@@ -34,7 +34,7 @@
 .psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-ctitle { font-family: var(--f-body); font-weight: 500; font-size: 2.1em; letter-spacing: .3em; padding-inline-start: .3em; }
 .psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-corn { border: 0; margin-block-start: 6mm; }
 .psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part .ip-corn::before { content: "❧"; color: var(--rust); }
-.psg-v3.tpl-psg-uk-penguin .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { font-family: var(--f-kai); text-align: center; text-indent: 0; color: #4a4239; padding-inline: 2em; }
+.psg-v3.tpl-psg-uk-penguin .is-part-leaf .ip-frame .ip-p { font-family: var(--f-kai); text-align: center; text-indent: 0; color: #4a4239; padding-inline: 2em; }
 
 /* ── 序、目錄、參考文獻、後記：居中疏排，下方花飾 ── */
 .psg-v3.tpl-psg-uk-penguin.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 16mm 9mm; padding-inline: 0; text-align: center; border: 0; }

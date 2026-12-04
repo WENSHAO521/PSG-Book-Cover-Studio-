@@ -29,7 +29,7 @@
 .psg-v3.tpl-psg-ch-swiss .ip-chead.kind-part .ip-cnum { font-family: var(--f-sans); font-weight: 800; font-size: 2.6em; letter-spacing: 0; line-height: 1.1; color: var(--rot); margin-block-end: 3mm; }
 .psg-v3.tpl-psg-ch-swiss .ip-chead.kind-part .ip-ctitle { font-family: var(--f-sans); font-weight: 800; font-size: 2.3em; line-height: 1.2; }
 .psg-v3.tpl-psg-ch-swiss .ip-chead.kind-part .ip-corn { inline-size: 100%; margin-block-start: 5mm; margin-inline: 0; border-block-start: .5pt solid var(--ink); }
-.psg-v3.tpl-psg-ch-swiss:not(.is-vertical) .kind-opening:has(.ip-chead.kind-part) .ip-frame .ip-p { margin-inline-start: 25%; color: #3f3f46; }
+.psg-v3.tpl-psg-ch-swiss:not(.is-vertical) .is-part-leaf .ip-frame .ip-p { margin-inline-start: 25%; color: #3f3f46; }
 
 /* ── 序、目錄、參考文獻、後記：紅色小圓點＋粗黑標題 ── */
 .psg-v3.tpl-psg-ch-swiss.ip-book .ip-page .ip-chead:is(.kind-front, .kind-back, .kind-toc) { padding-block: 2mm 8mm; padding-inline: 0; text-align: start; border: 0; }
