@@ -35,22 +35,47 @@
 @import '@fontsource/long-cang/400.css';
 @import '@fontsource/zhi-mang-xing/400.css';
 @import '@fontsource/liu-jian-mao-cao/400.css';
-/* 封面書名可選的繁體字體：仙人掌明體（Fontsource 切片）與兩款繁體毛筆字（原檔，見 src/fonts/brush/README.md） */
+/* ---------- 封面書名特色字體（目錄見 src/cover/engine/titleFonts.ts；全部 SIL OFL 1.1，可商用） ---------- */
+/* 繁體：仙人掌明體、芫荽、朱古力黑體、霞鶩漫黑、粉圓（Fontsource 切片）；正風毛筆與莫大毛筆切片後改名 QJ Xingshu／QJ Maobi（見 src/fonts/brush/README.md） */
 @import '@fontsource/cactus-classical-serif/400.css';
-@font-face {
-  font-family: 'MasaFont';
-  src: url('../fonts/brush/MasaFont-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: 'Bakudai';
-  src: url('../fonts/brush/Bakudai-Regular.woff2') format('woff2');
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
+@import '../fonts/brush/brush.css';
+@import '@fontsource/iansui/400.css';
+@import '@fontsource/chocolate-classical-sans/400.css';
+@import '@fontsource/lxgw-marker-gothic/400.css';
+@import '@fontsource/huninn/400.css';
+/* 簡體 */
+@import '@fontsource/zcool-xiaowei/400.css';
+@import '@fontsource/ma-shan-zheng/400.css';
+@import '@fontsource/zcool-qingke-huangyou/400.css';
+/* 日文 */
+@import '@fontsource/zen-old-mincho/400.css';
+@import '@fontsource/zen-old-mincho/700.css';
+@import '@fontsource/zen-old-mincho/900.css';
+@import '@fontsource/shippori-mincho-b1/400.css';
+@import '@fontsource/shippori-mincho-b1/700.css';
+@import '@fontsource/kaisei-decol/400.css';
+@import '@fontsource/kaisei-decol/700.css';
+@import '@fontsource/yuji-syuku/400.css';
+/* 韓文 */
+@import '@fontsource/nanum-myeongjo/400.css';
+@import '@fontsource/nanum-myeongjo/700.css';
+@import '@fontsource/nanum-myeongjo/800.css';
+@import '@fontsource/gowun-batang/400.css';
+@import '@fontsource/gowun-batang/700.css';
+@import '@fontsource/nanum-brush-script/400.css';
+@import '@fontsource/black-han-sans/400.css';
+/* 西文（英、德、法） */
+@import '@fontsource/cormorant-garamond/400.css';
+@import '@fontsource/cormorant-garamond/700.css';
+@import '@fontsource/playfair-display/400.css';
+@import '@fontsource/playfair-display/700.css';
+@import '@fontsource/playfair-display/900.css';
+@import '@fontsource/libre-baskerville/400.css';
+@import '@fontsource/libre-baskerville/700.css';
+@import '@fontsource/cinzel/400.css';
+@import '@fontsource/cinzel/700.css';
+@import '@fontsource/cinzel/900.css';
+@import '@fontsource/dm-serif-display/400.css';
 
 /* ---------- 西文書籍字體（正文排版「字體」可選；SIL OFL 1.1） ---------- */
 @import '@fontsource/eb-garamond/400.css';

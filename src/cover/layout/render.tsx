@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { titleWeightOf } from '../engine/coverType';
+import { sideFontOf } from '../engine/titleFonts';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
 import { Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
@@ -137,8 +138,8 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
   const order = L.glyph && !by && !order0.includes('volume') ? (['volume', ...order0] as Block[]) : order0;
   const tMax = pt(c, ty.titleSize) * (T.titleScale ?? 1) * k;
-  // 直排的副書名與作者跟書名同字體；書名用毛筆字時改用宋體，小字才讀得清楚
-  const sideFont = ty.titleFont === 'masa' || ty.titleFont === 'bakudai' ? 'serif' : ty.titleFont;
+  // 副書名與作者跟書名同字體；書名用毛筆、裝飾字時改用宋體或黑體，小字才讀得清楚
+  const sideFont = sideFontOf(ty.titleFont);
   const names = c.t.authors.length > (T.authorsMax ?? 8) ? [...c.t.authors.slice(0, (T.authorsMax ?? 8) - 1), '等'] : c.t.authors;
   // 各塊與上一塊的間距（毫米）
   const gapBefore = (blk: Block, prev: Block | undefined) => {

@@ -14,6 +14,7 @@ import { isLatinText, WORLD_SANS, WORLD_SERIF, worldCss } from '../../core/world
 import { bookLanguage, isLatinLanguage } from '../../interior/language';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
 import { spineK } from '../../core/geometry';
+import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
 
 /* ---------------- 字體 ---------------- */
 
@@ -54,14 +55,22 @@ export function coverFontVars(layout: Pick<import('../../core/types').InteriorLa
   return { '--cm-serif': stack('serif', W_SERIF, 'serif'), '--cm-sans': stack('sans', W_SANS, 'sans-serif'), '--cm-kai': stack('kai', W_SERIF, 'serif') };
 }
 
+const titleStacks = Object.fromEntries(
+  TITLE_FONTS.filter((f) => 'family' in f).map((f) => {
+    const def = f as TitleFontDef;
+    const fallback = def.base === 'sans' ? `var(--cm-sans, ${FONT_STACKS.tc.sans})` : `var(--cm-serif, ${FONT_STACKS.tc.serif})`;
+    // 中文書名字體的西文字母用正文西文字體（跟原本的明體、毛筆一致）；其他語言的字體用自己的字母
+    const latinHead = def.langs !== 'all' && def.langs.every((l) => l.startsWith('zh')) ? `'QJ Latin ${def.base === 'sans' ? 'Sans' : 'Serif'}', ` : '';
+    return [f.key, `${latinHead}'${def.family}', ${fallback}`];
+  }),
+) as Record<Exclude<TypeFont, 'serif' | 'sans' | 'kai'>, string>;
+
 export const FONT = {
   serif: `var(--cm-serif, ${FONT_STACKS.tc.serif})`,
   sans: `var(--cm-sans, ${FONT_STACKS.tc.sans})`,
   kai: `var(--cm-kai, ${FONT_STACKS.tc.kai})`,
-  /** 封面書名可選：仙人掌明體、正風毛筆（行書）、莫大毛筆；缺字時退到霞鶩文楷 */
-  cactus: `'QJ Latin Serif', 'Cactus Classical Serif', 'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
-  masa: `'QJ Latin Serif', 'MasaFont', 'LXGW WenKai TC', 'Noto Serif TC', ${W_SERIF}, serif`,
-  bakudai: `'QJ Latin Serif', 'Bakudai', 'LXGW WenKai TC', 'Noto Serif TC', ${W_SERIF}, serif`,
+  /** 封面書名可選的特色字體（目錄見 engine/titleFonts）；缺字時退回書籍語言的宋體或黑體 */
+  ...titleStacks,
   mono: `'IBM Plex Mono', 'Noto Sans TC', ${W_SANS}, monospace`,
 } as const;
 export type FontKey = keyof typeof FONT;

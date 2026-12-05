@@ -6,10 +6,10 @@
  * 字級以 B5（176×250）的實際點數為準，其他開本由骨架按比例換算。
  */
 
-export type TypeFont = 'serif' | 'sans' | 'kai' | 'cactus' | 'masa' | 'bakudai';
-/** 只有一個字重的書名字體（仙人掌明體、兩款毛筆字）：一律用 400，不讓瀏覽器假加粗 */
-export const SINGLE_WEIGHT: ReadonlySet<TypeFont> = new Set(['cactus', 'masa', 'bakudai']);
-export const titleWeightOf = (t: { titleFont: TypeFont; titleWeight: number }) => (SINGLE_WEIGHT.has(t.titleFont) ? 400 : t.titleWeight);
+import { isTypeFont, snapWeight, type TypeFont } from './titleFonts';
+export type { TypeFont } from './titleFonts';
+/** 書名字重吸附到字型實際有的字重（單一字重的書名字體一律 400），不讓瀏覽器假加粗 */
+export const titleWeightOf = (t: { titleFont: TypeFont; titleWeight: number }) => snapWeight(t.titleFont, t.titleWeight);
 
 export interface CoverType {
   /** 書名 */
@@ -89,8 +89,6 @@ export const TYPE_FIELDS: { key: NumKey; label: string; group: string; min: numb
   { key: 'spineTracking', label: '書脊字距', group: '書脊', min: 0, max: 0.5, step: 0.01, unit: 'em' },
 ];
 
-const FONTS: TypeFont[] = ['serif', 'sans', 'kai', 'cactus', 'masa', 'bakudai'];
-
 /** 讀檔：只收範圍內的值；沒有任何有效值時回傳 undefined。 */
 export function parseCoverType(raw: unknown): Partial<CoverType> | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
@@ -100,7 +98,7 @@ export function parseCoverType(raw: unknown): Partial<CoverType> | undefined {
     const v = r[f.key];
     if (typeof v === 'number' && Number.isFinite(v)) (out as Record<string, number>)[f.key] = Math.round(Math.min(f.max, Math.max(f.min, v)) * 1000) / 1000;
   }
-  if (FONTS.includes(r.titleFont as TypeFont)) out.titleFont = r.titleFont as TypeFont;
+  if (isTypeFont(r.titleFont)) out.titleFont = r.titleFont;
   for (const k of ['titleAccent2', 'pinyinUpper'] as const) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;
   return Object.keys(out).length ? out : undefined;
 }

@@ -81,12 +81,43 @@ describe('書名字格與封面書法字體', () => {
       expect(titleWeightOf({ titleFont: f, titleWeight: 900 })).toBe(400);
     }
     expect(titleWeightOf({ titleFont: 'serif', titleWeight: 900 })).toBe(900);
-    const { readFileSync, statSync } = await import('node:fs');
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
     const css = readFileSync('src/styles/fonts.css', 'utf8');
-    for (const [fam, file] of [['MasaFont', 'MasaFont-Regular.woff2'], ['Bakudai', 'Bakudai-Regular.woff2']]) {
-      expect(css).toContain(`font-family: '${fam}'`);
-      expect(statSync('src/fonts/brush/' + file).size).toBeGreaterThan(1_000_000);
+    expect(css).toContain("@import '../fonts/brush/brush.css';");
+    // 兩款毛筆字切片後改名（OFL 保留字型名稱），每片都小於 1 MB，部署才不會卡在大檔
+    const brush = readFileSync('src/fonts/brush/brush.css', 'utf8');
+    for (const [fam, dir] of [['QJ Xingshu', 'qj-xingshu'], ['QJ Maobi', 'qj-maobi']]) {
+      expect(brush).toContain(`font-family: '${fam}'`);
+      const files = readdirSync('src/fonts/brush/' + dir);
+      expect(files.length).toBeGreaterThan(10);
+      for (const f of files) {
+        expect(statSync(`src/fonts/brush/${dir}/${f}`).size).toBeLessThan(1_000_000);
+        expect(brush).toContain(`./${dir}/${f}`);
+      }
     }
-    expect(css).toContain('@fontsource/cactus-classical-serif/400.css');
+    expect(css).not.toMatch(/MasaFont|Bakudai/);
+  });
+
+  it('每款特色書名字體都有載入，字重吸附到字型實際有的字重', async () => {
+    const { TITLE_FONTS, snapWeight, sideFontOf, fitsLanguage } = await import('../src/cover/engine/titleFonts');
+    const { FONT } = await import('../src/cover/masters/kit');
+    const { readFileSync } = await import('node:fs');
+    const css = readFileSync('src/styles/fonts.css', 'utf8');
+    for (const f of TITLE_FONTS) {
+      expect(FONT[f.key]).toBeTruthy();
+      if (!('family' in f) || f.family.startsWith('QJ ')) continue;
+      const pkg = f.family.toLowerCase().replace(/\s+/g, '-');
+      for (const w of f.weights) expect(css).toContain(`@fontsource/${pkg}/${w}.css`);
+      expect(FONT[f.key]).toContain(`'${f.family}'`);
+    }
+    expect(snapWeight('zenmincho', 800)).toBe(700);
+    expect(snapWeight('playfair', 850)).toBe(900);
+    expect(snapWeight('serif', 650)).toBe(650);
+    expect(sideFontOf('nanumbrush')).toBe('serif');
+    expect(sideFontOf('cormorant')).toBe('cormorant');
+    expect(fitsLanguage('iansui', 'zh-Hant')).toBe(true);
+    expect(fitsLanguage('iansui', 'zh-Hans')).toBe(false);
+    expect(fitsLanguage('cinzel', 'de')).toBe(true);
+    expect(fitsLanguage('serif', 'ko')).toBe(true);
   });
 });
