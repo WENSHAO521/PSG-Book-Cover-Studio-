@@ -17,7 +17,8 @@ export function seriesSeed(p: Project): Project {
   // 沿用第一位貢獻者的角色（例如主編、編著），不帶姓名
   const role = c.contributors[0]?.roles;
   if (role?.length && content.contributors[0]) content.contributors[0].roles = structuredClone(role);
-  if (c.credits) content.credits = structuredClone(c.credits);
+  // 署名設定沿用，但自訂整段署名含本書人名，不帶入新書
+  if (c.credits) { const { custom: _custom, ...rest } = structuredClone(c.credits); void _custom; content.credits = rest; }
   content.meta = [...c.meta];
   content.qr = { ...c.qr };
   content.colophon = { ...content.colophon, place: c.colophon.place, designer: c.colophon.designer, printer: c.colophon.printer, mark: c.colophon.mark, sheetsPerSheet: c.colophon.sheetsPerSheet, notice: c.colophon.notice, edition: c.colophon.edition, printing: c.colophon.printing };

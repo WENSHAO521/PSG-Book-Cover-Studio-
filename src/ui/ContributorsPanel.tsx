@@ -50,7 +50,7 @@ function ContributorCard({ c, index, count, project, onChange, onMove, onRemove,
   const n = index + 1;
   const set = <K extends keyof Contributor>(k: K, v: Contributor[K]) => onChange({ ...c, [k]: v });
   const setRole = (i: number, r: ContributorRole) => set('roles', c.roles.map((x, j) => (j === i ? r : x)));
-  const langsShown = [...new Set<LanguageTag>([book, colophonLang(project), ...PERSON_LANGS.filter((l) => c.names?.[l])])];
+  const langsShown = [...new Set<LanguageTag>([book, colophonLang(project), ...PERSON_LANGS.filter((l) => c.names?.[l]), ...(Object.keys(c.names ?? {}) as LanguageTag[]).filter((l) => c.names?.[l])])];
   const placementState = (p: Placement) => (c.show?.[p] === undefined ? 'auto' : c.show[p] ? 'on' : 'off');
   const setPlacement = (p: Placement, v: string) => {
     const show = { ...(c.show ?? {}) };

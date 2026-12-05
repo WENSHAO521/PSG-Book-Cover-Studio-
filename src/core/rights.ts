@@ -255,6 +255,7 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   const merged = new Map<string, RightsRecord[]>();
   for (const r of usable) {
     if (r.status !== 'copyright' && r.status !== 'cc') continue;
+    if (r.publicText[ctx.lang]?.trim()) continue; // 已填自訂公開文字者不合併，下面原樣輸出
     const key = (NEW_MATERIAL.includes(r.scope) ? 'new' : r.scope + '|' + r.id) + '|' + r.holder.trim() + '|' + r.year.trim() + '|' + r.status + '|' + r.licence;
     merged.set(key, [...(merged.get(key) ?? []), r]);
   }
@@ -271,7 +272,7 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   for (const r of usable) {
     const own = r.publicText[ctx.lang]?.trim();
     if (r.status === 'custom') { if (own) out.push(flag(r, own)); continue; }
-    if (own && r.status !== 'copyright' && r.status !== 'cc') { out.push(flag(r, own)); continue; }
+    if (own) { out.push(flag(r, own)); continue; }
     if (r.status === 'public-domain') {
       const region = regionName(t, r.jurisdiction);
       const subject = r.scope === 'original-work' && ctx.original

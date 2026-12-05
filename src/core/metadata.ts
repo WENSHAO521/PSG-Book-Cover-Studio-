@@ -1,6 +1,7 @@
 import { currencyOf, parsePrice, priceWithCurrency, setInfoOf } from './bookset';
 import { bookLanguageOf, fullTitle, volumeName } from './project';
 import { copyrightDefaults } from './colophon';
+import { mod112Ok } from './identifiers';
 import { appliesToVolume, creditLines, displayName, onixCodes, rolesAt, roleLabel, type Contributor } from './contributors';
 import { validateIsbn } from './isbn';
 import { LANGUAGES, type LanguageTag } from './languages';
@@ -20,6 +21,8 @@ export interface BibContributor {
   romanized: string;
   /** ONIX List 17 代碼（已核對；沒有對應的角色不列） */
   onix: string[];
+  /** 列入 CSV（CSV 出版位置開啟） */
+  csv: boolean;
   /** 角色名稱（書目語言） */
   roles: string[];
   isni: string;
@@ -87,15 +90,16 @@ const extractIsbn = (value: string) => {
 function bibContributors(list: Contributor[], lang: LanguageTag, volumeId: string): BibContributor[] {
   return list
     .filter((c) => appliesToVolume(c, volumeId))
-    .map((c) => ({ c, roles: rolesAt(c, 'csv') }))
-    .filter((x) => x.roles.length && (x.c.name.trim() || x.c.romanized?.trim()))
-    .map(({ c, roles }) => {
+    // CSV 與 ONIX 各自依出版位置篩選：關掉其中一個不影響另一個
+    .map((c) => ({ c, roles: rolesAt(c, 'csv'), onix: [...new Set(rolesAt(c, 'onix').flatMap(onixCodes))] }))
+    .filter((x) => (x.roles.length || x.onix.length) && (x.c.name.trim() || x.c.romanized?.trim()))
+    .map(({ c, roles, onix }) => {
       const local = c.names?.[lang];
       return {
         id: c.id, kind: c.kind, name: displayName(c, lang), original: c.name.trim(),
         family: (local?.family ?? c.family ?? '').trim(), given: (local?.given ?? c.given ?? '').trim(), romanized: c.romanized?.trim() ?? '',
         // ONIX 只收印刷位置以外的 onix 設定；書目收錄不受封面顯示開關影響
-        onix: [...new Set(rolesAt(c, 'onix').flatMap(onixCodes))],
+        onix, csv: roles.length > 0,
         roles: roles.map((r) => roleLabel(r, lang, 'noun')).filter(Boolean),
         isni: c.isni?.replace(/\s/g, '') ?? '', orcid: c.orcid?.trim() ?? '', bio: (c.bios?.[lang] ?? c.bio).trim(),
       };
@@ -191,9 +195,9 @@ const HEAD: [string, (r: BibRecord) => string | number | null][] = [
   ['出版品牌', (r) => r.imprint], ['版次', (r) => r.edition],
   // 以下為貢獻者與版權系統 1.0 新增欄位（舊欄位與順序不變）
   ['書目署名', (r) => r.byline],
-  ['貢獻者（結構化）', (r) => r.contributors.map((x) => `${x.name}${x.original && x.original !== x.name ? `（${x.original}）` : ''}［${x.roles.join('、')}${x.onix.length ? '／ONIX ' + x.onix.join(' ') : ''}］`).join('；')],
-  ['貢獻者 ISNI', (r) => r.contributors.map((x) => x.isni).filter(Boolean).join('；')],
-  ['貢獻者 ORCID', (r) => r.contributors.map((x) => x.orcid).filter(Boolean).join('；')],
+  ['貢獻者（結構化）', (r) => r.contributors.filter((x) => x.csv).map((x) => `${x.name}${x.original && x.original !== x.name ? `（${x.original}）` : ''}［${x.roles.join('、')}${x.onix.length ? '／ONIX ' + x.onix.join(' ') : ''}］`).join('；')],
+  ['貢獻者 ISNI', (r) => r.contributors.filter((x) => x.csv).map((x) => x.isni).filter(Boolean).join('；')],
+  ['貢獻者 ORCID', (r) => r.contributors.filter((x) => x.csv).map((x) => x.orcid).filter(Boolean).join('；')],
   ['書籍語言', (r) => r.bookLanguage],
   ['書籍語言（ONIX）', (r) => LANGUAGES[r.bookLanguage].onix],
   ['第二語言', (r) => r.secondLanguage ?? ''],
@@ -218,8 +222,8 @@ const xml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replac
 function onixContributors(r: BibRecord): string {
   return r.contributors.filter((x) => x.onix.length && x.name).map((x, i) => {
     const ids = [
-      /^\d{15}[\dX]$/i.test(x.isni) ? `<NameIdentifier><NameIDType>16</NameIDType><IDValue>${x.isni}</IDValue></NameIdentifier>` : '',
-      /^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(x.orcid) ? `<NameIdentifier><NameIDType>21</NameIDType><IDValue>${xml(x.orcid.replace(/^https:\/\/orcid\.org\//, ''))}</IDValue></NameIdentifier>` : '',
+      /^\d{15}[\dX]$/i.test(x.isni) && mod112Ok(x.isni) ? `<NameIdentifier><NameIDType>16</NameIDType><IDValue>${x.isni}</IDValue></NameIdentifier>` : '',
+      /^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i.test(x.orcid) && mod112Ok(x.orcid) ? `<NameIdentifier><NameIDType>21</NameIDType><IDValue>${xml(x.orcid.replace(/^https:\/\/orcid\.org\//, ''))}</IDValue></NameIdentifier>` : '',
     ].join('');
     const name = x.kind === 'organization'
       ? `<CorporateName>${xml(x.name)}</CorporateName>`

@@ -1,3 +1,4 @@
+import { mod112Ok } from './identifiers';
 import { displayName, needsLocalName, onixCodes, rolesAt, type Contributor } from './contributors';
 import { LANGUAGES, languageLabel, type LanguageTag } from './languages';
 import { bookLang, bookOf, colophonLang, creditLang } from './project';
@@ -10,21 +11,13 @@ import type { Project } from './types';
  * 這裡只檢查資料，不自動確認任何權利或姓名。
  */
 
+export { mod112Ok } from './identifiers';
+
 type Severity = 'error' | 'warning' | 'pass';
 export interface ContributorFinding { id: string; severity: Severity; title: string; detail: string; field?: string }
 
 const ORCID = /^(https:\/\/orcid\.org\/)?\d{4}-\d{4}-\d{4}-\d{3}[\dX]$/i;
 const ISNI = /^\d{15}[\dX]$/i;
-
-/** ORCID / ISNI 的 ISO 7064 11,2 校驗位。 */
-export function mod112Ok(id: string): boolean {
-  const digits = id.replace(/^https:\/\/orcid\.org\//i, '').replace(/[-\s]/g, '').toUpperCase();
-  if (!/^\d{15}[\dX]$/.test(digits)) return false;
-  let total = 0;
-  for (const ch of digits.slice(0, 15)) total = (total + Number(ch)) * 2;
-  const check = (12 - (total % 11)) % 11;
-  return digits[15] === (check === 10 ? 'X' : String(check));
-}
 
 const nameOf = (c: Contributor, lang: LanguageTag) => displayName(c, lang) || '（未命名）';
 

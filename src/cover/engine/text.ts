@@ -1,5 +1,5 @@
 import { isbnDigits, validateIsbn } from '../../core/isbn';
-import { bioOf, creditLines, displayName, rolesAt } from '../../core/contributors';
+import { appliesToVolume, bioOf, creditLines, displayName, rolesAt } from '../../core/contributors';
 import { LANGUAGES } from '../../core/languages';
 import { bookLang, creditLang, fullTitle, spineTitle } from '../../core/project';
 import type { Book } from '../../core/types';
@@ -30,7 +30,8 @@ export function coverTextFromBook(book: Book): CoverText {
   const front = creditLines(c.contributors, { placement: 'cover', lang: coverLang, volumeId, settings: c.credits });
   const spine = creditLines(c.contributors, { placement: 'spine', lang: spineLang, volumeId, settings: c.credits });
   const main = front[0];
-  const spineMain = spine[0] ?? main;
+  // 書脊沒有署名（全部設為不顯示，或角色預設不上書脊）就保持空白，不拿封面署名補上
+  const spineMain = spine[0];
   const lang2 = c.credits?.coverLang2;
   const second = lang2 && lang2 !== coverLang ? creditLines(c.contributors, { placement: 'cover', lang: lang2, volumeId, settings: c.credits }).map((l) => l.text) : [];
   const info = LANGUAGES[coverLang];
@@ -75,7 +76,7 @@ export function coverTextFromBook(book: Book): CoverText {
     publisher: c.publisherZh.trim(),
     publisherEn: c.publisherEn.trim(),
     abstract: nonEmpty(c.abstract),
-    bios: c.contributors.filter((a) => rolesAt(a, 'bios').length && (a.name.trim() || bioOf(a, coverLang))).map((a) => ({ name: displayName(a, coverLang), bio: bioOf(a, coverLang) })),
+    bios: c.contributors.filter((a) => rolesAt(a, 'bios').length && appliesToVolume(a, volumeId) && (a.name.trim() || bioOf(a, coverLang))).map((a) => ({ name: displayName(a, coverLang), bio: bioOf(a, coverLang) })),
     quote: firstSentence(c.abstract.find((p) => p.trim()) ?? ''),
     isbn: digits,
     isbnLabel: /-/.test(book.isbn) ? book.isbn.trim() : digits,

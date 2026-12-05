@@ -107,10 +107,13 @@ export function colophonOverflows(project: Project, volume: number, draftPreview
     position: 'absolute', visibility: 'hidden', pointerEvents: 'none',
     inset: '0 auto auto 0', width: trimWidth + 'mm', height: trimHeight + 'mm',
   });
-  sheet.innerHTML = colophonBlockHTML(project, volume, draftPreview);
   document.body.append(sheet);
   try {
-    return sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1;
+    // 雙語分兩頁時第二頁也要量
+    return [colophonBlockHTML(project, volume, draftPreview), colophonSecondHTML(project, volume, draftPreview)].filter(Boolean).some((html) => {
+      sheet.innerHTML = html;
+      return sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1;
+    });
   } finally {
     sheet.remove();
   }
