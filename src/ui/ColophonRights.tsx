@@ -115,25 +115,28 @@ function RecordCard({ r, index, project, onChange, onRemove }: {
   const n = index + 1;
   const name = SCOPE_LABELS[r.scope] + (r.scopeNote.trim() ? `（${r.scopeNote.trim()}）` : '');
   const status = RIGHTS_STATUSES.find((s) => s.id === r.status)?.label ?? r.status;
+  const done = r.confirmed && recordReady(r);
+  // 待確認已寫在標題列，下方只列其他要補的資料
+  const todo = issues.filter((i) => !i.endsWith('權利狀態待確認。'));
   return (
-    <li className={'rr-card' + (highRisk(r) ? ' is-risk' : '')} data-record={r.id}>
+    <li className="rr-card" data-record={r.id}>
       <div className="rr-head">
         <button type="button" className="btn btn-quiet btn-sm rr-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name="chevron" /> <span>{name}</span>
         </button>
-        <span className={'badge' + (r.confirmed && recordReady(r) ? '' : ' badge-warn')}>{r.confirmed && recordReady(r) ? '已確認' : status}</span>
+        <span className={'rr-state' + (done ? ' is-done' : highRisk(r) ? ' is-warn' : '')}>{done ? '已確認' : r.status === 'pending' ? '待確認' : status + '・未核對'}</span>
         <button type="button" className="btn btn-icon btn-quiet" aria-label={`刪除權利紀錄 ${n}`} onClick={onRemove}><Icon name="remove" /></button>
       </div>
       {open && (
         <div className="rr-body">
-          <div className="ctb-grid">
+          <div className="ctb-grid rr-grid">
             <label>權利範圍
               <select className="input input-sm" aria-label={`權利紀錄 ${n} 範圍`} value={r.scope} onChange={(e) => set('scope', e.target.value as RightsRecord['scope'])}>
                 {RIGHTS_SCOPES.map((s) => <option key={s} value={s}>{SCOPE_LABELS[s]}</option>)}
               </select>
             </label>
             <label>範圍說明<input className="input input-sm" placeholder="例如：第三章插圖" value={r.scopeNote} onChange={(e) => set('scopeNote', e.target.value)} /></label>
-            <label>權利狀態
+            <label className="rr-span">權利狀態
               <select className="input input-sm" aria-label={`權利紀錄 ${n} 狀態`} value={r.status} onChange={(e) => set('status', e.target.value as RightsRecord['status'])}>
                 {RIGHTS_STATUSES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </select>
@@ -161,7 +164,7 @@ function RecordCard({ r, index, project, onChange, onRemove }: {
               <input className="input input-sm" aria-label={`權利紀錄 ${n} 適用地區`} list="rr-regions" placeholder={r.status === 'public-domain' ? '必填，例如 HK' : '選填'} value={r.jurisdiction} onChange={(e) => set('jurisdiction', e.target.value)} />
             </label>
             <label>發行地區<input className="input input-sm" value={r.territory} onChange={(e) => set('territory', e.target.value)} /></label>
-            <label>適用版本
+            <label className="rr-span">適用版本
               <select className="input input-sm" value={r.medium} onChange={(e) => set('medium', e.target.value as RightsRecord['medium'])}>
                 {MEDIA.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
               </select>
@@ -171,7 +174,7 @@ function RecordCard({ r, index, project, onChange, onRemove }: {
               <label>終止日期<input className="input input-sm" type="date" value={r.end} onChange={(e) => set('end', e.target.value)} /></label>
             </>}
             <label>核查日期<input className="input input-sm" type="date" value={r.verified} onChange={(e) => set('verified', e.target.value)} /></label>
-            <label>證明文件<input className="input input-sm" placeholder="合約編號、檔案位置" value={r.evidence} onChange={(e) => set('evidence', e.target.value)} /></label>
+            <label className="rr-span">證明文件<input className="input input-sm" placeholder="合約編號、檔案位置" value={r.evidence} onChange={(e) => set('evidence', e.target.value)} /></label>
           </div>
           {(r.status === 'public-domain' || r.status === 'licensed') && (
             <label className="rr-wide">{r.status === 'public-domain' ? '公有領域認定依據（必填，例如法條與期限計算）' : '授權依據'}
@@ -192,10 +195,10 @@ function RecordCard({ r, index, project, onChange, onRemove }: {
           <label className="rr-wide">公開聲明（{languageLabel(lang)}，選填；留空＝自動產生）
             <textarea className="input" rows={2} dir={LANGUAGES[lang].dir} value={r.publicText[lang] ?? ''} onChange={(e) => set('publicText', { ...r.publicText, [lang]: e.target.value || undefined })} />
           </label>
-          {issues.length > 0 && <ul className="note note-warn">{issues.map((i) => <li key={i}>{i}</li>)}</ul>}
+          {todo.length > 0 && <ul className="rr-issues">{todo.map((i) => <li key={i}>{i.replace(/^[^：]+：/, '')}</li>)}</ul>}
           <label className="toggle toggle-field">
             <input type="checkbox" checked={r.confirmed} disabled={!recordReady(r)} onChange={(e) => set('confirmed', e.target.checked)} />
-            <span>我已核對此權利紀錄（{r.status === 'public-domain' ? `在${regionName(terms, r.jurisdiction) || '所填地區'}屬公有領域` : status}）</span>
+            <span>我已核對此權利紀錄{r.status === 'public-domain' ? `（在${regionName(terms, r.jurisdiction) || '所填地區'}屬公有領域）` : ''}</span>
           </label>
         </div>
       )}
