@@ -3,8 +3,8 @@ import { expect, test } from '@playwright/test';
 const P = '本编研究国家治理领域的转化过程。其他各领域的现代化，都要经过同一套国家治理过程，才能把战略目标变成现实结果：目标要被分解下达，责任要被分配给具体主体。';
 const para = (n: number) => Array.from({ length: n }, () => P + P + P).join('\n\n');
 const md = (n: number) => [
-  `# 第一编　国家治理现代化与民主法治建设\n\n## 编首语　制度优势如何转化为治理效能\n\n${para(n)}`,
-  `# 第一章　转化链\n\n${para(2)}`,
+  `# 第一编\u3000国家治理现代化与民主法治建设\n\n## 编首语\u3000制度优势如何转化为治理效能\n\n${para(n)}`,
+  `# 第一章\u3000转化链\n\n${para(2)}`,
 ];
 const TEMPLATES = ['psg-cn-gb', 'psg-kr-essay', 'psg-us-chicago', 'psg-tw-wenku', 'psg-uk-penguin', 'psg-fr-gallimard', 'psg-ch-swiss', 'psg-jp-bunko', 'psg-se-nordic', 'psg-de-bauhaus'];
 
