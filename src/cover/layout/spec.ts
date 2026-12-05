@@ -160,6 +160,8 @@ export interface GlyphSpec {
   maxLines?: number;
   /** 至少幾欄（行），預設 1；錯落造型要兩欄才看得出來 */
   minLines?: number;
+  /** 書名太長、造型縮到 min 以下時，退回一般分欄（行）的範圍；預設 box。box 跨過其他內容（圖、資訊）時要給 */
+  fallback?: Box;
   /** 直排欄從右往左排（預設 true，傳統直排） */
   rtl?: boolean;
   /** 整組在框裡的水平與垂直位置 */

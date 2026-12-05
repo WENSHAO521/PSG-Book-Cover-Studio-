@@ -404,8 +404,8 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const Y = ky(c);
   const K = Math.min(X, Y);
   const ek = (el?.e?.size ?? 100) / 100;
-  // 字格上限：樣式表書名字級（pt→mm）× 版式倍數；換開本時先換回 B5 再算位置
-  const lay = glyphLayout(n, G, (c.ty.titleSize * PT2MM * (G.scale ?? 1) * ek) / K);
+  // 字格上限：樣式表書名字級（B5 基準，pt→mm）× 版式倍數；在 B5 座標排好，再按開本比例換算
+  const lay = glyphLayout(n, G, c.ty.titleSize * PT2MM * (G.scale ?? 1) * ek);
   const s = lay.s * K;
   const pts = lay.cells.map((p) => ({ x: p.x * X, y: p.y * Y }));
   const bbox = (ps: { x: number; y: number }[]) => {
@@ -461,7 +461,9 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
 function GlyphSeg({ field, style, children }: { field: string; style: CSSProperties; children: ReactNode }) {
   const el = useElem(field);
   const { attrs, style: es } = elemProps(el);
-  return <div {...attrs} className="cm-l-gseg" style={{ ...style, ...es }}>{children}</div>;
+  // 這一段的字級調整：整段以中心縮放（字格位置跟著放大縮小，不會和別段的字格錯位成重疊的格線）
+  const k = (el?.e?.size ?? 100) / 100;
+  return <div {...attrs} className="cm-l-gseg" style={{ ...style, ...(k !== 1 ? { scale: String(k) } : {}), ...es }}>{children}</div>;
 }
 
 /** 書系標記：一塊強調色色塊。 */

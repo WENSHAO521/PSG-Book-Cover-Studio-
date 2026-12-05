@@ -63,7 +63,8 @@ export const fGhost: LayoutSpec = {
 /** F6 對角：書名拆成兩半，前半直排在左上、後半直排在右下，中間一小段資訊。 */
 export const fCorner: LayoutSpec = {
   id: 'f-corner', zh: '對角', note: '書名拆兩半，左上與右下對角呼應',
-  glyph: { mode: 'split', box: { x: 20, y: 22, w: 136, h: 196 }, scale: 1.25 },
+  // 長書名退回分欄時只排在左側一欄寬，不壓到中間的作者資訊
+  glyph: { mode: 'split', box: { x: 20, y: 22, w: 136, h: 196 }, scale: 1.25, fallback: { x: 20, y: 22, w: 34, h: 196 } },
   text: { box: { x: 56, y: 90, w: 66, h: 72 }, align: 'center', valign: 'center', order: ['authors', 'subtitle'] },
   press: { x: 20, y: 226, w: 80, align: 'left', s: 6.5, pt: 7.5 },
   type: { ...LIGHT, titleWeight: 900, titleSize: 72, gapPinyin: 3, gapTitle: 4, gapSub: 3, subSize: 8, subTracking: 0.08, authorSize: 10, authorTracking: 0.3 },
@@ -83,7 +84,8 @@ export const fMoonGate: LayoutSpec = {
 export const fScroll: LayoutSpec = {
   id: 'f-scroll', zh: '卷軸', note: '長卷橫貫中腰，書名上下對角',
   art: [{ box: { x: 0, y: 104, w: 176, h: 58 }, bleed: { l: true, r: true }, multiply: true }],
-  glyph: { mode: 'split', dir: 'h', box: { x: 20, y: 22, w: 136, h: 194 }, scale: 1.15, min: 7 },
+  // 長書名退回分行時只排在長卷上方，不壓到副書名、作者與長卷
+  glyph: { mode: 'split', dir: 'h', box: { x: 20, y: 22, w: 136, h: 194 }, scale: 1.15, min: 7, fallback: { x: 20, y: 22, w: 136, h: 34 } },
   text: { box: { x: 20, y: 60, w: 136, h: 38 }, align: 'left', valign: 'top', order: ['subtitle', 'authors'] },
   press: { x: 20, y: 226, w: 80, align: 'left', s: 6.5, pt: 7.5 },
   type: { ...LIGHT, titleFont: 'cactus', titleSize: 68, gapTitle: 4, gapSub: 4, subSize: 9, subTracking: 0.08, authorSize: 10.5, authorTracking: 0.3 },

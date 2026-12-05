@@ -48,6 +48,18 @@ describe('F 書名造型排字', () => {
     expect(l.cells[0]!.y).toBeLessThan(l.cells[3]!.y);
   });
 
+  it('長書名退回分行時不壓到版式留給圖與資訊的區域', () => {
+    for (const id of ['pcm-f-juanzhou', 'pcm-f-duijiao']) {
+      const G = F.find((m) => m.id === id)!.layout.glyph!;
+      const R = G.fallback!;
+      for (const n of [40, 48, 60, 72]) {
+        const l = glyphLayout(n, G, 30);
+        if (l.mode === G.mode) continue;
+        expect(l.cells.every((p) => p.x >= R.x - 0.01 && p.y >= R.y - 0.01 && p.x + l.s <= R.x + R.w + 0.01 && p.y + l.s <= R.y + R.h + 0.01), `${id} n=${n}`).toBe(true);
+      }
+    }
+  });
+
   it('點題字預設第三字，書名不足三字取最後一字', () => {
     expect(hiIndex(5)).toBe(2);
     expect(hiIndex(2)).toBe(1);

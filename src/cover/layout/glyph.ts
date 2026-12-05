@@ -120,7 +120,8 @@ export function glyphLayout(n: number, G: GlyphSpec, sMax: number): GlyphLayout 
   const lay = G.mode === 'cols' ? cols(n, G, sMax, stg) : G.mode === 'rows' ? rows(n, G, sMax, stg) : G.mode === 'stair' ? stair(n, G, sMax) : split(n, G, sMax);
   if (lay.s >= min || G.mode === 'cols' || G.mode === 'rows') return lay;
   // 長書名：退回一般分欄（直排造型）或分行（橫排造型），不錯落
-  return G.mode === 'split' && (G.dir ?? 'v') === 'v' ? cols(n, { ...G, align: undefined, valign: undefined }, sMax, 0) : rows(n, { ...G, align: undefined, valign: undefined }, sMax, 0);
+  const F = { ...G, box: G.fallback ?? G.box, align: undefined, valign: undefined, maxLines: undefined, minLines: undefined };
+  return G.mode === 'split' && (G.dir ?? 'v') === 'v' ? cols(n, F, sMax, 0) : rows(n, F, sMax, 0);
 }
 
 /** 點題字的索引（預設第三字；書名不足三字取最後一字）。 */
