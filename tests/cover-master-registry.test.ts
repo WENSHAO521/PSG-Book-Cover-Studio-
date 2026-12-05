@@ -12,9 +12,9 @@ import {
 const SEMVER = /^\d+\.\d+\.\d+$/;
 
 describe('Cover-04 封面母版註冊表', () => {
-  it('文衡＋A–E 19 款現行，19 款舊模板退役，ID 唯一', () => {
+  it('文衡＋A–F 27 款現行，19 款舊模板退役，ID 唯一', () => {
     const numbered = COVER_MASTERS.filter((m) => m.no !== null);
-    expect(numbered.filter((m) => m.status === 'active').map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
+    expect(numbered.filter((m) => m.status === 'active').map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145, 151, 152, 153, 154, 155, 156, 157, 158]);
     expect(numbered.filter((m) => m.status === 'retired')).toEqual([]);
     expect(COVER_MASTERS.filter((m) => m.status === 'retired')).toEqual([]);
     expect(RETIRED_TEMPLATE_IDS).toHaveLength(19);
@@ -45,8 +45,8 @@ describe('Cover-04 封面母版註冊表', () => {
     }
   });
 
-  it('選擇器列出文衡與 A–E，文衡由引擎渲染並存 classic', () => {
-    expect(selectableMasters().map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145]);
+  it('選擇器列出文衡與 A–F，文衡由引擎渲染並存 classic', () => {
+    expect(selectableMasters().map((m) => m.no)).toEqual([1, 101, 102, 103, 104, 111, 112, 113, 121, 122, 123, 124, 131, 132, 133, 141, 142, 143, 144, 145, 151, 152, 153, 154, 155, 156, 157, 158]);
     expect(selectableMasters()[0]).toBe(WENHENG);
     expect(WENHENG).toMatchObject({ id: 'pcm-wenheng', no: 1, renderer: 'engine', templateId: 'classic', status: 'active' });
     const pal = TEMPLATES.find((t) => t.id === 'classic')!.palette;

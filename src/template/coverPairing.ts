@@ -14,6 +14,7 @@ const BY_SERIES: Record<CoverSeriesId, { series: SeriesId[]; prefer: string[] }>
   oriental: { series: ['a'], prefer: ['psg-tw-wenku', 'psg-jp-bunko'] },
   image: { series: ['a'], prefer: ['psg-kr-essay', 'psg-se-nordic'] },
   geometric: { series: ['c'], prefer: ['psg-ch-swiss', 'psg-de-bauhaus'] },
+  glyph: { series: ['b'], prefer: ['psg-jp-bunko', 'psg-tw-wenku'] },
 };
 
 export interface Pairing {

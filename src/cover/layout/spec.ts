@@ -34,7 +34,7 @@ export interface Box {
 export type Bleed = Partial<Record<'t' | 'b' | 'l' | 'r', boolean>>;
 
 /** 文字區裡依序排的出版元素。rule 是一條強調色短線。 */
-export type Block = 'pinyin' | 'title' | 'subtitle' | 'authors' | 'rule';
+export type Block = 'pinyin' | 'title' | 'subtitle' | 'authors' | 'rule' | 'volume';
 
 export interface TextSpec {
   /** 文字區範圍；縱向起點由樣式表的「書名區起點」(top) 決定，版式的 box.y 是它的預設值 */
@@ -53,8 +53,8 @@ export interface TextSpec {
   titleLines?: number;
   /** 作者最多列幾位（其後以「等」收尾），預設 8 */
   authorsMax?: number;
-  /** 題簽：文字區外加一個底色框與細框線（直排書名常用） */
-  slip?: { bg: Tone; line?: Tone };
+  /** 題簽：文字區外加一個底色框與細框線（直排書名常用）；不給 bg 時只有線框、不墊底色 */
+  slip?: { bg?: Tone; line?: Tone };
   /** 作者另成一組（例如放在下方，與書名之間大段留白）；有它時主文字區不排作者 */
   byline?: { box: Box; align?: 'left' | 'center' | 'right'; valign?: 'top' | 'center' | 'bottom'; dir?: 'h' | 'v'; on?: Tone };
   /** 書名字級上限的倍數（版式本身要求更大或更小的書名時用；樣式表的書名字級仍可再調） */
@@ -87,10 +87,10 @@ export interface ShapeSpec {
   stroke?: number;
 }
 
-/** 巨大字樣：書名首字、英文首字母或第一作者姓名（書法底紋）。 */
+/** 巨大字樣：書名首字、英文首字母、第一作者姓名（書法底紋）或整個書名（淡色影字）。 */
 export interface BigSpec {
   box: Box;
-  source: 'initial' | 'titleChar' | 'author';
+  source: 'initial' | 'titleChar' | 'author' | 'title';
   tone: Tone;
   /** calli：書法字（書稿選的水印字體，沒選時用志莽行書） */
   font?: 'serif' | 'sans' | 'kai' | 'calli';
@@ -127,6 +127,49 @@ export interface ArtSpec {
   multiply?: boolean;
   /** contain：整件物件完整放進框內（居中物件），預設 cover 裁切填滿 */
   fit?: 'cover' | 'contain';
+  /** 圓形裁切（月門、圓窗） */
+  round?: boolean;
+  /** 去色（灰階）：讓圖退成底色，不搶書名 */
+  gray?: boolean;
+  /** 透明度 0–1 */
+  opacity?: number;
+}
+
+/**
+ * 書名造型（F 系列）：書名一字一格，按造型擺放，取代文字區裡的書名塊。
+ * 字格大小 = 樣式表書名字級（pt 換毫米）× scale，放不下時自動縮小；縮到 min 以下就退回一般直排或橫排分欄。
+ *   cols  直排分欄（字數多時自動加欄），stagger 讓雙數欄往下錯開
+ *   rows  橫排分行，stagger 讓雙數行往右錯開
+ *   stair 階梯：一字一階，由左上斜落到右下
+ *   split 對角：前半在框的左上、後半在右下（dir 決定兩組各自直排或橫排）
+ */
+export interface GlyphSpec {
+  mode: 'cols' | 'rows' | 'stair' | 'split';
+  box: Box;
+  /** 字格大小相對樣式表書名字級的倍數（預設 1） */
+  scale?: number;
+  /** 最小字格（毫米，B5），預設 9 */
+  min?: number;
+  /** split 兩組的方向（預設直排） */
+  dir?: 'h' | 'v';
+  /** 欄（行）距，字格的倍數（預設 0.12） */
+  gap?: number;
+  /** 錯落：雙數欄（行）位移幾個字格（預設 0） */
+  stagger?: number;
+  /** 最多幾欄（行），預設不限 */
+  maxLines?: number;
+  /** 至少幾欄（行），預設 1；錯落造型要兩欄才看得出來 */
+  minLines?: number;
+  /** 直排欄從右往左排（預設 true，傳統直排） */
+  rtl?: boolean;
+  /** 整組在框裡的水平與垂直位置 */
+  align?: 'left' | 'center' | 'right';
+  valign?: 'top' | 'center' | 'bottom';
+  /**
+   * 點題字：第幾個字（負數從尾數；預設第三字，書名不足三字取最後一字）加上
+   * block 色塊反白、disc 圓底、ring 細圈、box 細方框、color 改強調色。
+   */
+  hi?: { at?: number; kind: 'block' | 'disc' | 'ring' | 'box' | 'color'; tone?: Tone };
 }
 
 /** 直線（水平或垂直），B5 毫米。 */
@@ -184,6 +227,8 @@ export interface LayoutSpec {
   pattern?: PatternSpec[];
   shapes?: ShapeSpec[];
   big?: BigSpec[];
+  /** 書名造型（有它時文字區不排書名，改由造型排；冊次用 volume 塊排在文字區） */
+  glyph?: GlyphSpec;
   mark?: MarkSpec;
   /** 色框（A 純字排）：距裁切線 inset 毫米、線寬 w 毫米 */
   frame?: { inset: number; w: number; tone: Tone };

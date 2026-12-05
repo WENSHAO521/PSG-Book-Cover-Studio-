@@ -5,9 +5,9 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   const gallery = page.getByRole('dialog', { name: '封面母版' }).getByRole('radiogroup', { name: '封面母版' });
-  await expect(gallery.locator('.gallery-item')).toHaveCount(20);
+  await expect(gallery.locator('.gallery-item')).toHaveCount(28);
   await expect(gallery.locator('.gallery-item[aria-checked="true"]')).toHaveAttribute('data-template', 'classic');
   await expect(gallery.locator('.gallery-item[data-template="grid"]')).toHaveCount(0);
 
@@ -25,7 +25,7 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-c-huayi"]')).toBeVisible({ timeout: 15_000 });
 
   // 換回文衡，畫布回到原有版面
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="classic"]').click();
   await expect(page.locator('#canvas-jacket [data-panel="front"] .psg-jacket.tpl-classic')).toBeVisible();
 });
@@ -33,7 +33,7 @@ test('Cover-06：在樣式面板換成新母版，畫布改由母版引擎渲染
 test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]').click();
   const front = page.locator('#canvas-jacket .cm-flat [data-panel="front"]');
   await expect(front).toContainText('中国发展战略');
@@ -47,10 +47,10 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   const dlg = page.getByRole('dialog', { name: '封面母版' });
   const cells = dlg.locator('.tpl-cell');
-  await expect(cells).toHaveCount(20);
+  await expect(cells).toHaveCount(28);
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^E 現代平面/ }).click();
   await expect(cells).toHaveCount(5);
   await dlg.locator('.tpl-cats').getByRole('button', { name: /^全部/ }).click();
@@ -86,7 +86,7 @@ test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', asy
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
@@ -130,7 +130,7 @@ test('Cover-09：新母版的工藝版、正文配對建議與印前檢查', asy
   test.setTimeout(120_000);
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  await page.getByRole('button', { name: /瀏覽全部 20 款母版/ }).click();
+  await page.getByRole('button', { name: /瀏覽全部 28 款母版/ }).click();
   await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-b-jingdian"]').click();
   await page.keyboard.press('Escape');
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-b-jingdian"]')).toBeVisible();

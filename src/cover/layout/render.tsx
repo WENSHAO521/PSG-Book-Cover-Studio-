@@ -1,11 +1,12 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
 import { Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
+import { glyphLayout, hiIndex } from './glyph';
 import type { ArtSpec, BigSpec, Bleed, Block, Box, LayoutSpec, Mapper, MasterSpec, PatternKind, ShapeSpec, Tone } from './spec';
 
 /**
@@ -104,7 +105,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const v = T.dir === 'v';
   const align = T.align ?? 'left';
   const valign = T.valign ?? 'top';
-  const col = inks(c, T.slip ? T.slip.bg : T.on);
+  const col = inks(c, T.slip?.bg ?? T.on);
   const hinge = c.g.hinge ?? 0;
   // 樣式表的「書名區起點」：top 對齊時是文字起點（下緣不動），其他對齊時整區平移
   const d = by ? 0 : ty.top - T.box.y;
@@ -131,7 +132,9 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     const over = v ? i.offsetWidth > b.clientWidth + 1 : i.offsetHeight > b.clientHeight + 1;
     if (over && k > 0.56) setK((x) => Math.round(x * 0.93 * 1000) / 1000);
   });
-  const order = (T.order ?? DEFAULT_ORDER).filter((b) => by || !T0.byline || b !== 'authors');
+  // 書名造型（F 系列）另外排書名；冊次改成文字區的第一塊
+  const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
+  const order = L.glyph && !by && !order0.includes('volume') ? (['volume', ...order0] as Block[]) : order0;
   const tMax = pt(c, ty.titleSize) * (T.titleScale ?? 1) * k;
   const names = c.t.authors.length > (T.authorsMax ?? 8) ? [...c.t.authors.slice(0, (T.authorsMax ?? 8) - 1), '等'] : c.t.authors;
   // 各塊與上一塊的間距（毫米）
@@ -142,9 +145,10 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     if (blk === 'authors') return prev === 'subtitle' ? ty.gapSub : ty.gapTitle;
     if (blk === 'rule') return ty.gapTitle * 0.6;
     if (blk === 'pinyin') return ty.gapPinyin;
+    if (blk === 'volume') return ty.gapSub;
     return ty.gapSub;
   };
-  const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? c.t.authors.length > 0 : true));
+  const present = order.filter((b) => (b === 'pinyin' ? !!c.t.titleEn : b === 'subtitle' ? !!c.t.subtitle : b === 'authors' ? c.t.authors.length > 0 : b === 'volume' ? hasVolMark(c) : true));
   const sp = (mm: number): CSSProperties => (v
     ? { position: 'relative', left: 0, top: 0, marginRight: mm + 'mm', flex: 'none' }
     : { position: 'relative', left: 0, top: 0, marginTop: mm + 'mm', flex: 'none' });
@@ -180,6 +184,12 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
             <Byline names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} role={c.t.role} mute={col.mute} />
           </Fit>
         );
+      case 'volume':
+        return (
+          <Fit key={blk} field="volume" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize * 1.15)} min={6.5} lines={1} lh={1.3} weight={600} font={ty.titleFont} color={col.accent} align={ta} tracking={0.2} style={s}>
+            {volText(c)}
+          </Fit>
+        );
       case 'rule':
         return <div key={blk} className="cm-u-rule" style={{ ...s, alignSelf: v ? undefined : align === 'center' ? 'center' : align === 'right' ? 'flex-end' : 'flex-start', width: v ? '0.5mm' : 16 * X + 'mm', height: v ? 16 * Y + 'mm' : '0.5mm', background: col.accent }} />;
     }
@@ -189,7 +199,7 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
     ? { position: 'absolute', top: 0, height: '100%', display: 'flex', flexDirection: 'row-reverse', alignItems: 'flex-start', ...(align === 'left' ? { left: 0 } : align === 'center' ? { left: '50%', transform: 'translateX(-50%)' } : { right: 0 }) }
     : { position: 'absolute', left: 0, width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'stretch', ...(valign === 'top' ? { top: 0 } : valign === 'bottom' ? { bottom: 0 } : { top: '50%', transform: 'translateY(-50%)' }) };
   const pad = 3 * X;
-  const slip: CSSProperties = T.slip ? { background: toneOf(c, T.slip.bg), padding: pad + 'mm', outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined, boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
+  const slip: CSSProperties = T.slip ? { background: T.slip.bg ? toneOf(c, T.slip.bg) : undefined, padding: pad + 'mm', outline: T.slip.line ? `0.3mm solid ${toneOf(c, T.slip.line)}` : undefined, outlineOffset: T.slip.line ? -1.3 * X + 'mm' : undefined, boxSizing: 'border-box', ...(v ? {} : { height: 'auto' }) } : {};
   return (
     <div ref={box} className={'cm-b cm-u-stack' + (by ? ' cm-u-byline' : '')} data-layout={L.id} style={{ left: x0 + 'mm', top: y0 + 'mm', width: w + 'mm', height: h + 'mm', overflow: 'hidden', display: 'flex', flexDirection: 'column', justifyContent: justify }}>
       <div ref={inner} className={T.slip ? 'cm-l-slip' : undefined} style={{ ...innerStyle, ...slip }}>{present.map(node)}</div>
@@ -321,6 +331,7 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
   const Y = ky(c);
   const t = c.t;
   const text = b.source === 'initial' ? (t.titleEn.trim()[0] ?? '').toUpperCase()
+    : b.source === 'title' ? t.title.replace(/\s+/g, '')
       : b.source === 'titleChar' ? ([...(t.title1 || t.title)].find((ch) => /[\u3400-\u9fff]/.test(ch)) ?? '')
         : (t.authors[0] ?? '');
   if (!text) return null;
@@ -367,6 +378,84 @@ function Shape({ c, sh, i }: { c: Ctx; sh: ShapeSpec; i: number }) {
   );
 }
 
+const PT2MM = 25.4 / 72;
+
+/**
+ * 書名造型（F 系列）：書名一字一格，照版式的造型擺放（階梯、錯落、對角、分欄），可加一個點題字。
+ * 整組是一個元素（front.title）：專業編輯可移動、縮放、改色、改字體或隱藏；字級跟樣式表的書名字級走。
+ */
+function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
+  const G = L.glyph!;
+  const el = useElem('title');
+  const col = inks(c, L.text.on);
+  const { attrs, style: es } = elemProps(el, { color: col.main });
+  // 書名分段（第一行、連接字、第二行各自是元素），每段拆成單字
+  const { title1, connector, title2, title } = c.t;
+  const segs = (title1 || connector || title2 ? [['title1', title1], ['connector', connector], ['title2', title2]] : [['', title]])
+    .map(([f, t]) => ({ f: f!, chars: [...t!.replace(/\s+/g, '')] })).filter((g) => g.chars.length);
+  const n = segs.reduce((k, g) => k + g.chars.length, 0);
+  if (!n) return null;
+  const X = kx(c);
+  const Y = ky(c);
+  const K = Math.min(X, Y);
+  const ek = (el?.e?.size ?? 100) / 100;
+  // 字格上限：樣式表書名字級（pt→mm）× 版式倍數；換開本時先換回 B5 再算位置
+  const lay = glyphLayout(n, G, (c.ty.titleSize * PT2MM * (G.scale ?? 1) * ek) / K);
+  const s = lay.s * K;
+  const pts = lay.cells.map((p) => ({ x: p.x * X, y: p.y * Y }));
+  const bbox = (ps: { x: number; y: number }[]) => {
+    const x0 = Math.min(...ps.map((p) => p.x));
+    const y0 = Math.min(...ps.map((p) => p.y));
+    return { x0, y0, w: Math.max(...ps.map((p) => p.x)) + s - x0, h: Math.max(...ps.map((p) => p.y)) + s - y0 };
+  };
+  const all = bbox(pts);
+  const hi = G.hi ? hiIndex(n, G.hi.at) : -1;
+  const hiCol = G.hi ? toneOf(c, G.hi.tone ?? 'accent') : '';
+  const line = Math.max(0.2, s * 0.018);
+  let i0 = 0;
+  return (
+    <div {...attrs} data-field="title" className="cm-b cm-l-glyph" data-mode={lay.mode} style={{
+      left: all.x0 + 'mm', top: all.y0 + 'mm', width: all.w + 'mm', height: all.h + 'mm',
+      fontFamily: FONT[c.ty.titleFont], fontWeight: c.ty.titleWeight, lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
+    }}>
+      {segs.map((g) => {
+        const start = i0;
+        i0 += g.chars.length;
+        const ps = pts.slice(start, start + g.chars.length);
+        const b = bbox(ps);
+        const cells = g.chars.map((ch, j) => {
+          const i = start + j;
+          const p = ps[j]!;
+          const h = i === hi ? G.hi!.kind : null;
+          const fill = h === 'block' || h === 'disc';
+          const deco: CSSProperties = h === 'block' ? { background: hiCol }
+            : h === 'disc' ? { background: hiCol, borderRadius: '50%', boxShadow: `0 0 0 ${s * 0.08}mm ${hiCol}` }
+              : h === 'ring' ? { border: `${line}mm solid ${hiCol}`, borderRadius: '50%', boxSizing: 'border-box' }
+                : h === 'box' ? { border: `${line}mm solid ${hiCol}`, boxSizing: 'border-box' } : {};
+          const color = fill ? (isDark(hiCol) ? (isDark(c.p.paper) ? c.p.ink : c.p.paper) : '#1a1a1a') : h === 'color' ? hiCol : undefined;
+          // 字格用 <i>（不是 span/div），段落元素的文字才完整、不被字格切斷
+          return (
+            <i key={j} className="cm-b cm-l-gch" style={{
+              left: p.x - b.x0 + 'mm', top: p.y - b.y0 + 'mm', width: s + 'mm', height: s + 'mm', fontSize: s * 0.94 + 'mm', fontStyle: 'normal', pointerEvents: 'auto',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', writingMode: lay.v ? 'vertical-rl' : undefined, color, ...deco,
+            }}>{ch}</i>
+          );
+        });
+        // 段落框會互相重疊（錯落、分欄），只讓字格接收點選，點到哪個字就選到它所屬的那段
+        const box: CSSProperties = { position: 'absolute', pointerEvents: 'none', left: b.x0 - all.x0 + 'mm', top: b.y0 - all.y0 + 'mm', width: b.w + 'mm', height: b.h + 'mm' };
+        return g.f ? <GlyphSeg key={g.f} field={g.f} style={box}>{cells}</GlyphSeg> : <div key="t" style={box}>{cells}</div>;
+      })}
+    </div>
+  );
+}
+
+/** 書名造型的一段（front.title1／connector／title2）：可單獨改色、移動或隱藏。 */
+function GlyphSeg({ field, style, children }: { field: string; style: CSSProperties; children: ReactNode }) {
+  const el = useElem(field);
+  const { attrs, style: es } = elemProps(el);
+  return <div {...attrs} className="cm-l-gseg" style={{ ...style, ...es }}>{children}</div>;
+}
+
 /** 書系標記：一塊強調色色塊。 */
 function SeriesMark({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const mk = L.mark!;
@@ -406,7 +495,10 @@ function ArtZone({ c, a, src, focus, i }: { c: Ctx; a: ArtSpec; src: ReturnType<
   return (
     <>
       {a.frame && <div className="cm-b cm-l-frame" style={{ left: r.x - 1.5 + 'mm', top: r.y - 1.5 + 'mm', width: r.w + 3 + 'mm', height: r.h + 3 + 'mm', border: `0.25mm solid ${m.tone(a.frame)}`, boxSizing: 'border-box' }} />}
-      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} style={{ ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}) }} />
+      <Plate id={id} src={src} x={r.x} y={r.y} w={r.w} h={r.h} pos={focus ?? 'center'} style={{
+        ...(a.multiply ? { mixBlendMode: 'multiply' } : {}), ...(a.fit === 'contain' ? { backgroundSize: 'contain' } : {}),
+        ...(a.round ? { borderRadius: '50%' } : {}), ...(a.gray ? { filter: 'grayscale(1)' } : {}), ...(a.opacity !== undefined ? { opacity: a.opacity } : {}),
+      }} />
     </>
   );
 }
@@ -446,6 +538,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
           {L.shapes?.map((sh, i) => <Shape key={i} c={c} sh={sh} i={i} />)}
           {L.big?.map((b, i) => <Big key={i} c={c} b={b} i={i} />)}
           {L.mark && <SeriesMark c={c} L={L} />}
+          {L.glyph && <Glyphs c={c} L={L} />}
           <TextStack c={c} L={L} />
           {L.text.byline && <TextStack c={c} L={L} by />}
           <PressBlock c={c} L={L} />
