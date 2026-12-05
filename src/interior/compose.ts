@@ -1,5 +1,5 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
-import { colophonBlockHTML } from '../core/colophonPage';
+import { colophonBlockHTML, colophonSecondHTML } from '../core/colophonPage';
 import { bookLanguageOf, bookOf, creditLang, fullTitle, volumeName } from '../core/project';
 import { creditLines } from '../core/contributors';
 import { indexOf } from '../core/interior';
@@ -221,6 +221,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     } else if (front.colophon) {
       pages.push(blank());
       pages.push({ kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) });
+    }
+    // 雙語版權頁「分頁」：第二語言另起一頁，再補一張空白頁保持單雙頁次序
+    const second = front.colophon ? colophonSecondHTML(project, volume) : '';
+    if (second) {
+      pages.push({ kind: 'colophon', frames: [], notes: [], html: second });
+      pages.push(blank());
     }
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};

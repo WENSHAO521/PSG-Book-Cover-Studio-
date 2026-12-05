@@ -1,4 +1,5 @@
-import { colophonText } from './colophon';
+import { colophonText, type ColophonText } from './colophon';
+import { LANGUAGES, type LanguageTag } from './languages';
 import type { ColophonTemplate } from './publishingRules';
 import { bookOf } from './project';
 import type { Project } from './types';
@@ -28,39 +29,72 @@ const TEMPLATE_ORDER: Record<ColophonTemplate, Section[]> = {
   minimal: ['rows', 'rights', 'catalog'],
 };
 
-/** 版權頁內容（CIP、版權欄位、版權聲明），不含頁面框；放在哪一頁由呼叫端決定，內容貼齊下方。 */
+/** 依語言登記表的字體回退設定字族（中文沿用 colophon.css 的預設，外觀不變）。 */
+function fontStyle(lang: LanguageTag): string {
+  if (lang === 'zh-Hans' || lang === 'zh-Hant') return '';
+  return 'font-family:' + ['QJ Latin Serif', ...LANGUAGES[lang].fonts.serif].map((f) => '&quot;' + f + '&quot;').join(',') + ',serif';
+}
+
+/** 一種語言的版權頁段落（CIP、欄位、聲明），依模板排序。 */
+function sectionHTML(t: ColophonText, template: ColophonTemplate, mark: boolean): string {
+  const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
+  const catalog = t.cip.map((line, i) => '<p' + (i === 0 ? ' class="cp-cip-head"' : '') + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
+  const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
+  const sections: Record<Section, string> = {
+    catalog: catalog ? '<div class="cp-cip">' + catalog + '</div>' : '',
+    rows: rows ? '<dl class="cp-rows">' + rows + '</dl>' : '',
+    rights: t.notice ? '<div class="cp-notice">' + notice + '</div>' : '',
+  };
+  return TEMPLATE_ORDER[template].map((section) => sections[section]).join('');
+}
+
+/**
+ * 版權頁內容（CIP、版權欄位、版權聲明），不含頁面框；放在哪一頁由呼叫端決定，內容貼齊下方。
+ * 雙語版權頁：stack＝上下排列，columns＝左右兩欄；pages＝第二語言另起一頁（由 colophonSecondHTML 輸出）。
+ */
 export function colophonBlockHTML(project: Project, volume: number, draftPreview = false): string {
   const t = colophonText(project, volume, 'print', draftPreview);
-  const { layout, language, mark } = project.content.colophon;
+  const { layout, mark, bilingual } = project.content.colophon;
   const style = [
     '--cp-size:' + layout.fontSize + 'pt', '--cp-leading:' + layout.leading,
     '--cp-gap:' + layout.paragraphGap + 'mm', '--cp-top:' + layout.marginTop + 'mm',
     '--cp-side:' + layout.marginSide + 'mm', '--cp-bottom:' + layout.marginBottom + 'mm',
     '--cp-rule:' + (layout.rules ? '0.4pt solid currentColor' : '0'),
   ].join(';');
-  const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
-  const catalog = t.cip.map((line, i) => '<p' + (i === 0 ? ' class="cp-cip-head"' : '') + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
-  const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
   const template = layout.template ?? 'hong-kong';
-  const sections: Record<Section, string> = {
-    catalog: catalog ? '<div class="cp-cip">' + catalog + '</div>' : '',
-    rows: '<dl class="cp-rows">' + rows + '</dl>',
-    rights: t.notice ? '<div class="cp-notice">' + notice + '</div>' : '',
-  };
+  const mode = t.second ? bilingual ?? 'stack' : null;
+  const part = (x: ColophonText, cls: string) => '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + fontStyle(x.lang) + '">' + sectionHTML(x, template, mark) + '</div>';
+  const body = t.second && mode !== 'pages'
+    ? part(t, 'cp-lang-1') + part(t.second, 'cp-lang-2')
+    : sectionHTML(t, template, mark);
   return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + template
-    + '" lang="' + language + '" style="' + style + '">'
-    + TEMPLATE_ORDER[template].map((section) => sections[section]).join('') + '</div>';
+    + (mode && mode !== 'pages' ? ' cp-bilingual cp-bilingual-' + mode : '')
+    + '" lang="' + t.lang + '" dir="' + t.dir + '" style="' + style + ';' + fontStyle(t.lang) + '">' + body + '</div>';
+}
+
+/** 雙語版權頁設為「分頁」時，第二語言那一頁的內容；其他情況回傳空字串。 */
+export function colophonSecondHTML(project: Project, volume: number, draftPreview = false): string {
+  const t = colophonText(project, volume, 'print', draftPreview);
+  const { layout, mark, bilingual } = project.content.colophon;
+  if (!t.second || bilingual !== 'pages') return '';
+  const template = layout.template ?? 'hong-kong';
+  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + template + '" lang="' + t.second.lang + '" dir="' + t.second.dir
+    + '" style="--cp-size:' + layout.fontSize + 'pt;--cp-leading:' + layout.leading + ';--cp-gap:' + layout.paragraphGap + 'mm;--cp-top:' + layout.marginTop + 'mm;--cp-side:'
+    + layout.marginSide + 'mm;--cp-bottom:' + layout.marginBottom + 'mm;--cp-rule:' + (layout.rules ? '0.4pt solid currentColor' : '0') + ';' + fontStyle(t.second.lang) + '">' + sectionHTML(t.second, template, mark) + '</div>';
 }
 
 /** 等實際出版語言所需的字型切片到位，再量度或輸出。 */
 export async function loadColophonFonts(project: Project, volume: number, draftPreview = false): Promise<void> {
   if (!document.fonts) return;
-  const language = project.content.colophon.language;
-  const family = language === 'zh-Hant' ? 'Noto Serif TC' : 'Noto Serif SC';
   const text = colophonText(project, volume, 'print', draftPreview);
   await import('../styles/fonts.css');
-  const sample = [...text.cip, ...text.rows.flat(), text.notice].join('\n');
-  await Promise.all(['400', '700'].flatMap((weight) => [family, 'QJ Latin Serif'].map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample))));
+  const parts = text.second ? [text, text.second] : [text];
+  const loads = parts.flatMap((t) => {
+    const sample = [...t.cip, ...t.rows.flat(), t.notice].join('\n');
+    const families = [...new Set([LANGUAGES[t.lang].fonts.serif[0]!, 'QJ Latin Serif'])];
+    return ['400', '700'].flatMap((weight) => families.map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample).catch(() => [])));
+  });
+  await Promise.all(loads);
 }
 
 /** 用同一份實際排印 HTML 量度成品尺寸，含頁邊距及換行。 */

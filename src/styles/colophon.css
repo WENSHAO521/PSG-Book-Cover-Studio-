@@ -11,11 +11,18 @@
 .cp p, .ip-book .cp p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
 .cp-cip { padding-bottom: var(--cp-gap); margin-bottom: var(--cp-gap); border-bottom: var(--cp-rule); }
 .cp .cp-cip-head { font-weight: 700; margin-bottom: 0.6mm; }
-.cp-rows { display: grid; grid-template-columns: minmax(0, 4.5em) minmax(0, 1fr); gap: 0.15mm 1.2em; margin: 0; }
-.cp[lang="en"] .cp-rows { grid-template-columns: minmax(0, 8em) minmax(0, 1fr); }
+.cp-rows { display: grid; grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr); gap: 0.15mm 1.2em; margin: 0; }
+.cp[lang="en"] .cp-rows, .cp-lang:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .cp-rows,
+.cp:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .cp-rows { grid-template-columns: minmax(0, 8em) minmax(0, 1fr); }
+.cp[dir="rtl"], .cp-lang[dir="rtl"] { text-align: right; }
+.cp-mark { margin-inline-end: 0.3em; }
+/* 雙語版權頁：上下排列以細線分隔；左右兩欄各佔一半。 */
+.cp-bilingual-stack .cp-lang-2 { margin-top: calc(var(--cp-gap) * 2); padding-top: calc(var(--cp-gap) * 2); border-top: var(--cp-rule); }
+.cp-bilingual-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.6em; align-items: end; }
 .cp-rows > div { display: contents; }
+.cp-rows dt { max-width: 8em; }
 .cp-rows dd { margin: 0; white-space: pre-wrap; }
-.cp-mark { display: inline-block; width: 1.3em; height: 1.3em; margin-right: 0.3em; vertical-align: -0.3em; }
+.cp-mark { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
 .cp-mono .cp-mark rect:first-child { fill: #252525; }
 .cp-notice { margin-top: var(--cp-gap); padding-top: var(--cp-gap); border-top: var(--cp-rule); }
 .cp .cp-notice p + p { margin-top: var(--cp-gap); }

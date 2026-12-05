@@ -15,6 +15,7 @@ import { projectRoute, routeHref, takeAction } from './route';
 import { PanelResizer } from './PanelResizer';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
+import { ColophonLanguageGroup, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
 import { useEditor } from './store';
 
 /** 版權頁內容。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
@@ -202,6 +203,7 @@ const LICENSE_MODES = [
   { id: 'reserved', label: '標準版權聲明（保留權利）' },
   { id: 'cc', label: 'Creative Commons 開放授權' },
   { id: 'custom', label: '自訂版權聲明' },
+  { id: 'records', label: '依權利紀錄生成（分範圍管理）' },
 ] as const;
 
 const MARK_MODES = [
@@ -326,6 +328,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </div>
         {depositIssues(deposit, profile.deposit.copies, today).map((issue) => <p className="note is-warn" key={issue}>{issue}</p>)}
       </Group>}
+      <ColophonLanguageGroup project={project} />
       <Group title="書目編目">
         <label className="toggle toggle-field">
           <input type="checkbox" name="colophon.followBook" checked={col.followBook === true} onChange={(e) => edit('content.colophon.followBook', (p) => {
@@ -437,6 +440,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </label>}
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
+        {rights.mode === 'records' && <RightsRecordsEditor project={project} />}
         {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
           hint={legacy || copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))
             ? '聲明隨版權頁語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
@@ -466,6 +470,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         {col.jurisdiction === 'HK' && <button type="button" className="btn btn-outline btn-sm"
           onClick={() => setRights('url', PSG_PERMISSIONS)}>使用 PSG 版權與授權政策網址</button>}
       </Group>
+      <OriginalWorkGroup project={project} />
       {professional && !legacy && <SupplementalRights project={project} />}
       <Group title="版式設定">
         <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}

@@ -155,8 +155,9 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag): [str
   const label = terms.labels;
   if (!o) return type ? [[label.editionType, terms.types[type]]] : [];
   const subject = originalSubject(p, lang);
+  const sameTitle = o.title.trim() === bibliographicTitle(p.content, p.name).trim();
   return [
-    [label.originalTitle, o.title],
+    [label.originalTitle, sameTitle ? '' : o.title],
     [label.originalAuthor, subject?.author ?? ''],
     [label.originalLanguage, o.language ? (LANGUAGES[o.language].native) : ''],
     [label.originalPublished, o.firstPublished],
