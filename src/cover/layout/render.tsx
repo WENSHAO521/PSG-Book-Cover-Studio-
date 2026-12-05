@@ -225,7 +225,7 @@ function Byline({ c, names, mute, v }: { c: Ctx; names: string[]; mute: string; 
       <span dir={t.creditDir} style={v && t.creditLatin ? { textOrientation: 'mixed' } : undefined}>
         {t.roleFirst && roleEl}
         {names.map((n, i) => (
-          <span key={i} style={i ? { marginInlineStart: t.creditLatin ? '0.4em' : '0.8em' } : undefined}>{i && t.creditLatin ? ', ' : ''}{n}</span>
+          <span key={i} style={i ? { marginInlineStart: t.creditLatin ? '0.4em' : '0.8em' } : undefined}>{i && t.creditLatin ? ', ' : ''}<span dir="auto">{n}</span></span>
         ))}
         {!t.roleFirst && role && <span> </span>}
         {!t.roleFirst && roleEl}

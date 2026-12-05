@@ -130,7 +130,7 @@ export const ONIX_LIST_17 = new Set([
 // ---------- 詞典 ----------
 
 const ZH_HANT: Record<RoleId, CjkTerm> = {
-  author: ['著', '著者'], 'original-author': ['原著', '原著作者'], 'co-author': ['合著', '共同作者'], 'compiler-author': ['編著', '編著者'],
+  author: ['著', '著者'], 'original-author': ['著', '原著作者'], 'co-author': ['合著', '共同作者'], 'compiler-author': ['編著', '編著者'],
   adapter: ['改編', '改編者'], reviser: ['修訂', '修訂者'], 'corporate-author': ['著', '機構作者'],
   editor: ['編', '編者'], 'chief-editor': ['主編', '主編'], 'deputy-editor': ['副主編', '副主編'], 'executive-editor': ['執行主編', '執行主編'],
   compiler: ['編纂', '編纂者'], selector: ['編選', '編選者'], 'series-editor': ['叢書主編', '叢書主編'], collator: ['整理', '整理者'],
@@ -144,7 +144,7 @@ const ZH_HANT: Record<RoleId, CjkTerm> = {
 };
 
 const ZH_HANS: Record<RoleId, CjkTerm> = {
-  author: ['著', '著者'], 'original-author': ['原著', '原著作者'], 'co-author': ['合著', '共同作者'], 'compiler-author': ['编著', '编著者'],
+  author: ['著', '著者'], 'original-author': ['著', '原著作者'], 'co-author': ['合著', '共同作者'], 'compiler-author': ['编著', '编著者'],
   adapter: ['改编', '改编者'], reviser: ['修订', '修订者'], 'corporate-author': ['著', '机构作者'],
   editor: ['编', '编者'], 'chief-editor': ['主编', '主编'], 'deputy-editor': ['副主编', '副主编'], 'executive-editor': ['执行主编', '执行主编'],
   compiler: ['编纂', '编纂者'], selector: ['编选', '编选者'], 'series-editor': ['丛书主编', '丛书主编'], collator: ['整理', '整理者'],
@@ -158,7 +158,7 @@ const ZH_HANS: Record<RoleId, CjkTerm> = {
 };
 
 const JA: Record<RoleId, CjkTerm> = {
-  author: ['著', '著者'], 'original-author': ['原著', '原著者'], 'co-author': ['共著', '共著者'], 'compiler-author': ['編著', '編著者'],
+  author: ['著', '著者'], 'original-author': ['著', '原著者'], 'co-author': ['共著', '共著者'], 'compiler-author': ['編著', '編著者'],
   adapter: ['翻案', '翻案者'], reviser: ['改訂', '改訂者'], 'corporate-author': ['著', '団体著者'],
   editor: ['編', '編者'], 'chief-editor': ['編集代表', '編集代表'], 'deputy-editor': ['副編集代表', '副編集代表'], 'executive-editor': ['編集主幹', '編集主幹'],
   compiler: ['編纂', '編纂者'], selector: ['選', '選者'], 'series-editor': ['シリーズ編集', 'シリーズ編集'], collator: ['整理', '整理者'],
@@ -172,7 +172,7 @@ const JA: Record<RoleId, CjkTerm> = {
 };
 
 const KO: Record<RoleId, CjkTerm> = {
-  author: ['지음', '지은이'], 'original-author': ['원저', '원저자'], 'co-author': ['공저', '공저자'], 'compiler-author': ['편저', '편저자'],
+  author: ['지음', '지은이'], 'original-author': ['지음', '원저자'], 'co-author': ['공저', '공저자'], 'compiler-author': ['편저', '편저자'],
   adapter: ['각색', '각색자'], reviser: ['개정', '개정자'], 'corporate-author': ['지음', '단체 저자'],
   editor: ['엮음', '엮은이'], 'chief-editor': ['편집 대표', '편집 대표'], 'deputy-editor': ['부편집', '부편집자'], 'executive-editor': ['편집 주간', '편집 주간'],
   compiler: ['편찬', '편찬자'], selector: ['가려 엮음', '선집 편자'], 'series-editor': ['총서 편집', '총서 편집자'], collator: ['정리', '정리자'],

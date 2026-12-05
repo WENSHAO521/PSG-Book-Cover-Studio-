@@ -1,3 +1,4 @@
+import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useRef } from 'react';
 import { coverFontVars, elemProps, FONT, useElem } from '../cover/masters/kit';
@@ -322,7 +323,7 @@ export function JacketSpine({ book, width, art, band, pressVars }: { book: Book;
           <div className="s-author vd" {...pAuthors} dir={credit.creditDir} style={credit.creditLatin ? { ...pAuthors.style, textOrientation: 'mixed' } : pAuthors.style}>
             {spineAuthors.map((row, i) => (
               <span key={i} className="s-author-row">
-                {row.join(' ')}
+                {isolateNames(row, ' ')}
               </span>
             ))}
           </div>
@@ -427,7 +428,7 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
         )}
         <p className="author" data-fit="" {...pAuthor} dir={credit.creditDir}>
           {credit.roleFirst && credit.role && <em>{credit.role} </em>}
-          {names.join(credit.creditLatin ? ', ' : ' ')}
+          {isolateNames(names, credit.creditLatin ? ', ' : ' ')}
           {!credit.roleFirst && credit.role && <em> /{credit.role}</em>}
         </p>
         {/* 次要署名（整理者、導讀……）：與主要署名分開，可在逐元素編輯單獨調整 */}

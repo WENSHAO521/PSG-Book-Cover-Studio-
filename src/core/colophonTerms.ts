@@ -54,6 +54,8 @@ export interface ColophonTerms {
     /** 公有領域原著的主語：原著《書名》（作者著，年份首次出版） */
     original: (title: string, author: string, year: string) => string;
   };
+  /** 原創著作（沒有原著資訊、非重刊或翻譯）時「original-work」範圍的說法 */
+  ownWork: string;
   scopes: Record<RightsScope, string>;
   types: Record<PublicationType, string>;
   regions: Record<RegionId, string>;
@@ -95,6 +97,7 @@ const ZH_HANT: ColophonTerms = {
     pending: (s) => `【待確認】${s}的權利狀態`,
     original: (t, a, y) => `原著${t ? '《' + t + '》' : ''}${a || y ? '（' + [a ? a + '著' : '', y ? y + '年首次出版' : ''].filter(Boolean).join('，') + '）' : ''}`,
   },
+  ownWork: '本書正文',
   scopes: {
     'original-work': '原著', revision: '本版修訂內容', translation: '翻譯', editorial: '學術整理內容', annotation: '原創學術註釋', introduction: '原創學術導讀',
     preface: '序言及其他新增文章', illustration: '插畫及攝影作品', 'cover-art': '封面原創美術', typography: '版式設計', 'third-party': '第三方授權材料', other: '其他受保護的出版內容',
@@ -139,6 +142,7 @@ const ZH_HANS: ColophonTerms = {
     pending: (s) => `【待确认】${s}的权利状态`,
     original: (t, a, y) => `原著${t ? '《' + t + '》' : ''}${a || y ? '（' + [a ? a + '著' : '', y ? y + '年首次出版' : ''].filter(Boolean).join('，') + '）' : ''}`,
   },
+  ownWork: '本书正文',
   scopes: {
     'original-work': '原著', revision: '本版修订内容', translation: '翻译', editorial: '学术整理内容', annotation: '原创学术注释', introduction: '原创学术导读',
     preface: '序言及其他新增文章', illustration: '插画及摄影作品', 'cover-art': '封面原创美术', typography: '版式设计', 'third-party': '第三方授权材料', other: '其他受保护的出版内容',
@@ -183,6 +187,7 @@ const EN: ColophonTerms = {
     pending: (s) => `[Pending] Rights status of ${s}`,
     original: (t, a, y) => `the original work${t ? ', ' + t + ',' : ''}${a ? ' by ' + a : ''}${y ? ' (first published ' + y + ')' : ''}`,
   },
+  ownWork: 'the main text of this book',
   scopes: {
     'original-work': 'the original work', revision: 'the revisions in this edition', translation: 'the translation', editorial: 'the editorial preparation of the text',
     annotation: 'the original annotations', introduction: 'the original introduction', preface: 'the prefaces and other new texts', illustration: 'the illustrations and photographs',
@@ -228,6 +233,7 @@ const JA: ColophonTerms = {
     pending: (s) => `【要確認】${s}の権利状態`,
     original: (t, a, y) => `原著${t ? '『' + t + '』' : ''}${a || y ? '（' + [a ? a + '著' : '', y ? y + '年初版' : ''].filter(Boolean).join('、') + '）' : ''}`,
   },
+  ownWork: '本書の本文',
   scopes: {
     'original-work': '原著', revision: '本版の改訂内容', translation: '翻訳', editorial: '本文の整理', annotation: '注釈', introduction: '解説',
     preface: '序文その他の新稿', illustration: '図版・写真', 'cover-art': '装画', typography: '版面デザイン', 'third-party': '第三者の資料', other: 'その他の保護対象',
@@ -272,6 +278,7 @@ const KO: ColophonTerms = {
     pending: (s) => `[확인 필요] ${s}의 권리 상태`,
     original: (t, a, y) => `원저작물${t ? ' 《' + t + '》' : ''}${a || y ? '(' + [a ? a + ' 지음' : '', y ? y + '년 초판' : ''].filter(Boolean).join(', ') + ')' : ''}`,
   },
+  ownWork: '이 책의 본문',
   scopes: {
     'original-work': '원저작물', revision: '이번 판의 개정 내용', translation: '번역', editorial: '본문 정리', annotation: '주석', introduction: '해제',
     preface: '서문 및 새 원고', illustration: '그림·사진', 'cover-art': '표지 미술', typography: '판면 디자인', 'third-party': '제3자 자료', other: '기타 보호 대상',
@@ -316,6 +323,7 @@ const DE: ColophonTerms = {
     pending: (s) => `[Zu prüfen] Rechtsstatus: ${s}`,
     original: (t, a, y) => `das Originalwerk${t ? ' „' + t + '“' : ''}${a ? ' von ' + a : ''}${y ? ' (Erstveröffentlichung ' + y + ')' : ''}`,
   },
+  ownWork: 'der Haupttext dieses Buches',
   scopes: {
     'original-work': 'das Originalwerk', revision: 'die Überarbeitungen dieser Ausgabe', translation: 'die Übersetzung', editorial: 'die Textredaktion', annotation: 'die Anmerkungen',
     introduction: 'die Einführung', preface: 'Vorworte und weitere neue Texte', illustration: 'Abbildungen und Fotografien', 'cover-art': 'das Umschlagbild',
@@ -361,6 +369,7 @@ const FR: ColophonTerms = {
     pending: (s) => `[À vérifier] Statut juridique : ${s}`,
     original: (t, a, y) => `l’œuvre originale${t ? ', « ' + t + ' »' : ''}${a ? ', de ' + a : ''}${y ? ' (première publication ' + y + ')' : ''}`,
   },
+  ownWork: 'le texte principal du présent ouvrage',
   scopes: {
     'original-work': 'l’œuvre originale', revision: 'les révisions de la présente édition', translation: 'la traduction', editorial: 'l’établissement du texte', annotation: 'les notes originales',
     introduction: 'la présentation originale', preface: 'les préfaces et autres textes nouveaux', illustration: 'les illustrations et photographies', 'cover-art': 'l’illustration de couverture originale',

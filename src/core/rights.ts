@@ -216,6 +216,8 @@ export interface StatementContext {
   original?: { title: string; author: string; year: string };
   /** 特定法域的「版式設計」正式法律用語（例如香港《版權條例》的「排印編排」） */
   typographyTerm?: string;
+  /** 重刊、翻譯、修訂、校勘等有「原著」的出版類型 */
+  reprint?: boolean;
 }
 
 const ccName = (l: CreativeCommons) => (l === 'CC0' ? 'CC0 1.0' : l + ' 4.0');
@@ -234,7 +236,8 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   const colon = ctx.lang === 'en' || ctx.lang === 'de' ? ': ' : ctx.lang === 'fr' ? ' : ' : t.list === ', ' ? ': ' : '：';
   const usable = records.filter((r) => r.status !== 'not-applicable' && (r.medium === 'all' || r.medium === ctx.medium) && (ctx.draft || (r.confirmed && recordReady(r))));
   const flag = (r: RightsRecord, text: string) => (ctx.draft && !(r.confirmed && recordReady(r)) ? `${text} ［${t.labels.draft}］` : text);
-  const scopeText = (r: RightsRecord) => t.scopes[r.scope] + (r.scopeNote.trim() ? (t.list === '、' ? '（' + r.scopeNote.trim() + '）' : ' (' + r.scopeNote.trim() + ')') : '');
+  const scopeName = (r: RightsRecord) => (r.scope === 'original-work' && !ctx.original && !ctx.reprint ? t.ownWork : t.scopes[r.scope]);
+  const scopeText = (r: RightsRecord) => scopeName(r) + (r.scopeNote.trim() ? (t.list === '、' ? '（' + r.scopeNote.trim() + '）' : ' (' + r.scopeNote.trim() + ')') : '');
   const out: string[] = [];
   const heading = (r: RightsRecord) => {
     if (r.scope === 'original-work') return t.headings.work;
@@ -286,7 +289,8 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
     }
   }
   const pdOriginal = usable.some((r) => r.scope === 'original-work' && r.status === 'public-domain');
-  const reserved = usable.some((r) => r.status === 'copyright' || r.status === 'third-party-reserved');
+  // 第三方保留權利已有專屬聲明；整體保留權利聲明只在有受著作權保護（未開放授權）的內容時加上
+  const reserved = usable.some((r) => r.status === 'copyright');
   const mixed = usable.some((r) => ['public-domain', 'cc', 'cc0', 'licensed'].includes(r.status));
   if (pdOriginal) out.push(s.pdNoClaim);
   if (reserved) out.push(mixed ? s.reservedScoped : s.reserved);

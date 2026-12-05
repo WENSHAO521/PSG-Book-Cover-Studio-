@@ -90,6 +90,7 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
   if (r.mode === 'records') {
     const statements = rightsStatements(r.records ?? [], {
       lang, medium, draft: draftPreview, original: originalSubject(p, lang),
+      reprint: !!r.publicationType && !['original', 'open-access', 'composite'].includes(r.publicationType),
       ...(medium === 'print' && legalTypography ? { typographyTerm: legalTypography } : {}),
     });
     return [...statements, ...(second ? [] : supplemental), url ? label.license + colon + url : ''].filter(Boolean).join('\n\n');
@@ -253,7 +254,8 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   ];
   return {
     cip: medium === 'print' ? cip : [],
-    rows: (medium === 'print' ? rows : electronicRows).filter(([, value]) => value.trim()),
+    // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
+    rows: (medium === 'print' ? rows : electronicRows).filter(([key, value], i, all) => value.trim() && all.findIndex(([k, v]) => k === key && v === value) === i),
     notice: copyrightNotice(p, col, lang, auto, medium, draftPreview, second),
     lang,
     dir: LANGUAGES[lang].dir,

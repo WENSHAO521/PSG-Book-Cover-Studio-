@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { isolateNames } from '../engine/names';
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import qrcode from 'qrcode-generator';
@@ -735,7 +736,7 @@ export function AuthorText({ c, max = 4, sep = '　', role = true }: { c: Ctx; m
     <>
       <span dir={t.creditDir}>
         {t.roleFirst && roleEl && <>{roleEl}{' '}</>}
-        {names.join(t.creditLatin ? ', ' : sep)}
+        {isolateNames(names, t.creditLatin ? ', ' : sep)}
         {!t.roleFirst && roleEl && <>{sep}{roleEl}</>}
       </span>
       <SecondaryCredits c={c} />
@@ -1294,7 +1295,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
       {rows.length > 0 && (
         <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={t.creditLatin ? 0.02 : 0.18} field="authors">
           <span dir={t.creditDir} style={t.creditLatin ? { textOrientation: 'mixed' } : undefined}>
-            {rows.map((r) => r.join('　')).join('\n')}
+            {rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}{isolateNames(r, '　')}</Fragment>)}
             {spineRole && <>{'　'}<Span field="role">{spineRole}</Span></>}
           </span>
         </Fit>
