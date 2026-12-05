@@ -230,3 +230,26 @@ describe('EPUB special matter navigation',()=>{
     expect(nav).toContain('href="text/ch001.xhtml"');
   });
 });
+
+describe('EPUB 貢獻者元數據', () => {
+  it('主要創作者用 dc:creator，其他角色用 dc:contributor，並附 MARC relator', async () => {
+    const p = await sampleBook();
+    p.content.contributors = [
+      { id: 'w', kind: 'person', name: '王亞南', romanized: 'Wang, Yanan', bio: '', roles: [{ role: 'author' }] },
+      { id: 's', kind: 'person', name: '宋成文', bio: '', roles: [{ role: 'collator' }, { role: 'introduction' }] },
+      { id: 't', kind: 'person', name: 'Jane Doe', bio: '', roles: [{ role: 'translator' }] },
+    ];
+    const r = await buildEpub({ project: p, interior: p.interior!, volume: 0, uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
+    const zip = await JSZip.loadAsync(r.bytes);
+    const opf = await zip.file('OEBPS/content.opf')!.async('string');
+    expect(opf).toContain('<dc:creator id="au0">王亞南</dc:creator>');
+    expect(opf).toContain('<meta refines="#au0" property="role" scheme="marc:relators">aut</meta>');
+    expect(opf).toContain('<meta refines="#au0" property="file-as">Wang, Yanan</meta>');
+    expect(opf).toContain('<dc:contributor id="ctb1">宋成文</dc:contributor>');
+    expect(opf).toMatch(/refines="#ctb1" property="role" scheme="marc:relators">(edt|aui|win)</);
+    expect(opf).toContain('<meta refines="#ctb2" property="role" scheme="marc:relators">trl</meta>');
+    const title = await zip.file('OEBPS/text/title.xhtml')!.async('string');
+    expect(title).toContain('王亞南');
+    expect(title).toContain('宋成文');
+  });
+});

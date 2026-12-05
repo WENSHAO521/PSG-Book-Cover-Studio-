@@ -1,5 +1,8 @@
 import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
 
+import { ALL_LANGUAGES, languageLabel } from './languages';
+import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
+import { isPublicationType, parseRightsRecords } from './rights';
 import { COLOPHON_TEMPLATES, emptySupplementalRight, JURISDICTION_CHOICES, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS } from './publishingRules';
 
 /** 書稿的延伸設定：封面圖片與底紋、套書書脊連圖、封底 QR Code、版權頁。 */
@@ -40,11 +43,8 @@ export const defaultArt = (): CoverArt => ({ image: null, placement: 'front', op
 export const defaultSpineArt = (): SpineArt => ({ source: 'none', image: null, opacity: 100 });
 export const defaultQr = (url = ''): QrSettings => ({ show: false, url, caption: '掃碼瞭解本書' });
 
-export const PUBLICATION_LANGUAGES = [
-  { id: 'zh-Hans', label: '簡體中文' },
-  { id: 'zh-Hant', label: '繁體中文' },
-  { id: 'en', label: '英文' },
-] satisfies { id: PublicationLanguage; label: string }[];
+/** 版權頁可選語言：統一語言登記表（核心 7 種＋實驗性擴展語言）。 */
+export const PUBLICATION_LANGUAGES: { id: PublicationLanguage; label: string }[] = ALL_LANGUAGES.map((id) => ({ id, label: languageLabel(id) }));
 
 export const CATALOG_MODES = [
   { id: 'publisher', label: '出版者編目' }, { id: 'official', label: '官方 CIP' },
@@ -175,6 +175,10 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     contractLaw: str(v.contractLaw),
     isbnAgency: str(v.isbnAgency),
     language: pick(v.language, PUBLICATION_LANGUAGES, legacyLanguage),
+    ...(typeof v.followBook === 'boolean' ? { followBook: v.followBook } : {}),
+    ...(PUBLICATION_LANGUAGES.some((l) => l.id === v.language2) ? { language2: v.language2 as PublicationLanguage } : {}),
+    ...(v.bilingual === 'stack' || v.bilingual === 'columns' || v.bilingual === 'pages' ? { bilingual: v.bilingual } : {}),
+    ...(PUBLICATION_LANGUAGES.some((l) => l.id === v.metadataLanguage) ? { metadataLanguage: v.metadataLanguage as PublicationLanguage } : {}),
     catalog: {
       mode: pick(catalog.mode, CATALOG_MODES, cipNumber.trim() ? 'official' : d.catalog.mode),
       confirmed: catalog.confirmed === true,
@@ -186,7 +190,9 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     },
     rights: {
       ...(Array.isArray(rights.supplemental) ? { supplemental: parseSupplementalRights(rights.supplemental) } : {}),
-      mode: rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
+      ...(Array.isArray(rights.records) ? { records: parseRightsRecords(rights.records) } : {}),
+      ...(isPublicationType(rights.publicationType) ? { publicationType: rights.publicationType } : {}),
+      mode: rights.mode === 'records' || rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
       workConfirmed: rights.workConfirmed === true,
       editionConfirmed: rights.editionConfirmed === true,
       licenseConfirmed: rights.licenseConfirmed === true,
@@ -204,6 +210,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),
       marginTop: number('marginTop'), marginSide: number('marginSide'), marginBottom: number('marginBottom'),
       rules: layout.rules !== false, markTone: layout.markTone === 'color' ? 'color' : 'mono',
+      ...(COLOPHON_TYPE_TEMPLATES.some((t) => t.id === layout.typeTemplate) ? { typeTemplate: layout.typeTemplate as Colophon['layout']['typeTemplate'] } : {}),
     },
     place: str(v.place, d.place),
     date: str(v.date),

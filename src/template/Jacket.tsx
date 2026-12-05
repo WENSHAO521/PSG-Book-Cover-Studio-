@@ -1,3 +1,4 @@
+import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useRef } from 'react';
 import { coverFontVars, elemProps, FONT, useElem } from '../cover/masters/kit';
@@ -5,7 +6,8 @@ import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx, PRINT_SCALE, spineK } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
-import { authorNames, fullTitle, spineTitle, watermarkStyle } from '../core/project';
+import { fullTitle, spineTitle, watermarkStyle } from '../core/project';
+import { coverTextFromBook } from '../cover/engine/text';
 import qrcode from 'qrcode-generator';
 import type { Book } from '../core/types';
 import { logoVars, spinePanorama, spineSlice, textureCss } from './art';
@@ -102,14 +104,12 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
           {panelArt('backFlap')}
           <Label field="headings.authors">{c.headings.authors}</Label>
           <ul className="bio-list" data-field="authors">
-            {c.authors
-              .filter((a) => a.name.trim() || a.bio.trim())
-              .map((a) => (
-                <li key={a.id}>
-                  <b>{a.name}</b>
-                  {a.bio}
-                </li>
-              ))}
+            {coverTextFromBook(book).bios.map((a, i) => (
+              <li key={i}>
+                <b>{a.name}</b>
+                {a.bio}
+              </li>
+            ))}
           </ul>
           <Label field="headings.publisher" gap>
             {c.headings.publisher}
@@ -303,7 +303,9 @@ function volParts(book: Book) {
 export function JacketSpine({ book, width, art, band, pressVars }: { book: Book; width: number; art?: ReactNode; band?: boolean; pressVars: CSSProperties }) {
   const { content: c, spec } = book;
   const spineScale = spineK(spec.spine);
-  const spineAuthors = chunk(authorNames(c), 3);
+  // 書脊署名：署名引擎的書脊設定（預設只有主要著作者）
+  const credit = coverTextFromBook(book);
+  const spineAuthors = chunk(credit.spineAuthors ?? credit.authors, 3);
   const vol = volParts(book);
   const pTitle = useJacketElem('spineTitle', 'spineTitle', 'center top');
   const pAuthors = useJacketElem('authors', 'authors', 'center top');
@@ -318,10 +320,10 @@ export function JacketSpine({ book, width, art, band, pressVars }: { book: Book;
           {spineTitle(c)}
         </div>
         {spineAuthors.length > 0 && (
-          <div className="s-author vd" {...pAuthors}>
+          <div className="s-author vd" {...pAuthors} dir={credit.creditDir} style={credit.creditLatin ? { ...pAuthors.style, textOrientation: 'mixed' } : pAuthors.style}>
             {spineAuthors.map((row, i) => (
               <span key={i} className="s-author-row">
-                {row.join(' ')}
+                {isolateNames(row, ' ')}
               </span>
             ))}
           </div>
@@ -358,7 +360,8 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
   // 底部橫排時整行要放得進封面寬度
   const wmChars = Math.max(1, [...c.watermark.trim()].length);
   const wmFontSize = Math.round(Math.min((wm.size * style.wm.size) / 100, style.wm.position === 'bottom' ? (width - 48) / wmChars : Infinity));
-  const names = authorNames(c);
+  const credit = coverTextFromBook(book);
+  const names = credit.authors;
   const vol = volParts(book);
   const pWm = useJacketElem('watermark', 'watermark', 'center top');
   const pVolEdge = useJacketElem('volume', 'volumeLabel');
@@ -369,6 +372,7 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
   const pVol = useJacketElem('volume', 'volumeLabel');
   const pSub = useJacketElem('subtitle', 'subtitle');
   const pAuthor = useJacketElem('authors', 'authors');
+  const pCredits = useJacketElem('byline2', 'authors');
   const pPress = useJacketElem('publisher', 'publisher', 'center');
   return (
     <main className="face" data-panel="front" style={{ width, flexBasis: width }}>
@@ -422,10 +426,19 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
             {c.subtitle}
           </p>
         )}
-        <p className="author" data-fit="" {...pAuthor}>
-          {names.join(' ')}
-          {c.authorRole.trim() && <em> /{c.authorRole.trim()}</em>}
+        <p className="author" data-fit="" {...pAuthor} dir={credit.creditDir}>
+          {credit.roleFirst && credit.role && <em>{credit.role} </em>}
+          {isolateNames(names, credit.creditLatin ? ', ' : ' ')}
+          {!credit.roleFirst && credit.role && <em> /{credit.role}</em>}
         </p>
+        {/* 次要署名（整理者、導讀……）：與主要署名分開，可在逐元素編輯單獨調整 */}
+        {(credit.credits?.length ?? 0) + (credit.credits2?.length ?? 0) > 0 && (
+          <p className="author author-2" {...pCredits} dir={credit.creditDir}>
+            {[...(credit.credits ?? []).map((x) => x.text), ...(credit.credits2 ?? [])].map((line, i) => (
+              <span key={i} className="author-2-line">{line}</span>
+            ))}
+          </p>
+        )}
       </div>
       <div className="press-wrap" {...pPress} style={{ ...pressVars, ...pPress.style }}>
         <div className="press">

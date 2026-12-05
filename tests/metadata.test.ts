@@ -79,7 +79,10 @@ it('exports one set product and keeps unidentified component volumes out of ONIX
   expect(exported).toContain('<ProductComposition>10</ProductComposition>');
   expect(exported.match(/<ProductPart>/g)).toHaveLength(1);
   expect(exported).toContain('<NumberOfItemsOfThisForm>2</NumberOfItemsOfThisForm>');
-  expect(exported).toContain('<LanguageCode>eng</LanguageCode>');
+  // 書籍語言取自正文（內容）語言，而非版權頁語言（規格：Book Language ≠ Colophon Language）。
+  expect(exported).toContain('<LanguageCode>chi</LanguageCode>');
+  expect(exported).not.toContain('<LanguageCode>eng</LanguageCode>');
+  expect(onix([{ ...p, interior: { layout: { language: 'en' } } as typeof p.interior }], 'Publisher')).toContain('<LanguageCode>eng</LanguageCode>');
   expect(exported).toContain('<CurrencyCode>HKD</CurrencyCode>');
   p.volumes[1]!.isbn = '978-7-01-026816-3';
   expect(onix([p], 'Publisher').match(/<Product>/g)).toHaveLength(2);

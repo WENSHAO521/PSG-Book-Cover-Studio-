@@ -5,7 +5,7 @@ import { titleWeightOf } from '../engine/coverType';
 import { sideFontOf } from '../engine/titleFonts';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
+import { Fit, FONT, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import { glyphLayout, hiIndex } from './glyph';
@@ -184,8 +184,8 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
         );
       case 'authors':
         return (
-          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2} oneFirst={v} lh={1.4} weight={500} font={v ? sideFont : 'serif'} color={col.main} align={ta} tracking={ty.authorTracking} style={s}>
-            <Byline names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} role={c.t.role} mute={col.mute} />
+          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2 + (c.t.credits?.length ?? 0) + (c.t.credits2?.length ?? 0)} oneFirst={v} lh={1.4} weight={500} font={v ? sideFont : 'serif'} color={col.main} align={ta} tracking={c.t.creditLatin ? 0.02 : ty.authorTracking} style={s}>
+            <Byline c={c} names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} mute={col.mute} v={v} />
           </Fit>
         );
       case 'volume':
@@ -215,18 +215,22 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
  * 作者列：姓名之間空出約一字寬，責任方式（著、編著、主編）縮小、改淡色、與姓名隔半字，
  * 讓「作者」與「著」在視覺上分成兩層，不再黏成一串。橫排、直排共用（用邏輯方向的 margin）。
  */
-function Byline({ names, role, mute }: { names: string[]; role: string; mute: string }) {
+function Byline({ c, names, mute, v }: { c: Ctx; names: string[]; mute: string; v?: boolean }) {
+  const t = c.t;
+  const role = t.role;
+  const roleEl = role ? <Span field="role" style={{ color: mute, fontWeight: 400, fontSize: '0.82em', letterSpacing: t.creditLatin ? '0.02em' : '0.12em', ...(t.roleFirst ? { marginInlineEnd: '0.3em' } : { marginInlineStart: '0.3em' }) }}>{role}</Span> : null;
+  // 西文姓名直排時整行側轉（不逐字母直排）；RTL 署名保留書寫方向
   return (
     <>
-      {names.map((n, i) => (
-        <span key={i} style={i ? { marginInlineStart: '0.8em' } : undefined}>{n}</span>
-      ))}
-      {role && (
-        <>
-          <span> </span>
-          <Span field="role" style={{ color: mute, fontWeight: 400, fontSize: '0.82em', letterSpacing: '0.12em', marginInlineStart: '0.3em' }}>{role}</Span>
-        </>
-      )}
+      <span dir={t.creditDir} style={v && t.creditLatin ? { textOrientation: 'mixed' } : undefined}>
+        {t.roleFirst && roleEl}
+        {names.map((n, i) => (
+          <span key={i} style={i ? { marginInlineStart: t.creditLatin ? '0.4em' : '0.8em' } : undefined}>{i && t.creditLatin ? ', ' : ''}<span dir="auto">{n}</span></span>
+        ))}
+        {!t.roleFirst && role && <span> </span>}
+        {!t.roleFirst && roleEl}
+      </span>
+      <SecondaryCredits c={c} style={{ color: mute }} />
     </>
   );
 }

@@ -240,6 +240,9 @@
 .psg-jacket .subline { margin: 24px 0 0; font-size: 11px; line-height: 1.7; letter-spacing: 0.04em; color: var(--psg-sub); font-weight: 300; }
 .psg-jacket .author { margin: 17px 0 0; font-size: 11px; letter-spacing: 0.05em; color: var(--psg-ink); font-weight: 500; white-space: nowrap; overflow: hidden; }
 .psg-jacket .author em { font-style: normal; color: var(--psg-role); font-weight: 300; }
+/* 次要署名（整理者、導讀……）：比主要署名小一級、淡色，一組一行；沒有次要貢獻者時不出現，文衡原樣不變 */
+.psg-jacket .author.author-2 { margin-top: 5px; font-size: 9.5px; font-weight: 400; color: var(--psg-role); white-space: normal; }
+.psg-jacket .author-2-line { display: block; }
 .psg-jacket .press-wrap { position: absolute; left: 0; right: 0; bottom: 34px; display: flex; justify-content: center; align-items: center; }
 .psg-jacket .press { display: inline-flex; align-items: center; gap: 6.5px; }
 .psg-jacket .press .press-logo { width: 19.6px; height: 20.6px; flex: 0 0 19.6px; position: relative; overflow: visible; }

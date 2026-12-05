@@ -502,7 +502,8 @@ input[type="number"].input { text-align: right; }
   * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   #print-root .psg-sheet { break-after: page; }
   #print-root .psg-sheet:last-child { break-after: auto; }
-  #print-root .cp-page { break-after: auto; }
+  #print-root .cp-page { break-after: page; }
+  #print-root .cp-page:last-child { break-after: auto; }
 }
 @media (max-width: 40rem) {
   .check-chip { display: none; }

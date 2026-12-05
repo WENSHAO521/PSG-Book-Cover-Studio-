@@ -1,0 +1,73 @@
+/* 作者與貢獻者工作區（ContributorsPanel）。側欄約 320 px 寬，全部採縱向堆疊。 */
+.ctb { display: grid; gap: var(--space-sm); min-width: 0; }
+.ctb-toolbar { display: flex; gap: var(--space-xs); align-items: center; flex-wrap: wrap; }
+.ctb-toolbar .muted { margin-left: auto; font-size: var(--text-xs); }
+.ctb-list { display: grid; gap: var(--space-sm); margin: 0; padding: 0; list-style: none; }
+.ctb-card { border: 1px solid var(--color-rule); border-radius: var(--ui-control-radius); padding: var(--space-xs); display: grid; gap: var(--space-xs); min-width: 0; }
+.ctb-card.ctb-review { border-color: var(--ui-warning, var(--color-error)); }
+.ctb-card[data-dragging="true"] { opacity: 0.5; }
+.ctb-head { display: grid; grid-template-columns: auto 5.6em minmax(0, 1fr) auto; gap: var(--space-2xs); align-items: center; }
+.ctb-head .input { min-width: 0; }
+.ctb-head .row-actions { flex-direction: row; }
+.ctb-head .row-actions .btn-icon { width: 24px; min-width: 24px; padding: 0; }
+.ctb-grip { cursor: grab; color: var(--color-muted); font-size: var(--text-xs); letter-spacing: -2px; user-select: none; }
+.ctb-roles { display: grid; gap: var(--space-2xs); }
+.ctb-role { display: flex; flex-wrap: wrap; gap: var(--space-2xs); align-items: center; }
+.ctb-role > select, .ctb-role > .input { flex: 1 1 8em; min-width: 0; }
+.ctb-role .btn-icon { width: 24px; min-width: 24px; padding: 0; }
+.ctb-role.is-review > select { border-color: var(--ui-warning, var(--color-error)); }
+.ctb-roles > .btn { justify-self: start; }
+.ctb-primary { display: inline-flex; align-items: center; }
+.ctb-onix { flex: 0 1 7em !important; }
+.badge { font-size: var(--text-xs); padding: 1px 6px; border: 1px solid currentColor; white-space: nowrap; color: var(--color-ink-2); }
+.badge-warn { color: var(--ui-warning, var(--color-error)); }
+.note-warn { color: var(--ui-warning, var(--color-error)); }
+.ctb-more { justify-self: start; }
+.ctb-detail { display: grid; gap: var(--space-xs); border-top: 1px solid var(--color-rule); padding-top: var(--space-xs); min-width: 0; }
+.ctb-detail > label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); }
+.ctb-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-xs); }
+.ctb-grid > label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); min-width: 0; }
+.ctb-grid > label.toggle { display: flex; align-items: center; gap: var(--space-2xs); color: var(--color-ink); }
+/* 多語言姓名表：窄欄中每種語言一組，欄位縱向排列。 */
+.ctb-names, .ctb-names tbody { display: block; width: 100%; font-size: var(--text-xs); }
+.ctb-names caption { display: block; text-align: left; color: var(--color-muted); margin-bottom: var(--space-2xs); }
+.ctb-names thead { display: none; }
+.ctb-names tr { display: grid; grid-template-columns: 1fr; gap: 2px; padding: var(--space-2xs) 0; border-top: 1px solid var(--color-rule); }
+.ctb-names tr.is-missing th { color: var(--ui-warning, var(--color-error)); }
+.ctb-names th { text-align: left; font-weight: 500; }
+.ctb-names td { display: block; }
+.ctb-names .input { width: 100%; }
+.ctb-names td:nth-child(2) .input::placeholder { color: var(--color-muted); }
+.ctb-addlang { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); }
+.ctb-places { border: 0; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(8.5rem, 1fr)); gap: var(--space-2xs) var(--space-xs); font-size: var(--text-xs); min-width: 0; }
+.ctb-places legend { color: var(--color-muted); margin-bottom: var(--space-2xs); padding: 0; }
+.ctb-places > label { display: grid; gap: 2px; }
+.ctb-places > label.toggle { display: flex; align-items: center; gap: var(--space-2xs); }
+.ctb-add { display: flex; gap: var(--space-2xs); flex-wrap: wrap; }
+.ctb-batch { display: grid; gap: var(--space-xs); }
+.ctb-batch .btn { justify-self: start; }
+.ctb-settings-wrap > summary { cursor: pointer; font-size: var(--text-sm); }
+.ctb-settings-wrap[open] > summary { margin-bottom: var(--space-xs); }
+.ctb-settings { display: grid; gap: var(--space-xs); }
+.ctb-settings .ctb-grid > label { color: var(--color-muted); }
+.ctb-custom { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); }
+.ctb-custom .btn { justify-self: start; }
+.ctb-preview { border-top: 1px solid var(--color-rule); padding-top: var(--space-xs); font-size: var(--text-sm); }
+.ctb-preview-head { display: flex; justify-content: space-between; gap: var(--space-xs); font-size: var(--text-xs); color: var(--color-muted); margin-bottom: var(--space-2xs); }
+.ctb-preview dl { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-sm); margin: 0; }
+.ctb-preview dt { color: var(--color-muted); font-size: var(--text-xs); white-space: nowrap; }
+.ctb-preview dd { margin: 0; display: grid; }
+.ctb-preview dd .is-primary { font-weight: 600; }
+
+/* 版權頁：權利紀錄與原著資訊（ColophonRights） */
+label.field { display: grid; gap: 2px; }
+.rr { display: grid; gap: var(--space-xs); }
+.rr-list { display: grid; gap: var(--space-xs); margin: 0; padding: 0; list-style: none; }
+.rr-card { border: 1px solid var(--color-rule); border-radius: var(--ui-control-radius); padding: var(--space-2xs) var(--space-xs); display: grid; gap: var(--space-xs); }
+.rr-card.is-risk { border-left: 2px solid var(--ui-warning, var(--color-error)); }
+.rr-head { display: flex; align-items: center; gap: var(--space-2xs); }
+.rr-toggle { flex: 1; justify-content: flex-start; min-width: 0; }
+.rr-toggle > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rr-toggle[aria-expanded="true"] svg { transform: rotate(90deg); }
+.rr-body { display: grid; gap: var(--space-xs); }
+.rr-wide { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); }

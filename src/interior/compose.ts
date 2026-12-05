@@ -1,6 +1,7 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
-import { colophonBlockHTML } from '../core/colophonPage';
-import { authorNames, bookOf, fullTitle, volumeName } from '../core/project';
+import { colophonBlockHTML, colophonSecondHTML } from '../core/colophonPage';
+import { bookLanguageOf, bookOf, creditLang, fullTitle, volumeName } from '../core/project';
+import { creditLines } from '../core/contributors';
 import { indexOf } from '../core/interior';
 import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
@@ -90,12 +91,22 @@ export function titlePageHTML(project: Project, volume: number, vertical = false
   const book = bookOf(project, volume);
   const line2 = c.titleLine2.trim() ? `<span class="ip-t-l2">${c.titleConnector.trim() ? `${esc(c.titleConnector.trim())}` : ''}${esc(c.titleLine2.trim())}</span>` : '';
   const title = c.titleLine1.trim() || c.titleLine2.trim() ? `<span class="ip-t-l1">${esc(c.titleLine1.trim())}</span>${line2}` : esc(project.name);
-  const names = authorNames(c);
+  // 扉頁署名：署名引擎（扉頁語言預設跟隨書籍語言），主要署名一行，次要貢獻者（整理、導讀……）各自一行
+  const lang = creditLang(c, bookLanguageOf(project), 'titlePage');
+  const lines = creditLines(c.contributors, { placement: 'titlePage', lang, volumeId: book.volumeId, settings: c.credits });
+  const credit = (l: (typeof lines)[number], cls: string) => {
+    const dir = l.dir === 'rtl' ? ' dir="rtl"' : '';
+    if (l.custom || !l.role) return `<p class="${cls}"${dir}>${esc(l.custom ? l.text : l.names.join(l.roleFirst ? ', ' : '\u3000'))}</p>`;
+    const names = l.names.map(esc).join(l.roleFirst ? ', ' : '\u3000');
+    return l.roleFirst
+      ? `<p class="${cls}"${dir}><span class="ip-t-role">${esc(l.role)}</span> ${names}</p>`
+      : `<p class="${cls}"${dir}>${names}<span class="ip-t-role">${esc(l.role)}</span></p>`;
+  };
   return `<div class="ip-title">
 <h1 class="ip-t-main">${title}</h1>
 ${c.subtitle.trim() ? `<p class="ip-t-sub">${esc(c.subtitle.trim())}</p>` : ''}
 ${book.volumeLabel ? `<p class="ip-t-vol">${esc(book.volumeLabel)}</p>` : ''}
-<p class="ip-t-authors">${names.map(esc).join('\u3000')}${names.length ? `<span class="ip-t-role">${esc(c.authorRole.trim())}</span>` : ''}</p>
+${lines.map((l, i) => credit(l, i ? 'ip-t-authors ip-t-credit' : 'ip-t-authors')).join('\n')}
 <p class="ip-t-pub">${esc(c.publisherZh.trim())}</p>
 </div>`;
 }
@@ -210,6 +221,12 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     } else if (front.colophon) {
       pages.push(blank());
       pages.push({ kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) });
+    }
+    // 雙語版權頁「分頁」：第二語言另起一頁，再補一張空白頁保持單雙頁次序
+    const second = front.colophon ? colophonSecondHTML(project, volume) : '';
+    if (second) {
+      pages.push({ kind: 'colophon', frames: [], notes: [], html: second });
+      pages.push(blank());
     }
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};

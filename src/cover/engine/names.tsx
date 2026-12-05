@@ -1,0 +1,14 @@
+import { Fragment, type ReactNode } from 'react';
+
+/**
+ * 署名裡的每個姓名各自隔離書寫方向（dir="auto"）：阿拉伯文、希伯來文姓名放在中文或西文署名中，
+ * 不會因前後的空格、標點而排錯；中文、拉丁姓名外觀不變。
+ */
+export function isolateNames(names: string[], sep: string): ReactNode {
+  return names.map((n, i) => (
+    <Fragment key={i}>
+      {i > 0 && sep}
+      <span dir="auto">{n}</span>
+    </Fragment>
+  ));
+}

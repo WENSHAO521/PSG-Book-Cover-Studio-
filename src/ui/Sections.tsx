@@ -5,7 +5,7 @@ import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
 import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
-import { bookOf, createVolume, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
+import { bookLang, bookOf, createVolume, creditLang, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
 import { coverTemplateDef, coverTemplateLabel, isEngineTemplate } from '../template/coverTemplates';
@@ -16,6 +16,8 @@ import { HardcoverGroup } from './HardcoverGroup';
 import { FinishGroup } from './FinishGroup';
 import { interiorPairings } from '../template/coverPairing';
 import { ColophonSummary, CurrencyInput } from './ColophonStudio';
+import { ContributorsPanel } from './ContributorsPanel';
+import { creditLines } from '../core/contributors';
 import { CoverArtGroups, QrGroup, SpineArtGroup } from './SectionsExtra';
 import { VolumeMarkPicker } from './Thumbs';
 import { ColorInput, Field, Icon, ListInput, move, NumberInput, RangeInput, RowActions, TextArea, TextInput } from './fields';
@@ -42,7 +44,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   }
   if (['spineTitle'].includes(field)) return 'spine';
   // 書名與作者只在「書目」編輯
-  if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'authorRole', 'title'].includes(field)) return 'book';
+  if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'byline2', 'title'].includes(field)) return 'book';
   if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
@@ -100,7 +102,7 @@ function WatermarkToggle({ on }: { on: boolean }) {
   );
 }
 
-function TitleGroups({ c }: { c: Content }) {
+function TitleGroups({ c, project }: { c: Content; project: Project }) {
   const set = useContent();
   return (
     <>
@@ -113,24 +115,23 @@ function TitleGroups({ c }: { c: Content }) {
         <TextArea name="pinyin" label="拼音" value={c.pinyin} rows={2} onChange={(v) => set('pinyin', v)} hint="換行即在封面換行" />
         <TextArea name="subtitle" label="副書名" value={c.subtitle} rows={2} onChange={(v) => set('subtitle', v)} />
       </Group>
-      <Group title="作者">
-        <AuthorsField c={c} />
-        <TextInput name="authorRole" label="著作方式" value={c.authorRole} onChange={(v) => set('authorRole', v)} hint="例如：著、编著、主编、译" />
+      <Group title="作者與貢獻者">
+        <ContributorsPanel project={project} />
       </Group>
     </>
   );
 }
 
 /** 書名、作者只在出版資訊的「書目」編輯（封面、書脊、扉頁、版權頁都讀那一份）；這裡只列出來，附上編輯入口。 */
-function TitleSummary({ c, projectId }: { c: Content; projectId: string }) {
+function TitleSummary({ c, book, projectId }: { c: Content; book: Book; projectId: string }) {
   const title = [c.titleLine1, c.titleConnector, c.titleLine2].filter(Boolean).join(' ');
-  const authors = c.authors.map((a) => a.name).filter(Boolean).join('、');
+  const lines = creditLines(c.contributors, { placement: 'cover', lang: creditLang(c, bookLang(book), 'cover'), volumeId: book.volumeId, settings: c.credits });
   return (
     <Group title="書名與作者">
       <dl className="readout title-summary">
         <dt>書名</dt><dd>{title || <span className="muted">未填</span>}</dd>
         {c.subtitle && <><dt>副書名</dt><dd>{c.subtitle}</dd></>}
-        <dt>作者</dt><dd>{authors ? `${authors}${c.authorRole ? ` ${c.authorRole}` : ''}` : <span className="muted">未填</span>}</dd>
+        <dt>作者</dt><dd>{lines.length ? lines.map((l, i) => <div key={i} dir={l.dir}>{l.text}</div>) : <span className="muted">未填</span>}</dd>
       </dl>
       <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(projectId, 'info', 'book'))}>在「書目」編輯書名、拼音與作者</a>
       <p className="field-hint">點封面上的書名或作者也會直接跳到「書目」。</p>
@@ -142,7 +143,7 @@ function CoverSection({ c, book, projectId }: { c: Content; book: Book; projectI
   const set = useContent();
   return (
     <>
-      <TitleSummary c={c} projectId={projectId} />
+      <TitleSummary c={c} book={book} projectId={projectId} />
       <Group title="水印">
         <WatermarkToggle on={book.style.wm.show} />
         {book.style.wm.show && (
@@ -150,34 +151,6 @@ function CoverSection({ c, book, projectId }: { c: Content; book: Book; projectI
         )}
       </Group>
     </>
-  );
-}
-
-function AuthorsField({ c }: { c: Content }) {
-  const edit = useEditor((s) => s.edit);
-  const select = useEditor((s) => s.select);
-  const setAuthors = (authors: Content['authors']) => edit('content.authors', (p) => { p.content.authors = authors; });
-  return (
-    <Field name="authors" label="作者與簡介" hint="姓名顯示在封面與書脊，簡介顯示在後勒口">
-      {(id) => (
-        <div className="list" id={id} role="group" aria-label="作者">
-          {c.authors.map((a, i) => (
-            <div className="list-row list-row-stack" key={a.id}>
-              <div className="stack">
-                <input className="input" name={`author-name-${i}`} aria-label={`作者 ${i + 1} 姓名`} placeholder="姓名" value={a.name} onFocus={() => select('authors')}
-                  onChange={(e) => setAuthors(c.authors.map((x) => (x.id === a.id ? { ...x, name: e.target.value } : x)))} />
-                <textarea className="input" name={`author-bio-${i}`} aria-label={`作者 ${i + 1} 簡介`} placeholder="簡介" rows={2} value={a.bio} onFocus={() => select('authors')}
-                  onChange={(e) => setAuthors(c.authors.map((x) => (x.id === a.id ? { ...x, bio: e.target.value } : x)))} />
-              </div>
-              <RowActions index={i} count={c.authors.length} label={`作者 ${i + 1}`} onMove={(to) => setAuthors(move(c.authors, i, to))} onRemove={() => setAuthors(c.authors.filter((x) => x.id !== a.id))} />
-            </div>
-          ))}
-          <button type="button" className="btn btn-quiet" onClick={() => setAuthors([...c.authors, { id: uid(), name: '', bio: '' }])}>
-            <Icon name="plus" /> 新增作者
-          </button>
-        </div>
-      )}
-    </Field>
   );
 }
 
@@ -248,7 +221,7 @@ function BiblioSection({ project, book }: { project: Project; book: Book }) {
   return (
     <>
       <p className="note">這裡是正式書目資料。封面、書脊、封底、勒口、扉頁與版權頁都從這裡讀取，改一次全部同步。</p>
-      <TitleGroups c={c} />
+      <TitleGroups c={c} project={project} />
       <IsbnGroup project={project} book={book} />
       <Group title="叢書">
         <div className="field-pair">

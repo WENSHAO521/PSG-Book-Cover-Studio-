@@ -48,11 +48,8 @@ export interface Hardcover {
   roundExtra: number;
 }
 
-export interface Author {
-  id: string;
-  name: string;
-  bio: string;
-}
+/** 舊版作者（只有姓名與簡介）已升級為貢獻者；保留型別名稱給舊程式相容讀取。 */
+export type Author = import('./contributors').Contributor;
 
 export interface ValueItem {
   id: string;
@@ -91,8 +88,12 @@ export interface Content {
   titleConnector: string;
   titleLine2: string;
   subtitle: string;
-  authors: Author[];
-  authorRole: string;
+  /** 作者與貢獻者（唯一的署名資料來源；舊版 authors＋authorRole 讀檔時遷移到這裡） */
+  contributors: import('./contributors').Contributor[];
+  /** 署名版面設定（語言、合併方式、自訂署名） */
+  credits?: import('./contributors').CreditSettings;
+  /** 原著及版本歷史（選填） */
+  original?: import('./rights').OriginalWork;
   /** 書脊書名，留空則自動由兩行書名組成 */
   spineTitle: string;
   /** 叢書名與本冊在叢書中的編號（選填）：封面 B 系列色塊、正文叢書扉頁、版權頁 CIP 共用 */
@@ -123,7 +124,7 @@ export interface QrSettings {
 
 export type { ColophonTemplate, PublishingJurisdiction } from './publishingRules';
 
-export type PublicationLanguage = 'zh-Hans' | 'zh-Hant' | 'en';
+export type PublicationLanguage = import('./languages').LanguageTag;
 export type CatalogMode = 'publisher' | 'official' | 'custom' | 'none';
 
 export interface CatalogSettings {
@@ -136,10 +137,15 @@ export interface CatalogSettings {
   source: string;
 }
 
-export type LicenseMode = 'reserved' | 'cc' | 'custom';
+/** reserved 標準保留權利、cc 整書 CC 授權、custom 自訂聲明、records 依權利紀錄（原著與新增內容分別聲明） */
+export type LicenseMode = 'reserved' | 'cc' | 'custom' | 'records';
 export type CreativeCommons = 'BY' | 'BY-SA' | 'BY-ND' | 'BY-NC' | 'BY-NC-SA' | 'BY-NC-ND' | 'CC0';
 
 export interface CopyrightSettings {
+  /** 可分範圍管理的權利紀錄（mode 為 records 時產生版權聲明） */
+  records?: import('./rights').RightsRecord[];
+  /** 出版物類型（公有領域原著重刊、校勘整理本……） */
+  publicationType?: import('./rights').PublicationType;
   supplemental?: import('./publishingRules').SupplementalRight[];
   workConfirmed?: boolean;
   editionConfirmed?: boolean;
@@ -157,6 +163,8 @@ export interface CopyrightSettings {
 
 export interface ColophonLayout {
   template?: import('./publishingRules').ColophonTemplate;
+  /** 出版類型樣式（資訊排序與層級），與司法管轄區模板獨立 */
+  typeTemplate?: import('./colophonTerms').ColophonTypeTemplate;
   fontSize: number;
   leading: number;
   paragraphGap: number;
@@ -177,6 +185,14 @@ export interface Colophon {
   contractLaw?: string;
   isbnAgency?: string;
   language: PublicationLanguage;
+  /** 版權頁語言跟隨書籍語言（新書稿預設；舊書稿沒有這一項＝沿用 language） */
+  followBook?: boolean;
+  /** 版權聲明第二語言（雙語版權頁） */
+  language2?: PublicationLanguage;
+  /** 雙語排法：同頁上下、同頁並列、分頁 */
+  bilingual?: 'stack' | 'columns' | 'pages';
+  /** 出版元數據（ONIX 描述文字）語言；不填＝書籍語言 */
+  metadataLanguage?: PublicationLanguage;
   catalog: CatalogSettings;
   rights: CopyrightSettings;
   layout: ColophonLayout;
@@ -311,6 +327,8 @@ export interface Volume {
 
 export interface Project {
   schema: 2;
+  /** 資料遷移版本（src/core/migrations.ts）；舊專案沒有＝0 */
+  dataVersion?: number;
   id: string;
   name: string;
   createdAt: number;
@@ -703,6 +721,8 @@ export interface Book {
   price: string;
   volumeLabel: string;
   volumeIndex: number;
+  /** 分冊 ID（貢獻者的分冊適用範圍用） */
+  volumeId?: string;
   volumeCount: number;
   /** 全套書號與定價；單冊或未啟用時為 null */
   set: BookSetInfo | null;

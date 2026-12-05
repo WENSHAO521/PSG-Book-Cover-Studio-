@@ -46,7 +46,7 @@ describe('Cover-05 書稿資料 → 母版文字', () => {
     const t = coverTextFromBook(book);
     const c = p.content;
     expect(t.title).toBe(`${c.titleLine1}${c.titleConnector}${c.titleLine2}`.trim());
-    expect(t.authors).toEqual(c.authors.map((a) => a.name.trim()).filter(Boolean));
+    expect(t.authors).toEqual(c.contributors.map((a) => a.name.trim()).filter(Boolean));
     expect(t.isbn).toMatch(/^\d{13}$/);
     expect(t.publisher).toBe(c.publisherZh.trim());
     expect(t.price).toBe(book.price.trim());

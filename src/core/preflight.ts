@@ -9,6 +9,7 @@ import { FINISH_TARGETS, finishTargets } from '../template/finishes';
 import { isEngineTemplate } from '../template/coverTemplates';
 import { LAYOUT_MASTER_SPECS } from '../cover/layout/catalog';
 import { ARTWORKS } from '../cover/masters/artworks';
+import { checkContributors } from './contributorChecks';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -88,6 +89,7 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
       out.push({ id: 'vol-label', severity: 'warning', title: '分冊名稱是空的', detail: '多冊出版時，封面與書脊需要標示冊次，例如「上册」。', field: 'volumeLabel' });
     }
   }
+  out.push(...checkContributors(p, volume));
   out.push(...checkSet(p));
   if (mode !== 'digital') out.push(...checkFinishes(p));
   return out;

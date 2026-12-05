@@ -1,4 +1,5 @@
 import type { Content } from '../../core/types';
+import { mapLegacyRole } from '../../core/contributors';
 
 /**
  * 樣張庫裡 A–F 各款母版的專屬範例書：每款配一本題材相符的書，不再共用《中国发展战略与政策实践》。
@@ -282,7 +283,7 @@ const TC_HEADINGS = { authors: '作者簡介', publisher: '出版機構', abstra
 export function applyOwnBook(c: Content, b: OwnBook, uid: () => string) {
   Object.assign(c, {
     pinyin: b.pinyin, titleLine1: b.t1, titleConnector: b.conn ?? '', titleLine2: b.t2, subtitle: b.sub,
-    authors: b.authors.map(([name, bio]) => ({ id: uid(), name, bio })), authorRole: b.role,
+    contributors: b.authors.map(([name, bio]) => ({ id: uid(), kind: 'person' as const, name, nameLang: 'zh-Hant' as const, bio, roles: [structuredClone(mapLegacyRole(b.role, 'zh-Hant').role)] })),
     spineTitle: b.spine ?? '', watermark: b.t1, seriesName: b.series?.[0] ?? '', seriesNo: b.series?.[1] ?? '',
     abstract: [...b.abstract], intro: [...b.intro], keywords: [...b.keywords], readers: b.readers,
     values: b.values.map(([title, text]) => ({ id: uid(), title, text })),

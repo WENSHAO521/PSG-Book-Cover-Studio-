@@ -1,0 +1,115 @@
+import { migrateLegacyAuthors, parseContributor, type Contributor, type CreditSettings } from './contributors';
+import { isLanguageTag, normalizeLanguage, type LanguageTag } from './languages';
+import { isRoleId } from './roles';
+
+/**
+ * 版本化資料遷移。每一步只做一件事、可重複執行（已遷移的資料再跑一次結果不變），
+ * 不刪除可辨識的舊資料，也不把未確認的權利改為已確認。
+ *
+ * v1（貢獻者與版權系統 1.0）：
+ * - content.authors（id、name、bio）＋全書 authorRole → content.contributors（保留 ID、姓名、簡介、順序）；
+ * - 可辨識的著作方式對應到個別角色；「等著」等變體保留原文作為署名用語，印出結果不變；
+ * - 認不出的著作方式存成自訂角色並標為待確認；
+ * - 書籍語言不是中文的舊書稿：封面、書脊、扉頁署名固定為原來的中文寫法（不擅自改成西文署名）。
+ */
+export const CURRENT_DATA_VERSION = 1;
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+
+export interface ContributorMigration {
+  contributors: Contributor[];
+  credits?: CreditSettings;
+  /** 遷移紀錄（資料完整性比對用） */
+  report: MigrationReport;
+}
+
+export interface MigrationReport {
+  fromVersion: number;
+  toVersion: number;
+  authors: { id: string; name: string; bio: string; role: string }[];
+  /** 無法對應、待確認的原始著作方式 */
+  unmapped: string[];
+}
+
+/** 舊書稿的署名語言：依封面用字（簡／繁）；著作方式是西文時用英文。 */
+function legacyLanguage(rawRole: unknown, script: unknown, colophonLanguage: unknown): LanguageTag {
+  if (typeof rawRole === 'string' && /[A-Za-z]/.test(rawRole) && !/[㐀-鿿]/.test(rawRole)) return 'en';
+  const col = normalizeLanguage(colophonLanguage);
+  if (col === 'zh-Hant' || script === 'tc') return 'zh-Hant';
+  return 'zh-Hans';
+}
+
+/**
+ * 讀檔時的貢獻者資料：新資料直接讀；舊資料（沒有 contributors）由 authors＋authorRole 遷移。
+ * bookLanguage：正文版式的書籍語言（舊書稿可能沒有）。
+ */
+export function migrateContributors(c: Record<string, unknown>, ctx: { script: unknown; bookLanguage: unknown; makeId: () => string }): ContributorMigration {
+  if (Array.isArray(c.contributors)) {
+    const seen = new Set<string>();
+    const contributors = c.contributors.filter(isObj).map((x) => {
+      let id = typeof x.id === 'string' && x.id ? x.id : ctx.makeId();
+      if (seen.has(id)) id = ctx.makeId();
+      seen.add(id);
+      return parseContributor(x, id);
+    });
+    return { contributors, ...(isObj(c.credits) ? { credits: parseCredits(c.credits) } : {}), report: { fromVersion: CURRENT_DATA_VERSION, toVersion: CURRENT_DATA_VERSION, authors: [], unmapped: [] } };
+  }
+  const colophon = isObj(c.colophon) ? c.colophon : {};
+  const lang = legacyLanguage(c.authorRole, ctx.script, colophon.language);
+  const contributors = migrateLegacyAuthors(c.authors, c.authorRole, lang, ctx.makeId);
+  const roleText = typeof c.authorRole === 'string' ? c.authorRole : '著';
+  const book = normalizeLanguage(ctx.bookLanguage);
+  // 舊封面的署名是中文寫法；書籍語言不是中文時，固定署名語言，避免遷移後封面變成西文署名
+  const credits: CreditSettings | undefined = book && book !== lang ? { coverLang: lang, spineLang: lang, titleLang: lang } : undefined;
+  const unmapped = contributors.some((x) => x.roles.some((r) => r.review)) ? [roleText] : [];
+  return {
+    contributors,
+    ...(credits ? { credits } : {}),
+    report: {
+      fromVersion: 0, toVersion: CURRENT_DATA_VERSION,
+      authors: (Array.isArray(c.authors) ? c.authors : []).filter(isObj).map((a, i) => ({
+        id: contributors[i]?.id ?? '', name: typeof a.name === 'string' ? a.name : '', bio: typeof a.bio === 'string' ? a.bio : '', role: roleText,
+      })),
+      unmapped,
+    },
+  };
+}
+
+export function parseCredits(v: Record<string, unknown>): CreditSettings {
+  const lang = (x: unknown) => (isLanguageTag(x) ? x : undefined);
+  const out: CreditSettings = {};
+  const coverLang = lang(v.coverLang); if (coverLang) out.coverLang = coverLang;
+  const spineLang = lang(v.spineLang); if (spineLang) out.spineLang = spineLang;
+  const titleLang = lang(v.titleLang); if (titleLang) out.titleLang = titleLang;
+  const coverLang2 = lang(v.coverLang2); if (coverLang2) out.coverLang2 = coverLang2;
+  if (v.layout === 'perPerson') out.layout = 'perPerson';
+  if (v.order === 'roleFirst') out.order = 'roleFirst';
+  if (v.hideRoles === true) out.hideRoles = true;
+  if (v.hideSecondary === true) out.hideSecondary = true;
+  if (isObj(v.custom)) {
+    const custom: NonNullable<CreditSettings['custom']> = {};
+    for (const k of ['cover', 'spine', 'titlePage'] as const) if (typeof v.custom[k] === 'string' && (v.custom[k] as string).trim()) custom[k] = v.custom[k] as string;
+    if (Object.keys(custom).length) out.custom = custom;
+  }
+  return out;
+}
+
+/**
+ * 資料完整性比對：遷移前的舊作者資料是否完整保留在新模型（ID、姓名、簡介、順序、著作方式）。
+ * 傳回發現的問題；空陣列＝沒有遺失。
+ */
+export function verifyContributorMigration(report: MigrationReport, contributors: Contributor[]): string[] {
+  const issues: string[] = [];
+  report.authors.forEach((a, i) => {
+    const c = contributors[i];
+    if (!c) { issues.push(`第 ${i + 1} 位作者遺失。`); return; }
+    if (a.id && c.id !== a.id) issues.push(`第 ${i + 1} 位作者 ID 改變。`);
+    if (c.name !== a.name) issues.push(`第 ${i + 1} 位作者姓名改變。`);
+    if (c.bio !== a.bio) issues.push(`第 ${i + 1} 位作者簡介改變。`);
+    const r = c.roles[0];
+    if (!r) issues.push(`第 ${i + 1} 位作者沒有角色。`);
+    else if (r.role === 'custom' && !r.legacy) issues.push(`第 ${i + 1} 位作者的原始著作方式遺失。`);
+    else if (r.role !== 'custom' && !isRoleId(r.role)) issues.push(`第 ${i + 1} 位作者角色無效。`);
+  });
+  return issues;
+}

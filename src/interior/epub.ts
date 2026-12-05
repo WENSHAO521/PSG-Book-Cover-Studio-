@@ -10,7 +10,10 @@ import { linkedRights, linkedRightsErrors, publishingOutputErrors } from '../cor
 import { colophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
-import { authorNames, bookOf, fullTitle } from '../core/project';
+import { bookLanguageOf, bookOf, creditLang, fullTitle } from '../core/project';
+import { creditLines, displayName, rolesAt } from '../core/contributors';
+import { LANGUAGES } from '../core/languages';
+import { ROLES } from '../core/roles';
 import type { Interior, Project } from '../core/types';
 import { applyCitations } from './cite';
 import { masterBodyWeight } from './masters';
@@ -65,7 +68,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = source.layout;
   const vertical = isVertical(layout);
-  const lang = isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
+  // 書籍內容語言（不是版權頁語言）
+  const lang = layout.language ? LANGUAGES[layout.language].epub : isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
   const en = isEnglishLayout(layout);
   const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
@@ -144,11 +148,30 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   // ---------- 書名頁與版權頁 ----------
   const title = fullTitle(p.content) || p.name;
   const fullName = book.volumeLabel ? `${title}${en ? ' ' : '．'}${book.volumeLabel}` : title;
-  const authors = authorNames(p.content);
+  const creditLanguage = creditLang(p.content, bookLanguageOf(p), 'titlePage');
+  const titleCredits = creditLines(p.content.contributors, { placement: 'titlePage', lang: creditLanguage, volumeId: book.volumeId, settings: p.content.credits });
   const titleDoc: Doc = {
     file: 'text/title.xhtml', id: 'titlepage', title: fullName, toc: [],
-    html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}<p class="tp-author">${esc(authors.join('\u3000'))}${p.content.authorRole ? ` ${esc(p.content.authorRole)}` : ''}</p><p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
+    html: `<section epub:type="titlepage" class="titlepage"><h1 class="tp-title">${esc(title)}</h1>${p.content.subtitle ? `<p class="tp-sub">${esc(p.content.subtitle)}</p>` : ''}${book.volumeLabel ? `<p class="tp-vol">${esc(book.volumeLabel)}</p>` : ''}${titleCredits.map((l) => `<p class="tp-author"${l.dir === 'rtl' ? ' dir="rtl"' : ''}>${esc(l.text)}</p>`).join('')}<p class="tp-press">${esc(p.content.publisherZh)}</p></section>`,
   };
+  // EPUB 元數據：主要創作者用 dc:creator，其他貢獻者用 dc:contributor，各附 MARC relator 角色
+  const metaLang = (layout.language ?? creditLanguage);
+  const epubPeople = p.content.contributors
+    .map((c) => ({ c, roles: rolesAt(c, 'epub') }))
+    .filter((x) => x.roles.length && displayName(x.c, metaLang) && (!x.c.volumes?.length || !book.volumeId || x.c.volumes.includes(book.volumeId)));
+  const peopleMeta = epubPeople.flatMap(({ c, roles }, i) => {
+    const creator = roles.some((r) => r.role !== 'custom' && ROLES[r.role].creator);
+    const tag = creator ? 'dc:creator' : 'dc:contributor';
+    const id = (creator ? 'au' : 'ctb') + i;
+    const marcs = [...new Set(roles.map((r) => (r.role === 'custom' ? 'ctb' : ROLES[r.role].marc)))];
+    const fileAs = c.romanized?.trim();
+    return [
+      `<${tag} id="${id}">${esc(displayName(c, metaLang))}</${tag}>`,
+      ...marcs.map((m) => `<meta refines="#${id}" property="role" scheme="marc:relators">${m}</meta>`),
+      fileAs ? `<meta refines="#${id}" property="file-as">${esc(fileAs)}</meta>` : '',
+      `<meta refines="#${id}" property="display-seq">${i + 1}</meta>`,
+    ].filter(Boolean);
+  });
   const col = colophonText(p, volume, 'epub');
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: layout.script === 'tc' ? '版權頁' : '版权页', toc: [],
@@ -169,7 +192,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     `<dc:identifier id="uid">${epubIsbn.status === 'valid' ? 'urn:isbn:' + epubIsbn.digits : 'urn:uuid:' + esc(uuid)}</dc:identifier>`,
     `<dc:title>${esc(fullName)}</dc:title>`,
     `<dc:language>${lang}</dc:language>`,
-    ...authors.map((a, i) => `<dc:creator id="au${i}">${esc(a)}</dc:creator>`),
+    ...peopleMeta,
     p.content.publisherZh ? `<dc:publisher>${esc(p.content.publisherZh)}</dc:publisher>` : '',
     // 印刷版書號只作為來源記錄；電子書應另申請書號
     isbn.length === 13 || isbn.length === 10 ? `<dc:source>urn:isbn:${isbn}</dc:source>` : '',

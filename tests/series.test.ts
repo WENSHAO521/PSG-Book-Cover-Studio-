@@ -22,7 +22,7 @@ describe('書系範本', () => {
     expect(n.volumes[0]!.isbn).toBe('');
     expect(n.content.publisherZh).toBe('某某出版社');
     expect(n.content.titleLine1).toBe('');
-    expect(n.content.authors.every((a) => !a.name)).toBe(true);
+    expect(n.content.contributors.every((a) => !a.name)).toBe(true);
     expect(n.interior?.layout.fontSize).toBe(10.5);
     expect(n.interior?.chapters).toEqual([]);
   });
