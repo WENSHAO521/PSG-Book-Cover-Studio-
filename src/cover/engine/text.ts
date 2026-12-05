@@ -1,5 +1,7 @@
 import { isbnDigits, validateIsbn } from '../../core/isbn';
-import { authorNames, fullTitle, spineTitle } from '../../core/project';
+import { bioOf, creditLines, displayName, rolesAt } from '../../core/contributors';
+import { LANGUAGES } from '../../core/languages';
+import { bookLang, creditLang, fullTitle, spineTitle } from '../../core/project';
 import type { Book } from '../../core/types';
 import type { CoverText } from '../masters/types';
 
@@ -20,7 +22,18 @@ export function firstSentence(s: string): string {
 export function coverTextFromBook(book: Book): CoverText {
   const c = book.content;
   const digits = isbnDigits(book.isbn);
-  const authors = authorNames(c);
+  // 署名：全部來自貢獻者資料，經署名引擎依封面、書脊各自的語言與顯示設定產生
+  const lang = bookLang(book);
+  const coverLang = creditLang(c, lang, 'cover');
+  const spineLang = creditLang(c, lang, 'spine');
+  const volumeId = book.volumeId;
+  const front = creditLines(c.contributors, { placement: 'cover', lang: coverLang, volumeId, settings: c.credits });
+  const spine = creditLines(c.contributors, { placement: 'spine', lang: spineLang, volumeId, settings: c.credits });
+  const main = front[0];
+  const spineMain = spine[0] ?? main;
+  const lang2 = c.credits?.coverLang2;
+  const second = lang2 && lang2 !== coverLang ? creditLines(c.contributors, { placement: 'cover', lang: lang2, volumeId, settings: c.credits }).map((l) => l.text) : [];
+  const info = LANGUAGES[coverLang];
   // 封底條碼與定價：與文衡（Jacket）相同的全套規則
   const set = book.set;
   const label = (raw: string) => (/-/.test(raw) ? raw.trim() : isbnDigits(raw));
@@ -47,14 +60,22 @@ export function coverTextFromBook(book: Book): CoverText {
     spineTitle: spineTitle(c),
     subtitle: c.subtitle.trim(),
     titleEn: c.pinyin.trim(),
-    authors,
-    role: c.authorRole.trim(),
+    authors: main ? (main.custom ? [main.text] : main.names) : [],
+    role: main?.role ?? '',
+    ...(main?.roleFirst ? { roleFirst: true } : {}),
+    credits: front.slice(1).map((l) => ({ names: l.custom ? [l.text] : l.names, role: l.role, roleFirst: l.roleFirst, text: l.text })),
+    spineAuthors: spineMain ? (spineMain.custom ? [spineMain.text] : spineMain.names) : [],
+    spineRole: spineMain?.role ?? '',
+    creditLang: coverLang,
+    creditDir: info.dir,
+    creditLatin: !['Hans', 'Hant', 'Jpan', 'Kore'].includes(info.script),
+    ...(second.length ? { credits2: second } : {}),
     series: (c.seriesName ?? '').trim(),
     seriesNo: (c.seriesNo ?? '').trim(),
     publisher: c.publisherZh.trim(),
     publisherEn: c.publisherEn.trim(),
     abstract: nonEmpty(c.abstract),
-    bios: c.authors.filter((a) => a.name.trim() || a.bio.trim()).map((a) => ({ name: a.name.trim(), bio: a.bio.trim() })),
+    bios: c.contributors.filter((a) => rolesAt(a, 'bios').length && (a.name.trim() || bioOf(a, coverLang))).map((a) => ({ name: displayName(a, coverLang), bio: bioOf(a, coverLang) })),
     quote: firstSentence(c.abstract.find((p) => p.trim()) ?? ''),
     isbn: digits,
     isbnLabel: /-/.test(book.isbn) ? book.isbn.trim() : digits,

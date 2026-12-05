@@ -14,15 +14,31 @@ export interface CoverText {
   subtitle: string;
   /** 書名拼音或外文書名（書稿 pinyin，可多行） */
   titleEn: string;
+  /** 主要署名的姓名（署名引擎第一組，例如原著作者） */
   authors: string[];
-  /** 署名方式（著、編著、主編…） */
+  /** 主要署名的角色字樣（著、編著、主編…；西文為 Edited by 等，放在姓名前） */
   role: string;
+  /** 主要署名的角色字樣在姓名前（西文署名 Edited by X） */
+  roleFirst?: boolean;
+  /** 次要署名（整理者、導讀、譯者……），每組一行；封面「隱藏次要貢獻者」時為空 */
+  credits?: { names: string[]; role: string; roleFirst: boolean; text: string }[];
+  /** 書脊署名（預設只有主要著作者；整理者等不擠入書脊） */
+  spineAuthors?: string[];
+  spineRole?: string;
+  /** 署名語言與文字方向：西文姓名不逐字直排、RTL 姓名不反排 */
+  creditLang?: string;
+  creditDir?: 'ltr' | 'rtl';
+  /** 署名是西文（拉丁、西里爾等），直排時改為橫向旋轉而不是逐字母直排 */
+  creditLatin?: boolean;
+  /** 封面並列的第二語言署名（例如英文），一組一行 */
+  credits2?: string[];
   /** 叢書名（出版資訊・書目；沒填為空字串）與本冊編號 */
   series: string;
   seriesNo: string;
   publisher: string;
   publisherEn: string;
   abstract: string[];
+  /** 作者與貢獻者簡介（姓名依署名語言） */
   bios: { name: string; bio: string }[];
   quote: string;
   isbn: string;

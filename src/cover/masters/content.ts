@@ -1,4 +1,5 @@
 import { defaultBookSet } from '../../core/bookset';
+import { mapLegacyRole } from '../../core/contributors';
 import { DEFAULT_HARDCOVER } from '../../core/hardcover';
 import { bookOf, createProject, createVolume, uid } from '../../core/project';
 import type { Book, Project } from '../../core/types';
@@ -50,20 +51,21 @@ export function sampleProject(preset: PresetId, template = 'classic', ownBook = 
     Object.assign(c, LONG_TITLE, { subtitle: LONG_SUB, pinyin: LONG_PINYIN, spineTitle: '国家治理现代化的制度逻辑与政策评估' });
   }
   if (preset === 'multi' || preset === 'full') {
-    c.authors = [...c.authors, ...MORE_AUTHORS.map((a) => ({ id: uid(), ...a }))].slice(0, 6);
-    c.authorRole = '等著';
+    const role = mapLegacyRole('等著', 'zh-Hans').role;
+    c.contributors = [...c.contributors, ...MORE_AUTHORS.map((a) => ({ id: uid(), kind: 'person' as const, nameLang: 'zh-Hans' as const, ...a, roles: [] }))]
+      .slice(0, 6).map((x) => ({ ...x, roles: [structuredClone(role)] }));
   }
   if (preset === 'mixed') {
     p.style = { ...p.style, script: 'tc' };
     Object.assign(c, {
       titleLine1: '人工智慧治理', titleConnector: '', titleLine2: 'LLM 時代的公共政策', subtitle: 'Governing AI in the Public Sector',
-      pinyin: 'GOVERNING AI: PUBLIC POLICY IN THE AGE OF LARGE LANGUAGE MODELS', authorRole: '著',
+      pinyin: 'GOVERNING AI: PUBLIC POLICY IN THE AGE OF LARGE LANGUAGE MODELS',
       watermark: '人工智慧',
       headings: { authors: '作者簡介', publisher: '出版機構', abstract: '內容提要', intro: '著作簡介', values: '研究價值', readers: '讀者對象' },
     });
-    c.authors = [
-      { id: uid(), name: '宋成文', bio: '經濟學博士，研究員，長期從事宏觀經濟政策與國家發展規劃研究。' },
-      { id: uid(), name: 'Margaret L. Hughes', bio: 'Professor of Public Policy; research on algorithmic accountability and digital government.' },
+    c.contributors = [
+      { id: uid(), kind: 'person', name: '宋成文', nameLang: 'zh-Hant', bio: '經濟學博士，研究員，長期從事宏觀經濟政策與國家發展規劃研究。', roles: [{ role: 'author' }] },
+      { id: uid(), kind: 'person', name: 'Margaret L. Hughes', nameLang: 'en', bio: 'Professor of Public Policy; research on algorithmic accountability and digital government.', roles: [{ role: 'author' }] },
     ];
   }
   if (preset === 'full') {
@@ -73,7 +75,7 @@ export function sampleProject(preset: PresetId, template = 'classic', ownBook = 
     ];
     c.keywords = [...c.keywords, '国家治理现代化', '政策评估'];
     c.meta = [...c.meta, '责任编辑 欧阳明远　特约审校 林语澄'];
-    c.authors = c.authors.map((a) => ({ ...a, bio: a.bio + '近年来在国内外权威期刊发表论文数十篇，多项成果获省部级以上奖励。' }));
+    c.contributors = c.contributors.map((a) => ({ ...a, bio: a.bio + '近年来在国内外权威期刊发表论文数十篇，多项成果获省部级以上奖励。' }));
     c.publisherZh = '全景学术出版集团（香港）有限公司';
     c.publisherEn = 'Panorama Scholarly Publishing Group (Hong Kong) Limited';
     c.qr = { ...c.qr, show: true };

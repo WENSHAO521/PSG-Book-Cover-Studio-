@@ -13,7 +13,7 @@ async function openFixture(page: Page, origin: string, reducedToOne = false) {
     project.content.titleLine2 = '多卷本学术出版示例';
     project.content.titleConnector = '与';
     project.content.subtitle = '“十五五”时期的体制机制改革与现代化路径探索';
-    project.content.authors = ['宋成文', '吴梦舟', '王昕萌', '徐荣利', '陈霏霏'].map((name, i) => ({ id: 'a' + i, name, bio: '' }));
+    project.content.contributors = ['宋成文', '吴梦舟', '王昕萌', '徐荣利', '陈霏霏'].map((name, i) => ({ id: 'a' + i, kind: 'person' as const, name, bio: '', roles: [{ role: 'compiler-author' as const }] }));
     project.content.colophon.date = '2027.1';
     project.content.colophon.notice = '版权所有，侵权必究。';
     const first = project.volumes[0]!;
@@ -65,13 +65,13 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(standardStatement).toHaveValue(/^版权所有。/);
   await expect(standardStatement).toHaveAttribute('readonly', '');
   await expect(preview.locator('.cp-cip-head')).toHaveText('出版者编目');
-  await page.getByLabel('出版物語言').selectOption('zh-Hant');
+  await page.getByLabel('版權頁語言', { exact: true }).selectOption('zh-Hant');
   await expect(preview.locator('.cp-cip-head')).toHaveText('出版者編目');
   await expect(standardStatement).toHaveValue(/^版權所有。/);
-  await page.getByLabel('出版物語言').selectOption('en');
+  await page.getByLabel('版權頁語言', { exact: true }).selectOption('en');
   await expect(preview.locator('.cp-cip-head')).toHaveText("Publisher's cataloging data");
   await expect(standardStatement).toHaveValue(/^All rights reserved\./);
-  await page.getByLabel('出版物語言').selectOption('zh-Hans');
+  await page.getByLabel('版權頁語言', { exact: true }).selectOption('zh-Hans');
   await page.getByLabel('編目模式').selectOption('official');
   await expect(preview.locator('.cp-cip')).toHaveCount(0);
   await page.getByLabel('匯入 CIP 原文（UTF-8 文字檔）').setInputFiles({

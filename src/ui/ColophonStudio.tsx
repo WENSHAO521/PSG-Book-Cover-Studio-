@@ -7,7 +7,8 @@ import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
 import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
-import { authorNames, bookOf, uid, volumeName } from '../core/project';
+import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
+import { isCjk, languageLabel } from '../core/languages';
 import type { Colophon, Project, Volume } from '../core/types';
 import { InfoTabs, ProjectHeader } from './Shell';
 import { projectRoute, routeHref, takeAction } from './route';
@@ -250,12 +251,14 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const issues = publishingIssues(col);
   const [professional, setProfessional] = useState(false);
   const auto = copyrightDefaults(project);
-  const authors = authorNames(project.content).join(col.language === 'en' ? ', ' : '、');
+  const lang = colophonLang(project);
+  const authors = authorNames(project.content).join(isCjk(lang) ? '、' : ', ');
   const [importError, setImportError] = useState(false);
   const print = volumePrintSpec(project, v);
   const set = <K extends keyof Colophon>(key: K, value: Colophon[K]) => edit('content.colophon.' + key, (p) => {
     const c = p.content.colophon;
     c[key] = value;
+    if (key === 'language') c.followBook = false;
     if (key === 'jurisdiction') {
       c.catalog.confirmed = false;
     }
@@ -268,7 +271,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       const next = colophon.rights;
       next[key] = value;
       if (key === 'mode' && value === 'custom' && !colophon.notice.trim()) {
-        colophon.notice = standardCopyrightStatement(colophon.language);
+        colophon.notice = standardCopyrightStatement(colophonLang(p));
       }
       if (key === 'mode' || key === 'cc') next.licenseConfirmed = false;
     });
@@ -324,8 +327,14 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         {depositIssues(deposit, profile.deposit.copies, today).map((issue) => <p className="note is-warn" key={issue}>{issue}</p>)}
       </Group>}
       <Group title="書目編目">
+        <label className="toggle toggle-field">
+          <input type="checkbox" name="colophon.followBook" checked={col.followBook === true} onChange={(e) => edit('content.colophon.followBook', (p) => {
+            p.content.colophon.followBook = e.target.checked;
+            if (!e.target.checked) p.content.colophon.language = lang;
+          })} /> <span>版權頁語言跟隨書籍語言（{languageLabel(bookLanguageOf(project))}）</span>
+        </label>
         <div className="field-pair">
-          <Select name="colophon.language" label="出版物語言" value={col.language} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
+          <Select name="colophon.language" label="版權頁語言" value={lang} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
           <Select name="colophon.catalog.mode" label="編目模式" value={catalog.mode} choices={CATALOG_MODES} onChange={(value) => setCatalog('mode', value)} />
           <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(value) => set('place', value)} />
           <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(value) => set('date', value)} placeholder="2027.1" />
@@ -430,17 +439,17 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'reserved' && <Field name="colophon.rights.standard" label="標準聲明正文"
           hint={legacy || copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))
-            ? '聲明隨出版物語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
+            ? '聲明隨版權頁語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
             : '標準條款已顯示；填妥權利人即可使用自動年份生成作品版權行。'}>
-          {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(col.language)}
-            lang={col.language} aria-describedby={id + '-hint'} />}
+          {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(lang)}
+            lang={lang} aria-describedby={id + '-hint'} />}
         </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
           choices={CC_LICENSES.map((id) => ({ id, label: id === 'CC0' ? 'CC0 1.0' : 'CC ' + id + ' 4.0' }))} onChange={(value) => setRights('cc', value)} />}
         {rights.mode === 'cc' && <Field name="colophon.rights.ccStatement" label="Creative Commons 聲明正文"
-          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及出版物語言更新。' : '右側顯示授權草稿；確認授權適用後才可正式輸出。'}>
-          {(id) => <textarea id={id} className="input" rows={5} readOnly value={creativeCommonsStatement(col.language, rights.cc)}
-            lang={col.language} aria-describedby={id + '-hint'} />}
+          hint={legacy || rights.licenseConfirmed ? '正文隨所選授權及版權頁語言更新。' : '右側顯示授權草稿；確認授權適用後才可正式輸出。'}>
+          {(id) => <textarea id={id} className="input" rows={5} readOnly value={creativeCommonsStatement(lang, rights.cc)}
+            lang={lang} aria-describedby={id + '-hint'} />}
         </Field>}
         {!legacy && rights.mode === 'cc' && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.licenseConfirmed === true} onChange={(e) => setRights('licenseConfirmed', e.target.checked)} /> <span>確認作品內容適用此 Creative Commons 授權</span>
@@ -450,7 +459,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             hint="此欄替換利用與授權條款。已填妥的權利人、年份及授權網址由上方權利欄位和下方網址欄排印。空白行可分段。"
             onChange={(value) => set('notice', value)} />
           {!col.notice.trim() && <button type="button" className="btn btn-outline btn-sm"
-            onClick={() => set('notice', standardCopyrightStatement(col.language))}>帶入標準聲明供修改</button>}
+            onClick={() => set('notice', standardCopyrightStatement(lang))}>帶入標準聲明供修改</button>}
         </>}
         <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
           placeholder={legacy && rights.mode !== 'custom' ? auto.url : undefined} onChange={(value) => setRights('url', value)} />

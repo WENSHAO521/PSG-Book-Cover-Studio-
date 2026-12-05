@@ -730,15 +730,35 @@ export function TitleText({ c, vol = true, accent2 }: { c: Ctx; vol?: boolean; a
 export function AuthorText({ c, max = 4, sep = '　', role = true }: { c: Ctx; max?: number; sep?: string; role?: boolean }) {
   const t = c.t;
   const names = t.authors.length > max ? [...t.authors.slice(0, max - 1), '等'] : t.authors;
+  const roleEl = role && t.role ? <Span field="role">{t.role}</Span> : null;
   return (
     <>
-      {names.join(sep)}
-      {role && t.role && (
-        <>
-          {sep}
-          <Span field="role">{t.role}</Span>
-        </>
-      )}
+      <span dir={t.creditDir}>
+        {t.roleFirst && roleEl && <>{roleEl}{' '}</>}
+        {names.join(t.creditLatin ? ', ' : sep)}
+        {!t.roleFirst && roleEl && <>{sep}{roleEl}</>}
+      </span>
+      <SecondaryCredits c={c} />
+    </>
+  );
+}
+
+/** 次要署名（整理者、導讀、譯者……）：每組一行，獨立元素 byline2（可單獨調字級、顏色、位置或隱藏）。 */
+export function SecondaryCredits({ c, style }: { c: Ctx; style?: CSSProperties }) {
+  const t = c.t;
+  const lines = [...(t.credits ?? []).map((x) => x.text), ...(t.credits2 ?? [])];
+  if (!lines.length) return null;
+  return (
+    <>
+      <br />
+      <Span field="byline2" style={{ fontSize: '0.82em', fontWeight: 400, ...style }}>
+        {lines.map((line, i) => (
+          <span key={i} dir={t.creditDir}>
+            {i > 0 && <br />}
+            {line}
+          </span>
+        ))}
+      </Span>
     </>
   );
 }
@@ -1242,10 +1262,13 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
   const colW = aPt * PT_MM * 1.85;
   const cols = (names: string[][]) => names.length * colW <= S - 3;
   const chunk = (a: string[]) => a.reduce<string[][]>((r, n, i) => (i % 3 ? r[r.length - 1]!.push(n) : r.push([n]), r), []);
-  const full = chunk(t.authors);
-  const first = t.authors[0] ? [[t.authors[0] + (t.authors.length > 1 ? '　等' : '')]] : [];
+  // 書脊署名來自署名引擎的書脊設定（預設只有主要著作者，整理者、導讀等不擠入書脊）
+  const spineNames = t.spineAuthors ?? t.authors;
+  const spineRole = t.spineRole ?? t.role;
+  const full = chunk(spineNames);
+  const first = spineNames[0] ? [[spineNames[0] + (spineNames.length > 1 ? '　等' : '')]] : [];
   // 署名（編著、主編）接在最後一列作者之後，是獨立元素 spine.role
-  const roleTail = t.role ? '　' + t.role : '';
+  const roleTail = spineRole ? '　' + spineRole : '';
   const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r, i) => em(r.join('　') + (i === rows.length - 1 ? roleTail : ''), aPt, 0.18)));
   const tryFit = (r: string[][]) => {
     if (!r.length || !cols(r)) return null;
@@ -1269,9 +1292,11 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
         {title}
       </Fit>
       {rows.length > 0 && (
-        <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={0.18} field="authors">
-          {rows.map((r) => r.join('　')).join('\n')}
-          {t.role && <>{'　'}<Span field="role">{t.role}</Span></>}
+        <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={t.creditLatin ? 0.02 : 0.18} field="authors">
+          <span dir={t.creditDir} style={t.creditLatin ? { textOrientation: 'mixed' } : undefined}>
+            {rows.map((r) => r.join('　')).join('\n')}
+            {spineRole && <>{'　'}<Span field="role">{spineRole}</Span></>}
+          </span>
         </Fit>
       )}
       {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
