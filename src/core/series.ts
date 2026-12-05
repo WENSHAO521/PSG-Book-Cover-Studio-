@@ -14,7 +14,10 @@ export function seriesSeed(p: Project): Project {
   content.publisherIntro = c.publisherIntro;
   content.publisherUrl = c.publisherUrl;
   content.headings = structuredClone(c.headings);
-  content.authorRole = c.authorRole;
+  // 沿用第一位貢獻者的角色（例如主編、編著），不帶姓名
+  const role = c.contributors[0]?.roles;
+  if (role?.length && content.contributors[0]) content.contributors[0].roles = structuredClone(role);
+  if (c.credits) content.credits = structuredClone(c.credits);
   content.meta = [...c.meta];
   content.qr = { ...c.qr };
   content.colophon = { ...content.colophon, place: c.colophon.place, designer: c.colophon.designer, printer: c.colophon.printer, mark: c.colophon.mark, sheetsPerSheet: c.colophon.sheetsPerSheet, notice: c.colophon.notice, edition: c.colophon.edition, printing: c.colophon.printing };

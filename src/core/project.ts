@@ -11,6 +11,10 @@ import { parseCoverType } from '../cover/engine/coverType';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
 import { SAMPLE_TC } from './sampleTc';
+import { allNames } from './contributors';
+import { CURRENT_DATA_VERSION, migrateContributors } from './migrations';
+import { parseOriginalWork } from './rights';
+import type { CoreLanguage, LanguageTag } from './languages';
 import type { Book, ChineseScript, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
@@ -116,8 +120,7 @@ export function sampleContent(script: ChineseScript = 'sc'): Content {
       titleConnector: SAMPLE_TC.titleConnector,
       titleLine2: SAMPLE_TC.titleLine2,
       subtitle: SAMPLE_TC.subtitle,
-      authors: SAMPLE_TC.authors.map((a) => ({ id: uid(), ...a })),
-      authorRole: SAMPLE_TC.authorRole,
+      contributors: SAMPLE_TC.authors.map((a) => ({ id: uid(), kind: 'person' as const, name: a.name, nameLang: 'zh-Hant' as const, bio: a.bio, roles: [{ role: 'compiler-author' as const }] })),
       spineTitle: '',
       watermark: SAMPLE_TC.watermark,
       abstract: [...SAMPLE_TC.abstract],
@@ -139,14 +142,13 @@ export function sampleContent(script: ChineseScript = 'sc'): Content {
     titleConnector: '与',
     titleLine2: '政策实践',
     subtitle: '“十五五”时期的体制机制改革与现代化路径探索',
-    authors: [
-      { id: uid(), name: '宋成文', bio: '经济学博士，研究员，长期从事宏观经济政策、国家发展规划与制度经济学研究，主持多项国家级社科基金项目。' },
-      { id: uid(), name: '吴梦舟', bio: '管理学博士，副教授，主要研究方向为公共政策分析、产业转型升级与区域经济治理。' },
-      { id: uid(), name: '王昕萌', bio: '法学博士，副研究员，专注国家治理现代化、行政体制改革与法治化营商环境建设。' },
-      { id: uid(), name: '徐荣利', bio: '经济学博士，致力于新质生产力、科技创新政策与数字经济发展战略研究。' },
-      { id: uid(), name: '陈霏霏', bio: '公共管理博士，主要研究领域为社会保障制度、城乡融合发展与民生政策评估。' },
-    ],
-    authorRole: '编著',
+    contributors: [
+      ['宋成文', '经济学博士，研究员，长期从事宏观经济政策、国家发展规划与制度经济学研究，主持多项国家级社科基金项目。'],
+      ['吴梦舟', '管理学博士，副教授，主要研究方向为公共政策分析、产业转型升级与区域经济治理。'],
+      ['王昕萌', '法学博士，副研究员，专注国家治理现代化、行政体制改革与法治化营商环境建设。'],
+      ['徐荣利', '经济学博士，致力于新质生产力、科技创新政策与数字经济发展战略研究。'],
+      ['陈霏霏', '公共管理博士，主要研究领域为社会保障制度、城乡融合发展与民生政策评估。'],
+    ].map(([name, bio]) => ({ id: uid(), kind: 'person' as const, name: name!, nameLang: 'zh-Hans' as const, bio: bio!, roles: [{ role: 'compiler-author' as const }] })),
     spineTitle: '',
     watermark: '中国发展战略',
     abstract: [
@@ -183,8 +185,7 @@ export function blankContent(script: ChineseScript = 'sc'): Content {
     titleConnector: '',
     titleLine2: '',
     subtitle: '',
-    authors: [{ id: uid(), name: '', bio: '' }],
-    authorRole: '著',
+    contributors: [{ id: uid(), kind: 'person', name: '', nameLang: tc ? 'zh-Hant' : 'zh-Hans', bio: '', roles: [{ role: 'author' }] }],
     spineTitle: '',
     watermark: '',
     abstract: [''],
@@ -227,8 +228,10 @@ export function createProject(kind: 'sample' | 'blank', template = DEFAULT_TEMPL
     volume.isbn = '978-7-01-026815-6';
     volume.price = tc ? SAMPLE_TC.price : '定价 128.00 元';
   }
+  content.colophon.followBook = true;
   return {
     schema: 2,
+    dataVersion: CURRENT_DATA_VERSION,
     id: uid(),
     name: name ?? (kind === 'sample' ? (tc ? SAMPLE_TC.name : '中国发展战略与政策实践') : '未命名書稿'),
     createdAt: now,
@@ -264,6 +267,7 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
     price: priceWithCurrency(v.price, v.currency),
     volumeLabel: p.volumes.length > 1 || v.label.trim() ? v.label.trim() : '',
     volumeIndex: i,
+    volumeId: v.id,
     volumeCount: p.volumes.length,
     set: setInfoOf(p),
     ...(p.interior?.layout.language || p.interior?.layout.fontFaces ? { lang: { language: p.interior.layout.language, fontFaces: p.interior.layout.fontFaces } } : {}),
@@ -282,7 +286,38 @@ export function bibliographicTitle(c: Content, fallback: string): string {
   return c.colophon.language === 'en' ? `${title}: ${subtitle}` : `${title}——${subtitle}`;
 }
 export const spineTitle = (c: Content) => c.spineTitle.trim() || fullTitle(c);
-export const authorNames = (c: Content) => c.authors.map((a) => a.name.trim()).filter(Boolean);
+/** 全部貢獻者的原始姓名（搜尋、PDF 作者欄、簡介）。印刷署名請用 creditLines。 */
+export const authorNames = (c: Content) => allNames(c.contributors);
+
+/** 書籍主要語言：正文版式的書籍語言，舊書稿依封面用字。 */
+export function bookLanguageOf(p: Pick<Project, 'interior' | 'style'>): CoreLanguage {
+  const l = p.interior?.layout.language;
+  return l ?? (p.style.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
+}
+
+/** 某冊書的書籍語言（Book 沒有 lang 時依封面用字）。 */
+export const bookLang = (book: Pick<Book, 'lang' | 'style'>): CoreLanguage => book.lang?.language ?? (book.style.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
+
+/** 各出版位置的署名語言：預設跟隨書籍語言，可在署名設定取消跟隨。 */
+export function creditLang(c: Content, book: CoreLanguage, placement: 'cover' | 'spine' | 'titlePage'): LanguageTag {
+  const s = c.credits;
+  return (placement === 'cover' ? s?.coverLang : placement === 'spine' ? s?.spineLang : s?.titleLang) ?? book;
+}
+
+/** 版權頁語言：跟隨書籍語言（followBook）或單獨指定。 */
+export const colophonLang = (p: Pick<Project, 'content' | 'interior' | 'style'>): LanguageTag =>
+  p.content.colophon.followBook ? bookLanguageOf(p) : p.content.colophon.language;
+
+/** 讀檔：貢獻者（新資料直接讀，舊資料遷移）與署名設定、原著資訊。 */
+function contributorFields(c: Record<string, unknown>, script: unknown, bookLanguage: unknown): Pick<Content, 'contributors' | 'credits' | 'original'> {
+  const m = migrateContributors(c, { script, bookLanguage, makeId: uid });
+  const original = parseOriginalWork(c.original);
+  return {
+    contributors: m.contributors,
+    ...(m.credits && Object.keys(m.credits).length ? { credits: m.credits } : {}),
+    ...(original ? { original } : {}),
+  };
+}
 
 // ---------- 讀檔驗證 ----------
 
@@ -321,12 +356,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     titleConnector: str(c.titleConnector),
     titleLine2: str(c.titleLine2),
     subtitle: str(c.subtitle),
-    authors: (Array.isArray(c.authors) ? c.authors : []).filter(isObj).map((a) => ({
-      id: str(a.id) || uid(),
-      name: str(a.name),
-      bio: str(a.bio),
-    })),
-    authorRole: str(c.authorRole, base.authorRole),
+    ...contributorFields(c, st.script, isObj(body.interior) && isObj(body.interior.layout) ? body.interior.layout.language : undefined),
     spineTitle: str(c.spineTitle),
     ...(typeof c.seriesName === 'string' ? { seriesName: c.seriesName } : {}),
     ...(typeof c.seriesNo === 'string' ? { seriesNo: c.seriesNo } : {}),
@@ -419,6 +449,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   const set = parseBookSet(body.set);
   return {
     schema: 2,
+    dataVersion: CURRENT_DATA_VERSION,
     id: keepId && str(body.id) ? str(body.id) : uid(),
     name: str(body.name) || fullTitle(content) || '未命名書稿',
     createdAt: num(body.createdAt, now, 0, Number.MAX_SAFE_INTEGER),

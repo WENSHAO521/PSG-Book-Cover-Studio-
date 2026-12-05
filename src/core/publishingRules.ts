@@ -5,7 +5,8 @@ import { parseChapter } from '../interior/markdown';
 import { findImage, specialChapterRole, splitOwnNumber } from './interior';
 import type { Colophon, Interior, PublicationLanguage } from './types';
 
-type Labels = Record<PublicationLanguage, string>;
+/** 法律用語：只列有正式譯名的語言；其他語言用版權頁詞典的一般用語。 */
+type Labels = Partial<Record<PublicationLanguage, string>>;
 
 interface Source {
   name: string;

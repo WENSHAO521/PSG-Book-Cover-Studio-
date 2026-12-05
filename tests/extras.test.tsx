@@ -218,6 +218,7 @@ describe('professional colophon settings', () => {
     col.catalog.mode = 'custom';
     col.catalog.customText = 'My classification';
     col.language = 'en';
+    col.followBook = false;
     expect(colophonText(p).cip).toEqual(['Cataloging data', 'My classification']);
     col.catalog.mode = 'none';
     expect(colophonBlockHTML(p, 0)).not.toContain('cp-cip');
