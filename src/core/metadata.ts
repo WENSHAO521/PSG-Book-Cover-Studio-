@@ -28,7 +28,7 @@ export interface BibContributor {
 }
 
 /** 出版物類型 → ONIX List 21 版本類型（已核對 Issue 75；沒有對應的類型不輸出）。 */
-const EDITION_TYPES: Partial<Record<PublicationType, string[]>> = {
+export const EDITION_TYPES: Partial<Record<PublicationType, string[]>> = {
   revised: ['REV'], 'critical-edition': ['CRI'], annotated: ['ANN'], facsimile: ['FAC'],
 };
 

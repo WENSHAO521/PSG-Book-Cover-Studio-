@@ -1,3 +1,4 @@
+import { highRisk, rightsConflicts } from './rights';
 import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
 import { chapterRole } from './structure';
@@ -261,6 +262,12 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
   if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
       && !copyrightRecordReady(rights.editionHolder, effectiveCopyrightYear(col, rights.editionYear))) {
     errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
+  }
+  if (rights.mode === 'records') {
+    const records = (rights.records ?? []).filter((r) => r.medium === 'all' || r.medium === medium);
+    if (!records.length) errors.push('輸出前請建立權利紀錄，或改用其他版權聲明方式。');
+    if (records.some(highRisk)) errors.push('輸出前請逐筆確認權利紀錄（未確認的紀錄只會以「待核查」草稿顯示）。');
+    if (rightsConflicts(records, { workHolder: rights.workHolder, mode: rights.mode }).length) errors.push('權利紀錄互相矛盾，請先處理衝突。');
   }
   if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()
       && !(right.confirmed && supplementalRightReady(right)))) {
