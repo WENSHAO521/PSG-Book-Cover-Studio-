@@ -130,3 +130,10 @@ describe('F 系列換款', () => {
     expect(upgradeMasterId('pcm-f-juanzhou')).toBeUndefined();
   });
 });
+
+describe('樣張庫專屬範例書', () => {
+  it('A–F 每款母版都有自己的範例書，不共用《中国发展战略》', async () => {
+    const { OWN_BOOKS } = await import('../src/cover/masters/books');
+    for (const m of LAYOUT_MASTER_SPECS) expect(OWN_BOOKS[m.id], m.id).toBeTruthy();
+  });
+});
