@@ -39,6 +39,9 @@ const UPGRADE: Record<string, string> = Object.fromEntries(
     'e-sejie': 'xingtu zhiyuan shuyu guangpu yunju suanheng qianyan',
     'd-chuangjing': 'moyun yaji',
     'c-tiqian': 'qingge liuguang jiyue jinshu cangzhen',
+    // 2026-12-05 使用者換掉 F1 階梯、F6 對角
+    'f-moqian': 'f-jieti',
+    'f-hengti': 'f-duijiao',
   }).flatMap(([to, from]) => from.split(' ').map((f) => ['pcm-' + f, 'pcm-' + to])),
 );
 

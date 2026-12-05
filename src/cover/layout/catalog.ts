@@ -4,7 +4,7 @@ import { bBlock, bClassic, bIntro } from './styles/serieskit';
 import { cBlock, cDetail, cSlip, cSlips } from './styles/oriental';
 import { dBleed, dObject, dWindow } from './styles/image';
 import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
-import { fCorner, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fStair } from './styles/glyph';
+import { fLowLine, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fInkLabel } from './styles/glyph';
 
 /**
  * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
@@ -69,7 +69,7 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
     art: [{ met: 45070, focus: '50% 50%' }] },
 
   /* F 書名造型（2026-12-05 參考 40 款書名排字樣稿：只取排字結構，圖用館藏 CC0） */
-  { id: 'pcm-f-jieti', no: 151, zh: '階梯', en: 'Stair', series: 'glyph', layout: fStair,
+  { id: 'pcm-f-moqian', no: 151, zh: '墨簽', en: 'Ink Label', series: 'glyph', layout: fInkLabel,
     pal: { paper: '#fbfaf7', ink: '#161616', accent: '#b23a2a', mute: '#77716a' } },
   { id: 'pcm-f-cuoluo', no: 152, zh: '錯落', en: 'Offset Columns', series: 'glyph', layout: fStagger,
     pal: { paper: '#f6f3ec', ink: '#1c1a17', accent: '#5b6b4e', mute: '#7d766c' } },
@@ -77,9 +77,9 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
     pal: { paper: '#ffffff', ink: '#141414', accent: '#6b6766', mute: '#7a7672' } },
   { id: 'pcm-f-yuanyue', no: 154, zh: '圓月', en: 'Full Moon', series: 'glyph', layout: fDisc,
     pal: { paper: '#f4f1ea', ink: '#1b1d22', accent: '#a8452f', mute: '#b9b3a8' } },
-  { id: 'pcm-f-yingzi', no: 155, zh: '影字', en: 'Shadow Title', series: 'glyph', layout: fGhost,
+  { id: 'pcm-f-yingzi', no: 155, zh: '中軸', en: 'Center Column', series: 'glyph', layout: fGhost,
     pal: { paper: '#fcfbf8', ink: '#1a1a1a', accent: '#2f4f6f', mute: '#9a9da3' } },
-  { id: 'pcm-f-duijiao', no: 156, zh: '對角', en: 'Diagonal Pair', series: 'glyph', layout: fCorner,
+  { id: 'pcm-f-hengti', no: 156, zh: '橫題', en: 'Low Line', series: 'glyph', layout: fLowLine,
     pal: { paper: '#eef0ee', ink: '#15191b', accent: '#2d6a73', mute: '#6e7a7d' } },
   { id: 'pcm-f-yuemen', no: 157, zh: '月門', en: 'Moon Gate', series: 'glyph', layout: fMoonGate,
     pal: { paper: '#f3efe6', ink: '#1e1b17', accent: '#8a3b2a', mute: '#857b6d' },

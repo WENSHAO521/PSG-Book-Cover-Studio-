@@ -36,22 +36,22 @@ describe('F 書名造型排字', () => {
   });
 
   it('階梯書名長時一階多字（最多 6 階），對角拆成前後兩半', () => {
-    const stair = F.find((m) => m.id === 'pcm-f-jieti')!.layout.glyph!;
+    const stair: GlyphSpec = { mode: 'stair', box: { x: 20, y: 22, w: 136, h: 156 }, scale: 1.25 };
     expect(glyphLayout(5, stair, 30).mode).toBe('stair');
     const long = glyphLayout(32, stair, 30);
     expect(long.mode).toBe('stair');
     expect(new Set(long.cells.map((p) => p.y.toFixed(2))).size).toBe(6);
     expect(long.s).toBeGreaterThanOrEqual(9);
-    const split = F.find((m) => m.id === 'pcm-f-duijiao')!.layout.glyph!;
+    const split: GlyphSpec = { mode: 'split', box: { x: 20, y: 22, w: 136, h: 196 } };
     const l = glyphLayout(4, split, 30);
     expect(l.cells[0]!.x).toBeLessThan(l.cells[3]!.x);
     expect(l.cells[0]!.y).toBeLessThan(l.cells[3]!.y);
   });
 
   it('長書名退回分行時不壓到版式留給圖與資訊的區域', () => {
-    for (const id of ['pcm-f-juanzhou', 'pcm-f-duijiao']) {
+    for (const id of ['pcm-f-moqian', 'pcm-f-juanzhou']) {
       const G = F.find((m) => m.id === id)!.layout.glyph!;
-      const R = G.fallback!;
+      const R = G.fallback ?? G.box;
       for (const n of [40, 48, 60, 72]) {
         const l = glyphLayout(n, G, 30);
         if (l.mode === G.mode) continue;
@@ -119,5 +119,14 @@ describe('書名字格與封面書法字體', () => {
     expect(fitsLanguage('iansui', 'zh-Hans')).toBe(false);
     expect(fitsLanguage('cinzel', 'de')).toBe(true);
     expect(fitsLanguage('serif', 'ko')).toBe(true);
+  });
+});
+
+describe('F 系列換款', () => {
+  it('換掉的階梯、對角讀檔時換成墨簽、橫題；卷軸保留', async () => {
+    const { upgradeMasterId } = await import('../src/template/masters/registry');
+    expect(upgradeMasterId('pcm-f-jieti')).toBe('pcm-f-moqian');
+    expect(upgradeMasterId('pcm-f-duijiao')).toBe('pcm-f-hengti');
+    expect(upgradeMasterId('pcm-f-juanzhou')).toBeUndefined();
   });
 });

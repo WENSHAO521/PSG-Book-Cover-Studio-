@@ -393,7 +393,7 @@ export const glyphTokens = (t: string) => t.replace(/\s+/g, '').match(/[A-Za-z0-
 function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   const G = L.glyph!;
   const el = useElem('title');
-  const col = inks(c, L.text.on);
+  const col = inks(c, G.on ?? L.text.on);
   const { attrs, style: es } = elemProps(el, { color: col.main });
   // 書名分段（第一行、連接字、第二行各自是元素），每段拆成單字
   const { title1, connector, title2, title } = c.t;

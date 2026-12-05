@@ -27,7 +27,7 @@ describe('封面字體跟著書籍語言', () => {
   });
 
   it('版式母版與文衡都套用書籍語言的字族與 lang', () => {
-    for (const id of ['pcm-f-jieti', 'pcm-a-sujian', 'pcm-wenheng']) {
+    for (const id of ['pcm-f-moqian', 'pcm-a-sujian', 'pcm-wenheng']) {
       const book = { ...sampleBook({ masterId: id, preset: 'std', part: 'jacket' }), lang: { language: 'ja' as const } };
       const html = renderToStaticMarkup(<MasterCover book={book} palette="book" />);
       expect(html, id).toContain('lang="ja"');

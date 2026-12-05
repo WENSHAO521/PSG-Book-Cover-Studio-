@@ -172,6 +172,8 @@ export interface GlyphSpec {
    * block 色塊反白、disc 圓底、ring 細圈、box 細方框、color 改強調色。
    */
   hi?: { at?: number; kind: 'block' | 'disc' | 'ring' | 'box' | 'color'; tone?: Tone };
+  /** 書名底下的顏色（書名壓在深色色塊上時給，決定字用深色或淺色）；預設跟文字區 text.on */
+  on?: Tone;
 }
 
 /** 直線（水平或垂直），B5 毫米。 */
