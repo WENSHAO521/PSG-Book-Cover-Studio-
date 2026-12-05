@@ -49,7 +49,7 @@ describe('F 書名造型排字', () => {
   });
 
   it('長書名退回分行時不壓到版式留給圖與資訊的區域', () => {
-    for (const id of ['pcm-f-moqian', 'pcm-f-juanzhou']) {
+    for (const id of ['pcm-f-tiba', 'pcm-f-juanzhou']) {
       const G = F.find((m) => m.id === id)!.layout.glyph!;
       const R = G.fallback ?? G.box;
       for (const n of [40, 48, 60, 72]) {
@@ -123,10 +123,10 @@ describe('書名字格與封面書法字體', () => {
 });
 
 describe('F 系列換款', () => {
-  it('換掉的階梯、對角讀檔時換成墨簽、橫題；卷軸保留', async () => {
+  it('換掉的階梯、對角讀檔時換成題跋、冊頁；卷軸保留', async () => {
     const { upgradeMasterId } = await import('../src/template/masters/registry');
-    expect(upgradeMasterId('pcm-f-jieti')).toBe('pcm-f-moqian');
-    expect(upgradeMasterId('pcm-f-duijiao')).toBe('pcm-f-hengti');
+    expect(upgradeMasterId('pcm-f-jieti')).toBe('pcm-f-tiba');
+    expect(upgradeMasterId('pcm-f-duijiao')).toBe('pcm-f-ceye');
     expect(upgradeMasterId('pcm-f-juanzhou')).toBeUndefined();
   });
 });

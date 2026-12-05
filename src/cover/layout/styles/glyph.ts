@@ -5,22 +5,24 @@ import type { LayoutSpec } from '../spec';
  * 其他出版元素退成細小的字，大片留白。取自 2026-12-05 使用者上傳的 40 款書名排字樣稿，
  * 只用排字結構；需要圖的兩款（月門、卷軸）用館藏 CC0 古畫。
  * 字體（2026-12-05 使用者要書法或好看的標題字，且要支援繁體）：錯落、月門用正風毛筆（行書），
- * 圓月、中軸用莫大毛筆，印字、卷軸用仙人掌明體，墨簽、橫題用宋體（2026-12-05 使用者換掉原本的階梯、對角；卷軸書名改成合在長卷上方）。
+ * 圓月、中軸用莫大毛筆，印字、卷軸用仙人掌明體，題跋用正風行書，冊頁用仙人掌明體（2026-12-05 使用者要 F1、F6 改成藝術書版式；卷軸書名改成合在長卷上方）。
  * 都是樣式表的書名字體，使用者可以在「字體與間距」換掉。
  * 座標為 B5（176×250 mm）封面；書名字格上限 = 樣式表書名字級 × glyph.scale，放不下自動縮。
  */
 
 const LIGHT = { titleFont: 'serif', titleWeight: 500, titleTracking: 0, titleAccent2: false, pinyinUpper: true, pinyinSize: 6.5, pinyinTracking: 0.6 } as const;
 
-/** F1 墨簽：右上一條墨色長簽，書名直排反白在簽裡；副書名與作者小字收在左下，大片留白。 */
-export const fInkLabel: LayoutSpec = {
-  id: 'f-inklabel', zh: '墨簽', note: '右上墨色長簽，直排書名反白',
-  panels: [{ box: { x: 124, y: 26, w: 34, h: 124 }, tone: 'ink' }],
-  glyph: { mode: 'cols', box: { x: 127, y: 31, w: 28, h: 114 }, scale: 1, maxLines: 2, min: 10, gap: 0.08, align: 'center', valign: 'center', on: 'ink' },
-  text: { box: { x: 20, y: 180, w: 96, h: 40 }, align: 'left', valign: 'bottom', order: ['subtitle', 'authors'] },
+/**
+ * F1 題跋（藝術書：畫心＋題跋）：一幅古畫像裱好的畫心立在左上，書名用行書直排在畫旁當題跋，
+ * 末字壓一方朱印；作者與副書名像展品說明，小字收在畫下。
+ */
+export const fColophon: LayoutSpec = {
+  id: 'f-colophon', zh: '題跋', note: '畫心在左，行書書名直排題在畫旁，末字鈐朱印',
+  art: [{ box: { x: 20, y: 26, w: 96, h: 126 }, frame: 'mute' }],
+  glyph: { mode: 'cols', box: { x: 124, y: 26, w: 32, h: 150 }, scale: 1, maxLines: 2, min: 9, gap: 0.06, align: 'center', valign: 'top', hi: { at: -1, kind: 'block', tone: 'accent' } },
+  text: { box: { x: 20, y: 162, w: 96, h: 56 }, align: 'left', valign: 'top', order: ['subtitle', 'authors'] },
   press: { x: 96, y: 226, w: 60, align: 'right', s: 6.5, pt: 7.5 },
-  type: { ...LIGHT, titleSize: 44, gapTitle: 4, gapSub: 4, subSize: 8.5, subTracking: 0.08, authorSize: 10.5, authorTracking: 0.3 },
-  spineBand: 'ink',
+  type: { ...LIGHT, titleFont: 'masa', titleSize: 54, gapTitle: 4, gapSub: 4, subSize: 9, subTracking: 0.08, authorSize: 10.5, authorTracking: 0.3 },
 };
 
 /** F2 錯落：兩欄直排，第二欄往下錯開一字；作者直排在右側。 */
@@ -61,13 +63,22 @@ export const fGhost: LayoutSpec = {
   type: { ...LIGHT, titleFont: 'bakudai', titleSize: 64, gapTitle: 4, gapSub: 4, subSize: 8.5, subTracking: 0.12, authorSize: 10, authorTracking: 0.4 },
 };
 
-/** F6 橫題：上方大片留白，一行細宋書名橫在下半部正中，副書名、作者居中跟在下面。 */
-export const fLowLine: LayoutSpec = {
-  id: 'f-lowline', zh: '橫題', note: '大片留白，細宋書名橫在下半部正中',
-  glyph: { mode: 'rows', box: { x: 16, y: 112, w: 144, h: 66 }, scale: 1, maxLines: 2, min: 8, gap: 0.12, align: 'center', valign: 'bottom' },
-  text: { box: { x: 18, y: 184, w: 140, h: 36 }, align: 'center', valign: 'top', order: ['subtitle', 'authors'] },
-  press: { x: 18, y: 226, w: 140, align: 'center', s: 6.5, pt: 7.5 },
-  type: { ...LIGHT, titleWeight: 400, titleSize: 54, gapTitle: 4, gapSub: 5, subSize: 10, subTracking: 0.16, authorSize: 10.5, authorTracking: 0.3 },
+/**
+ * F6 冊頁（藝術書：圖錄）：同一本冊頁的三開小畫並排在上方，像展覽圖錄的封面；
+ * 一條細線之下，細明體書名橫排靠左，拼音、副書名、作者依序跟著。
+ */
+export const fAlbum: LayoutSpec = {
+  id: 'f-album', zh: '冊頁', note: '三開冊頁並排，細明體書名靠左',
+  art: [
+    { box: { x: 20, y: 34, w: 42, h: 46 }, n: 0, frame: 'mute' },
+    { box: { x: 67, y: 34, w: 42, h: 46 }, n: 1, frame: 'mute' },
+    { box: { x: 114, y: 34, w: 42, h: 46 }, n: 2, frame: 'mute' },
+  ],
+  rules: [{ x1: 20, y1: 96, x2: 156, y2: 96, tone: 'mute', w: 0.25 }],
+  glyph: { mode: 'rows', box: { x: 20, y: 106, w: 136, h: 52 }, scale: 1, maxLines: 2, min: 8, gap: 0.14, align: 'left', valign: 'top' },
+  text: { box: { x: 20, y: 166, w: 136, h: 52 }, align: 'left', valign: 'top', order: ['pinyin', 'subtitle', 'authors'] },
+  press: { x: 96, y: 226, w: 60, align: 'right', s: 6.5, pt: 7.5 },
+  type: { ...LIGHT, titleFont: 'cactus', titleSize: 50, gapPinyin: 4, gapTitle: 5, gapSub: 4, subSize: 9.5, subTracking: 0.08, authorSize: 10.5, authorTracking: 0.3 },
 };
 
 /** F7 月門（融合：圓月＋錯落＋古畫）：一幅古畫裁成圓窗在左上，錯落直排書名在右。 */

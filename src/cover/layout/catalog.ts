@@ -4,7 +4,7 @@ import { bBlock, bClassic, bIntro } from './styles/serieskit';
 import { cBlock, cDetail, cSlip, cSlips } from './styles/oriental';
 import { dBleed, dObject, dWindow } from './styles/image';
 import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
-import { fLowLine, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fInkLabel } from './styles/glyph';
+import { fAlbum, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fColophon } from './styles/glyph';
 
 /**
  * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
@@ -69,8 +69,9 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
     art: [{ met: 45070, focus: '50% 50%' }] },
 
   /* F 書名造型（2026-12-05 參考 40 款書名排字樣稿：只取排字結構，圖用館藏 CC0） */
-  { id: 'pcm-f-moqian', no: 151, zh: '墨簽', en: 'Ink Label', series: 'glyph', layout: fInkLabel,
-    pal: { paper: '#fbfaf7', ink: '#161616', accent: '#b23a2a', mute: '#77716a' } },
+  { id: 'pcm-f-tiba', no: 151, zh: '題跋', en: 'Colophon', series: 'glyph', layout: fColophon,
+    pal: { paper: '#f4efe4', ink: '#1d1a16', accent: '#a8332a', mute: '#8a8073' },
+    art: [{ met: 48932, focus: '50% 50%' }] },
   { id: 'pcm-f-cuoluo', no: 152, zh: '錯落', en: 'Offset Columns', series: 'glyph', layout: fStagger,
     pal: { paper: '#f6f3ec', ink: '#1c1a17', accent: '#5b6b4e', mute: '#7d766c' } },
   { id: 'pcm-f-yinzi', no: 153, zh: '印字', en: 'Marked Character', series: 'glyph', layout: fMark,
@@ -79,8 +80,9 @@ export const LAYOUT_MASTER_SPECS: MasterSpec[] = [
     pal: { paper: '#f4f1ea', ink: '#1b1d22', accent: '#a8452f', mute: '#b9b3a8' } },
   { id: 'pcm-f-yingzi', no: 155, zh: '中軸', en: 'Center Column', series: 'glyph', layout: fGhost,
     pal: { paper: '#fcfbf8', ink: '#1a1a1a', accent: '#2f4f6f', mute: '#9a9da3' } },
-  { id: 'pcm-f-hengti', no: 156, zh: '橫題', en: 'Low Line', series: 'glyph', layout: fLowLine,
-    pal: { paper: '#eef0ee', ink: '#15191b', accent: '#2d6a73', mute: '#6e7a7d' } },
+  { id: 'pcm-f-ceye', no: 156, zh: '冊頁', en: 'Album Leaves', series: 'glyph', layout: fAlbum,
+    pal: { paper: '#f7f4ee', ink: '#1c1b19', accent: '#7b5a3a', mute: '#9a9286' },
+    art: [{ met: 36089, focus: '50% 50%' }, { met: 36090, focus: '50% 50%' }, { met: 36091, focus: '50% 50%' }] },
   { id: 'pcm-f-yuemen', no: 157, zh: '月門', en: 'Moon Gate', series: 'glyph', layout: fMoonGate,
     pal: { paper: '#f3efe6', ink: '#1e1b17', accent: '#8a3b2a', mute: '#857b6d' },
     art: [{ met: 36091, focus: '50% 55%' }] },
