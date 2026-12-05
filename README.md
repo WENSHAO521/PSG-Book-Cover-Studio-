@@ -123,7 +123,19 @@ npm run preview    # 預覽建置結果
 | `npm run e2e` | Playwright 端對端測試（版面、交付、效能） |
 | `npm run qc:interior` | 48 款正文母版 × 4 種排法的版面品質檢查（溢出、跑版、空白頁、頁面錯誤） |
 
-每次推送與 Pull Request 由 GitHub Actions（`.github/workflows/ci.yml`）執行型別檢查、Lint、單元測試、建置與端對端測試。修改任何正文母版的 `template.css` 或共用 CSS 後，請執行一次 `qc:interior`。
+GitHub Actions（`.github/workflows/ci.yml`）**不再自動執行**，只保留手動觸發（Actions 頁籤 → Run workflow）。合併前請在本地跑完以下檢查，全部通過即可合併：
+
+```bash
+npm ci
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npx playwright install chromium   # 第一次需要
+npm run e2e
+```
+
+網站由 Cloudflare 在 `main` 更新後自動部署，不經過 GitHub Actions。修改任何正文母版的 `template.css` 或共用 CSS 後，請執行一次 `qc:interior`。
 
 貢獻規範：
 
