@@ -4,7 +4,7 @@ import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
 import { useEditor } from './store';
 
-const FONT_LABEL: Record<TypeFont, string> = { serif: '宋體', sans: '黑體', kai: '楷體' };
+const FONT_LABEL: Record<TypeFont, string> = { serif: '宋體', sans: '黑體', kai: '楷體', cactus: '明體', masa: '行書', bakudai: '毛筆' };
 const GROUPS = [...new Set(TYPE_FIELDS.map((f) => f.group))];
 
 /** 一個數值滑桿（拖動時即時預覽，放開才寫入一筆可復原的修改）。 */
@@ -58,6 +58,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
             <button key={f} type="button" role="radio" aria-checked={ty.titleFont === f} className="segment" onClick={() => set('titleFont', f)}>{FONT_LABEL[f]}</button>
           ))}
         </div>
+        <p className="field-hint">明體＝仙人掌明體，行書＝正風毛筆，毛筆＝莫大毛筆，都支援繁體。封面字族跟著正文「版式」的書籍語言：日文、韓文、西文書自動換成該語言的字體。</p>
       </div>
       <label className="toggle toggle-field">
         <input type="checkbox" name="ty.titleAccent2" checked={ty.titleAccent2} onChange={(e) => set('titleAccent2', e.target.checked)} />

@@ -706,4 +706,6 @@ export interface Book {
   volumeCount: number;
   /** 全套書號與定價；單冊或未啟用時為 null */
   set: BookSetInfo | null;
+  /** 書籍語言與字體選擇（取自正文版式設定）；封面字族跟著這個語言走。舊書稿沒有 */
+  lang?: Pick<InteriorLayout, 'language' | 'fontFaces'>;
 }

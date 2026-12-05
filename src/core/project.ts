@@ -266,6 +266,7 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
     volumeIndex: i,
     volumeCount: p.volumes.length,
     set: setInfoOf(p),
+    ...(p.interior?.layout.language || p.interior?.layout.fontFaces ? { lang: { language: p.interior.layout.language, fontFaces: p.interior.layout.fontFaces } } : {}),
   };
 }
 

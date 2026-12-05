@@ -7,7 +7,7 @@ import { designScale, geoFromSpec, sampleSpec } from '../engine/geometry';
 import { resolveType } from '../engine/coverType';
 import { img } from './artworks';
 import { creditLines } from './credits';
-import { Credits, EditCtx, elemProps, FONT, FONT_STACKS, PanelCtx, Plate, ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine, useArt, useElem, ZCtx, type ZSlots } from './kit';
+import { Credits, EditCtx, elemProps, coverFontVars, FONT, FONT_STACKS, PanelCtx, Plate, ScaleCtx, StdBack, StdFlapB, StdFlapF, StdSpine, useArt, useElem, ZCtx, type ZSlots } from './kit';
 import type { ElemEdits } from '../engine/edits';
 import type { Ctx, CoverText, Geo, MasterDef, Pal, Part } from './types';
 
@@ -173,16 +173,20 @@ export function Flat({ def, c }: { def: MasterDef; c: Ctx }) {
         </PanelCtx.Provider>
       </div>
     ) : null;
-  // 簡體書稿換成 SC 字型優先（繁體書稿用預設的 TC 堆疊）
+  // 簡體書稿換成 SC 字型優先（繁體書稿用預設的 TC 堆疊）；正文設了書籍語言（日、韓、西文）時字族跟著該語言
   const sc = c.book ? c.book.style.script === 'sc' : c.t.sc;
-  const fonts = sc ? { '--cm-serif': FONT_STACKS.sc.serif, '--cm-sans': FONT_STACKS.sc.sans, '--cm-kai': FONT_STACKS.sc.kai } : {};
+  const il = c.book?.lang;
+  const lang = il?.language;
+  const fonts = lang && lang !== 'zh-Hant' && lang !== 'zh-Hans' || il?.fontFaces ? coverFontVars({ ...il!, script: sc ? 'sc' : 'tc', language: lang ?? (sc ? 'zh-Hans' : 'zh-Hant') })
+    : sc ? { '--cm-serif': FONT_STACKS.sc.serif, '--cm-sans': FONT_STACKS.sc.sans, '--cm-kai': FONT_STACKS.sc.kai } : {};
+  const htmlLang = lang && lang !== 'zh-Hant' && lang !== 'zh-Hans' ? lang : sc ? 'zh-Hans' : 'zh-Hant';
   const edits = c.edits ?? NO_EDITS;
   const edit = useMemo(() => ({ t: c.t, edits, showAll: !!c.showAll }), [edits, c.t, c.showAll]);
   return (
     <EditCtx.Provider value={edit}>
     <ScaleCtx.Provider value={designScale(g)}>
     <ZCtx.Provider value={slots}>
-    <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={sc ? 'zh-Hans' : 'zh-Hant'} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: c.p.paper, color: c.p.ink }}>
+    <div className="cm-flat" data-master={def.id} data-script={sc ? 'sc' : 'tc'} lang={htmlLang} style={{ ...fonts, width: W + 'mm', height: H + 'mm', background: c.p.paper, color: c.p.ink }}>
       <svg className="cm-svg" width={W + 'mm'} height={H + 'mm'} viewBox={`${-b} ${-b} ${W} ${H}`}>
         <g className="cm-z-bottom" ref={refs.svgBottom} />
         <g className="cm-z-top" ref={refs.svgTop} />

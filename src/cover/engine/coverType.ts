@@ -6,7 +6,10 @@
  * 字級以 B5（176×250）的實際點數為準，其他開本由骨架按比例換算。
  */
 
-export type TypeFont = 'serif' | 'sans' | 'kai';
+export type TypeFont = 'serif' | 'sans' | 'kai' | 'cactus' | 'masa' | 'bakudai';
+/** 只有一個字重的書名字體（仙人掌明體、兩款毛筆字）：一律用 400，不讓瀏覽器假加粗 */
+export const SINGLE_WEIGHT: ReadonlySet<TypeFont> = new Set(['cactus', 'masa', 'bakudai']);
+export const titleWeightOf = (t: { titleFont: TypeFont; titleWeight: number }) => (SINGLE_WEIGHT.has(t.titleFont) ? 400 : t.titleWeight);
 
 export interface CoverType {
   /** 書名 */
@@ -86,7 +89,7 @@ export const TYPE_FIELDS: { key: NumKey; label: string; group: string; min: numb
   { key: 'spineTracking', label: '書脊字距', group: '書脊', min: 0, max: 0.5, step: 0.01, unit: 'em' },
 ];
 
-const FONTS: TypeFont[] = ['serif', 'sans', 'kai'];
+const FONTS: TypeFont[] = ['serif', 'sans', 'kai', 'cactus', 'masa', 'bakudai'];
 
 /** 讀檔：只收範圍內的值；沒有任何有效值時回傳 undefined。 */
 export function parseCoverType(raw: unknown): Partial<CoverType> | undefined {

@@ -9,6 +9,7 @@ export const COVER_SERIES: { id: CoverSeriesId; zh: string; en: string }[] = [
   { id: 'oriental', zh: 'C 東方古典意趣', en: 'C · Oriental Classic' },
   { id: 'image', zh: 'D 圖像主導', en: 'D · Image-led' },
   { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
+  { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
 ];
 
 /** 01 文衡：由母版引擎渲染（版面沿用原有結構與 jacket.css，外觀零改動）；書稿仍存 classic。 */
@@ -69,11 +70,11 @@ export const upgradeMasterId = (id: string): string | undefined => UPGRADE[id] ?
 /** 母版顯示編號：文衡 01；A–E 版式母版（101–145）顯示為 A1、B2…。 */
 export function masterCode(no: number | null): string {
   if (no == null) return '';
-  if (no > 100) return ('ABCDE'[Math.floor((no - 101) / 10)] ?? '') + (((no - 101) % 10) + 1);
+  if (no > 100) return ('ABCDEF'[Math.floor((no - 101) / 10)] ?? '') + (((no - 101) % 10) + 1);
   return String(no).padStart(2, '0');
 }
 
 export const coverMaster = (id: string) => COVER_MASTERS.find((m) => m.id === id);
 
-/** 可出現在選擇器的母版：文衡＋A–E，依編號排列（retired 與 preview 不列）。 */
+/** 可出現在選擇器的母版：文衡＋A–F，依編號排列（retired 與 preview 不列）。 */
 export const selectableMasters = () => COVER_MASTERS.filter((m) => m.status === 'active');
