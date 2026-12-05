@@ -1,10 +1,21 @@
 import { useState } from 'react';
-import { resolveType, TYPE_FIELDS, type CoverType, type TypeFont } from '../cover/engine/coverType';
+import { resolveType, TYPE_FIELDS, type CoverType } from '../cover/engine/coverType';
+import { fitsLanguage, TITLE_FONTS, type TitleFontDef, type TypeFont } from '../cover/engine/titleFonts';
+import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
 import { useEditor } from './store';
 
-const FONT_LABEL: Record<TypeFont, string> = { serif: '宋體', sans: '黑體', kai: '楷體', cactus: '明體', masa: '行書', bakudai: '毛筆' };
+const BASE: TypeFont[] = ['serif', 'sans', 'kai'];
+const SPECIAL: (TitleFontDef & { key: TypeFont })[] = TITLE_FONTS.filter((f) => !BASE.includes(f.key));
+const langName = (l: BookLanguage) => BOOK_LANGUAGES.find((x) => x.id === l)?.name ?? l;
+/** 特色字體依語言分組；本書語言排最前 */
+const LANG_GROUPS: { title: string; langs: BookLanguage[] }[] = [
+  { title: '中文', langs: ['zh-Hant', 'zh-Hans'] },
+  { title: '日文', langs: ['ja'] },
+  { title: '韓文', langs: ['ko'] },
+  { title: '西文（英、德、法）', langs: ['en', 'de', 'fr'] },
+];
 const GROUPS = [...new Set(TYPE_FIELDS.map((f) => f.group))];
 
 /** 一個數值滑桿（拖動時即時預覽，放開才寫入一筆可復原的修改）。 */
@@ -47,6 +58,12 @@ export function CoverTypePanel({ project }: { project: Project }) {
     else delete p.style.coverType;
   });
   const n = Object.keys(own).length;
+  const lang: BookLanguage = project.interior ? bookLanguage(project.interior.layout) : 'zh-Hant';
+  const groups = LANG_GROUPS.map((g) => ({ title: g.title, mine: g.langs.includes(lang), fonts: SPECIAL.filter((f) => g.langs.some((l) => fitsLanguage(f.key, l))) }))
+    .sort((a, b) => Number(b.mine) - Number(a.mine));
+  // 中文組只列本書文字（繁或簡）用得上的字體；本書不是中文時列全部中文字體
+  const zh = groups.find((g) => g.title === '中文')!;
+  if (lang === 'zh-Hant' || lang === 'zh-Hans') zh.fonts = zh.fonts.filter((f) => fitsLanguage(f.key, lang));
   return (
     <fieldset className="group cover-type">
       <legend className="group-title">字體與間距</legend>
@@ -54,11 +71,22 @@ export function CoverTypePanel({ project }: { project: Project }) {
       <div className="field">
         <span className="field-label">書名字體</span>
         <div className="segmented" role="radiogroup" aria-label="書名字體">
-          {(Object.keys(FONT_LABEL) as TypeFont[]).map((f) => (
-            <button key={f} type="button" role="radio" aria-checked={ty.titleFont === f} className="segment" onClick={() => set('titleFont', f)}>{FONT_LABEL[f]}</button>
-          ))}
+          {BASE.map((f) => {
+            const d = TITLE_FONTS.find((x) => x.key === f)!;
+            return <button key={f} type="button" role="radio" aria-checked={ty.titleFont === f} className="segment" onClick={() => set('titleFont', f)}>{d.label}</button>;
+          })}
         </div>
-        <p className="field-hint">明體＝仙人掌明體，行書＝正風毛筆，毛筆＝莫大毛筆，都支援繁體。封面字族跟著正文「版式」的書籍語言：日文、韓文、西文書自動換成該語言的字體。</p>
+        <label className="field-label" htmlFor="ty.titleFontSpecial">特色字體</label>
+        <select id="ty.titleFontSpecial" name="ty.titleFontSpecial" className="input" value={BASE.includes(ty.titleFont) ? '' : ty.titleFont}
+          onChange={(e) => set('titleFont', (e.target.value || 'serif') as TypeFont)}>
+          <option value="">（不用，跟著上面的宋、黑、楷）</option>
+          {groups.map((g) => (
+            <optgroup key={g.title} label={g.mine ? `${g.title}・本書語言` : g.title}>
+              {g.fonts.map((f) => <option key={f.key} value={f.key}>{f.label}{f.native && f.native !== f.label ? `（${f.native}）` : ''}｜{f.note}</option>)}
+            </optgroup>
+          ))}
+        </select>
+        <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體都是 SIL OFL 開源字型，可商用、可內嵌 PDF；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
       </div>
       <label className="toggle toggle-field">
         <input type="checkbox" name="ty.titleAccent2" checked={ty.titleAccent2} onChange={(e) => set('titleAccent2', e.target.checked)} />
