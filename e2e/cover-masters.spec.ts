@@ -80,3 +80,16 @@ test('Cover-06：文衡小開本自動調整封底與長書名，16 開不介入
   await wenheng('v=spread&t=32k');
   await expect(page.locator('[data-over]')).toHaveCount(0);
 });
+
+test('新建書稿選了母版，範例文字用那款自己的範例書（簡體書稿轉成簡體）', async ({ page }) => {
+  test.setTimeout(60_000);
+  for (const [script, title] of [['繁體', '閨秀丹青'], ['簡體', '闺秀丹青']] as const) {
+    await page.goto('/');
+    await page.getByRole('button', { name: /新建書稿/ }).first().click();
+    const d = page.locator('dialog[open]');
+    await d.getByRole('radio', { name: script, exact: true }).click();
+    await d.locator('button', { hasText: 'F1' }).first().click();
+    await d.locator('button[type=submit]').last().click();
+    await expect(page.locator('.cm-l-glyph').first()).toHaveText(title);
+  }
+});

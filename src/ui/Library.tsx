@@ -13,6 +13,7 @@ import { Icon, Wordmark } from './fields';
 import { navigate, projectRoute, routeHref } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
+import { OWN_BOOKS, applyOwnBook } from '../cover/masters/books';
 import { useEditor } from './store';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
 
@@ -322,8 +323,21 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
       const labels = volumes === 2 ? (tc ? ['上冊', '下冊'] : ['上册', '下册']) : volumes === 3 ? (tc ? ['上冊', '中冊', '下冊'] : ['上册', '中册', '下册']) : null;
       p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
     }
-    if (!preset && kind === 'sample' && withText) void import('./sampleInterior').then(({ withSampleInterior }) => onCreate(withSampleInterior(p)));
-    else onCreate(p);
+    const done = (q: Project) => {
+      if (!preset && kind === 'sample' && withText) void import('./sampleInterior').then(({ withSampleInterior }) => onCreate(withSampleInterior(q)));
+      else onCreate(q);
+    };
+    // 範例文字用這款母版自己的範例書（樣張庫看到的書名、作者），不再一律是《中国发展战略》；簡體書稿轉成簡體
+    const own = !preset && kind === 'sample' ? OWN_BOOKS[coverTemplateDef(template).id] : undefined;
+    if (!own) return done(p);
+    applyOwnBook(p.content, own, uid);
+    p.name = [own.t1, own.conn, own.t2].filter(Boolean).join('');
+    p.volumes.forEach((v) => { v.price = own.price; });
+    if (p.style.script === 'tc') return done(p);
+    void import('../interior/convertScript').then(async ({ loadConverter, convertProjectScript }) => {
+      convertProjectScript(p, await loadConverter('cn'), 'cn', { quotes: true, meta: true });
+      done(p);
+    }, () => done(p));
   };
   return (
     <dialog ref={ref} className="dialog dialog-wide" aria-labelledby="new-title" onClose={onClose}>
