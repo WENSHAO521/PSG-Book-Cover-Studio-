@@ -54,3 +54,27 @@ describe('F 書名造型排字', () => {
     expect(hiIndex(5, -1)).toBe(4);
   });
 });
+
+describe('書名字格與封面書法字體', () => {
+  it('西文與數字連續最多四個一格，漢字一字一格', async () => {
+    const { glyphTokens } = await import('../src/cover/layout/render');
+    expect(glyphTokens('人工智慧 LLM 時代')).toEqual(['人', '工', '智', '慧', 'LLM', '時', '代']);
+    expect(glyphTokens('2026年度Governance')).toEqual(['2026', '年', '度', 'Gove', 'rnan', 'ce']);
+  });
+
+  it('書名字體可選仙人掌明體與兩款繁體毛筆字，單一字重的字體不假加粗', async () => {
+    const { parseCoverType, titleWeightOf } = await import('../src/cover/engine/coverType');
+    for (const f of ['cactus', 'masa', 'bakudai'] as const) {
+      expect(parseCoverType({ titleFont: f })?.titleFont).toBe(f);
+      expect(titleWeightOf({ titleFont: f, titleWeight: 900 })).toBe(400);
+    }
+    expect(titleWeightOf({ titleFont: 'serif', titleWeight: 900 })).toBe(900);
+    const { readFileSync, statSync } = await import('node:fs');
+    const css = readFileSync('src/styles/fonts.css', 'utf8');
+    for (const [fam, file] of [['MasaFont', 'MasaFont-Regular.woff2'], ['Bakudai', 'Bakudai-Regular.woff2']]) {
+      expect(css).toContain(`font-family: '${fam}'`);
+      expect(statSync('src/fonts/brush/' + file).size).toBeGreaterThan(1_000_000);
+    }
+    expect(css).toContain('@fontsource/cactus-classical-serif/400.css');
+  });
+});

@@ -24,7 +24,8 @@ test('書籍語言與字體：在版式分頁換成英文與韓文，預覽的�
   await lang.selectOption('ko');
   await expect(book).toHaveAttribute('lang', 'ko');
   await expect(page.locator('.ip-page.kind-toc-first .ip-ctitle').first()).toHaveText('차례', { timeout: 60_000 });
-  // 重新整理後設定還在（讀檔不丟欄位）
+  // 重新整理後設定還在（讀檔不丟欄位）；換語言後封面也跟著換字族、重新量字，先等自動儲存寫完
+  await expect(page.locator('.save-state').first()).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
   await expect(page.getByLabel('書籍語言', { exact: true })).toHaveValue('ko');
   if (dir) await page.screenshot({ path: `${dir}/ui-language-ko.png` });

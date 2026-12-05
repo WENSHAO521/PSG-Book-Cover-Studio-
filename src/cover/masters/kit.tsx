@@ -11,6 +11,8 @@ import { EDITOR_FIELD, type ElemEdit, type ElemEdits } from '../engine/edits';
 import { img as artImg, thumbUrl } from './artworks';
 import { isFontCssLoaded } from '../../ui/fontCss';
 import { isLatinText, WORLD_SANS, WORLD_SERIF, worldCss } from '../../core/worldFonts';
+import { bookLanguage, isLatinLanguage } from '../../interior/language';
+import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
 import { spineK } from '../../core/geometry';
 
 /* ---------------- 字體 ---------------- */
@@ -34,10 +36,32 @@ export const FONT_STACKS = {
   },
 } as const;
 
+/**
+ * 封面字體跟著書籍語言（正文「版式」分頁設定的書籍語言與字體選擇）：
+ * 日文、韓文書把日、韓字族排在最前（漢字用該語言的字形），西文書（英、德、法）把西文字族排在最前，
+ * 中文書維持中文字族在前、西文字母用正文選的西文字體。其餘文字一律由 Noto 世界字族補字。
+ * 沒有書稿（樣張庫）時維持繁體或簡體預設。
+ */
+export function coverFontVars(layout: Pick<import('../../core/types').InteriorLayout, 'language' | 'script' | 'fontFaces'>): Record<'--cm-serif' | '--cm-sans' | '--cm-kai', string> {
+  const lang = bookLanguage(layout);
+  const latin = isLatinLanguage(lang);
+  const q = (fs: string[]) => fs.map((f) => `'${f}'`).join(', ');
+  const stack = (role: 'serif' | 'sans' | 'kai', world: string, generic: string) => {
+    const cjk = cjkFamilies(role, layout);
+    const head = latin ? [latinFamily(role, layout)] : [latinOnlyFamily(role, layout)];
+    return `${q([...head, ...cjk])}, ${world}, ${generic}`;
+  };
+  return { '--cm-serif': stack('serif', W_SERIF, 'serif'), '--cm-sans': stack('sans', W_SANS, 'sans-serif'), '--cm-kai': stack('kai', W_SERIF, 'serif') };
+}
+
 export const FONT = {
   serif: `var(--cm-serif, ${FONT_STACKS.tc.serif})`,
   sans: `var(--cm-sans, ${FONT_STACKS.tc.sans})`,
   kai: `var(--cm-kai, ${FONT_STACKS.tc.kai})`,
+  /** 封面書名可選：仙人掌明體、正風毛筆（行書）、莫大毛筆；缺字時退到霞鶩文楷 */
+  cactus: `'QJ Latin Serif', 'Cactus Classical Serif', 'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
+  masa: `'QJ Latin Serif', 'MasaFont', 'LXGW WenKai TC', 'Noto Serif TC', ${W_SERIF}, serif`,
+  bakudai: `'QJ Latin Serif', 'Bakudai', 'LXGW WenKai TC', 'Noto Serif TC', ${W_SERIF}, serif`,
   mono: `'IBM Plex Mono', 'Noto Sans TC', ${W_SANS}, monospace`,
 } as const;
 export type FontKey = keyof typeof FONT;

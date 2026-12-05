@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { watermarkStyle } from '../../core/project';
+import { titleWeightOf } from '../engine/coverType';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
 import { Fit, FONT, hasVolMark, isDark, Plate, Press, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
@@ -136,6 +137,8 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const order0 = (T.order ?? DEFAULT_ORDER).filter((b) => (by || !T0.byline || b !== 'authors') && !(L.glyph && b === 'title'));
   const order = L.glyph && !by && !order0.includes('volume') ? (['volume', ...order0] as Block[]) : order0;
   const tMax = pt(c, ty.titleSize) * (T.titleScale ?? 1) * k;
+  // 直排的副書名與作者跟書名同字體；書名用毛筆字時改用宋體，小字才讀得清楚
+  const sideFont = ty.titleFont === 'masa' || ty.titleFont === 'bakudai' ? 'serif' : ty.titleFont;
   const names = c.t.authors.length > (T.authorsMax ?? 8) ? [...c.t.authors.slice(0, (T.authorsMax ?? 8) - 1), '等'] : c.t.authors;
   // 各塊與上一塊的間距（毫米）
   const gapBefore = (blk: Block, prev: Block | undefined) => {
@@ -168,19 +171,19 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
         );
       case 'title':
         return (
-          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={ty.titleFont} weight={ty.titleWeight} tracking={ty.titleTracking} color={col.main} align={ta} style={s}>
+          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={ty.titleFont} weight={titleWeightOf(ty)} tracking={ty.titleTracking} color={col.main} align={ta} style={s}>
             {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
           </Fit>
         );
       case 'subtitle':
         return (
-          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={v ? ty.titleFont : 'serif'} color={col.mute} align={ta} tracking={ty.subTracking} style={s}>
+          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={v ? sideFont : 'serif'} color={col.mute} align={ta} tracking={ty.subTracking} style={s}>
             {c.t.subtitle}
           </Fit>
         );
       case 'authors':
         return (
-          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2} oneFirst={v} lh={1.4} weight={500} font={v ? ty.titleFont : 'serif'} color={col.main} align={ta} tracking={ty.authorTracking} style={s}>
+          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2} oneFirst={v} lh={1.4} weight={500} font={v ? sideFont : 'serif'} color={col.main} align={ta} tracking={ty.authorTracking} style={s}>
             <Byline names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} role={c.t.role} mute={col.mute} />
           </Fit>
         );
@@ -345,7 +348,7 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
     <div {...attrs} className={'cm-b cm-l-big' + (b.v ? ' cm-v' : '')} style={{
       left: b.box.x * X + 'mm', top: b.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm',
       display: 'flex', alignItems: b.v ? 'flex-start' : 'flex-end', justifyContent: b.align === 'center' ? 'center' : b.align === 'right' ? 'flex-end' : 'flex-start',
-      fontFamily: b.font === 'calli' ? calliFont(c) : FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
+      fontFamily: b.font === 'calli' ? calliFont(c) : b.font === 'title' ? FONT[c.ty.titleFont] : FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
       color: toneOf(c, b.tone), opacity: b.opacity, whiteSpace: 'nowrap', overflow: 'hidden', ...es,
     }}>
       {text}
@@ -379,6 +382,8 @@ function Shape({ c, sh, i }: { c: Ctx; sh: ShapeSpec; i: number }) {
 }
 
 const PT2MM = 25.4 / 72;
+/** 書名拆成字格：漢字與標點一字一格，西文與數字連續最多四個一格（LLM、2026） */
+export const glyphTokens = (t: string) => t.replace(/\s+/g, '').match(/[A-Za-z0-9]{1,4}|./gu) ?? [];
 
 /**
  * 書名造型（F 系列）：書名一字一格，照版式的造型擺放（階梯、錯落、對角、分欄），可加一個點題字。
@@ -392,7 +397,7 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   // 書名分段（第一行、連接字、第二行各自是元素），每段拆成單字
   const { title1, connector, title2, title } = c.t;
   const segs = (title1 || connector || title2 ? [['title1', title1], ['connector', connector], ['title2', title2]] : [['', title]])
-    .map(([f, t]) => ({ f: f!, chars: [...t!.replace(/\s+/g, '')] })).filter((g) => g.chars.length);
+    .map(([f, t]) => ({ f: f!, chars: glyphTokens(t!) })).filter((g) => g.chars.length);
   const n = segs.reduce((k, g) => k + g.chars.length, 0);
   if (!n) return null;
   const X = kx(c);
@@ -416,7 +421,7 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   return (
     <div {...attrs} data-field="title" className="cm-b cm-l-glyph" data-mode={lay.mode} style={{
       left: all.x0 + 'mm', top: all.y0 + 'mm', width: all.w + 'mm', height: all.h + 'mm',
-      fontFamily: FONT[c.ty.titleFont], fontWeight: c.ty.titleWeight, lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
+      fontFamily: FONT[c.ty.titleFont], fontWeight: titleWeightOf(c.ty), fontSynthesis: 'none', lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
     }}>
       {segs.map((g) => {
         const start = i0;
@@ -433,11 +438,14 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
               : h === 'ring' ? { border: `${line}mm solid ${hiCol}`, borderRadius: '50%', boxSizing: 'border-box' }
                 : h === 'box' ? { border: `${line}mm solid ${hiCol}`, boxSizing: 'border-box' } : {};
           const color = fill ? (isDark(hiCol) ? (isDark(c.p.paper) ? c.p.ink : c.p.paper) : '#1a1a1a') : h === 'color' ? hiCol : undefined;
+          // 西文與數字（最多四個一格）橫著放進一格，字級依字數縮小
+          const latin = /^[A-Za-z0-9]/.test(ch);
+          const fs = latin && ch.length > 1 ? Math.min(0.94, 1.4 / ch.length) : 0.94;
           // 字格用 <i>（不是 span/div），段落元素的文字才完整、不被字格切斷
           return (
             <i key={j} className="cm-b cm-l-gch" style={{
-              left: p.x - b.x0 + 'mm', top: p.y - b.y0 + 'mm', width: s + 'mm', height: s + 'mm', fontSize: s * 0.94 + 'mm', fontStyle: 'normal', pointerEvents: 'auto',
-              display: 'flex', alignItems: 'center', justifyContent: 'center', writingMode: lay.v ? 'vertical-rl' : undefined, color, ...deco,
+              left: p.x - b.x0 + 'mm', top: p.y - b.y0 + 'mm', width: s + 'mm', height: s + 'mm', fontSize: s * fs + 'mm', fontStyle: 'normal', pointerEvents: 'auto', whiteSpace: 'nowrap',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', writingMode: lay.v && !latin ? 'vertical-rl' : undefined, color, ...deco,
             }}>{ch}</i>
           );
         });
@@ -547,7 +555,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
     },
     // 封底與前後勒口一律用文衡的版式，顏色取各母版配色
     back: (c) => <WhBack c={c} col={inks(c, 'paper')} />,
-    spine: (c0) => <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'kai' ? 'kai' : 'serif', ...opt(L.spine, c0) }} />,
+    spine: (c0) => <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'sans' ? 'serif' : c0.ty.titleFont, ...opt(L.spine, c0) }} />,
     flapF: (c) => <WhFlapF c={c} col={inks(c, 'paper')} />,
     flapB: (c) => <WhFlapB c={c} col={inks(c, 'paper')} />,
   };

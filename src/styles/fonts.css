@@ -35,6 +35,22 @@
 @import '@fontsource/long-cang/400.css';
 @import '@fontsource/zhi-mang-xing/400.css';
 @import '@fontsource/liu-jian-mao-cao/400.css';
+/* 封面書名可選的繁體字體：仙人掌明體（Fontsource 切片）與兩款繁體毛筆字（原檔，見 src/fonts/brush/README.md） */
+@import '@fontsource/cactus-classical-serif/400.css';
+@font-face {
+  font-family: 'MasaFont';
+  src: url('../fonts/brush/MasaFont-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Bakudai';
+  src: url('../fonts/brush/Bakudai-Regular.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
 
 /* ---------- 西文書籍字體（正文排版「字體」可選；SIL OFL 1.1） ---------- */
 @import '@fontsource/eb-garamond/400.css';

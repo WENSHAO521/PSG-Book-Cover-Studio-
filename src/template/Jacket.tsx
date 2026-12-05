@@ -1,6 +1,6 @@
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useRef } from 'react';
-import { elemProps, FONT, useElem } from '../cover/masters/kit';
+import { coverFontVars, elemProps, FONT, useElem } from '../cover/masters/kit';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx, PRINT_SCALE, spineK } from '../core/geometry';
@@ -251,7 +251,18 @@ export function jacketVars(book: Book): CSSProperties {
   return {
     '--psg-paper': p.paper, '--psg-body': p.text, '--psg-ink': p.ink, '--psg-accent': p.accent, '--psg-band': p.band, '--psg-price': p.price,
     '--psg-h': `${mmToPx(book.spec.trimHeight)}px`,
+    ...langFontVars(book),
   } as CSSProperties;
+}
+
+/** 書籍語言不是中文、或正文另選了字體時，文衡的宋體與黑體也跟著換（與版式母版的 --cm-* 同一份堆疊）。 */
+function langFontVars(book: Book): Record<string, string> {
+  const l = book.lang;
+  const zh = !l?.language || l.language === 'zh-Hant' || l.language === 'zh-Hans';
+  if (!l || (zh && !l.fontFaces)) return {};
+  const sc = book.style.script === 'sc';
+  const v = coverFontVars({ ...l, script: sc ? 'sc' : 'tc', language: l.language ?? (sc ? 'zh-Hans' : 'zh-Hant') });
+  return { '--psg-serif': v['--cm-serif'], '--psg-sans': v['--cm-sans'] };
 }
 
 /** 出版社標誌依底色自動換深色版或淺色版；封面圖片滿版時以圖片為底，預設改用淺色版。 */
