@@ -181,7 +181,7 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
     const r = (rights.records ?? []).find((y) => y.id === x.id)!;
     const typography = r.scope === 'typography';
     // 會印在版權頁上的排印編排權利屬於自創法律概念：阻擋輸出
-    out.push({ level: typography && medium === 'print' && r.status !== 'pending' && coversMedium(r.medium, medium) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
+    out.push({ level: typography && medium === 'print' && r.status !== 'pending' && r.status !== 'not-applicable' && coversMedium(r.medium, medium) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
   }
   if (type === 'critical-edition' && (col.jurisdiction === 'DE' || markets.includes('DE'))) {
     const se = legalProfile('DE')!.scholarlyEdition!;

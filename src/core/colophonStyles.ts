@@ -36,7 +36,8 @@ export interface TypeStyleRule {
 const STANDARD: ColophonSection[] = ['head', 'credits', 'production', 'publishing', 'original', 'physical', 'identifiers'];
 const ORIGINAL_FIRST: ColophonSection[] = ['head', 'original', 'credits', 'production', 'publishing', 'physical', 'identifiers'];
 const ALL: OriginalField[] = ['originalTitle', 'originalAuthor', 'originalLanguage', 'originalPublished', 'originalPublisher', 'originalPlace', 'originalEdition', 'baseText', 'collated', 'history', 'editionType', 'editionYear'];
-const REPRINT: OriginalField[] = ['originalTitle', 'originalPublished', 'originalPublisher', 'originalPlace', 'originalEdition', 'baseText', 'history', 'editionType', 'editionYear'];
+// 原著作者若已列在署名欄，originalRows 會自動省略，不會重複
+const REPRINT: OriginalField[] = ['originalTitle', 'originalAuthor', 'originalPublished', 'originalPublisher', 'originalPlace', 'originalEdition', 'baseText', 'history', 'editionType', 'editionYear'];
 
 export const TYPE_STYLE_RULES: Record<ColophonTypeTemplate, TypeStyleRule> = {
   monograph: { id: 'monograph', sections: STANDARD, original: ALL, credits: 'default', setFirst: false, keepSameLanguage: false },

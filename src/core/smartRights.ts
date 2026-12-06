@@ -84,7 +84,8 @@ export function smartRightsProposals(p: Project): SmartProposal[] {
     const firstYear = YEAR.exec(c.original?.firstPublished ?? '')?.[1] ?? '';
     // 可能涉及公有領域的原著：每個發行地區各一筆（同一原著在不同法域狀態可能不同），逐一人工判定
     const markets = MAYBE_PD.includes(type) ? marketsOf(col) : [];
-    const regions = markets.length > 1 ? markets : [region];
+    // 有勾選發行地區就逐一建立（即使只有一個且不是出版法域）；沒有才用出版法域
+    const regions = markets.length ? markets : [region];
     regions.forEach((r, i) => out.push({
       key: i === 0 ? 'original-work' : 'original-work@' + r, scope: 'original-work',
       // 公有領域與否只能人工判定：狀態留「待確認」，不預填權利人

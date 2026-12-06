@@ -111,6 +111,10 @@ export function MarketsField({ project }: { project: Project }) {
     const ids = on ? [...cur.ids.filter((x) => x !== id), id] : cur.ids.filter((x) => x !== id);
     p.content.colophon.distributionMarkets = formatRegions(REGION_IDS.filter((x) => ids.includes(x)), cur.other);
   });
+  const removeOther = (o: string) => edit('content.colophon.distributionMarkets', (p) => {
+    const cur = parseRegions(p.content.colophon.distributionMarkets);
+    p.content.colophon.distributionMarkets = formatRegions(REGION_IDS.filter((x) => cur.ids.includes(x)), cur.other.filter((x) => x !== o));
+  });
   return (
     <fieldset className="ctb-places cmp-markets">
       <legend>發行地區（同一原著在各發行地區的權利須分別記錄）</legend>
@@ -120,7 +124,14 @@ export function MarketsField({ project }: { project: Project }) {
         </label>
       ))}
       {!parsed.ids.length && <p className="field-hint">未勾選時以出版法域（{markets.map((m) => regionName(terms, m)).join('、') || '未指定'}）為發行地區。</p>}
-      {parsed.other.length > 0 && <p className="field-hint note-warn">無法辨識的發行地區：{parsed.other.join('、')}</p>}
+      {parsed.other.length > 0 && (
+        <p className="field-hint note-warn cmp-markets-other">
+          無法辨識的發行地區（請改用上面的勾選，或移除）：
+          {parsed.other.map((o) => (
+            <button key={o} type="button" className="btn btn-quiet btn-sm" aria-label={`移除發行地區「${o}」`} onClick={() => removeOther(o)}>{o} ×</button>
+          ))}
+        </p>
+      )}
     </fieldset>
   );
 }

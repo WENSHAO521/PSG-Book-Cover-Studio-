@@ -355,3 +355,64 @@ describe('出版類型樣式與智能推薦', () => {
     expect(complianceReport(p).some((x) => x.message.includes('不再需要'))).toBe(true);
   });
 });
+
+describe('Codex 審查修正', () => {
+  it('排印編排紀錄標為「不適用」後不再阻擋輸出', () => {
+    const p = assign(caseA());
+    p.content.colophon.jurisdiction = 'HK';
+    Object.assign(p.content.colophon.rights, { mode: 'records', publicationType: 'original', records: [] });
+    smart(p);
+    p.content.colophon.rights.records = p.content.colophon.rights.records!.map((r) => ({ ...r, confirmed: true, holder: r.holder || '出版者', year: r.year || '2027', status: r.status === 'pending' ? 'copyright' as const : r.status }));
+    p.content.colophon.jurisdiction = 'US';
+    expect(errors(p).join()).toContain('版式設計');
+    p.content.colophon.rights.records = p.content.colophon.rights.records!.map((r) => (r.scope === 'typography' ? { ...r, status: 'not-applicable' as const } : r));
+    expect(errors(p).join()).not.toContain('版式設計');
+  });
+
+  it('獨家授權以授權地區判斷重疊：香港、內地各自獨家授權不衝突', () => {
+    const lic = (holder: string, territory: string) => rec('translation', { status: 'licensed', holder, basis: 'x', grant: 'exclusive', territory });
+    expect(rightsConflicts([lic('A', 'HK'), lic('B', 'CN')])).toEqual([]);
+    expect(rightsConflicts([lic('A', 'HK'), lic('B', 'HK, CN')])).toHaveLength(1);
+  });
+
+  it('香港用語不改使用者填寫的權利人與原著資料', () => {
+    const p = assign(caseA());
+    p.content.colophon.jurisdiction = 'HK';
+    Object.assign(p.content.colophon.rights, { mode: 'records', publicationType: 'original', records: [
+      rec('original-work', { status: 'copyright', holder: '中華著作權協會', year: '2027', scopeNote: '著作權研究篇' }),
+    ] });
+    const t = colophonText(p).notice;
+    expect(t).toContain('中華著作權協會');
+    expect(t).toContain('著作權研究篇');
+    expect(t).toContain('版權');
+  });
+
+  it('只勾選一個發行地區（不是出版法域）時，原著紀錄建在該地區', () => {
+    const p = assign(caseE());
+    p.content.colophon.jurisdiction = 'HK';
+    p.content.colophon.distributionMarkets = 'US';
+    p.content.colophon.rights.records = [];
+    smart(p);
+    expect(p.content.colophon.rights.records!.filter((r) => r.scope === 'original-work').map((r) => r.jurisdiction)).toEqual(['US']);
+  });
+
+  it('同一範圍在不同地區 CC 授權與保留權利並存時，CC 句子註明適用地區', () => {
+    const p = assign(caseF());
+    p.content.colophon.distributionMarkets = 'HK, US';
+    const cc = p.content.colophon.rights.records!.find((r) => r.status === 'cc')!;
+    p.content.colophon.rights.records = [
+      ...p.content.colophon.rights.records!.map((r) => (r.id === cc.id ? { ...r, jurisdiction: 'HK' } : r)),
+      rec(cc.scope, { status: 'copyright', holder: cc.holder || 'X', year: '2027', jurisdiction: 'US', scopeNote: cc.scopeNote }),
+    ];
+    const line = colophonText(p).notice.split('\n').find((l) => l.includes('知識共享') || l.includes('Creative Commons'))!;
+    expect(line).toContain('中國香港');
+  });
+
+  it('原著重刊：原著作者未列在署名時，版權頁仍印原著作者', () => {
+    const p = assign(caseE());
+    p.content.contributors = p.content.contributors.filter((c) => c.id !== 'e1');
+    p.content.original = { ...p.content.original!, authorIds: [], authorText: '王亞南' };
+    const rows = colophonText(p).rows ?? [];
+    expect(JSON.stringify(rows)).toContain('王亞南');
+  });
+});

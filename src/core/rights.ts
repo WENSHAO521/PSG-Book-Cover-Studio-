@@ -258,7 +258,8 @@ export function rightsConflicts(records: RightsRecord[], legacy?: { workHolder: 
       if (claim(a) === claim(b)) continue;
       // 第三方材料各有權利人，不同權利人並存不構成矛盾
       if (a.scope === 'third-party' && a.holder.trim() !== b.holder.trim() && a.status !== 'public-domain' && b.status !== 'public-domain') continue;
-      const ra = recordRegions(a), rb = recordRegions(b);
+      // 授權紀錄以授權地區為實際範圍（香港、內地各自獨家授權不算矛盾）
+      const ra = grantRegions(a), rb = grantRegions(b);
       if (!regionsOverlap(ra, rb) || !mediaOverlap(a.medium, b.medium) || !periodsOverlap(a, b)) continue;
       const name = SCOPE_LABELS[a.scope] + (a.scopeNote.trim() ? `（${a.scopeNote.trim()}）` : '');
       const label = (r: RightsRecord) => RIGHTS_STATUSES.find((x) => x.id === r.status)?.label ?? r.status;
@@ -331,6 +332,8 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
     && pdOriginalRegions.some((pd) => regionsOverlap(pd, recordRegions(r)) && (unrestricted(recordRegions(r)) || recordRegions(r).ids.every((id) => coversRegion(pd, id))));
   const usable = records.filter((r) => r.status !== 'not-applicable' && !claimsOriginal(r) && (r.medium === 'all' || r.medium === ctx.medium) && (ctx.draft || (r.confirmed && recordReady(r))));
   const ready = (r: RightsRecord) => r.confirmed && recordReady(r);
+  // 使用者填寫的名稱：套用法域用語時原樣保留
+  const userText = [...records.flatMap((r) => [r.holder, r.scopeNote, r.territory]), ctx.original?.title ?? '', ctx.original?.author ?? ''];
   const flag = (r: RightsRecord, text: string) => (ctx.draft && !ready(r) ? `${text} ［${t.labels.draft}］` : text);
   const scopeName = (r: RightsRecord) => (r.scope === 'original-work' && !ctx.original && !ctx.reprint ? t.ownWork : t.scopes[r.scope]);
   const scopeText = (r: RightsRecord) => scopeName(r) + (r.scopeNote.trim() ? paren(r.scopeNote.trim()) : '');
@@ -384,7 +387,7 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
     push(r, copyrightLine(heading(r), r.year, r.holder, note || undefined) + suffix(r));
     if (r.status === 'cc') {
       const scope = isNew ? group.map(scopeText).join(t.list) : scopeText(r);
-      push(r, s.ccScoped(scope, ccName(r.licence)) + '\n' + ccUrl(r.licence));
+      push(r, withSuffix(s.ccScoped(scope, ccName(r.licence)), r) + '\n' + ccUrl(r.licence));
     }
   }
   // 原著在多個法域屬公有領域：合併成一句（同為已確認或同為草稿）
@@ -426,5 +429,17 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   return out
     .map((x, i) => ({ ...x, i }))
     .sort((a, b) => a.rank - b.rank || a.i - b.i)
-    .map((x) => (x.custom || !ctx.jurisdiction ? x.text : applyLegalVocabulary(x.text, ctx.lang, ctx.jurisdiction)));
+    .map((x) => (x.custom || !ctx.jurisdiction ? x.text : vocabularyKeeping(x.text, ctx.lang, ctx.jurisdiction, userText)));
+}
+
+/**
+ * 套用法域用語（香港「版權」），但不改使用者填寫的名稱：權利人、原著書名與作者、範圍說明等原樣保留
+ * （例如權利人「中華著作權協會」不會被改成「中華版權協會」）。
+ */
+export function vocabularyKeeping(text: string, lang: LanguageTag, region: string, keep: string[]): string {
+  const list = [...new Set(keep.map((k) => k.trim()).filter((k) => k && applyLegalVocabulary(k, lang, region) !== k))].sort((a, b) => b.length - a.length);
+  if (!list.length) return applyLegalVocabulary(text, lang, region);
+  let masked = text;
+  list.forEach((k, i) => { masked = masked.split(k).join(`\uE000${i}\uE001`); });
+  return applyLegalVocabulary(masked, lang, region).replace(/\uE000(\d+)\uE001/g, (_, i) => list[Number(i)]!);
 }
