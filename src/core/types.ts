@@ -187,7 +187,10 @@ export interface Colophon {
   printingPlace?: string;
   distributionMarkets?: string;
   contractLaw?: string;
+  /** 預設 ISBN 編配機構（新增獲配紀錄時帶入） */
   isbnAgency?: string;
+  /** ISBN 正式獲配紀錄（格式有效不等於正式獲配） */
+  isbnRecords?: import('./isbn').IsbnAssignment[];
   language: PublicationLanguage;
   /** 版權頁語言跟隨書籍語言（新書稿預設；舊書稿沒有這一項＝沿用 language） */
   followBook?: boolean;

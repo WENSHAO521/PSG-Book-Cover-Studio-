@@ -14,6 +14,9 @@ import { copyrightDefaults } from './colophon';
 import { REGION_IDS } from './colophonTerms';
 import { displayName, type Contributor } from './contributors';
 import { colophonLang } from './project';
+import { hasTypographicRight } from './jurisdictionLaw';
+import { recommendPublicationType } from './colophonStyles';
+import { marketsOf, parseRegions } from './rightsRegions';
 import { emptyRightsRecord, type RightsRecord, type RightsScope } from './rights';
 import type { CORE_LANGUAGES, LanguageTag } from './languages';
 import type { RoleId } from './roles';
@@ -49,9 +52,9 @@ const ROLE_SCOPE: Partial<Record<RoleId, RightsScope>> = {
 /** 原創著作的作者角色（本書新寫的內容）。 */
 const AUTHOR_ROLES: RoleId[] = ['author', 'co-author', 'compiler-author', 'corporate-author', 'adapter'];
 /** 有「原著」的出版類型：原著權利另行判斷，不由本書作者預填。 */
-const HAS_ORIGINAL = ['translation', 'revised', 'pd-reprint', 'critical-edition', 'annotated', 'facsimile'];
+const HAS_ORIGINAL = ['translation', 'revised', 'reprint', 'critical-edition', 'annotated', 'facsimile'];
 /** 可能涉及公有領域原著的類型：原著狀態只能人工判定。 */
-const MAYBE_PD = ['pd-reprint', 'critical-edition', 'annotated', 'facsimile'];
+const MAYBE_PD = ['reprint', 'critical-edition', 'annotated', 'facsimile'];
 
 const YEAR = /([12]\d{3})/;
 
@@ -61,7 +64,7 @@ export function smartRightsProposals(p: Project): SmartProposal[] {
   const col = c.colophon;
   const rights = col.rights;
   const lang = colophonLang(p);
-  const type = rights.publicationType ?? (c.original ? 'translation' : 'original');
+  const type = rights.publicationType ?? recommendPublicationType(p);
   const auto = copyrightDefaults(p);
   const year = auto.year;
   const publisher = rights.publisher.trim() || auto.publisher;
@@ -79,13 +82,17 @@ export function smartRightsProposals(p: Project): SmartProposal[] {
   const authors = people.filter((x) => !x.chapters?.length && roleIds(x).some((r) => AUTHOR_ROLES.includes(r)));
   if (HAS_ORIGINAL.includes(type) || originalIds.length) {
     const firstYear = YEAR.exec(c.original?.firstPublished ?? '')?.[1] ?? '';
-    out.push({
-      key: 'original-work', scope: 'original-work',
+    // 可能涉及公有領域的原著：每個發行地區各一筆（同一原著在不同法域狀態可能不同），逐一人工判定
+    const markets = MAYBE_PD.includes(type) ? marketsOf(col) : [];
+    // 有勾選發行地區就逐一建立（即使只有一個且不是出版法域）；沒有才用出版法域
+    const regions = markets.length ? markets : [region];
+    regions.forEach((r, i) => out.push({
+      key: i === 0 ? 'original-work' : 'original-work@' + r, scope: 'original-work',
       // 公有領域與否只能人工判定：狀態留「待確認」，不預填權利人
       values: MAYBE_PD.includes(type)
-        ? { status: 'pending', contributorIds: originalIds, ...common }
+        ? { status: 'pending', contributorIds: originalIds, ...common, jurisdiction: r }
         : { status: 'pending', contributorIds: originalIds, year: firstYear, ...common },
-    });
+    }));
   } else if (authors.length) {
     out.push({
       key: 'original-work', scope: 'original-work',
@@ -115,12 +122,17 @@ export function smartRightsProposals(p: Project): SmartProposal[] {
     const open = type === 'open-access';
     out.push({
       key: scope, scope,
-      values: { status: open ? 'cc' : 'copyright', ...(open ? { licence: rights.cc === 'CC0' ? 'BY' : rights.cc } : {}), holder: names(list), year, contributorIds: list.map((x) => x.id), ...common },
+      // 本版新增內容的著作權不限於單一法域（適用地區留空＝未限定），發行地區另記
+      values: { status: open ? 'cc' : 'copyright', ...(open ? { licence: rights.cc === 'CC0' ? 'BY' : rights.cc } : {}), holder: names(list), year, contributorIds: list.map((x) => x.id), ...common, jurisdiction: '' },
     });
   }
 
-  // 版式設計（排印編排）：歸出版者，只適用紙本
-  if (publisher) out.push({ key: 'typography', scope: 'typography', values: { status: 'copyright', holder: publisher, year, medium: 'print', ...common } });
+  // 封面原創美術：有封面設計者時建立待確認紀錄（委託作品的權利歸屬須依合約確認，不預設）
+  const designers = people.filter((x) => roleIds(x).includes('cover-designer'));
+  if (designers.length) out.push({ key: 'cover-art', scope: 'cover-art', values: { status: 'pending', contributorIds: designers.map((x) => x.id), ...common } });
+
+  // 版式設計（排印編排）：歸出版者，只適用紙本；只有法律明定此項權利的法域才建立（香港、英國、中國內地）
+  if (publisher && hasTypographicRight(region)) out.push({ key: 'typography', scope: 'typography', values: { status: 'copyright', holder: publisher, year, medium: 'print', ...common } });
   return out;
 }
 
@@ -174,6 +186,33 @@ export function applySmartRights(records: RightsRecord[], proposals: SmartPropos
     if (changed) updated++;
   }
   return { records: next, added, updated, kept };
+}
+
+export interface StaleRecord {
+  id: string;
+  reason: string;
+}
+
+/**
+ * 可能已不適用的舊紀錄（只提示，不刪除、不改動；已確認的紀錄同樣只提示）：
+ * - 智能配置建立的紀錄，書稿資料已不再需要（例如相關貢獻者已移除、出版類型已改）；
+ * - 排印編排紀錄所列法域沒有這項權利。
+ */
+export function staleRightsRecords(records: RightsRecord[], proposals: SmartProposal[], jurisdiction: string): StaleRecord[] {
+  const keys = new Set(proposals.map((x) => x.key));
+  const out: StaleRecord[] = [];
+  for (const r of records) {
+    if (r.auto && !keys.has(r.auto.key)) {
+      out.push({ id: r.id, reason: '書稿資料已不再需要這筆自動建立的紀錄（例如相關貢獻者已移除或出版類型已更改）。' });
+      continue;
+    }
+    if (r.scope === 'typography' && r.status !== 'not-applicable') {
+      const g = parseRegions(r.jurisdiction);
+      const regions = g.ids.length ? g.ids : [jurisdiction];
+      if (regions.every((x) => !hasTypographicRight(x))) out.push({ id: r.id, reason: '所列法域的法律沒有排印編排（版式設計）權利，這筆紀錄不應出現在版權聲明中。' });
+    }
+  }
+  return out;
 }
 
 /** 單筆「恢復自動」：把這筆紀錄的可預填欄位全部換回建議值（不改確認狀態以外的其他欄位）。 */

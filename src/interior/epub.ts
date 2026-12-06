@@ -4,9 +4,10 @@
  * 但不分頁：頁下注改成章末注並互相連結，書末索引因為沒有頁碼而不收。
  * 以 JSZip（MIT）打包；建議再用 W3C EPUBCheck 驗證後上架。
  */
+import { formalOutputErrors } from '../core/compliance';
 import { mathToMathML } from './math';
 import { epubIsbnError, validateIsbn } from '../core/isbn';
-import { linkedRights, linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
+import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
@@ -59,7 +60,7 @@ const FN = '\u0001';
 export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const { project: p, volume } = opt;
   const book = bookOf(p, volume);
-  const errors = [...publishingOutputErrors(p.content.colophon, 'epub'), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
+  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
   const isbnError = epubIsbnError(p, book.volumeIndex);
   if (isbnError) errors.push(isbnError);

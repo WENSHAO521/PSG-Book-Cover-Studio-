@@ -22,6 +22,8 @@ async function openFixture(page: Page, origin: string, reducedToOne = false) {
     first.spec.pages = 160;
     project.volumes.push(createVolume(first.spec, '下册'));
     project.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', autoPrice: false, price: 'HKD 298' };
+    // 智能版權頁 2.0：格式有效的書號須確認正式獲配才可正式輸出
+    project.content.colophon.isbnRecords = [{ isbn: '9787010268170', product: 'set', agency: '測試編配機構', registrant: '全景印務', title: '', date: '2026-12-01', evidence: '', confirmed: true }];
     if (reducedToOne) {
       project.volumes.pop();
       first.wordCount = '296 千字';
@@ -101,7 +103,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('作品著作權年份')).toHaveAttribute('placeholder', '2027');
   await expect(page.getByLabel('作品著作權年份')).toHaveValue('');
-  await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
+  await expect(preview.locator('.cp-notice')).toContainText('作品版权 © 2027');
   await expect(page.getByLabel('確認作品權利人與版權年份')).toHaveCount(0);
   await expect(page.getByLabel('版本首次出版年份')).toHaveAttribute('placeholder', '2027');
   await expect(page.getByLabel('版本首次出版年份')).toHaveValue('');
@@ -111,16 +113,16 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await page.getByRole('button', { name: '使用 PSG 版權與授權政策網址' }).click();
   await page.getByLabel('版權頁母版').selectOption('international');
   await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
-  await expect(preview.locator('.cp-notice')).toContainText('作品著作权 © 2027');
+  await expect(preview.locator('.cp-notice')).toContainText('作品版权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
   const paragraphs = preview.locator('.cp-notice p');
   await expect(paragraphs).toHaveCount(3);
-  await expect(paragraphs.nth(0)).toContainText('作品著作权 © 2027');
+  await expect(paragraphs.nth(0)).toContainText('作品版权 © 2027');
   await expect(paragraphs.nth(0)).toContainText('排印编排版权 © 2027');
   await expect(paragraphs.nth(0).locator('br')).toHaveCount(1);
   await expect(paragraphs.nth(1)).toContainText('版权所有。');
   await expect(paragraphs.nth(2)).toContainText('版权与授权：');
-  await expect(preview.locator('.cp-notice')).toContainText('除适用法律允许或现有许可授权的使用外');
+  await expect(preview.locator('.cp-notice')).toContainText('除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外');
 
   const mode = page.getByLabel('版權聲明方式');
   await mode.selectOption('cc');
@@ -144,16 +146,16 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(notice).toHaveValue('版权所有，侵权必究。');
   await notice.fill('');
   await page.getByRole('button', { name: '帶入標準聲明供修改' }).click();
-  await expect(notice).toHaveValue(/除适用法律允许或现有许可授权的使用外/);
+  await expect(notice).toHaveValue(/除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外/);
   await notice.fill('');
   await mode.selectOption('reserved');
   await mode.selectOption('custom');
-  await expect(notice).toHaveValue(/除适用法律允许或现有许可授权的使用外/);
+  await expect(notice).toHaveValue(/除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外/);
   await notice.fill(('測試文字 Long text for testing. '.repeat(12) + '\n\n').repeat(25));
   await expect(page.getByRole('alert')).toContainText('超出版心');
   await notice.fill('版权所有，侵权必究。');
   await expect(preview.locator('.cp-notice')).toContainText('版权所有，侵权必究。');
-  await expect(preview.locator('.cp-notice')).not.toContainText('除适用法律允许或现有许可授权的使用外');
+  await expect(preview.locator('.cp-notice')).not.toContainText('除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外');
   await page.getByLabel('版權聲明方式').selectOption('reserved');
   await expect(page.getByRole('alert')).toHaveCount(0);
   // 正文排版完成後頁數會自動寫入開本（版權頁的頁數、印張跟著變），先排一次再取版權頁內容

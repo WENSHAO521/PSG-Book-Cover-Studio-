@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newBook } from './helpers';
+import { confirmIsbns, newBook } from './helpers';
 
 test('七個工作區都能開啟，舊網址導到新工作區', async ({ page }) => {
   const errors: string[] = [];
@@ -84,6 +84,7 @@ test('一鍵交印包：多個 PDF 一次加框並打包下載', async ({ page }
 test('正文輸出可加 3 mm 出血，頁面四周各大 3 mm', async ({ page }) => {
   const { PDFDocument } = await import('pdf-lib');
   const id = await newBook(page);
+  await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/layout/design`);
   await expect(page.getByRole('button', { name: '輸出正文', exact: true })).toBeEnabled({ timeout: 60_000 });
   await page.evaluate(() => { window.print = () => { document.body.dataset.bleedPrint = 'ready'; }; });
@@ -155,6 +156,7 @@ test('多冊正文一次輸出，再切成每冊一個交印 PDF', async ({ page
   await page.getByRole('button', { name: '建立並開始編輯' }).click();
   await page.waitForURL(/#\/p\//);
   const id = decodeURIComponent(page.url().split('#/')[1]!.split('/')[1]!);
+  await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/manuscript/text`);
   await page.getByRole('button', { name: '載入範例內文' }).click();
   await page.goto(`/#/p/${id}/layout/design`);

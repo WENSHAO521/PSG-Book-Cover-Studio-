@@ -80,6 +80,8 @@ describe('EPUB 3', () => {
     const project = await sampleBook();
     project.volumes[0]!.isbn = '978-7-01-026817-0';
     project.volumes[0]!.epubIsbn = '978-1-108-94808-1';
+    // 格式有效不等於正式獲配：輸出前須確認 EPUB 書號已獲配
+    project.content.colophon.isbnRecords = [{ isbn: '9781108948081', product: 'epub', volumeId: project.volumes[0]!.id, agency: '測試編配機構', registrant: '測試出版者', title: '', date: '2026-12-01', evidence: '', confirmed: true }];
     const options = { project, interior: project.interior!, volume: 0 };
     const result = await buildEpub(options);
     const zip = await JSZip.loadAsync(result.bytes);

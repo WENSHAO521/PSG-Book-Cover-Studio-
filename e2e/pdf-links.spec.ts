@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 import { finishPdf } from '../src/ui/pdfFinish';
-import { newBook } from './helpers';
+import { confirmIsbns, newBook } from './helpers';
 
 test('交印 PDF 的目錄可點擊：列印 DOM 帶連結，存成 PDF 後第二步整理成直接指向章首頁', async ({ page }, info) => {
   test.setTimeout(150_000);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   const id = await newBook(page, true);
+  await confirmIsbns(page, id);
   await page.goto(`/#/p/${id}/layout/design`);
   await expect(page.locator('.pv-stage .ip-page .ip-toc').first()).toBeVisible({ timeout: 60_000 });
   // 預覽不加連結（點了會改掉網址路由）
