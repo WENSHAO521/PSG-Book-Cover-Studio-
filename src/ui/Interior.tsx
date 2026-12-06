@@ -9,9 +9,9 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, indexOf, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
-import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
+import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
@@ -25,12 +25,13 @@ import { customScripts, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
-import { folioList, parseTerms, type IndexNode } from '../interior/indexer';
+import { buildIndex, folioList, parseTerms, type IndexHit, type IndexNode } from '../interior/indexer';
+import { indexList, INDEX_KIND_LABEL, INDEX_KIND_TITLE, isOriginal, MAIN_INDEX, newIndex, parseOriginalEntries, splitHits } from '../interior/indexes';
 import { addSampleChapters } from './sampleInterior';
 import { esc } from '../interior/render';
 import { pageListMatcher } from '../interior/overlays';
 import { interiorTemplate } from '../interior/templates';
-import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
+import { continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
@@ -827,6 +828,20 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
             <option value="flow">接續前頁</option>
           </select>
         </label>
+        <label>頁碼
+          <select className="input" value={o.folioStyle ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.folioStyle = e.target.value as 'roman' | 'arabic' | 'none'; else delete x.folioStyle; })}>
+            <option value="">沿用位置（{chapter.kind === 'front' ? '羅馬數字' : '阿拉伯數字'}）</option>
+            <option value="roman">羅馬數字</option>
+            <option value="arabic">阿拉伯數字</option>
+            <option value="none">不印頁碼</option>
+          </select>
+        </label>
+        <label>頁碼起算
+          <input className="input" type="number" min={1} max={9999} placeholder="接續" value={o.folioStart ?? ''} onChange={(e) => set((x) => { const n = Number(e.target.value); if (e.target.value && Number.isInteger(n) && n >= 1) x.folioStart = n; else delete x.folioStart; })} />
+        </label>
+        <label>頁碼前綴
+          <input className="input" type="text" maxLength={8} placeholder="例如 附" value={o.folioPrefix ?? ''} onChange={(e) => set((x) => { if (e.target.value.trim()) x.folioPrefix = e.target.value; else delete x.folioPrefix; })} />
+        </label>
         {(usesMasterOpening(l) || (l.chapterStyle && l.direction !== 'vertical')) && (
           <label>章首圖
             <select className="input" value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
@@ -836,7 +851,7 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
           </label>
         )}
       </div>
-      <p className="note">只影響這一章；章首圖從圖片庫選（先在稿件管理的「圖片」上傳）。欄數例外不適用於直排書與使用特殊網格的模板，排版提示會說明。</p>
+      <p className="note">只影響這一章；獨立頁碼只用在本章各頁（目錄與索引跟著用），本章之後照常接續。章首圖從圖片庫選（先在稿件管理的「圖片」上傳）。欄數例外不適用於直排書與使用特殊網格的模板，排版提示會說明。</p>
     </details>
   );
 }
@@ -1461,7 +1476,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
 
 // ---------- 索引 ----------
 
-function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string) => void }) {
+function TermsEditor({ value, onCommit, label = '自動標記的詞表', placeholder }: { value: string; onCommit: (v: string) => void; label?: string; placeholder?: string }) {
   // 詞表一改就要全書重排，先存在本地，停手 0.8 秒或離開欄位才寫入
   const [text, setText] = useState(value);
   const latest = useRef(value);
@@ -1478,9 +1493,9 @@ function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string)
   }, [text, onCommit]);
   return (
     <>
-      <label className="field-label" htmlFor="ix-terms">自動標記的詞表</label>
+      <label className="field-label" htmlFor="ix-terms">{label}</label>
       <textarea id="ix-terms" className="input ix-terms" spellCheck={false} rows={8} value={text}
-        placeholder={'一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n改革!農村改革!土地制度\n陶淵明 → 陶潛\n改革 ⇒ 治理'}
+        placeholder={placeholder ?? '一行一個詞，例如：\n五年規劃\n孔丘、仲尼 = 孔子\n改革!農村改革\n改革!農村改革!土地制度\n陶淵明 → 陶潛\n改革 ⇒ 治理'}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => { if (text !== latest.current) { latest.current = text; onCommit(text); } }} />
     </>
@@ -1489,48 +1504,98 @@ function TermsEditor({ value, onCommit }: { value: string; onCommit: (v: string)
 
 function IndexPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
-  const ix = indexOf(interior);
+  const defs = useMemo(() => indexList(interior), [interior]);
+  const [selId, setSel] = useState(MAIN_INDEX);
+  const ix = defs.find((d) => d.id === selId) ?? defs[0]!;
+  const main = ix.id === MAIN_INDEX;
+  const original = isOriginal(ix);
   const multi = project.volumes.length > 1;
   const vertical = isVertical(interior.layout);
-  const set = <K extends keyof IndexSettings>(k: K, v: IndexSettings[K]) => editInterior(`index.${k}`, (it) => { it.index[k] = v; });
+  /** 寫入目前選的索引：主索引在 index，其他在 indexes */
+  const target = (it: Interior): IndexSettings | undefined => (ix.id === MAIN_INDEX ? it.index : it.indexes?.find((x) => x.id === ix.id));
+  const set = <K extends keyof IndexSettings>(k: K, v: IndexSettings[K]) => editInterior(`index.${ix.id}.${k}`, (it) => { const t = target(it); if (t) t[k] = v; });
   const commitTerms = useRef((v: string) => set('terms', v));
   commitTerms.current = (v: string) => set('terms', v);
   const onCommit = useMemo(() => (v: string) => commitTerms.current(v), []);
+  const commitEntries = useRef((v: string) => set('entries', v));
+  commitEntries.current = (v: string) => set('entries', v);
+  const onEntries = useMemo(() => (v: string) => commitEntries.current(v), []);
+  const [newKind, setNewKind] = useState<IndexKind>('person');
+  const addIndex = () => {
+    const id = `ix-${Date.now().toString(36)}`;
+    editInterior('index.add', (it) => { it.indexes = [...(it.indexes ?? []), newIndex(newKind, it.layout.script, id)]; });
+    setSel(id);
+  };
+  const removeIndex = () => { const id = ix.id; editInterior('index.remove', (it) => { it.indexes = it.indexes?.filter((x) => x.id !== id); if (!it.indexes?.length) delete it.indexes; }); setSel(MAIN_INDEX); };
+  const moveIndex = (dir: -1 | 1) => editInterior('index.move', (it) => {
+    const list = it.indexes ?? [];
+    const i = list.findIndex((x) => x.id === ix.id);
+    const j = i + dir;
+    if (i < 0 || j < 0 || j >= list.length) return;
+    [list[i], list[j]] = [list[j]!, list[i]!];
+  });
   const r = ts.result;
-  const groups = r?.index ?? [];
+  const ownHits = useMemo(() => (r ? splitHits(r.indexHits, defs).byIndex.get(ix.id) ?? new Map<string, IndexHit[]>() : new Map<string, IndexHit[]>()), [r, defs, ix.id]);
+  const groups = main ? r?.index ?? [] : original ? [] : buildIndex(ownHits, parseTerms(ix.terms).refs, ix.sort, interior.layout.script, isEnglishLayout(interior.layout), ix.strokeOrder ?? 'cns');
+  const placed = r?.indexes.find((x) => x.id === ix.id);
   const en = isEnglishLayout(interior.layout);
   const flatten=(nodes:IndexNode[],depth=1,parent=''): {node:IndexNode;depth:number;key:string}[]=>nodes.flatMap(node=>{
     const key=parent+node.term;
     return [{node,depth,key},...flatten(node.subs??[],depth+1,key+'!')];
   });
   const entries=groups.reduce((n,g)=>n+flatten(g.entries).length,0);
-  const marks = r ? [...r.indexHits.values()].reduce((n, l) => n + l.length, 0) : 0;
+  const marks = [...ownHits.values()].reduce((n, l) => n + l.length, 0);
   const terms = parseTerms(ix.terms);
   // 詞表裡在本冊找不到的詞
-  const hitKeys = new Set(r ? [...r.indexHits.keys()] : []);
-  const missing = r ? terms.rules.filter((t) => !hitKeys.has(t.key)).map((t) => t.text) : [];
+  const missing = r && !original ? terms.rules.filter((t) => !ownHits.has(t.key)).map((t) => t.text) : [];
+  const origEntries = original ? parseOriginalEntries(ix.entries ?? '') : [];
+  const origMarks = r ? splitHits(r.indexHits, defs).orig : new Map<string, IndexHit[]>();
   const lastVolume = project.volumes.length - 1;
-  const here = !multi || ix.scope === 'volume' || bookIndexIn(project, interior, volume);
+  const here = !multi || ix.scope === 'volume' || volume === lastVolume;
   const label = multi && ix.scope === 'book' && !continuousPaging(project, interior) ? (v: number) => project.volumes[v]?.label.trim() || `第 ${v + 1} 冊` : undefined;
   return (
     <>
+      <fieldset className="group ix-manager">
+        <legend className="group-title">索引管理 <span className="muted num">{defs.length} 個</span></legend>
+        <div className="segmented segmented-wrap" role="radiogroup" aria-label="選擇索引">
+          {defs.map((d) => (
+            <button key={d.id} type="button" role="radio" aria-checked={d.id === ix.id} className="segment" onClick={() => setSel(d.id)}>
+              {d.title || INDEX_KIND_LABEL[d.kind]}{!d.enabled && <span className="muted">（關）</span>}
+            </button>
+          ))}
+        </div>
+        <div className="btn-row">
+          <select className="input ir-select" aria-label="新索引的種類" value={newKind} onChange={(e) => setNewKind(e.target.value as IndexKind)}>
+            {(Object.keys(INDEX_KIND_LABEL) as IndexKind[]).map((k) => <option key={k} value={k}>{INDEX_KIND_TITLE[k][0]}</option>)}
+          </select>
+          <button type="button" className="btn btn-outline btn-sm" onClick={addIndex}><Icon name="plus" /> 新增索引</button>
+          {!main && <>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => moveIndex(-1)} aria-label="往前移">↑</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={() => moveIndex(1)} aria-label="往後移">↓</button>
+            <button type="button" className="btn btn-quiet btn-sm" onClick={removeIndex}>刪除這個索引</button>
+          </>}
+        </div>
+        <p className="field-hint">人名、地名、主題、術語與自訂索引用新版頁碼自動收集；原著索引照原書錄入，頁碼是原版頁碼，兩者分開排印、不混用。</p>
+      </fieldset>
       <fieldset className="group">
-        <legend className="group-title">書末索引</legend>
-        <Toggle label="產生書末索引" checked={ix.enabled} onChange={(v) => set('enabled', v)} hint="有標記的詞才會列入；索引排在書後章節之後，並自動加進目錄" />
+        <legend className="group-title">{ix.title || '索引'}{main ? '（主索引）' : ''}</legend>
+        <Toggle label={original ? '排印這個原著索引' : '產生這個索引'} checked={ix.enabled} onChange={(v) => set('enabled', v)} hint={original ? '照錄原書索引的條目與原版頁碼；排在書末並自動加進目錄' : '有標記的詞才會列入；排在書後並自動加進目錄'} />
         {ix.enabled && (
           <>
             <TextInput name="index.title" label="索引標題" value={ix.title} onChange={(v) => set('title', v)} />
-            <Segmented label="排序" value={ix.sort} options={[['stroke', '筆畫'], ['pinyin', '漢語拼音']]} onChange={(v) => set('sort', v)} />
-            {ix.sort === 'stroke' && (
+            <SelectField name="index.kind" label="種類" value={ix.kind} options={(Object.keys(INDEX_KIND_LABEL) as IndexKind[]).filter((k) => main ? k !== 'original' : true).map((k): [IndexKind, string] => [k, INDEX_KIND_TITLE[k][0]])} onChange={(v) => set('kind', v)} />
+            <Segmented label="位置" value={ix.placement ?? 'end'} options={[['end', '書末（書後資料之後）'], ['before-back', '正文之後、書後資料之前']]} onChange={(v) => set('placement', v)} />
+            {!original && <Segmented label="排序" value={ix.sort} options={[['stroke', '筆畫'], ['pinyin', '漢語拼音']]} onChange={(v) => set('sort', v)} />}
+            {!original && ix.sort === 'stroke' && (
               <Segmented label="同筆畫" value={ix.strokeOrder ?? 'cns'} options={[['cns', '依起筆（全字庫筆順）'], ['icu', 'Unicode 筆畫字序']]} onChange={(v) => set('strokeOrder', v)} />
             )}
-            <p className="field-hint">
+            {!original && <p className="field-hint">
               {ix.sort === 'pinyin'
                 ? '依拼音首字母分組（A、B、C…），同音依聲調；西文條目併入同字母。'
                 : (ix.strokeOrder ?? 'cns') === 'cns'
                   ? '依首字筆畫分組（一畫、二畫…）；同筆畫先比起筆（橫、豎、撇、點、折），再逐筆比。筆畫與筆順取自 CNS11643 全字庫（臺灣標準字形，政府資料開放授權）；簡體書的部分字形筆順和大陸規範不同，請核對。西文條目排在最後。'
                   : '依首字筆畫分組（一畫、二畫…），同筆畫依瀏覽器內建的 Unicode 筆畫字序；西文條目排在最後。'}
-            </p>
+            </p>}
             <Segmented label="欄數" value={ix.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => set('columns', v)} />
             {multi && (
               <Segmented label="分冊" value={ix.scope} options={[['book', '全書索引放在最後一冊'], ['volume', '每冊各附本冊索引']]} onChange={(v) => set('scope', v)} />
@@ -1538,7 +1603,16 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
           </>
         )}
       </fieldset>
-      {ix.enabled && (
+      {ix.enabled && original && (
+        <section className="group">
+          <h2 className="group-title">原書索引條目</h2>
+          <TermsEditor value={ix.entries ?? ''} onCommit={onEntries} label="照原書錄入（一行一條，頁碼放最後）" placeholder={'孔子　12, 45–47\n　論語　13\n陶潛　88\n# 子條目行首空一個全形空白'} />
+          <Toggle label="對照列出新版頁碼" checked={ix.mapNew !== false} onChange={(v) => set('mapNew', v)} hint="在正文用 [[原頁::12]] 標出原書第 12 頁從哪裡開始，索引就會另起〔今 35〕標示本版頁碼；沒有標記的頁碼不猜。" />
+          <Toggle label="正文標出原書頁碼" checked={interior.layout.origPages === true} onChange={(v) => editInterior('layout.origPages', (it) => { if (v) it.layout.origPages = true; else delete it.layout.origPages; })} hint="把 [[原頁::12]] 印成小字〔原12〕，方便讀者對照原書。" />
+          <p className="note num">{origEntries.length} 條；正文有 {origMarks.size} 個原書頁碼標記{placed ? `；本冊從第 ${r?.pages[placed.start]?.folio} 頁起，共 ${placed.pages} 頁` : ''}。</p>
+        </section>
+      )}
+      {ix.enabled && !original && (
         <>
           <section className="group">
             <h2 className="group-title">標記詞條</h2>
@@ -1551,6 +1625,8 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
                 <dt><code>[[夫子|孔子]]</code></dt><dd>顯示「夫子」，頁碼記在「孔子」條下</dd>
                 <dt><code>[[|孔子]]</code></dt><dd>不顯示文字，只在這一頁記一筆（適合整段在講某人時）</dd>
                 <dt><code>[[|改革!農村改革]]</code></dt><dd>子條目：排在「改革」之下</dd>
+                <dt><code>[[人名::孔子]]</code></dt><dd>列入指定的索引（寫索引標題、種類如「人名」「地名」或 ID）；不寫就進主索引</dd>
+                <dt><code>[[原頁::12]]</code></dt><dd>原書第 12 頁從這裡開始（不印字），給原著索引對照新版頁碼</dd>
               </dl>
               <p className="note">章節編輯器的「索引」按鈕會把選取的文字包成 <code>[[ ]]</code>。</p>
             </details>
@@ -1566,7 +1642,7 @@ function IndexPanel({ project, interior, volume, ts }: { project: Project; inter
               <p className="muted">還沒有標記任何詞。在上方詞表輸入詞語，或在稿件裡用 <code>[[詞]]</code> 標記。</p>
             ) : (
               <>
-                {r.indexStart >= 0 && <p className="note num">索引共 {r.pages.length - r.indexStart} 頁，從第 {r.pages[r.indexStart]?.folio} 頁起。</p>}
+                {placed && <p className="note num">{ix.title}共 {placed.pages} 頁，從第 {r.pages[placed.start]?.folio} 頁起。</p>}
                 <div className="ix-preview">
                   {groups.map((g) => (
                     <div key={g.label} className="ix-group">

@@ -73,6 +73,7 @@ export function convertProjectScript(p: Project, conv: Convert, target: ScriptTa
     }
     p.interior.front = deepConvert(p.interior.front, plain);
     p.interior.index = { ...p.interior.index, title: plain(p.interior.index.title), terms: plain(p.interior.index.terms) };
+    if (p.interior.indexes) p.interior.indexes = p.interior.indexes.map((x) => ({ ...x, title: plain(x.title), terms: plain(x.terms), ...(x.entries !== undefined ? { entries: plain(x.entries) } : {}) }));
     if (p.interior.bib) p.interior.bib = { ...p.interior.bib, title: plain(p.interior.bib.title) };
     p.interior.layout.script = toTc ? 'tc' : 'sc';
     // 書籍語言是中文時跟著字形改；其他語言（日、韓、西文）只改正文漢字字形

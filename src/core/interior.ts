@@ -249,7 +249,7 @@ function countWords(md: string): number {
   const text = md
     .replace(/```[\s\S]*?```/g, ' ')
     // 索引標記只算顯示的文字：[[詞]]、[[顯示|索引詞]]、[[|只標記]]
-    .replace(/\[\[([^\]|]*)(?:\|[^\]]*)?\]\]/g, '$1')
+    .replace(/\[\[([^\]|]*)(?:\|[^\]]*)?\]\]/g, (_, t: string) => (/^(?:原頁|原页|原書頁|原书页|原版頁|原版页|orig)::/i.test(t) ? ' ' : t.replace(/^[^:]{1,24}::/, '')))
     .replace(/!\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?/g, '$1')
     .replace(/\[\^[^\]]+\]:?/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -296,6 +296,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (l.hyphenate === false) out.hyphenate = false;
+  if (l.origPages === true) out.origPages = true;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
@@ -456,17 +457,16 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
       paging[k] = { startPage: v.startPage === null ? null : num(v.startPage, 1, 1, 9999) };
     }
   }
-  const x = isObj(raw.index) ? raw.index : {};
-  const di = defaultIndex(layout.script);
-  const index: IndexSettings = {
-    enabled: typeof x.enabled === 'boolean' ? x.enabled : di.enabled,
-    title: str(x.title, di.title),
-    sort: pick(x.sort, ['stroke', 'pinyin'] as const, di.sort),
-    strokeOrder: pick(x.strokeOrder, ['cns', 'icu'] as const, di.strokeOrder),
-    columns: x.columns === 1 ? 1 : x.columns === 2 ? 2 : di.columns,
-    scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
-    terms: str(x.terms).slice(0, 200000),
-  };
+  const index = parseIndexSettings(isObj(raw.index) ? raw.index : {}, layout.script);
+  delete index.id;
+  const seenIds = new Set(['main']);
+  const indexes = (Array.isArray(raw.indexes) ? raw.indexes : []).filter(isObj).slice(0, 20).map((x) => {
+    const ix = parseIndexSettings(x, layout.script);
+    let id = typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) ? x.id : uid();
+    while (seenIds.has(id)) id = uid();
+    seenIds.add(id);
+    return { ...ix, id };
+  });
   const bib = parseBib(raw.bib, layout.script);
   const overlays = parseOverlays(raw.overlays);
   // 分冊 ID 在讀檔這一層還不知道（只知道冊數），分冊設定原樣保留；指向已刪章節的設定清掉
@@ -476,7 +476,28 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   if (isObj(raw.structure) && isObj(raw.structure.rules)) {
     for (const [k, v] of Object.entries(raw.structure.rules)) if (isStructureUnit(k) && (v === 'part' || v === 'chapter')) rules[k] = v;
   }
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
+  return { chapters, images, layout, front, paging, index, ...(indexes.length ? { indexes } : {}), ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
+}
+
+export const INDEX_KINDS = ['subject', 'person', 'place', 'term', 'original', 'custom'] as const;
+
+/** 讀回一個索引的設定：舊專案只有基本欄位，新欄位沒有就不寫進去（排版結果不變）。 */
+export function parseIndexSettings(x: Record<string, unknown>, script: ChineseScript): IndexSettings {
+  const di = defaultIndex(script);
+  return {
+    enabled: typeof x.enabled === 'boolean' ? x.enabled : di.enabled,
+    title: str(x.title, di.title),
+    sort: pick(x.sort, ['stroke', 'pinyin'] as const, di.sort),
+    strokeOrder: pick(x.strokeOrder, ['cns', 'icu'] as const, di.strokeOrder),
+    columns: x.columns === 1 ? 1 : x.columns === 2 ? 2 : di.columns,
+    scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
+    terms: str(x.terms).slice(0, 200000),
+    ...(typeof x.id === 'string' ? { id: x.id } : {}),
+    ...(INDEX_KINDS.includes(x.kind as never) ? { kind: x.kind as IndexSettings['kind'] } : {}),
+    ...(x.placement === 'end' || x.placement === 'before-back' ? { placement: x.placement } : {}),
+    ...(typeof x.entries === 'string' ? { entries: x.entries.slice(0, 200000) } : {}),
+    ...(typeof x.mapNew === 'boolean' ? { mapNew: x.mapNew } : {}),
+  };
 }
 
 /** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */
@@ -589,6 +610,9 @@ function chapterOpts(raw: unknown): { opts?: ChapterOptions } {
     ...(o.noHead === true ? { noHead: true } : {}),
     ...(typeof o.recto === 'boolean' ? { recto: o.recto } : {}),
     ...(typeof o.art === 'string' && o.art ? { art: o.art } : {}),
+    ...(o.folioStyle === 'roman' || o.folioStyle === 'arabic' || o.folioStyle === 'none' ? { folioStyle: o.folioStyle } : {}),
+    ...(typeof o.folioStart === 'number' && Number.isInteger(o.folioStart) && o.folioStart >= 1 && o.folioStart <= 9999 ? { folioStart: o.folioStart } : {}),
+    ...(typeof o.folioPrefix === 'string' && o.folioPrefix.trim() ? { folioPrefix: o.folioPrefix.slice(0, 8) } : {}),
   };
   return Object.keys(opts).length ? { opts } : {};
 }
