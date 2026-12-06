@@ -1,0 +1,133 @@
+/**
+ * 安全區檢查：量測展開面上每一段文字、條碼與標誌的實際範圍，
+ * 找出超出安全區（離裁切線、折線、書槽太近）或自動縮字仍放不下的元素。
+ *
+ * 只看實際印出的內容範圍（文字用 Range 量字形外框），不看排版框本身，
+ * 所以左對齊的短書名放在寬框裡不會被誤判。
+ */
+export const DEFAULT_SAFE = { trim: 3, fold: 3, spine: 1.5 };
+const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo):not([data-deco] *, [data-deco])';
+/** 書殼面板靠書槽一側要多讓出書槽寬。 */
+function insets(panel, m) {
+    const key = panel.dataset.panel;
+    const hinge = Number(panel.dataset.hinge || 0);
+    const left = panel.dataset.left === 'trim' ? m.trim : key === 'spine' ? m.spine : m.fold + (key === 'front' ? hinge : 0);
+    const right = panel.dataset.right === 'trim' ? m.trim : key === 'spine' ? m.spine : m.fold + (key === 'back' ? hinge : 0);
+    return { left, right, top: m.trim, bottom: m.trim };
+}
+function extent(el) {
+    if (el.classList.contains('cm-barcode') || el.classList.contains('cm-logo'))
+        return el.getBoundingClientRect();
+    if (!el.textContent?.trim())
+        return null;
+    const r = document.createRange();
+    r.selectNodeContents(el);
+    const b = r.getBoundingClientRect();
+    return b.width || b.height ? b : null;
+}
+/** 檢查一張展開面（.cm-flat）。 */
+export function checkSafety(flat, m = DEFAULT_SAFE) {
+    const out = [];
+    for (const panel of flat.querySelectorAll('.cm-panel')) {
+        const key = panel.dataset.panel;
+        const pr = panel.getBoundingClientRect();
+        const wmm = Number(panel.dataset.w);
+        if (!wmm || !pr.width)
+            continue;
+        const k = pr.width / wmm;
+        const ins = insets(panel, m);
+        const safe = { l: pr.left + ins.left * k, r: pr.right - ins.right * k, t: pr.top + ins.top * k, b: pr.bottom - ins.bottom * k };
+        // 文衡的封面與書脊沿用原版結構（.psg-jacket）：量測其中的書稿欄位，水印屬裝飾不計
+        const layered = panel.querySelectorAll('.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field])');
+        for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
+            if (el.closest('.cm-over') || el.closest('[data-hidden]'))
+                continue;
+            const box = extent(el);
+            if (!box)
+                continue;
+            const by = Math.max(safe.l - box.left, box.right - safe.r, safe.t - box.top, box.bottom - safe.b) / k;
+            const what = el.classList.contains('cm-barcode') ? '條碼' : el.classList.contains('cm-logo') ? '標誌' : (el.textContent ?? '').trim().slice(0, 16);
+            if (by > 0.25)
+                out.push({ panel: key, kind: 'outside', what, by: Math.round(by * 10) / 10, ...(el.closest('[data-edited]') ? { edited: true } : {}) });
+        }
+        // 原版結構的單行文字（data-fit）縮到最小仍放不下
+        for (const el of panel.querySelectorAll('.psg-jacket [data-fit]')) {
+            if (el.closest('[data-hidden]'))
+                continue;
+            const vertical = getComputedStyle(el).writingMode.startsWith('vertical');
+            if (vertical ? el.scrollHeight > el.clientHeight + 2 : el.scrollWidth > el.clientWidth + 2)
+                out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').trim().slice(0, 16), by: 0 });
+        }
+        for (const el of panel.querySelectorAll('[data-over]'))
+            out.push({ panel: key, kind: 'overflow', what: (el.textContent ?? '').replace('書名過長', '').trim().slice(0, 16), by: 0 });
+    }
+    return out;
+}
+/**
+ * 小字的黑色：交印 CMYK 只把中性灰（R≈G≈B）轉成單色黑版，
+ * 看起來近黑但帶色偏的小字（例如 #1a1a2e）會變成四色疊印，套印不準時出現彩色毛邊。
+ * 只看 9 pt 以下、看起來就是黑色（每個通道都低於 40）的文字；深藍、深棕等刻意的有色深字不列。
+ */
+export function checkInk(flat, maxPt = 9) {
+    const out = [];
+    const view = flat.ownerDocument.defaultView;
+    if (!view)
+        return out;
+    for (const panel of flat.querySelectorAll('.cm-panel')) {
+        const seen = new Set();
+        for (const el of panel.querySelectorAll(':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para), :is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para) *')) {
+            if (el.closest('[data-hidden]') || el.closest('[data-deco]'))
+                continue;
+            const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? '').join('').trim();
+            if (!own)
+                continue;
+            const cs = view.getComputedStyle(el);
+            const m = cs.color.match(/\d+(\.\d+)?/g)?.map(Number);
+            if (!m || m.length < 3 || (m[3] !== undefined && m[3] < 1))
+                continue;
+            const [r, g, b] = m;
+            const hi = Math.max(r, g, b), lo = Math.min(r, g, b);
+            if (hi >= 40 || hi - lo <= 3)
+                continue;
+            // 母版以毫米排版，計算後的字級不受畫布縮放影響
+            const real = Math.round(parseFloat(cs.fontSize) * 0.75 * 10) / 10;
+            if (real > maxPt)
+                continue;
+            const color = '#' + [r, g, b].map((v) => Math.round(v).toString(16).padStart(2, '0')).join('');
+            const k = `${color}|${own.slice(0, 8)}`;
+            if (seen.has(k))
+                continue;
+            seen.add(k);
+            out.push({ panel: panel.dataset.panel, what: own.slice(0, 16), pt: real, color });
+        }
+    }
+    return out;
+}
+/** 經過專業編輯的文字與同一面的其他文字重疊（兩邊各重疊 1 mm 以上）。 */
+export function checkOverlap(flat) {
+    const out = [];
+    for (const panel of flat.querySelectorAll('.cm-panel')) {
+        const wmm = Number(panel.dataset.w);
+        const pw = panel.getBoundingClientRect().width;
+        if (!wmm || !pw)
+            continue;
+        const k = pw / wmm;
+        const items = [...panel.querySelectorAll('[data-el]')]
+            .filter((el) => !el.closest('[data-hidden]') && !el.parentElement?.closest('[data-el]') && !el.hasAttribute('data-shape'))
+            .map((el) => ({ el, box: extent(el) }))
+            .filter((x) => !!x.box);
+        for (const a of items) {
+            if (!a.el.hasAttribute('data-edited'))
+                continue;
+            for (const b of items) {
+                if (a === b || (b.el.hasAttribute('data-edited') && items.indexOf(b) < items.indexOf(a)))
+                    continue;
+                const ox = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+                const oy = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+                if (ox > k && oy > k)
+                    out.push({ panel: panel.dataset.panel, a: (a.el.textContent ?? '').trim().slice(0, 12), b: (b.el.textContent ?? '').trim().slice(0, 12) });
+            }
+        }
+    }
+    return out;
+}

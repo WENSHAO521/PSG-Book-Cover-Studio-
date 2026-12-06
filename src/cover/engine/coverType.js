@@ -1,0 +1,85 @@
+/**
+ * 封面樣式表：字體、字級、字距、行距與各區塊間距集中在這裡。
+ *
+ * 母版給預設值（MasterDef.type），書稿可在「字體與間距」面板覆寫（style.coverType），
+ * 整本書的封面、書脊、封底、勒口一起套用；換母版時書稿的覆寫保留。
+ * 字級以 B5（176×250）的實際點數為準，其他開本由骨架按比例換算。
+ */
+import { isTypeFont, snapWeight } from './titleFonts';
+import { parseSlotFont } from '../../core/fontLibrary';
+/** 書名字重吸附到字型實際有的字重（單一字重的書名字體一律 400），不讓瀏覽器假加粗 */
+export const titleWeightOf = (t) => snapWeight(t.titleFont, t.titleWeight);
+export const COVER_SLOTS = ['title', 'subtitle', 'author', 'role', 'author2', 'role2', 'spine', 'flap'];
+export const DEFAULT_TYPE = {
+    titleFont: 'sans', titleWeight: 900, titleSize: 50, titleTracking: 0, titleLeading: 1.18, titleAccent2: true,
+    subSize: 11, subTracking: 0.04,
+    authorSize: 11, authorTracking: 0.05,
+    pinyinSize: 7.5, pinyinTracking: 0.2, pinyinUpper: true,
+    abstractSize: 9.5, abstractLeading: 1.8,
+    flapSize: 8, flapLeading: 1.65,
+    spineTitleSize: 14, spineAuthorSize: 8.6, spineTracking: 0.18,
+    top: 44, gapPinyin: 3, gapTitle: 8, gapSub: 5,
+    backTop: 31,
+};
+/** 面板用：每個數值欄位的範圍、步進、單位與分組。 */
+export const TYPE_FIELDS = [
+    { key: 'titleSize', label: '書名字級上限', group: '書名', min: 24, max: 80, step: 1, unit: 'pt' },
+    { key: 'titleWeight', label: '書名字重', group: '書名', min: 300, max: 900, step: 100, unit: '' },
+    { key: 'titleTracking', label: '書名字距', group: '書名', min: -0.05, max: 0.3, step: 0.01, unit: 'em' },
+    { key: 'titleLeading', label: '書名行距', group: '書名', min: 1, max: 1.8, step: 0.02, unit: '倍' },
+    { key: 'subSize', label: '副書名字級', group: '副書名與作者', min: 8, max: 18, step: 0.5, unit: 'pt' },
+    { key: 'subTracking', label: '副書名字距', group: '副書名與作者', min: 0, max: 0.3, step: 0.01, unit: 'em' },
+    { key: 'authorSize', label: '作者字級', group: '副書名與作者', min: 8, max: 18, step: 0.5, unit: 'pt' },
+    { key: 'authorTracking', label: '作者字距', group: '副書名與作者', min: 0, max: 0.4, step: 0.01, unit: 'em' },
+    { key: 'pinyinSize', label: '拼音字級', group: '副書名與作者', min: 5, max: 12, step: 0.5, unit: 'pt' },
+    { key: 'pinyinTracking', label: '拼音字距', group: '副書名與作者', min: 0, max: 0.5, step: 0.01, unit: 'em' },
+    { key: 'top', label: '書名區起點（離上緣）', group: '封面間距', min: 10, max: 200, step: 1, unit: 'mm' },
+    { key: 'gapPinyin', label: '拼音 → 書名', group: '封面間距', min: 0, max: 20, step: 0.5, unit: 'mm' },
+    { key: 'gapTitle', label: '書名 → 副書名', group: '封面間距', min: 0, max: 30, step: 0.5, unit: 'mm' },
+    { key: 'gapSub', label: '副書名 → 作者', group: '封面間距', min: 0, max: 30, step: 0.5, unit: 'mm' },
+    { key: 'abstractSize', label: '提要字級', group: '封底與勒口', min: 7, max: 13, step: 0.25, unit: 'pt' },
+    { key: 'abstractLeading', label: '提要行距', group: '封底與勒口', min: 1.3, max: 2.4, step: 0.05, unit: '倍' },
+    { key: 'backTop', label: '提要起點（離上緣）', group: '封底與勒口', min: 15, max: 80, step: 1, unit: 'mm' },
+    { key: 'flapSize', label: '勒口字級', group: '封底與勒口', min: 6, max: 11, step: 0.25, unit: 'pt' },
+    { key: 'flapLeading', label: '勒口行距', group: '封底與勒口', min: 1.3, max: 2.2, step: 0.05, unit: '倍' },
+    { key: 'spineTitleSize', label: '書脊書名字級上限', group: '書脊', min: 9, max: 24, step: 0.5, unit: 'pt' },
+    { key: 'spineAuthorSize', label: '書脊作者字級', group: '書脊', min: 6, max: 12, step: 0.2, unit: 'pt' },
+    { key: 'spineTracking', label: '書脊字距', group: '書脊', min: 0, max: 0.5, step: 0.01, unit: 'em' },
+];
+/** 讀檔：只收範圍內的值；沒有任何有效值時回傳 undefined。 */
+export function parseCoverType(raw) {
+    if (!raw || typeof raw !== 'object')
+        return undefined;
+    const r = raw;
+    const out = {};
+    for (const f of TYPE_FIELDS) {
+        const v = r[f.key];
+        if (typeof v === 'number' && Number.isFinite(v))
+            out[f.key] = Math.round(Math.min(f.max, Math.max(f.min, v)) * 1000) / 1000;
+    }
+    if (isTypeFont(r.titleFont))
+        out.titleFont = r.titleFont;
+    for (const k of ['titleAccent2', 'pinyinUpper'])
+        if (typeof r[k] === 'boolean')
+            out[k] = r[k];
+    const fonts = parseSlotFonts(r.fonts);
+    if (fonts)
+        out.fonts = fonts;
+    return Object.keys(out).length ? out : undefined;
+}
+/** 讀檔：元素字體只收字體庫或自訂字體 ID；字重 100–1000、可變軸為四字元標記。 */
+export function parseSlotFonts(raw) {
+    if (!raw || typeof raw !== 'object')
+        return undefined;
+    const out = {};
+    for (const k of COVER_SLOTS) {
+        const s = parseSlotFont(raw[k]);
+        if (s)
+            out[k] = s;
+    }
+    return Object.keys(out).length ? out : undefined;
+}
+/** 母版預設與書稿覆寫合併成完整樣式表。 */
+export function resolveType(master, book) {
+    return { ...DEFAULT_TYPE, ...master, ...book };
+}

@@ -1,0 +1,94 @@
+import { aCalli, aCenter, aDarkV, aFrame } from './styles/pure';
+import { bBlock, bClassic, bIntro } from './styles/serieskit';
+import { cBlock, cDetail, cSlip, cSlips } from './styles/oriental';
+import { dBleed, dObject, dWindow } from './styles/image';
+import { eBars, eCircles, eLetter, eNumber, ePhoto } from './styles/geometric';
+import { fAlbum, fDisc, fGhost, fMark, fMoonGate, fScroll, fStagger, fColophon } from './styles/glyph';
+/**
+ * 新母版：版式＋館藏圖＋四色＋樣式表預設。編號 101 起（01 文衡保留）。
+ * 同一個版式可以再配出更多款：複製一筆，換 pal、art 或 type 即可。
+ */
+export const LAYOUT_MASTER_SPECS = [
+    /* A 純字排・大留白 */
+    { id: 'pcm-a-zhukuang', no: 101, zh: '朱框', en: 'Red Frame', series: 'pure', layout: aFrame,
+        pal: { paper: '#fbfaf7', ink: '#1b1b1b', accent: '#c4291c', mute: '#6f6a64' } },
+    { id: 'pcm-a-sujian', no: 102, zh: '素箋', en: 'Plain Leaf', series: 'pure', layout: aCenter,
+        pal: { paper: '#f5f2ea', ink: '#26221d', accent: '#8a6a3a', mute: '#7d766c' } },
+    { id: 'pcm-a-yedu', no: 103, zh: '夜讀', en: 'Night Reading', series: 'pure', layout: aDarkV,
+        pal: { paper: '#1f3157', ink: '#f3efe4', accent: '#d9b66c', mute: '#9fb0cc' } },
+    { id: 'pcm-a-mohen', no: 104, zh: '墨痕', en: 'Ink Trace', series: 'pure', layout: aCalli,
+        pal: { paper: '#f4f3f0', ink: '#1d1d1d', accent: '#9b2d20', mute: '#8c8c8c' } },
+    /* B 書系色碼 */
+    { id: 'pcm-b-wenku', no: 111, zh: '文庫', en: 'Library', series: 'serieskit', layout: bBlock,
+        pal: { paper: '#ffffff', ink: '#1a1a1a', accent: '#b8322a', mute: '#77716a' } },
+    { id: 'pcm-b-jingdian', no: 112, zh: '經典', en: 'Classics', series: 'serieskit', layout: bClassic,
+        pal: { paper: '#f6f4ef', ink: '#161616', accent: '#d27a1e', mute: '#8a8580' },
+        art: [{ met: 716834, focus: '50% 40%' }] },
+    { id: 'pcm-b-tongshi', no: 113, zh: '通識', en: 'Introductions', series: 'serieskit', layout: bIntro,
+        pal: { paper: '#ffffff', ink: '#1b2430', accent: '#2f6db5', mute: '#6b7480' },
+        art: [{ met: 348799, focus: '50% 40%' }] },
+    /* C 東方古典意趣 */
+    { id: 'pcm-c-tiqian', no: 121, zh: '題簽', en: 'Title Slip', series: 'oriental', layout: cSlip,
+        pal: { paper: '#24406a', ink: '#f3ecdc', accent: '#b8893e', mute: '#3c5d8f' } },
+    { id: 'pcm-c-huayi', no: 122, zh: '畫意', en: 'Painting Detail', series: 'oriental', layout: cDetail,
+        pal: { paper: '#f6f3ec', ink: '#191715', accent: '#a3271d', mute: '#7a7268' },
+        art: [{ met: 36089, focus: '20% 70%' }] },
+    { id: 'pcm-c-zheshu', no: 123, zh: '赭書', en: 'Ochre', series: 'oriental', layout: cBlock,
+        pal: { paper: '#efebe4', ink: '#2a2420', accent: '#9a4a2c', mute: '#b9ada0' } },
+    { id: 'pcm-c-jiandu', no: 124, zh: '簡牘', en: 'Bamboo Slips', series: 'oriental', layout: cSlips,
+        pal: { paper: '#2f5b56', ink: '#f1ede2', accent: '#d8c49a', mute: '#a9c2bc' } },
+    /* D 圖像主導 */
+    { id: 'pcm-d-chuangjing', no: 131, zh: '窗景', en: 'Window', series: 'image', layout: dWindow,
+        pal: { paper: '#a7b2b5', ink: '#17212a', accent: '#f3efe6', mute: '#37444d' },
+        art: [{ met: 39654, focus: '50% 50%' }] },
+    { id: 'pcm-d-changtian', no: 132, zh: '長天', en: 'Open Sky', series: 'image', layout: dBleed,
+        pal: { paper: '#f4f2ec', ink: '#1a1c1e', accent: '#7a1f17', mute: '#5c6166' },
+        art: [{ met: 288555, focus: '50% 50%' }],
+        text: { box: { x: 18, y: 18, w: 140, h: 72 }, on: '#e9e5da' }, press: { on: '#3a3a30' } },
+    { id: 'pcm-d-qiwu', no: 133, zh: '器物', en: 'Object', series: 'image', layout: dObject,
+        pal: { paper: '#e9e6df', ink: '#1e1e1e', accent: '#7a6a55', mute: '#77736c' },
+        art: [{ met: 61239 }] },
+    /* E 現代平面・幾何 */
+    { id: 'pcm-e-sejie', no: 141, zh: '色階', en: 'Gradation', series: 'geometric', layout: eBars,
+        pal: { paper: '#fbfaf7', ink: '#161616', accent: '#d2361f', mute: '#7a7a7a' } },
+    { id: 'pcm-e-zibiao', no: 142, zh: '字標', en: 'Letterform', series: 'geometric', layout: eLetter,
+        pal: { paper: '#e6e6e3', ink: '#141414', accent: '#d2361f', mute: '#6d6d6d' } },
+    { id: 'pcm-e-yuanrong', no: 143, zh: '圖版', en: 'Plate', series: 'geometric', layout: eCircles,
+        pal: { paper: '#f2f0ea', ink: '#161616', accent: '#3f6b4a', mute: '#6f7a6c' },
+        art: [{ met: 45797, focus: '40% 50%' }] },
+    { id: 'pcm-e-qihao', no: 144, zh: '期號', en: 'Issue Number', series: 'geometric', layout: eNumber,
+        pal: { paper: '#d8b66e', ink: '#2a2118', accent: '#7a2e17', mute: '#6b5634' } },
+    { id: 'pcm-e-xiaojing', no: 145, zh: '小景', en: 'Small View', series: 'geometric', layout: ePhoto,
+        pal: { paper: '#aebbc2', ink: '#14202a', accent: '#7a2e22', mute: '#3c4a55' },
+        art: [{ met: 45070, focus: '50% 50%' }] },
+    /* F 書名造型（2026-12-05 參考 40 款書名排字樣稿：只取排字結構，圖用館藏 CC0） */
+    { id: 'pcm-f-tiba', no: 151, zh: '題跋', en: 'Colophon', series: 'glyph', layout: fColophon,
+        pal: { paper: '#f4efe4', ink: '#1d1a16', accent: '#a8332a', mute: '#8a8073' },
+        art: [{ met: 48932, focus: '50% 50%' }] },
+    { id: 'pcm-f-cuoluo', no: 152, zh: '錯落', en: 'Offset Columns', series: 'glyph', layout: fStagger,
+        pal: { paper: '#f6f3ec', ink: '#1c1a17', accent: '#5b6b4e', mute: '#7d766c' } },
+    { id: 'pcm-f-yinzi', no: 153, zh: '印字', en: 'Marked Character', series: 'glyph', layout: fMark,
+        pal: { paper: '#ffffff', ink: '#141414', accent: '#6b6766', mute: '#7a7672' } },
+    { id: 'pcm-f-yuanyue', no: 154, zh: '圓月', en: 'Full Moon', series: 'glyph', layout: fDisc,
+        pal: { paper: '#f4f1ea', ink: '#1b1d22', accent: '#a8452f', mute: '#b9b3a8' } },
+    { id: 'pcm-f-yingzi', no: 155, zh: '中軸', en: 'Center Column', series: 'glyph', layout: fGhost,
+        pal: { paper: '#fcfbf8', ink: '#1a1a1a', accent: '#2f4f6f', mute: '#9a9da3' } },
+    { id: 'pcm-f-ceye', no: 156, zh: '冊頁', en: 'Album Leaves', series: 'glyph', layout: fAlbum,
+        pal: { paper: '#f7f4ee', ink: '#1c1b19', accent: '#7b5a3a', mute: '#9a9286' },
+        art: [{ met: 36089, focus: '50% 50%' }, { met: 36090, focus: '50% 50%' }, { met: 36091, focus: '50% 50%' }] },
+    { id: 'pcm-f-yuemen', no: 157, zh: '月門', en: 'Moon Gate', series: 'glyph', layout: fMoonGate,
+        pal: { paper: '#f3efe6', ink: '#1e1b17', accent: '#8a3b2a', mute: '#857b6d' },
+        art: [{ met: 36091, focus: '50% 55%' }] },
+    { id: 'pcm-f-juanzhou', no: 158, zh: '卷軸', en: 'Handscroll', series: 'glyph', layout: fScroll,
+        pal: { paper: '#f5f2ea', ink: '#1a1814', accent: '#7a5a2e', mute: '#7d7568' },
+        art: [{ met: 36019, focus: '35% 50%' }] },
+];
+/** 方向（書系欄）說明，樣張庫與選擇器分組用。 */
+export const LAYOUT_SERIES = [
+    { id: 'pure', zh: 'A 純字排・大留白', en: 'A · Typographic' },
+    { id: 'serieskit', zh: 'B 書系色碼', en: 'B · Series Colour' },
+    { id: 'oriental', zh: 'C 東方古典意趣', en: 'C · Oriental Classic' },
+    { id: 'image', zh: 'D 圖像主導', en: 'D · Image-led' },
+    { id: 'geometric', zh: 'E 現代平面・幾何', en: 'E · Modern Geometric' },
+    { id: 'glyph', zh: 'F 書名造型', en: 'F · Title Glyphs' },
+];

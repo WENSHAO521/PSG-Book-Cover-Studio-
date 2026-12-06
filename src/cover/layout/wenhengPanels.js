@@ -1,0 +1,151 @@
+import { jsx as _jsx, jsxs as _jsxs } from "react/jsx-runtime";
+import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
+import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, slotFace, Txt } from '../masters/kit';
+import { isLatinText } from '../../core/worldFonts';
+/**
+ * 文衡的封底與前後勒口版式，給版式母版（A–E）共用。
+ * 尺寸照文衡（設計比例 593 px = 240 mm，這裡換成毫米與 pt），
+ * 顏色改取各母版配色：標題與正文用主色、短線與圓點用強調色、次要文字與細線由主色往紙色調淡。
+ * 字級與行距仍跟著樣式表（字體與間距面板）按比例調整。
+ */
+/** 文衡設計比例：1 px = 0.40472 mm */
+const PX = 240 / 593;
+/** px → pt */
+const PT = PX / (25.4 / 72);
+const mix = (a, pct, b) => `color-mix(in srgb, ${a} ${pct}%, ${b})`;
+function tones(c, col) {
+    const paper = c.p.paper;
+    return {
+        main: col.main,
+        accent: col.accent,
+        body: col.body ?? col.main,
+        price: col.price ?? col.accent,
+        sub: col.sub ?? mix(col.main, 58, paper),
+        meta: col.meta ?? mix(col.main, 52, paper),
+        hair: col.hair ?? mix(col.main, 16, paper),
+        sep: col.sep ?? mix(col.main, 25, paper),
+    };
+}
+/** 小標＋強調色短線（文衡 .sec-label）。size 為相對段落字級的倍數。 */
+function Head({ field, text, color, accent, size, tracking, weight, rule, gap }) {
+    // 西文小標不套中文的寬字距（0.26–0.34 em 會把單字拆散），只留一點點
+    const latin = isLatinText(text);
+    return (_jsxs(Para, { field: field, lang: latin ? 'en' : undefined, className: "cm-wh-head", style: { fontSize: size + 'em', letterSpacing: (latin ? Math.min(tracking, 0.06) : tracking) + 'em', fontWeight: weight, color, lineHeight: 1.2, marginTop: gap ? gap + 'em' : 0 }, children: [text, _jsx("i", { "aria-hidden": "true", style: { display: 'block', width: rule[0] + 'em', height: rule[1] + 'em', background: accent, marginTop: rule[2] + 'em' } })] }));
+}
+/** 封底：內容提要、關鍵詞，細線下方是品牌標誌、出版資訊與定價、條碼（無後勒口時 QR Code 在條碼上方）。 */
+export function WhBack({ c, col }) {
+    const { W, H } = c.g;
+    const t = c.t;
+    const k = tones(c, col);
+    const ty = c.ty;
+    const hinge = c.g.hinge ?? 0;
+    const x = 48 * PX;
+    const w = W - 2 * x - hinge;
+    const top = 74 * PX * (ty.backTop / 31);
+    const bottom0 = H - 40 * PX;
+    const bottom = c.g.F <= 0 && creditsShown(c) ? Math.min(bottom0, creditsTop(c, W - 28 - hinge) - 2) : bottom0;
+    // 條碼與 QR Code：本冊與全套兩個條碼時縮小並排（上下疊放太高，小開本會擠掉內容提要）；
+    // QR Code 只有一個條碼時放在條碼上方（同文衡），兩個條碼時放在條碼左邊
+    const codes = backCodes(t);
+    const prices = backPrices(t);
+    const scale = codes.length > 1 ? 0.88 : 1.04;
+    const cb = codeBox(scale);
+    const codeGap = 2;
+    const qrOnBack = !!t.qr && c.g.F <= 0;
+    const qrS = 54 * PX;
+    const codesW = codes.length ? codes.length * cb.w + (codes.length - 1) * codeGap : 0;
+    const codeH = codes.length ? cb.h : 0;
+    const qrSide = qrOnBack && codes.length > 1;
+    const qrCap = qrOnBack && !!t.qr.caption;
+    const qrSideW = qrSide ? qrS + 3 + (qrCap ? 5 : 0) : 0;
+    const colW = qrSide ? codesW + qrSideW : Math.max(codesW, qrOnBack ? qrS : 0);
+    const qrH = qrOnBack && !qrSide ? qrS + 8 * PX : 0;
+    // 左側：品牌標誌、出版資訊與定價（文衡 8.5 px、行距 2）
+    const bl = c.book?.style.booksLogo ?? true;
+    const blH = 56 * PX;
+    const blW = 40 * PX;
+    const gap = 14 * PX;
+    // 標誌與條碼之間放不下出版資訊（小開本、兩個條碼）時，出版資訊移到它們上方，整行寬
+    const sideW = w - (bl ? blW + gap : 0) - colW - gap;
+    // 放不下時分兩排：上排品牌標誌＋出版資訊，下排 QR Code＋條碼靠右
+    const stack = sideW < 30;
+    // 分兩排時出版資訊縮小、行距收緊，讓出內容提要的高度
+    const metaPt = (stack ? 7 : 8.5) * PT;
+    const metaLh = stack ? 1.6 : 2;
+    const metaLines = t.meta.length + (prices.length ? prices.length * 1.2 + 0.3 : 0);
+    const metaH = metaLines * metaPt * (25.4 / 72) * metaLh;
+    const mH = Math.min(metaH, 60);
+    const topH = Math.max(bl ? blH : 0, mH);
+    const footH = stack ? topH + 3 + codeH + qrH : Math.max(codeH + qrH, bl ? blH : 0, mH, 14);
+    const footTop = bottom - footH;
+    const ruleY = footTop - 13 * PX;
+    const mx = x + (bl ? blW + gap : 0);
+    const mw = stack ? w - (bl ? blW + gap : 0) : sideW;
+    const mh = stack ? topH : footH;
+    const blY = stack ? footTop + topH - blH : bottom - blH;
+    const codeX = x + w - colW;
+    const mark = c.book?.style.qjywMark ?? true;
+    const light = isDark(c.p.paper);
+    const base = 9.8 * PT * (ty.abstractSize / 9.5);
+    const absLatin = isLatinText(t.abstract.join(' '));
+    const lh = 1.82 * (ty.abstractLeading / 1.8);
+    return (_jsxs(ScaleCtx.Provider, { value: 1, children: [_jsxs(Flow, { x: x, y: top, w: w, h: Math.max(8, ruleY - 4 - top), size: base, min: base * 0.6, lh: lh, font: "sans", color: k.body, align: "justify", className: "cm-wh", children: [t.heads.abstract && _jsx(Head, { field: "absHead", text: t.heads.abstract, color: k.main, accent: k.accent, size: 9 / 9.8, tracking: 0.34, weight: 600, rule: [16 / 9, 1 / 9, 1] }), t.abstract.length > 0 && (_jsx(Para, { field: "abstract", lang: absLatin ? 'en' : undefined, className: absLatin ? 'cm-wh-abs cm-latin' : 'cm-wh-abs', style: { marginTop: t.heads.abstract ? 18 / 9.8 + 'em' : 0, letterSpacing: absLatin ? 0 : '0.02em' }, children: t.abstract.map((p, i) => _jsx("p", { style: { textIndent: absLatin ? 0 : '2em', margin: i ? 7.5 / 9.8 + 'em 0 0' : 0 }, children: p }, i)) })), t.keywords.length > 0 && (_jsx(Para, { field: "keywords", className: "cm-wh-kw", style: { fontSize: 9 / 9.8 + 'em', marginTop: 20 / 9 + 'em', letterSpacing: '0.04em', lineHeight: 2, color: k.sub, textAlign: 'left' }, children: t.keywords.map((kw, i) => (_jsxs("span", { children: [i > 0 && _jsx("i", { style: { fontStyle: 'normal', color: k.sep, padding: `0 ${5 / 9}em` }, children: "\uFF0F" }), _jsx("span", { style: { whiteSpace: 'nowrap' }, children: kw })] }, i))) }))] }), _jsx(B, { x: x, y: ruleY, w: w, h: PX, style: { background: k.hair }, className: "cm-wh-rule" }), bl && _jsx(BooksLogo, { x: x, y: blY, h: blH, light: light }), (t.meta.length > 0 || prices.length > 0) && (_jsxs(Flow, { x: mx, y: footTop, w: mw, h: mh, size: metaPt, min: 5, lh: metaLh, font: "sans", color: k.meta, place: "end", style: { letterSpacing: '0.05em' }, children: [t.meta.length > 0 && (_jsx(Para, { field: "meta", className: "cm-meta", children: t.meta.map((m, i) => (_jsxs("div", { className: "cm-meta-line", children: [mark && mentionsQjyw(m) && _jsx(QjywMark, { className: "cm-qjyw", decorative: true }), m] }, i))) })), prices.length > 0 && (_jsx(Para, { field: "price", style: { marginTop: 5 / 8.5 + 'em', fontSize: 10 / 8.5 + 'em', lineHeight: 1.6, color: k.price, letterSpacing: '0.12em', fontWeight: 500, whiteSpace: 'nowrap' }, children: prices.map((p, i) => _jsx("div", { children: p }, i)) }))] })), qrOnBack && _jsx(Qr, { url: t.qr.url, x: qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS, y: qrSide ? bottom - codeH : bottom - codeH - qrH, s: qrS }), qrCap && (_jsx(Txt, { field: "qrCaption", x: (qrSide ? codeX + colW - codesW - 3 - qrS : codeX + colW - qrS) - 5, y: qrSide ? bottom - codeH : bottom - codeH - qrH, w: 4, h: qrS, size: 6.5 * PT, font: "sans", color: k.meta, v: true, tracking: 0.2, style: { display: 'flex', justifyContent: 'flex-end' }, children: t.qr.caption })), codes.map((cd, i) => (_jsx(OneCode, { x: codeX + colW - codesW + i * (cb.w + codeGap), y: bottom - codeH, ...cd, scale: scale, field: i === 0 ? 'isbn' : 'isbnSet', bare: !light }, i)))] }));
+}
+/** 勒口段落的共用排法（文衡 8.2 px、行高 12.6 px，四周 40 px／22 px 留白）。 */
+function flapBox(c, F) {
+    const ty = c.ty;
+    return {
+        x: 22 * PX,
+        w: F - 44 * PX,
+        top: 40 * PX,
+        bottom: c.g.H - 40 * PX,
+        size: 8.2 * PT * (ty.flapSize / 8),
+        lh: (12.6 / 8.2) * (ty.flapLeading / 1.65),
+    };
+}
+const LABEL = { size: 10 / 8.2, tracking: 0.26, weight: 700, rule: [1.6, 0.12, 0.6] };
+const GAP = 17.5 / 10;
+const AFTER = 9 / 8.2 + 'em';
+function List({ field, items, k, bullet, gap }) {
+    return (_jsx(Para, { field: field, style: { marginTop: AFTER, display: 'flex', flexDirection: 'column', gap: gap + 'em', letterSpacing: '0.01em' }, children: items.map((v, i) => {
+            // 西文條目（英文作者簡介等）同樣改成靠左斷字、不加字距；西文名字不加中文字距
+            const latin = isLatinText(v.text || v.b);
+            const latinB = isLatinText(v.b);
+            return (_jsxs("p", { lang: latin ? 'en' : undefined, className: latin ? 'cm-latin' : undefined, style: { margin: 0, position: 'relative', paddingLeft: bullet ? 10 / 8.2 + 'em' : 0, letterSpacing: latin ? 0 : undefined }, children: [bullet && _jsx("i", { "aria-hidden": "true", style: { position: 'absolute', left: 0, top: 4.8 / 8.2 + 'em', width: 3 / 8.2 + 'em', height: 3 / 8.2 + 'em', borderRadius: '50%', background: k.accent } }), v.b && _jsx("b", { lang: latinB ? 'en' : undefined, style: { ...(latinB && !latin && v.text ? { display: 'block' } : {}), color: k.main, fontWeight: 700, letterSpacing: latinB ? '0.01em' : bullet ? '0.04em' : '0.05em', marginRight: (bullet ? 5 : 4.5) / 8.2 + 'em', fontSize: bullet ? undefined : 8.5 / 8.2 + 'em' }, children: v.b }), v.text] }, i));
+        }) }));
+}
+function Paras({ field, paras, indent }) {
+    // 西文段落：靠左、自動斷字、不加字距、不首行縮排（窄欄左右對齊會把英文字距拉得很開）
+    const latin = isLatinText(paras.join(' '));
+    return (_jsx(Para, { field: field, lang: latin ? 'en' : undefined, className: latin ? 'cm-latin' : undefined, style: { marginTop: AFTER, letterSpacing: latin ? 0 : '0.01em' }, children: paras.map((p, i) => _jsx("p", { style: { margin: i ? 5 / 8.2 + 'em 0 0' : 0, textIndent: indent && !latin ? '2em' : undefined }, children: p }, i)) }));
+}
+/** 勒口內文字體：字體與間距面板選了就用，否則照文衡版式用黑體。 */
+const flapFont = (c) => slotFace(c.ty?.fonts?.flap, 400)?.font ?? 'sans';
+const flapStyle = (c) => {
+    const f = slotFace(c.ty?.fonts?.flap, 400);
+    return f ? { ...f.style, fontWeight: f.weight } : undefined;
+};
+/** 前勒口：著作簡介、研究價值（強調色圓點）、讀者對象。 */
+export function WhFlapF({ c, col }) {
+    const t = c.t;
+    const k = tones(c, col);
+    const f = flapBox(c, c.g.Ff);
+    const head = (field, text, gap) => _jsx(Head, { field: field, text: text, color: k.main, accent: k.accent, ...LABEL, gap: gap ? GAP : 0 });
+    return (_jsx(ScaleCtx.Provider, { value: 1, children: _jsxs(Flow, { x: f.x, y: f.top, w: f.w, h: f.bottom - f.top, size: f.size, min: f.size * 0.6, lh: f.lh, font: flapFont(c), style: flapStyle(c), color: k.body, align: "justify", className: "cm-wh", children: [t.intro.length > 0 && t.heads.intro && head('introHead', t.heads.intro, false), t.intro.length > 0 && _jsx(Paras, { field: "intro", paras: t.intro, indent: true }), t.values.length > 0 && t.heads.values && head('valuesHead', t.heads.values, true), t.values.length > 0 && _jsx(List, { field: "values", items: t.values.map((v) => ({ b: v.title, text: v.text })), k: k, bullet: true, gap: 7 / 8.2 }), t.readers && t.heads.readers && head('readersHead', t.heads.readers, true), t.readers && _jsx(Paras, { field: "readers", paras: [t.readers], indent: false })] }) }));
+}
+/** 後勒口：作者簡介、出版機構，細線下方 QR Code 與說明、官方網站。 */
+export function WhFlapB({ c, col }) {
+    const t = c.t;
+    const k = tones(c, col);
+    const f = flapBox(c, c.g.F);
+    const bottom = creditsShown(c) ? Math.min(f.bottom, creditsTop(c, c.g.F - 20) - 3) : f.bottom;
+    const urlPt = 8.5 * PT;
+    const urlH = t.publisherUrl ? urlPt * (25.4 / 72) * 1.6 : 0;
+    const qrS = 52 * PX;
+    const urlY = bottom - urlH;
+    const qrY = urlY - (t.qr ? 9 * PX + qrS : 0);
+    const ruleY = qrY - (t.qr ? 12 : 9) * PX;
+    const hasFoot = !!(t.qr || t.publisherUrl);
+    const head = (field, text, gap) => _jsx(Head, { field: field, text: text, color: k.main, accent: k.accent, ...LABEL, gap: gap ? GAP : 0 });
+    return (_jsxs(ScaleCtx.Provider, { value: 1, children: [_jsxs(Flow, { x: f.x, y: f.top, w: f.w, h: (hasFoot ? ruleY - 4 : bottom) - f.top, size: f.size, min: f.size * 0.6, lh: f.lh, font: flapFont(c), style: flapStyle(c), color: k.body, align: "justify", className: "cm-wh", children: [t.bios.length > 0 && t.heads.authors && head('biosHead', t.heads.authors, false), t.bios.length > 0 && _jsx(List, { field: "bios", items: t.bios.map((b) => ({ b: b.name, text: b.bio })), k: k, gap: 8.6 / 8.2 }), t.publisherIntro && t.heads.publisher && head('pressHead', t.heads.publisher, true), t.publisherIntro && _jsx(Paras, { field: "publisherIntro", paras: [t.publisherIntro], indent: true })] }), hasFoot && _jsx(B, { x: f.x, y: ruleY, w: f.w, h: PX, style: { background: k.hair }, className: "cm-wh-rule" }), t.qr && _jsx(Qr, { url: t.qr.url, x: f.x, y: qrY, s: qrS }), t.qr?.caption && (_jsx(Txt, { field: "qrCaption", x: f.x + qrS + 9 * PX, y: qrY, w: f.w - qrS - 9 * PX, h: qrS, size: 7.5 * PT, font: "sans", color: k.sub, lh: 1.5, tracking: isLatinText(t.qr.caption) ? 0.02 : 0.16, style: { display: 'flex', alignItems: 'flex-end' }, children: t.qr.caption })), t.publisherUrl && _jsx(Txt, { field: "url", x: f.x, y: urlY, w: f.w, size: urlPt, font: "serif", color: k.main, tracking: 0.04, lh: 1.6, children: t.publisherUrl })] }));
+}

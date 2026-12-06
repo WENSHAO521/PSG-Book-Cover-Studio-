@@ -1,3 +1,4 @@
+import { COMPLIANCE_AREAS, isbnCompliance, rightsCompliance } from './compliance';
 import { mod112Ok } from './identifiers';
 import { displayName, needsLocalName, onixCodes, rolesAt, type Contributor } from './contributors';
 import { LANGUAGES, languageLabel, type LanguageTag } from './languages';
@@ -78,14 +79,16 @@ export function checkContributors(p: Project, volume = 0): ContributorFinding[] 
     if (legacyRightsState(rights) === 'pending' && !legacyPdConflict(rights)) out.push({
       id: 'rights-legacy', severity: 'warning', title: legacyRightsStrings().title, detail: legacyRightsStrings().pending, field: 'colophon.rights.mode',
     });
-    const pd = records.filter((r) => r.status === 'public-domain' && r.jurisdiction.trim());
-    const territory = c.colophon.distributionMarkets?.trim();
-    if (pd.length && territory && !pd.some((r) => territory.includes(r.jurisdiction.trim()))) out.push({
-      id: 'rights-territory', severity: 'warning', title: '公有領域地區與發行市場不一致',
-      detail: `公有領域只在「${pd.map((r) => r.jurisdiction).join('、')}」確認，發行市場為「${territory}」。其他地區的權利狀態可能不同。`, field: 'colophon.distributionMarkets',
-    });
+    // 出版類型、發行地區、公有領域依據等交叉驗證（與版權頁「出版合規檢查」同一份規則）
+    rightsCompliance(p, 'print').filter((x) => x.level !== 'info').forEach((x, i) => out.push({
+      id: 'rights-compliance-' + i, severity: x.level === 'error' ? 'error' : 'warning', title: '版權頁合規：' + COMPLIANCE_AREAS[x.area], detail: x.message, field: 'colophon',
+    }));
     if (!risky.length && !conflicts.length && records.length) out.push({ id: 'rights-records', severity: 'pass', title: '權利紀錄已逐筆確認', detail: `${records.length} 筆紀錄都已人工確認。`, field: 'colophon.rights.mode' });
   }
+  isbnCompliance(p, undefined, volume).filter((x) => x.level !== 'info' && !/格式或校驗碼有誤|同時用於/.test(x.message)).forEach((x, i) => out.push({
+    // 封面品質檢查只提示；版權頁、正文 PDF 與 EPUB 的正式輸出由 formalOutputErrors 阻擋
+    id: 'isbn-assignment-' + i, severity: 'warning', title: x.level === 'error' ? 'ISBN 尚未確認正式獲配' : 'ISBN 書目歸屬待核對', detail: x.message, field: 'colophon',
+  }));
   if (c.original?.firstPublished.trim() && !c.original.firstPublishedConfirmed) out.push({
     id: 'original-year', severity: 'warning', title: '原著首次出版年份未核對', detail: '請核對原始文獻後在「原著與版本歷史」勾選確認。', field: 'colophon',
   });
