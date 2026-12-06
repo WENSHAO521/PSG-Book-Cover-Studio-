@@ -1,3 +1,4 @@
+import { activeLegacyRights } from './legacyRights';
 import { plainSetPrice } from './bookset';
 import { COLOPHON_TYPE_TEMPLATES, colophonTerms, type ColophonTerms } from './colophonTerms';
 import { creditLines, displayName, type ContributorRole, type CreditLine } from './contributors';
@@ -95,10 +96,12 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
     });
     return [...statements, ...(second ? [] : supplemental), url ? label.license + colon + url : ''].filter(Boolean).join('\n\n');
   }
-  const workHolder = r.workHolder.trim();
-  const editionHolder = r.editionHolder.trim() || (legacy && r.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
-  const workYear = effectiveCopyrightYear(col, r.workYear);
-  const editionYear = effectiveCopyrightYear(col, r.editionYear);
+  // 舊版權利欄位只經由 activeLegacyRights 取值：停用後不產生作品／版本權利行
+  const old = activeLegacyRights(r);
+  const workHolder = old.workHolder.trim();
+  const editionHolder = old.editionHolder.trim() || (legacy && old.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const workYear = effectiveCopyrightYear(col, old.workYear);
+  const editionYear = effectiveCopyrightYear(col, old.editionYear);
   const workReady = copyrightRecordReady(workHolder, workYear);
   const editionReady = copyrightRecordReady(editionHolder, editionYear);
   const copyright = (kind: string, year: string, holder: string) =>

@@ -1,4 +1,5 @@
 import { highRisk, rightsConflicts } from './rights';
+import { activeLegacyRights, legacyRightsState, legacyRightsStrings } from './legacyRights';
 import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
 import { chapterRole } from './structure';
@@ -229,14 +230,17 @@ export function publishingIssues(col: Colophon): string[] {
   const issues: string[] = [];
   if (!sources.length) issues.push('此法域的出版規則待核查。');
   if (catalog.mode === 'official' && !(catalog.confirmed && officialCatalogReady(col))) issues.push('官方編目原文、機構及來源待確認。');
-  if ((rights.mode === 'reserved' || rights.workHolder.trim())
-      && !copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))) {
+  // 依權利紀錄生成或已停用時，舊欄位不參與檢查（activeLegacyRights 回傳空值）
+  const old = activeLegacyRights(rights);
+  if (((rights.mode === 'reserved' && !rights.legacyDisabled) || old.workHolder.trim())
+      && !copyrightRecordReady(old.workHolder, effectiveCopyrightYear(col, old.workYear))) {
     issues.push('請填寫作品權利人及有效的四位數版權年份。');
   }
-  if (profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !copyrightRecordReady(rights.editionHolder, effectiveCopyrightYear(col, rights.editionYear))) {
+  if (profile?.edition && (old.editionHolder.trim() || old.editionYear.trim())
+      && !copyrightRecordReady(old.editionHolder, effectiveCopyrightYear(col, old.editionYear))) {
     issues.push('請填寫出版版本權利人及有效的四位數首次出版年份。');
   }
+  if (legacyRightsState(rights) === 'pending' && rights.mode === 'records') issues.push(legacyRightsStrings().pending);
   if (rights.mode === 'cc' && !rights.licenseConfirmed) issues.push('Creative Commons 授權待確認。');
   if (col.rights.supplemental?.some((right) => !right.confirmed || !supplementalRightReady(right))) {
     issues.push('有補充權利紀錄待確認。');
@@ -255,19 +259,20 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
     errors.push('列印前請確認官方編目來源，或切換編目模式。');
   }
   if (rights.mode === 'cc' && !rights.licenseConfirmed) errors.push('輸出前請確認選定的 Creative Commons 授權。');
-  if ((rights.workHolder.trim() || rights.workYear.trim())
-      && !copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))) {
+  const old = activeLegacyRights(rights);
+  if ((old.workHolder.trim() || old.workYear.trim())
+      && !copyrightRecordReady(old.workHolder, effectiveCopyrightYear(col, old.workYear))) {
     errors.push('輸出前請補齊作品權利人及有效的四位數版權年份。');
   }
-  if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (rights.editionHolder.trim() || rights.editionYear.trim())
-      && !copyrightRecordReady(rights.editionHolder, effectiveCopyrightYear(col, rights.editionYear))) {
+  if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (old.editionHolder.trim() || old.editionYear.trim())
+      && !copyrightRecordReady(old.editionHolder, effectiveCopyrightYear(col, old.editionYear))) {
     errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.mode === 'records') {
     const records = (rights.records ?? []).filter((r) => r.medium === 'all' || r.medium === medium);
     if (!records.length) errors.push('輸出前請建立權利紀錄，或改用其他版權聲明方式。');
     if (records.some(highRisk)) errors.push('輸出前請逐筆確認權利紀錄（未確認的紀錄只會以「待核查」草稿顯示）。');
-    if (rightsConflicts(records, { workHolder: rights.workHolder, mode: rights.mode }).length) errors.push('權利紀錄互相矛盾，請先處理衝突。');
+    if (rightsConflicts(records, rights).length) errors.push('權利紀錄互相矛盾，請先處理衝突。');
   }
   if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()
       && !(right.confirmed && supplementalRightReady(right)))) {

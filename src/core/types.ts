@@ -156,6 +156,10 @@ export interface CopyrightSettings {
   editionYear: string;
   editionHolder: string;
   editionUsesPublisher: boolean;
+  /** 舊版權利欄位已停用（原值保留，不產生聲明、不參與檢查） */
+  legacyDisabled?: boolean;
+  /** 舊版權利欄位清除或遷移前的備份，可恢復 */
+  legacyBackup?: import('./legacyRights').LegacyRightsBackup;
   publisher: string;
   url: string;
   cc: CreativeCommons;

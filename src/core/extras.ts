@@ -3,6 +3,7 @@ import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, Creative
 import { ALL_LANGUAGES, languageLabel } from './languages';
 import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
 import { isPublicationType, parseRightsRecords } from './rights';
+import { parseLegacyBackup } from './legacyRights';
 import { COLOPHON_TEMPLATES, emptySupplementalRight, JURISDICTION_CHOICES, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS } from './publishingRules';
 
 /** 書稿的延伸設定：封面圖片與底紋、套書書脊連圖、封底 QR Code、版權頁。 */
@@ -201,6 +202,8 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       editionYear: str(rights.editionYear),
       editionHolder: str(rights.editionHolder),
       editionUsesPublisher: rights.editionUsesPublisher === true,
+      ...(rights.legacyDisabled === true ? { legacyDisabled: true } : {}),
+      ...(parseLegacyBackup(rights.legacyBackup) ? { legacyBackup: parseLegacyBackup(rights.legacyBackup)! } : {}),
       publisher: str(rights.publisher),
       url: str(rights.url),
       cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,

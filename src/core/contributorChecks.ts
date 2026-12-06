@@ -3,6 +3,7 @@ import { displayName, needsLocalName, onixCodes, rolesAt, type Contributor } fro
 import { LANGUAGES, languageLabel, type LanguageTag } from './languages';
 import { bookLang, bookOf, colophonLang, creditLang } from './project';
 import { highRisk, recordIssues, rightsConflicts, SCOPE_LABELS } from './rights';
+import { legacyPdConflict, legacyRightsState, legacyRightsStrings } from './legacyRights';
 import type { Project } from './types';
 
 /**
@@ -72,8 +73,11 @@ export function checkContributors(p: Project, volume = 0): ContributorFinding[] 
       id: 'rights-unconfirmed', severity: 'error', title: `${risky.length} 筆權利紀錄未確認或資料不全`,
       detail: risky.map((r) => recordIssues(r)[0] ?? `${SCOPE_LABELS[r.scope]}：尚未人工確認。`).join(' '), field: 'colophon.rights.mode',
     });
-    const conflicts = rightsConflicts(records, { workHolder: rights.workHolder, mode: rights.mode });
+    const conflicts = rightsConflicts(records, rights);
     if (conflicts.length) out.push({ id: 'rights-conflict', severity: 'error', title: '權利紀錄互相矛盾', detail: conflicts.join(' '), field: 'colophon.rights.mode' });
+    if (legacyRightsState(rights) === 'pending' && !legacyPdConflict(rights)) out.push({
+      id: 'rights-legacy', severity: 'warning', title: legacyRightsStrings().title, detail: legacyRightsStrings().pending, field: 'colophon.rights.mode',
+    });
     const pd = records.filter((r) => r.status === 'public-domain' && r.jurisdiction.trim());
     const territory = c.colophon.distributionMarkets?.trim();
     if (pd.length && territory && !pd.some((r) => territory.includes(r.jurisdiction.trim()))) out.push({

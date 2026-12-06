@@ -15,7 +15,7 @@ import { projectRoute, routeHref, takeAction } from './route';
 import { PanelResizer } from './PanelResizer';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
-import { ColophonLanguageGroup, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
+import { ColophonLanguageGroup, LegacyRightsPanel, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
 import { useEditor } from './store';
 
 /** 版權頁內容。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
@@ -424,6 +424,8 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       <Group title="版權授權">
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
+        {rights.mode !== 'records' && <LegacyRightsPanel project={project} />}
+        {rights.mode !== 'records' && !rights.legacyDisabled && <>
         <div className="cp-rights-record">
           <TextInput name="colophon.rights.workYear" label="作品著作權年份" value={rights.workYear} placeholder={auto.year} hint={rights.workYear.trim() ? '人工覆寫；清空即恢復自動同步。' : '自動同步：' + auto.year + '（出版年份優先）'} onChange={(value) => setRights('workYear', value)} />
           <div className="cp-rights-holder">
@@ -444,6 +446,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         {legacy && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
+        </>}
         </>}
         <Select name="colophon.rights.mode" label="版權聲明方式" value={rights.mode} choices={LICENSE_MODES} onChange={(value) => setRights('mode', value)} />
         {rights.mode === 'records' && <RightsRecordsEditor project={project} />}
