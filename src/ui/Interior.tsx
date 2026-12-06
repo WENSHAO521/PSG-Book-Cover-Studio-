@@ -34,6 +34,7 @@ import { bookIndexIn, continuousPaging, useTypeset, volumeChapters } from '../in
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
+import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage } from './interiorFiles';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
@@ -1273,7 +1274,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
         {f.toc && (
           <>
-            <TextInput name="front.tocTitle" label="目錄標題" value={f.tocTitle} onChange={(v) => setFront('tocTitle', v)} />
+            <TocNameInput kind="toc" name="front.tocTitle" label="目錄標題" value={f.tocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('tocTitle', v)} />
             <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
             <Toggle label="目錄顯示編首語" checked={f.tocPartIntro === true} onChange={(v) => setFront('tocPartIntro', v)} hint="編首語不佔節號；獨立於收錄深度。" />
             <Toggle label="目錄章名加粗" checked={f.tocChapterBold !== false} onChange={(v) => setFront('tocChapterBold', v)} />
@@ -1281,15 +1282,18 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           </>
         )}
         <Toggle label="圖目錄" checked={f.lof === true} onChange={(v) => setFront('lof', v)} hint="列出有圖說的圖與頁碼，排在目錄之後；沒有圖時不排。" />
-        {f.lof && <TextInput name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? termsOf(interior.layout).lof} onChange={(v) => setFront('lofTitle', v)} />}
+        {f.lof && <TocNameInput kind="lof" name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? termsOf(interior.layout).lof} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('lofTitle', v)} />}
         <Toggle label="表目錄" checked={f.lot === true} onChange={(v) => setFront('lot', v)} hint="列出有表題的表格與頁碼，排在目錄之後；沒有表時不排。" />
-        {f.lot && <TextInput name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? termsOf(interior.layout).lot} onChange={(v) => setFront('lotTitle', v)} />}
+        {f.lot && <TocNameInput kind="lot" name="front.lotTitle" label="表目錄標題" value={f.lotTitle ?? termsOf(interior.layout).lot} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('lotTitle', v)} />}
+        {(f.toc || f.lof || f.lot || (multi && f.setToc !== 'off')) && (
+          <Toggle label="目錄標題疏排" checked={f.tocTitleSpaced === true} onChange={(v) => setFront('tocTitleSpaced', v)} hint="兩字標題字間空一字（目　次），三字空半字；古籍常見排法。只改版面字距，PDF 書籤與 EPUB 仍是原字。" />
+        )}
         {multi && (
           <>
             <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />
             {f.setToc !== 'off' && (
               <>
-                <TextInput name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} onChange={(v) => setFront('setTocTitle', v)} />
+                <TocNameInput kind="setToc" name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('setTocTitle', v)} />
                 <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
                 <Toggle label="總目錄顯示編首語" checked={f.setTocPartIntro === true} onChange={(v) => setFront('setTocPartIntro', v)} />
                 <Toggle label="總目錄章名加粗" checked={f.setTocChapterBold !== false} onChange={(v) => setFront('setTocChapterBold', v)} />

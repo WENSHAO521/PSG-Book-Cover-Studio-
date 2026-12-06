@@ -182,7 +182,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
 
   const all = [...(coverDoc ? [coverDoc] : []), titleDoc, colDoc, ...docs];
   const tocItems = docs.flatMap((d) => d.toc);
-  const navDoc = navXhtml(tocItems, lang, en ? 'Contents' : layout.script === 'tc' ? '目錄' : '目录', all, vertical);
+  const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || (en ? 'Contents' : layout.script === 'tc' ? '目錄' : '目录'), all, vertical);
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);

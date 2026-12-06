@@ -135,6 +135,9 @@
 .ip-cnum { margin: 0 0 0.6em; font-family: var(--f-head); font-size: 1.05em; letter-spacing: 0.25em; line-height: 1.3; }
 .ip-cnum-n { display: none; }
 .ip-ctitle { margin: 0; font-family: var(--f-head); font-size: 1.95em; font-weight: 700; line-height: 1.35; letter-spacing: 0.02em; text-wrap: balance; }
+/* 目錄類標題疏排（目　次）：兩字空一字、三字空半字；直排橫排都用行內方向的外距 */
+.ip-book .ip-tsp { margin-inline-end: 1em; }
+.ip-book .ip-tsp.is-sp3 { margin-inline-end: 0.5em; }
 .ip-corn { display: block; width: 14mm; margin: 5mm auto 0; border-top: 0.8pt solid var(--accent); }
 .kind-toc.ip-chead, .kind-index.ip-chead { --sink: 10mm; --sink-b: 7mm; }
 

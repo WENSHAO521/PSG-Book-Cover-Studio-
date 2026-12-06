@@ -4,6 +4,8 @@ import type { ChineseScript, Interior, InteriorLayout } from '../core/types';
  * 書籍語言：決定頁面 lang（瀏覽器依此套用斷行禁則與西文連字號）、預設字樣（目錄、章號、圖表、續）與預設字體。
  * 舊書稿沒有這一項，依中文字形視為簡體或繁體中文。原稿文字一律不翻譯，副語言只顯示作者填寫的內容。
  */
+import { convertTocName, type TocNameKey } from './tocNames';
+
 export type BookLanguage = 'zh-Hans' | 'zh-Hant' | 'en' | 'ja' | 'ko' | 'de' | 'fr';
 
 export const BOOK_LANGUAGES: { id: BookLanguage; name: string }[] = [
@@ -66,14 +68,18 @@ export const scriptFor = (l: BookLanguage, fallback: ChineseScript): ChineseScri
 
 /** 換書籍語言：中文時同步字形；目錄、總目錄、圖表目錄與索引標題只替換仍是預設字樣的。 */
 export function applyBookLanguage(it: Interior, lang: BookLanguage): void {
+  const from = bookLanguage(it.layout);
+  const zhToZh = (from === 'zh-Hant' || from === 'zh-Hans') && (lang === 'zh-Hant' || lang === 'zh-Hans');
   it.layout.language = lang;
   if (it.layout.language2 === lang) delete it.layout.language2;
   it.layout.script = scriptFor(lang, it.layout.script);
   const t = TERMS[lang];
   const f = it.front;
-  if (isDefaultTerm('toc', f.tocTitle)) f.tocTitle = t.toc;
-  if (isDefaultTerm('setToc', f.setTocTitle)) f.setTocTitle = t.setToc;
-  if (f.lofTitle !== undefined && isDefaultTerm('lof', f.lofTitle)) f.lofTitle = t.lof;
-  if (f.lotTitle !== undefined && isDefaultTerm('lot', f.lotTitle)) f.lotTitle = t.lot;
+  // 中文之間切換時，古籍等常用名稱（目次、總目、卷目…）換成對應字形；其餘只替換仍是預設字樣的
+  const named = (key: TocNameKey, v: string) => (zhToZh ? convertTocName(key, v, lang) : undefined) ?? (isDefaultTerm(key, v) ? t[key] : v);
+  f.tocTitle = named('toc', f.tocTitle);
+  f.setTocTitle = named('setToc', f.setTocTitle);
+  if (f.lofTitle !== undefined) f.lofTitle = named('lof', f.lofTitle);
+  if (f.lotTitle !== undefined) f.lotTitle = named('lot', f.lotTitle);
   if (it.index && isDefaultTerm('index', it.index.title)) it.index.title = t.index;
 }

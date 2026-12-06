@@ -639,6 +639,8 @@ export interface FrontMatter {
   /** Whether chapter titles are bold; default true. */
   tocChapterBold?: boolean;
   tocTitle: string;
+  /** 目錄類標題疏排：兩、三字漢字標題拉開字距（如「目次」中間空一字）；未設定視為不疏排。 */
+  tocTitleSpaced?: boolean;
   /** 圖目錄、表目錄（排在目錄之後）；舊專案沒有，視為不排 */
   lof?: boolean;
   lofTitle?: string;
