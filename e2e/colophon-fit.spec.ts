@@ -63,7 +63,8 @@ async function openCase(page: Page, v: Variant = {}): Promise<string> {
   }, { v, projects: '/src/core/project.ts', storage: '/src/core/storage.ts', interiors: '/src/core/interior.ts', rights: '/src/core/rights.ts' });
   await page.goto('/#/p/' + id + '/info/colophon');
   await expect(page.locator('.cp-preview .cp-page').first()).toBeVisible({ timeout: 20_000 });
-  await page.evaluate(() => document.fonts.ready.then(() => true));
+  // 版權頁字體載入完成後的量度才是正式結果
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready', 'true', { timeout: 20_000 });
   return id;
 }
 

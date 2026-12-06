@@ -45,7 +45,10 @@ function fontStyle(lang: LanguageTag): string {
   if (lang === 'zh-Hans' || lang === 'zh-Hant') return '';
   return 'font-family:' + langStack(lang);
 }
-const langStack = (lang: LanguageTag) => ['QJ Latin Serif', ...LANGUAGES[lang].fonts.serif].map((f) => '&quot;' + f + '&quot;').join(',') + ',serif';
+/** 非中文版權頁：語言字體在前，夾雜的中文（人名、書名）用本站中文宋體，不落到系統字體（螢幕與列印量度一致）。 */
+const CJK_FALLBACK = ['Noto Serif TC', 'Noto Serif SC'];
+const langFamilies = (lang: LanguageTag) => [...new Set(['QJ Latin Serif', ...LANGUAGES[lang].fonts.serif, ...CJK_FALLBACK])];
+const langStack = (lang: LanguageTag) => langFamilies(lang).map((f) => '&quot;' + f + '&quot;').join(',') + ',serif';
 
 /**
  * 內文「版權頁」字體角色（layout.fontSlots.colophon）：選的字族在前，缺字退回語言字體。
@@ -297,6 +300,8 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
   const finish = (fit: ColophonFit) => {
     m?.done();
     const out = { ...fit, pages: label(fit.pages) };
+    // 字體還在載入時量到的結果不快取：載入完成後下一次排版會重新量度
+    if (typeof document !== 'undefined' && document.fonts?.status === 'loading') return out;
     if (fitCache.size >= FIT_CACHE_MAX) fitCache.delete(fitCache.keys().next().value!);
     fitCache.set(key, out);
     return out;
@@ -373,7 +378,7 @@ export async function loadColophonFonts(project: Project, volume: number, draftP
   if (slotFamily) await ensureFamilies([slotFamily]).catch(() => undefined);
   const loads = parts.flatMap((t) => {
     const sample = [...t.cip, ...t.rows.flat(), t.notice].join('\n');
-    const families = [...new Set([LANGUAGES[t.lang].fonts.serif[0]!, 'QJ Latin Serif', ...(slotFamily ? [slotFamily] : [])])];
+    const families = [...new Set([...(t.lang === 'zh-Hans' || t.lang === 'zh-Hant' ? [LANGUAGES[t.lang].fonts.serif[0]!, 'QJ Latin Serif'] : langFamilies(t.lang)), ...(slotFamily ? [slotFamily] : [])])];
     return ['400', '700'].flatMap((weight) => families.map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample).catch(() => [])));
   });
   await Promise.all(loads);

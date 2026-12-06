@@ -38,14 +38,16 @@ export function ColophonSheets({ project, volume, draftPreview = false, fit: giv
 }
 
 /** 量度後的版權頁排法：先照目前字體排，版權頁字體載入後重新量度。 */
-export function useColophonFit(project: Project, volume: number, draftPreview = false): ColophonFit {
-  const [, setTick] = useState(0);
+export function useColophonFit(project: Project, volume: number, draftPreview = false): ColophonFit & { fontsReady: boolean } {
+  const [loaded, setLoaded] = useState<{ project: Project; volume: number }>();
   useEffect(() => {
     let active = true;
-    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined).then(() => { if (active) setTick((n) => n + 1); });
+    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined)
+      .then(() => document.fonts?.ready)
+      .then(() => { if (active) setLoaded({ project, volume }); });
     return () => { active = false; };
   }, [project, volume, draftPreview]);
-  return fitColophon(project, volume, draftPreview);
+  return { ...fitColophon(project, volume, draftPreview), fontsReady: loaded?.project === project && loaded.volume === volume };
 }
 
 /** 小預覽卡：封面「版權頁」分頁與「全套」頁用，字級與正式版權頁相同，只是不畫整頁。 */
@@ -179,7 +181,7 @@ export function ColophonStudio({ project }: { project: Project }) {
       <section className="canvas info-canvas" aria-label="版權頁預覽">
           <div className="cp-preview">
             {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
-            <div className="cp-preview-pages" data-pages={fit.pages.length}>
+            <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
               {fit.pages.map((html, i) => (
                 <div className="cp-preview-page" key={i}>
                   <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
