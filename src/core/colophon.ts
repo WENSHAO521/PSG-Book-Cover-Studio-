@@ -143,17 +143,20 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
 }
 
 /** 版權頁的貢獻者欄位：依角色分組（著者、整理者、導讀作者、責任編輯……），資料只來自貢獻者模組。 */
-function creditRows(p: Project, lang: LanguageTag, volumeId: string | undefined, medium: 'print' | 'epub', rule: TypeStyleRule): { rows: [string, string][]; productionRoles: Set<string> } {
+function creditRows(p: Project, lang: LanguageTag, volumeId: string | undefined, medium: 'print' | 'epub', rule: TypeStyleRule): { rows: KRow[]; productionRoles: Set<string> } {
   const lines = orderCredits(creditLines(p.content.contributors, { placement: 'colophon', lang, volumeId }).map((line) => ({ line })), rule).map((x) => x.line);
   const terms = colophonTerms(lang);
   const list = isCjkLang(lang) ? (lang === 'ko' ? ', ' : '，') : ', ';
   const productionRoles = new Set<string>();
-  const rows = lines.flatMap((l: CreditLine): [string, string][] => {
+  const rows = lines.flatMap((l: CreditLine): KRow[] => {
     if (medium === 'epub' && l.roles.every((r) => r.role !== 'custom' && ['responsible-editor', 'copy-editor', 'art-editor', 'layout-designer'].includes(r.role))) return [];
     l.roles.forEach((r) => productionRoles.add(r.role));
     const nouns = [...new Set(l.roles.map((r) => nounOf(r, lang)).filter(Boolean))];
     const key = nouns.join(terms.list) || terms.labels.author;
-    return [[key, l.names.join(list)]];
+    // 只擔任責任編輯或封面設計的貢獻者：用該欄位的鍵，逐欄隱藏與精簡版同樣適用
+    const only = (role: string) => l.roles.every((r) => r.role === role);
+    const field = only('responsible-editor') ? 'editor' : only('cover-designer') ? 'designer' : 'credits';
+    return [[field, key, l.names.join(list)]];
   });
   return { rows, productionRoles };
 }
@@ -246,13 +249,16 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
   // 合併二：底本、參校版本及版本記錄合成一行；與初版重複的底本、與底本或參校重複的版本記錄省略
   const TEXTUAL: OriginalFieldKey[] = ['baseText', 'collated', 'history'];
   const baseRaw = has('baseText') ? value.baseText.trim() : '';
+  // 只有底本確定是原著初版（年份、出版者相同，其餘只剩「初版」之類的字樣）才改寫成「原著初版本」；第二版等保留原文
+  const baseRest = baseRaw.replace(firstYear, '').replace(o.publisher.trim(), '').replace(/[\s,，、.。;；:：()（）]/g, '').replace(/^(年|년)/, '');
   const baseIsFirst = !!baseRaw && !!firstYear && !!o.publisher.trim() && baseRaw.includes(firstYear) && baseRaw.includes(o.publisher.trim())
-    && !!imprintValue && baseRaw.replace(/\s/g, '').length <= (firstYear + o.publisher.trim()).length + 6;
+    && !!imprintValue && /^(初版|初版本|第一版|第1版|首版|firstedition|1stedition|erstausgabe|éditionoriginale|초판|初版本)?$/i.test(baseRest);
   const base = baseIsFirst ? terms.merge.baseIsFirst : baseRaw;
   const collated = has('collated') ? value.collated.trim() : '';
-  const known = baseRaw + ' ' + collated;
+  // 版本記錄與底本或某一個參校版本是同一版（同一筆來源裡同時有該年份與出版者）才省略
+  const sources = [baseRaw, ...o.collated.split(/\r?\n/).map((x) => x.trim())].filter(Boolean);
   const history = fields.includes('history')
-    ? historyItems.filter((h) => !(h.year && h.publisher && known.includes(h.year) && known.includes(h.publisher))).map((h) => h.text).join(cjk ? '；' : '; ')
+    ? historyItems.filter((h) => !(h.year && h.publisher && sources.some((src) => src.includes(h.year) && src.includes(h.publisher)))).map((h) => h.text).join(cjk ? '；' : '; ')
     : '';
   const textualParts: [string, string][] = ([[terms.merge.base, base], [terms.merge.collated, collated], [terms.merge.history, history]] as [string, string][]).filter(([, v]) => v);
   const textual: KRow | null = !textualParts.length ? null
@@ -325,11 +331,11 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   const pres = medium === 'print' ? presentation(p, forceMerge) : FULL;
   const v = pres.visible;
   const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, medium, rule);
-  const credits: KRow[] = creditList.map(([k, val]) => ['credits', k, v('credits') ? val : '']);
+  const credits: KRow[] = creditList.map(([field, k, val]) => [field, k, v(field as ColophonFieldKey) ? val : '']);
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
   const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
   const designerRow: KRow = ['designer', label.designer, productionRoles.has('cover-designer') ? '' : col.designer];
-  const credited = creditList.map(([, val]) => val);
+  const credited = creditList.map(([, , val]) => val);
   const original = originalRows(p, terms, lang, rule, credited, pres);
   const print = volumePrintSpec(p, volume);
   const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
@@ -418,7 +424,8 @@ function mergeRows(rows: KRow[], terms: ColophonTerms, lang: LanguageTag): KRow[
 
 const normalizeNotice = (s: string) => s.replace(/[\s\u3000]+/g, '').replace(/[。．.，,；;：:！!]+$/u, '');
 /** 不帶任何範圍、地區或限制的一般保留權利句（第 1 組是「版權所有」之類的核心語）。 */
-const GENERIC_SENTENCE = /^(版[權权]所有|著作[權权]所有|All rights reserved|Tous droits réservés|Alle Rechte vorbehalten|無断転載を禁じます|무단 전재)[^。.]{0,12}[。.!！]?$/i;
+// 只收真正一般的說法（「版權所有」「版權所有，侵權必究」等）；帶地區或限制的短句（「版權所有，僅限香港」）不算
+const GENERIC_SENTENCE = /^(版[權权]所有|著作[權权]所有|All rights reserved|Tous droits réservés|Alle Rechte vorbehalten|無断転載を禁じます)(?:[，,、]\s*(?:侵[權权]必究|翻印必究|違者必究|不得翻印))?\s*[。.!！]?$/i;
 const sentencesOf = (line: string) => line.match(/[^。.!！]+[。.!！]?/gu) ?? [line];
 const genericOnly = (p: string) => p.split('\n').every((l) => sentencesOf(l).every((x) => !x.trim() || GENERIC_SENTENCE.test(x.trim())));
 

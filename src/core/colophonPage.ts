@@ -68,7 +68,7 @@ function slotFont(project: Project, lang: LanguageTag): { css: string; family?: 
     family: fam,
     css: 'font-family:&quot;' + fam + '&quot;,' + fallback
       + (slot.weight ? ';font-weight:' + snapToWeights(slot.weight, lib?.weights ?? meta?.weights ?? [400], axes?.find((a) => a.tag === 'wght')) : '')
-      + (fv ? ';font-variation-settings:' + fv.replace(/"/g, '&quot;') : ''),
+      + (fv ? ';font-variation-settings:' + fv.replace(/"/g, '&quot;') : '') + ';font-synthesis:none',
   };
 }
 

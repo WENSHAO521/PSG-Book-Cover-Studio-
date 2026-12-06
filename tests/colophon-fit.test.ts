@@ -93,6 +93,45 @@ describe('資訊輸出模式', () => {
   });
 });
 
+describe('審查修正', () => {
+  it('底本是第二版時不改寫成「原著初版本」', () => {
+    const p = bureaucracy();
+    p.content.original!.baseText = '1948年時代文化出版社第二版';
+    expect(rows(p)['底本與版本']).toContain('底本：1948年時代文化出版社第二版');
+  });
+  it('版本記錄只在與同一個來源版本重複時省略', () => {
+    const p = bureaucracy();
+    p.content.original!.history = [{ year: '1981', label: '重印', publisher: '時代文化出版社' }];
+    expect(rows(p)['底本與版本']).toContain('版本記錄：1981年時代文化出版社重印');
+  });
+  it('帶地區限制的「版權所有」短句不被去重刪除', () => {
+    const text = '插圖\n版權所有，僅限香港。\n\n正文\n版權所有，未經許可不得轉載或以任何形式使用。';
+    expect(dedupeNotice(text, 'zh-Hant')).toBe(text);
+  });
+  it('以貢獻者角色登錄的責任編輯、封面設計同樣受逐欄隱藏與精簡版控制', () => {
+    const p = bureaucracy();
+    p.content.colophon.editor = '';
+    p.content.contributors.push({ id: 'x1', kind: 'person', name: '林責編', bio: '', roles: [{ role: 'responsible-editor' }] });
+    expect(colophonPlain(colophonText(p))).toContain('林責編');
+    p.content.colophon.layout.fields = { editor: 'hide' };
+    expect(colophonPlain(colophonText(p))).not.toContain('林責編');
+    p.content.colophon.layout.fields = undefined;
+    p.content.colophon.layout.detail = 'compact';
+    expect(colophonPlain(colophonText(p))).not.toContain('林責編');
+    expect(colophonPlain(colophonText(p))).toContain('宋成文');
+  });
+  it('版權頁字體角色寫在 .cp 上，正文書頁用同一份 HTML、interior.css 不再覆寫', async () => {
+    const { ensureInterior } = await import('../src/core/interior');
+    const { readFileSync } = await import('node:fs');
+    const p = bureaucracy();
+    ensureInterior(p).layout.fontSlots = { colophon: { font: 'chiron-hei-hk', weight: 350 } };
+    const html = colophonPages(p, 0)[0]!;
+    expect(html).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
+    expect(html).toContain('font-weight:400');
+    expect(readFileSync('src/interior/interior.css', 'utf8')).not.toMatch(/has-f-colophon[^{]*\{[^}]*font-family/);
+  });
+});
+
 describe('逐欄顯示與隱藏', () => {
   it('隱藏只影響印出，資料完整保留；ONIX／EPUB 仍有', () => {
     const p = bureaucracy();

@@ -932,5 +932,4 @@
    使用者明確指定時才覆寫模板字體；字重只在另外指定時覆寫，否則保留模板的主次層級。 */
 .ip-book.has-f-titlepage .kind-title .ip-body, .ip-book.has-f-titlepage .kind-title .ip-body * { font-family: var(--f-titlepage) !important; font-variation-settings: var(--fv-titlepage, normal); font-synthesis: none; }
 .ip-book.has-fw-titlepage .kind-title .ip-body, .ip-book.has-fw-titlepage .kind-title .ip-body * { font-weight: var(--fw-titlepage) !important; }
-.ip-book.has-f-colophon .kind-colophon .ip-body, .ip-book.has-f-colophon .kind-colophon .ip-body * { font-family: var(--f-colophon) !important; font-variation-settings: var(--fv-colophon, normal); font-synthesis: none; }
-.ip-book.has-fw-colophon .kind-colophon .ip-body, .ip-book.has-fw-colophon .kind-colophon .ip-body * { font-weight: var(--fw-colophon) !important; }
+/* 版權頁的字體角色寫在 .cp 的行內樣式（src/core/colophonPage.ts slotFont），量度、獨立 PDF 與書頁同一個字體堆疊；這裡不再覆寫。 */
