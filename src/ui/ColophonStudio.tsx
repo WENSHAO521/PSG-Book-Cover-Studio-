@@ -2,7 +2,8 @@ import { formalOutputErrors } from '../core/compliance';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
-import { colophonBlockHTML, colophonOverflows, colophonSecondHTML, loadColophonFonts } from '../core/colophonPage';
+import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
+import { ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
@@ -20,20 +21,33 @@ import { ColophonLanguageGroup, LegacyRightsPanel, OriginalWorkGroup, RightsReco
 import { CompliancePanel, IsbnAssignmentsGroup, MarketsField, PublicationTypeGroup } from './ColophonCompliance';
 import { useEditor } from './store';
 
-/** 版權頁內容。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
+/** 版權頁內容（含自動適配與分頁）。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
 export function ColophonBlock({ project, volume }: { project: Project; volume: number }) {
-  return <div className="cp-host" dangerouslySetInnerHTML={{ __html: colophonBlockHTML(project, volume) }} />;
+  const fit = useColophonFit(project, volume);
+  return <>{fit.pages.map((html, i) => <div className="cp-host" data-page={i + 1} key={i} dangerouslySetInnerHTML={{ __html: html }} />)}</>;
 }
 
-/** 成品尺寸的版權頁（列印與「版權頁」頁面的預覽）。 */
-export function ColophonSheet({ project, volume, draftPreview = false, page = 1 }: { project: Project; volume: number; draftPreview?: boolean; page?: 1 | 2 }) {
+/** 成品尺寸的版權頁各頁（列印、獨立 PDF 與「版權頁」頁面的預覽共用）。 */
+export function ColophonSheets({ project, volume, draftPreview = false, fit: given }: { project: Project; volume: number; draftPreview?: boolean; fit?: ColophonFit }) {
   const spec = bookOf(project, volume).block;
-  const html = page === 2 ? colophonSecondHTML(project, volume, draftPreview) : colophonBlockHTML(project, volume, draftPreview);
-  if (!html) return null;
-  return (
-    <div className="cp-page" data-page={page} style={{ width: `${spec.trimWidth}mm`, height: `${spec.trimHeight}mm` }}
+  const fit = given ?? fitColophon(project, volume, draftPreview);
+  return <>{fit.pages.map((html, i) => (
+    <div className="cp-page" data-page={i + 1} key={i} style={{ width: `${spec.trimWidth}mm`, height: `${spec.trimHeight}mm` }}
       dangerouslySetInnerHTML={{ __html: html }} />
-  );
+  ))}</>;
+}
+
+/** 量度後的版權頁排法：先照目前字體排，版權頁字體載入後重新量度。 */
+export function useColophonFit(project: Project, volume: number, draftPreview = false): ColophonFit & { fontsReady: boolean } {
+  const [loaded, setLoaded] = useState<{ project: Project; volume: number }>();
+  useEffect(() => {
+    let active = true;
+    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined)
+      .then(() => document.fonts?.ready)
+      .then(() => { if (active) setLoaded({ project, volume }); });
+    return () => { active = false; };
+  }, [project, volume, draftPreview]);
+  return { ...fitColophon(project, volume, draftPreview), fontsReady: loaded?.project === project && loaded.volume === volume };
 }
 
 /** 小預覽卡：封面「版權頁」分頁與「全套」頁用，字級與正式版權頁相同，只是不畫整頁。 */
@@ -73,7 +87,7 @@ export function useColophonActions(project: Project, volume: number) {
     }
     await loadColophonFonts(project, volume).catch(() => undefined);
     if (colophonOverflows(project, volume)) {
-      window.alert('版權頁文字超出版心，請調整內容或版式後再列印。');
+      window.alert('版權頁自動適配與分頁後仍有內容超出版心，請調整內容或版式後再列印。');
       return;
     }
     setPrintKind('colophon');
@@ -97,8 +111,8 @@ export function ColophonPrintRoot({ project, volume }: { project: Project; volum
     if (style && kind === 'colophon') style.textContent = `@page colophon{size:${spec.trimWidth}mm ${spec.trimHeight}mm;margin:0}`;
   }, [kind, spec.trimWidth, spec.trimHeight]);
   if (!host || kind !== 'colophon') return null;
-  // 雙語「分兩頁」時第二語言另印一頁
-  return createPortal(<><ColophonSheet project={project} volume={volume} /><ColophonSheet project={project} volume={volume} page={2} /></>, host);
+  // 自動適配後的全部頁面（分頁、雙語分頁時不只一頁）
+  return createPortal(<ColophonSheets project={project} volume={volume} />, host);
 }
 
 function ColophonButtons({ project, volume }: { project: Project; volume: number }) {
@@ -131,7 +145,8 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
-  const overflow = useColophonOverflow(project, volume, true, true);
+  const fit = useColophonFit(project, volume, true);
+  const overflow = fit.overflow;
   const { jurisdiction, rights } = project.content.colophon;
   const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
   // 從出版交付中心過來時直接列印
@@ -166,10 +181,15 @@ export function ColophonStudio({ project }: { project: Project }) {
       <section className="canvas info-canvas" aria-label="版權頁預覽">
           <div className="cp-preview">
             {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
-            <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} draftPreview /></div>
-            {project.content.colophon.bilingual === 'pages' && colophonSecondHTML(project, volume, true) && (
-              <div className="cp-preview-page"><ColophonSheet project={project} volume={volume} draftPreview page={2} /></div>
-            )}
+            <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
+              {fit.pages.map((html, i) => (
+                <div className="cp-preview-page" key={i}>
+                  <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
+                    dangerouslySetInnerHTML={{ __html: html }} />
+                </div>
+              ))}
+            </div>
+            <ColophonFitReport fit={fit} />
             {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
             <ColophonButtons project={project} volume={volume} />
           </div>
@@ -490,6 +510,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       </Group>
       <OriginalWorkGroup project={project} />
       {professional && !legacy && <SupplementalRights project={project} />}
+      <ColophonOutputGroup project={project} />
       <Group title="版式設定">
         <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
           onChange={(value) => setLayout('template', value)} />
@@ -497,6 +518,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}
         </div>
+        <ColophonFitFields project={project} />
         <label className="toggle toggle-field">
           <input type="checkbox" checked={layout.rules} onChange={(e) => setLayout('rules', e.target.checked)} /> <span>顯示分隔線</span>
         </label>

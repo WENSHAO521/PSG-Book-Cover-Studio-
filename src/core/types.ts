@@ -177,6 +177,20 @@ export interface ColophonLayout {
   marginBottom: number;
   rules: boolean;
   markTone: 'mono' | 'color';
+  /** 資訊輸出模式：精簡版、標準版（預設）、詳細版 */
+  detail?: import('./colophonFields').ColophonDetail;
+  /** 逐欄顯示／隱藏（沒有列出的欄位依輸出模式）；只影響印出，不刪除資料 */
+  fields?: Partial<Record<import('./colophonFields').ColophonFieldKey, import('./colophonFields').FieldVisibility>>;
+  /** 區塊間距 mm（CIP、欄位、聲明之間）；未設定＝段落間距 */
+  blockGap?: number;
+  /** 欄位間距 mm（欄位之間）；未設定＝0.15 mm */
+  fieldGap?: number;
+  /** 自動版面適配（溢出時依序合併、縮間距、縮字號）；預設開 */
+  autoFit?: boolean;
+  /** 自動適配的最小字號 pt；預設 6.5 */
+  minFontSize?: number;
+  /** 仍放不下時分為兩頁；預設開。關閉時溢出會阻擋輸出 */
+  allowSplit?: boolean;
 }
 
 /** 版權頁與 CIP 資料。書名、作者、ISBN、定價、開本與頁數取自書稿與分冊。 */

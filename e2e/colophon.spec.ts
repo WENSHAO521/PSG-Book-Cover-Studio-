@@ -151,8 +151,12 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await mode.selectOption('reserved');
   await mode.selectOption('custom');
   await expect(notice).toHaveValue(/除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外/);
-  await notice.fill(('測試文字 Long text for testing. '.repeat(12) + '\n\n').repeat(25));
-  await expect(page.getByRole('alert')).toContainText('超出版心');
+  // 長聲明：自動適配後仍放不下 → 分頁，不截斷、不報溢出（25 段各不相同，去重不會合併）
+  await notice.fill(Array.from({ length: 25 }, (_, i) => '第' + (i + 1) + '段 測試文字 Long text for testing. '.repeat(12)).join('\n\n'));
+  await expect(page.locator('.cp-preview-pages')).not.toHaveAttribute('data-pages', '1');
+  await expect(page.locator('.cpf-report li[data-step="split"]')).toBeVisible();
+  await expect(page.locator('.cp-preview-pages')).toContainText('第25段');
+  await expect(page.getByRole('alert').filter({ hasText: '超出版心' })).toHaveCount(0);
   await notice.fill('版权所有，侵权必究。');
   await expect(preview.locator('.cp-notice')).toContainText('版权所有，侵权必究。');
   await expect(preview.locator('.cp-notice')).not.toContainText('除《版权条例》（第528章）准许（包括公平处理）或现有许可授权的使用外');

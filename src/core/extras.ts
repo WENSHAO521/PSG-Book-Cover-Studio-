@@ -1,3 +1,4 @@
+import { FIT_LIMITS, parseFieldVisibility } from './colophonFields';
 import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, CreativeCommons, PublicationLanguage, CoverArt, CoverImage, ImagePlacement, QrSettings, SpineArt, SpineArtSource, TextureId } from './types';
 
 import { ALL_LANGUAGES, languageLabel } from './languages';
@@ -216,6 +217,13 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       marginTop: number('marginTop'), marginSide: number('marginSide'), marginBottom: number('marginBottom'),
       rules: layout.rules !== false, markTone: layout.markTone === 'color' ? 'color' : 'mono',
       ...(COLOPHON_TYPE_TEMPLATES.some((t) => t.id === layout.typeTemplate) ? { typeTemplate: layout.typeTemplate as Colophon['layout']['typeTemplate'] } : {}),
+      ...(layout.detail === 'compact' || layout.detail === 'standard' || layout.detail === 'detailed' ? { detail: layout.detail } : {}),
+      ...(parseFieldVisibility(layout.fields) ? { fields: parseFieldVisibility(layout.fields)! } : {}),
+      ...(typeof layout.blockGap === 'number' && Number.isFinite(layout.blockGap) ? { blockGap: Math.min(10, Math.max(0, layout.blockGap)) } : {}),
+      ...(typeof layout.fieldGap === 'number' && Number.isFinite(layout.fieldGap) ? { fieldGap: Math.min(5, Math.max(0, layout.fieldGap)) } : {}),
+      ...(layout.autoFit === false ? { autoFit: false } : {}),
+      ...(typeof layout.minFontSize === 'number' && Number.isFinite(layout.minFontSize) ? { minFontSize: Math.min(16, Math.max(FIT_LIMITS.minFontSize, layout.minFontSize)) } : {}),
+      ...(layout.allowSplit === false ? { allowSplit: false } : {}),
     },
     place: str(v.place, d.place),
     date: str(v.date),

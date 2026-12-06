@@ -1,3 +1,4 @@
+import { fieldLabel, hiddenEssentials } from './colophonFields';
 import { PUBLICATION_TYPE_LABELS, PD_BASES, recordCovers, recordRegions, SCOPE_LABELS, type PublicationType, type RightsScope } from './rights';
 import { assignmentReady, isbnAssignmentFor, isbnAssignmentStatus, isbnDigits, isbnGroup, isbnUses, validateIsbn, type IsbnUse } from './isbn';
 import { publishingOutputErrors } from './publishingRules';
@@ -201,6 +202,9 @@ export function complianceReport(p: Project, medium?: 'print' | 'epub', volume?:
     items.push(...rightsCompliance(p, m));
   }
   items.push(...isbnCompliance(p, medium, volume));
+  // 版權頁智能精簡：手動隱藏必要項目只提示，不阻擋
+  const hidden = hiddenEssentials(p);
+  if (hidden.length && (!medium || medium === 'print')) items.push({ level: 'warn', area: 'output', message: '版權頁已手動隱藏必要項目：' + hidden.map(fieldLabel).join('、') + '（資料仍保存，只是不印出）。' });
   const seen = new Set<string>();
   return items.filter((x) => (seen.has(x.message) ? false : (seen.add(x.message), true)));
 }

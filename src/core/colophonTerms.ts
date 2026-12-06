@@ -34,6 +34,8 @@ export interface ColophonTerms {
     originalInfo: string; originalTitle: string; originalAuthor: string; originalLanguage: string; originalPublished: string;
     originalPublisher: string; originalPlace: string; originalEdition: string; baseText: string; collated: string;
     editionType: string; editionYear: string; editionHistory: string;
+    /** 精簡合併：底本、參校版本與版本記錄合成一行時的欄目名 */
+    textualBasis: string;
   };
   headings: {
     work: string; originalStatus: string; newMaterial: string; typography: string; translation: string;
@@ -65,6 +67,8 @@ export interface ColophonTerms {
   scopes: Record<RightsScope, string>;
   types: Record<PublicationType, string>;
   regions: Record<RegionId, string>;
+  /** 精簡合併輸出用的短語（底本／參校／版本記錄合併、欄目名合併） */
+  merge: { base: string; collated: string; history: string; baseIsFirst: string; labelJoin: string; valueJoin: string };
   /** 列舉分隔 */
   list: string;
 }
@@ -83,7 +87,7 @@ const ZH_HANT: ColophonTerms = {
     license: '版權與授權', rightsHolder: '權利人', draft: '待核查草稿',
     originalInfo: '原版出版資訊', originalTitle: '原著書名', originalAuthor: '原著作者', originalLanguage: '原著語言', originalPublished: '原著初版',
     originalPublisher: '原出版者', originalPlace: '原出版地', originalEdition: '原著版次', baseText: '整理底本', collated: '參校版本',
-    editionType: '出版類型', editionYear: '本版年份', editionHistory: '版本記錄',
+    editionType: '出版類型', editionYear: '本版年份', editionHistory: '版本記錄', textualBasis: '底本與版本',
   },
   headings: {
     work: '作品著作權', originalStatus: '原著權利狀態', newMaterial: '新增原創內容著作權', typography: '版式設計版權', translation: '翻譯作品著作權',
@@ -116,6 +120,7 @@ const ZH_HANT: ColophonTerms = {
     annotated: '學術校註本', facsimile: '影印重刊本', composite: '多來源複合權利出版物', 'open-access': '開放獲取出版物',
   },
   regions: { HK: '中國香港', CN: '中國內地', GB: '英國', US: '美國', MO: '中國澳門', TW: '中國台灣地區', EU: '歐盟', DE: '德國', FR: '法國', KR: '韓國', JP: '日本', SG: '新加坡', AU: '澳大利亞', CA: '加拿大' },
+  merge: { base: '底本', collated: '參校', history: '版本記錄', baseIsFirst: '原著初版本', labelJoin: '／', valueJoin: '　' },
   list: '、',
 };
 
@@ -131,7 +136,7 @@ const ZH_HANS: ColophonTerms = {
     license: '版权与授权', rightsHolder: '权利人', draft: '待核查草稿',
     originalInfo: '原版出版信息', originalTitle: '原著书名', originalAuthor: '原著作者', originalLanguage: '原著语言', originalPublished: '原著初版',
     originalPublisher: '原出版者', originalPlace: '原出版地', originalEdition: '原著版次', baseText: '整理底本', collated: '参校版本',
-    editionType: '出版类型', editionYear: '本版年份', editionHistory: '版本记录',
+    editionType: '出版类型', editionYear: '本版年份', editionHistory: '版本记录', textualBasis: '底本与版本',
   },
   headings: {
     work: '作品著作权', originalStatus: '原著权利状态', newMaterial: '新增原创内容著作权', typography: '版式设计版权', translation: '翻译作品著作权',
@@ -164,6 +169,7 @@ const ZH_HANS: ColophonTerms = {
     annotated: '学术校注本', facsimile: '影印重刊本', composite: '多来源复合权利出版物', 'open-access': '开放获取出版物',
   },
   regions: { HK: '中国香港', CN: '中国内地', GB: '英国', US: '美国', MO: '中国澳门', TW: '中国台湾地区', EU: '欧盟', DE: '德国', FR: '法国', KR: '韩国', JP: '日本', SG: '新加坡', AU: '澳大利亚', CA: '加拿大' },
+  merge: { base: '底本', collated: '参校', history: '版本记录', baseIsFirst: '原著初版本', labelJoin: '／', valueJoin: '　' },
   list: '、',
 };
 
@@ -179,7 +185,7 @@ const EN: ColophonTerms = {
     license: 'Rights and permissions', rightsHolder: 'Rights holder', draft: 'Draft pending verification',
     originalInfo: 'Original publication', originalTitle: 'Original title', originalAuthor: 'Original author', originalLanguage: 'Original language', originalPublished: 'First published',
     originalPublisher: 'Original publisher', originalPlace: 'Place of original publication', originalEdition: 'Original edition', baseText: 'Base text', collated: 'Collated editions',
-    editionType: 'Edition type', editionYear: 'Year of this edition', editionHistory: 'Edition history',
+    editionType: 'Edition type', editionYear: 'Year of this edition', editionHistory: 'Edition history', textualBasis: 'Text and editions',
   },
   headings: {
     work: 'Copyright', originalStatus: 'Rights status of the original work', newMaterial: 'Copyright in newly contributed material', typography: 'Typographical arrangement',
@@ -213,6 +219,7 @@ const EN: ColophonTerms = {
     annotated: 'Annotated scholarly edition', facsimile: 'Facsimile reprint', composite: 'Composite-rights publication', 'open-access': 'Open-access publication',
   },
   regions: { HK: 'Hong Kong, China', CN: 'Mainland China', GB: 'the United Kingdom', US: 'the United States', MO: 'Macao, China', TW: 'Taiwan, China', EU: 'the European Union', DE: 'Germany', FR: 'France', KR: 'the Republic of Korea', JP: 'Japan', SG: 'Singapore', AU: 'Australia', CA: 'Canada' },
+  merge: { base: 'Base text', collated: 'Collated', history: 'History', baseIsFirst: 'the first edition', labelJoin: ' / ', valueJoin: '; ' },
   list: ', ',
 };
 
@@ -228,7 +235,7 @@ const JA: ColophonTerms = {
     license: '著作権・利用許諾', rightsHolder: '権利者', draft: '要確認の校正刷り',
     originalInfo: '原書情報', originalTitle: '原題', originalAuthor: '原著者', originalLanguage: '原著の言語', originalPublished: '原著初版',
     originalPublisher: '原著の発行所', originalPlace: '原著の発行地', originalEdition: '原著の版', baseText: '底本', collated: '校合本',
-    editionType: '本版の種別', editionYear: '本版の発行年', editionHistory: '版歴',
+    editionType: '本版の種別', editionYear: '本版の発行年', editionHistory: '版歴', textualBasis: '底本・校合本',
   },
   headings: {
     work: '著作権', originalStatus: '原著の権利状態', newMaterial: '新たに加えた内容の著作権', typography: '版面デザインの権利', translation: '翻訳の著作権',
@@ -261,6 +268,7 @@ const JA: ColophonTerms = {
     annotated: '学術校注本', facsimile: '影印復刻版', composite: '複合権利出版物', 'open-access': 'オープンアクセス出版物',
   },
   regions: { HK: '中国香港', CN: '中国本土', GB: '英国', US: '米国', MO: '中国マカオ', TW: '中国台湾地区', EU: '欧州連合', DE: 'ドイツ', FR: 'フランス', KR: '韓国', JP: '日本', SG: 'シンガポール', AU: 'オーストラリア', CA: 'カナダ' },
+  merge: { base: '底本', collated: '校合', history: '版歴', baseIsFirst: '原著初版', labelJoin: '・', valueJoin: '　' },
   list: '、',
 };
 
@@ -276,7 +284,7 @@ const KO: ColophonTerms = {
     license: '저작권과 이용 허락', rightsHolder: '권리자', draft: '확인 전 교정본',
     originalInfo: '원서 정보', originalTitle: '원서명', originalAuthor: '원저자', originalLanguage: '원저 언어', originalPublished: '원저 초판',
     originalPublisher: '원저 출판사', originalPlace: '원저 출판지', originalEdition: '원저 판차', baseText: '저본', collated: '대교본',
-    editionType: '이번 판의 유형', editionYear: '이번 판 발행 연도', editionHistory: '판 이력',
+    editionType: '이번 판의 유형', editionYear: '이번 판 발행 연도', editionHistory: '판 이력', textualBasis: '저본 및 판본',
   },
   headings: {
     work: '저작권', originalStatus: '원저작물의 권리 상태', newMaterial: '새로 추가된 내용의 저작권', typography: '판면 디자인 권리', translation: '번역 저작권',
@@ -309,6 +317,7 @@ const KO: ColophonTerms = {
     annotated: '학술 교주본', facsimile: '영인 재간본', composite: '복합 권리 출판물', 'open-access': '오픈 액세스 출판물',
   },
   regions: { HK: '중국 홍콩', CN: '중국 본토', GB: '영국', US: '미국', MO: '중국 마카오', TW: '중국 타이완 지역', EU: '유럽연합', DE: '독일', FR: '프랑스', KR: '대한민국', JP: '일본', SG: '싱가포르', AU: '오스트레일리아', CA: '캐나다' },
+  merge: { base: '저본', collated: '대교', history: '판 이력', baseIsFirst: '원저 초판본', labelJoin: ' / ', valueJoin: ', ' },
   list: ', ',
 };
 
@@ -324,7 +333,7 @@ const DE: ColophonTerms = {
     license: 'Rechte und Genehmigungen', rightsHolder: 'Rechteinhaber', draft: 'Entwurf, ungeprüft',
     originalInfo: 'Angaben zur Originalausgabe', originalTitle: 'Originaltitel', originalAuthor: 'Originalautor', originalLanguage: 'Originalsprache', originalPublished: 'Erstveröffentlichung',
     originalPublisher: 'Originalverlag', originalPlace: 'Erscheinungsort der Originalausgabe', originalEdition: 'Originalausgabe', baseText: 'Textgrundlage', collated: 'Vergleichsausgaben',
-    editionType: 'Art dieser Ausgabe', editionYear: 'Erscheinungsjahr dieser Ausgabe', editionHistory: 'Ausgabengeschichte',
+    editionType: 'Art dieser Ausgabe', editionYear: 'Erscheinungsjahr dieser Ausgabe', editionHistory: 'Ausgabengeschichte', textualBasis: 'Textgrundlage und Ausgaben',
   },
   headings: {
     work: 'Urheberrecht', originalStatus: 'Rechtsstatus des Originalwerks', newMaterial: 'Urheberrecht an neu hinzugefügten Inhalten', typography: 'Typografische Gestaltung',
@@ -358,6 +367,7 @@ const DE: ColophonTerms = {
     annotated: 'Kommentierte wissenschaftliche Ausgabe', facsimile: 'Faksimile-Nachdruck', composite: 'Publikation mit zusammengesetzten Rechten', 'open-access': 'Open-Access-Publikation',
   },
   regions: { HK: 'Hongkong (China)', CN: 'Festlandchina', GB: 'Vereinigtes Königreich', US: 'Vereinigte Staaten', MO: 'Macau (China)', TW: 'Taiwan (China)', EU: 'Europäische Union', DE: 'Deutschland', FR: 'Frankreich', KR: 'Republik Korea', JP: 'Japan', SG: 'Singapur', AU: 'Australien', CA: 'Kanada' },
+  merge: { base: 'Textgrundlage', collated: 'Verglichen', history: 'Ausgaben', baseIsFirst: 'die Erstausgabe', labelJoin: ' / ', valueJoin: '; ' },
   list: ', ',
 };
 
@@ -373,7 +383,7 @@ const FR: ColophonTerms = {
     license: 'Droits et autorisations', rightsHolder: 'Titulaire des droits', draft: 'Épreuve à vérifier',
     originalInfo: 'Publication originale', originalTitle: 'Titre original', originalAuthor: 'Auteur de l’œuvre originale', originalLanguage: 'Langue originale', originalPublished: 'Première publication',
     originalPublisher: 'Éditeur original', originalPlace: 'Lieu de publication original', originalEdition: 'Édition originale', baseText: 'Texte de base', collated: 'Éditions collationnées',
-    editionType: 'Type de la présente édition', editionYear: 'Année de la présente édition', editionHistory: 'Historique des éditions',
+    editionType: 'Type de la présente édition', editionYear: 'Année de la présente édition', editionHistory: 'Historique des éditions', textualBasis: 'Texte et éditions',
   },
   headings: {
     work: 'Droit d’auteur', originalStatus: 'Statut juridique de l’œuvre originale', newMaterial: 'Droit d’auteur sur les contenus nouveaux', typography: 'Présentation typographique',
@@ -407,6 +417,7 @@ const FR: ColophonTerms = {
     annotated: 'Édition savante annotée', facsimile: 'Réimpression en fac-similé', composite: 'Publication à droits composites', 'open-access': 'Publication en libre accès',
   },
   regions: { HK: 'Hong Kong (Chine)', CN: 'Chine continentale', GB: 'Royaume-Uni', US: 'États-Unis', MO: 'Macao (Chine)', TW: 'Taïwan (Chine)', EU: 'Union européenne', DE: 'Allemagne', FR: 'France', KR: 'République de Corée', JP: 'Japon', SG: 'Singapour', AU: 'Australie', CA: 'Canada' },
+  merge: { base: 'Texte de base', collated: 'Collation', history: 'Éditions', baseIsFirst: 'l’édition originale', labelJoin: ' / ', valueJoin: ' ; ' },
   list: ', ',
 };
 
