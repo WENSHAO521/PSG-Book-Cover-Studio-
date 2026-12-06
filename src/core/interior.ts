@@ -389,6 +389,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     toc: typeof f.toc === 'boolean' ? f.toc : df.toc,
     tocDepth: f.tocDepth === 1 || f.tocDepth === 3 ? f.tocDepth : 2,
     tocTitle: str(f.tocTitle, df.tocTitle),
+    ...(f.tocTitleSpaced === true ? { tocTitleSpaced: true } : {}),
     ...(f.lof === true ? { lof: true } : {}),
     ...(typeof f.lofTitle === 'string' ? { lofTitle: f.lofTitle } : {}),
     ...(f.lot === true ? { lot: true } : {}),

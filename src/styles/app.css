@@ -1522,3 +1522,4 @@ select.input { appearance: auto; }
 .fl-slot.is-missing .fl-slot-btn { border-color: var(--color-error); color: var(--color-error); }
 .fl-slot .range-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-xs); align-items: center; }
 .fl-interior { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); margin-bottom: var(--space-sm); }
+.toc-names { margin-top: var(--space-2xs); }

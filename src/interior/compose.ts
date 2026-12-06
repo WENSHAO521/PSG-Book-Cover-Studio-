@@ -11,6 +11,7 @@ import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
 import { TERMS, termsOf } from './language';
 import { tocStyleOf, type TocStyle } from './styles/toc';
+import { spacedTitleHTML } from './tocNames';
 import { pageOverlays } from './overlays';
 
 export interface ComposedPage extends PageData {
@@ -136,8 +137,12 @@ const tocHTML = (e: EntryIn, vertical: boolean, scope: 'set' | 'volume', showPar
   `<p class="ip-toc l${e.level}${e.part ? ' is-part' : e.inPart ? ' in-part' : ''}${e.partIntro ? ' is-part-intro' : e.level === 1 && !e.part && chapterBold ? ' is-chapter-bold' : ''}${st.entry ? ` ${st.entry}` : ''}" data-toc-scope="${scope}"${typeof e.page === 'number' ? ` data-toc-page="${e.page}"` : ''}>${e.num ? `<span class="ip-toc-n">${textHTML(e.num, vertical)}</span>` : ''}<span class="ip-toc-t">${textHTML(e.text, vertical)}${st.bilingual && e.alt ? `<span class="ip-toc-alt"${st.lang2 ? ` lang="${st.lang2}"` : ''}>${textHTML(e.alt, vertical)}</span>` : ''}</span>${e.part && !showPartFolio ? '' : `<span class="ip-toc-d"></span><span class="ip-toc-p">${textHTML(e.folio, vertical)}</span>`}</p>`;
 
 /** 目錄標題（分冊目錄、總目錄）；雙語目錄時在下方加副語言字樣。 */
-export const tocHeadHTML = (title: string, cls: string, st: Pick<TocStyle, 'head' | 'bilingual'>, alt: string | undefined, vertical: boolean, lang2?: string) =>
-  `<header class="ip-chead kind-toc${cls}${st.head ? ` ${st.head}` : ''}"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1>${st.bilingual && alt && alt !== title ? `<p class="ip-toc-title2"${lang2 ? ` lang="${lang2}"` : ''}>${textHTML(alt, vertical)}</p>` : ''}<span class="ip-corn" aria-hidden="true"></span></header>`;
+/** 目錄類標題文字；開了疏排時兩、三字的漢字標題拉開字距（如「目次」中間空一字），書籤與 EPUB 不受影響。 */
+export const tocTitleHTML = (title: string, vertical: boolean, spaced = false) =>
+  (spaced && spacedTitleHTML(title, (c) => textHTML(c, vertical))) || textHTML(title, vertical);
+
+export const tocHeadHTML = (title: string, cls: string, st: Pick<TocStyle, 'head' | 'bilingual'>, alt: string | undefined, vertical: boolean, lang2?: string, spaced = false) =>
+  `<header class="ip-chead kind-toc${cls}${st.head ? ` ${st.head}` : ''}"><h1 class="ip-ctitle">${tocTitleHTML(title, vertical, spaced)}</h1>${st.bilingual && alt && alt !== title ? `<p class="ip-toc-title2"${lang2 ? ` lang="${lang2}"` : ''}>${textHTML(alt, vertical)}</p>` : ''}<span class="ip-corn" aria-hidden="true"></span></header>`;
 
 /** A parent entry must not be stranded at the end of a TOC page.
  * Keep only when the following item is a real child, not a peer. */
@@ -328,7 +333,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const tocSt = { ...tocStyleOf(interior, 'volume', volumeId), lang2: layout.language2 };
   const setSt = { ...tocStyleOf(interior, 'set', volumeId), lang2: layout.language2 };
   const second = layout.language2 ? TERMS[layout.language2] : undefined;
-  const tocHead = (cls: string, title: string, st: TocStyle, alt: string | undefined) => tocHeadHTML(title, cls, st, alt, vertical, layout.language2);
+  const tocHead = (cls: string, title: string, st: TocStyle, alt: string | undefined) => tocHeadHTML(title, cls, st, alt, vertical, layout.language2, front.tocTitleSpaced === true);
   const tocSpan = tocHead('', front.tocTitle, tocSt, second?.toc);
   const setSpan = tocHead(' kind-settoc', front.setTocTitle, setSt, second?.setToc);
   const wantToc = front.toc && chapters.length > 0;
@@ -347,7 +352,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   // 圖目錄、表目錄：從排好的正文頁抓圖說與表題。正文頁碼從 1 起算，不受書前頁數影響，所以條目本身是穩定的
   const lofTitle = front.lofTitle?.trim() || termsOf(layout).lof;
   const lotTitle = front.lotTitle?.trim() || termsOf(layout).lot;
-  const listSpan = (title: string) => `<header class="ip-chead kind-toc kind-list"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  const listSpan = (title: string) => `<header class="ip-chead kind-toc kind-list"><h1 class="ip-ctitle">${tocTitleHTML(title, vertical, front.tocTitleSpaced === true)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
   const listsOf = (rr: ReturnType<typeof build>) => {
     const figs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
     const tabs: Omit<TocEntry, 'page' | 'chapter'>[] = [];
