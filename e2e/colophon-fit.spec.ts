@@ -140,7 +140,7 @@ test('三種資訊輸出模式：主要驗收案例 170×240 mm', async ({ page 
   if (shots) await page.locator('[data-field-wrap="colophon-fields"]').screenshot({ path: shots + '/04-逐欄顯示與隱藏.png' });
 });
 
-test('溢出處理：合併 → 間距 → 字號，排得下就不分頁；預覽、獨立 PDF、正文書頁與整書 PDF 一致', async ({ page }, info) => {
+test('溢出處理：合併 → 間距 → 字號 → 雙語各一頁；預覽、獨立 PDF、正文書頁與整書 PDF 一致', async ({ page }, info) => {
   const id = await openCase(page, { detail: 'detailed', fontSize: 10.5, language2: 'en' });
   const report = page.locator('.cpf-report');
   await expect(report).toBeVisible();
@@ -149,9 +149,11 @@ test('溢出處理：合併 → 間距 → 字號，排得下就不分頁；預�
   expect(steps[0]).toBe('merge');
   expect(steps.filter((s) => s !== 'split')).toEqual(['merge', 'spacing', 'font'].slice(0, steps.filter((s) => s !== 'split').length));
   const pagesN = Number(await page.locator('.cp-preview-pages').getAttribute('data-pages'));
+  // 雙語同頁放不下：每種語言各一頁，剛好兩頁
+  expect(pagesN).toBe(2);
   const inside = await expectInsidePages(page, '.cp-preview');
   if (steps.includes('font') && !steps.includes('split')) expect(inside[0]!.size).toBeLessThan(10.5);
-  if (shots) await page.locator('.cp-preview').screenshot({ path: shots + '/05-溢出-自動適配.png' });
+  if (shots) for (let i = 0; i < pagesN; i++) await page.locator('.cp-preview-page').nth(i).screenshot({ path: shots + '/05-溢出-自動適配-第' + (i + 1) + '頁.png' });
 
   const preview = await page.locator('.cp-preview .cp-page .cp').evaluateAll((els) => els.map((e) => e.outerHTML));
   const single = await printColophon(page, info.outputPath('fit-colophon.pdf'));
@@ -189,7 +191,7 @@ test('仍放不下：分為兩頁，字號恢復設定值，內容完整不截�
   expect(all).toContain('no copyright-protected part of this publication');
   expect(all).toContain('原著初版');
   await expect(page.getByRole('alert').filter({ hasText: '超出版心' })).toHaveCount(0);
-  if (shots) await page.locator('.cp-preview').screenshot({ path: shots + '/06-溢出-分頁.png' });
+  if (shots) for (let i = 0; i < n; i++) await page.locator('.cp-preview-page').nth(i).screenshot({ path: shots + '/06-溢出-分頁-第' + (i + 1) + '頁.png' });
 
   const single = await printColophon(page, info.outputPath('split-colophon.pdf'));
   expect(single.pages).toBe(n);

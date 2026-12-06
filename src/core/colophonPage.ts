@@ -271,6 +271,7 @@ const fitCache = new Map<string, ColophonFit>();
 const FIT_CACHE_MAX = 40;
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
+const spacingLabel = (base: Look, l: Look) => '間距 ' + Math.round(l.gapScale * 100) + '%' + (l.leading < base.leading ? '、行距 ' + fmt(l.leading) + ' 倍' : '');
 
 /**
  * 版權頁正式排法（含自動版面適配與分頁）。預覽、內文書頁、獨立 PDF、整書 PDF 都用這個結果。
@@ -354,7 +355,23 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
     }
     if (look.fontSize < base.fontSize) steps.push({ kind: 'font', message: '字號已縮至可讀下限 ' + fmt(look.fontSize) + ' pt 仍放不下' });
   }
-  // 4. 分頁：回到設定的字號與間距（合併保留），依序填頁，不截斷
+  // 4a. 雙語同頁放不下：先改為每種語言各一頁（剛好兩頁），同樣依序試設定值、縮間距、縮字號
+  if (layout.allowSplit !== false && text.second && !pagesMode && auto) {
+    const minLeading = Math.min(base.leading, FIT_LIMITS.minLeading);
+    const minFont = Math.min(base.fontSize, Math.max(FIT_LIMITS.minFontSize, layout.minFontSize ?? FIT_LIMITS.minFontSize));
+    const tries: Look[] = [base, ...[0.75, 0.5, FIT_LIMITS.minGapScale].map((g) => ({ ...base, gapScale: g }))];
+    for (let l = base.leading - 0.05; l >= minLeading - 1e-6; l -= 0.05) tries.push({ ...base, gapScale: FIT_LIMITS.minGapScale, leading: Math.round(l * 100) / 100 });
+    const tight = tries.at(-1)!;
+    for (let f = base.fontSize - 0.25; f >= minFont - 1e-6; f -= 0.25) tries.push({ ...tight, fontSize: Math.round(f * 100) / 100 });
+    for (const s of tries) {
+      const pages = parts(text).map((x) => sliceHTML(project, x, wholeSlice(x), s));
+      if (allFit(pages)) {
+        steps.push({ kind: 'split', message: '雙語分為 2 頁（每種語言一頁' + (s.fontSize < base.fontSize ? '，字號 ' + fmt(s.fontSize) + ' pt' : s !== base ? '，' + spacingLabel(base, s) : '') + '）' });
+        return finish(result(pages, s, steps, text === t1));
+      }
+    }
+  }
+  // 4b. 分頁：回到設定的字號與間距（合併保留），依序填頁，不截斷
   if (layout.allowSplit !== false) {
     const slices = parts(text).map((x) => ({ x, ...paginate(project, x, base, m.fits) }));
     const pages = slices.flatMap(({ x, slices: s }) => s.map((slice) => sliceHTML(project, x, slice, base)));
