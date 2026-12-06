@@ -11,10 +11,10 @@ export type RightsScope =
   | 'illustration' | 'cover-art' | 'typography' | 'third-party' | 'other';
 
 export type PublicationType =
-  | 'original' | 'translation' | 'revised' | 'pd-reprint' | 'critical-edition' | 'annotated' | 'facsimile' | 'composite' | 'open-access';
+  | 'original' | 'translation' | 'revised' | 'reprint' | 'critical-edition' | 'annotated' | 'facsimile' | 'composite' | 'open-access';
 
 export const RIGHTS_SCOPES: RightsScope[] = ['original-work', 'revision', 'translation', 'editorial', 'annotation', 'introduction', 'preface', 'illustration', 'cover-art', 'typography', 'third-party', 'other'];
-export const PUBLICATION_TYPES: PublicationType[] = ['original', 'translation', 'revised', 'pd-reprint', 'critical-edition', 'annotated', 'facsimile', 'composite', 'open-access'];
+export const PUBLICATION_TYPES: PublicationType[] = ['original', 'translation', 'revised', 'reprint', 'critical-edition', 'annotated', 'facsimile', 'composite', 'open-access'];
 /** 屬於「新增原創內容」的範圍：同一權利人、同一年份時合併成一行。 */
 export const NEW_MATERIAL: RightsScope[] = ['revision', 'editorial', 'annotation', 'introduction', 'preface'];
 
@@ -33,7 +33,7 @@ export interface ColophonTerms {
     license: string; rightsHolder: string; draft: string;
     originalInfo: string; originalTitle: string; originalAuthor: string; originalLanguage: string; originalPublished: string;
     originalPublisher: string; originalPlace: string; originalEdition: string; baseText: string; collated: string;
-    editionType: string; editionYear: string;
+    editionType: string; editionYear: string; editionHistory: string;
   };
   headings: {
     work: string; originalStatus: string; newMaterial: string; typography: string; translation: string;
@@ -48,6 +48,12 @@ export interface ColophonTerms {
     cc0Scoped: (scope: string) => string;
     pd: (subject: string, region: string) => string;
     pdNoClaim: string;
+    /** reserved／reservedScoped 裡的一般法律用語；所選法域有正式條文時以該法域用語替換 */
+    lawPhrase: string;
+    /** 原著為公有領域時，新增內容著作權的範圍限定（只及於依法受保護、具獨創性的新增內容） */
+    editorialOriginality: string;
+    /** 適用地區後綴（同一範圍在不同法域狀態不同時） */
+    inRegions: (regions: string) => string;
     licensed: (scope: string, holder: string) => string;
     thirdParty: (scope: string, holder: string) => string;
     pending: (scope: string) => string;
@@ -77,7 +83,7 @@ const ZH_HANT: ColophonTerms = {
     license: '版權與授權', rightsHolder: '權利人', draft: '待核查草稿',
     originalInfo: '原版出版資訊', originalTitle: '原著書名', originalAuthor: '原著作者', originalLanguage: '原著語言', originalPublished: '原著初版',
     originalPublisher: '原出版者', originalPlace: '原出版地', originalEdition: '原著版次', baseText: '整理底本', collated: '參校版本',
-    editionType: '出版類型', editionYear: '本版年份',
+    editionType: '出版類型', editionYear: '本版年份', editionHistory: '版本記錄',
   },
   headings: {
     work: '作品著作權', originalStatus: '原著權利狀態', newMaterial: '新增原創內容著作權', typography: '版式設計版權', translation: '翻譯作品著作權',
@@ -85,13 +91,16 @@ const ZH_HANT: ColophonTerms = {
   },
   sentences: {
     reserved: '版權所有。除適用法律准許或現有許可授權的使用外，未經相關權利人或其獲授權代表書面許可，不得複製、發行、改編、翻譯或傳播本書的全部或部分內容。',
-    reservedScoped: '除公有領域內容及另有授權標示的材料外，本書受著作權保護的內容，未經相關權利人或其獲授權代表書面許可，不得複製、發行、改編、翻譯或傳播。',
+    reservedScoped: '本書受著作權保護的內容（公有領域內容及另有授權標示的材料除外），除適用法律准許或現有許可授權的使用外，未經相關權利人或其獲授權代表書面許可，不得複製、發行、改編、翻譯或傳播。',
     ccAll: (n) => `本書內容採用 Creative Commons ${n} 授權，另有標示的材料依其所列條款使用。`,
     ccScoped: (s, n) => `${s}採用 Creative Commons ${n} 授權；此授權不適用於本書其他部分。`,
     cc0All: '本書內容依 Creative Commons CC0 1.0 通用公眾領域貢獻聲明（CC0 1.0 Universal），在法律准許的範圍內貢獻至公有領域。另有標示的材料依其所列條款使用。',
     cc0Scoped: (s) => `${s}依 CC0 1.0 通用公眾領域貢獻聲明，在法律准許的範圍內貢獻至公有領域。`,
     pd: (subj, region) => `${subj}在${region}屬公有領域。`,
     pdNoClaim: '出版者不對公有領域原著主張著作財產權。',
+    lawPhrase: '適用法律准許',
+    editorialOriginality: '上述著作權僅及於本版新增且依法受保護、具有獨創性的內容（例如校勘記、註釋、導讀及整理說明），不及於原著文本。',
+    inRegions: (r) => `（適用於${r}）`,
     licensed: (s, h) => `${s}經${h}授權使用。`,
     thirdParty: (s, h) => `${s}的權利由${h}保留，本書其他授權條款不適用於此部分。`,
     pending: (s) => `【待確認】${s}的權利狀態`,
@@ -103,7 +112,7 @@ const ZH_HANT: ColophonTerms = {
     preface: '序言及其他新增文章', illustration: '插畫及攝影作品', 'cover-art': '封面原創美術', typography: '版式設計', 'third-party': '第三方授權材料', other: '其他受保護的出版內容',
   },
   types: {
-    original: '原創著作', translation: '翻譯著作', revised: '修訂版', 'pd-reprint': '公有領域原著重刊', 'critical-edition': '校勘整理本',
+    original: '原創著作', translation: '翻譯著作', revised: '修訂版', reprint: '原著重刊', 'critical-edition': '校勘整理本',
     annotated: '學術校註本', facsimile: '影印重刊本', composite: '多來源複合權利出版物', 'open-access': '開放獲取出版物',
   },
   regions: { HK: '中國香港', CN: '中國內地', GB: '英國', US: '美國', MO: '中國澳門', TW: '中國台灣地區', EU: '歐盟', DE: '德國', FR: '法國', KR: '韓國', JP: '日本', SG: '新加坡', AU: '澳大利亞', CA: '加拿大' },
@@ -122,7 +131,7 @@ const ZH_HANS: ColophonTerms = {
     license: '版权与授权', rightsHolder: '权利人', draft: '待核查草稿',
     originalInfo: '原版出版信息', originalTitle: '原著书名', originalAuthor: '原著作者', originalLanguage: '原著语言', originalPublished: '原著初版',
     originalPublisher: '原出版者', originalPlace: '原出版地', originalEdition: '原著版次', baseText: '整理底本', collated: '参校版本',
-    editionType: '出版类型', editionYear: '本版年份',
+    editionType: '出版类型', editionYear: '本版年份', editionHistory: '版本记录',
   },
   headings: {
     work: '作品著作权', originalStatus: '原著权利状态', newMaterial: '新增原创内容著作权', typography: '版式设计版权', translation: '翻译作品著作权',
@@ -130,13 +139,16 @@ const ZH_HANS: ColophonTerms = {
   },
   sentences: {
     reserved: '版权所有。除适用法律允许或现有许可授权的使用外，未经相关权利人或其授权代表书面许可，不得复制、发行、改编、翻译或传播本书的全部或部分内容。',
-    reservedScoped: '除公有领域内容及另有授权标示的材料外，本书受著作权保护的内容，未经相关权利人或其授权代表书面许可，不得复制、发行、改编、翻译或传播。',
+    reservedScoped: '本书受著作权保护的内容（公有领域内容及另有授权标示的材料除外），除适用法律允许或现有许可授权的使用外，未经相关权利人或其授权代表书面许可，不得复制、发行、改编、翻译或传播。',
     ccAll: (n) => `本书内容采用知识共享 ${n} 许可协议授权，另有标示的材料依其所列条款使用。`,
     ccScoped: (s, n) => `${s}采用知识共享 ${n} 许可协议授权；此授权不适用于本书其他部分。`,
     cc0All: '本书内容依据知识共享 CC0 1.0 通用公共领域贡献声明（CC0 1.0 Universal），在法律允许的范围内贡献至公有领域。另有标示的材料依其所列条款使用。',
     cc0Scoped: (s) => `${s}依据 CC0 1.0 通用公共领域贡献声明，在法律允许的范围内贡献至公有领域。`,
     pd: (subj, region) => `${subj}在${region}属公有领域。`,
     pdNoClaim: '出版者不对公有领域原著主张著作财产权。',
+    lawPhrase: '适用法律允许',
+    editorialOriginality: '上述著作权仅及于本版新增且依法受保护、具有独创性的内容（例如校勘记、注释、导读及整理说明），不及于原著文本。',
+    inRegions: (r) => `（适用于${r}）`,
     licensed: (s, h) => `${s}经${h}授权使用。`,
     thirdParty: (s, h) => `${s}的权利由${h}保留，本书其他授权条款不适用于此部分。`,
     pending: (s) => `【待确认】${s}的权利状态`,
@@ -148,7 +160,7 @@ const ZH_HANS: ColophonTerms = {
     preface: '序言及其他新增文章', illustration: '插画及摄影作品', 'cover-art': '封面原创美术', typography: '版式设计', 'third-party': '第三方授权材料', other: '其他受保护的出版内容',
   },
   types: {
-    original: '原创著作', translation: '翻译著作', revised: '修订版', 'pd-reprint': '公有领域原著重刊', 'critical-edition': '校勘整理本',
+    original: '原创著作', translation: '翻译著作', revised: '修订版', reprint: '原著重刊', 'critical-edition': '校勘整理本',
     annotated: '学术校注本', facsimile: '影印重刊本', composite: '多来源复合权利出版物', 'open-access': '开放获取出版物',
   },
   regions: { HK: '中国香港', CN: '中国内地', GB: '英国', US: '美国', MO: '中国澳门', TW: '中国台湾地区', EU: '欧盟', DE: '德国', FR: '法国', KR: '韩国', JP: '日本', SG: '新加坡', AU: '澳大利亚', CA: '加拿大' },
@@ -167,7 +179,7 @@ const EN: ColophonTerms = {
     license: 'Rights and permissions', rightsHolder: 'Rights holder', draft: 'Draft pending verification',
     originalInfo: 'Original publication', originalTitle: 'Original title', originalAuthor: 'Original author', originalLanguage: 'Original language', originalPublished: 'First published',
     originalPublisher: 'Original publisher', originalPlace: 'Place of original publication', originalEdition: 'Original edition', baseText: 'Base text', collated: 'Collated editions',
-    editionType: 'Edition type', editionYear: 'Year of this edition',
+    editionType: 'Edition type', editionYear: 'Year of this edition', editionHistory: 'Edition history',
   },
   headings: {
     work: 'Copyright', originalStatus: 'Rights status of the original work', newMaterial: 'Copyright in newly contributed material', typography: 'Typographical arrangement',
@@ -175,13 +187,16 @@ const EN: ColophonTerms = {
   },
   sentences: {
     reserved: 'All rights reserved. Except as permitted by applicable law or an existing licence, no part of this publication may be reproduced, distributed, adapted, translated or communicated to the public without the prior written permission of the relevant rights holder or their authorised representative.',
-    reservedScoped: 'Except for public-domain content and material credited under other terms, no copyright-protected part of this publication may be reproduced, distributed, adapted, translated or communicated to the public without the prior written permission of the relevant rights holder or their authorised representative.',
+    reservedScoped: 'Except for public-domain content and material credited under other terms, and except as permitted by applicable law or an existing licence, no copyright-protected part of this publication may be reproduced, distributed, adapted, translated or communicated to the public without the prior written permission of the relevant rights holder or their authorised representative.',
     ccAll: (n) => `The contents of this book are licensed under a Creative Commons ${n} licence. Material credited separately is subject to the terms stated in its credit line.`,
     ccScoped: (s, n) => `${cap(s)} is licensed under a Creative Commons ${n} licence. This licence does not extend to other parts of this publication.`,
     cc0All: 'The contents of this book are dedicated to the public domain under Creative Commons CC0 1.0 Universal to the extent permitted by law. Material credited separately is subject to the terms stated in its credit line.',
     cc0Scoped: (s) => `${cap(s)} is dedicated to the public domain under Creative Commons CC0 1.0 Universal to the extent permitted by law.`,
     pd: (subj, region) => `${cap(subj)} is in the public domain in ${region}.`,
     pdNoClaim: 'The publisher claims no copyright in the public-domain original work.',
+    lawPhrase: 'applicable law',
+    editorialOriginality: 'This copyright extends only to protected original material newly contributed to this edition, such as textual notes, annotations, the introduction and editorial notes, and not to the text of the original work.',
+    inRegions: (r) => ` (in ${r})`,
     licensed: (s, h) => `${cap(s)} is used under licence from ${h}.`,
     thirdParty: (s, h) => `${cap(s)}: rights reserved by ${h}. The licence terms of this publication do not apply to this material.`,
     pending: (s) => `[Pending] Rights status of ${s}`,
@@ -194,7 +209,7 @@ const EN: ColophonTerms = {
     'cover-art': 'the original cover artwork', typography: 'the typographical arrangement', 'third-party': 'the third-party material', other: 'other protected material',
   },
   types: {
-    original: 'Original work', translation: 'Translation', revised: 'Revised edition', 'pd-reprint': 'Reprint of a public-domain work', 'critical-edition': 'Critical edition',
+    original: 'Original work', translation: 'Translation', revised: 'Revised edition', reprint: 'Reprint edition', 'critical-edition': 'Critical edition',
     annotated: 'Annotated scholarly edition', facsimile: 'Facsimile reprint', composite: 'Composite-rights publication', 'open-access': 'Open-access publication',
   },
   regions: { HK: 'Hong Kong, China', CN: 'Mainland China', GB: 'the United Kingdom', US: 'the United States', MO: 'Macao, China', TW: 'Taiwan, China', EU: 'the European Union', DE: 'Germany', FR: 'France', KR: 'the Republic of Korea', JP: 'Japan', SG: 'Singapore', AU: 'Australia', CA: 'Canada' },
@@ -213,7 +228,7 @@ const JA: ColophonTerms = {
     license: '著作権・利用許諾', rightsHolder: '権利者', draft: '要確認の校正刷り',
     originalInfo: '原書情報', originalTitle: '原題', originalAuthor: '原著者', originalLanguage: '原著の言語', originalPublished: '原著初版',
     originalPublisher: '原著の発行所', originalPlace: '原著の発行地', originalEdition: '原著の版', baseText: '底本', collated: '校合本',
-    editionType: '本版の種別', editionYear: '本版の発行年',
+    editionType: '本版の種別', editionYear: '本版の発行年', editionHistory: '版歴',
   },
   headings: {
     work: '著作権', originalStatus: '原著の権利状態', newMaterial: '新たに加えた内容の著作権', typography: '版面デザインの権利', translation: '翻訳の著作権',
@@ -221,13 +236,16 @@ const JA: ColophonTerms = {
   },
   sentences: {
     reserved: '本書の全部または一部を、適用法令または既存の利用許諾で認められる場合を除き、権利者またはその正当な代理人の書面による許諾なく、複製、頒布、翻案、翻訳または公衆送信することを禁じます。',
-    reservedScoped: 'パブリックドメインの内容および別途表示された資料を除き、本書の著作権で保護された内容を、権利者またはその正当な代理人の書面による許諾なく、複製、頒布、翻案、翻訳または公衆送信することを禁じます。',
+    reservedScoped: 'パブリックドメインの内容および別途表示された資料を除く本書の著作権で保護された内容を、適用法令または既存の利用許諾で認められる場合を除き、権利者またはその正当な代理人の書面による許諾なく、複製、頒布、翻案、翻訳または公衆送信することを禁じます。',
     ccAll: (n) => `本書の内容はクリエイティブ・コモンズ ${n} ライセンスの下で提供されています。別途表示された資料は、その表示に従います。`,
     ccScoped: (s, n) => `${s}はクリエイティブ・コモンズ ${n} ライセンスの下で提供されています。このライセンスは本書のその他の部分には適用されません。`,
     cc0All: '本書の内容は、法令で認められる範囲で、クリエイティブ・コモンズ CC0 1.0 全世界によりパブリックドメインに提供されています。別途表示された資料は、その表示に従います。',
     cc0Scoped: (s) => `${s}は、法令で認められる範囲で、CC0 1.0 全世界によりパブリックドメインに提供されています。`,
     pd: (subj, region) => `${subj}は${region}においてパブリックドメインです。`,
     pdNoClaim: '発行者はパブリックドメインの原著について著作財産権を主張しません。',
+    lawPhrase: '適用法令',
+    editorialOriginality: '上記の著作権は、本版で新たに加えた、法律上保護される創作的な内容（校勘注、注釈、解説、凡例など）にのみ及び、原著の本文には及びません。',
+    inRegions: (r) => `（${r}）`,
     licensed: (s, h) => `${s}は${h}の許諾を得て使用しています。`,
     thirdParty: (s, h) => `${s}の権利は${h}が保有しており、本書の利用許諾条件は適用されません。`,
     pending: (s) => `【要確認】${s}の権利状態`,
@@ -239,7 +257,7 @@ const JA: ColophonTerms = {
     preface: '序文その他の新稿', illustration: '図版・写真', 'cover-art': '装画', typography: '版面デザイン', 'third-party': '第三者の資料', other: 'その他の保護対象',
   },
   types: {
-    original: '原著作', translation: '翻訳書', revised: '改訂版', 'pd-reprint': 'パブリックドメイン原著の復刊', 'critical-edition': '校勘整理本',
+    original: '原著作', translation: '翻訳書', revised: '改訂版', reprint: '原著の復刊', 'critical-edition': '校勘整理本',
     annotated: '学術校注本', facsimile: '影印復刻版', composite: '複合権利出版物', 'open-access': 'オープンアクセス出版物',
   },
   regions: { HK: '中国香港', CN: '中国本土', GB: '英国', US: '米国', MO: '中国マカオ', TW: '中国台湾地区', EU: '欧州連合', DE: 'ドイツ', FR: 'フランス', KR: '韓国', JP: '日本', SG: 'シンガポール', AU: 'オーストラリア', CA: 'カナダ' },
@@ -258,7 +276,7 @@ const KO: ColophonTerms = {
     license: '저작권과 이용 허락', rightsHolder: '권리자', draft: '확인 전 교정본',
     originalInfo: '원서 정보', originalTitle: '원서명', originalAuthor: '원저자', originalLanguage: '원저 언어', originalPublished: '원저 초판',
     originalPublisher: '원저 출판사', originalPlace: '원저 출판지', originalEdition: '원저 판차', baseText: '저본', collated: '대교본',
-    editionType: '이번 판의 유형', editionYear: '이번 판 발행 연도',
+    editionType: '이번 판의 유형', editionYear: '이번 판 발행 연도', editionHistory: '판 이력',
   },
   headings: {
     work: '저작권', originalStatus: '원저작물의 권리 상태', newMaterial: '새로 추가된 내용의 저작권', typography: '판면 디자인 권리', translation: '번역 저작권',
@@ -266,13 +284,16 @@ const KO: ColophonTerms = {
   },
   sentences: {
     reserved: '이 책의 전부 또는 일부를 관계 법령이나 기존 이용 허락에서 허용하는 경우를 제외하고, 권리자 또는 그 대리인의 서면 허락 없이 복제·배포·각색·번역하거나 공중송신할 수 없습니다.',
-    reservedScoped: '퍼블릭 도메인 내용과 별도로 표시된 자료를 제외하고, 이 책의 저작권 보호 대상 내용을 권리자 또는 그 대리인의 서면 허락 없이 복제·배포·각색·번역하거나 공중송신할 수 없습니다.',
+    reservedScoped: '퍼블릭 도메인 내용과 별도로 표시된 자료를 제외한 이 책의 저작권 보호 대상 내용을 관계 법령이나 기존 이용 허락에서 허용하는 경우를 제외하고, 권리자 또는 그 대리인의 서면 허락 없이 복제·배포·각색·번역하거나 공중송신할 수 없습니다.',
     ccAll: (n) => `이 책의 내용은 크리에이티브 커먼즈 ${n} 라이선스에 따라 이용할 수 있습니다. 별도로 표시된 자료는 해당 표시에 따릅니다.`,
     ccScoped: (s, n) => `${s}은(는) 크리에이티브 커먼즈 ${n} 라이선스에 따라 이용할 수 있으며, 이 라이선스는 이 책의 다른 부분에는 적용되지 않습니다.`,
     cc0All: '이 책의 내용은 법이 허용하는 범위에서 크리에이티브 커먼즈 CC0 1.0 보편 퍼블릭 도메인 기증에 따라 퍼블릭 도메인으로 제공됩니다. 별도로 표시된 자료는 해당 표시에 따릅니다.',
     cc0Scoped: (s) => `${s}은(는) 법이 허용하는 범위에서 CC0 1.0에 따라 퍼블릭 도메인으로 제공됩니다.`,
     pd: (subj, region) => `${subj}은(는) ${region}에서 퍼블릭 도메인입니다.`,
     pdNoClaim: '출판사는 퍼블릭 도메인인 원저작물에 대해 저작재산권을 주장하지 않습니다.',
+    lawPhrase: '관계 법령',
+    editorialOriginality: '위 저작권은 이번 판에 새로 추가된, 법적으로 보호되는 창작적 내용(교감기, 주석, 해제, 범례 등)에만 미치며 원저작물의 본문에는 미치지 않습니다.',
+    inRegions: (r) => ` (${r})`,
     licensed: (s, h) => `${s}은(는) ${h}의 허락을 받아 사용했습니다.`,
     thirdParty: (s, h) => `${s}의 권리는 ${h}에게 있으며, 이 책의 이용 허락 조건은 적용되지 않습니다.`,
     pending: (s) => `[확인 필요] ${s}의 권리 상태`,
@@ -284,7 +305,7 @@ const KO: ColophonTerms = {
     preface: '서문 및 새 원고', illustration: '그림·사진', 'cover-art': '표지 미술', typography: '판면 디자인', 'third-party': '제3자 자료', other: '기타 보호 대상',
   },
   types: {
-    original: '창작 저작물', translation: '번역서', revised: '개정판', 'pd-reprint': '퍼블릭 도메인 원저 재간행', 'critical-edition': '교감 정리본',
+    original: '창작 저작물', translation: '번역서', revised: '개정판', reprint: '원저 재간행', 'critical-edition': '교감 정리본',
     annotated: '학술 교주본', facsimile: '영인 재간본', composite: '복합 권리 출판물', 'open-access': '오픈 액세스 출판물',
   },
   regions: { HK: '중국 홍콩', CN: '중국 본토', GB: '영국', US: '미국', MO: '중국 마카오', TW: '중국 타이완 지역', EU: '유럽연합', DE: '독일', FR: '프랑스', KR: '대한민국', JP: '일본', SG: '싱가포르', AU: '오스트레일리아', CA: '캐나다' },
@@ -303,7 +324,7 @@ const DE: ColophonTerms = {
     license: 'Rechte und Genehmigungen', rightsHolder: 'Rechteinhaber', draft: 'Entwurf, ungeprüft',
     originalInfo: 'Angaben zur Originalausgabe', originalTitle: 'Originaltitel', originalAuthor: 'Originalautor', originalLanguage: 'Originalsprache', originalPublished: 'Erstveröffentlichung',
     originalPublisher: 'Originalverlag', originalPlace: 'Erscheinungsort der Originalausgabe', originalEdition: 'Originalausgabe', baseText: 'Textgrundlage', collated: 'Vergleichsausgaben',
-    editionType: 'Art dieser Ausgabe', editionYear: 'Erscheinungsjahr dieser Ausgabe',
+    editionType: 'Art dieser Ausgabe', editionYear: 'Erscheinungsjahr dieser Ausgabe', editionHistory: 'Ausgabengeschichte',
   },
   headings: {
     work: 'Urheberrecht', originalStatus: 'Rechtsstatus des Originalwerks', newMaterial: 'Urheberrecht an neu hinzugefügten Inhalten', typography: 'Typografische Gestaltung',
@@ -311,13 +332,16 @@ const DE: ColophonTerms = {
   },
   sentences: {
     reserved: 'Alle Rechte vorbehalten. Soweit nicht durch geltendes Recht oder eine bestehende Lizenz gestattet, darf kein Teil dieser Publikation ohne vorherige schriftliche Genehmigung der jeweiligen Rechteinhaber oder ihrer bevollmächtigten Vertreter vervielfältigt, verbreitet, bearbeitet, übersetzt oder öffentlich zugänglich gemacht werden.',
-    reservedScoped: 'Mit Ausnahme gemeinfreier Inhalte und gesondert gekennzeichneter Materialien darf kein urheberrechtlich geschützter Teil dieser Publikation ohne vorherige schriftliche Genehmigung der jeweiligen Rechteinhaber oder ihrer bevollmächtigten Vertreter vervielfältigt, verbreitet, bearbeitet, übersetzt oder öffentlich zugänglich gemacht werden.',
+    reservedScoped: 'Mit Ausnahme gemeinfreier Inhalte und gesondert gekennzeichneter Materialien darf kein urheberrechtlich geschützter Teil dieser Publikation, soweit nicht durch geltendes Recht oder eine bestehende Lizenz gestattet, ohne vorherige schriftliche Genehmigung der jeweiligen Rechteinhaber oder ihrer bevollmächtigten Vertreter vervielfältigt, verbreitet, bearbeitet, übersetzt oder öffentlich zugänglich gemacht werden.',
     ccAll: (n) => `Der Inhalt dieses Buches steht unter einer Creative-Commons-Lizenz ${n}. Gesondert gekennzeichnete Materialien unterliegen den dort angegebenen Bedingungen.`,
     ccScoped: (s, n) => `Creative-Commons-Lizenz ${n}: ${s}. Diese Lizenz erstreckt sich nicht auf andere Teile dieser Publikation.`,
     cc0All: 'Der Inhalt dieses Buches wird, soweit gesetzlich zulässig, gemäß Creative Commons CC0 1.0 Universell gemeinfrei zur Verfügung gestellt. Gesondert gekennzeichnete Materialien unterliegen den dort angegebenen Bedingungen.',
     cc0Scoped: (s) => `Gemeinfrei gemäß CC0 1.0 Universell, soweit gesetzlich zulässig: ${s}.`,
     pd: (subj, region) => `${cap(subj)} ist gemeinfrei (${region}).`,
     pdNoClaim: 'Der Verlag beansprucht keine Urheberrechte am gemeinfreien Originalwerk.',
+    lawPhrase: 'geltendes Recht',
+    editorialOriginality: 'Dieses Urheberrecht erstreckt sich nur auf die in dieser Ausgabe neu hinzugefügten, rechtlich geschützten eigenschöpferischen Inhalte wie textkritische Anmerkungen, Kommentare, Einleitung und editorische Hinweise, nicht auf den Text des Originalwerks.',
+    inRegions: (r) => ` (in ${r})`,
     licensed: (s, h) => `Mit Genehmigung von ${h}: ${s}.`,
     thirdParty: (s, h) => `${cap(s)}: Rechte vorbehalten von ${h}. Die Lizenzbedingungen dieser Publikation gelten hierfür nicht.`,
     pending: (s) => `[Zu prüfen] Rechtsstatus: ${s}`,
@@ -330,7 +354,7 @@ const DE: ColophonTerms = {
     typography: 'die typografische Gestaltung', 'third-party': 'Material Dritter', other: 'sonstige geschützte Inhalte',
   },
   types: {
-    original: 'Originalwerk', translation: 'Übersetzung', revised: 'Überarbeitete Ausgabe', 'pd-reprint': 'Neuausgabe eines gemeinfreien Werks', 'critical-edition': 'Kritische Ausgabe',
+    original: 'Originalwerk', translation: 'Übersetzung', revised: 'Überarbeitete Ausgabe', reprint: 'Neuausgabe', 'critical-edition': 'Kritische Ausgabe',
     annotated: 'Kommentierte wissenschaftliche Ausgabe', facsimile: 'Faksimile-Nachdruck', composite: 'Publikation mit zusammengesetzten Rechten', 'open-access': 'Open-Access-Publikation',
   },
   regions: { HK: 'Hongkong (China)', CN: 'Festlandchina', GB: 'Vereinigtes Königreich', US: 'Vereinigte Staaten', MO: 'Macau (China)', TW: 'Taiwan (China)', EU: 'Europäische Union', DE: 'Deutschland', FR: 'Frankreich', KR: 'Republik Korea', JP: 'Japan', SG: 'Singapur', AU: 'Australien', CA: 'Kanada' },
@@ -349,7 +373,7 @@ const FR: ColophonTerms = {
     license: 'Droits et autorisations', rightsHolder: 'Titulaire des droits', draft: 'Épreuve à vérifier',
     originalInfo: 'Publication originale', originalTitle: 'Titre original', originalAuthor: 'Auteur de l’œuvre originale', originalLanguage: 'Langue originale', originalPublished: 'Première publication',
     originalPublisher: 'Éditeur original', originalPlace: 'Lieu de publication original', originalEdition: 'Édition originale', baseText: 'Texte de base', collated: 'Éditions collationnées',
-    editionType: 'Type de la présente édition', editionYear: 'Année de la présente édition',
+    editionType: 'Type de la présente édition', editionYear: 'Année de la présente édition', editionHistory: 'Historique des éditions',
   },
   headings: {
     work: 'Droit d’auteur', originalStatus: 'Statut juridique de l’œuvre originale', newMaterial: 'Droit d’auteur sur les contenus nouveaux', typography: 'Présentation typographique',
@@ -357,13 +381,16 @@ const FR: ColophonTerms = {
   },
   sentences: {
     reserved: 'Tous droits réservés. Sauf dans les cas autorisés par la loi applicable ou par une licence existante, aucune partie de cette publication ne peut être reproduite, distribuée, adaptée, traduite ou communiquée au public sans l’autorisation écrite préalable des titulaires de droits concernés ou de leurs représentants autorisés.',
-    reservedScoped: 'À l’exception des contenus relevant du domaine public et des éléments faisant l’objet d’une mention distincte, aucune partie protégée de cette publication ne peut être reproduite, distribuée, adaptée, traduite ou communiquée au public sans l’autorisation écrite préalable des titulaires de droits concernés ou de leurs représentants autorisés.',
+    reservedScoped: 'À l’exception des contenus relevant du domaine public et des éléments faisant l’objet d’une mention distincte, et sauf dans les cas autorisés par la loi applicable ou par une licence existante, aucune partie protégée de cette publication ne peut être reproduite, distribuée, adaptée, traduite ou communiquée au public sans l’autorisation écrite préalable des titulaires de droits concernés ou de leurs représentants autorisés.',
     ccAll: (n) => `Le contenu de ce livre est mis à disposition selon les termes de la licence Creative Commons ${n}. Les éléments faisant l’objet d’une mention distincte sont soumis aux conditions qui y sont indiquées.`,
     ccScoped: (s, n) => `Licence Creative Commons ${n} : ${s}. Cette licence ne s’étend pas aux autres parties de cette publication.`,
     cc0All: 'Le contenu de ce livre est versé dans le domaine public au titre de Creative Commons CC0 1.0 Universel, dans la mesure permise par la loi. Les éléments faisant l’objet d’une mention distincte sont soumis aux conditions qui y sont indiquées.',
     cc0Scoped: (s) => `Domaine public (CC0 1.0 Universel, dans la mesure permise par la loi) : ${s}.`,
     pd: (subj, region) => `Domaine public (${region}) : ${subj}.`,
     pdNoClaim: 'L’éditeur ne revendique aucun droit d’auteur sur l’œuvre originale relevant du domaine public.',
+    lawPhrase: 'la loi applicable',
+    editorialOriginality: 'Ce droit d’auteur ne porte que sur les contenus originaux protégés ajoutés dans la présente édition, tels que l’apparat critique, les notes, l’introduction et les notes éditoriales, et non sur le texte de l’œuvre originale.',
+    inRegions: (r) => ` (${r})`,
     licensed: (s, h) => `Reproduit avec l’autorisation de ${h} : ${s}.`,
     thirdParty: (s, h) => `${cap(s)} : droits réservés par ${h}. Les conditions de licence de cette publication ne s’y appliquent pas.`,
     pending: (s) => `[À vérifier] Statut juridique : ${s}`,
@@ -376,7 +403,7 @@ const FR: ColophonTerms = {
     typography: 'la présentation typographique', 'third-party': 'les éléments de tiers', other: 'les autres contenus protégés',
   },
   types: {
-    original: 'Œuvre originale', translation: 'Traduction', revised: 'Édition révisée', 'pd-reprint': 'Réédition d’une œuvre du domaine public', 'critical-edition': 'Édition critique',
+    original: 'Œuvre originale', translation: 'Traduction', revised: 'Édition révisée', reprint: 'Réédition', 'critical-edition': 'Édition critique',
     annotated: 'Édition savante annotée', facsimile: 'Réimpression en fac-similé', composite: 'Publication à droits composites', 'open-access': 'Publication en libre accès',
   },
   regions: { HK: 'Hong Kong (Chine)', CN: 'Chine continentale', GB: 'Royaume-Uni', US: 'États-Unis', MO: 'Macao (Chine)', TW: 'Taïwan (Chine)', EU: 'Union européenne', DE: 'Allemagne', FR: 'France', KR: 'République de Corée', JP: 'Japon', SG: 'Singapour', AU: 'Australie', CA: 'Canada' },

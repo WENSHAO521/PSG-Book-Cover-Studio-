@@ -2,7 +2,8 @@ import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, Creative
 
 import { ALL_LANGUAGES, languageLabel } from './languages';
 import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
-import { isPublicationType, parseRightsRecords } from './rights';
+import { normalizePublicationType, parseRightsRecords } from './rights';
+import { parseIsbnAssignments } from './isbn';
 import { parseLegacyBackup } from './legacyRights';
 import { COLOPHON_TEMPLATES, emptySupplementalRight, JURISDICTION_CHOICES, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS } from './publishingRules';
 
@@ -175,6 +176,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     distributionMarkets: str(v.distributionMarkets),
     contractLaw: str(v.contractLaw),
     isbnAgency: str(v.isbnAgency),
+    ...(parseIsbnAssignments(v.isbnRecords) ? { isbnRecords: parseIsbnAssignments(v.isbnRecords)! } : {}),
     language: pick(v.language, PUBLICATION_LANGUAGES, legacyLanguage),
     ...(typeof v.followBook === 'boolean' ? { followBook: v.followBook } : {}),
     ...(PUBLICATION_LANGUAGES.some((l) => l.id === v.language2) ? { language2: v.language2 as PublicationLanguage } : {}),
@@ -192,7 +194,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     rights: {
       ...(Array.isArray(rights.supplemental) ? { supplemental: parseSupplementalRights(rights.supplemental) } : {}),
       ...(Array.isArray(rights.records) ? { records: parseRightsRecords(rights.records) } : {}),
-      ...(isPublicationType(rights.publicationType) ? { publicationType: rights.publicationType } : {}),
+      ...(normalizePublicationType(rights.publicationType) ? { publicationType: normalizePublicationType(rights.publicationType)! } : {}),
       mode: rights.mode === 'records' || rights.mode === 'cc' || rights.mode === 'reserved' || rights.mode === 'custom' ? rights.mode : typeof v.notice === 'string' ? 'custom' : d.rights.mode,
       workConfirmed: rights.workConfirmed === true,
       editionConfirmed: rights.editionConfirmed === true,

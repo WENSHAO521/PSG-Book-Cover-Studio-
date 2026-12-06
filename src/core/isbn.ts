@@ -68,3 +68,107 @@ export function ean13Modules(digits: string): Ean13Module[] | null {
   push('0'.repeat(QUIET_RIGHT), false);
   return out;
 }
+
+// ---------- ISBN 編配與正式獲配（智能版權頁 2.0） ----------
+
+/**
+ * 格式有效（13 位、校驗碼正確）不等於正式獲配。正式獲配須記錄編配機構、登記出版者、
+ * 獲配日期或通知編號，並由人工確認；確認時同時記錄登記書名，供書目歸屬核查。
+ */
+export type IsbnProduct = 'print' | 'epub' | 'set';
+
+export interface IsbnAssignment {
+  /** 13 位數字（不含連字號） */
+  isbn: string;
+  product: IsbnProduct;
+  /** 印刷版、EPUB 所屬分冊 */
+  volumeId?: string;
+  /** 編配機構 */
+  agency: string;
+  /** 書號登記的出版者 */
+  registrant: string;
+  /** 登記書名（確認時的書名，用於書目歸屬核查） */
+  title: string;
+  /** 獲配日期 YYYY-MM-DD */
+  date: string;
+  /** 獲配通知編號或文件位置 */
+  evidence: string;
+  confirmed: boolean;
+}
+
+export const emptyIsbnAssignment = (isbn: string, product: IsbnProduct, volumeId?: string): IsbnAssignment => ({
+  isbn, product, ...(volumeId ? { volumeId } : {}), agency: '', registrant: '', title: '', date: '', evidence: '', confirmed: false,
+});
+
+export const assignmentReady = (a: IsbnAssignment) => Boolean(a.agency.trim() && a.registrant.trim() && (a.date.trim() || a.evidence.trim()));
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+export function parseIsbnAssignments(v: unknown): IsbnAssignment[] | undefined {
+  if (!Array.isArray(v)) return undefined;
+  return v.filter(isObj).slice(0, 200).flatMap((x) => {
+    const isbn = isbnDigits(str(x.isbn));
+    if (!/^\d{13}$/.test(isbn)) return [];
+    const product: IsbnProduct = x.product === 'epub' || x.product === 'set' ? x.product : 'print';
+    const a: IsbnAssignment = {
+      ...emptyIsbnAssignment(isbn, product, str(x.volumeId) || undefined),
+      agency: str(x.agency), registrant: str(x.registrant), title: str(x.title), date: str(x.date), evidence: str(x.evidence),
+    };
+    a.confirmed = x.confirmed === true && assignmentReady(a);
+    return [a];
+  });
+}
+
+/** ISBN 組區（registration group），依國際 ISBN 總部公布的組區號；只作提示，以獲配通知為準。 */
+const GROUPS: { prefix: string; label: string; region?: string; agency?: string }[] = [
+  { prefix: '978962', label: '香港', region: 'HK', agency: '香港公共圖書館書刊註冊組' },
+  { prefix: '978988', label: '香港', region: 'HK', agency: '香港公共圖書館書刊註冊組' },
+  { prefix: '97899937', label: '澳門', region: 'MO' }, { prefix: '97899965', label: '澳門', region: 'MO' },
+  { prefix: '97899981', label: '澳門', region: 'MO' }, { prefix: '97899996', label: '澳門', region: 'MO' },
+  { prefix: '978957', label: '台灣地區', region: 'TW' }, { prefix: '978986', label: '台灣地區', region: 'TW' }, { prefix: '978626', label: '台灣地區', region: 'TW' },
+  { prefix: '9789971', label: '新加坡', region: 'SG' }, { prefix: '978981', label: '新加坡', region: 'SG' },
+  { prefix: '97889', label: '韓國', region: 'KR' }, { prefix: '97911', label: '韓國', region: 'KR' },
+  { prefix: '9798', label: '美國', region: 'US' },
+  { prefix: '9787', label: '中國內地', region: 'CN' },
+  { prefix: '9784', label: '日本', region: 'JP' },
+  { prefix: '9782', label: '法語區' }, { prefix: '9783', label: '德語區' },
+  { prefix: '9780', label: '英語區' }, { prefix: '9781', label: '英語區' },
+];
+
+export function isbnGroup(digits: string) {
+  const d = isbnDigits(digits);
+  return GROUPS.filter((g) => d.startsWith(g.prefix)).sort((a, b) => b.prefix.length - a.prefix.length)[0];
+}
+
+export interface IsbnUse {
+  digits: string;
+  raw: string;
+  product: IsbnProduct;
+  volumeId?: string;
+  volumeIndex?: number;
+}
+
+/** 書稿中實際使用的書號：各冊印刷版、各冊 EPUB、全套。 */
+export function isbnUses(p: Project): IsbnUse[] {
+  const out: IsbnUse[] = [];
+  p.volumes.forEach((v, i) => {
+    if (v.isbn.trim()) out.push({ digits: isbnDigits(v.isbn), raw: v.isbn, product: 'print', volumeId: v.id, volumeIndex: i });
+    if (v.epubIsbn?.trim()) out.push({ digits: isbnDigits(v.epubIsbn), raw: v.epubIsbn, product: 'epub', volumeId: v.id, volumeIndex: i });
+  });
+  if (p.set?.enabled && p.set.isbn.trim()) out.push({ digits: isbnDigits(p.set.isbn), raw: p.set.isbn, product: 'set' });
+  return out;
+}
+
+export const isbnAssignmentFor = (records: IsbnAssignment[] | undefined, use: Pick<IsbnUse, 'digits'>) => (records ?? []).find((a) => a.isbn === use.digits);
+
+/** 單一書號的狀態：格式有效與正式獲配分開。 */
+export type IsbnAssignmentStatus = 'invalid' | 'format-valid' | 'assigned' | 'mismatch';
+
+export function isbnAssignmentStatus(records: IsbnAssignment[] | undefined, use: IsbnUse): IsbnAssignmentStatus {
+  if (validateIsbn(use.raw).status !== 'valid') return 'invalid';
+  const a = isbnAssignmentFor(records, use);
+  if (!a || !a.confirmed || !assignmentReady(a)) return 'format-valid';
+  if (a.product !== use.product || (use.product !== 'set' && a.volumeId && a.volumeId !== use.volumeId)) return 'mismatch';
+  return 'assigned';
+}

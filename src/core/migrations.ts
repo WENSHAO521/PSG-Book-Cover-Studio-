@@ -11,8 +11,15 @@ import { isRoleId } from './roles';
  * - 可辨識的著作方式對應到個別角色；「等著」等變體保留原文作為署名用語，印出結果不變；
  * - 認不出的著作方式存成自訂角色並標為待確認；
  * - 書籍語言不是中文的舊書稿：封面、書脊、扉頁署名固定為原來的中文寫法（不擅自改成西文署名）。
+ *
+ * v2（智能版權頁 2.0 多法域權利）：
+ * - 出版類型「公有領域原著重刊」(pd-reprint) → 「原著重刊」(reprint)：權利狀態不再寫進出版類型，
+ *   公有領域只由權利紀錄逐法域記錄（rights.normalizePublicationType，讀檔時套用）；
+ * - 權利紀錄的適用地區可列多個法域；舊資料的單一地區原樣有效，已確認的紀錄保持已確認；
+ * - ISBN 獲配紀錄（colophon.isbnRecords）為新增資料；舊書稿沒有紀錄＝書號「格式有效、未確認獲配」，
+ *   印刷版、EPUB 與全套書號的值都不更動。
  */
-export const CURRENT_DATA_VERSION = 1;
+export const CURRENT_DATA_VERSION = 2;
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 

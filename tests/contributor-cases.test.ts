@@ -183,7 +183,7 @@ describe('案例 J：舊資料遷移', () => {
   it('保留 ID、姓名、簡介、順序；「等编著」印出不變；權利未自動確認', () => {
     const legacy = caseJLegacy();
     const p = parseProject(legacy);
-    expect(p.dataVersion).toBe(1);
+    expect(p.dataVersion).toBe(2);
     expect(p.content.contributors.map((c) => [c.id, c.name, c.bio])).toEqual([
       ['old-1', '宋成文', '宋成文，学者。'], ['old-2', '吴梦舟', ''], ['old-3', '王昕萌', '简介三'],
     ]);

@@ -1,5 +1,6 @@
+import { formalOutputErrors } from '../core/compliance';
 import { useState } from 'react';
-import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
+import { linkedRightsErrors } from '../core/publishingRules';
 import { epubIsbnError } from '../core/isbn';
 import { interiorOf } from '../core/interior';
 import { bookOf, fullTitle, volumeName } from '../core/project';
@@ -13,7 +14,7 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
   const book = bookOf(project, volume);
   const interior = interiorOf(project);
   const colophon = project.content.colophon;
-  const errors = [...publishingOutputErrors(colophon, 'epub'), ...linkedRightsErrors(colophon, interior, 'epub', book.volumeIndex)];
+  const errors = [...formalOutputErrors(project, 'epub', book.volumeIndex), ...linkedRightsErrors(colophon, interior, 'epub', book.volumeIndex)];
   const isbnError = epubIsbnError(project, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
   const run = async () => {

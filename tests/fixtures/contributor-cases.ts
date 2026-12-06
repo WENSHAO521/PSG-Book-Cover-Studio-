@@ -81,7 +81,7 @@ export function caseE(): Project {
   ];
   p.content.original = { ...emptyOriginalWork(), title: '中國官僚政治研究', authorIds: ['e1'], language: 'zh-Hant', firstPublished: '1948', publisher: '時代文化出版社', place: '上海', editionYear: '2027' };
   Object.assign(p.content.colophon.rights, {
-    mode: 'records', publicationType: 'pd-reprint',
+    mode: 'records', publicationType: 'reprint',
     records: [
       confirmed({ ...emptyRightsRecord('e-r1', 'original-work'), contributorIds: ['e1'], status: 'public-domain', jurisdiction: 'HK', basis: '測試資料：作者 1969 年逝世，按測試法域保護期屆滿' }),
       confirmed({ ...emptyRightsRecord('e-r2', 'introduction'), contributorIds: ['e2'], status: 'copyright', holder: '宋成文', year: '2027' }),

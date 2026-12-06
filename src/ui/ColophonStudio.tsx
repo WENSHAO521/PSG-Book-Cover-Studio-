@@ -1,3 +1,4 @@
+import { formalOutputErrors } from '../core/compliance';
 import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
@@ -6,7 +7,7 @@ import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGE
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
 import { currencyOf } from '../core/bookset';
-import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, publishingOutputErrors, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
+import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
 import { isCjk, languageLabel } from '../core/languages';
 import type { Colophon, Project, Volume } from '../core/types';
@@ -49,7 +50,7 @@ export function useColophonActions(project: Project, volume: number) {
   const [copied, setCopied] = useState(false);
   const text = colophonText(project, volume);
   const copy = async () => {
-    const errors = publishingOutputErrors(project.content.colophon);
+    const errors = formalOutputErrors(project, 'print', volume);
     if (errors.length) {
       setCopied(false);
       window.alert(errors.join('\n'));
@@ -64,7 +65,7 @@ export function useColophonActions(project: Project, volume: number) {
     }
   };
   const print = async () => {
-    const errors = publishingOutputErrors(project.content.colophon);
+    const errors = formalOutputErrors(project, 'print', volume);
     if (errors.length) {
       window.alert(errors.join('\n'));
       return;

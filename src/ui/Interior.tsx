@@ -1,9 +1,10 @@
+import { formalOutputErrors } from '../core/compliance';
 import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { linkedRightsErrors, publishingOutputErrors } from '../core/publishingRules';
+import { linkedRightsErrors } from '../core/publishingRules';
 import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
@@ -1987,7 +1988,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   // 全套一次輸出時，每一冊的權利聲明都要檢查，不能只看目前這冊
   const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
   const colophonErrors = [...new Set([
-    ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? publishingOutputErrors(colophon) : []),
+    ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? formalOutputErrors(project, 'print', all ? undefined : volume) : []),
     ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v)),
   ])];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
