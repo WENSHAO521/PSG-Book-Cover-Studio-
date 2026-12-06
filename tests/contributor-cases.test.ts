@@ -75,6 +75,7 @@ describe('案例 E：學術經典整理重刊', () => {
   });
   it('版權頁分列原著、整理導讀與各項權利；不以新版名義主張原著著作權', () => {
     const p = caseE();
+    p.content.colophon.layout.detail = 'detailed';
     const rows = rowsOf(p);
     expect(rows['原著作者']).toBe('王亞南');
     expect(rows['原著初版']).toBe('1948');

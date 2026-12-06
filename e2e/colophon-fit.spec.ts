@@ -1,0 +1,220 @@
+import { expect, test, type Page } from '@playwright/test';
+import { mkdirSync } from 'node:fs';
+import { PDFDocument } from 'pdf-lib';
+
+/**
+ * 版權頁智能精簡與溢出處理。主要驗收案例：《中國官僚政治研究——2027年校勘整理本》，170×240 mm。
+ * 權利設定只是測試資料，不是法律結論。設定 PSG_SHOTS 時另存截圖（視覺回歸比對用）。
+ */
+const shots = process.env.PSG_SHOTS;
+if (shots) mkdirSync(shots, { recursive: true });
+
+interface Variant { detail?: 'compact' | 'standard' | 'detailed'; fontSize?: number; language2?: 'en'; minFontSize?: number; allowSplit?: boolean; longNotes?: boolean }
+
+async function openCase(page: Page, v: Variant = {}): Promise<string> {
+  await page.goto('/');
+  const id = await page.evaluate(async ({ v, projects, storage, interiors, rights }) => {
+    const { createProject } = (await import(projects)) as typeof import('../src/core/project');
+    const { saveProject } = (await import(storage)) as typeof import('../src/core/storage');
+    const { createChapter, ensureInterior } = (await import(interiors)) as typeof import('../src/core/interior');
+    const { emptyRightsRecord } = (await import(rights)) as typeof import('../src/core/rights');
+    const p = createProject('sample', undefined, undefined, 'tc');
+    p.content.titleLine1 = '中國官僚政治研究';
+    p.content.titleLine2 = ''; p.content.titleConnector = ''; p.content.subtitle = '2027年校勘整理本';
+    p.content.contributors = [
+      { id: 'e1', kind: 'person', name: '王亞南', bio: '', roles: [{ role: 'original-author' }], died: '1969', names: { en: { display: 'Wang Yanan' } } },
+      { id: 'e2', kind: 'person', name: '宋成文', bio: '', roles: [{ role: 'collator' }, { role: 'introduction' }], names: { en: { display: 'Song Chengwen' } } },
+    ];
+    p.content.original = {
+      title: '中國官僚政治研究', authorIds: ['e1'], authorText: '', firstPublished: '1948', firstPublishedConfirmed: true, publisher: '時代文化出版社', place: '上海',
+      edition: '1948年初版', baseText: '1948年時代文化出版社初版', collated: '1981年中國社會科學出版社版', editionYear: '2027', notes: '', sources: '', identifier: '',
+      history: [{ year: '1948', label: '', publisher: '時代文化出版社' }, { year: '1981', label: '新版', publisher: '中國社會科學出版社' }],
+    };
+    const col = p.content.colophon;
+    Object.assign(col, { jurisdiction: 'HK', date: '2027.1', distributionMarkets: 'HK', editor: '陳編輯', printer: '全景印務有限公司', edition: '2027年1月第1版', printing: '2027年1月第1次印刷' });
+    const book = p.volumes[0]!;
+    book.isbn = '978-962-000-000-3';
+    // 頁數手動固定：正文排版不會改寫版權頁的頁數與印張，各處比較同一份內容
+    book.spec = { ...book.spec, trimWidth: 170, trimHeight: 240, pages: 416, pagesManual: true };
+    col.isbnRecords = [{ isbn: '9789620000003', product: 'print', volumeId: book.id, agency: '香港公共圖書館書刊註冊組', registrant: '全景學術集團有限公司', title: '', date: '2026-11-20', evidence: '', confirmed: true }];
+    const rec = (id: string, scope: Parameters<typeof emptyRightsRecord>[1], extra: object) => ({ ...emptyRightsRecord(id, scope), confirmed: true, ...extra });
+    Object.assign(col.rights, {
+      mode: 'records', publicationType: 'critical-edition', publisher: '全景學術集團有限公司',
+      records: [
+        rec('r1', 'original-work', { contributorIds: ['e1'], status: 'public-domain', jurisdiction: 'HK', basis: '測試資料：作者1969年逝世，保護期屆滿', pdBasis: 'term-expired', verified: '2026-11-30' }),
+        rec('r2', 'editorial', { contributorIds: ['e2'], status: 'copyright', holder: '宋成文', year: '2027' }),
+        rec('r3', 'introduction', { contributorIds: ['e2'], status: 'copyright', holder: '宋成文', year: '2027' }),
+        rec('r4', 'typography', { status: 'copyright', holder: '全景學術集團有限公司', year: '2027', jurisdiction: 'HK', medium: 'print' }),
+        ...(v.longNotes ? Array.from({ length: 6 }, (_, i) => rec('t' + i, 'third-party', { status: 'licensed', holder: '第三方權利人' + (i + 1) + '（測試資料）', scopeNote: '第' + (i + 1) + '章插圖及其說明文字', basis: '測試授權書 2026-' + (i + 1) })) : []),
+      ],
+    });
+    col.layout.typeTemplate = 'critical-edition';
+    if (v.detail) col.layout.detail = v.detail;
+    if (v.fontSize) col.layout.fontSize = v.fontSize;
+    if (v.minFontSize) col.layout.minFontSize = v.minFontSize;
+    if (v.allowSplit === false) col.layout.allowSplit = false;
+    if (v.language2) { col.language2 = v.language2; col.bilingual = 'stack'; }
+    const interior = ensureInterior(p);
+    interior.chapters = [createChapter('# 導讀\n\n本書據1948年時代文化出版社初版整理，參校1981年中國社會科學出版社版。', 0)];
+    interior.front.toc = false;
+    interior.front.setToc = 'off';
+    await saveProject(p);
+    return p.id;
+  }, { v, projects: '/src/core/project.ts', storage: '/src/core/storage.ts', interiors: '/src/core/interior.ts', rights: '/src/core/rights.ts' });
+  await page.goto('/#/p/' + id + '/info/colophon');
+  await expect(page.locator('.cp-preview .cp-page').first()).toBeVisible({ timeout: 20_000 });
+  await page.evaluate(() => document.fonts.ready.then(() => true));
+  return id;
+}
+
+/** 每一頁的內容都在成品頁面內：沒有被裁切（scroll 不超出）、.cp 的下緣不超過頁面下緣。 */
+async function expectInsidePages(page: Page, scope: string) {
+  const report = await page.locator(scope + ' .cp-page').evaluateAll((pages) => pages.map((el) => {
+    const box = el.getBoundingClientRect();
+    const cp = el.querySelector('.cp')!.getBoundingClientRect();
+    const size = parseFloat(getComputedStyle(el.querySelector('.cp')!).fontSize) * 72 / 96;
+    return { clipped: el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1, top: cp.top - box.top, bottom: box.bottom - cp.bottom, size };
+  }));
+  expect(report.length).toBeGreaterThan(0);
+  for (const r of report) {
+    expect(r.clipped).toBe(false);
+    expect(r.top).toBeGreaterThanOrEqual(-0.5);
+    expect(r.bottom).toBeGreaterThanOrEqual(-0.5);
+    expect(r.size).toBeGreaterThanOrEqual(6.5 - 0.01);
+  }
+  return report;
+}
+
+async function printColophon(page: Page, path: string) {
+  await page.evaluate(() => { window.print = () => { document.body.dataset.proofPrint = 'ready'; }; });
+  await page.getByRole('button', { name: '列印版權頁 PDF', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-proof-print', 'ready');
+  const blocks = await page.locator('#print-root .cp').evaluateAll((els) => els.map((e) => e.outerHTML));
+  const pdf = await PDFDocument.load(await page.pdf({ path, printBackground: true, preferCSSPageSize: true }));
+  const size = pdf.getPage(0).getSize();
+  await page.evaluate(() => { delete document.body.dataset.proofPrint; window.dispatchEvent(new Event('afterprint')); });
+  return { blocks, pages: pdf.getPageCount(), ...size };
+}
+
+const MM_PT = 72 / 25.4;
+
+test('三種資訊輸出模式：主要驗收案例 170×240 mm', async ({ page }) => {
+  await openCase(page);
+  const rows = page.locator('.cp-preview .cp-rows');
+  await expect(page.getByRole('radio', { name: /標準版/ })).toBeChecked();
+  await expect(rows).toContainText('原著初版上海：時代文化出版社，1948年');
+  await expect(rows).toContainText('底本與版本底本：原著初版本；參校：1981年中國社會科學出版社版');
+  await expect(rows).toContainText('版次／印次2027年1月第1版　2027年1月第1次印刷');
+  await expect(rows).not.toContainText('原出版者');
+  await expectInsidePages(page, '.cp-preview');
+  if (shots) await page.locator('.cp-preview-page').first().screenshot({ path: shots + '/01-標準版.png' });
+
+  await page.getByRole('radio', { name: /精簡版/ }).check();
+  await expect(rows).not.toContainText('責任編輯');
+  await expect(rows).not.toContainText('成品尺寸');
+  await expect(rows).toContainText('整理底本原著初版本');
+  await expect(rows).toContainText('書號ISBN 978-962-000-000-3');
+  await expect(page.locator('.cp-preview .cp-notice')).toContainText('不及於原著文本');
+  if (shots) await page.locator('.cp-preview-page').first().screenshot({ path: shots + '/02-精簡版.png' });
+
+  // 詳細版內容較多，170×240 用 9 pt 會溢出而自動合併；改用 7 pt 檢查不合併的詳細版
+  await page.getByRole('radio', { name: /詳細版/ }).check();
+  await page.getByLabel('字號', { exact: true }).fill('7');
+  await page.getByLabel('字號', { exact: true }).blur();
+  await expect(rows).toContainText('原出版者時代文化出版社');
+  await expect(rows).toContainText('參校版本1981年中國社會科學出版社版');
+  await expect(rows).toContainText('版本記錄1981年中國社會科學出版社新版');
+  if (shots) await page.locator('.cp-preview-page').first().screenshot({ path: shots + '/03-詳細版.png' });
+
+  // 逐欄隱藏：只影響印出
+  await page.getByLabel('字號', { exact: true }).fill('9');
+  await page.getByLabel('字號', { exact: true }).blur();
+  await page.getByRole('radio', { name: /標準版/ }).check();
+  await page.locator('[data-field-wrap="colophon-fields"] summary').click();
+  await page.getByLabel('網址顯示方式').selectOption('hide');
+  await expect(rows).not.toContainText('網址');
+  await page.getByLabel('書號顯示方式', { exact: true }).selectOption('hide');
+  await expect(page.locator('.cp-form [role="alert"]').filter({ hasText: '已手動隱藏必要項目：書號' })).toBeVisible();
+  await page.getByLabel('書號顯示方式', { exact: true }).selectOption('auto');
+  if (shots) await page.locator('[data-field-wrap="colophon-fields"]').screenshot({ path: shots + '/04-逐欄顯示與隱藏.png' });
+});
+
+test('溢出處理：合併 → 間距 → 字號，排得下就不分頁；預覽、獨立 PDF、正文書頁與整書 PDF 一致', async ({ page }, info) => {
+  const id = await openCase(page, { detail: 'detailed', fontSize: 10.5, language2: 'en' });
+  const report = page.locator('.cpf-report');
+  await expect(report).toBeVisible();
+  const steps = await report.locator('li').evaluateAll((li) => li.map((x) => x.getAttribute('data-step')));
+  // 次序固定：先合併、再間距、最後字號
+  expect(steps[0]).toBe('merge');
+  expect(steps.filter((s) => s !== 'split')).toEqual(['merge', 'spacing', 'font'].slice(0, steps.filter((s) => s !== 'split').length));
+  const pagesN = Number(await page.locator('.cp-preview-pages').getAttribute('data-pages'));
+  const inside = await expectInsidePages(page, '.cp-preview');
+  if (steps.includes('font') && !steps.includes('split')) expect(inside[0]!.size).toBeLessThan(10.5);
+  if (shots) await page.locator('.cp-preview').screenshot({ path: shots + '/05-溢出-自動適配.png' });
+
+  const preview = await page.locator('.cp-preview .cp-page .cp').evaluateAll((els) => els.map((e) => e.outerHTML));
+  const single = await printColophon(page, info.outputPath('fit-colophon.pdf'));
+  expect(single.blocks).toEqual(preview);
+  expect(single.pages).toBe(pagesN);
+  expect(Math.abs(single.width - 170 * MM_PT)).toBeLessThan(2);
+  expect(Math.abs(single.height - 240 * MM_PT)).toBeLessThan(2);
+
+  await page.goto('/#/p/' + id + '/layout/design');
+  const book = page.locator('.ip-preview .kind-colophon .cp');
+  await expect(book).toHaveCount(pagesN, { timeout: 30_000 });
+  expect(await book.evaluateAll((els) => els.map((e) => e.outerHTML))).toEqual(preview);
+  await page.getByRole('button', { name: '輸出正文', exact: true }).click();
+  await page.evaluate(() => { window.print = () => { document.body.dataset.proofPrint = 'ready'; }; });
+  await page.getByRole('button', { name: '列印為 PDF', exact: true }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-proof-print', 'ready');
+  expect(await page.locator('#print-root .kind-colophon .cp').evaluateAll((els) => els.map((e) => e.outerHTML))).toEqual(preview);
+  const whole = await PDFDocument.load(await page.pdf({ path: info.outputPath('fit-interior.pdf'), printBackground: true, preferCSSPageSize: true }));
+  expect(whole.getPageCount()).toBeGreaterThan(pagesN);
+});
+
+test('仍放不下：分為兩頁，字號恢復設定值，內容完整不截斷；關閉分頁時阻擋列印', async ({ page }, info) => {
+  const id = await openCase(page, { detail: 'detailed', fontSize: 13, minFontSize: 12, language2: 'en', longNotes: true });
+  const report = page.locator('.cpf-report');
+  await expect(report.locator('li[data-step="split"]')).toBeVisible();
+  await expect(report).not.toHaveAttribute('data-fit-overflow', 'true');
+  const pages = page.locator('.cp-preview .cp-page');
+  const n = await pages.count();
+  expect(n).toBeGreaterThanOrEqual(2);
+  const inside = await expectInsidePages(page, '.cp-preview');
+  for (const r of inside) expect(Math.abs(r.size - 13)).toBeLessThan(0.05);
+  // 內容完整：所有第三方權利聲明、兩種語言都在
+  const all = (await pages.allInnerTexts()).join('\n');
+  for (let i = 1; i <= 6; i++) expect(all).toContain('第三方權利人' + i);
+  expect(all).toContain('no copyright-protected part of this publication');
+  expect(all).toContain('原著初版');
+  await expect(page.getByRole('alert').filter({ hasText: '超出版心' })).toHaveCount(0);
+  if (shots) await page.locator('.cp-preview').screenshot({ path: shots + '/06-溢出-分頁.png' });
+
+  const single = await printColophon(page, info.outputPath('split-colophon.pdf'));
+  expect(single.pages).toBe(n);
+  await page.goto('/#/p/' + id + '/layout/design');
+  await expect(page.locator('.ip-preview .kind-colophon .cp')).toHaveCount(n, { timeout: 30_000 });
+
+  // 關閉分頁 → 溢出警示，列印被擋
+  await page.goto('/#/p/' + id + '/info/colophon');
+  await page.getByLabel(/仍放不下時分為兩頁/).uncheck();
+  await expect(page.locator('.cpf-report')).toHaveAttribute('data-fit-overflow', 'true');
+  await expect(page.getByRole('alert').filter({ hasText: '超出版心' })).toBeVisible();
+  let alerted = '';
+  page.once('dialog', (d) => { alerted = d.message(); void d.dismiss(); });
+  await page.getByRole('button', { name: '列印版權頁 PDF', exact: true }).click();
+  await expect.poll(() => alerted).toContain('超出版心');
+});
+
+test('七種正式出版語言：標準版合併行與溢出處理', async ({ page }) => {
+  const id = await openCase(page);
+  for (const lang of ['zh-Hans', 'en', 'ja', 'ko', 'de', 'fr', 'zh-Hant']) {
+    await page.getByLabel('版權頁語言', { exact: true }).selectOption(lang);
+    const cp = page.locator('.cp-preview .cp').first();
+    await expect(cp).toHaveAttribute('lang', lang);
+    await expectInsidePages(page, '.cp-preview');
+    await expect(cp.locator('.cp-rows')).toContainText('1948');
+    if (shots && lang !== 'zh-Hant') await page.locator('.cp-preview-page').first().screenshot({ path: shots + '/07-語言-' + lang + '.png' });
+  }
+  void id;
+});

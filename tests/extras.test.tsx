@@ -160,12 +160,14 @@ describe('全景印務 mark', () => {
 describe('shared colophon page', () => {
   it('the cover and the interior render the same colophon HTML', async () => {
     const { createProject } = await import('../src/core/project');
-    const { colophonBlockHTML } = await import('../src/core/colophonPage');
+    const { colophonBlockHTML, colophonPages } = await import('../src/core/colophonPage');
     const { colophonPageHTML } = await import('../src/interior/compose');
     const p = createProject('sample');
     p.content.colophon.printer = '北京全景印務有限公司';
     const html = colophonBlockHTML(p, 0);
-    expect(colophonPageHTML(p, 0)).toBe(html);
+    // 正式排法（自動適配）放得下時與照設定排的內容相同，只多了頁次標記
+    expect(colophonPageHTML(p, 0)).toBe(colophonPages(p, 0)[0]);
+    expect(colophonPageHTML(p, 0).replace(' data-cp-page="1" data-cp-pages="1"', '')).toBe(html);
     expect(html).toContain('class="cp-rows"');
     expect(html).toContain('cp-mark');
     p.content.colophon.mark = false;

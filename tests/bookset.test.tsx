@@ -155,6 +155,7 @@ describe('set-only ISBN and per-volume production', () => {
     p.volumes[0]!.spec.pages = 160;
     p.volumes[1]!.spec.pages = 200;
     p.volumes[2]!.spec.pages = 160;
+    p.content.colophon.layout.detail = 'detailed';
     const reopened = parseProject(serializeProject(p));
     const rows = colophonText(reopened).rows;
     expect(rows).toContainEqual(['开本', '1/24']);

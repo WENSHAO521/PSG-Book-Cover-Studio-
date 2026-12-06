@@ -9,12 +9,15 @@ import { reservedSentence, rightsStatements } from './rights';
 import { applyLegalVocabulary } from './jurisdictionLaw';
 import { effectiveTypeStyle, orderCredits, TYPE_STYLE_RULES, type TypeStyleRule } from './colophonStyles';
 import { validateIsbn } from './isbn';
+import { COLOPHON_FIELD_KEYS, presentation, type ColophonFieldKey, type ColophonPresentation } from './colophonFields';
 import { bibliographicTitle, bookLanguageOf, bookOf, colophonLang, volumeName } from './project';
 import type { Colophon, CreativeCommons, Project } from './types';
 
 export interface ColophonText {
   cip: string[];
   rows: [string, string][];
+  /** 每一欄的欄位鍵（與 rows 一一對應；合併欄如 originalImprint、textualBasis、editionPrinting） */
+  keys?: string[];
   notice: string;
   /** 本段的語言與文字方向 */
   lang: LanguageTag;
@@ -170,15 +173,19 @@ function responsibility(p: Project, lang: LanguageTag, volumeId?: string): strin
   return lines.map((l) => [l.names.join(sep), l.role].filter(Boolean).join(SP)).join('；');
 }
 
-/** 原版資訊與版本歷史：欄位依出版類型樣式；與書名、署名、本版年份重複的資訊不再排一次。 */
-function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule: TypeStyleRule, credited: string[]): [string, string][] {
+/** 帶欄位鍵的版權頁欄：[鍵, 欄目名, 內容]。鍵用於逐欄顯示／隱藏與分頁。 */
+type KRow = [string, string, string];
+
+/** 原版資訊與版本歷史：欄位依出版類型樣式；與書名、署名、本版年份重複的資訊不再排一次。合併時初版資訊與底本版本各合成一行。 */
+function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule: TypeStyleRule, credited: string[], pres: ColophonPresentation): KRow[] {
   const o = p.content.original;
   const col = p.content.colophon;
   const type = col.rights.publicationType;
   const label = terms.labels;
-  if (!o) return type ? [[label.editionType, terms.types[type] ?? '']] : [];
+  if (!o) return type && pres.visible('editionType') ? [['editionType', label.editionType, terms.types[type] ?? '']] : [];
   const subject = originalSubject(p, lang);
   const cjk = isCjkLang(lang);
+  const colon = fullWidth(lang) ? '：' : ': ';
   const bookTitle = bibliographicTitle(p.content, p.name).trim();
   // 本書書名與原著書名相同，或只是原著書名加上副題（例如「——2027年校勘整理本」）
   const sameTitle = !!o.title.trim() && (o.title.trim() === bookTitle || bookTitle.startsWith(o.title.trim()));
@@ -187,14 +194,17 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
   const authorCredited = authorNames.length > 0 && authorNames.every((n) => credited.some((c) => c.includes(n)));
   const firstYear = /([12]\d{3})/.exec(o.firstPublished)?.[1] ?? '';
   const dateYear = /([12]\d{3})/.exec(col.date)?.[1] ?? '';
-  const history = (o.history ?? [])
+  const yearText = (y: string) => (cjk && /^\d{4}$/.test(y) ? y + (lang === 'ko' ? '년' : '年') : y);
+  const historyItems = (o.history ?? [])
     .filter((e) => e.year.trim() || e.label.trim() || e.publisher.trim())
     // 初版已列在「原著初版」「原出版者」：同年同出版者的紀錄不重複
     .filter((e) => !(e.year.trim() === firstYear && (!e.publisher.trim() || e.publisher.trim() === o.publisher.trim()) && !e.label.trim()))
-    .map((e) => cjk
-      ? [e.year.trim() ? e.year.trim() + (/^\d{4}$/.test(e.year.trim()) && lang !== 'ko' ? '年' : '') : '', e.publisher.trim(), e.label.trim()].join('')
-      : [e.label.trim(), e.publisher.trim(), e.year.trim()].filter(Boolean).join(', '))
-    .join(cjk ? '；' : '; ');
+    .map((e) => ({
+      year: e.year.trim(), publisher: e.publisher.trim(),
+      text: cjk
+        ? [e.year.trim() ? yearText(e.year.trim()) : '', e.publisher.trim(), e.label.trim()].join('')
+        : [e.label.trim(), e.publisher.trim(), e.year.trim()].filter(Boolean).join(', '),
+    }));
   const value: Record<OriginalFieldKey, string> = {
     originalTitle: sameTitle ? '' : o.title,
     originalAuthor: authorCredited ? '' : subject?.author ?? '',
@@ -206,7 +216,7 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
     originalEdition: firstYear && new RegExp('^(' + firstYear + '\\s*年?\\s*)?(初版|第一版|第\\s*1\\s*版|first edition|1st edition)$', 'i').test(o.edition.trim()) ? '' : o.edition,
     baseText: o.baseText.trim() && o.baseText.trim() !== o.edition.trim() ? o.baseText : '',
     collated: o.collated.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join(terms.list),
-    history,
+    history: historyItems.map((h) => h.text).join(cjk ? '；' : '; '),
     editionType: type ? terms.types[type] ?? '' : '',
     editionYear: o.editionYear.trim() && o.editionYear.trim() !== dateYear ? o.editionYear : '',
   };
@@ -215,12 +225,58 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
     originalPublisher: label.originalPublisher, originalPlace: label.originalPlace, originalEdition: label.originalEdition, baseText: label.baseText,
     collated: label.collated, history: label.editionHistory, editionType: label.editionType, editionYear: label.editionYear,
   };
-  return rule.original.map((f): [string, string] => [labelOf[f], value[f]]);
+  const fields = rule.original.filter((f) => pres.visible(f));
+  if (!pres.merge) return fields.map((f): KRow => [f, labelOf[f], value[f]]);
+
+  // 合併一：原著初版日期、出版地、出版者及版次合成一行（上海：時代文化出版社，1948年初版）
+  const IMPRINT: OriginalFieldKey[] = ['originalPublished', 'originalPlace', 'originalPublisher', 'originalEdition'];
+  const has = (f: OriginalFieldKey) => fields.includes(f) && !!value[f].trim();
+  const place = has('originalPlace') ? value.originalPlace.trim() : '';
+  const publisher = has('originalPublisher') ? value.originalPublisher.trim() : '';
+  const date = has('originalPublished') ? value.originalPublished.trim() : '';
+  const edition = has('originalEdition') ? value.originalEdition.trim() : '';
+  const dateText = yearText(date);
+  // 版次已含年份（「1948年修訂版」）時不再重複日期
+  const when = edition && date && edition.startsWith(firstYear || date)
+    ? edition
+    : cjk ? dateText + edition : [dateText, edition].filter(Boolean).join(', ');
+  const imprintValue = [[place, publisher].filter(Boolean).join(colon), when].filter(Boolean).join(cjk ? (lang === 'ko' ? ', ' : '，') : ', ');
+  const imprintLabel = date || !publisher ? label.originalPublished : label.originalPublisher;
+
+  // 合併二：底本、參校版本及版本記錄合成一行；與初版重複的底本、與底本或參校重複的版本記錄省略
+  const TEXTUAL: OriginalFieldKey[] = ['baseText', 'collated', 'history'];
+  const baseRaw = has('baseText') ? value.baseText.trim() : '';
+  const baseIsFirst = !!baseRaw && !!firstYear && !!o.publisher.trim() && baseRaw.includes(firstYear) && baseRaw.includes(o.publisher.trim())
+    && !!imprintValue && baseRaw.replace(/\s/g, '').length <= (firstYear + o.publisher.trim()).length + 6;
+  const base = baseIsFirst ? terms.merge.baseIsFirst : baseRaw;
+  const collated = has('collated') ? value.collated.trim() : '';
+  const known = baseRaw + ' ' + collated;
+  const history = fields.includes('history')
+    ? historyItems.filter((h) => !(h.year && h.publisher && known.includes(h.year) && known.includes(h.publisher))).map((h) => h.text).join(cjk ? '；' : '; ')
+    : '';
+  const textualParts: [string, string][] = ([[terms.merge.base, base], [terms.merge.collated, collated], [terms.merge.history, history]] as [string, string][]).filter(([, v]) => v);
+  const textual: KRow | null = !textualParts.length ? null
+    : textualParts.length === 1 && base ? ['baseText', label.baseText, baseIsFirst ? terms.merge.baseIsFirst : base]
+      : ['textualBasis', label.textualBasis, textualParts.map(([k, v]) => k + colon + v).join(cjk ? '；' : '; ')];
+
+  const out: KRow[] = [];
+  let imprintDone = false;
+  let textualDone = false;
+  for (const f of fields) {
+    if (IMPRINT.includes(f)) {
+      if (!imprintDone && imprintValue) out.push(['originalImprint', imprintLabel, imprintValue]);
+      imprintDone = true;
+    } else if (TEXTUAL.includes(f)) {
+      if (!textualDone && textual) out.push(textual);
+      textualDone = true;
+    } else out.push([f, labelOf[f], value[f]]);
+  }
+  return out;
 }
 
 type OriginalFieldKey = TypeStyleRule['original'][number];
 
-function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draftPreview: boolean, lang: LanguageTag, second: boolean): ColophonText {
+function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draftPreview: boolean, lang: LanguageTag, second: boolean, forceMerge: boolean): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
   const col = c.colophon;
@@ -266,64 +322,139 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   }[catalog.mode]);
 
   const rule = TYPE_STYLE_RULES[effectiveTypeStyle(p).id];
-  const { rows: credits, productionRoles } = creditRows(p, lang, volumeId, medium, rule);
+  const pres = medium === 'print' ? presentation(p, forceMerge) : FULL;
+  const v = pres.visible;
+  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, medium, rule);
+  const credits: KRow[] = creditList.map(([k, val]) => ['credits', k, v('credits') ? val : '']);
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
-  const editorRow: [string, string] = [label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
-  const designerRow: [string, string] = [label.designer, productionRoles.has('cover-designer') ? '' : col.designer];
-  const original = originalRows(p, terms, lang, rule, credits.map(([, v]) => v));
+  const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
+  const designerRow: KRow = ['designer', label.designer, productionRoles.has('cover-designer') ? '' : col.designer];
+  const credited = creditList.map(([, val]) => val);
+  const original = originalRows(p, terms, lang, rule, credited, pres);
   const print = volumePrintSpec(p, volume);
   const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
   const setSheets = multi && allSheets.every((n) => n !== null) ? allSheets.reduce<number>((sum, n) => sum + (n ?? 0), 0) : null;
-  const head: [string, string][] = [[label.title, titleWithVol], [label.series, (c.seriesName ?? '').trim() ? series : '']];
-  const publishing: [string, string][] = [
-    [label.publisher, publisher], [label.imprint, col.imprint ?? ''], [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.printer, col.printer],
+  const head: KRow[] = [['title', label.title, titleWithVol], ['series', label.series, (c.seriesName ?? '').trim() ? series : '']];
+  const publishing: KRow[] = [
+    ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''], ['place', label.place, col.place], ['date', label.date, col.date],
+    ['website', label.website, c.publisherUrl], ['printer', label.printer, col.printer],
   ];
-  const identifiers: [string, string][] = [[label.isbn, volumeIsbn], [label.price, plainPrice(book.price)]];
-  const setIdentifiers: [string, string][] = [[label.setIsbn, setIsbn], [label.setPrice, set ? plainSetPrice(set.price) : '']];
-  const sections: Record<import('./colophonStyles').ColophonSection, [string, string][]> = {
+  const identifiers: KRow[] = [['isbn', label.isbn, volumeIsbn], ['price', label.price, plainPrice(book.price)]];
+  const setIdentifiers: KRow[] = [['setIsbn', label.setIsbn, setIsbn], ['setPrice', label.setPrice, set ? plainSetPrice(set.price) : '']];
+  const sections: Record<import('./colophonStyles').ColophonSection, KRow[]> = {
     head,
     credits,
     production: [editorRow, designerRow],
     publishing,
     original,
     physical: [
-      [label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], [label.format, '1/' + print.format],
-      [label.pages, spec.pages > 0 ? String(spec.pages) : ''],
-      [label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
-      [label.setSheets, setSheets === null ? '' : rounded(setSheets)],
-      [multi ? label.volumeWords : label.words, volumeWords(p, volume)], [label.setWords, multi ? col.wordCount : ''],
-      [label.edition, col.edition], [label.printing, col.printing],
+      ['size', label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], ['format', label.format, '1/' + print.format],
+      ['pages', label.pages, spec.pages > 0 ? String(spec.pages) : ''],
+      ['sheets', label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
+      ['setSheets', label.setSheets, setSheets === null ? '' : rounded(setSheets)],
+      ['words', multi ? label.volumeWords : label.words, volumeWords(p, volume)], ['setWords', label.setWords, multi ? col.wordCount : ''],
+      ['edition', label.edition, col.edition], ['printing', label.printing, col.printing],
     ],
     identifiers: rule.setFirst ? [...setIdentifiers, ...identifiers] : [...identifiers, ...setIdentifiers],
   };
-  const rows: [string, string][] = rule.sections.flatMap((id) => sections[id]);
+  // 逐欄顯示／隱藏（合併過的原版資訊已在 originalRows 裡處理）
+  const visibleRow = ([key, , val]: KRow): boolean => !!val.trim() && (key === 'credits' || !isFieldKey(key) || v(key));
+  let rows: KRow[] = rule.sections.flatMap((id) => sections[id]).filter(visibleRow);
+  if (pres.merge) rows = mergeRows(rows, terms, lang);
   const epubIsbn = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
-  const electronicRows: [string, string][] = [
-    [label.title, titleWithVol], ...credits, [label.publisher, publisher], [label.imprint, col.imprint ?? ''],
-    [label.place, col.place], [label.date, col.date], [label.website, c.publisherUrl], [label.edition, col.edition],
+  const electronicRows: KRow[] = [
+    ['title', label.title, titleWithVol], ...credits, ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''],
+    ['place', label.place, col.place], ['date', label.date, col.date], ['website', label.website, c.publisherUrl], ['edition', label.edition, col.edition],
     ...original,
-    ['ISBN', validateIsbn(epubIsbn).status === 'valid' ? epubIsbn.trim() : ''],
+    ['isbn', 'ISBN', validateIsbn(epubIsbn).status === 'valid' ? epubIsbn.trim() : ''],
   ];
+  // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
+  const kept = (medium === 'print' ? rows : electronicRows).filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
   return {
     cip: medium === 'print' ? cip : [],
-    // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
-    rows: (medium === 'print' ? rows : electronicRows).filter(([key, value], i, all) => value.trim() && all.findIndex(([k, v]) => k === key && v === value) === i),
-    notice: copyrightNotice(p, col, lang, auto, medium, draftPreview, second),
+    rows: kept.map(([, key, value]): [string, string] => [key, value]),
+    keys: kept.map(([key]) => key),
+    notice: dedupeNotice(copyrightNotice(p, col, lang, auto, medium, draftPreview, second), lang),
     lang,
     dir: LANGUAGES[lang].dir,
   };
+}
+
+const FULL: ColophonPresentation = { detail: 'detailed', merge: false, visible: () => true };
+const isFieldKey = (k: string): k is ColophonFieldKey => (COLOPHON_FIELD_KEYS as string[]).includes(k);
+
+/** 只合併名稱類欄位（同一人或機構擔任多項工作）；定價、書號等數值不合併。 */
+const NAME_KEYS = new Set(['editor', 'designer', 'publisher', 'imprint', 'printer']);
+
+/** 合併重複資訊：版次與印次一行、成品尺寸與開本一行、同一人或機構擔任的多個職務一行。 */
+function mergeRows(rows: KRow[], terms: ColophonTerms, lang: LanguageTag): KRow[] {
+  const join = terms.merge.labelJoin;
+  const sep = terms.merge.valueJoin;
+  const pair = (list: KRow[], a: string, b: string, key: string): KRow[] => {
+    const i = list.findIndex((r) => r[0] === a);
+    const j = list.findIndex((r) => r[0] === b);
+    if (i < 0 || j < 0) return list;
+    const merged: KRow = [key, list[i]![1] + join + list[j]![1], list[i]![2].trim() + sep + list[j]![2].trim()];
+    return list.flatMap((r, n) => (n === i ? [merged] : n === j ? [] : [r]));
+  };
+  let out = pair(rows, 'edition', 'printing', 'editionPrinting');
+  out = pair(out, 'size', 'format', 'sizeFormat');
+  // 同名合併：「責任編輯／封面設計 某某」
+  const result: KRow[] = [];
+  for (const r of out) {
+    if (NAME_KEYS.has(r[0].split('+')[0]!)) {
+      const at = result.findIndex((x) => NAME_KEYS.has(x[0].split('+')[0]!) && x[2].trim() === r[2].trim());
+      if (at >= 0) {
+        const x = result[at]!;
+        result[at] = [x[0] + '+' + r[0], x[1] + join + r[1], x[2]];
+        continue;
+      }
+    }
+    result.push(r);
+  }
+  void lang;
+  return result;
+}
+
+const normalizeNotice = (s: string) => s.replace(/[\s\u3000]+/g, '').replace(/[。．.，,；;：:！!]+$/u, '');
+/** 不帶任何範圍、地區或限制的一般保留權利句（第 1 組是「版權所有」之類的核心語）。 */
+const GENERIC_SENTENCE = /^(版[權权]所有|著作[權权]所有|All rights reserved|Tous droits réservés|Alle Rechte vorbehalten|無断転載を禁じます|무단 전재)[^。.]{0,12}[。.!！]?$/i;
+const sentencesOf = (line: string) => line.match(/[^。.!！]+[。.!！]?/gu) ?? [line];
+const genericOnly = (p: string) => p.split('\n').every((l) => sentencesOf(l).every((x) => !x.trim() || GENERIC_SENTENCE.test(x.trim())));
+
+/**
+ * 自動消除重複的版權聲明：
+ * - 整段與另一段相同，或整段文字已完整包含在另一段裡 → 省略（資訊仍在另一段，不會遺失）；
+ * - 一般保留權利短句（「版權所有，侵權必究。」）在另一段已有同樣的保留權利聲明 → 省略。
+ * 帶權利範圍、地區、授權限制的句子永遠不刪，即使字面重複（其範圍依所在段落而定）。
+ */
+export function dedupeNotice(notice: string, lang: LanguageTag): string {
+  void lang;
+  const paras = notice.split(/\n{2,}/).map((p) => p.split('\n').filter((l, i, all) => all.findIndex((x) => normalizeNotice(x) === normalizeNotice(l)) === i).join('\n')).filter((p) => p.trim());
+  const norm = paras.map(normalizeNotice);
+  const kept = paras.filter((_, i) => !norm.some((n, j) => j !== i && (n === norm[i] ? j < i : n.includes(norm[i]!))));
+  const out = kept.map((p, i) => {
+    const others = kept.filter((q, j) => j !== i && !genericOnly(q)).map(normalizeNotice);
+    return p.split('\n').map((line) => sentencesOf(line).filter((sen) => {
+      const m = GENERIC_SENTENCE.exec(sen.trim());
+      if (!m) return true;
+      const head = normalizeNotice(m[1]!);
+      return !others.some((x) => x.toLowerCase().includes(head.toLowerCase()));
+    }).join('')).filter((l) => l.trim()).join('\n');
+  });
+  return out.filter((p) => p.trim()).join('\n\n');
 }
 
 /**
  * 版權頁文字（CIP、欄位、版權聲明）。語言：跟隨書籍語言或版權頁單獨指定；
  * 設定第二語言時附上第二語言段落（雙語版權頁）。
  */
-export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print', draftPreview = false): ColophonText {
+export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print', draftPreview = false, forceMerge = false): ColophonText {
   const lang = colophonLang(p);
-  const main = colophonFor(p, volume, medium, draftPreview, lang, false);
+  const main = colophonFor(p, volume, medium, draftPreview, lang, false, forceMerge);
   const lang2 = p.content.colophon.language2;
   if (!lang2 || lang2 === lang) return main;
-  return { ...main, second: colophonFor(p, volume, medium, draftPreview, lang2, true) };
+  return { ...main, second: colophonFor(p, volume, medium, draftPreview, lang2, true, forceMerge) };
 }
 
 /** 書目語言：ONIX、EPUB 的內容語言來自書籍語言，不是版權頁語言。 */

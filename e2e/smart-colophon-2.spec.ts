@@ -94,7 +94,9 @@ test('多法域權利矩陣、出版合規檢查、ISBN 正式獲配與正式輸
   expect(await notice.innerText()).not.toMatch(/©[^\n]*王亞南/);
   // 版本資訊不重複：本版年份與出版年份相同、底本與原版本不同
   const rows = page.locator('.cp-preview .cp-rows');
-  await expect(rows).toContainText('1981年中國社會科學出版社新版');
+  // 標準版：底本、參校、版本記錄合為一行；底本即原著初版，1981 年版本記錄與參校重複只寫一次
+  await expect(rows).toContainText('底本：原著初版本；參校：1981年中國社會科學出版社版');
+  await expect(rows).toContainText('上海：時代文化出版社，1948年');
   await expect(rows).not.toContainText('本版年份');
   await expect(rows).not.toContainText('原著書名');
   await expect(rows).not.toContainText('原著版次');

@@ -88,6 +88,7 @@ describe('驗收案例 5：《中國官僚政治研究》2027 年校勘整理本
 
   it('版權頁：原著書名、初版版次、初版歷史、本版年份不重複；底本與參校版本保留', () => {
     const p = bureaucracy();
+    p.content.colophon.layout.detail = 'detailed';
     const rows = Object.fromEntries(colophonText(p).rows);
     expect(rows['原著書名']).toBeUndefined();
     expect(rows['原著版次']).toBeUndefined();

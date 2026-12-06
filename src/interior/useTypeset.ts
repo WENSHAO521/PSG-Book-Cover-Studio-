@@ -11,6 +11,7 @@ import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
 import { parseTerms, termMatcher } from './indexer';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
+import { loadColophonFonts } from '../core/colophonPage';
 import { assignNumbers, renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
@@ -305,6 +306,11 @@ export function useTypeset(project: Project, volume: number): Typeset {
               if (!alive) return;
             }
           }
+        }
+        // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
+        if (interior.front.colophon) {
+          for (let v = first; v <= last; v++) await loadColophonFonts(p, v).catch(() => undefined);
+          if (!alive) return;
         }
         // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼
         const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll)) as ReturnType<typeof composePreparedVolumes>;

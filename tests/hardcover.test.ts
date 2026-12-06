@@ -16,7 +16,7 @@ const hardcoverProject = (binding: 'flapped' | 'paperback') => {
 describe('hardcover case', () => {
   it('colophon reports the book trim size, not the case panels', () => {
     const p = hardcoverProject('paperback');
-    expect(colophonText(p).rows.find(([k]) => k === '成品尺寸')![1]).toMatch(/^170 mm × 240 mm/);
+    expect(colophonText(p).rows.find(([k]) => k.startsWith('成品尺寸'))![1]).toMatch(/^170 mm × 240 mm/);
   });
   it('computes boards, spine board and the case spread', () => {
     const p = hardcoverProject('paperback');

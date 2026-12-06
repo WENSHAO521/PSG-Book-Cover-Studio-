@@ -1,5 +1,5 @@
 /** 把各章排好的頁面組成一冊：扉頁、版權頁、目錄、書前章節、正文與書後，配上頁碼與書眉。 */
-import { colophonBlockHTML, colophonSecondHTML } from '../core/colophonPage';
+import { colophonPages } from '../core/colophonPage';
 import { bookLanguageOf, bookOf, creditLang, fullTitle, volumeName } from '../core/project';
 import { creditLines } from '../core/contributors';
 import { indexOf } from '../core/interior';
@@ -111,8 +111,8 @@ ${lines.map((l, i) => credit(l, i ? 'ip-t-authors ip-t-credit' : 'ip-t-authors')
 </div>`;
 }
 
-/** 版權頁與封面工作區用同一套排法（src/core/colophonPage.ts）。 */
-export const colophonPageHTML = (project: Project, volume: number): string => colophonBlockHTML(project, volume);
+/** 版權頁與封面工作區、獨立 PDF 用同一套排法（src/core/colophonPage.ts，含自動適配與分頁）；這裡取第一頁。 */
+export const colophonPageHTML = (project: Project, volume: number): string => colophonPages(project, volume)[0] ?? '';
 
 /**
  * 目錄層級：編之後的正文章節（含編首頁本身的小節）歸在該編之下，目錄裡縮排一級；
@@ -215,19 +215,18 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     if(front.halfTitle)preliminary('half');
     if(seriesTitle)preliminary('series');
     if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
+    // 版權頁（含自動適配）：第一頁在扉頁背面；分頁或雙語分頁時其餘各頁接續，必要時補空白頁保持單雙頁次序
+    const cpPages = front.colophon ? colophonPages(project, volume) : [];
     if (front.titlePage) {
       pages.push({ kind: 'title', frames: [], notes: [], html: titlePageHTML(project, volume, vertical) });
-      pages.push(front.colophon ? { kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) } : blank());
-    } else if (front.colophon) {
+      pages.push(cpPages[0] ? { kind: 'colophon', frames: [], notes: [], html: cpPages[0] } : blank());
+    } else if (cpPages[0]) {
       pages.push(blank());
-      pages.push({ kind: 'colophon', frames: [], notes: [], html: colophonPageHTML(project, volume) });
+      pages.push({ kind: 'colophon', frames: [], notes: [], html: cpPages[0] });
     }
-    // 雙語版權頁「分頁」：第二語言另起一頁，再補一張空白頁保持單雙頁次序
-    const second = front.colophon ? colophonSecondHTML(project, volume) : '';
-    if (second) {
-      pages.push({ kind: 'colophon', frames: [], notes: [], html: second });
-      pages.push(blank());
-    }
+    const more = cpPages.slice(1);
+    for (const html of more) pages.push({ kind: 'colophon', frames: [], notes: [], html });
+    if (more.length % 2) pages.push(blank());
     const chapterStart: Record<string, number> = {};
     const chapterPages: Record<string, number[]> = {};
     const placeChapter = (c: PreparedChapter) => {
