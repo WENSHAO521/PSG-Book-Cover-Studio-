@@ -1,6 +1,6 @@
 import { linkedRights } from '../core/publishingRules';
 import { WeightedLru } from '../core/weightedLru';
-import { chapterRole } from '../core/structure';
+import { chapterRole, rolesOf, withRole } from '../core/structure';
 import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { customFontMeta, customFontsVersion, onCustomFonts } from '../core/customFonts';
@@ -50,12 +50,14 @@ const imageSig = (img: InteriorImage | undefined) => {
   return `${img.id}:${v}:${img.width}x${img.height}`;
 };
 
+/** 一冊的章節（書前、正文、書後依序）。結構（編或章）依全書上下文與映射規則判定後寫進副本，原稿與存檔不變。 */
 export function volumeChapters(interior: Interior, volume: number): Chapter[] {
+  const roles = rolesOf(interior);
   return interior.chapters
     .map((c, i) => ({ c, i }))
     .filter(({ c }) => c.volume === volume)
     .sort((a, b) => KIND_ORDER[a.c.kind] - KIND_ORDER[b.c.kind] || a.i - b.i)
-    .map(({ c }) => c);
+    .map(({ c }) => withRole(c, roles));
 }
 
 /** 本章改用母版章首：拿掉通用章首設定。 */

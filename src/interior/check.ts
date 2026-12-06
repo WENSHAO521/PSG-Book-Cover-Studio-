@@ -1,6 +1,8 @@
 import { parseChapter as parseChapterRaw, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
+import { reprintConflicts } from '../core/edition';
+import type { EditionMode } from '../core/types';
 import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
 import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { checkTextFonts } from '../core/fonts';
@@ -69,6 +71,8 @@ export interface InteriorCheckInput {
   result: ComposedVolume | null;
   /** 頁面圖片（獨立放在頁面上的圖） */
   overlays?: PageOverlay[];
+  /** 出版模式；文獻再版時檢查有沒有會改動原文的設定 */
+  edition?: EditionMode;
 }
 
 // 品質檢查與出版交付每次打開都要掃全書；各章解析結果與印出文字按內容記住（這裡只讀不改）。
@@ -155,8 +159,11 @@ export function stylePreflight(layout: InteriorLayout, chapters: Pick<Chapter, '
   return out;
 }
 
-export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [] }: InteriorCheckInput): InteriorFinding[] {
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [], edition }: InteriorCheckInput): InteriorFinding[] {
   const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters), ...stylePreflight(layout, allChapters ?? chapters, size)];
+  // 文獻再版：排版不得改動原文文字、標點與編號
+  const conflicts = edition === 'reprint' ? reprintConflicts(layout) : [];
+  if (conflicts.length) out.push({ id: 'reprint-conflict', severity: 'error', title: '文獻再版模式下有會改動原文的設定', detail: `${conflicts.join('、')}。到「版式」把出版模式重新選為文獻再版，或改成自訂。` });
   const missing: InteriorFinding[] = [];
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {

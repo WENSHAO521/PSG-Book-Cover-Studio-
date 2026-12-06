@@ -35,7 +35,10 @@ import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { TocNameInput } from './TocNameInput';
-import { droppedFiles, importFiles, readInteriorImage } from './interiorFiles';
+import { droppedFiles, importFiles, readInteriorImage, type ImportResult } from './interiorFiles';
+import { ImportReview, type ImportDecision } from './manuscript/ImportReview';
+import { applyEdition, editionMode, isReprint, touchSourceSetting } from '../core/edition';
+import { EditionSettings, SourceDiffList, useSourceDiffs } from './manuscript/SourceDiffView';
 import { interiorTabRoute, navigate, projectRoute, routeHref, takeAction, WORKSPACE_PANELS } from './route';
 import type { InteriorTab } from './route';
 import { checkInterior, glyphFindings, pageFindings, withGlyphs } from '../interior/check';
@@ -57,7 +60,7 @@ import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
 import { Fold } from './Fold';
 import { TemplatePicker } from './StyleCenter';
-import { chapterRole } from '../core/structure';
+import { chapterRole, rolesOf } from '../core/structure';
 import { MissingImages, StructureTree } from './manuscript/Structure';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
@@ -138,6 +141,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     if (ready && takeAction('interior-print')) setPrinting(true);
   }, [ready]);
 
+  const [review, setReview] = useState<ImportResult | null>(null);
   const runImport = async (files: File[]) => {
     if (!files.length) return;
     setNotice('正在匯入…');
@@ -146,23 +150,35 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       setNotice(r.errors[0] ?? '沒有可以匯入的 Markdown 或圖片檔案。');
       return;
     }
+    // 有稿件時先確認結構與出版模式；只有圖片就直接放進圖片庫
+    if (r.sources.length) { setNotice(null); setReview(r); return; }
+    commitImport(r, null);
+  };
+  const commitImport = (r: ImportResult, d: ImportDecision | null) => {
     let firstNew: string | null = null;
+    const list: ImportDecision['chapters'] = d ? d.chapters : r.chapters.map((md) => ({ md }));
     editInterior('import', (it) => {
       for (const img of r.images) {
         const i = it.images.findIndex((x) => x.name.toLowerCase() === img.name.toLowerCase());
         if (i >= 0) it.images[i] = { ...img, id: it.images[i]!.id };
         else it.images.push(img);
       }
-      for (const md of r.chapters) {
-        const c = createChapter(md, volume);
+      for (const c0 of list) {
+        const c = createChapter(c0.md, volume, c0.kind);
+        if (c0.role) c.role = c0.role;
         firstNew ??= c.id;
         it.chapters.push(c);
       }
+      if (d) {
+        if (d.mode !== editionMode(it)) applyEdition(it, d.mode);
+        if (Object.keys(d.rules).length) it.structure = { rules: { ...it.structure?.rules, ...d.rules } };
+      }
     });
-    const parts = [r.chapters.length ? `${r.chapters.length} 章` : '', r.images.length ? `${r.images.length} 張圖片` : ''].filter(Boolean).join('、');
+    const n = list.length;
+    const parts = [n ? `${n} 章` : '', r.images.length ? `${r.images.length} 張圖片` : ''].filter(Boolean).join('、');
     setNotice(`已匯入 ${parts}${r.skipped.length ? `；略過 ${r.skipped.length} 個不支援的檔案` : ''}${r.errors.length ? `；${r.errors[0]}${r.errors.length > 1 ? ` 等 ${r.errors.length} 項` : ''}` : ''}`);
-    if (r.chapters.length && tab !== 'text') go('text');
-    if (firstNew && r.chapters.length === 1) setChapterId(firstNew);
+    if (n && tab !== 'text') go('text');
+    if (firstNew && n === 1) setChapterId(firstNew);
   };
 
   const pickChapter = (id: string, hit?: PreviewHit) => {
@@ -224,6 +240,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
         onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} />
       {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={renderLayout(interior)} onClose={() => setPrinting(false)} />}
+      {review && <ImportReview sources={review.sources} images={review.images} warnings={review.errors} interior={interior}
+        onCancel={() => setReview(null)} onConfirm={(d) => { const r = review; setReview(null); commitImport(r, d); }} />}
       {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
       {notice && <div className="toast" role="status"><span>{notice}</span></div>}
     </div>
@@ -558,15 +576,29 @@ interface RevealDetail { chapter: string; md: string; caret: number }
 /** 預覽上點到的文字：點選處之後與之前各一段（同一個段落、標題或清單項目內）。 */
 interface PreviewHit { after: string; before: string }
 
+/** 原文與排版結果差異：區分內容變更（文字、標點）與純排版差異（空白、縮排），列出自動加上的編號。 */
+function SourceDiffCheck({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
+  const [open, setOpen] = useState(false);
+  const diffs = useSourceDiffs(project, interior, volume, interior.layout, open);
+  const content = diffs.reduce((n, d) => n + d.content, 0);
+  return (
+    <details className="group sd-check" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="group-title">原文差異{open ? <span className="muted num">{'\u3000'}內容變更 {content} 處</span> : null}</summary>
+      <p className="note">逐段比對稿件原文與排版要印的文字。文字、標點的改動算內容變更（文獻再版應為 0）；只差空白與段首縮排的算純排版差異，不列出明細。</p>
+      {open && <SourceDiffList diffs={diffs} onOpen={onOpen} />}
+    </details>
+  );
+}
+
 function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (chapter: string, offset?: number, length?: number) => void }) {
   const chapters = useMemo(() => volumeChapters(interior, volume), [interior, volume]);
   const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
-      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays }),
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays, edition: interior.edition?.mode }),
       glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, ts.size, ts.fresh, ts.result, fontsReady],
+    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, interior.edition?.mode, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
@@ -588,6 +620,7 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
           ))}
         </ul>
       </fieldset>
+      <SourceDiffCheck project={project} interior={interior} volume={volume} onOpen={(id) => onOpen(id)} />
       <fieldset className="group">
         <legend className="group-title">校對（{hits.length ? `${hits.length} 處可疑` : '沒有發現問題'}）</legend>
         <p className="note">只列出可疑之處，不會自動改稿。檢查{interior.layout.script === 'tc' ? '繁體稿裡的簡體字、異體字混用' : '簡體稿裡的繁體字'}、成對標點與誤疊字。點選可跳到稿件中的位置。</p>
@@ -1090,13 +1123,26 @@ const SWITCH_HINT: Record<MasterSwitchMode, string> = {
   reset: '換模板後，清除全書、分冊與單章的樣式設定，全部用新模板預設（樣式庫保留）。',
 };
 
+/** 自動整理標點的修改預覽：關閉時預覽打開後會改哪些地方，開啟時列出目前改了哪些地方；按「關閉」或復原即撤銷（稿件本身從來不改）。 */
+function PunctPreview({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
+  const [open, setOpen] = useState(false);
+  const layout = useMemo(() => ({ ...interior.layout, punct: true, quotes: interior.layout.quotes, chapterNumbering: 'none' as const, headingNumbers: false }), [interior.layout]);
+  const diffs = useSourceDiffs(project, interior, volume, layout, open);
+  return (
+    <details className="field" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
+      <summary className="link-btn">{interior.layout.punct ? '查看標點整理改了哪些地方' : '預覽：打開自動整理標點會改哪些地方'}</summary>
+      {open && <SourceDiffList diffs={diffs} />}
+    </details>
+  );
+}
+
 function DesignPanel({ project, interior, volume, ts }: { project: Project; interior: Interior; volume: number; ts: Typeset }) {
   const editInterior = useEditInterior();
   const edit = useEditor((s) => s.edit);
   const l = interior.layout;
   const [switchMode, setSwitchMode] = useState<MasterSwitchMode>('inherit');
   const spec = project.volumes[volume]!.spec;
-  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
+  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; touchSourceSetting(it, k); });
   const size = { width: spec.trimWidth, height: spec.trimHeight };
   const textW = spec.trimWidth - l.marginInner - l.marginOuter;
   const textH = spec.trimHeight - l.marginTop - l.marginBottom;
@@ -1111,6 +1157,7 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => k !== 'direction' && tpl.defaults[k] !== l[k]);
   return (
     <>
+      <EditionSettings project={project} interior={interior} volume={volume} />
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
@@ -1120,8 +1167,10 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
             const cs = switchMode === 'reset' ? undefined : it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout;
             it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) };
             if (switchMode === 'reset') switchMasterStyles(it, 'reset');
+            // 文獻再版：換模板不能把標點整理與自動編號帶回來
+            if (isReprint(it)) applyEdition(it, 'reprint');
           })}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })}
           onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
         <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
@@ -1148,6 +1197,8 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
       </fieldset>
       <FontFacesFold layout={l} edit={editInterior} />
       <Fold id="layout.punct" title="標點與中英混排">
+        {isReprint(interior) && <p className="note">文獻再版：自動整理標點已關閉，原文標點、引號與符號照錄。打開任何一項會改字的整理，出版模式會改成「自訂」。</p>}
+        <PunctPreview project={project} interior={interior} volume={volume} />
         <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
           hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
         {l.punct && (
@@ -1188,10 +1239,10 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
   const editInterior = useEditInterior();
   const l = interior.layout;
   const spec = project.volumes[volume]!.spec;
-  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
+  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; touchSourceSetting(it, k); });
   const size = { width: spec.trimWidth, height: spec.trimHeight };
   const vertical = isVertical(l);
-  const hasParts = interior.chapters.some((c) => chapterRole(c) === 'part');
+  const hasParts = interior.chapters.some((c) => chapterRole(c, rolesOf(interior)) === 'part');
   return (
     <>
       <EditorialStylePicker project={project} interior={interior} kind="chapter" size={size} edit={editInterior} title="章首設計"
@@ -1233,7 +1284,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
   const edit = useEditor((s) => s.edit);
   const f = interior.front;
   const l = interior.layout;
-  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; });
+  const set = <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => editInterior(`layout.${k}`, (it) => { it.layout[k] = v; touchSourceSetting(it, k); });
   const r = ts.result;
   const multi = project.volumes.length > 1;
   const spec = project.volumes[volume]!.spec;

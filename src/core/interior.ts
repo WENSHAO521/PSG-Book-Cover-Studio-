@@ -1,6 +1,6 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
-import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import { isPartIntroTitle, isStructureUnit, type StructureRules } from './structure';
+import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
 import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
@@ -91,8 +91,32 @@ export function chapterTitle(md: string): string {
 
 /** Semantic identity and physical placement are independent. Existing
  * saved chapter.kind is never changed by this classifier. */
-export type SpecialChapterRole = 'part-intro'|'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
+export type SpecialChapterRole = 'part-intro'|'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary'
+  /** 出版說明、出版前言、編輯說明 */
+  |'publisher-note'
+  /** 導讀 */
+  |'reading-guide'
+  /** 整理說明、點校說明、校勘說明、校注說明 */
+  |'collation-note'
+  /** 年表、大事記 */
+  |'chronology'
+  /** 縮略語、略語表 */
+  |'abbreviations'
+  /** 勘誤、補遺 */
+  |'errata'
+  /** 題記、題詞、卷首語 */
+  |'epigraph'
+  /** 編後記、再版後記 */
+  |'editor-afterword';
 const SPECIAL: [SpecialChapterRole,RegExp][] = [
+  ['publisher-note',/^(出版說明|出版说明|出版前言|出版者的話|出版者的话|編輯說明|编辑说明|publisher's note|publisher’s note)(?=$|[\s:：—–-])/i],
+  ['reading-guide',/^(導讀|导读|reader's guide|reading guide)(?=$|[\s:：—–-])/i],
+  ['collation-note',/^(整理說明|整理说明|點校說明|点校说明|校點說明|校点说明|校勘說明|校勘说明|校注說明|校注说明|點校凡例|点校凡例|editorial principles|note on the text)(?=$|[\s:：—–-])/i],
+  ['editor-afterword',/^(編後記|编后记|再版後記|再版后记|修訂版後記|修订版后记)(?=$|[\s:：—–-])/i],
+  ['chronology',/^(年表|大事記|大事记|大事年表|chronology)(?=$|[\s:：—–-])/i],
+  ['abbreviations',/^(縮略語|缩略语|略語表|略语表|縮略語表|缩略语表|abbreviations)(?=$|[\s:：—–-])/i],
+  ['errata',/^(勘誤|勘误|勘誤表|勘误表|補遺|补遗|errata|addenda)(?=$|[\s:：—–-])/i],
+  ['epigraph',/^(題記|题记|題詞|题词|卷首語|卷首语)(?=$|[\s:：—–-])/i],
   ['preface',/^(前言|自序|preface)(?=$|[\s:：—–-])/i],
   ['foreword',/^(序言|代序|總序|总序|序|foreword)(?=$|[\s:：—–-])/i],
   ['editor-note',/^(凡例|編者的話|编者的话|editor's note|editor’s note)(?=$|[\s:：—–-])/i],
@@ -107,6 +131,13 @@ const SPECIAL: [SpecialChapterRole,RegExp][] = [
   ['notes',/^(注釋|注释|notes)(?=$|[\s:：—–-])/i],
   ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
 ];
+/** 特殊章節的中文名稱（稿件管理、匯入確認用）。 */
+export const SPECIAL_ROLE_LABEL: Record<SpecialChapterRole, string> = {
+  'part-intro': '編首語', preface: '前言', foreword: '序', 'editor-note': '凡例', introduction: '導論', conclusion: '結語', afterword: '後記',
+  acknowledgements: '致謝', dedication: '獻詞', bibliography: '參考文獻', appendix: '附錄', index: '索引', notes: '注釋', glossary: '名詞對照',
+  'publisher-note': '出版說明', 'reading-guide': '導讀', 'collation-note': '整理說明', chronology: '年表', abbreviations: '縮略語', errata: '勘誤',
+  epigraph: '題記', 'editor-afterword': '編後記',
+};
 export function specialChapterRole(title: string): SpecialChapterRole | undefined {
   return isPartIntroTitle(title) ? 'part-intro' : SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
 }
@@ -134,8 +165,8 @@ export function splitOwnNumber(title: string): { label: string; title: string } 
 /** 依章名猜測章節種類。 */
 export function guessKind(title: string): ChapterKind {
   const role=specialChapterRole(title);
-  if(role&&['preface','foreword','editor-note','acknowledgements','dedication'].includes(role))return 'front';
-  if(role&&['afterword','bibliography','appendix','index','notes','glossary'].includes(role))return 'back';
+  if(role&&['preface','foreword','editor-note','acknowledgements','dedication','publisher-note','reading-guide','collation-note','abbreviations','epigraph'].includes(role))return 'front';
+  if(role&&['afterword','bibliography','appendix','index','notes','glossary','chronology','errata','editor-afterword'].includes(role))return 'back';
   return 'body';
 }
 
@@ -440,7 +471,12 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const overlays = parseOverlays(raw.overlays);
   // 分冊 ID 在讀檔這一層還不知道（只知道冊數），分冊設定原樣保留；指向已刪章節的設定清掉
   const styles = pruneStyles(parseEditorialStyles(raw.styles), undefined, chapters.map((c) => c.id));
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}) };
+  const edition = isObj(raw.edition) && (raw.edition.mode === 'standard' || raw.edition.mode === 'reprint' || raw.edition.mode === 'custom') ? { mode: raw.edition.mode as EditionMode } : undefined;
+  const rules: StructureRules = {};
+  if (isObj(raw.structure) && isObj(raw.structure.rules)) {
+    for (const [k, v] of Object.entries(raw.structure.rules)) if (isStructureUnit(k) && (v === 'part' || v === 'chapter')) rules[k] = v;
+  }
+  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
 }
 
 /** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */

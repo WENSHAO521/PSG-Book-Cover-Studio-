@@ -1,8 +1,9 @@
-import { useMemo } from 'react';
-import { chapterTitle, ensureInterior, findImage, wordCount } from '../../core/interior';
-import { chapterRole, detectRole, firstTitle, roleStatus } from '../../core/structure';
+import { useMemo, useState } from 'react';
+import { chapterTitle, ensureInterior, findImage, guessKind, SPECIAL_ROLE_LABEL, specialChapterRole, wordCount } from '../../core/interior';
+import { chapterRole, rolesOf, type RoleInfo, type StructureUnit } from '../../core/structure';
+import { volumeChapters } from '../../interior/useTypeset';
 import { volumeName } from '../../core/project';
-import type { Chapter, ChapterKind, Interior, Project } from '../../core/types';
+import type { ChapterKind, Interior, Project } from '../../core/types';
 import { figureRefs } from '../../interior/check';
 import { useEditor } from '../store';
 
@@ -25,27 +26,92 @@ export function sectionHeadings(md: string): string[] {
 /**
  * 全書結構：冊 → 書前／正文／書後 → 章 → 節。
  * 點章節打開稿件；其他冊的章節先切到那一冊。
- * 正文的一級標題可能是編或章：自動判定只採用有明確編號的編，說不準的標「待確認」，可手動指定（不改原稿標題）。
+ * 正文的一級標題可能是編或章：依全書上下文判定（篇之下有章才是編），可設全書規則（例如「篇」一律排成章），
+ * 也可單章或多選批量指定；手動指定永遠優先，不改原稿標題。
  */
 export function StructureTree({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
   const setVolume = useEditor((s) => s.setVolume);
   const edit = useEditor((s) => s.edit);
-  const setRole = (c: Chapter, role: '' | 'part' | 'chapter') => edit(`interior.role.${c.id}`, (p) => {
-    const ch = ensureInterior(p).chapters.find((x) => x.id === c.id);
-    if (!ch) return;
-    if (role) ch.role = role;
-    else delete ch.role;
+  const [picked, setPicked] = useState<Set<string>>(new Set());
+  const roles = rolesOf(interior);
+  const setRole = (ids: string[], role: '' | 'part' | 'chapter') => edit(`interior.role.${ids.length > 1 ? 'batch' : ids[0]}`, (p) => {
+    for (const ch of ensureInterior(p).chapters) {
+      if (!ids.includes(ch.id) || ch.kind !== 'body') continue;
+      if (role) ch.role = role;
+      else delete ch.role;
+    }
   });
-  const pending = interior.chapters.filter((c) => roleStatus(c) === 'pending').length;
+  const setKind = (ids: string[], kind: '' | ChapterKind) => edit(`interior.kind.${ids.length > 1 ? 'batch' : ids[0]}`, (p) => {
+    for (const ch of ensureInterior(p).chapters) {
+      if (!ids.includes(ch.id)) continue;
+      if (kind) { ch.kind = kind; ch.kindManual = true; }
+      else { delete ch.kindManual; ch.kind = guessKind(chapterTitle(ch.md)); }
+      if (ch.kind !== 'body') delete ch.role;
+    }
+  });
+  /** 復原自動識別：拿掉手動指定的結構與位置，照標題、上下文與全書規則重新判定 */
+  const resetAuto = (ids: string[]) => edit('interior.structure.reset', (p) => {
+    for (const ch of ensureInterior(p).chapters) {
+      if (!ids.includes(ch.id)) continue;
+      delete ch.role;
+      delete ch.kindManual;
+      ch.kind = guessKind(chapterTitle(ch.md));
+    }
+  });
+  const setRule = (unit: StructureUnit, v: '' | 'part' | 'chapter') => edit(`interior.structure.rule.${unit}`, (p) => {
+    const it = ensureInterior(p);
+    const rules = { ...it.structure?.rules };
+    if (v) rules[unit] = v;
+    else delete rules[unit];
+    if (Object.keys(rules).length) it.structure = { rules };
+    else delete it.structure;
+  });
+  const pending = [...roles.values()].filter((r) => r.status === 'pending').length;
+  const units = [...new Set([...roles.values()].flatMap((r) => (r.unit && r.unit !== '章' && r.unit !== 'Chapter' && r.unit !== '節' ? [r.unit] : [])))];
   const volumes = useMemo(() => project.volumes.map((v, i) => {
-    const chapters = interior.chapters.filter((c) => c.volume === i);
+    const chapters = volumeChapters(interior, i);
     return { id: v.id, i, chapters, words: chapters.reduce((n, c) => n + wordCount(c.md), 0) };
-  }), [project.volumes, interior.chapters]);
+  }), [project.volumes, interior]);
   const multi = project.volumes.length > 1;
   const total = volumes.reduce((n, v) => n + v.words, 0);
+  const ids = [...picked].filter((id) => interior.chapters.some((c) => c.id === id));
+  const current = volumes.find((v) => v.i === volume)?.chapters ?? [];
+  const toggle = (id: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
   return (
     <details className="group ms-tree" open={!multi || undefined}>
       <summary className="group-title">書籍結構 <span className="muted num">{interior.chapters.length} 章 · {total.toLocaleString('zh-Hant')} 字</span>{pending > 0 && <span className="ms-pending">{pending} 處待確認</span>}</summary>
+      {units.length > 0 && (
+        <div className="ms-rules" role="group" aria-label="全書結構規則">
+          {units.map((u) => (
+            <label key={u}>
+              <span>標題寫「{u}」的一律排成</span>
+              <select className="ms-role" name={`rule-${u}`} value={interior.structure?.rules?.[u] ?? ''} onChange={(e) => setRule(u, e.target.value as '' | 'part' | 'chapter')}>
+                <option value="">自動判定</option>
+                <option value="part">編</option>
+                <option value="chapter">章</option>
+              </select>
+            </label>
+          ))}
+        </div>
+      )}
+      <div className="ms-batch" role="toolbar" aria-label="批量修改結構">
+        <label className="toggle"><input type="checkbox" name="msAll" checked={current.length > 0 && current.every((c) => picked.has(c.id))} onChange={(e) => setPicked(e.target.checked ? new Set(current.map((c) => c.id)) : new Set())} /><span>全選</span></label>
+        <span className="muted num">已選 {ids.length}</span>
+        <select aria-label="批量設定結構" name="msBatchRole" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setRole(ids, e.target.value === 'auto' ? '' : e.target.value as 'part' | 'chapter'); }}>
+          <option value="">結構…</option>
+          <option value="part">排成編</option>
+          <option value="chapter">排成章</option>
+          <option value="auto">自動判定</option>
+        </select>
+        <select aria-label="批量設定位置" name="msBatchKind" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setKind(ids, e.target.value === 'auto' ? '' : e.target.value as ChapterKind); }}>
+          <option value="">位置…</option>
+          <option value="front">書前</option>
+          <option value="body">正文</option>
+          <option value="back">書後</option>
+          <option value="auto">自動判斷</option>
+        </select>
+        <button type="button" className="btn btn-quiet btn-sm" disabled={!ids.length} onClick={() => resetAuto(ids)}>復原自動識別</button>
+      </div>
       <ol className="ms-vols">
         {volumes.map((v) => (
           <li key={v.id} className={v.i === volume ? 'is-current' : undefined}>
@@ -59,19 +125,26 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
                 {v.chapters.map((c, k) => {
                   const heads = sectionHeadings(c.md);
                   const kindStart = v.chapters[k - 1]?.kind !== c.kind;
-                  const role = chapterRole(c);
-                  const status = roleStatus(c);
-                  const inPart = c.kind === 'body' && role === 'chapter' && v.chapters.slice(0, k).some((x) => x.kind === 'body' && chapterRole(x) === 'part');
+                  const info = roles.get(c.id);
+                  const role = chapterRole(c, roles);
+                  const inPart = c.kind === 'body' && role === 'chapter' && v.chapters.slice(0, k).some((x) => x.kind === 'body' && chapterRole(x, roles) === 'part');
                   const title = chapterTitle(c.md) || '（沒有章名）';
+                  const special = specialChapterRole(title);
+                  const own = interior.chapters.find((x) => x.id === c.id);
                   return (
                     <li key={c.id} className={`${role === 'part' ? 'ms-part' : ''}${inPart ? ' ms-in-part' : ''}`}>
                       {kindStart && <p className="ms-kind">{KIND_LABEL[c.kind]}</p>}
                       <div className="ms-row">
+                        <input type="checkbox" className="ms-pick" aria-label={`選取${title}`} checked={picked.has(c.id)} onChange={(e) => toggle(c.id, e.target.checked)} />
                         <button type="button" className="link-btn ms-ch" onClick={() => onOpen(c.id)}>{title}</button>
-                        {c.kind === 'body' && (
+                        {special && special !== 'part-intro' && <span className="ms-status">{SPECIAL_ROLE_LABEL[special]}</span>}
+                        {own?.kindManual && <span className="ms-status" title="位置是手動指定的，自動判斷不會改動">位置已指定</span>}
+                        {c.kind === 'body' && info && (
                           <>
-                            {status === 'pending' && <span className="ms-pending" title={detectRole(firstTitle(c.md)).reason}>待確認</span>}
-                            <select className="ms-role" aria-label={`${title}的結構`} value={c.role ?? ''} onChange={(e) => setRole(c, e.target.value as '' | 'part' | 'chapter')}>
+                            {info.status === 'pending' ? (
+                              <span className="ms-pending" title={info.reason}>待確認{info.suggest === 'part' && <button type="button" className="link-btn" onClick={() => setRole([c.id], 'part')}>（建議：編）</button>}</span>
+                            ) : info.status !== 'auto' && <span className="ms-status" title={info.reason}>{STATUS_LABEL[info.status]}</span>}
+                            <select className="ms-role" aria-label={`${title}的結構`} value={own?.role ?? ''} onChange={(e) => setRole([c.id], e.target.value as '' | 'part' | 'chapter')}>
                               <option value="">自動（{role === 'part' ? '編' : '章'}）</option>
                               <option value="part">編</option>
                               <option value="chapter">章</option>
@@ -95,6 +168,8 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
     </details>
   );
 }
+
+const STATUS_LABEL: Record<RoleInfo['status'], string> = { manual: '手動', rule: '依規則', context: '依上下文', auto: '', pending: '待確認' };
 
 /** 稿件引用了、但圖片庫裡沒有的圖片。 */
 export function missingImages(interior: Interior): { chapter: string; title: string; src: string }[] {

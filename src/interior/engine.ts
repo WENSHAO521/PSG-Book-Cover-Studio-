@@ -26,7 +26,7 @@ import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown'
 import { fixRuns, quoteStyleFor } from './typography';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
-import type { Block, Run } from './markdown';
+import type { Block, ParsedChapter, Run } from './markdown';
 import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
@@ -515,24 +515,8 @@ export function fillPageRefs<P extends { html?: string; span?: string; frames: s
   return volumes.map((v) => ({ ...v, pages: v.pages.map((p) => has(p) ? { ...p, ...(p.html !== undefined ? { html: fill(p.html) } : {}), ...(p.span !== undefined ? { span: fill(p.span) } : {}), frames: p.frames.map((f) => f.map(fill)), ...(p.aside ? { aside: p.aside.map(fill) } : {}), notes: p.notes.map(fill) } : p) }));
 }
 
-export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null,
-  rights?: ReturnType<typeof linkedRights>, scope?: { volumeId?: string }): PreparedChapter {
-  const parsed = parseChapter(ch.md);
-  // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
-  if (terms) {
-    parsed.blocks = parsed.blocks.map((b): Block => {
-      if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
-      if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
-      if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
-      if(b.type==='figure'&&b.record)return {...b,caption:markRuns(b.caption,terms),record:{...b.record,rows:b.record.rows.map(([k,v])=>[markRuns(k,terms),markRuns(v,terms)])}};
-      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: markRuns(b.caption, terms) };
-      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
-      return b;
-    });
-    for (const [id, runs] of parsed.notes) parsed.notes.set(id, markRuns(runs, terms));
-  }
-  // 先標索引再整理標點：詞表照稿件原文比對，標點整理不會讓索引詞對不上
-  // 標點與中英混排整理（只影響排版結果，不改稿件）
+/** 依版式整理一章解析結果的標點與中英混排（就地修改），回傳修改處數。文獻再版（punct 關閉）時不動任何字。 */
+export function fixParsed(parsed: ParsedChapter, layout: Pick<InteriorLayout, 'punct' | 'quotes' | 'script' | 'autospace' | 'language'>): number {
   let fixes = 0;
   // 韓文用半形標點、詞間有空格：中文標點整理與中英間距都不適用
   if (layout.punct && bookLanguage(layout) !== 'ko') {
@@ -555,6 +539,28 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
     });
     for (const [id, runs] of parsed.notes) parsed.notes.set(id, fix(runs));
   }
+  return fixes;
+}
+
+export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null,
+  rights?: ReturnType<typeof linkedRights>, scope?: { volumeId?: string }): PreparedChapter {
+  const parsed = parseChapter(ch.md);
+  // 詞表裡的詞自動加上索引標記（正文、標題、圖表說明與注釋）
+  if (terms) {
+    parsed.blocks = parsed.blocks.map((b): Block => {
+      if (b.type === 'parallel') return { ...b, left: markRuns(b.left, terms), right: markRuns(b.right, terms) };
+      if (b.type === 'para' && b.box?.title) return { ...b, runs: markRuns(b.runs, terms), box: {...b.box,title:markRuns(b.box.title,terms)} };
+      if (b.type === 'para' || b.type === 'heading') return { ...b, runs: markRuns(b.runs, terms) };
+      if(b.type==='figure'&&b.record)return {...b,caption:markRuns(b.caption,terms),record:{...b.record,rows:b.record.rows.map(([k,v])=>[markRuns(k,terms),markRuns(v,terms)])}};
+      if (b.type === 'figure' || b.type === 'diagram') return { ...b, caption: markRuns(b.caption, terms) };
+      if (b.type === 'table') return { ...b, caption: markRuns(b.caption, terms), head: b.head?.map((c) => markRuns(c, terms)) ?? null, rows: b.rows.map((r) => r.map((c) => markRuns(c, terms))), ...(b.note ? { note: b.note.map((n) => markRuns(n, terms)) } : {}) };
+      return b;
+    });
+    for (const [id, runs] of parsed.notes) parsed.notes.set(id, markRuns(runs, terms));
+  }
+  // 先標索引再整理標點：詞表照稿件原文比對，標點整理不會讓索引詞對不上
+  // 標點與中英混排整理（只影響排版結果，不改稿件）
+  const fixes = fixParsed(parsed, layout);
   const en = isEnglishLayout(layout);
   const own = splitOwnNumber(parsed.titleText);
   // 章名裡已經寫了「第一章」就用作者的章號，不再自動加

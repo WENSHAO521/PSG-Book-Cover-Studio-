@@ -1,6 +1,6 @@
 import { memo, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { chapterTitle, specialChapterRole } from '../core/interior';
-import { chapterRole } from '../core/structure';
+import { chapterRole, rolesOf } from '../core/structure';
 import type { Interior, InteriorLayout, Project } from '../core/types';
 import { bookClass, bookLang, bookVars, chapterNumberLabel, PX_PER_MM } from '../interior/engine';
 import {
@@ -50,7 +50,7 @@ function ScopePicker({ project, interior, kind, scope, onScope }: { project: Pro
   const toc = kind === 'toc';
   const chapters = toc ? [] : kind === 'matter'
     ? interior.chapters.filter((c) => c.kind !== 'body' || !!specialChapterRole(chapterTitle(c.md)))
-    : interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c) === 'part' : kind === 'chapter' ? chapterRole(c) !== 'part' : true));
+    : interior.chapters.filter((c) => c.kind === 'body' && (kind === 'part' ? chapterRole(c, rolesOf(interior)) === 'part' : kind === 'chapter' ? chapterRole(c, rolesOf(interior)) !== 'part' : true));
   const value = scope.level === 'book' ? 'book' : scope.level === 'volume' ? `v:${scope.id}` : scope.level === 'pageType' ? `t:${scope.id}` : `c:${scope.id}`;
   return (
     <Field name={`styles.${kind}.scope`} label="套用範圍" hint={scope.level === 'book' ? '全書沒有另外設定的章節都用這款。' : '只改這個範圍，其他章節照全書設定。'}>

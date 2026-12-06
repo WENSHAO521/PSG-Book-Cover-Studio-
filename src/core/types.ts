@@ -704,6 +704,16 @@ export interface Interior {
   overlays?: PageOverlay[];
   /** 正文樣式系統 3.0：各範圍的子樣式選擇與自訂樣式（src/interior/styles）；舊專案沒有＝全部沿用母版 */
   styles?: import('../interior/styles/types').EditorialStyles;
+  /** 出版模式：標準出版、文獻再版（原文忠實）、自訂；舊專案沒有＝標準出版 */
+  edition?: EditionSettings;
+  /** 稿件結構映射規則（例如「篇」一律排成章）；舊專案沒有＝全部自動判定 */
+  structure?: { rules?: import('./structure').StructureRules };
+}
+
+/** 出版模式。 */
+export type EditionMode = 'standard' | 'reprint' | 'custom';
+export interface EditionSettings {
+  mode: EditionMode;
 }
 
 /** 頁面圖片套用到哪些頁。 */

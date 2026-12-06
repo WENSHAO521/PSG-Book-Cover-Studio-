@@ -65,7 +65,7 @@ export function qualityAreas(project: Project, typeset: Record<string, number>, 
     }
     const chapters = volumeChapters(interior, i);
     const spec = bookOf(project, i).block;
-    const f = withGlyphs(checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout(interior), size: { width: spec.trimWidth, height: spec.trimHeight }, result: null, overlays: interior.overlays }), glyphFindings(chapters, interior.layout, fonts));
+    const f = withGlyphs(checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout(interior), size: { width: spec.trimWidth, height: spec.trimHeight }, result: null, overlays: interior.overlays, edition: interior.edition?.mode }), glyphFindings(chapters, interior.layout, fonts));
     const ie = f.filter((x) => x.severity === 'error').length;
     const iw = f.filter((x) => x.severity === 'warning').length;
     out.push({ id: `interior-${i}`, name: '正文稿件與圖片', volume: i, level: levelOf(ie, iw), errors: ie, warnings: iw, suggestions: 0, summary: countText({ errors: ie, warnings: iw, suggestions: 0 }), route: projectRoute(project.id, 'check', 'interior') });

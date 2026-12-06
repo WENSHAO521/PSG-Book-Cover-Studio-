@@ -2,7 +2,7 @@ import { highRisk, rightsConflicts } from './rights';
 import { activeLegacyRights, legacyRightsState, legacyRightsStrings } from './legacyRights';
 import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
-import { chapterRole } from './structure';
+import { chapterRole, rolesOf } from './structure';
 import { parseChapter } from '../interior/markdown';
 import { findImage, specialChapterRole, splitOwnNumber } from './interior';
 import type { Colophon, Interior, PublicationLanguage } from './types';
@@ -188,7 +188,7 @@ export function linkedRightsErrors(col: Colophon, interior: Interior, medium: Pu
       for (const source of interior.chapters) {
         if (source.volume !== volume) continue;
         const parsed = parseChapter(source.md);
-        if (openingImageId && source.kind === 'body' && chapterRole(source) !== 'part' && (splitOwnNumber(parsed.titleText) || !specialChapterRole(parsed.titleText))) usedImages.add(openingImageId);
+        if (openingImageId && source.kind === 'body' && chapterRole(source, rolesOf(interior)) !== 'part' && (splitOwnNumber(parsed.titleText) || !specialChapterRole(parsed.titleText))) usedImages.add(openingImageId);
         for (const block of parsed.blocks) {
           if (block.type !== 'figure') continue;
           const image = findImage(interior.images, block.src);

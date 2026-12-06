@@ -76,6 +76,8 @@ export async function readInteriorImage(file: File, name = file.name): Promise<I
 export interface ImportResult {
   /** 每個 Markdown 檔切出的章節原文 */
   chapters: string[];
+  /** 各稿件檔轉成的 Markdown（未切章），給匯入結構確認用 */
+  sources: { name: string; md: string }[];
   images: InteriorImage[];
   skipped: string[];
   errors: string[];
@@ -85,7 +87,7 @@ const pathOf = (f: File) => (f as File & { webkitRelativePath?: string }).webkit
 const collator = new Intl.Collator('zh-Hant', { numeric: true, sensitivity: 'base' });
 
 export async function importFiles(files: File[]): Promise<ImportResult> {
-  const result: ImportResult = { chapters: [], images: [], skipped: [], errors: [] };
+  const result: ImportResult = { chapters: [], sources: [], images: [], skipped: [], errors: [] };
   const sorted = [...files].sort((a, b) => collator.compare(pathOf(a), pathOf(b)));
   for (const f of sorted) {
     if (f.name.startsWith('.')) continue;
@@ -94,6 +96,7 @@ export async function importFiles(files: File[]): Promise<ImportResult> {
         const { docxToMarkdown } = await import('./docx');
         const r = await docxToMarkdown(f);
         result.chapters.push(...splitMarkdown(r.md, f.name.replace(/\.[^.]+$/, '')));
+        result.sources.push({ name: f.name, md: r.md });
         result.images.push(...r.images);
         result.errors.push(...r.warnings);
       } catch {
@@ -102,6 +105,7 @@ export async function importFiles(files: File[]): Promise<ImportResult> {
     } else if (TEXT_EXT.test(f.name) || f.type === 'text/markdown') {
       const text = await f.text();
       result.chapters.push(...splitMarkdown(text, f.name.replace(/\.[^.]+$/, '')));
+      result.sources.push({ name: f.name, md: text });
     } else if (IMAGE_EXT.test(f.name) || f.type.startsWith('image/')) {
       try {
         result.images.push(await readInteriorImage(f));
