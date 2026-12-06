@@ -596,7 +596,9 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
   // 書稿沒有這項資料就不輸出元素
   if (field && isEmptyNode(children)) return null;
   const justify = { start: 'flex-start', center: 'center', end: 'flex-end' }[place];
-  const f = el0?.e?.font ?? font;
+  // 專業編輯選的字體庫或自訂字體 ID 要換成字族堆疊
+  const ef = el0?.e?.font;
+  const f = ef ? (ef in FONT ? ef : slotStack(ef)) : font;
   return (
     <div
       ref={box}

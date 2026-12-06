@@ -216,7 +216,10 @@ function Paras({ field, paras, indent }: { field: string; paras: string[]; inden
 
 /** 勒口內文字體：字體與間距面板選了就用，否則照文衡版式用黑體。 */
 const flapFont = (c: Ctx) => slotFace(c.ty?.fonts?.flap, 400)?.font ?? 'sans';
-const flapStyle = (c: Ctx) => slotFace(c.ty?.fonts?.flap, 400)?.style;
+const flapStyle = (c: Ctx) => {
+  const f = slotFace(c.ty?.fonts?.flap, 400);
+  return f ? { ...f.style, fontWeight: f.weight } : undefined;
+};
 
 /** 前勒口：著作簡介、研究價值（強調色圓點）、讀者對象。 */
 export function WhFlapF({ c, col }: { c: Ctx; col: WhColors }) {

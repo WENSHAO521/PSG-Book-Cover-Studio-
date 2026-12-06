@@ -71,7 +71,11 @@ export function CoverTypePanel({ project }: { project: Project }) {
       cur.titleFont = typeFontOfLib(v.font)!;
       delete fonts.title;
     } else if (v) fonts[slot] = v;
-    else delete fonts[slot];
+    else {
+      delete fonts[slot];
+      // 清除書名字體：連同書名字體鍵的覆寫一起拿掉，回到母版的書名字體
+      if (slot === 'title') delete cur.titleFont;
+    }
     if (Object.keys(fonts).length) cur.fonts = fonts; else delete cur.fonts;
     if (Object.keys(cur).length) p.style.coverType = cur; else delete p.style.coverType;
     if (v && isCustomFontId(v.font)) {
