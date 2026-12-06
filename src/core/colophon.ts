@@ -179,7 +179,9 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
   if (!o) return type ? [[label.editionType, terms.types[type] ?? '']] : [];
   const subject = originalSubject(p, lang);
   const cjk = isCjkLang(lang);
-  const sameTitle = o.title.trim() === bibliographicTitle(p.content, p.name).trim();
+  const bookTitle = bibliographicTitle(p.content, p.name).trim();
+  // 本書書名與原著書名相同，或只是原著書名加上副題（例如「——2027年校勘整理本」）
+  const sameTitle = !!o.title.trim() && (o.title.trim() === bookTitle || bookTitle.startsWith(o.title.trim()));
   const authorNames = (subject?.author ?? '').split(terms.list).map((x) => x.trim()).filter(Boolean);
   // 原著作者已在署名欄出現（例如「原著作者 王亞南」或「著者 王亞南」）就不再列一次
   const authorCredited = authorNames.length > 0 && authorNames.every((n) => credited.some((c) => c.includes(n)));
@@ -200,7 +202,8 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
     originalPublished: o.firstPublished,
     originalPublisher: o.publisher,
     originalPlace: o.place,
-    originalEdition: o.edition,
+    // 只寫「1948年初版」之類、與原著初版年份重複的版次不再列
+    originalEdition: firstYear && new RegExp('^(' + firstYear + '\\s*年?\\s*)?(初版|第一版|第\\s*1\\s*版|first edition|1st edition)$', 'i').test(o.edition.trim()) ? '' : o.edition,
     baseText: o.baseText.trim() && o.baseText.trim() !== o.edition.trim() ? o.baseText : '',
     collated: o.collated.split(/\r?\n/).map((x) => x.trim()).filter(Boolean).join(terms.list),
     history,

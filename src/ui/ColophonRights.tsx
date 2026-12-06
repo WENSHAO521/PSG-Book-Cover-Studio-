@@ -1,17 +1,18 @@
 import { useState } from 'react';
-import { COLOPHON_TYPE_TEMPLATES, colophonTerms, PUBLICATION_TYPES, REGION_IDS, regionName, RIGHTS_SCOPES } from '../core/colophonTerms';
+import { colophonTerms, REGION_IDS, regionName, RIGHTS_SCOPES } from '../core/colophonTerms';
 import { displayName } from '../core/contributors';
 import { PUBLICATION_LANGUAGES } from '../core/extras';
 import { languageLabel, LANGUAGES, type LanguageTag } from '../core/languages';
 import { colophonLang, uid } from '../core/project';
 import {
-  emptyOriginalWork, emptyRightsRecord, highRisk, PUBLICATION_TYPE_LABELS, recordIssues, recordReady, RIGHTS_STATUSES, rightsConflicts,
-  SCOPE_LABELS, type OriginalWork, type PublicationType, type RightsRecord,
+  emptyOriginalWork, emptyRightsRecord, highRisk, PD_BASES, recordIssues, recordReady, RIGHTS_STATUSES, rightsConflicts,
+  SCOPE_LABELS, type EditionEvent, type OriginalWork, type RightsRecord,
 } from '../core/rights';
 import type { CreativeCommons, Project } from '../core/types';
 import { Icon, move } from './fields';
 import { copyrightDefaults } from '../core/colophon';
-import { applySmartRights, markManual, restoreSmartRecord, smartRightsProposals, smartRightsStrings, type SmartField, type SmartProposal } from '../core/smartRights';
+import { applySmartRights, markManual, restoreSmartRecord, smartRightsProposals, smartRightsStrings, staleRightsRecords, type SmartField, type SmartProposal } from '../core/smartRights';
+import { RightsMatrix } from './ColophonCompliance';
 import { effectiveCopyrightYear } from '../core/publishingRules';
 import {
   clearLegacyRights, disableLegacyRights, enableLegacyRights, legacyPdConflict, legacyRightsState, legacyRightsStrings, legacyWorkScopes, migrateLegacyRights, restoreLegacyRights,
@@ -37,13 +38,13 @@ function useColophonEdit() {
   return edit;
 }
 
-/** 版權頁語言（第二語言、雙語排法、元數據語言）與出版類型樣式。 */
+/** 版權頁語言（第二語言、雙語排法、元數據語言）。出版類型與樣式在「出版類型與版權頁樣式」。 */
 export function ColophonLanguageGroup({ project }: { project: Project }) {
   const edit = useColophonEdit();
   const col = project.content.colophon;
   const lang = colophonLang(project);
   return (
-    <Group title="版權頁語言與出版類型">
+    <Group title="版權頁語言">
       <div className="field-pair">
         <label className="field">
           <span className="field-label">第二語言（雙語版權頁）</span>
@@ -75,25 +76,14 @@ export function ColophonLanguageGroup({ project }: { project: Project }) {
             {LANG_CHOICES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
           </select>
         </label>
-        <label className="field">
-          <span className="field-label">出版類型樣式</span>
-          <select className="input" name="colophon.layout.typeTemplate" value={col.layout.typeTemplate ?? ''} onChange={(e) => edit('content.colophon.layout.typeTemplate', (p) => {
-            const v = e.target.value as NonNullable<typeof col.layout.typeTemplate>;
-            if (v) p.content.colophon.layout.typeTemplate = v; else delete p.content.colophon.layout.typeTemplate;
-          })}>
-            <option value="">標準（不調整）</option>
-            {COLOPHON_TYPE_TEMPLATES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
-          </select>
-        </label>
       </div>
       {col.language2 && <p className="field-hint">第二語言只排自動產生的欄位與聲明；自訂聲明不會自動翻譯。上下排列放不下時，請改用「分兩頁」。{LANGUAGES[col.language2].support.colophon === 'experimental' ? `${languageLabel(col.language2)}的版權頁用語仍以英文補足，正式出版前請人工核對。` : ''}</p>}
-      <p className="field-hint">出版類型樣式只調整資訊次序（例如翻譯書把原著資訊排前），不會確認任何權利狀態。</p>
     </Group>
   );
 }
 
-function RecordCard({ r, index, count, project, proposals, onChange, onMove, onRemove }: {
-  r: RightsRecord; index: number; count: number; project: Project; proposals: SmartProposal[];
+function RecordCard({ r, index, count, project, proposals, stale, onChange, onMove, onRemove }: {
+  r: RightsRecord; index: number; count: number; project: Project; proposals: SmartProposal[]; stale?: string;
   onChange: (r: RightsRecord) => void; onMove: (to: number) => void; onRemove: () => void;
 }) {
   const [open, setOpen] = useState(!r.confirmed);
@@ -126,6 +116,7 @@ function RecordCard({ r, index, count, project, proposals, onChange, onMove, onR
         <button type="button" className="btn btn-quiet btn-sm rr-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
           <Icon name="chevron" /> <span>{name}</span>{summary && <span className="rr-summary">{summary}</span>}
         </button>
+        {stale && <span className="rr-state is-warn rr-stale" title={stale}>可能已不適用</span>}
         <span className={'rr-state' + (done ? ' is-done' : highRisk(r) ? ' is-warn' : '')}>{done ? '已確認' : r.status === 'pending' ? '待確認' : status + '・未核對'}</span>
         <span className="rr-actions">
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`權利紀錄 ${n} 上移`} title="上移" disabled={index === 0} onClick={() => onMove(index - 1)}><Icon name="up" /></button>
@@ -171,10 +162,23 @@ function RecordCard({ r, index, count, project, proposals, onChange, onMove, onR
                 </select>
               </label>
             )}
-            <label><span>適用地區{autoMark('jurisdiction')}</span>
-              <input className="input input-sm" aria-label={`權利紀錄 ${n} 適用地區`} list="rr-regions" placeholder={pd ? '必填，例如 HK' : '選填'} value={r.jurisdiction} onChange={(e) => set('jurisdiction', e.target.value)} />
+            <label className="rr-span"><span>適用法域{autoMark('jurisdiction')}</span>
+              <input className="input input-sm" aria-label={`權利紀錄 ${n} 適用地區`} list="rr-regions" placeholder={pd ? '必填，可多個：HK, CN' : '選填，可多個：HK, CN；留空＝未限定'} value={r.jurisdiction} onChange={(e) => set('jurisdiction', e.target.value)} />
             </label>
+            {pd && (
+              <label className="rr-span">公有領域依據類別
+                <select className="input input-sm" aria-label={`權利紀錄 ${n} 公有領域依據類別`} value={r.pdBasis ?? ''} onChange={(e) => set('pdBasis', (e.target.value || undefined) as RightsRecord['pdBasis'])}>
+                  <option value="">請選擇</option>
+                  {PD_BASES.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+                </select>
+              </label>
+            )}
           </div>
+          {stale && (
+            <p className="rr-issues rr-stale-note">{stale}
+              {!r.confirmed && <button type="button" className="btn btn-quiet btn-sm" onClick={onRemove}>移除這筆紀錄</button>}
+            </p>
+          )}
           {(pd || r.status === 'licensed') && (
             <label className="rr-wide">{pd ? '公有領域認定依據（必填，例如法條與期限計算）' : '授權依據'}
               <textarea className="input" rows={2} aria-label={`權利紀錄 ${n} 依據`} value={r.basis} onChange={(e) => set('basis', e.target.value)} />
@@ -234,7 +238,6 @@ export function RightsRecordsEditor({ project }: { project: Project }) {
   const edit = useColophonEdit();
   const rights = project.content.colophon.rights;
   const records = rights.records ?? [];
-  const type = rights.publicationType;
   const setRecords = (next: RightsRecord[]) => edit('content.colophon.rights.records', (p) => { p.content.colophon.rights.records = next; });
   // 舊版權利人衝突由下方「舊版權利資料」區塊顯示並提供處理按鈕，這裡只列紀錄之間的矛盾
   const conflicts = rightsConflicts(records);
@@ -243,6 +246,7 @@ export function RightsRecordsEditor({ project }: { project: Project }) {
   const st = smartRightsStrings();
   const unconfirmed = records.filter(highRisk).length;
   const proposals = smartRightsProposals(project);
+  const stale = staleRightsRecords(records, proposals, project.content.colophon.jurisdiction);
   const [result, setResult] = useState('');
   const configure = (mode: 'sync' | 'fill') => {
     const out = applySmartRights(records, proposals, mode, uid);
@@ -252,16 +256,6 @@ export function RightsRecordsEditor({ project }: { project: Project }) {
   const confirmedCount = records.filter((r) => r.confirmed && recordReady(r)).length;
   return (
     <div className="rr" data-field-wrap="rights-records">
-      <label className="field">
-        <span className="field-label">出版類型</span>
-        <select className="input" name="colophon.rights.publicationType" value={type ?? ''} onChange={(e) => edit('content.colophon.rights.publicationType', (p) => {
-          const v = e.target.value as PublicationType;
-          if (v) p.content.colophon.rights.publicationType = v; else delete p.content.colophon.rights.publicationType;
-        })}>
-          <option value="">未指定</option>
-          {PUBLICATION_TYPES.map((t) => <option key={t} value={t}>{PUBLICATION_TYPE_LABELS[t]}</option>)}
-        </select>
-      </label>
       <div className="rr-smart">
         <button type="button" className="btn btn-outline btn-sm" onClick={() => configure('sync')}>{st.configure}</button>
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => configure('fill')}>{st.fillOnly}</button>
@@ -271,10 +265,11 @@ export function RightsRecordsEditor({ project }: { project: Project }) {
       <datalist id="rr-regions">{REGION_IDS.map((id) => <option key={id} value={id}>{terms.regions[id]}</option>)}</datalist>
       <LegacyRightsPanel project={project} />
       {conflicts.length > 0 && <ul className="note note-warn" role="alert">{conflicts.map((c) => <li key={c}>{c}</li>)}</ul>}
+      <RightsMatrix project={project} />
       {records.length > 0 && <p className="rr-overview"><span className={'rr-state' + (unconfirmed ? ' is-warn' : ' is-done')}>{confirmedCount} / {records.length} 筆已確認</span>{unconfirmed > 0 && <span>正式輸出前需逐筆核對，草稿會標示「待核查」。</span>}</p>}
       <ol className="rr-list">
         {records.map((r, i) => (
-          <RecordCard key={r.id} r={r} index={i} count={records.length} project={project} proposals={proposals}
+          <RecordCard key={r.id} r={r} index={i} count={records.length} project={project} proposals={proposals} stale={stale.find((x) => x.id === r.id)?.reason}
             onChange={(next) => setRecords(records.map((x) => (x.id === r.id ? next : x)))}
             onMove={(to) => setRecords(move(records, i, to))}
             onRemove={() => setRecords(records.filter((x) => x.id !== r.id))} />
@@ -338,6 +333,7 @@ export function OriginalWorkGroup({ project }: { project: Project }) {
           ))}
         </fieldset>
       ) : text('authorText', '原著作者')}
+      <EditionHistory history={o.history ?? []} onChange={(h) => set('history', h)} />
       <label className="rr-wide">參校版本（一行一個）<textarea className="input" rows={2} value={o.collated} onChange={(e) => set('collated', e.target.value)} /></label>
       <label className="rr-wide">整理說明<textarea className="input" rows={2} value={o.notes} onChange={(e) => set('notes', e.target.value)} /></label>
       <label className="rr-wide">文獻來源<textarea className="input" rows={2} value={o.sources} onChange={(e) => set('sources', e.target.value)} /></label>
@@ -348,6 +344,25 @@ export function OriginalWorkGroup({ project }: { project: Project }) {
       <p className="field-hint">歷史年份由你填寫，系統不會在跨年度開啟時自動更改。</p>
       <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('content.original', (p) => { delete p.content.original; })}>移除原著資訊</button>
     </Group>
+  );
+}
+
+/** 版本歷史：初版之後的重要版本（初版寫在「原著首次出版」，不必重複）。 */
+function EditionHistory({ history, onChange }: { history: EditionEvent[]; onChange: (h: EditionEvent[]) => void }) {
+  const setAt = (i: number, k: keyof EditionEvent, v: string) => onChange(history.map((e, j) => (j === i ? { ...e, [k]: v } : e)));
+  return (
+    <fieldset className="ctb-places ow-history">
+      <legend>版本歷史（初版之後的重要版本）</legend>
+      {history.map((e, i) => (
+        <div key={i} className="ow-history-row">
+          <input className="input input-sm num" aria-label={`版本 ${i + 1} 年份`} placeholder="1981" value={e.year} onChange={(x) => setAt(i, 'year', x.target.value)} />
+          <input className="input input-sm" aria-label={`版本 ${i + 1} 出版者`} placeholder="出版者" value={e.publisher} onChange={(x) => setAt(i, 'publisher', x.target.value)} />
+          <input className="input input-sm" aria-label={`版本 ${i + 1} 說明`} placeholder="修訂版" value={e.label} onChange={(x) => setAt(i, 'label', x.target.value)} />
+          <button type="button" className="btn btn-icon btn-quiet" aria-label={`刪除版本 ${i + 1}`} onClick={() => onChange(history.filter((_, j) => j !== i))}><Icon name="remove" /></button>
+        </div>
+      ))}
+      <button type="button" className="btn btn-quiet btn-sm" onClick={() => onChange([...history, { year: '', label: '', publisher: '' }])}><Icon name="plus" /> 新增版本</button>
+    </fieldset>
   );
 }
 

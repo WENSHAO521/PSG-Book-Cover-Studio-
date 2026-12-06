@@ -121,7 +121,8 @@ export function smartRightsProposals(p: Project): SmartProposal[] {
     const open = type === 'open-access';
     out.push({
       key: scope, scope,
-      values: { status: open ? 'cc' : 'copyright', ...(open ? { licence: rights.cc === 'CC0' ? 'BY' : rights.cc } : {}), holder: names(list), year, contributorIds: list.map((x) => x.id), ...common },
+      // 本版新增內容的著作權不限於單一法域（適用地區留空＝未限定），發行地區另記
+      values: { status: open ? 'cc' : 'copyright', ...(open ? { licence: rights.cc === 'CC0' ? 'BY' : rights.cc } : {}), holder: names(list), year, contributorIds: list.map((x) => x.id), ...common, jurisdiction: '' },
     });
   }
 

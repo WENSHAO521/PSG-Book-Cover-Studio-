@@ -17,6 +17,7 @@ import { PanelResizer } from './PanelResizer';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { ColophonLanguageGroup, LegacyRightsPanel, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
+import { CompliancePanel, IsbnAssignmentsGroup, MarketsField, PublicationTypeGroup } from './ColophonCompliance';
 import { useEditor } from './store';
 
 /** 版權頁內容。封面、內文、全套與「版權頁」頁面都用這一份 HTML，排法只在 colophon.css。 */
@@ -153,6 +154,7 @@ export function ColophonStudio({ project }: { project: Project }) {
             封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
           </p>
           <div className="cp-form">
+            <CompliancePanel project={project} />
             <ColophonFields project={project} volume={volume} />
             <p className="note cp-links">
               書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在封面設計的<a href={routeHref(projectRoute(id, 'cover', 'back'))}>「封底」</a>{multi ? <>與<a href={routeHref(projectRoute(id, 'info', 'set'))}>「全套書號與定價」</a></> : null}、開本與頁數在<a href={routeHref(projectRoute(id, 'info', 'spec'))}>「開本與裝幀」</a>修改。
@@ -280,7 +282,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       const next = colophon.rights;
       next[key] = value;
       if (key === 'mode' && value === 'custom' && !colophon.notice.trim()) {
-        colophon.notice = standardCopyrightStatement(colophonLang(p));
+        colophon.notice = standardCopyrightStatement(colophonLang(p), colophon.jurisdiction === 'legacy' ? undefined : colophon.jurisdiction);
       }
       if (key === 'mode' || key === 'cc') next.licenseConfirmed = false;
     });
@@ -297,20 +299,22 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       next[key] = value;
       target.legalDeposit = next;
     });
+  const hasRole = (role: string) => project.content.contributors.some((c) => c.roles.some((r) => r.role === role && !r.review));
+  const fromContributors = { editor: hasRole('responsible-editor'), designer: hasRole('cover-designer') };
   const autoHint = (manual: string, fallback: string) => manual ? '人工覆寫' : fallback ? '自動帶入：' + fallback : '未填寫';
   return (
     <>
       <Group title="出版地區與規則">
-        <Select name="colophon.jurisdiction" label="出版法域" value={col.jurisdiction} choices={JURISDICTION_CHOICES} onChange={(value) => set('jurisdiction', value)} />
+        <Select name="colophon.jurisdiction" label="出版法域" value={col.jurisdiction} choices={JURISDICTION_CHOICES} onChange={(value) => set('jurisdiction', value)}
+          hint="決定版權聲明採用的法律用語與條文。" />
+        <MarketsField project={project} />
         <label className="toggle toggle-field">
           <input type="checkbox" checked={professional} onChange={(e) => setProfessional(e.target.checked)} /> <span>顯示專業出版欄位</span>
         </label>
         {professional && <>
           <TextInput name="colophon.firstPublishedPlace" label="首次出版地" value={col.firstPublishedPlace ?? ''} onChange={(value) => set('firstPublishedPlace', value)} />
           <TextInput name="colophon.printingPlace" label="印刷地" value={col.printingPlace ?? ''} onChange={(value) => set('printingPlace', value)} />
-          <TextInput name="colophon.distributionMarkets" label="發行市場" value={col.distributionMarkets ?? ''} onChange={(value) => set('distributionMarkets', value)} />
           <TextInput name="colophon.contractLaw" label="出版合同適用法律" value={col.contractLaw ?? ''} onChange={(value) => set('contractLaw', value)} />
-          <TextInput name="colophon.isbnAgency" label="ISBN 編配機構" value={col.isbnAgency ?? ''} onChange={(value) => set('isbnAgency', value)} />
           {sources.map((source) => <p className="field-hint" key={source.url}>
             <a href={source.url} target="_blank" rel="noreferrer">{source.name} {source.provision}</a> · 核查日期 {source.reviewed}
           </p>)}
@@ -388,10 +392,12 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </>}
       </Group>
       <Group title="出版製作">
-        <div className="field-pair">
-          <TextInput name="colophon.editor" label="責任編輯" value={col.editor} onChange={(value) => set('editor', value)} />
-          <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(value) => set('designer', value)} />
-        </div>
+        {/* 貢獻者已有責任編輯／封面設計時，版權頁直接用貢獻者資料，不再重複填寫 */}
+        {(!fromContributors.editor || !fromContributors.designer) && <div className="field-pair">
+          {!fromContributors.editor && <TextInput name="colophon.editor" label="責任編輯" value={col.editor} onChange={(value) => set('editor', value)} />}
+          {!fromContributors.designer && <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(value) => set('designer', value)} />}
+        </div>}
+        {(fromContributors.editor || fromContributors.designer) && <p className="field-hint">{[fromContributors.editor ? '責任編輯' : '', fromContributors.designer ? '封面設計' : ''].filter(Boolean).join('、')}取自<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>貢獻者</a>資料。</p>}
         <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(value) => set('printer', value)} />
         <NumberInput name="colophon.sheetsPerSheet" label="全書預設開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(value) => set('sheetsPerSheet', Math.round(value))} />
         <div className="field-pair" key={vol.id}>
@@ -422,6 +428,8 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
           <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(value) => set('printing', value)} />
         </div>
       </Group>
+      <IsbnAssignmentsGroup project={project} />
+      <PublicationTypeGroup project={project} />
       <Group title="版權授權">
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
@@ -455,7 +463,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
           hint={legacy || copyrightRecordReady(rights.workHolder, effectiveCopyrightYear(col, rights.workYear))
             ? '聲明隨版權頁語言更新。需要修改條款時，可選擇「自訂版權聲明」。'
             : '標準條款已顯示；填妥權利人即可使用自動年份生成作品版權行。'}>
-          {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(lang)}
+          {(id) => <textarea id={id} className="input" rows={5} readOnly value={standardCopyrightStatement(lang, legacy ? undefined : col.jurisdiction)}
             lang={lang} aria-describedby={id + '-hint'} />}
         </Field>}
         {rights.mode === 'cc' && <Select name="colophon.rights.cc" label="Creative Commons 授權" value={rights.cc}
@@ -473,7 +481,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             hint="此欄替換利用與授權條款。已填妥的權利人、年份及授權網址由上方權利欄位和下方網址欄排印。空白行可分段。"
             onChange={(value) => set('notice', value)} />
           {!col.notice.trim() && <button type="button" className="btn btn-outline btn-sm"
-            onClick={() => set('notice', standardCopyrightStatement(lang))}>帶入標準聲明供修改</button>}
+            onClick={() => set('notice', standardCopyrightStatement(lang, legacy ? undefined : col.jurisdiction))}>帶入標準聲明供修改</button>}
         </>}
         <TextInput name="colophon.rights.url" label="版權與授權網址" value={rights.url}
           placeholder={legacy && rights.mode !== 'custom' ? auto.url : undefined} onChange={(value) => setRights('url', value)} />

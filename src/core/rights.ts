@@ -342,6 +342,13 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   for (const r of usable) byKey.set(keyOf(r), (byKey.get(keyOf(r)) ?? new Set()).add(r.jurisdiction.trim().toUpperCase()));
   for (const [k, v] of byKey) if (v.size > 1) regionalKeys.add(k);
   const suffix = (r: RightsRecord) => (regionalKeys.has(keyOf(r)) && regionList(r) ? s.inRegions(regionList(r)) : '');
+  // 地區後綴放在句末標點之前：「……授權使用（適用於美國）。」
+  const withSuffix = (text: string, r: RightsRecord) => {
+    const x = suffix(r);
+    if (!x) return text;
+    const m = /([。．.！!])$/.exec(text);
+    return m ? text.slice(0, -1) + x + m[1] : text + x;
+  };
 
   const out: { rank: number; text: string; custom?: boolean }[] = [];
   const push = (r: RightsRecord, text: string, custom = false) => out.push({ rank: RANK[r.scope], text: flag(r, text), custom });
@@ -402,8 +409,8 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
     const own = r.publicText[ctx.lang]?.trim();
     if (r.status === 'custom') { if (own) push(r, own, true); continue; }
     if (own) { push(r, own, true); continue; }
-    if (r.status === 'cc0') push(r, s.cc0Scoped(scopeText(r)) + suffix(r) + '\n' + ccUrl('CC0'));
-    else if (r.status === 'licensed') push(r, s.licensed(scopeText(r), r.holder.trim()) + suffix(r));
+    if (r.status === 'cc0') push(r, withSuffix(s.cc0Scoped(scopeText(r)), r) + '\n' + ccUrl('CC0'));
+    else if (r.status === 'licensed') push(r, withSuffix(s.licensed(scopeText(r), r.holder.trim()), r));
     else if (r.status === 'third-party-reserved') push(r, copyrightLine(heading(r), r.year, r.holder, r.scopeNote.trim() || undefined) + '\n' + s.thirdParty(scopeText(r), r.holder.trim()));
     else if (r.status === 'pending' && ctx.draft) out.push({ rank: RANK[r.scope], text: s.pending(scopeText(r)) });
   }
