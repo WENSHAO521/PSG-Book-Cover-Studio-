@@ -10,6 +10,7 @@ import { isEngineTemplate } from '../template/coverTemplates';
 import { LAYOUT_MASTER_SPECS } from '../cover/layout/catalog';
 import { ARTWORKS } from '../cover/masters/artworks';
 import { checkContributors } from './contributorChecks';
+import { checkFonts } from './fontChecks';
 
 export type Severity = 'error' | 'warning' | 'pass';
 
@@ -31,6 +32,7 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
   const block = book.block;
 
   out.push(...checkImages(book, mode));
+  out.push(...checkFonts(p));
 
   const isbn = validateIsbn(book.isbn);
   if (isbn.status === 'empty' && validateIsbn(book.set?.isbn ?? '').status === 'valid') {

@@ -2,7 +2,9 @@ import { linkedRights } from '../core/publishingRules';
 import { WeightedLru } from '../core/weightedLru';
 import { chapterRole } from '../core/structure';
 import { loadMathFonts } from './math';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { customFontMeta, customFontsVersion, onCustomFonts } from '../core/customFonts';
+import { isCustomFontId } from '../core/fontLibrary';
 import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
 import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
@@ -174,6 +176,12 @@ export function composePreparedVolumes(p: Project, interior: Interior, laid: { m
   return composed;
 }
 
+/** 本書用到的自訂字體與是否已安裝（裝上或移除後，排版結果與各章快取都要作廢重量）。 */
+export function customFontSig(layout: Interior['layout']): string {
+  const ids = [...Object.values(layout.fontFaces ?? {}), ...Object.values(layout.fontSlots ?? {}).map((s) => s?.font)].filter((v): v is string => isCustomFontId(v));
+  return [...new Set(ids)].sort().map((id) => `${id}${customFontMeta(id) ? '+' : '-'}`).join(',');
+}
+
 export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
@@ -181,7 +189,10 @@ export function useTypeset(project: Project, volume: number): Typeset {
   const size = sizeOf(project, volume);
   // 版權頁與扉頁會用到的書稿資料；書名是未填題名時的回退值。
   const { content, volumes, set, id, name } = project;
-  const inputs: Inputs = [interior, content, volumes, set, volume, id, name];
+  // 自訂字體裝上或移除時重排（只看本書用到的那幾款，其他書稿不受影響）
+  useSyncExternalStore(onCustomFonts, customFontsVersion, customFontsVersion);
+  const fontSig = customFontSig(interior.layout);
+  const inputs: Inputs = [interior, content, volumes, set, volume, id, name, fontSig];
   const [state, setState] = useState<Finished>(() => recentResults.find(r => sameInputs(r.inputs, inputs)) ?? { running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
   useEffect(() => {
     let alive = true;
@@ -253,7 +264,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
             prepared.push(pc);
             if (v === volume) fixes += pc.fixes;
             const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
+            const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
             const own = chapterLayout(layout, vsize, ch.opts);
             if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
             // 樣式系統：本章（或本冊、本類頁面）的章首構圖與全書不同時，本章用自己的通用章首設定排
@@ -315,7 +326,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, set, volume, id, name]);
+  }, [interior, content, volumes, set, volume, id, name, fontSig]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

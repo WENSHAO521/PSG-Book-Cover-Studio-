@@ -93,9 +93,14 @@ describe('字體選擇', () => {
   it('只列已內建的開源字型，字檔與西文限定版本都在 fonts.css', async () => {
     const { readFileSync } = await import('node:fs');
     const css = readFileSync('src/styles/fonts.css', 'utf8');
+    const { libraryFontByFamily } = await import('../src/core/fontLibrary');
     for (const f of FONT_FACES) {
-      expect(css, f.family).toContain(`@fontsource/${f.family.toLowerCase().replace(/\s+/g, '-')}/`);
-      if (f.group === 'latin' && !f.family.startsWith('Noto')) expect(css).toContain(`'QJ Latin ${f.family}'`);
+      // 字體庫第一批新增的字體用到才載入（src/fonts/library、src/fonts/chuanming），不在 fonts.css
+      const lib = libraryFontByFamily(f.family)!;
+      const sheet = lib.load === 'lazy' ? readFileSync(lib.id === 'iming' ? 'src/fonts/chuanming/chuanming.css' : `src/fonts/library/${lib.id}.css`, 'utf8') : css;
+      if (lib.load === 'lazy') expect(sheet, f.family).toContain(`font-family: '${f.family}'`);
+      else expect(css, f.family).toContain(`@fontsource/${f.family.toLowerCase().replace(/\s+/g, '-')}/`);
+      if (f.group === 'latin' && !f.family.startsWith('Noto')) expect(sheet).toContain(`'QJ Latin ${f.family}'`);
     }
     expect(parseFontFaces({ serif: 'Arial' })).toBeUndefined();
   });

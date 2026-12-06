@@ -9,6 +9,8 @@
  * - 圖像：art.<名稱>（母版插畫、館藏圖像，以及 art.user 書稿自己的封面圖片）。
  */
 
+import { isFontId } from '../../core/fontLibrary';
+
 export type EditFont = 'serif' | 'sans' | 'kai';
 export type EditAlign = 'left' | 'center' | 'right' | 'justify';
 
@@ -27,7 +29,8 @@ export interface ElemEdit {
   /** 字級百分比（100 為母版原值） */
   size?: number;
   color?: string;
-  font?: EditFont;
+  /** 宋、黑、楷（跟著書籍語言），或字體庫／自訂字體 ID（core/fontLibrary.ts） */
+  font?: EditFont | (string & {});
   /** 字重（100–900） */
   weight?: number;
   /** 字距（em） */
@@ -98,7 +101,7 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   if (dy) e.dy = dy;
   if (size !== undefined && size !== 100) e.size = size;
   if (typeof r.color === 'string' && HEX.test(r.color)) e.color = r.color.toLowerCase();
-  if (FONTS.includes(r.font as EditFont)) e.font = r.font as EditFont;
+  if (FONTS.includes(r.font as EditFont) || isFontId(r.font)) e.font = r.font as string;
   if (weight !== undefined) e.weight = Math.round(weight / 100) * 100;
   if (tracking !== undefined) e.tracking = tracking;
   if (leading !== undefined) e.leading = leading;

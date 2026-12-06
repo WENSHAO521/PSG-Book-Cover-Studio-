@@ -206,6 +206,9 @@ npm run deploy     # 建置後執行 wrangler deploy
 | Noto、思源、霞鶩文楷、龍藏體、志莽行書、劉建毛草、仙人掌明體、IBM Plex Mono、Chivo Mono、EB Garamond、Source Serif 4、Source Sans 3（經 Fontsource） | 介面、封面與正文字型 | SIL Open Font License 1.1 |
 | 封面書名特色字體（經 Fontsource）：芫荽、朱古力黑體、霞鶩漫黑、粉圓、站酷小薇、馬善政、站酷慶科黃油、Zen Old Mincho、Shippori Mincho B1、Kaisei Decol、Yuji Syuku、Nanum Myeongjo、Gowun Batang、Nanum Brush Script、Black Han Sans、Cormorant Garamond、Playfair Display、Libre Baskerville、Cinzel、DM Serif Display | 封面書名（目錄見 `src/cover/engine/titleFonts.ts`） | SIL Open Font License 1.1 |
 | 正風毛筆、莫大毛筆（max32002；切片改名為 QJ Xingshu、QJ Maobi，`src/fonts/brush/`） | 封面書名繁體毛筆字 | SIL Open Font License 1.1（改作版），見 `src/fonts/brush/README.md` |
+| 出版字體庫第一批（經 Fontsource，用到才載入，`src/fonts/library/`）：昭源宋體 Chiron Sung HK、昭源黑體 Chiron Hei HK、Literata、Crimson Pro、IBM Plex Sans KR、Amiri | 封面各元素、正文、扉頁與版權頁（登錄表 `src/core/fontLibrary.ts`） | SIL Open Font License 1.1 |
+| 一點明體 I.Ming 8.10（I.Font Project；切片改名為 QJ Chuanming 傳承明體，`src/fonts/chuanming/`） | 繁體傳承字形明體 | IPA Font License v1.0（派生程式），見 `src/fonts/chuanming/README.md` |
+| brotli.js（只在匯入 WOFF2 自訂字體時載入） | 讀取 WOFF2 字型資訊 | MIT |
 | The Metropolitan Museum of Art Open Access 館藏圖像（`src/cover/masters/art/`） | 封面母版圖像 | CC0 1.0，來源逐件登記於 `provenance.json` |
 | CNS11643 中文標準交換碼全字庫 | 索引筆畫排序 | 政府資料開放授權條款第 1 版 |
 | CSL 樣式與語系檔（`src/interior/csl/`） | 引文格式 | CC BY-SA 3.0 |

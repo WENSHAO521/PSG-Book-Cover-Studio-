@@ -4,6 +4,7 @@ import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, C
 import { isHexColor, isPaletteId } from '../interior/palettes';
 import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
+import { parseInteriorSlots } from './fontLibrary';
 import { parseEditorialStyles, pruneStyles } from '../interior/styles/data';
 
 const uid = () =>
@@ -375,6 +376,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(isBookLanguage(stored.language) ? { language: stored.language } : {}),
     ...(isBookLanguage(stored.language2) && stored.language2 !== stored.language ? { language2: stored.language2 } : {}),
     ...(parseFontFaces(stored.fontFaces) ? { fontFaces: parseFontFaces(stored.fontFaces)! } : {}),
+    ...(parseInteriorSlots(stored.fontSlots) ? { fontSlots: parseInteriorSlots(stored.fontSlots)! } : {}),
   };
   const f = isObj(raw.front) ? raw.front : {};
   const df = defaultFront(layout.script);

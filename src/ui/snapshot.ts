@@ -3,6 +3,7 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseUnicodeRange, unquote } from '../core/fonts';
+import { ensureFamilies, settleFontLoads } from '../core/fontLoader';
 
 export type ImageFormat = 'png' | 'jpeg';
 
@@ -19,9 +20,9 @@ export async function renderToImage(element: ReactElement, opts: { width: number
   try {
     root.render(createElement('div', { className: 'snapshot-host' }, element));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await document.fonts?.ready;
     const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
+    await fontsSettled(node);
     inlineSvgStyles(node);
     const pixelRatio = opts.width / node.offsetWidth;
     const fontEmbedCSS = await fontCssFor(node);
@@ -46,9 +47,9 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
   try {
     root.render(createElement('div', { className: 'snapshot-host' }, element));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    await document.fonts?.ready;
     const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
+    await fontsSettled(node);
     inlineSvgStyles(node);
     const fontEmbedCSS = await fontCssFor(node);
     return await toCanvas(node, { pixelRatio: opts.pixelRatio, backgroundColor: opts.background, cacheBust: false, fontEmbedCSS, width: node.offsetWidth, height: node.offsetHeight });
@@ -56,6 +57,17 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     root.unmount();
     host.remove();
   }
+}
+
+/**
+ * 等字型到齊：字體庫「用到才載入」的字族先插入樣式表（掃描節點實際用到的字族），
+ * 再等兩個畫格讓瀏覽器發出切片請求，最後等 document.fonts.ready。量到的、擷取到的都是正式字型。
+ */
+async function fontsSettled(node: HTMLElement) {
+  await ensureFamilies(usedFamilies(node));
+  await settleFontLoads();
+  await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+  await document.fonts?.ready;
 }
 
 // ---------- SVG 樣式內嵌 ----------

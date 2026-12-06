@@ -7,11 +7,20 @@
  */
 
 import { isTypeFont, snapWeight, type TypeFont } from './titleFonts';
+import { parseSlotFont, type SlotFont } from '../../core/fontLibrary';
 export type { TypeFont } from './titleFonts';
 /** 書名字重吸附到字型實際有的字重（單一字重的書名字體一律 400），不讓瀏覽器假加粗 */
 export const titleWeightOf = (t: { titleFont: TypeFont; titleWeight: number }) => snapWeight(t.titleFont, t.titleWeight);
 
+/** 可以獨立選字的封面元素（字體庫 core/fontLibrary.ts 的 FontUse 封面部分）。 */
+export type CoverSlot = 'title' | 'subtitle' | 'author' | 'role' | 'author2' | 'role2' | 'spine' | 'flap';
+export const COVER_SLOTS: CoverSlot[] = ['title', 'subtitle', 'author', 'role', 'author2', 'role2', 'spine', 'flap'];
+
+export type { SlotFont } from '../../core/fontLibrary';
+
 export interface CoverType {
+  /** 各元素獨立指定的字體（不填＝照母版：書名用 titleFont，其餘跟著書名或書籍語言的宋黑楷） */
+  fonts?: Partial<Record<CoverSlot, SlotFont>>;
   /** 書名 */
   titleFont: TypeFont;
   titleWeight: number;
@@ -61,7 +70,7 @@ export const DEFAULT_TYPE: CoverType = {
   backTop: 31,
 };
 
-type NumKey = { [K in keyof CoverType]: CoverType[K] extends number ? K : never }[keyof CoverType];
+type NumKey = { [K in keyof CoverType]-?: CoverType[K] extends number ? K : never }[keyof CoverType];
 
 /** 面板用：每個數值欄位的範圍、步進、單位與分組。 */
 export const TYPE_FIELDS: { key: NumKey; label: string; group: string; min: number; max: number; step: number; unit: string }[] = [
@@ -100,6 +109,19 @@ export function parseCoverType(raw: unknown): Partial<CoverType> | undefined {
   }
   if (isTypeFont(r.titleFont)) out.titleFont = r.titleFont;
   for (const k of ['titleAccent2', 'pinyinUpper'] as const) if (typeof r[k] === 'boolean') out[k] = r[k] as boolean;
+  const fonts = parseSlotFonts(r.fonts);
+  if (fonts) out.fonts = fonts;
+  return Object.keys(out).length ? out : undefined;
+}
+
+/** 讀檔：元素字體只收字體庫或自訂字體 ID；字重 100–1000、可變軸為四字元標記。 */
+export function parseSlotFonts(raw: unknown): CoverType['fonts'] | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const out: NonNullable<CoverType['fonts']> = {};
+  for (const k of COVER_SLOTS) {
+    const s = parseSlotFont((raw as Record<string, unknown>)[k]);
+    if (s) out[k] = s;
+  }
   return Object.keys(out).length ? out : undefined;
 }
 
