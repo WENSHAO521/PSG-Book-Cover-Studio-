@@ -1,5 +1,7 @@
 import { colophonTerms, NEW_MATERIAL, PUBLICATION_TYPES, regionName, RIGHTS_SCOPES, type PublicationType, type RightsScope } from './colophonTerms';
 import { isLanguageTag, type LanguageTag } from './languages';
+import { legacyRightsStrings } from './legacyRights';
+import { parseSmartAuto } from './smartRights';
 import type { CreativeCommons } from './types';
 
 /**
@@ -70,6 +72,8 @@ export interface RightsRecord {
   publicText: Partial<Record<LanguageTag, string>>;
   /** 人工確認 */
   confirmed: boolean;
+  /** 智能配置建立或接手的紀錄：槽位與仍為自動值的欄位 */
+  auto?: import('./smartRights').SmartAuto;
 }
 
 export const emptyRightsRecord = (id: string, scope: RightsScope = 'original-work'): RightsRecord => ({
@@ -139,6 +143,7 @@ export function parseRightsRecords(v: unknown): RightsRecord[] {
       start: str(r.start), end: str(r.end), verified: str(r.verified), evidence: str(r.evidence),
       publicText: text,
       confirmed: r.confirmed === true,
+      ...(parseSmartAuto(r.auto) ? { auto: parseSmartAuto(r.auto)! } : {}),
     };
   });
 }
@@ -187,12 +192,13 @@ export const recordReady = (r: RightsRecord) => recordIssues(r).length === 0;
 export const highRisk = (r: RightsRecord) => r.status !== 'not-applicable' && (!r.confirmed || !recordReady(r));
 
 /** 互相矛盾或重複主張的權利紀錄。 */
-export function rightsConflicts(records: RightsRecord[], legacy?: { workHolder: string; mode: string }): string[] {
+export function rightsConflicts(records: RightsRecord[], legacy?: { workHolder: string; mode: string; legacyDisabled?: boolean }): string[] {
   const out: string[] = [];
   const pdOriginal = records.some((r) => r.scope === 'original-work' && (r.status === 'public-domain'));
   const claimedOriginal = records.filter((r) => r.scope === 'original-work' && (r.status === 'copyright' || r.status === 'cc' || r.status === 'third-party-reserved'));
   if (pdOriginal && claimedOriginal.length) out.push('原著同時被標為公有領域與受著作權保護，請刪除其中一筆。');
-  if (pdOriginal && legacy?.workHolder.trim()) out.push('原著已標為公有領域，但舊版「作品權利人」仍有值：不得以新版名義重新主張原著著作權。');
+  // 舊欄位停用、清除或遷移後即不再衝突（資料已處理，不是隱藏警告）
+  if (pdOriginal && legacy?.workHolder.trim() && !legacy.legacyDisabled) out.push(legacyRightsStrings().pdConflict);
   const byScope = new Map<string, Set<string>>();
   for (const r of records) {
     if (r.status === 'not-applicable' || r.status === 'pending') continue;
@@ -234,7 +240,10 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   const t = colophonTerms(ctx.lang);
   const s = t.sentences;
   const colon = ctx.lang === 'en' || ctx.lang === 'de' ? ': ' : ctx.lang === 'fr' ? ' : ' : t.list === ', ' ? ': ' : '：';
-  const usable = records.filter((r) => r.status !== 'not-applicable' && (r.medium === 'all' || r.medium === ctx.medium) && (ctx.draft || (r.confirmed && recordReady(r))));
+  // 原著為公有領域時，任何對原著的著作權／授權主張都不產生聲明（衝突另由 rightsConflicts 阻擋輸出）
+  const originalIsPd = records.some((r) => r.scope === 'original-work' && r.status === 'public-domain');
+  const claimsOriginal = (r: RightsRecord) => originalIsPd && r.scope === 'original-work' && ['copyright', 'cc', 'third-party-reserved', 'licensed'].includes(r.status);
+  const usable = records.filter((r) => r.status !== 'not-applicable' && !claimsOriginal(r) && (r.medium === 'all' || r.medium === ctx.medium) && (ctx.draft || (r.confirmed && recordReady(r))));
   const flag = (r: RightsRecord, text: string) => (ctx.draft && !(r.confirmed && recordReady(r)) ? `${text} ［${t.labels.draft}］` : text);
   const scopeName = (r: RightsRecord) => (r.scope === 'original-work' && !ctx.original && !ctx.reprint ? t.ownWork : t.scopes[r.scope]);
   const scopeText = (r: RightsRecord) => scopeName(r) + (r.scopeNote.trim() ? (t.list === '、' ? '（' + r.scopeNote.trim() + '）' : ' (' + r.scopeNote.trim() + ')') : '');
@@ -256,7 +265,10 @@ export function rightsStatements(records: RightsRecord[], ctx: StatementContext)
   for (const r of usable) {
     if (r.status !== 'copyright' && r.status !== 'cc') continue;
     if (r.publicText[ctx.lang]?.trim()) continue; // 已填自訂公開文字者不合併，下面原樣輸出
-    const key = (NEW_MATERIAL.includes(r.scope) ? 'new' : r.scope + '|' + r.id) + '|' + r.holder.trim() + '|' + r.year.trim() + '|' + r.status + '|' + r.licence;
+    // 只有權利人、年份、狀態、授權條件、適用地區、發行地區、媒介與核查狀態全部相同才合併
+    const ready = r.confirmed && recordReady(r);
+    const key = [NEW_MATERIAL.includes(r.scope) ? 'new' : r.scope + '|' + r.id, r.holder.trim(), r.year.trim(), r.status, r.status === 'cc' ? r.licence : '',
+      r.jurisdiction.trim().toUpperCase(), r.territory.trim(), r.medium, ready ? 'ok' : 'draft'].join('|');
     merged.set(key, [...(merged.get(key) ?? []), r]);
   }
   for (const group of merged.values()) {
