@@ -300,6 +300,15 @@ export interface Style {
   coverNoArt?: boolean;
   /** 封面樣式表覆寫（字體、字級、字距、行距、間距），整本書套用，換母版保留 */
   coverType?: Partial<import('../cover/engine/coverType').CoverType>;
+  /** 書稿用到的自訂字體的名稱紀錄（字檔只在使用者本機）；換電腦開啟時用來提示缺少哪一款 */
+  fontRefs?: Record<string, FontRef>;
+}
+
+/** 自訂字體紀錄：字體 ID → 名稱、版本、字族 */
+export interface FontRef {
+  name: string;
+  family?: string;
+  version?: string;
 }
 
 export type FinishProcess = 'gold' | 'silver' | 'uv' | 'emboss' | 'deboss';
@@ -518,6 +527,8 @@ export interface InteriorLayout {
   language2?: import('../interior/language').BookLanguage;
   /** 各字體角色選用的字族（src/interior/fontFaces.ts）；不填依書籍語言預設 */
   fontFaces?: import('../interior/fontFaces').FontFaces;
+  /** 扉頁、版權頁獨立指定的字體（src/core/fontLibrary.ts）；不填照模板 */
+  fontSlots?: import('./fontLibrary').InteriorFontSlots;
   /** 排版時臨時帶入的 interior.styles（renderLayout）；不存檔，讀檔時一律丟掉 */
   styles?: import('../interior/styles/types').EditorialStyles;
 }

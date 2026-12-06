@@ -5,7 +5,7 @@ import { titleWeightOf } from '../engine/coverType';
 import { sideFontOf } from '../engine/titleFonts';
 import { designScale } from '../engine/geometry';
 import { img } from '../masters/artworks';
-import { Fit, FONT, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
+import { Fit, FONT, fontCss, slotFace, hasVolMark, isDark, Plate, Press, SecondaryCredits, Span, StdSpine, TitleText, useElem, elemProps, volText } from '../masters/kit';
 import type { Ctx, MasterDef } from '../masters/types';
 import { WhBack, WhFlapB, WhFlapF } from './wenhengPanels';
 import { glyphLayout, hiIndex } from './glyph';
@@ -140,6 +140,10 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
   const tMax = pt(c, ty.titleSize) * (T.titleScale ?? 1) * k;
   // 副書名與作者跟書名同字體；書名用毛筆、裝飾字時改用宋體或黑體，小字才讀得清楚
   const sideFont = sideFontOf(ty.titleFont);
+  // 各元素獨立選的字體（字體與間距面板）；沒選就照母版
+  const tf = titleFace(c);
+  const subF = slotFace(ty.fonts?.subtitle, 400);
+  const authF = slotFace(ty.fonts?.author, 500);
   const names = c.t.authors.length > (T.authorsMax ?? 8) ? [...c.t.authors.slice(0, (T.authorsMax ?? 8) - 1), '等'] : c.t.authors;
   // 各塊與上一塊的間距（毫米）
   const gapBefore = (blk: Block, prev: Block | undefined) => {
@@ -172,19 +176,19 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
         );
       case 'title':
         return (
-          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={ty.titleFont} weight={titleWeightOf(ty)} tracking={ty.titleTracking} color={col.main} align={ta} style={s}>
+          <Fit key={blk} field="title" x={0} y={0} w={fw} h={fh} v={v} max={tMax} min={Math.min(14, tMax)} lines={T.titleLines ?? (v ? 2 : 3)} lh={ty.titleLeading} font={tf.font} weight={tf.weight} tracking={ty.titleTracking} color={col.main} align={ta} style={{ ...s, ...tf.style }}>
             {v ? <TitleText c={c} accent2={ty.titleAccent2 ? col.accent : undefined} /> : <HTitle c={c} accent={col.accent} />}
           </Fit>
         );
       case 'subtitle':
         return (
-          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={v ? sideFont : 'serif'} color={col.mute} align={ta} tracking={ty.subTracking} style={s}>
+          <Fit key={blk} field="subtitle" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.subSize)} min={6.5} lines={2} oneFirst={v} lh={1.45} font={subF?.font ?? (v ? sideFont : 'serif')} weight={subF?.weight} color={col.mute} align={ta} tracking={ty.subTracking} style={{ ...s, ...subF?.style }}>
             {c.t.subtitle}
           </Fit>
         );
       case 'authors':
         return (
-          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2 + (c.t.credits?.length ?? 0) + (c.t.credits2?.length ?? 0)} oneFirst={v} lh={1.4} weight={500} font={v ? sideFont : 'serif'} color={col.main} align={ta} tracking={c.t.creditLatin ? 0.02 : ty.authorTracking} style={s}>
+          <Fit key={blk} field="authors" x={0} y={0} w={fw} h={fh} v={v} max={pt(c, ty.authorSize)} min={6.5} lines={2 + (c.t.credits?.length ?? 0) + (c.t.credits2?.length ?? 0)} oneFirst={v} lh={1.4} weight={authF?.weight ?? 500} font={authF?.font ?? (v ? sideFont : 'serif')} color={col.main} align={ta} tracking={c.t.creditLatin ? 0.02 : ty.authorTracking} style={{ ...s, ...authF?.style }}>
             <Byline c={c} names={v ? (c.t.authors.length > 3 ? [...c.t.authors.slice(0, 2), '等'] : c.t.authors) : names} mute={col.mute} v={v} />
           </Fit>
         );
@@ -218,7 +222,8 @@ function TextStack({ c, L, by }: { c: Ctx; L: LayoutSpec; by?: boolean }) {
 function Byline({ c, names, mute, v }: { c: Ctx; names: string[]; mute: string; v?: boolean }) {
   const t = c.t;
   const role = t.role;
-  const roleEl = role ? <Span field="role" style={{ color: mute, fontWeight: 400, fontSize: '0.82em', letterSpacing: t.creditLatin ? '0.02em' : '0.12em', ...(t.roleFirst ? { marginInlineEnd: '0.3em' } : { marginInlineStart: '0.3em' }) }}>{role}</Span> : null;
+  const rf = slotFace(c.ty.fonts?.role, 400);
+  const roleEl = role ? <Span field="role" style={{ color: mute, fontWeight: rf?.weight ?? 400, ...(rf ? { fontFamily: fontCss(rf.font), ...rf.style } : {}), fontSize: '0.82em', letterSpacing: t.creditLatin ? '0.02em' : '0.12em', ...(t.roleFirst ? { marginInlineEnd: '0.3em' } : { marginInlineStart: '0.3em' }) }}>{role}</Span> : null;
   // 西文姓名直排時整行側轉（不逐字母直排）；RTL 署名保留書寫方向
   return (
     <>
@@ -325,6 +330,11 @@ function structure(c: Ctx, L: LayoutSpec, M?: MasterSpec) {
 }
 
 /** 書法字體：書稿選的水印字體（選「不用水印」或宋體時用志莽行書）。 */
+/** 書名字體：元素字體（fonts.title，字體庫或自訂字體）優先，否則用書名字體鍵。 */
+function titleFace(c: Ctx): { font: string; weight: number; style: CSSProperties } {
+  return slotFace(c.ty.fonts?.title, titleWeightOf(c.ty)) ?? { font: c.ty.titleFont, weight: titleWeightOf(c.ty), style: {} };
+}
+
 function calliFont(c: Ctx): string {
   const id = c.book?.style.watermark;
   const fam = id && id !== 'serif' ? watermarkStyle(id).family : null;
@@ -353,7 +363,7 @@ function Big({ c, b, i }: { c: Ctx; b: BigSpec; i: number }) {
     <div {...attrs} className={'cm-b cm-l-big' + (b.v ? ' cm-v' : '')} style={{
       left: b.box.x * X + 'mm', top: b.box.y * Y + 'mm', width: w + 'mm', height: h + 'mm',
       display: 'flex', alignItems: b.v ? 'flex-start' : 'flex-end', justifyContent: b.align === 'center' ? 'center' : b.align === 'right' ? 'flex-end' : 'flex-start',
-      fontFamily: b.font === 'calli' ? calliFont(c) : b.font === 'title' ? FONT[c.ty.titleFont] : FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
+      fontFamily: b.font === 'calli' ? calliFont(c) : b.font === 'title' ? titleFace(c).font : FONT[b.font ?? 'sans'], fontWeight: b.weight ?? 900, fontSize: mm * k + 'mm', lineHeight: 0.86, letterSpacing: '-0.02em',
       color: toneOf(c, b.tone), opacity: b.opacity, whiteSpace: 'nowrap', overflow: 'hidden', ...es,
     }}>
       {text}
@@ -426,7 +436,7 @@ function Glyphs({ c, L }: { c: Ctx; L: LayoutSpec }) {
   return (
     <div {...attrs} data-field="title" className="cm-b cm-l-glyph" data-mode={lay.mode} style={{
       left: all.x0 + 'mm', top: all.y0 + 'mm', width: all.w + 'mm', height: all.h + 'mm',
-      fontFamily: FONT[c.ty.titleFont], fontWeight: titleWeightOf(c.ty), fontSynthesis: 'none', lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
+      fontFamily: fontCss(titleFace(c).font), fontWeight: titleFace(c).weight, fontVariationSettings: titleFace(c).style.fontVariationSettings, fontSynthesis: 'none', lineHeight: 1, letterSpacing: 0, color: col.main, ...es,
     }}>
       {segs.map((g) => {
         const start = i0;
@@ -562,7 +572,10 @@ export function fromSpec(M: MasterSpec): MasterDef {
     },
     // 封底與前後勒口一律用文衡的版式，顏色取各母版配色
     back: (c) => <WhBack c={c} col={inks(c, 'paper')} />,
-    spine: (c0) => <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'sans' ? 'serif' : c0.ty.titleFont, ...opt(L.spine, c0) }} />,
+    spine: (c0) => {
+      const sf = slotFace(c0.ty.fonts?.spine, 700);
+      return <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'sans' ? 'serif' : c0.ty.titleFont, ...opt(L.spine, c0), ...(sf ? { font: sf.font, weight: sf.weight } : {}) }} />;
+    },
     flapF: (c) => <WhFlapF c={c} col={inks(c, 'paper')} />,
     flapB: (c) => <WhFlapB c={c} col={inks(c, 'paper')} />,
   };

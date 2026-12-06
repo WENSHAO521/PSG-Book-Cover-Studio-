@@ -7,6 +7,10 @@ import { masterForTemplate } from '../template/masters';
 import { useCustomMasters } from './customMasters';
 import { HexInput, NumberInput } from './fields';
 import { useEditor } from './store';
+import { isCustomFontId, isFontId } from '../core/fontLibrary';
+import { customFontMeta } from '../core/customFonts';
+import { fontLabel } from '../core/fontChecks';
+import { FontLibraryDialog } from './FontLibrary';
 
 /**
  * 專業編輯（Cover-08）：新母版的圖層、逐元素調整與自訂母版。
@@ -77,6 +81,7 @@ export function CoverProEditor({ project }: { project: Project }) {
   const elems = useCanvasElements(project);
   const count = Object.keys(edits).length;
   const [imgErr, setImgErr] = useState('');
+  const [libOpen, setLibOpen] = useState(false);
 
   const setEdit = (key: string, patch: Partial<ElemEdit> | null, tag = 'value') =>
     edit(`coverEdits.${id}.${key}.${tag}`, (p) => {
@@ -165,10 +170,24 @@ export function CoverProEditor({ project }: { project: Project }) {
                 <NumberInput name="coverEdit.size" label="字級" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
                 <label className="field">
                   <span className="field-label">字體</span>
-                  <select className="input" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
-                    {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
-                  </select>
+                  <span className="fl-slot-row">
+                    <select className="input" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
+                      {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
+                      {cur.font && isFontId(cur.font) && <option value={cur.font}>{fontLabel(cur.font, project.style.fontRefs)}</option>}
+                    </select>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => setLibOpen(true)}>字體庫…</button>
+                  </span>
                 </label>
+                {libOpen && (
+                  <FontLibraryDialog title="選擇字體：這個元素" use="title" value={cur.font && isFontId(cur.font) ? cur.font : undefined}
+                    sample={(project.content.titleLine1 + project.content.titleLine2).trim() || '書名預覽'}
+                    onPick={(id) => {
+                      setEdit(element, { font: id }, 'font');
+                      const m = id && isCustomFontId(id) ? customFontMeta(id) : undefined;
+                      if (m && id) edit('style.fontRefs', (p) => { p.style.fontRefs = { ...p.style.fontRefs, [id]: { name: m.name, family: m.family } }; });
+                    }}
+                    onClose={() => setLibOpen(false)} />
+                )}
                 <label className="field">
                   <span className="field-label">字重</span>
                   <select className="input" name="coverEdit.weight" value={cur.weight ? String(cur.weight) : ''} onChange={(e) => setEdit(element, { weight: e.target.value ? Number(e.target.value) : undefined }, 'weight')}>

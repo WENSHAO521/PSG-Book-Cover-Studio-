@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { mentionsQjyw, QjywMark } from '../../template/QjywMark';
-import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, Txt } from '../masters/kit';
+import { B, backCodes, backPrices, BooksLogo, codeBox, OneCode, creditsShown, creditsTop, Flow, isDark, Para, Qr, ScaleCtx, slotFace, Txt } from '../masters/kit';
 import type { Ctx } from '../masters/types';
 import { isLatinText } from '../../core/worldFonts';
 
@@ -214,6 +214,10 @@ function Paras({ field, paras, indent }: { field: string; paras: string[]; inden
   );
 }
 
+/** 勒口內文字體：字體與間距面板選了就用，否則照文衡版式用黑體。 */
+const flapFont = (c: Ctx) => slotFace(c.ty?.fonts?.flap, 400)?.font ?? 'sans';
+const flapStyle = (c: Ctx) => slotFace(c.ty?.fonts?.flap, 400)?.style;
+
 /** 前勒口：著作簡介、研究價值（強調色圓點）、讀者對象。 */
 export function WhFlapF({ c, col }: { c: Ctx; col: WhColors }) {
   const t = c.t;
@@ -222,7 +226,7 @@ export function WhFlapF({ c, col }: { c: Ctx; col: WhColors }) {
   const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={f.x} y={f.top} w={f.w} h={f.bottom - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.body} align="justify" className="cm-wh">
+      <Flow x={f.x} y={f.top} w={f.w} h={f.bottom - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font={flapFont(c)} style={flapStyle(c)} color={k.body} align="justify" className="cm-wh">
         {t.intro.length > 0 && t.heads.intro && head('introHead', t.heads.intro, false)}
         {t.intro.length > 0 && <Paras field="intro" paras={t.intro} indent />}
         {t.values.length > 0 && t.heads.values && head('valuesHead', t.heads.values, true)}
@@ -250,7 +254,7 @@ export function WhFlapB({ c, col }: { c: Ctx; col: WhColors }) {
   const head = (field: string, text: string, gap: boolean): ReactNode => <Head field={field} text={text} color={k.main} accent={k.accent} {...LABEL} gap={gap ? GAP : 0} />;
   return (
     <ScaleCtx.Provider value={1}>
-      <Flow x={f.x} y={f.top} w={f.w} h={(hasFoot ? ruleY - 4 : bottom) - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font="sans" color={k.body} align="justify" className="cm-wh">
+      <Flow x={f.x} y={f.top} w={f.w} h={(hasFoot ? ruleY - 4 : bottom) - f.top} size={f.size} min={f.size * 0.6} lh={f.lh} font={flapFont(c)} style={flapStyle(c)} color={k.body} align="justify" className="cm-wh">
         {t.bios.length > 0 && t.heads.authors && head('biosHead', t.heads.authors, false)}
         {t.bios.length > 0 && <List field="bios" items={t.bios.map((b) => ({ b: b.name, text: b.bio }))} k={k} gap={8.6 / 8.2} />}
         {t.publisherIntro && t.heads.publisher && head('pressHead', t.heads.publisher, true)}

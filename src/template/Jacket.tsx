@@ -1,7 +1,8 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useRef } from 'react';
-import { coverFontVars, elemProps, FONT, useElem } from '../cover/masters/kit';
+import { coverFontVars, elemProps, FONT, fontCss, slotStack, useElem } from '../cover/masters/kit';
+import { isFontId } from '../core/fontLibrary';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx, PRINT_SCALE, spineK } from '../core/geometry';
@@ -282,7 +283,8 @@ function useJacketElem(field: string, dataField: string, origin = 'left top') {
   const e = el?.e;
   if (e?.dx || e?.dy) style.translate = `${((e.dx ?? 0) * 96) / 25.4 / PRINT_SCALE}px ${((e.dy ?? 0) * 96) / 25.4 / PRINT_SCALE}px`;
   if (e?.size) Object.assign(style, { scale: String(e.size / 100), transformOrigin: origin });
-  if (e?.font) style.fontFamily = e.font === 'sans' ? 'var(--psg-sans)' : e.font === 'kai' ? FONT.kai : 'var(--psg-serif)';
+  if (e?.font) style.fontFamily = e.font === 'sans' ? 'var(--psg-sans)' : e.font === 'kai' ? FONT.kai : e.font === 'serif' ? 'var(--psg-serif)' : fontCss(slotStack(e.font));
+  if (e?.font && isFontId(e.font)) style.fontSynthesis = 'none';
   return { ...attrs, 'data-field': attrs['data-field'] ?? dataField, style };
 }
 

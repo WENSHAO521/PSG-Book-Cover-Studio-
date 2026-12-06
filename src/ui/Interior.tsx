@@ -1,3 +1,4 @@
+import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
@@ -16,6 +17,10 @@ import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
+import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
+import { customFontMeta } from '../core/customFonts';
+import { missingCustomFonts } from '../core/fontChecks';
+import { customScripts, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -870,6 +875,50 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
 
 const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
 
+/**
+ * 出版字體（字體庫）：正文、扉頁、版權頁各自從字體庫或自訂字體選字。
+ * 正文寫進正文字體角色的字族（中日韓字體寫左欄、西文字體寫右欄），扉頁與版權頁存在 layout.fontSlots。
+ */
+function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: ReturnType<typeof useEditInterior> }) {
+  const project = useEditor((s) => s.project);
+  const editProject = useEditor((s) => s.edit);
+  const sample = project ? (project.content.titleLine1 + project.content.titleLine2).trim() || '正文字體預覽' : '正文字體預覽';
+  const missing = project ? missingCustomFonts(project) : [];
+  const record = (id: string) => {
+    const m = customFontMeta(id);
+    if (m && project) editProject('style.fontRefs', (p) => { p.style.fontRefs = { ...p.style.fontRefs, [id]: { name: m.name, family: m.family, ...(m.version ? { version: m.version } : {}) } }; });
+  };
+  const role = l.bodyFont;
+  const cur = l.fontFaces?.[role] ?? l.fontFaces?.[`${role}Latin`];
+  const bodyValue = cur ? (isCustomFontId(cur) ? cur : libraryFontByFamily(cur)?.id) : undefined;
+  const setBody = (v: SlotFont | undefined) => edit('layout.fontFaces.body', (it) => {
+    const next: FontFaces = { ...it.layout.fontFaces };
+    delete next[role];
+    delete next[`${role}Latin`];
+    if (v) {
+      const lib = libraryFont(v.font);
+      const m = lib ? undefined : customFontMeta(v.font);
+      const cjk = lib ? lib.scripts.some((x) => x === 'hant' || x === 'hans' || x === 'ja' || x === 'ko') : !!m && customScripts(m).some((x) => x === 'hant' || x === 'ja' || x === 'ko');
+      next[cjk ? role : (`${role}Latin` as const)] = lib ? lib.family : v.font;
+    }
+    if (Object.keys(next).length) it.layout.fontFaces = next; else delete it.layout.fontFaces;
+  });
+  const setSlot = (k: InteriorSlot, v: SlotFont | undefined) => edit(`layout.fontSlots.${k}`, (it) => {
+    const next = { ...it.layout.fontSlots };
+    if (v) next[k] = v; else delete next[k];
+    if (Object.keys(next).length) it.layout.fontSlots = next; else delete it.layout.fontSlots;
+  });
+  const pick = (f: (v: SlotFont | undefined) => void) => (v: SlotFont | undefined) => { f(v); if (v && isCustomFontId(v.font)) record(v.font); };
+  return (
+    <div className="fl-interior">
+      {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
+      <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
+      <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={sample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
+      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample="版權所有　翻印必究" missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
+    </div>
+  );
+}
+
 /** 字體選擇：三個字體角色各自指定中日韓字族與西文字族；只列本站內建的開源字型。 */
 function FontFacesFold({ layout: l, edit }: { layout: InteriorLayout; edit: ReturnType<typeof useEditInterior> }) {
   const lang = bookLanguage(l);
@@ -886,6 +935,7 @@ function FontFacesFold({ layout: l, edit }: { layout: InteriorLayout; edit: Retu
   ];
   return (
     <Fold id="layout.fontFaces" title="字體選擇">
+      <PublishingFonts layout={l} edit={edit} />
       <p className="field-hint">「正文字體」「標題字體」選的是宋、黑、楷哪一個角色；這裡決定每個角色實際用哪套字。漢字、假名、諺文用左欄，西文字母與數字用右欄。</p>
       {(['serif', 'sans', 'kai'] as const).map((role) => (
         <div className="field-pair" key={role}>
@@ -1968,7 +2018,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print());
+      void settleFontLoads().then(() => document.fonts?.ready).then(() => window.print());
     }));
     return () => window.removeEventListener('afterprint', restore);
   }, [go, crop, bleed, size, project, volume, onClose, all, proof, round]);

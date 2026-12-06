@@ -927,3 +927,10 @@
 /* 交印 PDF 的可點擊目錄：連結只在列印用 DOM 裡加，蓋滿整行、看不見 */
 .ip-toc:has(> .ip-toc-link) { position: relative; }
 .ip-toc-link { position: absolute; inset: 0; z-index: 1; }
+
+/* ---------- 扉頁、版權頁獨立字體（排版「出版字體」面板；src/interior/engine.ts slotVars） ----------
+   使用者明確指定時才覆寫模板字體；字重只在另外指定時覆寫，否則保留模板的主次層級。 */
+.ip-book.has-f-titlepage .kind-title .ip-body, .ip-book.has-f-titlepage .kind-title .ip-body * { font-family: var(--f-titlepage) !important; font-variation-settings: var(--fv-titlepage, normal); font-synthesis: none; }
+.ip-book.has-fw-titlepage .kind-title .ip-body, .ip-book.has-fw-titlepage .kind-title .ip-body * { font-weight: var(--fw-titlepage) !important; }
+.ip-book.has-f-colophon .kind-colophon .ip-body, .ip-book.has-f-colophon .kind-colophon .ip-body * { font-family: var(--f-colophon) !important; font-variation-settings: var(--fv-colophon, normal); font-synthesis: none; }
+.ip-book.has-fw-colophon .kind-colophon .ip-body, .ip-book.has-fw-colophon .kind-colophon .ip-body * { font-weight: var(--fw-colophon) !important; }

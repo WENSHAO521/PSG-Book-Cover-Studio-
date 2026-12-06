@@ -1,6 +1,10 @@
 import { useState } from 'react';
-import { resolveType, TYPE_FIELDS, type CoverType } from '../cover/engine/coverType';
-import { fitsLanguage, TITLE_FONTS, type TitleFontDef, type TypeFont } from '../cover/engine/titleFonts';
+import { COVER_SLOTS, resolveType, TYPE_FIELDS, type CoverSlot, type CoverType, type SlotFont } from '../cover/engine/coverType';
+import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, type TypeFont } from '../cover/engine/titleFonts';
+import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
+import { customFontMeta } from '../core/customFonts';
+import { missingCustomFonts } from '../core/fontChecks';
+import { SlotFontField } from './FontLibrary';
 import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
@@ -58,6 +62,26 @@ export function CoverTypePanel({ project }: { project: Project }) {
     else delete p.style.coverType;
   });
   const n = Object.keys(own).length;
+  // 各元素字體：自訂字體同時記下名稱，換電腦開啟時才知道缺哪一款
+  const setSlot = (slot: CoverSlot, v: SlotFont | undefined) => edit(`style.coverType.fonts.${slot}`, (p) => {
+    const cur = { ...(p.style.coverType ?? {}) };
+    const fonts = { ...(cur.fonts ?? {}) };
+    if (slot === 'title' && v && !v.weight && !v.axes && typeFontOfLib(v.font)) {
+      // 書名選的是書名字體目錄裡有的字：照舊存 titleFont（母版的字重吸附、側欄字族規則都沿用）
+      cur.titleFont = typeFontOfLib(v.font)!;
+      delete fonts.title;
+    } else if (v) fonts[slot] = v;
+    else delete fonts[slot];
+    if (Object.keys(fonts).length) cur.fonts = fonts; else delete cur.fonts;
+    if (Object.keys(cur).length) p.style.coverType = cur; else delete p.style.coverType;
+    if (v && isCustomFontId(v.font)) {
+      const m = customFontMeta(v.font);
+      if (m) p.style.fontRefs = { ...p.style.fontRefs, [v.font]: { name: m.name, family: m.family, ...(m.version ? { version: m.version } : {}) } };
+    }
+  });
+  const titleSlot: SlotFont | undefined = ty.fonts?.title ?? (libIdOf(ty.titleFont) ? { font: libIdOf(ty.titleFont)! } : undefined);
+  const sample = (project.content.titleLine1 + project.content.titleLine2).trim() || '書名預覽';
+  const missing = missingCustomFonts(project);
   const lang: BookLanguage = project.interior ? bookLanguage(project.interior.layout) : 'zh-Hant';
   const groups = LANG_GROUPS.map((g) => ({ title: g.title, mine: g.langs.includes(lang), fonts: SPECIAL.filter((f) => g.langs.some((l) => fitsLanguage(f.key, l))) }))
     .sort((a, b) => Number(b.mine) - Number(a.mine));
@@ -88,6 +112,17 @@ export function CoverTypePanel({ project }: { project: Project }) {
         </select>
         <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體都是 SIL OFL 開源字型，可商用、可內嵌 PDF；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
       </div>
+      <details className="ty-group" open={!!ty.fonts || missing.length > 0}>
+        <summary>各元素字體（字體庫）</summary>
+        <p className="field-hint">每個元素可以各自選字體庫或自訂字體，並選實際字重（不假加粗）；不選就照母版。換母版也保留。</p>
+        {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
+        {COVER_SLOTS.map((slot) => (
+          <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
+            value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sample}
+            missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}
+            onChange={(v) => setSlot(slot, v)} />
+        ))}
+      </details>
       <label className="toggle toggle-field">
         <input type="checkbox" name="ty.titleAccent2" checked={ty.titleAccent2} onChange={(e) => set('titleAccent2', e.target.checked)} />
         <span>書名第二行用強調色</span>

@@ -16,6 +16,10 @@ import { bookLanguage, isLatinLanguage } from '../../interior/language';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
 import { spineK } from '../../core/geometry';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
+import { familyOf, isFontId, libraryFont, snapToWeights, variationSettings } from '../../core/fontLibrary';
+import { ensureFont, ensureStack } from '../../core/fontLoader';
+import { customFontMeta } from '../../core/customFonts';
+import type { SlotFont } from '../engine/coverType';
 
 /* ---------------- 字體 ---------------- */
 
@@ -75,6 +79,43 @@ export const FONT = {
   mono: `'IBM Plex Mono', 'Noto Sans TC', ${W_SANS}, monospace`,
 } as const;
 export type FontKey = keyof typeof FONT;
+/** 字體參數：FONT 的鍵，或已組好的 CSS font-family 字串（字體庫、自訂字體） */
+export type FontArg = FontKey | (string & {});
+const seenStacks = new Set<string>();
+export function fontCss(f: FontArg): string {
+  const s = (FONT as Record<string, string>)[f] ?? f;
+  // 堆疊裡有字體庫的 lazy 字體就載入它的樣式表；同一個堆疊只檢查一次
+  if (!seenStacks.has(s)) { seenStacks.add(s); void ensureStack(s); }
+  return s;
+}
+
+/**
+ * 字體庫或自訂字體的 CSS 字族堆疊：選的字族在前，缺字退回書籍語言的宋體或黑體（--cm-serif／--cm-sans），
+ * 再由 Noto 世界字族補字。lazy 字體在這裡觸發樣式表載入（只載入一次）。
+ */
+export function slotStack(id: string, base0?: 'serif' | 'sans'): string {
+  const lib = libraryFont(id);
+  const base = base0 ?? lib?.base ?? customFontMeta(id)?.base ?? 'serif';
+  const fallback = base === 'sans' ? `var(--cm-sans, ${FONT_STACKS.tc.sans})` : `var(--cm-serif, ${FONT_STACKS.tc.serif})`;
+  const fam = familyOf(id);
+  if (!fam) return fallback;
+  if (lib) void ensureFont(lib.id);
+  // 沒有西文字母的中文字體：西文用本書的西文字體（與書名特色字體相同）
+  const latinHead = lib && !lib.scripts.includes('latin') && lib.scripts.every((x) => x === 'hant' || x === 'hans') ? `'QJ Latin ${base === 'sans' ? 'Sans' : 'Serif'}', ` : '';
+  return `${latinHead}'${fam}', ${fallback}`;
+}
+
+/** 元素字體設定 → 字族、實際字重與可變軸（不假加粗）。 */
+export function slotFace(slot: SlotFont | undefined, weight: number, base?: 'serif' | 'sans'): { font: string; weight: number; style: CSSProperties } | undefined {
+  if (!slot || !isFontId(slot.font)) return undefined;
+  const lib = libraryFont(slot.font);
+  const meta = lib ? undefined : customFontMeta(slot.font);
+  const axes = lib?.axes ?? meta?.axes;
+  const ws = lib?.weights ?? meta?.weights ?? [400];
+  const wAxis = axes?.find((a) => a.tag === 'wght');
+  const wt = snapToWeights(slot.weight ?? weight, ws, wAxis);
+  return { font: slotStack(slot.font, base), weight: wt, style: { fontSynthesis: 'none', fontVariationSettings: variationSettings(slot.axes, axes) } };
+}
 
 /** 1 pt 在 CSS 中的像素數（不受縮放影響的版面尺寸） */
 const PT_PX = 96 / 72;
@@ -278,7 +319,8 @@ export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolea
   if (e?.tracking !== undefined) style.letterSpacing = e.tracking + 'em';
   if (e?.leading !== undefined) style.lineHeight = e.leading;
   if (e?.align) style.textAlign = e.align;
-  if (e?.font) style.fontFamily = FONT[e.font];
+  if (e?.font) style.fontFamily = fontCss(e.font in FONT ? e.font : slotStack(e.font));
+  if (e?.font && isFontId(e.font)) style.fontSynthesis = 'none';
   if (el.hidden) {
     if (o.flow) style.display = 'none';
     else style.visibility = 'hidden';
@@ -441,7 +483,7 @@ interface FitProps extends BoxProps {
   lh?: number;
   /** 直排 */
   v?: boolean;
-  font?: FontKey;
+  font?: FontArg;
   weight?: number;
   color?: string;
   align?: 'left' | 'center' | 'right' | 'justify';
@@ -567,7 +609,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: FONT[f], fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt' }}>
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt' }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
@@ -576,14 +618,14 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
 }
 
 /** 單行小字 */
-export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { field: string; hide?: boolean; size?: number; font?: FontKey; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
+export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight = 400, color, align, tracking = 0, lh = 1.35, v = false, children, style, className }: BoxProps & { field: string; hide?: boolean; size?: number; font?: FontArg; weight?: number; color?: string; align?: CSSProperties['textAlign']; tracking?: number; lh?: number; v?: boolean }) {
   const el = useElem(field, hide);
   const { attrs, style: es } = elemProps(el, { color });
   const e = el?.e;
   if (isEmptyNode(children)) return null;
   return (
     <div {...attrs} className={'cm-b cm-txt' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
-      style={{ ...boxStyle(x, y, w, h), fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: FONT[font], fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
+      style={{ ...boxStyle(x, y, w, h), fontSize: size * ((e?.size ?? 100) / 100) + 'pt', fontFamily: fontCss(font), fontWeight: weight, color, textAlign: align, letterSpacing: tracking ? tracking + 'em' : undefined, lineHeight: lh, ...style, ...es }}>
       {children}
     </div>
   );
@@ -595,7 +637,7 @@ export function Txt({ x, y, w, h, field, hide, size = 8, font = 'serif', weight 
  * 段落流：一個固定大小的框，裡面依序排多個出版元素（Para）。內容放不下時整框一起縮字（到 min 為止），
  * 仍放不下時標示「文字過長」。每個 Para 仍是獨立元素，可個別選取、調整與隱藏（隱藏的段落不佔位置）。
  */
-export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', color, align, place = 'start', style, inner: innerStyle, className, children }: BoxProps & { h: number; size: number; min?: number; lh?: number; font?: FontKey; color?: string; align?: CSSProperties['textAlign']; place?: 'start' | 'end' | 'between'; inner?: CSSProperties }) {
+export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', color, align, place = 'start', style, inner: innerStyle, className, children }: BoxProps & { h: number; size: number; min?: number; lh?: number; font?: FontArg; color?: string; align?: CSSProperties['textAlign']; place?: 'start' | 'end' | 'between'; inner?: CSSProperties }) {
   const k = useContext(ScaleCtx);
   const max = size * k;
   const floor = Math.max(Math.min(min, size), Math.min(min * k, max));
@@ -654,7 +696,7 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
   return (
     <div ref={box} className={'cm-b cm-flow' + (className ? ' ' + className : '')} data-over={over ? '' : undefined}
       style={{ ...boxStyle(x, y, w, h), display: 'flex', flexDirection: 'column', justifyContent: jc, color, ...style }}>
-      <div ref={inner} className="cm-flow-in" style={{ fontFamily: FONT[font], fontSize: max + 'pt', lineHeight: lh, textAlign: align, display: 'flex', flexDirection: 'column', minHeight: place === 'between' ? '100%' : undefined, ...innerStyle }}>
+      <div ref={inner} className="cm-flow-in" style={{ fontFamily: fontCss(font), fontSize: max + 'pt', lineHeight: lh, textAlign: align, display: 'flex', flexDirection: 'column', minHeight: place === 'between' ? '100%' : undefined, ...innerStyle }}>
         {children}
       </div>
       {over && <span className="cm-over">文字過長</span>}
@@ -749,13 +791,30 @@ export function SecondaryCredits({ c, style }: { c: Ctx; style?: CSSProperties }
   const t = c.t;
   const lines = [...(t.credits ?? []).map((x) => x.text), ...(t.credits2 ?? [])];
   if (!lines.length) return null;
+  // 次要貢獻者姓名、次要角色可各自選字體（字體與間距面板）；角色另選字體時姓名與角色分開排
+  const nf = slotFace(c.ty?.fonts?.author2, 400);
+  const rf = slotFace(c.ty?.fonts?.role2, 400);
+  const face = (f: typeof nf): CSSProperties => (f ? { fontFamily: fontCss(f.font), fontWeight: f.weight, ...f.style } : {});
+  const sep = t.creditLatin ? ', ' : '　';
   return (
     <>
       <br />
-      <Span field="byline2" style={{ fontSize: '0.82em', fontWeight: 400, ...style }}>
-        {lines.map((line, i) => (
+      <Span field="byline2" style={{ fontSize: '0.82em', fontWeight: 400, ...style, ...face(nf) }}>
+        {(t.credits ?? []).map((x, i) => (
           <span key={i} dir={t.creditDir}>
             {i > 0 && <br />}
+            {rf && x.role ? (
+              <>
+                {x.roleFirst && <span style={face(rf)}>{x.role} </span>}
+                {x.names.join(sep)}
+                {!x.roleFirst && <span style={face(rf)}>{t.creditLatin ? ' ' : '　'}{x.role}</span>}
+              </>
+            ) : x.text}
+          </span>
+        ))}
+        {(t.credits2 ?? []).map((line, i) => (
+          <span key={'b' + i} dir={t.creditDir}>
+            {(i > 0 || (t.credits?.length ?? 0) > 0) && <br />}
             {line}
           </span>
         ))}
@@ -812,7 +871,7 @@ export function pressGeom(t: { publisher: string; publisherEn: string }, size: n
  * layout：row 標誌在左；rowR 整組靠右（標誌仍在社名左邊）；rowC 整組置中；col 標誌在上、社名在下置中。
  */
 export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, font = 'serif', en = true, logo = true }: {
-  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; font?: FontKey; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
+  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; font?: FontArg; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
 }) {
   const t = c.t;
   const sc = useContext(ScaleCtx);
@@ -843,7 +902,7 @@ export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7,
     nx = x0 + g.lw + g.lg;
     ny = y;
   }
-  const ff = FONT[font];
+  const ff = fontCss(font);
   // 英文社名預設隱藏時仍放一個元素（逐元素編輯可打開），高度照正常字級
   const eh = g.enH || g.enPt * PT_MM * 1.05;
   return (
@@ -995,7 +1054,7 @@ export interface BackOpts {
   color?: string;
   /** 內容提要標題；false 為母版預設隱藏（使用者可打開） */
   head?: boolean;
-  font?: FontKey;
+  font?: FontArg;
   size?: number;
   align?: CSSProperties['textAlign'];
   /** 條碼位置：右下（預設）、左下、置中；false 為預設隱藏 */
@@ -1153,7 +1212,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
 
 export interface SpineOpts {
   color?: string;
-  font?: FontKey;
+  font?: FontArg;
   weight?: number;
   /** 書名區上下界（mm） */
   top?: number;
@@ -1308,7 +1367,7 @@ export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
 }
 
 /** 書脊冊次（spine.volume），所有冊位置固定。 */
-export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y: number; color?: string; font?: FontKey; hide?: boolean; text?: string }) {
+export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y: number; color?: string; font?: FontArg; hide?: boolean; text?: string }) {
   if (!hasVolMark(c)) return null;
   return (
     <Txt field="volume" hide={hide} x={0} y={y} w={c.g.S} size={Math.min(10, c.g.S * 0.32 / PT_MM)} font={font} weight={600} color={color} align="center" v style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '14mm' }}>
@@ -1319,7 +1378,7 @@ export function VolMark({ c, y, color, font = 'serif', hide, text }: { c: Ctx; y
 
 export interface FlapOpts {
   color?: string;
-  font?: FontKey;
+  font?: FontArg;
   size?: number;
   /** 文字區上下界（mm） */
   top?: number;

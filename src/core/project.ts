@@ -8,6 +8,7 @@ import { resolveStoredTemplate } from '../template/masters/compat';
 import { upgradeMasterId } from '../template/masters/registry';
 import { parseCoverEdits } from '../cover/engine/edits';
 import { parseCoverType } from '../cover/engine/coverType';
+import { parseFontRefs } from './fontChecks';
 import { coverTemplateDef } from '../template/coverTemplates';
 import { DEFAULT_TEMPLATE, DEFAULT_VOLUME_MARK, templateDef, VOLUME_MARKS } from '../template/templates';
 import { SAMPLE_TC } from './sampleTc';
@@ -420,6 +421,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   };
   const coverEdits = parseCoverEdits(st.coverEdits);
   const coverType = parseCoverType(st.coverType);
+  const fontRefs = parseFontRefs(st.fontRefs);
   const style: Style = {
     template,
     watermark: watermark === 'none' ? 'longcang' : watermark,
@@ -443,6 +445,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     ...(coverEdits ? { coverEdits } : {}),
     ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
     ...(coverType ? { coverType } : {}),
+    ...(fontRefs ? { fontRefs } : {}),
   };
   const now = Date.now();
   const interior = parseInterior(body.interior, style.script, volumes.length);

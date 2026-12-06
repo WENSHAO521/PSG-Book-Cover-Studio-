@@ -7,6 +7,9 @@ import { chapterEs, pageTypeOf, type ChapterEs } from './styles/apply';
 import { formatChapterNumber, headingStyle, numberingOf } from './styles/numbering';
 import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
+import { familyOf, libraryFont, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
+import { customFontMeta } from '../core/customFonts';
+import { ensureFamilies } from '../core/fontLoader';
 import { diagramText } from './researchDiagram';
 /**
  * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
@@ -73,6 +76,32 @@ function bodyFontStack(layout: InteriorLayout): string[] {
     : base;
 }
 const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}"`), generic].join(', ');
+
+/** 扉頁、版權頁獨立選的字體：選的字族在前，缺字退回本書宋體或黑體堆疊。 */
+export function slotFamilies(slot: SlotFont | undefined, layout: InteriorLayout): string[] | undefined {
+  if (!slot) return undefined;
+  const fam = familyOf(slot.font);
+  if (!fam) return undefined;
+  const base = libraryFont(slot.font)?.base ?? customFontMeta(slot.font)?.base ?? 'serif';
+  return [fam, ...fontStack(base === 'sans' ? 'sans' : 'serif', layout)];
+}
+function slotVars(name: string, slot: SlotFont | undefined, layout: InteriorLayout): Record<string, string> {
+  const fams = slotFamilies(slot, layout);
+  if (!fams || !slot) return {};
+  const lib = libraryFont(slot.font);
+  const axes = lib?.axes ?? customFontMeta(slot.font)?.axes;
+  const fv = variationSettings(slot.axes, axes);
+  const base = lib?.base ?? customFontMeta(slot.font)?.base ?? 'serif';
+  return {
+    [`--f-${name}`]: cssStack(fams, base === 'sans' ? 'sans-serif' : 'serif'),
+    ...(slot.weight ? { [`--fw-${name}`]: String(snapToWeights(slot.weight, lib?.weights ?? customFontMeta(slot.font)?.weights ?? [400], axes?.find((a) => a.tag === 'wght'))) } : {}),
+    ...(fv ? { [`--fv-${name}`]: fv } : {}),
+  };
+}
+/** 有獨立字體的頁面加上 class，interior.css 依此覆寫模板字體 */
+const slotClass = (layout: InteriorLayout) => (['titlePage', 'colophon'] as const)
+  .filter((k) => slotFamilies(layout.fontSlots?.[k], layout))
+  .map((k) => ` has-f-${k.toLowerCase()}${layout.fontSlots?.[k]?.weight ? ` has-fw-${k.toLowerCase()}` : ''}`).join('');
 
 export const PX_PER_MM = 96 / 25.4;
 export const PX_PER_PT = 96 / 72;
@@ -205,6 +234,8 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--f-paren': layout.parenFont === 'none' ? 'inherit' : cssStack(fontStack(layout.parenFont, layout), layout.parenFont === 'sans' ? 'sans-serif' : 'serif'),
     '--paren-scale': `${layout.parenScale}em`,
     '--f-lq': `"${latinFamily(layout.bodyFont, layout)}", serif`,
+    ...slotVars('titlepage', layout.fontSlots?.titlePage, layout),
+    ...slotVars('colophon', layout.fontSlots?.colophon, layout),
     ...(isMasterId(layout.template) ? masterVars(layout.template) : {}),
     ...paletteVars(layout),
     ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
@@ -246,7 +277,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 
 /** 排印機制需要的 class（各款共用，與外觀無關）。 */
 const mechanicsClass = (layout: InteriorLayout) =>
-  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}`;
+  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}${slotClass(layout)}`;
 
 /** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
 const v3BookClass = (layout: InteriorLayout) =>
@@ -282,6 +313,10 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
     if (!fresh) return;
     jobs.push(document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); }));
   };
+  // 字體庫「用到才載入」的字族：先插入樣式表，下面的 document.fonts.load 才找得到它們
+  const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
+  await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams]);
+  for (const fam of slotFams) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
   for (const role of roles) {
     const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);

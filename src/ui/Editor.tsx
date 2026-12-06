@@ -1,3 +1,4 @@
+import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -251,7 +252,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     // 等所有字型切片下載完再列印，避免 PDF 裡出現代替字型
-    requestAnimationFrame(() => requestAnimationFrame(() => { void (document.fonts?.ready ?? Promise.resolve()).then(() => window.print()); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { void settleFontLoads().then(() => document.fonts?.ready).then(() => window.print()); }));
   };
 
   return (

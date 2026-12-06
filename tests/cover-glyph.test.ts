@@ -106,6 +106,8 @@ describe('書名字格與封面書法字體', () => {
     for (const f of TITLE_FONTS) {
       expect(FONT[f.key]).toBeTruthy();
       if (!('family' in f) || f.family.startsWith('QJ ')) continue;
+      // 字體庫 lazy 字體不在 fonts.css（tests/fontLibrary.test.ts 檢查它們的樣式表）
+      if ('lib' in f && f.lib) continue;
       const pkg = f.family.toLowerCase().replace(/\s+/g, '-');
       for (const w of f.weights) expect(css).toContain(`@fontsource/${pkg}/${w}.css`);
       expect(FONT[f.key]).toContain(`'${f.family}'`);
