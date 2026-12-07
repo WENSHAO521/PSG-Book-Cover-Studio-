@@ -85,7 +85,7 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
   // 自動書脊排版：與畫面、PDF 同一份計算；做過的取捨列為通過，修不好的列為警告
   const spineL = computeSpineLayout(spineInputOfBook(book));
   if (spineL.warnings.length) {
-    out.push({ id: 'spine-layout', severity: 'warning', title: '書脊文字放不下', detail: spineL.warnings.join('；') + '。可在「書脊書名」填較短的書名。', field: 'spineTitle' });
+    out.push({ id: 'spine-layout', severity: 'warning', title: '書脊排版需要檢查', detail: spineL.warnings.join('；') + '。請檢查「書脊」的書名與排版設定。', field: 'spineTitle' });
   } else if (spineL.title) {
     out.push({ id: 'spine-layout', severity: 'pass', title: `書脊自動排版：書名 ${spineL.title.pt.toFixed(1)} pt`, detail: spineL.notes.length ? '已自動調整：' + spineL.notes.join('；') + '。' : '書名、作者與出版社都已按書脊寬度排好。', field: 'spineTitle' });
   }

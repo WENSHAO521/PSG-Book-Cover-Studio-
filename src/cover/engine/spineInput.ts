@@ -36,6 +36,7 @@ export function spineInputOfBook(book: Book, o: { band?: boolean; top?: number; 
     lang: bookLang(book),
     top: o.top,
     bottom: o.bottom ?? H - (o.band === false ? 0 : SPINE_BAND_MM) - 1,
+    titleLayout: book.style.spineTitleLayout,
     adjust: { title: ty?.spineTitleScale, author: ty?.spineAuthorScale, tracking: ty?.spineTrackingAdj },
   };
 }

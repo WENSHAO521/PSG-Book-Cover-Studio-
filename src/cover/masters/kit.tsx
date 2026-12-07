@@ -30,6 +30,11 @@ import type { SlotFont } from '../engine/coverType';
  */
 const W_SERIF = worldCss(WORLD_SERIF);
 const W_SANS = worldCss(WORLD_SANS);
+/** 文衡出版社識別字體；不隨書籍語言、正文或封面字體變動。 */
+export const PRESS_FONTS = {
+  zh: `'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
+  en: `'Noto Serif', 'Noto Serif TC', ${W_SERIF}, serif`,
+} as const;
 export const FONT_STACKS = {
   tc: {
     serif: `'QJ Latin Serif', 'Noto Serif TC', 'Noto Serif SC', ${W_SERIF}, serif`,
@@ -493,6 +498,8 @@ interface FitProps extends BoxProps {
   tracking?: number;
   /** 先以單行排到最小字級，仍放不下才換行 */
   oneFirst?: boolean;
+  /** 按已計算的直排列數呈現；放不下時提示，不自動增加列數。 */
+  fixedRows?: boolean;
   /** 疊印副本（不成為可選取元素，見 GhostCtx） */
   ghost?: boolean;
   /** 沒有編輯情境時也要輸出的 data-field（舊 Jacket 模板的特殊工藝靠它選取，例如 volumeLabel） */
@@ -507,7 +514,7 @@ interface FitProps extends BoxProps {
 export const isEmptyNode = (n: ReactNode): boolean =>
   n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
 
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, dataField, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, fixedRows = false, ghost = false, dataField, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
   const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
@@ -615,7 +622,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt' }}>
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
@@ -876,8 +883,8 @@ export function pressGeom(t: { publisher: string; publisherEn: string }, size: n
  * - 放不下時整組等比縮小，不拆開。
  * layout：row 標誌在左；rowR 整組靠右（標誌仍在社名左邊）；rowC 整組置中；col 標誌在上、社名在下置中。
  */
-export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, font = 'serif', en = true, logo = true }: {
-  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; font?: FontArg; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
+export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7, en = true, logo = true }: {
+  c: Ctx; x: number; y: number; w: number; s?: number; color?: string; red?: boolean; layout?: 'row' | 'rowR' | 'rowC' | 'col'; size?: number; en?: boolean; logo?: boolean | 'hide'; tracking?: number;
 }) {
   const t = c.t;
   const sc = useContext(ScaleCtx);
@@ -908,21 +915,20 @@ export function Press({ c, x, y, w, color, red = true, layout = 'row', size = 7,
     nx = x0 + g.lw + g.lg;
     ny = y;
   }
-  const ff = fontCss(font);
   // 英文社名預設隱藏時仍放一個元素（逐元素編輯可打開），高度照正常字級
   const eh = g.enH || g.enPt * PT_MM * 1.05;
   return (
     <>
       {hasLogo && <Logo x={lx} y={ly} s={ls} color={color} red={red} hide={logo === 'hide'} />}
       {t.publisher && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(nx, ny, g.nw * kz, g.zhH * kz), display: 'flex', justifyContent: [...t.publisher.trim()].length > 1 ? 'space-between' : 'center', alignItems: 'flex-start', fontFamily: ff, fontSize: g.zhPt * kz + 'pt', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', ...zh.style }}>
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(nx, ny, g.nw * kz, g.zhH * kz), display: 'flex', justifyContent: [...t.publisher.trim()].length > 1 ? 'space-between' : 'center', alignItems: 'flex-start', fontFamily: PRESS_FONTS.zh, fontSize: g.zhPt * kz + 'pt', fontWeight: 700, lineHeight: 1, whiteSpace: 'nowrap', ...zh.style }}>
           {[...t.publisher.trim()].map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
       {t.publisherEn && (elEn || showEn) && (
         <div {...enp.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(nx, ny + g.zhH + g.gap, g.nw * ke, eh * ke), ...enp.style }}>
           <svg width={g.nw * ke + 'mm'} height={eh * ke + 'mm'} viewBox={`0 0 ${g.nw} ${eh}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
-            <text x="0" y={eh * 0.78} textLength={g.nw} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: ff, fontSize: g.enPt * PT_MM + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
+            <text x="0" y={eh * 0.78} textLength={g.nw} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: enp.style.fontFamily ?? PRESS_FONTS.en, fontSize: g.enPt * PT_MM + 'px', fontWeight: enp.style.fontWeight ?? 600 }}>{t.publisherEn.trim()}</text>
           </svg>
         </div>
       )}
@@ -1204,7 +1210,7 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
       </Flow>
       {infoBox && <B x={iX} y={iTop} w={iW} h={iH} style={infoBox} />}
       {bl && <BooksLogo x={iX + (infoBox ? 2 : 0)} y={iTop + iH - blH - (infoBox ? 2 : 0)} h={blH} light={light} hide={o.infoHide} />}
-      {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} font={font} logo={logo === 'hide' ? 'hide' : true} />}
+      {logoOn && <Press c={c} x={iX + (bl ? blW + 3 : 0)} y={iTop} w={iW - (bl ? blW + 3 : 0)} s={6} color={info} size={6.5} logo={logo === 'hide' ? 'hide' : true} />}
       {metaN > 0 && (
         <Flow x={iX + (bl ? blW + 3 : 0) + (infoBox ? 2 : 0)} y={iTop + (logoOn ? 8 : 0)} w={iW - (bl ? blW + 3 : 0) - (infoBox ? 4 : 0)} h={iH - (logoOn ? 8 : 0) - (infoBox ? 2 : 0)} size={6.6} min={5} lh={1.5} font={font} color={info} place="end">
           <Para field="meta" hide={o.infoHide} className="cm-meta"><MetaLines c={c} /></Para>
@@ -1242,7 +1248,7 @@ export interface SpineOpts {
 }
 
 /** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定為引擎給的長度（與中文社名左右並排）。 */
-function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; font: FontArg }) {
+function SpinePressNames({ L, color }: { L: SpineLayout; color: string }) {
   const elZh = useElem('publisher');
   const elEn = useElem('publisherEn');
   const zh = elemProps(elZh, { color });
@@ -1256,14 +1262,14 @@ function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; fo
   return (
     <>
       {z && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(z.x, z.y, z.w * kz, z.h * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: fontCss(font), fontSize: z.pt * kz + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(z.x, z.y, z.w * kz, z.h * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: PRESS_FONTS.zh, fontSize: z.pt * kz + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
           {zhChars.map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
       {e && (
         <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(e.x, e.y, e.w * ke, e.h * ke), ...en.style }}>
           <svg width={e.w * ke + 'mm'} height={e.h * ke + 'mm'} viewBox={`0 0 ${e.w} ${e.h}`} style={{ display: 'block', overflow: 'visible' }} aria-label={e.text}>
-            <text transform={`translate(${e.w / 2 - fs * 0.34} 0) rotate(90)`} x="0" y="0" textLength={e.h} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: FONT.serif, fontSize: fs + 'px', fontWeight: 600 }}>{e.text}</text>
+            <text transform={`translate(${e.w / 2 - fs * 0.34} 0) rotate(90)`} x="0" y="0" textLength={e.h} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: en.style.fontFamily ?? PRESS_FONTS.en, fontSize: fs + 'px', fontWeight: en.style.fontWeight ?? 600 }}>{e.text}</text>
           </svg>
         </div>
       )}
@@ -1304,7 +1310,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
     <>
       <div className="cm-b cm-spine-auto" data-spine-mode={L.mode} data-spine-notes={L.notes.join('；') || undefined} data-spine-warn={L.warnings.join('；') || undefined} style={{ left: 0, top: 0, width: 0, height: 0 }} aria-hidden="true" />
       {t && (
-        <Fit {...fit(t)} place="center" align={t.lines > 1 && t.dir === 'vertical' ? 'left' : 'center'} font={font} weight={weight} color={color} lh={t.dir === 'vertical' ? (t.lines > 1 ? 1.2 : (L.mode === 'rotated' ? 1.25 : 1.05)) : 1.12} field="spineTitle" className="cm-s-title">
+        <Fit {...fit(t)} fixedRows={t.dir === 'vertical'} place="center" align={t.lines > 1 && t.dir === 'vertical' ? 'left' : 'center'} font={font} weight={weight} color={color} lh={t.dir === 'vertical' ? (t.lines > 1 ? 1.2 : (L.mode === 'rotated' ? 1.25 : 1.05)) : 1.12} field="spineTitle" className="cm-s-title">
           {t.rows.join('\n')}
         </Fit>
       )}
@@ -1321,7 +1327,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
           </span>
         </Fit>
       )}
-      {look.press !== false && <SpinePressNames L={L} color={look.pressColor ?? look.logoColor ?? color} font={font} />}
+      {look.press !== false && <SpinePressNames L={L} color={look.pressColor ?? look.logoColor ?? color} />}
       {L.logo && look.logo !== false && <Logo x={L.logo.x} y={L.logo.y} s={L.logo.w} color={look.logoColor ?? color} red={look.red ?? true} />}
     </>
   );

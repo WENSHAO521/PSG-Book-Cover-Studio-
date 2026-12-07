@@ -23,6 +23,10 @@ test('書脊實驗室：28 款母版 × 6–50 mm × 標準／長書名／英文
     // 每一格都有引擎的版式標記，沒有「文字過長」
     await expect(page.locator('.lab [data-spine-mode]')).toHaveCount(28 * 4);
     await expect(page.locator('.lab [data-panel="spine"] [data-over]')).toHaveCount(0);
+    if (kase !== 'en') {
+      const split = await page.$$eval('.lab [data-el="spine.spineTitle"] .cm-fit-in', (els) => els.filter((e) => e.textContent?.includes('\n') || getComputedStyle(e).whiteSpace !== 'nowrap').map((e) => e.closest<HTMLElement>('[data-lab-master]')?.dataset.labMaster));
+      expect(split, `${kase} 預設書名必須單列`).toEqual([]);
+    }
   }
   // 英文書在 12 mm 旋轉排、50 mm 厚書脊橫排
   await page.goto('/cover-masters/#/spines/pcm-a-sujian?case=en&sp=12,50');
@@ -47,17 +51,25 @@ test('書名隨書脊寬度放大：文衡與版式母版同一套比例', async
 test('編輯器畫布與列印 PDF 的書脊是同一份排版結果', async ({ page }) => {
   test.setTimeout(180_000);
   const id = await newBook(page);
-  await page.goto(`/#/p/${id}/cover/style`);
+  await page.goto(`/#/p/${id}/cover/spine`);
   const spine = '[data-panel="spine"] [data-el="spine.spineTitle"] .cm-fit-in';
   const canvas = page.locator(`#canvas-jacket ${spine}`).first();
   await expect(canvas).toBeVisible({ timeout: 30_000 });
   await page.evaluate(() => document.fonts.ready);
+  const fullTitle = (await canvas.textContent())!;
+  expect(fullTitle).not.toContain('\n');
+  await page.getByLabel('書脊書名排版').selectOption('custom');
+  const split = page.getByLabel('自訂分列位置');
+  const prefix = (await split.locator('option').nth(4).getAttribute('value'))!;
+  await split.selectOption(prefix);
+  await expect(canvas).toHaveText(prefix + '\n' + fullTitle.slice(prefix.length));
   const read = (root: string) => page.$eval(`${root} [data-panel="spine"]`, (p) => {
     const t = p.querySelector<HTMLElement>('[data-el="spine.spineTitle"] .cm-fit-in')!;
     return { mode: p.querySelector<HTMLElement>('[data-spine-mode]')!.dataset.spineMode, size: t.style.fontSize, track: t.style.letterSpacing, text: t.textContent };
   });
   const onCanvas = await read('#canvas-jacket');
   expect(onCanvas.mode).toBe('vertical');
+  expect(onCanvas.text).toBe(prefix + '\n' + fullTitle.slice(prefix.length));
 
   await page.getByRole('button', { name: '輸出', exact: true }).click();
   await page.getByRole('radio', { name: /電子版/ }).click();

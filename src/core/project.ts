@@ -1,4 +1,4 @@
-import { joinTitle } from '../cover/engine/spineLayout';
+import { joinTitle, parseSpineTitleLayout } from '../cover/engine/spineLayout';
 import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
 import { parseBookSet, priceWithCurrency, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
@@ -423,6 +423,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
   };
   const coverEdits = parseCoverEdits(st.coverEdits);
   const coverType = parseCoverType(st.coverType);
+  const spineTitleLayout = parseSpineTitleLayout(st.spineTitleLayout);
   const fontRefs = parseFontRefs(st.fontRefs);
   const style: Style = {
     template,
@@ -447,6 +448,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     ...(coverEdits ? { coverEdits } : {}),
     ...(st.coverNoArt === true ? { coverNoArt: true } : {}),
     ...(coverType ? { coverType } : {}),
+    ...(spineTitleLayout ? { spineTitleLayout } : {}),
     ...(fontRefs ? { fontRefs } : {}),
   };
   const now = Date.now();

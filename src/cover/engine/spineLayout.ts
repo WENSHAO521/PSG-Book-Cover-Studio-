@@ -17,7 +17,7 @@
  * 2. 視覺層級固定比例：作者約為書名的 0.58 倍、分冊 0.7 倍、出版社名 0.5 倍，標誌寬度約等於社名組合寬度；
  * 3. 依厚度與文字自動選版式：中日韓直排（vertical）、西文轉 90°（rotated）、厚書脊的西文短書名橫排（horizontal）、
  *    極窄書脊只留書名（minimal），太薄不印字（blank）；
- * 4. 長書名先縮字距、再縮字、再分兩列；多作者先排成多列、再改「某某 等」；
+ * 4. 書名預設完整單列；只有選擇智能或自訂分列時才允許分兩列，多作者可改「某某 等」；
  * 5. 印刷安全區：左右至少 1.5 mm（厚書脊依比例加大），上下避開母版裝飾區；
  * 6. 書名、分冊、作者以同一個比例一起縮放（二分搜尋放得下的最大書名字身），再比較各種取捨方案
  *    （書名分兩列、作者改「等」；中英社名一律保留），選書名最大、取捨最少的；做過的取捨記在 notes，
@@ -27,6 +27,20 @@
  */
 
 export type SpineMode = 'vertical' | 'rotated' | 'horizontal' | 'minimal' | 'blank';
+export type SpineTitleStrategy = 'single' | 'smart' | 'custom';
+
+/** 自訂斷點存斷點前的原文，書名變動後可檢查斷點是否仍有效。 */
+export interface SpineTitleLayout {
+  strategy: SpineTitleStrategy;
+  splitAfter?: string;
+}
+
+export function parseSpineTitleLayout(raw: unknown): SpineTitleLayout | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const v = raw as Record<string, unknown>;
+  if (v.strategy !== 'single' && v.strategy !== 'smart' && v.strategy !== 'custom') return undefined;
+  return { strategy: v.strategy, ...(typeof v.splitAfter === 'string' && v.splitAfter ? { splitAfter: v.splitAfter } : {}) };
+}
 
 /** 手動微調（可選）：在自動結果上加減，不填就是全自動。 */
 export interface SpineAdjust {
@@ -58,6 +72,8 @@ export interface SpineInput {
   top?: number;
   /** 母版下方裝飾區的上緣（mm，例如底部色帶），出版社組合排在這裡以上 */
   bottom?: number;
+  /** 未設定時以完整單列排版。 */
+  titleLayout?: SpineTitleLayout;
   adjust?: SpineAdjust;
 }
 
@@ -182,24 +198,46 @@ interface Params {
 
 const START: Params = { enName: true, zhName: true, authors: 'all', titleCols: 1, belowFloor: false };
 
-/** 書名分兩列：優先在空白、標點或「的、與、和」之後斷開，兩列長度盡量接近；西文不在單字中間斷開。 */
+/** 以字素為單位選斷點，避免拆開代理對、組合字元與 emoji。 */
+const titleSegmenter = typeof Intl.Segmenter === 'function' ? new Intl.Segmenter(undefined, { granularity: 'grapheme' }) : undefined;
+export function titleGraphemes(s: string): string[] {
+  return titleSegmenter ? [...titleSegmenter.segment(s)].map((x) => x.segment) : s ? [s] : [];
+}
+
+/** 書名分兩列：保留所有原字元，優先在空白、標點或「的、與、和」之後斷開。 */
 export function splitTitle(s: string): [string, string] {
-  const chars = [...s];
+  if (/[\r\n\u2028\u2029]/u.test(s)) return [s, ''];
+  const chars = titleGraphemes(s);
   const total = advance(s, 0);
-  let best = Math.ceil(chars.length / 2);
+  let best = 0;
   let bestScore = Infinity;
+  const word = (ch: string | undefined) => !!ch && /[\p{L}\p{N}\p{M}]/u.test(ch) && !isCjkChar(ch);
+  const joiner = (ch: string | undefined) => !!ch && /['’\-‐]/u.test(ch);
   for (let i = 1; i < chars.length; i++) {
     const a = advance(chars.slice(0, i).join(''), 0);
     const prev = chars[i - 1]!;
+    const next = chars[i]!;
+    if ((word(prev) && word(next)) || (word(prev) && joiner(next) && word(chars[i + 1])) || (word(next) && joiner(prev) && word(chars[i - 2]))) continue;
     const bonus = /[\s，、：:,;；·—–-]/.test(prev) ? 0.35 : /[的與与和及之]/.test(prev) ? 0.2 : chars[i] === ' ' ? 0.3 : 0;
-    const midWord = /\p{Script=Latin}/u.test(prev) && /\p{Script=Latin}/u.test(chars[i]!);
-    const score = Math.abs(a / total - 0.5) - bonus + (midWord ? 1 : 0);
+    const score = Math.abs(a / total - 0.5) - bonus;
     if (score < bestScore) {
       bestScore = score;
       best = i;
     }
   }
-  return [chars.slice(0, best).join('').trim(), chars.slice(best).join('').trim()];
+  return best ? [chars.slice(0, best).join(''), chars.slice(best).join('')] : [s, ''];
+}
+
+/** 自訂斷點必須仍是完整書名的字素邊界，否則不擅自改用別的斷點。 */
+export function customTitleRows(title: string, prefix?: string): [string, string] | undefined {
+  if (/[\r\n\u2028\u2029]/u.test(title) || !prefix || !title.startsWith(prefix) || prefix.length >= title.length) return undefined;
+  let left = '';
+  for (const part of titleGraphemes(title)) {
+    left += part;
+    if (left === prefix) return [left, title.slice(left.length)];
+    if (left.length >= prefix.length) break;
+  }
+  return undefined;
 }
 
 /** 橫排換行（厚書脊的西文書名）：依字寬貪婪換行。 */
@@ -307,8 +345,8 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   const role = (inp.role ?? '').trim();
   const vol = (inp.volume ?? '').trim();
   const cols = p.titleCols;
-  const emMax = (cols === 2 ? Math.min(U / 2.45, titleEm0 * 0.8) : titleEm0) * aTitle;
-  const floorEm = mm(p.belowFloor ? TITLE_HARD_MIN : Math.min(TITLE_FLOOR, pt(U) * 0.95));
+  const emMax = cols === 2 ? Math.min(U / 2.45, titleEm0 * 0.8 * aTitle) : titleEm0 * aTitle;
+  const floorEm = Math.min(emMax, mm(p.belowFloor ? TITLE_HARD_MIN : Math.min(TITLE_FLOOR, pt(U) * 0.95)));
 
   if (mode === 'horizontal') {
     // 橫排：書名在可用寬度內換行，最長的單字不超過寬度，最多四行
@@ -348,16 +386,16 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   }
 
   // 直排（中日韓直立、西文側轉 90°）：書名字身 em 決定整組比例，二分搜尋放得下的最大 em
-  const rows = cols === 2 ? splitTitle(title) : [title];
+  const rows = cols === 2 ? (inp.titleLayout?.strategy === 'custom' ? customTitleRows(title, inp.titleLayout.splitAfter)! : splitTitle(title)) : [title];
   const longest = (trk: number) => Math.max(...rows.map((r) => advance(r, trk)));
-  const trk0 = (latin ? 0.02 : 0.12) + aTrk;
+  let trk0 = (latin ? 0.02 : 0.12) + aTrk;
   const aTrk2 = latin ? 0.02 : 0.12;
   const sep = latin ? ', ' : '　';
   // 署名方式本身已含「等」（等著、等編）時不再加「等」
   const etAl = latin ? ' et al.' : /^等/.test(role) ? '' : '　等';
   const list = authorNames.length && p.authors !== 'none' ? (p.authors === 'first' && authorNames.length > 1 ? [authorNames[0]! + etAl] : authorNames) : [];
   const roleTail = role && list.length ? (latin ? ' ' : '　') + role : '';
-  const plan = (em: number) => {
+  const plan = (em: number, trk: number, compact: boolean) => {
     const aEm = Math.min(Math.max(clamp(em * 0.58, mm(AUTHOR_FLOOR), mm(14)) * aAuthor, mm(Math.min(AUTHOR_FLOOR, pt(U) * 0.9))), U * 0.92);
     // 作者每列最多三位（西文兩位），列數受寬度限制
     // 作者平均分到放得下的列數：厚書脊列數多、每列短，作者區越短書名越大；窄書脊只有一列
@@ -368,25 +406,34 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     const aW = aRows.length ? (aRows.length === 1 ? aEm * 1.15 : aRows.length * aEm * 1.6) : 0;
     const vEm = vol ? clamp(em * 0.68, mm(7), Math.min(mm(16), U * 0.9)) : 0;
     const vLen = vol ? advance(vol, 0.16) * vEm : 0;
-    const gapTA = clamp(em * 1.15, 4, 14);
-    const gapTV = clamp(em * 0.7, 3, 10);
-    const tLen = longest(trk0) * em;
+    const gapTA = clamp(em * 1.15, 4, 14) * (compact ? 0.75 : 1);
+    const gapTV = clamp(em * 0.7, 3, 10) * (compact ? 0.75 : 1);
+    const tLen = longest(trk) * em;
     const total = tLen + 0.6 + (vol ? gapTV + vLen + 0.4 : 0) + (aRows.length ? gapTA + aLen + 0.6 : 0);
     return { em, aEm, aRows, aLen, aW, vEm, vLen, gapTA, gapTV, tLen, total };
   };
   const zone = zoneEnd - topY;
-  let best = plan(emMax);
+  let compact = false;
+  let best = plan(emMax, trk0, compact);
+  if (best.total > zone) {
+    trk0 = aTrk;
+    best = plan(emMax, trk0, compact);
+  }
+  if (best.total > zone) {
+    compact = true;
+    best = plan(emMax, trk0, compact);
+  }
   if (best.total > zone) {
     let lo = floorEm;
     let hi = emMax;
-    if (plan(lo).total > zone) best = plan(lo);
+    if (plan(lo, trk0, compact).total > zone) best = plan(lo, trk0, compact);
     else {
       while (hi - lo > 0.02) {
         const m = (lo + hi) / 2;
-        if (plan(m).total <= zone) lo = m;
+        if (plan(m, trk0, compact).total <= zone) lo = m;
         else hi = m;
       }
-      best = plan(lo);
+      best = plan(lo, trk0, compact);
     }
   }
   const { em, aEm, aRows, aLen, aW, vEm, vLen, gapTA, gapTV } = best;
@@ -447,7 +494,7 @@ const VARIANTS: { p: Partial<Params>; score: number; note?: string }[] = [
 
 /**
  * 計算書脊版面。相同輸入一定得到相同結果。
- * 依序試各種方案（全部元素、書名分兩列、作者改「等」…），選書名最大、取捨最少的一個；
+ * 預設只比較單列方案；使用者允許時才比較智能分列，或依指定斷點分列。
  * 都放不下時允許書名縮到可讀下限以下，並在 warnings 說明。
  */
 export function computeSpineLayout(input: SpineInput): SpineLayout {
@@ -473,34 +520,55 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     }
     delete b.layout.logo;
     b.layout.notes.push(note);
+    if (inp.titleLayout?.strategy === 'custom' && inp.title.trim()) b.layout.warnings.push('書脊太窄，暫以單列排版；自訂分列需要較寬的書脊');
     if (b.over > 0) b.layout.warnings.push('書名在窄書脊上放不下，請使用簡短的書脊書名');
     return b.layout;
   }
   const U = S - 2 * spineSafe(S);
+  const title = inp.title.trim();
+  const requested = inp.titleLayout?.strategy ?? 'single';
+  const count = requested === 'single' ? 0 : titleGraphemes(title).length;
+  const splitPossible = mode !== 'horizontal' && U >= mm(TITLE_HARD_MIN) * 2.45 && count > 1;
+  const customValid = requested === 'custom' && !!customTitleRows(title, inp.titleLayout?.splitAfter);
+  const smartRows = requested === 'smart' && splitPossible ? splitTitle(title) : undefined;
+  let strategy: SpineTitleStrategy = requested;
+  let strategyWarning = '';
+  if (!title) strategy = 'single';
+  if (requested === 'custom' && title) {
+    if (mode === 'horizontal') strategyWarning = '西文橫排依字詞換行，不使用自訂分列位置';
+    else if (!customValid) strategyWarning = '自訂分列位置無效或書名已變更，暫以單列排版，請重新選擇斷點';
+    else if (!splitPossible) strategyWarning = '書脊太窄，暫以單列排版；自訂分列需要較寬的書脊';
+    if (strategyWarning) strategy = 'single';
+  }
   const multi = inp.authors.filter((a) => a.trim()).length > 1;
+  const variants = VARIANTS.filter((v) => {
+    const two = v.p.titleCols === 2;
+    if (v.p.authors === 'first' && !multi) return false;
+    if (strategy === 'custom') return two && splitPossible && customValid;
+    if (two && (strategy !== 'smart' || !splitPossible || count < 6 || !smartRows?.[0] || !smartRows[1])) return false;
+    return true;
+  });
   let pick: { b: Built; score: number; note?: string } | null = null;
-  for (const v of VARIANTS) {
-    if (v.p.titleCols === 2 && (mode === 'horizontal' || U < mm(TITLE_FLOOR) * 2.3 || [...inp.title.trim()].length < 6)) continue;
-    if (v.p.authors === 'first' && !multi) continue;
+  for (const v of variants) {
+    if (v.p.titleCols === 2 && U < mm(TITLE_FLOOR) * 2.45) continue;
     const b = build(inp, { ...START, ...v.p }, mode);
     if (b.over > 0) continue;
     // 書名越大越好；方案的取捨以分數折算
-    // 厚書脊（≥ 24 mm）書名分兩列比單列小字更好看
     // 四位以上作者擠在同一列（窄書脊）字很小，改「等」較好
     const crowded = (b.layout.authors?.rows.length ?? 0) === 1 && (v.p.authors ?? 'all') === 'all' && inp.authors.filter((a) => a.trim()).length > 3 ? 0.8 : 1;
-    const score = b.em * crowded * (v.p.titleCols === 2 && S >= 24 ? v.score + 0.1 : v.score);
+    const score = b.em * crowded * v.score;
     if (!pick || score > pick.score + 1e-6) pick = { b, score, note: v.note };
   }
   if (!pick) {
     // 都放不下：允許書名縮到可讀下限以下，取放不下最少的方案
-    for (const v of VARIANTS) {
-      if (v.p.titleCols === 2 && (mode === 'horizontal' || U < mm(TITLE_HARD_MIN) * 2.3)) continue;
+    for (const v of variants) {
       const b = build(inp, { ...START, ...v.p, belowFloor: true }, mode);
       if (!pick || b.over < pick.b.over - 1e-6 || (b.over <= 0 && b.em * v.score > pick.score)) pick = { b, score: b.over <= 0 ? b.em * v.score : -b.over, note: v.note };
     }
   }
   const layout = pick!.b.layout;
-  if (pick!.note) layout.notes.push(pick!.note);
+  if (pick!.note) layout.notes.push(strategy === 'custom' ? pick!.note.replace('書名分兩列', '書名依自訂位置分兩列') : pick!.note);
+  if (strategyWarning) layout.warnings.push(strategyWarning);
   if (pick!.b.over > 0) layout.warnings.push('書脊文字縮到最小仍放不下，請縮短書脊書名或作者');
   if (layout.title && layout.title.pt < TITLE_FLOOR - 0.01) layout.warnings.push(`書脊書名只有 ${layout.title.pt.toFixed(1)} pt，可能不易閱讀`);
   return layout;
