@@ -59,6 +59,7 @@ import { PdfFinish } from './PdfFinish';
 import { expectedImages } from './pdfImages';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
+import { PREVIEW_GOTO_EVENT, takePreviewPage } from './previewGoto';
 import { useFrameInput } from './useFrameInput';
 import { ProjectHeader } from './Shell';
 import { PanelResizer } from './PanelResizer';
@@ -2336,6 +2337,18 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
     void el.offsetWidth;
     el.classList.add('is-flash');
   };
+  // 校次對紅點「在預覽中看這頁」：排好後捲過去
+  const previewVolume = useEditor((s) => s.volume);
+  useEffect(() => {
+    const go = () => {
+      if (!r || !ts.fresh) return;
+      const i = takePreviewPage(previewVolume);
+      if (i !== null) requestAnimationFrame(() => scrollToPage(Math.min(i, r.pages.length - 1)));
+    };
+    go();
+    window.addEventListener(PREVIEW_GOTO_EVENT, go);
+    return () => window.removeEventListener(PREVIEW_GOTO_EVENT, go);
+  });
   useEffect(() => {
     const onReveal = (e: Event) => {
       const d = (e as CustomEvent<RevealDetail>).detail;

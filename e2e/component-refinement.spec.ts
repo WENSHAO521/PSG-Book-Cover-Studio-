@@ -36,11 +36,11 @@ for (const theme of ['light','dark'] as const) {
     // 選中的正文模板與封面母版用同一套選取樣式
     await expect(page.locator('.ip-gallery .ip-tpl[aria-checked="true"]').first()).toHaveCSS('border-top-color', expected.border);
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-templates.png`)});
-    await page.getByRole('button',{name:'版本快照',exact:true}).click();
-    const versions = page.getByRole('dialog',{name:'書稿快照'});
+    await page.getByRole('button',{name:'版本與校次',exact:true}).click();
+    const versions = page.getByRole('dialog',{name:'版本與校次'});
     await expect(versions.locator('.dialog-head')).toBeVisible();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-versions.png`)});
-    await versions.getByRole('button',{name:'關閉書稿快照'}).click();
+    await versions.getByRole('button',{name:'關閉版本與校次'}).click();
     await expect(versions).toBeHidden();
   });
 }

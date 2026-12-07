@@ -185,6 +185,126 @@ export function customFontSig(layout: Interior['layout']): string {
   return [...new Set(ids)].sort().map((id) => `${id}${customFontMeta(id) ? '+' : '-'}`).join(',');
 }
 
+/** 排一冊（連同頁碼接續、總目錄需要的其他冊）。alive() 回傳 false 時中途放棄，回傳 null。
+ * 正文排版預覽與校次記錄（另存各頁文字供對紅）共用。 */
+export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
+  await ensureFontCss();
+  await (document.fonts?.ready ?? Promise.resolve());
+  if (!alive()) return null;
+  const p = project;
+  const layout = renderLayout(source);
+  const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
+  // 交叉引用：有 [@名稱] 時才掃全書的錨點
+  const anchors = source.chapters.some((c) => c.md.includes('[@'))
+    ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
+    : new Map<string, string>();
+  // 引文與參考文獻（CSL）：換掉 [@書目鍵]，書目放進 {{參考文獻}} 或書末
+  const cited = source.bib?.entries.length || source.chapters.some((c) => BIB_PLACEHOLDER.test(c.md))
+    ? await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters)
+    : { interior: source, warnings: [] as string[] };
+  if (!alive()) return null;
+  const interior = cited.interior;
+  // 各索引的詞表合成一份標記規則（非主索引的索引詞帶「ID::」前綴），參見條目依索引分開
+  const terms = combinedTerms(indexList(interior));
+  const matcher = termMatcher(terms.rules);
+  // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
+  const termsSig = matcher ? JSON.stringify(terms.rules) : '';
+  const rights = linkedRights(p.content.colophon, 'print');
+  const imageRightsSig = JSON.stringify([...rights.image]);
+  const imagesSig = interior.images.map(imageSig).join(',');
+  const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
+  const totals: Typeset['totals'] = {};
+  let fixes = 0;
+  const all = Array.from({ length: last - first + 1 }, (_, i) => volumeChapters(interior, first + i));
+  const total = all.reduce((n, l) => n + l.length, 0) || 1;
+  let done = 0;
+  let lastProgress = performance.now();
+  let lastYield = lastProgress;
+  const laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string, ChapterLayout> }[] = [];
+  // 單章改欄數時另用一個量測器（依版式與開本）
+  const extra = new Map<string, Measurer>();
+  try {
+    // 第一步：各冊逐章排版（有快取）
+    for (let v = first; v <= last; v++) {
+      const vsize = sizeOf(p, v);
+      const m = new Measurer(layout, vsize);
+      const chapters = all[v - first]!;
+      const prepared: PreparedChapter[] = [];
+      const layouts = new Map<string, ChapterLayout>();
+      laid.push({ m, prepared, layouts });
+      for (const ch of chapters) {
+        const missingRefs: string[] = [];
+        const md = resolveRefs(ch.md, anchors, missingRefs);
+        // 解析與標點整理也有快取：改一章時其他章不必重新解析
+        const pkey = JSON.stringify([layout, p.volumes[v]!.id, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
+        let base = prepCache.get(pkey);
+        if (!base) {
+          base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights, { volumeId: p.volumes[v]!.id });
+          prepCache.set(pkey, base, 2 * pkey.length + 8 * base.text.length + 512 * base.blocks.length);
+        }
+        const pc: PreparedChapter = { ...base, warnings: [...base.warnings] };
+        for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」的 [@${id}] 找不到：交叉引用要在圖、表或標題後面加 {#${id}}；引用文獻要先在「文獻」分頁匯入鍵為 ${id} 的條目`);
+        if (ch === chapters[0] && v === volume) pc.warnings.push(...cited.warnings);
+        prepared.push(pc);
+        if (v === volume) fixes += pc.fixes;
+        const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
+        const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
+        const own = chapterLayout(layout, vsize, ch.opts);
+        if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
+        // 樣式系統：本章（或本冊、本類頁面）的章首構圖與全書不同時，本章用自己的通用章首設定排
+        const csOwn = pc.es?.chapterStyle;
+        const cl = csOwn === undefined ? own.layout : csOwn === null ? withoutChapterStyle(own.layout) : { ...own.layout, chapterStyle: csOwn };
+        const ckey = cl === layout ? key : JSON.stringify([key, cl.columns, cl.chapterStyle ?? null]);
+        let cm = m;
+        if (cl !== layout) {
+          const mk = JSON.stringify([cl.columns, vsize, cl.chapterStyle ? 'cs' : 'master']);
+          cm = extra.get(mk) ?? new Measurer(cl, vsize);
+          extra.set(mk, cm);
+        }
+        let l = cache.get(ckey);
+        if (!l) {
+          await loadFonts(layout, pc.text);
+          if (md.includes('$')) await loadMathFonts();
+          if (!alive()) return null;
+          // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
+          const out = await paginateChapterAsync(pc, cm, cl, interior.images, alive);
+          if (!out || !alive()) return null;
+          l = out;
+          remember(ckey, l);
+          // 讓出主執行緒，打字不卡
+          await new Promise((r) => setTimeout(r, 0));
+          if (!alive()) return null;
+        }
+        layouts.set(ch.id, l);
+        done++;
+        const now = performance.now();
+        if (done === total || now - lastProgress >= 80) {
+          lastProgress = now;
+          onProgress(done / total);
+        }
+        // 即使全部命中快取，長書的章節整理也不能持續佔用主執行緒。
+        if (now - lastYield >= 12) {
+          await new Promise((resolve) => setTimeout(resolve, 0));
+          lastYield = performance.now();
+          if (!alive()) return null;
+        }
+      }
+    }
+    // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
+    if (interior.front.colophon) {
+      for (let v = first; v <= last; v++) await loadColophonFonts(p, v).catch(() => undefined);
+      if (!alive()) return null;
+    }
+    // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼
+    const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll)) as ReturnType<typeof composePreparedVolumes>;
+    composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
+    return { composed, first, result: composed[volume - first] ?? null, totals, fixes };
+  } finally {
+    for (const l of laid) l.m.destroy();
+    for (const x of extra.values()) x.destroy();
+  }
+}
+
 export function useTypeset(project: Project, volume: number): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
@@ -207,126 +327,11 @@ export function useTypeset(project: Project, volume: number): Typeset {
     }, 220);
     const run = async () => {
       setState((s) => ({ ...s, running: true }));
-      await ensureFontCss();
-      await (document.fonts?.ready ?? Promise.resolve());
-      if (!alive) return;
-      const p = project;
-      const layout = renderLayout(source);
-      const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
-      // 交叉引用：有 [@名稱] 時才掃全書的錨點
-      const anchors = source.chapters.some((c) => c.md.includes('[@'))
-        ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
-        : new Map<string, string>();
-      // 引文與參考文獻（CSL）：換掉 [@書目鍵]，書目放進 {{參考文獻}} 或書末
-      const cited = source.bib?.entries.length || source.chapters.some((c) => BIB_PLACEHOLDER.test(c.md))
-        ? await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters)
-        : { interior: source, warnings: [] as string[] };
-      if (!alive) return;
-      const interior = cited.interior;
-      // 各索引的詞表合成一份標記規則（非主索引的索引詞帶「ID::」前綴），參見條目依索引分開
-      const terms = combinedTerms(indexList(interior));
-      const matcher = termMatcher(terms.rules);
-      // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
-      const termsSig = matcher ? JSON.stringify(terms.rules) : '';
-      const rights = linkedRights(content.colophon, 'print');
-      const imageRightsSig = JSON.stringify([...rights.image]);
-      const imagesSig = interior.images.map(imageSig).join(',');
-      const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
-      const totals: Typeset['totals'] = {};
-      let fixes = 0;
-      const all = Array.from({ length: last - first + 1 }, (_, i) => volumeChapters(interior, first + i));
-      const total = all.reduce((n, l) => n + l.length, 0) || 1;
-      let done = 0;
-      let lastProgress = performance.now();
-      let lastYield = lastProgress;
-      const laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string, ChapterLayout> }[] = [];
-      // 單章改欄數時另用一個量測器（依版式與開本）
-      const extra = new Map<string, Measurer>();
-      try {
-        // 第一步：各冊逐章排版（有快取）
-        for (let v = first; v <= last; v++) {
-          const vsize = sizeOf(p, v);
-          const m = new Measurer(layout, vsize);
-          const chapters = all[v - first]!;
-          const prepared: PreparedChapter[] = [];
-          const layouts = new Map<string, ChapterLayout>();
-          laid.push({ m, prepared, layouts });
-          for (const ch of chapters) {
-            const missingRefs: string[] = [];
-            const md = resolveRefs(ch.md, anchors, missingRefs);
-            // 解析與標點整理也有快取：改一章時其他章不必重新解析
-            const pkey = JSON.stringify([layout, p.volumes[v]!.id, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
-            let base = prepCache.get(pkey);
-            if (!base) {
-              base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights, { volumeId: p.volumes[v]!.id });
-              prepCache.set(pkey, base, 2 * pkey.length + 8 * base.text.length + 512 * base.blocks.length);
-            }
-            const pc: PreparedChapter = { ...base, warnings: [...base.warnings] };
-            for (const id of new Set(missingRefs)) pc.warnings.push(`「${pc.title}」的 [@${id}] 找不到：交叉引用要在圖、表或標題後面加 {#${id}}；引用文獻要先在「文獻」分頁匯入鍵為 ${id} 的條目`);
-            if (ch === chapters[0] && v === volume) pc.warnings.push(...cited.warnings);
-            prepared.push(pc);
-            if (v === volume) fixes += pc.fixes;
-            const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-            const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
-            const own = chapterLayout(layout, vsize, ch.opts);
-            if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
-            // 樣式系統：本章（或本冊、本類頁面）的章首構圖與全書不同時，本章用自己的通用章首設定排
-            const csOwn = pc.es?.chapterStyle;
-            const cl = csOwn === undefined ? own.layout : csOwn === null ? withoutChapterStyle(own.layout) : { ...own.layout, chapterStyle: csOwn };
-            const ckey = cl === layout ? key : JSON.stringify([key, cl.columns, cl.chapterStyle ?? null]);
-            let cm = m;
-            if (cl !== layout) {
-              const mk = JSON.stringify([cl.columns, vsize, cl.chapterStyle ? 'cs' : 'master']);
-              cm = extra.get(mk) ?? new Measurer(cl, vsize);
-              extra.set(mk, cm);
-            }
-            let l = cache.get(ckey);
-            if (!l) {
-              await loadFonts(layout, pc.text);
-              if (md.includes('$')) await loadMathFonts();
-              if (!alive) return;
-              // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次
-              const out = await paginateChapterAsync(pc, cm, cl, interior.images, () => alive);
-              if (!out || !alive) return;
-              l = out;
-              remember(ckey, l);
-              // 讓出主執行緒，打字不卡
-              await new Promise((r) => setTimeout(r, 0));
-              if (!alive) return;
-            }
-            layouts.set(ch.id, l);
-            done++;
-            const now = performance.now();
-            if (done === total || now - lastProgress >= 80) {
-              lastProgress = now;
-              setState((s) => ({ ...s, progress: done / total }));
-            }
-            // 即使全部命中快取，長書的章節整理也不能持續佔用主執行緒。
-            if (now - lastYield >= 12) {
-              await new Promise((resolve) => setTimeout(resolve, 0));
-              lastYield = performance.now();
-              if (!alive) return;
-            }
-          }
-        }
-        // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
-        if (interior.front.colophon) {
-          for (let v = first; v <= last; v++) await loadColophonFonts(p, v).catch(() => undefined);
-          if (!alive) return;
-        }
-        // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼
-        const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll)) as ReturnType<typeof composePreparedVolumes>;
-        composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
-        const result = composed[volume - first] ?? null;
-        if (alive) {
-          const finished = { running: false, progress: 1, result, size: sizeOf(p, volume), totals, fixes, inputs: runInputs };
-          rememberResult(finished);
-          setState(finished);
-        }
-      } finally {
-        for (const l of laid) l.m.destroy();
-        for (const x of extra.values()) x.destroy();
-      }
+      const out = await runTypeset(project, source, volume, fontSig, () => alive, (progress) => setState((s) => ({ ...s, progress })));
+      if (!out || !alive) return;
+      const finished = { running: false, progress: 1, result: out.result, size: sizeOf(project, volume), totals: out.totals, fixes: out.fixes, inputs: runInputs };
+      rememberResult(finished);
+      setState(finished);
     };
     return () => {
       alive = false;
