@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, chooseMode, computeSpineLayout, joinTitle, splitTitle, spineSafe, verifySpine, type SpineInput } from '../src/cover/engine/spineLayout';
+import { advance, PT_MM, chooseMode, computeSpineLayout, joinTitle, splitTitle, spineSafe, verifySpine, type SpineInput } from '../src/cover/engine/spineLayout';
 import { spineInputOfBook } from '../src/cover/engine/spineInput';
 import { sampleBook } from '../src/cover/masters/content';
 import { spineTitle } from '../src/core/project';
@@ -51,7 +51,7 @@ describe('自動書脊排版引擎', () => {
             expect(verifySpine(l, { bottom: 223 }), `${S} ${title} ${authors.length} ${volume}`).toEqual([]);
             expect(computeSpineLayout(inp)).toEqual(l);
             if (S >= 6) expect(l.title, `${S} ${title}`).toBeDefined();
-            if (S >= 6) expect(!!l.pressZh && !!l.pressEn, `${S} 中英社名`).toBe(true);
+            if (S >= 6) expect(!!l.pressZh && !!l.pressEn && l.pressZh.y === l.pressEn.y, `${S} 中英社名並排`).toBe(true);
           }
         }
       }
@@ -62,10 +62,11 @@ describe('自動書脊排版引擎', () => {
     const l = computeSpineLayout(base({ S: 9, title: '国家治理现代化的制度逻辑与政策评估', authors: AUTHORS[1] }));
     expect(l.notes.join()).toMatch(/等|兩列/);
     expect(l.title!.pt).toBeGreaterThanOrEqual(8);
-    // 中文、英文社名一律保留：窄書脊上下疊放
+    // 中文、英文社名一律保留，而且左右並排
     expect(l.pressZh).toBeDefined();
     expect(l.pressEn).toBeDefined();
-    expect(l.pressEn!.y).toBeGreaterThan(l.pressZh!.y);
+    expect(l.pressEn!.y).toBe(l.pressZh!.y);
+    expect(l.pressEn!.x + l.pressEn!.w).toBeLessThanOrEqual(l.pressZh!.x);
     // 厚書脊的長書名分兩列
     const wide = computeSpineLayout(base({ S: 40, title: '国家治理现代化的制度逻辑与政策评估' }));
     expect(wide.title!.lines).toBe(2);
@@ -101,5 +102,20 @@ describe('自動書脊排版引擎', () => {
     expect(inp.volume).toContain('中册');
     expect(inp.bottom).toBe(240 - 16 - 1);
     expect(inp.S).toBe(18);
+  });
+});
+
+describe('Codex 審查修正', () => {
+  it('橫排厚書脊：長姓氏不超出可用寬度', () => {
+    const l = computeSpineLayout({ S: 38, H: 240, title: 'Art History', authors: ['Srinivasaraghavan'], publisher: '全景印務', publisherEn: 'Panorama', lang: 'en', bottom: 223 });
+    expect(l.mode).toBe('horizontal');
+    const U = l.S - 2 * l.safe;
+    expect(advance('Srinivasaraghavan', 0.02) * l.authors!.pt * PT_MM).toBeLessThanOrEqual(U + 0.01);
+  });
+  it('沒有英文社名時仍可選其他取捨方案，中文社名照印', () => {
+    const l = computeSpineLayout({ S: 9, H: 148, bottom: 131, title: '国家治理现代化的制度逻辑与政策评估', authors: ['王小明0'], role: '著', publisher: '全景學術集團有限公司', lang: 'zh-Hans' });
+    expect(l.pressZh).toBeDefined();
+    expect(l.pressEn).toBeUndefined();
+    expect(verifySpine(l, { bottom: 131 })).toEqual([]);
   });
 });

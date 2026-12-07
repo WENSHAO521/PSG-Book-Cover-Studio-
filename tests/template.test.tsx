@@ -34,6 +34,8 @@ describe('jacket template', () => {
     const { container } = render(<Jacket book={bookOf(p, 1)} />);
     expect(container.querySelector('.vol')?.textContent).toBe('下册');
     expect(container.querySelector('.cm-s-vol')?.textContent).toBe('下册');
+    // 沒有編輯情境也要帶 volumeLabel，舊模板的特殊工藝（燙金等）才選得到書脊冊次
+    expect(container.querySelector('.cm-s-vol')?.getAttribute('data-field')).toBe('volumeLabel');
   });
   it('renders all 20 templates and the watermark wherever it is switched on', () => {
     const p = createProject('sample');

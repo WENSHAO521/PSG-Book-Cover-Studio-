@@ -93,7 +93,7 @@ export interface SpineLayout {
   volume?: SpineText;
   logo?: SpineBox;
   pressZh?: SpineText;
-  /** 英文社名：轉 90°；書脊 ≥ 11 mm 與中文社名並排（長度相同，textLength 鎖定），較窄時疊在中文社名下方 */
+  /** 英文社名：轉 90°；書脊 ≥ 11 mm 與中文社名並排（長度相同，textLength 鎖定），較窄時兩欄一起縮小，仍左右並排 */
   pressEn?: SpineText;
   /** 自動修復做過的事 */
   notes: string[];
@@ -243,61 +243,34 @@ function placePress(inp: Inp, p: Params, mode: SpineMode, layout: SpineLayout, f
   const zhName = (inp.publisher ?? '').trim();
   const enName = (inp.publisherEn ?? '').trim();
   if (mode === 'blank') return pressTop;
-  // 中文、英文社名一律都印（用戶要求）；書脊夠寬時並排，窄書脊上下疊放
+  // 中文、英文社名一律都印，並且左右並排（用戶要求）；書脊窄時兩欄一起縮小字級，不改上下疊放
   const showEn = p.enName && !!enName;
   const showZh = p.zhName && !!zhName;
   let pressW = 0;
   if (showZh || showEn) {
     const n = Math.max(2, [...zhName].length);
-    const gapOf = (em: number) => 0.5 + em * 0.1;
-    // 並排：書脊 ≥ 11 mm，社名字級約為書名的一半
-    let side = showZh && showEn && S >= 11 && mode !== 'minimal';
-    let em = 0;
-    let enEm = 0;
-    if (side) {
-      em = clamp(titleEm0 * 0.5, mm(5.5), Math.min(U * 0.5, mm(10.5)));
-      em = Math.min(em, (H * 0.22) / (n * 1.12));
-      em = Math.max(em, mm(5));
-      enEm = clamp(em * 0.56, mm(4), mm(6.5));
-      if (em + gapOf(em) + enEm * 1.25 > U + 0.01) side = false;
-    }
-    if (side) {
-      const len = n * em * 1.12;
-      const gap = gapOf(em);
-      const gw = em + gap + enEm * 1.25;
-      const x0 = cx - gw / 2;
-      const y = floorY - len;
-      layout.pressEn = { x: r2(x0), y: r2(y), w: r2(enEm * 1.25), h: r2(len), text: enName, pt: r2(pt(enEm)), tracking: 0, lines: 1, dir: 'vertical', rows: [enName] };
-      layout.pressZh = { x: r2(x0 + enEm * 1.25 + gap), y: r2(y), w: r2(em), h: r2(len), text: zhName, pt: r2(pt(em)), tracking: 0, lines: 1, dir: 'vertical', rows: [zhName] };
-      pressW = gw;
-      pressTop = y;
-    } else {
-      // 疊放（由下往上：英文社名側轉、中文社名直排）
-      const minimal = mode === 'minimal';
-      let y = floorY;
-      if (showEn) {
-        const adv = Math.max(1, advance(enName, 0));
-        let e = clamp(titleEm0 * 0.3, mm(4), mm(6.5));
-        e = Math.min(e, U / 1.25, (H * (minimal ? 0.16 : 0.2)) / adv);
-        e = Math.max(e, Math.min(mm(3.5), U / 1.25));
-        const len = adv * e;
-        y -= len;
-        layout.pressEn = { x: r2(cx - (e * 1.25) / 2), y: r2(y), w: r2(e * 1.25), h: r2(len), text: enName, pt: r2(pt(e)), tracking: 0, lines: 1, dir: 'vertical', rows: [enName] };
-        pressW = Math.max(pressW, e * 1.25);
-        enEm = e;
-      }
-      if (showZh) {
-        let z = clamp(titleEm0 * 0.5, mm(5.5), Math.min(U * (minimal ? 1 : 0.7), mm(10.5)));
-        z = Math.min(z, (H * (minimal ? 0.12 : 0.18)) / (n * 1.12));
-        z = Math.max(z, Math.min(mm(5), U));
-        const len = n * z * 1.12;
-        if (showEn) y -= gapOf(Math.max(z, enEm)) + 0.6;
-        y -= len;
-        layout.pressZh = { x: r2(cx - z / 2), y: r2(y), w: r2(z), h: r2(len), text: zhName, pt: r2(pt(z)), tracking: 0, lines: 1, dir: 'vertical', rows: [zhName] };
-        pressW = Math.max(pressW, z);
-      }
-      pressTop = y;
-    }
+    const both = showZh && showEn;
+    const EN = 0.56; // 英文社名字身／中文社名字身
+    const gapOf = (em: number) => (both ? 0.3 + em * 0.1 : 0);
+    const minimal = mode === 'minimal';
+    // 社名字級約為書名的一半，受書高限制
+    let em = clamp(titleEm0 * 0.5, mm(5.5), mm(10.5));
+    if (showZh) em = Math.min(em, (H * (minimal ? 0.12 : 0.22)) / (n * 1.12));
+    else em = Math.min(em, mm(6.5) / EN);
+    // 並排總寬不超過可用寬度（社名組合最多佔 0.95 U）
+    const groupW = (e: number) => (showZh ? e : 0) + (showEn ? e * EN * 1.25 : 0) + gapOf(e);
+    const maxW = U * 0.95;
+    if (groupW(em) > maxW) em = Math.max(0.2, (maxW - (both ? 0.3 : 0)) / ((showZh ? 1 : 0) + (showEn ? EN * 1.25 : 0) + (both ? 0.1 : 0)));
+    const enEm = em * EN;
+    const len = showZh ? n * em * 1.12 : Math.min(H * 0.18, advance(enName, 0) * enEm);
+    const gw = groupW(em);
+    const x0 = cx - gw / 2;
+    const y = floorY - len;
+    if (showEn) layout.pressEn = { x: r2(x0), y: r2(y), w: r2(enEm * 1.25), h: r2(len), text: enName, pt: r2(pt(enEm)), tracking: 0, lines: 1, dir: 'vertical', rows: [enName] };
+    if (showZh) layout.pressZh = { x: r2(showEn ? x0 + enEm * 1.25 + gapOf(em) : x0), y: r2(y), w: r2(em), h: r2(len), text: zhName, pt: r2(pt(em)), tracking: 0, lines: 1, dir: 'vertical', rows: [zhName] };
+    if (showEn && pt(enEm) < 4 - 0.01) layout.warnings.push(`書脊 ${S} mm 較窄，英文社名只有 ${pt(enEm).toFixed(1)} pt，可能不易閱讀`);
+    pressW = gw;
+    pressTop = y;
   }
   if (inp.logo !== false && U >= 2.6) {
     // 標誌寬度約等於社名組合寬度，不小於書名字身的 0.85
@@ -352,14 +325,18 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     layout.title = { x: r2(safe), y: r2(topY), w: r2(U), h: r2(th), text: title, pt: r2(pt(em)), tracking: 0, lines: lines.length, dir: 'horizontal', rows: lines };
     let y = topY + th;
     if (vol) {
-      const vEm = Math.max(em * 0.55, mm(7));
+      // 分冊字樣整行要放得進可用寬度
+      const vEm = Math.min(Math.max(em * 0.55, mm(7)), (U * 0.98) / Math.max(1, advance(vol, 0.06)));
       y += em * 0.6;
       layout.volume = { x: r2(safe), y: r2(y), w: r2(U), h: r2(vEm * 1.25), text: vol, pt: r2(pt(vEm)), tracking: 0.06, lines: 1, dir: 'horizontal', rows: [vol] };
       y += vEm * 1.25;
     }
     if (authorNames.length && p.authors !== 'none') {
-      const aEm = clamp(em * 0.5 * aAuthor, mm(AUTHOR_FLOOR), mm(14));
       const names = p.authors === 'first' && authorNames.length > 1 ? [authorNames[0]! + ' et al.'] : authorNames;
+      // 不能斷開的長單字（例如長姓氏）與署名方式也要放得進可用寬度
+      const longA = Math.max(1, ...names.flatMap((n) => n.split(/\s+/)).concat(role ? [role] : []).map((w) => advance(w, 0.02)));
+      const aEm = Math.min(clamp(em * 0.5 * aAuthor, mm(AUTHOR_FLOOR), mm(14)), (U * 0.98) / longA);
+      if (aEm < mm(AUTHOR_FLOOR) - 1e-6) layout.warnings.push(`書脊作者名有長單字，字級縮到 ${pt(aEm).toFixed(1)} pt`);
       const aLines = names.flatMap((n) => wrapWords(n, U, aEm));
       if (role) aLines.push(role);
       y += Math.max(3, em * 0.9);
@@ -485,7 +462,7 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     // 極窄書脊：書名一列＋中英社名（不放標誌與作者）；社名放不下才只印書名
     const nl: Inp = { ...inp, logo: false };
     let b = build(nl, { ...START, authors: 'none' }, 'minimal');
-    let note = `書脊 ${S} mm 較窄，只印書名與中英社名`;
+    let note = `書脊 ${S} mm 較窄，只印書名與中英社名（左右並排）`;
     if (b.over > 0 || b.em < mm(TITLE_FLOOR) - 1e-6) {
       const t = build(nl, { ...START, authors: 'none', enName: false, zhName: false }, 'minimal');
       if (t.over <= 0 || b.over > 0) {

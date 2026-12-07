@@ -30,7 +30,7 @@ export interface SafetyIssue {
   edited?: boolean;
 }
 
-const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo):not([data-deco] *, [data-deco])';
+const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barcode, .cm-logo, .cm-press-zh, .cm-press-en):not([data-deco] *, [data-deco])';
 
 /** 書殼面板靠書槽一側要多讓出書槽寬。 */
 function insets(panel: HTMLElement, m: SafeMargins) {

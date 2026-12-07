@@ -495,6 +495,8 @@ interface FitProps extends BoxProps {
   oneFirst?: boolean;
   /** 疊印副本（不成為可選取元素，見 GhostCtx） */
   ghost?: boolean;
+  /** 沒有編輯情境時也要輸出的 data-field（舊 Jacket 模板的特殊工藝靠它選取，例如 volumeLabel） */
+  dataField?: string;
 }
 
 /**
@@ -505,7 +507,7 @@ interface FitProps extends BoxProps {
 export const isEmptyNode = (n: ReactNode): boolean =>
   n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
 
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, dataField, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
   const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
@@ -606,6 +608,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       className={'cm-b cm-fit' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
       data-over={over ? '' : undefined}
       {...attrs}
+      data-field={(attrs as Record<string, string | undefined>)['data-field'] ?? dataField}
       style={{
         ...boxStyle(x, y, w, h),
         display: 'flex', flexDirection: 'column', justifyContent: justify,
@@ -1238,7 +1241,7 @@ export interface SpineOpts {
   volText?: string;
 }
 
-/** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定為引擎給的長度（並排或疊放由引擎決定）。 */
+/** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定為引擎給的長度（與中文社名左右並排）。 */
 function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; font: FontArg }) {
   const elZh = useElem('publisher');
   const elEn = useElem('publisherEn');
@@ -1253,7 +1256,7 @@ function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; fo
   return (
     <>
       {z && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(z.x, z.y, z.w * kz, z.h * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: fontCss(font), fontSize: z.pt + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(z.x, z.y, z.w * kz, z.h * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: fontCss(font), fontSize: z.pt * kz + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
           {zhChars.map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
@@ -1306,7 +1309,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
         </Fit>
       )}
       {v && (
-        <Fit {...fit(v)} place="center" align="center" font={font} weight={600} color={look.volColor ?? color} lh={1} field="volume" className="cm-s-vol">
+        <Fit {...fit(v)} place="center" align="center" font={font} weight={600} color={look.volColor ?? color} lh={1} field="volume" dataField="volumeLabel" className="cm-s-vol">
           {v.text}
         </Fit>
       )}
