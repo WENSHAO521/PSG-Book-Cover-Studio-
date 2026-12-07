@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { mkdirSync } from 'node:fs';
-import { newBook } from './helpers';
+import { newBook, openLayoutGroup } from './helpers';
 
 const dir = process.env.PROOF_DIR;
 const CN = ['一', '二', '三', '四', '五', '六', '七', '八', '九', '十', '十一', '十二', '十三', '十四', '十五', '十六', '十七'];
@@ -47,6 +47,8 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
 
   // 書籍結構：十七篇都是章，依規則
   const tree = page.locator('.ms-tree');
+  // 書籍結構預設收合，展開檢查
+  await tree.locator('summary', { hasText: '書籍結構' }).first().click();
   await expect(tree.locator('.ms-part')).toHaveCount(0);
   await expect(tree.getByRole('button', { name: '第十七篇 論題17' })).toBeVisible();
   await expect(tree.getByLabel('標題寫「篇」的一律排成')).toHaveValue('chapter');
@@ -73,7 +75,8 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await shot(page, '03-文獻再版');
 
   // 標點整理預覽：還沒打開就能看到會改哪些地方
-  // 文獻再版時「出版模式與標點」預設展開
+  // 標點在「字體與間距」裡；文獻再版時「標點與中英混排」預設展開
+  await openLayoutGroup(page, '字體與間距');
   await page.getByText('預覽：打開自動整理標點會改哪些地方').click();
   await expect(page.locator('.sd-hunk.is-punct').first()).toBeVisible({ timeout: 30_000 });
   await shot(page, '04-標點預覽');

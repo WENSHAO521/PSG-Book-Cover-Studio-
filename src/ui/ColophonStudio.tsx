@@ -520,7 +520,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       </Group>
       <OriginalWorkGroup project={project} />
       {professional && !legacy && <SupplementalRights project={project} />}
-      <ColophonOutputGroup project={project} />
+      {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
         <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
           onChange={(value) => setLayout('template', value)} />

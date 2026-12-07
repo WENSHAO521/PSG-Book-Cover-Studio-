@@ -468,7 +468,7 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
   const onOpen = (id: string) => { setChapterId(id); if (tab !== 'text') go('text'); };
   return (
     <>
-      <aside className="ms-chapters" aria-label="章節">
+      <aside className="ms-chap-col" aria-label="章節">
         <div className="seg ms-tabs" role="group" aria-label="稿件管理分頁">
           <button type="button" aria-pressed={tab === 'text'} onClick={() => go('text')}>稿件<span className="tab-count num">{volumeChapters(interior, volume).length}</span></button>
           <button type="button" aria-pressed={tab === 'images'} onClick={() => go('images')}>圖片{interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}</button>

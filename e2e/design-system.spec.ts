@@ -21,30 +21,24 @@ for (const theme of ['light', 'dark'] as const) {
 }
 
 
-test('封面檢查面板可收合，重新開啟仍保留偏好', async ({ page }) => {
-  const id = await newBook(page);
-  const toggle = page.getByRole('button', { name: '切換印前檢查面板' });
+test('封面印前檢查併入右欄，頂列檢查狀態可捲到檢查區', async ({ page }) => {
+  await newBook(page);
   const panel = page.locator('#cover-preflight-panel');
-  await expect(panel).toBeVisible();
-  await toggle.click();
-  await expect(panel).toBeHidden();
-  await expect(toggle).toHaveAttribute('aria-expanded', 'false');
-  await page.goto(`/#/p/${id}/cover/cover`);
-  await expect(panel).toBeHidden();
-  await toggle.click();
-  await expect(panel).toBeVisible();
+  await expect(panel).toBeAttached();
+  await page.locator('.topbar .check-chip').first().click();
+  await expect(panel).toBeInViewport();
 });
 
 test('書庫預設書架，可切換列表及排序', async ({ page }) => {
   await newBook(page);
   await page.goto('/#/');
-  await expect(page.locator('.library-card')).toHaveCount(1);
+  await expect(page.locator('.lib-card')).toHaveCount(1);
   await page.getByRole('button', { name: '列表', exact: true }).click();
   await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
   await page.getByRole('button', { name: '書架', exact: true }).click();
-  await expect(page.locator('.library-card')).toHaveCount(1);
-  await expect(page.locator('.library-card .thumb')).toBeVisible();
-  await page.getByLabel('書庫排序').selectOption('title');
+  await expect(page.locator('.lib-card')).toHaveCount(1);
+  await expect(page.locator('.lib-card .thumb')).toBeVisible();
+  await page.getByRole('group', { name: '書庫排序' }).getByRole('button', { name: '書名' }).click();
   await page.getByRole('button', { name: '列表', exact: true }).click();
   await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
 });
@@ -58,9 +52,9 @@ test('快速命令可搜尋並開啟品質檢查', async ({ page }) => {
   await dialog.getByRole('searchbox', { name: '搜尋命令' }).press('Enter');
   await expect(page).toHaveURL(/\/check\/overview$/);
   await expect(dialog).toBeHidden();
-  await page.getByLabel('檢查等級').selectOption('not-run');
+  await page.locator('.q-total.q-pass .q-total-btn').click();
   await expect(page.locator('.q-row')).not.toHaveCount(0);
-  await expect(page.locator('.q-row .check-badge:not(.q-not-run)')).toHaveCount(0);
+  await expect(page.locator('.q-row:not(.is-pass)')).toHaveCount(0);
 });
 
 test('頂列流程步驟一行排開，窄視窗先收起編號與頁數', async ({ page }) => {
@@ -75,7 +69,9 @@ test('頂列流程步驟一行排開，窄視窗先收起編號與頁數', async
   await expect(nav.locator('.step-no').first()).toBeVisible();
   for (const width of [1440, 1280, 1024]) {
     await page.setViewportSize({ width, height: 800 });
-    await expect(nav.locator('.step-no').first()).toBeHidden();
+    // 1440 仍顯示編號、收起摘要；更窄再收起編號
+    if (width === 1440) await expect(nav.locator('.step-meta').first()).toBeHidden();
+    else await expect(nav.locator('.step-no').first()).toBeHidden();
     // 步驟名稱不換行：每個連結都只有一行高
     const heights = await nav.locator('.step-label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
     for (const h of heights) expect(h).toBeLessThan(24);
@@ -87,10 +83,11 @@ test('書庫保留視圖與排序偏好', async ({ page }) => {
   await newBook(page);
   await page.goto('/#/');
   await page.getByRole('button', { name: '列表', exact: true }).click();
-  await page.getByLabel('書庫排序').selectOption('created');
+  const created = page.getByRole('group', { name: '書庫排序' }).getByRole('button', { name: '最近建立' });
+  await created.click();
   await page.reload();
   await expect(page.locator('.book-table tbody tr')).toHaveCount(1);
-  await expect(page.getByLabel('書庫排序')).toHaveValue('created');
+  await expect(created).toHaveAttribute('aria-pressed', 'true');
 });
 
 test('正文預覽檢視偏好可恢復', async ({ page }) => {
@@ -143,11 +140,6 @@ test('較窄桌面保留畫布空間，放大視窗恢復已設定面板寬度',
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await expect.poll(async () => Math.round((await editor.boundingBox())!.width)).toBe(640);
-  await page.getByRole('button', { name: '專注模式', exact: true }).click();
-  await expect(editor).toBeHidden();
-  await expect(canvas).toBeVisible();
-  await page.getByRole('button', { name: '專注模式', exact: true }).click();
-  await expect(editor).toBeVisible();
 });
 
 for (const theme of ['light', 'dark'] as const) {

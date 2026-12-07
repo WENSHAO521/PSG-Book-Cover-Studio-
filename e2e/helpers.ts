@@ -32,3 +32,9 @@ export async function confirmIsbns(page: Page, id: string): Promise<void> {
     await expect(recs).toHaveCount(n - 1);
   }
 }
+
+/** 正文排版右欄先是總覽；點一組（如「字體與間距」）才展開該組設定。 */
+export async function openLayoutGroup(page: Page, name: string | RegExp): Promise<void> {
+  await page.locator('.lo-panel .lo-row', { hasText: name }).click();
+  await expect(page.locator('.lo-title')).toBeVisible();
+}

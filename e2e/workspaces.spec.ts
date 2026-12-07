@@ -22,6 +22,7 @@ test('七個工作區都能開啟，舊網址導到新工作區', async ({ page 
 test('正文模板：依系列列出 10 款，按一下就換', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/layout/design`);
+  await page.getByRole('button', { name: /十國版式全部/ }).click();
   await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
   await expect(page.getByRole('radiogroup', { name: '現代網格的版式模板' }).locator('.ip-tpl')).toHaveCount(3);
   await page.getByRole('radiogroup', { name: '東亞學術的版式模板' }).getByRole('radio', { name: /和式縱書/ }).click();
@@ -34,7 +35,7 @@ test('品質檢查與出版交付互相連通', async ({ page }) => {
   await expect(page).toHaveURL(new RegExp(`/check/overview$`));
   await expect(page.locator('.q-row')).not.toHaveCount(0);
   await page.goto(`/#/p/${id}/deliver/all`);
-  await page.getByRole('link', { name: '開啟品質檢查' }).click();
+  await page.getByRole('link', { name: '回到品質檢查' }).click();
   await expect(page).toHaveURL(new RegExp(`/check/overview$`));
   await page.goto(`/#/p/${id}/deliver/all`);
   await page.getByRole('button', { name: '開啟正文輸出' }).click();
@@ -45,7 +46,7 @@ test('品質檢查不必先開封面畫布，就會在背景量測封面版面',
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/check/overview`);
   const row = page.locator('.q-row', { hasText: '封面版面' });
-  await expect(row.locator('.check-badge')).not.toHaveClass(/q-not-run/, { timeout: 20_000 });
+  await expect(row).not.toHaveClass(/is-not-run/, { timeout: 20_000 });
   await expect(row).toContainText('文字溢出、安全區與缺字');
   await page.goto(`/#/p/${id}/check/cover`);
   await expect(page.locator('.check-list .check-title', { hasText: '沒有文字溢出' })).toBeAttached({ timeout: 20_000 });
@@ -112,6 +113,8 @@ test('稿件一鍵轉繁體，可以復原', async ({ page }) => {
   await page.getByRole('button', { name: '載入範例內文' }).click();
   await expect(page.locator('.ch-title').first()).toHaveText('前言');
   await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
+  // 繁簡轉換在寫作欄底部狀態列的彈出層
+  await page.locator('.ms-pop > summary', { hasText: '繁簡轉換' }).click();
   await page.getByRole('button', { name: '開始轉換' }).click();
   await expect(page.getByRole('status').filter({ hasText: '已轉成繁體' })).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('.ch-title').nth(1)).toHaveText('轉化鏈：一個分析框架');
@@ -205,9 +208,12 @@ test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   await page.getByRole('dialog', { name: '確認書稿結構' }).getByRole('button', { name: /^匯入 3 章/ }).click();
   await expect(page.locator('.ms-ch')).toHaveText(['第一編 理論', '問題的提出', '第一部分 背景']);
   await expect(page.locator('.ms-row .ms-pending')).toHaveCount(1);
+  // 書頁預覽在「對照排版」裡
+  await page.getByRole('button', { name: '對照排版' }).click();
   await expect(page.locator('.ip-chead.kind-part')).toHaveCount(1, { timeout: 20_000 });
   await expect(page.locator('.ip-box-l').first()).toHaveText('定理 1.1');
   // 手動把待確認的「第一部分」指定為編
+  await page.locator('.ms-tree > summary').click();
   await page.getByLabel('第一部分 背景的結構').selectOption('part');
   await expect(page.locator('.ip-chead.kind-part')).toHaveCount(2, { timeout: 20_000 });
   await expect(page.locator('.ms-row .ms-pending')).toHaveCount(0);

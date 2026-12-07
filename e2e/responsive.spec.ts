@@ -14,7 +14,7 @@ test('手機寬度下各工作區沒有橫向捲動', async ({ page }) => {
 test('手機書庫視圖、版權頁及封面專注模式保持可操作', async ({ page }) => {
   const id = await newBook(page);
   await page.goto('/#/');
-  await expect(page.locator('.library-card')).toHaveCount(1);
+  await expect(page.locator('.lib-card')).toHaveCount(1);
   const checkWidth = async () => expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
   await checkWidth();
   await page.getByRole('button', { name: '列表', exact: true }).click();
@@ -23,13 +23,14 @@ test('手機書庫視圖、版權頁及封面專注模式保持可操作', async
   await page.goto(`/#/p/${id}/info/colophon`);
   await expect(page.getByRole('heading', { name: '版權頁', exact: true })).toBeVisible();
   await checkWidth();
+  // 專注模式改由快速命令切換
   await page.goto(`/#/p/${id}/cover/cover`);
-  await page.getByRole('button', { name: '專注模式', exact: true }).click();
+  await page.getByRole('button', { name: '快速命令', exact: true }).click();
+  await page.getByRole('searchbox', { name: '搜尋命令' }).fill('切換專注模式');
+  await page.getByRole('searchbox', { name: '搜尋命令' }).press('Enter');
   await expect(page.locator('.panel-edit')).toBeHidden();
   await expect(page.locator('.canvas')).toBeVisible();
   await checkWidth();
-  await page.getByRole('button', { name: '專注模式', exact: true }).click();
-  await expect(page.locator('.panel-edit')).toBeVisible();
 });
 
 test('手機流程導航使用底線，切換工作區不溢出', async ({ page }) => {

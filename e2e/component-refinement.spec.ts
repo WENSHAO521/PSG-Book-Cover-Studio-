@@ -30,7 +30,8 @@ for (const theme of ['light','dark'] as const) {
     await command.getByRole('button',{name:'關閉快速命令'}).click();
     await expect(command).toBeHidden();
     await page.goto(`/#/p/${id}/layout/design`);
-    // 正文模板不再用對話框：面板依系列直接列出 10 款
+    // 正文模板不再用對話框：總覽列 6 款常用，「十國版式全部 10 款」依系列列出全部
+    await page.getByRole('button', { name: /十國版式全部/ }).click();
     await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
     // 選中的正文模板與封面母版用同一套選取樣式
     await expect(page.locator('.ip-gallery .ip-tpl[aria-checked="true"]').first()).toHaveCSS('border-top-color', expected.border);
