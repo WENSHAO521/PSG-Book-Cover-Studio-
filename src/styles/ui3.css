@@ -194,7 +194,7 @@
 .info-title { margin: 0 0 var(--space-sm); font: 500 var(--text-xl)/1.3 var(--font-title); }
 .info-bench .panel-edit { background: var(--ui-workspace); }
 .info-bench.is-book .info-form { padding: var(--space-lg) clamp(var(--space-md), 4vw, var(--space-2xl)); }
-.info-bench.is-book .info-form > * { max-width: 46rem; }
+.info-bench.is-book .info-form > * { max-width: 62rem; }
 .info-bench.is-book .info-form .group { background: var(--ui-surface); border: 1px solid var(--ui-divider); border-radius: 12px; padding: var(--space-md) var(--space-lg) var(--space-sm); margin: 0 0 var(--space-md); }
 .info-bench.is-book .info-form .group-title { font: 500 var(--text-md)/1.4 var(--font-title); padding: 0 4px; }
 
@@ -226,7 +226,7 @@
     grid-template-rows: var(--bar) minmax(0, 1fr);
   }
   .shell:not(.is-focus) .workbench.info-bench.is-book {
-    grid-template-columns: 220px minmax(0, 1fr) 360px;
+    grid-template-columns: 220px minmax(0, 1fr) clamp(340px, 26vw, 460px);
   }
 }
 @media screen and (max-width: 60rem) {
@@ -763,3 +763,34 @@ a.lo-back { text-decoration: none; }
 .bk-replace { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .bk-replace input { margin-top: 4px; accent-color: var(--ui-accent, currentColor); }
 .library-rail-foot .lib-backup + .btn, .library-rail-foot .btn-sm { align-self: flex-start; }
+
+/* 版權頁右欄：長網址、長聲明不可撐寬欄位（否則整欄被橫向捲走，只剩開關） */
+.cp-inspector, .cp-inspector .panel-scroll, .cp-rules .panel-scroll { overflow-x: hidden; }
+.cp-inspector .panel-scroll > *, .cp-inspector .group, .cp-inspector .field, .cp-inspector details { min-width: 0; max-width: 100%; }
+.cp-inspector, .cp-rules { overflow-wrap: anywhere; }
+.cpf-row > :first-child { min-width: 0; }
+
+/* 封面尺規：書脊很窄時標籤不裁切，置中溢出（原本只剩「書脊 1」） */
+.ruler > div { display: flex; justify-content: center; column-gap: 0.35em; overflow: visible; }
+
+/* 品質檢查右欄下方：各項檢查一覽（填滿詳情下方，點一項跳到該項） */
+.q-detail > .q-areas { max-width: 56rem; margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid var(--ui-divider); }
+.q-areas-title { margin: 0 0 var(--space-sm); font: 500 var(--text-md)/1.4 var(--font-title); }
+.q-areas-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-sm); }
+.q-area { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "dot name state" ". sum sum"; align-items: center; gap: 4px var(--space-xs); width: 100%; height: 100%; padding: var(--space-sm) var(--space-md); border: 1px solid var(--ui-divider); border-radius: 10px; background: var(--ui-surface); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; }
+.q-area:hover { border-color: var(--ui-control-border); }
+.q-area[aria-current="true"] { border-color: var(--color-ink); }
+.q-area:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+.q-area .q-dot { grid-area: dot; }
+.q-area-name { grid-area: name; font-size: var(--text-sm); font-weight: 500; }
+.q-area-state { grid-area: state; font-size: 12px; color: var(--color-muted); }
+.q-area-sum { grid-area: sum; font-size: 12px; color: var(--color-muted); line-height: 1.5; }
+.dl-main > *, .dl-main.deliver > * { max-width: 72rem; }
+.ms-note-text { min-width: 0; overflow-wrap: anywhere; } .ms-note-id { font-size: 11px; }
+
+/* 勾選設定（toggle-field）一項一行，不再兩個擠在同一行 */
+.toggle.toggle-field { display: flex; width: fit-content; max-width: 100%; }
+.toggle.toggle-field + .toggle.toggle-field { margin-top: 2px; }
+/* 同一行並排的勾選項目之間留出間距（發行地區晶片除外） */
+.toggle:not(.toggle-field) + .toggle:not(.toggle-field) { margin-inline-start: var(--space-lg); }
+.cp-rules .cmp-markets .toggle + .toggle { margin-inline-start: 0; }

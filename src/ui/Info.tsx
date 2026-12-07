@@ -93,7 +93,7 @@ function BibCard({ project, book, onPick }: { project: Project; book: Book; onPi
         </ul>
       </section>
       <section className="bib-card-part">
-        <h2 className="bib-card-h">還沒完成</h2>
+        <h2 className="bib-card-h">{open.length ? `還沒完成（${open.length}）` : '完成度'}</h2>
         {open.length === 0 ? <p className="note">書目資料都齊了。</p> : (
           <ul className="bib-todo">
             {open.map((f) => (

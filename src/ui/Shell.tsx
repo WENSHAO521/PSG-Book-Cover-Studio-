@@ -1,3 +1,4 @@
+import { useTypesetPages } from './usePreflight';
 import { DialogHeader } from './DialogHeader';
 import { useContext, useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { loadProject } from '../core/storage';
@@ -125,7 +126,8 @@ export function workspaceHref(projectId: string, ws: Workspace) {
 
 /** 頂列的出版流程：六個工作區依序排成步驟，目前所在的一步有朱砂指示線。 */
 export function GlobalNav({ project, current }: { project: Project; current: Workspace }) {
-  const states = stepStates(project);
+  const typeset = useTypesetPages(project.id);
+  const states = stepStates(project, typeset);
   return (
     <nav className="gnav steps" aria-label="工作區">
       <ol className="gnav-list">
