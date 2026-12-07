@@ -295,7 +295,7 @@ function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onI
   // 稿件管理分三欄：左邊章節樹，中間寫作欄，右邊是排版預覽
   return (
     <div className="ms-split">
-      <div className="ms-tree">
+      <div className="ms-chapters">
         <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} selected={chapter?.id ?? null} />
         {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
       </div>

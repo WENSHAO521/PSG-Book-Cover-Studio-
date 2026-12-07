@@ -124,13 +124,12 @@
   .interior.is-manuscript .panel-scroll:has(> .ms-split) { padding: 0; overflow: hidden; display: flex; }
 }
 .ms-split { display: grid; grid-template-columns: 272px minmax(0, 1fr); flex: 1; min-height: 0; width: 100%; }
-.ms-tree { min-height: 0; overflow-y: auto; padding: var(--space-md); border-right: 1px solid var(--ui-divider); background: var(--ui-panel); scrollbar-gutter: stable; }
+.ms-chapters { min-height: 0; overflow-y: auto; padding: var(--space-md); border-right: 1px solid var(--ui-divider); background: var(--ui-panel); scrollbar-gutter: stable; }
 .ms-work { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: var(--space-md) var(--space-lg); background: var(--ui-surface); }
 .ms-empty { margin: auto; max-width: 26rem; text-align: center; padding: var(--space-xl) var(--space-md); }
 .ms-empty-title { margin: 0 0 var(--space-xs); font: 500 var(--text-lg)/1.4 var(--font-title); }
-.ms-tree .ch-item.is-current .ch-row { background: var(--ui-selected); border-radius: 8px; box-shadow: inset 2px 0 0 var(--ui-focus); }
-.ms-tree .ch-item.is-current .ch-title { color: var(--ui-on-selected); font-weight: 500; }
-.ms-work .ce-back { display: none; }
+.ms-chapters .ch-item.is-current .ch-row { background: var(--ui-selected); border-radius: 8px; box-shadow: inset 2px 0 0 var(--ui-focus); }
+.ms-chapters .ch-item.is-current .ch-title { color: var(--ui-on-selected); font-weight: 500; }
 .ms-work .ce-title { font: 500 var(--text-lg)/1.4 var(--font-title); }
 .ms-work .ce-text {
   width: 100%; max-width: 46rem; margin-inline: auto; min-height: 60vh; padding: var(--space-lg) var(--space-xl);
@@ -139,7 +138,7 @@
 }
 @media screen and (max-width: 60rem) {
   .ms-split { grid-template-columns: minmax(0, 1fr); }
-  .ms-tree { border-right: 0; border-bottom: 1px solid var(--ui-divider); max-height: 45vh; }
+  .ms-chapters { border-right: 0; border-bottom: 1px solid var(--ui-divider); max-height: 45vh; }
 }
 
 /* ---------- 出版資訊：直排分頁｜表單｜書目卡或封面展開圖 ---------- */
