@@ -1,6 +1,7 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle, isStructureUnit, type StructureRules } from './structure';
-import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import { IMAGE_CLASSES, isSafeSvgDataUrl } from './imageAssets';
+import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, ImageClass, ImageOrigin, Interior, InteriorImage, InteriorImageVersion, InteriorLayout, PrintImageSpec, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
 import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
@@ -279,6 +280,23 @@ const num = (v: unknown, fallback: number, min: number, max: number) =>
 const pick = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
+/** 內文圖片：點陣圖 data URL，或通過安全檢查的 SVG data URL（不含腳本、外部連結）。 */
+const validImageSrc = (v: unknown): v is string => typeof v === 'string' && (IMAGE_URL.test(v) || isSafeSvgDataUrl(v));
+const imageKind = (v: unknown, src: string): ImageClass | undefined => {
+  if (src.startsWith('data:image/svg+xml')) return 'vector';
+  return IMAGE_CLASSES.includes(v as ImageClass) && v !== 'vector' ? (v as ImageClass) : undefined;
+};
+function imageOrigin(v: unknown): ImageOrigin | undefined {
+  if (!isObj(v)) return undefined;
+  const o: ImageOrigin = { name: str(v.name).slice(0, 200), type: str(v.type).slice(0, 60), bytes: num(v.bytes, 0, 0, 1e10), width: num(v.width, 0, 0, 100000), height: num(v.height, 0, 0, 100000), changed: v.changed === true };
+  if (typeof v.hash === 'string' && /^[0-9a-f]{16,64}$/.test(v.hash)) o.hash = v.hash;
+  return o;
+}
+function parsePrintSpec(v: unknown): PrintImageSpec | undefined {
+  if (!isObj(v)) return undefined;
+  return { photo: num(v.photo, 300, 72, 2400), line: num(v.line, 600, 72, 2400), scan: num(v.scan, 400, 72, 2400) };
+}
+
 const HEAD_SOURCES = ['book', 'volume', 'part', 'chapter', 'section', 'custom', 'none'] as const;
 /** 書眉與頁碼的進階設定：舊書稿沒有這些欄位，就不寫進去，排版結果不變。 */
 function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
@@ -445,11 +463,35 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
     ...chapterOpts(c.opts),
   }));
-  const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
-    typeof i.src === 'string' && IMAGE_URL.test(i.src)
-      ? [{ id: str(i.id) || uid(), name: str(i.name, 'image'), src: i.src, width: num(i.width, 1000, 1, 20000), height: num(i.height, 1000, 1, 20000) }]
-      : [],
-  );
+  const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) => {
+    if (!validImageSrc(i.src)) return [];
+    const img: InteriorImage = { id: str(i.id) || uid(), name: str(i.name, 'image'), src: i.src, width: num(i.width, 1000, 1, 20000), height: num(i.height, 1000, 1, 20000) };
+    const kind = imageKind(i.kind, i.src);
+    if (kind) img.kind = kind;
+    if (kind && i.kindManual === true) {
+      img.kindManual = true;
+      const auto = imageKind(i.autoKind, i.src);
+      if (auto) img.autoKind = auto;
+    }
+    const origin = imageOrigin(i.origin);
+    if (origin) img.origin = origin;
+    if (Array.isArray(i.notes)) { const notes = i.notes.filter((n): n is string => typeof n === 'string').map((n) => n.slice(0, 200)).slice(0, 8); if (notes.length) img.notes = notes; }
+    if (Array.isArray(i.history)) {
+      const history = i.history.filter(isObj).flatMap((h): InteriorImageVersion[] => {
+        if (!validImageSrc(h.src)) return [];
+        const v: InteriorImageVersion = { src: h.src, width: num(h.width, 1000, 1, 20000), height: num(h.height, 1000, 1, 20000), at: num(h.at, 0, 0, 1e14) };
+        const k = imageKind(h.kind, h.src);
+        if (k) v.kind = k;
+        if (k && h.kindManual === true) v.kindManual = true;
+        const o = imageOrigin(h.origin);
+        if (o) v.origin = o;
+        return [v];
+      }).slice(0, 2);
+      if (history.length) img.history = history;
+    }
+    return [img];
+  });
+  const printImages = parsePrintSpec(raw.printImages);
   const paging: Record<string, VolumePaging> = {};
   if (isObj(raw.paging)) {
     for (const [k, v] of Object.entries(raw.paging)) {
@@ -476,7 +518,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   if (isObj(raw.structure) && isObj(raw.structure.rules)) {
     for (const [k, v] of Object.entries(raw.structure.rules)) if (isStructureUnit(k) && (v === 'part' || v === 'chapter')) rules[k] = v;
   }
-  return { chapters, images, layout, front, paging, index, ...(indexes.length ? { indexes } : {}), ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
+  return { chapters, images, layout, front, paging, index, ...(indexes.length ? { indexes } : {}), ...(printImages ? { printImages } : {}), ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
 }
 
 export const INDEX_KINDS = ['subject', 'person', 'place', 'term', 'original', 'custom'] as const;

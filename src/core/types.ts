@@ -446,9 +446,53 @@ export interface ChapterOptions {
 export interface InteriorImage {
   id: string;
   name: string;
+  /** PNG／JPEG／WebP，或經過安全過濾的 SVG（data:image/svg+xml）；SVG 一路保持向量 */
   src: string;
   width: number;
   height: number;
+  /** 圖片類型；缺省時 SVG 視為向量圖、點陣圖視為照片 */
+  kind?: ImageClass;
+  /** 類型由使用者指定，重新匯入不覆寫 */
+  kindManual?: boolean;
+  /** 手動指定前自動判斷的類型，復原自動時用 */
+  autoKind?: ImageClass;
+  /** 原始素材資訊；原檔本身另存在瀏覽器（imgorig:<hash>），書稿只記指紋 */
+  origin?: ImageOrigin;
+  /** 匯入時的提醒：SVG 過濾掉的內容、列印時可能點陣化的效果 */
+  notes?: string[];
+  /** 替換前的版本（最新在前，最多 2 個），可還原 */
+  history?: InteriorImageVersion[];
+}
+
+export type ImageClass = 'vector' | 'photo' | 'line' | 'scan';
+
+export interface ImageOrigin {
+  name: string;
+  type: string;
+  bytes: number;
+  width: number;
+  height: number;
+  /** 書稿裡存的不是原檔（縮圖、重新壓縮或過濾過） */
+  changed: boolean;
+  /** 原檔 SHA-256（十六進位前 32 字），對應瀏覽器裡保存的原檔 */
+  hash?: string;
+}
+
+export interface InteriorImageVersion {
+  src: string;
+  width: number;
+  height: number;
+  kind?: ImageClass;
+  kindManual?: boolean;
+  origin?: ImageOrigin;
+  at: number;
+}
+
+/** 印廠對圖片的解析度要求（ppi） */
+export interface PrintImageSpec {
+  photo: number;
+  line: number;
+  scan: number;
 }
 
 export type FontRole = 'serif' | 'sans' | 'kai';
@@ -723,6 +767,8 @@ export interface Interior {
   index: IndexSettings;
   /** 其他索引（人名、地名、術語、原著、自訂……），每個有獨立 ID；主索引仍是 index。舊專案沒有 */
   indexes?: IndexSettings[];
+  /** 印廠圖片解析度要求；缺省為一般印刷 */
+  printImages?: PrintImageSpec;
   /** 頁面圖片：獨立放在頁面上的圖，不參與文字排版；舊專案沒有 */
   overlays?: PageOverlay[];
   /** 正文樣式系統 3.0：各範圍的子樣式選擇與自訂樣式（src/interior/styles）；舊專案沒有＝全部沿用母版 */

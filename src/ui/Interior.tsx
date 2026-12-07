@@ -36,7 +36,9 @@ import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { TocNameInput } from './TocNameInput';
-import { droppedFiles, importFiles, readInteriorImage, type ImportResult } from './interiorFiles';
+import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
+import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
+import { imageClass, requiredPPI } from '../core/imageAssets';
 import { ImportReview, type ImportDecision } from './manuscript/ImportReview';
 import { applyEdition, editionMode, isReprint, touchSourceSetting } from '../core/edition';
 import { EditionSettings, SourceDiffList, useSourceDiffs } from './manuscript/SourceDiffView';
@@ -54,6 +56,7 @@ import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinish';
+import { expectedImages } from './pdfImages';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
 import { useFrameInput } from './useFrameInput';
@@ -596,10 +599,10 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
-      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays, edition: interior.edition?.mode }),
+      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays, edition: interior.edition?.mode, printSpec: interior.printImages }),
       glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, interior.edition?.mode, ts.size, ts.fresh, ts.result, fontsReady],
+    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, interior.edition?.mode, interior.printImages, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
@@ -861,35 +864,50 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
 function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project: Project; interior: Interior; volume: number; onImport: (f: File[]) => void; onOpen: (id: string) => void }) {
   const editInterior = useEditInterior();
   const [copied, setCopied] = useState<string | null>(null);
-  const spec = project.volumes[volume]!.spec;
+  const spec0 = project.volumes[volume]!.spec;
   const l = interior.layout;
-  const textW = (spec.trimWidth - l.marginInner - l.marginOuter - (l.columns === 2 ? 6 : 0)) / l.columns;
+  const textW = (spec0.trimWidth - l.marginInner - l.marginOuter - (l.columns === 2 ? 6 : 0)) / l.columns;
   const lowerChapters = useMemo(() => interior.chapters.map(c => c.md.toLowerCase()), [interior.chapters]);
   const referenceCounts = useMemo(() => new Map(interior.images.map(img => {
     const name = img.name.toLowerCase();
     return [img.id, name ? lowerChapters.reduce((n, md) => n + md.split(name).length - 1, 0) : 0] as const;
   })), [interior.images, lowerChapters]);
+  const [replaceError, setReplaceError] = useState<string | null>(null);
   const replace = async (id: string, f: File) => {
-    const img = await readInteriorImage(f);
-    editInterior('image.replace', (it) => {
-      const i = it.images.findIndex((x) => x.id === id);
-      if (i >= 0) it.images[i] = { ...img, id, name: it.images[i]!.name };
-    });
+    setReplaceError(null);
+    try {
+      const img = await readInteriorImage(f);
+      editInterior('image.replace', (it) => {
+        const i = it.images.findIndex((x) => x.id === id);
+        if (i >= 0) it.images[i] = replaceImage(it.images[i]!, img);
+      });
+    } catch (e) {
+      setReplaceError(e instanceof Error ? e.message : '無法讀取圖片');
+    }
   };
+  const restore = (id: string) => editInterior('image.restore', (it) => {
+    const i = it.images.findIndex((x) => x.id === id);
+    if (i >= 0) it.images[i] = restoreImage(it.images[i]!);
+  });
+  const spec = interior.printImages;
   return (
     <>
       <section className="group">
         <h2 className="group-title">插圖</h2>
         <ImportButtons onImport={onImport} images />
-        <p className="note">Markdown 以檔名引用圖片，例如 <code>![圖說](fig-1.png)</code>，大小寫與資料夾路徑不影響對應。圖片在書稿裡壓縮保存，長邊最多 4000 像素。</p>
+        <p className="note">Markdown 以檔名引用圖片，例如 <code>![圖說](fig-1.png)</code>，大小寫與資料夾路徑不影響對應。點陣圖在書稿裡壓縮保存，長邊最多 4000 像素，原檔另存在這台電腦可隨時下載；SVG 經安全過濾後保持向量，不轉點陣。</p>
+        {replaceError && <p className="note is-warn" role="alert">{replaceError}</p>}
       </section>
+      <PrintSpecSettings interior={interior} edit={editInterior} />
       <MissingImages interior={interior} onOpen={onOpen} />
       {interior.images.length === 0 ? (
         <p className="muted">還沒有圖片。</p>
       ) : (
         <ul className="img-list">
           {interior.images.map((img) => {
+            const vector = imageClass(img) === 'vector';
             const ppi = Math.round(img.width / (textW / 25.4));
+            const need = requiredPPI(img, spec);
             const n = referenceCounts.get(img.id) ?? 0;
             return (
               <li key={img.id} className="img-item">
@@ -897,26 +915,31 @@ function ImagesPanel({ project, interior, volume, onImport, onOpen }: { project:
                 <div className="img-info">
                   <input className="input img-name" aria-label="圖片檔名" value={img.name}
                     onChange={(e) => editInterior(`image.name.${img.id}`, (it) => { const x = it.images.find((y) => y.id === img.id); if (x) x.name = e.target.value; })} />
+                  <div className="img-kind-row"><ImageKind img={img} edit={editInterior} /></div>
                   <p className="img-meta num">
-                    {img.width} × {img.height} px · 滿版約 <span className={ppi < 300 ? 'is-warn' : ''}>{ppi} ppi</span> · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : '', interior.chapters.some((c) => c.opts?.art === img.id) ? '本章章首圖' : ''].filter(Boolean).join(' · ') || '未使用'}
+                    {vector ? <>向量 · 不受解析度限制</> : <>{img.width} × {img.height} px · 滿版約 <span className={ppi < need ? 'is-warn' : ''}>{ppi} ppi</span>（要求 {need}）</>} · {[n ? `引用 ${n} 次` : '', interior.overlays?.some((o) => o.imageId === img.id) ? '頁面圖片' : '', interior.layout.chapterStyle?.imageId === img.id ? '章首樣式' : '', interior.chapters.some((c) => c.opts?.art === img.id) ? '本章章首圖' : ''].filter(Boolean).join(' · ') || '未使用'}
                   </p>
+                  <ImageOrigin img={img} />
                   <div className="img-actions">
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => {
                       void navigator.clipboard?.writeText(`![圖說](${img.name})`).then(() => { setCopied(img.id); setTimeout(() => setCopied(null), 1500); });
                     }}>{copied === img.id ? '已複製' : '複製引用'}</button>
                     <label className="btn btn-quiet btn-sm">
                       替換
-                      <input type="file" accept="image/*" hidden onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replace(img.id, f); }} />
+                      <input type="file" accept="image/*,.svg" hidden aria-label={`替換${img.name}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void replace(img.id, f); }} />
                     </label>
+                    {img.history?.length ? <button type="button" className="btn btn-quiet btn-sm" onClick={() => restore(img.id)}>還原上一版</button> : null}
                     <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('image.remove', (it) => { it.images = it.images.filter((x) => x.id !== img.id); })}>刪除</button>
                   </div>
+                  <VectorZoom img={img} />
                 </div>
               </li>
             );
           })}
         </ul>
       )}
-      <p className="note">印刷建議 300 ppi 以上；「滿版」指圖片寬度等於版心寬度（{textW.toFixed(0)} mm），圖片設成 <code>{'{width=60%}'}</code> 時實際解析度會更高。</p>
+      <p className="note">「滿版」指圖片寬度等於版心寬度（{textW.toFixed(0)} mm），圖片設成 <code>{'{width=60%}'}</code> 時實際解析度會更高；下面的報告按實際用法計算。</p>
+      <ImageReport interior={interior} volume={volume} size={{ width: spec0.trimWidth, height: spec0.trimHeight }} />
     </>
   );
 }
@@ -1052,7 +1075,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
           {art.mode === 'default' && <p className="note">模板預設圖版：{ARTS[artName]?.name ?? artName}，每章章首頁相同。</p>}
           {art.mode === 'custom' && (
             <>
-              <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 會轉成高解析度點陣圖。也可以選圖片庫裡已有的圖。">
+              <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 保持向量，不轉點陣。也可以選圖片庫裡已有的圖。">
                 {(id) => (
                   <div className="btn-row">
                     <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
@@ -2090,6 +2113,16 @@ function previewHit(x: number, y: number, target: HTMLElement): PreviewHit | und
 
 const SLUG = 12;
 
+/** 排好的頁面 HTML（含頁面圖片），給交印 PDF 的圖片核對統計預期圖片。 */
+function pagesHtml(r: ComposedVolume, interior: Interior): string[] {
+  const out = r.pages.flatMap((p) => [...p.frames.flat(), ...p.notes, ...(p.aside ?? []), p.html ?? '', p.deco ?? '']);
+  for (const o of interior.overlays ?? []) {
+    const img = o.hidden ? undefined : interior.images.find((i) => i.id === o.imageId);
+    if (img) out.push(`<img src="${img.src}">`);
+  }
+  return out;
+}
+
 function PrintDialog({ project, volume, ts, layout, onClose }: { project: Project; volume: number; ts: Typeset; layout: InteriorLayout; onClose: () => void }) {
   const ref = useRef<HTMLDialogElement>(null);
   const [crop, setCrop] = useState(false);
@@ -2222,6 +2255,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               subject: project.content.subtitle,
               keywords: project.content.keywords,
               outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+              images: expectedImages(pagesHtml(r, interiorOf(project)), interiorOf(project).images),
             }}
           />}
           <EpubExport project={project} volume={volume} />

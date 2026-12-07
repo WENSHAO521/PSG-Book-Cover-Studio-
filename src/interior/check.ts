@@ -2,7 +2,8 @@ import { parseChapter as parseChapterRaw, figurePlace, figureTrackSpan, figureSp
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
 import { reprintConflicts } from '../core/edition';
-import type { EditionMode } from '../core/types';
+import type { EditionMode, PrintImageSpec } from '../core/types';
+import { IMAGE_CLASS_LABEL, imageClass, ppiLevel, requiredPPI, type PpiLevel } from '../core/imageAssets';
 import type { Chapter, InteriorImage, InteriorLayout, PageOverlay } from '../core/types';
 import { asymmetricGrid, fontStack, modularGrid, usesMasterOpening, type PageSize } from './engine';
 import { checkTextFonts } from '../core/fonts';
@@ -73,6 +74,69 @@ export interface InteriorCheckInput {
   overlays?: PageOverlay[];
   /** 出版模式；文獻再版時檢查有沒有會改動原文的設定 */
   edition?: EditionMode;
+  /** 印廠圖片解析度要求；缺省為一般印刷 */
+  printSpec?: Partial<PrintImageSpec>;
+}
+
+/** 一張圖在書裡的一處用法與印刷解析度 */
+export interface ImageUse {
+  image: InteriorImage;
+  /** 用在哪裡：插圖、章首插畫、章首樣式、頁面圖片 */
+  where: 'figure' | 'art' | 'style' | 'overlay';
+  /** 印刷寬度（mm） */
+  mm: number;
+  /** 有效解析度；向量圖為 0 */
+  ppi: number;
+  /** 依圖片類型要求的最低 ppi；向量圖為 0 */
+  need: number;
+  level: PpiLevel;
+  chapter?: string;
+  /** 插圖的寬度百分比，給縮小建議用 */
+  pct?: number;
+  frame?: { w: number; h: number };
+}
+
+/**
+ * 印前圖片報告：逐一列出本冊用到的圖片印多大、有效解析度多少、該類圖片要求多少。
+ * 向量圖不受解析度限制，只在內嵌點陣圖或含濾鏡時另外提醒（見 image.notes）。
+ */
+export function imageUses({ chapters, images, layout, size, overlays = [], printSpec }: Pick<InteriorCheckInput, 'chapters' | 'images' | 'layout' | 'size' | 'overlays' | 'printSpec'>): ImageUse[] {
+  const out: ImageUse[] = [];
+  const push = (image: InteriorImage, where: ImageUse['where'], mm: number, ppi: number, extra: Partial<ImageUse> = {}) => {
+    const need = requiredPPI(image, printSpec);
+    const vector = imageClass(image) === 'vector';
+    out.push({ image, where, mm, ppi: vector ? 0 : ppi, need, level: vector ? 'ok' : ppiLevel(ppi, need), ...extra });
+  };
+  for (const c of chapters) {
+    const plateSources = new Set(parseChapter(c.md).blocks.flatMap(b=>b.type==='figure'&&b.record?[b.src]:[]));
+    for (const ref of figureRefs(c.md)) {
+      const img = findImage(images, ref.src);
+      if (!img) continue;
+      const normal = printedWidth(layout, size, ref.width, ref.tracks);
+      const spread = ref.spread && PILOT.spread.includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
+      const plateWidth = plateSources.has(ref.src) || (ref.span && layout.columns === 2) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
+      const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
+      push(img, 'figure', mm, Math.round(img.width / (mm / 25.4)), { chapter: c.id, pct: ref.width });
+    }
+  }
+  const art = layout.art;
+  if (art?.mode === 'custom' && usesMasterOpening(layout) && layout.chapterOpening !== 'inline') {
+    const img = art.imageId ? images.find((i) => i.id === art.imageId) : undefined;
+    const frame = openingArtFrame(layout.template, size, art.scale);
+    if (img && frame) push(img, 'art', frame.w, artPPI(img, frame, art.fit), { frame });
+  }
+  const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
+  if (cs?.imageId) {
+    const img = images.find((i) => i.id === cs.imageId);
+    const frame = chapterStyleFrame(cs, size);
+    if (img && frame) push(img, 'style', frame.w, artPPI(img, frame, cs.fit), { frame });
+  }
+  for (const o of overlays) {
+    if (o.hidden) continue;
+    const img = images.find((i) => i.id === o.imageId);
+    if (img) push(img, 'overlay', (size.width * o.width) / 100, overlayPPI(o, img, size.width));
+  }
+  return out;
 }
 
 // 品質檢查與出版交付每次打開都要掃全書；各章解析結果與印出文字按內容記住（這裡只讀不改）。
@@ -159,7 +223,7 @@ export function stylePreflight(layout: InteriorLayout, chapters: Pick<Chapter, '
   return out;
 }
 
-export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [], edition }: InteriorCheckInput): InteriorFinding[] {
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [], edition, printSpec }: InteriorCheckInput): InteriorFinding[] {
   const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters), ...stylePreflight(layout, allChapters ?? chapters, size)];
   // 文獻再版：排版不得改動原文文字、標點與編號
   const conflicts = edition === 'reprint' ? reprintConflicts(layout) : [];
@@ -168,27 +232,25 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   const lowRes = new Map<string, InteriorFinding>();
   for (const c of chapters) {
     const title = chapterTitle(c.md) || '未命名章節';
-    const plateSources = new Set(parseChapter(c.md).blocks.flatMap(b=>b.type==='figure'&&b.record?[b.src]:[]));
     for (const ref of figureRefs(c.md)) {
-      const img = findImage(images, ref.src);
-      if (!img) {
-        missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
-        continue;
-      }
-      const normal = printedWidth(layout, size, ref.width, ref.tracks);
-      const spread = ref.spread && PILOT.spread.includes(layout.template) ? spreadImageGeometry(size.width-layout.marginInner-layout.marginOuter,(size.height-layout.marginTop-layout.marginBottom)*.65,img,Math.min(100,Math.max(10,ref.width))) : undefined;
-      const plateWidth = plateSources.has(ref.src) || (ref.span && layout.columns === 2) ? (size.width-layout.marginInner-layout.marginOuter)*Math.min(100,Math.max(10,ref.width))/100 : 0;
-      const mm = Math.max(normal,spread?.width ?? 0,plateWidth);
-      const ppi = Math.round(img.width / (mm / 25.4));
-      if (ppi >= 300 || lowRes.has(img.id)) continue;
-      lowRes.set(img.id, {
-        id: `ppi-${img.id}`,
-        severity: ppi < 150 ? 'error' : 'warning',
-        title: `${img.name} 約 ${ppi} ppi`,
-        detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(mm)} mm 寬。印刷建議 300 ppi（線稿 600 ppi），${ppi < 150 ? '會明顯模糊' : '近看可能略顯模糊'}；可換大圖，或用 {width=${Math.max(10, Math.floor((ref.width * ppi) / 300))}%} 縮小。`,
-        chapter: c.id,
-      });
+      if (!findImage(images, ref.src)) missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
     }
+  }
+  const uses = imageUses({ chapters, images, layout, size, overlays, printSpec });
+  const kindName = (img: InteriorImage) => IMAGE_CLASS_LABEL[imageClass(img)];
+  for (const u of uses) {
+    if (u.where !== 'figure' || u.level === 'ok' || lowRes.has(u.image.id)) continue;
+    const img = u.image;
+    lowRes.set(img.id, {
+      id: `ppi-${img.id}`,
+      severity: u.level === 'error' ? 'error' : 'warning',
+      title: `${img.name} 約 ${u.ppi} ppi`,
+      detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(u.mm)} mm 寬。${kindName(img)}要求 ${u.need} ppi，${u.level === 'error' ? '會明顯模糊' : '近看可能略顯模糊'}；可換大圖或向量圖（SVG），或用 {width=${Math.max(10, Math.floor(((u.pct ?? 100) * u.ppi) / u.need))}%} 縮小。`,
+      chapter: u.chapter,
+    });
+  }
+  for (const img of new Set(uses.map((u) => u.image))) {
+    for (const note of img.notes ?? []) if (/點陣化/.test(note)) out.push({ id: `raster-risk-${img.id}`, severity: 'warning', title: `${img.name} 列印時可能部分點陣化`, detail: `${note}。如需全向量，請在繪圖軟體把效果展開成一般圖形再匯入。` });
   }
   out.push(...missing, ...lowRes.values());
 
@@ -228,8 +290,8 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     const frame = openingArtFrame(layout.template, size, art.scale);
     if (!img) out.push({ id: 'art-missing', severity: 'warning', title: '章首插畫還沒選圖片', detail: '版式設定的「章首插畫」選了自訂圖片，但沒有選圖或圖片已刪除；文衡保持純文字，其他母版暫時印母版插畫。' });
     else if (frame) {
-      const ppi = artPPI(img, frame, art.fit);
-      if (ppi < 300) out.push({ id: 'art-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首插畫 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換至少 ${Math.ceil((frame.w / 25.4) * 300)} 像素寬的圖。` });
+      const u = uses.find((x) => x.where === 'art');
+      if (u && u.level !== 'ok') out.push({ id: 'art-ppi', severity: u.level, title: `章首插畫 ${img.name} 約 ${u.ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。${kindName(img)}要求 ${u.need} ppi，請換至少 ${Math.ceil((frame.w / 25.4) * u.need)} 像素寬的圖，或改用向量圖（SVG）。` });
     }
   }
 
@@ -250,8 +312,8 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     const frame = chapterStyleFrame(cs, size);
     if (!img) out.push({ id: 'cs-missing', severity: 'warning', title: '章首樣式的圖片已刪除', detail: '版式設定的「章首樣式」選的圖在圖片庫裡找不到，章首頁先只排章名。' });
     else if (frame) {
-      const ppi = artPPI(img, frame, cs.fit);
-      if (ppi < 300) out.push({ id: 'cs-ppi', severity: ppi < 150 ? 'error' : 'warning', title: `章首圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。印刷建議 300 ppi，請換大一點的圖或把圖片框調小。` });
+      const u = uses.find((x) => x.where === 'style');
+      if (u && u.level !== 'ok') out.push({ id: 'cs-ppi', severity: u.level, title: `章首圖片 ${img.name} 約 ${u.ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${Math.round(frame.w)} × ${Math.round(frame.h)} mm。${kindName(img)}要求 ${u.need} ppi，請換大一點的圖或把圖片框調小。` });
     }
   }
   // 頁面圖片：依頁寬百分比算出印刷寬度
@@ -259,9 +321,12 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     if (o.hidden) continue;
     const img = images.find((i) => i.id === o.imageId);
     if (!img) { out.push({ id: `ov-missing-${o.id}`, severity: 'warning', title: '頁面圖片的圖已刪除', detail: '版式設定的「頁面圖片」有一張圖在圖片庫裡找不到，這張不會印出。到版式設定換圖或刪除。' }); continue; }
+    if (imageClass(img) === 'vector') continue;
     const ppi = overlayPPI(o, img, size.width);
+    const need = requiredPPI(img, printSpec);
+    const level = ppiLevel(ppi, need);
     const mm = Math.round((size.width * o.width) / 100);
-    if (ppi < 300 && !out.some((f) => f.id === `ov-ppi-${img.id}`)) out.push({ id: `ov-ppi-${img.id}`, severity: ppi < 150 ? 'error' : 'warning', title: `頁面圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${mm} mm 寬。印刷建議 300 ppi，請在版式設定把圖縮小，或換至少 ${Math.ceil((mm / 25.4) * 300)} 像素寬的圖。` });
+    if (level !== 'ok' && !out.some((f) => f.id === `ov-ppi-${img.id}`)) out.push({ id: `ov-ppi-${img.id}`, severity: level, title: `頁面圖片 ${img.name} 約 ${ppi} ppi`, detail: `${img.width} × ${img.height} 像素印成約 ${mm} mm 寬。${kindName(img)}要求 ${need} ppi，請在版式設定把圖縮小，或換至少 ${Math.ceil((mm / 25.4) * need)} 像素寬的圖。` });
   }
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);

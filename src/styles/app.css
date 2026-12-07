@@ -1555,3 +1555,26 @@ select.input { appearance: auto; }
 .sd-hunk del { color: var(--color-error); text-decoration: line-through; }
 .sd-hunk ins { color: var(--color-accent); text-decoration: none; font-weight: 600; }
 .sd-kind { font-size: var(--text-xs); color: var(--color-muted); }
+
+/* 圖片類型、原檔、向量檢視、印廠要求、印前圖片報告 */
+.img-kind-row { margin: 2px 0; }
+.img-kind { display: inline-block; font-size: var(--text-xs); padding: 1px 6px; border-radius: 3px; background: var(--color-paper-3); color: var(--color-ink-2, inherit); }
+.img-kind.is-vector { background: color-mix(in srgb, var(--color-accent, #2b6) 14%, transparent); }
+.img-kind-select { font-size: var(--text-xs); }
+.img-origin .img-note { color: var(--color-warn, #a60); }
+.img-origin .is-warn { color: var(--color-error); }
+.img-zoom summary { cursor: pointer; font-size: var(--text-xs); color: var(--color-muted); }
+.img-zoom-stage { max-height: 360px; overflow: auto; margin-top: 6px; background: repeating-conic-gradient(#f3f3f3 0 25%, #fff 0 50%) 0 0 / 16px 16px; box-shadow: 0 0 0 1px var(--color-rule); }
+.img-zoom-stage img { display: block; max-width: none; }
+.print-spec { border: 1px solid var(--color-rule); padding: var(--space-sm); margin: var(--space-sm) 0; }
+.print-spec legend { font-weight: 600; padding: 0 4px; }
+.print-spec-fields { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs, 6px); }
+.print-spec-field { display: inline-flex; align-items: center; gap: 4px; }
+.print-spec-field input { width: 5.5em; }
+.img-report-table { width: 100%; border-collapse: collapse; font-size: var(--text-xs); }
+.img-report-table th, .img-report-table td { padding: 3px 6px; border-bottom: 1px solid var(--color-rule); text-align: left; }
+.img-report-table .num { text-align: right; }
+.img-report-table tr.is-error td { color: var(--color-error); }
+.img-report-table tr.is-warning td { color: var(--color-warn, #a60); }
+.img-paths { font-size: var(--text-xs); color: var(--color-muted); padding-left: 1.2em; }
+.pdf-quality { font-size: var(--text-xs); }

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import { finishPdf, type FinishOptions, type FinishResult } from './pdfFinish';
+import type { PdfImageReport } from './pdfImages';
 
 /** 輸出對話框的第二步：把剛存好的 PDF 拖回來，寫入裁切框、出血框、文件資訊與書籤。 */
 export function PdfFinish({ options, filename }: { options: FinishOptions; filename: string }) {
@@ -50,7 +51,22 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
             : `已下載，但只有 ${state.r.matched} / ${state.r.total} 頁對得上書稿開本，其餘頁面保持原樣。請確認列印時縮放為 100%，且輸出的是這本書目前的開本。`}
         </p>
       )}
+      {state.kind === 'done' && state.r.images && <PdfImageSummary r={state.r.images} />}
       {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}
     </section>
+  );
+}
+
+/** 交印 PDF 的圖片核對：向量圖是否保持向量、點陣圖張數與色彩空間。 */
+export function PdfImageSummary({ r }: { r: PdfImageReport }) {
+  const sizes = r.rasters.map((x) => x.width * x.height);
+  const smallest = r.rasters[sizes.indexOf(Math.min(...sizes))];
+  return (
+    <div className={`note pdf-quality${r.vectorsKept ? '' : ' is-warn'}`} role="status" aria-label="PDF 圖片核對">
+      <p>
+        {r.vectors ? (r.vectorsKept ? `向量圖 ${r.vectors} 張在 PDF 裡保持向量。` : `PDF 有 ${r.unexpected.length} 張點陣圖對不上書稿圖片，可能是向量圖被點陣化（第 ${[...new Set(r.unexpected.map((u) => u.page + 1))].slice(0, 6).join('、')} 頁）。請確認用的是「另存為 PDF」，不是「Microsoft Print to PDF」等虛擬印表機。`) : '書稿沒有向量圖。'}
+        {' '}PDF 內含點陣圖 {r.rasters.length} 張，其中 {r.matched} 張對得上書稿原圖尺寸（沒有被縮小）{smallest ? `；最小 ${smallest.width} × ${smallest.height} px` : ''}{r.colorSpaces.length ? `；色彩空間 ${r.colorSpaces.join('、')}` : ''}。
+      </p>
+    </div>
   );
 }

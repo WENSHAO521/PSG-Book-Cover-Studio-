@@ -1,6 +1,7 @@
 import type { PDFDocument as Doc, PDFRef } from 'pdf-lib';
 import { boxesFor, MM_TO_PT, type PageTarget } from '../core/pdfboxes';
 import { attachLinks, detachLinks } from './pdfLinks';
+import { compareImages, pdfRasters, type ExpectedImages, type PdfImageReport } from './pdfImages';
 
 export interface OutlineItem {
   title: string;
@@ -16,6 +17,8 @@ export interface FinishOptions {
   subject?: string;
   keywords?: string[];
   outline?: OutlineItem[];
+  /** 書稿預期的圖片；給了就核對向量圖有沒有被點陣化 */
+  images?: ExpectedImages;
 }
 
 export interface FinishResult {
@@ -26,6 +29,8 @@ export interface FinishResult {
   sizes: string[];
   /** 可點擊的內部連結數（目錄條目） */
   links: number;
+  /** 圖片品質報告（有給 images 時） */
+  images?: PdfImageReport;
 }
 
 /**
@@ -60,7 +65,8 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   // 目錄連結改成直接指向頁面（不靠具名目的地），切冊、合併後也不會斷
   await detachLinks(doc);
   const links = await attachLinks(doc);
-  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links };
+  const images = opt.images ? compareImages(await pdfRasters(doc), opt.images) : undefined;
+  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links, ...(images ? { images } : {}) };
 }
 
 interface Node {
