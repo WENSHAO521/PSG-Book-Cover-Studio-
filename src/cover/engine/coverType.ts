@@ -45,10 +45,10 @@ export interface CoverType {
   /** 勒口內文 */
   flapSize: number;
   flapLeading: number;
-  /** 書脊書名、作者 */
-  spineTitleSize: number;
-  spineAuthorSize: number;
-  spineTracking: number;
+  /** 書脊手動微調（自動書脊排版引擎的結果上再加減）：書名、作者字級百分比與書名字距加減 */
+  spineTitleScale: number;
+  spineAuthorScale: number;
+  spineTrackingAdj: number;
   /** 封面間距（毫米）：書名區起點、拼音→書名、書名→副書名、副書名→作者 */
   top: number;
   gapPinyin: number;
@@ -65,7 +65,7 @@ export const DEFAULT_TYPE: CoverType = {
   pinyinSize: 7.5, pinyinTracking: 0.2, pinyinUpper: true,
   abstractSize: 9.5, abstractLeading: 1.8,
   flapSize: 8, flapLeading: 1.65,
-  spineTitleSize: 14, spineAuthorSize: 8.6, spineTracking: 0.18,
+  spineTitleScale: 100, spineAuthorScale: 100, spineTrackingAdj: 0,
   top: 44, gapPinyin: 3, gapTitle: 8, gapSub: 5,
   backTop: 31,
 };
@@ -93,9 +93,9 @@ export const TYPE_FIELDS: { key: NumKey; label: string; group: string; min: numb
   { key: 'backTop', label: '提要起點（離上緣）', group: '封底與勒口', min: 15, max: 80, step: 1, unit: 'mm' },
   { key: 'flapSize', label: '勒口字級', group: '封底與勒口', min: 6, max: 11, step: 0.25, unit: 'pt' },
   { key: 'flapLeading', label: '勒口行距', group: '封底與勒口', min: 1.3, max: 2.2, step: 0.05, unit: '倍' },
-  { key: 'spineTitleSize', label: '書脊書名字級上限', group: '書脊', min: 9, max: 24, step: 0.5, unit: 'pt' },
-  { key: 'spineAuthorSize', label: '書脊作者字級', group: '書脊', min: 6, max: 12, step: 0.2, unit: 'pt' },
-  { key: 'spineTracking', label: '書脊字距', group: '書脊', min: 0, max: 0.5, step: 0.01, unit: 'em' },
+  { key: 'spineTitleScale', label: '書脊書名字級（自動結果的百分比）', group: '書脊（自動排版，可選微調）', min: 60, max: 140, step: 5, unit: '%' },
+  { key: 'spineAuthorScale', label: '書脊作者字級（自動結果的百分比）', group: '書脊（自動排版，可選微調）', min: 60, max: 140, step: 5, unit: '%' },
+  { key: 'spineTrackingAdj', label: '書脊書名字距加減', group: '書脊（自動排版，可選微調）', min: -0.1, max: 0.5, step: 0.01, unit: 'em' },
 ];
 
 /** 讀檔：只收範圍內的值；沒有任何有效值時回傳 undefined。 */

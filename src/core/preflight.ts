@@ -10,6 +10,8 @@ import { isEngineTemplate } from '../template/coverTemplates';
 import { LAYOUT_MASTER_SPECS } from '../cover/layout/catalog';
 import { ARTWORKS } from '../cover/masters/artworks';
 import { checkContributors } from './contributorChecks';
+import { computeSpineLayout } from '../cover/engine/spineLayout';
+import { spineInputOfBook } from '../cover/engine/spineInput';
 import { checkFonts } from './fontChecks';
 
 export type Severity = 'error' | 'warning' | 'pass';
@@ -78,7 +80,14 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
     });
   }
   if (spec.spine < 12) {
-    out.push({ id: 'spine-narrow', severity: 'warning', title: `書脊只有 ${spec.spine} mm`, detail: '書脊文字會自動縮小，請確認仍清晰可讀，並與印廠確認書脊安全區。', field: 'spine' });
+    out.push({ id: 'spine-narrow', severity: 'warning', title: `書脊只有 ${spec.spine} mm`, detail: '書脊已自動改用精簡版式，請確認仍清晰可讀，並與印廠確認書脊安全區。', field: 'spine' });
+  }
+  // 自動書脊排版：與畫面、PDF 同一份計算；做過的取捨列為通過，修不好的列為警告
+  const spineL = computeSpineLayout(spineInputOfBook(book));
+  if (spineL.warnings.length) {
+    out.push({ id: 'spine-layout', severity: 'warning', title: '書脊文字放不下', detail: spineL.warnings.join('；') + '。可在「書脊書名」填較短的書名。', field: 'spineTitle' });
+  } else if (spineL.title) {
+    out.push({ id: 'spine-layout', severity: 'pass', title: `書脊自動排版：書名 ${spineL.title.pt.toFixed(1)} pt`, detail: spineL.notes.length ? '已自動調整：' + spineL.notes.join('；') + '。' : '書名、作者與出版社都已按書脊寬度排好。', field: 'spineTitle' });
   }
   if (p.volumes.length > 1) {
     const digits = p.volumes.map((v) => validateIsbn(v.isbn)).map((v) => (v.status === 'valid' ? v.digits : ''));

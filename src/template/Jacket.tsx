@@ -1,13 +1,15 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
-import { memo, useRef } from 'react';
-import { coverFontVars, elemProps, FONT, fontCss, slotStack, useElem } from '../cover/masters/kit';
+import { memo, useMemo, useRef } from 'react';
+import { coverFontVars, elemProps, FONT, fontCss, slotStack, SpineRender, useElem } from '../cover/masters/kit';
+import { computeSpineLayout } from '../cover/engine/spineLayout';
+import { spineInputOfBook } from '../cover/engine/spineInput';
 import { isFontId } from '../core/fontLibrary';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
-import { flaps, mmToPx, PRINT_SCALE, spineK } from '../core/geometry';
+import { flaps, mmToPx, PRINT_SCALE } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
-import { fullTitle, spineTitle, watermarkStyle } from '../core/project';
+import { fullTitle, watermarkStyle } from '../core/project';
 import { coverTextFromBook } from '../cover/engine/text';
 import qrcode from 'qrcode-generator';
 import type { Book } from '../core/types';
@@ -301,55 +303,26 @@ function volParts(book: Book) {
   return { mark, show, inner };
 }
 
-/** 書脊（設計比例 px）。art 為底紋、連圖等底層；band 為底部色帶。 */
+/**
+ * 書脊（設計比例 px）。art 為底紋、連圖等底層；band 為底部色帶。
+ * 版面由自動書脊排版引擎計算（與 A–F 版式母版同一套），這裡只套文衡的顏色與字體；文字層以毫米排，外層縮回設計比例。
+ */
 export function JacketSpine({ book, width, art, band, pressVars }: { book: Book; width: number; art?: ReactNode; band?: boolean; pressVars: CSSProperties }) {
-  const { content: c, spec } = book;
-  const spineScale = spineK(spec.spine);
-  // 書脊署名：署名引擎的書脊設定（預設只有主要著作者）
-  const credit = coverTextFromBook(book);
-  const spineAuthors = chunk(credit.spineAuthors ?? credit.authors, 3);
-  const vol = volParts(book);
-  const pTitle = useJacketElem('spineTitle', 'spineTitle', 'center top');
-  const pAuthors = useJacketElem('authors', 'authors', 'center top');
-  const pVol = useJacketElem('volume', 'volumeLabel', 'center top');
-  const pPress = useJacketElem('publisher', 'publisher', 'center bottom');
+  const input = spineInputOfBook(book, { band: !!band });
+  const key = JSON.stringify(input);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const L = useMemo(() => computeSpineLayout(input), [key]);
   return (
     <aside className="spine" data-panel="spine" style={{ width, flexBasis: width }}>
       {art}
-      {/* 縮放後的高度仍要撐滿書脊（扣掉底部色帶），出版社標誌才會留在底部 */}
-      <div className="mid" style={spineScale !== 1 ? { transform: `scale(${spineScale.toFixed(3)})`, flex: 'none', height: `calc((100% - ${band ? 40 : 0}px) / ${spineScale.toFixed(3)})` } : undefined}>
-        <div className="s-title vd" data-fit="" {...pTitle}>
-          {spineTitle(c)}
-        </div>
-        {spineAuthors.length > 0 && (
-          <div className="s-author vd" {...pAuthors} dir={credit.creditDir} style={credit.creditLatin ? { ...pAuthors.style, textOrientation: 'mixed' } : pAuthors.style}>
-            {spineAuthors.map((row, i) => (
-              <span key={i} className="s-author-row">
-                {isolateNames(row, ' ')}
-              </span>
-            ))}
-          </div>
-        )}
-        {vol.show && (
-          <div className="s-vol" {...pVol}>
-            {vol.inner}
-          </div>
-        )}
-        <div className="spine-press" {...pPress} style={{ ...pressVars, ...pPress.style }}>
-          <div className="sp-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
-          <div className="sp-names">
-            <div className="sp-names-inner">
-              <svg className="sp-en" width="11" height="190" viewBox="0 0 11 190" aria-label={c.publisherEn}>
-                <text transform="translate(2.4 0) rotate(90)" x="0" y="0" textLength="190" lengthAdjust="spacingAndGlyphs">
-                  {c.publisherEn}
-                </text>
-              </svg>
-              <div className="sp-zh">{spread(c.publisherZh)}</div>
-            </div>
-          </div>
-        </div>
+      <div className="s-auto" style={{ position: 'absolute', left: 0, top: 0, width: book.spec.spine + 'mm', height: book.spec.trimHeight + 'mm', transform: `scale(${1 / PRINT_SCALE})`, transformOrigin: '0 0', ...pressVars }}>
+        <SpineRender L={L} look={{
+          color: 'var(--psg-spine-title)', font: 'var(--psg-serif)', weight: 700,
+          authorColor: 'var(--psg-spine-author)', volColor: 'var(--psg-accent)',
+          logoColor: 'var(--psg-logo-mark)', pressColor: 'var(--psg-logo-black)', red: true,
+        }} />
       </div>
-      {band && <div className="band" />}
+      {band && <div className="band" style={{ marginTop: 'auto' }} />}
     </aside>
   );
 }
@@ -548,8 +521,3 @@ function lines(text: string) {
   ));
 }
 
-function chunk<T>(list: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < list.length; i += size) out.push(list.slice(i, i + size));
-  return out;
-}

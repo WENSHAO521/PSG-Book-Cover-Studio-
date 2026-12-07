@@ -170,34 +170,8 @@
   border-left: 1px solid var(--psg-shade-2); border-right: 1px solid var(--psg-shade-4);
   box-shadow: inset 7px 0 12px -8px rgb(0 0 0 / 0.18), inset -7px 0 12px -8px rgb(0 0 0 / 0.18);
 }
-.psg-jacket .spine .mid {
-  flex: 1; width: 100%; padding: 36px 0 12px; display: flex; flex-direction: column; align-items: center; transform-origin: top center;
-  min-height: 0;
-}
 .psg-jacket .spine .band { width: 100%; height: 40px; background: var(--psg-band); flex: 0 0 40px; }
 .psg-jacket .vd { writing-mode: vertical-rl; text-orientation: upright; }
-.psg-jacket .spine .s-title {
-  font-size: 12px; font-weight: 700; letter-spacing: 0.18em; color: var(--psg-spine-title);
-  line-height: 1; max-height: 250px; white-space: nowrap; overflow: hidden;
-}
-.psg-jacket .spine .s-author { font-size: 7.5px; letter-spacing: 0.18em; line-height: 1.85; color: var(--psg-spine-author); margin-top: 26px; white-space: nowrap; }
-.psg-jacket .spine .s-author-row { display: block; }
-.psg-jacket .spine .spine-press { margin-top: auto; margin-bottom: 2px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.psg-jacket .spine .sp-logo { width: 13.2px; height: 13.9px; flex: 0 0 auto; position: relative; overflow: visible; }
-.psg-jacket .spine .sp-logo svg { width: 100%; height: 100%; display: block; }
-.psg-jacket .spine .sp-names { width: 13.2px; height: 76px; position: relative; flex: 0 0 auto; }
-.psg-jacket .spine .sp-names-inner {
-  position: absolute; left: 0; top: 0; width: 33px; height: 190px; transform: scale(0.4); transform-origin: left top;
-  display: flex; flex-direction: row; justify-content: space-between; align-items: flex-start;
-}
-.psg-jacket .spine .sp-en { overflow: visible; }
-.psg-jacket .sp-en text, .psg-jacket .name-en text { font-family: var(--psg-en-serif); font-weight: 600; fill: var(--psg-logo-en); }
-.psg-jacket .sp-en text { font-size: 10.4px; }
-.psg-jacket .spine .sp-zh {
-  writing-mode: vertical-rl; text-orientation: upright; font-family: var(--psg-serif); font-size: 17.5px; font-weight: 700;
-  line-height: 1; height: 100%; color: var(--psg-logo-black); display: flex; flex-direction: row;
-  justify-content: space-between; align-items: center; white-space: nowrap;
-}
 
 /* 封面 */
 .psg-jacket .face { height: var(--psg-h); flex: 0 0 auto; background: var(--psg-paper); position: relative; overflow: hidden; }
@@ -257,7 +231,7 @@
   font-size: 21px; font-weight: 700; line-height: 1; color: var(--psg-logo-black); white-space: nowrap;
 }
 .psg-jacket .name-en { overflow: visible; }
-.psg-jacket .name-en text { font-size: 12.1px; }
+.psg-jacket .name-en text { font-family: var(--psg-en-serif); font-weight: 600; fill: var(--psg-logo-en); font-size: 12.1px; }
 
 /* ---------- 輸出印張（毫米座標） ---------- */
 .psg-sheet { position: relative; background: var(--psg-sheet-paper, #ffffff); overflow: hidden; }
@@ -275,7 +249,6 @@
 .psg-jacket svg [fill="#e30613"] { fill: var(--psg-logo-red, #e30613); }
 /* 冊次 */
 .psg-jacket .vol { margin: 14px 0 0; font-size: 13px; font-weight: 700; letter-spacing: 0.3em; color: var(--psg-accent); }
-.psg-jacket .spine .s-vol { margin-top: 16px; font-size: 9px; font-weight: 700; letter-spacing: 0.2em; color: var(--psg-accent); white-space: nowrap; }
 /* 模板裝飾元素，預設隱藏，由各模板開啟 */
 .psg-jacket .orn, .psg-jacket .big-char, .psg-jacket .seal { display: none; position: absolute; pointer-events: none; }
 

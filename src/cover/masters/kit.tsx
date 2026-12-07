@@ -1,5 +1,5 @@
 import { isolateNames } from '../engine/names';
-import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { createContext, Fragment, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import qrcode from 'qrcode-generator';
@@ -14,7 +14,8 @@ import { isFontCssLoaded } from '../../ui/fontCss';
 import { isLatinText, WORLD_SANS, WORLD_SERIF, worldCss } from '../../core/worldFonts';
 import { bookLanguage, isLatinLanguage } from '../../interior/language';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from '../../interior/fontFaces';
-import { spineK } from '../../core/geometry';
+import { computeSpineLayout, type SpineInput, type SpineLayout, type SpineText } from '../engine/spineLayout';
+import { SPINE_BAND_MM, spineInputOfBook } from '../engine/spineInput';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
 import { familyOf, isFontId, libraryFont, snapToWeights, variationSettings } from '../../core/fontLibrary';
 import { ensureFont, ensureStack } from '../../core/fontLoader';
@@ -494,6 +495,8 @@ interface FitProps extends BoxProps {
   oneFirst?: boolean;
   /** 疊印副本（不成為可選取元素，見 GhostCtx） */
   ghost?: boolean;
+  /** 沒有編輯情境時也要輸出的 data-field（舊 Jacket 模板的特殊工藝靠它選取，例如 volumeLabel） */
+  dataField?: string;
 }
 
 /**
@@ -504,7 +507,7 @@ interface FitProps extends BoxProps {
 export const isEmptyNode = (n: ReactNode): boolean =>
   n === null || n === undefined || n === false || n === true || (typeof n === 'string' && !n.trim()) || (Array.isArray(n) && n.every(isEmptyNode));
 
-export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, children, style, className }: FitProps) {
+export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2, v = false, font = 'serif', weight = 400, color, align, place = 'start', tracking = 0, field, hide, oneFirst = false, ghost = false, dataField, children, style, className }: FitProps) {
   const el1 = useElem(field, hide);
   const g0 = useContext(GhostCtx);
   const el0 = el1 && ghost ? { ...el1, ghost: true } : el1;
@@ -605,6 +608,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       className={'cm-b cm-fit' + (v ? ' cm-v' : '') + (className ? ' ' + className : '')}
       data-over={over ? '' : undefined}
       {...attrs}
+      data-field={(attrs as Record<string, string | undefined>)['data-field'] ?? dataField}
       style={{
         ...boxStyle(x, y, w, h),
         display: 'flex', flexDirection: 'column', justifyContent: justify,
@@ -1212,64 +1216,54 @@ export function StdBack({ c, o = {} }: { c: Ctx; o?: BackOpts }) {
   );
 }
 
+/**
+ * 母版給書脊的風格參數。版面（字級、字距、位置、方向）一律由自動書脊排版引擎計算，母版不再指定字級或位置，
+ * 只決定顏色、字體，以及上下要讓出的裝飾區。
+ */
 export interface SpineOpts {
   color?: string;
   font?: FontArg;
   weight?: number;
-  /** 書名區上下界（mm） */
+  /** 上方裝飾區的下緣（mm），文字從這裡以下排 */
   top?: number;
-  bottom?: number;
-  max?: number;
-  /** 舊參數（已不使用）：書脊作者一律排在書名下方，放不下才省略 */
-  authors?: boolean;
-  /** 書脊出版社標誌；false 為預設隱藏 */
+  /** 出版社組合的下緣（mm，下方裝飾區的上緣），預設在底部色帶之上 */
+  foot?: number;
+  /** 書脊出版社標誌；false 為不放 */
   logo?: boolean;
   logoColor?: string;
   red?: boolean;
-  /** 冊次標記的固定高度 */
-  volY?: number;
   volColor?: string;
-  /** 書名字距（預設 0.18 em）與作者字級（預設 8.6 pt） */
-  tracking?: number;
-  authorSize?: number;
-  /** 書脊出版社中文名；false 為預設隱藏 */
+  /** 書脊出版社名稱；false 為不放 */
   press?: boolean;
-  /** 出版社區（標誌與社名）下緣，預設 H − 12 */
-  foot?: number;
-  /** false：冊次由母版自己排（仍用 spine.volume） */
+  /** false：不排冊次 */
   vol?: boolean;
   /** 冊次的顯示字樣（預設為書稿的分冊名稱） */
   volText?: string;
 }
 
-/** 書脊社名（依文衡）：英文社名轉 90° 與中文社名直排並排，兩列上下兩端對齊、長度相同。 */
-function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH, color, press }: { c: Ctx; x0: number; top: number; len: number; enW: number; pubW: number; zhPt: number; enPt: number; enCol: boolean; enTop: number; enH: number; color: string; press: boolean }) {
-  const t = c.t;
-  const zhChars = [...t.publisher.trim()];
-  const elZh = useElem('publisher', !press);
-  const elEn = useElem('publisherEn', !enCol || !press);
+/** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定為引擎給的長度（與中文社名左右並排）。 */
+function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; font: FontArg }) {
+  const elZh = useElem('publisher');
+  const elEn = useElem('publisherEn');
   const zh = elemProps(elZh, { color });
   const en = elemProps(elEn, { color });
   const kz = (elZh?.e?.size ?? 100) / 100;
   const ke = (elEn?.e?.size ?? 100) / 100;
-  const pt = Math.min(zhPt, len / Math.max(1, zhChars.length) / PT_MM / 1.02) * kz;
-  const zx = enCol ? x0 + enW + 0.6 : x0;
-  const ex = enCol ? x0 : x0 + (pubW - enW) / 2;
-  const ey = enCol ? top : enTop;
-  const el = enCol ? len : enH;
-  const fs = enPt * PT_MM;
-  if (!press && !elZh) return null;
+  const z = L.pressZh;
+  const e = L.pressEn;
+  const zhChars = z ? [...z.text] : [];
+  const fs = e ? e.pt * PT_MM : 0;
   return (
     <>
-      {zhChars.length > 0 && (
-        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(zx, top, pubW * kz, len * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: FONT.serif, fontSize: pt + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
+      {z && (
+        <div {...zh.attrs} className="cm-b cm-press-zh" style={{ ...boxStyle(z.x, z.y, z.w * kz, z.h * kz), display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: zhChars.length > 1 ? 'space-between' : 'center', fontFamily: fontCss(font), fontSize: z.pt * kz + 'pt', fontWeight: 700, lineHeight: 1, ...zh.style }}>
           {zhChars.map((ch, i) => <span key={i}>{ch}</span>)}
         </div>
       )}
-      {t.publisherEn && (enCol || elEn) && (
-        <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(ex, ey, enW * ke, el * ke), ...en.style }}>
-          <svg width={enW * ke + 'mm'} height={el * ke + 'mm'} viewBox={`0 0 ${enW} ${el}`} style={{ display: 'block', overflow: 'visible' }} aria-label={t.publisherEn}>
-            <text transform={`translate(${enW / 2 - fs * 0.26} 0) rotate(90)`} x="0" y="0" textLength={el} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: FONT.serif, fontSize: fs + 'px', fontWeight: 600 }}>{t.publisherEn.trim()}</text>
+      {e && (
+        <div {...en.attrs} className="cm-b cm-press-en" style={{ ...boxStyle(e.x, e.y, e.w * ke, e.h * ke), ...en.style }}>
+          <svg width={e.w * ke + 'mm'} height={e.h * ke + 'mm'} viewBox={`0 0 ${e.w} ${e.h}`} style={{ display: 'block', overflow: 'visible' }} aria-label={e.text}>
+            <text transform={`translate(${e.w / 2 - fs * 0.34} 0) rotate(90)`} x="0" y="0" textLength={e.h} lengthAdjust="spacingAndGlyphs" fill="currentColor" style={{ fontFamily: FONT.serif, fontSize: fs + 'px', fontWeight: 600 }}>{e.text}</text>
           </svg>
         </div>
       )}
@@ -1277,95 +1271,98 @@ function SpinePress({ c, x0, top, len, enW, pubW, zhPt, enPt, enCol, enTop, enH,
   );
 }
 
+/** 書脊各元素的顏色與字體（母版風格），版面一律由自動書脊排版引擎計算。 */
+export interface SpineLook {
+  color: string;
+  font?: FontArg;
+  weight?: number;
+  /** 作者、分冊、出版社的顏色（預設同書名） */
+  authorColor?: string;
+  authorFont?: FontArg;
+  volColor?: string;
+  logoColor?: string;
+  pressColor?: string;
+  red?: boolean;
+  /** false：不放出版社標誌／社名 */
+  logo?: boolean;
+  press?: boolean;
+}
+
 /**
- * 書脊：書名、作者、冊次、出版社標誌與中英文社名（各自獨立元素），版式與文衡相同：
- * - 書名約 14 pt、字距 0.18 em，單列直排，不再撐滿書脊寬度；
- * - 作者全部列出（每列三位），排在書名正下方，與書名同屬 top–bottom 文字區，不會壓到母版圖像；
- * - 出版社區由下往上：中英文社名並排直排、上方是標誌；冊次在出版社區之上。
- * 字級與間距隨書脊寬度縮放（與文衡相同的 spineK：窄於 20 mm 縮小、厚於 26 mm 放大）。
- * 文字區頂端靠近天頭（≤ 24 mm）時從頂端排起，否則在區內垂直置中。
+ * 把引擎算好的書脊版面（SpineLayout）畫出來。所有母版共用：文衡、A–F 版式母版、舊 Jacket 模板。
+ * 字級以引擎結果為上限，Fit 只在實際字型比估算寬時再縮一點（最多 15%）。
  */
-export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
-  const { S, H } = c.g;
-  const t = c.t;
-  const { color = c.p.ink, font = 'serif', weight = 700, top = 15, logo = true, logoColor = color, red = true, volColor = color, press = true, foot = H - 22 } = o;
-  const k = spineK(S);
-  // 出版社區：社名（中英並排）在下，標誌在上
-  const zhPt = 8 * k;
-  const enPt = 4.8 * k;
-  const zhN = Math.max(2, [...t.publisher].length);
-  const pubH = Math.min(H * 0.16, Math.max(10, zhN * zhPt * PT_MM * 1.2));
-  const enCol = S >= 13;
-  const pubW = zhPt * PT_MM * 1.15;
-  const enW = Math.max(2, enPt * PT_MM * 1.3);
-  // 固定組合（依文衡）：標誌寬＝中英兩列社名的總寬，置中在社名上方
-  const gw = enCol ? enW + 0.6 + pubW : pubW;
-  const ls = Math.min(Math.max(gw, 6.6 * k * 0.8), S - 3);
-  const pubTop = foot - pubH;
-  const enH = enCol ? pubH : Math.min(H * 0.18, 30);
-  const enTop = enCol ? pubTop : pubTop - 1.6 - enH;
-  const namesTop = enCol ? pubTop : enTop;
-  const logoY = namesTop - 2.6 * k - ls;
-  const stackTop = logo ? logoY : namesTop;
-  const showVol = hasVolMark(c) && o.vol !== false;
-  const volY = Math.min(o.volY ?? Infinity, stackTop - 4 - 14);
-  const bottom = Math.min(o.bottom ?? Infinity, (showVol && volY > top + 20 ? volY : stackTop) - 8);
-  // 書名：約 14 pt，字距 0.18 em；長度依字數估算，放不下時在文字區內縮字
-  const em = (s: string, pt: number, tr: number) => [...s].reduce((n, ch) => n + (/[\u2E80-\u9FFF\uF900-\uFAFF\uFF00-\uFFEF]/.test(ch) ? 1 + tr : 0.62 + tr * 0.5), 0) * pt * PT_MM;
-  const title = t.spineTitle || t.title;
-  const trk = o.tracking ?? 0.18;
-  const tPt0 = (o.max ?? 14) * k;
-  const region = bottom - top;
-  const titleL0 = Math.min(region, em(title, tPt0, trk) + 1);
-  // 作者：全部列出，每列三位；放不下先縮小書名（不小於 10 pt）、縮短間距，
-  // 仍放不下改「第一位作者 等」，再放不下才不印
-  const aPt = (o.authorSize ?? 8.6) * k;
-  const gap0 = 10 * k;
-  const colW = aPt * PT_MM * 1.85;
-  const cols = (names: string[][]) => names.length * colW <= S - 3;
-  const chunk = (a: string[]) => a.reduce<string[][]>((r, n, i) => (i % 3 ? r[r.length - 1]!.push(n) : r.push([n]), r), []);
-  // 書脊署名來自署名引擎的書脊設定（預設只有主要著作者，整理者、導讀等不擠入書脊）
-  const spineNames = t.spineAuthors ?? t.authors;
-  const spineRole = t.spineRole ?? t.role;
-  const full = chunk(spineNames);
-  const first = spineNames[0] ? [[spineNames[0] + (spineNames.length > 1 ? '　等' : '')]] : [];
-  // 署名（編著、主編）接在最後一列作者之後，是獨立元素 spine.role
-  const roleTail = spineRole ? '　' + spineRole : '';
-  const colLen = (rows: string[][]) => Math.max(0, ...rows.map((r, i) => em(r.join('　') + (i === rows.length - 1 ? roleTail : ''), aPt, 0.18)));
-  const tryFit = (r: string[][]) => {
-    if (!r.length || !cols(r)) return null;
-    const need = colLen(r) + 1;
-    if (titleL0 + gap0 + need <= region) return { r, tPt: tPt0, titleL: titleL0, gap: gap0 };
-    const gap = 6 * k;
-    const titleL = region - gap - need;
-    const tPt = tPt0 * Math.min(1, titleL / titleL0);
-    return tPt >= 10 * k ? { r, tPt, titleL, gap } : null;
-  };
-  const pick = tryFit(full) ?? tryFit(first) ?? { r: [] as string[][], tPt: tPt0, titleL: titleL0, gap: gap0 };
-  const { r: rows, tPt, titleL, gap } = pick;
-  const authH = rows.length ? colLen(rows) + 1 : 0;
-  // 文字區頂端靠近天頭時從頂端排起（同文衡），否則整組在區內垂直置中
-  const stackH = titleL + (rows.length ? gap + authH : 0);
-  const y0 = top <= 24 ? top : top + Math.max(0, (region - stackH) / 2);
-  const cx = S / 2;
+export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
+  const { color, font = 'serif', weight = 700 } = look;
+  const aColor = look.authorColor ?? color;
+  const aFont = look.authorFont ?? font;
+  const t = L.title;
+  const a = L.authors;
+  const v = L.volume;
+  const fit = (x: SpineText) => ({ x: x.x, y: x.y, w: x.w, h: x.h, max: x.pt, min: Math.min(x.pt, Math.max(x.pt * 0.85, 4.5)), lines: x.lines, v: x.dir === 'vertical', tracking: x.tracking });
   return (
     <>
-      <Fit x={1.5} y={y0} w={S - 3} h={titleL} max={tPt} min={Math.min(S < 16 ? 6 : 8, tPt)} lines={1} v place="center" font={font} weight={weight} color={color} lh={1} tracking={trk} field="spineTitle">
-        {title}
-      </Fit>
-      {rows.length > 0 && (
-        <Fit x={1.5} y={y0 + titleL + gap} w={S - 3} h={authH} max={aPt} min={Math.min(5.5, aPt)} lines={rows.length} v place="center" font={font} color={color} lh={1.85} tracking={t.creditLatin ? 0.02 : 0.18} field="authors">
-          <span dir={t.creditDir} style={t.creditLatin ? { textOrientation: 'mixed' } : undefined}>
-            {rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}{isolateNames(r, '　')}</Fragment>)}
-            {spineRole && <>{'　'}<Span field="role">{spineRole}</Span></>}
+      <div className="cm-b cm-spine-auto" data-spine-mode={L.mode} data-spine-notes={L.notes.join('；') || undefined} data-spine-warn={L.warnings.join('；') || undefined} style={{ left: 0, top: 0, width: 0, height: 0 }} aria-hidden="true" />
+      {t && (
+        <Fit {...fit(t)} place="center" align={t.lines > 1 && t.dir === 'vertical' ? 'left' : 'center'} font={font} weight={weight} color={color} lh={t.dir === 'vertical' ? (t.lines > 1 ? 1.2 : (L.mode === 'rotated' ? 1.25 : 1.05)) : 1.12} field="spineTitle" className="cm-s-title">
+          {t.rows.join('\n')}
+        </Fit>
+      )}
+      {v && (
+        <Fit {...fit(v)} place="center" align="center" font={font} weight={600} color={look.volColor ?? color} lh={1} field="volume" dataField="volumeLabel" className="cm-s-vol">
+          {v.text}
+        </Fit>
+      )}
+      {a && (
+        <Fit {...fit(a)} place="center" align="center" font={aFont} weight={400} color={aColor} lh={a.dir === 'vertical' ? (a.lines > 1 ? 1.55 : 1.1) : 1.3} field="authors" className="cm-s-author">
+          <span>
+            {a.rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}<span dir="auto">{r}</span></Fragment>)}
+            {a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(a.rows[a.rows.length - 1] ?? '') ? '　' : ' '}<Span field="role">{a.role}</Span></>}
           </span>
         </Fit>
       )}
-      {showVol && <VolMark c={c} y={volY} color={volColor} font={font} text={o.volText} />}
-      <SpinePress c={c} x0={cx - gw / 2} top={pubTop} len={pubH} enW={enW} pubW={pubW} zhPt={zhPt} enPt={enPt} enCol={enCol} enTop={enTop} enH={enH} color={logoColor} press={press} />
-      <Logo x={(S - ls) / 2} y={logoY} s={ls} color={logoColor} red={red} hide={!logo} />
+      {look.press !== false && <SpinePressNames L={L} color={look.pressColor ?? look.logoColor ?? color} font={font} />}
+      {L.logo && look.logo !== false && <Logo x={L.logo.x} y={L.logo.y} s={L.logo.w} color={look.logoColor ?? color} red={look.red ?? true} />}
     </>
   );
+}
+
+/** 母版給的書脊參數 → 引擎輸入。正式書稿走共用的 spineInputOfBook（與文衡、印前檢查同一份）；沒有書稿時用母版文字。 */
+export function spineInputOf(c: Ctx, o: { top?: number; bottom?: number; logo?: boolean; volText?: string; vol?: boolean } = {}): SpineInput {
+  const t = c.t;
+  const { S, H } = c.g;
+  const showVol = hasVolMark(c) && o.vol !== false;
+  if (c.book) {
+    // 幾何以母版展開面為準（精裝書殼、護封的書脊寬由 effectiveSpec 換算過）
+    const base = spineInputOfBook(c.book, { top: o.top, bottom: o.bottom, logo: o.logo, volume: !showVol ? false : o.volText });
+    return { ...base, S, H, bottom: o.bottom ?? H - SPINE_BAND_MM - 1 };
+  }
+  return {
+    S, H,
+    title: t.spineTitle || t.title,
+    authors: t.spineAuthors ?? t.authors,
+    role: t.spineRole ?? t.role,
+    volume: showVol ? (o.volText ?? volText(c)) : '',
+    publisher: t.publisher,
+    publisherEn: t.publisherEn,
+    logo: o.logo !== false,
+    top: o.top,
+    bottom: o.bottom ?? H - SPINE_BAND_MM - 1,
+    adjust: { title: c.ty.spineTitleScale, author: c.ty.spineAuthorScale, tracking: c.ty.spineTrackingAdj },
+  };
+}
+
+/**
+ * 書脊（所有版式母版共用）：版面全部交給自動書脊排版引擎（engine/spineLayout），母版只給顏色、字體與上下裝飾區。
+ * 書稿資料、開本、母版任一改變，渲染時都會重新計算；編輯器、預覽、縮圖與 PDF 輸出拿到同一份結果。
+ */
+export function StdSpine({ c, o = {} }: { c: Ctx; o?: SpineOpts }) {
+  const { color = c.p.ink, font = 'serif', weight = 700, logo = true, logoColor = color, red = true, volColor = color, press = true } = o;
+  const input = spineInputOf(c, { top: o.top, bottom: o.foot, logo: logo || press, volText: o.volText, vol: o.vol });
+  const key = JSON.stringify(input);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const L = useMemo(() => computeSpineLayout(input), [key]);
+  return <SpineRender L={L} look={{ color, font, weight, logoColor, red, volColor, logo, press }} />;
 }
 
 /** 書脊冊次（spine.volume），所有冊位置固定。 */

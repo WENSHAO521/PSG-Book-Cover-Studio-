@@ -1,41 +1,30 @@
-/* 冊次標示的 12 種樣式（封面作品本身的樣式）。 data-vol 在 .psg-jacket 上，封面 .vol / .vol-edge 與書脊 .s-vol 同步變化。
+/* 冊次標示的 12 種樣式（封面作品本身的樣式）。 data-vol 在 .psg-jacket 上，封面 .vol / .vol-edge 隨之變化（書脊冊次由自動書脊排版引擎排）。
  * 顏色只取用 .psg-jacket 宣告的封面色票。 */
 .psg-jacket .vol { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; line-height: 1.2; }
 .psg-jacket .vol .vol-num { font-family: var(--psg-serif); }
-.psg-jacket .spine .s-vol { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.psg-jacket .spine .s-vol .vol-text { writing-mode: vertical-rl; text-orientation: upright; }
-.psg-jacket .spine .s-vol .vol-num { font-family: var(--psg-serif); letter-spacing: 0; white-space: nowrap; }
 
 /* 圓章 */
-.psg-jacket[data-vol="seal"] .vol .vol-text,
-.psg-jacket[data-vol="seal"] .s-vol .vol-text {
+.psg-jacket[data-vol="seal"] .vol .vol-text {
   display: inline-grid; place-items: center; min-width: 36px; min-height: 36px; padding: 4px 10px;
   border-radius: 999px; background: var(--psg-accent); color: var(--psg-paper); letter-spacing: 0.08em;
 }
-.psg-jacket[data-vol="seal"] .s-vol .vol-text { min-width: 0; min-height: 0; padding: 8px 4px; font-size: 8px; }
 
 /* 方印 */
-.psg-jacket[data-vol="stamp"] .vol .vol-text,
-.psg-jacket[data-vol="stamp"] .s-vol .vol-text {
+.psg-jacket[data-vol="stamp"] .vol .vol-text {
   padding: 4px 8px; border: 1.5px solid var(--psg-price); color: var(--psg-price);
   font-family: var(--psg-serif); font-weight: 900; letter-spacing: 0.12em; box-shadow: inset 0 0 0 1.5px var(--psg-paper), inset 0 0 0 2.5px var(--psg-price);
 }
-.psg-jacket[data-vol="stamp"] .s-vol .vol-text { padding: 6px 3px; }
 
 /* 色塊 */
-.psg-jacket[data-vol="tag"] .vol .vol-text,
-.psg-jacket[data-vol="tag"] .s-vol .vol-text {
+.psg-jacket[data-vol="tag"] .vol .vol-text {
   padding: 4px 12px; background: var(--psg-band); color: var(--psg-on-band, var(--psg-paper)); letter-spacing: 0.2em;
 }
-.psg-jacket[data-vol="tag"] .s-vol .vol-text { padding: 8px 4px; }
 
 /* 雙線 */
 .psg-jacket[data-vol="rules"] .vol .vol-text { padding: 4px 16px; border-top: 1px solid var(--psg-accent); border-bottom: 1px solid var(--psg-accent); letter-spacing: 0.4em; }
-.psg-jacket[data-vol="rules"] .s-vol .vol-text { padding: 6px 2px; border-left: 0; border-top: 1px solid var(--psg-accent); border-bottom: 1px solid var(--psg-accent); }
 
 /* 括號 */
-.psg-jacket[data-vol="bracket"] .vol .vol-text,
-.psg-jacket[data-vol="bracket"] .s-vol .vol-text { letter-spacing: 0.08em; font-family: var(--psg-serif); }
+.psg-jacket[data-vol="bracket"] .vol .vol-text { letter-spacing: 0.08em; font-family: var(--psg-serif); }
 .psg-jacket[data-vol="bracket"] .vol-text::before { content: "〔"; }
 .psg-jacket[data-vol="bracket"] .vol-text::after { content: "〕"; }
 
@@ -43,22 +32,17 @@
 .psg-jacket[data-vol="numeral"] .vol { gap: 10px; align-items: baseline; }
 .psg-jacket[data-vol="numeral"] .vol .vol-num { font-size: 44px; font-weight: 300; line-height: 0.9; letter-spacing: -0.02em; color: var(--psg-accent); }
 .psg-jacket[data-vol="numeral"] .vol .vol-text { font-size: 12px; letter-spacing: 0.24em; color: var(--psg-ink); }
-.psg-jacket[data-vol="numeral"] .s-vol .vol-num { font-size: 13px; font-weight: 700; }
 
 /* 羅馬數字 */
 .psg-jacket[data-vol="roman"] .vol { flex-direction: column; align-items: flex-start; gap: 4px; }
 .psg-jacket[data-vol="roman"] .vol .vol-num { font-size: 15px; font-weight: 700; letter-spacing: 0.16em; color: var(--psg-ink); }
 .psg-jacket[data-vol="roman"] .vol .vol-text { font-size: 11px; letter-spacing: 0.3em; }
-.psg-jacket[data-vol="roman"] .s-vol .vol-num { writing-mode: vertical-rl; font-size: 8px; letter-spacing: 0.1em; }
 
 /* 粗底線 */
 .psg-jacket[data-vol="underline"] .vol .vol-text { padding-bottom: 4px; border-bottom: 3px solid var(--psg-accent); color: var(--psg-ink); letter-spacing: 0.24em; }
-.psg-jacket[data-vol="underline"] .s-vol .vol-text { padding-left: 3px; border-left: 2px solid var(--psg-accent); }
 
 /* 線框 */
-.psg-jacket[data-vol="outline"] .vol .vol-text,
-.psg-jacket[data-vol="outline"] .s-vol .vol-text { padding: 4px 10px; border: 1px solid var(--psg-ink); color: var(--psg-ink); letter-spacing: 0.2em; }
-.psg-jacket[data-vol="outline"] .s-vol .vol-text { padding: 6px 3px; }
+.psg-jacket[data-vol="outline"] .vol .vol-text { padding: 4px 10px; border: 1px solid var(--psg-ink); color: var(--psg-ink); letter-spacing: 0.2em; }
 
 /* 書口飄帶與側標：貼在封面書口一側 */
 .psg-jacket .vol-edge {
@@ -71,9 +55,3 @@
   clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 10px), 0 100%);
 }
 .psg-jacket[data-vol="tab"] .vol-edge { top: 42%; right: 0; width: 26px; padding: 12px 0; border-left: 3px solid var(--psg-accent); }
-.psg-jacket[data-vol="ribbon"] .s-vol .vol-text,
-.psg-jacket[data-vol="tab"] .s-vol .vol-text { padding: 8px 4px; background: var(--psg-band); color: var(--psg-on-band, var(--psg-paper)); }
-
-/* 書脊本身是色帶色的模板：書脊上的色塊改用強調色，才不會和底色融在一起 */
-.tpl-band .s-vol, .tpl-night .s-vol, .tpl-sidebar .s-vol, .tpl-grid .s-vol,
-.tpl-gilded .s-vol, .tpl-window .s-vol, .tpl-journal .s-vol, .tpl-split .s-vol { --psg-band: var(--psg-accent); }
