@@ -562,7 +562,7 @@ function ChapterSide({ project, interior, chapter, onImport, go }: { project: Pr
       <section className="ms-side-block">
         <div className="ms-side-head"><h2>本章註釋</h2><span className="num muted">{notes.length}</span></div>
         {notes.length === 0 ? <p className="note">這章沒有註釋。</p> : (
-          <ol className="ms-notes">{notes.map((n) => <li key={n.id}><span className="num ms-note-no">{n.id}</span>{n.text}</li>)}</ol>
+          <ol className="ms-notes">{notes.map((n, i) => <li key={n.id}><span className="num ms-note-no" title={`[^${n.id}]`}>{i + 1}</span><span className="ms-note-text">{n.text}{!/^\d+$/.test(n.id) && <span className="ms-note-id muted"> [^{n.id}]</span>}</span></li>)}</ol>
         )}
       </section>
       <section className="ms-side-block">
