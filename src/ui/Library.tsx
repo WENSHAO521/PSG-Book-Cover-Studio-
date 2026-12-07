@@ -140,7 +140,7 @@ export function Library() {
     const filtered = q
       ? list.filter((p) => `${p.name} ${fullTitle(p.content)} ${authorNames(p.content).join(' ')} ${p.volumes.map((v) => `${v.isbn} ${v.label}`).join(' ')}`.toLowerCase().includes(q))
       : list;
-    const byShelf = filtered.filter((p) => shelf === 'all' ? true : shelf === 'multi' ? p.volumes.length > 1 : shelf === 'noisbn' ? p.volumes.some((v) => !v.isbn.trim()) : shelf.startsWith('series:') ? (p.content.seriesName ?? '') === shelf.slice(7) : true);
+    const byShelf = filtered.filter((p) => shelf === 'all' ? true : shelf === 'multi' ? p.volumes.length > 1 : shelf === 'noisbn' ? p.volumes.some((v) => !v.isbn.trim()) : shelf.startsWith('series:') ? (p.content.seriesName ?? '').trim() === shelf.slice(7) : true);
     return [...byShelf].sort((a, b) => sort === 'title' ? a.name.localeCompare(b.name, 'zh-Hant') : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt);
   }, [load, q, sort, shelf]);
   const series = useMemo(() => [...new Set(items.map((p) => p.content.seriesName?.trim()).filter((x): x is string => !!x))], [items]);

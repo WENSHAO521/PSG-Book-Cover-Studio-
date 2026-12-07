@@ -25,7 +25,13 @@ export function PanelResizer({ edge = 'right' }: { edge?: 'left' | 'right' } = {
     if (start.current) updateWidth(start.current.next, workspace);
     start.current = null;
   }, [updateWidth, workspace]);
-  const width = (el: HTMLElement) => el.parentElement?.getBoundingClientRect().width ?? 360;
+  // 面板裡另有固定欄（例如稿件的章節欄）時，CSS 用 --panel-offset 告訴把手：存的寬度不含那一欄
+  const width = (el: HTMLElement) => {
+    const parent = el.parentElement;
+    if (!parent) return 360;
+    const offset = parseFloat(getComputedStyle(parent).getPropertyValue('--panel-offset')) || 0;
+    return parent.getBoundingClientRect().width - offset;
+  };
   // 沒有自訂寬度時，讀屏軟體也要知道目前寬度：量一次面板
   const self = useRef<HTMLDivElement>(null);
   const [measured, setMeasured] = useState(360);

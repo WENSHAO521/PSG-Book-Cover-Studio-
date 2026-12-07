@@ -119,7 +119,8 @@
 /* ---------- 稿件管理：章節樹｜寫作欄｜書頁預覽 ---------- */
 @media screen and (min-width: 60.01rem) {
   .shell:not(.is-focus) .interior.is-manuscript {
-    grid-template-columns: min(calc(272px + var(--panel-w, 600px)), calc(100% - 380px)) minmax(0, 1fr);
+    --panel-offset: 272px;
+    grid-template-columns: min(calc(var(--panel-offset) + var(--panel-w, 600px)), calc(100% - 380px)) minmax(0, 1fr);
   }
   .interior.is-manuscript .panel-scroll:has(> .ms-split) { padding: 0; overflow: hidden; display: flex; }
 }
