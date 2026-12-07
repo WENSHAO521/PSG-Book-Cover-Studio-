@@ -2,7 +2,7 @@ import { formalOutputErrors } from '../core/compliance';
 import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode, RefObject } from 'react';
+import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { volumePrintSpec } from '../core/colophon';
@@ -242,7 +242,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
             <h2 className="lo-title">{VIEW_TITLE[view]}</h2>
           </div>
         )}
-        <SettingsFilter tab={view} scroller={settingsScroll} onGo={(t) => { if (t === 'design') { setSub('type'); if (tab !== 'design') go('design'); } else go(t); }} />
+        <SettingsFilter tab={view} scroller={settingsScroll} onGo={(t) => { if (t === 'templates' || t === 'palette' || t === 'type') { setSub(t); if (tab !== 'design') go('design'); } else { setSub(null); go(t); } }} />
         <div ref={settingsScroll} className="panel-scroll">
           {view === 'overview' && <LayoutOverview project={project} interior={interior} volume={volume} open={(v) => { if (v === 'templates' || v === 'palette' || v === 'type') setSub(v); else go(v); }} />}
           {(view === 'templates' || view === 'palette' || view === 'type') && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} part={view} />}
@@ -251,7 +251,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           {tab === 'refs' && <RefsPanel project={project} interior={interior} ts={ts} />}
           {tab === 'index' && <IndexPanel project={project} interior={interior} volume={volume} ts={ts} />}
         </div>
-        <LayoutStatus ts={ts} check={pageCheck} checkHref={routeHref(projectRoute(project.id, 'check', 'text'))} />
+        <LayoutStatus ts={ts} check={pageCheck} checkHref={routeHref(projectRoute(project.id, 'check', 'interior'))} />
       </aside>
       {previewEl}
       </>) : (<>
@@ -358,8 +358,11 @@ function LayoutStatus({ ts, check, checkHref }: { ts: Typeset; check: { pages: n
 }
 
 /** 各分頁有哪些設定，給設定搜尋在本分頁找不到時指路（只列常找的字眼）。 */
-const SETTINGS_INDEX: Record<'design' | 'chapters' | 'pages' | 'refs' | 'index', string> = {
-  design: '版式模板 母版 配色 主色 換模板 文字 排列方向 橫排 直排 書籍語言 副語言 漢字字形 字號 行距 兩端對齊 段首縮排 字體 正文字體 標題字體 扉頁字體 版權頁字體 宋體 黑體 楷體 西文 英文字體 括號 版心 欄數 雙欄 欄間分隔線 天頭 地腳 訂口 切口 出版模式 文獻再版 標點 引號 中英文間距 斷字 連字號',
+type IndexedView = DesignPart | 'chapters' | 'pages' | 'refs' | 'index';
+const SETTINGS_INDEX: Record<IndexedView, string> = {
+  templates: '版式模板 母版 換模板 十國版式',
+  palette: '配色 主色 強調色 模板原色',
+  type: '文字 排列方向 橫排 直排 書籍語言 副語言 漢字字形 字號 行距 兩端對齊 段首縮排 字體 正文字體 標題字體 扉頁字體 版權頁字體 宋體 黑體 楷體 西文 英文字體 括號 版心 欄數 雙欄 欄間分隔線 天頭 地腳 訂口 切口 出版模式 文獻再版 標點 引號 中英文間距 斷字 連字號',
   chapters: '章首 章號 章名字號 章首插畫 奇數頁 右頁 編首頁 編首語 編號 起始號 重新起算 小標自動編號 節標題 次級標題 引文 強調 表格 注釋 尾注 頁下注 圖 樣式庫 自訂樣式 匯出樣式',
   pages: '書前頁 半扉頁 扉頁 叢書 分冊扉頁 正扉頁 版權頁 目錄 目錄標題 收錄 圖目錄 表目錄 疏排 總目錄 引導線 雙語目錄 書前書後頁 書眉 頁碼 頁碼位置 頁碼符號 羅馬數字 起始頁碼 接續 統計 字數 頁面圖片 浮水印 底圖',
   refs: '參考文獻 引文 文獻 樣式 GB/T APA Chicago 語系 書目 匯入',
@@ -371,7 +374,7 @@ const TAB_OF_INDEX = Object.keys(SETTINGS_INDEX) as (keyof typeof SETTINGS_INDEX
  * 設定搜尋：正文排版的設定分在五個分頁、幾十個群組。打字即過濾目前分頁，只留名稱相符的群組並暫時展開；
  * 本分頁沒有時列出可能有的分頁。只比對標題與欄位名稱，不比對縮圖裡的示範文字。
  */
-function SettingsFilter({ tab, scroller, onGo }: { tab: LayoutView; scroller: RefObject<HTMLDivElement | null>; onGo: (t: InteriorTab) => void }) {
+function SettingsFilter({ tab, scroller, onGo }: { tab: LayoutView; scroller: RefObject<HTMLDivElement | null>; onGo: (t: IndexedView) => void }) {
   const [q, setQ] = useState('');
   const [hits, setHits] = useState<number | null>(null);
   const query = q.trim().toLowerCase();
@@ -400,15 +403,14 @@ function SettingsFilter({ tab, scroller, onGo }: { tab: LayoutView; scroller: Re
     setHits(n);
     return () => { for (const d of opened) if (d.dataset.sf) d.open = false; };
   }, [query, scroller, tab]);
-  const here = tab === 'templates' || tab === 'palette' || tab === 'type' ? 'design' : tab;
-  const elsewhere = query && hits === 0 ? TAB_OF_INDEX.filter((t) => t !== here && SETTINGS_INDEX[t].toLowerCase().includes(query)) : [];
+  const elsewhere = query && hits === 0 ? TAB_OF_INDEX.filter((t) => t !== tab && SETTINGS_INDEX[t].toLowerCase().includes(query)) : [];
   return (
     <div className="ip-filter" role="search">
       <input type="search" className="input" aria-label="搜尋設定" placeholder="搜尋設定，例如：書眉、行距、目錄" value={q}
         onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
       {query && hits !== null && (
         <p className="field-hint ip-filter-hint" role="status">
-          {hits > 0 ? `這裡有 ${hits} 組相符` : elsewhere.length ? <>這裡沒有，到{elsewhere.map((t, i) => <span key={t}>{i > 0 && '、'}<button type="button" className="link-btn" onClick={() => onGo(t)}>{VIEW_TITLE[t === 'design' ? 'type' : t]}</button></span>)}看看</> : '沒有相符的設定'}
+          {hits > 0 ? `這裡有 ${hits} 組相符` : elsewhere.length ? <>這裡沒有，到{elsewhere.map((t, i) => <span key={t}>{i > 0 && '、'}<button type="button" className="link-btn" onClick={() => onGo(t)}>{VIEW_TITLE[t]}</button></span>)}看看</> : '沒有相符的設定'}
         </p>
       )}
     </div>
@@ -462,6 +464,7 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
   }, [chapterId, chapter, setChapterId]);
   const [compare, setCompare] = useState(false);
   const [finding, setFinding] = useState(false);
+  const findState = useState<FindState>(EMPTY_FIND);
   const words = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
   const ranges = pageRanges(ts.result);
   const cr = chapter ? ranges.get(chapter.id) : undefined;
@@ -487,12 +490,12 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
                     </div>
                     <button type="button" className="btn btn-outline btn-sm" aria-expanded={finding} onClick={() => setFinding(!finding)}>查找與替換</button>
                   </div>}
-                  finder={finding ? <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open /> : null} />
+                  finder={finding ? <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open state={findState} /> : null} />
               : <div className="ms-empty">
                   <p className="ms-empty-title">選一章開始寫作</p>
                   <p className="note">點左邊的章節就在這裡編輯；也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
                   {interior.chapters.length > 0 && <div className="ms-modes"><button type="button" className="btn btn-outline btn-sm" onClick={() => setFinding(!finding)}>查找與替換</button></div>}
-                  {finding && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open />}
+                  {finding && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open state={findState} />}
                 </div>}
             <footer className="ms-status">
               <span className="num">{(chapter ? wordCount(chapter.md) : words).toLocaleString('zh-Hant')} 字</span>
@@ -763,14 +766,24 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
 }
 
 /** 全書查找與替換：可限本冊或全書，列出每章的匹配數與前後文，點章名打開該章。 */
-function FindReplace({ project, interior, volume, onOpen, open }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void; open?: boolean }) {
+type FindState = { query: string; repl: string; matchCase: boolean; regex: boolean; whole: boolean };
+const EMPTY_FIND: FindState = { query: '', repl: '', matchCase: false, regex: false, whole: false };
+
+/** state 由外層保管時，換章（編輯器重新掛載）也不會清掉查找內容與結果。 */
+function FindReplace({ project, interior, volume, onOpen, open, state }: {
+  project: Project; interior: Interior; volume: number; onOpen: (id: string) => void; open?: boolean;
+  state?: [FindState, Dispatch<SetStateAction<FindState>>];
+}) {
   const editInterior = useEditInterior();
   const multi = project.volumes.length > 1;
-  const [query, setQuery] = useState('');
-  const [repl, setRepl] = useState('');
-  const [matchCase, setMatchCase] = useState(false);
-  const [regex, setRegex] = useState(false);
-  const [whole, setWhole] = useState(false);
+  const own = useState<FindState>(EMPTY_FIND);
+  const [{ query, repl, matchCase, regex, whole }, setFind] = state ?? own;
+  const patch = (p: Partial<FindState>) => setFind((f) => ({ ...f, ...p }));
+  const setQuery = (v: string) => patch({ query: v });
+  const setRepl = (v: string) => patch({ repl: v });
+  const setMatchCase = (v: boolean) => patch({ matchCase: v });
+  const setRegex = (v: boolean) => patch({ regex: v });
+  const setWhole = (v: boolean) => patch({ whole: v });
   const [done, setDone] = useState<string | null>(null);
   const re = findPattern(query, { matchCase, regex });
   const bad = !!query && !re;

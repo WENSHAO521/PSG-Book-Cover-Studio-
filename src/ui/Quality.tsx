@@ -229,7 +229,7 @@ export function QualityCenter({ project }: { project: Project }) {
                   ? <button type="button" className="btn btn-primary" onClick={() => goField(current.area.volume, current.field!)}>前往修改</button>
                   : <a className="btn btn-primary" href={routeHref(current.area.route)} onClick={() => useEditor.getState().setVolume(current.area.volume)}>{ACTION_LABEL(current.area)}</a>}
                 {viewIn && <a className="btn btn-outline" href={viewIn.href} onClick={() => useEditor.getState().setVolume(current.area.volume)}>{viewIn.label}</a>}
-                <a className="btn btn-quiet" href={routeHref(projectRoute(project.id, 'check', current.group === 'cover' ? 'cover' : 'interior'))}>{GROUP_LABEL[current.group]}完整檢查清單</a>
+                <a className="btn btn-quiet" href={routeHref(projectRoute(project.id, 'check', current.group === 'cover' ? 'cover' : 'interior'))} onClick={() => useEditor.getState().setVolume(current.area.volume)}>{GROUP_LABEL[current.group]}完整檢查清單</a>
               </div>
             </>
           ) : <p className="note">沒有可顯示的檢查項目。</p>}
