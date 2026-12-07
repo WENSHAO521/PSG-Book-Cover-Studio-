@@ -219,3 +219,22 @@ export async function loadImageOriginal(hash: string): Promise<Blob | null> {
     return null;
   }
 }
+
+// ---------- 自動備份資料夾 ----------
+/** 使用者選的備份資料夾（FileSystemDirectoryHandle 可以直接存進 IndexedDB），鍵為 setting:backupDir。 */
+const BACKUP_DIR = 'setting:backupDir';
+
+export async function loadBackupDir<T>(): Promise<T | null> {
+  if (!store) return null;
+  try {
+    return ((await get(BACKUP_DIR, store)) as T | undefined) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export async function saveBackupDir(handle: unknown): Promise<void> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  if (handle === null) await del(BACKUP_DIR, store);
+  else await set(BACKUP_DIR, handle, store);
+}

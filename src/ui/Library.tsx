@@ -1,7 +1,8 @@
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
-import { backupAgo, backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
+import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
+import { BackupDialog, BackupStatus } from './BackupDialog';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { ChineseScript, Project } from '../core/types';
 import { fromSeries } from '../core/series';
@@ -107,11 +108,13 @@ export function Library() {
     });
   };
 
-  const exportAll = () => {
+  const [backupOpen, setBackupOpen] = useState(false);
+  const exportAll = async () => {
     if (load.state !== 'ready' || load.items.length === 0) return;
+    const series = await listSeries().catch(() => []);
     const d = new Date();
     const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    download(`全景印務書庫-${stamp}.qjyw-library.json`, serializeLibrary(load.items), 'application/json');
+    download(`全景印務書庫-${stamp}.qjyw-library.json`, serializeLibrary(load.items, Date.now(), series), 'application/json');
     markBackedUp();
     setLastBackup(lastBackupAt());
   };
@@ -193,9 +196,8 @@ export function Library() {
           </>}
           <div className="library-rail-foot">
             {usage && usage.quota > 0 && <span title={persist === 'persisted' ? '已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '瀏覽器沒有同意長期保留，請定期備份' : undefined}>本機已用 {formatBytes(usage.usage)}</span>}
-            <span className="lib-backup" title={lastBackup ? dateFmt.format(lastBackup) : undefined}><i className={`dot${overdue || !lastBackup ? ' is-warn' : ''}`} />{lastBackup ? `上次備份：${backupAgo(lastBackup, Date.now())}` : '還沒有備份'}</span>
+            {load.state === 'ready' && <BackupStatus lastManual={lastBackup} overdue={overdue} onOpen={() => setBackupOpen(true)} />}
             {items.length > 0 && <>
-              <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>
               <details className="lib-more">
                 <summary>書目匯出</summary>
                 <button type="button" className="btn btn-quiet btn-sm" title="每冊一行，Excel 可直接開啟" onClick={() => download('全景印務書目.csv', bibCsv(items), 'text/csv')}>書目 CSV</button>
@@ -288,6 +290,7 @@ export function Library() {
           )}
         </main>
       </div>
+      {backupOpen && <BackupDialog items={items} lastManual={lastBackup} onDownload={() => void exportAll()} onClose={() => { setBackupOpen(false); setLastBackup(lastBackupAt()); }} onRestored={(text) => { setNotice({ text }); refresh(); }} />}
       {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
       {notice && (
         <div className="toast" role="status">
