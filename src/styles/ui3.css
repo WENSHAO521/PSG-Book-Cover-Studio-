@@ -851,3 +851,7 @@ a.lo-back { text-decoration: none; }
 .ms-work .ce-text { max-width: none; margin-inline: 0; padding-inline: max(var(--space-md), calc((100% - 50rem) / 2)); scrollbar-gutter: stable; }
 .ms-work .ce { padding-right: 0; }
 .ms-work .ce > :not(.ce-text) { margin-right: var(--space-lg); }
+/* 按下時同一塊圓角底色再深一階；鍵盤焦點也用同一塊形狀 */
+.lo-row:active::before { background: var(--ui-hover); }
+.lo-row:focus-visible { outline: 0; }
+.lo-row:focus-visible::before { box-shadow: 0 0 0 2px var(--ui-focus); background: var(--ui-workspace); }
