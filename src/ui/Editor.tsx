@@ -10,6 +10,8 @@ import type { Book, OutputMode, Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle, MODE_LABEL, pageRules } from '../template/output';
 import { Canvas } from './Canvas';
+import { CoverFilmstrip } from './CoverStyleCenter';
+import { coverTemplateDef } from '../template/coverTemplates';
 import { sameThumbBook } from './Thumbs';
 import { COVER_SECTIONS, fieldRoute, navigate, projectRoute, routeHref, takeAction } from './route';
 import { ProjectHeader } from './Shell';
@@ -33,6 +35,7 @@ import { usePreflight, useVolumeSummaries } from './usePreflight';
 
 export function CoverWorkbench({ project, section }: { project: Project; section: SectionId }) {
   const select = useEditor((s) => s.select);
+  const edit = useEditor((s) => s.edit);
   const outputMode = useEditor((s) => s.outputMode);
   const volume = useEditor((s) => s.volume);
   const book = bookOf(project, volume);
@@ -84,7 +87,7 @@ export function CoverWorkbench({ project, section }: { project: Project; section
     <div className={`workbench cover-bench${checkOpen ? '' : ' is-check-collapsed'}`}>
       <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} checkOpen={checkOpen} onToggleCheck={toggleCheck} />
       <aside className="panel panel-edit" aria-label="編輯">
-        <PanelResizer />
+        <PanelResizer edge="left" />
         <nav className="tabs" aria-label="編輯分頁">
           {COVER_SECTIONS.map((s) => (
             <a key={s} className="tab" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}
@@ -98,6 +101,8 @@ export function CoverWorkbench({ project, section }: { project: Project; section
         </div>
       </aside>
       <Canvas book={book} onPick={pick} onPickElement={() => { if (section !== 'style') go('style'); }} />
+      <CoverFilmstrip book={book} books={project.volumes.map((_, i) => bookOf(project, i))} value={project.style.template}
+        onPick={(id) => edit('style.template', (p) => { const d = coverTemplateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
       <aside id="cover-preflight-panel" className="panel panel-check" aria-label="印前檢查" hidden={!checkOpen}>
         <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
       </aside>

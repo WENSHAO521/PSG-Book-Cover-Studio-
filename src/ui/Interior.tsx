@@ -2,7 +2,7 @@ import { formalOutputErrors } from '../core/compliance';
 import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import type { CSSProperties, ReactNode } from 'react';
+import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { volumePrintSpec } from '../core/colophon';
@@ -198,7 +198,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
 
   return (
     <div
-      className={`interior${dragging ? ' is-dragging' : ''}`}
+      className={`interior is-${ws}${dragging ? ' is-dragging' : ''}`}
       onDragOver={(e) => {
         if (![...e.dataTransfer.types].includes('Files')) return;
         e.preventDefault();
@@ -216,7 +216,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     >
       <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
-        <PanelResizer />
+        <PanelResizer edge={ws === 'layout' ? 'left' : 'right'} />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
           {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>總覽</a>}
           {tabs.map((t) => (
@@ -242,7 +242,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         </div>
       </aside>
       <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
-        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} />
+        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} />
       {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={renderLayout(interior)} onClose={() => setPrinting(false)} />}
       {review && <ImportReview sources={review.sources} images={review.images} warnings={review.errors} interior={interior}
         onCancel={() => setReview(null)} onConfirm={(d) => { const r = review; setReview(null); commitImport(r, d); }} />}
@@ -292,12 +292,22 @@ function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onI
   useEffect(() => {
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
-  if (chapter) return <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
+  // 稿件管理分三欄：左邊章節樹，中間寫作欄，右邊是排版預覽
   return (
-    <>
-      <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />
-      {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
-    </>
+    <div className="ms-split">
+      <div className="ms-chapters">
+        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} selected={chapter?.id ?? null} />
+        {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
+      </div>
+      <div className="ms-work">
+        {chapter
+          ? <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />
+          : <div className="ms-empty">
+              <p className="ms-empty-title">選一章開始寫作</p>
+              <p className="note">點左邊的章節就在這裡編輯；右邊的書頁會跟著重排。也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
+            </div>}
+      </div>
+    </div>
   );
 }
 
@@ -335,8 +345,8 @@ function pageRanges(result: ComposedVolume | null): Map<string, [string, string]
   return out;
 }
 
-function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
-  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void;
+function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected = null }: {
+  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void; selected?: string | null;
 }) {
   const editInterior = useEditInterior();
   const list = volumeChapters(interior, volume);
@@ -404,7 +414,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
               const prevKind = list[i - 1]?.kind;
               return (
                 <li key={c.id}
-                  className={`ch-item kind-${c.kind}${drag?.id === c.id ? ' is-dragging' : ''}${over?.id === c.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
+                  className={`ch-item kind-${c.kind}${selected === c.id ? ' is-current' : ''}${drag?.id === c.id ? ' is-dragging' : ''}${over?.id === c.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
                   onDragOver={(e) => {
                     if (!drag || drag.kind !== c.kind || drag.id === c.id) return;
                     e.preventDefault();
@@ -437,7 +447,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
                       }}>
                       <Icon name="grip" />
                     </button>
-                    <button type="button" className="ch-open" onClick={() => onOpen(c.id)}>
+                    <button type="button" className="ch-open" aria-current={selected === c.id ? 'true' : undefined} onClick={() => onOpen(c.id)}>
                       <span className="ch-title">{title}</span>
                       <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
                     </button>
@@ -1887,7 +1897,62 @@ const PreviewGroup = memo(function PreviewGroup({ group, groupIndex, pages, show
   );
 });
 
-function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string }) {
+/** 正文排版左側的頁面導覽：每個對頁一格，用簡單的版面示意（章首、正文、書名頁、空白），點一下捲到那一頁。 */
+function PageRail({ pages, groups, scroller, onGo }: { pages: ComposedPage[]; groups: (number | null)[][]; scroller: RefObject<HTMLDivElement | null>; onGo: (i: number) => void }) {
+  const [active, setActive] = useState(0);
+  const list = useRef<HTMLOListElement>(null);
+  useEffect(() => {
+    const el = scroller.current;
+    if (!el) return;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const top = el.getBoundingClientRect().top + 8;
+        let found = 0;
+        for (const g of el.querySelectorAll<HTMLElement>('[data-preview-group]')) {
+          if (g.getBoundingClientRect().bottom > top) { found = Number(g.dataset.previewGroup); break; }
+        }
+        setActive(found);
+      });
+    };
+    onScroll();
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => { el.removeEventListener('scroll', onScroll); cancelAnimationFrame(frame); };
+  }, [scroller, groups]);
+  useEffect(() => {
+    list.current?.querySelector<HTMLElement>(`[data-rail="${active}"]`)?.scrollIntoView({ block: 'nearest' });
+  }, [active]);
+  const leaf = (i: number | null, k: number) => {
+    if (i === null) return <span key={`v${k}`} className="rail-leaf is-void" />;
+    const kind = pages[i]!.kind;
+    const look = kind === 'opening' ? 'is-opening' : kind === 'blank' ? 'is-blank' : kind === 'title' || kind === 'colophon' ? 'is-title' : kind.startsWith('toc') || kind.startsWith('index') ? 'is-list' : 'is-body';
+    return <span key={i} className={`rail-leaf ${look}`} />;
+  };
+  return (
+    <nav className="pv-rail" aria-label="頁面導覽">
+      <p className="pv-rail-count num">{pages.length} 頁</p>
+      <ol ref={list}>
+        {groups.map((g, gi) => {
+          const nums = g.filter((i): i is number => i !== null);
+          const label = nums.map((i) => pages[i]!.folio).filter(Boolean).join('–');
+          return (
+            <li key={gi}>
+              <button type="button" data-rail={gi} className="pv-rail-item" aria-current={gi === active ? 'true' : undefined}
+                aria-label={`第 ${label || nums.map((i) => i + 1).join('–')} 頁`} onClick={() => { if (nums[0] !== undefined) onGo(nums[0]); }}>
+                <span className="pv-rail-spread" aria-hidden="true">{g.map(leaf)}</span>
+                <span className="pv-rail-label num">{label}</span>
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </nav>
+  );
+}
+
+function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref, rail = false }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string; rail?: boolean }) {
   const scroller = useRef<HTMLDivElement>(null);
   const editInterior = useEditInterior();
   const overlayEditing = useEditingOverlay();
@@ -1996,7 +2061,8 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
   const warnings = [...new Set(r?.warnings ?? [])];
   const step = (d: number) => setZoom(Math.min(2, Math.max(0.2, Math.round((z + d) * 10) / 10)));
   return (
-    <section className="ip-preview" aria-label="版面預覽">
+    <section className={`ip-preview${rail && r && r.pages.length > 0 ? ' has-rail' : ''}`} aria-label="版面預覽">
+      {rail && r && r.pages.length > 0 && <PageRail pages={r.pages} groups={groups} scroller={scroller} onGo={scrollToPage} />}
       <div className="pv-bar">
         <div className="pv-status">
           {ts.running && <span className="pv-progress" style={{ '--p': ts.progress } as CSSProperties} aria-hidden="true" />}

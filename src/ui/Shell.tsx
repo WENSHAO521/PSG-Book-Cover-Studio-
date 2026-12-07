@@ -36,7 +36,7 @@ const lastPanel = new Map<string, string>();
 
 /**
  * 書稿工作區的共用外框：只載入一次書稿，自動儲存與快捷鍵只掛一次，
- * 左側是全局導航，右側是目前的工作區。切換工作區不會重新讀取書稿。
+ * 頂列是出版流程導航，下面是目前的工作區。切換工作區不會重新讀取書稿。
  */
 export function ProjectFrame({ route, children }: { route: Extract<Route, { view: 'project' }>; children: (project: Project) => ReactNode }) {
   const project = useEditor((s) => s.project);
@@ -82,7 +82,6 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
   return (
     <WorkspaceLayoutContext.Provider value={route.ws}>
       <ShellFrame>
-        <GlobalNav project={project} current={route.ws} />
         <div className="shell-main">
           <Session project={project} />
           <AutoPageSync project={project} />
@@ -103,9 +102,8 @@ function AutoPageSync({ project }: { project: Project }) {
 function ShellFrame({ children }: { children: ReactNode }) {
   const panelW = useWorkspacePanelWidth();
   const focus = useLayoutPrefs((s) => s.focus);
-  const navCompact = useLayoutPrefs((s) => s.navCompact);
   return (
-    <div className={`shell${focus ? ' is-focus' : ''}${navCompact ? ' is-nav-compact' : ''}`} style={panelW ? ({ '--panel-w': `${panelW}px` } as CSSProperties) : undefined}>
+    <div className={`shell${focus ? ' is-focus' : ''}`} style={panelW ? ({ '--panel-w': `${panelW}px` } as CSSProperties) : undefined}>
       {children}
     </div>
   );
@@ -123,15 +121,6 @@ export function workspaceHref(projectId: string, ws: Workspace) {
   return routeHref({ view: 'project', id: projectId, ws, panel });
 }
 
-const NAV_ICON: Record<Workspace | 'library', string> = {
-  library: 'M4 4h4v16H4zM11 4h4v16h-4zM17 5.5l3.3-.8 2.8 14.5-3.3.8z',
-  info: 'M6 3h12a1 1 0 011 1v16a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM8.5 7.5h7M8.5 12h7M8.5 16.5h4',
-  manuscript: 'M6 3h8l5 5v12a1 1 0 01-1 1H6a1 1 0 01-1-1V4a1 1 0 011-1zM14 3v5h5M8.5 12h7M8.5 16h7',
-  cover: 'M3 5h18a1 1 0 011 1v12a1 1 0 01-1 1H3a1 1 0 01-1-1V6a1 1 0 011-1zM10 5v14M14 5v14M5 9h2M17 9h2',
-  layout: 'M5 3h14a1 1 0 011 1v16a1 1 0 01-1 1H5a1 1 0 01-1-1V4a1 1 0 011-1zM8 7h8M8 10.5h3M13 10.5h3M8 14h3M13 14h3M8 17.5h3M13 17.5h3',
-  check: 'M12 3l8 3v5c0 5-3.6 8.4-8 10-4.4-1.6-8-5-8-10V6zM8.5 11.5l2.5 2.5 4.5-4.5',
-  deliver: 'M4 16v4a1 1 0 001 1h14a1 1 0 001-1v-4M12 3v12M7 10l5 5 5-5',
-};
 
 function NavIcon({ d }: { d: string }) {
   return (
@@ -141,36 +130,38 @@ function NavIcon({ d }: { d: string }) {
   );
 }
 
-/** 左側的全局導航：書庫與六個書稿工作區，底下是介面主題。 */
+/** 頂列的出版流程：六個工作區依序排成步驟，目前所在的一步有朱砂指示線。 */
 export function GlobalNav({ project, current }: { project: Project; current: Workspace }) {
-  const [theme, setTheme] = useTheme();
-  const navCompact = useLayoutPrefs((s) => s.navCompact);
-  const toggleNavCompact = useLayoutPrefs((s) => s.toggleNavCompact);
+  const chapters = project.interior?.chapters.length ?? 0;
+  const pages = project.volumes[0]?.spec.pages ?? 0;
+  const meta: Partial<Record<Workspace, string>> = {
+    manuscript: chapters ? `${chapters} 章` : undefined,
+    layout: pages ? `${pages} 頁` : undefined,
+  };
   return (
-    <nav className="gnav" aria-label="工作區">
-      <a className="gnav-item gnav-home" href="#/" aria-label="書庫" title="回到書庫">
-        <NavIcon d={NAV_ICON.library} />
-        <span>書庫</span>
-      </a>
-      <ul className="gnav-list">
-        {WORKSPACES.map((ws) => (
+    <nav className="gnav steps" aria-label="工作區">
+      <ol className="gnav-list">
+        {WORKSPACES.map((ws, i) => (
           <li key={ws}>
             <a className="gnav-item" href={workspaceHref(project.id, ws)} aria-current={ws === current ? 'page' : undefined} aria-label={WORKSPACE_LABEL[ws]} title={`${WORKSPACE_LABEL[ws]}：${WORKSPACE_HINT[ws]}`}>
-              <NavIcon d={NAV_ICON[ws]} />
-              <span>{WORKSPACE_LABEL[ws]}</span>
+              <span className="step-no num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <span className="step-label">{WORKSPACE_LABEL[ws]}</span>
+              {meta[ws] && <span className="step-meta num" aria-hidden="true">{meta[ws]}</span>}
             </a>
           </li>
         ))}
-      </ul>
-      <button type="button" className="gnav-item gnav-density" aria-label="緊湊導航" aria-pressed={navCompact} title={navCompact ? '展開導航' : '收窄導航'} onClick={toggleNavCompact}>
-        <NavIcon d={navCompact ? "M3 4h18v16H3zM9 4v16M13 9l3 3-3 3" : "M3 4h18v16H3zM9 4v16M16 9l-3 3 3 3"} />
-        <span>{navCompact ? '展開' : '收窄'}</span>
-      </button>
-      <button type="button" className="gnav-item gnav-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))} title={`介面主題：${THEME_LABEL[theme]}（紙張預覽一律為白紙）`}>
-        <NavIcon d={theme === 'dark' ? 'M20.5 14.5A8.5 8.5 0 019.5 3.5 9 9 0 1020.5 14.5z' : theme === 'light' ? 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' : 'M3 4h18v12H3zM8 21h8M12 16v5'} />
-        <span>{THEME_LABEL[theme]}</span>
-      </button>
+      </ol>
     </nav>
+  );
+}
+
+/** 介面主題切換（跟隨系統、亮色、深色）；紙張預覽一律為白紙。 */
+function ThemeButton() {
+  const [theme, setTheme] = useTheme();
+  return (
+    <button type="button" className="icon-btn gnav-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))} title={`介面主題：${THEME_LABEL[theme]}（紙張預覽一律為白紙）`}>
+      <NavIcon d={theme === 'dark' ? 'M20.5 14.5A8.5 8.5 0 019.5 3.5 9 9 0 1020.5 14.5z' : theme === 'light' ? 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' : 'M3 4h18v12H3zM8 21h8M12 16v5'} />
+    </button>
   );
 }
 
@@ -199,6 +190,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
   }, []);
   const focus = useLayoutPrefs((s) => s.focus);
   const toggleFocus = useLayoutPrefs((s) => s.toggleFocus);
+  const workspace = useContext(WorkspaceLayoutContext);
   return (
     <header className="topbar">
       <a className="wordmark" href="#/" aria-label="回到書庫">
@@ -212,6 +204,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <SaveStatus project={project} />
       </div>
       {project.volumes.length > 1 && <VolumeSwitcher project={project} />}
+      {workspace && <GlobalNav project={project} current={workspace} />}
       <div className="topbar-actions">
         <button type="button" className="icon-btn" aria-label="快速命令" title="快速命令（Ctrl / Cmd + K）" onClick={() => setCommands(true)}>
           <svg className="icon" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><circle cx="7" cy="7" r="4.5" /><path d="m10.5 10.5 3 3" /></svg>
@@ -228,6 +221,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <button type="button" className="icon-btn" aria-label="專注模式" aria-pressed={focus} title={focus ? '顯示面板' : '專注模式：收起面板，只看畫布或書頁'} onClick={toggleFocus}>
           <Icon name="focus" />
         </button>
+        <ThemeButton />
         {children}
       </div>
       {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
@@ -259,7 +253,6 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
     { label: '版本快照', detail: '版本管理', run: onVersions },
     { label: '切換專注模式', detail: '收合或顯示工作面板', run: () => useLayoutPrefs.getState().toggleFocus() },
     { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null, workspace) },
-    { label: '切換緊湊導航', detail: '調整工作區導航寬度', run: () => useLayoutPrefs.getState().toggleNavCompact() },
   ];
   const q = query.trim().toLocaleLowerCase();
   const shown = commands.filter((c) => (c.label + ' ' + c.detail).toLocaleLowerCase().includes(q));

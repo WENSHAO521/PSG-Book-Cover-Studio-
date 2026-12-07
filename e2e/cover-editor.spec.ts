@@ -40,6 +40,9 @@ test('Cover-06：新母版的書名來自書稿，修改後畫布即時更新', 
   await page.goto(`/#/p/${id}/info/book`);
   const field = page.locator('input[name="titleLine1"]');
   await field.fill('測試新書名');
+  // 書目頁右側是書目卡（不再放封面展開圖），書名即時更新；封面設計的畫布也跟著變
+  await expect(page.locator('.bib-card-title')).toContainText('測試新書名');
+  await page.goto(`/#/p/${id}/cover/cover`);
   await expect(page.locator('#canvas-jacket .cm-flat [data-panel="front"]')).toContainText('測試新書名');
 });
 

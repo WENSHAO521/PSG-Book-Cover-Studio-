@@ -13,6 +13,7 @@ import { writeVolumePages } from './pageSync';
 import { PrintPackage } from './PrintPackage';
 import { BookPreview } from './BookPreview';
 import { useState } from 'react';
+import { FrontThumb } from './Thumbs';
 
 interface Output {
   /** 對應的檢查項目（QualityArea.id 的前綴） */
@@ -64,125 +65,116 @@ export function DeliverWorkspace({ project }: { project: Project }) {
     requestAction(o.action);
     navigate(projectRoute(project.id, o.ws, o.panel));
   };
+  const multi = project.volumes.length > 1;
+  const level = q.errors || q.warnings ? levelOf(q.errors, q.warnings) : q.notRun ? 'not-run' : 'pass';
   return (
-    <div className="setpage">
+    <div className="setpage deliver-bench">
       <ProjectHeader project={project} title="出版交付" />
-      <main className="set-main deliver">
-        <header className="set-head">
-          <h1>出版交付</h1>
-          <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。各項輸出前仍會顯示該項的檢查結果與色彩限制；一般 PDF 為 RGB；封面另支援 ICC CMYK 點陣 PDF/X-1a 結構輸出。正式交印前請依印廠規格完成專業預檢。</p>
-        </header>
+      <main className="dl-split">
+        <div className="dl-main deliver">
+          <header className="dl-head">
+            <h1>出版交付</h1>
+            <p className="note">交給印廠、發行通路與電子書平台的檔案都從這裡開始。一般 PDF 為 RGB；封面另支援 ICC CMYK 點陣 PDF/X-1a 結構輸出。正式交印前請依印廠規格完成專業預檢。</p>
+          </header>
 
-        <section className={`q-banner q-${q.errors || q.warnings ? levelOf(q.errors, q.warnings) : q.notRun ? 'not-run' : 'pass'}`} aria-label="交付前檢查">
-          <p>
-            <strong>交付前檢查：</strong>
-            {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}
-            {q.notRun ? `；${q.notRun} 項還沒檢查（正文要先排版）` : ''}。
-          </p>
-          <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>開啟品質檢查</a>
-        </section>
+          <section className="dl-group" aria-labelledby="dl-print">
+            <div className="dl-group-head"><h2 id="dl-print" className="group-title">交印廠與電子書</h2><span className="note">封面、正文、版權頁的印刷檔與 EPUB</span></div>
+            <ul className="deliver-list">
+              {OUTPUTS.map((o) => (
+                <li key={o.name} className="deliver-row">
+                  <div>
+                    <h3>{o.name}{(() => { const st = status(o); return st && <span className={`check-badge q-${st}`}>{LEVEL_LABEL[st]}</span>; })()}</h3>
+                    <p className="note">{o.what}</p>
+                  </div>
+                  <button type="button" className="btn btn-outline" onClick={() => go(o.open)}>{o.open.label}</button>
+                </li>
+              ))}
+            </ul>
+          </section>
 
-        <section className="deliver-group" aria-labelledby="dl-spec">
-          <h2 id="dl-spec" className="group-title">印刷規格</h2>
-          <div className="table-scroll">
-            <table className="deliver-table">
-              <thead>
-                <tr><th scope="col">分冊</th><th scope="col">成品尺寸</th><th scope="col">裝幀</th><th scope="col">頁數</th><th scope="col">書脊</th><th scope="col">ISBN</th><th scope="col">定價</th></tr>
-              </thead>
-              <tbody>
-                {project.volumes.map((v, i) => {
-                  const b = bookOf(project, i);
-                  return (
-                    <tr key={v.id}>
-                      <th scope="row">{project.volumes.length > 1 ? volumeName(project, i) : '本書'}</th>
-                      <td className="num">{b.block.trimWidth} × {b.block.trimHeight} mm</td>
-                      <td>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}</td>
-                      <td className="num">
-                        {b.block.pages || <span className="muted">未填</span>}
-                        {(() => {
-                          const t = typeset[v.id];
-                          const even = t ? t + (t % 2) : 0;
-                          if (!even || even === v.spec.pages) return null;
-                          return (
-                            <span className="deliver-sync">
-                              <span className="q-warn-text">{v.spec.pagesManual ? '手動填寫，' : ''}正文排出 {even} 頁</span>
-                              <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>改用排版頁數</button>
-                            </span>
-                          );
-                        })()}
-                      </td>
-                      <td className="num">{b.block.spine} mm</td>
-                      <td className="num">{b.isbn || <span className="muted">未填</span>}</td>
-                      <td className="num">{b.price || <span className="muted">未填</span>}</td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
-        </section>
+          <section className="dl-group" aria-labelledby="dl-package">
+            <div className="dl-group-head"><h2 id="dl-package" className="group-title">一鍵交印包</h2><span className="note">把輸出的 PDF 加框並打包成一個 ZIP</span></div>
+            <div className="dl-card"><PrintPackage project={project} /></div>
+          </section>
 
-        <section className="deliver-group" aria-labelledby="dl-print">
-          <h2 id="dl-print" className="group-title">印刷與電子出版</h2>
-          <ul className="deliver-list">
-            {OUTPUTS.map((o) => (
-              <li key={o.name} className="deliver-row">
+          <section className="dl-group" aria-labelledby="dl-bib">
+            <div className="dl-group-head"><h2 id="dl-bib" className="group-title">交發行</h2><span className="note">書目資料給發行通路與電商</span></div>
+            <ul className="deliver-list">
+              <li className="deliver-row">
                 <div>
-                  <h3>{o.name}{(() => { const s = status(o); return s && <span className={`check-badge q-${s}`}>{LEVEL_LABEL[s]}</span>; })()}</h3>
-                  <p className="note">{o.what}</p>
+                  <h3>書目 CSV</h3>
+                  <p className="note">每冊一行，Excel 可直接開啟。</p>
                 </div>
-                <button type="button" className="btn btn-outline" onClick={() => go(o.open)}>{o.open.label}</button>
+                <button type="button" className="btn btn-outline" onClick={() => download(`${title}_書目.csv`, bibCsv([project]), 'text/csv')}>下載</button>
               </li>
-            ))}
-          </ul>
-        </section>
+              <li className="deliver-row">
+                <div>
+                  <h3>ONIX 3.0</h3>
+                  <p className="note">給發行通路與電商；只含已填 ISBN 的分冊。</p>
+                </div>
+                <button type="button" className="btn btn-outline" onClick={() => download(`${title}.onix.xml`, onix([project], project.content.publisherZh), 'application/xml')}>下載</button>
+              </li>
+            </ul>
+          </section>
 
-        <section className="deliver-group" aria-labelledby="dl-preview">
-          <h2 id="dl-preview" className="group-title">整書預覽</h2>
-          <div className="deliver-row">
+          <section className="dl-group deliver-backup" aria-labelledby="dl-backup">
+            <div className="dl-group-head"><h2 id="dl-backup" className="group-title">專案備份</h2></div>
+            <p className="note">備份不是交付物：專案檔只用來在另一台電腦或瀏覽器還原這本書，含封面、內文、圖片與版本快照。全部書稿一次備份在書庫頁。</p>
+            <button type="button" className="btn btn-quiet" onClick={() => downloadProject(project)}>下載這本書的專案檔（.qjyw.json）</button>
+          </section>
+        </div>
+
+        <aside className="dl-sheet" aria-label="交印單">
+          <p className="dl-sheet-eyebrow">交印單</p>
+          <div className="dl-sheet-book">
+            <div className="dl-sheet-thumb"><FrontThumb book={bookOf(project, 0)} height={120} /></div>
+            <p className="dl-sheet-title">{fullTitle(project.content) || project.name}</p>
+          </div>
+          <section className={`q-banner q-${level}`} aria-label="交付前檢查">
+            <p>
+              <strong>交付前檢查：</strong>
+              {q.errors ? `${q.errors} 項需修正，輸出前要先處理` : q.warnings ? `沒有需修正的項目，${q.warnings} 項提醒` : '沒有需修正或提醒的項目'}
+              {q.notRun ? `；${q.notRun} 項還沒檢查（正文要先排版）` : ''}。
+            </p>
+            <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>開啟品質檢查</a>
+          </section>
+          <h2 id="dl-spec" className="dl-sheet-h">印刷規格</h2>
+          {project.volumes.map((v, i) => {
+            const b = bookOf(project, i);
+            const t = typeset[v.id];
+            const even = t ? t + (t % 2) : 0;
+            return (
+              <dl key={v.id} className="dl-spec" aria-label={multi ? volumeName(project, i) : '本書'}>
+                {multi && <p className="dl-spec-vol">{volumeName(project, i)}</p>}
+                <dt>成品尺寸</dt><dd className="num">{b.block.trimWidth} × {b.block.trimHeight} mm</dd>
+                <dt>裝幀</dt><dd>{b.block.hardcover?.enabled ? '精裝' : BINDING_LABEL[b.block.binding] ?? b.block.binding}</dd>
+                <dt>頁數</dt>
+                <dd className="num">
+                  {b.block.pages || <span className="muted">未填</span>}
+                  {even > 0 && even !== v.spec.pages && (
+                    <span className="deliver-sync">
+                      <span className="q-warn-text">{v.spec.pagesManual ? '手動填寫，' : ''}正文排出 {even} 頁</span>
+                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => writeVolumePages(edit, i, even)}>改用排版頁數</button>
+                    </span>
+                  )}
+                </dd>
+                <dt>書脊</dt><dd className="num">{b.block.spine} mm</dd>
+                <dt>ISBN</dt><dd className="num">{b.isbn || <span className="muted">未填</span>}</dd>
+                <dt>定價</dt><dd className="num">{b.price || <span className="muted">未填</span>}</dd>
+              </dl>
+            );
+          })}
+          <div className="dl-sheet-actions">
+            {multi && (
+              <select className="input" aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
+                {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
+              </select>
+            )}
+            <button type="button" className="btn btn-primary" onClick={() => setPreviewing(true)}>開啟整書預覽</button>
             <p className="note">從封面、扉頁、版權頁、目錄一路翻到正文與封底，確認封面母版和正文模板搭不搭。</p>
-            <div className="btn-row">
-              {project.volumes.length > 1 && (
-                <select className="input" aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
-                  {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
-                </select>
-              )}
-              <button type="button" className="btn btn-outline" onClick={() => setPreviewing(true)}>開啟整書預覽</button>
-            </div>
           </div>
           {previewing && <BookPreview project={project} volume={previewVolume} onClose={() => setPreviewing(false)} />}
-        </section>
-
-        <section className="deliver-group" aria-labelledby="dl-package">
-          <h2 id="dl-package" className="group-title">一鍵交印包</h2>
-          <PrintPackage project={project} />
-        </section>
-
-        <section className="deliver-group" aria-labelledby="dl-bib">
-          <h2 id="dl-bib" className="group-title">書目資料</h2>
-          <ul className="deliver-list">
-            <li className="deliver-row">
-              <div>
-                <h3>書目 CSV</h3>
-                <p className="note">每冊一行，Excel 可直接開啟。</p>
-              </div>
-              <button type="button" className="btn btn-outline" onClick={() => download(`${title}_書目.csv`, bibCsv([project]), 'text/csv')}>下載</button>
-            </li>
-            <li className="deliver-row">
-              <div>
-                <h3>ONIX 3.0</h3>
-                <p className="note">給發行通路與電商；只含已填 ISBN 的分冊。</p>
-              </div>
-              <button type="button" className="btn btn-outline" onClick={() => download(`${title}.onix.xml`, onix([project], project.content.publisherZh), 'application/xml')}>下載</button>
-            </li>
-          </ul>
-        </section>
-
-        <section className="deliver-group deliver-backup" aria-labelledby="dl-backup">
-          <h2 id="dl-backup" className="group-title">專案備份</h2>
-          <p className="note">備份不是交付物：專案檔只用來在另一台電腦或瀏覽器還原這本書，含封面、內文、圖片與版本快照。全部書稿一次備份在書庫頁。</p>
-          <button type="button" className="btn btn-quiet" onClick={() => downloadProject(project)}>下載這本書的專案檔（.qjyw.json）</button>
-        </section>
+        </aside>
         {q.probe}
       </main>
     </div>

@@ -49,8 +49,16 @@ test('A–F 27 款母版：換母版尺寸與書稿不變，元素可選取、�
     await t1.scrollIntoViewIfNeeded();
     // 書名造型（F 系列）一字一格：點該段的第一個字
     const hit = (await t1.locator('.cm-l-gch').count()) ? t1.locator('.cm-l-gch').first() : t1;
-    const b = (await hit.boundingBox())!;
-    await page.mouse.click(b.x + Math.min(6, b.width / 2), b.y + Math.min(6, b.height / 2));
+    // 點在主書名自己露出的地方（窄畫布時連接字等可能疊在書名框的角上）
+    const pt = await hit.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      for (const fy of [0.5, 0.25, 0.75, 0.1, 0.9]) for (const fx of [0.5, 0.25, 0.75]) {
+        const x = r.x + r.width * fx, y = r.y + r.height * fy;
+        if (el.contains(document.elementFromPoint(x, y))) return { x, y };
+      }
+      return { x: r.x + Math.min(6, r.width / 2), y: r.y + Math.min(6, r.height / 2) };
+    });
+    await page.mouse.click(pt.x, pt.y);
     await expect(page.locator('.pro-inspector'), mid).toHaveAttribute('aria-label', /^調整封面・/);
     await page.locator('.canvas-viewport').focus();
     await page.keyboard.press('Shift+ArrowRight');

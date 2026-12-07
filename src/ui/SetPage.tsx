@@ -1,3 +1,4 @@
+import { useRef } from 'react';
 import { bookSetOf, cnCount, defaultBookSet, priceWithCurrency, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
 import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
@@ -5,7 +6,8 @@ import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
 import type { BookSet, Project, SetShow } from '../core/types';
 import { ColophonCard, CurrencyInput } from './ColophonStudio';
-import { InfoTabs, ProjectHeader } from './Shell';
+import { ProjectHeader } from './Shell';
+import { InfoNav } from './InfoNav';
 import { Canvas } from './Canvas';
 import { PanelResizer } from './PanelResizer';
 import { Icon, TextInput } from './fields';
@@ -25,17 +27,18 @@ function useEditSet() {
 }
 
 export function SetWorkbench({ project }: { project: Project }) {
+  const form = useRef<HTMLDivElement>(null);
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const multi = project.volumes.length > 1;
   const book = bookOf(project, volume);
   return (
-    <div className="workbench info-bench">
+    <div className="workbench info-bench is-set">
       <ProjectHeader project={project} title="出版資訊" />
+      <InfoNav project={project} current="set" form={form} />
       <aside className="panel panel-edit" aria-label="全套書號與定價">
         <PanelResizer />
-        <InfoTabs project={project} current="set" />
-        <div className="panel-scroll">
+        <div className="panel-scroll" ref={form}>
           <h1 className="info-panel-title">全套書號與定價</h1>
           <p className="note">
             多卷本除了每一冊各自的書號與定價，通常還有一個全套書號（套書 ISBN）和全套定價。這裡集中管理全套與各冊的書號、定價，並決定封底與版權頁要印哪些。

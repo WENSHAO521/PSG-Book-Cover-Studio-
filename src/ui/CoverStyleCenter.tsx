@@ -309,3 +309,51 @@ export function CoverBrowser({ books, value, onPick, onClose }: { books: Book[];
     </dialog>
   );
 }
+
+/**
+ * 封面工作區底部的母版膠片條：目前母版、收藏、最近使用（沒有就用常用）排成一列，點一下直接套用；
+ * 完整的 158 款在「瀏覽全部」視窗。縮圖進入視窗附近才渲染。
+ */
+export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; books: Book[]; value: string; onPick: (id: string) => void }) {
+  const [browsing, setBrowsing] = useState(false);
+  const { favorites, recent, used } = useCoverPrefs();
+  const deferred = useDeferredValue(book);
+  const one = useMemo(() => [deferred], [deferred]);
+  const pick = (id: string) => {
+    used(id);
+    onPick(id);
+  };
+  const ids = useMemo(() => {
+    const out: string[] = [];
+    const add = (id: string) => { if (!out.includes(id) && pickableOf(id)) out.push(id); };
+    add(value);
+    favorites.forEach(add);
+    recent.forEach(add);
+    COMMON_COVERS.forEach(add);
+    for (const m of PICKABLE) { if (out.length >= 14) break; add(m.templateId); }
+    return out.slice(0, 14);
+  }, [value, favorites, recent]);
+  return (
+    <section className="cover-film" aria-label="母版膠片條">
+      <div className="cover-film-head">
+        <h2 className="cover-film-title">封面母版</h2>
+        <span className="muted num">{PICKABLE.length} 款</span>
+        <button type="button" className="btn btn-quiet btn-sm cover-film-all" onClick={() => setBrowsing(true)}>瀏覽全部母版<Icon name="chevron" /></button>
+      </div>
+      <div className="gallery cover-film-row" role="radiogroup" aria-label="快速套用母版">
+        {ids.map((id) => (
+          <LazyCard key={id}>
+            <Card p={pickableOf(id)!} books={one} current={id === value || pickableOf(value)?.templateId === id} onPick={() => pick(id)} height={92} />
+          </LazyCard>
+        ))}
+      </div>
+      {browsing && <CoverBrowser books={books} value={value} onPick={(id) => { pick(id); setBrowsing(false); }} onClose={() => setBrowsing(false)} />}
+    </section>
+  );
+}
+
+function LazyCard({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const seen = useLazyMount(ref, '200px');
+  return <div ref={ref} className="cover-film-cell">{seen ? children : <span className="cover-film-ph" aria-hidden="true" />}</div>;
+}
