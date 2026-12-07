@@ -2,11 +2,11 @@
 import { colophonPages } from '../core/colophonPage';
 import { bookLanguageOf, bookOf, creditLang, fullTitle, volumeName } from '../core/project';
 import { creditLines } from '../core/contributors';
-import { indexOf } from '../core/interior';
-import type { HeadSource, Interior, InteriorLayout, Project } from '../core/types';
+import type { HeadSource, IndexKind, Interior, InteriorLayout, Project } from '../core/types';
+import { indexList, isOriginal, mapOriginalPage, MAIN_INDEX, parseOriginalEntries, splitHits, type IndexDef } from './indexes';
 import type { ChapterLayout, Measurer, PageData, PreparedChapter } from './engine';
 import { flowAtoms, isEnglishLayout, isVertical } from './engine';
-import { buildIndex, indexAtoms, marksIn, indexReferenceIssues } from './indexer';
+import { buildIndex, indexAtoms, marksIn, indexReferenceIssues, parseTerms } from './indexer';
 import type { IndexGroup, IndexHit } from './indexer';
 import { esc, roman, textHTML } from './render';
 import { TERMS, termsOf } from './language';
@@ -59,6 +59,8 @@ export interface ComposedVolume {
   index: IndexGroup[];
   /** 索引第一頁在本冊的位置，沒有索引時為 -1 */
   indexStart: number;
+  /** 本冊排出的各索引（依頁序）：ID、標題、種類與第一頁位置 */
+  indexes: { id: string; title: string; kind: IndexKind; start: number; pages: number }[];
   /** 本冊所有章節標題（到 ### 為止）與頁碼，不受目錄開關與收錄層級影響，供總目錄使用 */
   contents: TocEntry[];
   /** 總目錄第一頁在本冊的位置，沒有總目錄時為 -1 */
@@ -169,10 +171,10 @@ const setTocVolHTML = (label: string, current: boolean, vertical: boolean, entry
 
 /** 書末索引的輸入：全書索引時帶入前面各冊的頁碼。 */
 export interface IndexInput {
-  /** 本冊要不要排索引頁（全書索引只排在最後一冊） */
-  include: boolean;
-  /** 參見條目 */
-  refs: string[];
+  /** 本冊要不要排索引頁（全書索引只排在最後一冊）；多索引時可依索引決定 */
+  include: boolean | ((def: IndexDef) => boolean);
+  /** 參見條目：主索引的清單，或各索引的清單（依索引 ID） */
+  refs: string[] | Map<string, string[]>;
   /** 前面各冊的索引標記 */
   prior?: Map<string, IndexHit[]>;
   /** 各冊頁碼不連續時，頁碼前加冊名 */
@@ -195,7 +197,6 @@ export interface ComposeInput {
 
 export function composeVolume({ project, interior, volume, chapters, layouts, startPage, measurer, index: ixIn, setToc: setIn }: ComposeInput): ComposedVolume {
   const { layout, front } = interior;
-  const ix = indexOf(interior);
   const vertical = isVertical(layout);
   const en = isEnglishLayout(layout);
   const bookTitle = fullTitle(project.content) || project.name;
@@ -204,7 +205,8 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const warnings = chapters.flatMap((c) => layouts.get(c.id)?.warnings ?? []);
   const optsOf = new Map(interior.chapters.map((c) => [c.id, c.opts]));
 
-  const build = (tocPages: PageData[], indexPages: PageData[] = [], setPages: PageData[] = [], listPages: { title: string; pages: PageData[] }[] = []) => {
+  type IndexSlot = { def: IndexDef; pages: PageData[] };
+  const build = (tocPages: PageData[], indexSlots: IndexSlot[] = [], setPages: PageData[] = [], listPages: { title: string; pages: PageData[] }[] = []) => {
     const pages: (PageData & { title?: string })[] = [];
     const blank = (): PageData => ({ kind: 'blank', frames: [], notes: [] });
     const toRecto = () => {
@@ -272,17 +274,41 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     fronts.forEach(placeChapter);
     toRecto();
     const bodyStart = pages.length;
-    mains.forEach(placeChapter);
-    let indexStart = -1;
-    if (indexPages.length) {
-      if (layout.chapterRecto) toRecto();
-      indexStart = pages.length;
-      for (const p of indexPages) pages.push({ ...p, title: ix.title });
+    const indexStarts: { def: IndexDef; start: number; pages: number }[] = [];
+    const placeIndexes = (where: 'end' | 'before-back') => {
+      for (const slot of indexSlots) {
+        if ((slot.def.placement ?? 'end') !== where || !slot.pages.length) continue;
+        if (layout.chapterRecto) toRecto();
+        indexStarts.push({ def: slot.def, start: pages.length, pages: slot.pages.length });
+        for (const p of slot.pages) pages.push({ ...p, title: slot.def.title });
+      }
+    };
+    mains.filter((c) => c.kind !== 'back').forEach(placeChapter);
+    placeIndexes('before-back');
+    mains.filter((c) => c.kind === 'back').forEach(placeChapter);
+    placeIndexes('end');
+    const indexStart = indexStarts[0]?.start ?? -1;
+    // 單章獨立頁碼（例如附錄「附 1」起算、導讀改阿拉伯數字、某章不印頁碼）
+    const folioRule = new Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string; hide: boolean }>();
+    for (const c of chapters) {
+      const o = optsOf.get(c.id);
+      if (!o?.folioStyle && !o?.folioStart && !o?.folioPrefix) continue;
+      (chapterPages[c.id] ?? []).forEach((idx, k) => {
+        const front = idx < bodyStart;
+        const base = front ? idx + 1 : startPage + idx - bodyStart;
+        const style = o.folioStyle === 'roman' || o.folioStyle === 'arabic' ? o.folioStyle : front || layout.folioStyle === 'roman' ? 'roman' : 'arabic';
+        folioRule.set(idx, { style, value: o.folioStart ? o.folioStart + k : base, prefix: o.folioPrefix ?? '', hide: o.folioStyle === 'none' });
+      });
     }
-    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, setTocStart };
+    return { pages, chapterStart, chapterPages, bodyStart, tocStart, indexStart, indexStarts, setTocStart, folioRule };
   };
 
-  const folioAt = (idx: number, bodyStart: number) => (idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart));
+  const folioAt = (idx: number, rr: { bodyStart: number; folioRule?: Map<number, { style: 'roman' | 'arabic'; value: number; prefix: string }> }) => {
+    const own = rr.folioRule?.get(idx);
+    if (own) return own.prefix + (own.style === 'roman' ? roman(own.value) : String(own.value));
+    const bodyStart = rr.bodyStart;
+    return idx < bodyStart ? roman(idx + 1) : layout.folioStyle === 'roman' ? roman(startPage + idx - bodyStart) : String(startPage + idx - bodyStart);
+  };
 
   const entriesFor = (r: ReturnType<typeof build>, depth: number = front.tocDepth, showPartIntro = front.tocPartIntro === true): TocEntry[] => {
     const out: TocEntry[] = [];
@@ -296,10 +322,16 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         if (h.partIntro ? !showPartIntro : h.level > depth) continue;
         const page = r.chapterPages[c.id]?.[h.page] ?? start + h.page;
         const under = inPart && !h.part;
-        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r.bodyStart), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(h.partIntro ? { partIntro: true } : {}), ...(under ? { inPart: true } : {}), ...(h.alt ? { alt: h.alt } : {}) });
+        out.push({ level: h.level, num: h.num, text: h.text, folio: folioAt(page, r), page, chapter: c.id, ...(h.part ? { part: true } : {}), ...(h.partIntro ? { partIntro: true } : {}), ...(under ? { inPart: true } : {}), ...(h.alt ? { alt: h.alt } : {}) });
       }
     }
-    if (r.indexStart >= 0) out.push({ level: 1, num: '', text: ix.title, folio: folioAt(r.indexStart, r.bodyStart), page: r.indexStart, chapter: '' });
+    // 各索引各一條，依頁序插到對應位置（書末或書後資料之前）
+    for (const st of r.indexStarts) {
+      const e: TocEntry = { level: 1, num: '', text: st.def.title, folio: folioAt(st.start, r), page: st.start, chapter: '' };
+      const at = out.findIndex((x) => x.page > st.start);
+      if (at < 0) out.push(e);
+      else out.splice(at, 0, e);
+    }
     return out;
   };
 
@@ -312,18 +344,44 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       if (!html.includes('ip-ix')) return;
       for (const key of marksIn(html)) {
         const list = out.get(key) ?? [];
-        list.push({ volume, page: idx, folio: folioAt(idx, rr.bodyStart) });
+        list.push({ volume, page: idx, folio: folioAt(idx, rr) });
         out.set(key, list);
       }
     });
     return out;
   };
-  const indexSpan = `<header class="ip-chead kind-index"><h1 class="ip-ctitle">${textHTML(ix.title, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
-  const wantIndex = (own: Map<string, IndexHit[]>) => !!ixIn?.include && ix.enabled && (own.size > 0 || (ixIn.prior?.size ?? 0) > 0 || ixIn.refs.length > 0);
-  const indexGroupsFor = (own: Map<string, IndexHit[]>) => {
+  const indexSpan = (title: string, id: string) => `<header class="ip-chead kind-index" data-index-id="${esc(id)}"><h1 class="ip-ctitle">${textHTML(title, vertical)}</h1><span class="ip-corn" aria-hidden="true"></span></header>`;
+  // 多索引：主索引加上其他索引；原著索引只用錄入的條目（原版頁碼），不參與自動收集
+  const defs = indexList(interior).filter((d) => d.enabled);
+  const includeOf = (d: IndexDef) => (typeof ixIn?.include === 'function' ? ixIn.include(d) : !!ixIn?.include);
+  const refsOf = (d: IndexDef): string[] => (ixIn?.refs instanceof Map ? ixIn.refs.get(d.id) ?? [] : d.id === MAIN_INDEX ? ixIn?.refs ?? [] : parseTerms(d.terms).refs);
+  const allHits = (own: Map<string, IndexHit[]>) => {
     const all = new Map<string, IndexHit[]>();
     for (const src of [ixIn?.prior, own]) for (const [k, v] of src ?? []) all.set(k, [...(all.get(k) ?? []), ...v]);
-    return buildIndex(all, ixIn?.refs ?? [], ix.sort, layout.script, en, ix.strokeOrder ?? 'cns');
+    return splitHits(all, defs);
+  };
+  const wantedIndexes = (own: Map<string, IndexHit[]>) => {
+    const split = allHits(own);
+    return defs.filter((d) => includeOf(d) && (isOriginal(d) ? !!d.entries?.trim() : (split.byIndex.get(d.id)?.size ?? 0) > 0 || refsOf(d).length > 0));
+  };
+  const indexGroupsFor = (d: IndexDef, own: Map<string, IndexHit[]>) => buildIndex(allHits(own).byIndex.get(d.id) ?? new Map(), refsOf(d), d.sort, layout.script, en, d.strokeOrder ?? 'cns');
+  /** 原著索引：原版頁碼照錄；有 [[原頁::N]] 標記時另起標示新版頁碼（「今」），兩種頁碼不混排。 */
+  const originalAtoms = (d: IndexDef, own: Map<string, IndexHit[]>) => {
+    const orig = allHits(own).orig;
+    const mapNew = d.mapNew !== false && orig.size > 0;
+    const note = en ? `Page numbers are those of the original edition${mapNew ? '; [now] gives this edition' : ''}.` : layout.script === 'tc' ? `頁碼為原書頁碼${mapNew ? '；〔今〕為本版頁碼' : ''}。` : `页码为原书页码${mapNew ? '；〔今〕为本版页码' : ''}。`;
+    const atoms = [{ html: `<p class="ip-ix-note">${textHTML(note, vertical)}</p>`, keep: true }];
+    for (const e of parseOriginalEntries(d.entries ?? '')) {
+      const pages = e.pages.length ? `<span class="ip-ixp ip-ixp-orig">${textHTML(e.pages.join(en ? ', ' : '，'), vertical)}</span>` : '';
+      const now = mapNew ? e.pages.map((pg) => mapOriginalPage(pg, orig)).filter(Boolean) : [];
+      const nowHTML = now.length ? `<span class="ip-ixp ip-ixp-new">〔${textHTML(`${en ? 'now ' : '今 '}${now.join(en ? ', ' : '，')}`, vertical)}〕</span>` : '';
+      atoms.push({ html: `<p class="ip-ixe l${Math.min(e.depth, 4)}" data-index-depth="${e.depth}"><span class="ip-ixt">${textHTML(e.term, vertical)}</span>${pages}${nowHTML}</p>`, keep: false });
+    }
+    return atoms;
+  };
+  const indexPagesFor = (d: IndexDef, own: Map<string, IndexHit[]>) => {
+    const atoms = isOriginal(d) ? originalAtoms(d, own) : indexAtoms(indexGroupsFor(d, own), { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
+    return flowAtoms(measurer, 'index-first', 'index', indexSpan(d.title, d.id), atoms, d.columns);
   };
   // 索引放在書末，不影響前面的頁碼；排目錄時先用一頁佔位，算出索引從第幾頁開始
   const placeholder: PageData[] = [{ kind: 'index-first', frames: [[]], notes: [] }];
@@ -366,7 +424,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
           if (!cap.text && !cap.num) continue;
           // 續排表題帶 is-cont，不會被上面的式子抓到；這裡再擋同號同題的重複
           if (out.some((e) => e.num === cap.num && e.text === cap.text)) continue;
-          out.push({ level: 1, num: cap.num, text: cap.text, folio: folioAt(idx, rr.bodyStart) });
+          out.push({ level: 1, num: cap.num, text: cap.text, folio: folioAt(idx, rr) });
         }
       }
     });
@@ -383,12 +441,14 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   let listPages: { title: string; pages: PageData[] }[] = [];
   let tocPages: PageData[] = [];
   let setPages: PageData[] = [];
-  const withIndex = wantIndex(hitsOf(build([])));
-  const slot = withIndex ? placeholder : [];
-  let r = build([], slot);
+  const wanted = wantedIndexes(hitsOf(build([])));
+  let slots = wanted.map((def) => ({ def, pages: placeholder }));
+  let r = build([], slots);
   let toc: TocEntry[] = [];
   const wantLists = !!(front.lof || front.lot);
-  if (wantToc || wantSet || wantLists) {
+  const paginateFront = () => {
+    r = build(tocPages, slots, setPages, listPages);
+    if (!(wantToc || wantSet || wantLists)) return;
     // 目錄與總目錄的頁數會影響書前頁碼，排幾輪直到穩定
     let settled=false;
     for (let pass = 0; pass < 8; pass++) {
@@ -399,19 +459,32 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       tocPages = nextToc;
       setPages = nextSet;
       listPages = nextLists;
-      r = build(tocPages, slot, setPages, listPages);
+      r = build(tocPages, slots, setPages, listPages);
       if (!changed && pass > 0) {settled=true;break;}
     }
     if(!settled)warnings.push(en?'Contents pagination did not converge; review the printed folios.':'目錄分頁未達穩定，請核對實際頁碼。');
-    if (wantToc) toc = entriesFor(r);
+  };
+  paginateFront();
+  // 索引頁數確定後再排一次；放在書後資料之前的索引頁數會推動後面的頁碼，要排到穩定
+  if (slots.length) {
+    for (let pass = 0; pass < 4; pass++) {
+      const own = hitsOf(r);
+      const real = wanted.map((def) => ({ def, pages: indexPagesFor(def, own) }));
+      const moved = real.some((x, i) => (x.def.placement === 'before-back' || x !== real[real.length - 1]) && x.pages.length !== slots[i]!.pages.length);
+      slots = real;
+      if (!moved) { r = build(tocPages, slots, setPages, listPages); break; }
+      paginateFront();
+      if (pass === 3) r = build(tocPages, slots, setPages, listPages);
+    }
   }
+  if (wantToc) toc = entriesFor(r);
   const indexHits = hitsOf(r);
   let index: IndexGroup[] = [];
-  if (withIndex) {
-    index = indexGroupsFor(indexHits);
-    warnings.push(...indexReferenceIssues(index));
-    const atoms = indexAtoms(index, { en, script: layout.script, vertical, volumeLabel: ixIn?.volumeLabel });
-    r = build(tocPages, flowAtoms(measurer, 'index-first', 'index', indexSpan, atoms, ix.columns), setPages, listPages);
+  for (const d of wanted) {
+    if (isOriginal(d)) continue;
+    const groups = indexGroupsFor(d, indexHits);
+    if (d.id === MAIN_INDEX) index = groups;
+    warnings.push(...indexReferenceIssues(groups).map((w) => (d.id === MAIN_INDEX ? w : `${d.title}：${w}`)));
   }
 
   const [versoSrc, rectoSrc] = headSources(layout);
@@ -444,7 +517,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     if(openingOverflow)warnings.push(en?'Opening heading exceeds its available area; adjust title size or trim.':'編章首頁標題超出可用範圍，請調整字號或開本。');
     const special = p.kind === 'title' || p.kind === 'colophon' || p.kind === 'blank';
     const opening = p.kind === 'opening' || p.kind === 'toc-first' || p.kind === 'index-first';
-    const folio = folioAt(idx, r.bodyStart);
+    const folio = folioAt(idx, r);
     const mark = layout.folioPrefix || layout.folioSuffix ? `${layout.folioPrefix ?? ''}${folio}${layout.folioSuffix ?? ''}` : undefined;
     const ov = interior.overlays?.length
       ? pageOverlays(interior.overlays, interior.images, { index: idx, kind: p.kind, chapter: p.chapter, folio, recto, front: idx < r.bodyStart, part: !!p.chapter && partOf.has(p.chapter), matter: p.chapter ? matterOf.get(p.chapter) : undefined })
@@ -459,7 +532,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
       ...(mark ? { folioMark: mark } : {}),
       head,
       showHead: !!head,
-      showFolio: !special && !(p.kind === 'opening' && !!p.chapter && partOf.has(p.chapter) ? !layout.partFolio : opening && folioTop),
+      showFolio: !special && !r.folioRule.get(idx)?.hide && !(p.kind === 'opening' && !!p.chapter && partOf.has(p.chapter) ? !layout.partFolio : opening && folioTop),
     };
   });
   const bodyCount = pages.length - r.bodyStart;
@@ -474,6 +547,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     indexHits,
     index,
     indexStart: r.indexStart,
+    indexes: r.indexStarts.map((x) => ({ id: x.def.id, title: x.def.title, kind: x.def.kind, start: x.start, pages: x.pages })),
     contents: entriesFor(r, 3, true),
     setTocStart: r.setTocStart,
   };

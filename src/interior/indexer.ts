@@ -72,6 +72,8 @@ const escRe = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 export interface TermMatcher {
   re: RegExp;
   keyOf: Map<string, string>;
+  /** 同一個詞歸入好幾個索引（例如人名索引與主題索引都收）時，其餘的索引詞 */
+  alsoOf?: Map<string, string[]>;
 }
 
 /** 長詞優先；西文詞前後不能緊貼字母或數字（AI 不會匹配 MAIN）。 */
@@ -86,7 +88,14 @@ export function termMatcher(rules: TermRule[]): TermMatcher | null {
       return pre + body + post;
     })
     .join('|');
-  return { re: new RegExp(src, 'g'), keyOf: new Map(rules.map((r) => [r.text, r.key])) };
+  const keyOf = new Map<string, string>();
+  const alsoOf = new Map<string, string[]>();
+  for (const r of rules) {
+    const first = keyOf.get(r.text);
+    if (first === undefined) keyOf.set(r.text, r.key);
+    else if (first !== r.key) alsoOf.set(r.text, [...(alsoOf.get(r.text) ?? []), r.key]);
+  }
+  return { re: new RegExp(src, 'g'), keyOf, ...(alsoOf.size ? { alsoOf } : {}) };
 }
 
 /** 在文字裡每個詞出現處前面插入索引標記（程式碼不標）。 */
@@ -116,6 +125,7 @@ export function markRuns(runs: Run[], m: TermMatcher | null): Run[] {
       }
       const key = m.keyOf.get(hit[0]);
       if (key) starts.push({ pos: hit.index, key });
+      for (const also of m.alsoOf?.get(hit[0]) ?? []) starts.push({ pos: hit.index, key: also });
     }
     let pos = 0;
     let k = 0;

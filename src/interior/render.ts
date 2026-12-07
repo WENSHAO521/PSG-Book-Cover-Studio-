@@ -329,7 +329,8 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
         return '<br>';
       }
       if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
-      if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>`;
+      // 原書頁碼標記：標記本身不佔位；印不印「〔原 12〕」由版式的「正文標出原書頁碼」決定（CSS）
+      if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>${r.ix.startsWith('__orig::') ? `<span class="ip-origp">${esc(r.ix.slice(8))}</span>` : ''}`;
       if (r.math !== undefined) {
         st.prev = 'x';
         return mathHTML(r.math, false);

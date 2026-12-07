@@ -5,10 +5,11 @@ import { loadMathFonts } from './math';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { customFontMeta, customFontsVersion, onCustomFonts } from '../core/customFonts';
 import { isCustomFontId } from '../core/fontLibrary';
-import { chapterTitle, findImage, indexOf, interiorOf, isUnnumbered } from '../core/interior';
+import { chapterTitle, findImage, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
 import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
-import { parseTerms, termMatcher } from './indexer';
+import { termMatcher } from './indexer';
+import { combinedTerms, indexList } from './indexes';
 import type { IndexHit } from './indexer';
 import { composeVolume } from './compose';
 import { loadColophonFonts } from '../core/colophonPage';
@@ -111,10 +112,8 @@ function chainStart(p: Project, interior: Interior, v: number): number {
 }
 
 /** 全書索引排在最後一冊；排最後一冊時要先排完前面各冊才知道頁碼。 */
-export const bookIndexIn = (p: Project, interior: Interior, v: number) => {
-  const ix = indexOf(interior);
-  return ix.enabled && ix.scope === 'book' && p.volumes.length > 1 && v === p.volumes.length - 1;
-};
+export const bookIndexIn = (p: Project, interior: Interior, v: number) =>
+  p.volumes.length > 1 && v === p.volumes.length - 1 && indexList(interior).some((ix) => ix.enabled && ix.scope === 'book');
 
 /** 各冊頁碼都接續上一冊時，全書索引不必標冊名。 */
 export const continuousPaging = (p: Project, interior: Interior) => p.volumes.every((v, i) => i === 0 || interior.paging[v.id]?.startPage === null);
@@ -141,12 +140,12 @@ const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) ===
 /** Compose all required volumes from the same prepared leaves. Compare the
  * entire set, including the selected volume: it is also a remote group in
  * every other volume. The result is deterministic for a fixed input. */
-export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[], needAll: boolean): ComposedVolume[] {
+export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[] | Map<string, string[]>, needAll: boolean): ComposedVolume[] {
   if(first<0||last>=p.volumes.length||last<first||laid.length!==last-first+1||(needAll&&(first!==0||last!==p.volumes.length-1))){
     throw new Error('Invalid prepared volume range');
   }
-  const ix=indexOf(interior);
-  const volumeLabel=ix.scope==='book' && (!continuousPaging(p,interior)||interior.layout.folioStyle==='roman'||interior.chapters.some(c=>c.kind==='front')) ? (v:number)=>volumeName(p,v) : undefined;
+  const anyBook=indexList(interior).some(ix=>ix.enabled&&ix.scope==='book');
+  const volumeLabel=anyBook && p.volumes.length>1 && (!continuousPaging(p,interior)||interior.layout.folioStyle==='roman'||interior.chapters.some(c=>c.kind==='front')) ? (v:number)=>volumeName(p,v) : undefined;
   const composeAll=(groups:SetTocGroup[]|null):ComposedVolume[]=>{
     const prior=new Map<string,IndexHit[]>();
     const out:ComposedVolume[]=[];
@@ -156,7 +155,8 @@ export function composePreparedVolumes(p: Project, interior: Interior, laid: { m
       const bi=bookIndexIn(p,interior,v);
       const composed=composeVolume({
         project:p,interior,volume:v,chapters:prepared,layouts,startPage,measurer:m,
-        index:{include:ix.scope==='volume'||p.volumes.length===1||bi,refs,prior:bi?prior:undefined,volumeLabel},
+        // 每個索引各自決定：本冊索引每冊都排；全書索引只排在最後一冊
+        index:{include:(d)=>d.scope==='volume'||p.volumes.length===1||(bi&&d.scope==='book'),refs,prior:bi?prior:undefined,volumeLabel},
         setToc:groups&&hasSetToc(p,interior,v)?{groups}:undefined,
       });
       for(const [k,list] of composed.indexHits)prior.set(k,[...(prior.get(k)??[]),...list]);
@@ -223,8 +223,8 @@ export function useTypeset(project: Project, volume: number): Typeset {
         : { interior: source, warnings: [] as string[] };
       if (!alive) return;
       const interior = cited.interior;
-      const ix = indexOf(interior);
-      const terms = ix.enabled ? parseTerms(ix.terms) : { rules: [], refs: [] };
+      // 各索引的詞表合成一份標記規則（非主索引的索引詞帶「ID::」前綴），參見條目依索引分開
+      const terms = combinedTerms(indexList(interior));
       const matcher = termMatcher(terms.rules);
       // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
       const termsSig = matcher ? JSON.stringify(terms.rules) : '';

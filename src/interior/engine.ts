@@ -277,7 +277,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 
 /** 排印機制需要的 class（各款共用，與外觀無關）。 */
 const mechanicsClass = (layout: InteriorLayout) =>
-  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}${slotClass(layout)}`;
+  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${layout.origPages ? ' show-orig' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}${slotClass(layout)}`;
 
 /** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
 const v3BookClass = (layout: InteriorLayout) =>

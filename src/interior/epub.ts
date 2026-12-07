@@ -265,6 +265,7 @@ function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file:
 export function xhtmlFix(html: string): string {
   return html
     .replace(/<span class="ip-ix" data-ix="[^"]*"><\/span>/g, '')
+    .replace(/<span class="ip-origp">[^<]*<\/span>/g, '')
     .replace(/<br>/g, '<br/>')
     .replace(/<img([^>]*?)(?<!\/)>/g, '<img$1/>')
     .replace(/ style="--depth:(\d+)"/g, ' style="margin-inline-start:$1em"')

@@ -274,9 +274,16 @@
 
 /* ============ 索引 ============ */
 .ip-ix { display: none; }
+/* 原書頁碼標記：預設不印；開了「正文標出原書頁碼」印成小字〔原12〕 */
+.ip-origp { display: none; }
+.show-orig .ip-origp { display: inline; font-size: 0.72em; color: var(--ip-muted, #666); font-feature-settings: "tnum"; margin-inline: 0.15em; white-space: nowrap; }
+.show-orig .ip-origp::before { content: "〔原"; }
+.show-orig .ip-origp::after { content: "〕"; }
 .kind-index .ip-frame, .kind-index-first .ip-frame { font-size: 0.86em; line-height: 1.6; }
 .ip-ixg { margin: 0.9em 0 0.3em; font-family: var(--f-head); font-weight: 700; text-indent: 0; color: var(--accent); }
 .ip-frame > .ip-ixg:first-child { margin-top: 0; }
+.ip-ix-note { margin: 0 0 0.6em; font-size: 0.9em; color: var(--ip-muted, #555); text-indent: 0; }
+.ip-ixp-new { margin-inline-start: 0.4em; color: var(--ip-muted, #555); }
 .ip-ixe { margin: 0; padding-left: 1.5em; text-indent: -1.5em; text-align: left; }
 .ip-ixe.l2 { padding-left: 2.5em; }
 .ip-ixt { margin-right: 0.8em; }

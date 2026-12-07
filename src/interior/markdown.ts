@@ -180,6 +180,9 @@ function findClose(s: string, from: number, marker: string): number {
 
 const WORD = /[A-Za-z0-9]/;
 
+/** 原書頁碼標記的前綴（與 interior/indexes.ts 的 ORIG_PREFIXES 相同） */
+const ORIG_PREFIX = /^(?:原頁|原页|原書頁|原书页|原版頁|原版页|orig)$/i;
+
 export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), inlineCount: { n: 0 } }, flags: Flags = {}): Run[] {
   const out: Run[] = [];
   let buf = '';
@@ -248,9 +251,12 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       if (inner && !inner.includes('\n')) {
         flush();
         const bar = inner.indexOf('|');
-        const shown = bar >= 0 ? inner.slice(0, bar) : inner;
+        // [[人名::孔子]]：指定索引（名稱、種類或 ID）；[[原頁::12]]：原書第 12 頁從這裡開始（不印字）
+        const scoped = bar < 0 ? /^([^:|[\]]{1,24})::(.+)$/.exec(inner) : null;
+        const orig = scoped && ORIG_PREFIX.test(scoped[1]!.trim());
+        const shown = orig ? '' : scoped ? scoped[2]! : bar >= 0 ? inner.slice(0, bar) : inner;
         const shownRuns = shown ? parseInline(shown, ctx, flags) : [];
-        const key = (bar >= 0 ? inner.slice(bar + 1) : runsText(shownRuns)).replace(/\s+/g, ' ').trim();
+        const key = orig ? `__orig::${scoped![2]!.trim()}` : scoped ? `${scoped[1]!.trim()}::${runsText(shownRuns).replace(/\s+/g, ' ').trim()}` : (bar >= 0 ? inner.slice(bar + 1) : runsText(shownRuns)).replace(/\s+/g, ' ').trim();
         // 標記放在詞的前面：詞跨頁時算第一頁
         if (key) out.push({ t: '', ix: key });
         out.push(...shownRuns);
