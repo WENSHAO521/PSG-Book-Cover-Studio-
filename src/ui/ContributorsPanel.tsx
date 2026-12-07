@@ -291,9 +291,10 @@ export function ContributorsPanel({ project }: { project: Project }) {
   return (
     <div className="ctb" data-field-wrap="authors">
       <div className="ctb-toolbar">
+        <span className="muted num">{list.length} 位</span>
+        <span className="ctb-sig">署名預覽：{creditLines(c.contributors, { placement: 'cover', lang: creditLang(c, book, 'cover'), settings: c.credits }).map((l) => l.text).join('　') || '（不顯示）'}</span>
         <button type="button" className="btn btn-quiet btn-sm" onClick={undo} title="撤銷（Ctrl+Z）">撤銷</button>
         <button type="button" className="btn btn-quiet btn-sm" onClick={redo} title="重做">重做</button>
-        <span className="muted">{list.length} 位貢獻者</span>
       </div>
       {review > 0 && <p className="note note-warn" role="status">有 {review} 位貢獻者的角色來自舊資料、無法自動對應，請確認後再正式出版。</p>}
       <ol className="ctb-list">
@@ -326,7 +327,10 @@ export function ContributorsPanel({ project }: { project: Project }) {
         <summary>署名設定（語言、合併方式、自訂署名）</summary>
         <CreditSettingsGroup project={project} />
       </details>
-      <Preview project={project} />
+      <details className="ctb-settings-wrap">
+        <summary>各位置署名預覽（封面、書脊、扉頁、版權頁）</summary>
+        <Preview project={project} />
+      </details>
     </div>
   );
 }

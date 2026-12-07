@@ -15,7 +15,7 @@ import type { Colophon, Project, Volume } from '../core/types';
 import { ProjectHeader } from './Shell';
 import { InfoNav } from './InfoNav';
 import { projectRoute, routeHref, takeAction } from './route';
-import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
+import { Field, Icon, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { ColophonLanguageGroup, LegacyRightsPanel, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
 import { CompliancePanel, IsbnAssignmentsGroup, MarketsField, PublicationTypeGroup } from './ColophonCompliance';
@@ -385,13 +385,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
         <div className="field-pair">
           <Select name="colophon.language" label="版權頁語言" value={lang} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
           <Select name="colophon.catalog.mode" label="編目模式" value={catalog.mode} choices={CATALOG_MODES} onChange={(value) => setCatalog('mode', value)} />
-          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(value) => set('place', value)} />
-          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(value) => set('date', value)} placeholder="2027.1" />
         </div>
-        {catalog.mode === 'publisher' && <>
-          <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(value) => set('subjects', value)} />
-          <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(value) => set('clc', value)} />
-        </>}
+        {catalog.mode === 'publisher' && <p className="field-hint">主題詞與中圖分類號在<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>「書目」的分類與主題</a>填寫。</p>}
         {catalog.mode === 'official' && <>
           {!legacy && <label className="toggle toggle-field">
             <input type="checkbox" checked={catalog.confirmed === true} disabled={!catalog.confirmed && !officialCatalogReady(col)}

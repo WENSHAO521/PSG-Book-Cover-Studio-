@@ -406,3 +406,26 @@
 .cpf-switch:checked { background: var(--ui-primary); }
 .cpf-switch:checked::after { transform: translateX(16px); }
 .cpf-switch:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
+
+/* ---------- 書目：欄位格線與貢獻者精簡列表 ---------- */
+.field-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm); }
+.field-trio .field { margin-inline: -8px; }
+.field-stack { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--space-sm); align-items: start; }
+.info-lede { margin: calc(-1 * var(--space-xs)) 0 var(--space-md); color: var(--color-muted); font-size: var(--text-sm); }
+.ctb-toolbar { display: flex; align-items: center; gap: var(--space-sm); flex-wrap: wrap; }
+.ctb-sig { flex: 1 1 auto; min-width: 0; font-size: 13px; color: var(--color-ink-2); overflow-wrap: anywhere; }
+.ctb-row { list-style: none; border-bottom: 1px solid var(--ui-soft-border); }
+.ctb-row-main { display: grid; grid-template-columns: 16px minmax(5em, 9em) minmax(8em, 13em) minmax(0, 1fr) auto; align-items: center; gap: var(--space-sm); width: 100%; min-height: 46px; padding: 0 4px; border: 0; background: none; color: inherit; font: 400 14px var(--font-body); text-align: left; cursor: pointer; }
+.ctb-row-main:hover { background: var(--ui-hover); }
+.ctb-row-main:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.ctb-row-name { font: 500 15px var(--font-title); }
+.ctb-row-role { font-size: 13px; color: var(--color-ink-2); }
+.ctb-row-bio { font-size: 13px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ctb-row-bio.is-empty { opacity: 0.7; }
+.ctb-row-main-badge { padding: 0 6px; border: 1px solid var(--ui-control-border); border-radius: 4px; font-size: 11px; color: var(--color-muted); }
+.ctb-card { border: 1px solid var(--ui-selected-border); border-radius: 12px; margin: 6px 0; padding: var(--space-sm); box-shadow: 0 0 0 2px var(--ui-selected); }
+@media screen and (max-width: 48rem) {
+  .field-trio { grid-template-columns: minmax(0, 1fr); }
+  .ctb-row-main { grid-template-columns: 16px minmax(0, 1fr); }
+  .ctb-row-role, .ctb-row-bio, .ctb-row-main-badge { grid-column: 2; }
+}
