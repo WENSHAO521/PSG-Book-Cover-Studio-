@@ -795,25 +795,59 @@ a.lo-back { text-decoration: none; }
 .toggle:not(.toggle-field) + .toggle:not(.toggle-field) { margin-inline-start: var(--space-lg); }
 .cp-rules .cmp-markets .toggle + .toggle { margin-inline-start: 0; }
 
-/* ---------- 3.1 統一：可展開／可點進的設定列 ----------
- * 正文排版總覽的分組列、側欄的摺疊群組標題（章首、目錄、書眉…）一律用排版狀態列那種圓角淺底塊：
- * 同高度、同內距、同字級，右側箭頭；滑過只加深底色，不再出現貼邊的方形色塊。 */
-.lo-panel .panel-scroll > .lo-row,
-.lo-row {
-  min-height: 48px; margin: 0 0 8px; padding: 0 16px; border: 0; border-radius: 12px;
-  background: var(--ui-workspace); gap: var(--space-sm);
-}
-.lo-panel .panel-scroll > .lo-row:first-of-type { margin-top: var(--space-md); }
-.lo-row:hover { background: var(--ui-hover); }
-.lo-row-title.field-label { font: 500 14px/1.4 var(--font-body); }
-.lo-row-value { font-size: 12px; }
+/* 正文排版總覽分組列：維持細分隔線清單；滑過時是內縮的圓角淺底，不再貼邊成方塊 */
+.lo-row { position: relative; z-index: 0; }
+.lo-row::before { content: ""; position: absolute; inset: 4px -8px; z-index: -1; border-radius: 10px; background: transparent; transition: background var(--dur-micro); }
+.lo-row:hover { background: none; }
+.lo-row:hover::before { background: var(--ui-workspace); }
+.lo-row-title.field-label { font: 500 15px/1.4 var(--font-title); }
+/* 側欄摺疊群組標題：不加框，像小節標題——標題字、細底線、右側箭頭 */
 .panel-scroll .fold > .fold-title {
-  min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px;
-  background: var(--ui-workspace); color: var(--color-ink); font: 500 14px/1.4 var(--font-body);
+  min-height: 44px; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ui-divider); border-radius: 0;
+  background: none; color: var(--color-ink); font: 500 15px/1.4 var(--font-title);
 }
-.panel-scroll .fold > .fold-title:hover { background: var(--ui-hover); color: var(--color-ink); }
+.panel-scroll .fold > .fold-title:hover { background: none; color: var(--ui-primary); }
 .panel-scroll .fold[open] > .fold-title { margin-bottom: var(--space-sm); }
-.panel-scroll .fold > .fold-title::after { width: 6px; height: 6px; margin-right: 2px; }
+.panel-scroll .fold > .fold-title::after { width: 6px; height: 6px; margin-right: 4px; }
 .pro-layer { padding: 0 4px; border-radius: 10px; }
 .pro-layer:hover { background: var(--ui-workspace); }
 .pro-layer.is-on { background: var(--ui-hover); }
+
+/* 側欄各組標題（書前頁、配色、專業編輯…）與總覽小節標題、摺疊標題同一款字 */
+.panel-scroll .group > .group-title, .panel-scroll .lo-tpl-head .field-label, .panel-scroll .cover-sel-title + * .group-title { font: 500 15px/1.4 var(--font-title); color: var(--color-ink); letter-spacing: 0; }
+
+/* 封面專業編輯圖層：跟設定清單同一款卡片 */
+.pro-layers { gap: 0; border: 1px solid var(--ui-divider); border-radius: 12px; background: var(--ui-surface); overflow: hidden; }
+.pro-layer { padding: 0 6px 0 4px; border-radius: 0; min-height: 44px; position: relative; }
+.pro-layer + .pro-layer::before { content: ""; position: absolute; top: 0; left: 12px; right: 0; border-top: 1px solid var(--ui-soft-border, var(--ui-divider)); }
+.pro-layer-name { padding: 8px; }
+
+/* ==========================================================================
+ * 3.1 全站字級與尺寸規格（所有頁面、側欄、卡片共用）
+ *   頁面標題   500 var(--text-xl) 標題字（約 23 px）
+ *   小節標題   500 15px 標題字
+ *   欄位名稱   500 13px 內文字
+ *   說明／提示 400 12px 灰字；側欄說明段落 13px
+ *   控件高度   36 px（小按鈕 32 px）；側欄內距 24/16 px；卡片圓角 12 px
+ * ========================================================================== */
+:root { --ui-page-title: 500 var(--text-xl)/1.3 var(--font-title); --ui-section-title: 500 15px/1.4 var(--font-title); }
+.info-title, .info-panel-title, .cover-sel-title, .lo-title, .q-list-head h1, .set-head h1, .dl-head h1,
+.ms-chap-col .ch-head .group-title, .ms-chap-col .ch-head h2 { font: var(--ui-page-title); letter-spacing: 0; }
+.panel-scroll .group > .group-title, .info-form .group-title, .info-bench.is-book .info-form .group-title,
+.lo-list-title.field-label, .lo-tpl-head .field-label, .panel-scroll .fold > .fold-title,
+.cmp-title, .cover-film-title, .set-empty h2, .set-preview-title, .q-areas-title, .dl-group-head .group-title, .bib-card-title {
+  font: var(--ui-section-title); letter-spacing: 0;
+}
+.panel .field-label, .info-form .field-label { font-size: 13px; font-weight: 500; }
+.panel .field-hint, .info-form .field-hint { font-size: 12px; }
+.panel .note, .panel-scroll .note { font-size: 13px; line-height: 1.6; }
+.panel .lo-tpl-head .field-label, .panel .lo-list-title.field-label { font: var(--ui-section-title); }
+.panel .cmp-title, .panel h2.cmp-title { font: var(--ui-section-title); }
+.cover-check .check-head h2 { font: var(--ui-section-title); margin: 0; }
+.workbench h2.cmp-title.cmp-title { font: var(--ui-section-title); }
+.panel .lo-row .lo-row-title.field-label { font: var(--ui-section-title); }
+
+/* 稿件寫作區：編輯框鋪滿整欄（捲軸在欄位最右邊），文字仍置中保持易讀行長，左右不再留出一塊空框 */
+.ms-work .ce-text { max-width: none; margin-inline: 0; padding-inline: max(var(--space-md), calc((100% - 50rem) / 2)); scrollbar-gutter: stable; }
+.ms-work .ce { padding-right: 0; }
+.ms-work .ce > :not(.ce-text) { margin-right: var(--space-lg); }
