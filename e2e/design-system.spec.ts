@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/');
     const button = page.getByRole('button', { name: /新建/ }).first();
     await expect(button).toBeVisible();
-    await expect(button).toHaveCSS('border-radius', '8px');
+    await expect(button).toHaveCSS('border-radius', '10px');
     const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
     await button.hover();
     await expect(button).not.toHaveCSS('background-color', before);
@@ -16,7 +16,7 @@ for (const theme of ['light', 'dark'] as const) {
     await button.click();
     const dialog = page.getByRole('dialog');
     await expect(dialog).toBeVisible();
-    await expect(dialog).toHaveCSS('border-radius', '14px');
+    await expect(dialog).toHaveCSS('border-radius', '16px');
   });
 }
 
@@ -154,8 +154,8 @@ for (const theme of ['light', 'dark'] as const) {
       const s = getComputedStyle(el, '::before');
       return { height: s.height, background: s.backgroundColor, bottom: s.bottom };
     });
-    // 介面 3.0：朱砂 2px 底線，只在目前步驟出現
-    expect(await marker()).toEqual({ height: '2px', bottom: '0px', background: theme === 'dark' ? 'rgb(224, 87, 77)' : 'rgb(184, 49, 43)' });
+    // 介面 3.2：薰衣草 2px 底線，只在目前步驟出現
+    expect(await marker()).toEqual({ height: '2px', bottom: '0px', background: theme === 'dark' ? 'rgb(198, 168, 214)' : 'rgb(165, 130, 184)' });
     await layout.hover();
     await expect(layout).not.toHaveAttribute('aria-current', 'page');
     await layout.click();
