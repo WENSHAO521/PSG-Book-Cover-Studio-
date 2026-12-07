@@ -11,6 +11,7 @@ import { volumeName } from '../core/project';
 import { flushSave, scheduleSave } from './saver';
 import { VersionsDialog } from './Versions';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
+import { stepStates } from './progress';
 import { useLayoutPrefs, useWorkspacePanelWidth, WorkspaceLayoutContext } from './layoutPrefs';
 
 export const WORKSPACE_LABEL: Record<Workspace, string> = {
@@ -122,22 +123,9 @@ export function workspaceHref(projectId: string, ws: Workspace) {
 }
 
 
-function NavIcon({ d }: { d: string }) {
-  return (
-    <svg className="icon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d={d} />
-    </svg>
-  );
-}
-
 /** 頂列的出版流程：六個工作區依序排成步驟，目前所在的一步有朱砂指示線。 */
 export function GlobalNav({ project, current }: { project: Project; current: Workspace }) {
-  const chapters = project.interior?.chapters.length ?? 0;
-  const pages = project.volumes[0]?.spec.pages ?? 0;
-  const meta: Partial<Record<Workspace, string>> = {
-    manuscript: chapters ? `${chapters} 章` : undefined,
-    layout: pages ? `${pages} 頁` : undefined,
-  };
+  const states = stepStates(project);
   return (
     <nav className="gnav steps" aria-label="工作區">
       <ol className="gnav-list">
@@ -145,23 +133,14 @@ export function GlobalNav({ project, current }: { project: Project; current: Wor
           <li key={ws}>
             <a className="gnav-item" href={workspaceHref(project.id, ws)} aria-current={ws === current ? 'page' : undefined} aria-label={WORKSPACE_LABEL[ws]} title={`${WORKSPACE_LABEL[ws]}：${WORKSPACE_HINT[ws]}`}>
               <span className="step-no num" aria-hidden="true">{String(i + 1).padStart(2, '0')}</span>
+              <i className={`step-dot is-${states[ws].tone}`} aria-hidden="true" />
               <span className="step-label">{WORKSPACE_LABEL[ws]}</span>
-              {meta[ws] && <span className="step-meta num" aria-hidden="true">{meta[ws]}</span>}
+              <span className="step-meta num" aria-hidden="true">{states[ws].meta}</span>
             </a>
           </li>
         ))}
       </ol>
     </nav>
-  );
-}
-
-/** 介面主題切換（跟隨系統、亮色、深色）；紙張預覽一律為白紙。 */
-function ThemeButton() {
-  const [theme, setTheme] = useTheme();
-  return (
-    <button type="button" className="icon-btn gnav-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))} title={`介面主題：${THEME_LABEL[theme]}（紙張預覽一律為白紙）`}>
-      <NavIcon d={theme === 'dark' ? 'M20.5 14.5A8.5 8.5 0 019.5 3.5 9 9 0 1020.5 14.5z' : theme === 'light' ? 'M12 8a4 4 0 100 8 4 4 0 000-8zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2' : 'M3 4h18v12H3zM8 21h8M12 16v5'} />
-    </button>
   );
 }
 
@@ -188,8 +167,6 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
-  const focus = useLayoutPrefs((s) => s.focus);
-  const toggleFocus = useLayoutPrefs((s) => s.toggleFocus);
   const workspace = useContext(WorkspaceLayoutContext);
   return (
     <header className="topbar">
@@ -218,10 +195,6 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={() => setVersions(true)}>
           <Icon name="history" />
         </button>
-        <button type="button" className="icon-btn" aria-label="專注模式" aria-pressed={focus} title={focus ? '顯示面板' : '專注模式：收起面板，只看畫布或書頁'} onClick={toggleFocus}>
-          <Icon name="focus" />
-        </button>
-        <ThemeButton />
         {children}
       </div>
       {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
@@ -236,6 +209,7 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
   const ref = useRef<HTMLDialogElement>(null);
   const search = useRef<HTMLInputElement>(null);
   const workspace = useContext(WorkspaceLayoutContext);
+  const [theme, setTheme] = useTheme();
   const [query, setQuery] = useState('');
   const canUndo = useEditor((s) => s.past.length > 0);
   const canRedo = useEditor((s) => s.future.length > 0);
@@ -251,6 +225,7 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
     { label: '復原', detail: 'Ctrl / Cmd + Z', disabled: !canUndo, run: () => useEditor.getState().undo() },
     { label: '重做', detail: 'Ctrl / Cmd + Shift + Z', disabled: !canRedo, run: () => useEditor.getState().redo() },
     { label: '版本快照', detail: '版本管理', run: onVersions },
+    { label: '切換介面主題', detail: `目前：${THEME_LABEL[theme]}（跟隨系統、亮色、深色）`, run: () => setTheme(nextTheme(theme)) },
     { label: '切換專注模式', detail: '收合或顯示工作面板', run: () => useLayoutPrefs.getState().toggleFocus() },
     { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null, workspace) },
   ];

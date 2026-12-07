@@ -10,12 +10,13 @@ import { coverTemplateDef, coverTemplateLabel } from '../template/coverTemplates
 import { bibCsv, onix } from '../core/metadata';
 import { download } from './download';
 import { Icon, Wordmark } from './fields';
-import { navigate, projectRoute, routeHref } from './route';
+import { navigate, projectRoute, routeHref, WORKSPACES } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { OWN_BOOKS, applyOwnBook } from '../cover/masters/books';
 import { useEditor } from './store';
-import { THEME_LABEL, nextTheme, useTheme } from './theme';
+import { stageOf, stepStates, type BookStage } from './progress';
+import { WORKSPACE_LABEL } from './Shell';
 
 type Load = { state: 'loading' } | { state: 'error'; message: string } | { state: 'ready'; items: Project[] };
 
@@ -29,7 +30,6 @@ function readLibraryPrefs(): { view: 'list' | 'grid'; sort: 'recent' | 'title' |
 }
 
 export function Library() {
-  const [theme, setTheme] = useTheme();
   const [load, setLoad] = useState<Load>({ state: 'loading' });
   const [notice, setNotice] = useState<{ text: string; undo?: () => void } | null>(null);
   const [query, setQuery] = useState('');
@@ -146,165 +146,147 @@ export function Library() {
   const series = useMemo(() => [...new Set(items.map((p) => p.content.seriesName?.trim()).filter((x): x is string => !!x))], [items]);
   const recent = useMemo(() => [...items].sort((a, b) => b.updatedAt - a.updatedAt)[0], [items]);
 
+  const stageCount = (s: BookStage) => items.filter((p) => stageOf(p).stage === s).length;
+  const rail: [string, string, number][] = [
+    ['all', '全部書稿', items.length],
+    ['editing', '編輯中', stageCount('editing')],
+    ['review', '待檢查', stageCount('review')],
+    ['multi', '多卷本', items.filter((p) => p.volumes.length > 1).length],
+    ['noisbn', '缺 ISBN', items.filter((p) => p.volumes.some((v) => !v.isbn.trim())).length],
+  ];
+  const shelfTitle = rail.find(([k]) => k === shelf)?.[1] ?? (shelf.startsWith('series:') ? shelf.slice(7) : '全部書稿');
+  const overdue = load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups());
+
   return (
     <div className="library">
-      <header className="topbar">
+      <header className="topbar lib-top">
         <a className="wordmark" href="#/" aria-label="全景印務">
           <Wordmark />
         </a>
-        <span className="library-header-label">出版工作台</span>
-        <button type="button" className="btn btn-quiet btn-sm library-theme" aria-label={`介面主題：${THEME_LABEL[theme]}`} onClick={() => setTheme(nextTheme(theme))}>{THEME_LABEL[theme]}</button>
+        <span className="lib-top-label">書庫</span>
+        <label className="lib-search">
+          <Icon name="search" />
+          <span className="visually-hidden">搜尋書名、作者、ISBN 或叢書</span>
+          <input id="book-search" type="search" name="q" placeholder="搜尋書名、作者、ISBN 或叢書" value={query} onChange={(e) => setQuery(e.target.value)} />
+        </label>
+        <div className="lib-top-actions">
+          <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>匯入專案檔</button>
+          <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" /> 新建書稿</button>
+          <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
+        </div>
       </header>
       <div className="library-body">
-      <aside className="library-rail" aria-label="書庫分類">
-        <p className="library-rail-head">書稿</p>
-        <ul>
-          {([['all', '全部書稿', items.length], ['multi', '多卷本', items.filter((p) => p.volumes.length > 1).length], ['noisbn', '缺 ISBN', items.filter((p) => p.volumes.some((v) => !v.isbn.trim())).length]] as const).map(([k, label, n]) => (
-            <li key={k}><button type="button" className="library-rail-item" aria-pressed={shelf === k} onClick={() => setShelf(k)}>{label}<span className="num">{n}</span></button></li>
-          ))}
-        </ul>
-        {series.length > 0 && <>
-          <p className="library-rail-head">叢書</p>
+        <aside className="library-rail" aria-label="書庫分類">
+          <p className="library-rail-head">狀態</p>
           <ul>
-            {series.map((name) => (
-              <li key={name}><button type="button" className="library-rail-item" aria-pressed={shelf === `series:${name}`} onClick={() => setShelf(`series:${name}`)}>{name}<span className="num">{items.filter((p) => p.content.seriesName?.trim() === name).length}</span></button></li>
+            {rail.map(([k, label, n]) => (
+              <li key={k}><button type="button" className="library-rail-item" aria-pressed={shelf === k} onClick={() => setShelf(k)}>{label}<span className="num">{n}</span></button></li>
             ))}
           </ul>
-        </>}
-        <div className="library-rail-foot">
-          {usage && usage.quota > 0 && <p className="note">本機已用 {formatBytes(usage.usage)}</p>}
-          <p className="note" title={lastBackup ? dateFmt.format(lastBackup) : undefined}>上次備份：{backupAgo(lastBackup, Date.now())}</p>
-        </div>
-      </aside>
-      <main className="library-main">
-        <div className="library-head">
-          <div className="library-heading"><h1>書庫</h1>{load.state === 'ready' ? <p className="library-summary" aria-label="書庫概況"><span><b className="num">{items.length}</b> 個出版專案</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.length, 0)}</b> 冊</span><span><b className="num">{items.reduce((n, p) => n + p.volumes.filter((v) => !!v.isbn.trim()).length, 0)}</b> 冊已填 ISBN</span><span title={lastBackup ? dateFmt.format(lastBackup) : undefined}>上次備份 <b className="library-summary-text">{backupAgo(lastBackup, Date.now())}</b></span></p> : <p className="note">集中管理出版專案、分冊及書稿備份</p>}</div>
-          <div className="library-actions">
-            <button type="button" className="btn btn-outline" onClick={() => file.current?.click()}>
-              匯入專案檔
-            </button>
-            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" /> 新建書稿
-            </button>
-            <input ref={file} type="file" accept=".json,application/json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) importFile(f); e.target.value = ''; }} />
+          {series.length > 0 && <>
+            <p className="library-rail-head">叢書</p>
+            <ul>
+              {series.map((name) => (
+                <li key={name}><button type="button" className="library-rail-item" aria-pressed={shelf === `series:${name}`} onClick={() => setShelf(`series:${name}`)}>{name}<span className="num">{items.filter((p) => p.content.seriesName?.trim() === name).length}</span></button></li>
+              ))}
+            </ul>
+          </>}
+          <div className="library-rail-foot">
+            {usage && usage.quota > 0 && <span title={persist === 'persisted' ? '已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '瀏覽器沒有同意長期保留，請定期備份' : undefined}>本機已用 {formatBytes(usage.usage)}</span>}
+            <span className="lib-backup" title={lastBackup ? dateFmt.format(lastBackup) : undefined}><i className={`dot${overdue || !lastBackup ? ' is-warn' : ''}`} />{lastBackup ? `上次備份：${backupAgo(lastBackup, Date.now())}` : '還沒有備份'}</span>
+            {items.length > 0 && <>
+              <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>
+              <details className="lib-more">
+                <summary>書目匯出</summary>
+                <button type="button" className="btn btn-quiet btn-sm" title="每冊一行，Excel 可直接開啟" onClick={() => download('全景印務書目.csv', bibCsv(items), 'text/csv')}>書目 CSV</button>
+                <button type="button" className="btn btn-quiet btn-sm" title="ONIX 3.0，只含已填 ISBN 的分冊" onClick={() => download('全景印務書目.onix.xml', onix(items, items[0]?.content.publisherZh ?? ''), 'application/xml')}>書目 ONIX</button>
+              </details>
+            </>}
           </div>
-        </div>
-
-        {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
-        {load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups()) && (
-          <p className="banner banner-warn" role="status">
-            <span>{lastBackup ? `距離上次備份已超過 7 天，期間有書稿修改過。` : '書庫還沒有備份過。'}書稿只存在這個瀏覽器裡，建議下載一份備份。</span>
-            <button type="button" className="btn btn-outline btn-sm" onClick={exportAll}>下載全部書稿</button>
-          </p>
-        )}
-
-        {load.state === 'loading' && (
-          <div className="skeleton-table" aria-busy="true" aria-label="正在讀取書庫">
-            {[0, 1, 2].map((i) => <div key={i} className="skeleton-row" />)}
-          </div>
-        )}
-
-        {load.state === 'ready' && items.length === 0 && (
-          <div className="empty">
-            <h2>書庫是空的</h2>
-            <p>挑一種封面模板，從範例文字開始最快：先看到完整樣貌，再把文字換成你的書。</p>
-            <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}>
-              <Icon name="plus" /> 新建書稿
-            </button>
-          </div>
-        )}
-
-        {items.length > 0 && recent && !q && shelf === 'all' && <ContinueCard project={recent} onOpen={() => open(recent)} />}
-
-        {items.length > 0 && (
-          <>
-            <h2 className="library-section-title">全部書稿</h2>
-            <div className="library-filter">
-              <label className="visually-hidden" htmlFor="book-search">搜尋書名、作者或 ISBN</label>
-              <input id="book-search" className="input" type="search" name="q" placeholder="搜尋書名、作者或 ISBN" value={query} onChange={(e) => setQuery(e.target.value)} />
-              <span className="muted num" role="status">{shown.length} / {items.length} 本</span>
-              <div className="library-view-tools">
-                <select className="input" aria-label="書庫排序" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}>
-                  <option value="recent">最近編輯</option><option value="title">書名排序</option><option value="created">最近建立</option>
-                </select>
-                <div className="library-view-switch" role="group" aria-label="書庫視圖">
-                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>書架</button>
-                  <button type="button" className="btn btn-quiet btn-sm" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
-                </div>
-              </div>
-            </div>
-            {view === 'list' ? <table className="book-table">
-              <thead>
-                <tr>
-                  <th scope="col"><span className="visually-hidden">封面</span></th>
-                  <th scope="col">書名</th>
-                  <th scope="col">作者</th>
-                  <th scope="col">模板</th>
-                  <th scope="col">分冊</th>
-                  <th scope="col">ISBN</th>
-                  <th scope="col">最後編輯</th>
-                  <th scope="col"><span className="visually-hidden">操作</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                {shown.map((p) => (
-                  <tr key={p.id}>
-                    <td className="thumb-cell"><FrontThumb book={bookOf(p, 0)} height={80} /></td>
-                    <td>
-                      <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>
-                        {p.name || '未命名書稿'}
-                      </a>
-                      {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
-                    </td>
-                    <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
-                    <td className="nowrap">{coverTemplateLabel(p.style.template)}</td>
-                    <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
-                    <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
-                    <td className="num">{dateFmt.format(p.updatedAt)}</td>
-                    <td className="row-tools">
-                      <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
-                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                      <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table> : <ul className="library-card-grid" aria-label="書稿卡片">
-              {shown.map((p) => <li className="library-card" key={p.id}>
-                <a className="library-card-preview" href={routeHref(projectRoute(p.id, 'cover'))} aria-label={`開啟${p.name || '未命名書稿'}`} onClick={() => open(p)}><FrontThumb book={bookOf(p, 0)} height={150} /></a>
-                <div className="library-card-meta">
-                  <a className="book-link" href={routeHref(projectRoute(p.id, 'cover'))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
-                  <span className="muted book-sub">{authorNames(p.content).join('、') || '作者未填'}</span>
-                  <span className="note">{coverTemplateLabel(p.style.template)} · {p.volumes.length} 冊</span>
-                  <span className="note num">{dateFmt.format(p.updatedAt)}</span>
-                  <span className="note num">{p.volumes[0]?.isbn || 'ISBN 未填'}</span>
-                </div>
-                <div className="library-card-actions">
-                  <a className="btn btn-quiet btn-sm" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={() => open(p)}>稿件與正文</a>
-                  <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
-                  <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
-                </div>
-              </li>)}
-            </ul>}
-            {shown.length === 0 && <p className="muted">沒有符合「{query}」的書。</p>}
-          </>
-        )}
-        <div className="storage-bar library-foot">
-          <p className="note">
-            書稿存在你目前這個瀏覽器裡
-            {persist === 'persisted' ? '，已向瀏覽器申請保留，空間不足時不會被自動清除' : persist === 'best-effort' ? '，瀏覽器沒有同意長期保留，空間不足時可能被清除，請定期備份' : ''}
-            {usage && usage.quota > 0 ? `。已用 ${formatBytes(usage.usage)}，可用約 ${formatBytes(usage.quota)}` : ''}
-            {lastBackup ? `。上次備份：${dateFmt.format(lastBackup)}` : ''}。換電腦時下載備份，到新環境用「匯入專案檔」讀回。
-          </p>
-          {items.length > 0 && (
-            <div className="btn-row">
-              <button type="button" className="btn btn-quiet btn-sm" onClick={exportAll}>下載全部書稿（{items.length} 本）</button>
-              <button type="button" className="btn btn-quiet btn-sm" title="每冊一行，Excel 可直接開啟" onClick={() => download('全景印務書目.csv', bibCsv(items), 'text/csv')}>書目 CSV</button>
-              <button type="button" className="btn btn-quiet btn-sm" title="ONIX 3.0，給發行通路與電商；只含已填 ISBN 的分冊" onClick={() => download('全景印務書目.onix.xml', onix(items, items[0]?.content.publisherZh ?? ''), 'application/xml')}>書目 ONIX</button>
+        </aside>
+        <main className="library-main">
+          {load.state === 'error' && <p className="banner banner-error" role="alert">{load.message}</p>}
+          {load.state === 'loading' && (
+            <div className="skeleton-table" aria-busy="true" aria-label="正在讀取書庫">
+              {[0, 1, 2].map((i) => <div key={i} className="skeleton-row" />)}
             </div>
           )}
-        </div>
-      </main>
+          {load.state === 'ready' && items.length === 0 && (
+            <div className="empty">
+              <h2>書庫是空的</h2>
+              <p>挑一種封面模板，從範例文字開始最快：先看到完整樣貌，再把文字換成你的書。</p>
+              <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" /> 新建書稿</button>
+            </div>
+          )}
+          {items.length > 0 && recent && !q && shelf === 'all' && <ContinueCard project={recent} onOpen={() => open(recent)} />}
+          {items.length > 0 && (
+            <section className="lib-shelf" aria-label={shelfTitle}>
+              <div className="lib-shelf-head">
+                <h2 className="library-section-title">{shelfTitle}</h2>
+                <span className="num muted" role="status">{q || shelf !== 'all' ? `${shown.length} / ${items.length}` : items.length} 本</span>
+                <div className="lib-tools">
+                  <div className="seg" role="group" aria-label="書庫排序">
+                    {([['recent', '最近編輯'], ['title', '書名'], ['created', '最近建立']] as const).map(([k, label]) => (
+                      <button key={k} type="button" aria-pressed={sort === k} onClick={() => setSort(k)}>{label}</button>
+                    ))}
+                  </div>
+                  <div className="seg" role="group" aria-label="書庫視圖">
+                    <button type="button" aria-pressed={view === 'grid'} onClick={() => setView('grid')}>書架</button>
+                    <button type="button" aria-pressed={view === 'list'} onClick={() => setView('list')}>列表</button>
+                  </div>
+                </div>
+              </div>
+              {view === 'list' ? <table className="book-table">
+                <thead>
+                  <tr>
+                    <th scope="col"><span className="visually-hidden">封面</span></th>
+                    <th scope="col">書名</th>
+                    <th scope="col">作者</th>
+                    <th scope="col">狀態</th>
+                    <th scope="col">分冊</th>
+                    <th scope="col">ISBN</th>
+                    <th scope="col">最後編輯</th>
+                    <th scope="col"><span className="visually-hidden">操作</span></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {shown.map((p) => { const st = stageOf(p); return (
+                    <tr key={p.id}>
+                      <td className="thumb-cell"><FrontThumb book={bookOf(p, 0)} height={80} /></td>
+                      <td>
+                        <a className="book-link" href={routeHref(projectRoute(p.id, st.next))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
+                        {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
+                      </td>
+                      <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
+                      <td className="nowrap"><i className={`dot is-${st.stage}`} />{st.label}<span className="muted"> · {st.nextLabel}</span></td>
+                      <td className="num nowrap">{p.volumes.length > 1 ? `${p.volumes.length} 冊` : <span className="muted">單冊</span>}</td>
+                      <td className="num nowrap">{p.volumes[0]?.isbn || <span className="muted">未填</span>}</td>
+                      <td className="num">{dateFmt.format(p.updatedAt)}</td>
+                      <td className="row-tools">
+                        <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
+                        <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
+                      </td>
+                    </tr>
+                  ); })}
+                </tbody>
+              </table> : <ul className="lib-grid" aria-label="書稿卡片">
+                {shown.map((p) => { const st = stageOf(p); return (
+                  <li className="lib-card" key={p.id}>
+                    <a className="lib-card-cover" href={routeHref(projectRoute(p.id, st.next))} aria-label={`開啟${p.name || '未命名書稿'}`} onClick={() => open(p)}><FrontThumb book={bookOf(p, 0)} height={170} /></a>
+                    <a className="book-link lib-card-title" href={routeHref(projectRoute(p.id, st.next))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
+                    <span className="lib-card-author">{authorNames(p.content).join('、') || '作者未填'}</span>
+                    <span className="lib-card-state"><i className={`dot is-${st.stage}`} />{st.label}<span className="muted">{st.nextLabel}</span></span>
+                    <span className="lib-card-tools">
+                      <button type="button" className="btn btn-quiet btn-sm" onClick={() => duplicate(p)}>複製</button>
+                      <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => remove(p)}>刪除</button>
+                    </span>
+                  </li>
+                ); })}
+              </ul>}
+              {shown.length === 0 && <p className="muted">沒有符合的書。</p>}
+            </section>
+          )}
+        </main>
       </div>
       {creating && <NewBookDialog onClose={() => setCreating(false)} onCreate={(p) => { setCreating(false); start(p); }} />}
       {notice && (
@@ -317,45 +299,35 @@ export function Library() {
   );
 }
 
-const STEP_LABEL: [ws: 'info' | 'manuscript' | 'cover' | 'layout' | 'check' | 'deliver', label: string][] = [
-  ['info', '出版資訊'], ['manuscript', '稿件管理'], ['cover', '封面設計'], ['layout', '正文排版'], ['check', '品質檢查'], ['deliver', '出版交付'],
-];
-
 /** 書庫頂端的「繼續編輯」：最近編輯的一本書，附六個工作區的進度，點一下回到該步。 */
 function ContinueCard({ project: p, onOpen }: { project: Project; onOpen: () => void }) {
-  const chapters = p.interior?.chapters.length ?? 0;
-  const pages = p.volumes[0]?.spec.pages ?? 0;
-  const state: Record<string, [string, 'done' | 'todo']> = {
-    info: p.volumes.every((v) => v.isbn.trim()) && fullTitle(p.content) ? ['書目已填', 'done'] : ['書目待補', 'todo'],
-    manuscript: chapters ? [`${chapters} 章`, 'done'] : ['還沒有稿件', 'todo'],
-    cover: [coverTemplateLabel(p.style.template), 'done'],
-    layout: chapters && pages ? [`${pages} 頁`, 'done'] : ['還沒排版', 'todo'],
-    check: ['交印前檢查', 'todo'],
-    deliver: ['印刷檔與書目', 'todo'],
-  };
+  const states = stepStates(p);
+  const st = stageOf(p);
+  const vol = p.volumes[0]!;
   return (
     <section className="continue-card" aria-labelledby="continue-title">
-      <a className="continue-thumb" href={routeHref(projectRoute(p.id, 'cover'))} onClick={onOpen} aria-label={`開啟${p.name || '未命名書稿'}的封面`}><FrontThumb book={bookOf(p, 0)} height={220} /></a>
+      <a className="continue-thumb" href={routeHref(projectRoute(p.id, st.next))} onClick={onOpen} aria-label={`開啟${p.name || '未命名書稿'}`}><FrontThumb book={bookOf(p, 0)} height={276} /></a>
       <div className="continue-body">
         <p className="continue-eyebrow">繼續編輯 · <span className="num">{dateFmt.format(p.updatedAt)}</span></p>
         <h2 id="continue-title" className="continue-title">{p.name || '未命名書稿'}</h2>
         <p className="muted">{authorNames(p.content).join('、') || '作者未填'}</p>
-        <p className="note num">{p.volumes[0]!.spec.trimWidth} × {p.volumes[0]!.spec.trimHeight} mm · {p.volumes.length} 冊{p.volumes[0]?.isbn ? ` · ISBN ${p.volumes[0].isbn}` : ''}</p>
+        <p className="note num">{vol.spec.trimWidth} × {vol.spec.trimHeight} mm · {p.volumes.length} 冊{vol.isbn ? ` · ISBN ${vol.isbn}` : ''}</p>
         <ol className="continue-steps">
-          {STEP_LABEL.map(([ws, label], i) => (
-            <li key={ws} className={`is-${state[ws]![1]}`}>
+          {WORKSPACES.map((ws, i) => (
+            <li key={ws} className={`is-${states[ws].tone}${ws === st.next ? ' is-next' : ''}`}>
               <a href={routeHref(projectRoute(p.id, ws))} onClick={onOpen}>
                 <span className="num continue-step-no">{String(i + 1).padStart(2, '0')}</span>
-                <span className="continue-step-label">{label}</span>
-                <span className="continue-step-meta">{state[ws]![0]}</span>
+                <span className="continue-step-label">{WORKSPACE_LABEL[ws]}</span>
+                <span className="continue-step-meta">{states[ws].meta}</span>
               </a>
             </li>
           ))}
         </ol>
       </div>
       <div className="continue-actions">
-        <a className="btn btn-primary" href={routeHref(projectRoute(p.id, 'cover'))} onClick={onOpen}>繼續編輯</a>
-        <a className="btn btn-outline" href={routeHref(projectRoute(p.id, 'manuscript'))} onClick={onOpen}>稿件與正文</a>
+        <a className="btn btn-primary" href={routeHref(projectRoute(p.id, st.next))} onClick={onOpen}>繼續{st.nextLabel}</a>
+        <a className="btn btn-outline" href={routeHref(projectRoute(p.id, 'cover'))} onClick={onOpen}>封面設計</a>
+        <span className="note">{p.content.seriesName?.trim() ? `${p.content.seriesName.trim()} · ` : ''}{p.volumes.length} 冊</span>
       </div>
     </section>
   );
