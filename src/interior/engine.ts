@@ -1470,11 +1470,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
             else hi2 = mid - 1;
           }
           if (lo2 > 0) {
+            const k0 = k;
             k = adjustBreak(b,from,lo2);
             // 回退的切點也須再次符合禁則；不足一行不強制拉伸。
             justifyLast = k === lo2;
-            // 退回後只剩一行：同樣遵守孤行規則
-            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
+            // 退回後只剩一行：寧可保留原切點（末行只差標點擠壓的一兩字，拉伸很少），也不要整段移走、留下落底標題與空白
+            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) { k = k0; justifyLast = true; }
           } else justifyLast = false;
         }
       }
@@ -1486,28 +1487,37 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       // 帶注號的段落也做：前段連同自己的注釋一起量（measureHeight），尾段只看行數。
       // 章題與正文同頁的章首頁也做（旁註欄母版的章首頁與正文頁同寬）。
       if(k>0 && from+k<n && b.type==='para' && (!b.role || framed) &&
-          !vertical && (page.kind==='body'||(page.kind==='opening'&&!page.deco)) && !deferred.length){
+          (page.kind==='body'||(page.kind==='opening'&&!page.deco)) && !deferred.length){
         const next=m.frames[(fi+1)%cols]!;
+        // 單欄時「下一欄」就是本欄的量測框，裡面可能還有繞排的圖；量尾段時先把浮動圖藏起來，量的是下一頁整欄寬
         const rawTail=(cut:number)=>{
+          const floats=Array.from(next.querySelectorAll<HTMLElement>('.is-wrap'));
+          for(const f of floats)f.style.display='none';
           const node=m.append(next,sliceOf(b,from+cut,n,true,false).html);
           const height=m.blockSize(node);
           node?.remove();
+          for(const f of floats)f.style.display='';
           return height;
         };
         // 外框高度：只有一行時的高度減去一行行高
         const chrome=framed?Math.max(0,rawTail(n-1)-m.lineH):0;
         const tailHeight=(cut:number)=>rawTail(cut)-chrome;
         if(tailHeight(k)<m.lineH*1.6){
-          const h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
-          let lo3=0,hi3=k-1;
-          while(lo3<hi3){
-            const mid=Math.ceil((lo3+hi3)/2);
-            if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
-            else hi3=mid-1;
+          // 逐行往回退：繞圖的窄行退一行，下一欄的整欄寬可能仍只有一行，最多退四行
+          let candidate=k,h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
+          for(let step=0;step<4&&candidate>0;step++){
+            let lo3=0,hi3=candidate-1;
+            while(lo3<hi3){
+              const mid=Math.ceil((lo3+hi3)/2);
+              if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
+              else hi3=mid-1;
+            }
+            candidate=lo3>0?adjustBreak(b,from,lo3):0;
+            if(!candidate)break;
+            h=measureHeight(sliceOf(b,from,from+candidate,cont,false)).height;
+            if(h<m.lineH*1.6||tailHeight(candidate)>=m.lineH*1.6)break;
           }
-          const candidate=lo3>0?adjustBreak(b,from,lo3):0;
-          if(candidate>0 && measureHeight(sliceOf(b,from,from+candidate,cont,false)).height>=m.lineH*1.6 &&
-              tailHeight(candidate)>=m.lineH*1.6){
+          if(candidate>0 && h>=m.lineH*1.6 && tailHeight(candidate)>=m.lineH*1.6){
             k=candidate;justifyLast=false;
           }else if(!cont && !frameEmpty()){
             // 三行段落切成 2＋1：前段再退就成了孤行，整段移到下一欄（本欄最多空兩行），不留寡行
@@ -1520,6 +1530,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         const left = n - from;
         if (!frameEmpty() && k < (left <= 6 ? left : 3)) k = 0;
         else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
+      }
+      // 小表整個移到下一欄時，與圖一樣浮到下一欄頂端，後文先補上本頁空位（不在頁底留大片空白）
+      if (b.type === 'table' && k === 0 && from === 0 && !cont && !frameEmpty() && layout.floatFigures && !blockNoteIds(b).length &&
+          measureHeight(whole).height <= m.bodySize * 0.6) {
+        deferred.push(b);
+        return;
       }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
       // The final fragment can have different justification, notes and box
@@ -1701,27 +1717,36 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       const isLast = i === list.length - 1;
       // Probe before committing: rolling back a committed heading would
       // leave note numbering, notes and pending continuation leaves behind.
-      if(!frameEmpty()){
+      // 換欄後欄首可能先排入延後的圖，所以換欄後要再檢查一次（最多換兩次）
+      const keepOk=():boolean=>{
         const probe=measureHeight(s);
         // 標題不落底：標題之後至少要放得下下一段的兩行；三行以內的短段要整段放得下（短段不拆 2＋1），
         // 方框、引文、清單連外框一起算。
-        let need=m.lineH*2.2;
+        const need=m.lineH*2.2;
         let shortFits=true;
         const nb=list[i+1];
         if(probe.fits&&nb&&nb.type==='para'&&nb.role!=='blank'&&blockUnits(nb)>0){
           const head=m.append(m.frames[fi]!,s.html);
           const full=measureHeight(sliceOf(nb,0,Infinity,false,false));
           const one=measureHeight(sliceOf(nb,0,1,false,true)).height;
-          head?.remove();
           const chrome=Math.max(0,one-m.lineH);
-          // 短段連同它的注釋一起放得下才留標題；長段至少留兩行
+          // 短段連同它的注釋一起放得下才留標題；長段實際試排：標題之下（含標題下空與注釋）至少要排得下兩行
           if(full.height-chrome<=m.lineH*3.6)shortFits=full.fits;
-          else need=chrome+m.lineH*2.2;
+          else if(!full.fits){
+            let lo=0,hi=blockUnits(nb)-1;
+            while(lo<hi){
+              const mid=Math.ceil((lo+hi)/2);
+              if(measureHeight(sliceOf(nb,0,mid,false,true)).fits)lo=mid;else hi=mid-1;
+            }
+            shortFits=lo>0&&measureHeight(sliceOf(nb,0,lo,false,true)).height-chrome>=m.lineH*1.6;
+          }
+          head?.remove();
         }
-        if(!probe.fits || (!isLast && (probe.remaining < need || !shortFits))){
-          nextFrame();
-          s=sliceOf(b,0,Infinity,false,false);
-        }
+        return probe.fits && (isLast || (probe.remaining >= need && shortFits));
+      };
+      for(let tries=0;tries<2&&!frameEmpty()&&!keepOk();tries++){
+        nextFrame();
+        s=sliceOf(b,0,Infinity,false,false);
       }
       let placed=tryPlace(s);
       while(!placed&&(!frameEmpty()||page.span||!pageEmpty())){

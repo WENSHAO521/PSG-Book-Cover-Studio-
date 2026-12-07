@@ -64,7 +64,7 @@ export function locateInSource(md: string, clicked: string, before = ''): { offs
 /** 書頁 HTML 去掉標籤與注碼，只留文字。 */
 export function pageText(html: string): string {
   return html
-    .replace(/<sup class="ip-fnref">[\s\S]*?<\/sup>/g, '')
+    .replace(/\u2060?<sup class="ip-fnref">[\s\S]*?<\/sup>/g, '')
     .replace(/<[^>]+>/g, '')
     .replace(/&(amp|lt|gt|quot|#39|nbsp);/g, (_m, e: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", nbsp: ' ' })[e] ?? ' ');
 }

@@ -83,4 +83,4 @@
 /* ── 書眉、頁碼：小號黑體、下 .5pt 黑線；頁碼粗 ── */
 .psg-v3.tpl-psg-ch-swiss .ip-rh { font-family: var(--f-sans); font-size: 6.8pt; letter-spacing: .08em; color: var(--soft); border-block-end: .5pt solid var(--ink); }
 .psg-v3.tpl-psg-ch-swiss .ip-folio { font-family: var(--f-sans); font-weight: 800; font-size: 8.5pt; }
-.psg-v3.tpl-psg-ch-swiss .kind-body .ip-li .ip-mk { color: var(--rot); }
+.psg-v3.tpl-psg-ch-swiss .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--rot); }

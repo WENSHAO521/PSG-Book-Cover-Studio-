@@ -338,7 +338,8 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
         st.prev = '';
         return '<br>';
       }
-      if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
+      // 注號前加零寬連字（U+2060），注號不會單獨折到下一行
+      if (r.fn) return `\u2060<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
       // 原書頁碼標記：標記本身不佔位；印不印「〔原 12〕」由版式的「正文標出原書頁碼」決定（CSS）
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>${r.ix.startsWith('__orig::') ? `<span class="ip-origp">${esc(r.ix.slice(8))}</span>` : ''}`;
       if (r.math !== undefined) {

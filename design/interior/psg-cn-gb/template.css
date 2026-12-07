@@ -88,4 +88,4 @@
 .psg-v3.tpl-psg-cn-gb .ip-notes::before { inline-size: 33%; border-block-start: .5pt solid var(--ink); }
 .psg-v3.tpl-psg-cn-gb .ip-notes { color: #3a342e; }
 .psg-v3.tpl-psg-cn-gb .ip-fnref { color: var(--red); }
-.psg-v3.tpl-psg-cn-gb .kind-body .ip-li .ip-mk { color: var(--red); }
+.psg-v3.tpl-psg-cn-gb .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--red); }

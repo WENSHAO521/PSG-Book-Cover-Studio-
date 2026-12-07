@@ -24,7 +24,7 @@ export const BOOK_LANGUAGE_GROUPS: { title: string; langs: BookLanguage[] }[] = 
 ];
 
 export const BOOK_LANGUAGES: { id: BookLanguage; name: string }[] = BOOK_LANGUAGE_GROUPS.flatMap((g) =>
-  g.langs.map((id) => ({ id, name: `${LANGUAGES[id].native}　${LANGUAGES[id].name}${LANGUAGES[id].support.interior === 'full' ? '' : '（實驗性）'}` })));
+  g.langs.map((id) => ({ id, name: `${LANGUAGES[id].native}\u3000${LANGUAGES[id].name}${LANGUAGES[id].support.interior === 'full' ? '' : '（實驗性）'}` })));
 
 export const isBookLanguage = (v: unknown): v is BookLanguage => isLanguageTag(v);
 

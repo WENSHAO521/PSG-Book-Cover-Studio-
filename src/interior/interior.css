@@ -1029,3 +1029,7 @@
 .ip-book:not(.is-vertical) .ip-toc { align-items: last baseline; }
 .ip-book:not(.is-vertical) .ip-toc > :is(.ip-toc-n) { align-self: first baseline; }
 .ip-book:not(.is-vertical) .ip-toc > .ip-toc-d { align-self: last baseline; }
+/* 旁註欄沒有注釋的頁：不畫欄頂線（各模板的欄頂線只在有注時出現） */
+.ip-book.psg-v3 .is-margin-notes > .ip-notes:not(:has(.ip-note)) { border: 0 !important; padding: 0 !important; background: none !important; }
+/* 署名、日期（::: right）與正文之間空半行，不緊貼上一段 */
+.ip-frame > :not(.ip-right) + .ip-p.ip-right { margin-block-start: 0.9em; }

@@ -86,4 +86,4 @@
 /* ── 書眉居中、疏排、無線；頁碼居中 ── */
 .psg-v3.tpl-psg-uk-penguin .ip-rh { justify-content: center !important; border: 0; font-size: 7pt; letter-spacing: .45em; color: var(--soft); }
 .psg-v3.tpl-psg-uk-penguin .ip-folio { font-size: 8.5pt; color: var(--ink); }
-.psg-v3.tpl-psg-uk-penguin .kind-body .ip-li .ip-mk { color: var(--rust); }
+.psg-v3.tpl-psg-uk-penguin .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--rust); }
