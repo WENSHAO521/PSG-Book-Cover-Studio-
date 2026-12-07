@@ -1,6 +1,7 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
 import { parseProject } from './project';
 import type { Project } from './types';
+import type { ProofPage, ProofRound } from '../interior/proofRounds';
 
 /** 書庫存在瀏覽器 IndexedDB。每本書一筆，鍵為 project:<id>。 */
 const store = typeof indexedDB !== 'undefined' ? createStore('psg-book-cover-studio', 'projects') : undefined;
@@ -42,7 +43,10 @@ export async function deleteProject(id: string): Promise<void> {
 }
 
 // ---------- 書稿快照 ----------
-/** 快照：某個時間點的完整書稿，鍵為 snap:<書稿 id>:<時間>。每本書最多保留 30 份。 */
+/**
+ * 快照：某個時間點的完整書稿，鍵為 snap:<書稿 id>:<時間>。一般快照每本書最多保留 30 份。
+ * 校次（一校、二校…）也是快照，另帶各頁校樣文字（round），不受 30 份上限影響，只能手動刪。
+ */
 const SNAP = 'snap:';
 const SNAP_LIMIT = 30;
 
@@ -51,6 +55,16 @@ export interface Snapshot {
   at: number;
   label: string;
   project: Project;
+  round?: ProofRound;
+}
+
+const isPages = (v: unknown): v is ProofPage[] => Array.isArray(v) && v.every((x) => !!x && typeof (x as ProofPage).text === 'string' && typeof (x as ProofPage).folio === 'string' && typeof (x as ProofPage).look === 'string');
+/** 讀回校次資料；格式不對就當成一般快照。 */
+export function parseRound(raw: unknown): ProofRound | undefined {
+  const r = raw as Partial<ProofRound> | null | undefined;
+  if (!r || typeof r.n !== 'number' || !(r.n >= 1) || typeof r.name !== 'string' || !r.pages || typeof r.pages !== 'object') return undefined;
+  const pages = Object.fromEntries(Object.entries(r.pages).filter((e): e is [string, ProofPage[]] => isPages(e[1])));
+  return { n: Math.floor(r.n), name: r.name, ...(typeof r.note === 'string' && r.note ? { note: r.note } : {}), pages };
 }
 
 export async function listSnapshots(projectId: string): Promise<Snapshot[]> {
@@ -59,9 +73,10 @@ export async function listSnapshots(projectId: string): Promise<Snapshot[]> {
   const all = (await keys(store)).filter((k): k is string => typeof k === 'string' && k.startsWith(prefix));
   const items = await Promise.all(
     all.map(async (key) => {
-      const raw = (await get(key, store)) as { at?: unknown; label?: unknown; project?: unknown } | undefined;
+      const raw = (await get(key, store)) as { at?: unknown; label?: unknown; project?: unknown; round?: unknown } | undefined;
       try {
-        return [{ key, at: typeof raw?.at === 'number' ? raw.at : 0, label: typeof raw?.label === 'string' ? raw.label : '', project: parseProject(raw?.project) }];
+        const round = parseRound(raw?.round);
+        return [{ key, at: typeof raw?.at === 'number' ? raw.at : 0, label: typeof raw?.label === 'string' ? raw.label : '', project: parseProject(raw?.project), ...(round ? { round } : {}) }];
       } catch {
         return [];
       }
@@ -70,12 +85,24 @@ export async function listSnapshots(projectId: string): Promise<Snapshot[]> {
   return items.flat().sort((a, b) => b.at - a.at);
 }
 
-export async function saveSnapshot(p: Project, label: string): Promise<void> {
+export async function saveSnapshot(p: Project, label: string, round?: ProofRound): Promise<string> {
   if (!store) throw new Error('瀏覽器不支援本機儲存');
   const at = Date.now();
-  await set(`${SNAP}${p.id}:${at}`, { at, label, project: p }, store);
-  const existing = await listSnapshots(p.id);
+  const key = `${SNAP}${p.id}:${at}`;
+  await set(key, round ? { at, label, project: p, round } : { at, label, project: p }, store);
+  const existing = (await listSnapshots(p.id)).filter((s) => !s.round);
   await Promise.all(existing.slice(SNAP_LIMIT).map((s) => del(s.key, store)));
+  return key;
+}
+
+/** 改校次名稱或備註（例如把「三校」改成「付印樣」）。 */
+export async function updateRound(key: string, patch: Partial<Pick<ProofRound, 'name' | 'note'>>): Promise<void> {
+  if (!store) return;
+  const raw = (await get(key, store)) as { round?: unknown; label?: unknown } | undefined;
+  const round = parseRound(raw?.round);
+  if (!raw || !round) return;
+  const next = { ...round, ...patch };
+  await set(key, { ...raw, label: next.name, round: next }, store);
 }
 
 export async function deleteSnapshot(key: string): Promise<void> {

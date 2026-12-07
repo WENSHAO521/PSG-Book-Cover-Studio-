@@ -147,7 +147,7 @@ export function GlobalNav({ project, current }: { project: Project; current: Wor
 }
 
 /**
- * 各工作區共用的頂列：標誌、書稿名稱、儲存狀態、分冊切換、復原、重做與版本快照；
+ * 各工作區共用的頂列：標誌、書稿名稱、儲存狀態、分冊切換、復原、重做與版本與校次；
  * 工作區自己的主要操作（輸出、檢查狀態等）放在 children。
  */
 export function ProjectHeader({ project, title, children }: { project: Project; title: string; children?: ReactNode }) {
@@ -194,7 +194,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
         <button type="button" className="icon-btn" aria-label="重做" title="重做（Ctrl+Shift+Z）" disabled={!canRedo} onClick={redo}>
           <Icon name="redo" />
         </button>
-        <button type="button" className="icon-btn" aria-label="版本快照" title="版本快照" onClick={() => setVersions(true)}>
+        <button type="button" className="icon-btn" aria-label="版本與校次" title="版本快照與校次對紅" onClick={() => setVersions(true)}>
           <Icon name="history" />
         </button>
         {children}
@@ -226,7 +226,7 @@ function CommandDialog({ project, onClose, onVersions }: { project: Project; onC
     { label: '立即儲存', detail: 'Ctrl / Cmd + S', run: () => { void flushSave(); } },
     { label: '復原', detail: 'Ctrl / Cmd + Z', disabled: !canUndo, run: () => useEditor.getState().undo() },
     { label: '重做', detail: 'Ctrl / Cmd + Shift + Z', disabled: !canRedo, run: () => useEditor.getState().redo() },
-    { label: '版本快照', detail: '版本管理', run: onVersions },
+    { label: '版本與校次', detail: '版本快照、校次（一校、二校…）與逐頁對紅', run: onVersions },
     { label: '切換介面主題', detail: `目前：${THEME_LABEL[theme]}（跟隨系統、亮色、深色）`, run: () => setTheme(nextTheme(theme)) },
     { label: '切換專注模式', detail: '收合或顯示工作面板', run: () => useLayoutPrefs.getState().toggleFocus() },
     { label: '恢復編輯面板寬度', detail: '使用預設寬度', run: () => useLayoutPrefs.getState().setPanelW(null, workspace) },
