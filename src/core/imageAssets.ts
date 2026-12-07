@@ -76,6 +76,16 @@ const BAD_ELEMENTS = new Set(['script', 'foreignobject', 'iframe', 'embed', 'obj
 const RASTER_RISK: Record<string, string> = { filter: '濾鏡效果（模糊、陰影等）', fegaussianblur: '濾鏡效果（模糊、陰影等）' };
 const SAFE_IMAGE_HREF = /^data:image\/(png|jpeg|webp);base64,/i;
 
+/** url(...) 的目標先取出來再判斷：只有 #片段 與內嵌點陣圖算安全（引號、空白不影響）。 */
+function hasExternalUrl(text: string): boolean {
+  for (const m of text.matchAll(/url\(\s*(['"]?)\s*([^'")]*?)\s*\1\s*\)/gi)) {
+    const v = m[2]!.trim();
+    if (!v.startsWith('#') && !SAFE_IMAGE_HREF.test(v)) return true;
+  }
+  // 沒有收尾括號的 url( 也當成可疑
+  return /url\(\s*['"]?\s*[^'")\s#]/i.test(text.replace(/url\(\s*(['"]?)\s*([^'")]*?)\s*\1\s*\)/gi, ''));
+}
+
 export interface SvgResult {
   /** 過濾後的 SVG 原始碼 */
   svg: string;
@@ -121,7 +131,7 @@ export function sanitizeSvg(text: string): SvgResult | null {
       if (RASTER_RISK[name]) risk.add(RASTER_RISK[name]);
       if (name === 'style') {
         const css = child.textContent ?? '';
-        if (/@import|url\(\s*['"]?(?!#|data:image\/(png|jpeg|webp))/i.test(css) || /expression\s*\(|javascript:/i.test(css)) {
+        if (/@import/i.test(css) || hasExternalUrl(css) || /expression\s*\(|javascript:/i.test(css)) {
           removed.add('引用外部資源的樣式');
           child.remove();
           continue;
@@ -138,7 +148,7 @@ export function sanitizeSvg(text: string): SvgResult | null {
           child.removeAttribute(attr.name);
           continue;
         }
-        if (/url\(\s*['"]?(?!#)/i.test(v) || /javascript:/i.test(v)) { removed.add('引用外部資源的屬性'); child.removeAttribute(attr.name); continue; }
+        if (hasExternalUrl(v) || /javascript:/i.test(v)) { removed.add('引用外部資源的屬性'); child.removeAttribute(attr.name); continue; }
         if (an === 'style' && /filter\s*:/i.test(v)) risk.add('濾鏡效果（模糊、陰影等）');
         if (an === 'filter') risk.add('濾鏡效果（模糊、陰影等）');
       }
@@ -200,11 +210,8 @@ export function isSafeSvgDataUrl(src: string): boolean {
     const v = m[1]!.trim();
     if (!v.startsWith('#') && !SAFE_IMAGE_HREF.test(v)) return false;
   }
-  for (const m of text.matchAll(/url\(\s*['"]?([^'")]*)/gi)) {
-    const v = m[1]!.trim();
-    if (!v.startsWith('#') && !SAFE_IMAGE_HREF.test(v)) return false;
-  }
-  return true;
+  // 序列化後屬性裡的引號是實體，先還原再判斷
+  return !hasExternalUrl(text.replace(/&quot;|&#34;|&#x22;/gi, '"').replace(/&apos;|&#39;|&#x27;/gi, "'"));
 }
 
 /** 輸出路徑對向量圖的處理：給圖片面板與輸出對話框提示。 */

@@ -146,3 +146,18 @@ describe('文獻再版模式', () => {
     expect(ops.filter((o) => o.t !== '=').map((o) => o.t + o.c).join('')).toBe('-c+X+Y');
   });
 });
+
+describe('文獻再版與編號系統', () => {
+  it('切到文獻再版時，編號系統各層的章號與節編號覆寫一併關閉；之後再設會列為衝突', () => {
+    const it = defaultInterior('tc');
+    it.styles = { schema: 1, book: { numbering: { props: { format: { m: 'set', v: 'cn' }, heading: { m: 'set', v: 'decimal' }, prefix: { m: 'set', v: '' } } } }, chapters: { c1: { numbering: { props: { format: { m: 'set', v: 'arabic' } } } } } };
+    expect(reprintConflicts(it.layout, it.styles)).toEqual(expect.arrayContaining(['編號系統設了章號格式', '編號系統設了節標題編號']));
+    applyEdition(it, 'reprint');
+    expect(it.styles.book!.numbering!.props!.format).toEqual({ m: 'set', v: 'none' });
+    expect(it.styles.book!.numbering!.props!.heading).toEqual({ m: 'set', v: 'none' });
+    expect(it.styles.chapters!.c1!.numbering!.props!.format).toEqual({ m: 'set', v: 'none' });
+    expect(reprintConflicts(it.layout, it.styles)).toEqual([]);
+    it.styles.chapters!.c1!.numbering!.props!.format = { m: 'set', v: 'roman' };
+    expect(reprintConflicts({ ...it.layout, styles: it.styles })).toContain('編號系統設了章號格式');
+  });
+});

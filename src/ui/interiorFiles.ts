@@ -136,7 +136,7 @@ const blobToDataUrl = (b: Blob) => new Promise<string>((resolve, reject) => {
  * 使用者指定過的類型，新圖仍是同類點陣圖時沿用。
  */
 export function replaceImage(prev: InteriorImage, next: InteriorImage, at = Date.now()): InteriorImage {
-  const old = { src: prev.src, width: prev.width, height: prev.height, ...(prev.kind ? { kind: prev.kind } : {}), ...(prev.kindManual ? { kindManual: true } : {}), ...(prev.origin ? { origin: prev.origin } : {}), at };
+  const old = { src: prev.src, width: prev.width, height: prev.height, ...(prev.kind ? { kind: prev.kind } : {}), ...(prev.kindManual ? { kindManual: true, ...(prev.autoKind ? { autoKind: prev.autoKind } : {}) } : {}), ...(prev.notes?.length ? { notes: prev.notes } : {}), ...(prev.origin ? { origin: prev.origin } : {}), at };
   const keepKind = prev.kindManual && next.kind !== 'vector' && prev.kind !== 'vector';
   return {
     ...next,
@@ -153,7 +153,11 @@ export function restoreImage(img: InteriorImage): InteriorImage {
   if (!v) return img;
   const out: InteriorImage = { id: img.id, name: img.name, src: v.src, width: v.width, height: v.height };
   if (v.kind) out.kind = v.kind;
-  if (v.kindManual) out.kindManual = true;
+  if (v.kindManual) {
+    out.kindManual = true;
+    if (v.autoKind) out.autoKind = v.autoKind;
+  }
+  if (v.notes?.length) out.notes = v.notes;
   if (v.origin) out.origin = v.origin;
   if (rest.length) out.history = rest;
   return out;

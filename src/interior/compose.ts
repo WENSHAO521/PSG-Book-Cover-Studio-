@@ -355,19 +355,18 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   const defs = indexList(interior).filter((d) => d.enabled);
   const includeOf = (d: IndexDef) => (typeof ixIn?.include === 'function' ? ixIn.include(d) : !!ixIn?.include);
   const refsOf = (d: IndexDef): string[] => (ixIn?.refs instanceof Map ? ixIn.refs.get(d.id) ?? [] : d.id === MAIN_INDEX ? ixIn?.refs ?? [] : parseTerms(d.terms).refs);
-  const allHits = (own: Map<string, IndexHit[]>) => {
+  /** 某個索引用得到的標記：全書索引含前面各冊，分冊索引只看本冊。 */
+  const hitsFor = (d: IndexDef, own: Map<string, IndexHit[]>) => {
     const all = new Map<string, IndexHit[]>();
-    for (const src of [ixIn?.prior, own]) for (const [k, v] of src ?? []) all.set(k, [...(all.get(k) ?? []), ...v]);
+    for (const src of [d.scope === 'book' ? ixIn?.prior : undefined, own]) for (const [k, v] of src ?? []) all.set(k, [...(all.get(k) ?? []), ...v]);
     return splitHits(all, defs);
   };
-  const wantedIndexes = (own: Map<string, IndexHit[]>) => {
-    const split = allHits(own);
-    return defs.filter((d) => includeOf(d) && (isOriginal(d) ? !!d.entries?.trim() : (split.byIndex.get(d.id)?.size ?? 0) > 0 || refsOf(d).length > 0));
-  };
-  const indexGroupsFor = (d: IndexDef, own: Map<string, IndexHit[]>) => buildIndex(allHits(own).byIndex.get(d.id) ?? new Map(), refsOf(d), d.sort, layout.script, en, d.strokeOrder ?? 'cns');
+  const wantedIndexes = (own: Map<string, IndexHit[]>) =>
+    defs.filter((d) => includeOf(d) && (isOriginal(d) ? !!d.entries?.trim() : (hitsFor(d, own).byIndex.get(d.id)?.size ?? 0) > 0 || refsOf(d).length > 0));
+  const indexGroupsFor = (d: IndexDef, own: Map<string, IndexHit[]>) => buildIndex(hitsFor(d, own).byIndex.get(d.id) ?? new Map(), refsOf(d), d.sort, layout.script, en, d.strokeOrder ?? 'cns');
   /** 原著索引：原版頁碼照錄；有 [[原頁::N]] 標記時另起標示新版頁碼（「今」），兩種頁碼不混排。 */
   const originalAtoms = (d: IndexDef, own: Map<string, IndexHit[]>) => {
-    const orig = allHits(own).orig;
+    const orig = hitsFor(d, own).orig;
     const mapNew = d.mapNew !== false && orig.size > 0;
     const note = en ? `Page numbers are those of the original edition${mapNew ? '; [now] gives this edition' : ''}.` : layout.script === 'tc' ? `頁碼為原書頁碼${mapNew ? '；〔今〕為本版頁碼' : ''}。` : `页码为原书页码${mapNew ? '；〔今〕为本版页码' : ''}。`;
     const atoms = [{ html: `<p class="ip-ix-note">${textHTML(note, vertical)}</p>`, keep: true }];

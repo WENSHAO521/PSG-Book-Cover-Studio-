@@ -286,6 +286,11 @@ const imageKind = (v: unknown, src: string): ImageClass | undefined => {
   if (src.startsWith('data:image/svg+xml')) return 'vector';
   return IMAGE_CLASSES.includes(v as ImageClass) && v !== 'vector' ? (v as ImageClass) : undefined;
 };
+const imageNotes = (v: unknown): string[] | undefined => {
+  if (!Array.isArray(v)) return undefined;
+  const notes = v.filter((n): n is string => typeof n === 'string').map((n) => n.slice(0, 200)).slice(0, 8);
+  return notes.length ? notes : undefined;
+};
 function imageOrigin(v: unknown): ImageOrigin | undefined {
   if (!isObj(v)) return undefined;
   const o: ImageOrigin = { name: str(v.name).slice(0, 200), type: str(v.type).slice(0, 60), bytes: num(v.bytes, 0, 0, 1e10), width: num(v.width, 0, 0, 100000), height: num(v.height, 0, 0, 100000), changed: v.changed === true };
@@ -475,14 +480,21 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     }
     const origin = imageOrigin(i.origin);
     if (origin) img.origin = origin;
-    if (Array.isArray(i.notes)) { const notes = i.notes.filter((n): n is string => typeof n === 'string').map((n) => n.slice(0, 200)).slice(0, 8); if (notes.length) img.notes = notes; }
+    const notes = imageNotes(i.notes);
+    if (notes) img.notes = notes;
     if (Array.isArray(i.history)) {
       const history = i.history.filter(isObj).flatMap((h): InteriorImageVersion[] => {
         if (!validImageSrc(h.src)) return [];
         const v: InteriorImageVersion = { src: h.src, width: num(h.width, 1000, 1, 20000), height: num(h.height, 1000, 1, 20000), at: num(h.at, 0, 0, 1e14) };
         const k = imageKind(h.kind, h.src);
         if (k) v.kind = k;
-        if (k && h.kindManual === true) v.kindManual = true;
+        if (k && h.kindManual === true) {
+          v.kindManual = true;
+          const auto = imageKind(h.autoKind, h.src);
+          if (auto) v.autoKind = auto;
+        }
+        const hn = imageNotes(h.notes);
+        if (hn) v.notes = hn;
         const o = imageOrigin(h.origin);
         if (o) v.origin = o;
         return [v];

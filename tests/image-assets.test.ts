@@ -157,3 +157,29 @@ describe('交印 PDF 圖片核對', () => {
     expect(bad.unexpected).toEqual([{ width: 900, height: 900, colorSpace: 'DeviceRGB', page: 5 }]);
   });
 });
+
+describe('審查修正', () => {
+  it('SVG 內部 url() 帶引號或空白也保留，外部的照樣移除', () => {
+    const r = sanitizeSvg(`<svg xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g"/><clipPath id="c"/></defs>
+      <style>.a{fill:url( '#g' )} .b{fill:url("#g")}</style>
+      <rect fill="url('#g')" clip-path="url( #c)" style="fill:url( &quot;#g&quot; );stroke:red"/>
+      <rect fill="url( 'https://evil.example/x' )"/></svg>`)!;
+    expect(r.svg).toContain(`fill="url('#g')"`);
+    expect(r.svg).toContain('clip-path="url( #c)"');
+    expect(r.svg).toContain('stroke:red');
+    expect(r.svg).toContain('<style>');
+    expect(r.svg).not.toContain('evil.example');
+    expect(isSafeSvgDataUrl(svgDataUrl(r.svg))).toBe(true);
+  });
+  it('替換後還原：提醒與自動類型一起回來，存檔讀回也一樣', () => {
+    const a = { ...createImage('a.svg', svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), 10, 10), kind: 'vector' as const, notes: ['含濾鏡效果（模糊、陰影等），列印 PDF 時這部分可能被點陣化'] };
+    const b = createImage('b.png', 'data:image/png;base64,AA', 10, 10);
+    const back = restoreImage(replaceImage(a, b, 1));
+    expect(back.notes).toEqual(a.notes);
+    const p = { ...createImage('p.png', 'data:image/png;base64,AA', 10, 10), kind: 'scan' as const, kindManual: true, autoKind: 'photo' as const };
+    const replaced = replaceImage(p, { ...b, src: svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg"/>'), kind: 'vector' }, 2);
+    const parsed = parseInterior({ images: [replaced] }, 'tc', 1)!.images[0]!;
+    const restored = restoreImage(parsed);
+    expect(restored).toMatchObject({ kind: 'scan', kindManual: true, autoKind: 'photo' });
+  });
+});

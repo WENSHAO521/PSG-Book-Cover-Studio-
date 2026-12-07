@@ -484,7 +484,9 @@ export interface InteriorImageVersion {
   height: number;
   kind?: ImageClass;
   kindManual?: boolean;
+  autoKind?: ImageClass;
   origin?: ImageOrigin;
+  notes?: string[];
   at: number;
 }
 

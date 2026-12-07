@@ -7,6 +7,7 @@
  */
 import { layoutFor } from './interior';
 import type { EditionMode, Interior, InteriorLayout } from './types';
+import type { EditorialStyles, SlotMap } from '../interior/styles/types';
 
 export const EDITION_MODES: { id: EditionMode; label: string; note: string }[] = [
   { id: 'standard', label: '標準出版', note: '依母版預設整理標點、自動加章號與小標編號。' },
@@ -24,7 +25,14 @@ const REPRINT: Pick<InteriorLayout, SourceKeys> = { punct: false, quotes: 'keep'
 /** 切換出版模式：文獻再版關閉所有會改字的整理；標準出版恢復母版預設；自訂不動現有設定。 */
 export function applyEdition(it: Interior, mode: EditionMode): void {
   it.edition = { mode };
-  if (mode === 'reprint') Object.assign(it.layout, REPRINT);
+  if (mode === 'reprint') {
+    Object.assign(it.layout, REPRINT);
+    for (const slot of numberingSlots(it.styles)) {
+      const props = slot.props!;
+      if (autoChapterNumber(props.format)) props.format = { m: 'set', v: 'none' };
+      if (autoHeadingNumber(props.heading)) props.heading = { m: 'set', v: 'none' };
+    }
+  }
   else if (mode === 'standard') {
     const d = layoutFor(it.layout.template, it.layout.script);
     it.layout.punct = d.punct;
@@ -34,9 +42,25 @@ export function applyEdition(it: Interior, mode: EditionMode): void {
   }
 }
 
-/** 文獻再版時哪些設定會改動原文（給品質檢查與版式面板提示用）。 */
-export function reprintConflicts(layout: Pick<InteriorLayout, SourceKeys>): string[] {
+type PropState = NonNullable<NonNullable<SlotMap['numbering']>['props']>[string] | undefined;
+const valueOf = (p: PropState) => (p?.m === 'set' ? p.v : undefined);
+/** 編號系統裡會自動加章號的格式（auto 跟隨 chapterNumbering，文獻再版時已是 none） */
+const autoChapterNumber = (p: PropState) => { const v = valueOf(p); return typeof v === 'string' && v !== 'auto' && v !== 'none'; };
+const autoHeadingNumber = (p: PropState) => { const v = valueOf(p); return v === 'cn' || v === 'decimal'; };
+
+/** 樣式系統各層（全書、分冊、頁面類型、單章）的編號槽 */
+function numberingSlots(styles: EditorialStyles | undefined) {
+  if (!styles) return [];
+  const maps: (SlotMap | undefined)[] = [styles.book, ...Object.values(styles.volumes ?? {}), ...Object.values(styles.pageTypes ?? {}), ...Object.values(styles.chapters ?? {})];
+  return maps.flatMap((m) => (m?.numbering?.props ? [m.numbering] : []));
+}
+
+/** 文獻再版時哪些設定會改動原文（給品質檢查與版式面板提示用）。編號系統的覆寫也算。 */
+export function reprintConflicts(layout: Pick<InteriorLayout, SourceKeys> & { styles?: EditorialStyles }, styles: EditorialStyles | undefined = layout.styles): string[] {
   const out: string[] = [];
+  const slots = numberingSlots(styles);
+  if (slots.some((s) => autoChapterNumber(s.props!.format))) out.push('編號系統設了章號格式');
+  if (slots.some((s) => autoHeadingNumber(s.props!.heading))) out.push('編號系統設了節標題編號');
   if (layout.punct) out.push('自動整理標點已開啟');
   if (layout.punct && layout.quotes !== 'keep') out.push('引號會被統一');
   if (layout.chapterNumbering !== 'none') out.push('沒有章號的章會自動加章號');

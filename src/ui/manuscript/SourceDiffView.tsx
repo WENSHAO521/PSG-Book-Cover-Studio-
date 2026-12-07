@@ -47,7 +47,7 @@ export function SourceDiffList({ diffs, onOpen, limit = 200 }: { diffs: SourceDi
 export function EditionSettings({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
   const edit = useEditor((s) => s.edit);
   const mode = editionMode(interior);
-  const conflicts = mode === 'standard' ? [] : reprintConflicts(interior.layout);
+  const conflicts = mode === 'standard' ? [] : reprintConflicts(interior.layout, interior.styles);
   const [open, setOpen] = useState(false);
   const diffs = useSourceDiffs(project, interior, volume, interior.layout, open);
   return (
