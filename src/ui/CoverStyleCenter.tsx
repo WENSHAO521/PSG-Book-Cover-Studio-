@@ -14,7 +14,7 @@ import { useLazyMount } from './useLazyMount';
 
 /**
  * 封面樣式中心（Cover-07）。
- * 側欄：目前母版、最近使用（或常用）、收藏與「瀏覽全部」。
+ * 側欄：目前母版與「瀏覽全部」；膠片條：收藏、最近使用、常用。
  * 瀏覽對話框：書系、收藏、最近使用分類，色調與圖像類型篩選，關鍵字搜尋（名稱、ID、設計規格），
  * 封面／展開／書脊／套書四種預覽、黑白預覽、最多三款並排比較，直接套用。
  */
@@ -122,12 +122,12 @@ export function fitThumbHeight(books: Book[], view: CoverView): number {
 }
 
 /**
- * 樣式面板上的封面母版區：目前母版、最近使用或常用、收藏，以及瀏覽全部的入口。
+ * 樣式面板上的封面母版區：目前母版與瀏覽全部的入口（收藏、最近使用在畫布下方膠片條，不再重複列出）。
  * 書稿仍在用退役模板時，目前母版顯示舊版模板名稱並說明。
  */
 export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; books: Book[]; value: string; onPick: (id: string) => void }) {
   const [browsing, setBrowsing] = useState(false);
-  const { favorites, recent, used } = useCoverPrefs();
+  const { used } = useCoverPrefs();
   const deferred = useDeferredValue(book);
   const one = useMemo(() => [deferred], [deferred]);
   const cur = pickableOf(value);
@@ -136,18 +136,6 @@ export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; 
     used(id);
     onPick(id);
   };
-  const recentIds = recent.filter((id) => id !== value && pickableOf(id)).slice(0, 6);
-  const quick = (recentIds.length ? recentIds : COMMON_COVERS.filter((id) => id !== value && pickableOf(id))).slice(0, 6);
-  const favIds = favorites.filter((id) => id !== value && pickableOf(id));
-  const row = (title: string, ids: string[]) =>
-    ids.length > 0 && (
-      <div className="ip-gallery-group">
-        <p className="ip-gallery-label">{title}</p>
-        <div className="gallery" role="radiogroup" aria-label={`${title}的封面母版`}>
-          {ids.map((id) => <Card key={id} p={pickableOf(id)!} books={one} current={false} onPick={() => pick(id)} height={104} />)}
-        </div>
-      </div>
-    );
   return (
     <>
       <div className="tpl-current cover-current">
@@ -168,9 +156,7 @@ export function CoverMasterPicker({ book, books, value, onPick }: { book: Book; 
           </div>
         </div>
       </div>
-      {row(recentIds.length ? '最近使用' : '常用', quick)}
-      {row('收藏', favIds)}
-      <p className="note">換母版會一併換上它的預設配色，文字與開本不變，可以復原。</p>
+      <p className="note">收藏與最近用過的母版在畫布下方的膠片條，點一下直接套用。換母版會一併換上它的預設配色，文字與開本不變，可以復原。</p>
       {browsing && <CoverBrowser books={books} value={value} onPick={(id) => { pick(id); setBrowsing(false); }} onClose={() => setBrowsing(false)} />}
     </>
   );

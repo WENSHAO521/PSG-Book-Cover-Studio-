@@ -150,14 +150,10 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           {open.map((f) => <CheckItem key={f.id} f={f} onPick={onPick} />)}
         </ul>
       )}
-      {passed.length > 0 && (
-        <details className="check-passed">
-          <summary>已通過 <span className="num">{passed.length}</span> 項</summary>
-          <ul className="check-list">
-            {passed.map((f) => <CheckItem key={f.id} f={f} onPick={onPick} />)}
-          </ul>
-        </details>
-      )}
+      <p className="check-more">
+        {passed.length > 0 && <span className="muted">另有 <span className="num">{passed.length}</span> 項已通過。</span>}
+        <a href={routeHref(projectRoute(project.id, 'check', 'cover'))}>封面完整檢查清單</a>
+      </p>
       {multi && (
         <section className="vol-summary" aria-labelledby="vol-summary-title">
           <h3 id="vol-summary-title">各分冊</h3>
@@ -180,7 +176,6 @@ function Preflight({ project, book, findings, errors, warnings, summaries, onPic
           <p className="note">其他分冊只列出資料檢查；文字是否排得下，切換到該冊後才會檢查。</p>
         </section>
       )}
-      <p className="note check-foot">一般輸出為 RGB 向量 PDF，可加入裁切框與出血框；另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。請依印廠要求進行專業預檢。</p>
     </>
   );
 }

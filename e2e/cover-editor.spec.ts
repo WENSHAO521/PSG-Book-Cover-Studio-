@@ -81,8 +81,8 @@ test('Cover-07：封面樣式中心的搜尋、分類、收藏、預覽方式與
   await expect(dlg.locator('.tpl-compare-table thead th')).toHaveCount(3);
   await dlg.getByRole('button', { name: '套用長天' }).click();
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-d-changtian"]')).toBeVisible();
-  // 收藏出現在側欄；最近使用不列目前的母版
-  await expect(page.getByRole('radiogroup', { name: '收藏的封面母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]')).toBeVisible();
+  // 收藏出現在畫布下方膠片條
+  await expect(page.getByRole('radiogroup', { name: '快速套用母版' }).locator('.gallery-item[data-template="pcm-e-qihao"]')).toBeVisible();
 });
 
 test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', async ({ page }) => {

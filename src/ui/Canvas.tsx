@@ -176,20 +176,12 @@ export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPi
             <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />
             <span>輔助線</span>
           </label>
-          <div className="zoom" role="group" aria-label="縮放">
-            <button type="button" className="icon-btn" aria-label="縮小" onClick={() => stepZoom(-1)}>
-              <Icon name="minus" />
+          <div className="zoom pv-zoom" role="group" aria-label="縮放">
+            <button type="button" className="icon-btn" aria-label="縮小" onClick={() => stepZoom(-1)}><Icon name="minus" /></button>
+            <button type="button" className="pv-zoom-value num" aria-label={zoom === 'fit' ? '實際大小 100%' : '符合視窗'} aria-pressed={zoom === 'fit'} title={zoom === 'fit' ? '按一下看實際大小' : '按一下符合視窗'} onClick={() => setZoom(zoom === 'fit' ? 1 : 'fit')}>
+              <span aria-live="polite">{current}%</span>
             </button>
-            <output className="num" aria-live="polite">{current}%</output>
-            <button type="button" className="icon-btn" aria-label="放大" onClick={() => stepZoom(1)}>
-              <Icon name="plus" />
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>
-              符合視窗
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
-              100%
-            </button>
+            <button type="button" className="icon-btn" aria-label="放大" onClick={() => stepZoom(1)}><Icon name="plus" /></button>
           </div>
         </div>
       </div>

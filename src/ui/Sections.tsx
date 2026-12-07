@@ -744,7 +744,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
 
   return (
     <>
-      <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
+      <Group title={count > 1 ? `冊次清單（${count} 冊）` : '冊次清單'}>
         <p className="note">
           多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
           {count > 1 && <> 全套書號與全套定價在<a href={routeHref(projectRoute(project.id, 'info', 'set'))}>「全套書號與定價」</a>。</>}

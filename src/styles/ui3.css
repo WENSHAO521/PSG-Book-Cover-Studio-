@@ -726,3 +726,15 @@ a.lo-back { text-decoration: none; }
 .ms-work .ce-img-pop[open] .ce-img-body { top: 34px; bottom: auto; left: 0; right: auto; width: 18rem; display: flex; flex-direction: column; gap: var(--space-sm); }
 .ms-work .ce-img-body .ce-fig { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .ms-work .ce-img-body select { width: 100%; }
+
+/* 3.1 統一：所有分段選擇（.segmented）跟 .seg 同一個樣子——一個外框、細分隔線、選中墨色填滿 */
+.segmented:not(.segmented-wrap) { display: inline-flex; max-width: 100%; border: 1px solid var(--ui-control-border); border-radius: 8px; overflow: hidden; background: var(--ui-surface); gap: 0; }
+.field .segmented:not(.segmented-wrap), .dialog-body .segmented:not(.segmented-wrap) { display: flex; }
+.segmented:not(.segmented-wrap) .segment { margin: 0; border: 0; border-radius: 0; border-right: 1px solid var(--ui-divider); min-height: 32px; background: none; color: var(--color-ink); font-size: 13px; }
+.segmented:not(.segmented-wrap) .segment:last-child { border-right: 0; }
+.segmented:not(.segmented-wrap) .segment:hover:not(:disabled) { background: var(--ui-hover); }
+.segmented:not(.segmented-wrap) .segment[aria-checked="true"] { background: var(--ui-primary); color: var(--ui-on-primary); border-color: var(--ui-divider); font-weight: 400; box-shadow: none; }
+.segmented:not(.segmented-wrap) .segment:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.segmented-wrap .segment[aria-checked="true"] { background: var(--ui-primary); color: var(--ui-on-primary); border-color: var(--ui-primary); }
+.cover-check .check-more { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; margin: 10px 0 0; font-size: 12px; }
+.cover-check .check-more a { color: var(--ui-link, var(--color-ink)); }
