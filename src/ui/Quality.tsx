@@ -12,6 +12,7 @@ import { typesetSignature } from '../interior/signature';
 import { fieldRoute, navigate, projectRoute, routeHref, type Route, type SectionId } from './route';
 import { sectionOf } from './Sections';
 import { ProjectHeader, WorkspaceTabs } from './Shell';
+import { Icon } from './fields';
 import { useEditor } from './store';
 import { useTypesetChecks, useTypesetPages } from './usePreflight';
 import { fontFaces, useFontCssLoaded } from './fontCss';
@@ -114,14 +115,34 @@ export function CheckTabs({ project, current }: { project: Project; current: key
   );
 }
 
-function LevelBadge({ level }: { level: QualityLevel }) {
-  return <span className={`check-badge q-${level}`}>{LEVEL_LABEL[level]}</span>;
-}
-
 const ACTION_LABEL = (a: QualityArea) => (a.level === 'not-run' ? '去執行' : a.stale ? '重新排版' : '查看');
 const LEVEL_RANK: Record<QualityLevel, number> = { error: 0, warning: 1, suggestion: 2, 'not-run': 3, pass: 4 };
 
-/** 品質檢查總覽：左邊是檢查項目清單，右邊是選中項目的詳情、待處理的個別項目與處理入口。 */
+/** 品質檢查清單裡的一列：有個別問題的檢查拆成一列一題，沒有的（通過、未執行、分頁、校對）整項一列。 */
+interface QualityEntry {
+  key: string;
+  group: 'cover' | 'interior';
+  level: QualityLevel;
+  title: string;
+  detail: string;
+  area: QualityArea;
+  field?: string;
+}
+
+function qualityEntries(areas: QualityArea[]): QualityEntry[] {
+  const out: QualityEntry[] = [];
+  for (const a of areas) {
+    const group = a.id.startsWith('cover') ? 'cover' : 'interior';
+    if (a.items?.length) {
+      for (const it of a.items) out.push({ key: `${a.id}:${it.id}`, group, level: it.severity === 'error' ? 'error' : it.severity === 'warning' ? 'warning' : 'suggestion', title: it.title, detail: it.detail, area: a, field: it.field });
+    } else out.push({ key: a.id, group, level: a.level, title: a.name, detail: a.summary, area: a });
+  }
+  return out;
+}
+
+const GROUP_LABEL = { cover: '封面', interior: '正文' } as const;
+
+/** 品質檢查總覽：左邊統計（可篩選）與依封面、正文分組的問題清單，右邊是選中那一題的說明與處理方式。 */
 export function QualityCenter({ project }: { project: Project }) {
   const q = useQuality(project);
   const select = useEditor((s) => s.select);
@@ -129,10 +150,12 @@ export function QualityCenter({ project }: { project: Project }) {
   const [filter, setFilter] = useState<QualityLevel | 'all'>('all');
   const [volumeFilter, setVolumeFilter] = useState('all');
   const [picked, setPicked] = useState<string | null>(null);
-  const shown = q.areas.filter((a) => (filter === 'all' || a.level === filter) && (volumeFilter === 'all' || a.volume === Number(volumeFilter)));
-  // 沒選過就先看最需要處理的一項
-  const first = [...shown].sort((x, y) => LEVEL_RANK[x.level] - LEVEL_RANK[y.level])[0];
-  const current = shown.find((a) => a.id === picked) ?? first;
+  const entries = useMemo(() => qualityEntries(q.areas), [q.areas]);
+  const inVolume = entries.filter((e) => volumeFilter === 'all' || e.area.volume === Number(volumeFilter));
+  const shown = inVolume.filter((e) => filter === 'all' || e.level === filter);
+  const ordered = (['cover', 'interior'] as const).flatMap((g) => shown.filter((e) => e.group === g).sort((x, y) => LEVEL_RANK[x.level] - LEVEL_RANK[y.level]));
+  const current = ordered.find((e) => e.key === picked) ?? ordered[0];
+  const at = current ? ordered.indexOf(current) : -1;
   const goField = (volume: number, field: string) => {
     useEditor.getState().setVolume(volume);
     select(field);
@@ -140,7 +163,12 @@ export function QualityCenter({ project }: { project: Project }) {
     const target = field.startsWith('set.') ? 'set' : sectionOf(field, flaps(book.spec).back > 0);
     navigate(fieldRoute(project.id, target as SectionId | 'set'));
   };
-  const totals: [QualityLevel, number][] = [['error', q.errors], ['warning', q.warnings], ['suggestion', q.suggestions], ['not-run', q.notRun]];
+  const count = (level: QualityLevel) => inVolume.filter((e) => e.level === level).length;
+  const totals: QualityLevel[] = ['error', 'warning', 'suggestion', 'pass'];
+  const step = (d: number) => { const e = ordered[at + d]; if (e) setPicked(e.key); };
+  const viewIn = current && (current.group === 'cover'
+    ? { href: routeHref(projectRoute(project.id, 'cover', 'cover')), label: '在封面設計中查看' }
+    : { href: routeHref(projectRoute(project.id, 'layout', 'design')), label: '在正文排版中查看' });
   return (
     <div className="setpage quality-bench">
       <ProjectHeader project={project} title="品質檢查" />
@@ -148,59 +176,72 @@ export function QualityCenter({ project }: { project: Project }) {
         <section className="q-list-col" aria-label="檢查項目">
           <header className="q-list-head">
             <h1>品質檢查</h1>
-            <CheckTabs project={project} current="overview" />
+            <span className="q-live muted">即時檢查{q.notRun ? ` · ${q.notRun} 項未執行` : ''}</span>
           </header>
-          <ul className="q-totals" aria-label="檢查結果統計">
-            {totals.map(([level, n]) => (
+          <ul className="q-totals" aria-label="檢查結果統計（按一下只看這一級）">
+            {totals.map((level) => (
               <li key={level} className={`q-total q-${level}`}>
                 <button type="button" className="q-total-btn" aria-pressed={filter === level} onClick={() => setFilter(filter === level ? 'all' : level)}>
-                  <span className="num">{n}</span>{LEVEL_LABEL[level]}
+                  <span className="q-total-n num">{count(level)}</span>
+                  <span className="q-total-label"><span className="q-dot" aria-hidden="true" />{LEVEL_LABEL[level]}</span>
                 </button>
               </li>
             ))}
           </ul>
-          <div className="quality-filters">
-            <label>檢查等級 <select className="input" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">全部</option>{(Object.keys(LEVEL_LABEL) as QualityLevel[]).map((level) => <option key={level} value={level}>{LEVEL_LABEL[level]}</option>)}</select></label>
-            {multi && <label>分冊 <select className="input" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}><option value="all">全部分冊</option>{project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}</select></label>}
-            <span className="note num" role="status">{shown.length} / {q.areas.length} 項</span>
-          </div>
-          {shown.length === 0 && <p className="note">目前沒有符合篩選條件的檢查項目。</p>}
-          <ul className="q-list">
-            {shown.map((a) => (
-              <li key={a.id}>
-                <button type="button" className={`q-row is-${a.level}`} aria-current={current?.id === a.id ? 'true' : undefined} onClick={() => setPicked(a.id)}>
-                  <LevelBadge level={a.level} />
-                  <span className="q-row-text">
-                    <span className="q-row-title">{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}{a.stale && <span className="q-stale">已過期</span>}</span>
-                    <span className="note">{a.summary}</span>
-                  </span>
-                </button>
-              </li>
-            ))}
-          </ul>
+          {(multi || filter !== 'all') && (
+            <div className="quality-filters">
+              {multi && <label>分冊 <select className="input" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}><option value="all">全部分冊</option>{project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}</select></label>}
+              {filter !== 'all' && <button type="button" className="link-btn" onClick={() => setFilter('all')}>顯示全部（目前只看{LEVEL_LABEL[filter]}）</button>}
+            </div>
+          )}
+          {ordered.length === 0 && <p className="note q-empty">{filter === 'all' ? '沒有可顯示的檢查項目。' : `沒有「${LEVEL_LABEL[filter]}」的項目。`}</p>}
+          {(['cover', 'interior'] as const).map((g) => {
+            const list = ordered.filter((e) => e.group === g);
+            if (!list.length) return null;
+            return (
+              <div key={g} className="q-group">
+                <h2 className="q-group-title">{GROUP_LABEL[g]}</h2>
+                <ul className="q-list">
+                  {list.map((e) => (
+                    <li key={e.key}>
+                      <button type="button" className={`q-row is-${e.level}`} aria-current={current?.key === e.key ? 'true' : undefined} onClick={() => setPicked(e.key)}>
+                        <span className="q-dot" aria-label={LEVEL_LABEL[e.level]} />
+                        <span className="q-row-text">
+                          <span className="q-row-title">{multi ? `${volumeName(project, e.area.volume)}・` : ''}{e.title}{e.area.stale && <span className="q-stale">已過期</span>}</span>
+                          <span className="q-row-sub">{e.detail}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            );
+          })}
           <p className="note q-foot">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。此處的檢查不等同 PDF/X 合規預檢，請依印廠要求使用專業工具驗證。</p>
         </section>
         <section className="q-detail" aria-label="檢查詳情" aria-live="polite">
           {current ? (
             <>
-              <p className="q-detail-meta"><LevelBadge level={current.level} />{multi && <span className="muted">{volumeName(project, current.volume)}</span>}</p>
-              <h2 className="q-detail-title">{current.name}</h2>
-              <p className="q-detail-summary">{current.summary}</p>
-              {current.items && current.items.length > 0 && (
-                <ul className="q-items">
-                  {current.items.map((f) => (
-                    <li key={f.id} className={`q-item is-${f.severity}`}>
-                      <span className="q-item-dot" aria-hidden="true" />
-                      <div>
-                        {f.field ? <button type="button" className="q-item-title link-btn" onClick={() => goField(current.volume, f.field!)}>{f.title}</button> : <p className="q-item-title">{f.title}</p>}
-                        <p className="note">{f.detail}</p>
-                      </div>
-                    </li>
-                  ))}
-                </ul>
-              )}
+              <div className="q-detail-bar">
+                <p className={`q-detail-meta is-${current.level}`}>
+                  <span className="q-dot" aria-hidden="true" /><span className="q-detail-level">{LEVEL_LABEL[current.level]}</span>
+                  <span className="muted">{multi ? `${volumeName(project, current.area.volume)} · ` : ''}{GROUP_LABEL[current.group]} · {current.area.name}</span>
+                </p>
+                <div className="q-pager">
+                  <span className="num muted">{at + 1} / {ordered.length}</span>
+                  <button type="button" className="icon-btn" aria-label="上一項" disabled={at <= 0} onClick={() => step(-1)}><Icon name="up" /></button>
+                  <button type="button" className="icon-btn" aria-label="下一項" disabled={at >= ordered.length - 1} onClick={() => step(1)}><Icon name="down" /></button>
+                </div>
+              </div>
+              <h2 className="q-detail-title">{current.title}</h2>
+              <p className="q-detail-summary">{current.detail}</p>
+              {current.key !== current.area.id && <p className="note">{current.area.name}：{current.area.summary}</p>}
               <div className="btn-row q-detail-actions">
-                <a className="btn btn-primary" href={routeHref(current.route)} onClick={() => useEditor.getState().setVolume(current.volume)}>{ACTION_LABEL(current)}</a>
+                {current.field
+                  ? <button type="button" className="btn btn-primary" onClick={() => goField(current.area.volume, current.field!)}>前往修改</button>
+                  : <a className="btn btn-primary" href={routeHref(current.area.route)} onClick={() => useEditor.getState().setVolume(current.area.volume)}>{ACTION_LABEL(current.area)}</a>}
+                {viewIn && <a className="btn btn-outline" href={viewIn.href} onClick={() => useEditor.getState().setVolume(current.area.volume)}>{viewIn.label}</a>}
+                <a className="btn btn-quiet" href={routeHref(projectRoute(project.id, 'check', current.group === 'cover' ? 'cover' : 'interior'))}>{GROUP_LABEL[current.group]}完整檢查清單</a>
               </div>
             </>
           ) : <p className="note">沒有可顯示的檢查項目。</p>}

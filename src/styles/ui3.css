@@ -511,8 +511,8 @@
 .lo-status { display: flex; align-items: center; gap: 10px; margin: var(--space-sm) var(--space-lg) var(--space-md); padding: 12px 16px; border-radius: 12px; background: var(--ui-workspace); font-size: 13px; }
 .lo-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ui-success); }
 .lo-status.is-running .lo-status-dot { background: var(--color-muted); animation: lo-pulse 1.2s ease-in-out infinite; }
-.lo-status.is-warn .lo-status-dot { background: var(--ui-warning, #b7791f); }
-.lo-status.is-error .lo-status-dot { background: var(--ui-danger, #b8312b); }
+.lo-status.is-warn .lo-status-dot { background: var(--ui-warning-dot); }
+.lo-status.is-error .lo-status-dot { background: var(--ui-error); }
 .lo-status-text { flex: 1; min-width: 0; }
 .lo-status-link { color: var(--color-ink); font-weight: 500; text-underline-offset: 3px; }
 @keyframes lo-pulse { 50% { opacity: .35; } }
@@ -539,3 +539,40 @@
 .lo-mode .segment { flex: none; white-space: nowrap; min-height: 32px; padding: 0 12px; font-size: 13px; }
 .lo-mode .link-btn { font-size: 12px; }
 .lo-mode details > summary { font-size: 12px; color: var(--color-muted); }
+
+/* ---------- 品質檢查：統計篩選＋分組清單｜單題詳情 ---------- */
+.q-list-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px var(--space-sm); }
+.q-list-head h1 { margin: 0; }
+.q-live { font-size: 12px; }
+.q-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ui-divider); }
+.is-error > .q-dot, .q-error .q-dot, .is-error .q-dot { background: var(--ui-error); }
+.is-warning > .q-dot, .q-warning .q-dot, .is-warning .q-dot { background: var(--ui-warning-dot); }
+.is-suggestion > .q-dot, .q-suggestion .q-dot, .is-suggestion .q-dot { background: var(--ui-focus); }
+.is-pass > .q-dot, .q-pass .q-dot, .is-pass .q-dot { background: var(--ui-success); }
+.q-split .q-total::before { content: none; }
+.q-total-btn { gap: 6px; padding: 12px 14px; }
+.q-total-n.num { font: 400 1.6rem/1 var(--font-outlier); }
+.q-error .q-total-n { color: var(--ui-error); }
+.q-warning .q-total-n { color: var(--ui-warning); }
+.q-suggestion .q-total-n { color: var(--ui-focus); }
+.q-pass .q-total-n { color: var(--ui-success); }
+.q-total-label { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--color-ink-2); }
+.q-group { margin-top: var(--space-sm); }
+.q-group-title { margin: 0 0 6px 4px; font: 400 12px var(--font-body); color: var(--color-muted); letter-spacing: .06em; }
+.q-row { grid-template-columns: 8px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 14px; }
+.q-row > .q-dot { margin-top: 7px; }
+.q-row[aria-current="true"] { box-shadow: none; border-color: var(--color-ink); }
+.q-row.is-pass .q-row-title, .q-row.is-not-run .q-row-title { font-weight: 400; color: var(--color-ink-2); }
+.q-row-title { font-size: 14px; }
+.q-row-sub { font-size: 12px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.q-empty { padding: var(--space-md) 4px; }
+.q-detail-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-lg); max-width: none; }
+.q-detail-meta { margin: 0; gap: 8px; }
+.q-detail-level { font-weight: 500; }
+.q-detail-meta.is-error .q-detail-level { color: var(--ui-error); }
+.q-detail-meta.is-warning .q-detail-level { color: var(--ui-warning); }
+.q-detail-meta.is-pass .q-detail-level { color: var(--ui-success); }
+.q-pager { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; }
+.q-pager .num { margin-right: 6px; }
+.q-detail-actions { flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
+.q-foot { font-size: 12px; line-height: 1.6; }
