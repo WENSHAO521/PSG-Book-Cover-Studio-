@@ -36,7 +36,7 @@ export function BackupStatus({ lastManual, overdue, onOpen }: { lastManual: numb
   );
 }
 
-type Pending = { source: string; backup: LibraryBackup; current: Project[] };
+type Pending = { source: string; backup: LibraryBackup; current: Project[]; missingSeries: string[] };
 
 export function BackupDialog({ items, lastManual, onDownload, onClose, onRestored }: {
   items: Project[];
@@ -70,7 +70,8 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
       const backup = readLibrary(text, { keepIds: true });
       if (!backup) { setError('這不是書庫備份檔（.qjyw-library.json）。單本專案檔請用「匯入專案檔」。'); return; }
       if (!backup.projects.length) { setError('這份備份裡沒有可讀的書稿。'); return; }
-      setPending({ source, backup, current: await listProjects() });
+      const have = new Set((await listSeries().catch(() => [])).map((s) => s.id));
+      setPending({ source, backup, current: await listProjects(), missingSeries: backup.series.filter((s) => !have.has(s.id)).map((s) => s.id) });
       setReplace(false);
     } catch (e) {
       setError(e instanceof ProjectFileError ? e.message : '無法讀取這份備份。');
@@ -96,15 +97,15 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
           replaced++;
         }
       }
-      const have = new Set((await listSeries()).map((s) => s.id));
-      for (const s of pending.backup.series) if (!have.has(s.id)) await saveSeries(s);
+      for (const s of pending.backup.series) if (pending.missingSeries.includes(s.id)) await saveSeries(s);
     } catch {
       setBusy(false);
       setError(`還原到一半失敗（已加回 ${added} 本、換回 ${replaced} 本）。請確認瀏覽器空間後再試。`);
       return;
     }
     setBusy(false);
-    onRestored(added || replaced ? `已從備份還原：加回 ${added} 本${replaced ? `，換回 ${replaced} 本（原版本已存成快照）` : ''}` : '書庫已經和這份備份一致，沒有需要還原的書稿');
+    const seriesNote = pending.missingSeries.length ? `，書系範本 ${pending.missingSeries.length} 個` : '';
+    onRestored(added || replaced || seriesNote ? `已從備份還原：加回 ${added} 本${replaced ? `，換回 ${replaced} 本（原版本已存成快照）` : ''}${seriesNote}` : '書庫已經和這份備份一致，沒有需要還原的書稿');
     ref.current?.close();
   };
 
@@ -182,7 +183,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
             <div className="bk-plan" data-testid="restore-plan">
               <p className="bk-lead">
                 {pending.backup.exportedAt ? `${dateFmt.format(pending.backup.exportedAt)} 的備份，` : ''}共 {pending.backup.projects.length} 本。
-                書庫沒有的 {plan.added.length} 本會加回{plan.same.length ? `，${plan.same.length} 本與書庫相同不動` : ''}。
+                書庫沒有的 {plan.added.length} 本會加回{plan.same.length ? `，${plan.same.length} 本與書庫相同不動` : ''}{pending.missingSeries.length ? `；書庫沒有的書系範本 ${pending.missingSeries.length} 個也會加回` : ''}。
               </p>
               {plan.changed.length > 0 && (
                 <label className="bk-replace">
@@ -191,7 +192,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                 </label>
               )}
               <div className="bk-actions">
-                <button type="button" className="btn btn-primary btn-sm" disabled={busy || (!plan.added.length && !(replace && plan.changed.length))} onClick={() => void restore()}>還原</button>
+                <button type="button" className="btn btn-primary btn-sm" disabled={busy || (!plan.added.length && !(replace && plan.changed.length) && !pending.missingSeries.length)} onClick={() => void restore()}>還原</button>
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => setPending(null)}>取消</button>
               </div>
             </div>

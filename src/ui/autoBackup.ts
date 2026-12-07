@@ -117,17 +117,19 @@ export function runAutoBackup({ force = false, always = false } = {}): Promise<b
     try {
       await flushSave();
       const projects = await listProjects();
-      const sig = librarySignature(projects);
+      if (!projects.length) return false;
+      const series = await listSeries().catch(() => []);
+      const sig = librarySignature(projects, series);
       const now = Date.now();
       if (!always && !autoBackupDue(sig, state.last, now, force)) return false;
-      if (!projects.length) return false;
       setState({ running: true });
-      const series = await listSeries().catch(() => []);
       const file = autoBackupName(now, deviceTag());
       const fh = await h.getFileHandle(file, { create: true });
       const w = await fh.createWritable();
       await w.write(serializeLibrary(projects, now, series));
       await w.close();
+      // 寫的途中換了資料夾：這次寫的是舊資料夾，不算新資料夾的備份
+      if (handle !== h) { setState({ running: false }); return false; }
       const last = { at: now, sig, file };
       try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch { /* 下次照樣比對 */ }
       setState({ last, running: false, error: null });
@@ -163,6 +165,8 @@ export async function chooseBackupFolder(): Promise<boolean> {
     return false;
   }
   await initAutoBackup();
+  // 正在寫舊資料夾就先等它寫完，免得它的結果被當成新資料夾的備份
+  if (running) await running;
   handle = h;
   await saveBackupDir(h).catch(() => undefined);
   const permission = await permissionOf(h, true);

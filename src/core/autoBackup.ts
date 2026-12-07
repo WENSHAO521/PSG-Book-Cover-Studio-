@@ -40,9 +40,10 @@ export function autoBackupsToPrune(names: string[], keep = KEEP_DAYS): string[] 
   return cutoff === undefined ? [] : dated.filter((x) => x.day < cutoff).map((x) => x.name);
 }
 
-/** 書庫指紋：書稿 id 與最後修改時間。刪書、加書、改書都會讓它變。 */
-export function librarySignature(projects: Pick<Project, 'id' | 'updatedAt'>[]): string {
-  return projects.map((p) => `${p.id}@${p.updatedAt}`).sort().join('|');
+/** 書庫指紋：書稿與書系範本的 id 與最後修改時間。刪、加、改都會讓它變。 */
+export function librarySignature(projects: Pick<Project, 'id' | 'updatedAt'>[], series: { id: string; at: number }[] = []): string {
+  const books = projects.map((p) => `${p.id}@${p.updatedAt}`).sort().join('|');
+  return series.length ? `${books}#${series.map((s) => `${s.id}@${s.at}`).sort().join('|')}` : books;
 }
 
 /**

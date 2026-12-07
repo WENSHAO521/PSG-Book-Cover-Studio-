@@ -34,6 +34,11 @@ describe('自動備份規則', () => {
     expect(librarySignature([{ id: 'a', updatedAt: 1 }, { id: 'b', updatedAt: 1 }])).not.toBe(librarySignature([{ id: 'a', updatedAt: 1 }]));
     expect(librarySignature([{ id: 'b', updatedAt: 1 }, { id: 'a', updatedAt: 1 }])).toBe(librarySignature([{ id: 'a', updatedAt: 1 }, { id: 'b', updatedAt: 1 }]));
   });
+  it('書系範本改了也算書庫變了', () => {
+    const books = [{ id: 'a', updatedAt: 1 }];
+    expect(librarySignature(books, [{ id: 's', at: 1 }])).not.toBe(librarySignature(books, [{ id: 's', at: 2 }]));
+    expect(librarySignature(books, [{ id: 's', at: 1 }])).not.toBe(librarySignature(books));
+  });
   it('多久前', () => {
     expect(agoText(0, 30_000)).toBe('剛剛');
     expect(agoText(0, 5 * 60_000)).toBe('5 分鐘前');
