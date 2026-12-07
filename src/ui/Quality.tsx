@@ -37,6 +37,8 @@ export interface QualityArea {
   route: Route;
   /** 結果來自上次排版，之後稿件或版式改過 */
   stale?: boolean;
+  /** 待處理的個別項目（封面與正文稿件檢查才有）；field 可跳到對應欄位 */
+  items?: { id: string; severity: string; title: string; detail: string; field?: string }[];
 }
 
 export function levelOf(errors: number, warnings: number, suggestions = 0): QualityLevel {
@@ -52,11 +54,12 @@ export function qualityAreas(project: Project, typeset: Record<string, number>, 
   const out: QualityArea[] = [];
   project.volumes.forEach((_, i) => {
     const cover = summarizeFindings(checkContent(project, 'print', i, typeset));
-    out.push({ id: `cover-${i}`, name: '封面資料', volume: i, level: levelOf(cover.errors, cover.warnings), errors: cover.errors, warnings: cover.warnings, suggestions: 0, summary: countText({ ...cover, suggestions: 0 }), route: projectRoute(project.id, 'check', 'cover') });
+    const coverItems = checkContent(project, 'print', i, typeset).filter((x) => x.severity !== 'pass');
+    out.push({ id: `cover-${i}`, name: '封面資料', volume: i, level: levelOf(cover.errors, cover.warnings), errors: cover.errors, warnings: cover.warnings, suggestions: 0, summary: countText({ ...cover, suggestions: 0 }), route: projectRoute(project.id, 'check', 'cover'), items: coverItems });
     const lf = layout[i];
     if (lf) {
       const ls = summarizeFindings(lf);
-      out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: levelOf(ls.errors, ls.warnings), errors: ls.errors, warnings: ls.warnings, suggestions: 0, summary: `文字溢出、安全區與缺字：${countText({ ...ls, suggestions: 0 })}`, route: projectRoute(project.id, 'check', 'cover') });
+      out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: levelOf(ls.errors, ls.warnings), errors: ls.errors, warnings: ls.warnings, suggestions: 0, summary: `文字溢出、安全區與缺字：${countText({ ...ls, suggestions: 0 })}`, route: projectRoute(project.id, 'check', 'cover'), items: lf.filter((x) => x.severity !== 'pass') });
     } else
       out.push({ id: `cover-layout-${i}`, name: '封面版面', volume: i, level: 'not-run', errors: 0, warnings: 0, suggestions: 0, summary: '正在量測文字是否排得下、有沒有超出出血…', route: projectRoute(project.id, 'check', 'cover') });
     if (!interior || interior.chapters.length === 0) {
@@ -68,7 +71,7 @@ export function qualityAreas(project: Project, typeset: Record<string, number>, 
     const f = withGlyphs(checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout(interior), size: { width: spec.trimWidth, height: spec.trimHeight }, result: null, overlays: interior.overlays, edition: interior.edition?.mode, printSpec: interior.printImages }), glyphFindings(chapters, interior.layout, fonts));
     const ie = f.filter((x) => x.severity === 'error').length;
     const iw = f.filter((x) => x.severity === 'warning').length;
-    out.push({ id: `interior-${i}`, name: '正文稿件與圖片', volume: i, level: levelOf(ie, iw), errors: ie, warnings: iw, suggestions: 0, summary: countText({ errors: ie, warnings: iw, suggestions: 0 }), route: projectRoute(project.id, 'check', 'interior') });
+    out.push({ id: `interior-${i}`, name: '正文稿件與圖片', volume: i, level: levelOf(ie, iw), errors: ie, warnings: iw, suggestions: 0, summary: countText({ errors: ie, warnings: iw, suggestions: 0 }), route: projectRoute(project.id, 'check', 'interior'), items: f.filter((x) => x.severity !== 'pass').map((x) => ({ id: x.id, severity: x.severity, title: x.title, detail: x.detail })) });
     const pages = typeset[project.volumes[i]!.id];
     const pc = checks[project.volumes[i]!.id];
     if (pc) {
@@ -115,49 +118,93 @@ function LevelBadge({ level }: { level: QualityLevel }) {
   return <span className={`check-badge q-${level}`}>{LEVEL_LABEL[level]}</span>;
 }
 
+const ACTION_LABEL = (a: QualityArea) => (a.level === 'not-run' ? '去執行' : a.stale ? '重新排版' : '查看');
+const LEVEL_RANK: Record<QualityLevel, number> = { error: 0, warning: 1, suggestion: 2, 'not-run': 3, pass: 4 };
+
+/** 品質檢查總覽：左邊是檢查項目清單，右邊是選中項目的詳情、待處理的個別項目與處理入口。 */
 export function QualityCenter({ project }: { project: Project }) {
   const q = useQuality(project);
+  const select = useEditor((s) => s.select);
   const multi = project.volumes.length > 1;
   const [filter, setFilter] = useState<QualityLevel | 'all'>('all');
   const [volumeFilter, setVolumeFilter] = useState('all');
+  const [picked, setPicked] = useState<string | null>(null);
   const shown = q.areas.filter((a) => (filter === 'all' || a.level === filter) && (volumeFilter === 'all' || a.volume === Number(volumeFilter)));
+  // 沒選過就先看最需要處理的一項
+  const first = [...shown].sort((x, y) => LEVEL_RANK[x.level] - LEVEL_RANK[y.level])[0];
+  const current = shown.find((a) => a.id === picked) ?? first;
+  const goField = (volume: number, field: string) => {
+    useEditor.getState().setVolume(volume);
+    select(field);
+    const book = bookOf(project, volume);
+    const target = field.startsWith('set.') ? 'set' : sectionOf(field, flaps(book.spec).back > 0);
+    navigate(fieldRoute(project.id, target as SectionId | 'set'));
+  };
+  const totals: [QualityLevel, number][] = [['error', q.errors], ['warning', q.warnings], ['suggestion', q.suggestions], ['not-run', q.notRun]];
   return (
-    <div className="setpage">
+    <div className="setpage quality-bench">
       <ProjectHeader project={project} title="品質檢查" />
-      <main className="set-main quality">
-        <header className="set-head">
-          <h1>品質檢查</h1>
-          <p className="note">封面、正文與校對的檢查結果集中在這裡。「需修正」會擋住輸出；「提醒」建議處理；「建議」是校對找到的可疑處，不擋輸出；「未執行」表示正文還沒排版，或封面版面還在量測。</p>
-        </header>
-        <CheckTabs project={project} current="overview" />
-        <ul className="q-totals" aria-label="檢查結果統計">
-          <li className="q-total q-error"><span className="num">{q.errors}</span>需修正</li>
-          <li className="q-total q-warning"><span className="num">{q.warnings}</span>提醒</li>
-          <li className="q-total q-suggestion"><span className="num">{q.suggestions}</span>建議</li>
-          <li className="q-total q-not-run"><span className="num">{q.notRun}</span>未執行</li>
-        </ul>
-        <section className="deliver-group" aria-labelledby="q-areas">
-          <h2 id="q-areas" className="group-title">檢查項目</h2>
+      <main className="q-split">
+        <section className="q-list-col" aria-label="檢查項目">
+          <header className="q-list-head">
+            <h1>品質檢查</h1>
+            <CheckTabs project={project} current="overview" />
+          </header>
+          <ul className="q-totals" aria-label="檢查結果統計">
+            {totals.map(([level, n]) => (
+              <li key={level} className={`q-total q-${level}`}>
+                <button type="button" className="q-total-btn" aria-pressed={filter === level} onClick={() => setFilter(filter === level ? 'all' : level)}>
+                  <span className="num">{n}</span>{LEVEL_LABEL[level]}
+                </button>
+              </li>
+            ))}
+          </ul>
           <div className="quality-filters">
             <label>檢查等級 <select className="input" value={filter} onChange={(e) => setFilter(e.target.value as typeof filter)}><option value="all">全部</option>{(Object.keys(LEVEL_LABEL) as QualityLevel[]).map((level) => <option key={level} value={level}>{LEVEL_LABEL[level]}</option>)}</select></label>
             {multi && <label>分冊 <select className="input" value={volumeFilter} onChange={(e) => setVolumeFilter(e.target.value)}><option value="all">全部分冊</option>{project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}</select></label>}
             <span className="note num" role="status">{shown.length} / {q.areas.length} 項</span>
           </div>
           {shown.length === 0 && <p className="note">目前沒有符合篩選條件的檢查項目。</p>}
-          <ul className="deliver-list">
+          <ul className="q-list">
             {shown.map((a) => (
-              <li key={a.id} className="deliver-row q-row">
-                <LevelBadge level={a.level} />
-                <div>
-                  <h3>{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}{a.stale && <span className="q-stale">已過期</span>}</h3>
-                  <p className="note">{a.summary}</p>
-                </div>
-                <a className="btn btn-outline btn-sm" href={routeHref(a.route)} onClick={() => useEditor.getState().setVolume(a.volume)}>{a.level === 'not-run' ? '去執行' : a.stale ? '重新排版' : '查看'}</a>
+              <li key={a.id}>
+                <button type="button" className={`q-row is-${a.level}`} aria-current={current?.id === a.id ? 'true' : undefined} onClick={() => setPicked(a.id)}>
+                  <LevelBadge level={a.level} />
+                  <span className="q-row-text">
+                    <span className="q-row-title">{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}{a.stale && <span className="q-stale">已過期</span>}</span>
+                    <span className="note">{a.summary}</span>
+                  </span>
+                </button>
               </li>
             ))}
           </ul>
+          <p className="note q-foot">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。此處的檢查不等同 PDF/X 合規預檢，請依印廠要求使用專業工具驗證。</p>
         </section>
-        <p className="note">一般 PDF 由瀏覽器以 RGB 輸出；封面另有 ICC CMYK 點陣 PDF/X-1a 結構輸出。此處的檢查不等同 PDF/X 合規預檢，請依印廠要求使用專業工具驗證。</p>
+        <section className="q-detail" aria-label="檢查詳情" aria-live="polite">
+          {current ? (
+            <>
+              <p className="q-detail-meta"><LevelBadge level={current.level} />{multi && <span className="muted">{volumeName(project, current.volume)}</span>}</p>
+              <h2 className="q-detail-title">{current.name}</h2>
+              <p className="q-detail-summary">{current.summary}</p>
+              {current.items && current.items.length > 0 && (
+                <ul className="q-items">
+                  {current.items.map((f) => (
+                    <li key={f.id} className={`q-item is-${f.severity}`}>
+                      <span className="q-item-dot" aria-hidden="true" />
+                      <div>
+                        {f.field ? <button type="button" className="q-item-title link-btn" onClick={() => goField(current.volume, f.field!)}>{f.title}</button> : <p className="q-item-title">{f.title}</p>}
+                        <p className="note">{f.detail}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              )}
+              <div className="btn-row q-detail-actions">
+                <a className="btn btn-primary" href={routeHref(current.route)} onClick={() => useEditor.getState().setVolume(current.volume)}>{ACTION_LABEL(current)}</a>
+              </div>
+            </>
+          ) : <p className="note">沒有可顯示的檢查項目。</p>}
+        </section>
         {q.probe}
       </main>
     </div>
