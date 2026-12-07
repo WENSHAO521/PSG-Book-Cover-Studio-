@@ -11,7 +11,7 @@ import { volumeChapters } from '../interior/useTypeset';
 import { typesetSignature } from '../interior/signature';
 import { fieldRoute, navigate, projectRoute, routeHref, type Route, type SectionId } from './route';
 import { sectionOf } from './Sections';
-import { ProjectHeader, WorkspaceTabs } from './Shell';
+import { ProjectHeader } from './Shell';
 import { Icon } from './fields';
 import { useEditor } from './store';
 import { useTypesetChecks, useTypesetPages } from './usePreflight';
@@ -101,18 +101,6 @@ export function useQuality(project: Project) {
     return { areas, errors: sum('errors'), warnings: sum('warnings'), suggestions: sum('suggestions'), notRun: areas.filter((a) => a.level === 'not-run').length };
   }, [project, typeset, checks, fontsReady, results]);
   return { ...quality, probe, layout: results };
-}
-
-const CHECK_LABEL = { overview: '總覽', interior: '正文', cover: '封面' } as const;
-
-export function CheckTabs({ project, current }: { project: Project; current: keyof typeof CHECK_LABEL }) {
-  return (
-    <WorkspaceTabs label="品質檢查分頁" items={(Object.keys(CHECK_LABEL) as (keyof typeof CHECK_LABEL)[]).map((panel) => ({
-      href: routeHref(projectRoute(project.id, 'check', panel)),
-      label: CHECK_LABEL[panel],
-      current: current === panel,
-    }))} />
-  );
 }
 
 const ACTION_LABEL = (a: QualityArea) => (a.level === 'not-run' ? '去執行' : a.stale ? '重新排版' : '查看');
@@ -278,10 +266,10 @@ export function CoverCheck({ project }: { project: Project }) {
       <ProjectHeader project={project} title="品質檢查" />
       <main className="set-main quality">
         <header className="set-head">
-          <h1>封面檢查</h1>
+          <a className="lo-back" href={routeHref(projectRoute(project.id, 'check', 'overview'))}><Icon name="back" /> 品質檢查總覽</a>
+          <h1>封面完整檢查</h1>
           <p className="note">書名、ISBN、條碼、定價、書脊寬度與圖片解析度等資料檢查，以及文字是否排得下、有沒有超出安全區、有沒有缺字的版面量測（與<a href={routeHref(projectRoute(project.id, 'cover', 'cover'))}>封面設計</a>右側的印前檢查相同）。點項目名稱可跳到對應欄位。</p>
         </header>
-        <CheckTabs project={project} current="cover" />
         {volumes.map((findings, i) => {
           const open = findings.filter((f) => f.severity !== 'pass');
           const passed = findings.filter((f) => f.severity === 'pass');

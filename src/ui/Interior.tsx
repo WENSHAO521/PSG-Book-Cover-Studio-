@@ -257,11 +257,10 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       </>) : (<>
       <aside className="panel panel-edit ip-panel" aria-label="內文檢查">
         <PanelResizer edge="right" />
-        <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
-          <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'overview'))}>總覽</a>
-          <a className="tab" href={routeHref(interiorTabRoute(project.id, 'check'))} aria-current="page">正文</a>
-          <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'cover'))}>封面</a>
-        </nav>
+        <div className="lo-head">
+          <a className="lo-back" href={routeHref(projectRoute(project.id, 'check', 'overview'))}><Icon name="back" /> 品質檢查總覽</a>
+          <h2 className="lo-title">正文完整檢查</h2>
+        </div>
         <div className="panel-scroll">
           <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />
         </div>

@@ -31,8 +31,11 @@
   .gnav.steps .gnav-item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -6px; border-radius: 8px; }
 }
 @media screen and (max-width: 100rem) {
-  .gnav.steps .step-meta, .gnav.steps .step-no { display: none; }
+  .gnav.steps .step-meta { display: none; }
   .gnav.steps .gnav-item { padding: 0 9px; }
+}
+@media screen and (max-width: 82rem) {
+  .gnav.steps .step-no { display: none; }
 }
 @media screen and (max-width: 74rem) {
   .gnav.steps .gnav-item > span { flex: none; min-width: 0; overflow: visible; }
@@ -611,3 +614,15 @@
   .dl-steps { gap: var(--space-sm); font-size: 13px; }
 }
 .dl-sheet .q-banner .link-btn { font-size: 13px; } .dl-sheet-actions .note { font-size: 12px; }
+
+/* 摺疊群組：標題浮動不外溢，避免後面的群組被擠成零寬 */
+details.group { display: flow-root; }
+details.group > summary.group-title { float: none; }
+a.lo-back { text-decoration: none; }
+.interior.is-check .ip-panel > .panel-scroll { padding: var(--space-md) var(--space-lg) var(--space-lg); }
+
+/* 出版資訊各頁的封面預覽：工具列也放在畫布上方，與封面設計、正文排版一致 */
+@media screen and (min-width: 60.01rem) {
+  .info-bench .canvas { display: flex; flex-direction: column; }
+  .info-bench .canvas-bar { order: -1; border-bottom: 1px solid var(--ui-divider); border-top: 0; flex-wrap: wrap; gap: var(--space-sm); padding: 10px var(--space-lg); }
+}
