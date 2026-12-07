@@ -233,6 +233,25 @@ export function QualityCenter({ project }: { project: Project }) {
               </div>
             </>
           ) : <p className="note">沒有可顯示的檢查項目。</p>}
+          <section className="q-areas" aria-labelledby="q-areas-title">
+            <h2 id="q-areas-title" className="q-areas-title">各項檢查一覽</h2>
+            <ul className="q-areas-list">
+              {q.areas.filter((a) => volumeFilter === 'all' || a.volume === Number(volumeFilter)).map((a) => {
+                const first = entries.find((e) => e.area.id === a.id);
+                return (
+                  <li key={a.id}>
+                    <button type="button" className={`q-area is-${a.level}`} aria-current={current?.area.id === a.id ? 'true' : undefined}
+                      onClick={() => { if (first) { setFilter('all'); setPicked(first.key); } }}>
+                      <span className="q-dot" aria-hidden="true" />
+                      <span className="q-area-name">{multi ? `${volumeName(project, a.volume)}・` : ''}{a.name}</span>
+                      <span className="q-area-state">{LEVEL_LABEL[a.level]}</span>
+                      <span className="q-area-sum">{a.summary}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         </section>
         {q.probe}
       </main>
