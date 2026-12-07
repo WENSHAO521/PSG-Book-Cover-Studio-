@@ -1,3 +1,4 @@
+import { volumeIsbnSettled } from '../core/bookset';
 import { fullTitle } from '../core/project';
 import { checkContent } from '../core/preflight';
 import type { Project } from '../core/types';
@@ -11,7 +12,7 @@ export type StepState = { tone: StepTone; meta: string };
 export function stepStates(p: Project, typeset: Record<string, number> = {}): Record<Workspace, StepState> {
   const chapters = p.interior?.chapters.length ?? 0;
   const pages = p.volumes[0]?.spec.pages ?? 0;
-  const infoDone = p.volumes.every((v) => v.isbn.trim()) && !!fullTitle(p.content);
+  const infoDone = p.volumes.every((_, i) => volumeIsbnSettled(p, i)) && !!fullTitle(p.content);
   return {
     info: infoDone ? { tone: 'done', meta: '完成' } : { tone: 'todo', meta: '待補' },
     manuscript: chapters ? { tone: 'done', meta: `${chapters} 章` } : { tone: 'todo', meta: '無稿件' },

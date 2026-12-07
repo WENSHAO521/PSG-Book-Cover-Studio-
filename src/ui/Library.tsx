@@ -1,5 +1,6 @@
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
+import { volumeIsbnSettled } from '../core/bookset';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupAgo, backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
@@ -140,7 +141,7 @@ export function Library() {
     const filtered = q
       ? list.filter((p) => `${p.name} ${fullTitle(p.content)} ${authorNames(p.content).join(' ')} ${p.volumes.map((v) => `${v.isbn} ${v.label}`).join(' ')}`.toLowerCase().includes(q))
       : list;
-    const byShelf = filtered.filter((p) => shelf === 'all' ? true : shelf === 'multi' ? p.volumes.length > 1 : shelf === 'noisbn' ? p.volumes.some((v) => !v.isbn.trim()) : shelf.startsWith('series:') ? (p.content.seriesName ?? '').trim() === shelf.slice(7) : true);
+    const byShelf = filtered.filter((p) => shelf === 'all' ? true : shelf === 'multi' ? p.volumes.length > 1 : shelf === 'noisbn' ? p.volumes.some((_, i) => !volumeIsbnSettled(p, i)) : shelf.startsWith('series:') ? (p.content.seriesName ?? '').trim() === shelf.slice(7) : true);
     return [...byShelf].sort((a, b) => sort === 'title' ? a.name.localeCompare(b.name, 'zh-Hant') : sort === 'created' ? b.createdAt - a.createdAt : b.updatedAt - a.updatedAt);
   }, [load, q, sort, shelf]);
   const series = useMemo(() => [...new Set(items.map((p) => p.content.seriesName?.trim()).filter((x): x is string => !!x))], [items]);
@@ -152,7 +153,7 @@ export function Library() {
     ['editing', '編輯中', stageCount('editing')],
     ['review', '待檢查', stageCount('review')],
     ['multi', '多卷本', items.filter((p) => p.volumes.length > 1).length],
-    ['noisbn', '缺 ISBN', items.filter((p) => p.volumes.some((v) => !v.isbn.trim())).length],
+    ['noisbn', '缺 ISBN', items.filter((p) => p.volumes.some((_, i) => !volumeIsbnSettled(p, i))).length],
   ];
   const shelfTitle = rail.find(([k]) => k === shelf)?.[1] ?? (shelf.startsWith('series:') ? shelf.slice(7) : '全部書稿');
   const overdue = load.state === 'ready' && backupOverdue(load.items, lastBackup, Date.now(), projectBackups());

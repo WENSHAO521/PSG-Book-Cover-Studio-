@@ -110,7 +110,7 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
             <div className="set-isbn">
               <TextInput name="set.isbn" label="全套 ISBN" mono value={set.isbn} placeholder="978-7-…"
                 error={isbnError(set.isbn) ?? (clashes.length ? `與「${volumeName(project, clashes[0]!)}」的書號相同` : null)}
-                hint={setIsbn.status === 'valid' ? '校驗通過，與各冊書號都不同' : '套書另外申請的書號，與各冊書號不同'}
+                hint={setIsbn.status === 'valid' ? '校驗通過，與各冊書號都不同。沒填單冊書號的分冊直接沿用全套書號' : '套書另外申請的書號，與各冊書號不同'}
                 onChange={(v) => editSet('isbn', v)} />
               <MiniBarcode isbn={set.isbn} />
             </div>
@@ -217,7 +217,7 @@ function VolumeTable({ project, current, setTotal }: { project: Project; current
                   </button>
                 </th>
                 <td>
-                  <input className="input num" name={`volumes.${i}.isbn`} aria-label={`${name} ISBN`} autoComplete="off" value={v.isbn} placeholder="978-7-…"
+                  <input className="input num" name={`volumes.${i}.isbn`} aria-label={`${name} ISBN`} autoComplete="off" value={v.isbn} placeholder={setDigits.status === 'valid' && project.set?.enabled ? '選填（沿用全套）' : '978-7-…'}
                     aria-invalid={msg ? true : undefined} onChange={(e) => edit(`volume.${i}.isbn`, (p) => { p.volumes[i]!.isbn = e.target.value; })} />
                   {msg && <span className="set-cell-error" role="alert">{msg}</span>}
                 </td>

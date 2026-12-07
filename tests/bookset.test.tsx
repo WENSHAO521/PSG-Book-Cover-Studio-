@@ -1,6 +1,7 @@
 import { render } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { cnCount, defaultBookSet, parseBookSet, parsePrice, setInfoOf, setPriceText, sumPrices } from '../src/core/bookset';
+import { cnCount, defaultBookSet, parseBookSet, parsePrice, setInfoOf, setPriceText, sumPrices, volumeIsbnSettled, volumeUsesSetIsbn } from '../src/core/bookset';
+import { stepStates } from '../src/ui/progress';
 import { colophonText } from '../src/core/colophon';
 import { checkContent } from '../src/core/preflight';
 import { bookOf, createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
@@ -175,5 +176,34 @@ describe('set-only ISBN and per-volume production', () => {
     p.volumes[2]!.currency = 'CNY';
     expect(setPriceText(p)).toBe('');
     expect(checkContent(p, 'print').find((finding) => finding.id === 'set-price')?.title).toContain('幣別不一致');
+  });
+});
+
+describe('a set ISBN makes per-volume ISBNs optional', () => {
+  it('does not ask for a volume ISBN anywhere once the set ISBN is valid', () => {
+    const p = threeVolumes();
+    p.volumes.forEach((v) => { v.isbn = ''; });
+    p.volumes.forEach((_, i) => {
+      expect(volumeUsesSetIsbn(p, i)).toBe(true);
+      expect(volumeIsbnSettled(p, i)).toBe(true);
+      expect(checkContent(p, 'print', i).find((f) => f.id === 'isbn')?.severity).toBe('pass');
+      const text = colophonText(p, i).rows.map(([, v]) => v).join(' ');
+      expect(text).not.toContain('待填');
+      expect(text).toContain(SET_ISBN);
+    });
+    expect(stepStates(p).info.tone).toBe('done');
+  });
+
+  it('keeps an entered volume ISBN and still asks when there is no usable set ISBN', () => {
+    const p = threeVolumes();
+    expect(volumeUsesSetIsbn(p, 1)).toBe(false);
+    expect(bookOf(p, 1).isbn).toBe('978-7-01-026816-3');
+    p.volumes[0]!.isbn = '';
+    p.set!.isbn = '978-7-01';
+    expect(volumeIsbnSettled(p, 0)).toBe(false);
+    p.set!.isbn = SET_ISBN;
+    p.set!.enabled = false;
+    expect(volumeIsbnSettled(p, 0)).toBe(false);
+    expect(stepStates(p).info.tone).toBe('todo');
   });
 });
