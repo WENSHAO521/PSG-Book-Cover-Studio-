@@ -45,3 +45,35 @@
   .gnav.steps { order: 10; flex-basis: 100%; height: 44px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-md)); padding: 0 var(--space-xs); border-top: 1px solid var(--ui-divider); }
   .gnav.steps .gnav-item { height: 44px; }
 }
+
+/* ---------- 面板在右側時，拖曳把手放左緣 ---------- */
+.panel-resizer.is-left { right: auto; left: -4px; }
+
+/* ---------- 封面設計：畫布為主，設定在右，母版膠片條在下 ---------- */
+.cover-film { grid-area: film; display: flex; flex-direction: column; gap: var(--space-xs); min-width: 0; padding: var(--space-sm) var(--space-lg) var(--space-sm); background: var(--ui-surface); border-top: 1px solid var(--ui-divider); }
+.cover-film-head { display: flex; align-items: baseline; gap: var(--space-xs); }
+.cover-film-title { margin: 0; font: 500 var(--text-sm)/1.3 var(--font-title); }
+.cover-film-all { margin-left: auto; gap: 4px; }
+.cover-film-row.gallery { display: flex; gap: var(--space-md); overflow-x: auto; padding: 4px 2px var(--space-2xs); scrollbar-width: thin; }
+.cover-film-cell { flex: none; min-width: 70px; }
+.cover-film-ph { display: block; width: 66px; height: 92px; background: var(--ui-hover); border-radius: 2px; }
+.cover-film .gallery-item { padding: 0; }
+.cover-film .gallery-name { font-size: 11px; }
+@media screen and (min-width: 60.01rem) {
+  .shell:not(.is-focus) .workbench.cover-bench:not(.is-check-collapsed) {
+    grid-template-areas: "top top top" "canvas edit check" "film edit check";
+    grid-template-columns: minmax(0, 1fr) var(--panel-w, 340px) var(--panel-check);
+    grid-template-rows: var(--bar) minmax(0, 1fr) auto;
+  }
+  .shell:not(.is-focus) .workbench.cover-bench.is-check-collapsed {
+    grid-template-areas: "top top" "canvas edit" "film edit";
+    grid-template-columns: minmax(0, 1fr) var(--panel-w, 360px);
+    grid-template-rows: var(--bar) minmax(0, 1fr) auto;
+  }
+  .cover-bench .panel-edit { border-right: 0; border-left: 1px solid var(--ui-divider); background: var(--ui-surface); }
+}
+@media screen and (max-width: 60rem) {
+  .shell:not(.is-focus) .workbench.cover-bench { grid-template-areas: "top" "canvas" "film" "edit" "check"; grid-template-rows: auto 60vh auto auto auto; }
+  .shell:not(.is-focus) .workbench.cover-bench.is-check-collapsed { grid-template-areas: "top" "canvas" "film" "edit"; grid-template-rows: auto 60vh auto auto; }
+}
+.shell.is-focus .cover-film { display: none; }
