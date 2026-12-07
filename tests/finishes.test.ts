@@ -10,7 +10,7 @@ describe('special finishes', () => {
     expect(usedProcesses(p.style)).toEqual(['gold', 'uv', 'emboss']);
     const css = plateCss(p.style, 'gold');
     expect(css).toContain('.psg-sheet[data-plate] .face .title');
-    expect(css).toContain('.psg-sheet[data-plate] .spine .s-title');
+    expect(css).toContain('.psg-sheet[data-plate] .spine .cm-s-title');
     expect(css).not.toContain('cover-img');
     expect(css).toContain('brightness(0)');
     expect(plateCss(p.style, 'dieline')).not.toContain('brightness');

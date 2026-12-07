@@ -6,6 +6,8 @@
  * 所以左對齊的短書名放在寬框裡不會被誤判。
  */
 
+import { spineSafe } from './spineLayout';
+
 export interface SafeMargins {
   /** 離裁切線（含精裝書殼的灰板邊） */
   trim: number;
@@ -34,8 +36,9 @@ const ITEMS = ':is(.cm-fit-in, .cm-txt, .cm-blurb, .cm-para, .cm-l-gch, .cm-barc
 function insets(panel: HTMLElement, m: SafeMargins) {
   const key = panel.dataset.panel!;
   const hinge = Number(panel.dataset.hinge || 0);
-  const left = panel.dataset.left === 'trim' ? m.trim : key === 'spine' ? m.spine : m.fold + (key === 'front' ? hinge : 0);
-  const right = panel.dataset.right === 'trim' ? m.trim : key === 'spine' ? m.spine : m.fold + (key === 'back' ? hinge : 0);
+  const sp = Math.min(m.spine, spineSafe(Number(panel.dataset.w) || 99));
+  const left = panel.dataset.left === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === 'front' ? hinge : 0);
+  const right = panel.dataset.right === 'trim' ? m.trim : key === 'spine' ? sp : m.fold + (key === 'back' ? hinge : 0);
   return { left, right, top: m.trim, bottom: m.trim };
 }
 
@@ -45,7 +48,17 @@ function extent(el: Element): DOMRect | null {
   const r = document.createRange();
   r.selectNodeContents(el);
   const b = r.getBoundingClientRect();
-  return b.width || b.height ? b : null;
+  if (!b.width && !b.height) return null;
+  // 直排文字：Range 的寬是字型的上下伸部（Noto 宋體約 1.36 em），比實際字面寬得多；
+  // 橫向改用文字欄本身的行框（列數 × 行高），與書脊排版引擎計算的字身寬一致
+  const view = el.ownerDocument.defaultView;
+  if (el.classList.contains('cm-fit-in') && view?.getComputedStyle(el).writingMode.startsWith('vertical')) {
+    const er = el.getBoundingClientRect();
+    const l = Math.max(b.left, er.left);
+    const rt = Math.min(b.right, er.right);
+    if (rt > l) return new DOMRect(l, b.top, rt - l, b.height);
+  }
+  return b;
 }
 
 /** 檢查一張展開面（.cm-flat）。 */
@@ -60,7 +73,7 @@ export function checkSafety(flat: HTMLElement, m: SafeMargins = DEFAULT_SAFE): S
     const ins = insets(panel, m);
     const safe = { l: pr.left + ins.left * k, r: pr.right - ins.right * k, t: pr.top + ins.top * k, b: pr.bottom - ins.bottom * k };
     // 文衡的封面與書脊沿用原版結構（.psg-jacket）：量測其中的書稿欄位，水印屬裝飾不計
-    const layered = panel.querySelectorAll('.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field])');
+    const layered = panel.querySelectorAll('.psg-jacket [data-field]:not([data-field="watermark"]):not([data-field] [data-field]):not(.cm-b)');
     for (const el of [...panel.querySelectorAll(ITEMS), ...layered]) {
       if (el.closest('.cm-over') || el.closest('[data-hidden]')) continue;
       const box = extent(el);

@@ -9,6 +9,7 @@ import { masterCode } from '../src/template/masters/registry';
 import { MASTERS, masterById, SERIES } from '../src/cover/masters/registry';
 import type { Geo, MasterDef, Part, SeriesId } from '../src/cover/masters/types';
 import { useFontsVersion } from '../src/cover/masters/kit';
+import { LAB_CASES, LAB_SPINES, SpineLab, type LabCase } from './SpineLab';
 
 /* ---------------- 視圖 ---------------- */
 
@@ -44,7 +45,7 @@ interface Opts {
 }
 
 interface State extends Opts {
-  page: 'gallery' | 'detail' | 'compare';
+  page: 'gallery' | 'detail' | 'compare' | 'spines';
   id: string;
   ids: string[];
   view: ViewId;
@@ -62,6 +63,7 @@ function parse(): State {
   const [kind, arg] = path.split('/');
   if (kind === 'm' && arg && masterById(arg)) Object.assign(s, { page: 'detail', id: arg });
   if (kind === 'c' && arg) Object.assign(s, { page: 'compare', ids: arg.split(',').filter((x) => masterById(x)).slice(0, 3) });
+  if (kind === 'spines') Object.assign(s, { page: 'spines', ids: (arg ?? '').split(',').filter((x) => masterById(x)) });
   const v = q.get('v') as ViewId | null;
   if (v && VIEWS.some((x) => x.id === v)) s.view = v;
   const p = q.get('p') as PresetId | null;
@@ -385,6 +387,18 @@ function Compare({ s, set }: { s: State; set: (p: Partial<State>) => void }) {
   );
 }
 
+/** 書脊實驗室：#/spines[/id,id]?case=en&sp=5,10,28&z=0.5 */
+function SpineLabPage() {
+  const q = new URLSearchParams(location.hash.split('?')[1] ?? '');
+  const arg = location.hash.replace(/^#\/?spines\/?/, '').split('?')[0] ?? '';
+  const ids = arg.split(',').filter((x) => masterById(x));
+  const k0 = q.get('case') as LabCase | null;
+  const [kase, setKase] = useState<LabCase>(k0 && LAB_CASES.includes(k0) ? k0 : 'std');
+  const sp = (q.get('sp') ?? '').split(',').map(Number).filter((n) => n >= 1 && n <= 120);
+  const z = Number(q.get('z')) || 0.5;
+  return <SpineLab ids={ids} kase={kase} spines={sp.length ? sp : LAB_SPINES} scale={z} setKase={setKase} tile={q.has('tile')} />;
+}
+
 export function App() {
   const [s, setS] = useState<State>(parse);
   useEffect(() => {
@@ -412,6 +426,7 @@ export function App() {
       {s.page === 'gallery' && <Gallery s={s} set={set} />}
       {s.page === 'detail' && <Detail s={s} set={set} />}
       {s.page === 'compare' && <Compare s={s} set={set} />}
+      {s.page === 'spines' && <SpineLabPage key={location.hash} />}
     </>
   );
 }

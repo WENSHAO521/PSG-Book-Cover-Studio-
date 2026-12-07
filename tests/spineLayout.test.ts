@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { advance, chooseMode, computeSpineLayout, joinTitle, splitTitle, spineSafe, verifySpine, type SpineInput } from '../src/cover/engine/spineLayout';
+import { spineInputOfBook } from '../src/cover/engine/spineInput';
+import { sampleBook } from '../src/cover/masters/content';
+import { spineTitle } from '../src/core/project';
+
+const PRESS = { publisher: '全景學術集團有限公司', publisherEn: 'Panorama Scholarly Group Limited' };
+const base = (o: Partial<SpineInput>): SpineInput => ({ S: 20, H: 240, title: '中国发展战略与政策实践', authors: ['宋成文'], role: '著', bottom: 223, ...PRESS, ...o });
+
+const TITLES = ['宋詞的聲音', '中国发展战略与政策实践', '国家治理现代化的制度逻辑与政策评估', 'The Political Economy of Development Strategy', '東アジア仏教思想史の研究', '한국 근대 사상사 연구', '人工智慧治理LLM 時代的公共政策'];
+const AUTHORS = [['沈清和'], ['宋成文', '吴梦舟', '王昕萌', '徐荣利', '陈霏霏', '林语澄'], ['Margaret L. Hughes', 'David Chen']];
+
+describe('自動書脊排版引擎', () => {
+  it('書名字級隨書脊寬度放大，不再是固定上限（根本原因）', () => {
+    const pts = [10, 20, 30, 45].map((S) => computeSpineLayout(base({ S, title: '宋詞的聲音' })).title!.pt);
+    for (let i = 1; i < pts.length; i++) expect(pts[i]!).toBeGreaterThan(pts[i - 1]!);
+    // 28 mm 書脊的短書名明顯大於舊版的 14 pt
+    expect(computeSpineLayout(base({ S: 28, title: '宋詞的聲音' })).title!.pt).toBeGreaterThan(28);
+  });
+
+  it('視覺層級：書名 > 分冊 ≥ 作者，社名不大於書名', () => {
+    for (const S of [9, 14, 20, 28, 40]) {
+      const l = computeSpineLayout(base({ S, volume: '上册' }));
+      expect(l.title!.pt).toBeGreaterThan(l.authors!.pt);
+      if (l.volume) expect(l.title!.pt).toBeGreaterThanOrEqual(l.volume.pt);
+      if (l.pressZh) expect(l.pressZh.pt).toBeLessThanOrEqual(l.title!.pt + 0.01);
+    }
+  });
+
+  it('依厚度與文字選版式：太薄不印、極窄精簡、中日韓直排、西文旋轉、厚書脊西文短書名橫排', () => {
+    expect(chooseMode({ S: 2, H: 240, title: '書名' })).toBe('blank');
+    expect(chooseMode({ S: 4, H: 240, title: '書名' })).toBe('minimal');
+    expect(chooseMode({ S: 20, H: 240, title: '書名' })).toBe('vertical');
+    expect(chooseMode({ S: 20, H: 240, title: 'The Political Economy' })).toBe('rotated');
+    expect(chooseMode({ S: 60, H: 240, title: 'Political Economy' })).toBe('horizontal');
+    // 中文書的書名夾西文仍直排
+    expect(chooseMode({ S: 60, H: 240, title: 'LLM 時代', lang: 'zh-Hant' })).toBe('vertical');
+    const minimal = computeSpineLayout(base({ S: 4.5 }));
+    expect(minimal.authors).toBeUndefined();
+    expect(minimal.logo).toBeUndefined();
+    expect(computeSpineLayout(base({ S: 2 })).warnings[0]).toContain('太薄');
+  });
+
+  it('所有組合都不重疊、不越出安全區，同樣輸入得到同樣結果', () => {
+    for (const S of [3, 5, 7, 10, 14, 20, 28, 40, 60, 90]) {
+      for (const title of TITLES) {
+        for (const authors of AUTHORS) {
+          for (const volume of ['', '下册']) {
+            const inp = base({ S, title, authors, volume, lang: /[A-Za-z]{4}/.test(title) && !/[一-龥]/.test(title) ? 'en' : 'zh-Hant' });
+            const l = computeSpineLayout(inp);
+            expect(verifySpine(l, { bottom: 223 }), `${S} ${title} ${authors.length} ${volume}`).toEqual([]);
+            expect(computeSpineLayout(inp)).toEqual(l);
+            if (S >= 6) expect(l.title, `${S} ${title}`).toBeDefined();
+          }
+        }
+      }
+    }
+  });
+
+  it('長書名、多作者在窄書脊上自動取捨並記錄原因', () => {
+    const l = computeSpineLayout(base({ S: 9, title: '国家治理现代化的制度逻辑与政策评估', authors: AUTHORS[1] }));
+    expect(l.notes.join()).toMatch(/等|英文社名/);
+    expect(l.title!.pt).toBeGreaterThanOrEqual(8);
+    expect(l.pressEn).toBeUndefined();
+    // 厚書脊的長書名分兩列
+    const wide = computeSpineLayout(base({ S: 40, title: '国家治理现代化的制度逻辑与政策评估' }));
+    expect(wide.title!.lines).toBe(2);
+    expect(wide.title!.rows.join('')).toBe('国家治理现代化的制度逻辑与政策评估');
+  });
+
+  it('署名已含「等」時不重複', () => {
+    const l = computeSpineLayout(base({ S: 9, authors: AUTHORS[1], role: '等著' }));
+    expect(l.authors?.text ?? '').not.toContain('等　等');
+  });
+
+  it('手動微調是在自動結果上加減', () => {
+    const auto = computeSpineLayout(base({ S: 28, title: '宋詞的聲音' })).title!.pt;
+    const smaller = computeSpineLayout(base({ S: 28, title: '宋詞的聲音', adjust: { title: 80 } })).title!.pt;
+    expect(smaller).toBeCloseTo(auto * 0.8, 0);
+  });
+
+  it('安全區、量字與斷行工具', () => {
+    expect(spineSafe(10)).toBe(1.5);
+    expect(spineSafe(40)).toBe(3.6);
+    expect(advance('中文', 0)).toBe(2);
+    expect(advance('AB', 0.1)).toBeCloseTo(1.56);
+    expect(joinTitle('The Political Economy of', '', 'Development')).toBe('The Political Economy of Development');
+    expect(joinTitle('中国发展', '', '战略')).toBe('中国发展战略');
+    const [a, b] = splitTitle('The Political Economy of Development Strategy');
+    expect(`${a} ${b}`).toBe('The Political Economy of Development Strategy');
+  });
+
+  it('書稿 → 引擎輸入：書脊書名、書脊署名、分冊與色帶', () => {
+    const book = sampleBook({ masterId: 'pcm-a-sujian', preset: 'std', part: 'flapped', trim: { W: 170, H: 240, S: 18 }, vols: 3, vol: 1 });
+    const inp = spineInputOfBook(book);
+    expect(inp.title).toBe(spineTitle(book.content));
+    expect(inp.volume).toContain('中册');
+    expect(inp.bottom).toBe(240 - 16 - 1);
+    expect(inp.S).toBe(18);
+  });
+});

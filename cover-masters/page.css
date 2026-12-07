@@ -57,3 +57,15 @@ a { color: inherit; }
 .safe-tag { position: absolute; top: 4px; right: 4px; z-index: 5; font: 600 11px/1 system-ui, sans-serif; padding: 4px 6px; border-radius: 3px; background: #1b7f3b; color: #fff; pointer-events: auto; }
 .safe-tag.bad { background: #b3261e; }
 .bar select { font: inherit; padding: 2px 4px; }
+/* 書脊實驗室 */
+.lab { padding: 14px 28px 60px; }
+.lab-row { margin-bottom: 22px; }
+.lab-row h4 { margin: 0 0 6px; font: 600 13px var(--ui); }
+.lab-cells { display: flex; gap: 14px; align-items: flex-end; flex-wrap: wrap; }
+.lab-cell { margin: 0; text-align: center; }
+.lab-cell .crop-win { box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.lab-cell figcaption { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.lab-cell figcaption i { display: block; font-style: normal; font-size: 10px; }
+.lab-cell figcaption b { color: #b3261e; margin-left: 3px; }
+.lab.tile { display: flex; flex-wrap: wrap; gap: 8px 26px; }
+.lab.tile .lab-row { margin: 0; }

@@ -1,3 +1,4 @@
+import { joinTitle } from '../cover/engine/spineLayout';
 import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
 import { parseBookSet, priceWithCurrency, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
@@ -286,7 +287,8 @@ export function bibliographicTitle(c: Content, fallback: string): string {
   if (!subtitle || title.includes(subtitle)) return title;
   return c.colophon.language === 'en' ? `${title}: ${subtitle}` : `${title}——${subtitle}`;
 }
-export const spineTitle = (c: Content) => c.spineTitle.trim() || fullTitle(c);
+/** 書脊書名：另填的書脊書名優先；否則接起書名各行（兩行都是西文時中間補空白）。 */
+export const spineTitle = (c: Content) => c.spineTitle.trim() || joinTitle(c.titleLine1, c.titleConnector, c.titleLine2);
 /** 全部貢獻者的原始姓名（搜尋、PDF 作者欄、簡介）。印刷署名請用 creditLines。 */
 export const authorNames = (c: Content) => allNames(c.contributors);
 

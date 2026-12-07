@@ -574,7 +574,7 @@ export function fromSpec(M: MasterSpec): MasterDef {
     back: (c) => <WhBack c={c} col={inks(c, 'paper')} />,
     spine: (c0) => {
       const sf = slotFace(c0.ty.fonts?.spine, 700);
-      return <StdSpine c={c0} o={{ max: c0.ty.spineTitleSize, authorSize: c0.ty.spineAuthorSize, tracking: c0.ty.spineTracking, font: c0.ty.titleFont === 'sans' ? 'serif' : c0.ty.titleFont, ...opt(L.spine, c0), ...(sf ? { font: sf.font, weight: sf.weight } : {}) }} />;
+      return <StdSpine c={c0} o={{ font: c0.ty.titleFont === 'sans' ? 'serif' : c0.ty.titleFont, ...opt(L.spine, c0), ...(sf ? { font: sf.font, weight: sf.weight } : {}) }} />;
     },
     flapF: (c) => <WhFlapF c={c} col={inks(c, 'paper')} />,
     flapB: (c) => <WhFlapB c={c} col={inks(c, 'paper')} />,
