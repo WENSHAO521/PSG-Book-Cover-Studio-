@@ -292,12 +292,22 @@ function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onI
   useEffect(() => {
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
-  if (chapter) return <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />;
+  // 稿件管理分三欄：左邊章節樹，中間寫作欄，右邊是排版預覽
   return (
-    <>
-      <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} />
-      {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
-    </>
+    <div className="ms-split">
+      <div className="ms-tree">
+        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} selected={chapter?.id ?? null} />
+        {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
+      </div>
+      <div className="ms-work">
+        {chapter
+          ? <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />
+          : <div className="ms-empty">
+              <p className="ms-empty-title">選一章開始寫作</p>
+              <p className="note">點左邊的章節就在這裡編輯；右邊的書頁會跟著重排。也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
+            </div>}
+      </div>
+    </div>
   );
 }
 
@@ -335,8 +345,8 @@ function pageRanges(result: ComposedVolume | null): Map<string, [string, string]
   return out;
 }
 
-function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
-  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void;
+function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected = null }: {
+  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void; selected?: string | null;
 }) {
   const editInterior = useEditInterior();
   const list = volumeChapters(interior, volume);
@@ -404,7 +414,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
               const prevKind = list[i - 1]?.kind;
               return (
                 <li key={c.id}
-                  className={`ch-item kind-${c.kind}${drag?.id === c.id ? ' is-dragging' : ''}${over?.id === c.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
+                  className={`ch-item kind-${c.kind}${selected === c.id ? ' is-current' : ''}${drag?.id === c.id ? ' is-dragging' : ''}${over?.id === c.id ? (over.after ? ' drop-after' : ' drop-before') : ''}`}
                   onDragOver={(e) => {
                     if (!drag || drag.kind !== c.kind || drag.id === c.id) return;
                     e.preventDefault();
@@ -437,7 +447,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport }: {
                       }}>
                       <Icon name="grip" />
                     </button>
-                    <button type="button" className="ch-open" onClick={() => onOpen(c.id)}>
+                    <button type="button" className="ch-open" aria-current={selected === c.id ? 'true' : undefined} onClick={() => onOpen(c.id)}>
                       <span className="ch-title">{title}</span>
                       <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
                     </button>
