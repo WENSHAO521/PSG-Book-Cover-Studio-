@@ -1,5 +1,3 @@
-/* 校次與對紅：只管版面與這頁獨有的零件，元件外觀一律用 components.css。 */
-.pr-panel { display: grid; gap: var(--space-sm); min-width: 0; }
 .pr-panel { display: grid; gap: var(--space-sm); min-width: 0; }
 .pr-badge { display: inline-block; margin-right: 6px; padding: 0 6px; border: 1px solid var(--ui-brand); border-radius: 4px; color: var(--ui-brand); font-size: 12px; line-height: 18px; font-weight: 500; }
 .pr-rounds { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--ui-divider); }

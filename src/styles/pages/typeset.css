@@ -77,7 +77,6 @@
 .pv-stage.is-windowed .pv-spread { content-visibility: visible; }
 .pv-placeholder { background: #fff; }
 .pv-jump input:hover, .swatch:hover, .vol-select:hover { border-color: var(--ui-control-border-hover); }
-.pv-guides { cursor: pointer; }
 .bp-body { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
 .bp-stage { min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--color-canvas); border-radius: var(--ui-control-radius); }
 .bp-spread { display: flex; gap: 0; }
@@ -89,8 +88,7 @@
 .bp-scrub { flex: 1; min-width: 8rem; }
 .pv-empty-hint { position: sticky; top: var(--space-sm); z-index: 2; margin: var(--space-sm) auto; max-width: 560px; }
 .toc-names { margin-top: var(--space-2xs); }
-.ts-chip::before { border-radius: 50%; }
-.ts-chip::before { content: ""; flex: none; width: 6px; height: 6px; background: var(--color-muted); }
+.ts-chip::before { border-radius: 50%; content: ""; flex: none; width: 6px; height: 6px; background: var(--color-muted); }
 .ts-chip.is-running { border-color: var(--ui-divider); background: var(--ui-surface); color: var(--color-ink); }
 .ts-chip.is-running::before { background: var(--ui-warning-dot); animation: ui2-pulse 1.2s ease-in-out infinite alternate; }
 .pv-label { font-weight: 400; color: var(--color-muted); }
@@ -151,7 +149,6 @@
 .lo-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lo-more .icon { width: 14px; height: 14px; }
 .lo-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: var(--space-sm); width: 100%; min-height: 52px; margin: 0; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ui-divider); border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer; z-index: 0; }
-.lo-row:focus-visible { outline-offset: -2px; }
 .lo-row-value { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--color-muted); }
 .lo-row .icon { width: 14px; height: 14px; color: var(--color-muted); }
 .lo-status { display: flex; align-items: center; gap: 10px; margin: var(--space-sm) var(--space-lg) var(--space-md); padding: 12px 16px; border-radius: 12px; background: var(--ui-workspace); font-size: 13px; }
@@ -168,7 +165,7 @@
 .ip-preview .pv-bar { min-height: 52px; padding: 8px var(--space-lg); gap: var(--space-md); }
 .ip-preview .canvas-tools { gap: 10px; }
 .pv-jump { display: inline-flex; align-items: center; gap: 2px; }
-.pv-guides { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.pv-guides { cursor: pointer; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
 .lo-mode .segmented { flex-wrap: nowrap; }
 .lo-mode .segment { flex: none; white-space: nowrap; min-height: 32px; padding: 0 12px; font-size: 13px; }
 .lo-mode .link-btn { font-size: 12px; }
@@ -177,7 +174,7 @@ a.lo-back { text-decoration: none; }
 .lo-row { position: relative; }
 .lo-row::before { content: ""; position: absolute; inset: 4px -8px; z-index: -1; border-radius: 10px; background: transparent; transition: background var(--dur-micro); }
 .lo-row:hover { background: none; }
-.lo-row:focus-visible { outline: 0; }
+.lo-row:focus-visible { outline-offset: -2px; outline: 0; }
 .lo-row:active::before { background: transparent; }
 .lo-row:focus-visible::before { box-shadow: 0 0 0 2px var(--ui-focus); background: transparent; }
 .lo-row .icon { transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro); }

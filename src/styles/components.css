@@ -31,7 +31,6 @@ input[type="number"].input { text-align: right; }
 .group > .note { margin-bottom: var(--space-sm); }
 .field { margin-bottom: var(--space-2xs); margin-inline: -8px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); }
 .field.is-selected { border-left-color: transparent; }
-.field-label { display: block; }
 .field-hint:empty { display: none; }
 .field-hint { margin-top: 4px; }
 .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm); }
@@ -49,7 +48,6 @@ input[type="number"].input { text-align: right; }
 .segmented:not(.segmented-wrap) .segment:not(:first-child) { border-start-start-radius: 0; border-end-start-radius: 0; margin-inline-start: -1px; }
 .segmented:not(.segmented-wrap) .segment:not(:last-child) { border-start-end-radius: 0; border-end-end-radius: 0; }
 .segment[aria-checked="true"] { position: relative; z-index: 1; }
-.choice:hover:not(:disabled), .mode:hover:not(:disabled), .segment:hover:not(:disabled) { background: var(--ui-hover); }
 .choice:focus-visible, .mode:focus-visible, .segment:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; position: relative; z-index: 1; }
 .choice-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-xs); }
 .choice { font: 500 var(--text-sm)/1.3 var(--font-body); cursor: pointer; transition: background-color var(--dur-micro) var(--ease-out), color var(--dur-micro) var(--ease-out); display: grid; justify-items: center; gap: 2px; padding: var(--space-xs); min-height: 72px; }
@@ -102,10 +100,8 @@ input[type="number"].input { text-align: right; }
 /* 情境調整（info），須排在下方元件規則之前 */
 .vol-row-state.is-error { color: var(--color-error); }
 .dialog { width: calc(100% - 32px); max-width: 40rem; padding: 0; color: var(--color-ink); }
-.dialog-body { display: grid; }
 .dialog-body h2 { max-width: none; }
 .dialog-head { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); border-bottom: 1px solid var(--ui-divider); }
-.dialog-head .icon-btn { flex: none; }
 .mode-list { display: grid; gap: var(--space-2xs); }
 .mode { display: grid; gap: 2px; padding: var(--space-sm) var(--space-md); text-align: left; min-height: 56px; }
 .mode-name { font-weight: 500; font-size: var(--text-md); }
@@ -126,7 +122,6 @@ input[type="number"].input { text-align: right; }
 .banner { padding: var(--space-sm) var(--space-md); margin-bottom: var(--space-md); font-size: var(--text-sm); }
 .banner-error { border-left: var(--rule-bar) solid var(--color-error); }
 .toast { position: fixed; left: 50%; bottom: var(--space-lg); translate: -50% 0; z-index: var(--z-toast); display: flex; align-items: center; gap: var(--space-md); font-size: var(--text-sm); }
-.skeleton-table { display: grid; gap: var(--space-xs); }
 .skeleton-row { height: 88px; background: var(--color-paper-2); animation: pulse 1.4s var(--ease-in-out) infinite alternate; }
 @keyframes pulse { to { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) {
@@ -304,14 +299,14 @@ input[type="number"].input { text-align: right; }
 .btn-primary .icon { color: currentColor; }
 .field { padding: 6px 8px; border-left: 0; border-radius: var(--ui-control-radius); }
 .field.is-selected { background: none; box-shadow: none; }
-.field-label { margin-bottom: 6px; }
+.field-label { display: block; margin-bottom: 6px; }
 .field-hint { font-size: 12px; line-height: 1.5; }
 .field.has-error .field-hint { color: var(--ui-error); font-weight: 400; }
 .toggle { font-size: 13px; }
 .dialog input[type="checkbox"], .toggle input, .tpl-compare input[type="checkbox"] { accent-color: var(--ui-primary); }
 .swatch { border-color: var(--ui-control-border); }
 .choice, .mode, .segment { font-weight: 400; color: var(--color-ink-2); }
-.choice:hover:not(:disabled), .mode:hover:not(:disabled), .segment:hover:not(:disabled) { color: var(--color-ink); }
+.choice:hover:not(:disabled), .mode:hover:not(:disabled), .segment:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
 .choice[aria-checked="true"], .mode[aria-checked="true"] { font-weight: 500; box-shadow: none; }
 .segment[aria-checked="true"] { background: var(--ui-selected); color: var(--color-ink); font-weight: 500; border-color: var(--ui-selected-border); box-shadow: none; }
 .tabs { border-bottom: 1px solid var(--ui-divider); gap: 0; }
@@ -336,15 +331,13 @@ input[type="number"].input { text-align: right; }
 .q-banner.q-warning { border-color: color-mix(in srgb, var(--ui-warning-dot) 30%, transparent); background: var(--ui-warning-bg); color: var(--color-ink); }
 .banner-error, .dialog-alert, .q-banner.q-error { border-color: color-mix(in srgb, var(--ui-error) 25%, transparent); background: var(--ui-error-bg); color: var(--color-ink); }
 .banner-error::before, .dialog-alert::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: 2px; background: var(--ui-error); }
-.dialog-body { gap: var(--space-md); padding: var(--space-lg); }
+.dialog-body { display: grid; gap: var(--space-md); padding: var(--space-lg); }
 .dialog-body h2, .dialog-head h2 { font-size: var(--text-lg); line-height: 1.35; }
-.dialog-actions { gap: var(--space-xs); }
 .toast { background: var(--color-ink); color: var(--ui-surface); }
 .toast-undo { color: var(--ui-surface); text-decoration: underline; text-underline-offset: 3px; }
 .toast-undo:hover { background: rgb(255 255 255 / 0.12); }
 .drop-hint p { border: 1px dashed var(--color-ink-2); border-radius: 12px; background: var(--ui-surface); font-weight: 500; }
-.empty { gap: var(--space-sm); }
-.skeleton-table { border-top: 0; padding-top: 0; }
+.skeleton-table { display: grid; gap: var(--space-xs); border-top: 0; padding-top: 0; }
 .skeleton-row { border-radius: 10px; }
 /* 情境調整（quality），須排在下方元件規則之前 */
 .q-total .num { font: 400 1.75rem/1.1 var(--font-outlier); }
@@ -446,7 +439,7 @@ details.group > summary.group-title { float: none; }
 }
 .dialog-head { padding-bottom: 12px; }
 .dialog-head h2 { margin: 0; }
-.dialog-head .icon-btn { width: 32px; height: 32px; border-radius: 8px; }
+.dialog-head .icon-btn { flex: none; width: 32px; height: 32px; border-radius: 8px; }
 .dialog-actions { align-items: center; padding-top: 12px; }
 .dialog-actions .btn { min-height: 40px; padding-inline: 18px; }
 .dialog-new { max-width: 76rem; }
@@ -557,12 +550,12 @@ select.input:focus { background-image: linear-gradient(45deg, transparent 50%, v
 .tab[aria-current="page"], .tabs .tab[aria-current="page"] { background: none; color: var(--color-ink); font-weight: 500; border-bottom-color: var(--ui-nav-marker); }
 .callout { border-left: 3px solid var(--ui-mark); border-radius: 0 var(--ui-control-radius) var(--ui-control-radius) 0; background: var(--ui-mark-bg); color: var(--color-ink); }
 .banner, .dialog-alert, .q-banner { border-radius: 0 var(--ui-control-radius) var(--ui-control-radius) 0; }
-.empty { border: 1px dashed var(--ui-control-border); border-radius: var(--radius-card); background: var(--ui-surface); }
+.empty { gap: var(--space-sm); border: 1px dashed var(--ui-control-border); border-radius: var(--radius-card); background: var(--ui-surface); }
 .dialog { border: 0; border-radius: var(--ui-dialog-radius); background: var(--ui-surface); box-shadow: 0 32px 80px -24px rgb(28 38 36 / 0.36), 0 2px 8px rgb(28 38 36 / 0.08); }
 .dialog::backdrop { background: var(--color-scrim); backdrop-filter: none; }
 .dialog-head { border-bottom-color: var(--ui-soft-border); }
 .dialog-head h2 { font: 500 var(--text-lg)/1.3 var(--font-title); }
-.dialog-actions { border-top-color: var(--ui-soft-border); }
+.dialog-actions { gap: var(--space-xs); border-top-color: var(--ui-soft-border); }
 .dialog-new .dialog-actions, .dialog-new .new-options { background: var(--ui-panel); border-left-color: var(--ui-soft-border); }
 .dialog .mode-list { border-color: var(--ui-soft-border); border-radius: var(--ui-control-radius); }
 .dialog .mode[aria-checked="true"] { background: var(--ui-selected); }

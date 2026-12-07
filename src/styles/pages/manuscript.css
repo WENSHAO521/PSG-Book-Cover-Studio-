@@ -1,5 +1,3 @@
-/* 稿件管理（章節、編輯器、插圖、匯入）：只管版面與這頁獨有的零件，元件外觀一律用 components.css。 */
-.editor-skeleton { height: 100dvh; background: linear-gradient(var(--color-paper) 0 var(--bar), var(--color-canvas) var(--bar)); }
 .editor-skeleton { height: 100dvh; background: linear-gradient(var(--color-paper) 0 var(--bar), var(--color-canvas) var(--bar)); }
 .ch-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); }
 .ch-list { list-style: none; margin: 0 0 var(--space-xs); padding: 0; border-top: 1px solid var(--color-rule); }
@@ -82,7 +80,6 @@
 .ms-batch { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2xs); padding: var(--space-2xs) 0; font-size: var(--text-xs); }
 .ms-batch select { min-height: 28px; font-size: var(--text-xs); }
 .ms-pick { flex: none; margin: 0; }
-.ms-status { flex: none; }
 .ms-rules { display: grid; gap: var(--space-2xs); margin: var(--space-xs) 0; font-size: var(--text-xs); }
 .ms-rules label { display: flex; align-items: center; gap: var(--space-xs); }
 .sd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); font-size: var(--text-sm); }
@@ -132,7 +129,7 @@
 .ce-bar .ce-tools { flex: 1; min-width: 0; }
 .ms-modes { display: flex; align-items: center; gap: var(--space-xs); margin-left: auto; }
 .ms-work .ce-text:focus { outline: 0; }
-.ms-status { display: flex; align-items: center; gap: var(--space-md); padding: 8px var(--space-lg); border-top: 1px solid var(--ui-divider); font-size: 12px; color: var(--color-muted); }
+.ms-status { flex: none; display: flex; align-items: center; gap: var(--space-md); padding: 8px var(--space-lg); border-top: 1px solid var(--ui-divider); font-size: 12px; color: var(--color-muted); }
 .ms-status-end { margin-left: auto; display: flex; gap: var(--space-md); }
 .ms-pop { position: relative; }
 .ms-pop summary { cursor: pointer; }

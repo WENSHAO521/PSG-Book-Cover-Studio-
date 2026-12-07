@@ -1,10 +1,7 @@
-/* 出版交付：只管版面與這頁獨有的零件，元件外觀一律用 components.css。 */
-.deliver > * { max-width: 72rem; margin-inline: auto; }
 .deliver > * { max-width: 72rem; margin-inline: auto; }
 .deliver-group { margin-bottom: var(--space-xl); }
 .deliver-sync { display: inline-flex; align-items: center; gap: var(--space-xs); margin-left: var(--space-sm); }
 .deliver-sync .q-warn-text { color: var(--color-error); font-size: var(--text-xs); }
-.deliver .table-scroll { background: var(--ui-surface); border: 1px solid var(--ui-divider); overflow: hidden; overflow-x: auto; }
 .print-package { display: grid; gap: var(--space-sm); }
 .print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); }
 .print-spec { border: 1px solid var(--color-rule); padding: var(--space-sm); margin: var(--space-sm) 0; }
@@ -12,7 +9,7 @@
 .print-spec-fields { display: flex; flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-xs, 6px); }
 .print-spec-field { display: inline-flex; align-items: center; gap: 4px; }
 .print-spec-field input { width: 5.5em; }
-.deliver .table-scroll { border-color: var(--ui-divider); border-radius: 12px; }
+.deliver .table-scroll { background: var(--ui-surface); border: 1px solid var(--ui-divider); overflow: hidden; overflow-x: auto; border-color: var(--ui-divider); border-radius: 12px; }
 .deliver > h2, .deliver-group > h2, .quality > h2 { font-family: var(--font-title); font-weight: 500; }
 .print-package-list { color: var(--color-ink-2); }
 .deliver-bench { background: var(--ui-workspace); }

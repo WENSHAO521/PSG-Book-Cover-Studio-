@@ -1,5 +1,3 @@
-/* 品質檢查：只管版面與這頁獨有的零件，元件外觀一律用 components.css。 */
-.check-head { display: grid; gap: 2px; margin-bottom: var(--space-md); }
 .check-head { display: grid; gap: 2px; margin-bottom: var(--space-md); }
 .check-head h2 { text-wrap: balance; }
 .check-sum { color: var(--color-muted); }
@@ -81,8 +79,6 @@
 .q-split .q-totals { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; margin: 0; padding: 4px; border: 0; border-radius: 12px; list-style: none; }
 .q-split .q-total { padding: 0; }
 .q-split .q-total + .q-total { border-left: 0; }
-.q-split .q-total::before { top: 12px; right: 12px; width: 7px; height: 7px; }
-.q-total-btn { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--color-ink-2); font: 400 12px/1.3 var(--font-body); text-align: left; cursor: pointer; }
 .q-total-btn:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 .q-split .quality-filters { display: flex; flex-wrap: wrap; align-items: end; gap: var(--space-xs) var(--space-sm); }
 .q-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 4px; }
@@ -96,7 +92,6 @@
 .q-foot { margin-top: auto; padding-top: var(--space-md); }
 .q-detail { min-height: 0; overflow-y: auto; padding: var(--space-xl) clamp(var(--space-lg), 5vw, var(--space-3xl)); }
 .q-detail > * { max-width: 46rem; }
-.q-detail-meta { display: flex; align-items: center; font-size: 12px; }
 .q-detail-title { margin: 0 0 var(--space-sm); font: 500 var(--text-3xl)/1.25 var(--font-title); }
 .q-detail-summary { margin: 0 0 var(--space-lg); font-size: var(--text-md); line-height: 1.75; color: var(--color-ink-2); }
 .q-items { margin: 0 0 var(--space-lg); padding: 0; list-style: none; }
@@ -113,8 +108,8 @@
 .q-list-head { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px var(--space-sm); }
 .q-list-head h1 { margin: 0; }
 .q-live { font-size: 12px; }
-.q-split .q-total::before { content: none; }
-.q-total-btn { gap: 6px; padding: 12px 14px; }
+.q-split .q-total::before { top: 12px; right: 12px; width: 7px; height: 7px; content: none; }
+.q-total-btn { display: flex; flex-direction: column; align-items: flex-start; width: 100%; border: 1px solid transparent; border-radius: 9px; background: none; color: var(--color-ink-2); font: 400 12px/1.3 var(--font-body); text-align: left; cursor: pointer; gap: 6px; padding: 12px 14px; }
 .q-error .q-total-n { color: var(--ui-error); }
 .q-warning .q-total-n { color: var(--ui-warning); }
 .q-suggestion .q-total-n { color: var(--ui-focus); }
@@ -129,7 +124,7 @@
 .q-row-sub { font-size: 12px; color: var(--color-muted); overflow: hidden; text-overflow: ellipsis; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .q-empty { padding: var(--space-md) 4px; }
 .q-detail-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--space-md); margin-bottom: var(--space-lg); max-width: none; }
-.q-detail-meta { margin: 0; gap: 8px; }
+.q-detail-meta { display: flex; align-items: center; font-size: 12px; margin: 0; gap: 8px; }
 .q-detail-level { font-weight: 500; }
 .q-detail-meta.is-error .q-detail-level { color: var(--ui-error); }
 .q-detail-meta.is-warning .q-detail-level { color: var(--ui-warning); }
@@ -147,9 +142,8 @@
 .q-area-state { grid-area: state; font-size: 12px; color: var(--color-muted); }
 .q-area-sum { grid-area: sum; font-size: 12px; color: var(--color-muted); line-height: 1.5; }
 .q-areas-title, .set-empty h2, .set-preview-title { font: var(--ui-section-title); letter-spacing: 0; }
-.q-area { border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); }
 .q-totals, .set-main .set-form { border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); }
-.q-area { border: 1px solid transparent; }
+.q-area { border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); border: 1px solid transparent; }
 .q-area:hover { border-color: transparent; box-shadow: var(--ui-card-shadow), 0 0 0 1px var(--ui-control-border); }
 .q-area[aria-current="true"] { border-color: transparent; background: var(--ui-selected); box-shadow: none; }
 .q-split .q-totals { flex: none; background: var(--ui-track); box-shadow: none; }
