@@ -766,3 +766,10 @@ a.lo-back { text-decoration: none; }
 .q-area-sum { grid-area: sum; font-size: 12px; color: var(--color-muted); line-height: 1.5; }
 .dl-main > *, .dl-main.deliver > * { max-width: 72rem; }
 .ms-note-text { min-width: 0; overflow-wrap: anywhere; } .ms-note-id { font-size: 11px; }
+
+/* 勾選設定（toggle-field）一項一行，不再兩個擠在同一行 */
+.toggle.toggle-field { display: flex; width: fit-content; max-width: 100%; }
+.toggle.toggle-field + .toggle.toggle-field { margin-top: 2px; }
+/* 同一行並排的勾選項目之間留出間距（發行地區晶片除外） */
+.toggle:not(.toggle-field) + .toggle:not(.toggle-field) { margin-inline-start: var(--space-lg); }
+.cp-rules .cmp-markets .toggle + .toggle { margin-inline-start: 0; }
