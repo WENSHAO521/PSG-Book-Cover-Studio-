@@ -133,7 +133,7 @@ export function Library() {
     }
   };
 
-  const items = load.state === 'ready' ? load.items : [];
+  const items = useMemo(() => (load.state === 'ready' ? load.items : []), [load]);
   const q = useDeferredValue(query).trim().toLowerCase();
   const shown = useMemo(() => {
     const list = load.state === 'ready' ? load.items : [];

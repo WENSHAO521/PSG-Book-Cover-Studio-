@@ -32,7 +32,7 @@ test('手機書庫視圖、版權頁及封面專注模式保持可操作', async
   await expect(page.locator('.panel-edit')).toBeVisible();
 });
 
-test('手機導航使用底部短指示線，切換工作區不溢出', async ({ page }) => {
+test('手機流程導航使用底線，切換工作區不溢出', async ({ page }) => {
   await newBook(page);
   await page.emulateMedia({ reducedMotion: 'reduce' });
   const nav = page.getByRole('navigation', { name: '工作區' });
@@ -41,8 +41,9 @@ test('手機導航使用底部短指示線，切換工作區不溢出', async ({
   await expect(layout).toHaveAttribute('aria-current', 'page');
   const marker = await layout.evaluate(el => {
     const s = getComputedStyle(el, '::before');
-    return { width: s.width, height: s.height };
+    return { width: parseFloat(s.width), height: s.height };
   });
-  expect(marker).toEqual({ width: '24px', height: '2px' });
+  expect(marker.height).toBe('2px');
+  expect(marker.width).toBeGreaterThan(16);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

@@ -63,18 +63,24 @@ test('快速命令可搜尋並開啟品質檢查', async ({ page }) => {
   await expect(page.locator('.q-row .check-badge:not(.q-not-run)')).toHaveCount(0);
 });
 
-test('緊湊導航保留可存取名稱及偏好', async ({ page }) => {
+test('頂列流程步驟一行排開，窄視窗先收起編號與頁數', async ({ page }) => {
+  await page.setViewportSize({ width: 1720, height: 900 });
   const id = await newBook(page);
-  const toggle = page.getByRole('button', { name: '緊湊導航' });
-  await toggle.click();
-  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
-  await expect(page.getByRole('navigation', { name: '工作區' }).getByRole('link', { name: '正文排版' })).toBeVisible();
-  await page.reload();
-  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
   await page.goto(`/#/p/${id}/layout/design`);
-  await expect(page.locator('.shell')).toHaveClass(/is-nav-compact/);
-  await toggle.click();
-  await expect(page.locator('.shell')).not.toHaveClass(/is-nav-compact/);
+  const nav = page.getByRole('navigation', { name: '工作區' });
+  const links = nav.getByRole('link');
+  await expect(links).toHaveCount(6);
+  const tops = await links.evaluateAll((els) => els.map((el) => Math.round(el.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(1);
+  await expect(nav.locator('.step-no').first()).toBeVisible();
+  for (const width of [1440, 1280, 1024]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect(nav.locator('.step-no').first()).toBeHidden();
+    // 步驟名稱不換行：每個連結都只有一行高
+    const heights = await nav.locator('.step-label').evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height));
+    for (const h of heights) expect(h).toBeLessThan(24);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+  }
 });
 
 test('書庫保留視圖與排序偏好', async ({ page }) => {
@@ -145,22 +151,19 @@ test('較窄桌面保留畫布空間，放大視窗恢復已設定面板寬度',
 });
 
 for (const theme of ['light', 'dark'] as const) {
-  test(`導航選中短指示線與統一圖標：${theme}`, async ({ page }) => {
+  test(`流程導航選中底線與鍵盤焦點：${theme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
     await newBook(page);
     const nav = page.getByRole('navigation', { name: '工作區' });
     const cover = nav.getByRole('link', { name: '封面設計', exact: true });
     const layout = nav.getByRole('link', { name: '正文排版', exact: true });
     await expect(cover).toHaveAttribute('aria-current', 'page');
-    await expect(cover).toHaveCSS('border-left-width', '0px');
-    await expect(cover).toHaveCSS('border-radius', '8px');
-    await expect(cover.locator('svg')).toHaveCSS('width', '16px');
     const marker = () => nav.locator('a[aria-current="page"]').evaluate(el => {
       const s = getComputedStyle(el, '::before');
-      return { width: s.width, height: s.height, background: s.backgroundColor };
+      return { height: s.height, background: s.backgroundColor, bottom: s.bottom };
     });
-    // 介面 2.0：朱紅 2px 短線，只在導航選中處出現
-    expect(await marker()).toEqual({ width: '2px', height: '16px', background: theme === 'dark' ? 'rgb(224, 56, 79)' : 'rgb(200, 16, 46)' });
+    // 介面 3.0：朱砂 2px 底線，只在目前步驟出現
+    expect(await marker()).toEqual({ height: '2px', bottom: '0px', background: theme === 'dark' ? 'rgb(224, 87, 77)' : 'rgb(184, 49, 43)' });
     await layout.hover();
     await expect(layout).not.toHaveAttribute('aria-current', 'page');
     await layout.click();
@@ -172,8 +175,5 @@ for (const theme of ['light', 'dark'] as const) {
     await page.keyboard.press('Tab');
     await expect(layout).toBeFocused();
     await expect(layout).toHaveCSS('outline-style', 'solid');
-    await nav.getByRole('button', { name: '緊湊導航' }).click();
-    await expect.poll(async () => (await marker()).height).toBe('16px');
-    await expect(layout.locator('svg')).toHaveCSS('width', '16px');
   });
 }

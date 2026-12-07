@@ -62,12 +62,12 @@
 @media screen and (min-width: 60.01rem) {
   .shell:not(.is-focus) .workbench.cover-bench:not(.is-check-collapsed) {
     grid-template-areas: "top top top" "canvas edit check" "film edit check";
-    grid-template-columns: minmax(0, 1fr) var(--panel-w, 340px) var(--panel-check);
+    grid-template-columns: minmax(0, 1fr) min(var(--panel-w, 340px), max(280px, calc(100% - var(--panel-check) - 320px))) var(--panel-check);
     grid-template-rows: var(--bar) minmax(0, 1fr) auto;
   }
   .shell:not(.is-focus) .workbench.cover-bench.is-check-collapsed {
     grid-template-areas: "top top" "canvas edit" "film edit";
-    grid-template-columns: minmax(0, 1fr) var(--panel-w, 360px);
+    grid-template-columns: minmax(0, 1fr) min(var(--panel-w, 360px), max(280px, calc(100% - 320px)));
     grid-template-rows: var(--bar) minmax(0, 1fr) auto;
   }
   .cover-bench .panel-edit { border-right: 0; border-left: 1px solid var(--ui-divider); background: var(--ui-surface); }

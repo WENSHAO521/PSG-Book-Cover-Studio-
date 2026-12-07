@@ -334,13 +334,13 @@ export function CoverFilmstrip({ book, books, value, onPick }: { book: Book; boo
     return out.slice(0, 14);
   }, [value, favorites, recent]);
   return (
-    <section className="cover-film" aria-label="封面母版">
+    <section className="cover-film" aria-label="母版膠片條">
       <div className="cover-film-head">
         <h2 className="cover-film-title">封面母版</h2>
         <span className="muted num">{PICKABLE.length} 款</span>
         <button type="button" className="btn btn-quiet btn-sm cover-film-all" onClick={() => setBrowsing(true)}>瀏覽全部母版<Icon name="chevron" /></button>
       </div>
-      <div className="gallery cover-film-row" role="radiogroup" aria-label="常用與收藏的封面母版">
+      <div className="gallery cover-film-row" role="radiogroup" aria-label="快速套用母版">
         {ids.map((id) => (
           <LazyCard key={id}>
             <Card p={pickableOf(id)!} books={one} current={id === value || pickableOf(value)?.templateId === id} onPick={() => pick(id)} height={92} />
