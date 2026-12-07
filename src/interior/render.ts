@@ -322,6 +322,16 @@ const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<
 
 export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
   const st: DecoState = { depth, prev: '' };
+  // 直排：行內公式兩側的半形空格（橫排時用來與漢字隔開）在直排裡變成整格空白，改由公式自身的上下留白隔開
+  if (vertical && runs.some((r) => r.math !== undefined)) {
+    runs = runs.map((r, i) => {
+      if (r.math !== undefined || r.code || r.fn || r.br || r.ix) return r;
+      let t = r.t;
+      if (runs[i + 1]?.math !== undefined) t = t.replace(/[ \t]+$/, '');
+      if (runs[i - 1]?.math !== undefined) t = t.replace(/^[ \t]+/, '');
+      return t === r.t ? r : { ...r, t };
+    });
+  }
   return urlHTML(runs
     .map((r) => {
       if (r.br) {

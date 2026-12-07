@@ -141,7 +141,7 @@ describe('案例 G：多語言', () => {
       const l = creditLines(caseG().content.contributors, { placement: 'cover', lang });
       expect(l.every((x) => x.dir === 'rtl'), lang).toBe(true);
     }
-    expect(ALL_LANGUAGES).toHaveLength(20);
+    expect(ALL_LANGUAGES).toHaveLength(27);
   });
   it('雙語版權頁：第二語言段落獨立，自訂聲明不翻譯', () => {
     const p = caseG();

@@ -60,7 +60,7 @@ const famOf = (v: string) => (isCustomFontId(v) ? customFamily(v) : v);
 export type FontFaces = Partial<Record<`${FontRole}` | `${FontRole}Latin`, string>>;
 
 /** 各語言、各角色的預設中日韓字族堆疊（第一個是主字族，其餘補缺字）。 */
-const CJK: Record<FontRole, Record<BookLanguage, string[]>> = {
+const CJK: Record<FontRole, Partial<Record<BookLanguage, string[]>> & Record<'en', string[]>> = {
   serif: {
     'zh-Hant': ['Noto Serif TC', 'Noto Serif SC'], 'zh-Hans': ['Noto Serif SC', 'Noto Serif TC'],
     ja: ['Noto Serif JP', 'Noto Serif TC'], ko: ['Noto Serif KR', 'Noto Serif TC'],
@@ -81,7 +81,8 @@ const LATIN: Record<FontRole, string> = { serif: 'Noto Serif', sans: 'Noto Sans'
 
 /** 中日韓字族（使用者指定的放第一個，其餘依語言預設補缺字）。 */
 export function cjkFamilies(role: FontRole, layout: Pick<InteriorLayout, 'language' | 'script' | 'fontFaces'>): string[] {
-  const base = CJK[role][bookLanguage(layout)];
+  // 非中日韓的書：中日韓字族只補書中夾用的漢字，用英文書的預設
+  const base = CJK[role][bookLanguage(layout)] ?? CJK[role].en;
   const pick = layout.fontFaces?.[role];
   return pick && isFontFace(pick, 'cjk') ? [famOf(pick), ...base.filter((f) => f !== pick)] : base;
 }

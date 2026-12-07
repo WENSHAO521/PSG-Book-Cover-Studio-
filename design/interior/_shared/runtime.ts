@@ -19,6 +19,8 @@ import { chapterNumbers } from '../../../src/interior/useTypeset';
 import { loadMathFonts } from '../../../src/interior/math';
 import { composeVolume, pageHTML, type ComposedPage } from '../../../src/interior/compose';
 import { SAMPLE_CH1, SAMPLE_CH2, SAMPLE_FIGURE, SAMPLE_FIGURE_SRC, SAMPLE_PART, SAMPLE_PREFACE, SAMPLE_REFS, SAMPLE_AFTERWORD } from './sample';
+import { intlSample } from './sampleIntl';
+import { applyBookLanguage, isBookLanguage, scriptTypography } from './intl';
 
 const id = document.querySelector<HTMLMetaElement>('meta[name="psg-template"]')?.content ?? new URLSearchParams(location.search).get('t') ?? 'psg-cn-gb';
 const entry = CATALOG.find((c) => c.id === id);
@@ -96,22 +98,44 @@ async function render() {
   // ?md=<同源網址>：改排作者自己的一章（例如 /@fs/… 的本機檔案），圖片暫以示例圖代替
   const own = await ownChapter();
   const layout = layoutFor(id, own?.script ?? 'tc');
+  // ?lang=<語言>：以該語言的驗收樣稿排版（語言排印規則與模板美術分離）；?long=N 重複章節內容 N 倍；?trim=寬x高 換開本
+  const lang = query.get('lang');
+  const intl = lang && isBookLanguage(lang) && lang !== 'zh-Hant' ? lang : undefined;
   if (dir.value) layout.direction = dir.value === 'v' ? 'vertical' : 'horizontal';
   if (cols.value) layout.columns = cols.value === '2' ? 2 : 1;
   if (palette.value !== 'default') layout.palette = palette.value;
   if (box('noart').checked) layout.art = { mode: 'off', opacity: 100, scale: 100, x: 0, y: 0, fit: 'cover' };
-  const size = { width: spec.trim[0], height: spec.trim[1] };
+  const trim = /^(\d{2,3})x(\d{2,3})$/.exec(query.get('trim') ?? '');
+  const size = trim ? { width: Number(trim[1]), height: Number(trim[2]) } : { width: spec.trim[0], height: spec.trim[1] };
+  const long = Math.max(1, Math.min(8, Number(query.get('long')) || 1));
+  const txt = intl ? intlSample(intl, long) : undefined;
+  const rep = (s: string) => {
+    if (long < 2 || txt) return s;
+    const body = s.split('\n').filter((l) => !/^#\s/.test(l)).join('\n');
+    return [s, ...Array.from({ length: long - 1 }, () => body)].join('\n\n');
+  };
   const images = [{ id: 'design-figure', name: SAMPLE_FIGURE, src: SAMPLE_FIGURE_SRC, width: 1800, height: 1000 }];
-  const chapters = own ? [createChapter(own.md, 0, 'body')] : [
+  const chapters = own ? [createChapter(own.md, 0, 'body')] : txt ? [
+    createChapter(txt.preface, 0, 'front'),
+    createChapter(txt.part, 0, 'body'),
+    createChapter(txt.ch1, 0, 'body'),
+    createChapter(txt.ch2, 0, 'body'),
+    createChapter(txt.refs, 0, 'back'),
+    createChapter(txt.afterword, 0, 'back'),
+  ] : [
     createChapter(SAMPLE_PREFACE, 0, 'front'),
     createChapter(SAMPLE_PART, 0, 'body'),
-    createChapter(SAMPLE_CH1, 0, 'body'),
-    createChapter(SAMPLE_CH2, 0, 'body'),
+    createChapter(rep(SAMPLE_CH1), 0, 'body'),
+    createChapter(rep(SAMPLE_CH2), 0, 'body'),
     createChapter(SAMPLE_REFS, 0, 'back'),
     createChapter(SAMPLE_AFTERWORD, 0, 'back'),
   ];
   const defaults = defaultInterior('tc');
   const interior = { ...defaults, layout, chapters, images, front: { ...defaults.front, halfTitle: true } };
+  if (intl) {
+    applyBookLanguage(interior, intl);
+    if (!scriptTypography(intl).vertical) layout.direction = 'horizontal';
+  }
   const numbers = chapterNumbers(interior, 1);
   const prepared = chapters.map((c) => prepareChapter(c, numbers.get(c.id) ?? 0, layout, images));
   let m: Measurer | undefined;
@@ -129,6 +153,7 @@ async function render() {
     const project = createProject('sample');
     Object.assign(project.content, { titleLine1: '版面的結構', titleConnector: '', titleLine2: '', subtitle: '書籍設計與學術論證', authorRole: '著', publisherZh: '全景印務示例出版社',
       authors: [{ id: 'a1', name: '王明遠', bio: '' }] });
+    if (txt) Object.assign(project.content, { titleLine1: txt.ch1.split('\n')[0]!.replace(/^#\s*/, ''), subtitle: '' });
     const vol = composeVolume({ project, interior, volume: 0, chapters: prepared, layouts, startPage: 1, measurer: m });
     if (mine !== ticket) return;
     draw(layout, size, vol.pages);
@@ -151,7 +176,7 @@ function draw(layout: ReturnType<typeof layoutFor>, size: { width: number; heigh
   book.dataset.template = id;
   for (const [k, v] of Object.entries(bookVars(layout, size))) book.style.setProperty(k, v);
   // 對頁：第 1 頁單獨（右頁），之後兩兩成對（左頁＋右頁）；直排書左右對調
-  const vertical = layout.direction === 'vertical';
+  const vertical = layout.direction === 'vertical' || book.classList.contains('is-rtl');
   let spread: HTMLElement | undefined;
   pages.forEach((p, i) => {
     const leaf = document.createElement('figure');

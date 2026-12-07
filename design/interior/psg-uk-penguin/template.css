@@ -26,7 +26,10 @@
 
 /* 章首第一段首字下沉兩行（跳過題辭、引文、方框與續段） */
 .psg-v3.tpl-psg-uk-penguin:not(.is-vertical) .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq)) { text-indent: 0; }
-.psg-v3.tpl-psg-uk-penguin:not(.is-vertical) .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq))::first-letter { initial-letter: 2; font-weight: 500; color: var(--rust); margin-inline-end: .12em; }
+/* 首字下沉只給拉丁／西里爾／希臘字母書；中文的「一」「〈」放大成兩行會變成橫線或孤符號，阿拉伯等連寫文字拆出首字會斷開字形，
+ * 改為只把首字上色加重（不放大），保留章首的入口感 */
+.psg-v3.tpl-psg-uk-penguin.script-fam-western .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq))::first-letter { initial-letter: 2; font-weight: 500; color: var(--rust); margin-inline-end: .12em; }
+.psg-v3.tpl-psg-uk-penguin:is(.script-fam-cjk):not(.is-vertical) .kind-opening:has(.ip-chead.kind-body) .ip-frame:first-child > :nth-child(1 of .ip-p:not(.ip-epigraph, .ip-box, .ip-cont, .ip-center, .ip-right, .ip-quote, .ip-lq))::first-letter { font-weight: 600; color: var(--rust); }
 
 /* ── 編首頁：全中軸，編號疏排，花飾，編首語楷體居中 ── */
 .psg-v3.tpl-psg-uk-penguin .ip-chead.kind-part { justify-content: flex-start; padding-block: 32% 0; padding-inline: 0; text-align: center; }
