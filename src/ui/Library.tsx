@@ -385,7 +385,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
     }, () => done(p));
   };
   return (
-    <dialog ref={ref} className="dialog dialog-wide" aria-labelledby="new-title" onClose={onClose}>
+    <dialog ref={ref} className="dialog dialog-wide dialog-new" aria-labelledby="new-title" onClose={onClose}>
       <form method="dialog" className="dialog-body" onSubmit={(e) => { e.preventDefault(); create(); }}>
         <DialogHeader id="new-title" title="新建書稿" closeLabel="關閉新建書稿" onClose={() => ref.current?.close()} />
         <fieldset className="group">
