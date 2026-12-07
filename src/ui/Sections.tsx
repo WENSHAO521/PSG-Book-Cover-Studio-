@@ -45,7 +45,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   if (['spineTitle'].includes(field)) return 'spine';
   // 書名與作者只在「書目」編輯
   if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'byline2', 'title'].includes(field)) return 'book';
-  if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'back';
+  if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'book';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
   if (field.startsWith('colophon')) return 'colophon';
@@ -102,23 +102,24 @@ function WatermarkToggle({ on }: { on: boolean }) {
   );
 }
 
-function TitleGroups({ c, project }: { c: Content; project: Project }) {
+function BookTitleGroup({ c }: { c: Content }) {
   const set = useContent();
   return (
-    <>
-      <Group title="書名">
+    <Group title="書名">
+      <div className="field-trio">
         <TextInput name="titleLine1" label="第一行" value={c.titleLine1} onChange={(v) => set('titleLine1', v)} />
-        <div className="field-pair">
-          <TextInput name="titleConnector" label="圓圈字" value={c.titleConnector} onChange={(v) => set('titleConnector', v.slice(0, 2))} hint="留空不顯示" />
-          <TextInput name="titleLine2" label="第二行" value={c.titleLine2} onChange={(v) => set('titleLine2', v)} />
-        </div>
+        <TextInput name="titleConnector" label="圈圍字" value={c.titleConnector} onChange={(v) => set('titleConnector', v.slice(0, 2))} hint="留空不顯示" />
+        <TextInput name="titleLine2" label="第二行" value={c.titleLine2} onChange={(v) => set('titleLine2', v)} />
+      </div>
+      <TextArea name="subtitle" label="副書名" value={c.subtitle} rows={2} onChange={(v) => set('subtitle', v)} />
+      <div className="field-pair">
         <TextArea name="pinyin" label="拼音" value={c.pinyin} rows={2} onChange={(v) => set('pinyin', v)} hint="換行即在封面換行" />
-        <TextArea name="subtitle" label="副書名" value={c.subtitle} rows={2} onChange={(v) => set('subtitle', v)} />
-      </Group>
-      <Group title="作者與貢獻者">
-        <ContributorsPanel project={project} />
-      </Group>
-    </>
+        <div className="field-stack">
+          <TextInput name="seriesName" label="叢書" value={c.seriesName ?? ''} onChange={(v) => set('seriesName', v)} hint="選填；印在 B 系列封面色塊、扉頁與版權頁編目" />
+          <TextInput name="seriesNo" label="本冊編號" value={c.seriesNo ?? ''} onChange={(v) => set('seriesNo', v)} hint="例如：3" />
+        </div>
+      </div>
+    </Group>
   );
 }
 
@@ -166,17 +167,16 @@ function SpineSection({ c }: { c: Content }) {
 
 function BackSection({ project, book }: { project: Project; book: Book }) {
   const c = project.content;
-  const set = useContent();
   return (
     <>
-      <Group title="內容提要">
-        <Heading k="abstract" c={c} />
-        <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} />
-        <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} />
-      </Group>
-      <IsbnGroup project={project} book={book} />
-      <Group title="出版資訊">
-        <ListInput name="meta" label="出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
+      <Group title="內容提要與書號">
+        <dl className="readout title-summary">
+          <dt>內容提要</dt><dd>{c.abstract.length ? `${c.abstract.length} 段，${c.abstract.join('').length} 字` : <span className="muted">未填</span>}</dd>
+          <dt>ISBN</dt><dd className="num">{book.isbn || <span className="muted">未填</span>}</dd>
+          <dt>定價</dt><dd>{project.volumes[book.volumeIndex]!.price || <span className="muted">未填</span>}</dd>
+        </dl>
+        <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'info', 'book'))}>在「書目」編輯內容簡介、書號與定價</a>
+        <p className="field-hint">點封底上的文字也會直接跳到「書目」。</p>
       </Group>
       {flaps(book.spec).back > 0 ? (
         <p className="note">QR Code 印在後勒口「{c.headings.publisher}」下方，在「勒口」分頁設定。</p>
@@ -218,23 +218,33 @@ function IsbnGroup({ project, book }: { project: Project; book: Book }) {
 function BiblioSection({ project, book }: { project: Project; book: Book }) {
   const c = project.content;
   const set = useContent();
+  const edit = useEditor((s) => s.edit);
+  const col = c.colophon;
+  const setCol = (key: 'place' | 'date' | 'clc', value: string) => edit(`content.colophon.${key}`, (p) => { p.content.colophon[key] = value; });
   return (
     <>
-      <p className="note">這裡是正式書目資料。封面、書脊、封底、勒口、扉頁與版權頁都從這裡讀取，改一次全部同步。</p>
-      <TitleGroups c={c} project={project} />
-      <IsbnGroup project={project} book={book} />
-      <Group title="叢書">
-        <div className="field-pair">
-          <TextInput name="seriesName" label="叢書名" value={c.seriesName ?? ''} onChange={(v) => set('seriesName', v)} hint="選填，例如：當代中國研究叢書" />
-          <TextInput name="seriesNo" label="本冊編號" value={c.seriesNo ?? ''} onChange={(v) => set('seriesNo', v)} hint="例如：3" />
+      <p className="info-lede">一處填寫，封面、書脊、扉頁、版權頁與 EPUB 同步讀取</p>
+      <BookTitleGroup c={c} />
+      <Group title="作者與貢獻者">
+        <ContributorsPanel project={project} />
+      </Group>
+      <Group title="出版者">
+        <div className="field-trio">
+          <TextInput name="publisher" label="出版者" value={c.publisherZh} onChange={(v) => set('publisherZh', v)} />
+          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(v) => setCol('place', v)} />
+          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(v) => setCol('date', v)} placeholder="2027.1" />
         </div>
-        <p className="note">填了會印在 B 系列封面的色塊上，並自動用於正文叢書扉頁與版權頁編目；色塊顏色跟著母版配色</p>
-      </Group>
-      <Group title="出版社">
-        <TextInput name="publisher" label="出版社" value={c.publisherZh} onChange={(v) => set('publisherZh', v)} />
-      </Group>
-      <Group title="出版資訊">
         <ListInput name="meta" label="封底出版資訊" items={c.meta} single addLabel="新增一行" onChange={(v) => set('meta', v)} hint="出版發行、裝幀設計、上架建議等" />
+      </Group>
+      <IsbnGroup project={project} book={book} />
+      <Group title="分類與主題">
+        <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(v) => setCol('clc', v)} />
+        <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(v) => set('colophon', { ...c.colophon, subjects: v })} hint="例如「发展战略—研究—中国」，印在版權頁 CIP 區（編目模式為出版者編目時）" />
+      </Group>
+      <Group title="內容簡介">
+        <Heading k="abstract" c={c} />
+        <ListInput name="abstract" label="段落" items={c.abstract} rows={5} addLabel="新增段落" onChange={(v) => set('abstract', v)} hint="印在封底" />
+        <ListInput name="keywords" label="關鍵詞" items={c.keywords} single addLabel="新增關鍵詞" onChange={(v) => set('keywords', v)} />
       </Group>
     </>
   );
@@ -734,7 +744,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
 
   return (
     <>
-      <Group title={count > 1 ? `分冊（${count} 冊）` : '分冊'}>
+      <Group title={count > 1 ? `冊次清單（${count} 冊）` : '冊次清單'}>
         <p className="note">
           多卷本共用同一套書名、作者、簡介與樣式；每一冊有自己的冊次名稱、ISBN、定價與開本。封面與書脊會顯示冊次，輸出時可以一次印出全部分冊。
           {count > 1 && <> 全套書號與全套定價在<a href={routeHref(projectRoute(project.id, 'info', 'set'))}>「全套書號與定價」</a>。</>}

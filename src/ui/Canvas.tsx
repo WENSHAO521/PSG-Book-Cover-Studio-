@@ -13,7 +13,7 @@ import { applyCoverDraft, useCoverPreview } from './coverPreview';
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
 
-export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (field: string) => void; onPickElement?: (key: string) => void }) {
+export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPick: (field: string) => void; onPickElement?: (key: string) => void; lead?: React.ReactNode }) {
   const selected = useEditor((s) => s.selected);
   const projectId = useEditor((s) => s.project?.id);
   const draft = useCoverPreview((s) => s.draft);
@@ -167,6 +167,7 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
         </div>
       </div>
       <div className="canvas-bar">
+        {lead}
         <span className="num readout-inline">
           淨尺寸 {g.trim.width} × {g.trim.height} mm，含出血 {g.bleedBox.width} × {g.bleedBox.height} mm
         </span>
@@ -175,20 +176,12 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
             <input type="checkbox" checked={guides} onChange={(e) => setGuides(e.target.checked)} />
             <span>輔助線</span>
           </label>
-          <div className="zoom" role="group" aria-label="縮放">
-            <button type="button" className="icon-btn" aria-label="縮小" onClick={() => stepZoom(-1)}>
-              <Icon name="minus" />
+          <div className="zoom pv-zoom" role="group" aria-label="縮放">
+            <button type="button" className="icon-btn" aria-label="縮小" onClick={() => stepZoom(-1)}><Icon name="minus" /></button>
+            <button type="button" className="pv-zoom-value num" aria-label={zoom === 'fit' ? '實際大小 100%' : '符合視窗'} aria-pressed={zoom === 'fit'} title={zoom === 'fit' ? '按一下看實際大小' : '按一下符合視窗'} onClick={() => setZoom(zoom === 'fit' ? 1 : 'fit')}>
+              <span aria-live="polite">{current}%</span>
             </button>
-            <output className="num" aria-live="polite">{current}%</output>
-            <button type="button" className="icon-btn" aria-label="放大" onClick={() => stepZoom(1)}>
-              <Icon name="plus" />
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={zoom === 'fit'} onClick={() => setZoom('fit')}>
-              符合視窗
-            </button>
-            <button type="button" className="btn btn-quiet btn-sm" aria-pressed={zoom === 1} onClick={() => setZoom(1)}>
-              100%
-            </button>
+            <button type="button" className="icon-btn" aria-label="放大" onClick={() => stepZoom(1)}><Icon name="plus" /></button>
           </div>
         </div>
       </div>

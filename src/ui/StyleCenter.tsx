@@ -70,7 +70,7 @@ const catName = (t: TemplateInfo) => TEMPLATE_CATEGORIES.find((c) => c.id === t.
 export type ColorChoice = { palette?: string; accentColor?: string; accentColor2?: string };
 
 /** 配色：每款模板保留版式，只換主色、淺色底與色塊；可選預設色、漸變，或自訂顏色。 */
-function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onColors: (c: ColorChoice) => void }) {
+export function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onColors: (c: ColorChoice) => void }) {
   const custom = !!layout.accentColor;
   const cur = custom ? undefined : paletteOf(layout.palette) ?? PALETTES[0]!;
   const original = SPECS[layout.template]?.accent ?? '#888888';

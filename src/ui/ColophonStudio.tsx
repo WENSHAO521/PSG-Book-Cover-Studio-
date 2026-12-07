@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
-import { ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
+import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
@@ -15,8 +15,7 @@ import type { Colophon, Project, Volume } from '../core/types';
 import { ProjectHeader } from './Shell';
 import { InfoNav } from './InfoNav';
 import { projectRoute, routeHref, takeAction } from './route';
-import { PanelResizer } from './PanelResizer';
-import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
+import { Field, Icon, NumberInput, TextArea, TextInput } from './fields';
 import { Group } from './Sections';
 import { ColophonLanguageGroup, LegacyRightsPanel, OriginalWorkGroup, RightsRecordsEditor } from './ColophonRights';
 import { CompliancePanel, IsbnAssignmentsGroup, MarketsField, PublicationTypeGroup } from './ColophonCompliance';
@@ -159,43 +158,53 @@ export function ColophonStudio({ project }: { project: Project }) {
   const id = project.id;
   const multi = project.volumes.length > 1;
   const interiorOn = project.interior?.front.colophon ?? true;
+  const pro = useState(false);
   return (
     <div className="workbench info-bench is-colophon">
       <ProjectHeader project={project} title="出版資訊" />
       <InfoNav project={project} current="colophon" form={form} />
-      <aside className="panel panel-edit" aria-label="版權頁">
-        <PanelResizer />
+      <aside className="cp-rules" aria-label="出版地區與規則">
         <div className="panel-scroll" ref={form}>
           <h1 className="info-panel-title">版權頁</h1>
-          <p className="note">
-            封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
-          </p>
+          {multi && <p className="note">目前顯示「{volumeName(project, volume)}」</p>}
           <div className="cp-form">
+            <ColophonFields project={project} volume={volume} part="region" pro={pro} />
             <CompliancePanel project={project} />
-            <ColophonFields project={project} volume={volume} />
+          </div>
+        </div>
+      </aside>
+      <section className="canvas info-canvas" aria-label="版權頁預覽">
+        <div className="cp-preview">
+          <div className="cp-toolbar">
+            <ColophonDetailSeg project={project} />
+            <span className="num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
+          </div>
+          {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
+          <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
+            {fit.pages.map((html, i) => (
+              <div className="cp-preview-page" key={i}>
+                <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
+                  dangerouslySetInnerHTML={{ __html: html }} />
+              </div>
+            ))}
+          </div>
+          <ColophonFitReport fit={fit} />
+          {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
+          <ColophonButtons project={project} volume={volume} />
+        </div>
+      </section>
+      <aside className="panel panel-edit cp-inspector" aria-label="版權頁資料">
+        <div className="panel-scroll">
+          <ColophonOutputGroup project={project} />
+          <div className="cp-form">
+            <ColophonFields project={project} volume={volume} part="data" pro={pro} />
             <p className="note cp-links">
-              書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在封面設計的<a href={routeHref(projectRoute(id, 'cover', 'back'))}>「封底」</a>{multi ? <>與<a href={routeHref(projectRoute(id, 'info', 'set'))}>「全套書號與定價」</a></> : null}、開本與頁數在<a href={routeHref(projectRoute(id, 'info', 'spec'))}>「開本與裝幀」</a>修改。
+              書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」的書號與定價</a>。
               內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={routeHref(projectRoute(id, 'layout', 'pages'))}>關閉了版權頁</a></>}。
             </p>
           </div>
         </div>
       </aside>
-      <section className="canvas info-canvas" aria-label="版權頁預覽">
-          <div className="cp-preview">
-            {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
-            <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
-              {fit.pages.map((html, i) => (
-                <div className="cp-preview-page" key={i}>
-                  <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
-                    dangerouslySetInnerHTML={{ __html: html }} />
-                </div>
-              ))}
-            </div>
-            <ColophonFitReport fit={fit} />
-            {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
-            <ColophonButtons project={project} volume={volume} />
-          </div>
-      </section>
       <ColophonPrintRoot project={project} volume={volume} />
     </div>
   );
@@ -270,7 +279,7 @@ export function CurrencyInput({ name, price, value, onChange }: {
 }
 
 /** 書目、製作、授權與版式沿用同一份書稿資料。 */
-export function ColophonFields({ project, volume = 0 }: { project: Project; volume?: number }) {
+export function ColophonFields({ project, volume = 0, part = 'all', pro }: { project: Project; volume?: number; part?: 'all' | 'region' | 'data'; pro?: [boolean, (v: boolean) => void] }) {
   const edit = useEditor((s) => s.edit);
   const multi = project.volumes.length > 1;
   const book = bookOf(project, volume);
@@ -282,7 +291,8 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const legacy = col.jurisdiction === 'legacy';
   const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '排印編排版權';
   const issues = publishingIssues(col);
-  const [professional, setProfessional] = useState(false);
+  const own = useState(false);
+  const [professional, setProfessional] = pro ?? own;
   const auto = copyrightDefaults(project);
   const lang = colophonLang(project);
   const authors = authorNames(project.content).join(isCjk(lang) ? '、' : ', ');
@@ -326,6 +336,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
   const autoHint = (manual: string, fallback: string) => manual ? '人工覆寫' : fallback ? '自動帶入：' + fallback : '未填寫';
   return (
     <>
+      {part !== 'data' && <>
       <Group title="出版地區與規則">
         <Select name="colophon.jurisdiction" label="出版法域" value={col.jurisdiction} choices={JURISDICTION_CHOICES} onChange={(value) => set('jurisdiction', value)}
           hint="決定版權聲明採用的法律用語與條文。" />
@@ -361,6 +372,8 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         </div>
         {depositIssues(deposit, profile.deposit.copies, today).map((issue) => <p className="note is-warn" key={issue}>{issue}</p>)}
       </Group>}
+      </>}
+      {part !== 'region' && <>
       <ColophonLanguageGroup project={project} />
       <Group title="書目編目">
         <label className="toggle toggle-field">
@@ -372,13 +385,8 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
         <div className="field-pair">
           <Select name="colophon.language" label="版權頁語言" value={lang} choices={PUBLICATION_LANGUAGES} onChange={(value) => set('language', value)} />
           <Select name="colophon.catalog.mode" label="編目模式" value={catalog.mode} choices={CATALOG_MODES} onChange={(value) => setCatalog('mode', value)} />
-          <TextInput name="colophon.place" label="出版地" value={col.place} onChange={(value) => set('place', value)} />
-          <TextInput name="colophon.date" label="出版年月" value={col.date} onChange={(value) => set('date', value)} placeholder="2027.1" />
         </div>
-        {catalog.mode === 'publisher' && <>
-          <ListInput name="colophon.subjects" label="主題詞" items={col.subjects} single addLabel="新增主題詞" onChange={(value) => set('subjects', value)} />
-          <TextInput name="colophon.clc" label="中圖分類號" mono value={col.clc} onChange={(value) => set('clc', value)} />
-        </>}
+        {catalog.mode === 'publisher' && <p className="field-hint">主題詞與中圖分類號在<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>「書目」的分類與主題</a>填寫。</p>}
         {catalog.mode === 'official' && <>
           {!legacy && <label className="toggle toggle-field">
             <input type="checkbox" checked={catalog.confirmed === true} disabled={!catalog.confirmed && !officialCatalogReady(col)}
@@ -512,7 +520,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
       </Group>
       <OriginalWorkGroup project={project} />
       {professional && !legacy && <SupplementalRights project={project} />}
-      <ColophonOutputGroup project={project} />
+      {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
         <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
           onChange={(value) => setLayout('template', value)} />
@@ -530,6 +538,7 @@ export function ColophonFields({ project, volume = 0 }: { project: Project; volu
             if (value !== 'none') p.content.colophon.layout.markTone = value;
           })} />
       </Group>
+      </>}
     </>
   );
 }

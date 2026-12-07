@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { newBook } from './helpers';
+import { newBook, openLayoutGroup } from './helpers';
 
 /** 出版字體庫：封面各元素選字、按需載入、正文扉頁字體。 */
 test('字體庫：封面主作者改用傳承明體，樣式表用到才載入；首頁不多宣告字型', async ({ page }) => {
@@ -33,6 +33,7 @@ test('字體庫：正文扉頁獨立選字', async ({ page }) => {
   test.setTimeout(120_000);
   const id = await newBook(page, true);
   await page.goto(`/#/p/${id}/layout/design`);
+  await openLayoutGroup(page, '字體與間距');
   await page.locator('.fl-slot', { has: page.locator('.field-label', { hasText: /^扉頁$/ }) }).locator('.fl-slot-btn').click();
   const d = page.getByRole('dialog', { name: '選擇字體：扉頁' });
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('昭源宋體');

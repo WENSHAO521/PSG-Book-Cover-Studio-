@@ -9,10 +9,26 @@ import { useEditor } from './store';
  * 版權頁智能精簡：資訊輸出模式、逐欄顯示／隱藏、間距與自動版面適配。
  * 只改印出方式，書目與權利資料一律完整保存。
  */
-export function ColophonOutputGroup({ project }: { project: Project }) {
+/** 預覽上方的資訊輸出模式：精簡、標準、詳細。 */
+export function ColophonDetailSeg({ project }: { project: Project }) {
   const edit = useEditor((s) => s.edit);
   const layout = project.content.colophon.layout;
   const detail = detailOf(layout);
+  const set = (id: (typeof COLOPHON_DETAILS)[number]['id']) => edit('content.colophon.layout.detail', (p) => {
+    if (id === 'standard') delete p.content.colophon.layout.detail; else p.content.colophon.layout.detail = id;
+  });
+  return (
+    <div className="seg cpf-seg" role="radiogroup" aria-label="資訊輸出模式">
+      {COLOPHON_DETAILS.map((d) => (
+        <button key={d.id} type="button" role="radio" aria-checked={d.id === detail} aria-pressed={d.id === detail} title={d.note} onClick={() => set(d.id)}>{d.label}</button>
+      ))}
+    </div>
+  );
+}
+
+export function ColophonOutputGroup({ project }: { project: Project }) {
+  const edit = useEditor((s) => s.edit);
+  const layout = project.content.colophon.layout;
   const own = layout.fields ?? {};
   // 「自動」會得到的結果（不計手動設定）
   const autoPres = presentation({ ...project, content: { ...project.content, colophon: { ...project.content.colophon, layout: { ...layout, fields: {} } } } });
@@ -32,17 +48,7 @@ export function ColophonOutputGroup({ project }: { project: Project }) {
   const overrides = Object.keys(own).length;
   return (
     <Group title="資訊輸出">
-      <div className="cpf-modes" role="radiogroup" aria-label="資訊輸出模式">
-        {COLOPHON_DETAILS.map((d) => (
-          <label key={d.id} className={'cpf-mode' + (d.id === detail ? ' is-on' : '')}>
-            <input type="radio" name="colophon.layout.detail" value={d.id} checked={d.id === detail}
-              onChange={() => setLayout('detail', d.id === 'standard' ? undefined : d.id)} />
-            <span className="cpf-mode-label">{d.label}{d.id === 'standard' ? '（預設）' : ''}</span>
-            <span className="cpf-mode-note">{d.note}</span>
-          </label>
-        ))}
-      </div>
-      <details className="cpf-fields" data-field-wrap="colophon-fields">
+      <details className="cpf-fields" data-field-wrap="colophon-fields" open>
         <summary>逐欄顯示與隱藏{overrides ? `（已自訂 ${overrides} 項）` : ''}</summary>
         <p className="note">「自動」依輸出模式決定。隱藏只影響版權頁印出，資料仍保留在書稿、ONIX 與 EPUB；版權聲明不能隱藏。</p>
         {COLOPHON_FIELD_GROUPS.map((g) => (
@@ -51,15 +57,12 @@ export function ColophonOutputGroup({ project }: { project: Project }) {
             {g.fields.map(([key, label]) => {
               const k = key as ColophonFieldKey;
               const v = own[k] ?? 'auto';
+              const on = v === 'show' ? true : v === 'hide' ? false : autoVisible(k);
               return (
                 <label className="cpf-row" key={k}>
-                  <span>{label}{essential.has(k) ? <small className="cpf-req">必要</small> : null}</span>
-                  <select className="input input-sm" aria-label={label + '顯示方式'} value={v}
-                    onChange={(e) => setField(k, e.target.value as FieldVisibility | 'auto')}>
-                    <option value="auto">自動（{autoVisible(k) ? '顯示' : '隱藏'}）</option>
-                    <option value="show">顯示</option>
-                    <option value="hide">隱藏</option>
-                  </select>
+                  <span>{label}{essential.has(k) ? <small className="cpf-req">必要</small> : null}{v !== 'auto' && <small className="cpf-own">已自訂</small>}</span>
+                  <input type="checkbox" role="switch" className="cpf-switch" aria-label={label + '顯示方式'} checked={on}
+                    onChange={(e) => setField(k, e.target.checked === autoVisible(k) ? 'auto' : e.target.checked ? 'show' : 'hide')} />
                 </label>
               );
             })}

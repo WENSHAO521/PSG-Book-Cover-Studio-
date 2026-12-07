@@ -5,8 +5,8 @@ test('配色連續更新後封面、預設模板、儲存及復原一致', async
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
   const color = page.locator('input[type="color"]').first();
-  // 常用母版的縮圖保留母版預設配色，不跟著書稿改色
-  const thumb = page.getByRole('radiogroup', { name: '常用的封面母版' }).locator('.cm-flat').first();
+  // 膠片條上其他母版的縮圖保留母版預設配色，不跟著書稿改色
+  const thumb = page.getByRole('radiogroup', { name: '快速套用母版' }).locator('.gallery-item:not([aria-checked="true"]) .cm-flat').first();
   const canvas = page.locator('#canvas-jacket .psg-jacket').first();
   await expect(color).toBeVisible();
   const original = await color.inputValue();

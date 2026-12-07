@@ -131,12 +131,12 @@ test('三種資訊輸出模式：主要驗收案例 170×240 mm', async ({ page 
   await page.getByLabel('字號', { exact: true }).fill('9');
   await page.getByLabel('字號', { exact: true }).blur();
   await page.getByRole('radio', { name: /標準版/ }).check();
-  await page.locator('[data-field-wrap="colophon-fields"] summary').click();
-  await page.getByLabel('網址顯示方式').selectOption('hide');
+  // 逐欄顯示預設展開，每欄一個開關
+  await page.getByLabel('網址顯示方式').uncheck();
   await expect(rows).not.toContainText('網址');
-  await page.getByLabel('書號顯示方式', { exact: true }).selectOption('hide');
-  await expect(page.locator('.cp-form [role="alert"]').filter({ hasText: '已手動隱藏必要項目：書號' })).toBeVisible();
-  await page.getByLabel('書號顯示方式', { exact: true }).selectOption('auto');
+  await page.getByLabel('書號顯示方式', { exact: true }).uncheck();
+  await expect(page.getByRole('alert').filter({ hasText: '已手動隱藏必要項目：書號' })).toBeVisible();
+  await page.getByLabel('書號顯示方式', { exact: true }).check();
   if (shots) await page.locator('[data-field-wrap="colophon-fields"]').screenshot({ path: shots + '/04-逐欄顯示與隱藏.png' });
 });
 

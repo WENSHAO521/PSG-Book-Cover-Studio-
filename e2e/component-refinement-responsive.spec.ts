@@ -18,6 +18,7 @@ for (const theme of ['light', 'dark'] as const) {
       }
     }
     await page.goto(`/#/p/${id}/layout/design`);
+    await page.getByRole('button', { name: /十國版式全部/ }).click();
     await expect(page.locator('.ip-gallery .ip-tpl')).toHaveCount(10);
     await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-templates.png`)});
     await page.goto('/#/');
