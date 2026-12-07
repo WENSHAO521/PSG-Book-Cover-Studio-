@@ -1238,7 +1238,7 @@ export interface SpineOpts {
   volText?: string;
 }
 
-/** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定與中文相同。 */
+/** 書脊社名：中文社名直排撐滿引擎給的長度；英文社名轉 90°，長度鎖定為引擎給的長度（並排或疊放由引擎決定）。 */
 function SpinePressNames({ L, color, font }: { L: SpineLayout; color: string; font: FontArg }) {
   const elZh = useElem('publisher');
   const elEn = useElem('publisherEn');

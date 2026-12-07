@@ -51,6 +51,7 @@ describe('自動書脊排版引擎', () => {
             expect(verifySpine(l, { bottom: 223 }), `${S} ${title} ${authors.length} ${volume}`).toEqual([]);
             expect(computeSpineLayout(inp)).toEqual(l);
             if (S >= 6) expect(l.title, `${S} ${title}`).toBeDefined();
+            if (S >= 6) expect(!!l.pressZh && !!l.pressEn, `${S} 中英社名`).toBe(true);
           }
         }
       }
@@ -59,9 +60,12 @@ describe('自動書脊排版引擎', () => {
 
   it('長書名、多作者在窄書脊上自動取捨並記錄原因', () => {
     const l = computeSpineLayout(base({ S: 9, title: '国家治理现代化的制度逻辑与政策评估', authors: AUTHORS[1] }));
-    expect(l.notes.join()).toMatch(/等|英文社名/);
+    expect(l.notes.join()).toMatch(/等|兩列/);
     expect(l.title!.pt).toBeGreaterThanOrEqual(8);
-    expect(l.pressEn).toBeUndefined();
+    // 中文、英文社名一律保留：窄書脊上下疊放
+    expect(l.pressZh).toBeDefined();
+    expect(l.pressEn).toBeDefined();
+    expect(l.pressEn!.y).toBeGreaterThan(l.pressZh!.y);
     // 厚書脊的長書名分兩列
     const wide = computeSpineLayout(base({ S: 40, title: '国家治理现代化的制度逻辑与政策评估' }));
     expect(wide.title!.lines).toBe(2);
