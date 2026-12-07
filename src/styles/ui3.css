@@ -859,6 +859,6 @@ a.lo-back { text-decoration: none; }
 .lo-row:hover::before, .lo-row:active::before { background: transparent; }
 .lo-row:focus-visible::before { background: transparent; }
 .lo-row .icon { transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro); }
-.lo-row:hover .lo-row-title.field-label, .lo-row:hover .icon { color: var(--ui-primary); }
+.lo-row:hover .lo-row-title.field-label, .lo-row:hover .icon { color: var(--ui-focus); }
 .lo-row:hover .icon { transform: translateX(2px); }
 .lo-row:active .lo-row-title.field-label { opacity: 0.75; }
