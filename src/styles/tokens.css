@@ -1,40 +1,44 @@
-/* 介面 3.0「宣紙與墨」：暖白宣紙底、墨黑主按鈕、黛青標示選取與焦點、朱砂只用在標誌與流程指示線；顏色留給書與紙。
+/* 介面 3.2「莫奈睡蓮」：霧白亞麻底 #F4F5F0（約七成）、睡蓮葉青 #4A746E 做主按鈕、選取與焦點（約兩成）、
+   薰衣草 #B898C8 只點在目前位置與少數重點（不到一成）。顏色留給書與紙，介面不加大塊色面。
    介面字體 Noto Sans TC 400/500，標題 Noto Serif TC 500，IBM Plex Mono 只給尺寸、頁數與縮放。 */
 :root {
-  --color-canvas: #e6e2d8; --color-print: #ffffff; --color-error-wash: #f8eae8; --color-select: rgb(36 88 106 / 0.1); --color-scrim: rgb(24 22 18 / 0.45);
+  --monet-linen: #f4f5f0; --monet-leaf: #4a746e; --monet-lavender: #b898c8;
+  --color-canvas: #e4e8e1; --color-print: #ffffff; --color-error-wash: #f8eae8; --color-select: rgb(74 116 110 / 0.12); --color-scrim: rgb(28 38 36 / 0.42);
   --panel-edit: 360px; --panel-check: 300px; --bar: 56px; --gnav: 0px; --rail: 232px;
   color-scheme: light;
   --ui-control-height: 36px; --ui-control-height-sm: 32px;
   --ui-control-radius: 8px; --ui-dialog-radius: 12px;
   --ui-touch-target: 44px; --ui-focus-width: 2px; --ui-icon-size: 16px; --ui-icon-size-lg: 20px;
-  --ui-control-border: #cfc9bc; --ui-control-border-hover: #8b8579;
-  --ui-primary: #1d1c19; --ui-primary-hover: #36342e; --ui-primary-active: #000000; --ui-on-primary: #ffffff;
-  --ui-selected: #e2ecee; --ui-on-selected: #173f4c; --ui-selected-border: #7fa3ae;
-  --ui-focus: #24586a; --ui-divider: #e1dcd1;
-  --ui-surface: #ffffff; --ui-panel: #fbfaf6; --ui-workspace: #f4f1ea; --ui-canvas: #e6e2d8;
-  --ui-nav: #f4f1ea; --ui-nav-text: #56524a; --ui-nav-hover: #ebe7de; --ui-nav-active: #ffffff; --ui-nav-marker: #b8312b; --ui-nav-active-icon: #1d1c19;
-  --ui-brand: #b8312b;
-  --ui-soft-border: #ebe7dd; --ui-toolbar: #ffffff;
-  --ui-hover: #efebe3; --ui-active: #e5e0d5;
-  --ui-success: #2b6a43; --ui-success-bg: #e6efe8;
+  --ui-control-border: #cbd3cc; --ui-control-border-hover: #879891;
+  --ui-primary: #4a746e; --ui-primary-hover: #3f655f; --ui-primary-active: #345650; --ui-on-primary: #ffffff;
+  --ui-selected: #e3ece8; --ui-on-selected: #2c4d48; --ui-selected-border: #8eb0a8;
+  --ui-focus: #4a746e; --ui-divider: #dde3dc;
+  --ui-surface: #ffffff; --ui-panel: #f9faf7; --ui-workspace: #f4f5f0; --ui-canvas: #e4e8e1;
+  --ui-nav: #f4f5f0; --ui-nav-text: #55625e; --ui-nav-hover: #eaeee8; --ui-nav-active: #ffffff; --ui-nav-marker: #a582b8; --ui-nav-active-icon: #233330;
+  --ui-brand: #b8312b; --ui-mark: #a582b8; --ui-mark-ink: #7a5a8e; --ui-mark-bg: #f1ebf4;
+  --ui-soft-border: #e7ebe5; --ui-toolbar: #ffffff;
+  --ui-hover: #edf1ec; --ui-active: #e2e8e1;
+  --ui-success: #2f6a4c; --ui-success-bg: #e4efe8;
   --ui-warning: #7a5000; --ui-warning-bg: #faf0da; --ui-warning-dot: #c8860d;
   --ui-error: #a3262a; --ui-error-bg: #f8eae8;
+  --ui-highlight: #eadff0; --ui-flash: #a582b8;
   --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
   --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
   --text-display-s: 1.44rem; --text-display: 1.75rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
   --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
-  --color-error: #a3262a; --color-success: #2b6a43;
+  --color-error: #a3262a; --color-success: #2f6a4c;
   --container: 1440px; --gutter: 64px; --gap-columns: 32px; --section-gap-s: 120px; --section-gap: 144px; --section-gap-l: 176px;
   --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
-  --color-paper: #f4f1ea; --color-paper-2: #ece8df; --color-paper-3: #ffffff;
-  --color-ink: #1d1c19; --color-ink-2: #4f4b43; --color-muted: #6b665c;
-  --color-rule: #dcd7cb; --color-ink-rule: #3b3933;
-  --color-accent: #1d1c19; --color-accent-2: #faf0da; --color-accent-ink: #ffffff; --color-on-accent-2: #5e3d00; --color-focus: #24586a;
+  --color-paper: #f4f5f0; --color-paper-2: #eaeee8; --color-paper-3: #ffffff;
+  --color-ink: #233330; --color-ink-2: #48554f; --color-muted: #66736d;
+  --color-rule: #d9dfd8; --color-ink-rule: #3a4a46;
+  --color-accent: #4a746e; --color-accent-2: #faf0da; --color-accent-ink: #ffffff; --color-on-accent-2: #5e3d00; --color-focus: #4a746e;
   --font-display: "Noto Sans TC", "Noto Sans SC", sans-serif; --font-body: var(--font-display); --font-title: "Noto Serif TC", "Noto Serif SC", serif; --font-outlier: "IBM Plex Mono", ui-monospace, monospace; --font-colophon: "Noto Serif SC", "Noto Serif TC", serif; --color-print-ink: #111111; --color-spine-seam: rgb(0 0 0 / 0.18);
   --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
-  --shadow-card: 0 1px 2px rgb(26 26 24 / 0.05), 0 12px 28px -16px rgb(26 26 24 / 0.22);
-  --shadow-paper: 0 1px 1px rgb(26 26 24 / 0.08), 0 10px 24px -12px rgb(26 26 24 / 0.28);
+  --shadow-card: 0 1px 2px rgb(35 51 48 / 0.05), 0 12px 28px -16px rgb(35 51 48 / 0.2);
+  --shadow-paper: 0 1px 1px rgb(35 51 48 / 0.08), 0 10px 24px -12px rgb(35 51 48 / 0.26);
+  --shadow-pop: 0 12px 32px -12px rgb(28 38 36 / 0.32);
   --tracking-display: 0; --display-weight: 500;
 }
 
@@ -42,42 +46,46 @@
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --color-canvas: #0e0d0b; --color-select: rgb(134 185 200 / 0.14); --color-scrim: rgb(0 0 0 / 0.6); --color-error-wash: #3a2221;
-    --ui-control-border: #403d36; --ui-control-border-hover: #7a756b;
-    --ui-primary: #eeebe4; --ui-primary-hover: #ffffff; --ui-primary-active: #d8d4ca; --ui-on-primary: #161512;
-    --ui-selected: #1f3239; --ui-on-selected: #cfe5ec; --ui-selected-border: #4f7c89; --ui-focus: #86b9c8;
-    --ui-divider: #2f2c27; --ui-soft-border: #27251f; --ui-surface: #1f1e1a; --ui-panel: #1b1a17; --ui-workspace: #161512; --ui-canvas: #0e0d0b; --ui-toolbar: #1f1e1a;
-    --ui-hover: #26241f; --ui-active: #2f2c27;
+    --color-canvas: #0d1110; --color-select: rgb(143 184 176 / 0.16); --color-scrim: rgb(0 0 0 / 0.6); --color-error-wash: #3a2221;
+    --ui-control-border: #36403d; --ui-control-border-hover: #6e7d78;
+    --ui-primary: #8fb8b0; --ui-primary-hover: #a6c8c1; --ui-primary-active: #7ba59d; --ui-on-primary: #10201d;
+    --ui-selected: #1e302d; --ui-on-selected: #cfe5df; --ui-selected-border: #4f7a73; --ui-focus: #8fb8b0;
+    --ui-divider: #2a3230; --ui-soft-border: #232a28; --ui-surface: #1b2120; --ui-panel: #171d1b; --ui-workspace: #131817; --ui-canvas: #0d1110; --ui-toolbar: #1b2120;
+    --ui-hover: #222a28; --ui-active: #2a3330;
     --ui-success: #8fcaa4; --ui-success-bg: #1d2b22;
     --ui-warning: #e8c27a; --ui-warning-bg: #2f2716; --ui-warning-dot: #e0a33a;
     --ui-error: #f0a19c; --ui-error-bg: #3a2221;
-    --ui-nav: #161512; --ui-nav-text: #b5b0a5; --ui-nav-hover: #23211d; --ui-nav-active: #26241f; --ui-nav-marker: #e0574d; --ui-nav-active-icon: #eeebe4; --ui-brand: #e0574d;
-    --color-paper: #161512; --color-paper-2: #1f1e1a; --color-paper-3: #26241f;
-    --color-ink: #eeebe4; --color-ink-2: #b5b0a5; --color-muted: #908b80;
-    --color-rule: #34312b; --color-ink-rule: #b5b0a5;
-    --color-accent: #eeebe4; --color-accent-2: #2f2716; --color-accent-ink: #161512; --color-on-accent-2: #e8c27a; --color-focus: #86b9c8;
+    --ui-nav: #131817; --ui-nav-text: #aab5b0; --ui-nav-hover: #1f2624; --ui-nav-active: #222a28; --ui-nav-marker: #c6a8d6; --ui-nav-active-icon: #e6ebe7; --ui-brand: #e0574d;
+    --ui-mark: #c6a8d6; --ui-mark-ink: #d4bde0; --ui-mark-bg: #2c2433; --ui-highlight: #3a2f44; --ui-flash: #c6a8d6;
+    --color-paper: #131817; --color-paper-2: #1b2120; --color-paper-3: #222a28;
+    --color-ink: #e6ebe7; --color-ink-2: #b1bcb7; --color-muted: #8b9792;
+    --color-rule: #2f3835; --color-ink-rule: #b1bcb7;
+    --color-accent: #8fb8b0; --color-accent-2: #2f2716; --color-accent-ink: #10201d; --color-on-accent-2: #e8c27a; --color-focus: #8fb8b0;
     --color-error: #f0a19c; --color-success: #8fcaa4;
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -16px rgb(0 0 0 / 0.7);
     --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -12px rgb(0 0 0 / 0.8);
+    --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --color-canvas: #0e0d0b; --color-select: rgb(134 185 200 / 0.14); --color-scrim: rgb(0 0 0 / 0.6); --color-error-wash: #3a2221;
-  --ui-control-border: #403d36; --ui-control-border-hover: #7a756b;
-  --ui-primary: #eeebe4; --ui-primary-hover: #ffffff; --ui-primary-active: #d8d4ca; --ui-on-primary: #161512;
-  --ui-selected: #1f3239; --ui-on-selected: #cfe5ec; --ui-selected-border: #4f7c89; --ui-focus: #86b9c8;
-  --ui-divider: #2f2c27; --ui-soft-border: #27251f; --ui-surface: #1f1e1a; --ui-panel: #1b1a17; --ui-workspace: #161512; --ui-canvas: #0e0d0b; --ui-toolbar: #1f1e1a;
-  --ui-hover: #26241f; --ui-active: #2f2c27;
+  --color-canvas: #0d1110; --color-select: rgb(143 184 176 / 0.16); --color-scrim: rgb(0 0 0 / 0.6); --color-error-wash: #3a2221;
+  --ui-control-border: #36403d; --ui-control-border-hover: #6e7d78;
+  --ui-primary: #8fb8b0; --ui-primary-hover: #a6c8c1; --ui-primary-active: #7ba59d; --ui-on-primary: #10201d;
+  --ui-selected: #1e302d; --ui-on-selected: #cfe5df; --ui-selected-border: #4f7a73; --ui-focus: #8fb8b0;
+  --ui-divider: #2a3230; --ui-soft-border: #232a28; --ui-surface: #1b2120; --ui-panel: #171d1b; --ui-workspace: #131817; --ui-canvas: #0d1110; --ui-toolbar: #1b2120;
+  --ui-hover: #222a28; --ui-active: #2a3330;
   --ui-success: #8fcaa4; --ui-success-bg: #1d2b22;
   --ui-warning: #e8c27a; --ui-warning-bg: #2f2716; --ui-warning-dot: #e0a33a;
   --ui-error: #f0a19c; --ui-error-bg: #3a2221;
-  --ui-nav: #161512; --ui-nav-text: #b5b0a5; --ui-nav-hover: #23211d; --ui-nav-active: #26241f; --ui-nav-marker: #e0574d; --ui-nav-active-icon: #eeebe4; --ui-brand: #e0574d;
-  --color-paper: #161512; --color-paper-2: #1f1e1a; --color-paper-3: #26241f;
-  --color-ink: #eeebe4; --color-ink-2: #b5b0a5; --color-muted: #908b80;
-  --color-rule: #34312b; --color-ink-rule: #b5b0a5;
-  --color-accent: #eeebe4; --color-accent-2: #2f2716; --color-accent-ink: #161512; --color-on-accent-2: #e8c27a; --color-focus: #86b9c8;
+  --ui-nav: #131817; --ui-nav-text: #aab5b0; --ui-nav-hover: #1f2624; --ui-nav-active: #222a28; --ui-nav-marker: #c6a8d6; --ui-nav-active-icon: #e6ebe7; --ui-brand: #e0574d;
+  --ui-mark: #c6a8d6; --ui-mark-ink: #d4bde0; --ui-mark-bg: #2c2433; --ui-highlight: #3a2f44; --ui-flash: #c6a8d6;
+  --color-paper: #131817; --color-paper-2: #1b2120; --color-paper-3: #222a28;
+  --color-ink: #e6ebe7; --color-ink-2: #b1bcb7; --color-muted: #8b9792;
+  --color-rule: #2f3835; --color-ink-rule: #b1bcb7;
+  --color-accent: #8fb8b0; --color-accent-2: #2f2716; --color-accent-ink: #10201d; --color-on-accent-2: #e8c27a; --color-focus: #8fb8b0;
   --color-error: #f0a19c; --color-success: #8fcaa4;
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -16px rgb(0 0 0 / 0.7);
   --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -12px rgb(0 0 0 / 0.8);
+  --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6);
 }
