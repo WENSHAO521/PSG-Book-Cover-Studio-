@@ -133,7 +133,6 @@ export function TemplatePicker({ layout, size, onPick, onReset, onColors, onTrim
               {trimDiffers && onTrim && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onTrim(trim[0], trim[1])}>改用原設計開本</button>}
             </p>
           )}
-          {onColors && <PaletteRow layout={layout} onColors={onColors} />}
           {differs && (
             <div className="tpl-current-actions">
               <button type="button" className="btn btn-quiet btn-sm" onClick={onReset}>恢復模板預設值</button>
@@ -141,6 +140,7 @@ export function TemplatePicker({ layout, size, onPick, onReset, onColors, onTrim
           )}
         </div>
       </div>
+      {onColors && <div className="tpl-palette-wrap"><PaletteRow layout={layout} onColors={onColors} /></div>}
       {TEMPLATE_CATEGORIES.map((c) => (
         <div key={c.id} className="ip-gallery-group">
           <p className="ip-gallery-label">{c.name}</p>

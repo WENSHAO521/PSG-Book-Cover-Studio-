@@ -44,15 +44,16 @@ export function SourceDiffList({ diffs, onOpen, limit = 200 }: { diffs: SourceDi
 }
 
 /** 出版模式：標準出版、文獻再版、自訂；文獻再版時列出會改字的設定。 */
-export function EditionSettings({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
+export function EditionSettings({ project, interior, volume, bare = false }: { project: Project; interior: Interior; volume: number; bare?: boolean }) {
   const edit = useEditor((s) => s.edit);
   const mode = editionMode(interior);
   const conflicts = mode === 'standard' ? [] : reprintConflicts(interior.layout, interior.styles);
   const [open, setOpen] = useState(false);
   const diffs = useSourceDiffs(project, interior, volume, interior.layout, open);
+  const Wrap = bare ? 'div' : 'fieldset';
   return (
-    <fieldset className="group edition-bar">
-      <legend className="group-title">出版模式</legend>
+    <Wrap className={bare ? 'edition-bar' : 'group edition-bar'}>
+      {bare ? <p className="field-label">出版模式</p> : <legend className="group-title">出版模式</legend>}
       <div className="segmented" role="radiogroup" aria-label="出版模式">
         {EDITION_MODES.map((m) => (
           <button key={m.id} type="button" role="radio" aria-checked={mode === m.id} className="segment"
@@ -65,6 +66,6 @@ export function EditionSettings({ project, interior, volume }: { project: Projec
         <summary className="link-btn">原文與排版結果差異</summary>
         {open && <SourceDiffList diffs={diffs} />}
       </details>
-    </fieldset>
+    </Wrap>
   );
 }

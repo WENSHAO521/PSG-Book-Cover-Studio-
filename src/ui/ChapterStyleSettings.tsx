@@ -64,9 +64,11 @@ export function ChapterStyleSettings({ interior, size, edit, children, hidePicke
   const ppi = img && frame ? artPPI(img, frame, cs!.fit) : null;
   const sizes = isMasterId(l.template) ? masterHeadSizes(l.template) : { label: 10.5, title: 20 };
   const usesImage = cs && (IMAGE_STYLES.has(cs.kind) || cs.kind === 'band');
+  // 嵌在章首樣式挑選器裡時不再另起一組，只加小標題
+  const Wrap = hidePicker ? 'div' : 'fieldset';
   return (
-    <fieldset className="group">
-      <legend className="group-title">章首</legend>
+    <Wrap className={hidePicker ? 'es-after' : 'group'}>
+      {hidePicker ? <p className="field-label es-sub">章首細項</p> : <legend className="group-title">章首</legend>}
       {!hidePicker && <div className="cs-picker" role="radiogroup" aria-label="章首樣式">
         <button type="button" role="radio" aria-checked={!cs} className="cs-option" onClick={() => choose('master')}>
           <span className="cs-thumb cs-thumb-master" aria-hidden="true">模板</span>
@@ -81,7 +83,7 @@ export function ChapterStyleSettings({ interior, size, edit, children, hidePicke
       </div>}
       {!cs ? (
         <>
-          <p className="field-hint">{hidePicker ? '目前用母版設計的章首。在上面的「章首設計」選任一款就換成該款，換母版時照樣保留。' : '目前用模板設計的章首。選任一樣式就換成通用章首，換模板時照樣保留；正文、書眉與其他頁仍是模板的設計。'}</p>
+          <p className="field-hint">{hidePicker ? '目前用母版設計的章首。在上面選任一款就換成該款，換母版時照樣保留。' : '目前用模板設計的章首。選任一樣式就換成通用章首，換模板時照樣保留；正文、書眉與其他頁仍是模板的設計。'}</p>
           {children}
         </>
       ) : (
@@ -171,6 +173,6 @@ export function ChapterStyleSettings({ interior, size, edit, children, hidePicke
           </Field>
         </>
       )}
-    </fieldset>
+    </Wrap>
   );
 }

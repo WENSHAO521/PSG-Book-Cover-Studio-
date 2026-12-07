@@ -18,9 +18,12 @@ export function Fold({ id, title, defaultOpen = false, children }: { id: string;
   const [open, setOpen] = useState(state[id] ?? defaultOpen);
   return (
     <details className="group fold" open={open} onToggle={(e) => {
-      const v = (e.currentTarget as HTMLDetailsElement).open;
+      const el = e.currentTarget as HTMLDetailsElement;
+      const v = el.open;
       if (v === open) return;
       setOpen(v);
+      // 設定搜尋暫時展開的群組（data-sf）不記住，清掉搜尋就恢復原樣
+      if (el.dataset.sf) { if (!v) delete el.dataset.sf; return; }
       state[id] = v;
       try {
         localStorage.setItem(KEY, JSON.stringify(state));
