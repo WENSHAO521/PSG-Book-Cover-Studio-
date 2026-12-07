@@ -147,6 +147,15 @@ export function setInfoOf(p: Project): BookSetInfo | null {
   return { isbn: s.isbn, price: setPriceText(p), backPrice: s.backPrice, backBarcode: s.backBarcode, colophon: s.colophon };
 }
 
+/** 多卷本已填有效的全套書號：未填書號的分冊沿用全套書號與條碼，不必另申請單冊書號。 */
+export const setIsbnCovers = (p: Project) => setActive(p) && validateIsbn(p.set!.isbn).status === 'valid';
+
+/** 這一冊沒有單冊書號，由全套書號涵蓋（封底印全套條碼，版權頁只列全套書號）。 */
+export const volumeUsesSetIsbn = (p: Project, volume: number) => setIsbnCovers(p) && !(p.volumes[volume]?.isbn ?? '').trim();
+
+/** 這一冊的書號是否已解決：有單冊書號，或由全套書號涵蓋。 */
+export const volumeIsbnSettled = (p: Project, volume: number) => !!(p.volumes[volume]?.isbn ?? '').trim() || volumeUsesSetIsbn(p, volume);
+
 /** 全套書號與各冊書號重複的分冊（從 0 起算）。 */
 export function setIsbnClashes(p: Project): number[] {
   const mine = validateIsbn(bookSetOf(p).isbn);

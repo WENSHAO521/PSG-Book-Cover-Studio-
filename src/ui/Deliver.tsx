@@ -1,4 +1,5 @@
 import { bibCsv, onix } from '../core/metadata';
+import { volumeUsesSetIsbn } from '../core/bookset';
 import { bookOf, fullTitle, volumeName } from '../core/project';
 import type { Project } from '../core/types';
 import { download } from './download';
@@ -152,7 +153,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
                 </dd>
                 <dt>書脊</dt><dd className="num">{b.block.spine} mm</dd>
                 <dt>出血</dt><dd className="num">{b.block.bleed} mm</dd>
-                <dt>ISBN</dt><dd className="num">{b.isbn || <span className="muted">未填</span>}</dd>
+                <dt>ISBN</dt><dd className="num">{b.isbn || <span className="muted">{volumeUsesSetIsbn(project, i) ? '沿用全套書號' : '未填'}</span>}</dd>
                 <dt>定價</dt><dd className="num">{b.price || <span className="muted">未填</span>}</dd>
               </dl>
             );
