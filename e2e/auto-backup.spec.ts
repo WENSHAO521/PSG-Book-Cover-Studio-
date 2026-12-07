@@ -2,7 +2,7 @@ import { expect, test, type Page } from '@playwright/test';
 import { newBook } from './helpers';
 
 const SHOTS = process.env.SHOTS;
-const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(400); } if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
 
 /** 用瀏覽器私有檔案系統（OPFS）假裝使用者選的資料夾：跟真的資料夾是同一套 API。 */
 test.beforeEach(async ({ page }) => {
