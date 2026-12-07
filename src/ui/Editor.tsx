@@ -29,7 +29,6 @@ import { hardcoverOf } from '../core/hardcover';
 import { plateLabel, usedProcesses } from '../template/finishes';
 import { downloadProject } from './SaveStatus';
 import { useEditor } from './store';
-import { useLayoutPrefs } from './layoutPrefs';
 import { usePreflight, useVolumeSummaries } from './usePreflight';
 
 
@@ -42,8 +41,6 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   const pre = usePreflight(project, outputMode, book.volumeIndex);
   const summaries = useVolumeSummaries(project, outputMode);
   const [exporting, setExporting] = useState(false);
-  const checkOpen = useLayoutPrefs((s) => s.coverCheckOpen);
-  const toggleCheck = useLayoutPrefs((s) => s.toggleCoverCheck);
 
   // 瀏覽器直接列印與交付按鈕皆必須先提交尚在預覽的最後值。
   useEffect(() => {
@@ -83,43 +80,45 @@ export function CoverWorkbench({ project, section }: { project: Project; section
     return () => removeEventListener('cover:pick-field', f);
   }, []);
 
+  const tabs = (
+    <nav className="seg cover-faces" aria-label="編輯分頁">
+      {COVER_SECTIONS.map((s) => (
+        <a key={s} className="seg-item" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}
+          onClick={(e) => { e.preventDefault(); go(s); }}>
+          {SECTION_LABEL[s]}
+        </a>
+      ))}
+    </nav>
+  );
   return (
-    <div className={`workbench cover-bench${checkOpen ? '' : ' is-check-collapsed'}`}>
-      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} checkOpen={checkOpen} onToggleCheck={toggleCheck} />
+    <div className="workbench cover-bench">
+      <TopBar project={project} errors={pre.errors} warnings={pre.warnings} onExport={openExport} />
       <aside className="panel panel-edit" aria-label="編輯">
         <PanelResizer edge="left" />
-        <nav className="tabs" aria-label="編輯分頁">
-          {COVER_SECTIONS.map((s) => (
-            <a key={s} className="tab" href={routeHref(projectRoute(project.id, 'cover', s))} aria-current={s === section ? 'page' : undefined}
-              onClick={(e) => { e.preventDefault(); go(s); }}>
-              {SECTION_LABEL[s]}
-            </a>
-          ))}
-        </nav>
         <div className="panel-scroll">
+          <h2 className="cover-sel-title">{SECTION_LABEL[section]}</h2>
           <SectionPanel project={project} book={book} section={section} />
+          <section id="cover-preflight-panel" className="cover-check" aria-label="印前檢查">
+            <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
+          </section>
         </div>
       </aside>
-      <Canvas book={book} onPick={pick} onPickElement={() => { if (section !== 'style') go('style'); }} />
+      <Canvas book={book} onPick={pick} onPickElement={() => { if (section !== 'style') go('style'); }} lead={tabs} />
       <CoverFilmstrip book={book} books={project.volumes.map((_, i) => bookOf(project, i))} value={project.style.template}
         onPick={(id) => edit('style.template', (p) => { const d = coverTemplateDef(id); p.style.template = d.id; p.style.palette = { ...d.palette }; })} />
-      <aside id="cover-preflight-panel" className="panel panel-check" aria-label="印前檢查" hidden={!checkOpen}>
-        <Preflight project={project} book={book} findings={pre.findings} errors={pre.errors} warnings={pre.warnings} summaries={summaries} onPick={pick} />
-      </aside>
       {exporting && <ExportDialog project={project} onClose={() => setExporting(false)} />}
       <PrintRoot project={project} mode={outputMode} />
     </div>
   );
 }
 
-function TopBar({ project, errors, warnings, onExport, checkOpen, onToggleCheck }: { project: Project; errors: number; warnings: number; onExport: () => void; checkOpen: boolean; onToggleCheck: () => void }) {
-  const focus = useLayoutPrefs((s) => s.focus);
+function TopBar({ project, errors, warnings, onExport }: { project: Project; errors: number; warnings: number; onExport: () => void }) {
   return (
     <ProjectHeader project={project} title="封面設計">
-      <button type="button" className={`check-chip check-toggle${errors ? ' is-error' : warnings ? ' is-warn' : ''}`} aria-expanded={checkOpen && !focus} disabled={focus} aria-controls="cover-preflight-panel" aria-label="切換印前檢查面板" title={checkOpen ? '收起印前檢查' : '展開印前檢查'} onClick={onToggleCheck}>
+      <a className={`check-chip${errors ? ' is-error' : warnings ? ' is-warn' : ''}`} href="#cover-preflight-panel" title="跳到印前檢查"
+        onClick={(e) => { e.preventDefault(); document.getElementById('cover-preflight-panel')?.scrollIntoView({ block: 'start', behavior: 'smooth' }); }}>
         {errors ? `${errors} 項需修正` : warnings ? `${warnings} 項提醒` : '印前檢查通過'}
-        <span aria-hidden="true">{checkOpen ? '▴' : '▾'}</span>
-      </button>
+      </a>
       <button type="button" className="btn btn-primary" onClick={onExport}>
         輸出
       </button>

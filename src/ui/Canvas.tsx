@@ -13,7 +13,7 @@ import { applyCoverDraft, useCoverPreview } from './coverPreview';
 type Zoom = 'fit' | number;
 const STEPS = [0.25, 0.33, 0.5, 0.67, 0.75, 1, 1.25, 1.5, 2, 3];
 
-export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (field: string) => void; onPickElement?: (key: string) => void }) {
+export function Canvas({ book, onPick, onPickElement, lead }: { book: Book; onPick: (field: string) => void; onPickElement?: (key: string) => void; lead?: React.ReactNode }) {
   const selected = useEditor((s) => s.selected);
   const projectId = useEditor((s) => s.project?.id);
   const draft = useCoverPreview((s) => s.draft);
@@ -167,6 +167,7 @@ export function Canvas({ book, onPick, onPickElement }: { book: Book; onPick: (f
         </div>
       </div>
       <div className="canvas-bar">
+        {lead}
         <span className="num readout-inline">
           淨尺寸 {g.trim.width} × {g.trim.height} mm，含出血 {g.bleedBox.width} × {g.bleedBox.height} mm
         </span>

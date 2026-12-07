@@ -60,22 +60,27 @@
 .cover-film .gallery-item { padding: 0; }
 .cover-film .gallery-name { font-size: 11px; }
 @media screen and (min-width: 60.01rem) {
-  .shell:not(.is-focus) .workbench.cover-bench:not(.is-check-collapsed) {
-    grid-template-areas: "top top top" "canvas edit check" "film edit check";
-    grid-template-columns: minmax(0, 1fr) min(var(--panel-w, 340px), max(280px, calc(100% - var(--panel-check) - 320px))) var(--panel-check);
-    grid-template-rows: var(--bar) minmax(0, 1fr) auto;
-  }
-  .shell:not(.is-focus) .workbench.cover-bench.is-check-collapsed {
+  .shell:not(.is-focus) .workbench.cover-bench {
     grid-template-areas: "top top" "canvas edit" "film edit";
-    grid-template-columns: minmax(0, 1fr) min(var(--panel-w, 360px), max(280px, calc(100% - 320px)));
+    grid-template-columns: minmax(0, 1fr) min(var(--panel-w, 360px), max(300px, calc(100% - 320px)));
     grid-template-rows: var(--bar) minmax(0, 1fr) auto;
   }
   .cover-bench .panel-edit { border-right: 0; border-left: 1px solid var(--ui-divider); background: var(--ui-surface); }
+  .cover-bench .canvas { display: flex; flex-direction: column; }
+  .cover-bench .canvas-bar { order: -1; border-bottom: 1px solid var(--ui-divider); border-top: 0; flex-wrap: wrap; gap: var(--space-sm); padding: 10px var(--space-lg); }
+  .cover-bench .canvas-bar .readout-inline { margin-left: auto; font-size: 12px; color: var(--color-muted); }
 }
 @media screen and (max-width: 60rem) {
-  .shell:not(.is-focus) .workbench.cover-bench { grid-template-areas: "top" "canvas" "film" "edit" "check"; grid-template-rows: auto 60vh auto auto auto; }
-  .shell:not(.is-focus) .workbench.cover-bench.is-check-collapsed { grid-template-areas: "top" "canvas" "film" "edit"; grid-template-rows: auto 60vh auto auto; }
+  .shell:not(.is-focus) .workbench.cover-bench { grid-template-areas: "top" "canvas" "film" "edit"; grid-template-rows: auto 60vh auto auto; }
 }
+.cover-faces { display: inline-flex; border: 1px solid var(--ui-control-border); border-radius: 8px; overflow: hidden; background: var(--ui-surface); }
+.seg-item { display: inline-flex; align-items: center; min-height: 32px; padding: 0 14px; border-right: 1px solid var(--ui-divider); color: var(--color-ink); font-size: 13px; text-decoration: none; }
+.seg-item:last-child { border-right: 0; }
+.seg-item:hover { background: var(--ui-hover); }
+.seg-item[aria-current="page"] { background: var(--ui-primary); color: var(--ui-on-primary); }
+.seg-item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.cover-sel-title { margin: 0 0 var(--space-sm); font: 500 var(--text-xl)/1.3 var(--font-title); }
+.cover-check { margin-top: var(--space-xl); padding-top: var(--space-md); border-top: 1px solid var(--ui-divider); }
 .shell.is-focus .cover-film { display: none; }
 
 /* ---------- 正文排版：頁面導覽｜對頁｜右側設定 ---------- */
