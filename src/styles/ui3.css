@@ -1,0 +1,47 @@
+/* 介面 3.0「宣紙與墨」：最後載入的版面層。
+   全局：流程導航從左側移到頂列；每個工作區各自一種版面，不再共用「表單欄＋畫布」。
+   不碰任何紙張預覽（封面、書頁、版權頁），那些各自有樣式表。 */
+
+@media screen {
+  /* ---------- 外框：單欄，頂列帶流程步驟 ---------- */
+  .shell { grid-template-columns: minmax(0, 1fr); }
+  .topbar { gap: var(--space-sm); }
+  .topbar .doc-identity .topbar-ws { display: none; }
+  .topbar-doc { flex: 0 1 auto; min-width: 0; }
+  .topbar .doc-name { max-width: 15rem; font-family: var(--font-title); font-size: 15px; }
+  .topbar-actions { margin-left: auto; flex: none; }
+
+  .gnav.steps { display: flex; position: static; height: var(--bar); padding: 0; margin: 0 auto; background: none; border: 0; flex-direction: row; min-width: 0; flex: 0 1 auto; overflow-x: auto; scrollbar-width: none; }
+  .gnav.steps .gnav-list { display: flex; flex-direction: row; gap: 0; margin: 0; padding: 0; border: 0; list-style: none; counter-reset: none; }
+  .gnav.steps .gnav-item {
+    position: relative; display: flex; align-items: center; gap: 6px; height: var(--bar); min-height: 0;
+    padding: 0 10px; border: 0; border-radius: 0; background: none; box-shadow: none;
+    color: var(--ui-nav-text); font: 400 13px/1 var(--font-body); white-space: nowrap;
+  }
+  .gnav.steps .gnav-item::after { display: none; content: none; }
+  .gnav.steps .gnav-item::before { content: ""; position: absolute; inset: auto 10px 0; height: 2px; border-radius: 2px 2px 0 0; background: transparent; transform: none; top: auto; width: auto; }
+  .gnav.steps .gnav-item > span { flex: none; min-width: 0; overflow: visible; }
+  .gnav.steps .step-no { font-size: 10px; color: var(--color-muted); letter-spacing: 0.04em; }
+  .gnav.steps .step-meta { font-size: 10px; color: var(--color-muted); }
+  .gnav.steps .gnav-item:hover { color: var(--color-ink); background: none; }
+  .gnav.steps .gnav-item:hover::before { background: var(--ui-divider); }
+  .gnav.steps .gnav-item[aria-current="page"] { color: var(--color-ink); font-weight: 500; background: none; box-shadow: none; }
+  .gnav.steps .gnav-item[aria-current="page"]::before { background: var(--ui-nav-marker); inset: auto 10px 0; height: 2px; width: auto; }
+  .gnav.steps .gnav-item[aria-current="page"] .step-no { color: var(--ui-nav-marker); }
+  .gnav.steps .gnav-item:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -6px; border-radius: 8px; }
+}
+@media screen and (max-width: 100rem) {
+  .gnav.steps .step-meta, .gnav.steps .step-no { display: none; }
+  .gnav.steps .gnav-item { padding: 0 9px; }
+}
+@media screen and (max-width: 74rem) {
+  .gnav.steps .gnav-item > span { flex: none; min-width: 0; overflow: visible; }
+  .gnav.steps .step-no { display: none; }
+  .gnav.steps .gnav-item { padding: 0 8px; }
+  .topbar .doc-name { max-width: 10rem; }
+}
+@media screen and (max-width: 60rem) {
+  .topbar { flex-wrap: wrap; height: auto; }
+  .gnav.steps { order: 10; flex-basis: 100%; height: 44px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--space-md)); padding: 0 var(--space-xs); border-top: 1px solid var(--ui-divider); }
+  .gnav.steps .gnav-item { height: 44px; }
+}
