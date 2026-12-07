@@ -2363,7 +2363,7 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
               <input id="pv-jump" className="input num" value={jump} placeholder="跳到頁" aria-label="跳到頁" inputMode="text" autoComplete="off"
                 title="輸入頁面上印的頁碼，如 12 或 iii；#12 表示第 12 張"
                 onChange={(e) => { setJump(e.target.value); setJumpMiss(false); }} />
-              <button type="submit" className="visually-hidden" aria-label="前往指定頁碼">前往</button>
+              <button type="submit" className="btn btn-quiet btn-sm pv-go" aria-label="前往指定頁碼">前往</button>
               <button type="button" className="icon-btn" aria-label="末頁" title="最後一頁" onClick={() => scrollToPage(r.pages.length - 1)}><Icon name="chevrons-right" /></button>
               {jumpMiss && <span className="pv-jump-miss" role="status">沒有這一頁</span>}
             </form>

@@ -47,7 +47,6 @@ test('回歸：十七篇＋四附錄＋三個索引＋特殊書前頁，目錄�
   await page.locator('.ce-overrides summary').click();
   await page.getByLabel('頁碼前綴').fill('附');
   await page.getByLabel('頁碼起算').fill('1');
-  await page.locator('.ce-back').click();
 
   // 三個索引：主題（主索引）、人名（放在書後資料之前）、原著
   await page.goto(`/#/p/${id}/layout/index`);

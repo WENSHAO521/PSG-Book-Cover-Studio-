@@ -673,3 +673,4 @@ a.lo-back { text-decoration: none; }
 .tpl-empty, .image-empty, .set-empty, .cmp-empty, .ms-side-empty { color: var(--color-muted); font-size: 13px; text-align: center; padding: var(--space-lg) var(--space-md); border: 1px dashed var(--ui-control-border); border-radius: 12px; }
 .input:focus-visible { outline: 0; border-color: var(--ui-focus); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-focus) 18%, transparent); }
 .panel-scroll, .q-list-col, .q-detail, .dl-main, .dl-sheet, .lib-rail, .dialog-body { scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
+.pv-go { min-height: 30px; padding: 0 8px; }
