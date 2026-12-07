@@ -90,5 +90,14 @@ test('校次：存一校、改稿後逐頁對紅，存二校後對紅一校→�
   await expect(page.locator('.ip-preview [data-preview-index].is-flash')).toHaveCount(1, { timeout: 30_000 });
   await page.waitForTimeout(800);
   await shot(page, '04-跳到預覽');
+
+  // 刪掉正在對紅的那一校：退回「最近一校對目前」，不會卡在讀取中
+  dialog = await openRounds(page);
+  await dialog.getByLabel('新校').selectOption({ index: 1 });
+  await expect(dialog.getByLabel('新校')).not.toHaveValue('current');
+  await dialog.locator('.pr-rounds > li').nth(1).getByRole('button', { name: '刪除' }).click();
+  await expect(dialog.locator('.pr-rounds > li')).toHaveCount(1);
+  await expect(dialog.getByLabel('新校')).toHaveValue('current');
+  await expect(dialog.locator('.pr-chips')).toBeVisible({ timeout: 30_000 });
   expect(errors).toEqual([]);
 });

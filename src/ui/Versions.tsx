@@ -156,8 +156,10 @@ function RoundsPanel({ project, items, refresh, onRestore, onRemove, setMessage,
     alive.current = true;
     return () => { alive.current = false; };
   }, []);
-  // 預設對紅：最近一校對目前
-  const shown = pair ?? (rounds.length ? { from: rounds[rounds.length - 1]!.key, to: CURRENT } : null);
+  // 預設對紅：最近一校對目前；選中的校次被刪了就退回預設
+  const hasKey = (k: string) => k === CURRENT || rounds.some((r) => r.key === k);
+  const fallback = rounds.length ? { from: rounds[rounds.length - 1]!.key, to: CURRENT } : null;
+  const shown = pair && hasKey(pair.from) && hasKey(pair.to) ? pair : fallback;
 
   const save = async () => {
     setSaving(0);
@@ -235,7 +237,9 @@ const CHANGED = new Set<PageStatus>(['text', 'punct', 'number', 'reflow', 'style
 
 function RoundCompareView({ project, rounds, from, to, onPair, onDone }: { project: Project; rounds: RoundSnap[]; from: string; to: string; onPair: (p: { from: string; to: string }) => void; onDone: () => void }) {
   const editorVolume = useEditor((s) => s.volume);
-  const [volume, setVolume] = useState(Math.min(editorVolume, project.volumes.length - 1));
+  const [picked0, setVolume] = useState(editorVolume);
+  // 還原成冊數較少的校次時，選中的冊要跟著收回範圍內
+  const volume = Math.max(0, Math.min(picked0, project.volumes.length - 1));
   const vol = project.volumes[volume]!;
   const [current, setCurrent] = useState<{ project: Project; pages: Record<string, ProofPage[]> } | null>(null);
   const [progress, setProgress] = useState(0);

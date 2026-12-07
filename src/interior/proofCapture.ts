@@ -1,6 +1,7 @@
 import { interiorOf } from '../core/interior';
 import type { Project } from '../core/types';
-import { proofPages, type ProofPage } from './proofRounds';
+import { proofPages, styleSignature, type ProofPage } from './proofRounds';
+import { renderLayout } from './styles';
 import { customFontSig, runTypeset } from './useTypeset';
 
 /**
@@ -10,13 +11,15 @@ import { customFontSig, runTypeset } from './useTypeset';
 export async function captureProofPages(project: Project, volumes: number[], alive: () => boolean = () => true, onProgress: (done: number, total: number) => void = () => undefined): Promise<Record<string, ProofPage[]> | null> {
   const interior = interiorOf(project);
   const fontSig = customFontSig(interior.layout);
+  // 字體、行距等經 CSS 變數套到頁面上，頁面 HTML 裡看不到：照實際套用的版式算指紋
+  const styleSig = styleSignature(renderLayout(interior));
   const out: Record<string, ProofPage[]> = {};
   for (const [k, v] of volumes.entries()) {
     const vol = project.volumes[v];
     if (!vol) continue;
     const r = await runTypeset(project, interior, v, fontSig, alive, (p) => onProgress(k + p, volumes.length));
     if (!r || !alive()) return null;
-    out[vol.id] = r.result ? proofPages(r.result) : [];
+    out[vol.id] = r.result ? proofPages(r.result, styleSig) : [];
     onProgress(k + 1, volumes.length);
   }
   return out;

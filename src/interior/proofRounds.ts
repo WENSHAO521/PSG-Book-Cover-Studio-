@@ -66,19 +66,24 @@ export function htmlText(html: string): string {
     .trim();
 }
 
-/** 一頁排版結果轉成校樣紀錄。 */
-export function proofPage(p: ComposedPage): ProofPage {
+/**
+ * 一頁排版結果轉成校樣紀錄。styleSig：全書版式（字體、行距、版心等經 CSS 變數套用、不在頁面 HTML 裡的設定）的指紋，
+ * 改了版式但分頁沒變時也能標出「版式」。
+ */
+export function proofPage(p: ComposedPage, styleSig = ''): ProofPage {
   const parts = p.html !== undefined ? [p.html] : [p.span ?? '', ...p.frames.flat(), ...(p.aside ?? [])];
   const html = parts.join('\n');
   const notes = p.html !== undefined ? '' : htmlText(p.notes.join('\n'));
   const look = fnv1a(JSON.stringify([
-    p.kind, p.recto, p.showHead ? p.head : '', p.showFolio ? p.folioMark ?? p.folio : '',
+    styleSig, p.kind, p.recto, p.showHead ? p.head : '', p.showFolio ? p.folioMark ?? p.folio : '',
     html.replace(/>[^<]*</g, '><'), p.notes.join('').replace(/>[^<]*</g, '><'), p.deco ?? '', p.overlayBelow ?? '', p.overlayAbove ?? '', p.frames.length,
   ]));
   return { folio: p.folio, ...(p.chapter ? { chapter: p.chapter } : {}), text: htmlText(html), ...(notes ? { notes } : {}), look };
 }
 
-export const proofPages = (v: ComposedVolume): ProofPage[] => v.pages.map(proofPage);
+export const proofPages = (v: ComposedVolume, styleSig = ''): ProofPage[] => v.pages.map((p) => proofPage(p, styleSig));
+/** 全書版式指紋（交給 proofPages）。 */
+export const styleSignature = (layout: unknown) => fnv1a(JSON.stringify(layout));
 
 // ---------- 逐頁對紅 ----------
 export type PageStatus = 'text' | 'punct' | 'number' | 'reflow' | 'style' | 'same' | 'added' | 'removed';
@@ -182,7 +187,7 @@ export function diffText(a: string, b: string): Op[] {
       if (coarse[k]!.t === '-') del += sa[i++]!;
       else ins += sb[j++]!;
     }
-    out.push(...diffChars(del, ins, 1500));
+    for (const op of diffChars(del, ins, 1500)) out.push(op);
   }
   return out;
 }

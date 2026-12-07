@@ -122,3 +122,19 @@ describe('注釋與頁碼', () => {
     expect(r.pages[0]!.status).toBe('text');
   });
 });
+
+describe('Codex 審查修正', () => {
+  it('新增很長的一章不會超過函式參數上限', async () => {
+    const { diffText } = await import('../src/interior/proofRounds');
+    const ops = diffText('', '新增一句。'.repeat(30000));
+    expect(ops.length).toBe(150000);
+    const r = compareRounds([], [page('1', '新增一句。'.repeat(30000))]);
+    expect(r.pages[0]!.status).toBe('text');
+  });
+  it('全書版式改了、分頁沒變，也標成版式', () => {
+    const base = { kind: 'body', recto: true, folio: '3', head: '', showHead: false, showFolio: true, frames: [['<p>甲</p>']], notes: [] } as unknown as ComposedPage;
+    const a = proofPage(base, 'font-A');
+    const b = proofPage(base, 'font-B');
+    expect(compareRounds([a], [b]).pages[0]!.status).toBe('style');
+  });
+});
