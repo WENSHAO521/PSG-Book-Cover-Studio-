@@ -87,4 +87,4 @@
 /* ── 書眉：小字、無線、淡；頁碼在切口，旁附書眉同色 ── */
 .psg-v3.tpl-psg-tw-wenku .ip-rh { border: 0; font-size: 7pt; letter-spacing: .3em; color: var(--soft); }
 .psg-v3.tpl-psg-tw-wenku .ip-folio { font-size: 8pt; color: var(--ink); letter-spacing: .08em; }
-.psg-v3.tpl-psg-tw-wenku .kind-body .ip-li .ip-mk { color: var(--zhu); }
+.psg-v3.tpl-psg-tw-wenku .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--zhu); }

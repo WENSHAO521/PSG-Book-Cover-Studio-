@@ -84,4 +84,4 @@
 /* ── 書眉、頁碼：黑體小字；頁碼縱中橫 ── */
 .psg-v3.tpl-psg-jp-bunko .ip-rh { font-family: var(--f-sans); font-size: 7pt; letter-spacing: .2em; color: var(--soft); border-color: var(--ai); }
 .psg-v3.tpl-psg-jp-bunko .ip-folio { font-family: var(--f-sans); font-size: 8pt; }
-.psg-v3.tpl-psg-jp-bunko .kind-body .ip-li .ip-mk { color: var(--ai); }
+.psg-v3.tpl-psg-jp-bunko .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--ai); }

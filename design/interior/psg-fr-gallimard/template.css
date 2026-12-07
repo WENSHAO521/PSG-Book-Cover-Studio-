@@ -79,4 +79,4 @@
 /* ── 書眉斜體居中、無線；頁碼斜體居中 ── */
 .psg-v3.tpl-psg-fr-gallimard .ip-rh { justify-content: center !important; border: 0; font-style: italic; font-size: 7.5pt; letter-spacing: .12em; color: var(--soft); }
 .psg-v3.tpl-psg-fr-gallimard .ip-folio { font-style: italic; font-size: 8.5pt; color: var(--soft); }
-.psg-v3.tpl-psg-fr-gallimard .kind-body .ip-li .ip-mk { color: var(--rouge); }
+.psg-v3.tpl-psg-fr-gallimard .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--rouge); }

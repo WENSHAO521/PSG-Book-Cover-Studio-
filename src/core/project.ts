@@ -16,7 +16,7 @@ import { SAMPLE_TC } from './sampleTc';
 import { allNames } from './contributors';
 import { CURRENT_DATA_VERSION, migrateContributors } from './migrations';
 import { parseOriginalWork } from './rights';
-import type { CoreLanguage, LanguageTag } from './languages';
+import type { LanguageTag } from './languages';
 import type { Book, ChineseScript, Content, FinishProcess, FinishTarget, Palette, Project, Spec, Style, Volume, VolumeMarkId, WatermarkPosition, WatermarkSettings, WatermarkStyleId } from './types';
 
 export const uid = () =>
@@ -293,16 +293,16 @@ export const spineTitle = (c: Content) => c.spineTitle.trim() || joinTitle(c.tit
 export const authorNames = (c: Content) => allNames(c.contributors);
 
 /** 書籍主要語言：正文版式的書籍語言，舊書稿依封面用字。 */
-export function bookLanguageOf(p: Pick<Project, 'interior' | 'style'>): CoreLanguage {
+export function bookLanguageOf(p: Pick<Project, 'interior' | 'style'>): LanguageTag {
   const l = p.interior?.layout.language;
   return l ?? (p.style.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 }
 
 /** 某冊書的書籍語言（Book 沒有 lang 時依封面用字）。 */
-export const bookLang = (book: Pick<Book, 'lang' | 'style'>): CoreLanguage => book.lang?.language ?? (book.style.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
+export const bookLang = (book: Pick<Book, 'lang' | 'style'>): LanguageTag => book.lang?.language ?? (book.style.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
 /** 各出版位置的署名語言：預設跟隨書籍語言，可在署名設定取消跟隨。 */
-export function creditLang(c: Content, book: CoreLanguage, placement: 'cover' | 'spine' | 'titlePage'): LanguageTag {
+export function creditLang(c: Content, book: LanguageTag, placement: 'cover' | 'spine' | 'titlePage'): LanguageTag {
   const s = c.credits;
   return (placement === 'cover' ? s?.coverLang : placement === 'spine' ? s?.spineLang : s?.titleLang) ?? book;
 }

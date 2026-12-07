@@ -1,5 +1,5 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
-import { isPartIntroTitle, isStructureUnit, type StructureRules } from './structure';
+import { isPartIntroTitle, isStructureUnit, PART_NUMERAL, PART_WORD, type StructureRules } from './structure';
 import { IMAGE_CLASSES, isSafeSvgDataUrl } from './imageAssets';
 import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, ImageClass, ImageOrigin, Interior, InteriorImage, InteriorImageVersion, InteriorLayout, PrintImageSpec, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
@@ -156,7 +156,7 @@ export function appendixDesignator(title: string): string | undefined {
 }
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
-const OWN_NUMBER = /^((?:第\s*[一二三四五六七八九十百零〇两兩\d]+\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|part|kapitel|teil|chapitre|partie)\s+[\divxlc]+|제\s*\d+\s*[장부])[\s\u3000:：.．、—-]*/i;
+const OWN_NUMBER = new RegExp(`^((?:第\\s*[一二三四五六七八九十百零〇两兩\\d]+\\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|kapitel|chapitre|${PART_WORD})\\s+${PART_NUMERAL}(?![A-Za-z\\u00C0-\\u024F])|제\\s*\\d+\\s*[장부])[\\s\\u3000:：.．、—-]*`, 'i');
 export function splitOwnNumber(title: string): { label: string; title: string } | null {
   const m = OWN_NUMBER.exec(title.trim());
   if (!m || m[0].trim().length >= title.trim().length) return null;

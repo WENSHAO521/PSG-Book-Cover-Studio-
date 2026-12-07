@@ -15,8 +15,9 @@ import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosit
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isEnglishLayout, isRightBound, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
+import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
 import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
@@ -1538,6 +1539,16 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         <SelectField name="layout.language2" label="副語言（雙語標題、雙語目錄）" value={l.language2 ?? ''} options={[['', '無'], ...BOOK_LANGUAGES.filter((x) => x.id !== bookLanguage(l)).map((x): [string, string] => [x.id, x.name])]}
           onChange={(v) => editInterior('layout.language2', (it) => { if (v) it.layout.language2 = v as BookLanguage; else delete it.layout.language2; })} />
         <p className="field-hint">書籍語言決定斷行與連字規則、目錄與圖表的預設字樣和預設字體。原稿文字不會被翻譯，副語言只顯示你填寫的內容。</p>
+        {(() => {
+          const t = scriptTypography(bookLanguage(l));
+          if (t.family === 'cjk') return null;
+          return <p className="field-hint ip-script-hint" data-status={t.status}>
+            {l.direction === 'vertical' ? '這種文字不能直排，排版時一律橫排。' : ''}
+            {t.dir === 'rtl' ? '由右至左：整頁版心、書眉、頁碼、注釋與目錄左右鏡像。' : ''}
+            實際行距 {effectiveLeading(l.leading, bookLanguage(l))} 倍（依文字系統調整）。
+            {t.status === 'experimental' ? `實驗性支援${t.limits.length ? '：' + t.limits.join(' ') : '。'}` : ''}
+          </p>;
+        })()}
         {!bookLanguage(l).startsWith('zh') && <Segmented label="正文漢字字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; })} />}
         <div className="field-pair">
           <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
@@ -1687,7 +1698,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <Toggle label="目錄標題疏排" checked={f.tocTitleSpaced === true} onChange={(v) => setFront('tocTitleSpaced', v)} hint="兩字標題字間空一字（目　次），三字空半字；古籍常見排法。只改版面字距，PDF 書籤與 EPUB 仍是原字。" />
         )}
         {multi && <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />}
-        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
+        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isRightBound(interior.layout) ? '右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
       {f.toc || (multi && f.setToc !== 'off') ? (
         <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄" defaultOpen
@@ -2437,7 +2448,7 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
           null
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isRightBound(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
               onPointerDown={overlayEditing ? (e) => {
                 startOverlayDrag(e, (d) => editInterior(`overlays.${d.id}`, (it) => {
                   const o = it.overlays?.find((x) => x.id === d.id);

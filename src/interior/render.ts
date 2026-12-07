@@ -322,13 +322,24 @@ const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<
 
 export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
   const st: DecoState = { depth, prev: '' };
+  // 直排：行內公式兩側的半形空格（橫排時用來與漢字隔開）在直排裡變成整格空白，改由公式自身的上下留白隔開
+  if (vertical && runs.some((r) => r.math !== undefined)) {
+    runs = runs.map((r, i) => {
+      if (r.math !== undefined || r.code || r.fn || r.br || r.ix) return r;
+      let t = r.t;
+      if (runs[i + 1]?.math !== undefined) t = t.replace(/[ \t]+$/, '');
+      if (runs[i - 1]?.math !== undefined) t = t.replace(/^[ \t]+/, '');
+      return t === r.t ? r : { ...r, t };
+    });
+  }
   return urlHTML(runs
     .map((r) => {
       if (r.br) {
         st.prev = '';
         return '<br>';
       }
-      if (r.fn) return `<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
+      // 注號前加零寬連字（U+2060），注號不會單獨折到下一行
+      if (r.fn) return `\u2060<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
       // 原書頁碼標記：標記本身不佔位；印不印「〔原 12〕」由版式的「正文標出原書頁碼」決定（CSS）
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>${r.ix.startsWith('__orig::') ? `<span class="ip-origp">${esc(r.ix.slice(8))}</span>` : ''}`;
       if (r.math !== undefined) {

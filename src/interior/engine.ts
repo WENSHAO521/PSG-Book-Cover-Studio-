@@ -1,5 +1,6 @@
 import { CATALOG } from './masters/catalog';
-import { bookLanguage, isLatinLanguage, termsOf } from './language';
+import { bookLanguage, boxTerm, isCjkLanguage, termsOf } from './language';
+import { effectiveLeading, scriptFonts, scriptTypography } from './scriptTypography';
 import { legacyValue, presetById } from './styles/registry';
 import { resolveBookStyles, resolveSlot, styleClasses } from './styles/resolver';
 import { MASTER } from './styles/types';
@@ -52,8 +53,10 @@ export const LATIN_ONLY: Record<FontRole, string> = { serif: 'QJ Latin Serif', s
 export function fontStack(role: FontRole, layout: InteriorLayout): string[] {
   const cjk = cjkFamilies(role, layout);
   const latin = latinFamily(role, layout);
-  const list = isEnglishLayout(layout) ? [latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [latinOnlyFamily(role, layout), ...cjk, latin];
-  return [...list, ...WORLD[role]];
+  // 阿拉伯、希伯來、天城、泰緬高棉、藏文的書：該文字的字族最前，其次西文、中日韓（只補夾用的字）
+  const own = scriptFonts(bookLanguage(layout), role === 'sans' ? 'sans' : 'serif');
+  const list = isEnglishLayout(layout) ? [...own, latin, ...cjk] : layout.latinFont === 'cjk' ? [...cjk, latin] : [latinOnlyFamily(role, layout), ...cjk, latin];
+  return [...new Set([...list, ...WORLD[role]])];
 }
 /** 細宋的字族隔離於已存書稿依賴的 Noto Serif SC 字重之外。 */
 const LIGHT_SC = 'PSG Noto Serif SC';
@@ -132,7 +135,7 @@ export function marginGrid(layout: InteriorLayout, size: PageSize) {
   if (isVertical(layout) || layout.columns !== 1 || layout.noteNumbering === 'endnote' || spec?.cols !== 'side') return undefined;
   return resolveEditorialGrid(spec, {
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
-    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * leadingOf(layout),
     minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
   });
 }
@@ -143,7 +146,7 @@ export function caseGrid(layout: InteriorLayout, size: PageSize) {
   if (isVertical(layout) || layout.columns !== 1 || spec?.cols !== 'aside') return undefined;
   return resolveEditorialGrid(spec, {
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
-    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * leadingOf(layout),
     minBodyWidthMm: 16 * layout.fontSize * 25.4 / 72,
   });
 }
@@ -169,7 +172,7 @@ export function asymmetricGrid(layout: InteriorLayout, size: PageSize) {
   if (!PILOT.asymmetric.includes(layout.template) || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
   return resolveEditorialGrid({ ...spec, modules: [7, 5] }, {
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
-    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * leadingOf(layout),
     minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
   });
 }
@@ -180,7 +183,7 @@ export function modularGrid(layout: InteriorLayout, size: PageSize) {
   if (!PILOT.modular.includes(layout.template) || isVertical(layout) || layout.columns !== 2 || spec?.cols !== 2) return undefined;
   return resolveModularGrid({
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
-    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * layout.leading,
+    outerEdge: 'right', direction: 'horizontal', lineHeightPt: layout.fontSize * leadingOf(layout),
     minBodyWidthMm: 12 * layout.fontSize * 25.4 / 72,
   }, spec.gutter ?? 6, [8, 4]);
 }
@@ -195,7 +198,7 @@ export function verticalGrid(layout: InteriorLayout, size: PageSize) {
   if (!isVertical(layout) || !PILOT.verticalGrid.includes(layout.template)) return;
   return resolveVerticalGrid({
     ...size, margins: { t: layout.marginTop, b: layout.marginBottom, i: layout.marginInner, o: layout.marginOuter },
-    outerEdge:'left',direction:'vertical',lineHeightPt:layout.fontSize*layout.leading,
+    outerEdge:'left',direction:'vertical',lineHeightPt:layout.fontSize*leadingOf(layout),
     minBodyWidthMm:12*layout.fontSize*25.4/72,
   }, layout.columns, masterColumnGap(layout));
 }
@@ -220,7 +223,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     '--mi': `${layout.marginInner}mm`,
     '--mo': `${layout.marginOuter}mm`,
     '--fs': `${layout.fontSize}pt`,
-    '--lh': String(layout.leading),
+    '--lh': String(leadingOf(layout)),
     ...(isMasterId(layout.template) ? {
       '--body-weight': String(masterBodyWeight(layout)),
       '--col-gap': `${masterColumnGap(layout)}mm`,
@@ -246,11 +249,27 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
 
 /** 編首語另起一頁（預設）；只有明確選「與編名同頁」才接排在編名下方。 */
 export const partIntroOwnPage = (layout: Pick<InteriorLayout, 'partIntro'>) => layout.partIntro !== 'same';
-export const isVertical = (layout: InteriorLayout) => layout.direction === 'vertical';
+/** 直排只用於中日韓書；其他文字的書即使存了直排設定也照橫排（見 scriptTypography 的限制說明）。 */
+export const isVertical = (layout: Pick<InteriorLayout, 'direction'> & Partial<Pick<InteriorLayout, 'language' | 'script'>>) =>
+  layout.direction === 'vertical' && (!layout.language || isCjkLanguage(layout.language));
 
-/** 英文書：西文字族在前、Chapter 1 章號、彎引號 */
+/**
+ * 非中日韓的書（西文、俄文、阿拉伯文、印地文、泰文…）：西文字族在前、詞間斷行、不做漢字標點整理，
+ * 輔助字樣（續注、見側欄…）用英文而不是中文。主要用語由 TERMS 依語言提供。
+ */
+/** 右翻書（向右翻頁、奇數頁在左手邊）：中日韓直排，或阿拉伯、波斯、希伯來文等由右至左的書。對頁預覽與 EPUB 翻頁方向用。 */
+export const isRightBound = (layout: InteriorLayout) => isVertical(layout) || scriptTypography(bookLanguage(layout)).dir === 'rtl';
 export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'> & Partial<Pick<InteriorLayout, 'language' | 'script'>>) =>
-  ENGLISH_MASTERS.has(layout.template) || (!!layout.language && isLatinLanguage(layout.language));
+  ENGLISH_MASTERS.has(layout.template) || (!!layout.language && !isCjkLanguage(layout.language));
+
+/** 實際行距倍數：書籍語言的文字系統係數（西文較緊、天城文與藏文較鬆），量測、CSS、網格共用。 */
+export const leadingOf = (layout: Pick<InteriorLayout, 'leading' | 'language' | 'script'>) => effectiveLeading(layout.leading, bookLanguage(layout));
+
+/** 文字系統的 class：script-fam-*（cjk、western、arabic、hebrew、indic、sea、tibetan）與由右至左的 is-rtl。 */
+const scriptClass = (layout: InteriorLayout) => {
+  const t = scriptTypography(bookLanguage(layout));
+  return ` script-fam-${t.family}${t.dir === 'rtl' ? ' is-rtl' : ''}${t.tracking ? '' : ' no-tracking'}${t.hyphens ? ' can-hyphen' : ''}`;
+};
 
 /**
  * 母版的章首構圖只用在橫排正文章：章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排。
@@ -277,7 +296,7 @@ export function resolvedPartStyle(layout: Pick<InteriorLayout,'template'|'partSt
 
 /** 排印機制需要的 class（各款共用，與外觀無關）。 */
 const mechanicsClass = (layout: InteriorLayout) =>
-  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${layout.origPages ? ' show-orig' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}${slotClass(layout)}`;
+  `${layout.chapterOpening==='inline'&&!isVertical(layout)?' chapter-inline':''} part-${resolvedPartStyle(layout)}${layout.partStyle==='auto'&&!isVertical(layout)?' part-auto':''} script-${layout.script}${layout.justify ? ' is-justify' : ''}${layout.indent ? ' is-indent' : ''}${layout.columnRule === true ? ' has-column-rule' : ''} cols-${layout.columns} folio-${layout.folio} rh-${layout.runningHead}${isVertical(layout) ? ' is-vertical' : ''}${layout.autospace && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko' ? ' is-autospace' : ''}${layout.hyphenate === false ? ' no-hyphen' : ''}${layout.origPages ? ' show-orig' : ''}${isEnglishLayout(layout) ? ' is-latin' : ''} lang-${bookLanguage(layout)}${scriptClass(layout)}${slotClass(layout)}`;
 
 /** 正文模板 3.0：外觀只來自 design/interior/<id>/template.css。 */
 const v3BookClass = (layout: InteriorLayout) =>
@@ -426,7 +445,10 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       return { ...b, label: `(${namespace ? `${namespace}.` : ''}${eq})` };
     }
     if (b.type === 'para' && b.box?.first) {
-      const word = b.box.word || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0];
+      // 非中文書：稿件寫的是中文別名（如沿用中文模板的「::: 定義」）或沒寫名稱時，改用該語言的名稱
+      const lang = bookLanguage(layout);
+      const zhWord = !b.box.word || /[\u3400-\u9fff]/.test(b.box.word);
+      const word = (!isCjkLanguage(lang) && zhWord ? boxTerm(lang, b.box.kind) : undefined) ?? ((en && zhWord ? '' : b.box.word) || BOX_DEFAULT[b.box.kind][en ? 2 : layout.script === 'sc' ? 1 : 0]);
       if (!NUMBERED_BOXES.includes(b.box.kind)) return { ...b, box: { ...b.box, label: word } };
       const n = (boxes[b.box.kind] = (boxes[b.box.kind] ?? 0) + 1);
       return { ...b, box: { ...b.box, label: `${word} ${namespace ? `${namespace}.` : ''}${n}` } };
@@ -519,7 +541,8 @@ export function fillPageRefs<P extends { html?: string; span?: string; frames: s
 export function fixParsed(parsed: ParsedChapter, layout: Pick<InteriorLayout, 'punct' | 'quotes' | 'script' | 'autospace' | 'language'>): number {
   let fixes = 0;
   // 韓文用半形標點、詞間有空格：中文標點整理與中英間距都不適用
-  if (layout.punct && bookLanguage(layout) !== 'ko') {
+  // 只有中文、日文做漢字標點整理（韓文用半形標點；其他文字照原稿）
+  if (layout.punct && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko') {
     const opt: PunctOptions = { quotes: quoteStyleFor(layout.quotes, layout.script), autospace: layout.autospace };
     const fix = (runs: Run[]) => {
       const r = fixRuns(runs, opt);
@@ -590,7 +613,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎ · 續续 (continued)` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
@@ -713,7 +736,7 @@ export class Measurer {
     for (const [k, v] of Object.entries(bookVars(layout, size))) book.style.setProperty(k, v);
     this.host.appendChild(book);
     document.body.appendChild(this.host);
-    this.lineH = layout.fontSize * PX_PER_PT * layout.leading;
+    this.lineH = layout.fontSize * PX_PER_PT * leadingOf(layout);
     this.book = book;
   }
   private book: HTMLDivElement;
@@ -731,7 +754,9 @@ export class Measurer {
       if(body.scrollHeight>body.clientHeight+1||body.scrollWidth>body.clientWidth+1)return true;
       return Array.from(body.querySelectorAll<HTMLElement>('.ip-t-main,.ip-t-sub,.ip-t-vol,.ip-t-authors,.ip-t-pub')).some(el=>{
         const box=el.getBoundingClientRect();
-        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1||el.scrollHeight>el.clientHeight+1||el.scrollWidth>el.clientWidth+1;
+        // 緬、藏、阿拉伯等文字的上下標、疊字會伸出行框；只把超過半個字高的溢出算作超版
+        const ink=parseFloat(getComputedStyle(el).fontSize)*0.5||1;
+        return box.left<bounds.left-1||box.right>bounds.right+1||box.top<bounds.top-1||box.bottom>bounds.bottom+1||el.scrollHeight>el.clientHeight+ink||el.scrollWidth>el.clientWidth+1;
       });
     } finally {page.remove();}
   }
@@ -870,7 +895,51 @@ function mathOverflow(el: HTMLElement, frame: HTMLElement): boolean {
 }
 
 interface BalanceRange { block: Extract<Block,{type:'para'}>; from:number; to:number }
-interface Slice { html: string; noteIds: string[]; boxGroup?: number; balanceRange?: BalanceRange }
+interface Slice { html: string; noteIds: string[]; boxGroup?: number; balanceRange?: BalanceRange; /** 段落的最後一段：放入時檢查段末短尾行 */ tail?: boolean }
+
+const RUNT_SKIP = /[\s\u00a0\u2060\u3000、。，．：；！？）」』】〕〉》（「『【〔〈《“”‘’…—–\-·,.;:!?()[\]{}'"]/;
+const CJK_CHAR = /[\u3400-\u9fff\uf900-\ufaff\u3040-\u30ff\uac00-\ud7af]/;
+/**
+ * 段末短尾行：最後一行只有一個漢字（或西文只剩一個不足四字母的詞）。注號、標點不算字。
+ * 以字的位置分行（橫排看上下、直排看左右），只看最後一行，不必走完整段。
+ */
+export function isRuntTail(el: HTMLElement, vertical: boolean): boolean {
+  const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  for (let n; (n = walker.nextNode() as Text | null); ) {
+    if (n.parentElement?.closest('.ip-fnref, .ip-mk, .ip-box-l, .ip-box-t, .katex, sup, rt')) continue;
+    texts.push(n);
+  }
+  const range = document.createRange();
+  let line: number | undefined;
+  let size = 0;
+  let count = 0;
+  let cjk = false;
+  let lastText = '';
+  for (let t = texts.length - 1; t >= 0; t--) {
+    const s = texts[t]!.data;
+    for (let i = s.length - 1; i >= 0; i--) {
+      const ch = s[i]!;
+      if (/\s/.test(ch)) { if (line !== undefined) lastText = ' ' + lastText; continue; }
+      range.setStart(texts[t]!, i); range.setEnd(texts[t]!, i + 1);
+      const r = range.getClientRects()[0];
+      if (!r || !r.width) continue;
+      const key = vertical ? r.left + r.width / 2 : r.top + r.height / 2;
+      if (line === undefined) { line = key; size = vertical ? r.width : r.height; }
+      else if (Math.abs(key - line) > size * 0.6) {
+        // 上面還有一行才算短尾行（單行段落不處理）
+        return cjk ? count <= 1 : count > 0 && !lastText.trim().includes(' ') && count <= 3;
+      }
+      lastText = ch + lastText;
+      if (RUNT_SKIP.test(ch)) continue;
+      count++;
+      if (CJK_CHAR.test(ch)) cjk = true;
+      if (count > 3) return false;
+    }
+  }
+  return false;
+}
+
 
 /** 排一章（同步）。 */
 export function paginateChapter(c: PreparedChapter, m: Measurer, layout: InteriorLayout, images: InteriorImage[]): ChapterLayout {
@@ -970,7 +1039,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     return pageMark(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
   };
   const vertical = isVertical(layout);
-  const deco = { paren: layout.parenFont !== 'none' && bookLanguage(layout).startsWith('zh'), space: layout.autospace && bookLanguage(layout) !== 'ko' && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
+  const deco = { paren: layout.parenFont !== 'none' && bookLanguage(layout).startsWith('zh'), space: layout.autospace && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko' && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
   let tableMeasure: number | undefined;
   const headCls = c.es?.section || c.es?.subhead ? { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } : undefined;
@@ -1103,7 +1172,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const op = opening ? openingPage(c, layout, images) : undefined;
     page = { kind: opening ? 'opening' : 'body', span: op?.span, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id, ...(c.part ? { partIntro: true } : {}) };
     if (op?.deco !== undefined) page.deco = op.deco;
-    if (!opening && c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
+    // 旁註欄母版：章題與正文同頁時，章首頁的正文也排在同一條主欄、注釋放旁註欄，全章行長一致
+    if (c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
     pageNoteOrder = [];
@@ -1121,6 +1191,19 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   /** 試放一段；放得下就保留在量測頁上並寫入頁面資料。 */
   const tryPlace = (s: Slice, force = false): boolean => {
     const el = m.append(m.frames[fi]!, s.html);
+    // 段末短尾行：先試略緊（少一行），再試略鬆（前幾行各讓一字到末行），行數不能變多。
+    // 選中的排法寫進 HTML 的 class，預覽與 PDF 用同一份標記。
+    if (s.tail && el && el.tagName === 'P' && isRuntTail(el, vertical)) {
+      const h0 = m.blockSize(el);
+      for (const fit of ['ip-fit-t', 'ip-fit-l']) {
+        el.classList.add(fit);
+        if (!isRuntTail(el, vertical) && m.blockSize(el) <= h0 + 0.5) {
+          s = { ...s, html: s.html.replace(/^<p class="/, `<p class="${fit} `) };
+          break;
+        }
+        el.classList.remove(fit);
+      }
+    }
     const plans = endnotes ? [] : newNotes(s.noteIds).map(id => notePlan(id,makeLabel(s.noteIds)(id)));
     const notes = plans.map(plan=>plan.first);
     const noteEls = notes.map((h) => m.append(m.notes, h));
@@ -1186,7 +1269,8 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const balanceRange=layout.balanceLastColumns && cols===2 && !vertical && b.type==='para' && !b.role && !b.box && !group &&
       !b.runs.some(r=>r.fn||r.ix||r.br||r.code||r.math!==undefined||r.wari!==undefined||r.ruby!==undefined)
       ? {block:b,from,to:Math.min(to,blockUnits(b))}:undefined;
-    return {html,noteIds:ids,...(group&&b.type==='para'?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{})};
+    const tail=b.type==='para'&&to>=blockUnits(b)&&(!b.role||b.role==='quote'||b.role==='li'||b.role==='endnote'||b.role==='ref');
+    return {html,noteIds:ids,...(group&&b.type==='para'?{boxGroup:group.id}:{}),...(balanceRange?{balanceRange}:{}),...(tail?{tail}:{})};
   };
 
   const placeAtom = (b: Block, allowDefer: boolean) => {
@@ -1366,10 +1450,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       }
       let k = lo;
       if (k > 0) k = adjustBreak(b, from, k);
-      // 孤行：段落第一行單獨留在頁底就整段移到下一頁
+      // 孤行：段落第一行單獨留在頁底就整段移到下一頁（方框、引文、清單先扣掉外框的高度）
+      const framedHead = b.type === 'para' && (b.role === 'quote' || b.role === 'li' || !!b.box);
       if (k > 0 && b.type === 'para' && !cont) {
         const { height } = measureHeight(sliceOf(b, from, from + k, cont, true));
-        if (height < m.lineH * 1.6 && !frameEmpty()) k = 0;
+        const chrome = framedHead ? Math.max(0, measureHeight(sliceOf(b, from, from + 1, cont, true)).height - m.lineH) : 0;
+        if (height - chrome < m.lineH * 1.6 && !frameEmpty()) k = 0;
       }
       // 段落要在行尾斷開：切點被注釋或避頭尾往前推時，本頁最後一行沒排滿，
       // 兩端對齊會把它硬撐開。這時退回上一行的行尾，整行留到下一頁。
@@ -1386,11 +1472,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
             else hi2 = mid - 1;
           }
           if (lo2 > 0) {
+            const k0 = k;
             k = adjustBreak(b,from,lo2);
             // 回退的切點也須再次符合禁則；不足一行不強制拉伸。
             justifyLast = k === lo2;
-            // 退回後只剩一行：同樣遵守孤行規則
-            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) k = 0;
+            // 退回後只剩一行：寧可保留原切點（末行只差標點擠壓的一兩字，拉伸很少），也不要整段移走、留下落底標題與空白
+            if (!cont && !frameEmpty() && measureHeight(sliceOf(b, from, from + k, cont, false)).height < m.lineH * 1.6) { k = k0; justifyLast = true; }
           } else justifyLast = false;
         }
       }
@@ -1399,30 +1486,44 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       // Do not invent a line count for boxes, notes or opening-to-body changes.
       // 引文、清單與學術框也一樣，只是續排片段帶著框線、底色與縮排，先量出這些外框的高度再扣掉。
       const framed=b.type==='para' && (b.role==='quote' || b.role==='li' || !!b.box);
+      // 帶注號的段落也做：前段連同自己的注釋一起量（measureHeight），尾段只看行數。
+      // 章題與正文同頁的章首頁也做（旁註欄母版的章首頁與正文頁同寬）。
       if(k>0 && from+k<n && b.type==='para' && (!b.role || framed) &&
-          !vertical && page.kind==='body' && !blockNoteIds(b).length && !deferred.length){
+          (page.kind==='body'||(page.kind==='opening'&&!page.deco)) && !deferred.length){
         const next=m.frames[(fi+1)%cols]!;
+        // 單欄時「下一欄」就是本欄的量測框，裡面可能還有繞排的圖；量尾段時先把浮動圖藏起來，量的是下一頁整欄寬
         const rawTail=(cut:number)=>{
+          const floats=Array.from(next.querySelectorAll<HTMLElement>('.is-wrap'));
+          for(const f of floats)f.style.display='none';
           const node=m.append(next,sliceOf(b,from+cut,n,true,false).html);
           const height=m.blockSize(node);
           node?.remove();
+          for(const f of floats)f.style.display='';
           return height;
         };
         // 外框高度：只有一行時的高度減去一行行高
         const chrome=framed?Math.max(0,rawTail(n-1)-m.lineH):0;
         const tailHeight=(cut:number)=>rawTail(cut)-chrome;
         if(tailHeight(k)<m.lineH*1.6){
-          const h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
-          let lo3=0,hi3=k-1;
-          while(lo3<hi3){
-            const mid=Math.ceil((lo3+hi3)/2);
-            if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
-            else hi3=mid-1;
+          // 逐行往回退：繞圖的窄行退一行，下一欄的整欄寬可能仍只有一行，最多退四行
+          let candidate=k,h=measureHeight(sliceOf(b,from,from+k,cont,false)).height;
+          for(let step=0;step<4&&candidate>0;step++){
+            let lo3=0,hi3=candidate-1;
+            while(lo3<hi3){
+              const mid=Math.ceil((lo3+hi3)/2);
+              if(measureHeight(sliceOf(b,from,from+mid,cont,false)).height<h-.5)lo3=mid;
+              else hi3=mid-1;
+            }
+            candidate=lo3>0?adjustBreak(b,from,lo3):0;
+            if(!candidate)break;
+            h=measureHeight(sliceOf(b,from,from+candidate,cont,false)).height;
+            if(h<m.lineH*1.6||tailHeight(candidate)>=m.lineH*1.6)break;
           }
-          const candidate=lo3>0?adjustBreak(b,from,lo3):0;
-          if(candidate>0 && measureHeight(sliceOf(b,from,from+candidate,cont,false)).height>=m.lineH*1.6 &&
-              tailHeight(candidate)>=m.lineH*1.6){
+          if(candidate>0 && h>=m.lineH*1.6 && tailHeight(candidate)>=m.lineH*1.6){
             k=candidate;justifyLast=false;
+          }else if(!cont && !frameEmpty()){
+            // 三行段落切成 2＋1：前段再退就成了孤行，整段移到下一欄（本欄最多空兩行），不留寡行
+            k=0;
           }
         }
       }
@@ -1431,6 +1532,12 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         const left = n - from;
         if (!frameEmpty() && k < (left <= 6 ? left : 3)) k = 0;
         else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
+      }
+      // 小表整個移到下一欄時，與圖一樣浮到下一欄頂端，後文先補上本頁空位（不在頁底留大片空白）
+      if (b.type === 'table' && b.editorialGroup === undefined && k === 0 && from === 0 && !cont && !frameEmpty() && layout.floatFigures && !blockNoteIds(b).length &&
+          measureHeight(whole).height <= m.bodySize * 0.6) {
+        deferred.push(b);
+        return;
       }
       if (b.type === 'table' && k === 0 && frameEmpty()) k = 1;
       // The final fragment can have different justification, notes and box
@@ -1465,7 +1572,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   // 編首頁用色帶、側圖、底圖等會蓋到正文的構圖時，編首語一定另起一頁（否則正文排到色帶底下）
   const partBreak = !!styled && c.part && chapterStyleForcesDedicated(styled.kind) && !partIntroOwnPage(layout);
-  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak) && c.blocks.length) startPage(false);
+  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak) && c.blocks.length) {
+    // 獨立章首頁不排正文，不留旁註欄
+    delete pages[pages.length - 1]!.marginNotes;
+    startPage(false);
+  }
   // 尾注：章末加「注釋」標題與各條注釋（沿用正文的分頁）
   const placeFacing = (b: Extract<Block, { type: 'parallel' }>): boolean => {
     if (!b.facing || !PILOT.facing.includes(layout.template) || vertical || c.kind !== 'body' || c.part ||
@@ -1594,6 +1705,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const place = (b: Block, i: number, list: Block[], toc = true) => {
     // 單獨成頁的圖之後，下一個區塊從新頁開始（章末不多出空頁）
     if (closePage) { closePage = false; if (!pageEmpty() || page.span) startPage(false); }
+    // 浮動的小表只讓普通段落與標題先補位；遇到圖、表、圖解等其他區塊，先把表排出來，保持圖表順序與各種版式的前提
+    if (deferred.some((d) => d.type === 'table') && !(b.type === 'para' || b.type === 'heading')) {
+      placeDeferred();
+      while (deferred.some((d) => d.type === 'table')) nextFrame();
+    }
     if(b.type==='figure'&&b.record){placePlate(b);return;}
     if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }
@@ -1608,12 +1724,36 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       const isLast = i === list.length - 1;
       // Probe before committing: rolling back a committed heading would
       // leave note numbering, notes and pending continuation leaves behind.
-      if(!frameEmpty()){
+      // 換欄後欄首可能先排入延後的圖，所以換欄後要再檢查一次（最多換兩次）
+      const keepOk=():boolean=>{
         const probe=measureHeight(s);
-        if(!probe.fits || (!isLast && probe.remaining < m.lineH*2.2)){
-          nextFrame();
-          s=sliceOf(b,0,Infinity,false,false);
+        // 標題不落底：標題之後至少要放得下下一段的兩行；三行以內的短段要整段放得下（短段不拆 2＋1），
+        // 方框、引文、清單連外框一起算。
+        const need=m.lineH*2.2;
+        let shortFits=true;
+        const nb=list[i+1];
+        if(probe.fits&&nb&&nb.type==='para'&&nb.role!=='blank'&&blockUnits(nb)>0){
+          const head=m.append(m.frames[fi]!,s.html);
+          const full=measureHeight(sliceOf(nb,0,Infinity,false,false));
+          const one=measureHeight(sliceOf(nb,0,1,false,true)).height;
+          const chrome=Math.max(0,one-m.lineH);
+          // 短段連同它的注釋一起放得下才留標題；長段實際試排：標題之下（含標題下空與注釋）至少要排得下兩行
+          if(full.height-chrome<=m.lineH*3.6)shortFits=full.fits;
+          else if(!full.fits){
+            let lo=0,hi=blockUnits(nb)-1;
+            while(lo<hi){
+              const mid=Math.ceil((lo+hi)/2);
+              if(measureHeight(sliceOf(nb,0,mid,false,true)).fits)lo=mid;else hi=mid-1;
+            }
+            shortFits=lo>0&&measureHeight(sliceOf(nb,0,lo,false,true)).height-chrome>=m.lineH*1.6;
+          }
+          head?.remove();
         }
+        return probe.fits && (isLast || (probe.remaining >= need && shortFits));
+      };
+      for(let tries=0;tries<2&&!frameEmpty()&&!keepOk();tries++){
+        nextFrame();
+        s=sliceOf(b,0,Infinity,false,false);
       }
       let placed=tryPlace(s);
       while(!placed&&(!frameEmpty()||page.span||!pageEmpty())){

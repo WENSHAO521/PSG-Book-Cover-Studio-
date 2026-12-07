@@ -173,6 +173,16 @@ describe('EPUB 3', () => {
     expect(await zip.file('OEBPS/content.opf')!.async('string')).toContain('page-progression-direction="rtl"');
     expect(await zip.file('OEBPS/style.css')!.async('string')).toContain('writing-mode: vertical-rl');
   });
+  it('sets right-to-left direction and page progression for Arabic books', async () => {
+    const p = await sampleBook();
+    p.interior!.layout.language = 'ar';
+    const r = await buildEpub({ project: p, interior: p.interior!, volume: 0 });
+    const zip = await JSZip.loadAsync(r.bytes);
+    const opf = await zip.file('OEBPS/content.opf')!.async('string');
+    expect(opf).toContain('page-progression-direction="rtl"');
+    expect(opf).toContain('dir="rtl"');
+    expect(await zip.file('OEBPS/nav.xhtml')!.async('string')).toContain('dir="rtl"');
+  });
   it('turns layout HTML into XHTML', () => {
     expect(xhtmlFix('<p>a<br>b<span class="ip-ix" data-ix="x"></span><img src="a.png" alt=""></p>')).toBe('<p>a<br/>b<img src="a.png" alt=""/></p>');
   });

@@ -24,10 +24,16 @@ export const isStructureUnit = (v: unknown): v is StructureUnit => STRUCTURE_UNI
 
 const NUM = '[一二三四五六七八九十百零〇两兩\\d]+';
 const TAIL = '(?=$|[\\s\\u3000:：、．.—-])';
+/** 各語言的「第 N 部分」：Part I、Teil 2、Часть 1、Μέρος 1、الجزء ١、भाग 1、ภาค 1…（序數字詞寫法只收法文） */
+export const PART_WORD = 'part|teil|partie|livre|parte|część|часть|частина|μέρος|phần|bagian|bahagian|kısım|الجزء|بخش|חלק|भाग|ภาค|အပိုင်း|ភាគ';
+export const PART_NUMERAL = '(?:[ivxlc]+|[\\d٠-٩۰-۹०-९๐-๙၀-၉០-៩]+)';
+const PART_NUM = PART_NUMERAL + '(?=$|[\\s\\u3000:：.．,—–-])';
+const WORLD_PART = new RegExp(`^(?:${PART_WORD})\\s+${PART_NUM}`, 'i');
 const PART = new RegExp(`^(?:第\\s*${NUM}\\s*[編编]|第\\s*${NUM}\\s*部(?!分)|[上中下][編编]${TAIL}|part\\s+(?:[ivxlc]+|\\d+)\\b|(?:teil|partie|livre)\\s+(?:[ivxlc]+|\\d+)\\b|(?:première|deuxième|troisième|quatrième|cinquième|\\d+e)\\s+partie\\b|제\\s*\\d+\\s*부${TAIL})`, 'i');
 /** 「篇」：可能是編（篇下有章），也可能是章（各篇獨立成章），要看上下文。 */
 const PIAN = new RegExp(`^(?:第\\s*${NUM}\\s*篇|[上中下]篇${TAIL})`);
 const AMBIGUOUS = new RegExp(`^(?:第\\s*${NUM}\\s*(?:部分|卷)|[上中下]卷${TAIL}|book\\s+(?:[ivxlc]+|\\d+)\\b)`, 'i');
+const isWorldPart = (t: string) => WORLD_PART.test(t);
 const CHAPTER = new RegExp(`^(?:第\\s*${NUM}\\s*[章講讲課课]|chapter\\s+(?:[ivxlc]+|\\d+)\\b)`, 'i');
 
 const clean = (t: string) => t.trim().replace(/^[\s\u3000]+/, '');
@@ -43,7 +49,7 @@ export function unitOf(title: string): StructureUnit | undefined {
     const w = zh[1] ?? zh[3]!;
     return ({ 编: '編', 讲: '講', 課: '講', 课: '講', 节: '節' } as Record<string, StructureUnit>)[w] ?? (w as StructureUnit);
   }
-  if (/^(?:part|teil|partie|livre)\s+(?:[ivxlc]+|\d+)\b|^제\s*\d+\s*부/i.test(t) || /^(?:première|deuxième|troisième|quatrième|cinquième|\d+e)\s+partie\b/i.test(t)) return 'Part';
+  if (isWorldPart(t) || /^제\s*\d+\s*부/i.test(t) || /^(?:première|deuxième|troisième|quatrième|cinquième|\d+e)\s+partie\b/i.test(t)) return 'Part';
   if (/^book\s+(?:[ivxlc]+|\d+)\b/i.test(t)) return 'Book';
   if (/^chapter\s+(?:[ivxlc]+|\d+)\b|^제\s*\d+\s*장/i.test(t)) return 'Chapter';
   return undefined;
@@ -53,6 +59,7 @@ export function unitOf(title: string): StructureUnit | undefined {
 export function detectRole(title: string): DetectedRole {
   const t = clean(title);
   if (PART.test(t)) return { role: 'part', reason: `標題以「${PART.exec(t)![0]}」開頭` };
+  if (isWorldPart(t)) return { role: 'part', reason: `標題以「${WORLD_PART.exec(t)![0]}」開頭` };
   if (CHAPTER.test(t)) return { role: 'chapter', reason: `標題以「${CHAPTER.exec(t)![0]}」開頭` };
   if (PIAN.test(t)) return { role: 'pending', reason: `「${PIAN.exec(t)![0]}」要看篇下有沒有章節` };
   if (AMBIGUOUS.test(t)) return { role: 'pending', reason: `「${AMBIGUOUS.exec(t)![0]}」可能是編，也可能是章` };

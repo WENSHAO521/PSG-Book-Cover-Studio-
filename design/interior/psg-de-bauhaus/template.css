@@ -77,4 +77,4 @@
 /* ── 書眉：黑體粗小字、全形字距，下 .8pt 黑線；頁碼粗 ── */
 .psg-v3.tpl-psg-de-bauhaus .ip-rh { font-family: var(--f-sans); font-weight: 700; font-size: 7pt; letter-spacing: .12em; border-block-end: .8pt solid var(--ink); }
 .psg-v3.tpl-psg-de-bauhaus .ip-folio { font-family: var(--f-sans); font-weight: 700; font-size: 9pt; }
-.psg-v3.tpl-psg-de-bauhaus .kind-body .ip-li .ip-mk { color: var(--rot); }
+.psg-v3.tpl-psg-de-bauhaus .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--rot); }

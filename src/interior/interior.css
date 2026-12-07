@@ -21,6 +21,15 @@
 .ip-lq { font-family: var(--f-lq); }
 /* 擋掉介面的全域標題與段落樣式 */
 .ip-book h1, .ip-book h2, .ip-book h3, .ip-book h4, .ip-book h5, .ip-book p { max-width: none; min-width: 0; letter-spacing: inherit; text-wrap: wrap; overflow-wrap: break-word; }
+/* 段末不留單字行（出版排印的「避免短尾行」）：瀏覽器在段落最後幾行重新分配斷行；
+   被切到下一頁的段落片段（ip-split）末行要撐滿，不參與。量測、預覽、PDF 共用同一規則。 */
+.ip-book .ip-p:not(.ip-split) { text-wrap: pretty; }
+/* 仍有短尾行時，引擎逐段試「略緊」或「略鬆」（字距 ±3%），選中的 class 寫在段落上。
+   西文書改調詞距，不動字母間距。 */
+.ip-book .ip-p.ip-fit-t { letter-spacing: -0.03em; }
+.ip-book .ip-p.ip-fit-l { letter-spacing: 0.03em; }
+.ip-book.is-latin .ip-p.ip-fit-t { letter-spacing: normal; word-spacing: -0.06em; }
+.ip-book.is-latin .ip-p.ip-fit-l { letter-spacing: normal; word-spacing: 0.08em; }
 .ip-book img { max-width: 100%; }
 .ip-page { position: relative; width: var(--pw); height: var(--ph); overflow: hidden; background: #fff; }
 
@@ -500,6 +509,10 @@
 .ip-math-error { color: #b91c1c; font-family: var(--f-mono, monospace); font-size: 0.9em; }
 /* 直排：公式橫向放在直行裡，不旋轉 */
 .ip-book.is-vertical .ip-mi { display: inline-block; writing-mode: horizontal-tb; vertical-align: middle; }
+/* 直排行內公式：整式以橫排小方塊直立嵌入字行（日文直排慣例），佔高約一字；與漢字之間留八分之一字
+   （取代原稿的半形空格）。KaTeX 預設放大 1.21 倍，直排時回到正文字級，免得把字行撐開。 */
+.ip-book.is-vertical .ip-mi { writing-mode: horizontal-tb; display: inline-block; text-indent: 0; line-height: 1; vertical-align: middle; margin-block: 0.125em; }
+.ip-book.is-vertical .ip-mi > .katex { font-size: 0.95em; }
 .ip-book.is-vertical .ip-math { writing-mode: horizontal-tb; margin: 0 0.6em; width: max-content; height: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 0.3em; }
 .ip-book.is-vertical .ip-eqn { position: static; transform: none; display: block; text-align: center; }
 
@@ -531,13 +544,13 @@
 /* 3.0 母版（psg-v3）沿用同一套旁註／案例欄機制，外觀由各自 template.css 決定。 */
 /* Version 2 marginal notes: same in-flow grid for the measuring and output DOMs.
  * The note cell is not a second body column; empty notes still reserve the rail. */
-.ip-book.psg-v3 .ip-page.kind-body > .ip-body.is-margin-notes {
+.ip-book.psg-v3 .ip-page:is(.kind-body, .kind-opening) > .ip-body.is-margin-notes {
   display: grid;
   grid-template-columns: minmax(0, 1fr) var(--margin-note-width);
   grid-template-rows: auto minmax(0, 1fr);
   column-gap: var(--margin-note-gap);
 }
-.ip-book.psg-v3 .ip-page.kind-body.is-verso > .ip-body.is-margin-notes {
+.ip-book.psg-v3 .ip-page:is(.kind-body, .kind-opening).is-verso > .ip-body.is-margin-notes {
   grid-template-columns: var(--margin-note-width) minmax(0, 1fr);
 }
 .ip-book.psg-v3 .is-margin-notes > .ip-span { grid-column: 1 / -1; grid-row: 1; }
@@ -943,3 +956,81 @@
 .ip-book.has-f-titlepage .kind-title .ip-body, .ip-book.has-f-titlepage .kind-title .ip-body * { font-family: var(--f-titlepage) !important; font-variation-settings: var(--fv-titlepage, normal); font-synthesis: none; }
 .ip-book.has-fw-titlepage .kind-title .ip-body, .ip-book.has-fw-titlepage .kind-title .ip-body * { font-weight: var(--fw-titlepage) !important; }
 /* 版權頁的字體角色寫在 .cp 的行內樣式（src/core/colophonPage.ts slotFont），量度、獨立 PDF 與書頁同一個字體堆疊；這裡不再覆寫。 */
+
+/* ===================================================================
+ * 多語言排印層（src/interior/scriptTypography.ts）
+ * 只決定「這種文字怎麼排」，不碰模板的構圖、線條與色彩；十款模板共用。
+ * class：script-fam-{cjk|western|arabic|hebrew|indic|sea|tibetan}、is-rtl、no-tracking、can-hyphen；
+ * 行距係數已算進 --lh（bookVars），量測與成品一致。
+ * =================================================================== */
+
+/* 非中日韓的書：首行縮 1.5 字（漢字的縮兩字不套用）。 */
+.ip-book.is-latin.is-indent .ip-p { text-indent: 1.5em; }
+.ip-book.is-latin.is-indent .ip-p:is(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-endnote, .ip-box) { text-indent: 0; }
+/* 參考文獻保持懸掛縮排：條目首段 -2em，續排片段 0（比上面兩條通用規則更具體） */
+.ip-book.is-latin.is-indent .ip-p.ip-ref:not(.ip-cont) { text-indent: -2em; }
+/* 拉丁、西里爾、希臘字母：章首與標題、圖表、引文之後的第一段齊頭（西文書慣例），段中續排照常縮排 */
+.ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote),
+.ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont) { text-indent: 0; }
+.ip-book.is-latin .ip-h4 { padding-left: 0; }
+
+/* 字距不可調的文字（阿拉伯文連寫、天城文連字、泰緬高棉藏文的疊字）：任何字距都會拆開字形，一律歸零；
+   短尾行的微調改用詞距。斜體不偽造（這些文字沒有斜體字型，偽斜體會傷字形）。 */
+.ip-book.no-tracking, .ip-book.no-tracking * { letter-spacing: 0 !important; }
+.ip-book.no-tracking .ip-p.ip-fit-t { word-spacing: -0.06em; }
+.ip-book.no-tracking .ip-p.ip-fit-l { word-spacing: 0.08em; }
+.ip-book:is(.script-fam-arabic, .script-fam-hebrew, .script-fam-indic, .script-fam-sea, .script-fam-tibetan) { font-synthesis-style: none; }
+/* 西文大小寫轉換（小型大寫書眉等）只對有大小寫的字母有效，其他文字不受影響；
+   這些文字沒有大寫，模板的 small-caps 改回一般字形，免得瀏覽器縮小字級偽造。 */
+.ip-book:is(.script-fam-arabic, .script-fam-hebrew, .script-fam-indic, .script-fam-sea, .script-fam-tibetan) * { font-variant-caps: normal !important; }
+
+/* 由右至左（阿拉伯文、波斯文、希伯來文）：文字方向 rtl，書由右翻，奇數頁在左；
+   版心、書眉、頁碼的訂口與切口對調（與直排書相同的鏡像）。邏輯屬性寫的模板細節自動翻轉，
+   底層用實體 left/right 寫的縮排、懸掛標記在這裡改成 inline-start。 */
+.ip-book.is-rtl .ip-page { direction: rtl; }
+.ip-book.is-rtl .is-recto > .ip-body { left: var(--mo); right: var(--mi); }
+.ip-book.is-rtl .is-verso > .ip-body { left: var(--mi); right: var(--mo); }
+.ip-book.is-rtl .is-recto > .ip-rh { left: var(--mo); right: var(--mi); }
+.ip-book.is-rtl .is-verso > .ip-rh { left: var(--mi); right: var(--mo); }
+.ip-book.is-rtl:is(.folio-bottom-outer, .folio-top-outer) .is-recto > .ip-folio { left: var(--mo); right: auto; }
+.ip-book.is-rtl:is(.folio-bottom-outer, .folio-top-outer) .is-verso > .ip-folio { right: var(--mo); left: auto; }
+.ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-recto > .ip-folio { right: var(--mi); left: auto; }
+.ip-book.is-rtl:is(.folio-bottom-inner, .folio-top-inner) .is-verso > .ip-folio { left: var(--mi); right: auto; }
+.ip-book.is-rtl .ip-notes::before { left: auto; right: 0; }
+.ip-book.is-rtl .ip-note { padding-left: 0; padding-inline-start: 1.8em; }
+.ip-book.is-rtl .ip-li { padding-left: 0; padding-inline-start: calc(2em + var(--depth, 0) * 1.6em); }
+.ip-book.is-rtl .ip-mk { left: auto; inset-inline-start: calc(var(--depth, 0) * 1.6em); }
+.ip-book.is-rtl .ip-p.ip-endnote { padding-left: 0; padding-inline-start: 2.2em; }
+.ip-book.is-rtl .ip-endnote .ip-mk { left: auto; inset-inline-start: 0; text-align: end; }
+.ip-book.is-rtl .ip-p.ip-ref { padding-left: 0; padding-inline-start: 2em; }
+.ip-book.is-rtl .ip-toc.l2 { padding-left: 0; padding-inline-start: 2em; }
+.ip-book.is-rtl .ip-toc.l3 { padding-left: 0; padding-inline-start: 4em; }
+.ip-book.is-rtl .ip-toc.in-part.l1 { padding-left: 0; padding-inline-start: 2em; }
+.ip-book.is-rtl .ip-toc.in-part.l2 { padding-left: 0; padding-inline-start: 4em; }
+.ip-book.is-rtl .ip-toc-n, .ip-book.is-rtl .ip-hn, .ip-book.is-rtl .ip-cl, .ip-book.is-rtl .ip-ixt { margin-right: 0; margin-inline-end: 0.6em; }
+.ip-book.is-rtl .ip-ixe { padding-left: 0; padding-inline-start: 1.5em; text-align: start; }
+.ip-book.is-rtl .ip-code { border-left: 0; border-inline-start: 1.5pt solid #c9c9c4; direction: ltr; text-align: left; }
+/* 公式、網址、程式碼一律由左至右，放在由右至左的段落裡自成一段方向 */
+.ip-book.is-rtl :is(.ip-math, .ip-mi, .ip-url, code) { direction: ltr; unicode-bidi: isolate; }
+
+/* 天城文、泰緬高棉、藏文：上下加符多，標題行距不可壓得像漢字那麼緊 */
+.ip-book:is(.script-fam-indic, .script-fam-sea, .script-fam-tibetan) :is(.ip-ctitle, .ip-t-main, .ip-h, .ip-toc) { line-height: 1.55 !important; }
+.ip-book.script-fam-arabic :is(.ip-ctitle, .ip-t-main, .ip-h) { line-height: 1.7 !important; }
+
+/* 由右至左：題詞與署名靠「行尾」（版心左側），與左至右書互為鏡像 */
+.ip-book.is-rtl .ip-epigraph { margin-left: 0; margin-right: 32%; text-align: left !important; }
+.ip-book.is-rtl .ip-p.ip-right { text-align: left !important; }
+/* 泰、緬、高棉文詞間不留空格，瀏覽器的左右對齊只能把空白攤到少數片語空格上，出現大洞；
+ * 改為齊頭不齊尾（這三種文字的書常見做法），實驗性限制已在語言說明列出 */
+.ip-book.script-fam-sea .ip-p:not(.ip-center, .ip-right) { text-align: start !important; text-align-last: auto !important; }
+/* 書名頁：藏、天城、泰緬高棉、阿拉伯文的疊字與上下標比漢字高，模板給漢字的緊行距會切到字形 */
+.ip-book:is(.script-fam-arabic, .script-fam-indic, .script-fam-sea) :is(.ip-t-main, .ip-t-sub, .ip-t-vol, .ip-t-authors, .ip-t-pub) { line-height: 1.6 !important; }
+.ip-book.script-fam-tibetan :is(.ip-t-main, .ip-t-sub, .ip-t-vol, .ip-t-authors, .ip-t-pub) { line-height: 1.85 !important; }
+/* 目錄長標題折行：導點與頁碼對齊標題的末行（出版慣例），章號仍對齊首行 */
+.ip-book:not(.is-vertical) .ip-toc { align-items: last baseline; }
+.ip-book:not(.is-vertical) .ip-toc > :is(.ip-toc-n) { align-self: first baseline; }
+.ip-book:not(.is-vertical) .ip-toc > .ip-toc-d { align-self: last baseline; }
+/* 旁註欄沒有注釋的頁：不畫欄頂線（各模板的欄頂線只在有注時出現） */
+.ip-book.psg-v3 .is-margin-notes > .ip-notes:not(:has(.ip-note)) { border: 0 !important; padding: 0 !important; background: none !important; }
+/* 署名、日期（::: right）與正文之間空半行，不緊貼上一段 */
+.ip-frame > :not(.ip-right) + .ip-p.ip-right { margin-block-start: 0.9em; }

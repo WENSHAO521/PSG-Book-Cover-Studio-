@@ -5,27 +5,36 @@ import type { ChineseScript, Interior, InteriorLayout } from '../core/types';
  * 舊書稿沒有這一項，依中文字形視為簡體或繁體中文。原稿文字一律不翻譯，副語言只顯示作者填寫的內容。
  */
 import { convertTocName, type TocNameKey } from './tocNames';
+import { isCjk, isLanguageTag, LANGUAGES, type LanguageTag } from '../core/languages';
 
-export type BookLanguage = 'zh-Hans' | 'zh-Hant' | 'en' | 'ja' | 'ko' | 'de' | 'fr';
+/**
+ * 書籍語言＝統一語言登錄（src/core/languages.ts）的全部語言。
+ * 第一批七種（中、英、日、韓、德、法）為正式支持；其餘為實驗性：字體、文字方向、斷行與排印規則已接上
+ * （src/interior/scriptTypography.ts），固定用語（目錄、圖、表、章…）未經母語審校。
+ */
+export type BookLanguage = LanguageTag;
 
-export const BOOK_LANGUAGES: { id: BookLanguage; name: string }[] = [
-  { id: 'zh-Hant', name: '繁體中文' },
-  { id: 'zh-Hans', name: '简体中文' },
-  { id: 'en', name: 'English' },
-  { id: 'ja', name: '日本語' },
-  { id: 'ko', name: '한국어' },
-  { id: 'de', name: 'Deutsch' },
-  { id: 'fr', name: 'Français' },
+/** 書籍語言選單：依文字系統分組，實驗性語言加註。 */
+export const BOOK_LANGUAGE_GROUPS: { title: string; langs: BookLanguage[] }[] = [
+  { title: '中日韓', langs: ['zh-Hant', 'zh-Hans', 'ja', 'ko'] },
+  { title: '拉丁字母', langs: ['en', 'de', 'fr', 'es', 'it', 'pt', 'tr', 'vi', 'id', 'ms'] },
+  { title: '西里爾字母、希臘字母', langs: ['ru', 'uk', 'mn', 'el'] },
+  { title: '由右至左', langs: ['ar', 'fa', 'he'] },
+  { title: '南亞、東南亞與藏文', langs: ['hi', 'sa', 'th', 'my', 'km', 'bo'] },
 ];
 
-export const isBookLanguage = (v: unknown): v is BookLanguage => BOOK_LANGUAGES.some((l) => l.id === v);
+export const BOOK_LANGUAGES: { id: BookLanguage; name: string }[] = BOOK_LANGUAGE_GROUPS.flatMap((g) =>
+  g.langs.map((id) => ({ id, name: `${LANGUAGES[id].native}\u3000${LANGUAGES[id].name}${LANGUAGES[id].support.interior === 'full' ? '' : '（實驗性）'}` })));
+
+export const isBookLanguage = (v: unknown): v is BookLanguage => isLanguageTag(v);
 
 export const bookLanguage = (layout: Pick<InteriorLayout, 'language' | 'script'>): BookLanguage =>
   layout.language ?? (layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans');
 
-/** 西文書（英、德、法）：西文字族在前、彎引號、西文章號與圖表字樣。 */
-export const isLatinLanguage = (l: BookLanguage) => l === 'en' || l === 'de' || l === 'fr';
-export const isCjkLanguage = (l: BookLanguage) => !isLatinLanguage(l);
+/** 拉丁、西里爾、希臘字母的書（西文排法：西文字族在前、詞間斷行、可斷字）。 */
+export const isLatinLanguage = (l: BookLanguage) => ['Latn', 'Cyrl', 'Grek'].includes(LANGUAGES[l].script);
+/** 中日韓書：漢字排法（全形標點、中西間距、首行縮兩字、可直排）。 */
+export const isCjkLanguage = (l: BookLanguage) => isCjk(l);
 
 /** 各語言的書籍固定用語。 */
 export interface BookTerms {
@@ -46,6 +55,8 @@ export interface BookTerms {
 const latinChapter = (word: string) => (n: number) => `${word} ${n}`;
 const zhChapter = (spaced: boolean) => (n: number, style: 'cn' | 'arabic' | 'en', cn: string) =>
   style === 'cn' ? `第${cn}章` : style === 'arabic' ? (spaced ? `第 ${n} 章` : `第${n}章`) : `Chapter ${n}`;
+const T = (toc: string, setToc: string, lof: string, lot: string, index: string, figure: string, table: string, continued: string, chapterWord: string, labelDot = false): BookTerms =>
+  ({ toc, setToc, lof, lot, index, figure, table, continued, chapter: latinChapter(chapterWord), labelDot });
 
 export const TERMS: Record<BookLanguage, BookTerms> = {
   'zh-Hant': { toc: '目錄', setToc: '總目錄', lof: '圖目錄', lot: '表目錄', index: '索引', figure: '圖', table: '表', continued: '（續）', chapter: zhChapter(true), labelDot: false },
@@ -55,6 +66,27 @@ export const TERMS: Record<BookLanguage, BookTerms> = {
   ko: { toc: '차례', setToc: '전체 차례', lof: '그림 차례', lot: '표 차례', index: '찾아보기', figure: '그림', table: '표', continued: '(계속)', chapter: (n, style) => (style === 'en' ? `Chapter ${n}` : style === 'arabic' ? `제 ${n} 장` : `제${n}장`), labelDot: false },
   de: { toc: 'Inhalt', setToc: 'Gesamtinhalt', lof: 'Abbildungsverzeichnis', lot: 'Tabellenverzeichnis', index: 'Register', figure: 'Abbildung', table: 'Tabelle', continued: '(Fortsetzung)', chapter: latinChapter('Kapitel'), labelDot: false },
   fr: { toc: 'Table des matières', setToc: 'Table générale', lof: 'Table des figures', lot: 'Liste des tableaux', index: 'Index', figure: 'Figure', table: 'Tableau', continued: '(suite)', chapter: latinChapter('Chapitre'), labelDot: false },
+  // 第二批（實驗性）：用語取各語言出版物的常見寫法，未經母語審校
+  es: T('Índice', 'Índice general', 'Índice de figuras', 'Índice de tablas', 'Índice analítico', 'Figura', 'Tabla', '(continuación)', 'Capítulo'),
+  it: T('Indice', 'Indice generale', 'Indice delle figure', 'Indice delle tabelle', 'Indice analitico', 'Figura', 'Tabella', '(continua)', 'Capitolo'),
+  pt: T('Sumário', 'Sumário geral', 'Lista de figuras', 'Lista de tabelas', 'Índice remissivo', 'Figura', 'Tabela', '(continuação)', 'Capítulo'),
+  tr: T('İçindekiler', 'Genel içindekiler', 'Şekiller listesi', 'Tablolar listesi', 'Dizin', 'Şekil', 'Tablo', '(devam)', 'Bölüm'),
+  vi: T('Mục lục', 'Mục lục chung', 'Danh mục hình', 'Danh mục bảng', 'Chỉ mục', 'Hình', 'Bảng', '(tiếp theo)', 'Chương'),
+  id: T('Daftar Isi', 'Daftar Isi Lengkap', 'Daftar Gambar', 'Daftar Tabel', 'Indeks', 'Gambar', 'Tabel', '(lanjutan)', 'Bab'),
+  ms: T('Kandungan', 'Kandungan Penuh', 'Senarai Rajah', 'Senarai Jadual', 'Indeks', 'Rajah', 'Jadual', '(sambungan)', 'Bab'),
+  ru: T('Содержание', 'Общее содержание', 'Список иллюстраций', 'Список таблиц', 'Указатель', 'Рисунок', 'Таблица', '(продолжение)', 'Глава'),
+  uk: T('Зміст', 'Загальний зміст', 'Перелік ілюстрацій', 'Перелік таблиць', 'Покажчик', 'Рисунок', 'Таблиця', '(продовження)', 'Розділ'),
+  mn: T('Агуулга', 'Ерөнхий агуулга', 'Зургийн жагсаалт', 'Хүснэгтийн жагсаалт', 'Хэллэгийн жагсаалт', 'Зураг', 'Хүснэгт', '(үргэлжлэл)', 'Бүлэг'),
+  el: T('Περιεχόμενα', 'Γενικά περιεχόμενα', 'Κατάλογος εικόνων', 'Κατάλογος πινάκων', 'Ευρετήριο', 'Εικόνα', 'Πίνακας', '(συνέχεια)', 'Κεφάλαιο'),
+  ar: T('المحتويات', 'المحتويات العامة', 'قائمة الأشكال', 'قائمة الجداول', 'الفهرس', 'شكل', 'جدول', '(تابع)', 'الفصل'),
+  fa: T('فهرست مطالب', 'فهرست کلی', 'فهرست تصاویر', 'فهرست جدول‌ها', 'نمایه', 'شکل', 'جدول', '(ادامه)', 'فصل'),
+  he: T('תוכן העניינים', 'תוכן עניינים כללי', 'רשימת איורים', 'רשימת טבלאות', 'מפתח', 'איור', 'טבלה', '(המשך)', 'פרק'),
+  hi: T('विषय-सूची', 'संपूर्ण विषय-सूची', 'चित्र-सूची', 'तालिका-सूची', 'अनुक्रमणिका', 'चित्र', 'तालिका', '(जारी)', 'अध्याय'),
+  sa: T('विषयसूची', 'सम्पूर्णविषयसूची', 'चित्रसूची', 'सारणीसूची', 'अनुक्रमणिका', 'चित्रम्', 'सारणी', '(अनुवर्तते)', 'अध्यायः'),
+  th: T('สารบัญ', 'สารบัญรวม', 'สารบัญภาพ', 'สารบัญตาราง', 'ดัชนี', 'ภาพที่', 'ตารางที่', '(ต่อ)', 'บทที่'),
+  my: T('မာတိကာ', 'မာတိကာ အပြည့်အစုံ', 'ပုံများ', 'ဇယားများ', 'အညွှန်း', 'ပုံ', 'ဇယား', '(ဆက်)', 'အခန်း'),
+  km: T('មាតិកា', 'មាតិកាទូទៅ', 'បញ្ជីរូបភាព', 'បញ្ជីតារាង', 'សន្ទស្សន៍', 'រូបភាព', 'តារាង', '(ត)', 'ជំពូក'),
+  bo: T('དཀར་ཆག', 'དཀར་ཆག་ཆ་ཚང་།', 'རི་མོའི་ཐོ།', 'རེའུ་མིག་གི་ཐོ།', 'འཚོལ་བྱང་།', 'རི་མོ།', 'རེའུ་མིག', '(མུ་མཐུད།)', 'ལེའུ།'),
 };
 
 export const termsOf = (layout: Pick<InteriorLayout, 'language' | 'script'>) => TERMS[bookLanguage(layout)];
@@ -82,4 +114,30 @@ export function applyBookLanguage(it: Interior, lang: BookLanguage): void {
   if (f.lofTitle !== undefined) f.lofTitle = named('lof', f.lofTitle);
   if (f.lotTitle !== undefined) f.lotTitle = named('lot', f.lotTitle);
   if (it.index && isDefaultTerm('index', it.index.title)) it.index.title = t.index;
+}
+
+/**
+ * 學術區塊（定義、定理…）在非中文書裡的預設名稱。只收常用的九種與已核對的語言；
+ * 沒收的語言或種類用英文名稱，作者也可以在稿件裡直接寫該語言的名稱。
+ */
+type BoxTermKind = 'definition' | 'theorem' | 'proposition' | 'hypothesis' | 'proof' | 'case' | 'note' | 'exercise' | 'summary';
+const BOX_TERMS: Partial<Record<BookLanguage, Partial<Record<BoxTermKind, string>>>> = {
+  de: { definition: 'Definition', theorem: 'Satz', proposition: 'Proposition', hypothesis: 'Hypothese', proof: 'Beweis', case: 'Fallbeispiel', note: 'Anmerkung', exercise: 'Übungen', summary: 'Zusammenfassung' },
+  fr: { definition: 'Définition', theorem: 'Théorème', proposition: 'Proposition', hypothesis: 'Hypothèse', proof: 'Démonstration', case: 'Étude de cas', note: 'Remarque', exercise: 'Exercices', summary: 'Résumé' },
+  es: { definition: 'Definición', theorem: 'Teorema', proposition: 'Proposición', hypothesis: 'Hipótesis', proof: 'Demostración', case: 'Caso', note: 'Nota', exercise: 'Ejercicios', summary: 'Resumen' },
+  it: { definition: 'Definizione', theorem: 'Teorema', proposition: 'Proposizione', hypothesis: 'Ipotesi', proof: 'Dimostrazione', case: 'Caso', note: 'Nota', exercise: 'Esercizi', summary: 'Sintesi' },
+  pt: { definition: 'Definição', theorem: 'Teorema', proposition: 'Proposição', hypothesis: 'Hipótese', proof: 'Demonstração', case: 'Caso', note: 'Nota', exercise: 'Exercícios', summary: 'Resumo' },
+  ru: { definition: 'Определение', theorem: 'Теорема', proposition: 'Утверждение', hypothesis: 'Гипотеза', proof: 'Доказательство', case: 'Пример', note: 'Примечание', exercise: 'Упражнения', summary: 'Резюме' },
+  uk: { definition: 'Визначення', theorem: 'Теорема', proposition: 'Твердження', hypothesis: 'Гіпотеза', proof: 'Доведення', case: 'Приклад', note: 'Примітка', exercise: 'Вправи', summary: 'Підсумки' },
+  el: { definition: 'Ορισμός', theorem: 'Θεώρημα', proposition: 'Πρόταση', hypothesis: 'Υπόθεση', proof: 'Απόδειξη', note: 'Σημείωση', exercise: 'Ασκήσεις', summary: 'Σύνοψη' },
+  ar: { definition: 'تعريف', theorem: 'مبرهنة', proposition: 'قضية', hypothesis: 'فرضية', proof: 'برهان', case: 'دراسة حالة', note: 'ملاحظة', exercise: 'تمارين', summary: 'خلاصة' },
+  fa: { definition: 'تعریف', theorem: 'قضیه', hypothesis: 'فرضیه', proof: 'اثبات', note: 'یادداشت', exercise: 'تمرین‌ها', summary: 'خلاصه' },
+  he: { definition: 'הגדרה', theorem: 'משפט', hypothesis: 'השערה', proof: 'הוכחה', note: 'הערה', exercise: 'תרגילים', summary: 'סיכום' },
+  hi: { definition: 'परिभाषा', theorem: 'प्रमेय', hypothesis: 'परिकल्पना', proof: 'उपपत्ति', note: 'टिप्पणी', exercise: 'अभ्यास', summary: 'सारांश' },
+  th: { definition: 'นิยาม', theorem: 'ทฤษฎีบท', hypothesis: 'สมมติฐาน', proof: 'บทพิสูจน์', note: 'หมายเหตุ', exercise: 'แบบฝึกหัด', summary: 'สรุป' },
+  vi: { definition: 'Định nghĩa', theorem: 'Định lý', proposition: 'Mệnh đề', hypothesis: 'Giả thuyết', proof: 'Chứng minh', note: 'Ghi chú', exercise: 'Bài tập', summary: 'Tóm tắt' },
+};
+/** 非中文書的區塊名稱；回傳 undefined 表示沿用原本的預設（中文或英文）。 */
+export function boxTerm(lang: BookLanguage, kind: string): string | undefined {
+  return (BOX_TERMS[lang] as Record<string, string> | undefined)?.[kind];
 }

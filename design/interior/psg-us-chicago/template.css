@@ -83,4 +83,4 @@
 /* ── 書眉、頁碼：小號黑體疏排，下襯細線 ── */
 .psg-v3.tpl-psg-us-chicago .ip-rh { font-family: var(--f-sans); font-size: 6.8pt; letter-spacing: .2em; color: var(--soft); border-block-end: .5pt solid var(--ink); }
 .psg-v3.tpl-psg-us-chicago .ip-folio { font-family: var(--f-sans); font-size: 8pt; font-weight: 600; letter-spacing: .1em; }
-.psg-v3.tpl-psg-us-chicago .kind-body .ip-li .ip-mk { color: var(--navy); }
+.psg-v3.tpl-psg-us-chicago .ip-page:is(.kind-body, .kind-opening) .ip-li .ip-mk { color: var(--navy); }

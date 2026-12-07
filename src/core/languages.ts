@@ -6,14 +6,14 @@
  */
 
 export const CORE_LANGUAGES = ['zh-Hans', 'zh-Hant', 'en', 'ja', 'ko', 'de', 'fr'] as const;
-export const EXTENDED_LANGUAGES = ['es', 'pt', 'it', 'ru', 'ar', 'fa', 'he', 'tr', 'vi', 'th', 'id', 'ms', 'hi'] as const;
+export const EXTENDED_LANGUAGES = ['es', 'pt', 'it', 'ru', 'ar', 'fa', 'he', 'tr', 'vi', 'th', 'id', 'ms', 'hi', 'uk', 'el', 'sa', 'my', 'km', 'bo', 'mn'] as const;
 
 /** 第一批：正式支持（正文、封面、版權頁、書目）。 */
 export type CoreLanguage = (typeof CORE_LANGUAGES)[number];
 /** 全部登錄語言。 */
 export type LanguageTag = CoreLanguage | (typeof EXTENDED_LANGUAGES)[number];
 
-export type ScriptCode = 'Hans' | 'Hant' | 'Latn' | 'Jpan' | 'Kore' | 'Cyrl' | 'Arab' | 'Hebr' | 'Thai' | 'Deva';
+export type ScriptCode = 'Hans' | 'Hant' | 'Latn' | 'Jpan' | 'Kore' | 'Cyrl' | 'Grek' | 'Arab' | 'Hebr' | 'Thai' | 'Deva' | 'Mymr' | 'Khmr' | 'Tibt';
 export type SupportLevel = 'full' | 'experimental' | 'none';
 
 /** 人名與署名規則。 */
@@ -95,8 +95,11 @@ const FR_MONTHS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juill
 const SERIF_LATIN = ['Noto Serif'];
 const SANS_LATIN = ['Noto Sans'];
 const full = { interior: 'full', cover: 'full', colophon: 'full', metadata: 'full' } as const;
-/** 第二批：沒有正文排版（不在書籍語言選單），版權頁與署名為實驗性，書目語言代碼正式支持。 */
-const experimental = { interior: 'none', cover: 'experimental', colophon: 'experimental', metadata: 'full' } as const;
+/**
+ * 第二批：正文排版、版權頁與署名為實驗性（字體、文字方向、斷行與排印規則已接上，固定用語未經母語審校），
+ * 書目語言代碼正式支持。正文的排印規則見 src/interior/scriptTypography.ts。
+ */
+const experimental = { interior: 'experimental', cover: 'experimental', colophon: 'experimental', metadata: 'full' } as const;
 
 export const LANGUAGES: Record<LanguageTag, LanguageInfo> = {
   'zh-Hant': {
@@ -148,6 +151,13 @@ export const LANGUAGES: Record<LanguageTag, LanguageInfo> = {
   th: { tag: 'th', name: '泰文', native: 'ไทย', dir: 'ltr', script: 'Thai', fonts: { serif: ['Noto Serif Thai'], sans: ['Noto Sans Thai'] }, punct: LATIN_PUNCT, names: { order: 'given', join: ' ', list: ', ', last: ' และ ', roles: ' และ', gap: ' ', by: '', roleFirst: true }, date: ymd('/'), onix: 'tha', epub: 'th', support: experimental },
   id: { tag: 'id', name: '印度尼西亞文', native: 'Bahasa Indonesia', dir: 'ltr', script: 'Latn', fonts: { serif: SERIF_LATIN, sans: SANS_LATIN }, punct: LATIN_PUNCT, names: westNames('dan', 'oleh'), date: ymd('-'), onix: 'ind', epub: 'id', support: experimental },
   ms: { tag: 'ms', name: '馬來文', native: 'Bahasa Melayu', dir: 'ltr', script: 'Latn', fonts: { serif: SERIF_LATIN, sans: SANS_LATIN }, punct: LATIN_PUNCT, names: westNames('dan', 'oleh'), date: ymd('-'), onix: 'may', epub: 'ms', support: experimental },
+  uk: { tag: 'uk', name: '烏克蘭文', native: 'Українська', dir: 'ltr', script: 'Cyrl', fonts: { serif: SERIF_LATIN, sans: SANS_LATIN }, punct: LATIN_PUNCT, names: { ...westNames('і', ''), roleFirst: false }, date: ymd('.'), onix: 'ukr', epub: 'uk', support: experimental },
+  el: { tag: 'el', name: '希臘文', native: 'Ελληνικά', dir: 'ltr', script: 'Grek', fonts: { serif: SERIF_LATIN, sans: SANS_LATIN }, punct: LATIN_PUNCT, names: { ...westNames('και', ''), roleFirst: false }, date: ymd('/'), onix: 'gre', epub: 'el', support: experimental },
+  sa: { tag: 'sa', name: '梵文', native: 'संस्कृतम्', dir: 'ltr', script: 'Deva', fonts: { serif: ['Noto Serif Devanagari'], sans: ['Noto Sans Devanagari'] }, punct: LATIN_PUNCT, names: { order: 'given', join: ' ', list: ', ', last: ' च ', roles: ' च ', gap: ' ', by: '', roleFirst: false }, date: ymd('-'), onix: 'san', epub: 'sa', support: experimental },
+  my: { tag: 'my', name: '緬甸文', native: 'မြန်မာ', dir: 'ltr', script: 'Mymr', fonts: { serif: ['Noto Sans Myanmar'], sans: ['Noto Sans Myanmar'] }, punct: { colon: ': ', list: '၊ ', open: '(', close: ')', titleOpen: '“', titleClose: '”' }, names: { order: 'given', join: ' ', list: '၊ ', last: ' နှင့် ', roles: ' နှင့် ', gap: ' ', by: '', roleFirst: false }, date: ymd('-'), onix: 'bur', epub: 'my', support: experimental },
+  km: { tag: 'km', name: '高棉文', native: 'ខ្មែរ', dir: 'ltr', script: 'Khmr', fonts: { serif: ['Noto Sans Khmer'], sans: ['Noto Sans Khmer'] }, punct: LATIN_PUNCT, names: { order: 'family', join: ' ', list: ', ', last: ' និង ', roles: ' និង ', gap: ' ', by: '', roleFirst: false }, date: ymd('-'), onix: 'khm', epub: 'km', support: experimental },
+  bo: { tag: 'bo', name: '藏文', native: 'བོད་ཡིག', dir: 'ltr', script: 'Tibt', fonts: { serif: ['Noto Serif Tibetan'], sans: ['Noto Serif Tibetan'] }, punct: { colon: '། ', list: '། ', open: '(', close: ')', titleOpen: '《', titleClose: '》' }, names: { order: 'given', join: ' ', list: '། ', last: ' དང་ ', roles: ' དང་ ', gap: ' ', by: '', roleFirst: false }, date: ymd('-'), onix: 'tib', epub: 'bo', support: experimental },
+  mn: { tag: 'mn', name: '蒙古文（西里爾字母）', native: 'Монгол', dir: 'ltr', script: 'Cyrl', fonts: { serif: SERIF_LATIN, sans: SANS_LATIN }, punct: LATIN_PUNCT, names: { ...westNames('ба', ''), roleFirst: false }, date: ymd('.'), onix: 'mon', epub: 'mn', support: experimental },
   hi: { tag: 'hi', name: '印地文', native: 'हिन्दी', dir: 'ltr', script: 'Deva', fonts: { serif: ['Noto Serif Devanagari'], sans: ['Noto Sans Devanagari'] }, punct: LATIN_PUNCT, names: { order: 'given', join: ' ', list: ', ', last: ' और ', roles: ' और ', gap: ' ', by: '', roleFirst: false }, date: ymd('-'), onix: 'hin', epub: 'hi', support: experimental },
 };
 
