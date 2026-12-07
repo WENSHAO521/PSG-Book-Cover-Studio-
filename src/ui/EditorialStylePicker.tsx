@@ -1,4 +1,4 @@
-import { memo, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { memo, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { chapterTitle, specialChapterRole } from '../core/interior';
 import { chapterRole, rolesOf } from '../core/structure';
 import type { Interior, InteriorLayout, Project } from '../core/types';
@@ -8,6 +8,7 @@ import {
   applyStyle, deleteCustomStyle, exportCustomStyles, importCustomStyles, markRecent, presetById, renameCustomStyle, renderLayout, resolveSlot, saveAsCustomStyle,
   setStyleProp, styleReferences, toggleFavorite, type StyleKind, type StyleScope,
 } from '../interior/styles';
+import { isReprint, reprintConflicts } from '../core/edition';
 import { download } from './download';
 import { layoutWithPreset, styleSampleHTML } from '../interior/styles/thumb';
 import { Field, TextInput } from './fields';
@@ -85,7 +86,14 @@ const storedAt = (interior: Interior, scope: Scope, kind: StyleKind) => {
  * 樣式挑選器：一類子樣式（編首、章首、節標題、次級標題）的全部樣式，縮圖是真的排版結果。
  * 選範圍再點樣式；非全書範圍可以「改回繼承」。
  */
-export function EditorialStylePicker({ project, interior, kind, size, edit, title, hint }: { project: Project; interior: Interior; kind: StyleKind; size: Size; edit: EditInterior; title?: string; hint?: string }) {
+export function EditorialStylePicker({ project, interior, kind, size, edit, title, hint, lead, after, defaultOpen }: {
+  project: Project; interior: Interior; kind: StyleKind; size: Size; edit: EditInterior; title?: string; hint?: string;
+  /** 放在樣式縮圖前面的全書設定（起排、頁碼、書眉內容等），和樣式合成一組，不必在兩處找。 */
+  lead?: ReactNode;
+  /** 放在樣式縮圖後面的細項設定。 */
+  after?: ReactNode;
+  defaultOpen?: boolean;
+}) {
   const [scope, setScope] = useState<Scope>({ level: 'book' });
   const source = useMemo(() => ({ layout: renderLayout(interior), styles: interior.styles, images: interior.images }), [interior]);
   // 縮圖用全書設定為底（本冊、本章的差異只在被選中的那款上）
@@ -103,7 +111,9 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   const isCustom = resolved.preset.startsWith('custom-');
   const thumbW = 96;
   return (
-    <Fold id={`styles.${kind}`} title={title ?? `${KIND_LABEL[kind]}樣式`}>
+    <Fold id={`styles.${kind}`} title={title ?? `${KIND_LABEL[kind]}樣式`} defaultOpen={defaultOpen}>
+      {lead && <div className="es-lead">{lead}</div>}
+      {lead && <p className="field-label es-sub">樣式</p>}
       {hint && <p className="field-hint">{hint}</p>}
       {!BOOK_ONLY.has(kind) && <ScopePicker project={project} interior={interior} kind={kind} scope={scope} onScope={setScope} />}
       <p className="field-hint es-current">
@@ -152,6 +162,7 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
       )}
       {isCustom && <p className="field-hint">自訂樣式可在「樣式庫」改名、刪除、匯出。</p>}
       {kind === 'toc' && <TocOptions interior={interior} scope={scope} edit={edit} />}
+      {after}
     </Fold>
   );
 }
@@ -194,27 +205,32 @@ function TocOptions({ interior, scope, edit }: { interior: Interior; scope: Scop
   );
 }
 
+const LEGACY_FORMAT: Record<string, InteriorLayout['chapterNumbering']> = { cn: 'cn', arabic: 'arabic', chapter: 'en', none: 'none' };
+const LEGACY_LABEL: Record<InteriorLayout['chapterNumbering'], string> = { cn: '第一章', arabic: '第 1 章', en: 'Chapter 1', none: '不印章號' };
+
 /** 統一編號系統：章號格式、自訂格式、前後綴、起始號、重新起算、節標題編號。 */
-export function NumberingFold({ project, interior, edit }: { project: Project; interior: Interior; edit: EditInterior }) {
+export function NumberingFold({ project, interior, edit, children }: { project: Project; interior: Interior; edit: EditInterior; children?: ReactNode }) {
   const [scope, setScope] = useState<Scope>({ level: 'book' });
   const layout = renderLayout(interior);
   const spec = numberingOf(layout, ctxOf(scope));
   const set = (key: string, v: string | number | undefined) => edit(`styles.numbering.${key}`, (it) => {
-    if (scope.level === 'book' && key === 'format' && typeof v === 'string' && ['cn', 'arabic', 'none'].includes(v)) {
+    if (scope.level === 'book' && key === 'format' && typeof v === 'string' && LEGACY_FORMAT[v]) {
       // 與舊的章號設定同步，讓舊程式路徑（目錄、書眉）一致
-      it.layout.chapterNumbering = v as InteriorLayout['chapterNumbering'];
+      it.layout.chapterNumbering = LEGACY_FORMAT[v];
     }
     setStyleProp(it, scope, 'numbering', key, v === undefined ? undefined : { m: 'set', v });
+    // 文獻再版下設了會加章號、節號的格式：出版模式改成自訂，標籤不說謊
+    if (isReprint(it) && reprintConflicts(it.layout, it.styles).length) it.edition = { mode: 'custom' };
   });
   const sample = [1, 2, 12].map((n) => chapterNumberLabel(layout, n, ctxOf(scope))).filter(Boolean).join('、') || '（不印章號）';
   return (
-    <Fold id="styles.numbering" title="編號系統">
-      <p className="field-hint">章號格式、起始號與重新起算方式。「沿用章號設定」時照上面的章號選項。</p>
+    <Fold id="styles.numbering" title="章節編號">
+      <p className="field-hint">章號格式、起始號、重新起算與小標編號都在這裡。</p>
       <ScopePicker project={project} interior={interior} kind="numbering" scope={scope} onScope={setScope} />
       <Field name="styles.numbering.format" label="章號格式" hint={`示例：${sample}`}>
         {(id) => (
           <select id={id} className="input" value={spec.format} onChange={(e) => set('format', e.target.value)}>
-            {NUMBER_FORMATS.map((f) => <option key={f} value={f}>{NUMBER_FORMAT_LABEL[f]}</option>)}
+            {NUMBER_FORMATS.map((f) => <option key={f} value={f}>{f === 'auto' ? `預設（${LEGACY_LABEL[interior.layout.chapterNumbering] ?? '第一章'}）` : NUMBER_FORMAT_LABEL[f]}</option>)}
           </select>
         )}
       </Field>
@@ -238,6 +254,7 @@ export function NumberingFold({ project, interior, edit }: { project: Project; i
           )}
         </Field>
       </div>
+      {children}
       <Field name="styles.numbering.heading" label="節標題編號" hint="需開啟「小標自動編號」">
         {(id) => (
           <select id={id} className="input" value={spec.heading} onChange={(e) => set('heading', e.target.value)}>

@@ -33,7 +33,6 @@ test('字體庫：正文扉頁獨立選字', async ({ page }) => {
   test.setTimeout(120_000);
   const id = await newBook(page, true);
   await page.goto(`/#/p/${id}/layout/design`);
-  await page.getByText('字體選擇').click();
   await page.locator('.fl-slot', { has: page.locator('.field-label', { hasText: /^扉頁$/ }) }).locator('.fl-slot-btn').click();
   const d = page.getByRole('dialog', { name: '選擇字體：扉頁' });
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('昭源宋體');

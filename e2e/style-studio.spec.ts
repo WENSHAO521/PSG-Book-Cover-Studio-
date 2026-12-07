@@ -10,7 +10,6 @@ test('樣式工作室：另存自訂樣式、收藏、改名、刪除檢查、�
   page.on('pageerror', (e) => errors.push(e.message));
   const id = await newBook(page, true);
   await page.goto(`/#/p/${id}/layout/chapters`);
-  await page.getByText('章首設計', { exact: true }).click();
   const gallery = page.getByRole('radiogroup', { name: '章首頁樣式' });
   await expect(gallery.locator('.ip-page .ip-chead').first()).toBeVisible({ timeout: 30_000 });
   await gallery.getByRole('radio', { name: /經界/ }).click();

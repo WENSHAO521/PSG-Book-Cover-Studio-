@@ -73,7 +73,7 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await shot(page, '03-文獻再版');
 
   // 標點整理預覽：還沒打開就能看到會改哪些地方
-  await page.locator('summary', { hasText: '標點與中英混排' }).click();
+  // 文獻再版時「出版模式與標點」預設展開
   await page.getByText('預覽：打開自動整理標點會改哪些地方').click();
   await expect(page.locator('.sd-hunk.is-punct').first()).toBeVisible({ timeout: 30_000 });
   await shot(page, '04-標點預覽');
