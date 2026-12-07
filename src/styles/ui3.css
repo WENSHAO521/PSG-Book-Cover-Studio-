@@ -576,3 +576,38 @@
 .q-pager .num { margin-right: 6px; }
 .q-detail-actions { flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
 .q-foot { font-size: 12px; line-height: 1.6; }
+
+/* ---------- 出版交付：步驟｜依去向分組的檔案列｜交印單 ---------- */
+.dl-head { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-md); }
+.dl-head h1 { margin: 0; }
+.dl-steps { display: flex; align-items: center; gap: var(--space-lg); margin: 0; padding: 0; list-style: none; font-size: 14px; }
+.dl-step { display: inline-flex; align-items: center; gap: 8px; color: var(--color-muted); }
+.dl-step-no { display: inline-grid; place-items: center; width: 24px; height: 24px; border: 1px solid var(--ui-control-border); border-radius: 50%; font: 500 12px var(--font-body); }
+.dl-step-no .icon { width: 13px; height: 13px; }
+.dl-step.is-done { color: var(--color-ink); font-weight: 500; }
+.dl-step.is-done .dl-step-no { background: var(--ui-success); border-color: var(--ui-success); color: #fff; }
+.dl-step.is-current { color: var(--color-ink); font-weight: 500; }
+.dl-step.is-current .dl-step-no { background: var(--color-ink); border-color: var(--color-ink); color: var(--ui-surface); }
+.dl-step.is-blocked { color: var(--ui-error); font-weight: 500; }
+.dl-step.is-blocked .dl-step-no { border-color: var(--ui-error); }
+.dl-main > .dl-card { padding: var(--space-md) var(--space-lg) var(--space-sm); }
+.dl-card .dl-group-head { padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); }
+.dl-rows { margin: 0; padding: 0; list-style: none; }
+.dl-row { display: grid; grid-template-columns: minmax(9em, 1.1fr) minmax(0, 1.6fr) 6.5em auto; align-items: center; gap: var(--space-md); min-height: 52px; padding: 6px 0; border-bottom: 1px solid var(--ui-soft-border); }
+.dl-row:last-child { border-bottom: 0; }
+.dl-row-name { font-size: 15px; }
+.dl-row-format { font: 400 12px/1.5 var(--font-mono, var(--font-body)); color: var(--color-muted); }
+.dl-row-state { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+.dl-row-state.is-error { color: var(--ui-error); }
+.dl-row-state.is-warning { color: var(--ui-warning); }
+.dl-row-state.is-pass, .dl-row-state.is-suggestion { color: var(--ui-success); }
+.dl-row-state.is-not-run { color: var(--color-muted); }
+.dl-backup { display: flex; flex-wrap: wrap; gap: 4px var(--space-sm); margin: 0; font-size: 12px; }
+.dl-sheet-sub { margin: 2px 0 0; font-size: 12px; }
+.dl-sheet .q-banner { border-radius: 12px; }
+@media screen and (max-width: 48rem) {
+  .dl-row { grid-template-columns: minmax(0, 1fr) auto; }
+  .dl-row-format, .dl-row-state { grid-column: 1; }
+  .dl-steps { gap: var(--space-sm); font-size: 13px; }
+}
+.dl-sheet .q-banner .link-btn { font-size: 13px; } .dl-sheet-actions .note { font-size: 12px; }
