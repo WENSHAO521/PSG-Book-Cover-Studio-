@@ -40,8 +40,8 @@ function LangSelect({ value, onChange, label, follow, langs = ALL_LANGUAGES }: {
   );
 }
 
-function ContributorCard({ c, index, count, project, onChange, onMove, onRemove, onDuplicate, dragProps }: {
-  c: Contributor; index: number; count: number; project: Project;
+function ContributorCard({ c, index, count, project, selected, onSelect, onChange, onMove, onRemove, onDuplicate, dragProps }: {
+  c: Contributor; index: number; count: number; project: Project; selected: boolean; onSelect: () => void;
   onChange: (c: Contributor) => void; onMove: (to: number) => void; onRemove: () => void; onDuplicate: () => void;
   dragProps: { draggable: boolean; onDragStart: (e: DragEvent) => void; onDragOver: (e: DragEvent) => void; onDrop: (e: DragEvent) => void };
 }) {
@@ -58,6 +58,20 @@ function ContributorCard({ c, index, count, project, onChange, onMove, onRemove,
     onChange({ ...c, show: Object.keys(show).length ? show : undefined } as Contributor);
   };
   const review = c.roles.some((r) => r.review);
+  if (!selected) {
+    const summary = c.roles.map((r) => (r.role === 'custom' ? (r.labels?.[book] ?? r.legacy ?? '自訂') : roleName(r.role))).join('、');
+    return (
+      <li className={'ctb-row' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...dragProps}>
+        <button type="button" className="ctb-row-main" aria-label={`編輯貢獻者 ${n}：${c.name || '未填姓名'}`} onClick={onSelect}>
+          <span className="ctb-grip" aria-hidden="true">⋮⋮</span>
+          <span className="ctb-row-name">{c.name || <span className="muted">未填姓名</span>}</span>
+          <span className="ctb-row-role">{c.kind === 'organization' ? '機構' : '個人'} · {summary}</span>
+          <span className={'ctb-row-bio' + (c.bio ? '' : ' is-empty')}>{c.bio || '簡介未填'}</span>
+          {(c.primary ?? 0) === 0 && index === 0 && <span className="ctb-row-main-badge" title="第一位為主要署名">主</span>}
+        </button>
+      </li>
+    );
+  }
   return (
     <li className={'ctb-card' + (review ? ' ctb-review' : '')} data-contributor={c.id} {...dragProps}>
       <div className="ctb-head">
@@ -69,6 +83,7 @@ function ContributorCard({ c, index, count, project, onChange, onMove, onRemove,
         <input className="input" name={`contributor-name-${index}`} aria-label={`貢獻者 ${n} 原始姓名`} placeholder={c.kind === 'organization' ? '機構名稱' : '原始姓名'} value={c.name}
           onChange={(e) => set('name', e.target.value)} />
         <div className="row-actions">
+          <button type="button" className="btn btn-quiet btn-sm" onClick={onSelect}>收合</button>
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`貢獻者 ${n} 上移`} disabled={index === 0} onClick={() => onMove(index - 1)}><Icon name="up" /></button>
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`貢獻者 ${n} 下移`} disabled={index === count - 1} onClick={() => onMove(index + 1)}><Icon name="down" /></button>
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`複製貢獻者 ${n}`} title="複製" onClick={onDuplicate}><Icon name="copy" /></button>
@@ -270,6 +285,7 @@ export function ContributorsPanel({ project }: { project: Project }) {
   const book = bookLanguageOf(project);
   const [batch, setBatch] = useState<string | null>(null);
   const [drag, setDrag] = useState<number | null>(null);
+  const [sel, setSel] = useState<string | null>(null);
   const setList = (next: Contributor[]) => edit('content.contributors', (p) => { p.content.contributors = next; });
   const review = useMemo(() => list.filter((x) => x.roles.some((r) => r.review)).length, [list]);
   return (
@@ -282,7 +298,7 @@ export function ContributorsPanel({ project }: { project: Project }) {
       {review > 0 && <p className="note note-warn" role="status">有 {review} 位貢獻者的角色來自舊資料、無法自動對應，請確認後再正式出版。</p>}
       <ol className="ctb-list">
         {list.map((x, i) => (
-          <ContributorCard key={x.id} c={x} index={i} count={list.length} project={project}
+          <ContributorCard key={x.id} c={x} index={i} count={list.length} project={project} selected={sel === x.id} onSelect={() => setSel(sel === x.id ? null : x.id)}
             onChange={(next) => setList(list.map((y) => (y.id === x.id ? next : y)))}
             onMove={(to) => setList(move(list, i, to))}
             onRemove={() => setList(list.filter((y) => y.id !== x.id))}
@@ -296,8 +312,8 @@ export function ContributorsPanel({ project }: { project: Project }) {
         ))}
       </ol>
       <div className="ctb-add">
-        <button type="button" className="btn btn-quiet" onClick={() => setList([...list, { ...newContributor(uid()), nameLang: book }])}><Icon name="plus" /> 新增個人</button>
-        <button type="button" className="btn btn-quiet" onClick={() => setList([...list, { ...newContributor(uid(), '', 'corporate-author'), kind: 'organization', nameLang: book }])}><Icon name="plus" /> 新增機構</button>
+        <button type="button" className="btn btn-quiet" onClick={() => { const n = { ...newContributor(uid()), nameLang: book }; setList([...list, n]); setSel(n.id); }}><Icon name="plus" /> 新增個人</button>
+        <button type="button" className="btn btn-quiet" onClick={() => { const n = { ...newContributor(uid(), '', 'corporate-author'), kind: 'organization' as const, nameLang: book }; setList([...list, n]); setSel(n.id); }}><Icon name="plus" /> 新增機構</button>
         <button type="button" className="btn btn-quiet" onClick={() => setBatch(batch === null ? '' : null)}>批量匯入</button>
       </div>
       {batch !== null && (
