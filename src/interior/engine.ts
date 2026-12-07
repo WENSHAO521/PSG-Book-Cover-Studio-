@@ -611,7 +611,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
-  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
+  const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎ · 續续 (continued)` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
@@ -1703,6 +1703,11 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   const place = (b: Block, i: number, list: Block[], toc = true) => {
     // 單獨成頁的圖之後，下一個區塊從新頁開始（章末不多出空頁）
     if (closePage) { closePage = false; if (!pageEmpty() || page.span) startPage(false); }
+    // 浮動的小表只讓普通段落與標題先補位；遇到圖、表、圖解等其他區塊，先把表排出來，保持圖表順序與各種版式的前提
+    if (deferred.some((d) => d.type === 'table') && !(b.type === 'para' || b.type === 'heading')) {
+      placeDeferred();
+      while (deferred.some((d) => d.type === 'table')) nextFrame();
+    }
     if(b.type==='figure'&&b.record){placePlate(b);return;}
     if(b.type==='diagram'){placeDiagram(b);return;}
     if (b.type === 'parallel') { placeParallel(b); return; }

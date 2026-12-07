@@ -17,6 +17,7 @@ import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
+import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
 import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
@@ -1538,6 +1539,16 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         <SelectField name="layout.language2" label="副語言（雙語標題、雙語目錄）" value={l.language2 ?? ''} options={[['', '無'], ...BOOK_LANGUAGES.filter((x) => x.id !== bookLanguage(l)).map((x): [string, string] => [x.id, x.name])]}
           onChange={(v) => editInterior('layout.language2', (it) => { if (v) it.layout.language2 = v as BookLanguage; else delete it.layout.language2; })} />
         <p className="field-hint">書籍語言決定斷行與連字規則、目錄與圖表的預設字樣和預設字體。原稿文字不會被翻譯，副語言只顯示你填寫的內容。</p>
+        {(() => {
+          const t = scriptTypography(bookLanguage(l));
+          if (t.family === 'cjk') return null;
+          return <p className="field-hint ip-script-hint" data-status={t.status}>
+            {l.direction === 'vertical' ? '這種文字不能直排，排版時一律橫排。' : ''}
+            {t.dir === 'rtl' ? '由右至左：整頁版心、書眉、頁碼、注釋與目錄左右鏡像。' : ''}
+            實際行距 {effectiveLeading(l.leading, bookLanguage(l))} 倍（依文字系統調整）。
+            {t.status === 'experimental' ? `實驗性支援${t.limits.length ? '：' + t.limits.join(' ') : '。'}` : ''}
+          </p>;
+        })()}
         {!bookLanguage(l).startsWith('zh') && <Segmented label="正文漢字字形" value={l.script} options={[['sc', '簡體'], ['tc', '繁體']]} onChange={(v) => editInterior('script', (it) => { it.layout.script = v; })} />}
         <div className="field-pair">
           <NumberInput name="layout.fontSize" label="字號" unit="pt" value={l.fontSize} step={0.5} min={LAYOUT_RANGE.fontSize.min} max={LAYOUT_RANGE.fontSize.max} onChange={(v) => set('fontSize', v)} />
