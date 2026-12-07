@@ -794,3 +794,26 @@ a.lo-back { text-decoration: none; }
 /* 同一行並排的勾選項目之間留出間距（發行地區晶片除外） */
 .toggle:not(.toggle-field) + .toggle:not(.toggle-field) { margin-inline-start: var(--space-lg); }
 .cp-rules .cmp-markets .toggle + .toggle { margin-inline-start: 0; }
+
+/* ---------- 3.1 統一：可展開／可點進的設定列 ----------
+ * 正文排版總覽的分組列、側欄的摺疊群組標題（章首、目錄、書眉…）一律用排版狀態列那種圓角淺底塊：
+ * 同高度、同內距、同字級，右側箭頭；滑過只加深底色，不再出現貼邊的方形色塊。 */
+.lo-panel .panel-scroll > .lo-row,
+.lo-row {
+  min-height: 48px; margin: 0 0 8px; padding: 0 16px; border: 0; border-radius: 12px;
+  background: var(--ui-workspace); gap: var(--space-sm);
+}
+.lo-panel .panel-scroll > .lo-row:first-of-type { margin-top: var(--space-md); }
+.lo-row:hover { background: var(--ui-hover); }
+.lo-row-title.field-label { font: 500 14px/1.4 var(--font-body); }
+.lo-row-value { font-size: 12px; }
+.panel-scroll .fold > .fold-title {
+  min-height: 48px; padding: 0 16px; border: 0; border-radius: 12px;
+  background: var(--ui-workspace); color: var(--color-ink); font: 500 14px/1.4 var(--font-body);
+}
+.panel-scroll .fold > .fold-title:hover { background: var(--ui-hover); color: var(--color-ink); }
+.panel-scroll .fold[open] > .fold-title { margin-bottom: var(--space-sm); }
+.panel-scroll .fold > .fold-title::after { width: 6px; height: 6px; margin-right: 2px; }
+.pro-layer { padding: 0 4px; border-radius: 10px; }
+.pro-layer:hover { background: var(--ui-workspace); }
+.pro-layer.is-on { background: var(--ui-hover); }
