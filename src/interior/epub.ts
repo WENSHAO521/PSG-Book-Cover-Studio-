@@ -20,6 +20,8 @@ import { applyCitations } from './cite';
 import { masterBodyWeight } from './masters';
 import { epubThemeCss } from './design';
 import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRefs } from './engine';
+import { bookLanguage } from './language';
+import { scriptTypography } from './scriptTypography';
 import type { PreparedChapter } from './engine';
 import type { Block } from './markdown';
 import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
@@ -69,6 +71,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = source.layout;
   const vertical = isVertical(layout);
+  // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
+  const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
   // 書籍內容語言（不是版權頁語言）
   const lang = layout.language ? LANGUAGES[layout.language].epub : isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
   const en = isEnglishLayout(layout);
@@ -184,7 +188,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
 
   const all = [...(coverDoc ? [coverDoc] : []), titleDoc, colDoc, ...docs];
   const tocItems = docs.flatMap((d) => d.toc);
-  const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || (en ? 'Contents' : layout.script === 'tc' ? '目錄' : '目录'), all, vertical);
+  const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || (en ? 'Contents' : layout.script === 'tc' ? '目錄' : '目录'), all, vertical, rtl);
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
@@ -222,14 +226,14 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   ].filter(Boolean);
   const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) => `<itemref idref="${d.id}"${d.id === 'nav' ? ' linear="yes"' : ''}/>`);
   const opf = `<?xml version="1.0" encoding="UTF-8"?>
-<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}" dir="ltr">
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
 ${meta.join('\n')}
 </metadata>
 <manifest>
 ${manifest.join('\n')}
 </manifest>
-<spine toc="ncx"${vertical ? ' page-progression-direction="rtl"' : ''}>
+<spine toc="ncx"${vertical || rtl ? ' page-progression-direction="rtl"' : ''}>
 ${spine.join('\n')}
 </spine>
 </package>`;
@@ -243,7 +247,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/toc.ncx', ncx(tocItems, uuid, fullName));
   zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
-  for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical));
+  for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical, rtl));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
   return { bytes, chapters: docs.length, images: files.size, notes: noteTotal };
@@ -272,10 +276,10 @@ export function xhtmlFix(html: string): string {
     .replace(/<p class="ip-rule" aria-hidden="true"><span><\/span><\/p>/g, '<hr class="rule"/>');
 }
 
-function page(title: string, body: string, lang: string, vertical: boolean): string {
+function page(title: string, body: string, lang: string, vertical: boolean, rtl = false): string {
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"${vertical ? ' class="vrtl"' : ''}>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"${vertical ? ' class="vrtl"' : ''}${rtl ? ' dir="rtl"' : ''}>
 <head><meta charset="UTF-8"/><title>${esc(title)}</title><link rel="stylesheet" type="text/css" href="../style.css"/></head>
 <body>
 ${body}
@@ -283,7 +287,7 @@ ${body}
 </html>`;
 }
 
-function navXhtml(items: { level: number; text: string; href: string }[], lang: string, heading: string, docs: Doc[], vertical: boolean): string {
+function navXhtml(items: { level: number; text: string; href: string }[], lang: string, heading: string, docs: Doc[], vertical: boolean, rtl = false): string {
   // 巢狀清單：一級為章，其下二、三級標題
   let html = '<ol>';
   let depth = 1;
@@ -313,7 +317,7 @@ function navXhtml(items: { level: number; text: string; href: string }[], lang: 
   ].join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
-<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"${vertical ? ' class="vrtl"' : ''}>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}"${vertical ? ' class="vrtl"' : ''}${rtl ? ' dir="rtl"' : ''}>
 <head><meta charset="UTF-8"/><title>${esc(heading)}</title><link rel="stylesheet" type="text/css" href="style.css"/></head>
 <body>
 <nav epub:type="toc" id="toc" role="doc-toc"><h1>${esc(heading)}</h1>${html}</nav>
@@ -331,6 +335,7 @@ function ncx(items: { level: number; text: string; href: string }[], uuid: strin
 function epubCss(vertical: boolean, bodyWeight: 300 | 400): string {
   return `@charset "UTF-8";
 html { ${vertical ? '-epub-writing-mode: vertical-rl; writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl;' : ''} }
+html[dir="rtl"] :is(.ip-math, .ip-mi, .ip-url, code, pre) { direction: ltr; unicode-bidi: isolate; }
 body { margin: 0 4%; line-height: 1.8; text-align: justify; font-family: serif; ${bodyWeight === 300 ? 'font-weight: 300; ' : ''}}
 h1 { font-size: 1.5em; line-height: 1.4; margin: 2em 0 1.5em; text-align: center; font-weight: bold; }
 .ch-head { margin-bottom: 2em; }

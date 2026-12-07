@@ -257,6 +257,8 @@ export const isVertical = (layout: Pick<InteriorLayout, 'direction'> & Partial<P
  * 非中日韓的書（西文、俄文、阿拉伯文、印地文、泰文…）：西文字族在前、詞間斷行、不做漢字標點整理，
  * 輔助字樣（續注、見側欄…）用英文而不是中文。主要用語由 TERMS 依語言提供。
  */
+/** 右翻書（向右翻頁、奇數頁在左手邊）：中日韓直排，或阿拉伯、波斯、希伯來文等由右至左的書。對頁預覽與 EPUB 翻頁方向用。 */
+export const isRightBound = (layout: InteriorLayout) => isVertical(layout) || scriptTypography(bookLanguage(layout)).dir === 'rtl';
 export const isEnglishLayout = (layout: Pick<InteriorLayout, 'template'> & Partial<Pick<InteriorLayout, 'language' | 'script'>>) =>
   ENGLISH_MASTERS.has(layout.template) || (!!layout.language && !isCjkLanguage(layout.language));
 
@@ -1532,7 +1534,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
         else if (left - k < 2 && k - (2 - (left - k)) >= 3) k -= 2 - (left - k);
       }
       // 小表整個移到下一欄時，與圖一樣浮到下一欄頂端，後文先補上本頁空位（不在頁底留大片空白）
-      if (b.type === 'table' && k === 0 && from === 0 && !cont && !frameEmpty() && layout.floatFigures && !blockNoteIds(b).length &&
+      if (b.type === 'table' && b.editorialGroup === undefined && k === 0 && from === 0 && !cont && !frameEmpty() && layout.floatFigures && !blockNoteIds(b).length &&
           measureHeight(whole).height <= m.bodySize * 0.6) {
         deferred.push(b);
         return;

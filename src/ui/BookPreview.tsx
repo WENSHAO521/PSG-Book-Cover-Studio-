@@ -3,7 +3,7 @@ import { PX_PER_MM as COVER_PX_PER_MM } from '../core/geometry';
 import { bookOf, volumeName } from '../core/project';
 import type { Project } from '../core/types';
 import { pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, isVertical, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isRightBound, PX_PER_MM } from '../interior/engine';
 import { interiorOf } from '../core/interior';
 import { renderLayout } from '../interior/styles';
 import { useTypeset } from '../interior/useTypeset';
@@ -23,7 +23,7 @@ export function BookPreview({ project, volume, onClose }: { project: Project; vo
   const layout = renderLayout(interiorOf(project));
   const book = bookOf(project, volume);
   const pages = useMemo(() => ts.result?.pages ?? [], [ts.result]);
-  const rtl = isVertical(layout);
+  const rtl = isRightBound(layout);
   // 封面單獨一頁（右頁），正文第 1 頁是右頁，最後補封底（左頁）
   const spreads = useMemo(() => {
     const out: Leaf[][] = [[null, { kind: 'cover', face: 'front' }]];

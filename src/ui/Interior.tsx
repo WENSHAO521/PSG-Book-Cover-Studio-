@@ -15,7 +15,7 @@ import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosit
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
 import { findPageIndex, headSources, pageHTML } from '../interior/compose';
-import { bookClass, bookLang, bookVars, isEnglishLayout, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
+import { bookClass, bookLang, bookVars, isEnglishLayout, isRightBound, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
 import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
@@ -1698,7 +1698,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
           <Toggle label="目錄標題疏排" checked={f.tocTitleSpaced === true} onChange={(v) => setFront('tocTitleSpaced', v)} hint="兩字標題字間空一字（目　次），三字空半字；古籍常見排法。只改版面字距，PDF 書籤與 EPUB 仍是原字。" />
         )}
         {multi && <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />}
-        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
+        <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isRightBound(interior.layout) ? '右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
       {f.toc || (multi && f.setToc !== 'off') ? (
         <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄" defaultOpen
@@ -2448,7 +2448,7 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
           null
         ) : (
           <div className={bookClass(layout)} lang={bookLang(layout)} style={bookVars(layout, ts.size) as CSSProperties}>
-            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isVertical(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
+            <div className={`pv-stage${guides ? ' show-guides' : ''}${spread ? ' is-spread' : ''}${isRightBound(layout) ? ' is-rtl' : ''}${lazy ? ' is-windowed' : ''}${overlayEditing ? ' ov-edit' : ''}`} style={{ zoom: z } as CSSProperties}
               onPointerDown={overlayEditing ? (e) => {
                 startOverlayDrag(e, (d) => editInterior(`overlays.${d.id}`, (it) => {
                   const o = it.overlays?.find((x) => x.id === d.id);

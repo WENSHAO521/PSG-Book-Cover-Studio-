@@ -966,8 +966,9 @@
 
 /* 非中日韓的書：首行縮 1.5 字（漢字的縮兩字不套用）。 */
 .ip-book.is-latin.is-indent .ip-p { text-indent: 1.5em; }
-.ip-book.is-latin.is-indent .ip-p:is(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-ref, .ip-endnote, .ip-box) { text-indent: 0; }
-.ip-book.is-latin .ip-p.ip-ref { text-indent: -2em; }
+.ip-book.is-latin.is-indent .ip-p:is(.ip-cont, .ip-li, .ip-center, .ip-right, .ip-epigraph, .ip-endnote, .ip-box) { text-indent: 0; }
+/* 參考文獻保持懸掛縮排：條目首段 -2em，續排片段 0（比上面兩條通用規則更具體） */
+.ip-book.is-latin.is-indent .ip-p.ip-ref:not(.ip-cont) { text-indent: -2em; }
 /* 拉丁、西里爾、希臘字母：章首與標題、圖表、引文之後的第一段齊頭（西文書慣例），段中續排照常縮排 */
 .ip-book.script-fam-western.is-indent .ip-frame > :is(.ip-h, .ip-tbl, .ip-fig, .ip-math, .ip-quote, .ip-epigraph, .ip-box, .ip-rule) + .ip-p:not(.ip-cont, .ip-box, .ip-li, .ip-quote),
 .ip-book.script-fam-western.is-indent .kind-opening .ip-frame:first-child > .ip-p:first-child:not(.ip-cont) { text-indent: 0; }
