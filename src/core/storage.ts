@@ -195,3 +195,27 @@ export async function deleteSeries(id: string): Promise<void> {
   if (!store) return;
   await del(SERIES + id, store);
 }
+
+// ---------- 圖片原檔 ----------
+/** 匯入圖片時保存的原始檔（書稿裡存的是縮圖或過濾後版本），鍵為 imgorig:<SHA-256 指紋>，同一檔案只存一份。 */
+const IMG_ORIGINAL = 'imgorig:';
+
+export async function saveImageOriginal(hash: string, blob: Blob): Promise<void> {
+  if (!store) return;
+  try {
+    if (await get(IMG_ORIGINAL + hash, store)) return;
+    await set(IMG_ORIGINAL + hash, blob, store);
+  } catch {
+    // 空間不足時不影響匯入，只是沒有原檔可下載
+  }
+}
+
+export async function loadImageOriginal(hash: string): Promise<Blob | null> {
+  if (!store) return null;
+  try {
+    const v = await get(IMG_ORIGINAL + hash, store);
+    return v instanceof Blob ? v : null;
+  } catch {
+    return null;
+  }
+}

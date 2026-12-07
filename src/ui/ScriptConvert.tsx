@@ -2,6 +2,8 @@ import { useState } from 'react';
 import type { Project } from '../core/types';
 import { convertProjectScript, loadConverter, type ScriptTarget } from '../interior/convertScript';
 import { useEditor } from './store';
+import { isReprint } from '../core/edition';
+import { interiorOf } from '../core/interior';
 
 const TARGETS: { id: ScriptTarget; label: string; hint: string }[] = [
   { id: 'twp', label: '轉繁體（臺灣用詞）', hint: '字形與常用詞一起轉，例如软件→軟體、内存→記憶體' },
@@ -18,6 +20,9 @@ export function ScriptConvert({ project }: { project: Project }) {
   const [meta, setMeta] = useState(true);
   const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'done'; text: string } | { kind: 'error' }>({ kind: 'idle' });
   const toTc = target !== 'cn';
+  // 文獻再版：原文字形、異體字與繁簡都要保留，轉換前必須另外確認
+  const reprint = isReprint(interiorOf(project));
+  const [confirmed, setConfirmed] = useState(false);
   const run = async () => {
     setState({ kind: 'busy' });
     try {
@@ -42,8 +47,14 @@ export function ScriptConvert({ project }: { project: Project }) {
       </label>
       <label className="toggle"><input type="checkbox" name="scriptQuotes" checked={quotes} onChange={(e) => setQuotes(e.target.checked)} /><span>{toTc ? '中文引號 “ ” 換成「 」' : '直角引號「 」換成 “ ”'}</span></label>
       <label className="toggle"><input type="checkbox" name="scriptMeta" checked={meta} onChange={(e) => setMeta(e.target.checked)} /><span>書名、作者、簡介與版權頁也一起轉</span></label>
+      {reprint && (
+        <div className="callout is-warn" role="note">
+          <p><b>文獻再版模式會保留原文字形。</b>繁簡轉換會直接改稿件的字（含異體字），整理本與古籍再版通常不轉。</p>
+          <label className="toggle"><input type="checkbox" name="scriptReprintConfirm" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} /><span>我確定要改動原文字形</span></label>
+        </div>
+      )}
       <div className="btn-row">
-        <button type="button" className="btn btn-outline btn-sm" disabled={state.kind === 'busy'} onClick={() => void run()}>{state.kind === 'busy' ? '轉換中…' : '開始轉換'}</button>
+        <button type="button" className="btn btn-outline btn-sm" disabled={state.kind === 'busy' || (reprint && !confirmed)} onClick={() => void run()}>{state.kind === 'busy' ? '轉換中…' : '開始轉換'}</button>
       </div>
       {state.kind === 'done' && <p className="note" role="status">{state.text}</p>}
       {state.kind === 'error' && <p className="note is-warn" role="alert">字典下載失敗，請確認網路後再試一次。</p>}

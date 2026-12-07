@@ -5,7 +5,7 @@ import { chapterNumbers } from '../src/interior/useTypeset';
 
 describe('稿件結構辨識', () => {
   it('有明確編號的編、篇、部與 Part 判定為編', () => {
-    for (const t of ['第一編 理論基礎', '第二编　制度', '第3篇 實證', '第一部 總論', '上編：歷史', 'Part I Foundations', 'PART 2']) expect(detectRole(t).role, t).toBe('part');
+    for (const t of ['第一編 理論基礎', '第二编　制度', '第一部 總論', '上編：歷史', 'Part I Foundations', 'PART 2']) expect(detectRole(t).role, t).toBe('part');
   });
 
   it('章與一般章名判定為章', () => {
@@ -13,7 +13,7 @@ describe('稿件結構辨識', () => {
   });
 
   it('說不準的回傳待確認', () => {
-    for (const t of ['第一部分 背景', '第一卷', '上卷 史料', 'Book II']) expect(detectRole(t).role, t).toBe('pending');
+    for (const t of ['第3篇 實證', '第一部分 背景', '第一卷', '上卷 史料', 'Book II']) expect(detectRole(t).role, t).toBe('pending');
   });
 
   it('取第一個一級標題，略過 front matter 與錨點', () => {

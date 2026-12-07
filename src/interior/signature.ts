@@ -33,6 +33,7 @@ export function typesetSignature(project: Project, volume: number): string | nul
     interior.front,
     interior.paging,
     interior.index,
+    interior.indexes ?? null, interior.printImages ?? null,
     interior.bib ?? null,
     interior.overlays ?? null,
     interior.images.map((im) => [im.id, im.width, im.height]),

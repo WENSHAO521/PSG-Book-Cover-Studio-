@@ -434,15 +434,67 @@ export interface ChapterOptions {
   recto?: boolean;
   /** 本章章首圖（圖片庫的圖）：換掉全書共用的章首插畫或通用章首圖片 */
   art?: string;
+  /** 本章獨立頁碼：羅馬數字、阿拉伯數字或不印頁碼；不填沿用所在位置（書前羅馬、正文阿拉伯） */
+  folioStyle?: 'roman' | 'arabic' | 'none';
+  /** 本章頁碼從幾號起算（配合 folioStyle；不填則接續） */
+  folioStart?: number;
+  /** 本章頁碼前綴，例如附錄「附 1」「A-1」 */
+  folioPrefix?: string;
 }
 
 /** 內文插圖，Markdown 以檔名引用，例如 ![圖說](fig-1.png)。 */
 export interface InteriorImage {
   id: string;
   name: string;
+  /** PNG／JPEG／WebP，或經過安全過濾的 SVG（data:image/svg+xml）；SVG 一路保持向量 */
   src: string;
   width: number;
   height: number;
+  /** 圖片類型；缺省時 SVG 視為向量圖、點陣圖視為照片 */
+  kind?: ImageClass;
+  /** 類型由使用者指定，重新匯入不覆寫 */
+  kindManual?: boolean;
+  /** 手動指定前自動判斷的類型，復原自動時用 */
+  autoKind?: ImageClass;
+  /** 原始素材資訊；原檔本身另存在瀏覽器（imgorig:<hash>），書稿只記指紋 */
+  origin?: ImageOrigin;
+  /** 匯入時的提醒：SVG 過濾掉的內容、列印時可能點陣化的效果 */
+  notes?: string[];
+  /** 替換前的版本（最新在前，最多 2 個），可還原 */
+  history?: InteriorImageVersion[];
+}
+
+export type ImageClass = 'vector' | 'photo' | 'line' | 'scan';
+
+export interface ImageOrigin {
+  name: string;
+  type: string;
+  bytes: number;
+  width: number;
+  height: number;
+  /** 書稿裡存的不是原檔（縮圖、重新壓縮或過濾過） */
+  changed: boolean;
+  /** 原檔 SHA-256（十六進位前 32 字），對應瀏覽器裡保存的原檔 */
+  hash?: string;
+}
+
+export interface InteriorImageVersion {
+  src: string;
+  width: number;
+  height: number;
+  kind?: ImageClass;
+  kindManual?: boolean;
+  autoKind?: ImageClass;
+  origin?: ImageOrigin;
+  notes?: string[];
+  at: number;
+}
+
+/** 印廠對圖片的解析度要求（ppi） */
+export interface PrintImageSpec {
+  photo: number;
+  line: number;
+  scan: number;
 }
 
 export type FontRole = 'serif' | 'sans' | 'kai';
@@ -533,6 +585,8 @@ export interface InteriorLayout {
   quotes: QuoteStyle;
   /** 中英文之間自動加一點間距（約八分之一字寬） */
   autospace: boolean;
+  /** 正文標出原書頁碼（[[原頁::12]] 印成〔原12〕）；不填＝不印 */
+  origPages?: boolean;
   /** 英文長詞行尾斷字（加連字號）；不填＝開啟 */
   hyphenate?: boolean;
   /** 正文裡的西文字母與數字：match 用對應的西文字體（Noto Serif／Noto Sans），cjk 用中文字體自帶的西文 */
@@ -619,7 +673,20 @@ export interface IndexSettings {
   scope: 'volume' | 'book';
   /** 自動標記的詞表，一行一個；「孔丘 = 孔子」把別名歸入索引詞，「改革!農村」為子詞條 */
   terms: string;
+  /** 索引 ID：主索引（interior.index）固定為 main；其他索引各有自己的 ID */
+  id?: string;
+  /** 種類：主題、人名、地名、術語、原著、自訂；舊專案沒有＝主題索引 */
+  kind?: IndexKind;
+  /** 位置：書末（書後資料之後，預設）或正文之後、書後資料之前 */
+  placement?: 'end' | 'before-back';
+  /** 原著索引：照原書錄入的條目，一行一條「詞條 原書頁碼」（頁碼是原版頁碼，不參與新版自動收集） */
+  entries?: string;
+  /** 原著索引：依正文的原書頁碼標記 [[原頁::12]] 對照列出新版頁碼（另起標示，不與原版頁碼混排） */
+  mapNew?: boolean;
 }
+
+/** 索引種類。original＝原著索引（原版頁碼），其他都是新版自動生成（新版頁碼）。 */
+export type IndexKind = 'subject' | 'person' | 'place' | 'term' | 'original' | 'custom';
 
 /** 書前頁與目錄。 */
 export interface FrontMatter {
@@ -700,10 +767,24 @@ export interface Interior {
   /** 依分冊 id */
   paging: Record<string, VolumePaging>;
   index: IndexSettings;
+  /** 其他索引（人名、地名、術語、原著、自訂……），每個有獨立 ID；主索引仍是 index。舊專案沒有 */
+  indexes?: IndexSettings[];
+  /** 印廠圖片解析度要求；缺省為一般印刷 */
+  printImages?: PrintImageSpec;
   /** 頁面圖片：獨立放在頁面上的圖，不參與文字排版；舊專案沒有 */
   overlays?: PageOverlay[];
   /** 正文樣式系統 3.0：各範圍的子樣式選擇與自訂樣式（src/interior/styles）；舊專案沒有＝全部沿用母版 */
   styles?: import('../interior/styles/types').EditorialStyles;
+  /** 出版模式：標準出版、文獻再版（原文忠實）、自訂；舊專案沒有＝標準出版 */
+  edition?: EditionSettings;
+  /** 稿件結構映射規則（例如「篇」一律排成章）；舊專案沒有＝全部自動判定 */
+  structure?: { rules?: import('./structure').StructureRules };
+}
+
+/** 出版模式。 */
+export type EditionMode = 'standard' | 'reprint' | 'custom';
+export interface EditionSettings {
+  mode: EditionMode;
 }
 
 /** 頁面圖片套用到哪些頁。 */

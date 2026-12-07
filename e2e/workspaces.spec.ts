@@ -201,6 +201,8 @@ test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   await page.goto(`/#/p/${id}/manuscript/text`);
   const md = '# 第一編 理論\n\n# 問題的提出\n\n正文。\n\n::: 定理 標題\n內容。\n:::\n\n# 第一部分 背景\n\n正文。\n';
   await page.locator('input[type=file]').first().setInputFiles({ name: 'book.md', mimeType: 'text/markdown', buffer: Buffer.from(md) });
+  // 匯入前先確認結構：照自動判定匯入
+  await page.getByRole('dialog', { name: '確認書稿結構' }).getByRole('button', { name: /^匯入 3 章/ }).click();
   await expect(page.locator('.ms-ch')).toHaveText(['第一編 理論', '問題的提出', '第一部分 背景']);
   await expect(page.locator('.ms-row .ms-pending')).toHaveCount(1);
   await expect(page.locator('.ip-chead.kind-part')).toHaveCount(1, { timeout: 20_000 });

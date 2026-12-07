@@ -139,7 +139,9 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     });
     const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
-    const semantic = c.specialRole === 'acknowledgements' ? 'acknowledgments' : c.specialRole === 'editor-note' ? '' : c.specialRole;
+    // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
+    const EPUB_SEMANTIC: Partial<Record<string, string>> = { acknowledgements: 'acknowledgments', preface: 'preface', foreword: 'foreword', introduction: 'introduction', conclusion: 'conclusion', afterword: 'afterword', dedication: 'dedication', bibliography: 'bibliography', appendix: 'appendix', index: 'index', notes: 'notes', glossary: 'glossary', epigraph: 'epigraph', errata: 'errata', 'part-intro': 'part-intro', 'editor-afterword': 'afterword' };
+    const semantic = c.specialRole ? EPUB_SEMANTIC[c.specialRole] ?? '' : '';
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
@@ -263,6 +265,7 @@ function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file:
 export function xhtmlFix(html: string): string {
   return html
     .replace(/<span class="ip-ix" data-ix="[^"]*"><\/span>/g, '')
+    .replace(/<span class="ip-origp">[^<]*<\/span>/g, '')
     .replace(/<br>/g, '<br/>')
     .replace(/<img([^>]*?)(?<!\/)>/g, '<img$1/>')
     .replace(/ style="--depth:(\d+)"/g, ' style="margin-inline-start:$1em"')

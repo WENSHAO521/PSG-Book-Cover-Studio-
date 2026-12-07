@@ -1,6 +1,7 @@
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
-import { isPartIntroTitle } from './structure';
-import type { BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, Interior, InteriorImage, InteriorLayout, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
+import { isPartIntroTitle, isStructureUnit, type StructureRules } from './structure';
+import { IMAGE_CLASSES, isSafeSvgDataUrl } from './imageAssets';
+import type { EditionMode, BibSettings, Chapter, ChapterKind, ChapterStyle, ChapterOptions, ChineseScript, CslItem, FrontMatter, IndexSettings, ImageClass, ImageOrigin, Interior, InteriorImage, InteriorImageVersion, InteriorLayout, PrintImageSpec, OpeningArt, PageOverlay, Project, VolumePaging } from './types';
 import { isHexColor, isPaletteId } from '../interior/palettes';
 import { isBookLanguage } from '../interior/language';
 import { parseFontFaces } from '../interior/fontFaces';
@@ -91,8 +92,32 @@ export function chapterTitle(md: string): string {
 
 /** Semantic identity and physical placement are independent. Existing
  * saved chapter.kind is never changed by this classifier. */
-export type SpecialChapterRole = 'part-intro'|'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary';
+export type SpecialChapterRole = 'part-intro'|'preface'|'foreword'|'editor-note'|'introduction'|'conclusion'|'afterword'|'acknowledgements'|'dedication'|'bibliography'|'appendix'|'index'|'notes'|'glossary'
+  /** 出版說明、出版前言、編輯說明 */
+  |'publisher-note'
+  /** 導讀 */
+  |'reading-guide'
+  /** 整理說明、點校說明、校勘說明、校注說明 */
+  |'collation-note'
+  /** 年表、大事記 */
+  |'chronology'
+  /** 縮略語、略語表 */
+  |'abbreviations'
+  /** 勘誤、補遺 */
+  |'errata'
+  /** 題記、題詞、卷首語 */
+  |'epigraph'
+  /** 編後記、再版後記 */
+  |'editor-afterword';
 const SPECIAL: [SpecialChapterRole,RegExp][] = [
+  ['publisher-note',/^(出版說明|出版说明|出版前言|出版者的話|出版者的话|編輯說明|编辑说明|publisher's note|publisher’s note)(?=$|[\s:：—–-])/i],
+  ['reading-guide',/^(導讀|导读|reader's guide|reading guide)(?=$|[\s:：—–-])/i],
+  ['collation-note',/^(整理說明|整理说明|點校說明|点校说明|校點說明|校点说明|校勘說明|校勘说明|校注說明|校注说明|點校凡例|点校凡例|editorial principles|note on the text)(?=$|[\s:：—–-])/i],
+  ['editor-afterword',/^(編後記|编后记|再版後記|再版后记|修訂版後記|修订版后记)(?=$|[\s:：—–-])/i],
+  ['chronology',/^(年表|大事記|大事记|大事年表|chronology)(?=$|[\s:：—–-])/i],
+  ['abbreviations',/^(縮略語|缩略语|略語表|略语表|縮略語表|缩略语表|abbreviations)(?=$|[\s:：—–-])/i],
+  ['errata',/^(勘誤|勘误|勘誤表|勘误表|補遺|补遗|errata|addenda)(?=$|[\s:：—–-])/i],
+  ['epigraph',/^(題記|题记|題詞|题词|卷首語|卷首语)(?=$|[\s:：—–-])/i],
   ['preface',/^(前言|自序|preface)(?=$|[\s:：—–-])/i],
   ['foreword',/^(序言|代序|總序|总序|序|foreword)(?=$|[\s:：—–-])/i],
   ['editor-note',/^(凡例|編者的話|编者的话|editor's note|editor’s note)(?=$|[\s:：—–-])/i],
@@ -107,6 +132,13 @@ const SPECIAL: [SpecialChapterRole,RegExp][] = [
   ['notes',/^(注釋|注释|notes)(?=$|[\s:：—–-])/i],
   ['glossary',/^(名詞對照|名词对照|術語表|术语表|glossary)(?=$|[\s:：—–-])/i],
 ];
+/** 特殊章節的中文名稱（稿件管理、匯入確認用）。 */
+export const SPECIAL_ROLE_LABEL: Record<SpecialChapterRole, string> = {
+  'part-intro': '編首語', preface: '前言', foreword: '序', 'editor-note': '凡例', introduction: '導論', conclusion: '結語', afterword: '後記',
+  acknowledgements: '致謝', dedication: '獻詞', bibliography: '參考文獻', appendix: '附錄', index: '索引', notes: '注釋', glossary: '名詞對照',
+  'publisher-note': '出版說明', 'reading-guide': '導讀', 'collation-note': '整理說明', chronology: '年表', abbreviations: '縮略語', errata: '勘誤',
+  epigraph: '題記', 'editor-afterword': '編後記',
+};
 export function specialChapterRole(title: string): SpecialChapterRole | undefined {
   return isPartIntroTitle(title) ? 'part-intro' : SPECIAL.find(([,pattern])=>pattern.test(title.trim()))?.[0];
 }
@@ -134,8 +166,8 @@ export function splitOwnNumber(title: string): { label: string; title: string } 
 /** 依章名猜測章節種類。 */
 export function guessKind(title: string): ChapterKind {
   const role=specialChapterRole(title);
-  if(role&&['preface','foreword','editor-note','acknowledgements','dedication'].includes(role))return 'front';
-  if(role&&['afterword','bibliography','appendix','index','notes','glossary'].includes(role))return 'back';
+  if(role&&['preface','foreword','editor-note','acknowledgements','dedication','publisher-note','reading-guide','collation-note','abbreviations','epigraph'].includes(role))return 'front';
+  if(role&&['afterword','bibliography','appendix','index','notes','glossary','chronology','errata','editor-afterword'].includes(role))return 'back';
   return 'body';
 }
 
@@ -218,7 +250,7 @@ function countWords(md: string): number {
   const text = md
     .replace(/```[\s\S]*?```/g, ' ')
     // 索引標記只算顯示的文字：[[詞]]、[[顯示|索引詞]]、[[|只標記]]
-    .replace(/\[\[([^\]|]*)(?:\|[^\]]*)?\]\]/g, '$1')
+    .replace(/\[\[([^\]|]*)(?:\|[^\]]*)?\]\]/g, (_, t: string) => (/^(?:原頁|原页|原書頁|原书页|原版頁|原版页|orig)::/i.test(t) ? ' ' : t.replace(/^[^:]{1,24}::/, '')))
     .replace(/!\[([^\]]*)\]\([^)]*\)(\{[^}]*\})?/g, '$1')
     .replace(/\[\^[^\]]+\]:?/g, ' ')
     .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
@@ -248,6 +280,28 @@ const num = (v: unknown, fallback: number, min: number, max: number) =>
 const pick = <T extends string>(v: unknown, list: readonly T[], fallback: T): T => (list.includes(v as T) ? (v as T) : fallback);
 const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 
+/** 內文圖片：點陣圖 data URL，或通過安全檢查的 SVG data URL（不含腳本、外部連結）。 */
+const validImageSrc = (v: unknown): v is string => typeof v === 'string' && (IMAGE_URL.test(v) || isSafeSvgDataUrl(v));
+const imageKind = (v: unknown, src: string): ImageClass | undefined => {
+  if (src.startsWith('data:image/svg+xml')) return 'vector';
+  return IMAGE_CLASSES.includes(v as ImageClass) && v !== 'vector' ? (v as ImageClass) : undefined;
+};
+const imageNotes = (v: unknown): string[] | undefined => {
+  if (!Array.isArray(v)) return undefined;
+  const notes = v.filter((n): n is string => typeof n === 'string').map((n) => n.slice(0, 200)).slice(0, 8);
+  return notes.length ? notes : undefined;
+};
+function imageOrigin(v: unknown): ImageOrigin | undefined {
+  if (!isObj(v)) return undefined;
+  const o: ImageOrigin = { name: str(v.name).slice(0, 200), type: str(v.type).slice(0, 60), bytes: num(v.bytes, 0, 0, 1e10), width: num(v.width, 0, 0, 100000), height: num(v.height, 0, 0, 100000), changed: v.changed === true };
+  if (typeof v.hash === 'string' && /^[0-9a-f]{16,64}$/.test(v.hash)) o.hash = v.hash;
+  return o;
+}
+function parsePrintSpec(v: unknown): PrintImageSpec | undefined {
+  if (!isObj(v)) return undefined;
+  return { photo: num(v.photo, 300, 72, 2400), line: num(v.line, 600, 72, 2400), scan: num(v.scan, 400, 72, 2400) };
+}
+
 const HEAD_SOURCES = ['book', 'volume', 'part', 'chapter', 'section', 'custom', 'none'] as const;
 /** 書眉與頁碼的進階設定：舊書稿沒有這些欄位，就不寫進去，排版結果不變。 */
 function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
@@ -265,6 +319,7 @@ function optionalHeads(l: Record<string, unknown>): Partial<InteriorLayout> {
   if (typeof l.partRecto === 'boolean') out.partRecto = l.partRecto;
   if (typeof l.chapterTextRecto === 'boolean') out.chapterTextRecto = l.chapterTextRecto;
   if (l.hyphenate === false) out.hyphenate = false;
+  if (l.origPages === true) out.origPages = true;
   if (typeof l.chapterLabelSize === 'number') out.chapterLabelSize = num(l.chapterLabelSize, 10, CHAPTER_SIZE.label.min, CHAPTER_SIZE.label.max);
   if (typeof l.chapterTitleSize === 'number') out.chapterTitleSize = num(l.chapterTitleSize, 22, CHAPTER_SIZE.title.min, CHAPTER_SIZE.title.max);
   if (typeof l.chapterFolio === 'boolean') out.chapterFolio = l.chapterFolio;
@@ -413,11 +468,42 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
     ...chapterOpts(c.opts),
   }));
-  const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) =>
-    typeof i.src === 'string' && IMAGE_URL.test(i.src)
-      ? [{ id: str(i.id) || uid(), name: str(i.name, 'image'), src: i.src, width: num(i.width, 1000, 1, 20000), height: num(i.height, 1000, 1, 20000) }]
-      : [],
-  );
+  const images: InteriorImage[] = (Array.isArray(raw.images) ? raw.images : []).filter(isObj).flatMap((i) => {
+    if (!validImageSrc(i.src)) return [];
+    const img: InteriorImage = { id: str(i.id) || uid(), name: str(i.name, 'image'), src: i.src, width: num(i.width, 1000, 1, 20000), height: num(i.height, 1000, 1, 20000) };
+    const kind = imageKind(i.kind, i.src);
+    if (kind) img.kind = kind;
+    if (kind && i.kindManual === true) {
+      img.kindManual = true;
+      const auto = imageKind(i.autoKind, i.src);
+      if (auto) img.autoKind = auto;
+    }
+    const origin = imageOrigin(i.origin);
+    if (origin) img.origin = origin;
+    const notes = imageNotes(i.notes);
+    if (notes) img.notes = notes;
+    if (Array.isArray(i.history)) {
+      const history = i.history.filter(isObj).flatMap((h): InteriorImageVersion[] => {
+        if (!validImageSrc(h.src)) return [];
+        const v: InteriorImageVersion = { src: h.src, width: num(h.width, 1000, 1, 20000), height: num(h.height, 1000, 1, 20000), at: num(h.at, 0, 0, 1e14) };
+        const k = imageKind(h.kind, h.src);
+        if (k) v.kind = k;
+        if (k && h.kindManual === true) {
+          v.kindManual = true;
+          const auto = imageKind(h.autoKind, h.src);
+          if (auto) v.autoKind = auto;
+        }
+        const hn = imageNotes(h.notes);
+        if (hn) v.notes = hn;
+        const o = imageOrigin(h.origin);
+        if (o) v.origin = o;
+        return [v];
+      }).slice(0, 2);
+      if (history.length) img.history = history;
+    }
+    return [img];
+  });
+  const printImages = parsePrintSpec(raw.printImages);
   const paging: Record<string, VolumePaging> = {};
   if (isObj(raw.paging)) {
     for (const [k, v] of Object.entries(raw.paging)) {
@@ -425,9 +511,34 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
       paging[k] = { startPage: v.startPage === null ? null : num(v.startPage, 1, 1, 9999) };
     }
   }
-  const x = isObj(raw.index) ? raw.index : {};
-  const di = defaultIndex(layout.script);
-  const index: IndexSettings = {
+  const index = parseIndexSettings(isObj(raw.index) ? raw.index : {}, layout.script);
+  delete index.id;
+  const seenIds = new Set(['main']);
+  const indexes = (Array.isArray(raw.indexes) ? raw.indexes : []).filter(isObj).slice(0, 20).map((x) => {
+    const ix = parseIndexSettings(x, layout.script);
+    let id = typeof x.id === 'string' && /^[\w-]{1,40}$/.test(x.id) ? x.id : uid();
+    while (seenIds.has(id)) id = uid();
+    seenIds.add(id);
+    return { ...ix, id };
+  });
+  const bib = parseBib(raw.bib, layout.script);
+  const overlays = parseOverlays(raw.overlays);
+  // 分冊 ID 在讀檔這一層還不知道（只知道冊數），分冊設定原樣保留；指向已刪章節的設定清掉
+  const styles = pruneStyles(parseEditorialStyles(raw.styles), undefined, chapters.map((c) => c.id));
+  const edition = isObj(raw.edition) && (raw.edition.mode === 'standard' || raw.edition.mode === 'reprint' || raw.edition.mode === 'custom') ? { mode: raw.edition.mode as EditionMode } : undefined;
+  const rules: StructureRules = {};
+  if (isObj(raw.structure) && isObj(raw.structure.rules)) {
+    for (const [k, v] of Object.entries(raw.structure.rules)) if (isStructureUnit(k) && (v === 'part' || v === 'chapter')) rules[k] = v;
+  }
+  return { chapters, images, layout, front, paging, index, ...(indexes.length ? { indexes } : {}), ...(printImages ? { printImages } : {}), ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}), ...(edition ? { edition } : {}), ...(Object.keys(rules).length ? { structure: { rules } } : {}) };
+}
+
+export const INDEX_KINDS = ['subject', 'person', 'place', 'term', 'original', 'custom'] as const;
+
+/** 讀回一個索引的設定：舊專案只有基本欄位，新欄位沒有就不寫進去（排版結果不變）。 */
+export function parseIndexSettings(x: Record<string, unknown>, script: ChineseScript): IndexSettings {
+  const di = defaultIndex(script);
+  return {
     enabled: typeof x.enabled === 'boolean' ? x.enabled : di.enabled,
     title: str(x.title, di.title),
     sort: pick(x.sort, ['stroke', 'pinyin'] as const, di.sort),
@@ -435,12 +546,12 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     columns: x.columns === 1 ? 1 : x.columns === 2 ? 2 : di.columns,
     scope: pick(x.scope, ['volume', 'book'] as const, di.scope),
     terms: str(x.terms).slice(0, 200000),
+    ...(typeof x.id === 'string' ? { id: x.id } : {}),
+    ...(INDEX_KINDS.includes(x.kind as never) ? { kind: x.kind as IndexSettings['kind'] } : {}),
+    ...(x.placement === 'end' || x.placement === 'before-back' ? { placement: x.placement } : {}),
+    ...(typeof x.entries === 'string' ? { entries: x.entries.slice(0, 200000) } : {}),
+    ...(typeof x.mapNew === 'boolean' ? { mapNew: x.mapNew } : {}),
   };
-  const bib = parseBib(raw.bib, layout.script);
-  const overlays = parseOverlays(raw.overlays);
-  // 分冊 ID 在讀檔這一層還不知道（只知道冊數），分冊設定原樣保留；指向已刪章節的設定清掉
-  const styles = pruneStyles(parseEditorialStyles(raw.styles), undefined, chapters.map((c) => c.id));
-  return { chapters, images, layout, front, paging, index, ...(bib ? { bib } : {}), ...(overlays.length ? { overlays } : {}), ...(styles && Object.keys(styles).length > 1 ? { styles } : {}) };
 }
 
 /** 讀回頁面圖片：數值夾在合理範圍，不認得的欄位丟掉。 */
@@ -553,6 +664,9 @@ function chapterOpts(raw: unknown): { opts?: ChapterOptions } {
     ...(o.noHead === true ? { noHead: true } : {}),
     ...(typeof o.recto === 'boolean' ? { recto: o.recto } : {}),
     ...(typeof o.art === 'string' && o.art ? { art: o.art } : {}),
+    ...(o.folioStyle === 'roman' || o.folioStyle === 'arabic' || o.folioStyle === 'none' ? { folioStyle: o.folioStyle } : {}),
+    ...(typeof o.folioStart === 'number' && Number.isInteger(o.folioStart) && o.folioStart >= 1 && o.folioStart <= 9999 ? { folioStart: o.folioStart } : {}),
+    ...(typeof o.folioPrefix === 'string' && o.folioPrefix.trim() ? { folioPrefix: o.folioPrefix.slice(0, 8) } : {}),
   };
   return Object.keys(opts).length ? { opts } : {};
 }
