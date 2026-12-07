@@ -78,7 +78,7 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
   const current = volumes.find((v) => v.i === volume)?.chapters ?? [];
   const toggle = (id: string, on: boolean) => setPicked((s) => { const n = new Set(s); if (on) n.add(id); else n.delete(id); return n; });
   return (
-    <details className="group ms-tree" open={!multi || undefined}>
+    <details className="group ms-tree">
       <summary className="group-title">書籍結構 <span className="muted num">{interior.chapters.length} 章 · {total.toLocaleString('zh-Hant')} 字</span>{pending > 0 && <span className="ms-pending">{pending} 處待確認</span>}</summary>
       {units.length > 0 && (
         <div className="ms-rules" role="group" aria-label="全書結構規則">

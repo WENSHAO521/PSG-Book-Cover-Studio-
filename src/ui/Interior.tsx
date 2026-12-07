@@ -1,7 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { settleFontLoads } from '../core/fontLoader';
 import { DialogHeader } from './DialogHeader';
-import { memo, useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, ReactNode, RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors } from '../core/publishingRules';
@@ -128,6 +128,12 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const editInterior = useEditInterior();
 
   useEffect(() => setChapterId(null), [volume]);
+  // 稿件管理一進來就打開第一個正文章，不讓寫作欄空著
+  useEffect(() => {
+    if (ws !== 'manuscript' || tab !== 'text' || chapterId) return;
+    const list = interior.chapters.filter((c) => c.volume === volume);
+    setChapterId((list.find((c) => c.kind === 'body') ?? list[0])?.id ?? null);
+  }, [ws, tab, chapterId, volume, interior.chapters]);
   useEffect(() => {
     if (!notice) return;
     const t = setTimeout(() => setNotice(null), 6000);
@@ -196,6 +202,10 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     if (hit) window.dispatchEvent(new Event(CARET_EVENT));
   };
 
+  const previewEl = (
+    <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
+        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} />
+  );
   return (
     <div
       className={`interior is-${ws}${dragging ? ' is-dragging' : ''}`}
@@ -215,6 +225,10 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       }}
     >
       <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} />
+      {ws === 'manuscript' ? (
+        <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId}
+          onImport={runImport} preview={previewEl} />
+      ) : (<>
       <aside className="panel panel-edit ip-panel" aria-label="內文編輯">
         <PanelResizer edge={ws === 'layout' ? 'left' : 'right'} />
         <nav className="tabs" aria-label={`${WS_TITLE[ws]}分頁`}>
@@ -231,8 +245,6 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'cover'))}>封面</a>}
         </nav>
         <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
-          {tab === 'text' && <TextPanel project={project} interior={interior} volume={volume} ts={ts} chapterId={chapterId} setChapterId={setChapterId} onImport={runImport} />}
-          {tab === 'images' && <ImagesPanel project={project} interior={interior} volume={volume} onImport={runImport} onOpen={pickChapter} />}
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'chapters' && <ChaptersPanel project={project} interior={interior} volume={volume} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
@@ -241,8 +253,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           {tab === 'check' && <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />}
         </div>
       </aside>
-      <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
-        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} />
+      {previewEl}
+      </>)}
       {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={renderLayout(interior)} onClose={() => setPrinting(false)} />}
       {review && <ImportReview sources={review.sources} images={review.images} warnings={review.errors} interior={interior}
         onCancel={() => setReview(null)} onConfirm={(d) => { const r = review; setReview(null); commitImport(r, d); }} />}
@@ -285,28 +297,147 @@ function InteriorTopBar({ project, volume, title, ts, onPrint }: { project: Proj
 
 // ---------- 稿件 ----------
 
-function TextPanel({ project, interior, volume, ts, chapterId, setChapterId, onImport }: {
-  project: Project; interior: Interior; volume: number; ts: Typeset; chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void;
+/**
+ * 稿件管理：左邊章節樹，中間寫作欄，右邊是本章的圖片、註釋與樣式；
+ * 按「對照排版」時右邊換成書頁預覽。圖片分頁在左邊切換，寫作欄換成插圖管理。
+ */
+function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, setChapterId, onImport, preview }: {
+  project: Project; interior: Interior; volume: number; ts: Typeset; tab: InteriorTab; go: (t: InteriorTab) => void;
+  chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void; preview: React.ReactNode;
 }) {
   const chapter = chapterId ? interior.chapters.find((c) => c.id === chapterId) : undefined;
   useEffect(() => {
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
-  // 稿件管理分三欄：左邊章節樹，中間寫作欄，右邊是排版預覽
+  const [compare, setCompare] = useState(false);
+  const [finding, setFinding] = useState(false);
+  const words = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
+  const ranges = pageRanges(ts.result);
+  const cr = chapter ? ranges.get(chapter.id) : undefined;
+  const onOpen = (id: string) => { setChapterId(id); if (tab !== 'text') go('text'); };
   return (
-    <div className="ms-split">
-      <div className="ms-chapters">
-        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={setChapterId} onImport={onImport} selected={chapter?.id ?? null} />
-        {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={setChapterId} />}
-      </div>
-      <div className="ms-work">
-        {chapter
-          ? <ChapterEditor key={chapter.id} project={project} interior={interior} chapter={chapter} onBack={() => setChapterId(null)} />
-          : <div className="ms-empty">
-              <p className="ms-empty-title">選一章開始寫作</p>
-              <p className="note">點左邊的章節就在這裡編輯；右邊的書頁會跟著重排。也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
-            </div>}
-      </div>
+    <>
+      <aside className="ms-chapters" aria-label="章節">
+        <div className="seg ms-tabs" role="group" aria-label="稿件管理分頁">
+          <button type="button" aria-pressed={tab === 'text'} onClick={() => go('text')}>稿件<span className="tab-count num">{volumeChapters(interior, volume).length}</span></button>
+          <button type="button" aria-pressed={tab === 'images'} onClick={() => go('images')}>圖片{interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}</button>
+        </div>
+        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={onOpen} onImport={onImport} selected={chapter?.id ?? null} />
+        {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={onOpen} />}
+      </aside>
+      <section className="ms-work" aria-label="寫作">
+        {tab === 'images' ? (
+          <div className="ms-images"><ImagesPanel project={project} interior={interior} volume={volume} onImport={onImport} onOpen={onOpen} /></div>
+        ) : (
+          <>
+            {chapter
+              ? <ChapterEditor key={chapter.id} interior={interior} chapter={chapter}
+                  bar={<div className="ms-modes">
+                    <div className="seg" role="group" aria-label="預覽方式">
+                      <button type="button" aria-pressed={!compare} onClick={() => setCompare(false)}>寫作</button>
+                      <button type="button" aria-pressed={compare} onClick={() => setCompare(true)}>對照排版</button>
+                    </div>
+                    <button type="button" className="btn btn-outline btn-sm" aria-expanded={finding} onClick={() => setFinding(!finding)}>查找與替換</button>
+                  </div>}
+                  finder={finding ? <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open /> : null} />
+              : <div className="ms-empty">
+                  <p className="ms-empty-title">選一章開始寫作</p>
+                  <p className="note">點左邊的章節就在這裡編輯；也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
+                  {interior.chapters.length > 0 && <div className="ms-modes"><button type="button" className="btn btn-outline btn-sm" onClick={() => setFinding(!finding)}>查找與替換</button></div>}
+                  {finding && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open />}
+                </div>}
+            <footer className="ms-status">
+              <span className="num">{(chapter ? wordCount(chapter.md) : words).toLocaleString('zh-Hant')} 字</span>
+              {cr && <span className="num">第 {cr[0] === cr[1] ? cr[0] : `${cr[0]}–${cr[1]}`} 頁</span>}
+              {chapter && <span className="num">{(chapter.md.match(/^\[\^[^\]]+\]:/gm) ?? []).length} 註釋 · {(chapter.md.match(/!\[[^\]]*\]\(/g) ?? []).length} 圖</span>}
+              <span className="ms-status-end">
+                <details className="ms-pop">
+                  <summary>繁簡轉換</summary>
+                  <div className="ms-pop-body">{interior.chapters.length > 0 ? <ScriptConvert project={project} /> : <p className="note">還沒有稿件。</p>}</div>
+                </details>
+                <details className="ms-pop">
+                  <summary>Markdown 寫法</summary>
+                  <div className="ms-pop-body"><MarkdownHelp /></div>
+                </details>
+              </span>
+            </footer>
+          </>
+        )}
+      </section>
+      <aside className="ms-side" aria-label={compare ? '書頁預覽' : '本章資訊'}>
+        {compare ? preview : <ChapterSide project={project} interior={interior} chapter={chapter} onImport={onImport} go={go} />}
+      </aside>
+    </>
+  );
+}
+
+/** 稿件管理右側：目前這章用到的圖片、註釋與章節樣式。 */
+function ChapterSide({ project, interior, chapter, onImport, go }: { project: Project; interior: Interior; chapter: Chapter | undefined; onImport: (f: File[]) => void; go: (t: InteriorTab) => void }) {
+  const editInterior = useEditInterior();
+  const multi = project.volumes.length > 1;
+  const imgFiles = useRef<HTMLInputElement>(null);
+  if (!chapter) return <div className="ms-side-empty"><p className="note">選一章後，這裡會列出本章的圖片、註釋與章節樣式。</p></div>;
+  const md = chapter.md.toLowerCase();
+  const used = interior.images.filter((img) => img.name && md.includes(img.name.toLowerCase()));
+  const notes = [...chapter.md.matchAll(/^\[\^([^\]]+)\]:\s*(.+)$/gm)].map((m) => ({ id: m[1]!, text: m[2]! }));
+  const spec = interior.printImages;
+  return (
+    <div className="ms-side-scroll">
+      <section className="ms-side-block">
+        <div className="ms-side-head"><h2>本章圖片</h2><span className="num muted">{used.length}</span></div>
+        {used.length === 0 ? <p className="note">這章還沒有引用圖片。</p> : (
+          <ul className="ms-img-list">
+            {used.map((img) => {
+              const vector = imageClass(img) === 'vector';
+              const need = requiredPPI(img, spec);
+              const textW = project.volumes[0]!.spec.trimWidth - interior.layout.marginInner - interior.layout.marginOuter;
+              const ppi = Math.round(img.width / (textW / 25.4));
+              return (
+                <li key={img.id}>
+                  <img src={img.src} alt="" className="ms-img-thumb" loading="lazy" decoding="async" />
+                  <span className="ms-img-name">{img.name}</span>
+                  <span className={'ms-img-meta num' + (!vector && ppi < need ? ' is-warn' : '')}>{vector ? '向量' : `${ppi} dpi${ppi < need ? ' · 偏低' : ''}`}</span>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+        <div className="btn-row">
+          <button type="button" className="btn btn-outline btn-sm ms-add-img" onClick={() => imgFiles.current?.click()}><Icon name="plus" /> 加入圖片</button>
+          <button type="button" className="btn btn-quiet btn-sm" onClick={() => go('images')}>管理全部圖片</button>
+          <input ref={imgFiles} type="file" multiple hidden accept="image/*" onChange={(e) => { const list = [...(e.target.files ?? [])]; e.target.value = ''; onImport(list); }} />
+        </div>
+      </section>
+      <section className="ms-side-block">
+        <div className="ms-side-head"><h2>本章註釋</h2><span className="num muted">{notes.length}</span></div>
+        {notes.length === 0 ? <p className="note">這章沒有註釋。</p> : (
+          <ol className="ms-notes">{notes.map((n) => <li key={n.id}><span className="num ms-note-no">{n.id}</span>{n.text}</li>)}</ol>
+        )}
+      </section>
+      <section className="ms-side-block">
+        <div className="ms-side-head"><h2>本章樣式</h2></div>
+        <div className="ce-options">
+          <div className="segmented" role="radiogroup" aria-label="章節種類">
+            {(Object.keys(KIND_LABEL) as ChapterKind[]).map((k) => (
+              <button key={k} type="button" role="radio" aria-checked={chapter.kind === k} className="segment"
+                onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { c.kind = k; c.kindManual = true; } })}>
+                {KIND_LABEL[k]}
+              </button>
+            ))}
+          </div>
+          <button type="button" className="btn btn-quiet btn-sm" title="依章名重新判定書前、正文或書後" onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { delete c.kindManual; c.kind = guessKind(chapterTitle(c.md)); } })}>自動判定</button>
+          {multi && (
+            <label className="ce-vol">
+              <span className="visually-hidden">所屬分冊</span>
+              <select className="vol-select" value={chapter.volume}
+                onChange={(e) => editInterior('volume', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.volume = Number(e.target.value); })}>
+                {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
+              </select>
+            </label>
+          )}
+        </div>
+        <ChapterOverrides interior={interior} chapter={chapter} />
+      </section>
     </div>
   );
 }
@@ -384,13 +515,12 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
 
   return (
     <>
-      <section className="group">
-        <h2 className="group-title">{multi ? `${volumeName(project, volume)}的稿件` : '稿件'}</h2>
+      <section className="group ms-import">
+        <h2 className="visually-hidden">{multi ? `${volumeName(project, volume)}的稿件` : '稿件'}</h2>
         <ImportButtons onImport={onImport} onExport={list.length ? () => {
           const md = list.map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
           download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
         } : undefined} />
-        <p className="note">也可以把 .md、.docx、圖片或整個資料夾拖進視窗。Word 會保留標題、粗斜體、清單、表格、圖片與注釋。一個檔案有多個「# 標題」會自動切成多章，圖片依檔名對應到 <code>![圖說](檔名.png)</code>。</p>
       </section>
       {list.length === 0 ? (
         <div className="callout ip-empty">
@@ -465,15 +595,12 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
           </div>
         </section>
       )}
-      {interior.chapters.length > 0 && <ScriptConvert project={project} />}
-      {interior.chapters.length > 0 && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} />}
-      <MarkdownHelp />
     </>
   );
 }
 
 /** 全書查找與替換：可限本冊或全書，列出每章的匹配數與前後文，點章名打開該章。 */
-function FindReplace({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
+function FindReplace({ project, interior, volume, onOpen, open }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void; open?: boolean }) {
   const editInterior = useEditInterior();
   const multi = project.volumes.length > 1;
   const [query, setQuery] = useState('');
@@ -497,7 +624,7 @@ function FindReplace({ project, interior, volume, onOpen }: { project: Project; 
     setDone(`已替換 ${n} 處，可按 ⌘Z／Ctrl+Z 復原`);
   };
   return (
-    <details className="md-help ip-find" onToggle={() => setDone(null)}>
+    <details className="md-help ip-find" open={open} onToggle={() => setDone(null)}>
       <summary>查找與替換</summary>
       <div className="ip-find-body">
         <TextInput name="ip-find" label="查找" value={query} onChange={(v) => { setQuery(v); setDone(null); }} placeholder={regex ? '正則表達式，例如 (\\d+)年' : '要找的文字'} />
@@ -657,10 +784,9 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   );
 }
 
-function ChapterEditor({ project, interior, chapter, onBack }: { project: Project; interior: Interior; chapter: Chapter; onBack: () => void }) {
+function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior; chapter: Chapter; bar?: React.ReactNode; finder?: React.ReactNode }) {
   const editInterior = useEditInterior();
   const area = useRef<HTMLTextAreaElement>(null);
-  const multi = project.volumes.length > 1;
   useEffect(() => {
     const apply = () => {
       const req = caretRequest;
@@ -733,36 +859,9 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
     const used = [...(area.current?.value ?? input.value).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
     return used.length ? Math.max(...used) + 1 : 1;
   };
-  const deferredMd = useDeferredValue(input.value);
-  const words = useMemo(() => wordCount(deferredMd), [deferredMd]);
-  const title = chapterTitle(chapter.md) || '（沒有章名）';
   return (
     <div className="ce">
-      <div className="ce-head">
-        <button type="button" className="btn btn-quiet btn-sm ce-back" onClick={onBack}><Icon name="back" /> 全部章節</button>
-        <span className="ce-title" title={title}>{title}</span>
-      </div>
-      <div className="ce-options">
-        <div className="segmented" role="radiogroup" aria-label="章節種類">
-          {(Object.keys(KIND_LABEL) as ChapterKind[]).map((k) => (
-            <button key={k} type="button" role="radio" aria-checked={chapter.kind === k} className="segment"
-              onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { c.kind = k; c.kindManual = true; } })}>
-              {KIND_LABEL[k]}
-            </button>
-          ))}
-        </div>
-        <button type="button" className="btn btn-quiet btn-sm" title="依章名重新判定書前、正文或書後" onClick={() => editInterior('kind', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) { delete c.kindManual; c.kind = guessKind(chapterTitle(c.md)); } })}>自動判定</button>
-        {multi && (
-          <label className="ce-vol">
-            <span className="visually-hidden">所屬分冊</span>
-            <select className="vol-select" value={chapter.volume}
-              onChange={(e) => editInterior('volume', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.volume = Number(e.target.value); })}>
-              {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
-            </select>
-          </label>
-        )}
-      </div>
-      <ChapterOverrides interior={interior} chapter={chapter} />
+      <div className="ce-bar">
       <div className="ce-tools" role="toolbar" aria-label="插入">
         {SNIPPETS.map((s) => (
           <button key={s.label} type="button" className="chip" title={s.title}
@@ -795,10 +894,12 @@ function ChapterEditor({ project, interior, chapter, onBack }: { project: Projec
           </select>
         </span>
       </div>
+      {bar}
+      </div>
+      {finder}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
       <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
         onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
-      <p className="note ce-foot num">{words.toLocaleString('zh-Hant')} 字 · 改動後自動重排右側版面</p>
     </div>
   );
 }
