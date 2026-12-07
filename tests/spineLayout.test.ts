@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { advance, PT_MM, chooseMode, computeSpineLayout, joinTitle, splitTitle, spineSafe, verifySpine, type SpineInput } from '../src/cover/engine/spineLayout';
+import { advance, PT_MM, chooseMode, computeSpineLayout, customTitleRows, joinTitle, splitTitle, spineSafe, titleGraphemes, verifySpine, type SpineInput } from '../src/cover/engine/spineLayout';
 import { spineInputOfBook } from '../src/cover/engine/spineInput';
 import { sampleBook } from '../src/cover/masters/content';
 import { spineTitle } from '../src/core/project';
@@ -60,16 +60,17 @@ describe('自動書脊排版引擎', () => {
 
   it('長書名、多作者在窄書脊上自動取捨並記錄原因', () => {
     const l = computeSpineLayout(base({ S: 9, title: '国家治理现代化的制度逻辑与政策评估', authors: AUTHORS[1] }));
-    expect(l.notes.join()).toMatch(/等|兩列/);
+    expect(l.title!.lines).toBe(1);
+    expect(l.title!.rows.join('')).toBe('国家治理现代化的制度逻辑与政策评估');
     expect(l.title!.pt).toBeGreaterThanOrEqual(8);
     // 中文、英文社名一律保留，而且左右並排
     expect(l.pressZh).toBeDefined();
     expect(l.pressEn).toBeDefined();
     expect(l.pressEn!.y).toBe(l.pressZh!.y);
     expect(l.pressEn!.x + l.pressEn!.w).toBeLessThanOrEqual(l.pressZh!.x);
-    // 厚書脊的長書名分兩列
+    // 厚書脊也不為放大字級擅自分列
     const wide = computeSpineLayout(base({ S: 40, title: '国家治理现代化的制度逻辑与政策评估' }));
-    expect(wide.title!.lines).toBe(2);
+    expect(wide.title!.lines).toBe(1);
     expect(wide.title!.rows.join('')).toBe('国家治理现代化的制度逻辑与政策评估');
   });
 
@@ -92,7 +93,77 @@ describe('自動書脊排版引擎', () => {
     expect(joinTitle('The Political Economy of', '', 'Development')).toBe('The Political Economy of Development');
     expect(joinTitle('中国发展', '', '战略')).toBe('中国发展战略');
     const [a, b] = splitTitle('The Political Economy of Development Strategy');
-    expect(`${a} ${b}`).toBe('The Political Economy of Development Strategy');
+    expect(a + b).toBe('The Political Economy of Development Strategy');
+  });
+
+  it('各種厚度的中文、日韓與混排書名預設保留完整單列', () => {
+    for (const S of [3, 5, 6, 9, 14, 20, 24, 28, 40, 60, 90]) {
+      for (const title of ['国家治理现代化的制度逻辑与政策评估', '《東アジア：思想史》の研究', '한국 근대 사상사 연구', '人工智慧與 LLM：公共政策']) {
+        const l = computeSpineLayout(base({ S, title, lang: 'zh-Hant' }));
+        expect(l.title?.lines, `${S} ${title}`).toBe(1);
+        expect(l.title?.rows, `${S} ${title}`).toEqual([title]);
+        expect(l.title?.text, `${S} ${title}`).toBe(title);
+      }
+    }
+  });
+
+  it('完整單列仍放不下時保留原文並回報警告', () => {
+    const title = '《國家治理：制度與政策》'.repeat(18);
+    const l = computeSpineLayout(base({ S: 9, H: 148, bottom: 131, title }));
+    expect(l.title!.rows).toEqual([title]);
+    expect(l.title!.text).toBe(title);
+    expect(l.warnings.length).toBeGreaterThan(0);
+  });
+
+  it('智能分列僅在明確選擇後參與比較，保留完整字元', () => {
+    const title = '国家治理现代化的制度逻辑与政策评估';
+    const single = computeSpineLayout(base({ S: 40, title }));
+    const smart = computeSpineLayout(base({ S: 40, title, titleLayout: { strategy: 'smart' } }));
+    expect(single.title!.lines).toBe(1);
+    expect(smart.title!.lines).toBe(2);
+    expect(smart.title!.rows.join('')).toBe(title);
+    expect(verifySpine(smart, { bottom: 223 })).toEqual([]);
+  });
+
+  it('自訂斷點保留空格、標點與完整字素；書名變更後提醒重新選擇', () => {
+    const title = '思想與 👩🏽‍🔬 e\u0301：制度研究';
+    const prefix = '思想與 👩🏽‍🔬 ';
+    expect(customTitleRows(title, prefix)).toEqual([prefix, 'e\u0301：制度研究']);
+    expect(titleGraphemes(title)).toContain('👩🏽‍🔬');
+    expect(customTitleRows(title, '思想與 👩')).toBeUndefined();
+    const chosen = computeSpineLayout(base({ S: 40, title, titleLayout: { strategy: 'custom', splitAfter: prefix } }));
+    expect(chosen.title!.rows).toEqual([prefix, 'e\u0301：制度研究']);
+    expect(chosen.title!.rows.join('')).toBe(title);
+    expect(verifySpine(chosen, { bottom: 223 })).toEqual([]);
+    const stale = computeSpineLayout(base({ S: 40, title: '新' + title, titleLayout: { strategy: 'custom', splitAfter: prefix } }));
+    expect(stale.title!.rows).toEqual(['新' + title]);
+    expect(stale.warnings.join()).toContain('重新選擇斷點');
+    const narrow = computeSpineLayout(base({ S: 6, title, titleLayout: { strategy: 'custom', splitAfter: prefix } }));
+    expect(narrow.title!.rows).toEqual([title]);
+    expect(narrow.warnings.join()).toContain('單列');
+    const enlarged = computeSpineLayout(base({ S: 9, title, adjust: { title: 140 }, titleLayout: { strategy: 'custom', splitAfter: prefix } }));
+    const usable = 9 - 2 * enlarged.safe;
+    expect(enlarged.title!.lines).toBe(2);
+    expect(enlarged.title!.pt * PT_MM * 2.45).toBeLessThanOrEqual(usable + 0.02);
+  });
+
+  it('西文旋轉保持完整單列，厚書脊橫排仍可按單字換行', () => {
+    const title = 'The Political Economy of Development Strategy';
+    const rotated = computeSpineLayout(base({ S: 20, title, lang: 'en' }));
+    expect(rotated.mode).toBe('rotated');
+    expect(rotated.title!.rows).toEqual([title]);
+    const horizontal = computeSpineLayout(base({ S: 60, title: 'Political Economy of Development', lang: 'en' }));
+    expect(horizontal.mode).toBe('horizontal');
+    expect(horizontal.title!.rows.join(' ')).toBe('Political Economy of Development');
+    const word = 'Interdisciplinarity';
+    expect(splitTitle(word)).toEqual([word, '']);
+    const unbroken = computeSpineLayout(base({ S: 20, title: word, lang: 'en', titleLayout: { strategy: 'smart' } }));
+    expect(unbroken.title!.rows).toEqual([word]);
+    const existingBreak = '書名\n與副題';
+    expect(splitTitle(existingBreak)).toEqual([existingBreak, '']);
+    const invalid = computeSpineLayout(base({ S: 40, title: existingBreak, titleLayout: { strategy: 'custom', splitAfter: '書名' } }));
+    expect(invalid.title!.rows).toEqual([existingBreak]);
+    expect(invalid.warnings.join()).toContain('重新選擇斷點');
   });
 
   it('書稿 → 引擎輸入：書脊書名、書脊署名、分冊與色帶', () => {

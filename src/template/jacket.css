@@ -227,11 +227,11 @@
   display: flex; flex-direction: column; justify-content: space-between; align-items: flex-start;
 }
 .psg-jacket .press .name-zh {
-  display: flex; justify-content: space-between; width: 100%; font-family: var(--psg-serif);
+  display: flex; justify-content: space-between; width: 100%;
   font-size: 21px; font-weight: 700; line-height: 1; color: var(--psg-logo-black); white-space: nowrap;
 }
 .psg-jacket .name-en { overflow: visible; }
-.psg-jacket .name-en text { font-family: var(--psg-en-serif); font-weight: 600; fill: var(--psg-logo-en); font-size: 12.1px; }
+.psg-jacket .name-en text { fill: var(--psg-logo-en); font-size: 12.1px; }
 
 /* ---------- 輸出印張（毫米座標） ---------- */
 .psg-sheet { position: relative; background: var(--psg-sheet-paper, #ffffff); overflow: hidden; }

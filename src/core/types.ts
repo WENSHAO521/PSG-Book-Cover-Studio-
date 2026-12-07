@@ -321,6 +321,8 @@ export interface Style {
   coverNoArt?: boolean;
   /** 封面樣式表覆寫（字體、字級、字距、行距、間距），整本書套用，換母版保留 */
   coverType?: Partial<import('../cover/engine/coverType').CoverType>;
+  /** 書脊書名的分列方式，整本書套用，換母版保留。 */
+  spineTitleLayout?: import('../cover/engine/spineLayout').SpineTitleLayout;
   /** 書稿用到的自訂字體的名稱紀錄（字檔只在使用者本機）；換電腦開啟時用來提示缺少哪一款 */
   fontRefs?: Record<string, FontRef>;
 }

@@ -1,7 +1,7 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useMemo, useRef } from 'react';
-import { coverFontVars, elemProps, FONT, fontCss, slotStack, SpineRender, useElem } from '../cover/masters/kit';
+import { coverFontVars, elemProps, FONT, fontCss, PRESS_FONTS, slotStack, SpineRender, useElem } from '../cover/masters/kit';
 import { computeSpineLayout } from '../cover/engine/spineLayout';
 import { spineInputOfBook } from '../cover/engine/spineInput';
 import { isFontId } from '../core/fontLibrary';
@@ -349,6 +349,7 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
   const pAuthor = useJacketElem('authors', 'authors');
   const pCredits = useJacketElem('byline2', 'authors');
   const pPress = useJacketElem('publisher', 'publisher', 'center');
+  const pPressEn = useJacketElem('publisherEn', 'publisherEn', 'center');
   return (
     <main className="face" data-panel="front" style={{ width, flexBasis: width }}>
       {art}
@@ -420,9 +421,9 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
           <div className="press-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
           <div className="press-names">
             <div className="press-names-inner">
-              <div className="name-zh">{spread(c.publisherZh)}</div>
-              <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn}>
-                <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs">
+              <div className="name-zh" style={{ fontFamily: pPress.style.fontFamily ?? PRESS_FONTS.zh, fontWeight: pPress.style.fontWeight ?? 700, color: pPress.style.color }}>{spread(c.publisherZh)}</div>
+              <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn} {...pPressEn}>
+                <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: pPressEn.style.fontFamily ?? PRESS_FONTS.en, fontWeight: pPressEn.style.fontWeight ?? 600, fill: pPressEn.style.color }}>
                   {c.publisherEn}
                 </text>
               </svg>
