@@ -855,3 +855,10 @@ a.lo-back { text-decoration: none; }
 .lo-row:active::before { background: var(--ui-hover); }
 .lo-row:focus-visible { outline: 0; }
 .lo-row:focus-visible::before { box-shadow: 0 0 0 2px var(--ui-focus); background: var(--ui-workspace); }
+/* 用戶要求：清單列滑過、按下都不加底色（透明）；改以文字變深青、箭頭右移示意可點 */
+.lo-row:hover::before, .lo-row:active::before { background: transparent; }
+.lo-row:focus-visible::before { background: transparent; }
+.lo-row .icon { transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro); }
+.lo-row:hover .lo-row-title.field-label, .lo-row:hover .icon { color: var(--ui-primary); }
+.lo-row:hover .icon { transform: translateX(2px); }
+.lo-row:active .lo-row-title.field-label { opacity: 0.75; }
