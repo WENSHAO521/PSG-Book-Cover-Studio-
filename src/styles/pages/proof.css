@@ -36,12 +36,12 @@
 .pr-tag.is-punct, .pr-tag.is-text, .pr-thumb.is-punct .pr-tag, .pr-thumb.is-text .pr-tag { color: var(--ui-brand); }
 .pr-detail { display: grid; gap: 8px; position: sticky; top: 0; min-width: 0; }
 .pr-detail-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
-.pr-detail-head h3 { margin: 0; font-size: var(--text-lg, 18px); font-weight: 500; }
+.pr-detail-head h3 { margin: 0; font-size: var(--text-lg); font-weight: 500; }
 .pr-chapter { margin: 0; font-size: 13px; }
 .pr-marks { display: grid; gap: 4px; margin: 0; padding: 0; list-style: none; max-height: 12rem; overflow-y: auto; }
 .pr-marks > li { display: grid; grid-template-columns: auto 1fr; gap: 2px 8px; padding: 4px 6px; border-left: 3px solid var(--ui-brand); background: var(--ui-panel); font-size: 13px; }
 .pr-marks del { color: var(--ui-brand); text-decoration: line-through; }
 .pr-marks ins { color: var(--ui-brand); text-decoration: underline; font-weight: 600; }
-.pr-page { overflow-y: auto; max-height: 50dvh; padding: 7% 8%; border: 1px solid var(--ui-divider); background: #fff; color: #1d1c19; font-family: var(--font-serif, serif); font-size: 12px; line-height: 1.8; word-break: break-all; box-shadow: 0 2px 8px rgba(29, 28, 25, .08); }
+.pr-page { overflow-y: auto; max-height: 50dvh; padding: 7% 8%; border: 1px solid var(--ui-divider); background: #fff; color: #1d1c19; font-family: var(--font-title); font-size: 12px; line-height: 1.8; word-break: break-all; box-shadow: 0 2px 8px rgba(29, 28, 25, .08); }
 .pr-notes { display: block; margin-top: .8em; padding-top: .4em; border-top: 1px solid #d8d3c8; font-size: .85em; }
 .pr-tag.is-number, .pr-thumb.is-number .pr-tag { color: var(--ui-warning); }

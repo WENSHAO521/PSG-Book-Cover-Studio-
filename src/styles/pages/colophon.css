@@ -9,12 +9,12 @@
 .cp-card .cp-host + .cp-host { margin-top: var(--space-md); padding-top: var(--space-md); border-top: 1px dashed var(--color-rule); }
 .cpf-fields > summary { cursor: pointer; font-size: var(--text-sm); padding-block: var(--space-2xs); }
 .cpf-group { margin-top: var(--space-xs); }
-.cpf-group-title { font-size: var(--text-xs); color: var(--color-muted); margin: 0 0 var(--space-3xs, 2px); }
+.cpf-group-title { font-size: var(--text-xs); color: var(--color-muted); margin: 0 0 var(--space-3xs); }
 .cpf-row { grid-template-columns: minmax(0, 1fr) 8.5em; padding-block: 1px; }
 .cpf-row select { min-width: 0; }
 .cpf-req { margin-inline-start: 0.4em; font-size: var(--text-xs); color: var(--color-muted); }
 .cpf-report { font-size: var(--text-sm); line-height: 1.55; max-width: 36em; }
-.cpf-report-title { font-weight: 600; margin: 0 0 var(--space-3xs, 2px); }
+.cpf-report-title { font-weight: 600; margin: 0 0 var(--space-3xs); }
 .cpf-report ol { margin: 0; padding-inline-start: 1.4em; }
 .cp-form .group > .field { margin-bottom: var(--space-xs); }
 .cp-form .group > .field-pair { margin-bottom: var(--space-xs); column-gap: var(--space-md); row-gap: var(--space-xs); }

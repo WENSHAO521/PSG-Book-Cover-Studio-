@@ -282,7 +282,7 @@
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .lo-tpl-head .muted { font-size: 13px; }
 .pv-zoom { display: inline-flex; align-items: center; border: 1px solid var(--ui-control-border); border-radius: 8px; background: var(--ui-surface); }
-.pv-zoom-value { min-width: 54px; height: 30px; padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 12px var(--font-mono, var(--font-body)); cursor: pointer; }
+.pv-zoom-value { min-width: 54px; height: 30px; padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 12px var(--font-outlier); cursor: pointer; }
 .pv-zoom-value[aria-pressed="true"] { color: var(--color-muted); }
 .pv-zoom-value:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
 /* 情境調整（quality），須排在下方元件規則之前 */

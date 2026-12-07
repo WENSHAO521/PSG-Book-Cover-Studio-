@@ -7,7 +7,7 @@
   --panel-edit: 360px; --panel-check: 300px; --bar: 56px; --gnav: 0px; --rail: 232px;
   color-scheme: light;
   --ui-control-height: 36px; --ui-control-height-sm: 32px;
-  --ui-control-radius: 8px; --ui-dialog-radius: 12px;
+  --ui-control-radius: 10px; --ui-dialog-radius: 16px;
   --ui-touch-target: 44px; --ui-focus-width: 2px; --ui-icon-size: 16px; --ui-icon-size-lg: 20px;
   --ui-control-border: #cbd3cc; --ui-control-border-hover: #879891;
   --ui-primary: #4a746e; --ui-primary-hover: #3f655f; --ui-primary-active: #345650; --ui-on-primary: #ffffff;
@@ -35,11 +35,12 @@
   --color-rule: #d9dfd8; --color-ink-rule: #3a4a46;
   --color-accent: #4a746e; --color-accent-2: #faf0da; --color-accent-ink: #ffffff; --color-on-accent-2: #5e3d00; --color-focus: #4a746e;
   --font-display: "Noto Sans TC", "Noto Sans SC", sans-serif; --font-body: var(--font-display); --font-title: "Noto Serif TC", "Noto Serif SC", serif; --font-outlier: "IBM Plex Mono", ui-monospace, monospace; --font-colophon: "Noto Serif SC", "Noto Serif TC", serif; --color-print-ink: #111111; --color-spine-seam: rgb(0 0 0 / 0.18);
-  --radius-card: 12px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
+  --radius-card: 14px; --radius-pill: 999px; --rule-hair: 1px; --rule-bar: 2px;
   --shadow-card: 0 1px 2px rgb(35 51 48 / 0.05), 0 12px 28px -16px rgb(35 51 48 / 0.2);
   --shadow-paper: 0 1px 1px rgb(35 51 48 / 0.08), 0 10px 24px -12px rgb(35 51 48 / 0.26);
   --shadow-pop: 0 12px 32px -12px rgb(28 38 36 / 0.32);
   --tracking-display: 0; --display-weight: 500;
+  --ui-page-title: 500 var(--text-xl)/1.3 var(--font-title); --ui-section-title: 500 15px/1.4 var(--font-title); --ui-field: #f6f7f3; --ui-field-border: #dfe5de; --ui-track: #eaeee8; --ui-thumb: #ffffff; --ui-ring: 0 0 0 3px rgb(74 116 110 / 0.16); --ui-card-shadow: 0 1px 2px rgb(35 51 48 / 0.04), 0 4px 16px -8px rgb(35 51 48 / 0.10); --ui-thumb-shadow: 0 1px 2px rgb(35 51 48 / 0.10), 0 1px 1px rgb(35 51 48 / 0.04);
 }
 
 /* 深色介面：只換介面色，紙張預覽（封面、書頁、版權頁）各自的樣式表不用這些變數，仍是白紙黑字。 */
@@ -65,6 +66,7 @@
     --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -16px rgb(0 0 0 / 0.7);
     --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -12px rgb(0 0 0 / 0.8);
     --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+    --ui-field: #1d2422; --ui-field-border: #2e3735; --ui-track: #1d2422; --ui-thumb: #2b3532; --ui-ring: 0 0 0 3px rgb(143 184 176 / 0.22); --ui-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -8px rgb(0 0 0 / 0.5); --ui-thumb-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
   }
 }
 :root[data-theme="dark"] {
@@ -88,4 +90,5 @@
   --shadow-card: 0 1px 2px rgb(0 0 0 / 0.4), 0 12px 28px -16px rgb(0 0 0 / 0.7);
   --shadow-paper: 0 1px 2px rgb(0 0 0 / 0.5), 0 12px 28px -12px rgb(0 0 0 / 0.8);
   --shadow-pop: 0 12px 32px -12px rgb(0 0 0 / 0.6);
+  --ui-field: #1d2422; --ui-field-border: #2e3735; --ui-track: #1d2422; --ui-thumb: #2b3532; --ui-ring: 0 0 0 3px rgb(143 184 176 / 0.22); --ui-card-shadow: 0 1px 2px rgb(0 0 0 / 0.3), 0 4px 16px -8px rgb(0 0 0 / 0.5); --ui-thumb-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
 }
