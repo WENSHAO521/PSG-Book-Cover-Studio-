@@ -1,0 +1,58 @@
+import { expect, test, type Page } from '@playwright/test';
+import { newBook } from './helpers';
+
+const SHOTS = process.env.SHOTS;
+const shot = async (page: Page, name: string) => { if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };
+
+/** 用瀏覽器私有檔案系統（OPFS）假裝使用者選的資料夾：跟真的資料夾是同一套 API。 */
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle('Google 雲端硬碟-書庫備份', { create: true });
+  });
+});
+
+const backupFiles = (page: Page) => page.evaluate(async () => {
+  const dir = await (await navigator.storage.getDirectory()).getDirectoryHandle('Google 雲端硬碟-書庫備份', { create: true });
+  const out: string[] = [];
+  for await (const name of (dir as unknown as { keys: () => AsyncIterable<string> }).keys()) out.push(name);
+  return out;
+});
+
+test('自動備份寫進資料夾，刪掉的書能從備份還原', async ({ page }) => {
+  await newBook(page);
+  await page.goto('/#/');
+  const status = page.getByTestId('backup-status');
+  await expect(status).toHaveText('還沒有備份');
+  await shot(page, '01-書庫-未開啟');
+
+  await page.getByRole('button', { name: '備份與還原' }).click();
+  const dlg = page.getByRole('dialog', { name: '書庫備份與還原' });
+  await shot(page, '02-對話框-選資料夾');
+  await dlg.getByRole('button', { name: '選擇備份資料夾…' }).click();
+  await expect(dlg.getByTestId('backup-folder')).toHaveText('Google 雲端硬碟-書庫備份');
+  await expect(dlg.getByText(/已開啟，修改後自動寫入/)).toBeVisible();
+  await expect(dlg.locator('.bk-files li')).toHaveCount(1);
+  expect((await backupFiles(page)).some((n) => /^全景印務自動備份-\d{8}-[0-9a-z]{4}\.qjyw-library\.json$/.test(n))).toBe(true);
+  await shot(page, '03-對話框-已開啟');
+  await dlg.getByRole('button', { name: '關閉' }).click();
+  await expect(status).toHaveText(/自動備份：剛剛/);
+  await shot(page, '04-書庫-狀態');
+
+  // 刪掉這本書，再從資料夾裡的備份還原
+  const title = await page.locator('.lib-card-title').first().textContent();
+  await page.locator('.lib-card').first().hover();
+  await page.locator('.lib-card').first().getByRole('button', { name: '刪除' }).click();
+  await expect(page.locator('.lib-card')).toHaveCount(0);
+  await page.getByRole('button', { name: '備份與還原' }).click();
+  await dlg.locator('.bk-files li').first().getByRole('button', { name: '還原…' }).click();
+  await expect(dlg.getByTestId('restore-plan')).toContainText('書庫沒有的 1 本會加回');
+  await shot(page, '05-還原確認');
+  await dlg.getByRole('button', { name: '還原', exact: true }).click();
+  await expect(page.getByRole('status').filter({ hasText: '已從備份還原：加回 1 本' })).toBeVisible();
+  await expect(page.locator('.lib-card-title').first()).toHaveText(title!);
+
+  // 重新整理後資料夾仍記得，狀態照樣顯示
+  await page.reload();
+  await expect(status).toHaveText(/自動備份/);
+});

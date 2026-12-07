@@ -7,12 +7,26 @@ const DAY = 24 * 60 * 60 * 1000;
 /** 有修改且離上次備份超過這麼久，就提醒下載備份。 */
 export const BACKUP_INTERVAL = 7 * DAY;
 
-export function serializeLibrary(projects: Project[], at = Date.now()): string {
-  return JSON.stringify({ app: LIBRARY_APP, version: 1, exportedAt: at, projects: projects.map((p) => JSON.parse(serializeProject(p))) });
+/** 書系範本也一起備份（舊版備份檔沒有這欄）。 */
+export interface LibrarySeries { id: string; name: string; at: number; seed: Project }
+
+export function serializeLibrary(projects: Project[], at = Date.now(), series: LibrarySeries[] = []): string {
+  return JSON.stringify({
+    app: LIBRARY_APP,
+    version: 1,
+    exportedAt: at,
+    projects: projects.map((p) => JSON.parse(serializeProject(p))),
+    ...(series.length ? { series: series.map((s) => ({ id: s.id, name: s.name, at: s.at, seed: JSON.parse(serializeProject(s.seed)) })) } : {}),
+  });
 }
 
-/** 讀入書庫備份；不是書庫備份時回傳 null（呼叫端改當單本專案檔處理）。 */
-export function parseLibrary(raw: string): Project[] | null {
+export interface LibraryBackup { exportedAt: number; projects: Project[]; series: LibrarySeries[] }
+
+/**
+ * 讀入書庫備份；不是書庫備份時回傳 null（呼叫端改當單本專案檔處理）。
+ * keepIds：還原時保留原本的書稿 id，才能對上書庫裡同一本書；匯入成新書時換新 id。
+ */
+export function readLibrary(raw: string, { keepIds = false } = {}): LibraryBackup | null {
   let data: unknown;
   try {
     data = JSON.parse(raw);
@@ -20,15 +34,45 @@ export function parseLibrary(raw: string): Project[] | null {
     return null;
   }
   if (typeof data !== 'object' || data === null || (data as { app?: unknown }).app !== LIBRARY_APP) return null;
-  const list = (data as { projects?: unknown }).projects;
-  if (!Array.isArray(list)) throw new ProjectFileError('書庫備份檔已損壞。');
-  return list.flatMap((item) => {
+  const d = data as { projects?: unknown; series?: unknown; exportedAt?: unknown };
+  if (!Array.isArray(d.projects)) throw new ProjectFileError('書庫備份檔已損壞。');
+  const projects = d.projects.flatMap((item) => {
     try {
-      return [parseProject(item, { keepId: false })];
+      return [parseProject(item, { keepId: keepIds })];
     } catch {
       return [];
     }
   });
+  const series = (Array.isArray(d.series) ? d.series : []).flatMap((item: unknown) => {
+    const s = item as { id?: unknown; name?: unknown; at?: unknown; seed?: unknown } | null;
+    if (!s || typeof s.id !== 'string') return [];
+    try {
+      return [{ id: s.id, name: typeof s.name === 'string' ? s.name : '未命名書系', at: typeof s.at === 'number' ? s.at : 0, seed: parseProject(s.seed) }];
+    } catch {
+      return [];
+    }
+  });
+  return { exportedAt: typeof d.exportedAt === 'number' ? d.exportedAt : 0, projects, series };
+}
+
+/** 讀入書庫備份成新書（換新 id）；不是書庫備份時回傳 null。 */
+export function parseLibrary(raw: string): Project[] | null {
+  return readLibrary(raw)?.projects ?? null;
+}
+
+/** 還原前比對：書庫沒有的書直接加回；同一本書內容不同的，由使用者決定要不要換回備份版本。 */
+export function restorePlan(backup: Pick<Project, 'id' | 'updatedAt'>[], current: Pick<Project, 'id' | 'updatedAt'>[]) {
+  const have = new Map(current.map((p) => [p.id, p.updatedAt]));
+  const added: string[] = [];
+  const changed: string[] = [];
+  const same: string[] = [];
+  for (const b of backup) {
+    const t = have.get(b.id);
+    if (t === undefined) added.push(b.id);
+    else if (t !== b.updatedAt) changed.push(b.id);
+    else same.push(b.id);
+  }
+  return { added, changed, same };
 }
 
 const KEY = 'qjyw:lastBackup';
