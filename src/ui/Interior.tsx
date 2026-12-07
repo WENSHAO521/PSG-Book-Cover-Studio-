@@ -67,7 +67,7 @@ import { PaletteRow, TemplateCard, TemplatePicker } from './StyleCenter';
 import { TEMPLATE_REGISTRY, templateInfo } from '../interior/registry';
 import { paletteOf } from '../interior/palettes';
 import { chapterRole, rolesOf } from '../core/structure';
-import { MissingImages, StructureTree } from './manuscript/Structure';
+import { MissingImages, sectionHeadings, StructureTree } from './manuscript/Structure';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
@@ -229,7 +229,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         void droppedFiles(e.dataTransfer).then(runImport);
       }}
     >
-      <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} pages={ws !== 'layout'} />
+      <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} pages={false} />
       {ws === 'manuscript' ? (
         <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId}
           onImport={runImport} preview={previewEl} />
@@ -469,12 +469,9 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
   return (
     <>
       <aside className="ms-chap-col" aria-label="章節">
-        <div className="seg ms-tabs" role="group" aria-label="稿件管理分頁">
-          <button type="button" aria-pressed={tab === 'text'} onClick={() => go('text')}>稿件<span className="tab-count num">{volumeChapters(interior, volume).length}</span></button>
-          <button type="button" aria-pressed={tab === 'images'} onClick={() => go('images')}>圖片{interior.images.length > 0 && <span className="tab-count num">{interior.images.length}</span>}</button>
-        </div>
-        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={onOpen} onImport={onImport} selected={chapter?.id ?? null} />
-        {interior.chapters.length > 0 && <StructureTree project={project} interior={interior} volume={volume} onOpen={onOpen} />}
+        <ChapterList project={project} interior={interior} volume={volume} ts={ts} onOpen={onOpen} onImport={onImport} selected={tab === 'text' ? chapter?.id ?? null : null}
+          structure={interior.chapters.length > 0 ? <StructureTree project={project} interior={interior} volume={volume} onOpen={onOpen} /> : null}
+          images={{ count: interior.images.length, current: tab === 'images', open: () => go('images') }} />
       </aside>
       <section className="ms-work" aria-label="寫作">
         {tab === 'images' ? (
@@ -627,14 +624,25 @@ function pageRanges(result: ComposedVolume | null): Map<string, [string, string]
   return out;
 }
 
-function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected = null }: {
+function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected = null, structure, images }: {
   project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void; selected?: string | null;
+  structure?: ReactNode; images?: { count: number; current: boolean; open: () => void };
 }) {
   const editInterior = useEditInterior();
   const list = volumeChapters(interior, volume);
   const ranges = pageRanges(ts.result);
   const multi = project.volumes.length > 1;
   const words = list.reduce((n, c) => n + wordCount(c.md), 0);
+  // 章號與小節取自排版目錄（跟書上印的一致）；還沒排好時小節直接讀稿件標題
+  const toc = useMemo(() => {
+    const num = new Map<string, string>();
+    const subs = new Map<string, string[]>();
+    for (const e of ts.result?.toc ?? []) {
+      if (e.level === 1 && !num.has(e.chapter)) num.set(e.chapter, e.num);
+      if (e.level === 2) subs.set(e.chapter, [...(subs.get(e.chapter) ?? []), [e.num, e.text].filter(Boolean).join(e.num.endsWith('、') ? '' : ' ')]);
+    }
+    return { num, subs };
+  }, [ts.result]);
 
   const addChapter = () => {
     const c = createChapter(`# ${project.style.script === 'tc' ? '新章節' : '新章节'}\n\n`, volume, 'body');
@@ -666,13 +674,6 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
 
   return (
     <>
-      <section className="group ms-import">
-        <h2 className="visually-hidden">{multi ? `${volumeName(project, volume)}的稿件` : '稿件'}</h2>
-        <ImportButtons onImport={onImport} onExport={list.length ? () => {
-          const md = list.map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
-          download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
-        } : undefined} />
-      </section>
       {list.length === 0 ? (
         <div className="callout ip-empty">
           <p><b>這{multi ? '一冊' : '本書'}還沒有內文。</b>匯入 Markdown 後會自動排成書頁：扉頁、版權頁、目錄、章首、書眉、頁碼、頁下注與圖表編號都會自動產生。</p>
@@ -684,7 +685,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
       ) : (
         <section className="group">
           <div className="ch-head">
-            <h2 className="group-title">章節</h2>
+            <h2 className="group-title">章節{multi && <span className="visually-hidden">（{volumeName(project, volume)}）</span>}</h2>
             <span className="muted num ch-sum">{list.length} 章 · {words.toLocaleString('zh-Hant')} 字</span>
           </div>
           <ol className="ch-list">
@@ -729,7 +730,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
                       <Icon name="grip" />
                     </button>
                     <button type="button" className="ch-open" aria-current={selected === c.id ? 'true' : undefined} onClick={() => onOpen(c.id)}>
-                      <span className="ch-title">{title}</span>
+                      <span className="ch-title">{toc.num.get(c.id) && <span className="ch-num">{toc.num.get(c.id)}</span>}{title}</span>
                       <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
                     </button>
                     <button type="button" className="icon-btn" aria-label={`刪除${title}`}
@@ -737,15 +738,26 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
                       <Icon name="remove" />
                     </button>
                   </div>
+                  {selected === c.id && (() => {
+                    const subs = toc.subs.get(c.id) ?? (ts.result ? [] : sectionHeadings(c.md));
+                    return subs.length > 0 && <ol className="ch-subs" aria-label={`${title}的小節`}>{subs.map((h, j) => <li key={j}>{h}</li>)}</ol>;
+                  })()}
                 </li>
               );
             })}
           </ol>
-          <div className="btn-row">
-            <button type="button" className="btn btn-quiet btn-sm" onClick={addChapter}><Icon name="plus" /> 新增章節</button>
-          </div>
+          <button type="button" className="ch-add" onClick={addChapter}><Icon name="plus" /> 新增章節</button>
         </section>
       )}
+      {structure}
+      <div className="ms-drop">
+        {images && <button type="button" className="ms-images-link" aria-pressed={images.current} onClick={images.open}>插圖庫{images.count > 0 && <span className="num muted"> {images.count} 張</span>}</button>}
+        <p>拖入 .md、.docx 或整個資料夾</p>
+        <ImportButtons onImport={onImport} onExport={list.length ? () => {
+          const md = list.map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
+          download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
+        } : undefined} />
+      </div>
     </>
   );
 }
@@ -1025,25 +1037,30 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
             {s.label}
           </button>
         ))}
-        {interior.images.length > 0 && (
-          <select className="chip ce-img" value="" aria-label="插入圖片"
-            onChange={(e) => {
-              const img = interior.images.find((i) => i.id === e.target.value);
-              if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
-            }}>
-            <option value="">插入圖片…</option>
-            {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
-          </select>
-        )}
-        <span className="ce-fig" title={figAt ? '改游標所在這張圖' : '下一張插入的圖；游標放在圖片那一行可改那張圖'}>
-          <span className="ce-fig-label">{figAt ? '這張圖' : '插圖'}</span>
-          <select className="chip" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
-            {FIGURE_LAYOUTS.map((f) => <option key={f.id} value={f.id} title={f.hint}>{f.name}</option>)}
-          </select>
-          <select className="chip" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
-            {FIGURE_SIZES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
-          </select>
-        </span>
+        <details className="ms-pop ce-img-pop">
+          <summary className={`chip${figAt ? ' is-on' : ''}`} title={figAt ? '改游標所在這張圖' : '插入圖片、設定下一張圖的佈局與大小'}>{figAt ? '這張圖' : '圖片'}</summary>
+          <div className="ms-pop-body ce-img-body">
+          {interior.images.length > 0 && (
+            <select className="chip ce-img" value="" aria-label="插入圖片"
+              onChange={(e) => {
+                const img = interior.images.find((i) => i.id === e.target.value);
+                if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
+              }}>
+              <option value="">插入圖片…</option>
+              {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
+            </select>
+          )}
+          <span className="ce-fig" title={figAt ? '改游標所在這張圖' : '下一張插入的圖；游標放在圖片那一行可改那張圖'}>
+            <span className="ce-fig-label">{figAt ? '這張圖' : '插圖'}</span>
+            <select className="chip" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
+              {FIGURE_LAYOUTS.map((f) => <option key={f.id} value={f.id} title={f.hint}>{f.name}</option>)}
+            </select>
+            <select className="chip" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
+              {FIGURE_SIZES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
+            </select>
+          </span>
+          </div>
+        </details>
       </div>
       {bar}
       </div>

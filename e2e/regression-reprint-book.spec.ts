@@ -66,16 +66,16 @@ test('回歸：十七篇＋四附錄＋三個索引＋特殊書前頁，目錄�
   // 目錄：書前四篇、十七篇、四附錄、三個索引都在；人名索引在附錄之前
   const stage = page.locator('.pv-stage');
   await expect(stage.locator('.ip-toc', { hasText: '原著索引' }).first()).toBeAttached({ timeout: 180_000 });
-  const toc = await stage.locator('.ip-toc[data-toc-scope="volume"] .ip-toc-t').allInnerTexts();
+  const toc = await stage.locator('.ip-toc[data-toc-scope="volume"] .ip-toc-t').allTextContents();
   const tocText = toc.map((t) => t.trim());
   for (const t of ['出版說明', '凡例', '導讀', '序言', '論題1', '論題17', '附錄一 資料一', '附錄四 資料四', '人名索引', '索引', '原著索引', '後記']) expect(tocText.some((x) => x.includes(t)), t).toBe(true);
   const at = (t: string) => tocText.findIndex((x) => x.includes(t));
   expect(at('人名索引')).toBeLessThan(at('附錄一 資料一'));
   expect(at('後記')).toBeLessThan(at('原著索引'));
-  const nums = await stage.locator('.ip-toc[data-toc-scope="volume"] .ip-toc-n').allInnerTexts();
+  const nums = await stage.locator('.ip-toc[data-toc-scope="volume"] .ip-toc-n').allTextContents();
   expect(nums).toContain('第十七篇');
   // 附錄一頁碼「附1」
-  const appendixFolio = await stage.locator('.ip-toc[data-toc-scope="volume"]', { hasText: '附錄一 資料一' }).locator('.ip-toc-p').innerText();
+  const appendixFolio = await stage.locator('.ip-toc[data-toc-scope="volume"]', { hasText: '附錄一 資料一' }).locator('.ip-toc-p').textContent() ?? "";
   expect(appendixFolio.trim()).toBe('附1');
   await shot(page, 'r1-目錄');
 
@@ -113,7 +113,7 @@ test('回歸：十七篇＋四附錄＋三個索引＋特殊書前頁，目錄�
   await page.reload();
   await expect(page.locator('.pv-stage .ip-toc', { hasText: '原著索引' }).first()).toBeAttached({ timeout: 180_000 });
   expect(await page.locator('.pv-stage .ip-page').count()).toBe(pages);
-  const toc2 = (await page.locator('.pv-stage .ip-toc[data-toc-scope="volume"] .ip-toc-t').allInnerTexts()).map((t) => t.trim());
+  const toc2 = (await page.locator('.pv-stage .ip-toc[data-toc-scope="volume"] .ip-toc-t').allTextContents()).map((t) => t.trim());
   expect(toc2).toEqual(tocText);
   await expect(page.getByRole('radio', { name: '原著索引' })).toBeVisible();
   expect(errors).toEqual([]);
