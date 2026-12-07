@@ -249,6 +249,8 @@ const PATHS: Record<string, string> = {
   alert: 'M8 3v6M8 12v1',
   copy: 'M5 5h8v8H5zM3 11V3h8',
   chevron: 'M6 4l4 4-4 4',
+  'chevrons-left': 'M8 4L4 8l4 4M12 4L8 8l4 4',
+  'chevrons-right': 'M4 4l4 4-4 4M8 4l4 4-4 4',
   focus: 'M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3',
   search: 'M7 2.5a4.5 4.5 0 100 9 4.5 4.5 0 000-9zM14 14l-3.8-3.8',
   star: 'M8 2l1.8 3.9 4.2.5-3.1 2.9.8 4.2L8 11.4l-3.7 2.1.8-4.2L2 6.4l4.2-.5z',

@@ -475,3 +475,67 @@
 .field-label.es-sub { margin-top: var(--space-sm); color: var(--color-muted); font-size: 12px; letter-spacing: .04em; }
 .es-after { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--ui-divider); }
 .tpl-palette-wrap { margin: 0 0 var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); }
+
+/* ---------- 正文排版右欄：總覽→分組設定 ---------- */
+.seg > button[aria-checked="true"] { background: var(--ui-primary); color: var(--ui-on-primary); }
+.lo-panel { display: flex; flex-direction: column; min-height: 0; }
+.lo-panel > .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-md) var(--space-lg) var(--space-lg); }
+.lo-head { display: flex; flex-direction: column; gap: 2px; padding: 14px var(--space-lg) 6px; border-bottom: 1px solid var(--ui-divider); }
+.lo-back { align-self: flex-start; display: inline-flex; align-items: center; gap: 4px; padding: 2px 6px 2px 0; border: 0; background: none; color: var(--color-muted); font: 400 12px var(--font-body); cursor: pointer; }
+.lo-back:hover { color: var(--color-ink); }
+.lo-back:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; border-radius: 4px; }
+.lo-title { margin: 0; font: 500 var(--text-lg)/1.3 var(--font-title); }
+.lo-panel .ip-filter { padding: 10px var(--space-lg) 0; }
+.lo-mode { padding-bottom: var(--space-md); border-bottom: 1px solid var(--ui-divider); }
+.lo-mode .edition-bar { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 6px var(--space-md); margin: 0; }
+.lo-mode .edition-bar > .field-label { margin: 0; color: var(--color-muted); font-size: 13px; }
+.lo-mode .edition-bar > .segmented { justify-self: end; }
+.lo-mode .edition-bar > :not(.field-label):not(.segmented) { grid-column: 1 / -1; margin: 0; }
+.lo-mode .field-hint { font-size: 12px; }
+.lo-tpl { padding: var(--space-md) 0; border-bottom: 1px solid var(--ui-divider); }
+.lo-tpl-head { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+.lo-tpl-head .field-label { margin: 0; font: 500 15px var(--font-title); color: var(--color-ink); }
+.lo-tpl-head .muted { font-size: 13px; }
+.lo-tpl-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-sm) var(--space-xs); }
+.lo-tpl-grid .gallery-item { width: auto; min-width: 0; padding: 4px; border: 0; background: none; }
+.lo-tpl-grid .gallery-name { font-size: 12px; text-align: center; }
+.lo-more { display: inline-flex; align-items: center; gap: 2px; margin-top: var(--space-sm); padding: 4px 0; border: 0; background: none; color: var(--color-ink); font: 500 13px var(--font-body); cursor: pointer; }
+.lo-more:hover { text-decoration: underline; text-underline-offset: 3px; }
+.lo-more .icon { width: 14px; height: 14px; }
+.lo-row { display: grid; grid-template-columns: auto minmax(0, 1fr) 16px; align-items: center; gap: var(--space-sm); width: 100%; min-height: 52px; margin: 0; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ui-divider); border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.lo-row:hover { background: var(--ui-hover); }
+.lo-row:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.lo-row-title.field-label { margin: 0; font: 500 15px var(--font-title); color: var(--color-ink); }
+.lo-row-value { justify-self: end; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; color: var(--color-muted); }
+.lo-row .icon { width: 14px; height: 14px; color: var(--color-muted); }
+.lo-status { display: flex; align-items: center; gap: 10px; margin: var(--space-sm) var(--space-lg) var(--space-md); padding: 12px 16px; border-radius: 12px; background: var(--ui-workspace); font-size: 13px; }
+.lo-status-dot { width: 7px; height: 7px; flex: none; border-radius: 50%; background: var(--ui-success); }
+.lo-status.is-running .lo-status-dot { background: var(--color-muted); animation: lo-pulse 1.2s ease-in-out infinite; }
+.lo-status.is-warn .lo-status-dot { background: var(--ui-warning, #b7791f); }
+.lo-status.is-error .lo-status-dot { background: var(--ui-danger, #b8312b); }
+.lo-status-text { flex: 1; min-width: 0; }
+.lo-status-link { color: var(--color-ink); font-weight: 500; text-underline-offset: 3px; }
+@keyframes lo-pulse { 50% { opacity: .35; } }
+@media (prefers-reduced-motion: reduce) { .lo-status.is-running .lo-status-dot { animation: none; } }
+
+/* 預覽工具列：尺寸與目前頁｜對頁單頁｜版心線｜跳到頁｜縮放 */
+.ip-preview .pv-bar { min-height: 52px; padding: 8px var(--space-lg); gap: var(--space-md); }
+.ip-preview .pv-bar .readout-inline { font-size: 12px; color: var(--color-muted); letter-spacing: .02em; }
+.ip-preview .canvas-tools { gap: 10px; }
+.pv-jump { display: inline-flex; align-items: center; gap: 2px; }
+.pv-jump .input { width: 84px; min-height: 32px; padding: 0 10px; font-size: 13px; }
+.pv-jump .icon-btn { width: 28px; height: 28px; }
+.pv-zoom { display: inline-flex; align-items: center; border: 1px solid var(--ui-control-border); border-radius: 8px; background: var(--ui-surface); }
+.pv-zoom .icon-btn { width: 30px; height: 30px; border: 0; border-radius: 0; }
+.pv-zoom-value { min-width: 54px; height: 30px; padding: 0 6px; border: 0; border-inline: 1px solid var(--ui-divider); background: none; color: var(--color-ink); font: 400 12px var(--font-mono, var(--font-body)); cursor: pointer; }
+.pv-zoom-value[aria-pressed="true"] { color: var(--color-muted); }
+.pv-zoom-value:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+.pv-guides { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; white-space: nowrap; }
+.seg.pv-view > button { min-height: 30px; }
+.lo-panel .panel-scroll > .lo-mode, .lo-panel .panel-scroll > .lo-tpl, .lo-panel .panel-scroll > .lo-row { margin: 0; border-top: 0; }
+.lo-panel .panel-scroll > .lo-tpl { padding-top: var(--space-md); }
+.lo-panel .panel-scroll > .lo-row { padding-top: 0; }
+.lo-mode .segmented { flex-wrap: nowrap; }
+.lo-mode .segment { flex: none; white-space: nowrap; min-height: 32px; padding: 0 12px; font-size: 13px; }
+.lo-mode .link-btn { font-size: 12px; }
+.lo-mode details > summary { font-size: 12px; color: var(--color-muted); }
