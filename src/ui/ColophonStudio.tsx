@@ -1,5 +1,5 @@
 import { formalOutputErrors } from '../core/compliance';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
@@ -12,7 +12,8 @@ import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOS
 import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
 import { isCjk, languageLabel } from '../core/languages';
 import type { Colophon, Project, Volume } from '../core/types';
-import { InfoTabs, ProjectHeader } from './Shell';
+import { ProjectHeader } from './Shell';
+import { InfoNav } from './InfoNav';
 import { projectRoute, routeHref, takeAction } from './route';
 import { PanelResizer } from './PanelResizer';
 import { Field, Icon, ListInput, NumberInput, TextArea, TextInput } from './fields';
@@ -142,6 +143,7 @@ export function ColophonSummary({ project, volume }: { project: Project; volume:
 
 /** 「版權頁」頁面：封面與內文共用的版權頁，左邊填寫，右邊是成品尺寸的頁面。 */
 export function ColophonStudio({ project }: { project: Project }) {
+  const form = useRef<HTMLDivElement>(null);
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
@@ -158,12 +160,12 @@ export function ColophonStudio({ project }: { project: Project }) {
   const multi = project.volumes.length > 1;
   const interiorOn = project.interior?.front.colophon ?? true;
   return (
-    <div className="workbench info-bench">
+    <div className="workbench info-bench is-colophon">
       <ProjectHeader project={project} title="出版資訊" />
+      <InfoNav project={project} current="colophon" form={form} />
       <aside className="panel panel-edit" aria-label="版權頁">
         <PanelResizer />
-        <InfoTabs project={project} current="colophon" />
-        <div className="panel-scroll">
+        <div className="panel-scroll" ref={form}>
           <h1 className="info-panel-title">版權頁</h1>
           <p className="note">
             封面、內文與出版交付依共用出版資料產生版權頁{multi ? `，目前顯示「${volumeName(project, volume)}」` : ''}。
