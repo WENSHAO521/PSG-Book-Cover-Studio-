@@ -1,7 +1,7 @@
 *, *::before, *::after { box-sizing: border-box; }
 html, body { overflow-x: clip; }
 html { scrollbar-color: var(--color-muted) var(--color-paper); scroll-padding-top: var(--space-3xl); }
-body { margin: 0; background: var(--color-paper); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
+body { margin: 0; background: var(--ui-workspace); color: var(--color-ink); font-family: var(--font-body); font-size: var(--text-md); line-height: 1.55; -webkit-font-smoothing: antialiased; caret-color: var(--color-accent); }
 ::selection { background: var(--color-accent-2); color: var(--color-on-accent-2); }
 :focus-visible { outline: 2px solid var(--color-focus); outline-offset: 2px; }
 a { color: inherit; text-decoration-thickness: 1px; text-underline-offset: 0.16em; }
@@ -26,3 +26,15 @@ button, input, select, textarea { font: inherit; }
 @media (prefers-reduced-motion: reduce) { *:not(.keep-motion), *:not(.keep-motion)::before, *:not(.keep-motion)::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; } }
 /* photographs: natural sat=-12 con=10 */
 [data-slot] > img { filter: saturate(0.88) contrast(1.1); }
+
+/* 列印：只印 #print-root（封面、正文、版權頁成品），畫面上不顯示。 */
+@media screen { #print-root { display: none; } }
+@media print {
+  #root { display: none !important; }
+  html, body { margin: 0; padding: 0; background: var(--color-print); }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  #print-root .psg-sheet { break-after: page; }
+  #print-root .psg-sheet:last-child { break-after: auto; }
+  #print-root .cp-page { break-after: page; }
+  #print-root .cp-page:last-child { break-after: auto; }
+}
