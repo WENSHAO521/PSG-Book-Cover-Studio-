@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { startAutoBackup } from './autoBackup';
 
 const SHORTCUTS: [string, string][] = [
   ['Ctrl + Z', '復原'],
@@ -14,6 +15,7 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 export function Global() {
   const [help, setHelp] = useState(false);
   const outdated = useUpdateCheck();
+  useEffect(startAutoBackup, []);
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
       if (e.key === '?' && !e.metaKey && !e.ctrlKey && !typing(e.target)) {
