@@ -126,6 +126,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const editInterior = useEditInterior();
+  const settingsScroll = useRef<HTMLDivElement>(null);
 
   useEffect(() => setChapterId(null), [volume]);
   // 稿件管理一進來就打開第一個正文章，不讓寫作欄空著
@@ -244,7 +245,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           ))}
           {ws === 'check' && <a className="tab" href={routeHref(projectRoute(project.id, 'check', 'cover'))}>封面</a>}
         </nav>
-        <div className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
+        {ws === 'layout' && <SettingsFilter tab={tab} scroller={settingsScroll} onGo={go} />}
+        <div ref={settingsScroll} className={`panel-scroll${tab === 'text' && chapterId ? ' is-editor' : ''}`}>
           {tab === 'design' && <DesignPanel project={project} interior={interior} volume={volume} ts={ts} />}
           {tab === 'chapters' && <ChaptersPanel project={project} interior={interior} volume={volume} />}
           {tab === 'pages' && <PagesPanel project={project} interior={interior} volume={volume} ts={ts} />}
@@ -260,6 +262,63 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
         onCancel={() => setReview(null)} onConfirm={(d) => { const r = review; setReview(null); commitImport(r, d); }} />}
       {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
       {notice && <div className="toast" role="status"><span>{notice}</span></div>}
+    </div>
+  );
+}
+
+/** 各分頁有哪些設定，給設定搜尋在本分頁找不到時指路（只列常找的字眼）。 */
+const SETTINGS_INDEX: Record<'design' | 'chapters' | 'pages' | 'refs' | 'index', string> = {
+  design: '版式模板 母版 配色 主色 換模板 文字 排列方向 橫排 直排 書籍語言 副語言 漢字字形 字號 行距 兩端對齊 段首縮排 字體 正文字體 標題字體 扉頁字體 版權頁字體 宋體 黑體 楷體 西文 英文字體 括號 版心 欄數 雙欄 欄間分隔線 天頭 地腳 訂口 切口 出版模式 文獻再版 標點 引號 中英文間距 斷字 連字號',
+  chapters: '章首 章號 章名字號 章首插畫 奇數頁 右頁 編首頁 編首語 編號 起始號 重新起算 小標自動編號 節標題 次級標題 引文 強調 表格 注釋 尾注 頁下注 圖 樣式庫 自訂樣式 匯出樣式',
+  pages: '書前頁 半扉頁 扉頁 叢書 分冊扉頁 正扉頁 版權頁 目錄 目錄標題 收錄 圖目錄 表目錄 疏排 總目錄 引導線 雙語目錄 書前書後頁 書眉 頁碼 頁碼位置 頁碼符號 羅馬數字 起始頁碼 接續 統計 字數 頁面圖片 浮水印 底圖',
+  refs: '參考文獻 引文 文獻 樣式 GB/T APA Chicago 語系 書目 匯入',
+  index: '索引 人名索引 原著索引 原書頁碼 排序 筆畫 拼音 詞表',
+};
+const TAB_OF_INDEX = Object.keys(SETTINGS_INDEX) as (keyof typeof SETTINGS_INDEX)[];
+
+/**
+ * 設定搜尋：正文排版的設定分在五個分頁、幾十個群組。打字即過濾目前分頁，只留名稱相符的群組並暫時展開；
+ * 本分頁沒有時列出可能有的分頁。只比對標題與欄位名稱，不比對縮圖裡的示範文字。
+ */
+function SettingsFilter({ tab, scroller, onGo }: { tab: InteriorTab; scroller: RefObject<HTMLDivElement | null>; onGo: (t: InteriorTab) => void }) {
+  const [q, setQ] = useState('');
+  const [hits, setHits] = useState<number | null>(null);
+  const query = q.trim().toLowerCase();
+  useEffect(() => {
+    const root = scroller.current;
+    if (!root) return;
+    const groups = [...root.children] as HTMLElement[];
+    const opened: HTMLDetailsElement[] = [];
+    if (!query) {
+      for (const g of groups) g.hidden = false;
+      setHits(null);
+      return;
+    }
+    let n = 0;
+    for (const g of groups) {
+      if (!g.matches('.group, .ip-sec-title')) continue;
+      const labels = [...g.querySelectorAll<HTMLElement>('legend, summary, .field-label, label, .segment, option, .gallery-name')]
+        .filter((el) => !el.closest('.es-gallery') || el.matches('.gallery-name'))
+        .map((el) => el.textContent ?? '').join(' ').toLowerCase();
+      const ok = !g.matches('.ip-sec-title') && labels.includes(query);
+      g.hidden = !ok;
+      if (!ok) continue;
+      n++;
+      if (g instanceof HTMLDetailsElement && !g.open) { g.dataset.sf = '1'; g.open = true; opened.push(g); }
+    }
+    setHits(n);
+    return () => { for (const d of opened) if (d.dataset.sf) d.open = false; };
+  }, [query, scroller, tab]);
+  const elsewhere = query && hits === 0 ? TAB_OF_INDEX.filter((t) => t !== tab && SETTINGS_INDEX[t].toLowerCase().includes(query)) : [];
+  return (
+    <div className="ip-filter" role="search">
+      <input type="search" className="input" aria-label="搜尋設定" placeholder="搜尋設定，例如：書眉、行距、目錄" value={q}
+        onChange={(e) => setQ(e.target.value)} onKeyDown={(e) => { if (e.key === 'Escape') setQ(''); }} />
+      {query && hits !== null && (
+        <p className="field-hint ip-filter-hint" role="status">
+          {hits > 0 ? `這個分頁有 ${hits} 組相符` : elsewhere.length ? <>這個分頁沒有，試試{elsewhere.map((t, i) => <span key={t}>{i > 0 && '、'}<button type="button" className="link-btn" onClick={() => onGo(t)}>{TAB_LABEL[t]}</button></span>)}</> : '沒有相符的設定'}
+        </p>
+      )}
     </div>
   );
 }
@@ -1103,8 +1162,14 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   );
 }
 
-/** 字體選擇：三個字體角色各自指定中日韓字族與西文字族；只列本站內建的開源字型。 */
-function FontFacesFold({ layout: l, edit }: { layout: InteriorLayout; edit: ReturnType<typeof useEditInterior> }) {
+/**
+ * 字體：正文、標題用哪個角色（宋、黑、楷），各角色實際用哪套字，扉頁與版權頁另選，正文英文與括號內文字。
+ * 原本分在「文字」「字體選擇」「標點與中英混排」三處，合成一組。
+ */
+function FontsFold({ layout: l, edit, set, children }: {
+  layout: InteriorLayout; edit: ReturnType<typeof useEditInterior>;
+  set: <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => void; children?: ReactNode;
+}) {
   const lang = bookLanguage(l);
   const setFace = (key: keyof FontFaces, v: string) => edit(`layout.fontFaces.${key}`, (it) => {
     const next: FontFaces = { ...it.layout.fontFaces };
@@ -1118,15 +1183,21 @@ function FontFacesFold({ layout: l, edit }: { layout: InteriorLayout; edit: Retu
       .map((f): [string, string] => [f.family, f.name]),
   ];
   return (
-    <Fold id="layout.fontFaces" title="字體選擇">
+    <Fold id="layout.fonts" title="字體" defaultOpen>
+      <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
+      <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
+      <p className="field-label es-sub">從字體庫選字（覆蓋上面的角色）</p>
       <PublishingFonts layout={l} edit={edit} />
-      <p className="field-hint">「正文字體」「標題字體」選的是宋、黑、楷哪一個角色；這裡決定每個角色實際用哪套字。漢字、假名、諺文用左欄，西文字母與數字用右欄。</p>
+      <p className="field-label es-sub">各角色用哪套字</p>
+      <p className="field-hint">上面選的是宋、黑、楷哪一個角色；這裡決定每個角色實際用哪套字。漢字、假名、諺文用左欄，西文字母與數字用右欄。</p>
       {(['serif', 'sans', 'kai'] as const).map((role) => (
         <div className="field-pair" key={role}>
           <SelectField name={`layout.fontFaces.${role}`} label={`${FONT_LABEL[role]}（中日韓）`} value={l.fontFaces?.[role] ?? ''} options={opts(role, 'cjk')} onChange={(v) => setFace(role, v)} />
           <SelectField name={`layout.fontFaces.${role}Latin`} label={`${FONT_LABEL[role]}（西文）`} value={l.fontFaces?.[`${role}Latin`] ?? ''} options={opts(role, 'latin')} onChange={(v) => setFace(`${role}Latin`, v)} />
         </div>
       ))}
+      <p className="field-label es-sub">混排</p>
+      {children}
     </Fold>
   );
 }
@@ -1306,7 +1377,6 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
   const differs = (Object.keys(tpl.defaults) as (keyof typeof tpl.defaults)[]).some((k) => k !== 'direction' && tpl.defaults[k] !== l[k]);
   return (
     <>
-      <EditionSettings project={project} interior={interior} volume={volume} />
       <fieldset className="group">
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
@@ -1329,8 +1399,6 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
         {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊。“彎引號”自動改為「直角引號」，一兩位數字直立合字，圖片不旋轉。</p>}
-        <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
-        <Segmented label="標題字體" value={l.headFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('headFont', v)} />
         <SelectField name="layout.language" label="書籍語言" value={bookLanguage(l)} options={BOOK_LANGUAGES.map((x) => [x.id, x.name])}
           onChange={(v) => editInterior('layout.language', (it) => applyBookLanguage(it, v))} />
         <SelectField name="layout.language2" label="副語言（雙語標題、雙語目錄）" value={l.language2 ?? ''} options={[['', '無'], ...BOOK_LANGUAGES.filter((x) => x.id !== bookLanguage(l)).map((x): [string, string] => [x.id, x.name])]}
@@ -1344,23 +1412,13 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
         <Toggle label="兩端對齊" checked={l.justify} onChange={(v) => set('justify', v)} />
         <Toggle label="段首縮排兩字" checked={l.indent} onChange={(v) => set('indent', v)} />
       </fieldset>
-      <FontFacesFold layout={l} edit={editInterior} />
-      <Fold id="layout.punct" title="標點與中英混排">
-        {isReprint(interior) && <p className="note">文獻再版：自動整理標點已關閉，原文標點、引號與符號照錄。打開任何一項會改字的整理，出版模式會改成「自訂」。</p>}
-        <PunctPreview project={project} interior={interior} volume={volume} />
-        <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
-          hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
-        {l.punct && (
-          <Segmented label="引號" value={l.quotes} options={[['auto', l.script === 'tc' ? '依字形（「」）' : '依字形（“”）'], ['corner', '「直角」'], ['curly', '“彎引號”'], ['keep', '不改']]} onChange={(v) => set('quotes', v)} />
-        )}
-        <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="漢字與英文、數字之間自動留約八分之一字寬；稿件裡手打的空格會改成這個間距，避免兩端對齊時被拉得很寬。" />
-        <Toggle label="英文長詞行尾斷字" checked={l.hyphenate !== false} onChange={(v) => editInterior('layout.hyphenate', (it) => { if (v) delete it.layout.hyphenate; else it.layout.hyphenate = false; })} hint="七個字母以上的英文詞在行尾可加連字號斷開，兩端對齊時不會把整行字距撐開；直排不適用。" />
+      <FontsFold layout={l} edit={editInterior} set={set}>
         <Segmented label="正文英文字體" value={l.latinFont} options={[['match', l.bodyFont === 'sans' ? 'Noto Sans' : 'Noto Serif'], ['cjk', '用中文字體自帶的']]} onChange={(v) => set('latinFont', v)} />
         <Segmented label="括號內文字" value={l.parenFont} options={[['none', '不換字體'], ...(['kai', 'serif', 'sans'] as const).map((f): [typeof f, string] => [f, FONT_LABEL[f]])]} onChange={(v) => set('parenFont', v)} />
         {l.parenFont !== 'none' && (
           <NumberInput name="layout.parenScale" label="括號內字號" unit="倍" value={l.parenScale} step={0.05} min={0.7} max={1.2} onChange={(v) => set('parenScale', Math.round(v * 100) / 100)} hint="全形括號（）裡的文字換成上面選的字體與大小，括號本身照正文字體" />
         )}
-      </Fold>
+      </FontsFold>
       <fieldset className="group">
         <legend className="group-title">版心</legend>
         <Segmented label="欄數" value={l.columns} options={[[1, '單欄'], [2, vertical ? '上下兩欄' : '雙欄']]} onChange={(v) => editInterior('layout.columns', it => { it.layout.columns=v; })} />
@@ -1378,6 +1436,18 @@ function DesignPanel({ project, interior, volume, ts }: { project: Project; inte
           <dt>字數</dt><dd className="num">每行約 {perLine} 字{l.columns === 2 ? '（每欄）' : ''} × 每頁約 {lines} 行{vertical ? '（直行）' : ''}</dd>
         </dl>
       </fieldset>
+      <Fold id="layout.punct" title="出版模式與標點" defaultOpen={editionMode(interior) !== 'standard'}>
+        <EditionSettings project={project} interior={interior} volume={volume} bare />
+        {isReprint(interior) && <p className="note">文獻再版：自動整理標點已關閉，原文標點、引號與符號照錄。打開任何一項會改字的整理，出版模式會改成「自訂」。</p>}
+        <PunctPreview project={project} interior={interior} volume={volume} />
+        <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
+          hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
+        {l.punct && (
+          <Segmented label="引號" value={l.quotes} options={[['auto', l.script === 'tc' ? '依字形（「」）' : '依字形（“”）'], ['corner', '「直角」'], ['curly', '“彎引號”'], ['keep', '不改']]} onChange={(v) => set('quotes', v)} />
+        )}
+        <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="漢字與英文、數字之間自動留約八分之一字寬；稿件裡手打的空格會改成這個間距，避免兩端對齊時被拉得很寬。" />
+        <Toggle label="英文長詞行尾斷字" checked={l.hyphenate !== false} onChange={(v) => editInterior('layout.hyphenate', (it) => { if (v) delete it.layout.hyphenate; else it.layout.hyphenate = false; })} hint="七個字母以上的英文詞在行尾可加連字號斷開，兩端對齊時不會把整行字距撐開；直排不適用。" />
+      </Fold>
     </>
   );
 }
@@ -1394,34 +1464,37 @@ function ChaptersPanel({ project, interior, volume }: { project: Project; interi
   const hasParts = interior.chapters.some((c) => chapterRole(c, rolesOf(interior)) === 'part');
   return (
     <>
-      <EditorialStylePicker project={project} interior={interior} kind="chapter" size={size} edit={editInterior} title="章首設計"
-        hint="12 款章首，縮圖是用目前母版、開本與語言真的排出來的。可以全書套用，也可以只改一冊或一章。" />
-      <ChapterStyleSettings interior={interior} size={size} edit={editInterior} hidePicker>
-        <OpeningSettings interior={interior} size={size} />
-      </ChapterStyleSettings>
-      <Fold id="layout.chapters" title="章節與注釋" defaultOpen>
-        <Segmented label="章號" value={l.chapterNumbering} options={[['cn', '第一章'], ['arabic', '第 1 章'], ['en', 'Chapter 1'], ['none', '不編號']]} onChange={(v) => set('chapterNumbering', v)} />
+      <p className="ip-sec-title">章與編</p>
+      <EditorialStylePicker project={project} interior={interior} kind="chapter" size={size} edit={editInterior} title="章首" defaultOpen
+        hint="12 款章首，縮圖是用目前母版、開本與語言真的排出來的。可以全書套用，也可以只改一冊或一章。"
+        lead={<>
+          <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
+          {((usesMasterOpening(l) && l.chapterOpening!=='inline') || (l.chapterStyle && l.direction !== 'vertical' && chapterStyleDedicated(l.chapterStyle))) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
+        </>}
+        after={<ChapterStyleSettings interior={interior} size={size} edit={editInterior} hidePicker>
+          <OpeningSettings interior={interior} size={size} />
+        </ChapterStyleSettings>} />
+      <EditorialStylePicker project={project} interior={interior} kind="part" size={size} edit={editInterior} title="編首頁"
+        lead={<>
+          <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
+          <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
+          <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'next'} options={[['next', '另起一頁'], ['same', '與編名同頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
+          <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
+        </>} />
+      <NumberingFold project={project} interior={interior} edit={editInterior}>
         <Toggle label="小標自動編號" checked={l.headingNumbers} onChange={(v) => set('headingNumbers', v)} hint={l.chapterNumbering === 'cn' ? '第一節、一、（一）' : '1.1、1.1.1'} />
-        <Toggle label={`每章從奇數頁（${vertical ? '左頁' : '右頁'}）開始`} checked={l.chapterRecto} onChange={(v) => set('chapterRecto', v)} hint="前一章結束在奇數頁時，自動插入空白頁" />
-        {((usesMasterOpening(l) && l.chapterOpening!=='inline') || (l.chapterStyle && l.direction !== 'vertical' && chapterStyleDedicated(l.chapterStyle))) && <Toggle label="獨立章首頁後的正文從奇數頁開始" checked={!!l.chapterTextRecto} onChange={(v) => editInterior('layout.chapterTextRecto', (it) => { if(v) it.layout.chapterTextRecto=true; else delete it.layout.chapterTextRecto; })} hint="需要時插入空白頁；對頁圖文仍依原有物理頁序" />}
+      </NumberingFold>
+      <p className="ip-sec-title">標題與內文</p>
+      <EditorialStylePicker project={project} interior={interior} kind="section" size={size} edit={editInterior} title="節標題" hint="二級標題（##）。選「母版設計」沿用母版自己的節標題。" />
+      <EditorialStylePicker project={project} interior={interior} kind="subhead" size={size} edit={editInterior} title="次級標題" hint="三、四級標題（###、####）。" />
+      <EditorialStylePicker project={project} interior={interior} kind="paragraph" size={size} edit={editInterior} title="引文" hint="以「>」開頭的引文段落。" />
+      <EditorialStylePicker project={project} interior={interior} kind="character" size={size} edit={editInterior} title="強調" hint="以 *星號* 標起來的強調文字。" />
+      <EditorialStylePicker project={project} interior={interior} kind="object" size={size} edit={editInterior} title="表格" />
+      <Fold id="layout.chapters" title="注釋與圖">
         <Segmented label="注釋" value={l.noteNumbering} options={[['page', '頁下 ①②'], ['chapter', '頁下 1 2 3'], ['endnote', '章末尾注']]} onChange={(v) => set('noteNumbering', v)} />
         <Toggle label="放不下的圖移到下一欄，文字先補位" checked={l.floatFigures} onChange={(v) => set('floatFigures', v)} />
       </Fold>
-      <Fold id="layout.parts" title="編首頁">
-        <p className="field-hint">{hasParts ? '書裡有編（第一編、Part I 等），編首頁照下面的設定排。' : '書裡還沒有編。一級標題寫「第一編」「第一篇」「Part I」會自動當成編，也可在稿件管理的書籍結構手動指定。'}</p>
-        <SelectField name="layout.partRecto" label="編首頁起排" value={l.partRecto === undefined ? 'inherit' : l.partRecto ? 'recto' : 'flow'} options={[["inherit", "沿用章首頁設定"], ["recto", "從奇數頁開始"], ["flow", "接續前頁"]]} onChange={(v) => editInterior('layout.partRecto', (it) => { if(v==='inherit') delete it.layout.partRecto; else it.layout.partRecto=v==='recto'; })} />
-        <Segmented label="編首語（編名後的文字）" value={l.partIntro ?? 'next'} options={[['next', '另起一頁'], ['same', '與編名同頁']]} onChange={(v) => editInterior('layout.partIntro', (it) => { it.layout.partIntro = v; })} />
-        <Toggle label="編首頁印頁碼" checked={!!l.partFolio} hint="不印時照樣計入頁碼；編首頁不印書眉" onChange={(v) => editInterior('layout.partFolio', (it) => { if (v) it.layout.partFolio = true; else delete it.layout.partFolio; })} />
-      </Fold>
-      <EditorialStylePicker project={project} interior={interior} kind="part" size={size} edit={editInterior} title="編首設計" />
-      <EditorialStylePicker project={project} interior={interior} kind="section" size={size} edit={editInterior} title="節標題樣式" hint="二級標題（##）。選「母版設計」沿用母版自己的節標題。" />
-      <EditorialStylePicker project={project} interior={interior} kind="subhead" size={size} edit={editInterior} title="次級標題樣式" hint="三、四級標題（###、####）。" />
-      <EditorialStylePicker project={project} interior={interior} kind="paragraph" size={size} edit={editInterior} title="引文樣式" hint="以「>」開頭的引文段落。" />
-      <EditorialStylePicker project={project} interior={interior} kind="character" size={size} edit={editInterior} title="強調樣式" hint="以 *星號* 標起來的強調文字。" />
-      <EditorialStylePicker project={project} interior={interior} kind="object" size={size} edit={editInterior} title="表格樣式" />
-      <NumberingFold project={project} interior={interior} edit={editInterior} />
       <StyleLibraryFold interior={interior} edit={editInterior} />
-      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
     </>
   );
 }
@@ -1472,15 +1545,6 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         <Toggle label="正扉頁" checked={f.titlePage} onChange={(v) => setFront('titlePage', v)} hint="書名、作者與出版社取自出版資訊" />
         <Toggle label="版權頁" checked={f.colophon} onChange={(v) => setFront('colophon', v)} hint="與封面共用同一張版權頁，內容在出版資訊的「版權頁」填寫" />
         <Toggle label="目錄" checked={f.toc} onChange={(v) => setFront('toc', v)} />
-        {f.toc && (
-          <>
-            <TocNameInput kind="toc" name="front.tocTitle" label="目錄標題" value={f.tocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('tocTitle', v)} />
-            <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
-            <Toggle label="目錄顯示編首語" checked={f.tocPartIntro === true} onChange={(v) => setFront('tocPartIntro', v)} hint="編首語不佔節號；獨立於收錄深度。" />
-            <Toggle label="目錄章名加粗" checked={f.tocChapterBold !== false} onChange={(v) => setFront('tocChapterBold', v)} />
-            <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
-          </>
-        )}
         <Toggle label="圖目錄" checked={f.lof === true} onChange={(v) => setFront('lof', v)} hint="列出有圖說的圖與頁碼，排在目錄之後；沒有圖時不排。" />
         {f.lof && <TocNameInput kind="lof" name="front.lofTitle" label="圖目錄標題" value={f.lofTitle ?? termsOf(interior.layout).lof} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('lofTitle', v)} />}
         <Toggle label="表目錄" checked={f.lot === true} onChange={(v) => setFront('lot', v)} hint="列出有表題的表格與頁碼，排在目錄之後；沒有表時不排。" />
@@ -1488,57 +1552,61 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         {(f.toc || f.lof || f.lot || (multi && f.setToc !== 'off')) && (
           <Toggle label="目錄標題疏排" checked={f.tocTitleSpaced === true} onChange={(v) => setFront('tocTitleSpaced', v)} hint="兩字標題字間空一字（目　次），三字空半字；古籍常見排法。只改版面字距，PDF 書籤與 EPUB 仍是原字。" />
         )}
-        {multi && (
-          <>
-            <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />
-            {f.setToc !== 'off' && (
-              <>
-                <TocNameInput kind="setToc" name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('setTocTitle', v)} />
-                <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
-                <Toggle label="總目錄顯示編首語" checked={f.setTocPartIntro === true} onChange={(v) => setFront('setTocPartIntro', v)} />
-                <Toggle label="總目錄章名加粗" checked={f.setTocChapterBold !== false} onChange={(v) => setFront('setTocChapterBold', v)} />
-                <Toggle label="總目錄顯示編頁碼" checked={f.setTocPartFolio !== false} onChange={(v) => setFront('setTocPartFolio', v)} hint="獨立於分冊目錄設定，適用於總目錄中的所有冊。" />
-                <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
-              </>
-            )}
-          </>
-        )}
+        {multi && <Segmented label="總目錄" value={f.setToc} options={[['off', '不排'], ['first', `只排在${volumeName(project, 0)}`], ['every', '每冊都排']]} onChange={(v) => setFront('setToc', v)} />}
         <p className="note">頁碼：扉頁、版權頁、目錄與書前章節（序、前言）用羅馬數字 i、ii、iii；正文與書後從下面設定的頁碼起算，正文第一頁一定在奇數頁（{isVertical(interior.layout) ? '直排右翻書在左手邊' : '右手邊'}）。</p>
       </fieldset>
       {f.toc || (multi && f.setToc !== 'off') ? (
-        <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄樣式"
-          hint="12 款目錄，縮圖用目前母版與開本真的排出來。分冊目錄與總目錄可以各用一款；也可以只改引導線、頁碼位置、欄數或開啟雙語目錄。" />
+        <EditorialStylePicker project={project} interior={interior} kind="toc" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="目錄" defaultOpen
+          hint="12 款目錄，縮圖用目前母版與開本真的排出來。分冊目錄與總目錄可以各用一款；也可以只改引導線、頁碼位置、欄數或開啟雙語目錄。"
+          lead={<>
+            {f.toc && <>
+              <TocNameInput kind="toc" name="front.tocTitle" label="目錄標題" value={f.tocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('tocTitle', v)} />
+              <Segmented label="目錄收錄到" value={f.tocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('tocDepth', v)} />
+              <Toggle label="目錄顯示編首語" checked={f.tocPartIntro === true} onChange={(v) => setFront('tocPartIntro', v)} hint="編首語不佔節號；獨立於收錄深度。" />
+              <Toggle label="目錄章名加粗" checked={f.tocChapterBold !== false} onChange={(v) => setFront('tocChapterBold', v)} />
+              <Toggle label="目錄顯示編頁碼" checked={f.tocPartFolio !== false} onChange={(v) => setFront('tocPartFolio', v)} hint="關閉時保留編名，移除編的頁碼與引線；章、節頁碼不受影響。" />
+            </>}
+            {multi && f.setToc !== 'off' && <>
+              <p className="field-label es-sub">總目錄</p>
+              <TocNameInput kind="setToc" name="front.setTocTitle" label="總目錄標題" value={f.setTocTitle} lang={bookLanguage(interior.layout)} onChange={(v) => setFront('setTocTitle', v)} />
+              <Segmented label="總目錄收錄到" value={f.setTocDepth} options={[[1, '只有章名'], [2, '到節（##）'], [3, '到小節（###）']]} onChange={(v) => setFront('setTocDepth', v)} />
+              <Toggle label="總目錄顯示編首語" checked={f.setTocPartIntro === true} onChange={(v) => setFront('setTocPartIntro', v)} />
+              <Toggle label="總目錄章名加粗" checked={f.setTocChapterBold !== false} onChange={(v) => setFront('setTocChapterBold', v)} />
+              <Toggle label="總目錄顯示編頁碼" checked={f.setTocPartFolio !== false} onChange={(v) => setFront('setTocPartFolio', v)} hint="獨立於分冊目錄設定，適用於總目錄中的所有冊。" />
+              <p className="note">總目錄依冊分組，列出全套各冊的章節與頁碼，放在本冊目錄之前。排有總目錄的那一冊時，會先排完全套各冊。</p>
+            </>}
+          </>} />
       ) : null}
       <EditorialStylePicker project={project} interior={interior} kind="matter" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="書前書後頁樣式"
         hint="序、前言、後記、參考文獻、附錄等頁的標題樣式。章首設計已勾選「也套用到書前書後」時，以章首設計為準。" />
-      <EditorialStylePicker project={project} interior={interior} kind="running" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="頁眉頁腳樣式"
-        hint="書眉的線條、字體與頁碼的樣子；書眉內容與頁碼位置照上面的設定。" />
-      <Fold id="layout.folio" title="書眉與頁碼" defaultOpen>
-        <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"
-          onChange={(on) => editInterior('layout.heads', (it) => {
-            const [v, r] = headSources(it.layout);
-            if (on) { it.layout.headVerso = v === 'none' ? 'book' : v; it.layout.headRecto = r === 'none' ? 'chapter' : r; }
-            else { delete it.layout.headVerso; delete it.layout.headRecto; }
-          })} />
-        {l.headVerso || l.headRecto ? (
-          <>
-            <div className="field-pair">
-              <SelectField name="layout.headVerso" label="偶數頁（左）書眉" value={l.headVerso ?? 'book'} options={HEAD_OPTIONS} onChange={(v) => set('headVerso', v)} />
-              <SelectField name="layout.headRecto" label="奇數頁（右）書眉" value={l.headRecto ?? 'chapter'} options={HEAD_OPTIONS} onChange={(v) => set('headRecto', v)} />
-            </div>
-            {(l.headVerso === 'custom' || l.headRecto === 'custom') && <TextInput name="layout.headCustom" label="自訂書眉文字" value={l.headCustom ?? ''} onChange={(v) => set('headCustom', v)} placeholder="例如：叢書名" />}
-          </>
-        ) : (
-          <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
-        )}
-        <SelectField name="layout.folio" label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['bottom-inner', '下方內側'], ['top-outer', '上方外側'], ['top-inner', '上方內側']]} onChange={(v) => set('folio', v)} />
-        <div className="field-pair">
-          <SelectField name="layout.folioStyle" label="正文頁碼" value={l.folioStyle ?? 'arabic'} options={[['arabic', '阿拉伯數字 1 2 3'], ['roman', '羅馬數字 i ii iii']]} onChange={(v) => editInterior('layout.folioStyle', (it) => { if (v === 'arabic') delete it.layout.folioStyle; else it.layout.folioStyle = v; })} />
-          <SelectField name="layout.folioMark" label="頁碼符號" value={`${l.folioPrefix ?? ''}|${l.folioSuffix ?? ''}`} options={FOLIO_MARKS}
-            onChange={(v) => editInterior('layout.folioMark', (it) => { const [a, b] = v.split('|'); if (a) it.layout.folioPrefix = a; else delete it.layout.folioPrefix; if (b) it.layout.folioSuffix = b; else delete it.layout.folioSuffix; })} />
-        </div>
-        <p className="field-hint">頁碼符號只加在頁面上，目錄與索引照樣只寫數字。章首頁與目錄首頁在頁碼放上方時不印頁碼，但照樣計數。</p>
-      </Fold>
+      <EditorialStylePicker project={project} interior={interior} kind="running" size={{ width: spec.trimWidth, height: spec.trimHeight }} edit={editInterior} title="書眉與頁碼" defaultOpen
+        hint="書眉的線條、字體與頁碼的樣子。"
+        lead={<>
+          <Toggle label="奇偶頁書眉分開設定" checked={!!(l.headVerso || l.headRecto)} hint="可選書名、冊名、編名、章名、節名或自訂文字"
+            onChange={(on) => editInterior('layout.heads', (it) => {
+              const [v, r] = headSources(it.layout);
+              if (on) { it.layout.headVerso = v === 'none' ? 'book' : v; it.layout.headRecto = r === 'none' ? 'chapter' : r; }
+              else { delete it.layout.headVerso; delete it.layout.headRecto; }
+            })} />
+          {l.headVerso || l.headRecto ? (
+            <>
+              <div className="field-pair">
+                <SelectField name="layout.headVerso" label="偶數頁（左）書眉" value={l.headVerso ?? 'book'} options={HEAD_OPTIONS} onChange={(v) => set('headVerso', v)} />
+                <SelectField name="layout.headRecto" label="奇數頁（右）書眉" value={l.headRecto ?? 'chapter'} options={HEAD_OPTIONS} onChange={(v) => set('headRecto', v)} />
+              </div>
+              {(l.headVerso === 'custom' || l.headRecto === 'custom') && <TextInput name="layout.headCustom" label="自訂書眉文字" value={l.headCustom ?? ''} onChange={(v) => set('headCustom', v)} placeholder="例如：叢書名" />}
+            </>
+          ) : (
+            <Segmented label="書眉" value={l.runningHead} options={[['both', '左書名右章名'], ['chapter', '都用章名'], ['none', '不要書眉']]} onChange={(v) => set('runningHead', v)} />
+          )}
+          <SelectField name="layout.folio" label="頁碼位置" value={l.folio} options={[['bottom-outer', '下方外側'], ['bottom-center', '下方置中'], ['bottom-inner', '下方內側'], ['top-outer', '上方外側'], ['top-inner', '上方內側']]} onChange={(v) => set('folio', v)} />
+          <div className="field-pair">
+            <SelectField name="layout.folioStyle" label="正文頁碼" value={l.folioStyle ?? 'arabic'} options={[['arabic', '阿拉伯數字 1 2 3'], ['roman', '羅馬數字 i ii iii']]} onChange={(v) => editInterior('layout.folioStyle', (it) => { if (v === 'arabic') delete it.layout.folioStyle; else it.layout.folioStyle = v; })} />
+            <SelectField name="layout.folioMark" label="頁碼符號" value={`${l.folioPrefix ?? ''}|${l.folioSuffix ?? ''}`} options={FOLIO_MARKS}
+              onChange={(v) => editInterior('layout.folioMark', (it) => { const [a, b] = v.split('|'); if (a) it.layout.folioPrefix = a; else delete it.layout.folioPrefix; if (b) it.layout.folioSuffix = b; else delete it.layout.folioSuffix; })} />
+          </div>
+          <p className="field-hint">頁碼符號只加在頁面上，目錄與索引照樣只寫數字。章首頁與目錄首頁在頁碼放上方時不印頁碼，但照樣計數。</p>
+        </>} />
       <fieldset className="group">
         <legend className="group-title">{multi ? '各冊正文起始頁碼' : '正文起始頁碼'}</legend>
         {project.volumes.map((v, i) => {
@@ -1604,6 +1672,7 @@ function PagesPanel({ project, interior, volume, ts }: { project: Project; inter
         )}
         <p className="note">{spec.pagesManual ? <>開本頁數是手動填的（<span className="num">{spec.pages || 0}</span> 頁），不跟著排版變；按頂列的提醒可改回自動。</> : '頁數排完自動寫入開本，書脊與版權頁印張跟著算。'}</p>
       </fieldset>
+      <PageOverlayPanel interior={interior} volume={volume} trimWidth={spec.trimWidth} trimHeight={spec.trimHeight} edit={editInterior} />
     </>
   );
 }

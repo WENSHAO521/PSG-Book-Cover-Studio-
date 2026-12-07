@@ -465,3 +465,13 @@
 }
 .ms-import { margin: 0 0 var(--space-sm); padding: 0; border: 0; }
 .ms-import .ip-import { flex-wrap: wrap; margin: 0; }
+/* 正文排版設定面板：設定搜尋、分段小標題、樣式組內的設定與細項 */
+.ip-filter { padding: var(--space-xs) calc(var(--space-md) + 16px) 0 var(--space-md); }
+.ip-filter .input { width: 100%; }
+.ip-filter-hint { margin: 4px 0 0; }
+.ip-sec-title { margin: var(--space-md) 0 var(--space-xs); font-size: 11px; letter-spacing: .12em; color: var(--color-muted); }
+.ip-sec-title:first-child { margin-top: 0; }
+.es-lead { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); margin-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); }
+.field-label.es-sub { margin-top: var(--space-sm); color: var(--color-muted); font-size: 12px; letter-spacing: .04em; }
+.es-after { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--ui-divider); }
+.tpl-palette-wrap { margin: 0 0 var(--space-md); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); }
