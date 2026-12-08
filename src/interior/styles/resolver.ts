@@ -34,7 +34,13 @@ export function legacyBookSlots(layout: Pick<InteriorLayout, 'partStyle' | 'chap
     if (id) {
       const props: Record<string, PropState> = { align: { m: 'set', v: cs.align === 'left' ? 'start' : cs.align === 'right' ? 'end' : 'center' }, top: { m: 'set', v: cs.top }, rule: cs.rule ? { m: 'set', v: true } : { m: 'off' } };
       const image = { 'image-top': 'top', 'image-bottom': 'bottom', 'image-side': 'side', background: 'background' }[cs.kind as string];
-      if (image) props.image = { m: 'set', v: image };
+      if (image) {
+        props.image = { m: 'set', v: image };
+        if (cs.imageId) props.imageId = { m: 'set', v: cs.imageId };
+        props.imageSize = { m: 'set', v: cs.imageSize };
+        props.imageFit = { m: 'set', v: cs.fit };
+        props.imageOpacity = { m: 'set', v: cs.opacity };
+      }
       out.chapter = { preset: id, props };
     }
   }
