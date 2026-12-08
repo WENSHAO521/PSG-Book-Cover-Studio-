@@ -6,6 +6,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultInterior } from '../src/core/interior';
 import { createProject } from '../src/core/project';
+import { colophonText } from '../src/core/colophon';
 import { buildEpub, epubManuscriptCss, xhtmlFix } from '../src/interior/epub';
 import { jpegSize } from '../src/interior/epubAssets';
 import { checkEpub } from '../src/interior/epubCheck';
@@ -272,6 +273,38 @@ describe('EPUB 封面及完整性', () => {
     expect(html).toContain('es-CH-11');
     expect(zip.file('OEBPS/images/img-001.jpg')).not.toBeNull();
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('uses the shared publication-record section order and excludes print-only fields in EPUB', async () => {
+    const project=createProject('blank');
+    project.content.titleLine1='Publication record test';
+    const col=project.content.colophon;
+    col.layout.detail='detailed';
+    col.layout.fields={};
+    col.layout.autoJurisdictionTemplate=false;
+    col.publisherAddress='UNIQUE EPUB PUBLISHER ADDRESS';
+    col.publisherEmail='publisher@example.test';
+    col.firstPublishedPlace='UNIQUE FIRST PLACE';
+    col.printer='PRINT ONLY PRINTER';
+    project.volumes[0]!.printRun='PRINT ONLY RUN';
+    const interior=defaultInterior('tc');
+    interior.chapters=[createChapter('# Test\n\n正文。')];
+    for(const template of ['international','minimal','edited'] as const){
+      col.layout.template=template;
+      const expected=colophonText(project,0,'epub');
+      const result=await buildEpub({project,interior,volume:0,cover:COVER,uuid:UUID});
+      const zip=await JSZip.loadAsync(result.bytes);
+      const xml=new DOMParser().parseFromString(await zip.file('OEBPS/text/colophon.xhtml')!.async('string'),'application/xml');
+      const main=xml.querySelector('section.colophon > div')!;
+      const sections=Array.from(main.children,el=>el.localName==='table'?'rows':el.classList.contains('colophon-rights')?'rights':'catalog');
+      const nonempty={rows:expected.rows.length>0,catalog:expected.cip.length>0,rights:!!expected.notice.trim()};
+      expect(sections).toEqual((expected.sectionOrder??['catalog','rows','rights']).filter(key=>nonempty[key]));
+      expect(main.textContent).toContain('UNIQUE EPUB PUBLISHER ADDRESS');
+      expect(main.textContent).toContain('publisher@example.test');
+      expect(main.textContent).not.toContain('PRINT ONLY PRINTER');
+      expect(main.textContent).not.toContain('PRINT ONLY RUN');
+      expect((await checkEpub(result.bytes,true,result.audit)).errors).toEqual([]);
+    }
   });
 
   it('拒絕損壞封面與缺少的正文圖片', async () => {
