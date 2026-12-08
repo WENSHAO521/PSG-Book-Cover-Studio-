@@ -77,7 +77,7 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
     if (id && vertical) {
       const top = own.props.top?.value;
       const al = own.props.align?.value;
-      out.headVars = [typeof top === 'number' ? `--es-top:${top / 100}` : '', typeof al === 'string' ? `--es-align:${al}` : '', own.props.rule?.value === false || own.props.rule?.off ? '--es-rule:0' : ''].filter(Boolean).join(';');
+      out.headVars = [typeof top === 'number' ? `--es-top:${top / 100}` : '', typeof al === 'string' ? `--es-align:${al}` : '', own.props.rule?.value === false || own.props.rule?.off ? '--es-rule:0' : '', layout.chapterTitleSize ? `--es-title:${layout.chapterTitleSize}pt` : '', layout.chapterLabelSize ? `--es-label:${layout.chapterLabelSize}pt` : ''].filter(Boolean).join(';');
     }
     // 本章與全書不同：算出本章自己的章首設定
     if (ctx.chapterId || ctx.volumeId || ctx.pageType) {
