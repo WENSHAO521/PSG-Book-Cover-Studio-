@@ -1,3 +1,4 @@
+import { isCjk } from '../../core/languages';
 import type { Interior, InteriorLayout } from '../../core/types';
 import { KIND_PROPS, legacyPreset, presetById } from './registry';
 import type { CustomStylePreset, EditorialStyles, PageType, PropState, PropValue, ResolvedProp, ResolvedSlot, SlotMap, SlotSetting, Source, StyleKind } from './types';
@@ -79,7 +80,7 @@ export function resolveSlot(interior: Pick<Interior, 'layout'> & { styles?: Edit
   if (baseId !== MASTER && (!def || def.kind !== kind)) {
     warnings.push(`引用了不存在的樣式 ${preset}，已改用母版設計。`);
     baseId = MASTER;
-  } else if (def?.limits?.vertical && layout.direction === 'vertical') {
+  } else if (def?.limits?.vertical && layout.direction === 'vertical' && (!layout.language || isCjk(layout.language))) {
     warnings.push(`${def.id} ${def.name['zh-Hant']}：${def.limits.vertical}。`);
     baseId = MASTER;
   }
