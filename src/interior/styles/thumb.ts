@@ -1,5 +1,5 @@
 import type { Chapter, Interior, InteriorLayout } from '../../core/types';
-import { isVertical, openingPage, prepareChapter } from '../engine';
+import { isVertical, openingPage, prepareChapter, verticalOpeningDedicated } from '../engine';
 import { bookLanguage, isLatinLanguage } from '../language';
 import { blockHTML, esc, type RenderCtx } from '../render';
 import { tocEntryAtoms, tocHeadHTML, type TocEntry } from '../compose';
@@ -131,5 +131,5 @@ export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images:
     return `<div class="ip-page is-recto kind-body">${rh}<div class="ip-body"><div class="ip-span"></div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>27</span></div></div>`;
   }
   const op = openingPage(c, l, images);
-  return `<div class="ip-page is-recto kind-opening${op.deco ? ' has-deco' : ''}">${op.deco ?? ''}<div class="ip-body"><div class="ip-span">${op.span}</div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>1</span></div></div>`;
+  return `<div class="ip-page is-recto kind-opening${op.deco ? ' has-deco' : ''}">${op.deco ?? ''}<div class="ip-body"><div class="ip-span">${op.span}</div><div class="ip-cols"><div class="ip-frame">${verticalOpeningDedicated(c, l) ? '' : body}</div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 }
