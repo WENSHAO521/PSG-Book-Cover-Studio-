@@ -155,6 +155,24 @@ describe('自動書脊排版引擎', () => {
     }
   });
 
+  it('長書名依可用高度縮字，保持完整單列及安全區', () => {
+    const short = computeSpineLayout(base({ S: 30, title: '中國政治制度研究' }));
+    const title = '中國政治制度與國家治理現代化的歷史演進及其政策實踐研究';
+    const long = computeSpineLayout(base({ S: 30, title, authors: ['宋成文','劉榮源'], volume: '上冊' }));
+    expect(long.title!.rows).toEqual([title]);
+    expect(long.title!.pt).toBeLessThan(short.title!.pt);
+    expect(verifySpine(long, { bottom: 223 })).toEqual([]);
+  });
+
+  it('手動放大仍受書脊寬度限制，不會在渲染時任意斷列', () => {
+    for (const S of [6, 9, 14, 20, 30]) {
+      const l = computeSpineLayout(base({ S, title: '中國政治制度研究', adjust: { title: 140 } }));
+      expect(l.title!.lines).toBe(1);
+      expect(l.title!.pt * PT_MM * 1.1).toBeLessThanOrEqual(S - 2*l.safe + 0.02);
+      expect(verifySpine(l, { bottom: 223 })).toEqual([]);
+    }
+  });
+
   it('完整單列仍放不下時保留原文並回報警告', () => {
     const title = '《國家治理：制度與政策》'.repeat(18);
     const l = computeSpineLayout(base({ S: 9, H: 148, bottom: 131, title }));

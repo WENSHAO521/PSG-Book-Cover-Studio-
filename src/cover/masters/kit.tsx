@@ -538,7 +538,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
-    const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align].join(',');
+    const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align, field === 'spineTitle'].join(',');
     const key = fitKey('fit', b, e, params);
     if (key !== null) {
       // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
@@ -570,10 +570,22 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       const line = s * PT_PX * lh;
       const ext = (v ? e.offsetWidth : e.offsetHeight) - extra();
       if (Math.round(ext / line) > limit) return false;
+      // The centered vertical title may overflow on the start edge, which
+      // scrollHeight alone can miss. Measure the actual rendered text as well.
+      if (field === 'spineTitle' && fixedRows) {
+        const range = document.createRange();
+        range.selectNodeContents(e);
+        const textRect = range.getBoundingClientRect();
+        const boxRect = b.getBoundingClientRect();
+        const toleranceX = boxRect.width / Math.max(1, b.clientWidth);
+        const toleranceY = boxRect.height / Math.max(1, b.clientHeight);
+        if (textRect.width > boxRect.width + toleranceX || textRect.height > boxRect.height + toleranceY) return false;
+      }
       if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
       return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);
     };
-    const floor = min ?? Math.max(6, max * 0.45);
+    // A minimum must never enlarge a text run beyond its requested maximum.
+    const floor = Math.min(max, min ?? Math.max(6, max * 0.45));
     // 書脊等窄欄：先試單行（單列），放不下才允許換行
     if (oneFirst && lines > 1) {
       limit = 1;
@@ -1312,7 +1324,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
     <>
       <div className="cm-b cm-spine-auto" data-spine-mode={L.mode} data-spine-notes={L.notes.join('；') || undefined} data-spine-warn={L.warnings.join('；') || undefined} style={{ left: 0, top: 0, width: 0, height: 0 }} aria-hidden="true" />
       {t && (
-        <Fit {...fit(t)} fixedRows={t.dir === 'vertical'} place="center" align={t.lines > 1 && t.dir === 'vertical' ? 'left' : 'center'} font={font} weight={weight} color={color} lh={t.dir === 'vertical' ? (t.lines > 1 ? 1.2 : (L.mode === 'rotated' ? 1.25 : 1.05)) : 1.12} field="spineTitle" className="cm-s-title">
+        <Fit {...fit(t)} min={Math.min(t.pt, 5.5)} fixedRows={t.dir === 'vertical'} place="center" align={t.lines > 1 && t.dir === 'vertical' ? 'left' : 'center'} font={font} weight={weight} color={color} lh={t.dir === 'vertical' ? (t.lines > 1 ? 1.2 : (L.mode === 'rotated' ? 1.25 : 1.05)) : 1.12} field="spineTitle" className="cm-s-title">
           {t.rows.join('\n')}
         </Fit>
       )}
