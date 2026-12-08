@@ -142,7 +142,7 @@
 .lo-more { display: inline-flex; align-items: center; gap: 2px; margin-top: var(--space-sm); padding: 4px 0; border: 0; background: none; color: var(--color-ink); font: 500 13px var(--font-body); cursor: pointer; }
 .lo-more:hover { text-decoration: underline; text-underline-offset: 3px; }
 .lo-more .icon { width: 14px; height: 14px; }
-.lo-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 16px; align-items: center; gap: var(--space-sm); width: 100%; min-height: 52px; margin: 0; padding: 0 2px; border: 0; border-bottom: 1px solid var(--ui-divider); border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer; z-index: 0; position: relative; }
+.lo-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.2fr) 16px; align-items: center; gap: var(--space-sm); width: 100%; min-height: 52px; margin: 0; padding: 6px 2px; border: 0; border-bottom: 1px solid var(--ui-divider); border-radius: 0; background: none; color: inherit; text-align: left; cursor: pointer; z-index: 0; position: relative; }
 .lo-row-value { justify-self: end; max-width: 100%; min-width: 0; white-space: normal; overflow-wrap: anywhere; text-align: end; font-size: 13px; color: var(--color-muted); }
 .lo-row .icon { width: 14px; height: 14px; color: var(--color-muted); transition: transform var(--dur-micro) var(--ease-out), color var(--dur-micro); }
 .lo-status { display: flex; align-items: center; gap: 10px; margin: var(--space-sm) var(--space-lg) var(--space-md); padding: 12px 16px; border-radius: 12px; background: var(--ui-workspace); font-size: 13px; }
@@ -183,5 +183,4 @@ a.lo-back { text-decoration: none; }
 .ip-paper-swatch { display: inline-block; vertical-align: middle; width: 20px; height: 20px; flex: none; border: 1px solid var(--ui-control-border); border-radius: 4px; margin-inline-end: 4px; }
 
 .lo-row-title,.lo-status-text { min-width: 0; overflow-wrap: anywhere; }
-.lo-row { padding-block: 6px; }
 @container psg-editor (max-width: 260px) { .lo-row { grid-template-columns: minmax(0,1fr) 16px; gap: 2px var(--space-sm); } .lo-row-value { grid-column: 1; grid-row: 2; justify-self: start; text-align: start; } .lo-row > .icon { grid-column: 2; grid-row: 1 / span 2; } }

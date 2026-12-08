@@ -15,7 +15,7 @@
 .ch-open { display: grid; gap: 2px; min-height: 48px; padding: var(--space-xs) var(--space-xs) var(--space-xs) 0; border: 0; background: none; color: var(--color-ink); text-align: left; cursor: pointer; font: inherit; min-width: 0; }
 .ch-open:hover .ch-title { color: var(--color-accent); }
 .ch-open:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: -2px; }
-.ch-title { font-size: var(--text-sm); font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: color var(--dur-micro) var(--ease-out); }
+.ch-title { font-size: var(--text-sm); font-weight: 500; min-width: 0; white-space: normal; overflow-wrap: anywhere; transition: color var(--dur-micro) var(--ease-out); }
 .md-help { margin-top: var(--space-lg); padding-top: var(--space-sm); border-top: 1px solid var(--color-rule); font-size: var(--text-sm); }
 .md-help > summary { min-height: 36px; display: flex; align-items: center; font-weight: 500; cursor: pointer; }
 .md-help > summary:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
@@ -32,7 +32,7 @@
 .img-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--color-rule); }
 .img-item { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: var(--space-sm); padding: var(--space-sm) 0; border-bottom: 1px solid var(--color-rule); }
 .img-thumb { width: 88px; height: 72px; object-fit: contain; background: var(--color-paper-3); box-shadow: 0 0 0 1px var(--color-rule); }
-.img-info { display: grid; gap: var(--space-2xs); min-width: 0; }
+.img-info { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-2xs); min-width: 0; }
 .img-name { min-height: 32px; font-family: var(--font-outlier); font-size: var(--text-xs); }
 .img-actions { display: flex; flex-wrap: wrap; gap: var(--space-3xs); margin-left: calc(-1 * var(--space-sm)); }
 .img-actions label { cursor: pointer; }
@@ -174,7 +174,7 @@
 .ms-chap-col .ch-grip, .ms-chap-col .ch-row > .icon-btn { opacity: 1; }
 }
 .ms-chap-col .ch-subs { margin: 0 0 4px; padding: 2px 10px 10px 24px; list-style: none; background: var(--ui-surface); border: 1px solid var(--ui-divider); border-top: 0; border-radius: 0 0 10px 10px; display: flex; flex-direction: column; gap: 2px; }
-.ms-chap-col .ch-subs li { padding: 3px 0 3px 10px; border-left: 1px solid var(--ui-divider); font-size: 12px; color: var(--color-ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-chap-col .ch-subs li { padding: 3px 0 3px 10px; border-left: 1px solid var(--ui-divider); font-size: 12px; color: var(--color-ink-2); min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .ch-add { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; min-height: 40px; margin-top: var(--space-sm); border: 1px dashed var(--ui-control-border); border-radius: 10px; background: var(--ui-surface); color: var(--color-ink-2); font: 400 13px var(--font-body); cursor: pointer; }
 .ch-add:hover { color: var(--color-ink); border-color: var(--color-muted); }
 .ch-add:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
@@ -205,9 +205,7 @@
 .ms-work .ce > :not(.ce-text) { margin-right: var(--space-lg); }
 
 /* 原稿檢視與定位沿用莫奈睡蓮設計變數，與正文紙張樣式分離。 */
-.ms-chap-col .ch-item.is-current .ch-title { display: block; overflow-wrap: anywhere; white-space: normal; }
 .ms-chap-col .ch-group .link-btn { font-size: inherit; color: inherit; text-align: start; }
-.ms-chap-col .ch-subs li { white-space: normal; overflow-wrap: anywhere; }
 .ms-chap-col .ch-subs .link-btn, .ms-heads .link-btn { text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .ms-source-marks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
 .ms-source-marks li { display: grid; grid-template-columns: 3em minmax(0, 1fr); align-items: baseline; font-size: var(--text-xs); gap: var(--space-2xs); }
@@ -253,7 +251,6 @@
 
 /* Long image names and origin messages stay in the editor; the report scrolls locally. */
 .ms-images,.img-item,.img-info,.img-origin,.img-meta,.img-paths,.img-report { min-width: 0; overflow-wrap: anywhere; }
-.img-info { grid-template-columns: minmax(0,1fr); }
 .img-report-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
 .img-report-scroll:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: -2px; }
 .img-report-table td:first-child { min-width: 8em; max-width: 20em; white-space: normal; overflow-wrap: anywhere; }

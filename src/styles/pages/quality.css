@@ -39,7 +39,7 @@
 .check-toggle:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
 .q-row h3 { line-height: 1.4; }
 .quality-filters { clear: both; display: flex; align-items: end; flex-wrap: wrap; gap: var(--space-sm); margin-block: var(--space-sm); }
-.quality-filters > label { display: grid; gap: var(--space-2xs); min-width: 9rem; font-size: var(--text-xs); color: var(--color-ink-2); }
+.quality-filters > label { display: grid; gap: var(--space-2xs); min-width: min(100%,9rem); max-width: 100%; font-size: var(--text-xs); color: var(--color-ink-2); }
 .check-chip { white-space: nowrap; border-color: var(--ui-success); border: 1px solid var(--ui-divider); border-radius: 999px; display: inline-flex; align-items: center; gap: 6px; min-height: 28px; padding: 0 10px; margin: 0; background: var(--ui-surface); color: var(--color-ink-2); }
 .q-stale { margin-left: 8px; padding: 1px 6px; border: 1px solid var(--ui-warning); border-radius: 4px; font-size: 12px; font-weight: 500; color: var(--ui-warning); background: var(--ui-warning-bg); vertical-align: 1px; }
 .check-chip { font: 400 12px/1.3 var(--font-body); }
@@ -144,6 +144,5 @@
 
 /* A long volume name or finding must not set the minimum width of the QA card. */
 .q-list-col,.q-detail,.q-area,.q-area-name,.q-area-sum,.q-detail-meta > .muted { min-width: 0; overflow-wrap: anywhere; }
-.quality-filters > label { min-width: min(100%,9rem); max-width: 100%; }
 .quality-filters select { min-width: 0; max-width: 100%; }
 .q-detail { padding-inline: clamp(var(--space-md), 6%, var(--space-3xl)); }

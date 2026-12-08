@@ -30,14 +30,13 @@
 @media (max-width: 40rem) {
   .cp-preview-page { zoom: 0.46; }
 }
-.cp-form { min-width: 0; }
 .cp-rules { grid-area: rules; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--ui-workspace); border-right: 1px solid var(--ui-divider); overflow-wrap: anywhere; }
 .cp-rules .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-lg) var(--space-md); }
 .cp-toolbar { display: flex; align-items: center; gap: var(--space-md); margin-bottom: var(--space-md); }
 .cp-inspector .cpf-fields > summary { font: 500 var(--text-sm) var(--font-body); }
-.cp-rules .cmp-markets { border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.cp-rules .cmp-markets { min-width: 0; border: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .cp-rules .cmp-markets legend { flex: 0 0 100%; padding: 0; margin-bottom: 6px; font-size: 12px; color: var(--color-muted); }
-.cp-rules .cmp-markets .toggle { display: inline-flex; padding: 4px 12px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); font-size: 13px; cursor: pointer; position: relative; }
+.cp-rules .cmp-markets .toggle { display: inline-flex; align-items: center; padding: 4px 12px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); font-size: 13px; cursor: pointer; position: relative; }
 .cp-rules .cmp-markets .toggle input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
 .cp-rules .cmp-markets .toggle:has(input:checked) { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); }
 .cp-rules .cmp-markets .toggle:has(input:focus-visible) { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
@@ -59,7 +58,6 @@
 .cp-inspector .panel-scroll, .cp-rules .panel-scroll { min-width: 0; }
 .cp-inspector .field { min-width: 0; max-width: 100%; }
 .cp-inspector .group { min-width: 0; max-width: 100%; }
-.cp-inspector .panel-scroll > * { min-width: 0; max-width: 100%; }
 .cp-inspector details { min-width: 0; max-width: 100%; }
 .cp-inspector { border-left: 1px solid var(--ui-divider); background: var(--ui-surface); min-width: 0; overflow-wrap: anywhere; }
 .cpf-row > :first-child { min-width: 0; }
@@ -71,5 +69,3 @@
 .cp-rules .cmp-markets .toggle:has(input:disabled) input { cursor: not-allowed; }
 
 .cp-form, .cp-rules .panel-scroll > *, .cp-inspector .panel-scroll > * { min-width: 0; max-width: 100%; }
-.cp-rules .cmp-markets { min-width: 0; }
-.cp-rules .cmp-markets .toggle { align-items: center; }
