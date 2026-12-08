@@ -548,3 +548,19 @@ select.input:focus { background-image: linear-gradient(45deg, transparent 50%, v
 .dialog-head h2 { font: 500 var(--text-lg)/1.3 var(--font-title); }
 .dialog-new .dialog-actions { border-left-color: var(--ui-soft-border); }
 .dialog-new .new-options { border-left-color: var(--ui-soft-border); }
+
+/* Unified color editor: a single control silhouette, with independent keyboard focus
+   for the native picker and directly editable HEX field. */
+.ui-color-control { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: stretch; gap: 0; min-width: 0; width: 100%; max-width: 100%; border: 1px solid var(--ui-control-border); border-radius: var(--ui-control-radius); background: var(--ui-surface); }
+.ui-color-control:focus-within { border-color: var(--ui-focus); box-shadow: var(--ui-ring); }
+.ui-color-control > .swatch { width: 44px; height: var(--ui-control-height); padding: 5px; border: 0; border-inline-end: 1px solid var(--ui-divider); border-radius: var(--ui-control-radius) 0 0 var(--ui-control-radius); background: transparent; }
+.ui-color-control > .swatch::-webkit-color-swatch { border: 1px solid var(--ui-control-border); border-radius: 5px; }
+.ui-color-control > .swatch::-moz-color-swatch { border: 1px solid var(--ui-control-border); border-radius: 5px; }
+.ui-color-control > .hex-input { box-sizing: border-box; width: 100%; min-width: 0; height: var(--ui-control-height); padding-inline: 10px; border: 0; border-radius: 0 var(--ui-control-radius) var(--ui-control-radius) 0; background: transparent; text-align: start; letter-spacing: .04em; box-shadow: none; }
+.ui-color-control > .hex-input:focus { box-shadow: none; }
+.ui-color-control > .hex-input.is-invalid { color: var(--ui-error); background: var(--ui-error-bg); }
+.ui-color-control > :disabled { opacity: .55; cursor: not-allowed; }
+.ui-color-section { display: grid; gap: var(--space-xs); min-width: 0; padding: var(--space-sm); border: 1px solid var(--ui-divider); border-radius: var(--ui-control-radius); background: var(--ui-panel); }
+.ui-color-section-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-2xs); font-size: var(--text-sm); font-weight: 500; }
+.ui-color-section-label { font-size: var(--text-xs); color: var(--color-muted); }
+.ui-color-gradient-preview { height: 10px; border-radius: var(--radius-pill); border: 1px solid var(--ui-control-border); }
