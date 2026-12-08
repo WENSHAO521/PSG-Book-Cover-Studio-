@@ -6,6 +6,7 @@ import { prepareFixedMath, collectFixedMath } from '../src/interior/epubFixedMat
 import { describe, expect, it } from 'vitest';
 import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
+import { auditFixedEpub } from '../src/interior/epubFixedAudit';
 import { epubFixedPagePreview } from '../src/interior/epubPreview';
 import { defaultInterior } from '../src/core/interior';
 import type { ComposedPage } from '../src/interior/compose';
@@ -115,6 +116,30 @@ describe('experimental fixed-layout EPUB packaging', () => {
     await expect(prepareFixedMath(css,load,licenses.slice(0,1))).rejects.toThrow('授權檔');
     await expect(collectFixedMath([{html:'<span class="ip-math-error">bad</span>'}])).rejects.toThrow('無效公式');
     expect(await collectFixedMath([{html:'<p>正文</p>'}])).toEqual({css:'',assets:[],fontLicenses:[]});
+  });
+  it('audits packaged fixed leaves against original composition and detects silent loss', async () => {
+    const pixel='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB1sAAAAASUVORK5CYII=';
+    const pages=[{folio:'1',html:'<div class="ip-page"><p>甲  乙<br>丙</p><table><tbody><tr><td colspan="2">資料</td></tr></tbody></table><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math><div class="ip-notes"><p>注釋正文</p></div><img src="'+pixel+'" alt="圖"/></div>'},options.pages[1]!];
+    const images=collectFixedImages(pages);
+    const input={...options,...images};
+    const expected={...input,pages};
+    const bytes=await buildFixedEpub(input);
+    expect(await auditFixedEpub(bytes,expected)).toEqual([]);
+    const zip=await JSZip.loadAsync(bytes);
+    const path='OEBPS/text/p00001.xhtml';
+    const original=await zip.file(path)!.async('string');
+    for(const [from,to] of [['甲  乙','甲乙'],['colspan="2"','colspan="1"'],['>x</mi>','>y</mi>'],['注釋正文',''],['width=600,height=800','width=601,height=800']]){
+      expect(original).toContain(from);
+      zip.file(path,original.replace(from!,to!));
+      expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).length).toBeGreaterThan(0);
+    }
+    zip.file(path,original);
+    zip.file('OEBPS/images/leaf-0001.png',new Uint8Array([1,2,3]));
+    expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('圖片內容不一致');
+    zip.file('OEBPS/images/leaf-0001.png',images.assets[0]!.bytes);
+    const opf=await zip.file('OEBPS/content.opf')!.async('string');
+    zip.file('OEBPS/content.opf',opf.replace('<itemref idref="p0"/>','<itemref idref="p1"/>'));
+    expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('閱讀順序不一致');
   });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');

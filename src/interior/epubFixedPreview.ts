@@ -15,6 +15,8 @@ import { buildFixedEpub, collectFixedImages, fixedComposition, fixedFontResource
 import { fixedEditorialCss } from './epubFixedCss';
 import { collectFixedMath } from './epubFixedMath';
 import { checkEpub } from './epubCheck';
+import { auditFixedEpub } from './epubFixedAudit';
+import type { FixedEpubOptions } from './epubFixed';
 
 export async function buildFixedPreview(project: Project, interior: Interior, volume: number, cover: Uint8Array, alive: () => boolean, progress: (value: number) => void) {
   const layout = renderLayout(interior);
@@ -31,13 +33,17 @@ export async function buildFixedPreview(project: Project, interior: Interior, vo
   const language = bookLanguage(layout);
   const isbn = validateIsbn(project.volumes[book.volumeIndex]?.epubIsbn ?? '');
   const title = fullTitle(project.content) || project.name;
-  const bytes = await buildFixedEpub({
+  const options: FixedEpubOptions = {
     ...leaf, pages:images.pages, title, identifier:isbn.status === 'valid' ? 'urn:isbn:' + isbn.digits : 'urn:uuid:' + (globalThis.crypto?.randomUUID?.() ?? project.id),
     language:LANGUAGES[language].epub, direction:isRightBound(layout) ? 'rtl' : 'ltr',textDirection:scriptTypography(language).dir,
     cover,css:math.css+'\n'+fixedEditorialCss()+'\n'+fonts.css,assets:[...images.assets,...fonts.assets,...math.assets],fontLicenses:[...fonts.fontLicenses,...math.fontLicenses],
-  });
+  };
+  const bytes = await buildFixedEpub(options);
   if (!alive()) return null;
   const check = await checkEpub(bytes,true);
   if (check.errors.length) throw new Error(check.errors.join('；'));
+  const audit = await auditFixedEpub(bytes,{...options,pages:leaf.pages});
+  if (!alive()) return null;
+  if (audit.length) throw new Error(audit.join('；'));
   return {bytes,pages:leaf.pages.map((page,i)=>({path:'OEBPS/text/p'+String(i+1).padStart(5,'0')+'.xhtml',label:page.folio || '#'+(i+1)})),warnings:[...composed.result.warnings,...fonts.warnings,...check.warnings]};
 }
