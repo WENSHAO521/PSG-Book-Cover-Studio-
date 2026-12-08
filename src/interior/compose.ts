@@ -248,7 +248,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
         // horizontal books have verso on the left, then recto on the right.
         if ((p.facing === 'source' || p.spread === 'left') && pages.length % 2 === 0) pages.push(blank());
         mapping.push(pages.length);
-        pages.push({ ...p, title: c.title });
+        pages.push({ ...p, title: c.title || c.label });
       }
       chapterPages[c.id] = mapping;
       chapterStart[c.id] = mapping[0] ?? chapterStart[c.id]!;
@@ -487,7 +487,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
   }
 
   const [versoSrc, rectoSrc] = headSources(layout);
-  const partOf = new Map(chapters.filter((c) => c.part).map((c) => [c.id, c.title]));
+  const partOf = new Map(chapters.filter((c) => c.part).map((c) => [c.id, c.title || c.label]));
   const matterOf = new Map(chapters.map((c) => [c.id, c.kind]));
   const sectionsOf = (id: string) => (layouts.get(id)?.headings ?? []).filter((h) => h.level === 2);
   const volName = project.volumes.length > 1 ? volumeName(project, volume) : bookTitle;
