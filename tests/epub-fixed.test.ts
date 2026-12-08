@@ -2,6 +2,7 @@
 import JSZip from 'jszip';
 import { readFileSync } from 'node:fs';
 import { fixedEditorialCss } from '../src/interior/epubFixedCss';
+import { prepareFixedMath, collectFixedMath } from '../src/interior/epubFixedMath';
 import { describe, expect, it } from 'vitest';
 import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
@@ -101,6 +102,19 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect((await checkEpub(bytes,false)).errors).toEqual([]);
     await expect(buildFixedEpub({...options,pages:[{folio:'1',html:'<a href="#missing">missing</a>'}],toc:[]})).rejects.toThrow('錨點');
     await expect(buildFixedEpub({...options,pages:[{folio:'1',html:'<p class="ip-toc" data-toc-page="9">missing</p>'}],toc:[]})).rejects.toThrow('目錄頁碼');
+  });
+  it('keeps KaTeX CSS geometry and only packages licensed WOFF2 resources', async () => {
+    const css='@font-face{font-family:KaTeX_Main;src:url(fonts/KaTeX_Main-Regular.woff2) format("woff2"),url(fonts/KaTeX_Main-Regular.ttf) format("truetype")}.katex{font-size:1.21em}';
+    const licenses=[{name:'katex-code.txt',text:'Permission is hereby granted (test fixture)'},{name:'katex-font.txt',text:'Copyright (test fixture) SIL OPEN FONT LICENSE Version 1.1'}];
+    const load=async()=>new Uint8Array([119,79,70,50]);
+    const result=await prepareFixedMath(css,load,licenses);
+    expect(result.css).toContain('fonts/KaTeX_Main-Regular.woff2');
+    expect(result.css).not.toContain('.ttf');
+    expect(result.css).toContain('.katex{font-size:1.21em}');
+    expect(result.assets).toHaveLength(1);
+    await expect(prepareFixedMath(css,load,licenses.slice(0,1))).rejects.toThrow('授權檔');
+    await expect(collectFixedMath([{html:'<span class="ip-math-error">bad</span>'}])).rejects.toThrow('無效公式');
+    expect(await collectFixedMath([{html:'<p>正文</p>'}])).toEqual({css:'',assets:[],fontLicenses:[]});
   });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');
