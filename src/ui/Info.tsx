@@ -78,7 +78,7 @@ function BibCard({ project, book, onPick }: { project: Project; book: Book; onPi
           {project.content.subtitle && <p className="bib-card-sub">{project.content.subtitle}</p>}
           <dl>
             <dt>ISBN</dt><dd className="num">{vol.isbn || (volumeUsesSetIsbn(project, book.volumeIndex) ? '沿用全套書號' : '未填')}</dd>
-            <dt>定價</dt><dd className="num">{vol.price || '未填'}{vol.currency ? ` ${vol.currency}` : ''}</dd>
+            <dt>定價</dt><dd className="num">{[book.price, book.set?.price].filter(Boolean).join('；') || '未填'}</dd>
             <dt>開本</dt><dd className="num">{vol.spec.trimWidth} × {vol.spec.trimHeight} mm</dd>
             {project.content.publisherZh && <><dt>出版</dt><dd>{project.content.publisherZh}</dd></>}
           </dl>

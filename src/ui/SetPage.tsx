@@ -1,10 +1,10 @@
 import { useRef } from 'react';
-import { bookSetOf, cnCount, defaultBookSet, priceWithCurrency, SET_SHOW, setIsbnClashes, sumPrices } from '../core/bookset';
+import { bookSetOf, defaultBookSet, plainSetPrice, resolvedBarcode, resolvePricing, SET_SHOW, setIsbnClashes, volumeUsesSetIsbn } from '../core/bookset';
 import { flaps } from '../core/geometry';
 import { checkSet } from '../core/preflight';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
 import { bookOf, volumeName } from '../core/project';
-import type { BookSet, Project, SetShow } from '../core/types';
+import type { BookSet, Project, SetDistribution, SetShow } from '../core/types';
 import { ColophonCard, CurrencyInput } from './ColophonStudio';
 import { ProjectHeader } from './Shell';
 import { InfoNav } from './InfoNav';
@@ -21,7 +21,7 @@ function useEditSet() {
   const edit = useEditor((s) => s.edit);
   return <K extends keyof BookSet>(k: K, v: BookSet[K]) =>
     edit(`set.${k}`, (p) => {
-      p.set ??= defaultBookSet();
+      p.set ??= { ...defaultBookSet(), distribution: 'volume' };
       p.set[k] = v;
     });
 }
@@ -41,7 +41,7 @@ export function SetWorkbench({ project }: { project: Project }) {
         <div className="panel-scroll" ref={form}>
           <h1 className="info-panel-title">全套書號與定價</h1>
           <p className="note">
-            多卷本除了每一冊各自的書號與定價，通常還有一個全套書號（套書 ISBN）和全套定價。這裡集中管理全套與各冊的書號、定價，並決定封底與版權頁要印哪些。
+            選擇發行模式，分別管理全套與各冊的書號、條碼及定價。切換模式會保留已填資料。
           </p>
           {multi ? <SetEditor project={project} volume={volume} /> : <SingleVolume project={project} />}
         </div>
@@ -71,27 +71,41 @@ const isbnError = (value: string) => {
 function SetEditor({ project, volume }: { project: Project; volume: number }) {
   const set = bookSetOf(project);
   const editSet = useEditSet();
+  const edit = useEditor((s) => s.edit);
   // 有後勒口的冊次，QR Code 印在勒口上，不佔封底高度
   const hasBackFlap = project.volumes.every((v) => flaps(v.spec).back > 0);
   const script = project.style.script;
-  const sum = sumPrices(project.volumes.map((v) => priceWithCurrency(v.price, v.currency)), script, set.countNote);
+  const pricing = resolvePricing(project, volume);
+  const sum = pricing.sum;
   const clashes = setIsbnClashes(project);
   const setIsbn = validateIsbn(set.isbn);
   const findings = checkSet(project).filter((f) => f.severity !== 'pass');
-  // 還沒有全套資料的書稿視為未啟用；改任何全套欄位時才寫入並啟用
-  const enabled = !!project.set?.enabled;
-  const off = !enabled;
   const count = project.volumes.length;
+  const setMode = (mode: SetDistribution) => edit('set.distribution', (p) => {
+    p.set ??= defaultBookSet();
+    if (!p.set.distribution) p.set.barcodeManual = true;
+    p.set.enabled = true;
+    p.set.distribution = mode;
+  });
+  const barcode = resolvedBarcode(project);
+  const setBarcode = (value: SetShow) => edit('set.backBarcode', (p) => {
+    p.set ??= defaultBookSet();
+    p.set.backBarcode = value;
+    p.set.barcodeManual = true;
+  });
 
   return (
       <div className="set-form">
-        <label className="toggle set-switch">
-          <input type="checkbox" name="set.enabled" checked={enabled} onChange={(e) => editSet('enabled', e.target.checked)} />
-          <span>這套書有全套書號與全套定價（共 {count} 冊）</span>
-        </label>
-        {off && <p className="note">未啟用：封底與版權頁只印各冊自己的書號與定價。勾選上方即可啟用。</p>}
+        <Group title={`發行模式（共 ${count} 冊）`}>
+          <div className="segmented" role="radiogroup" aria-label="發行模式">
+            {([['set', '僅整套發行'], ['volume', '各冊獨立發行'], ['both', '整套及分冊均可發行']] as const).map(([mode, label]) => (
+              <button key={mode} type="button" role="radio" aria-checked={pricing.mode === mode} className="segment" onClick={() => setMode(mode)}>{label}</button>
+            ))}
+          </div>
+          {project.set && !project.set.distribution && <p className="field-hint">目前沿用舊版顯示設定；重新選擇模式後套用新的發行規則。</p>}
+        </Group>
 
-        <div className={`set-body${off ? ' is-off' : ''}`}>
+        <div className="set-body">
           {findings.length > 0 && (
             <ul className="set-issues">
               {findings.map((f) => (
@@ -110,62 +124,52 @@ function SetEditor({ project, volume }: { project: Project; volume: number }) {
             <div className="set-isbn">
               <TextInput name="set.isbn" label="全套 ISBN" mono value={set.isbn} placeholder="978-7-…"
                 error={isbnError(set.isbn) ?? (clashes.length ? `與「${volumeName(project, clashes[0]!)}」的書號相同` : null)}
-                hint={setIsbn.status === 'valid' ? '校驗通過，與各冊書號都不同。沒填單冊書號的分冊直接沿用全套書號' : '套書另外申請的書號，與各冊書號不同'}
+                hint={setIsbn.status === 'valid' ? '校驗通過；正式編配請核對書號紀錄。' : '套書書號與各冊書號分別管理，請填寫已編配的 ISBN。'}
                 onChange={(v) => editSet('isbn', v)} />
               <MiniBarcode isbn={set.isbn} />
             </div>
           </Group>
 
-          <Group title="全套定價">
+          {pricing.requiresSet && <Group title="全套定價">
+            {pricing.mode === 'both' && (
             <div className="segmented" role="radiogroup" aria-label="全套定價">
               <button type="button" role="radio" aria-checked={set.autoPrice} className="segment" onClick={() => editSet('autoPrice', true)}>各冊定價加總</button>
               <button type="button" role="radio" aria-checked={!set.autoPrice} className="segment"
-                onClick={() => {
-                  // 改成手動時，先帶入目前的合計，方便直接改成優惠價
-                  if (!set.price.trim() && sum.text) editSet('price', sum.text);
-                  editSet('autoPrice', false);
-                }}>
+                onClick={() => editSet('autoPrice', false)}>
                 手動填寫
               </button>
             </div>
-            {set.autoPrice ? (
+            )}
+            {pricing.autoSet ? (
               <div className="set-sum" data-field-wrap="set.price">
-                <p className="set-sum-value">{sum.text || '—'}</p>
+                <p className="set-sum-value">{pricing.set || '—'}</p>
                 <p className="field-hint">
                   {sum.mixed ? '各冊幣別不一致，請統一幣別或手動填寫全套定價。' : sum.total === null
                     ? `${sum.missing.map((i) => volumeName(project, i)).join('、')}還沒有定價，補上後自動加總。`
-                    : `${project.volumes.map((v) => priceWithCurrency(v.price, v.currency).trim()).join(' ＋ ')}`}
+                    : '已按各冊定價加總。'}
                 </p>
-                <label className="toggle">
-                  <input type="checkbox" name="set.countNote" checked={set.countNote} onChange={(e) => editSet('countNote', e.target.checked)} />
-                  <span>後面加上冊數，例如「（全{cnCount(count)}{script === 'tc' ? '冊' : '册'}）」</span>
-                </label>
               </div>
             ) : (
               <><TextInput name="set.price" label="全套定價" value={set.price} placeholder={sum.text || (script === 'tc' ? '全套定價 368.00 元' : '全套定价 368.00 元')}
-                hint={sum.total !== null ? `各冊合計 ${sum.text}。全套優惠價可以低於合計。` : '各冊定價尚未填齊，無法提供合計。'}
+                hint="輸出時自動標示全套及總冊數；不會分攤到各冊。"
                 onChange={(v) => editSet('price', v)} />
                 <CurrencyInput name="set.currency" price={set.price} value={set.currency} onChange={(v) => editSet('currency', v)} />
               </>
             )}
-          </Group>
+          </Group>}
 
           <Group title="各冊書號與定價">
-            <VolumeTable project={project} current={volume} setTotal={sum.total !== null ? sum.text : null} />
+            {!pricing.requiresVolume && <p className="note">僅整套發行，無須填寫各冊定價；已填的分冊價格會保留。</p>}
+            <VolumeTable project={project} current={volume} showPrices={pricing.requiresVolume} showTotal={pricing.mode === 'both'} setTotal={sum.total !== null ? plainSetPrice(sum.text) : null} />
           </Group>
 
-          <Group title="印在哪裡">
-            <ShowPicker label="封底定價" name="set.backPrice" value={set.backPrice} onPick={(v) => editSet('backPrice', v)} />
-            <ShowPicker label="封底條碼" name="set.backBarcode" value={set.backBarcode} onPick={(v) => editSet('backBarcode', v)} />
+          {pricing.requiresSet && <Group title="封底條碼">
+            <ShowPicker label="封底條碼" name="set.backBarcode" value={barcode} onPick={setBarcode} />
             <p className="note">各冊可單獨購買時，通常印本冊條碼；只成套銷售時改印全套條碼。兩者都印時，兩個條碼上下疊放、縮為 85%，並在書號前標出冊次與「全套」。</p>
-            {set.backBarcode === 'both' && project.content.qr.show && !hasBackFlap && (
+            {barcode === 'both' && project.content.qr.show && !hasBackFlap && (
               <p className="note set-warn">平裝無勒口時 QR Code 也印在封底，三個碼疊在一起需要較多高度；若印前檢查顯示封底超出版面，請精簡內容提要或關閉 QR Code。</p>
             )}
-            <label className="toggle toggle-field">
-              <input type="checkbox" name="set.colophon" checked={set.colophon} onChange={(e) => editSet('colophon', e.target.checked)} />
-              <span>版權頁與 CIP 加上全套書號與全套定價</span>
-            </label>
-          </Group>
+          </Group>}
         </div>
       </div>
   );
@@ -187,7 +191,7 @@ function ShowPicker({ label, name, value, onPick }: { label: string; name: strin
 }
 
 /** 各冊一覽：直接在表格裡改書號與定價，重複的書號會標出來。 */
-function VolumeTable({ project, current, setTotal }: { project: Project; current: number; setTotal: string | null }) {
+function VolumeTable({ project, current, showPrices, showTotal, setTotal }: { project: Project; current: number; showPrices: boolean; showTotal: boolean; setTotal: string | null }) {
   const edit = useEditor((s) => s.edit);
   const setVolume = useEditor((s) => s.setVolume);
   const setDigits = validateIsbn(bookSetOf(project).isbn);
@@ -199,7 +203,7 @@ function VolumeTable({ project, current, setTotal }: { project: Project; current
           <tr>
             <th scope="col">分冊</th>
             <th scope="col">ISBN</th>
-            <th scope="col">定價</th>
+            {showPrices && <th scope="col">定價</th>}
           </tr>
         </thead>
         <tbody>
@@ -217,26 +221,26 @@ function VolumeTable({ project, current, setTotal }: { project: Project; current
                   </button>
                 </th>
                 <td>
-                  <input className="input num" name={`volumes.${i}.isbn`} aria-label={`${name} ISBN`} autoComplete="off" value={v.isbn} placeholder={setDigits.status === 'valid' && project.set?.enabled ? '選填（沿用全套）' : '978-7-…'}
+                  <input className="input num" name={`volumes.${i}.isbn`} aria-label={`${name} ISBN`} autoComplete="off" value={v.isbn} placeholder={volumeUsesSetIsbn(project, i) ? '選填（沿用全套）' : '978-7-…'}
                     aria-invalid={msg ? true : undefined} onChange={(e) => edit(`volume.${i}.isbn`, (p) => { p.volumes[i]!.isbn = e.target.value; })} />
                   {msg && <span className="set-cell-error" role="alert">{msg}</span>}
                 </td>
-                <td>
+                {showPrices && <td>
                   <input className="input" name={`volumes.${i}.price`} aria-label={`${name}定價`} autoComplete="off" value={v.price}
                     placeholder={project.style.script === 'tc' ? '定價 128.00 元' : '定价 128.00 元'}
                     onChange={(e) => edit(`volume.${i}.price`, (p) => { p.volumes[i]!.price = e.target.value; })} />
-                </td>
+                </td>}
               </tr>
             );
           })}
         </tbody>
-        <tfoot>
+        {showTotal && <tfoot>
           <tr>
-            <th scope="row">合計</th>
+            <th scope="row">各冊合計</th>
             <td />
             <td className="set-total">{setTotal ?? '定價未填齊'}</td>
           </tr>
-        </tfoot>
+        </tfoot>}
       </table>
     </div>
   );

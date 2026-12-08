@@ -377,9 +377,13 @@ export interface Project {
 /** 封底顯示本冊、全套，或兩者都顯示。 */
 export type SetShow = 'volume' | 'set' | 'both';
 
+/** 多冊出版的銷售單位；未設定表示舊版專案。 */
+export type SetDistribution = 'set' | 'volume' | 'both';
+
 /** 多卷本的全套書號（套書 ISBN）與全套定價。只有兩冊以上才會出現在封底與版權頁。 */
 export interface BookSet {
   enabled: boolean;
+  distribution?: SetDistribution;
   /** 全套書號 */
   isbn: string;
   /** 全套定價依各冊定價自動加總 */
@@ -393,6 +397,8 @@ export interface BookSet {
   backPrice: SetShow;
   /** 封底條碼 */
   backBarcode: SetShow;
+  /** 使用者明確指定封底條碼；否則隨發行模式選取預設。 */
+  barcodeManual?: boolean;
   /** 版權頁與 CIP 加上全套書號與全套定價 */
   colophon: boolean;
 }
@@ -404,6 +410,8 @@ export interface BookSetInfo {
   backPrice: SetShow;
   backBarcode: SetShow;
   colophon: boolean;
+  /** 本冊未單獨發行，且由有效的全套 ISBN 涵蓋。 */
+  usesSetIsbn?: boolean;
 }
 
 // ---------- 內文排版 ----------

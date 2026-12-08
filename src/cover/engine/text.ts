@@ -1,4 +1,5 @@
-import { isbnDigits, validateIsbn } from '../../core/isbn';
+import { isbnDigits } from '../../core/isbn';
+import { coverPriceItems } from '../../core/bookset';
 import { appliesToVolume, bioOf, creditLines, displayName, rolesAt } from '../../core/contributors';
 import { LANGUAGES } from '../../core/languages';
 import { bookLang, creditLang, fullTitle, spineTitle } from '../../core/project';
@@ -38,7 +39,7 @@ export function coverTextFromBook(book: Book): CoverText {
   // 封底條碼與定價：與文衡（Jacket）相同的全套規則
   const set = book.set;
   const label = (raw: string) => (/-/.test(raw) ? raw.trim() : isbnDigits(raw));
-  const setOnlyIsbn = !book.isbn.trim() && !!set && validateIsbn(set.isbn).status === 'valid';
+  const setOnlyIsbn = !!set?.usesSetIsbn;
   const volCode = !setOnlyIsbn && (!set || set.backBarcode !== 'set');
   const setCode = !!set && (set.backBarcode !== 'volume' || setOnlyIsbn);
   const volTag = book.volumeLabel.trim() || (book.style.script === 'tc' ? '本冊' : '本册');
@@ -46,10 +47,7 @@ export function coverTextFromBook(book: Book): CoverText {
     ...(volCode ? [{ isbn: digits, isbnLabel: label(book.isbn), ...(setCode ? { tag: volTag } : {}) }] : []),
     ...(setCode ? [{ isbn: isbnDigits(set!.isbn), isbnLabel: label(set!.isbn), tag: '全套' }] : []),
   ];
-  const prices = [
-    ...(!set || set.backPrice !== 'set' ? [book.price.trim()] : []),
-    ...(set && set.backPrice !== 'volume' ? [set.price.trim()] : []),
-  ].filter(Boolean);
+  const prices = coverPriceItems(book).map((item) => item.text);
   const nonEmpty = (xs: string[]) => xs.map((x) => x.trim()).filter(Boolean);
   const qrUrl = c.qr.show ? c.qr.url.trim() : '';
   const h = c.headings;

@@ -5,7 +5,7 @@ import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
 import { validateIsbn } from '../core/isbn';
 import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
-import { setIsbnCovers, volumeUsesSetIsbn } from '../core/bookset';
+import { defaultBookSet, resolvePricing, setIsbnCovers, volumeUsesSetIsbn } from '../core/bookset';
 import { bookLang, bookOf, createVolume, creditLang, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
 import type { Book, Content, Palette, Project, Spec, VolumeMarkId, WatermarkSettings } from '../core/types';
 import { VOLUME_MARKS } from '../template/templates';
@@ -177,7 +177,7 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
         <dl className="readout title-summary">
           <dt>內容提要</dt><dd>{c.abstract.length ? `${c.abstract.length} 段，${c.abstract.join('').length} 字` : <span className="muted">未填</span>}</dd>
           <dt>ISBN</dt><dd className="num">{book.isbn || <span className="muted">{volumeUsesSetIsbn(project, book.volumeIndex) ? '沿用全套書號' : '未填'}</span>}</dd>
-          <dt>定價</dt><dd>{project.volumes[book.volumeIndex]!.price || <span className="muted">未填</span>}</dd>
+          <dt>定價</dt><dd>{[book.price, book.set?.price].filter(Boolean).join('；') || <span className="muted">未填</span>}</dd>
         </dl>
         <a className="btn btn-outline btn-sm" href={routeHref(projectRoute(project.id, 'info', 'book'))}>在「書目」編輯內容簡介、書號與定價</a>
         <p className="field-hint">點封底上的文字也會直接跳到「書目」。</p>
@@ -207,9 +207,9 @@ function IsbnGroup({ project, book }: { project: Project; book: Book }) {
           hint={isbn.status === 'valid' ? '校驗通過，可產生 EAN-13 條碼。正式編配請核對書號紀錄。'
             : covered ? '已設定全套書號，本冊可不另申請書號：封底印全套條碼，版權頁只列全套書號。分冊單獨發售時再填。'
             : multi ? '每一冊各有書號，切換分冊後分別填寫；已有全套書號時可留空' : '可含連字號'} />
-        <TextInput name="price" label="定價" value={project.volumes[book.volumeIndex]!.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="HKD 128.00" />
+        {resolvePricing(project, book.volumeIndex).requiresVolume && <><TextInput name="price" label="定價" value={project.volumes[book.volumeIndex]!.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="HKD 128.00" />
         <CurrencyInput name="currency" price={project.volumes[book.volumeIndex]!.price} value={project.volumes[book.volumeIndex]!.currency}
-          onChange={(v) => editVol('currency', (x) => { x.currency = v; })} />
+          onChange={(v) => editVol('currency', (x) => { x.currency = v; })} /></>}
         {multi && (
           <p className="note">
             全套書號與全套定價在<a href={`#/p/${encodeURIComponent(project.id)}/info/set`}>出版資訊的「全套書號與定價」</a>填寫，也可以在那裡一次改完各冊的書號與定價。
@@ -727,6 +727,7 @@ function VolumesSection({ project, book }: { project: Project; book: Book }) {
       const v = createVolume(src.spec, '');
       if (copy) { v.price = src.price; v.currency = src.currency; v.format = src.format; v.pagesPerSheet = src.pagesPerSheet; }
       const before = p.volumes.map((x) => x.id);
+      if (p.volumes.length === 1 && !p.set) p.set = defaultBookSet();
       p.volumes.splice(current + 1, 0, v);
       remapChapterVolumes(p, before);
     });

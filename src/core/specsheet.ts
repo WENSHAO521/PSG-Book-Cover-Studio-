@@ -1,4 +1,4 @@
-import { priceWithCurrency } from './bookset';
+import { plainSetPrice, resolvePricing } from './bookset';
 import { volumePrintSpec } from './colophon';
 import { caseDims, effectiveSpec, hardcoverOf } from './hardcover';
 import { geometry, PAPERS } from './geometry';
@@ -30,6 +30,8 @@ export function specSheet(p: Project, today = new Date()): string {
   add('作者', authorNames(c).join('、'));
   add('出版者', c.publisherZh.trim());
   add('日期', `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`);
+  const pricing = resolvePricing(p);
+  if (pricing.requiresSet) add('全套定價', plainSetPrice(pricing.set));
   lines.push('');
   p.volumes.forEach((v, i) => {
     const s = v.spec;
@@ -38,7 +40,7 @@ export function specSheet(p: Project, today = new Date()): string {
     const fill = signatureFill(s.pages, print.format, v.pagesPerSheet);
     if (p.volumes.length > 1) lines.push(`【${volumeName(p, i)}】`);
     add('ISBN', v.isbn);
-    add('定價', priceWithCurrency(v.price, v.currency));
+    if (pricing.requiresVolume) add('定價', resolvePricing(p, i).volume);
     add('成品尺寸', `${s.trimWidth} × ${s.trimHeight} mm`);
     add('開數', `1/${print.format}`);
     add('內文頁數', s.pages > 0 ? `${s.pages} 頁${fill.blanks ? `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖，含 ${fill.blanks} 頁補白）` : `（每帖 ${fill.signature} 頁，共 ${fill.signatures} 帖）`}` : '');

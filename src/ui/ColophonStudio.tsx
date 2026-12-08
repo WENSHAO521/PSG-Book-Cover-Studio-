@@ -7,7 +7,7 @@ import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutput
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { validateIsbn } from '../core/isbn';
-import { currencyOf } from '../core/bookset';
+import { currencyOf, resolvePricing } from '../core/bookset';
 import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
 import { isCjk, languageLabel } from '../core/languages';
@@ -450,7 +450,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
             hint="填寫已編配給本冊 EPUB 的 ISBN-13。"
             error={vol.epubIsbn?.trim() && validateIsbn(vol.epubIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
             onChange={(value) => setVol('epubIsbn', value || undefined)} />}
-          <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />
+          {resolvePricing(project, v).requiresVolume && <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />}
         </div>
         <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
         <div className="field-pair">

@@ -1,6 +1,6 @@
 import { DialogHeader } from './DialogHeader';
 import { useCallback, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
-import { volumeIsbnSettled } from '../core/bookset';
+import { defaultBookSet, volumeIsbnSettled } from '../core/bookset';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { BackupDialog, BackupStatus } from './BackupDialog';
@@ -368,6 +368,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
     if (!preset) rememberScript(script);
     for (let i = 1; i < volumes; i++) p.volumes.push(createVolume(p.volumes[0]!.spec));
     if (volumes > 1) {
+      p.set = defaultBookSet();
       const tc = p.style.script === 'tc';
       const labels = volumes === 2 ? (tc ? ['上冊', '下冊'] : ['上册', '下册']) : volumes === 3 ? (tc ? ['上冊', '中冊', '下冊'] : ['上册', '中册', '下册']) : null;
       p.volumes.forEach((v, i) => { v.label = labels?.[i] ?? `第 ${i + 1} 卷`; if (i > 0) v.isbn = ''; });
@@ -381,7 +382,7 @@ function NewBookDialog({ onClose, onCreate }: { onClose: () => void; onCreate: (
     if (!own) return done(p);
     applyOwnBook(p.content, own, uid);
     p.name = [own.t1, own.conn, own.t2].filter(Boolean).join('');
-    p.volumes.forEach((v) => { v.price = own.price; });
+    if (volumes === 1) p.volumes[0]!.price = own.price;
     if (p.style.script === 'tc') return done(p);
     void import('../interior/convertScript').then(async ({ loadConverter, convertProjectScript }) => {
       convertProjectScript(p, await loadConverter('cn'), 'cn', { quotes: true, meta: true });

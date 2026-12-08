@@ -69,10 +69,10 @@ it('exports one set product and keeps unidentified component volumes out of ONIX
   const p = createProject('sample');
   p.volumes[0]!.isbn = '';
   p.volumes.push(createVolume(p.volumes[0]!.spec, '下冊'));
-  p.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', price: '300 元', currency: 'HKD', autoPrice: false };
+  p.set = { ...defaultBookSet(), distribution: 'both', isbn: '978-7-01-026817-0', price: '300 元', currency: 'HKD', autoPrice: false };
   p.content.colophon.language = 'en';
   const set = bibRecords(p).find((r) => r.parts);
-  expect(set).toMatchObject({ isbn: '9787010268170', price: 'HKD 300', currency: 'HKD', amount: 300 });
+  expect(set).toMatchObject({ isbn: '9787010268170', price: '全套定价：HKD 300（全两册）', currency: 'HKD', amount: 300 });
   expect(bibCsv([p]).trim().split('\r\n')).toHaveLength(4);
   const exported = onix([p], 'Publisher');
   expect(exported.match(/<Product>/g)).toHaveLength(1);

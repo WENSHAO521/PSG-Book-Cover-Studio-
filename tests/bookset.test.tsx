@@ -16,7 +16,8 @@ function threeVolumes(): Project {
   p.volumes[0]!.label = '上册';
   p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '中册'), isbn: '978-7-01-026816-3', price: '定价 98.00 元' });
   p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '下册'), isbn: '978-7-01-026818-7', price: '定价 108.5 元' });
-  p.set = { ...defaultBookSet(), isbn: SET_ISBN };
+  // 舊版專案沒有 distribution，既有顯示選項仍須可讀。
+  p.set = { enabled: true, isbn: SET_ISBN, autoPrice: true, price: '', countNote: true, backPrice: 'both', backBarcode: 'volume', colophon: true };
   return p;
 }
 
@@ -39,9 +40,9 @@ describe('set price', () => {
   });
   it('uses the manual price when auto-sum is off', () => {
     const p = threeVolumes();
-    expect(setPriceText(p)).toBe('全套定价 334.50 元（全三册）');
+    expect(setPriceText(p)).toBe('全套定价：334.50 元（全三册）');
     p.set = { ...p.set!, autoPrice: false, price: '全套定价 298.00 元' };
-    expect(setPriceText(p)).toBe('全套定价 298.00 元');
+    expect(setPriceText(p)).toBe('全套定价：298.00 元（全三册）');
   });
 });
 
@@ -99,12 +100,12 @@ describe('set on the back cover and colophon', () => {
     const p = threeVolumes();
     const back = (q: Project) => render(<Jacket book={bookOf(q, 1)} />).container.querySelector('.back')!;
     let el = back(p);
-    expect([...el.querySelectorAll('.price')].map((x) => x.textContent)).toEqual(['定价 98.00 元', '全套定价 334.50 元（全三册）']);
+    expect([...el.querySelectorAll('.price')].map((x) => x.textContent)).toEqual(['定价 98.00 元', '全套定价：334.50 元（全三册）']);
     expect(el.querySelectorAll('.code')).toHaveLength(1);
     p.set!.backBarcode = 'both';
     p.set!.backPrice = 'set';
     el = back(p);
-    expect([...el.querySelectorAll('.price')].map((x) => x.textContent)).toEqual(['全套定价 334.50 元（全三册）']);
+    expect([...el.querySelectorAll('.price')].map((x) => x.textContent)).toEqual(['全套定价：334.50 元（全三册）']);
     expect([...el.querySelectorAll('.code-tag')].map((x) => x.textContent)).toEqual(['中册', '全套']);
     p.set!.backBarcode = 'set';
     el = back(p);

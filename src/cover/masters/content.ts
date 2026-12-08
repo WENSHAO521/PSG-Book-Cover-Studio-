@@ -83,7 +83,7 @@ export function sampleProject(preset: PresetId, template = 'classic', ownBook = 
     // 兩冊套書：本冊與全套兩個條碼、兩個定價
     p.volumes[0]!.label = '上册';
     p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '下册'), isbn: '978-7-01-026816-3', price: '定价 118.00 元' });
-    p.set = { ...defaultBookSet(), isbn: '978-7-01-026817-0', backBarcode: 'both', backPrice: 'both' };
+    p.set = { ...defaultBookSet(), distribution: 'both', autoPrice: true, isbn: '978-7-01-026817-0', backBarcode: 'both', backPrice: 'both' };
   }
   return p;
 }

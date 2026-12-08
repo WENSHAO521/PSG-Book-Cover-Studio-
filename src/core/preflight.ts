@@ -1,4 +1,4 @@
-import { bookSetOf, currencyOf, priceWithCurrency, setActive, setIsbnClashes, sumPrices } from './bookset';
+import { bookSetOf, currencyOf, parsePrice, resolvedBarcode, resolvePricing, setActive, setIsbnClashes, volumeUsesSetIsbn } from './bookset';
 import { flaps, suggestedSpine } from './geometry';
 import { checkTextFonts, unquote } from './fonts';
 import { validateIsbn } from './isbn';
@@ -29,6 +29,7 @@ export interface Finding {
 export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: Record<string, number> = {}): Finding[] {
   const out: Finding[] = [];
   const book = bookOf(p, volume);
+  const pricing = resolvePricing(p, volume);
   const { content: c, spec } = book;
   // 頁數與書脊試算看書芯；精裝時排版開本的書脊另含灰板
   const block = book.block;
@@ -37,21 +38,22 @@ export function checkContent(p: Project, mode: OutputMode, volume = 0, typeset: 
   out.push(...checkFonts(p));
 
   const isbn = validateIsbn(book.isbn);
-  if (isbn.status === 'empty' && validateIsbn(book.set?.isbn ?? '').status === 'valid') {
+  if (isbn.status === 'empty' && volumeUsesSetIsbn(p, volume)) {
     out.push({ id: 'isbn', severity: 'pass', title: '本冊沿用全套產品條碼', detail: '封底標示全套 ISBN。本冊沒有獨立書號。', field: 'set.isbn' });
-  } else if (isbn.status === 'empty') {
+  } else if (isbn.status === 'empty' && pricing.requiresVolume) {
     out.push({ id: 'isbn', severity: 'warning', title: 'ISBN 尚未填寫', detail: '封底不會顯示條碼。取得書號後再輸出印刷版。', field: 'isbn' });
   } else if (isbn.status === 'format') {
     out.push({ id: 'isbn', severity: 'error', title: 'ISBN 格式錯誤', detail: 'ISBN-13 應為 978 或 979 開頭的 13 位數字。', field: 'isbn' });
   } else if (isbn.status === 'checksum') {
     out.push({ id: 'isbn', severity: 'error', title: 'ISBN 校驗位錯誤', detail: `依前 12 位計算，校驗位應為 ${isbn.expected}。`, field: 'isbn' });
-  } else {
+  } else if (isbn.status === 'valid') {
     out.push({ id: 'isbn', severity: 'pass', title: 'ISBN 校驗通過', detail: '條碼含左 11、右 7 模組靜區。只檢查數字結構，書號是否已獲配請自行核對。', field: 'isbn' });
   }
 
   if (!fullTitle(c)) out.push({ id: 'title', severity: 'error', title: '書名是空的', detail: '封面與書脊都需要書名。', field: 'titleLine1' });
   if (authorNames(c).length === 0) out.push({ id: 'authors', severity: 'warning', title: '沒有作者', detail: '封面、書脊和後勒口的作者欄會是空的。', field: 'authors' });
-  if (!book.price.trim()) out.push({ id: 'price', severity: 'warning', title: '定價尚未填寫', detail: '封底定價欄會是空的。', field: 'price' });
+  if (pricing.requiresVolume && !book.price.trim()) out.push({ id: 'price', severity: 'warning', title: '本冊定價尚未填寫', detail: '各冊獨立發行需要本冊定價。', field: 'price' });
+  else if (pricing.requiresVolume && !parsePrice(book.price)) out.push({ id: 'price', severity: 'warning', title: '本冊定價無法辨識', detail: '請填寫可辨識的金額。', field: 'price' });
 
   if (book.price.trim() && !currencyOf(book.price)) out.push({ id: 'price-currency', severity: 'warning', title: '定價幣別未標明', detail: '請在版權頁指定幣別，或在定價內填入 HKD、CNY、USD 等代碼。', field: 'price' });
 
@@ -122,13 +124,14 @@ export function checkFinishes(p: Project): Finding[] {
 export function checkSet(p: Project): Finding[] {
   if (!setActive(p)) return [];
   const s = bookSetOf(p);
+  const pricing = resolvePricing(p);
   const out: Finding[] = [];
   const isbn = validateIsbn(s.isbn);
-  const usesSetBarcode = s.backBarcode !== 'volume';
+  const usesSetBarcode = pricing.requiresSet && resolvedBarcode(p) !== 'volume';
   if (isbn.status === 'empty') {
-    if (usesSetBarcode || s.colophon) out.push({
+    if (usesSetBarcode || s.distribution || s.colophon) out.push({
       id: 'set-isbn', severity: usesSetBarcode ? 'error' : 'warning', title: '全套書號尚未填寫',
-      detail: usesSetBarcode ? '封底設定印全套條碼，但還沒有全套書號。' : '版權頁的全套書號會顯示「待填」。沒有套書書號可在「全套」頁關閉。', field: 'set.isbn',
+      detail: usesSetBarcode ? '封底設定印全套條碼，但還沒有全套書號。' : '多卷作品的全套 ISBN 尚未填寫，請核對編配紀錄。', field: 'set.isbn',
     });
   } else if (isbn.status === 'format') {
     out.push({ id: 'set-isbn', severity: 'error', title: '全套書號格式錯誤', detail: 'ISBN-13 應為 978 或 979 開頭的 13 位數字。', field: 'set.isbn' });
@@ -142,16 +145,20 @@ export function checkSet(p: Project): Finding[] {
       out.push({ id: 'set-isbn', severity: 'pass', title: '全套書號校驗通過', detail: '與各冊書號都不相同。校驗結果僅確認數字結構，正式分配請以編配紀錄為準。', field: 'set.isbn' });
     }
   }
-  if (s.autoPrice) {
-    const sum = sumPrices(p.volumes.map((v) => priceWithCurrency(v.price, v.currency)), p.style.script, s.countNote);
+  if (!pricing.requiresSet) return out;
+  if (pricing.autoSet) {
+    const sum = pricing.sum;
     if (sum.mixed) {
       out.push({ id: 'set-price', severity: 'warning', title: '各冊定價的幣別不一致', detail: '請統一各冊的幣別，或手動填寫全套定價。', field: 'set.price' });
     } else if (sum.total === null) {
       out.push({ id: 'set-price', severity: 'warning', title: '全套定價無法加總', detail: `${sum.missing.map((i) => volumeName(p, i)).join('、')}沒有填定價或看不出金額。可補上各冊定價，或改成手動填寫全套定價。`, field: 'set.price' });
     }
-  } else if (!s.price.trim() && (s.backPrice !== 'volume' || s.colophon)) {
-    out.push({ id: 'set-price', severity: 'warning', title: '全套定價尚未填寫', detail: '封底或版權頁的全套定價會是空的。', field: 'set.price' });
+  } else if (!pricing.set.trim()) {
+    out.push({ id: 'set-price', severity: 'warning', title: '全套定價尚未填寫', detail: '整套發行需要全套定價。', field: 'set.price' });
+  } else if (!parsePrice(pricing.set)) {
+    out.push({ id: 'set-price', severity: 'warning', title: '全套定價無法辨識', detail: '請填寫可辨識的金額。', field: 'set.price' });
   }
+  if (pricing.set && parsePrice(pricing.set) && !currencyOf(pricing.set)) out.push({ id: 'set-price-currency', severity: 'warning', title: '全套定價幣別未標明', detail: '請指定幣別，或在全套定價內填入 HKD、CNY、USD 等代碼。', field: 'set.currency' });
   return out;
 }
 
