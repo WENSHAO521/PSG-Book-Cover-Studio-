@@ -65,6 +65,7 @@ export function coverTextFromBook(book: Book): CoverText {
     credits: front.slice(1).map((l) => ({ names: l.custom ? [l.text] : l.names, role: l.role, roleFirst: l.roleFirst, text: l.text })),
     spineAuthors: spineMain ? (spineMain.custom ? [spineMain.text] : spineMain.names) : [],
     spineRole: spineMain?.role ?? '',
+    spineRoleFirst: spineMain?.roleFirst ?? false,
     creditLang: coverLang,
     creditDir: info.dir,
     creditLatin: !['Hans', 'Hant', 'Jpan', 'Kore'].includes(info.script),
