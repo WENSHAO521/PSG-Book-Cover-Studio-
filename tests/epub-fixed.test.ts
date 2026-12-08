@@ -138,6 +138,14 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('圖片內容不一致');
     zip.file('OEBPS/images/leaf-0001.png',images.assets[0]!.bytes);
     const opf=await zip.file('OEBPS/content.opf')!.async('string');
+    const css=await zip.file('OEBPS/fixed.css')!.async('string');
+    zip.file('OEBPS/fixed.css',css.replace('.ip-page{width:600px;height:800px}','.ip-page{width:600px;height:600px}'));
+    expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('正文樣式或頁面幾何不一致');
+    zip.file('OEBPS/fixed.css',css);
+    const nav=await zip.file('OEBPS/nav.xhtml')!.async('string');
+    zip.file('OEBPS/nav.xhtml',nav.replace('第一章','其他章'));
+    expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('章節目錄不一致');
+    zip.file('OEBPS/nav.xhtml',nav);
     zip.file('OEBPS/content.opf',opf.replace('<itemref idref="p0"/>','<itemref idref="p1"/>'));
     expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('閱讀順序不一致');
   });

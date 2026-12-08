@@ -1,6 +1,6 @@
 import { fixedPageLinks, type FixedEpubOptions } from './epubFixed';
 
-type Expected = Pick<FixedEpubOptions,'pages'|'toc'|'width'|'height'|'title'|'direction'|'textDirection'|'cover'|'assets'|'fontLicenses'>;
+type Expected = Pick<FixedEpubOptions,'pages'|'toc'|'width'|'height'|'title'|'direction'|'textDirection'|'cover'|'assets'|'fontLicenses'|'css'|'language'|'identifier'>;
 const pathOf = (i:number) => 'OEBPS/text/p'+String(i+1).padStart(5,'0')+'.xhtml';
 const same = (a:unknown,b:unknown) => JSON.stringify(a)===JSON.stringify(b);
 const NS = 'http://www.w3.org/2000/xmlns/';
@@ -48,6 +48,13 @@ export async function auditFixedEpub(bytes:Uint8Array, expected:Expected):Promis
     if(opf.querySelector('meta[property="rendition:layout"]')?.textContent!=='pre-paginated') errors.push('固定版式出版模式不一致');
     if(opf.querySelector('spine')?.getAttribute('page-progression-direction')!==expected.direction) errors.push('固定版式翻頁方向不一致');
   }
+  const stylesheet=await zip.file('OEBPS/fixed.css')?.async('string');
+  const geometry='html,body{margin:0;padding:0;width:'+expected.width+'px;height:'+expected.height+'px;}\n';
+  if(stylesheet===undefined||!stylesheet.startsWith(geometry+expected.css+'\n')) errors.push('固定版式正文樣式或頁面幾何不一致');
+  if(opf){
+    const metadata=(name:string)=>opf.getElementsByTagNameNS('http://purl.org/dc/elements/1.1/',name)[0]?.textContent;
+    if(metadata('identifier')!==expected.identifier||metadata('title')!==expected.title||metadata('language')!==expected.language) errors.push('固定版式書目資料不一致');
+  }
   const normalized=fixedPageLinks(expected.pages);
   const imageCache=new Map<string,Uint8Array>();
   for(let i=0;i<normalized.length;i++){
@@ -58,6 +65,8 @@ export async function auditFixedEpub(bytes:Uint8Array, expected:Expected):Promis
     const prefix='固定版式第 '+(i+1)+' 頁：';
     if(actual.querySelector('meta[name="viewport"]')?.getAttribute('content')!=='width='+expected.width+',height='+expected.height) errors.push(prefix+'頁面尺寸不一致');
     if(actual.documentElement.getAttribute('dir')!==(expected.textDirection ?? 'ltr')) errors.push(prefix+'文字方向不一致');
+    if(actual.documentElement.getAttribute('lang')!==expected.language) errors.push(prefix+'語言標記不一致');
+    if(actual.querySelector('link[rel="stylesheet"]')?.getAttribute('href')!=='../fixed.css') errors.push(prefix+'正文樣式連結不一致');
     if(actual.querySelector('title')?.textContent!==(expected.pages[i]!.folio||String(i+1))) errors.push(prefix+'頁碼不一致');
     const body=actual.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','body')[0];
     if(!body){errors.push(prefix+'正文遺失');continue;}
