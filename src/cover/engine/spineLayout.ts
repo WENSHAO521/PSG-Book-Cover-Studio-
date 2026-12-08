@@ -349,7 +349,9 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   const role = (inp.role ?? '').trim();
   const vol = (inp.volume ?? '').trim();
   const cols = p.titleCols;
-  const emMax = cols === 2 ? Math.min(U / 2.45, titleEm0 * 0.8 * aTitle) : titleEm0 * aTitle;
+  // Manual enlargement is still bounded by the actual single-column width.
+  const singleWidthFactor = mode === 'horizontal' ? 1 : latin ? 1.3 : 1.1;
+  const emMax = cols === 2 ? Math.min(U / 2.45, titleEm0 * 0.8 * aTitle) : Math.min(U / singleWidthFactor, titleEm0 * aTitle);
   const floorEm = Math.min(emMax, mm(p.belowFloor ? TITLE_HARD_MIN : Math.min(TITLE_FLOOR, pt(U) * 0.95)));
 
   if (mode === 'horizontal') {
@@ -459,8 +461,9 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   const spare = zone - best.total;
   if (!latin && spare > 0) {
     const target = Math.min(tLen + spare, zone * 0.34);
-    const n = Math.max(1, ...rows.map((r) => [...r].length - 1));
-    if (target > tLen) trk = clamp(trk + (target - tLen) / em / n, trk, 0.9);
+    // advance() counts letter spacing on every code point, including the last.
+    const n = Math.max(1, ...rows.map((r) => [...r].length));
+    if (target > tLen && em > 0) trk = Math.floor(clamp(trk + (target - tLen) / em / n, trk, 0.9) * 100 + 1e-8) / 100;
     tLen = longest(trk) * em;
   }
   // 直排框寬：單列 1.1 em（西文側轉 1.3 em 容納升降部），兩列各 1.2 em（與渲染的行高相同）
