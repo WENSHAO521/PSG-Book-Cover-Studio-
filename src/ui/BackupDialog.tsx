@@ -5,7 +5,7 @@ import { ProjectFileError } from '../core/project';
 import { listProjects, listSeries, saveProject, saveSeries, saveSnapshot, storageAvailable } from '../core/storage';
 import type { SyncCheckpoint } from '../core/cloudSync';
 import type { Project } from '../core/types';
-import { chooseBackupFolder, cloudCheckpoints, cloudHistory, listBackupFiles, readBackupFile, restoreCloudCopy, resumeAutoBackup, runAutoBackup, stopAutoBackup, useAutoBackup, type BackupFile } from './autoBackup';
+import { chooseBackupFolder, cloudCheckpoints, cloudConflictDetails, cloudHistory, listBackupFiles, readBackupFile, restoreCloudCopy, resumeAutoBackup, runAutoBackup, stopAutoBackup, useAutoBackup, type BackupFile } from './autoBackup';
 import { DialogHeader } from './DialogHeader';
 
 const dateFmt = new Intl.DateTimeFormat('zh-Hant', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -58,6 +58,8 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const [history, setHistory] = useState<Awaited<ReturnType<typeof cloudHistory>> | null>(null);
   const [checkpoints, setCheckpoints] = useState<SyncCheckpoint[]>([]);
   const [checkpoint, setCheckpoint] = useState('');
+  const [comparisons, setComparisons] = useState<Record<string, { signature: string; detail: Awaited<ReturnType<typeof cloudConflictDetails>> }>>({});
+  useEffect(() => { setComparisons({}); }, [a.folder, lastManual, a.last?.at]);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -123,6 +125,14 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
     try { await work(); } catch (e) { setError(e instanceof Error ? e.message : '同步操作失敗，請稍後重試。'); }
     finally { setBusy(false); }
   };
+  const resolve = (key: string, expected: string[], pick: { local: true } | { revision: string }) => void action(async () => {
+    if (!await runAutoBackup({ resolution: { key, expected, ...pick } })) {
+      throw new Error('版本已有變動或正在編輯，請重新同步後再選。');
+    }
+    setComparisons((old) => { const next = { ...old }; delete next[key]; return next; });
+    onRestored('已處理同步衝突，原版本仍保留於歷史紀錄');
+  });
+  const fields = (keys: string[]) => keys.map((k) => ({ name: '書稿名稱', content: '書目／出版資料', style: '封面樣式', volumes: '分冊／開本', interior: '正文與排版', set: '套書資料', record: '整筆資料或刪除狀態' } as Record<string,string>)[k] ?? (k.startsWith('chapter:') ? '章節：' + k.slice(8) : k)).join('、');
   const restoreCopy = (key: string, revision: string) => void action(async () => {
     await restoreCloudCopy(key, revision);
     onRestored('已將同步版本還原為副本');
@@ -170,16 +180,36 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                 {a.issues.map((issue) => <li key={issue.key}>
                   <div>
                     <span>{labelOf(issue.key)} · {issue.kind === 'conflict' ? '多個版本待選擇' : issue.kind === 'damaged' ? '校驗或寫入失敗，將再試' : '等待下載或關閉正在編輯的書稿'}</span>
-                    {issue.kind === 'conflict' && <div className="bk-actions">
-                      {issue.revisions.map((rev) => <span key={rev}>
-                        <button type="button" className="btn btn-quiet btn-sm" disabled={busy || a.running} onClick={() => restoreCopy(issue.key, rev)}>還原副本 {rev.slice(0, 8)}</button>
-                        <button type="button" className="btn btn-outline btn-sm" disabled={busy || a.running} onClick={() => void action(async () => {
-                          if (!await runAutoBackup({ resolution: { key: issue.key, expected: issue.revisions, revision: rev } })) {
-                            throw new Error('版本已有變動或正在編輯，請重新同步後再選。');
-                          }
-                        })}>採用 {rev.slice(0, 8)}</button>
-                      </span>)}
-                    </div>}
+                    {issue.kind === 'conflict' && (() => {
+                      const signature = [...issue.revisions].sort().join(':');
+                      const detail = comparisons[issue.key]?.signature === signature ? comparisons[issue.key]?.detail : undefined;
+                      return <div className="bk-conflict">
+                        <p className="field-hint">比較實際內容後再選擇。採用版本不會刪除歷史紀錄。</p>
+                        <div className="bk-actions">
+                          <button type="button" className="btn btn-outline btn-sm" disabled={busy || a.running} onClick={() => void action(async () => {
+                            const detail = await cloudConflictDetails(issue.key, issue.revisions);
+                            setComparisons((old) => ({ ...old, [issue.key]: { signature, detail } }));
+                          })}>比較版本</button>
+                          {detail?.localPresent && <button type="button" className="btn btn-outline btn-sm" disabled={busy || a.running} onClick={() => {
+                            if (window.confirm('保留目前本機書稿並結束這次衝突？所有雲端版本仍可從歷史紀錄還原。')) resolve(issue.key, issue.revisions, { local: true });
+                          }}>保留本機版本</button>}
+                        </div>
+                        {detail && <>
+                          <p className="field-hint">本機：{detail.localPresent ? detail.localSavedAt ? dateFmt.format(detail.localSavedAt) : '已有資料' : '沒有本機版本'}</p>
+                          {detail.versions.map((v) => <div key={v.revision} className="bk-conflict-version">
+                            <strong>{v.deleted ? '刪除紀錄' : v.sameAsLocal ? '與本機內容相同' : '雲端版本'} · {dateFmt.format(v.savedAt ?? v.at)}</strong>
+                            <p className="field-hint">裝置 {v.device.slice(0,8)} · 版本 {v.revision.slice(0,8)}{v.volumes === undefined ? '' : ' · ' + v.volumes + ' 冊'}{v.chapters === undefined ? '' : ' · ' + v.chapters + ' 章'}{v.characters === undefined ? '' : ' · ' + v.characters.toLocaleString() + ' 原稿字元'}</p>
+                            <p className="field-hint">{v.sameAsLocal ? '無實質差異' : '與本機差異：' + fields(v.fields)}</p>
+                            <div className="bk-actions">
+                              {!v.deleted && <button type="button" className="btn btn-quiet btn-sm" disabled={busy || a.running} onClick={() => restoreCopy(issue.key,v.revision)}>還原為副本</button>}
+                              <button type="button" className="btn btn-outline btn-sm" disabled={busy || a.running} onClick={() => {
+                                if (window.confirm(v.deleted ? '確認採用刪除紀錄？現有內容將移除，歷史版本仍保留。' : '確認採用此版本？本機未同步內容與其他版本仍保留於歷史紀錄。')) resolve(issue.key,issue.revisions,{ revision: v.revision });
+                              }}>{v.deleted ? '採用刪除紀錄' : '採用此版本'}</button>
+                            </div>
+                          </div>)}
+                        </>}
+                      </div>;
+                    })()}
                   </div>
                 </li>)}
               </ul>}
