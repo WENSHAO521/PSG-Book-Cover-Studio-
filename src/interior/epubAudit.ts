@@ -11,6 +11,7 @@ export interface EpubAuditBlock {
   role?: string;
   rows?: number[];
   tableNotes?: (string | undefined)[];
+  tableCaption?: string;
 }
 export interface EpubAuditChapter {
   path: string;
@@ -51,7 +52,7 @@ export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAudit
         break;
       case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', ...anchor, text: simpleText(b.runs) }); break;
       case 'figure': blocks.push({ selector: b.record ? 'section.ip-plate' : 'figure.fig', ...anchor, alt: b.alt ?? '', text: simpleText(b.caption) }); break;
-      case 'table': blocks.push({ selector: 'div.ip-tbl', ...anchor, cells: [...(b.head ?? []), ...b.rows.flat()].map(simpleText), rows: b.rows.map(row => row.length), tableNotes: (b.note ?? []).map(simpleText) }); break;
+      case 'table': blocks.push({ selector: 'div.ip-tbl', ...anchor, cells: [...(b.head ?? []), ...b.rows.flat()].map(simpleText), rows: b.rows.map(row => row.length), tableCaption: simpleText(b.caption), tableNotes: (b.note ?? []).map(simpleText) }); break;
       case 'code': blocks.push({ selector: 'pre.ip-code', text: b.lines.join('\n') }); break;
       case 'math': blocks.push({ selector: 'div.ip-math', ...anchor }); break;
       case 'rule': blocks.push({ selector: 'hr.rule' }); break;
@@ -103,12 +104,16 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
       const rows = Array.from(el.querySelectorAll('tbody > tr'));
       if (rows.length !== b.rows.length || rows.some((row,j) => row.children.length !== b.rows?.[j])) fail(where + '表格行列不一致');
     }
+    if (b.tableCaption !== undefined && manuscriptText(el.querySelector('.ip-tcap') ?? el.ownerDocument.createElement('span')) !== b.tableCaption) fail(where + '表題文字不一致');
     if (b.tableNotes) {
       const notes = Array.from(el.querySelectorAll('.ip-tnote > p'));
       if (notes.length !== b.tableNotes.length) fail(where + '表注數量不一致');
       b.tableNotes.forEach((text,j) => { if (text !== undefined && notes[j] && manuscriptText(notes[j]!) !== text) fail(where+'表注文字不一致'); });
     }
-    if (b.alt !== undefined && el.querySelector('img')?.getAttribute('alt') !== b.alt) fail(where + '圖片或替代文字不一致');
+    if (b.alt !== undefined) {
+      const img = el.querySelector('img');
+      if (!img?.getAttribute('src')?.trim() || img.getAttribute('alt') !== b.alt) fail(where + '圖片或替代文字不一致');
+    }
     if (b.text !== undefined) {
       const target = b.alt !== undefined ? el.querySelector('figcaption') : el;
       let actual = target ? manuscriptText(target) : '';
@@ -127,7 +132,9 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
   if (notes.length !== expected.notes) fail('注釋數量不一致');
   expected.noteTexts.forEach((text, i) => {
     const p = notes[i]?.querySelector('p');
-    if (!p || text === undefined) return;
+    if (!notes[i]) return; // Count mismatch is reported above.
+    if (!p) { fail('第 ' + (i + 1) + ' 條注釋正文遺失'); return; }
+    if (text === undefined) return;
     const clone = p.cloneNode(true) as Element;
     clone.querySelector('a[role="doc-backlink"]')?.remove();
     if (manuscriptText(clone).replace(/^\u2002/, '') !== text) fail('第 ' + (i + 1) + ' 條注釋文字不一致');
