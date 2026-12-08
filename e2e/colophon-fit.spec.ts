@@ -357,7 +357,7 @@ test('eight professional colophon masters preserve publication content', async (
   await openCase(page);
   const select = page.getByLabel('專業排印母版');
   const preview = page.locator('.cp-preview-pages');
-  await expect(select).toHaveValue('legacy');
+  await expect(select).toHaveValue('cp01');
   for (const id of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
     await select.selectOption(id);
     await expect(preview.locator('.cp').first()).toHaveClass(new RegExp('cp-master-' + id));
@@ -367,6 +367,23 @@ test('eight professional colophon masters preserve publication content', async (
     await expectInsidePages(page,'.cp-preview-pages');
     if (shots) await preview.screenshot({ path: shots + '/colophon-master-' + id + '.png' });
   }
-  await select.selectOption('legacy');
-  await expect(preview.locator('.cp').first()).not.toHaveClass(/cp-master-/);
+  await select.selectOption('cp01');
+  await expect(preview.locator('.cp').first()).toHaveClass(/cp-master-cp01/);
+});
+
+test('new aligned masters cap label widths in non-CJK bilingual columns', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { language2: 'en' });
+  const select = page.getByLabel('專業排印母版');
+  for (const [id, cap] of [['cp01',.35],['cp02',.32],['cp05',.40],['cp07',.30],['cp08',.36]] as const) {
+    await select.selectOption(id);
+    await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + id));
+    const widths = await page.locator('.cp-preview .cp[lang="en"] .cp-rows, .cp-preview .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
+      const el = row as HTMLElement;
+      const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
+      return { first: tracks[0]!, total: el.clientWidth };
+    }));
+    expect(widths.length).toBeGreaterThan(0);
+    for (const w of widths) expect(w.first).toBeLessThanOrEqual(w.total * cap + 1);
+  }
 });

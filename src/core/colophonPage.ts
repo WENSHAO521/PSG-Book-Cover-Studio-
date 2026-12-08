@@ -79,6 +79,7 @@ function styleVars(layout: ColophonLayout, look: Look): string {
     ...(layout.fieldGap !== undefined || look.gapScale !== 1 ? ['--cp-field-gap:' + r((layout.fieldGap ?? 0.15) * look.gapScale) + 'mm'] : []),
     '--cp-top:' + layout.marginTop + 'mm', '--cp-side:' + layout.marginSide + 'mm', '--cp-bottom:' + layout.marginBottom + 'mm',
     '--cp-rule:' + (layout.rules ? '0.4pt solid currentColor' : '0'),
+    '--cp-double-rule:' + (layout.rules ? '1.2pt double currentColor' : '0'),
   ].join(';');
 }
 

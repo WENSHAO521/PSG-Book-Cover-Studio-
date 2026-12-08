@@ -303,6 +303,6 @@ it('packages the selected colophon master without changing copyright XHTML conte
   const styled = await JSZip.loadAsync((await buildEpub(options)).bytes);
   const html = await styled.file('OEBPS/text/colophon.xhtml')!.async('string');
   expect(html).toContain('class="colophon cp-master-cp07"');
-  expect(html.replace('colophon cp-master-cp07', 'colophon')).toBe(original);
+  expect(html.replace('colophon cp-master-cp07', 'colophon cp-master-cp01')).toBe(original);
   expect(await styled.file('OEBPS/style.css')!.async('string')).toContain('.colophon.cp-master-cp07 .colophon-rights');
 });

@@ -42,16 +42,18 @@ export const COLOPHON_MASTERS = [
   }
 ] as const;
 export type ColophonMasterId = (typeof COLOPHON_MASTERS)[number]['id'];
-export const colophonMasterOf = (id: unknown) => COLOPHON_MASTERS.find(m => m.id === id);
+export const DEFAULT_COLOPHON_MASTER: ColophonMasterId = 'cp01';
+export const colophonMasterOf = (id: unknown) => COLOPHON_MASTERS.find(m => m.id === id) ?? COLOPHON_MASTERS[0];
 export const colophonMasterClass = (id: unknown): string => {
   const m = colophonMasterOf(id);
-  return m ? ' cp-master-' + m.id : '';
+  return ' cp-master-' + m.id;
 };
 /** Reflowable counterpart: no fixed dimensions, positioning or hidden content. */
 export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
-  if (!colophonMasterOf(id)) return '';
+  const master = colophonMasterOf(id).id;
   const rule = rules ? '1px solid currentColor' : '0';
   return `
+/* Active colophon master: ${master} */
 .colophon[class*=" cp-master-"] { writing-mode: horizontal-tb; -epub-writing-mode: horizontal-tb; -webkit-writing-mode: horizontal-tb; text-align: start; }
 .colophon[class*=" cp-master-"] table { width: 100%; table-layout: fixed; margin: 0; border: 0; }
 .colophon[class*=" cp-master-"] th { width: 35%; }
@@ -59,7 +61,11 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon[class*=" cp-master-"] > div > * + * { margin-block-start: 1em; }
 .colophon[class*=" cp-master-"] > div + div { margin-block-start: 1.5em; padding-block-start: .6em; border-block-start: ${rule}; }
 .colophon.cp-master-cp01 th { font-weight: bold; }
-.colophon.cp-master-cp02 > div { border-block: ${rule}; padding-block: .6em; }
+.colophon.cp-master-cp02 th { width: 32%; }
+.colophon.cp-master-cp05 th { width: 40%; }
+.colophon.cp-master-cp07 th { width: 30%; }
+.colophon.cp-master-cp08 th { width: 36%; }
+.colophon.cp-master-cp02 > div { border-block: ${rules ? '3px double currentColor' : '0'}; padding-block: .6em; }
 .colophon.cp-master-cp02 th { font-weight: bold; }
 .colophon:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) :is(table,tbody,tr,th,td) { display: block; width: auto; padding: 0; }
 .colophon.cp-master-cp03 :is(th,td) { display: inline; }

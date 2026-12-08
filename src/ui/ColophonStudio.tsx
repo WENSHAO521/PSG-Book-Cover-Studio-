@@ -532,9 +532,9 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       {professional && !legacy && <SupplementalRights project={project} />}
       {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
-        <Select<ColophonMasterId | 'legacy'> name="colophon.layout.master" label="專業排印母版" value={layout.master ?? 'legacy'} choices={[{ id: 'legacy', label: '原有出版版式（相容）' }, ...COLOPHON_MASTERS]}
-          hint={colophonMasterOf(layout.master)?.description ?? '保留原有版式；新母版只改變排印，不改變出版資訊、權利或法域。'}
-          onChange={value => edit('content.colophon.layout.master', p => { if (value === 'legacy') delete p.content.colophon.layout.master; else p.content.colophon.layout.master = value; })} />
+        <Select<ColophonMasterId> name="colophon.layout.master" label="專業排印母版" value={colophonMasterOf(layout.master).id} choices={COLOPHON_MASTERS}
+          hint={colophonMasterOf(layout.master).description}
+          onChange={value => setLayout('master', value)} />
         <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
         <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
           onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />

@@ -404,7 +404,7 @@ describe('professional colophon masters', () => {
   it('round-trips each master without changing publication content or order', () => {
     const p = bureaucracy();
     const baseline = colophonText(p);
-    expect(colophonPages(p,0).join('')).not.toContain('cp-master-');
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
     for (const master of COLOPHON_MASTERS) {
       p.content.colophon.layout.master = master.id;
       const restored = parseProject(serializeProject(p));
@@ -414,6 +414,7 @@ describe('professional colophon masters', () => {
       expect(fitColophon(restored,0,false,'pdf').pages.join('')).toContain('cp-master-' + master.id);
     }
     delete p.content.colophon.layout.master;
-    expect(colophonPages(p,0).join('')).not.toContain('cp-master-');
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
+    expect(parseProject(serializeProject(p)).content.colophon.layout.master).toBe('cp01');
   });
 });

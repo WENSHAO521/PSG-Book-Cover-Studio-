@@ -168,7 +168,7 @@ export interface CopyrightSettings {
 }
 
 export interface ColophonLayout {
-  /** Optional professional master; absent preserves the original appearance. */
+  /** Professional master; old projects without this setting migrate to CP01. */
   master?: import('./colophonMasters').ColophonMasterId;
   template?: import('./publishingRules').ColophonTemplate;
   /** Auto selects a publication layout, never a legal jurisdiction. Explicit templates remain unchanged. */
