@@ -129,12 +129,22 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const toc: Doc['toc'] = [{ level: 1, text: c.sourceTitle ? runsText(c.sourceTitle) : [c.label, c.title].filter(Boolean).join(en ? ' ' : '　'), href: file }];
     const titleRuns = c.sourceTitle ?? c.titleRuns;
     const titleHtml = titleRuns.length ? runsHTML(titleRuns, label, vertical) : esc(c.title);
+    // Reserve authored anchors before allocating generated heading IDs, including
+    // anchors on later headings and other block types in this XHTML document.
+    const usedIds = new Set(c.blocks.flatMap((b) => 'id' in b && b.id ? [b.id] : []));
     let h = 0;
+    const nextHeadingId = () => {
+      let id: string;
+      do { id = `h${++h}`; } while (usedIds.has(id));
+      usedIds.add(id);
+      return id;
+    };
     const body = c.blocks.map((b) => {
       if (b.type === 'heading') {
-        const id = `h${++h}`;
-        const html = blockHTML(b, ctx).replace(/^<h(\d) /, `<h$1 id="${id}" `);
-        if (b.level <= 3) toc.push({ level: b.level, text: `${b.num ? `${b.num.replace(/[、.]$/, '')} ` : ''}${plain(b)}`, href: `${file}#${id}` });
+        const id = b.id || nextHeadingId();
+        // Let the shared renderer emit the ID exactly once.
+        const html = blockHTML({ ...b, id }, ctx);
+        if (b.level <= 3) toc.push({ level: b.level, text: `${b.num ? `${b.num.replace(/[、.]$/, '')} ` : ''}${plain(b)}`, href: `${file}#${encodeURIComponent(id)}` });
         return html;
       }
       if (b.type === 'figure') return mixedBoxHTML(b,plateRecordHTML(b,ctx,figureHTML(b,ctx,imageFile)));
