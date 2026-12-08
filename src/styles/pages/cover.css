@@ -26,7 +26,6 @@
 .tpl-palette-group { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .tpl-palette-gname { inline-size: 4.5em; flex: none; font-size: .8125rem; color: var(--color-muted); }
 .tpl-palette-pick { display: inline-flex; align-items: center; gap: 4px; font-size: .8125rem; }
-.tpl-palette-custom .swatch { inline-size: 36px; }
 .tpl-palette-dot { inline-size: 22px; block-size: 22px; padding: 0; border-radius: 50%; border: 1px solid var(--ui-control-border); background: var(--dot); cursor: pointer; box-shadow: inset 0 0 0 3px var(--ui-surface); }
 .tpl-palette-dot[aria-checked="true"] { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .tpl-palette-dot:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
@@ -88,7 +87,6 @@
 .pro-inspector { display: grid; gap: var(--space-xs); padding: var(--space-sm); margin: var(--space-xs) 0; border: 1px solid var(--color-rule); border-radius: var(--ui-control-radius); border-color: var(--ui-divider); }
 .pro-inspector-title { margin: 0; font-size: var(--text-sm); font-weight: 500; }
 .pro-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 var(--space-sm); }
-.pro-color { display: flex; align-items: center; gap: var(--space-xs); }
 .pro-library { margin-top: var(--space-sm); }
 .pro-library-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: var(--space-xs); max-height: 220px; overflow-y: auto; }
 .pro-library-item { padding: 0; border: 2px solid transparent; border-radius: 4px; background: none; cursor: pointer; aspect-ratio: 1; overflow: hidden; }
@@ -135,7 +133,6 @@
 .cs-thumb-background .t-no { left: 13px; top: 15px; }
 .cs-thumb-background .t-rule { display: none; }
 .cs-thumb-master { display: grid; place-items: center; font-size: 10px; color: var(--color-muted); }
-.cs-color { width: 44px; height: 30px; padding: 0; border: 1px solid var(--ui-control-border); border-radius: var(--ui-control-radius); background: none; }
 .cover-type .ty-group { border-top: 1px solid var(--ui-control-border); padding-block: var(--space-2xs); }
 .cover-type .ty-group > summary { cursor: pointer; font-weight: 500; padding-block: var(--space-2xs); }
 .cover-type .ty-dot { color: var(--ui-selected-border); font-size: 0.7em; }
@@ -152,11 +149,10 @@
 .cover-browser .tpl-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--card-min, 164px)), 1fr)); gap: var(--space-sm); align-items: stretch; }
 .cover-browser .tpl-cell { display: flex; flex-direction: column; gap: 0; min-width: 0; padding: 0; overflow: hidden; border: 1px solid transparent; border-radius: var(--radius-card); box-shadow: var(--ui-card-shadow); background: var(--ui-surface); transition: border-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
 .cover-browser .tpl-cell:hover { border-color: var(--ui-control-border); }
-.cover-browser .tpl-cell:has(.gallery-item[aria-checked="true"]) { border-color: var(--ui-focus); box-shadow: 0 0 0 1px var(--ui-focus); }
+.cover-browser .tpl-cell:has(.gallery-item[aria-checked="true"]) { border-color: var(--ui-selected-border); background: var(--ui-selected); box-shadow: none; }
 .cover-browser .tpl-cell:has(.gallery-item:focus-visible) { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
 .cover-browser .gallery-item { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; padding: 0; border: 0 solid transparent; border-radius: var(--ui-control-radius); background: transparent; color: var(--color-ink); }
-.cover-browser .gallery-item:hover { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; padding: 0; border: 0 solid transparent; border-radius: var(--ui-control-radius); background: transparent; color: var(--color-ink); }
-.cover-browser .gallery-item[aria-checked="true"] { display: flex; flex-direction: column; align-items: stretch; gap: 0; width: 100%; padding: 0; border: 0 solid transparent; border-radius: var(--ui-control-radius); background: transparent; color: var(--color-ink); }
+.cover-browser .gallery-item:is(:hover, [aria-checked="true"]) { border-color: transparent; background: transparent; color: var(--color-ink); }
 .cover-browser .gallery-item:focus-visible { outline: none; }
 .cover-stage { display: grid; place-items: center; height: var(--stage-h, 208px); padding: 16px; overflow: hidden; background: var(--color-paper-2); border-bottom: 1px solid var(--ui-soft-border); }
 .cover-stage .bookshelf { max-width: 100%; }

@@ -6,8 +6,8 @@
   --color-canvas: #e4e8e1; --color-print: #ffffff; --color-error-wash: #f8eae8; --color-select: rgb(74 116 110 / 0.12); --color-scrim: rgb(28 38 36 / 0.42);
   --panel-edit: 360px; --panel-check: 300px; --bar: 56px; --gnav: 0px; --rail: 232px;
   color-scheme: light;
-  --ui-control-height: 36px; --ui-control-height-sm: 32px;
-  --ui-control-radius: 10px; --ui-dialog-radius: 16px;
+  --ui-control-height: 36px; --ui-control-height-sm: 30px;
+  --ui-control-radius: 8px; --ui-dialog-radius: 16px; --ui-popover-radius: 12px; --ui-option-height: 34px;
   --ui-touch-target: 44px; --ui-focus-width: 2px; --ui-icon-size: 16px; --ui-icon-size-lg: 20px;
   --ui-control-border: #cbd3cc; --ui-control-border-hover: #879891;
   --ui-primary: #4a746e; --ui-primary-hover: #3f655f; --ui-primary-active: #345650; --ui-on-primary: #ffffff;
@@ -17,7 +17,7 @@
   --ui-nav: #f4f5f0; --ui-nav-text: #55625e; --ui-nav-hover: #eaeee8; --ui-nav-active: #ffffff; --ui-nav-marker: #a582b8; --ui-nav-active-icon: #233330;
   --ui-brand: #b8312b; --ui-mark: #a582b8; --ui-mark-ink: #7a5a8e; --ui-mark-bg: #f1ebf4;
   --ui-soft-border: #e7ebe5; --ui-toolbar: #ffffff;
-  --ui-hover: #edf1ec; --ui-active: #e2e8e1;
+  --ui-hover: #edf1ec; --ui-active: #e2e8e1; --ui-selection-pressed: #d4e2dc;
   --ui-success: #2f6a4c; --ui-success-bg: #e4efe8;
   --ui-warning: #7a5000; --ui-warning-bg: #faf0da; --ui-warning-dot: #c8860d;
   --ui-error: #a3262a; --ui-error-bg: #f8eae8;
@@ -52,7 +52,7 @@
     --ui-primary: #8fb8b0; --ui-primary-hover: #a6c8c1; --ui-primary-active: #7ba59d; --ui-on-primary: #10201d;
     --ui-selected: #1e302d; --ui-on-selected: #cfe5df; --ui-selected-border: #4f7a73; --ui-focus: #8fb8b0;
     --ui-divider: #2a3230; --ui-soft-border: #232a28; --ui-surface: #1b2120; --ui-panel: #171d1b; --ui-workspace: #131817; --ui-canvas: #0d1110; --ui-toolbar: #1b2120;
-    --ui-hover: #222a28; --ui-active: #2a3330;
+    --ui-hover: #222a28; --ui-active: #2a3330; --ui-selection-pressed: #2c4540;
     --ui-success: #8fcaa4; --ui-success-bg: #1d2b22;
     --ui-warning: #e8c27a; --ui-warning-bg: #2f2716; --ui-warning-dot: #e0a33a;
     --ui-error: #f0a19c; --ui-error-bg: #3a2221;
@@ -76,7 +76,7 @@
   --ui-primary: #8fb8b0; --ui-primary-hover: #a6c8c1; --ui-primary-active: #7ba59d; --ui-on-primary: #10201d;
   --ui-selected: #1e302d; --ui-on-selected: #cfe5df; --ui-selected-border: #4f7a73; --ui-focus: #8fb8b0;
   --ui-divider: #2a3230; --ui-soft-border: #232a28; --ui-surface: #1b2120; --ui-panel: #171d1b; --ui-workspace: #131817; --ui-canvas: #0d1110; --ui-toolbar: #1b2120;
-  --ui-hover: #222a28; --ui-active: #2a3330;
+  --ui-hover: #222a28; --ui-active: #2a3330; --ui-selection-pressed: #2c4540;
   --ui-success: #8fcaa4; --ui-success-bg: #1d2b22;
   --ui-warning: #e8c27a; --ui-warning-bg: #2f2716; --ui-warning-dot: #e0a33a;
   --ui-error: #f0a19c; --ui-error-bg: #3a2221;

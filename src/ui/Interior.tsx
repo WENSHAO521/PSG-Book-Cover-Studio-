@@ -35,7 +35,7 @@ import { interiorTemplate } from '../interior/templates';
 import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
+import { ColorControl, Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
 import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
@@ -1585,8 +1585,10 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         <div className="ip-paper-options" role="group" aria-label="紙張底色預設">
           {PAPER_COLORS.map(p => <button key={p.color} type="button" className="btn btn-outline ip-paper-option" aria-pressed={paperColorOf(l) === p.color} onClick={() => set('paperColor', p.color)}><span className="ip-paper-swatch" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.name}</button>)}
         </div>
-        <label className="tpl-palette-pick"><input type="color" className="swatch" aria-label="自訂紙張底色" value={paperColorOf(l)} onChange={e => set('paperColor', e.target.value)} />自訂紙色 <span className="num">{paperColorOf(l)}</span></label>
-        <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.paperColor', it => { delete it.layout.paperColor; })}>恢復預設紙色</button>
+        <div className="ui-color-section">
+          <div className="ui-color-section-head"><span>自訂紙色</span><button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.paperColor', it => { delete it.layout.paperColor; })}>恢復預設</button></div>
+          <ColorControl label="自訂紙張底色" value={paperColorOf(l)} onChange={v => set('paperColor', v)} />
+        </div>
         <p className="field-hint">全書各冊共用紙色，與正文主色分開設定。預覽顯示選定紙色；正式交印預設不印紙色，電子版或校樣可在輸出時保留。EPUB 由閱讀器控制底色。</p>
       </fieldset>
       </>)}

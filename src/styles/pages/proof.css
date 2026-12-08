@@ -10,8 +10,11 @@
 .pr-compare-bar > [aria-hidden] { padding-bottom: 8px; color: var(--color-muted); }
 .pr-export { margin-left: auto; }
 .pr-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-.pr-chip { display: inline-flex; gap: 6px; align-items: baseline; height: 28px; padding: 0 10px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); color: var(--color-ink); font-size: 12px; cursor: pointer; }
-.pr-chip[aria-pressed="true"] { background: var(--ui-primary); color: var(--ui-on-primary); border-color: var(--ui-primary); }
+.pr-chip { display: inline-flex; gap: 6px; align-items: baseline; min-height: var(--ui-control-height-sm); padding: 0 10px; border: 1px solid var(--ui-control-border); border-radius: 999px; background: var(--ui-surface); color: var(--color-ink); font-size: 12px; cursor: pointer; }
+.pr-chip:hover:not(:disabled) { background: var(--ui-hover); }
+.pr-chip[aria-pressed="true"] { background: var(--ui-selected); color: var(--ui-on-selected); border-color: var(--ui-selected-border); }
+.pr-chip:active:not(:disabled) { background: var(--ui-selection-pressed); }
+.pr-chip:disabled { opacity: .55; cursor: not-allowed; }
 .pr-chip.is-punct b { color: var(--ui-brand); }
 .pr-chip.is-text b { color: var(--ui-brand); }
 .pr-chip[aria-pressed="true"] b { color: inherit; }

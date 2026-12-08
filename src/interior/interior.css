@@ -1045,8 +1045,3 @@
 .ip-book .ip-hn.has-authored-gap { margin: 0; }
 .ip-book .ip-p.ip-ref.ip-authored-indent { padding-inline-start: 0; text-indent: 0; }
 
-/* Paper color controls reuse the existing group/button design system. */
-.ip-paper-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 6px; }
-.ip-paper-option { display: flex; align-items: center; justify-content: flex-start; gap: 6px; min-width: 0; }
-.ip-paper-option[aria-pressed="true"] { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
-.ip-paper-swatch { display: inline-block; vertical-align: middle; width: 20px; height: 20px; flex: none; border: 1px solid #9998; border-radius: 3px; margin-inline-end: 4px; }

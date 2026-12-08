@@ -142,13 +142,13 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
       <div className="ms-batch" role="toolbar" aria-label="批量修改結構">
         <label className="toggle"><input type="checkbox" name="msAll" checked={current.length > 0 && current.every((c) => picked.has(c.id))} onChange={(e) => setPicked(e.target.checked ? new Set(current.map((c) => c.id)) : new Set())} /><span>全選</span></label>
         <span className="muted num">已選 {ids.length}</span>
-        <select aria-label="批量設定結構" name="msBatchRole" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setRole(ids, e.target.value === 'auto' ? '' : e.target.value as 'part' | 'chapter'); }}>
+        <select className="input input-sm" aria-label="批量設定結構" name="msBatchRole" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setRole(ids, e.target.value === 'auto' ? '' : e.target.value as 'part' | 'chapter'); }}>
           <option value="">結構…</option>
           <option value="part">排成編</option>
           <option value="chapter">排成章</option>
           <option value="auto">自動判定</option>
         </select>
-        <select aria-label="批量設定位置" name="msBatchKind" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setKind(ids, e.target.value === 'auto' ? '' : e.target.value as ChapterKind); }}>
+        <select className="input input-sm" aria-label="批量設定位置" name="msBatchKind" value="" disabled={!ids.length} onChange={(e) => { if (e.target.value) setKind(ids, e.target.value === 'auto' ? '' : e.target.value as ChapterKind); }}>
           <option value="">位置…</option>
           <option value="front">書前</option>
           <option value="body">正文</option>
