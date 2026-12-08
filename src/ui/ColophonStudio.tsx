@@ -6,8 +6,7 @@ import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } f
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
-import { validateIsbn } from '../core/isbn';
-import { currencyOf, resolvePricing } from '../core/bookset';
+import { currencyOf } from '../core/bookset';
 import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
 import { isCjk, languageLabel } from '../core/languages';
@@ -259,14 +258,14 @@ const LAYOUT_FIELDS = [
   { id: 'marginBottom', label: '下邊距', step: 1, unit: 'mm' },
 ] as const;
 
-export function CurrencyInput({ name, price, value, onChange }: {
-  name: string; price: string; value: string | undefined; onChange: (value: string | undefined) => void;
+export function CurrencyInput({ name, label = '定價幣別', price, value, onChange }: {
+  name: string; label?: string; price: string; value: string | undefined; onChange: (value: string | undefined) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const typed = (draft ?? value ?? '').trim().toUpperCase();
   const valid = !typed || /^[A-Z]{3}$/.test(typed);
   const source = currencyOf(price);
-  return <Field name={name} label="定價幣別" hint={value ? '人工覆寫' : source ? '自動帶入：' + source : '輸入 ISO 4217 代碼，例如 HKD、CNY、USD。'} error={valid ? null : '請輸入三個英文字母'}>
+  return <Field name={name} label={label} hint={value ? '人工覆寫' : source ? '自動帶入：' + source : '輸入 ISO 4217 代碼，例如 HKD、CNY、USD。'} error={valid ? null : '請輸入三個英文字母'}>
     {(id) => <input id={id} name={name} className="input num" value={draft ?? value ?? ''} maxLength={3}
       placeholder={source || 'HKD'} aria-describedby={id + '-hint'} aria-invalid={!valid}
       onChange={(e) => {
@@ -320,7 +319,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
     });
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
-  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency' | 'epubIsbn' | 'pdfIsbn'>(key: K, value: Volume[K]) =>
+  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet'>(key: K, value: Volume[K]) =>
     edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
   const deposit = vol.legalDeposit ?? defaultLegalDeposit();
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Hong_Kong', dateStyle: 'short' }).format();
@@ -446,15 +445,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
             value={multi ? vol.wordCount ?? '' : vol.wordCount ?? col.wordCount}
             onChange={(value) => { if (multi || vol.wordCount !== undefined) setVol('wordCount', value); else set('wordCount', value); }} />
           {multi && <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(value) => set('wordCount', value)} />}
-          <TextInput name="volumes.pdfIsbn" label="本冊 PDF 電子版 ISBN" value={vol.pdfIsbn ?? ''} mono
-            hint="選填：只填本冊 PDF 專屬的 ISBN-13；留空則電子版不顯示 ISBN。勿沿用紙本或 EPUB 書號。"
-            error={vol.pdfIsbn?.trim() && validateIsbn(vol.pdfIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
-            onChange={(value) => setVol('pdfIsbn', value || undefined)} />
-          {professional && <TextInput name="volumes.epubIsbn" label="本冊 EPUB ISBN" value={vol.epubIsbn ?? ''} mono
-            hint="填寫已編配給本冊 EPUB 的 ISBN-13。"
-            error={vol.epubIsbn?.trim() && validateIsbn(vol.epubIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
-            onChange={(value) => setVol('epubIsbn', value || undefined)} />}
-          {resolvePricing(project, v).requiresVolume && <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />}
+
         </div>
         <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
         <div className="field-pair">

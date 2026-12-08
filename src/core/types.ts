@@ -345,6 +345,11 @@ export interface Volume {
   epubIsbn?: string;
   /** Independently assigned ISBN-13 for the fixed-layout PDF edition. Empty = no ISBN. */
   pdfIsbn?: string;
+  /** Independent digital-edition price and optional currency override. */
+  pdfPrice?: string;
+  pdfCurrency?: string;
+  epubPrice?: string;
+  epubCurrency?: string;
   legalDeposit?: import('./publishingRules').LegalDepositRecord;
   id: string;
   /** 例如「上册」「第一卷」，單冊時通常留空 */

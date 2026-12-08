@@ -98,6 +98,14 @@ export function priceWithCurrency(price: string, currency?: string): string {
   return `${label}${currency} ${number}${amount.after.match(/（全[^）]+）$/)?.[0] ?? ''}`.trim();
 }
 
+/** Digital prices never inherit print/set values, even for set-only paper distribution. */
+export function electronicPrice(volume: import('./types').Volume, format: 'pdf' | 'epub') {
+  const raw = (format === 'pdf' ? volume.pdfPrice : volume.epubPrice) ?? '';
+  const override = format === 'pdf' ? volume.pdfCurrency : volume.epubCurrency;
+  const text = priceWithCurrency(raw, override).trim();
+  return { text, currency: text ? override ?? currencyOf(text) : '', amount: parsePrice(text)?.value ?? null };
+}
+
 const CN_DIGITS = '〇一二三四五六七八九';
 /** 冊數的中文寫法：三、十二、二十四。 */
 export function cnCount(n: number): string {

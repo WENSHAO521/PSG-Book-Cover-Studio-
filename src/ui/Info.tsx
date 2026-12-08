@@ -1,3 +1,5 @@
+import { Fragment } from 'react';
+import { electronicPrice } from '../core/bookset';
 import { useRef } from 'react';
 import { flaps } from '../core/geometry';
 import { volumeUsesSetIsbn } from '../core/bookset';
@@ -77,8 +79,9 @@ function BibCard({ project, book, onPick }: { project: Project; book: Book; onPi
           <p className="bib-card-title">{fullTitle(project.content) || project.name}</p>
           {project.content.subtitle && <p className="bib-card-sub">{project.content.subtitle}</p>}
           <dl>
-            <dt>ISBN</dt><dd className="num">{vol.isbn || (volumeUsesSetIsbn(project, book.volumeIndex) ? '沿用全套書號' : '未填')}</dd>
-            <dt>定價</dt><dd className="num">{[book.price, book.set?.price].filter(Boolean).join('；') || '未填'}</dd>
+            <dt>印刷版 ISBN</dt><dd className="num">{vol.isbn || (volumeUsesSetIsbn(project, book.volumeIndex) ? '沿用全套書號' : '未填')}</dd>
+            <dt>印刷版定價</dt><dd className="num">{[book.price, book.set?.price].filter(Boolean).join('；') || '未填'}</dd>
+            {(['pdf','epub'] as const).map(format=><Fragment key={format}><dt>{format.toUpperCase()} ISBN</dt><dd className="num">{(format==='pdf'?vol.pdfIsbn:vol.epubIsbn)||'未填'}</dd><dt>{format.toUpperCase()} 定價</dt><dd className="num">{electronicPrice(vol,format).text||'未填'}</dd></Fragment>)}
             <dt>開本</dt><dd className="num">{vol.spec.trimWidth} × {vol.spec.trimHeight} mm</dd>
             {project.content.publisherZh && <><dt>出版</dt><dd>{project.content.publisherZh}</dd></>}
           </dl>
