@@ -67,6 +67,7 @@ const printedWidth = (layout: InteriorLayout, size: PageSize, pct: number, track
 export interface InteriorCheckInput {
   /** 本冊章節 */
   chapters: Chapter[];
+  volumeId?: string;
   /** 全書章節（找沒用到的圖片） */
   allChapters: Chapter[];
   images: InteriorImage[];
@@ -103,7 +104,7 @@ export interface ImageUse {
  * 印前圖片報告：逐一列出本冊用到的圖片印多大、有效解析度多少、該類圖片要求多少。
  * 向量圖不受解析度限制，只在內嵌點陣圖或含濾鏡時另外提醒（見 image.notes）。
  */
-export function imageUses({ chapters, images, layout, size, overlays = [], printSpec }: Pick<InteriorCheckInput, 'chapters' | 'images' | 'layout' | 'size' | 'overlays' | 'printSpec'>): ImageUse[] {
+export function imageUses({ chapters, images, layout, size, overlays = [], printSpec, volumeId }: Pick<InteriorCheckInput, 'chapters' | 'images' | 'layout' | 'size' | 'overlays' | 'printSpec' | 'volumeId'>): ImageUse[] {
   const out: ImageUse[] = [];
   const push = (image: InteriorImage, where: ImageUse['where'], mm: number, ppi: number, extra: Partial<ImageUse> = {}) => {
     const need = requiredPPI(image, printSpec);
@@ -129,8 +130,8 @@ export function imageUses({ chapters, images, layout, size, overlays = [], print
     const special = !splitOwnNumber(title) ? specialChapterRole(title) : undefined;
     const part = chapterRole(c) === 'part';
     const seen = new Set<string>();
-    for (const volumeId of [undefined, ...Object.keys(layout.styles?.volumes ?? {})]) {
-      const cs = chapterEs(layout, { chapterId: c.id, volumeId, pageType: pageTypeOf(c.kind, special === 'appendix') }, part, c.kind !== 'body' || !!special).verticalImage;
+    for (const scope of volumeId ? [volumeId] : [undefined, ...Object.keys(layout.styles?.volumes ?? {})]) {
+      const cs = chapterEs(layout, { chapterId: c.id, volumeId: scope, pageType: pageTypeOf(c.kind, special === 'appendix') }, part, c.kind !== 'body' || !!special).verticalImage;
       const id = cs && (c.opts?.art || cs.imageId);
       const img = id ? images.find(i => i.id === id) : undefined;
       if (!cs || !img) continue;
@@ -246,7 +247,7 @@ export function stylePreflight(layout: InteriorLayout, chapters: Pick<Chapter, '
   return out;
 }
 
-export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [], edition, printSpec }: InteriorCheckInput): InteriorFinding[] {
+export function checkInterior({ chapters, allChapters, images, layout, size, result, overlays = [], edition, printSpec, volumeId }: InteriorCheckInput): InteriorFinding[] {
   const out: InteriorFinding[] = [...styleFindings(layout, allChapters ?? chapters), ...stylePreflight(layout, allChapters ?? chapters, size)];
   // 文獻再版：排版不得改動原文文字、標點與編號
   const conflicts = edition === 'reprint' ? reprintConflicts(layout) : [];
@@ -259,7 +260,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
       if (!findImage(images, ref.src)) missing.push({ id: `missing-${c.id}-${ref.src}`, severity: 'error', title: `缺圖：${ref.src}`, detail: `「${title}」引用了這張圖，但圖片庫裡沒有同名檔案。到「圖片」上傳，或改正檔名。`, chapter: c.id });
     }
   }
-  const uses = imageUses({ chapters, images, layout, size, overlays, printSpec });
+  const uses = imageUses({ chapters, images, layout, size, overlays, printSpec, volumeId });
   for (const u of uses.filter(u => u.where === 'style' && u.chapter && u.level !== 'ok')) out.push({ id: 'vertical-art-ppi-' + u.chapter + '-' + u.image.id, severity: u.level === 'error' ? 'error' : 'warning', title: `章首圖片 ${u.image.name} 約 ${u.ppi} ppi`, detail: `需至少 ${u.need} ppi。請更換圖片或縮小圖片區域。`, chapter:u.chapter });
   const kindName = (img: InteriorImage) => IMAGE_CLASS_LABEL[imageClass(img)];
   for (const u of uses) {
