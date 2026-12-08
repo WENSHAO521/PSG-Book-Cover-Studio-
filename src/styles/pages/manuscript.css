@@ -250,3 +250,11 @@
   .ce-format-view { margin-inline-start: 0; }
   .ms-work .ce-bar { flex-wrap: wrap; }
 }
+
+/* Long image names and origin messages stay in the editor; the report scrolls locally. */
+.ms-images,.img-item,.img-info,.img-origin,.img-meta,.img-paths,.img-report { min-width: 0; overflow-wrap: anywhere; }
+.img-info { grid-template-columns: minmax(0,1fr); }
+.img-report-scroll { min-width: 0; max-width: 100%; overflow-x: auto; }
+.img-report-scroll:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: -2px; }
+.img-report-table td:first-child { min-width: 8em; max-width: 20em; white-space: normal; overflow-wrap: anywhere; }
+.img-report-table :is(th,td).num { white-space: nowrap; }
