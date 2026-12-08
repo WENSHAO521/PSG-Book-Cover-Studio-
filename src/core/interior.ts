@@ -156,10 +156,10 @@ export function appendixDesignator(title: string): string | undefined {
 }
 
 /** 作者自己寫在章名裡的章號，例如「第一章 文獻概述」「Chapter 3: Methods」。 */
-const OWN_NUMBER = new RegExp(`^((?:第\\s*[一二三四五六七八九十百零〇两兩\\d]+\\s*(?:[章篇編编卷講讲課课]|部(?!分)))|(?:chapter|kapitel|chapitre|${PART_WORD})\\s+${PART_NUMERAL}(?![A-Za-z\\u00C0-\\u024F])|제\\s*\\d+\\s*[장부])[\\s\\u3000:：.．、—-]*`, 'i');
+const OWN_NUMBER = new RegExp(`^((?:第\\s*[一二三四五六七八九十百千零〇两兩壹貳贰參叁肆伍陸陆柒捌玖拾佰仟\\d０-９]+\\s*(?:部分|[章篇編编卷講讲課课部]))|(?:[上中下][編编卷篇])(?=$|[\\s\\u3000:：.．、—–-])|(?:chapter|kapitel|chapitre|capítulo|capitolo|hoofdstuk|глава|розділ|κεφάλαιο|الفصل|فصل|פרק|अध्याय|บท|chương|bab|book|${PART_WORD})\\s+${PART_NUMERAL}(?=$|[\\s\\u3000:：.．、—–-])|(?:première|deuxième|troisième|quatrième|cinquième|\\d+e)\\s+partie\\b|제\\s*\\d+\\s*[장부])[\\s\\u3000:：.．、—–-]*`, 'i');
 export function splitOwnNumber(title: string): { label: string; title: string } | null {
   const m = OWN_NUMBER.exec(title.trim());
-  if (!m || m[0].trim().length >= title.trim().length) return null;
+  if (!m) return null;
   return { label: m[1]!.replace(/\s+/g, m[1]!.startsWith('第') ? '' : ' '), title: title.trim().slice(m[0].length).trim() };
 }
 
