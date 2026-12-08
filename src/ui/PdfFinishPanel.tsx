@@ -26,7 +26,7 @@ export function PdfFinish({ options, filename, electronic = false }: { options: 
       setState({ kind: 'done', r });
     } catch (e) {
       const count = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
-      setState({ kind: 'error', text: count ? `這個 PDF 有 ${count[1]} 頁，預期 ${count[2]} 頁。請重新輸出全部頁面。` : e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
+      setState({ kind: 'error', text: count ? `這個 PDF 有 ${count[1]} 頁，預期 ${count[2]} 頁。請重新輸出全部頁面。` : e instanceof Error && e.message === 'page-size-mismatch' ? 'PDF 頁面尺寸與本次輸出不符，請確認使用成品尺寸及縮放 100%。' : e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
     }
   };
   return (

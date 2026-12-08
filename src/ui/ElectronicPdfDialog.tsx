@@ -28,7 +28,7 @@ type Prepared = { front:string; back:string; spread?:string };
 export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Project;initialVolume:number;onClose:()=>void}) {
   const ref = useRef<HTMLDialogElement>(null);
   const epoch = useRef(0);
-  const printing = useRef(false);
+  const internalCloses = useRef(0);
   const [volume,setVolume] = useState(initialVolume);
   const [includeSpread,setIncludeSpread] = useState(true);
   const [prepared,setPrepared] = useState<Prepared|null>(null);
@@ -42,14 +42,14 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
   const result = ts.result;
   const hasColophon = !!result?.pages.some(p=>p.kind==='colophon');
   const colophonOverflow = useColophonOverflow(project,volume,hasColophon);
-  const errors = [...new Set([
+  const errors = useMemo(()=>[...new Set([
     ...(hasColophon ? formalOutputErrors(project,'print',volume) : []),
     // The project does not yet have a dedicated PDF ISBN field; do not
     // impose the separate EPUB product's ISBN on a fixed-layout PDF.
     ...complianceReport(project,'epub',volume).filter(x=>x.level==='error' && x.area!=='isbn').map(x=>x.message),
     ...linkedRightsErrors(project.content.colophon,interior,'print',volume,project.volumes[volume]?.id),
     ...linkedRightsErrors(project.content.colophon,interior,'epub',volume,project.volumes[volume]?.id),
-  ])];
+  ])],[project,volume,hasColophon,interior]);
   const title = fullTitle(project.content) || project.name;
   const filename = (title+(project.volumes.length>1?'・'+volumeName(project,volume):'')+'_電子版').replace(/[\\/:*?"<>|]/g,'_');
   const plan = electronicPdfPlan(result?.pages.length ?? 0,(result?.toc ?? []).filter(e=>e.level<=2).map(e=>({title:[e.num,e.text].filter(Boolean).join('\u3000'),page:e.page,level:e.level})),includeSpread);
@@ -64,6 +64,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
     setPrinted(false);
     setError('');
     return ()=>{current.current++;};
+    if(ref.current && !ref.current.open) ref.current.showModal();
   },[project,volume,includeSpread]);
   const prepare = async () => {
     const job=++epoch.current;
@@ -111,7 +112,6 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
     const previousTitle=document.title;
     rule.textContent='@page{size:'+ts.size.width+'mm '+ts.size.height+'mm;margin:0}';
     document.title=filename;
-    printing.current=true;
     let cancelled=false;
     let restored=false;
     const restore=()=>{
@@ -119,7 +119,6 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
       restored=true;
       rule.textContent=previous;
       document.title=previousTitle;
-      printing.current=false;
       window.removeEventListener('afterprint',after);
     };
     const after=()=>{
@@ -130,7 +129,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
       if(ref.current && !ref.current.open) ref.current.showModal();
     };
     window.addEventListener('afterprint',after);
-    ref.current?.close();
+    if(ref.current?.open) { internalCloses.current++; ref.current.close(); }
     void (async()=>{
       try {
         await settleFontLoads();
@@ -150,7 +149,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
   const sizeStyle={width:ts.size.width+'mm',height:ts.size.height+'mm'};
   const cover=(url:string,key:string,label:string)=><div key={key} className="ip-sheet ip-electronic-cover" data-ebook-cover={key} style={sizeStyle}><img src={url} alt={label}/></div>;
   return <>
-    <dialog ref={ref} className="dialog" aria-labelledby="ebook-pdf-title" onClose={()=>{if(!printing.current)onClose();}} onCancel={e=>{if(busy)e.preventDefault();}}>
+    <dialog ref={ref} className="dialog" aria-labelledby="ebook-pdf-title" onClose={()=>{if(internalCloses.current>0) internalCloses.current--; else onClose();}} onCancel={e=>{if(busy)e.preventDefault();}}>
       <div className="dialog-body">
         <DialogHeader id="ebook-pdf-title" title="輸出電子版 PDF" closeLabel="關閉電子版 PDF" onClose={()=>{if(!busy)ref.current?.close();}}/>
         {project.volumes.length>1 && <label className="field">輸出分冊<select className="input" disabled={busy} value={volume} onChange={e=>setVolume(Number(e.target.value))}>{project.volumes.map((v,i)=><option key={v.id} value={i}>{volumeName(project,i)}</option>)}</select></label>}

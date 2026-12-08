@@ -57,6 +57,7 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
     page.setBleedBox(...pt(box.bleed));
     page.setCropBox(0, 0, width, height);
   }
+  if (opt.expectedPages !== undefined && matched !== pages.length) throw new Error('page-size-mismatch');
   doc.setTitle(opt.title, { showInWindowTitleBar: true });
   doc.setAuthor(opt.author);
   if (opt.subject) doc.setSubject(opt.subject);
