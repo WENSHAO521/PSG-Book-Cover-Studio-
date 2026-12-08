@@ -163,7 +163,12 @@ async function checkElectronicPdfResources(doc: Doc) {
       if (!faces.length || faces.some(face=>{
         if (!(face instanceof PDFDict)) return true;
         const d=face.lookupMaybe(name('FontDescriptor'),PDFDict);
-        return !d || !['FontFile','FontFile2','FontFile3'].some(n=>d.lookupMaybe(name(n),PDFRawStream));
+        // pdf-lib 1.17.1 does not expose PDFRawStream as a typed lookupMaybe
+        // overload. Resolve the dictionary entry first, then narrow the object.
+        return !d || !['FontFile','FontFile2','FontFile3'].some(n=>{
+          const entry=d.get(name(n));
+          return entry !== undefined && doc.context.lookup(entry) instanceof PDFRawStream;
+        });
       })) throw new Error('electronic-fonts-missing');
     }
     let image=false;

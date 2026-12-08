@@ -68,3 +68,35 @@ describe('印製規格單', () => {
     expect(t).toContain('印量：＿');
   });
 });
+
+describe('電子書 PDF 字型資源檢查', () => {
+  // Synthetic resource dictionaries isolate the PDF validation contract.
+  // The byte streams are fixtures, not a real usable embedded typeface.
+  async function fixture(key: 'FontFile' | 'FontFile2' | 'FontFile3' | 'missing' | 'invalid') {
+    const doc = await PDFDocument.create();
+    const ctx = doc.context;
+    const [front,body,back] = Array.from({length:3},()=>doc.addPage([170*MM_TO_PT,240*MM_TO_PT]));
+    const img = ctx.register(ctx.stream(new Uint8Array([0]), {Type:'XObject',Subtype:'Image',Width:1,Height:1,ColorSpace:'DeviceGray',BitsPerComponent:8}));
+    for (const page of [front!,back!]) page.node.set(PDFName.of('Resources'),ctx.obj({XObject:{Im0:img}}));
+    const descriptor = ctx.obj({Type:'FontDescriptor'});
+    if (key !== 'missing' && key !== 'invalid') descriptor.set(PDFName.of(key),ctx.register(ctx.stream(new Uint8Array([1,2,3]))));
+    if (key === 'invalid') descriptor.set(PDFName.of('FontFile2'),ctx.obj({}));
+    const font = ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',FontDescriptor:ctx.register(descriptor)}));
+    body!.node.set(PDFName.of('Resources'),ctx.obj({Font:{F0:font}}));
+    const bytes = await doc.save();
+    return finishPdf(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength) as ArrayBuffer,{
+      title:'Electronic resource test',author:'Test',targets:[{trimWidth:170,trimHeight:240,bleed:0,insets:[0],label:'PDF'}],
+      expectedPages:3,electronic:{language:'en',expectedLinks:0},
+    });
+  }
+  for (const key of ['FontFile','FontFile2','FontFile3'] as const) {
+    it('recognizes embedded raw stream '+key,async()=>{
+      expect((await fixture(key)).matched).toBe(3);
+    });
+  }
+  for (const key of ['missing','invalid'] as const) {
+    it('rejects '+key+' font stream',async()=>{
+      await expect(fixture(key)).rejects.toThrow('electronic-fonts-missing');
+    });
+  }
+});
