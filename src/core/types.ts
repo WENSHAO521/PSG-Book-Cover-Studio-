@@ -576,6 +576,8 @@ export interface InteriorLayout {
   /** 母版章首頁的章號、章名字號（pt）；沒填用母版預設 */
   chapterLabelSize?: number;
   chapterTitleSize?: number;
+  /** 正文整頁紙色（#rrggbb）；缺省為白紙，與章節主色獨立。 */
+  paperColor?: string;
   /** 正文配色（src/interior/palettes.ts）；沒有就用模板原色 */
   palette?: string;
   /** 自訂主色（#rrggbb），優先於 palette */
