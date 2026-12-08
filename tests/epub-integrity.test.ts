@@ -1,5 +1,5 @@
-import { applyStyle } from '../src/interior/styles';
 // @vitest-environment jsdom
+import { applyStyle } from '../src/interior/styles';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
