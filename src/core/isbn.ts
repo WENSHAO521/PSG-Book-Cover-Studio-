@@ -43,7 +43,7 @@ export function pdfIsbnError(project: Project, volume: number): string | null {
   if (uses.some(u => u.digits === isbn.digits && !(u.product === 'pdf' && u.volumeIndex === volume))) return 'PDF ISBN 須與其他出版形式及分冊分開編配。';
   if (isbnDigits(project.set?.isbn ?? '') === isbn.digits) return 'PDF ISBN 須與全套 ISBN 分開編配。';
   const use = uses.find(u=>u.product==='pdf' && u.volumeIndex===volume);
-  if (!use || isbnAssignmentStatus(project.content.colophon.isbnRecords,use)!=='assigned') return '請先確認本冊 PDF ISBN 的正式獲配紀錄。';
+  if (!use || isbnAssignmentStatus(project.content.colophon.isbnRecords,use)!=='assigned' || isbnAssignmentFor(project.content.colophon.isbnRecords,use)?.volumeId!==use.volumeId) return '請先確認本冊 PDF ISBN 的正式獲配紀錄。';
   return null;
 }
 

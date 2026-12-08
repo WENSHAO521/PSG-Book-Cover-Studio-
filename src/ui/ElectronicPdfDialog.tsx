@@ -146,7 +146,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         <DialogHeader id="ebook-pdf-title" title="輸出電子版 PDF" closeLabel="關閉電子版 PDF" onClose={()=>{if(!busy)ref.current?.close();}}/>
         {project.volumes.length>1 && <label className="field">輸出分冊<select className="input" disabled={busy} value={volume} onChange={e=>setVolume(Number(e.target.value))}>{project.volumes.map((v,i)=><option key={v.id} value={i}>{volumeName(project,i)}</option>)}</select></label>}
         <p className="note">正式發行用固定版式 PDF：正封面、原有扉頁／版權頁／目錄／正文／書後及封底依閱讀順序合成一份檔案。全部採成品尺寸，不含書脊展開印張、勒口、裁切線、出血或校樣標記。封面採高解析度圖片，正文保留原排版與文字。</p>
-        <p className="note">電子書逐冊輸出。正式上架前須核對 PDF 發行權利與平台要求。電子版版權頁及封底使用本冊專屬 PDF ISBN，不沿用紙本或 EPUB 書號。</p>
+        <p className="note">電子書逐冊輸出。現有電子版權利紀錄同時用於 PDF 檢查及署名，請核對授權範圍確實包含 PDF 發行及平台要求。電子版版權頁及封底使用本冊專屬 PDF ISBN，不沿用紙本或 EPUB 書號。</p>
         <p className="note">本冊 PDF ISBN：{book.isbn || '未編配（不顯示書號）'}。可在版權頁的出版資訊中填寫或清空本冊 PDF ISBN，並確認獲配紀錄。</p>
         {result && <p className="note">共 {plan.pages} 頁（原書頁 {result.pages.length} 頁＋正封面與封底 2 頁）。{result.pages.some(p=>p.overflow)?'有正文頁超出版心，請先核對排版。':''}</p>}
         {errors.map(e=><p className="dialog-alert" role="alert" key={e}>{e}</p>)}

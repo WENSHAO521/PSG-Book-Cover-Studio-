@@ -7,6 +7,27 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   test.setTimeout(240_000);
   const id=await newBook(page,true);
   await confirmIsbns(page,id);
+  await page.goto('/#/');
+  await page.reload();
+  const identifiers=await page.evaluate(async id=>{
+    const storageURL='/src/core/storage.ts', rulesURL='/src/core/publishingRules.ts', isbnURL='/src/core/isbn.ts';
+    const {loadProject,saveProject}=await import(storageURL) as typeof import('../src/core/storage');
+    const {emptySupplementalRight}=await import(rulesURL) as typeof import('../src/core/publishingRules');
+    const {emptyIsbnAssignment,checkDigit}=await import(isbnURL) as typeof import('../src/core/isbn');
+    const p=await loadProject(id);
+    if(!p || !p.interior) throw new Error('missing fixture');
+    const v=p.volumes[0]!;
+    const pdf='978962123456'+checkDigit('978962123456');
+    v.pdfIsbn=pdf;
+    p.content.colophon.isbnRecords=[...(p.content.colophon.isbnRecords??[]),{...emptyIsbnAssignment(pdf,'pdf',v.id),agency:'Test agency',registrant:'Test publisher',date:'2026-12-08',confirmed:true}];
+    const chapter=p.interior.chapters.find(ch=>ch.kind==='body');
+    if(!chapter) throw new Error('missing body');
+    const rights=p.content.colophon.rights;
+    rights.supplemental=[...(rights.supplemental??[]),{...emptySupplementalRight('pdf-digital-credit'),medium:'epub',subject:'Electronic attribution',holder:'Test holder',basis:'Test permission',publicText:'Digital-only chapter attribution XYZ',target:{kind:'chapter',id:chapter.id},confirmed:true}];
+    p.interior.front.colophon=false; // PDF must still provide its own publication page.
+    await saveProject(p);
+    return {pdf,print:v.isbn};
+  },id);
   await page.goto('/#/p/'+id+'/deliver/all');
   await page.getByRole('button',{name:'開啟電子版輸出'}).click();
   const dialog=page.getByRole('dialog',{name:'輸出電子版 PDF'});
@@ -18,6 +39,11 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   const leaves=page.locator('#print-root .ip-book > .ip-sheet');
   const count=await leaves.count();
   expect(count).toBeGreaterThan(3);
+  const colophon=page.locator('#print-root .ip-page.kind-colophon');
+  expect(await colophon.count()).toBeGreaterThan(0);
+  expect((await colophon.allTextContents()).join(' ')).toContain(identifiers.pdf);
+  expect((await colophon.allTextContents()).join(' ')).not.toContain(identifiers.print);
+  expect(await page.locator('#print-root').textContent()).toContain('Digital-only chapter attribution XYZ');
   await expect(leaves.first()).toHaveAttribute('data-ebook-cover','front');
   await expect(page.locator('#print-root [data-ebook-cover="spread"]')).toHaveCount(0);
   await expect(page.locator('#print-root [data-ebook-cover]')).toHaveCount(2);
