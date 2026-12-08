@@ -1,5 +1,6 @@
 import type { PreparedChapter } from './engine';
 import type { Run } from './markdown';
+import { blockNoteIds, noteIds } from './render';
 
 export interface EpubAuditBlock {
   selector: string;
@@ -14,17 +15,18 @@ export interface EpubAuditChapter {
   heading?: string;
   blocks: EpubAuditBlock[];
   notes: number;
+  noteTexts: (string | undefined)[];
 }
 
 /** Compare the resolved source model, not HTML produced by the export renderer.
  * Complex inline constructs are structurally checked but not falsely compared
  * with plain text (MathML, ruby, note numbers and print-page references). */
 function simpleText(runs: Run[]): string | undefined {
-  if (runs.some(r => r.fn || r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined || /[\uE000-\uF8FF]/u.test(r.t))) return undefined;
-  return runs.map(r => r.br ? '\n' : r.t).join('');
+  if (runs.some(r => r.math !== undefined || r.wari !== undefined || r.ruby !== undefined || /[\uE000-\uF8FF]/u.test(r.t))) return undefined;
+  return runs.map(r => r.fn || r.ix ? '' : r.br ? '\n' : r.t).join('');
 }
 
-export function expectedEpubChapter(c: PreparedChapter, path: string, notes: number): EpubAuditChapter {
+export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAuditChapter {
   const blocks: EpubAuditBlock[] = [];
   for (const b of c.blocks) {
     switch (b.type) {
@@ -42,17 +44,22 @@ export function expectedEpubChapter(c: PreparedChapter, path: string, notes: num
       case 'diagram': blocks.push({ selector: 'figure.ip-research-diagram' }); break;
     }
   }
-  return { path, title: c.title, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes };
+  const ids = [...new Set([...noteIds(c.sourceTitle ?? c.titleRuns), ...c.blocks.flatMap(b => blockNoteIds(b))])];
+  return { path, title: c.title, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])) };
 }
 
 /** Text nodes are compared exactly, including authored whitespace; generated
  * numbering, box labels and visual spacing are excluded. */
 function manuscriptText(el: Element): string {
   const walk = (node: Node): string => {
-    if (node.nodeType === 3) return node.textContent ?? '';
+    if (node.nodeType === 3) {
+      const text = node.textContent ?? '';
+      const next = node.nextSibling;
+      return next?.nodeType === 1 && (next as Element).matches('a[role="doc-noteref"]') ? text.replace(/\u2060$/, '') : text;
+    }
     if (node.nodeType !== 1) return '';
     const e = node as Element;
-    if (e.matches('.ip-mk,.ip-box-l,.ip-box-t,.ip-hn,.ip-cl,.cl,.ip-rights-credit,.ip-auto-gap')) return '';
+    if (e.matches('.ip-mk,.ip-box-l,.ip-box-t,.ip-hn,.ip-cl,.cl,.ip-rights-credit,.ip-auto-gap,.ip-origp,a[role="doc-noteref"]')) return '';
     if (e.localName === 'br') return '\n';
     return Array.from(e.childNodes).map(walk).join('');
   };
@@ -72,7 +79,7 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
     const el = elements[i];
     if (!el?.matches(b.selector)) { fail('第 ' + (i + 1) + ' 個區塊缺失或類型不一致'); return; }
     const where = '第 ' + (i + 1) + ' 個區塊';
-    if (b.breaks !== undefined && el.querySelectorAll('br').length !== b.breaks) fail(where + '換行不一致');
+    if (b.breaks !== undefined && b.text !== undefined && el.querySelectorAll('br').length !== b.breaks) fail(where + '換行不一致');
     if (b.alt !== undefined && el.querySelector('img')?.getAttribute('alt') !== b.alt) fail(where + '圖片或替代文字不一致');
     if (b.text !== undefined) {
       const target = b.alt !== undefined ? el.querySelector('figcaption') : el;
@@ -88,6 +95,14 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
       });
     }
   });
-  if (section.querySelectorAll('aside[role="doc-footnote"]').length !== expected.notes) fail('注釋數量不一致');
+  const notes = Array.from(section.querySelectorAll('aside[role="doc-footnote"]'));
+  if (notes.length !== expected.notes) fail('注釋數量不一致');
+  expected.noteTexts.forEach((text, i) => {
+    const p = notes[i]?.querySelector('p');
+    if (!p || text === undefined) return;
+    const clone = p.cloneNode(true) as Element;
+    clone.querySelector('a[role="doc-backlink"]')?.remove();
+    if (manuscriptText(clone).replace(/^\u2002/, '') !== text) fail('第 ' + (i + 1) + ' 條注釋文字不一致');
+  });
   return errors;
 }
