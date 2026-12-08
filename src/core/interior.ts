@@ -1,3 +1,4 @@
+import { parsePaperColor } from '../interior/paperColor';
 import { DEFAULT_INTERIOR_TEMPLATE, interiorTemplate, resolveTemplateId } from '../interior/templates';
 import { isPartIntroTitle, isStructureUnit, PART_NUMERAL, PART_WORD, type StructureRules } from './structure';
 import { IMAGE_CLASSES, isSafeSvgDataUrl } from './imageAssets';
@@ -391,10 +392,12 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
   const migrated = typeof stored.template === 'string' && stored.template !== template;
   const l: Record<string, unknown> = migrated ? { direction: stored.direction, script: stored.script } : { ...stored };
   const d = layoutFor(template, script);
+  const paperColor = parsePaperColor(stored.paperColor);
   const fonts = ['serif', 'sans', 'kai'] as const;
   const layout: InteriorLayout = {
     template,
     masterRevision: 2,
+    ...(paperColor ? { paperColor } : {}),
     bodyFont: pick(l.bodyFont, fonts, d.bodyFont),
     headFont: pick(l.headFont, fonts, d.headFont),
     fontSize: num(l.fontSize, d.fontSize, LAYOUT_RANGE.fontSize.min, LAYOUT_RANGE.fontSize.max),
