@@ -310,5 +310,6 @@ it('packages every professional master without changing copyright XHTML content'
     const css = await styled.file('OEBPS/style.css')!.async('string');
     expect(css).toContain('Active colophon master: ' + master.id);
     expect(css).toContain('.colophon.cp-master-' + master.id);
+    expect(css).toContain('th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }');
   }
 }, 60_000);

@@ -72,6 +72,8 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon[class*=" cp-master-"] table { width: 100%; table-layout: fixed; margin: 0; border: 0; }
 .colophon[class*=" cp-master-"] th { width: 35%; }
 .colophon[class*=" cp-master-"] :is(th,td,p) { white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; text-align: start; }
+.colophon[class*=" cp-master-"] th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.colophon[class*=" cp-master-"] td { word-break: normal; min-width: 0; }
 .colophon[class*=" cp-master-"] > div > * + * { margin-block-start: 1em; }
 .colophon[class*=" cp-master-"] > div + div { margin-block-start: 1.5em; padding-block-start: .6em; border-block-start: ${rule}; }
 .colophon.cp-master-cp01 th { font-weight: bold; }
