@@ -5,7 +5,7 @@ import { creditLines, displayName, type ContributorRole, type CreditLine } from 
 import { roleTerm, type RoleId } from './roles';
 import { LANGUAGES, type LanguageTag } from './languages';
 import { copyrightRecordReady, defaultCopyrightYear, effectiveCopyrightYear, JURISDICTIONS, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
-import { reservedSentence, rightsStatements } from './rights';
+import { reservedSentence, rightsStatements, rightsRecordsForPdf } from './rights';
 import { applyLegalVocabulary } from './jurisdictionLaw';
 import { effectiveTypeStyle, orderCredits, TYPE_STYLE_RULES, type TypeStyleRule } from './colophonStyles';
 import { validateIsbn } from './isbn';
@@ -62,6 +62,18 @@ export function copyrightDefaults(p: Project) {
   };
 }
 
+/** Resolve the actual legacy edition-rights identity used by the printed notice.
+ * The publisher fallback follows the primary colophon language, not the UI route. */
+export function effectiveEditionRights(p: Project) {
+  const col = p.content.colophon;
+  const r = col.rights;
+  const old = activeLegacyRights(r);
+  return {
+    holder: old.editionHolder.trim() || (col.jurisdiction === 'legacy' && old.editionUsesPublisher ? r.publisher.trim() || copyrightDefaults(p).publisher : ''),
+    year: effectiveCopyrightYear(col, old.editionYear),
+  };
+}
+
 /** 標準保留權利聲明：保留法律准許的使用例外；出版法域有正式條文時用該法域用語（香港稱「版權」）。 */
 export const standardCopyrightStatement = (language: LanguageTag, jurisdiction?: string): string =>
   applyLegalVocabulary(reservedSentence(language, jurisdiction, false), language, jurisdiction ?? '');
@@ -93,7 +105,7 @@ function originalSubject(p: Project, lang: LanguageTag) {
   return { title: o.title.trim(), author, year };
 }
 
-function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: ReturnType<typeof copyrightDefaults>, medium: 'print' | 'epub', draftPreview: boolean, second: boolean): string {
+function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: ReturnType<typeof copyrightDefaults>, medium: ColophonMedium, draftPreview: boolean, second: boolean): string {
   const terms = colophonTerms(lang);
   const label = terms.labels;
   const r = col.rights;
@@ -102,14 +114,15 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
   const legalTypography = editionRule ? (editionRule.terms as Partial<Record<LanguageTag, string>>)[lang] : undefined;
   const colon = fullWidth(lang) ? '：' : ': ';
   const url = r.url.trim() || (legacy && r.mode !== 'custom' ? auto.url : '');
+  const rightsMedium = medium === 'pdf' ? 'epub' : medium;
   const supplemental = (r.supplemental ?? [])
-    .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === medium))
+    .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === rightsMedium))
     .map((right) => right.publicText.trim());
   if (r.mode === 'records') {
-    const statements = rightsStatements(r.records ?? [], {
-      lang, medium, draft: draftPreview, original: originalSubject(p, lang),
+    const statements = rightsStatements(medium === 'pdf' ? rightsRecordsForPdf(r.records ?? []) : r.records ?? [], {
+      lang, medium: rightsMedium, draft: draftPreview, original: originalSubject(p, lang),
       reprint: !!r.publicationType && !['original', 'open-access', 'composite'].includes(r.publicationType),
-      ...(medium === 'print' && legalTypography ? { typographyTerm: legalTypography } : {}),
+      ...(legalTypography ? { typographyTerm: legalTypography } : {}),
       typographyTerms: typographyTerms(lang),
       ...(legacy ? {} : { jurisdiction: col.jurisdiction }),
     });
@@ -118,9 +131,8 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
   // 舊版權利欄位只經由 activeLegacyRights 取值：停用後不產生作品／版本權利行
   const old = activeLegacyRights(r);
   const workHolder = old.workHolder.trim();
-  const editionHolder = old.editionHolder.trim() || (legacy && old.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const { holder: editionHolder, year: editionYear } = effectiveEditionRights(p);
   const workYear = effectiveCopyrightYear(col, old.workYear);
-  const editionYear = effectiveCopyrightYear(col, old.editionYear);
   const workReady = copyrightRecordReady(workHolder, workYear);
   const editionReady = copyrightRecordReady(editionHolder, editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
@@ -128,7 +140,7 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
   const vocab = (text: string) => (legacy ? text : applyLegalVocabulary(text, lang, col.jurisdiction));
   const ownership = [
     workReady ? copyright(vocab(terms.headings.work), workYear, workHolder) : '',
-    medium === 'print' && editionReady && (legacy || editionRule)
+    (medium === 'print' || (medium === 'pdf' && r.editionPdfConfirmed === true)) && editionReady && (legacy || editionRule)
       ? copyright(legalTypography ?? terms.headings.typography, editionYear, editionHolder) : '',
   ].filter(Boolean).join('\n');
   return [
@@ -143,13 +155,12 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
 }
 
 /** 版權頁的貢獻者欄位：依角色分組（著者、整理者、導讀作者、責任編輯……），資料只來自貢獻者模組。 */
-function creditRows(p: Project, lang: LanguageTag, volumeId: string | undefined, medium: 'print' | 'epub', rule: TypeStyleRule): { rows: KRow[]; productionRoles: Set<string> } {
+function creditRows(p: Project, lang: LanguageTag, volumeId: string | undefined, rule: TypeStyleRule): { rows: KRow[]; productionRoles: Set<string> } {
   const lines = orderCredits(creditLines(p.content.contributors, { placement: 'colophon', lang, volumeId }).map((line) => ({ line })), rule).map((x) => x.line);
   const terms = colophonTerms(lang);
   const list = isCjkLang(lang) ? (lang === 'ko' ? ', ' : '，') : ', ';
   const productionRoles = new Set<string>();
   const rows = lines.flatMap((l: CreditLine): KRow[] => {
-    if (medium === 'epub' && l.roles.every((r) => r.role !== 'custom' && ['responsible-editor', 'copy-editor', 'art-editor', 'layout-designer'].includes(r.role))) return [];
     l.roles.forEach((r) => productionRoles.add(r.role));
     const nouns = [...new Set(l.roles.map((r) => nounOf(r, lang)).filter(Boolean))];
     const key = nouns.join(terms.list) || terms.labels.author;
@@ -331,17 +342,15 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   }[catalog.mode]);
 
   const rule = TYPE_STYLE_RULES[effectiveTypeStyle(p).id];
-  // Fixed-layout PDF follows the same field presentation and typography as paper.
-  // Reflowable EPUB retains its existing simpler presentation.
-  const pres = medium === 'epub' ? FULL : presentation(p, forceMerge);
+  // All publication formats share the same bibliographic fields and presentation rules.
+  const pres = presentation(p, forceMerge);
   const v = pres.visible;
-  const rightsMedium = medium === 'pdf' ? 'epub' : medium;
-  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, medium === 'pdf' ? 'print' : rightsMedium, rule);
+  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, rule);
   const credits: KRow[] = creditList.map(([field, k, val]) => [field, k, v(field as ColophonFieldKey) ? val : '']);
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
   const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
   const designerRow: KRow = ['designer', label.designer, productionRoles.has('cover-designer') ? '' : col.designer];
-  const credited = creditList.map(([, , val]) => val);
+  const credited = credits.map(([, , val]) => val).filter(val=>val.trim());
   const original = originalRows(p, terms, lang, rule, credited, pres);
   const print = volumePrintSpec(p, volume);
   const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
@@ -354,7 +363,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const digitalPrice = medium === 'print' ? '' : electronicPrice(p.volumes[book.volumeIndex]!, medium).text;
   const identifiers: KRow[] = medium === 'print'
     ? [['isbn', label.isbn, volumeIsbn], ['price', label.price, plainPrice(book.price)]]
-    : [['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''], ['price', label.price, plainPrice(digitalPrice)]];
+    : [['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN (EPUB)', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''], ['price', label.price, plainPrice(digitalPrice)]];
   const setIdentifiers: KRow[] = medium === 'print' ? [['setIsbn', label.setIsbn, setIsbn], ['setPrice', label.setPrice, set ? plainSetPrice(set.price) : '']] : [];
   const sections: Record<import('./colophonStyles').ColophonSection, KRow[]> = {
     head,
@@ -362,14 +371,14 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
     production: [editorRow, designerRow],
     publishing,
     original,
-    physical: medium === 'pdf' ? [
+    physical: medium !== 'print' ? [
       // PDF pagination is calculated after colophon composition. Do not reuse
       // the stored print page count or claim an incorrect total.
-      ['size', label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'],
+      ['size', label.size, medium === 'pdf' ? spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm' : ''],
       ['words', multi ? label.volumeWords : label.words, volumeWords(p, volume)],
       ['setWords', label.setWords, multi ? col.wordCount : ''],
       ['edition', label.edition, col.edition],
-      ['digitalFormat', lang === 'zh-Hans' || lang === 'zh-Hant' ? '出版形式' : 'Format', 'PDF'],
+      ['digitalFormat', ({'zh-Hans':'出版形式','zh-Hant':'出版形式',ja:'出版形式',ko:'출판 형식',de:'Publikationsformat',fr:'Format de publication'} as Partial<Record<LanguageTag,string>>)[lang] ?? 'Format', medium.toUpperCase()],
     ] : [
       ['size', label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], ['format', label.format, '1/' + print.format],
       ['pages', label.pages, spec.pages > 0 ? String(spec.pages) : ''],
@@ -384,28 +393,20 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const visibleRow = ([key, , val]: KRow): boolean => !!val.trim() && (key === 'credits' || !isFieldKey(key) || v(key));
   let rows: KRow[] = rule.sections.flatMap((id) => sections[id]).filter(visibleRow);
   if (pres.merge) rows = mergeRows(rows, terms, lang);
-  const electronicRows: KRow[] = [
-    ['title', label.title, titleWithVol], ...credits, ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''],
-    ['place', label.place, col.place], ['date', label.date, col.date], ['website', label.website, c.publisherUrl], ['edition', label.edition, col.edition],
-    ...original,
-    ['isbn', 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''],
-    ['price', label.price, plainPrice(digitalPrice)],
-  ];
   // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
-  const kept = (medium === 'epub' ? electronicRows : rows).filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
+  const kept = rows.filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
   return {
     // Publisher-generated cataloging uses the PDF identifier above. Official
     // or custom catalog blocks are edition-specific and must not be copied blindly.
-    cip: medium === 'print' || (medium === 'pdf' && catalog.mode === 'publisher') ? cip : [],
+    cip: medium === 'print' || catalog.mode === 'publisher' ? cip : [],
     rows: kept.map(([, key, value]): [string, string] => [key, value]),
     keys: kept.map(([key]) => key),
-    notice: dedupeNotice(copyrightNotice(p, col, lang, auto, rightsMedium, draftPreview, second), lang),
+    notice: dedupeNotice(copyrightNotice(p, col, lang, auto, medium, draftPreview, second), lang),
     lang,
     dir: LANGUAGES[lang].dir,
   };
 }
 
-const FULL: ColophonPresentation = { detail: 'detailed', merge: false, visible: () => true };
 const isFieldKey = (k: string): k is ColophonFieldKey => (COLOPHON_FIELD_KEYS as string[]).includes(k);
 
 /** 只合併名稱類欄位（同一人或機構擔任多項工作）；定價、書號等數值不合併。 */

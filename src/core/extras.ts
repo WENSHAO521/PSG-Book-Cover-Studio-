@@ -208,6 +208,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       editionYear: str(rights.editionYear),
       editionHolder: str(rights.editionHolder),
       editionUsesPublisher: rights.editionUsesPublisher === true,
+      ...(rights.editionPdfConfirmed === true ? { editionPdfConfirmed: true } : {}),
       ...(rights.legacyDisabled === true ? { legacyDisabled: true } : {}),
       ...(parseLegacyBackup(rights.legacyBackup) ? { legacyBackup: parseLegacyBackup(rights.legacyBackup)! } : {}),
       publisher: str(rights.publisher),

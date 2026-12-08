@@ -28,7 +28,7 @@ import '../styles/contributors.css';
  */
 
 const CC: CreativeCommons[] = ['BY', 'BY-SA', 'BY-ND', 'BY-NC', 'BY-NC-SA', 'BY-NC-ND'];
-const MEDIA = [{ id: 'all', label: '紙本及電子版' }, { id: 'print', label: '僅紙本' }, { id: 'epub', label: '僅電子版' }] as const;
+const MEDIA = [{ id: 'all', label: '紙本及電子版' }, { id: 'print', label: '僅紙本' }, { id: 'epub', label: '僅電子版（PDF／EPUB）' }] as const;
 const GRANTS = [{ id: 'unspecified', label: '未指定' }, { id: 'non-exclusive', label: '非專有' }, { id: 'exclusive', label: '專有' }] as const;
 
 const LANG_CHOICES = PUBLICATION_LANGUAGES;
@@ -95,6 +95,7 @@ function RecordCard({ r, index, count, project, proposals, stale, onChange, onMo
     // 人工修改：該欄位不再自動同步；任何內容改動都要重新人工確認
     const next = { ...markManual(r, k), [k]: v };
     if (k !== 'confirmed') next.confirmed = false;
+    if (next.scope !== 'typography' || next.medium !== 'print') delete next.includePdf;
     onChange(next);
   };
   const n = index + 1;
@@ -124,6 +125,10 @@ function RecordCard({ r, index, count, project, proposals, stale, onChange, onMo
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`刪除權利紀錄 ${n}`} title="刪除" onClick={onRemove}><Icon name="remove" /></button>
         </span>
       </div>
+      {r.scope === 'typography' && r.medium === 'print' && r.status !== 'not-applicable' && <div className="rr-body">
+        <label className="toggle"><input type="checkbox" checked={r.includePdf === true} onChange={e=>{set('includePdf',e.target.checked);setOpen(true);}}/><span>同一版式設計權利亦適用固定版式 PDF</span></label>
+        <p className="field-hint">{r.includePdf ? '已選擇紙本及 PDF；須確認權利紀錄後才正式輸出。不延伸至 EPUB。' : '目前僅紙本。確認權利及版式一致後，方可勾選並重新確認。'}</p>
+      </div>}
       {open && (
         <div className="rr-body">
           <div className="ctb-grid rr-grid">

@@ -1,5 +1,5 @@
 import { chapterEs, pageTypeOf, renderLayout } from '../interior/styles';
-import { highRisk, rightsConflicts } from './rights';
+import { highRisk, rightsConflicts, rightsRecordsForPdf } from './rights';
 import { activeLegacyRights, legacyRightsState, legacyRightsStrings } from './legacyRights';
 import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
@@ -117,7 +117,7 @@ export const SUPPLEMENTAL_RIGHTS = [
   { id: 'licence', label: '出版或傳播許可' }, { id: 'assignment', label: '權利轉讓' },
 ] as const;
 export const RIGHTS_MEDIA = [
-  { id: 'all', label: '所有形式' }, { id: 'print', label: '印刷版' }, { id: 'epub', label: 'EPUB' },
+  { id: 'all', label: '所有形式' }, { id: 'print', label: '印刷版' }, { id: 'epub', label: '電子版（PDF／EPUB）' },
 ] as const;
 
 export interface SupplementalRight {
@@ -269,7 +269,8 @@ export function publishingIssues(col: Colophon): string[] {
   return issues;
 }
 
-export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' = 'print'): string[] {
+export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' | 'pdf' = 'print'): string[] {
+  const rightsMedium = medium === 'pdf' ? 'epub' : medium;
   const { catalog, rights } = col;
   if (col.jurisdiction === 'legacy') {
     return medium === 'print' && catalog.mode === 'official' && (catalog.text.trim() || col.cipNumber.trim())
@@ -285,17 +286,18 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' =
       && !copyrightRecordReady(old.workHolder, effectiveCopyrightYear(col, old.workYear))) {
     errors.push('輸出前請補齊作品權利人及有效的四位數版權年份。');
   }
-  if (medium === 'print' && publicationRules(col.jurisdiction).profile?.edition && (old.editionHolder.trim() || old.editionYear.trim())
+  if ((medium === 'print' || (medium === 'pdf' && rights.editionPdfConfirmed === true)) && publicationRules(col.jurisdiction).profile?.edition && (old.editionHolder.trim() || old.editionYear.trim())
       && !copyrightRecordReady(old.editionHolder, effectiveCopyrightYear(col, old.editionYear))) {
     errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.mode === 'records') {
-    const records = (rights.records ?? []).filter((r) => r.medium === 'all' || r.medium === medium);
+    const source = rights.records ?? [];
+    const records = (medium === 'pdf' ? rightsRecordsForPdf(source) : source).filter((r) => r.medium === 'all' || r.medium === rightsMedium);
     if (!records.length) errors.push('輸出前請建立權利紀錄，或改用其他版權聲明方式。');
     if (records.some(highRisk)) errors.push('輸出前請逐筆確認權利紀錄（未確認的紀錄只會以「待核查」草稿顯示）。');
     if (rightsConflicts(records, rights).length) errors.push('權利紀錄互相矛盾，請先處理衝突。');
   }
-  if (rights.supplemental?.some((right) => !right.target && appliesTo(right, medium) && right.publicText.trim()
+  if (rights.supplemental?.some((right) => !right.target && appliesTo(right, rightsMedium) && right.publicText.trim()
       && !(right.confirmed && supplementalRightReady(right)))) {
     errors.push('輸出前請確認需要列入版權頁的補充權利聲明。');
   }
