@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { AUTO_SUFFIX, autoBackupDay } from '../core/autoBackup';
 import { readLibrary, serializeLibrary } from '../core/backup';
-import { CloudSync, digest, type SyncIssue, type SyncResolution } from '../core/cloudSync';
+import { CloudSync, digest, syncChangedFields, type SyncIssue, type SyncResolution } from '../core/cloudSync';
 import { parseProject } from '../core/project';
 import { listProjects, listSeries, loadBackupDir, onSyncLocalWrite, parseRound, saveBackupDir, saveProject, saveSeries, saveSnapshot, saveSyncResource, syncLocal } from '../core/storage';
 import { flushSave } from './saver';
@@ -249,6 +249,47 @@ export async function stopAutoBackup(): Promise<void> {
     folder = engine = null;
     setState({ folder: null, permission: null, last: null, error: null, issues: [], trash: [] });
   });
+}
+
+export interface ConflictVersionDetails {
+  revision: string;
+  at: number;
+  device: string;
+  deleted: boolean;
+  fields: string[];
+  chapters?: number;
+  volumes?: number;
+  characters?: number;
+  savedAt?: number;
+  sameAsLocal: boolean;
+}
+
+export async function cloudConflictDetails(key: string, revisions: string[]): Promise<{ localPresent: boolean; localSavedAt?: number; versions: ConflictVersionDetails[] }> {
+  if (!engine || !folder) throw new Error('請先連接同步資料夾');
+  const sync = engine;
+  const local = await syncLocal(folder.scope).read(key);
+  const nodes = (await sync.graph()).get(key);
+  const localRaw = asObject(local.value);
+  const versions = await Promise.all(revisions.map(async (revision): Promise<ConflictVersionDetails> => {
+    const entry = nodes?.get(revision);
+    if (!entry) throw new Error('版本尚未下載完整，請重新同步');
+    const value = await sync.readVersion(key, revision);
+    const raw = asObject(value);
+    const interior = asObject(raw?.interior);
+    const chapters = Array.isArray(interior?.chapters) ? interior.chapters : undefined;
+    const fields = local.value !== undefined && value !== undefined ? await syncChangedFields(local.value, value) : ['record'];
+    return {
+      revision, at: entry.at, device: entry.device, deleted: entry.content === null, fields,
+      sameAsLocal: local.value !== undefined && value !== undefined && fields.length === 0,
+      ...(typeof raw?.updatedAt === 'number' ? { savedAt: raw.updatedAt } : {}),
+      ...(chapters ? { chapters: chapters.length, characters: chapters.reduce((n: number, c: unknown) => {
+        const md = asObject(c)?.md;
+        return n + (typeof md === 'string' ? Array.from(md).length : 0);
+      }, 0) } : {}),
+      ...(Array.isArray(raw?.volumes) ? { volumes: raw.volumes.length } : {}),
+    };
+  }));
+  return { localPresent: local.value !== undefined, ...(typeof localRaw?.updatedAt === 'number' ? { localSavedAt: localRaw.updatedAt } : {}), versions: versions.sort((a,b) => (b.savedAt ?? b.at) - (a.savedAt ?? a.at)) };
 }
 
 export async function cloudHistory(): Promise<Version[]> {
