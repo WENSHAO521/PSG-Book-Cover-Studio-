@@ -73,4 +73,4 @@
 }
 .dl-sheet .q-banner .link-btn { font-size: 13px; }
 .dl-main.deliver > * { max-width: 72rem; }
-.dl-step.is-current .dl-step-no { background: var(--ui-primary); border-color: var(--ui-primary); color: var(--ui-on-primary); }
+.dl-step.is-current .dl-step-no { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); }
