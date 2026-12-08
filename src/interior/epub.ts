@@ -91,7 +91,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const en = isEnglishLayout(layout);
   const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
-    ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
+    ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout, p.volumes.map((v) => v.id))
     : new Map<string, string>();
   const { interior } = await applyCitations(source, p.volumes.length, layout.script, new Set(anchors.keys()), volumeChapters);
   const rights = linkedRights(p.content.colophon, 'epub');
