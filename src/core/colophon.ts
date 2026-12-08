@@ -62,6 +62,18 @@ export function copyrightDefaults(p: Project) {
   };
 }
 
+/** Resolve the actual legacy edition-rights identity used by the printed notice.
+ * The publisher fallback follows the primary colophon language, not the UI route. */
+export function effectiveEditionRights(p: Project) {
+  const col = p.content.colophon;
+  const r = col.rights;
+  const old = activeLegacyRights(r);
+  return {
+    holder: old.editionHolder.trim() || (col.jurisdiction === 'legacy' && old.editionUsesPublisher ? r.publisher.trim() || copyrightDefaults(p).publisher : ''),
+    year: effectiveCopyrightYear(col, old.editionYear),
+  };
+}
+
 /** 標準保留權利聲明：保留法律准許的使用例外；出版法域有正式條文時用該法域用語（香港稱「版權」）。 */
 export const standardCopyrightStatement = (language: LanguageTag, jurisdiction?: string): string =>
   applyLegalVocabulary(reservedSentence(language, jurisdiction, false), language, jurisdiction ?? '');
@@ -119,9 +131,8 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
   // 舊版權利欄位只經由 activeLegacyRights 取值：停用後不產生作品／版本權利行
   const old = activeLegacyRights(r);
   const workHolder = old.workHolder.trim();
-  const editionHolder = old.editionHolder.trim() || (legacy && old.editionUsesPublisher ? r.publisher.trim() || auto.publisher : '');
+  const { holder: editionHolder, year: editionYear } = effectiveEditionRights(p);
   const workYear = effectiveCopyrightYear(col, old.workYear);
-  const editionYear = effectiveCopyrightYear(col, old.editionYear);
   const workReady = copyrightRecordReady(workHolder, workYear);
   const editionReady = copyrightRecordReady(editionHolder, editionYear);
   const copyright = (kind: string, year: string, holder: string) =>
