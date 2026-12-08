@@ -18,6 +18,12 @@ export interface EpubFontBundle {
 export interface EpubFontRoles { body: string[]; heading: string[]; }
 export type EpubFontCollector = (chapters: string[], roles?: EpubFontRoles) => Promise<EpubFontBundle>;
 
+// Latin-only aliases use the same licensed source binaries as their parent face.
+function licensedFamily(family: string) {
+  const base = family === 'QJ Latin Serif' ? 'Noto Serif' : family === 'QJ Latin Sans' ? 'Noto Sans' : family.replace(/^QJ Latin /, '');
+  return libraryFontByFamily(base);
+}
+
 const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
   '/node_modules/@fontsource-variable/*/LICENSE',
@@ -29,8 +35,18 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
   const parser = new DOMParser();
+  const unsupported = new Set<string>();
+  const normalized = new Map<string, string[]>();
   const request = (requested: string[], text: string) => {
-    const families = [...new Set(requested.map(unquote).filter(f => !!libraryFontByFamily(f)))];
+    if (!/\S/u.test(text)) return;
+    const rawKey = requested.join('|');
+    let families = normalized.get(rawKey);
+    if (!families) {
+      const names = requested.map(unquote);
+      for (const family of names) if (family.startsWith('PSG Custom ')) unsupported.add(family);
+      families = [...new Set(names.filter(f => !!licensedFamily(f)))];
+      normalized.set(rawKey, families);
+    }
     if (!families.length) return;
     const key = families.join('|');
     const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
@@ -47,11 +63,13 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
       const node = walker.currentNode;
       const parent = node.parentElement;
       if (!parent || parent.closest('script,style,math,svg')) continue;
-      const local = parent.closest<HTMLElement>('.ip-inline-format');
+      let local = parent.closest<HTMLElement>('.ip-inline-format');
+      while (local && !local.style.fontFamily) local = local.parentElement?.closest<HTMLElement>('.ip-inline-format') ?? null;
       if (local?.style.fontFamily) request(local.style.fontFamily.split(','), node.textContent ?? '');
       else if (roles) request(parent.closest('h1,h2,h3,h4,h5,h6,.ch-num') ? roles.heading : roles.body, node.textContent ?? '');
     }
   }
+  for (const family of unsupported) bundle.warnings.push('EPUB 自訂字體未內嵌（未確認再分發條件）：' + family);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));
@@ -59,7 +77,7 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
   await ensureFamilies(families);
   const permitted = new Map<string,{name:string;text:string}>();
   for (const family of families) {
-    const font = libraryFontByFamily(family);
+    const font = licensedFamily(family);
     const pkg = font?.pkg;
     if (!font || !pkg || font.license.id !== 'OFL-1.1' || !font.license.redistribute) {
       if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
@@ -126,7 +144,7 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
   for (const family of primary) if (family && permitted.has(family) && !faces.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未找到適用字體切片）：' + family);
   for (const [family,codes] of requests) {
     const notice = permitted.get(family);
-    if (notice) bundle.licenses.push(notice);
+    if (notice && !bundle.licenses.some(l => l.name === notice.name)) bundle.licenses.push(notice);
     for (const face of faces.get(family) ?? []) {
       if (![...codes].some(cp => face.ranges.some(([a,b]) => cp >= a && cp <= b))) continue;
       let asset = files.get(face.url);
