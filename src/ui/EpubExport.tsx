@@ -18,6 +18,11 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
   const [preview, setPreview] = useState<Preview | null>(null);
   const epoch = useRef(0);
   const [packed, setPacked] = useState<{project: Project; volume: number; result: EpubResult; warnings: string[]} | null>(null);
+  const [fixedPacked, setFixedPacked] = useState<{project:Project;volume:number;result:NonNullable<Awaited<ReturnType<typeof import('../interior/epubFixedPreview').buildFixedPreview>>>} | null>(null);
+  const [fixedAt, setFixedAt] = useState(0);
+  const [fixedHtml, setFixedHtml] = useState('');
+  const [fixedError, setFixedError] = useState('');
+  const fixed = fixedPacked?.project === project && fixedPacked.volume === volume ? fixedPacked.result : null;
   const [chapter, setChapter] = useState(0);
   const [chapterHtml, setChapterHtml] = useState('');
   const [previewError, setPreviewError] = useState('');
@@ -33,6 +38,10 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
     currentEpoch.current++;
     setPreview(null);
     setPacked(null);
+    setFixedPacked(null);
+    setFixedAt(0);
+    setFixedHtml('');
+    setFixedError('');
     setChapter(0);
     setChapterHtml('');
     setPreviewError('');
@@ -53,7 +62,20 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
     return () => { cancelled = true; };
   }, [current, chapter]);
 
-  const run = async (mode: 'cover' | 'body' | 'download') => {
+  useEffect(() => {
+    let cancelled = false;
+    setFixedHtml('');
+    setFixedError('');
+    const path = fixed?.pages[fixedAt]?.path;
+    if (fixed && path) void import('../interior/epubPreview').then(({epubFixedPagePreview})=>epubFixedPagePreview(fixed.bytes,path)).then(html=>{
+      if (!cancelled) setFixedHtml(html);
+    }).catch(error=>{
+      if (!cancelled) setFixedError(error instanceof Error ? error.message : '固定頁面預覽失敗');
+    });
+    return () => { cancelled = true; };
+  },[fixed,fixedAt]);
+
+  const run = async (mode: 'cover' | 'body' | 'download' | 'fixed') => {
     const job = ++epoch.current;
     try {
       let cover = preview?.project === project && preview.volume === volume ? preview : null;
@@ -76,6 +98,18 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
       }
       if (mode === 'cover') {
         setState({ kind: 'done', text: '封面預覽已產生。' });
+        return;
+      }
+      if (mode === 'fixed') {
+        setState({kind:'busy',text:'準備固定版式分頁…'});
+        const {buildFixedPreview} = await import('../interior/epubFixedPreview');
+        const result = await buildFixedPreview(project,interior,volume,cover.bytes,()=>job===epoch.current,p=>{
+          if (job===epoch.current) setState({kind:'busy',text:'固定版式分頁 '+Math.round(p*100)+'%'});
+        });
+        if (!result || job!==epoch.current) return;
+        setFixedPacked({project,volume,result});
+        setFixedAt(0);
+        setState({kind:'done',text:'固定版式試驗預覽已產生（'+result.pages.length+' 頁）。尚未完成正式閱讀器與字體驗收。'+(result.warnings.length?' '+result.warnings.join('；'):'')});
         return;
       }
       setState({ kind: 'busy', text: '整理章節、圖片並檢查檔案…' });
@@ -119,6 +153,7 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
       <div className="dialog-actions">
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy'} onClick={() => void run('cover')}>預覽 EPUB 封面</button>
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('body')}>預覽 EPUB 正文</button>
+        <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('fixed')}>預覽固定版式（試驗）</button>
         <button type="button" className="btn btn-outline" disabled={state.kind === 'busy' || errors.length > 0} onClick={() => void run('download')}>{state.kind === 'busy' ? '產生中' : '下載 EPUB'}</button>
       </div>
       {preview?.project === project && preview.volume === volume && <figure className="epub-cover-preview">
@@ -133,6 +168,15 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
         </label>
         <p className="note">使用實際 EPUB 內的 XHTML、CSS、圖片及字體資源；不同閱讀器仍可能有重排差異。</p>
         {previewError ? <p className="note is-warn" role="alert">{previewError}</p> : chapterHtml ? <iframe title="EPUB 正文閱讀預覽" sandbox="" srcDoc={chapterHtml} style={{width:'100%', height:'min(70vh, 720px)', border:'1px solid var(--ui-control-border)', borderRadius:'var(--ui-control-radius)', background:'#fff'}} /> : <p className="note" role="status">載入章節…</p>}
+      </section>}
+      {fixed && <section className="group" aria-label="EPUB 固定版式預覽">
+        <p className="note">試驗功能：直接讀取打包後的固定頁面，可捲動檢視。正式下載尚未開放。</p>
+        <label className="field"><span className="field-label">預覽頁面</span>
+          <select className="input" value={fixedAt} onChange={e=>setFixedAt(Number(e.target.value))}>
+            {fixed.pages.map((page,i)=><option key={page.path} value={i}>{i+1}. {page.label}</option>)}
+          </select>
+        </label>
+        {fixedError ? <p className="note is-warn" role="alert">{fixedError}</p> : fixedHtml ? <iframe title="EPUB 固定頁面閱讀預覽" sandbox="" srcDoc={fixedHtml} style={{width:'100%',height:'min(70vh, 720px)',border:'1px solid var(--ui-control-border)',borderRadius:'var(--ui-control-radius)',background:'#fff'}}/> : <p className="note" role="status">載入頁面…</p>}
       </section>}
       {errors.map((error) => <p className="note is-warn" key={error}>{error}</p>)}
       {state.kind !== 'idle' && <p className={state.kind === 'error' ? 'note is-warn' : 'note'} role={state.kind === 'error' ? 'alert' : 'status'}>{state.text}</p>}
