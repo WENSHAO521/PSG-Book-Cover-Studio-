@@ -13,3 +13,18 @@ test('EPUB includes real same-origin font slices and their license notice',async
   expect(result.warnings).toEqual([]);
   expect(new Set(result.signatures)).toEqual(new Set(['wOF2']));
 });
+
+test('EPUB packages CJK fallback only when the primary Latin font lacks glyphs',async ({page}) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/');
+  const result = await page.evaluate(async ({url}) => {
+    const {collectEpubFonts} = await import(url) as typeof import('../src/interior/epubFonts');
+    const bundle = await collectEpubFonts(['<p><span class="ip-inline-format" style="font-family: Noto Serif, Noto Serif TC, Noto Serif KR, Noto Serif JP, serif">English 中文 한국어 日本語</span></p>']);
+    return {css:bundle.assets.map(f=>f.css).join('\n'),licenses:bundle.licenses.map(f=>f.name),names:bundle.assets.map(f=>f.name),warnings:bundle.warnings};
+  },{url:'/src/interior/epubFonts.ts'});
+  expect(result.css).toContain('font-family:"Noto Serif"');
+  expect(result.css).toContain('font-family:"Noto Serif TC"');
+  expect(result.licenses).toContain('noto-serif-tc.txt');
+  expect(new Set(result.names).size).toBe(result.names.length);
+  expect(result.warnings).toEqual([]);
+});
