@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
 jobs:
   studio:
+    if: github.ref_name != 'fix/npm-security-20261208'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +27,7 @@ jobs:
           path: dist
           retention-days: 3
   e2e:
+    if: github.ref_name != 'fix/npm-security-20261208'
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
@@ -121,3 +123,60 @@ jobs:
           path: test-results/**/performance-*.json
           if-no-files-found: warn
           retention-days: 14
+
+  dependency-security:
+    # Temporary branch-only remediation; remove this job before merging dependency updates.
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/fix/npm-security-20261208'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: refs/heads/fix/npm-security-20261208
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Capture actual advisory report
+        shell: bash
+        run: |
+          npm audit --json > "$RUNNER_TEMP/audit-before.json" || true
+          node --input-type=commonjs -e 'const a=require(process.env.RUNNER_TEMP+"/audit-before.json"); if(!a.metadata?.vulnerabilities || a.error) { console.error(a); process.exit(1); } console.log(JSON.stringify({counts:a.metadata.vulnerabilities,vulnerabilities:a.vulnerabilities},null,2));'
+      - name: Apply compatible lockfile remediations (no force)
+        shell: bash
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts || true
+          git diff --stat -- package.json package-lock.json
+          npm audit --json > "$RUNNER_TEMP/audit-after.json" || true
+          node --input-type=commonjs -e 'const a=require(process.env.RUNNER_TEMP+"/audit-after.json"); if(!a.metadata?.vulnerabilities || a.error) { console.error(a); process.exit(1); } console.log(JSON.stringify({counts:a.metadata.vulnerabilities,vulnerabilities:a.vulnerabilities},null,2));'
+          npm audit --omit=dev --json > "$RUNNER_TEMP/audit-production.json" || true
+          node --input-type=commonjs -e 'const a=require(process.env.RUNNER_TEMP+"/audit-production.json"); if(!a.metadata?.vulnerabilities || a.error) { console.error(a); process.exit(1); } console.log(JSON.stringify({counts:a.metadata.vulnerabilities,vulnerabilities:a.vulnerabilities},null,2));'
+          node --input-type=commonjs -e 'const p=process.env.RUNNER_TEMP; const b=require(p+"/audit-before.json").metadata.vulnerabilities; const a=require(p+"/audit-after.json").metadata.vulnerabilities; for(const k of ["critical","high","moderate","low","total"]) if(a[k]>b[k]) { console.error("Audit count increased: "+k); process.exit(1); }'
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - name: Commit tested dependency updates to remediation branch only
+        shell: bash
+        run: |
+          if git diff --quiet -- package.json package-lock.json; then
+            echo "No compatible automatic dependency change available; see audit reports."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- package.json package-lock.json
+          git commit -m "fix(deps): apply compatible npm security remediations"
+          git push origin HEAD:refs/heads/fix/npm-security-20261208
+      - name: Report residual vulnerabilities
+        if: always()
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/audit-after.json"; then
+            node --input-type=commonjs -e 'const a=require(process.env.RUNNER_TEMP+"/audit-after.json"); if(!a.metadata?.vulnerabilities || a.error) process.exit(1); console.log(JSON.stringify(a.metadata.vulnerabilities)); if(a.metadata.vulnerabilities.total!==0) process.exit(1);'
+          else
+            echo "No verified audit result."
+            exit 1
+          fi
