@@ -38,6 +38,13 @@ const sampleSet = (layout: InteriorLayout) => (isLatinLanguage(bookLanguage(layo
 export function layoutWithPreset(interior: Pick<Interior, 'layout' | 'styles'>, kind: StyleKind, preset: string): InteriorLayout {
   const it = structuredClone({ layout: interior.layout, styles: interior.styles, images: [], chapters: [] }) as unknown as Interior;
   delete (it.layout as { styles?: unknown }).styles;
+  // A sample is an isolated preset, not the real book's page/volume/chapter override.
+  if (it.styles) {
+    for (const maps of [it.styles.volumes, it.styles.pageTypes, it.styles.chapters]) {
+      for (const map of Object.values(maps ?? {})) if (map) delete map[kind];
+    }
+    if (it.styles.book) delete it.styles.book[kind];
+  }
   applyStyle(it, { level: 'book' }, kind, preset);
   return renderLayout(it);
 }
