@@ -159,6 +159,38 @@ describe('EPUB 封面及完整性', () => {
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
   });
 
+  it('inherits horizontal editorial presets and passes book font roles to the collector', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.layout.language = 'zh-Hant';
+    interior.layout.direction = 'horizontal';
+    interior.layout.bodyFont = 'sans';
+    interior.layout.headFont = 'serif';
+    interior.chapters = [createChapter('# 標題\n\n## 節標題\n\n正文與*強調*。')];
+    applyStyle(interior, { level: 'book' }, 'chapter', 'CH-04');
+    applyStyle(interior, { level: 'book' }, 'section', 'SEC-03');
+    applyStyle(interior, { level: 'book' }, 'character', 'CHR-03');
+    let collected = false;
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER, collectFonts: async (chapters, roles) => {
+      expect(chapters.join('')).toContain('正文與');
+      expect(roles?.body).toContain('Noto Sans TC');
+      expect(roles?.heading).toContain('Noto Serif TC');
+      collected = true;
+      return { assets: [], licenses: [], warnings: [] };
+    } });
+    expect(collected).toBe(true);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const html = await zip.file('OEBPS/text/ch001.xhtml')!.async('string');
+    const css = await zip.file('OEBPS/style.css')!.async('string');
+    expect(html).toContain('es-CH-04');
+    expect(html).toContain('es-SEC-03');
+    expect(html).toContain('es-character-CHR-03');
+    expect(css).toContain('.chapter-flow .ch-head.es-CH-04');
+    expect(css).toContain('.chapter-flow.es-character-CHR-03 em');
+    expect(css).toContain('text-emphasis-position: under right');
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
   it('packages CH-11 artwork by image ID and keeps the reading flow', async () => {
     const project=createProject('blank');
     const interior=defaultInterior('tc');
