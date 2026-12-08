@@ -248,3 +248,12 @@
 .lo-title { font: var(--ui-page-title); letter-spacing: 0; margin: 0; }
 .cover-check .check-head h2 { font: var(--ui-section-title); margin: 0; }
 .ov-item.is-open { border-color: var(--ui-selected-border); box-shadow: none; }
+
+/* User-named cover masters and font labels are never ellipsized. */
+.pro-custom,.pro-custom .series-list,.pro-custom .series-list li > span:first-child { min-width: 0; overflow-wrap: anywhere; }
+.pro-custom .series-list li { flex-wrap: wrap; }
+.pro-custom .series-list li > span:first-child { flex: 1 1 10em; white-space: normal; }
+.pro-custom .series-list li > span:last-child { flex: 0 0 auto; display: flex; flex-wrap: wrap; gap: var(--space-2xs); max-width: 100%; margin-inline-start: auto; }
+.pro-custom .snapshot-new { flex-wrap: wrap; }
+.pro-custom .snapshot-new .input { flex: 1 1 10em; }
+.pro-custom .snapshot-new .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
