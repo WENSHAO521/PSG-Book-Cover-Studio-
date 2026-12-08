@@ -634,8 +634,7 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
 
 /** Native vertical color-band/block openings use a separate page. */
 export function verticalOpeningDedicated(c: PreparedChapter, layout: InteriorLayout): boolean {
-  return isVertical(layout) && !c.part && c.kind === 'body' && !c.specialRole &&
-    /\bes-CH-(?:07|09)\b/.test(c.es?.head ?? '');
+  return isVertical(layout) && !c.part && (!!c.es?.verticalImage || (c.kind === 'body' && !c.specialRole && /\bes-CH-(?:07|09)\b/.test(c.es?.head ?? '')));
 }
 
 /** 章首頁的標題區與裝飾層（插畫、色帶、大數字）。排版與樣式挑選器的縮圖共用。 */
@@ -647,6 +646,15 @@ export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: 
   const out: { span: string; deco?: string } = { span: chapterHeadHTML(c, isVertical(layout), styledHead, label) };
   // 本章章首圖：換掉全書共用的章首插畫或通用章首圖片
   const ownArt = c.artImage ? images.find((i) => i.id === c.artImage) : undefined;
+  const verticalImage = isVertical(layout) ? c.es?.verticalImage : undefined;
+  if (verticalImage) {
+    const artId = c.artImage || verticalImage.imageId;
+    const img = artId ? images.find(i => i.id === artId) : undefined;
+    const pos = verticalImage.kind;
+    const pic = img ? `<img class="ip-vimage-art" src="${esc(img.src)}" alt="" style="object-fit:${verticalImage.fit};opacity:${verticalImage.opacity / 100}"/>` : '';
+    out.span = `<div class="ip-vimage-opening ${esc(pos)}${img ? '' : ' no-art'}" style="--vi-ratio:${verticalImage.imageSize}%;--vi-top:${Math.min(35, verticalImage.top)}%">${pic}<div class="ip-vimage-heading">${out.span}</div></div>`;
+    return out;
+  }
   const num = layout.chapterNumbering === 'none' || !c.label ? 0 : c.number;
   if (masterOpening) {
     const art = ownArt ? { ...(layout.art ?? DEFAULT_OPENING_ART), mode: 'custom' as const, imageId: ownArt.id } : layout.art;
