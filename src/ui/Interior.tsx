@@ -9,7 +9,7 @@ import { volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
-import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
+import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findImage, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
 import { authorNames, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosition, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
@@ -543,7 +543,7 @@ function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { pro
   const marks = useMemo(() => manuscriptMarks(chapter?.md ?? ''), [chapter?.md]);
   if (!chapter) return <div className="ms-side-empty"><p className="note">選一章後，這裡會列出本章的圖片、註釋與章節樣式。</p></div>;
   const used = interior.images.flatMap((img) => {
-    const ref = marks.find((m) => m.kind === 'image' && img.name && m.key.toLowerCase().includes(img.name.toLowerCase()));
+    const ref = marks.find((m) => m.kind === 'image' && findImage(interior.images, m.key.replace(/\s+["'][\s\S]*["']$/, '').replace(/^<|>$/g, ''))?.id === img.id);
     return ref ? [{ img, ref }] : [];
   });
   const notes = marks.filter((m) => m.kind === 'note-definition');
@@ -1032,6 +1032,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   const line = input.value.slice(0, caret).split('\n').length;
   const column = caret - input.value.lastIndexOf('\n', caret - 1);
   const inspectLines = useMemo(() => inspect ? input.value.split('\n') : [], [inspect, input.value]);
+  const originalInspectLines = useMemo(() => inspect ? applyEditorText(chapter.md, input.value).split('\n') : [], [inspect, chapter.md, input.value]);
   const [figDefault, setFigDefault] = useState<{ layout: FigureLayout; size: FigureSize }>({ layout: 'center', size: 'full' });
   const figAt = (() => {
     const v = input.value, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
@@ -1124,7 +1125,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         <ol>{inspectLines.slice(Math.max(0, line - 101), line + 100).map((text, i) => {
           const n = Math.max(0, line - 101) + i;
           const kind = /^\s*#/.test(text) ? 'heading' : /^\s*(?:!\[|\[\^|\[@|\[\[|\{#)/.test(text) ? 'mark' : /^\s*(?:>|[-*+]\s|\d+[.)]\s)/.test(text) ? 'quote' : '';
-          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus(); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
+          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus(); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(originalInspectLines[n] ?? text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
         })}</ol>
       </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
@@ -2701,7 +2702,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               author: authorNames(project.content).join('、'),
               subject: project.content.subtitle,
               keywords: project.content.keywords,
-              outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+              outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
               images: expectedImages(pagesHtml(r, interiorOf(project)), interiorOf(project).images),
             }}
           />}
@@ -2733,7 +2734,7 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
         name: `${project.name || 'book'}-內文-${volumeName(project, i)}`,
         pages: res.pages.length,
         title: `${title}・${volumeName(project, i)}`,
-        outline: res.toc.filter((e) => e.level <= 2).map((e) => ({ title: `${e.num ? `${e.num}\u3000` : ''}${e.text}`, page: e.page, level: e.level })),
+        outline: res.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
       }));
       const out = await splitVolumesPdf(await file.arrayBuffer(), parts, { targets: [target], author: authorNames(project.content).join('、'), subject: project.content.subtitle, keywords: project.content.keywords });
       const url = URL.createObjectURL(new Blob([out.zip as BlobPart], { type: 'application/zip' }));
