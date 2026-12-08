@@ -32,7 +32,7 @@ async function fixture(page: Page) {
     p.volumes[0]!.isbn = data.isbn;
     p.volumes.push(createVolume(p.volumes[0]!.spec, '下冊'));
     const it = ensureInterior(p);
-    it.chapters = [createChapter('# ' + data.chapter + '\n\n研究正文。', 0, 'chapter')];
+    it.chapters = [createChapter('# ' + data.chapter + '\n\n研究正文。', 0, 'body')];
     const img = createImage(data.imageName, 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="black"/></svg>'), 100, 100);
     img.notes = [data.imageNote];
     it.images = [img];
