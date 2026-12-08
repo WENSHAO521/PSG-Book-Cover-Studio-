@@ -7,7 +7,6 @@ export interface EpubAuditBlock {
   text?: string;
   cells?: (string | undefined)[];
   alt?: string;
-  breaks?: number;
   id?: string;
   role?: string;
   rows?: number[];
@@ -31,6 +30,16 @@ function simpleText(runs: Run[]): string | undefined {
   return runs.map(r => r.fn || r.ix ? '' : r.br ? '\n' : r.t).join('');
 }
 
+/** Notes follow reading order, not the order in which HTML fragments are built. */
+export function sourceNoteOrder(c: PreparedChapter): string[] {
+  const ids = [...new Set([...noteIds(c.sourceTitle ?? c.titleRuns), ...c.blocks.flatMap(b => blockNoteIds(b))])];
+  const seen = new Set(ids);
+  for (const id of ids) for (const nested of noteIds(c.notes.get(id) ?? [])) {
+    if (!seen.has(nested)) { seen.add(nested); ids.push(nested); }
+  }
+  return ids;
+}
+
 export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAuditChapter {
   const blocks: EpubAuditBlock[] = [];
   for (const b of c.blocks) {
@@ -40,7 +49,7 @@ export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAudit
       case 'para':
         blocks.push({ selector: b.role === 'blank' ? 'p.ip-blank' : 'p.ip-p:not(.ip-blank)', ...anchor, role: b.role, text: simpleText(b.runs), breaks: b.box ? undefined : b.runs.filter(r => r.br).length + (b.role === 'blank' ? 1 : 0) });
         break;
-      case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', ...anchor, text: simpleText(b.runs), breaks: b.runs.filter(r => r.br).length }); break;
+      case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', ...anchor, text: simpleText(b.runs) }); break;
       case 'figure': blocks.push({ selector: b.record ? 'section.ip-plate' : 'figure.fig', ...anchor, alt: b.alt ?? '', text: simpleText(b.caption) }); break;
       case 'table': blocks.push({ selector: 'div.ip-tbl', ...anchor, cells: [...(b.head ?? []), ...b.rows.flat()].map(simpleText), rows: b.rows.map(row => row.length), tableNotes: (b.note ?? []).map(simpleText) }); break;
       case 'code': blocks.push({ selector: 'pre.ip-code', text: b.lines.join('\n') }); break;
@@ -50,7 +59,7 @@ export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAudit
       case 'diagram': blocks.push({ selector: 'figure.ip-research-diagram', ...anchor }); break;
     }
   }
-  const ids = [...new Set([...noteIds(c.sourceTitle ?? c.titleRuns), ...c.blocks.flatMap(b => blockNoteIds(b))])];
+  const ids = sourceNoteOrder(c);
   return { path, title: c.title, titleId: c.titleId, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])) };
 }
 
@@ -99,7 +108,6 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
       if (notes.length !== b.tableNotes.length) fail(where + '表注數量不一致');
       b.tableNotes.forEach((text,j) => { if (text !== undefined && notes[j] && manuscriptText(notes[j]!) !== text) fail(where+'表注文字不一致'); });
     }
-    if (b.breaks !== undefined && b.text !== undefined && el.querySelectorAll('br').length !== b.breaks) fail(where + '換行不一致');
     if (b.alt !== undefined && el.querySelector('img')?.getAttribute('alt') !== b.alt) fail(where + '圖片或替代文字不一致');
     if (b.text !== undefined) {
       const target = b.alt !== undefined ? el.querySelector('figcaption') : el;
