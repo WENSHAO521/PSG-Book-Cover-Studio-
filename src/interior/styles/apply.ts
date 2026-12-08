@@ -71,7 +71,12 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
   } else {
     const own = resolveSlot(it, 'chapter', ctx);
     const id = own.preset === MASTER ? undefined : baseId(own.preset);
-    if (id && presetById(id) && !hasLegacy(id)) out.head = `es-ch es-${id}`;
+    if (id && presetById(id) && (layout.direction === 'vertical' || !hasLegacy(id))) out.head = `es-ch es-${id}`;
+    if (id && layout.direction === 'vertical') {
+      const top = own.props.top?.value;
+      const al = own.props.align?.value;
+      out.headVars = [typeof top === 'number' ? `--es-top:${top / 100}` : '', typeof al === 'string' ? `--es-align:${al}` : '', own.props.rule?.value === false || own.props.rule?.off ? '--es-rule:0' : ''].filter(Boolean).join(';');
+    }
     // 本章與全書不同：算出本章自己的章首設定
     if (ctx.chapterId || ctx.volumeId || ctx.pageType) {
       const book = resolveSlot(it, 'chapter');
