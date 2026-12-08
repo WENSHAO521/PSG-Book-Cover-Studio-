@@ -468,6 +468,8 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
   const [compare, setCompare] = useState(false);
+  // Working-view state is not publication data. Scope it to this project and stable chapter IDs.
+  const editorPositions = useMemo(() => new Map<string, EditorPosition>(), [project.id]);
   const [finding, setFinding] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const diffLayout = useMemo(() => renderLayout(interior), [interior]);
@@ -495,7 +497,7 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
         ) : (
           <>
             {chapter
-              ? <ChapterEditor key={chapter.id} interior={interior} chapter={chapter}
+              ? <ChapterEditor key={`${project.id}:${chapter.id}`} interior={interior} chapter={chapter} positions={editorPositions} compare={compare}
                   bar={<div className="ms-modes">
                     <div className="seg" role="group" aria-label="預覽方式">
                       <button type="button" aria-pressed={!compare} onClick={() => setCompare(false)}>寫作</button>
@@ -989,9 +991,35 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   );
 }
 
-function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior; chapter: Chapter; bar?: React.ReactNode; finder?: React.ReactNode }) {
+interface EditorPosition {
+  text: string;
+  start: number;
+  end: number;
+  direction: 'forward' | 'backward' | 'none';
+  top: number;
+  left: number;
+}
+
+function readEditorPosition(el: HTMLTextAreaElement): EditorPosition {
+  return { text: el.value, start: el.selectionStart, end: el.selectionEnd, direction: el.selectionDirection, top: el.scrollTop, left: el.scrollLeft };
+}
+
+/** Map a saved range over an external source change (undo/redo, find/replace, etc.).
+ * Offsets refer to the LF-normalised textarea, not the underlying CRLF manuscript. */
+function mapEditorPosition(saved: EditorPosition, text: string): EditorPosition {
+  if (saved.text === text) return saved;
+  let prefix = 0;
+  while (prefix < saved.text.length && prefix < text.length && saved.text[prefix] === text[prefix]) prefix++;
+  let before = saved.text.length, after = text.length;
+  while (before > prefix && after > prefix && saved.text[before - 1] === text[after - 1]) { before--; after--; }
+  const map = (n: number) => n <= prefix ? n : n >= before ? n + after - before : Math.min(after, prefix + n - prefix);
+  return { ...saved, text, start: map(saved.start), end: map(saved.end) };
+}
+
+function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: { interior: Interior; chapter: Chapter; bar?: React.ReactNode; finder?: React.ReactNode; positions: Map<string, EditorPosition>; compare: boolean }) {
   const editInterior = useEditInterior();
   const area = useRef<HTMLTextAreaElement>(null);
+  const composing = useRef(false);
   useEffect(() => {
     const apply = () => {
       const req = caretRequest;
@@ -1008,13 +1036,14 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
         const line = el.value.slice(0, start).split('\n').length;
         el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+        positions.set(chapter.id, readEditorPosition(el));
       });
     };
     apply();
     // 章節已開著時，預覽上再點同一章的別處
     window.addEventListener(CARET_EVENT, apply);
     return () => window.removeEventListener(CARET_EVENT, apply);
-  }, [chapter.id, chapter.md]);
+  }, [chapter.id, chapter.md, positions]);
   // 在稿件裡點選或用方向鍵移動游標時，預覽捲到那段文字所在的頁
   const reveal = () => {
     const el = area.current;
@@ -1029,7 +1058,23 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   const editable = useMemo(() => editorText(input.value), [input.value]);
   const updateEditor = (next: string) => input.update(applyEditorText(input.value, next));
   // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
-  const [caret, setCaret] = useState(0);
+  const [caret, setCaret] = useState(() => positions.get(chapter.id)?.start ?? 0);
+  const remember = (el: HTMLTextAreaElement) => positions.set(chapter.id, readEditorPosition(el));
+  // Restore before paint, after React writes the controlled value. Do not steal
+  // focus from another control or interfere with the browser's IME composition.
+  useLayoutEffect(() => {
+    const el = area.current;
+    const saved = positions.get(chapter.id);
+    if (!el || !saved || composing.current) return;
+    const next = mapEditorPosition(saved, editable);
+    if (el.selectionStart !== next.start || el.selectionEnd !== next.end || el.selectionDirection !== next.direction) {
+      el.setSelectionRange(next.start, next.end, next.direction);
+    }
+    el.scrollTop = next.top;
+    el.scrollLeft = next.left;
+    positions.set(chapter.id, readEditorPosition(el));
+    setCaret(el.selectionStart);
+  }, [chapter.id, editable, compare, positions]);
   const [inspect, setInspect] = useState(false);
   const [showWhitespace, setShowWhitespace] = useState(true);
   const line = editable.slice(0, caret).split('\n').length;
@@ -1046,6 +1091,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   const setFigure = (next: { layout: FigureLayout; size: FigureSize }) => {
     if (!figAt) { setFigDefault(next); return; }
     const v = editable;
+    if (area.current) remember(area.current);
     updateEditor(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
   };
   const insert = (text: string, line = false, note?: string) => {
@@ -1063,13 +1109,14 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
     const next = before + t + after;
     let raw = applyEditorText(input.value, next);
     if (note) raw = applyEditorText(raw, next + (next.endsWith('\n\n') ? '' : next.endsWith('\n') ? '\n' : '\n\n') + note + '\n');
+    const caret = a + t.length;
+    if (el) {
+      const saved = readEditorPosition(el);
+      positions.set(chapter.id, { ...saved, text: editorText(raw), start: caret, end: caret, direction: 'none' });
+      el.focus({ preventScroll: true });
+    }
     input.update(raw);
     input.flush();
-    const caret = a + t.length;
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret, caret);
-    });
   };
   const nextNote = () => {
     const used = [...(area.current?.value ?? editable).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
@@ -1128,12 +1175,18 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         <ol>{inspectLines.slice(Math.max(0, line - 101), line + 100).map((text, i) => {
           const n = Math.max(0, line - 101) + i;
           const kind = /^\s*#/.test(text) ? 'heading' : /^\s*(?:!\[|\[\^|\[@|\[\[|\{#)/.test(text) ? 'mark' : /^\s*(?:>|[-*+]\s|\d+[.)]\s)/.test(text) ? 'quote' : '';
-          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus(); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(originalInspectLines[n] ?? text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
+          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); remember(el); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(originalInspectLines[n] ?? text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
         })}</ol>
       </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={editable} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => updateEditor(e.target.value)} onBlur={input.flush}
-        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={editable}
+        onSelect={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); }}
+        onScroll={(e) => remember(e.currentTarget)}
+        onChange={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); updateEditor(e.currentTarget.value); }}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={(e) => { composing.current = false; remember(e.currentTarget); }}
+        onBlur={(e) => { remember(e.currentTarget); input.flush(); }}
+        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); remember(e.currentTarget); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
     </div>
   );
 }
@@ -2398,20 +2451,31 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
     root.querySelectorAll('[data-preview-group]').forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [lazy, groups]);
-  // 選取章節時捲到該章第一頁
+  // Scroll only the preview viewport, never its editor/workbench ancestors.
+  const scrollPreview = (el: HTMLElement) => {
+    const root = scroller.current;
+    if (!root) return;
+    root.scrollTo({ top: root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - root.clientTop, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  };
+  const lastSelected = useRef<string | null>(null);
+  // A fresh pagination result for the same chapter is not a new navigation.
   useEffect(() => {
-    if (!selected || !r) return;
-    if (pickedHere.current === selected) { pickedHere.current = null; return; }
+    if (!selected) { lastSelected.current = null; return; }
+    if (!r || lastSelected.current === selected) return;
+    if (pickedHere.current === selected) { pickedHere.current = null; lastSelected.current = selected; return; }
     const start = r.chapterStart[selected];
     if (start === undefined) return;
-    scroller.current?.querySelector(`[data-preview-index="${start}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${start}"]`);
+    if (!el) return;
+    lastSelected.current = selected;
+    scrollPreview(el);
   }, [selected, r]);
   const [jump, setJump] = useState('');
   const [jumpMiss, setJumpMiss] = useState(false);
   const scrollToPage = (i: number) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${i}"]`);
     if (!el) return;
-    el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scrollPreview(el);
     el.classList.remove('is-flash');
     void el.offsetWidth;
     el.classList.add('is-flash');
