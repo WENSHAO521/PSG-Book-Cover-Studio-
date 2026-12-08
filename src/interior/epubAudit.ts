@@ -21,14 +21,16 @@ export interface EpubAuditChapter {
   blocks: EpubAuditBlock[];
   notes: number;
   noteTexts: (string | undefined)[];
+  noteRefs?: string[];
 }
 
-/** Compare the resolved source model, not HTML produced by the export renderer.
- * Complex inline constructs are structurally checked but not falsely compared
- * with plain text (MathML, ruby, note numbers and print-page references). */
+/** Compare the resolved source model, not generated HTML. Preserve the base
+ * text of ruby and wari; treat each inline formula as an opaque atom. Internal
+ * print-page reference tokens are still excluded from exact comparison. */
+const INLINE_MATH = '\uFFFC';
 function simpleText(runs: Run[]): string | undefined {
-  if (runs.some(r => r.math !== undefined || r.wari !== undefined || r.ruby !== undefined || /[\uE000-\uF8FF]/u.test(r.t))) return undefined;
-  return runs.map(r => r.fn || r.ix ? '' : r.br ? '\n' : r.t).join('');
+  if (runs.some(r => /[\uE000-\uF8FF]/u.test(r.t))) return undefined;
+  return runs.map(r => r.fn || r.ix ? '' : r.br ? '\n' : r.math !== undefined ? INLINE_MATH : r.wari ?? r.t).join('');
 }
 
 /** Notes follow reading order, not the order in which HTML fragments are built. */
@@ -61,7 +63,15 @@ export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAudit
     }
   }
   const ids = sourceNoteOrder(c);
-  return { path, title: c.title, titleId: c.titleId, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])) };
+  const refs = [
+    ...noteIds(c.sourceTitle ?? c.titleRuns),
+    ...c.blocks.flatMap(b => b.type === 'para'
+      ? [...(b.box?.first && b.box.label && b.role !== 'blank' ? noteIds(b.box.title ?? []) : []), ...noteIds(b.runs)]
+      : blockNoteIds(b)),
+    ...ids.flatMap(id => noteIds(c.notes.get(id) ?? [])),
+  ];
+  const numbers = new Map(ids.map((id, i) => [id, i + 1]));
+  return { path, title: c.title, titleId: c.titleId, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])), noteRefs: refs.map(id => '#fn-' + numbers.get(id)) };
 }
 
 /** Text nodes are compared exactly, including authored whitespace; generated
@@ -75,7 +85,8 @@ function manuscriptText(el: Element): string {
     }
     if (node.nodeType !== 1) return '';
     const e = node as Element;
-    if (e.matches('.ip-mk,.ip-box-l,.ip-box-t,.ip-hn,.ip-cl,.cl,.ip-rights-credit,.ip-auto-gap,.ip-origp,a[role="doc-noteref"]')) return '';
+    if (e.matches('.ip-mi')) return e.querySelector('math,.ip-math-error') ? INLINE_MATH : '';
+    if (e.matches('.ip-rt,.ip-mk,.ip-box-l,.ip-box-t,.ip-hn,.ip-cl,.cl,.ip-rights-credit,.ip-auto-gap,.ip-origp,a[role="doc-noteref"]')) return '';
     if (e.localName === 'br') return '\n';
     return Array.from(e.childNodes).map(walk).join('');
   };
@@ -128,6 +139,13 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
       });
     }
   });
+  // Compare the multiset, not the visual position of references. Repeated
+  // references to the same note are significant; reflow is not.
+  if (expected.noteRefs) {
+    const actual = Array.from(section.querySelectorAll('a[role="doc-noteref"]'), a => a.getAttribute('href') ?? '').sort();
+    const wanted = [...expected.noteRefs].sort();
+    if (actual.length !== wanted.length || actual.some((ref, i) => ref !== wanted[i])) fail('注釋引用數量或指向不一致');
+  }
   const notes = Array.from(section.querySelectorAll('aside[role="doc-footnote"]'));
   if (notes.length !== expected.notes) fail('注釋數量不一致');
   expected.noteTexts.forEach((text, i) => {
