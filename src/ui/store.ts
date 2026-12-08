@@ -59,6 +59,14 @@ interface EditorState {
   setPrintVolumes: (v: number[]) => void;
 }
 
+/** Invalidate confirmation on any date edit, including bibliographic and sync paths. */
+function applyProjectEdit(project: Project, recipe: (draft: Project) => void): Project {
+  return produce(project, draft=>{
+    recipe(draft);
+    if (draft.content.colophon.date !== project.content.colophon.date) draft.content.colophon.rights.editionPdfConfirmed=false;
+  });
+}
+
 export const useEditor = create<EditorState>((set, get) => ({
   project: null,
   past: [],
@@ -88,7 +96,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     flushContinuousInputs();
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
-    const changed = produce(project, recipe);
+    const changed = applyProjectEdit(project, recipe);
     if (changed === project) return;
     const now = Date.now();
     const draft = { ...changed, updatedAt: now };
@@ -105,7 +113,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   sync: (recipe) => {
     const { project } = get();
     if (!project) return;
-    const changed = produce(project, recipe);
+    const changed = applyProjectEdit(project, recipe);
     if (changed === project) return;
     set({ project: { ...changed, updatedAt: Date.now() }, lastKey: null });
   },
