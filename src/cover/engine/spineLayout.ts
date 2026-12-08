@@ -551,16 +551,17 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     if (two && (strategy !== 'smart' || !splitPossible || count < 6 || !smartRows?.[0] || !smartRows[1])) return false;
     return true;
   });
-  let pick: { b: Built; score: number; note?: string } | null = null;
+  let pick: { b: Built; score: number; note?: string; creditPriority?: number } | null = null;
   for (const v of variants) {
     if (v.p.titleCols === 2 && U < mm(TITLE_FLOOR) * 2.45) continue;
     const b = build(inp, { ...START, ...v.p }, mode);
     if (b.over > 0) continue;
-    // 書名越大越好；方案的取捨以分數折算
-    // 四位以上作者擠在同一列（窄書脊）字很小，改「等」較好
-    const crowded = (b.layout.authors?.rows.length ?? 0) === 1 && (v.p.authors ?? 'all') === 'all' && inp.authors.filter((a) => a.trim()).length > 3 ? 0.8 : 1;
-    const score = b.em * crowded * v.score;
-    if (!pick || score > pick.score + 1e-6) pick = { b, score, note: v.note };
+    // Prefer complete contributor credits whenever the readable layout fits.
+    const creditPriority = !inp.authors.some((a) => a.trim()) ? 0 : v.p.authors === 'none' ? 0 : v.p.authors === 'first' ? 1 : 2;
+    const score = b.em * v.score;
+    if (!pick || creditPriority > (pick.creditPriority ?? 0) || (creditPriority === pick.creditPriority && score > pick.score + 1e-6)) {
+      pick = { b, score, note: v.note, creditPriority };
+    }
   }
   if (!pick) {
     // 都放不下：允許書名縮到可讀下限以下，取放不下最少的方案
