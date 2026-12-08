@@ -219,7 +219,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
               {a.trash.length > 0 && <details>
                 <summary>同步回收站（{a.trash.length}）</summary>
                 <ul className="bk-files">{a.trash.map(({ key, revision }) => <li key={revision}>
-                  {labelOf(key)} <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
+                  <span className="bk-file-name">{labelOf(key)}</span> <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
                 </li>)}</ul>
               </details>}
               {granted && <div className="bk-actions">
@@ -240,7 +240,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                   </select>
                 </label>
                 <ul className="bk-files">{history.filter((v) => !checkpoint || checkpoints.find((c) => c.name === checkpoint)?.records.some((r) => r.revision === v.revision)).map(({ key, revision, at }) => (
-                  <li key={revision}>{labelOf(key)} {at === undefined ? '' : dateFmt.format(at)}
+                  <li key={revision}><span className="bk-file-name">{labelOf(key)} {at === undefined ? '' : dateFmt.format(at)}</span>
                     <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
                   </li>
                 ))}</ul>
