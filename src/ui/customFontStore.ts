@@ -84,6 +84,11 @@ export function loadCustomFonts(): Promise<void> {
 }
 export const refreshSyncFonts = () => readAll().then(install);
 
+/** 匯出必須確認本機字檔可讀；編輯畫面的容錯載入維持原有行為。 */
+export async function loadCustomFontsForExport(): Promise<void> {
+  install(await readAll());
+}
+
 export const MAX_FONT_BYTES = 40 * 1024 * 1024;
 
 /** 匯入字檔：讀出資訊、以內容雜湊去重後存進 IndexedDB 並安裝。回傳字體資訊與是否為重複匯入。 */

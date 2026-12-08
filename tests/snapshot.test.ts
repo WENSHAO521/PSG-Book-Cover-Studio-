@@ -1,10 +1,29 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it } from 'vitest';
-import { inlineSvgStyles } from '../src/ui/snapshot';
+import { inlineSvgStyles, normalizeSvgText } from '../src/ui/snapshot';
 
 afterEach(() => {
   document.head.innerHTML = '';
   document.body.innerHTML = '';
+});
+
+describe('EPUB SVG text', () => {
+  it('preserves glyph proportions while fitting the publisher name', () => {
+    const host = document.createElement('div');
+    host.innerHTML = '<svg><text textLength="60" lengthAdjust="spacingAndGlyphs" style="font-size:20px">Publisher</text></svg>';
+    document.body.append(host);
+    const text = host.querySelector('text')!;
+    const box = { left: 0, top: 0, right: 200, bottom: 100, width: 200, height: 100, x: 0, y: 0, toJSON: () => ({}) };
+    host.getBoundingClientRect = () => box;
+    text.getBoundingClientRect = () => box;
+    text.getComputedTextLength = () => 120 * (parseFloat(text.style.fontSize) / 20) + 9 * (parseFloat(text.style.letterSpacing) || 0);
+    normalizeSvgText(host);
+    expect(text.hasAttribute('lengthAdjust')).toBe(false);
+    expect(text.hasAttribute('textLength')).toBe(false);
+    expect(parseFloat(text.style.fontSize)).toBeCloseTo(10);
+    expect(text.getComputedTextLength()).toBeCloseTo(60);
+    expect(text.style.transform).toBe('');
+  });
 });
 
 describe('inlineSvgStyles', () => {

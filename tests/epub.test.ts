@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultBib, defaultInterior } from '../src/core/interior';
 import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
@@ -8,6 +9,7 @@ import { buildEpub, xhtmlFix } from '../src/interior/epub';
 import { SAMPLE_CHAPTERS } from '../src/interior/sample';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+const JPEG = new Uint8Array(readFileSync('src/cover/masters/art/met-49393.jpg'));
 
 async function sampleBook(vertical = false) {
   const p = createProject('sample');
@@ -24,7 +26,7 @@ async function sampleBook(vertical = false) {
 describe('EPUB 3', () => {
   it('packages chapters, notes, images, citations and navigation', async () => {
     const p = await sampleBook();
-    const r = await buildEpub({ project: p, interior: p.interior!, volume: 0, cover: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
+    const r = await buildEpub({ project: p, interior: p.interior!, volume: 0, cover: JPEG, uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
     if (process.env.EPUB_OUT) (await import('fs')).writeFileSync(process.env.EPUB_OUT, r.bytes);
     expect(r.images).toBe(1);
     expect(r.notes).toBeGreaterThan(0);
@@ -194,7 +196,7 @@ describe('EPUB 章名公式', () => {
     const it2 = defaultInterior('tc');
     it2.chapters = [createChapter('# 第一章 關於 $E=mc^2$\n\n正文。', 0)];
     p.interior = it2;
-    const r = await buildEpub({ project: p, interior: it2, volume: 0, cover: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
+    const r = await buildEpub({ project: p, interior: it2, volume: 0, cover: JPEG, uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
     const zip = await JSZip.loadAsync(r.bytes);
     const name = Object.keys(zip.files).find((n) => /text\/ch\d+\.xhtml$/.test(n))!;
     const xh = await zip.file(name)!.async('string');

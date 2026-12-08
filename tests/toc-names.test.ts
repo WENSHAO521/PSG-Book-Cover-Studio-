@@ -6,7 +6,6 @@ import { buildEpub } from '../src/interior/epub';
 import { tocTitleHTML } from '../src/interior/compose';
 import { applyBookLanguage } from '../src/interior/language';
 import { convertTocName, spacedTitleHTML, TOC_NAMES, tocNamesFor } from '../src/interior/tocNames';
-import { SAMPLE_CHAPTERS } from '../src/interior/sample';
 import { createChapter } from '../src/core/interior';
 
 describe('目錄名稱（含古籍用法）', () => {
@@ -62,9 +61,9 @@ describe('目錄名稱（含古籍用法）', () => {
     const p = createProject('sample');
     const it = defaultInterior('tc');
     it.front.tocTitle = '目次';
-    it.chapters = SAMPLE_CHAPTERS.slice(0, 2).map((md) => createChapter(md, 0));
+    it.chapters = ['# 第一章\n\n正文', '# 第二章\n\n正文'].map((md) => createChapter(md, 0));
     p.interior = it;
-    const r = await buildEpub({ project: p, interior: it, volume: 0, cover: new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
+    const r = await buildEpub({ project: p, interior: it, volume: 0, uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
     const zip = await JSZip.loadAsync(r.bytes);
     expect(await zip.file('OEBPS/nav.xhtml')!.async('string')).toContain('<h1>目次</h1>');
   });

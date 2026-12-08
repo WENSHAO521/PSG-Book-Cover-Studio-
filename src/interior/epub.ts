@@ -8,7 +8,7 @@ import { formalOutputErrors } from '../core/compliance';
 import { mathToMathML } from './math';
 import { epubIsbnError, validateIsbn } from '../core/isbn';
 import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
-import { colophonText } from '../core/colophon';
+import { colophonText, type ColophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { findImage } from '../core/interior';
 import { bookLanguageOf, bookOf, creditLang, fullTitle } from '../core/project';
@@ -28,6 +28,7 @@ import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHT
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
+import { jpegSize } from './epubAssets';
 
 export interface EpubOptions {
   project: Project;
@@ -58,10 +59,20 @@ interface Doc {
 }
 
 const FN = '\u0001';
+const labelsFor = (lang: string) => {
+  if (lang === 'zh-Hant') return { title: '書名頁', copyright: '版權頁', contents: '目錄', notes: '注釋', cover: '封面', start: '正文' };
+  if (lang.startsWith('zh')) return { title: '书名页', copyright: '版权页', contents: '目录', notes: '注释', cover: '封面', start: '正文' };
+  if (lang.startsWith('ja')) return { title: '扉', copyright: '奥付', contents: '目次', notes: '注', cover: '表紙', start: '本文' };
+  if (lang.startsWith('ko')) return { title: '표제지', copyright: '판권', contents: '목차', notes: '주석', cover: '표지', start: '본문' };
+  if (lang.startsWith('ar')) return { title: 'صفحة العنوان', copyright: 'حقوق النشر', contents: 'المحتويات', notes: 'ملاحظات', cover: 'الغلاف', start: 'النص' };
+  return { title: 'Title Page', copyright: 'Copyright', contents: 'Contents', notes: 'Notes', cover: 'Cover', start: 'Start' };
+};
 
 export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const { project: p, volume } = opt;
   const book = bookOf(p, volume);
+  const coverSize = opt.cover ? jpegSize(opt.cover) : null;
+  if (opt.cover && !coverSize) throw new Error('EPUB 封面不是有效的 JPEG 圖片');
   const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
   const isbnError = epubIsbnError(p, book.volumeIndex);
@@ -75,6 +86,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
   // 書籍內容語言（不是版權頁語言）
   const lang = layout.language ? LANGUAGES[layout.language].epub : isEnglishLayout(layout) ? 'en' : layout.script === 'tc' ? 'zh-Hant' : 'zh-Hans';
+  const labels = labelsFor(lang);
   const en = isEnglishLayout(layout);
   const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
@@ -89,13 +101,14 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
 
   // ---------- 圖片 ----------
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>();
+  const missingImages = new Set<string>();
   const imageFile = (src: string): string | null => {
     const img = findImage(interior.images, src);
-    if (!img) return null;
+    if (!img) { missingImages.add(src); return null; }
     const hit = files.get(img.id);
     if (hit) return hit.name;
     const m = /^data:(image\/(png|jpeg|jpg|gif|webp|svg\+xml));base64,(.*)$/s.exec(img.src);
-    if (!m) return null;
+    if (!m) { missingImages.add(src); return null; }
     const ext = m[2] === 'jpeg' || m[2] === 'jpg' ? 'jpg' : m[2] === 'svg+xml' ? 'svg' : m[2]!;
     const name = `images/img-${String(files.size + 1).padStart(3, '0')}.${ext}`;
     files.set(img.id, { name, type: m[1]!.replace('jpg', 'jpeg'), bytes: base64(m[3]!) });
@@ -148,9 +161,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const semantic = c.specialRole ? EPUB_SEMANTIC[c.specialRole] ?? '' : '';
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
-    const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${en ? 'Notes' : '注釋'}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
-    docs.push({ file, id: `ch${k + 1}`, title: c.title, region, html: xhtmlFix(mathToMathML(html)), toc });
+    const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
+    docs.push({ file, id: `ch${k + 1}`, title: c.title, region, html: xhtmlFix(mathToMathML(html), rtl), toc });
   });
+  if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
 
   // ---------- 書名頁與版權頁 ----------
   const title = fullTitle(p.content) || p.name;
@@ -180,43 +194,51 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ].filter(Boolean);
   });
   const col = colophonText(p, volume, 'epub');
+  const colSection = (part: ColophonText) => `<div xml:lang="${part.lang}" lang="${part.lang}" dir="${part.dir}"><table>${part.rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(part.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
   const colDoc: Doc = {
-    file: 'text/colophon.xhtml', id: 'colophon', title: layout.script === 'tc' ? '版權頁' : '版权页', toc: [],
-    html: `<section epub:type="copyright-page" class="colophon"><table>${col.rows.map(([k, v]) => `<tr><th>${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(col.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</section>`,
+    file: 'text/colophon.xhtml', id: 'colophon', title: labels.copyright, toc: [],
+    html: `<section epub:type="copyright-page" class="colophon">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
   const all = [...(coverDoc ? [coverDoc] : []), titleDoc, colDoc, ...docs];
-  const tocItems = docs.flatMap((d) => d.toc);
-  const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || (en ? 'Contents' : layout.script === 'tc' ? '目錄' : '目录'), all, vertical, rtl);
+  const tocItems = [
+    { level: 1, text: labels.title, href: titleDoc.file },
+    { level: 1, text: colDoc.title, href: colDoc.file },
+    ...docs.flatMap((d) => d.toc),
+  ];
+  const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
   const modified = (opt.now ?? new Date()).toISOString().replace(/\.\d+Z$/, 'Z');
   const isbn = book.isbn.replace(/[^0-9Xx]/g, '');
-  const subjects = p.content.keywords.filter(Boolean);
+  const subjects = p.content.keywords.filter((s) => s.trim());
+  const description = p.content.abstract.filter((s) => s.trim()).join('\n');
+  const identifier = epubIsbn.status === 'valid' ? 'urn:isbn:' + epubIsbn.digits : 'urn:uuid:' + uuid;
   const meta = [
-    `<dc:identifier id="uid">${epubIsbn.status === 'valid' ? 'urn:isbn:' + epubIsbn.digits : 'urn:uuid:' + esc(uuid)}</dc:identifier>`,
+    `<dc:identifier id="uid">${esc(identifier)}</dc:identifier>`,
     `<dc:title>${esc(fullName)}</dc:title>`,
     `<dc:language>${lang}</dc:language>`,
     ...peopleMeta,
-    p.content.publisherZh ? `<dc:publisher>${esc(p.content.publisherZh)}</dc:publisher>` : '',
+    p.content.publisherZh.trim() ? `<dc:publisher>${esc(p.content.publisherZh)}</dc:publisher>` : '',
     // 印刷版書號只作為來源記錄；電子書應另申請書號
     isbn.length === 13 || isbn.length === 10 ? `<dc:source>urn:isbn:${isbn}</dc:source>` : '',
     p.content.colophon.date ? `<dc:date>${esc(isoDate(p.content.colophon.date))}</dc:date>` : '',
-    p.content.abstract.length ? `<dc:description>${esc(p.content.abstract.join('\n'))}</dc:description>` : '',
+    description ? `<dc:description>${esc(description)}</dc:description>` : '',
     ...subjects.map((s) => `<dc:subject>${esc(s)}</dc:subject>`),
     `<meta property="dcterms:modified">${modified}</meta>`,
     opt.cover ? '<meta name="cover" content="cover-image"/>' : '',
     '<meta property="schema:accessMode">textual</meta>',
     files.size ? '<meta property="schema:accessMode">visual</meta>' : '',
     '<meta property="schema:accessibilityFeature">tableOfContents</meta>',
-    '<meta property="schema:accessibilityHazard">none</meta>',
+    '<meta property="rendition:layout">reflowable</meta>',
   ].filter(Boolean);
   const manifest = [
     '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
     '<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>',
     '<item id="css" href="style.css" media-type="text/css"/>',
+    opt.cover ? '<item id="cover-css" href="cover.css" media-type="text/css"/>' : '',
     opt.cover ? '<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>' : '',
     ...all.map((d) => {
       const properties = [d.html.includes('<math') ? 'mathml' : '',d.html.includes('<svg') ? 'svg' : ''].filter(Boolean).join(' ');
@@ -224,7 +246,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     }),
     ...[...files.values()].map((f, i) => `<item id="img${i + 1}" href="${f.name}" media-type="${f.type}"/>`),
   ].filter(Boolean);
-  const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) => `<itemref idref="${d.id}"${d.id === 'nav' ? ' linear="yes"' : ''}/>`);
+  const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) =>
+    `<itemref idref="${d.id}"${d.id === 'cover' ? ' properties="rendition:layout-pre-paginated rendition:page-spread-center"' : ''}/>`);
   const opf = `<?xml version="1.0" encoding="UTF-8"?>
 <package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid" xml:lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}">
 <metadata xmlns:dc="http://purl.org/dc/elements/1.1/">
@@ -244,10 +267,11 @@ ${spine.join('\n')}
   zip.file('META-INF/container.xml', '<?xml version="1.0" encoding="UTF-8"?>\n<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>');
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
-  zip.file('OEBPS/toc.ncx', ncx(tocItems, uuid, fullName));
+  zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
   zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
-  for (const d of all) zip.file(`OEBPS/${d.file}`, page(d.title, d.html, lang, vertical, rtl));
+  if (coverSize) zip.file('OEBPS/cover.css', coverCss());
+  for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
   return { bytes, chapters: docs.length, images: files.size, notes: noteTotal };
@@ -266,14 +290,24 @@ function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file:
 }
 
 /** 排版用的 HTML 片段轉成 XHTML：空元素自我結束、拿掉索引標記與只給分頁用的樣式。 */
-export function xhtmlFix(html: string): string {
-  return html
+export function xhtmlFix(html: string, rtl = false): string {
+  const fixed = html
     .replace(/<span class="ip-ix" data-ix="[^"]*"><\/span>/g, '')
     .replace(/<span class="ip-origp">[^<]*<\/span>/g, '')
     .replace(/<br>/g, '<br/>')
     .replace(/<img([^>]*?)(?<!\/)>/g, '<img$1/>')
     .replace(/ style="--depth:(\d+)"/g, ' style="margin-inline-start:$1em"')
     .replace(/<p class="ip-rule" aria-hidden="true"><span><\/span><\/p>/g, '<hr class="rule"/>');
+  if (!rtl) return fixed;
+  // EPUB forbids CSS direction/unicode-bidi; use HTML's direction attribute
+  // for the LTR fragments embedded in a right-to-left paragraph.
+  return fixed.replace(/<(div|span|code|pre)\b([^>]*)>/g, (opening, tag: string, attrs: string) => {
+    if (/\bdir\s*=/.test(attrs)) return opening;
+    if (tag === 'code' || tag === 'pre' || /class="[^"]*\b(?:ip-math|ip-mi|ip-url)\b/.test(attrs)) {
+      return `<${tag} dir="ltr"${attrs}>`;
+    }
+    return opening;
+  });
 }
 
 function page(title: string, body: string, lang: string, vertical: boolean, rtl = false): string {
@@ -288,6 +322,7 @@ ${body}
 }
 
 function navXhtml(items: { level: number; text: string; href: string }[], lang: string, heading: string, docs: Doc[], vertical: boolean, rtl = false): string {
+  const labels = labelsFor(lang);
   // 巢狀清單：一級為章，其下二、三級標題
   let html = '<ol>';
   let depth = 1;
@@ -310,10 +345,10 @@ function navXhtml(items: { level: number; text: string; href: string }[], lang: 
   html += '</ol>';
   const firstBody=docs.find(d=>d.region==='bodymatter');
   const landmarks = [
-    docs.find((d) => d.id === 'cover') ? '<li><a epub:type="cover" href="text/cover.xhtml">Cover</a></li>' : '',
-    '<li><a epub:type="titlepage" href="text/title.xhtml">Title Page</a></li>',
-    '<li><a epub:type="toc" href="nav.xhtml">Table of Contents</a></li>',
-    firstBody ? `<li><a epub:type="bodymatter" href="${esc(firstBody.file)}">Start</a></li>` : '',
+    docs.find((d) => d.id === 'cover') ? `<li><a epub:type="cover" href="text/cover.xhtml">${labels.cover}</a></li>` : '',
+    `<li><a epub:type="titlepage" href="text/title.xhtml">${labels.title}</a></li>`,
+    `<li><a epub:type="toc" href="nav.xhtml">${labels.contents}</a></li>`,
+    firstBody ? `<li><a epub:type="bodymatter" href="${esc(firstBody.file)}">${labels.start}</a></li>` : '',
   ].join('');
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE html>
@@ -326,17 +361,35 @@ function navXhtml(items: { level: number; text: string; href: string }[], lang: 
 </html>`;
 }
 
-function ncx(items: { level: number; text: string; href: string }[], uuid: string, title: string): string {
+function ncx(items: { level: number; text: string; href: string }[], identifier: string, title: string): string {
   const points = items.filter((i) => i.level === 1).map((it, i) => `<navPoint id="np${i + 1}" playOrder="${i + 1}"><navLabel><text>${esc(it.text)}</text></navLabel><content src="${it.href}"/></navPoint>`);
   return `<?xml version="1.0" encoding="UTF-8"?>
-<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="urn:uuid:${esc(uuid)}"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>${points.join('')}</navMap></ncx>`;
+<ncx xmlns="http://www.daisy.org/z3986/2005/ncx/" version="2005-1"><head><meta name="dtb:uid" content="${esc(identifier)}"/></head><docTitle><text>${esc(title)}</text></docTitle><navMap>${points.join('')}</navMap></ncx>`;
+}
+
+function coverPage(title: string, body: string, lang: string, size: { width: number; height: number }): string {
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops" xml:lang="${lang}" lang="${lang}">
+<head><meta charset="UTF-8"/><meta name="viewport" content="width=${size.width},height=${size.height}"/><title>${esc(title)}</title><link rel="stylesheet" type="text/css" href="../cover.css"/></head>
+<body>${body}</body>
+</html>`;
+}
+
+function coverCss(): string {
+  return `@charset "UTF-8";
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; }
+body, .cover { display: flex; align-items: center; justify-content: center; }
+.cover { width: 100%; height: 100%; margin: 0; padding: 0; }
+.cover img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+`;
 }
 
 function epubCss(vertical: boolean, bodyWeight: 300 | 400): string {
   return `@charset "UTF-8";
+@namespace epub "http://www.idpf.org/2007/ops";
 html { ${vertical ? '-epub-writing-mode: vertical-rl; writing-mode: vertical-rl; -webkit-writing-mode: vertical-rl;' : ''} }
-html[dir="rtl"] :is(.ip-math, .ip-mi, .ip-url, code, pre) { direction: ltr; unicode-bidi: isolate; }
-body { margin: 0 4%; line-height: 1.8; text-align: justify; font-family: serif; ${bodyWeight === 300 ? 'font-weight: 300; ' : ''}}
+body { margin: 0 4%; font-family: serif; ${bodyWeight === 300 ? 'font-weight: 300; ' : ''}}
 h1 { font-size: 1.5em; line-height: 1.4; margin: 2em 0 1.5em; text-align: center; font-weight: bold; }
 .ch-head { margin-bottom: 2em; }
 .ch-num { text-align: center; margin: 2em 0 0; letter-spacing: .2em; color: #555; }
@@ -347,7 +400,8 @@ h3 { font-size: 1.25em; margin: 1.6em 0 .8em; }
 h4 { font-size: 1.1em; margin: 1.4em 0 .6em; }
 h5 { font-size: 1em; margin: 1.2em 0 .4em; }
 .ip-hn { margin-inline-end: .5em; }
-p { margin: 0; text-indent: 2em; }
+p { margin: 0 0 .6em; }
+:where(html[lang^="zh"], html[lang^="ja"]) p { margin: 0; text-indent: 2em; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
 .ip-wari { display: inline-block; font-size: .5em; line-height: 1.1; vertical-align: middle; text-indent: 0; }
 .ip-wari-r { display: block; }
@@ -424,8 +478,6 @@ aside[epub|type~="footnote"] p { text-indent: 0; margin-bottom: .4em; }
 .colophon th { text-align: start; white-space: nowrap; padding-inline-end: 1em; font-weight: normal; color: #555; }
 .colophon td { text-align: start; }
 .colophon p { text-indent: 0; font-size: .85em; }
-.cover { text-align: center; margin: 0; padding: 0; }
-.cover img { max-width: 100%; max-height: 100vh; }
 nav#toc ol { list-style: none; padding-inline-start: 1.5em; }
 nav#toc > ol { padding-inline-start: 0; }
 nav#toc a { text-decoration: none; }

@@ -3,15 +3,17 @@ import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { parseUnicodeRange, unquote } from '../core/fonts';
-import { ensureFamilies, settleFontLoads } from '../core/fontLoader';
+import { ensureFamilies, isFontRequested, settleFontLoads } from '../core/fontLoader';
+import { libraryFontByFamily } from '../core/fontLibrary';
 
 export type ImageFormat = 'png' | 'jpeg';
+type ImageOptions = { width: number; format: ImageFormat; background: string; select?: (root: HTMLElement) => HTMLElement | null; epub?: boolean };
 
 /**
  * 在畫面外渲染一個元件並轉成圖片。等字型與兩個畫格後再擷取，確保書法字與思源字型已載入。
  * select 從渲染結果中挑出要擷取的節點（例如只取封面那一面）。
  */
-export async function renderToImage(element: ReactElement, opts: { width: number; format: ImageFormat; background: string; select?: (root: HTMLElement) => HTMLElement | null }): Promise<string> {
+export async function renderToImage(element: ReactElement, opts: ImageOptions): Promise<string> {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;';
@@ -20,13 +22,34 @@ export async function renderToImage(element: ReactElement, opts: { width: number
   try {
     root.render(createElement('div', { className: 'snapshot-host' }, element));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
+    const selected = opts.select?.(host);
+    const node = (opts.epub && opts.select ? selected : selected ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
-    await fontsSettled(node);
+    if (opts.epub) {
+      await import('../styles/fonts.css');
+      await (await import('./customFontStore')).loadCustomFontsForExport();
+    }
+    await fontsSettled(node, opts.epub);
+    if (opts.epub) {
+      await waitForCoverResources(node);
+      await fontsSettled(node, true);
+    }
     inlineSvgStyles(node);
-    const pixelRatio = opts.width / node.offsetWidth;
-    const fontEmbedCSS = await fontCssFor(node);
-    const shot = { pixelRatio, backgroundColor: opts.background, cacheBust: false, quality: 0.92, fontEmbedCSS };
+    if (opts.epub) {
+      node.querySelectorAll<HTMLElement>('.fold, .fold-right, .cm-guides, .cm-over').forEach((mark) => { mark.style.display = 'none'; });
+      node.querySelectorAll('.cm-fit[data-over]').forEach((mark) => mark.removeAttribute('data-over'));
+      normalizeSvgText(node);
+    }
+    const fontEmbedCSS = await fontCssFor(node, opts.epub);
+    let dimensions: { width?: number; height?: number; canvasWidth?: number; canvasHeight?: number; pixelRatio: number };
+    if (opts.epub) {
+      const rect = node.getBoundingClientRect();
+      if (!(rect.width > 0 && rect.height > 0)) throw new Error('封面尺寸無效');
+      dimensions = { width: rect.width, height: rect.height, canvasWidth: opts.width, canvasHeight: Math.round(opts.width * rect.height / rect.width), pixelRatio: 1 };
+    } else {
+      dimensions = { pixelRatio: opts.width / node.offsetWidth };
+    }
+    const shot = { ...dimensions, backgroundColor: opts.background, cacheBust: false, quality: 0.92, fontEmbedCSS };
     return opts.format === 'png' ? await toPng(node, shot) : await toJpeg(node, shot);
   } finally {
     root.unmount();
@@ -63,11 +86,96 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
  * 等字型到齊：字體庫「用到才載入」的字族先插入樣式表（掃描節點實際用到的字族），
  * 再等兩個畫格讓瀏覽器發出切片請求，最後等 document.fonts.ready。量到的、擷取到的都是正式字型。
  */
-async function fontsSettled(node: HTMLElement) {
-  await ensureFamilies(usedFamilies(node));
+async function fontsSettled(node: HTMLElement, strict = false) {
+  const families = usedFamilies(node);
+  await ensureFamilies(families);
   await settleFontLoads();
+  if (strict) for (const family of families) {
+    const def = libraryFontByFamily(family.replace(/^QJ Latin /, ''));
+    if (def?.load === 'lazy' && !isFontRequested(def.id)) throw new Error(`封面字型載入失敗：${family}`);
+    if (family.startsWith('PSG Custom ') && ![...(document.fonts ?? [])].some((face) => unquote(face.family) === family)) {
+      throw new Error(`找不到封面自訂字型：${family}`);
+    }
+  }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await document.fonts?.ready;
+}
+
+/** EPUB 必須等目前實際文字和圖片可讀，失敗時中止匯出。 */
+async function waitForCoverResources(node: HTMLElement) {
+  if (!document.fonts) throw new Error('瀏覽器無法確認封面字型');
+  const textByFont = new Map<string, Set<string>>();
+  const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const text = walker.currentNode.textContent ?? '';
+    const el = walker.currentNode.parentElement;
+    if (!el || !text.trim()) continue;
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || cs.visibility === 'hidden') continue;
+    const font = `${cs.fontStyle || 'normal'} ${cs.fontWeight || '400'} ${cs.fontSize || '16px'} ${cs.fontFamily}`;
+    const chars = textByFont.get(font) ?? new Set<string>();
+    for (const ch of text) chars.add(ch);
+    textByFont.set(font, chars);
+  }
+  await Promise.all([...textByFont].map(([font, chars]) => document.fonts.load(font, [...chars].join(''))));
+  await document.fonts.ready;
+  const urls = new Set<string>();
+  const elements = [node, ...node.querySelectorAll('*')];
+  for (const el of elements) {
+    if (el instanceof HTMLImageElement && (el.currentSrc || el.src)) urls.add(el.currentSrc || el.src);
+    if (typeof SVGImageElement !== 'undefined' && el instanceof SVGImageElement) {
+      const href = el.href.baseVal;
+      if (href) urls.add(href);
+    }
+    const background = getComputedStyle(el).backgroundImage;
+    for (const match of background.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) urls.add(match[1]!);
+  }
+  await Promise.all([...urls].map(async (url) => {
+    let objectUrl = '';
+    try {
+      // html-to-image also has to read each image to embed it in the SVG copy.
+      // Merely displaying a cross-origin image does not guarantee that access.
+      const response = await fetch(url);
+      if (!response.ok) throw new Error(String(response.status));
+      objectUrl = URL.createObjectURL(await response.blob());
+      const img = new Image();
+      img.src = objectUrl;
+      await img.decode();
+    } catch (error) {
+      throw new Error('封面圖片載入失敗：' + url.slice(0, 100), { cause: error });
+    } finally {
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    }
+  }));
+}
+
+/** 保持字形自然寬度，只在字間分配多餘空間；太長時等比縮小字級。 */
+export function normalizeSvgText(root: HTMLElement) {
+  const bounds = root.getBoundingClientRect();
+  root.querySelectorAll<SVGTextContentElement>('svg text[lengthAdjust="spacingAndGlyphs"]').forEach((text) => {
+    const rect = text.getBoundingClientRect();
+    if (!rect.width || !rect.height || rect.right <= bounds.left || rect.left >= bounds.right || rect.bottom <= bounds.top || rect.top >= bounds.bottom) return;
+    const target = Number(text.getAttribute('textLength'));
+    if (!(target > 0) || typeof text.getComputedTextLength !== 'function') throw new Error('無法量測封面 SVG 文字');
+    text.removeAttribute('textLength');
+    text.removeAttribute('lengthAdjust');
+    let natural = text.getComputedTextLength();
+    if (!(natural > 0)) throw new Error('無法量測封面 SVG 文字');
+    if (natural > target) {
+      const size = Number.parseFloat(getComputedStyle(text).fontSize);
+      if (!(size > 0)) throw new Error('無法量測封面 SVG 字級');
+      text.style.fontSize = `${size * target / natural}px`;
+      natural = text.getComputedTextLength();
+    }
+    const count = [...(text.textContent ?? '')].length;
+    if (count > 1 && natural < target) {
+      const existing = Number.parseFloat(getComputedStyle(text).letterSpacing) || 0;
+      const spacing = existing + (target - natural) / (count - 1);
+      text.style.letterSpacing = `${spacing}px`;
+      const measured = text.getComputedTextLength();
+      if (measured > 0) text.style.letterSpacing = `${spacing + (target - measured) / count}px`;
+    }
+  });
 }
 
 // ---------- SVG 樣式內嵌 ----------
@@ -135,14 +243,18 @@ function usedFamilies(node: HTMLElement): Set<string> {
   return set;
 }
 
-async function fontCssFor(node: HTMLElement): Promise<string> {
+async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
   const families = usedFamilies(node);
   const codes = new Set<number>();
   for (const ch of node.textContent ?? '') codes.add(ch.codePointAt(0)!);
   codes.add(0x20);
   const list = [...codes];
   const jobs: Promise<string>[] = [];
-  for (const sheet of [...document.styleSheets]) {
+  const sheets = [...document.styleSheets];
+  const visited = new Set<CSSStyleSheet>();
+  for (const sheet of sheets) {
+    if (visited.has(sheet)) continue;
+    visited.add(sheet);
     let rules: CSSRuleList;
     try {
       rules = sheet.cssRules;
@@ -150,6 +262,10 @@ async function fontCssFor(node: HTMLElement): Promise<string> {
       continue; // 讀不到的跨網域樣式表略過
     }
     for (const rule of [...rules]) {
+      if (strict && typeof CSSImportRule !== 'undefined' && rule instanceof CSSImportRule && rule.styleSheet) {
+        sheets.push(rule.styleSheet);
+        continue;
+      }
       if (!(rule instanceof CSSFontFaceRule)) continue;
       const family = unquote(rule.style.getPropertyValue('font-family'));
       if (!families.has(family)) continue;
@@ -161,7 +277,10 @@ async function fontCssFor(node: HTMLElement): Promise<string> {
       const st = rule.style;
       const head = `font-family:"${family}";font-style:${st.getPropertyValue('font-style') || 'normal'};font-weight:${st.getPropertyValue('font-weight') || '400'};`;
       const range = st.getPropertyValue('unicode-range');
-      jobs.push(toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, () => ''));
+      jobs.push(toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, (error: unknown) => {
+        if (strict) throw new Error(`封面字型載入失敗：${family}`, { cause: error });
+        return '';
+      }));
     }
   }
   return (await Promise.all(jobs)).join('\n');
