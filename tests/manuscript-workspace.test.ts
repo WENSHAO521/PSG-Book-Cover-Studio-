@@ -18,6 +18,8 @@ describe('Manuscript Workspace chapter names', () => {
     ['第一部 總論', '第一部', '總論'],
     ['第一卷', '第一卷', ''],
     ['Chapter 3: Methods', 'Chapter 3', 'Methods'],
+    ['Chapter 3, Methods', 'Chapter 3', 'Methods'],
+    ['Kapitel IV, Methode', 'Kapitel IV', 'Methode'],
     ['Book II', 'Book II', ''],
     ['Kapitel IV – Methode', 'Kapitel IV', 'Methode'],
     ['제2장 연구', '제2장', '연구'],
@@ -77,6 +79,30 @@ describe('Manuscript Workspace source fidelity and locations', () => {
     expect(sourceOffset(md, editable.indexOf('丙'))).toBe(md.indexOf('丙'));
     expect(editorOffset(md, md.indexOf('丙'))).toBe(editable.indexOf('丙'));
     expect(visibleSourceWhitespace(' \t\u00a0\u3000\r')).toBe('·⇥⍽□␍');
+  });
+
+  it('preserves existing mixed line endings across separated edits and incremental drafts', () => {
+    const md = '甲\r\n乙\n丙\r丁\r\n';
+    expect(applyEditorText(md, editorText(md).replace('甲', 'A').replace('丁', 'D'))).toBe('A\r\n乙\n丙\rD\r\n');
+    const draft = applyEditorText(md, editorText(md).replace('乙', 'B\nNew'));
+    expect(applyEditorText(draft, editorText(draft).replace('丁', 'D'))).toBe('甲\r\nB\nNew\n丙\rD\r\n');
+  });
+
+  it('keeps footnote text and exact offsets in CR and CRLF sources', () => {
+    const md = '# 題\r[^n]\r[^n]: Actual footnote text\r  continuation\r\n## 下一節';
+    const marks = manuscriptMarks(md);
+    const note = marks.find((m) => m.kind === 'note-definition')!;
+    expect(note.body).toBe('Actual footnote text\ncontinuation');
+    expect(md.slice(note.offset, note.offset + note.length)).toBe('[^n]: Actual footnote text\r  continuation');
+    const head = sectionLocations(md)[0]!;
+    expect(md.slice(head.offset, head.offset + head.length)).toBe('## 下一節');
+  });
+
+  it('locates both HTML and Markdown image references, excluding code examples', () => {
+    const md = '<img src="plate.png" alt="Plate" />\n![圖](other.png)\n~~~html\n<img src="example.png" />\n~~~';
+    const marks = manuscriptMarks(md).filter((m) => m.kind === 'image');
+    expect(marks.map((m) => m.key)).toEqual(['plate.png', 'other.png']);
+    for (const m of marks) expect(md.slice(m.offset, m.offset + m.length)).toBe(m.text);
   });
 
   it('returns original offsets for nested sections, skipping fenced examples', () => {
