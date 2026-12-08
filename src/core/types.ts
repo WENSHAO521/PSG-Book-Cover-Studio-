@@ -169,6 +169,8 @@ export interface CopyrightSettings {
 
 export interface ColophonLayout {
   template?: import('./publishingRules').ColophonTemplate;
+  /** Auto selects a publication layout, never a legal jurisdiction. Explicit templates remain unchanged. */
+  autoJurisdictionTemplate?: boolean;
   /** 出版類型樣式（資訊排序與層級），與司法管轄區模板獨立 */
   typeTemplate?: import('./colophonTerms').ColophonTypeTemplate;
   fontSize: number;
@@ -199,6 +201,8 @@ export interface ColophonLayout {
 export interface Colophon {
   jurisdiction: import('./publishingRules').PublishingJurisdiction;
   imprint?: string;
+  publisherAddress?: string;
+  publisherEmail?: string;
   firstPublishedPlace?: string;
   printingPlace?: string;
   distributionMarkets?: string;
@@ -365,6 +369,11 @@ export interface Volume {
   pagesPerSheet?: number;
   /** 本冊字數（版權頁用），例如「296 千字」。 */
   wordCount?: string;
+  /** Actual print-run details, separate for each physical volume. */
+  printRun?: string;
+  printerOverride?: string;
+  printingPlaceOverride?: string;
+  printingOverride?: string;
 }
 
 export interface Project {

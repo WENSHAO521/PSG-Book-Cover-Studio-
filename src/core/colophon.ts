@@ -1,3 +1,4 @@
+import { publicationOrder, publicationRecordLabels, printBinding, printRecord, type PublicationSection } from './publicationRecord';
 import { activeLegacyRights } from './legacyRights';
 import { electronicPrice, plainSetPrice } from './bookset';
 import { colophonTerms, type ColophonTerms } from './colophonTerms';
@@ -15,6 +16,8 @@ import type { Colophon, CreativeCommons, Project } from './types';
 
 export interface ColophonText {
   cip: string[];
+  /** Shared section order, including when copying or exporting reflowable text. */
+  sectionOrder?: PublicationSection[];
   rows: [string, string][];
   /** 每一欄的欄位鍵（與 rows 一一對應；合併欄如 originalImprint、textualBasis、editionPrinting） */
   keys?: string[];
@@ -298,6 +301,8 @@ export type ColophonMedium = 'print' | 'epub' | 'pdf';
 function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPreview: boolean, lang: LanguageTag, second: boolean, forceMerge: boolean): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
+  const recordLabels = publicationRecordLabels(lang);
+  const paper = printRecord(p, book.volumeIndex);
   const col = c.colophon;
   const terms = colophonTerms(lang);
   const label = terms.labels;
@@ -358,7 +363,9 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const head: KRow[] = [['title', label.title, titleWithVol], ['series', label.series, (c.seriesName ?? '').trim() ? series : '']];
   const publishing: KRow[] = [
     ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''], ['place', label.place, col.place], ['date', label.date, col.date],
-    ['website', label.website, c.publisherUrl], ['printer', label.printer, medium === 'print' ? col.printer : ''],
+    ['publisherAddress', recordLabels.address, col.publisherAddress ?? ''], ['publisherEmail', recordLabels.email, col.publisherEmail ?? ''],
+    ['firstPublishedPlace', recordLabels.firstPlace, col.firstPublishedPlace ?? ''], ['website', label.website, c.publisherUrl],
+    ['printer', label.printer, medium === 'print' ? paper.printer : ''], ['printingPlace', recordLabels.printingPlace, medium === 'print' ? paper.printingPlace : ''],
   ];
   const digitalPrice = medium === 'print' ? '' : electronicPrice(p.volumes[book.volumeIndex]!, medium).text;
   const identifiers: KRow[] = medium === 'print'
@@ -385,7 +392,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
       ['sheets', label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
       ['setSheets', label.setSheets, setSheets === null ? '' : rounded(setSheets)],
       ['words', multi ? label.volumeWords : label.words, volumeWords(p, volume)], ['setWords', label.setWords, multi ? col.wordCount : ''],
-      ['edition', label.edition, col.edition], ['printing', label.printing, col.printing],
+      ['binding', recordLabels.binding, printBinding(spec, lang)], ['edition', label.edition, col.edition], ['printing', label.printing, paper.printing], ['printRun', recordLabels.printRun, paper.printRun],
     ],
     identifiers: rule.setFirst ? [...setIdentifiers, ...identifiers] : [...identifiers, ...setIdentifiers],
   };
@@ -399,6 +406,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
     // Publisher-generated cataloging uses the PDF identifier above. Official
     // or custom catalog blocks are edition-specific and must not be copied blindly.
     cip: medium === 'print' || catalog.mode === 'publisher' ? cip : [],
+    sectionOrder: publicationOrder(col),
     rows: kept.map(([, key, value]): [string, string] => [key, value]),
     keys: kept.map(([key]) => key),
     notice: dedupeNotice(copyrightNotice(p, col, lang, auto, medium, draftPreview, second), lang),
@@ -488,6 +496,9 @@ export function colophonText(p: Project, volume = 0, medium: ColophonMedium = 'p
 export const metadataLanguages = (p: Project) => ({ book: bookLanguageOf(p), second: p.interior?.layout.language2, original: p.content.original?.language });
 
 export function colophonPlain(t: ColophonText): string {
-  const one = (x: ColophonText) => [x.cip.join('\n'), x.rows.map(([k, v]) => k + SP + v).join('\n'), x.notice].filter(Boolean).join('\n\n');
+  const one = (x: ColophonText) => {
+    const sections: Record<PublicationSection,string>={catalog:x.cip.join('\n'),rows:x.rows.map(([k,v])=>k+SP+v).join('\n'),rights:x.notice};
+    return (x.sectionOrder ?? ['catalog','rows','rights']).map(k=>sections[k]).filter(Boolean).join('\n\n');
+  };
   return [one(t), t.second ? one(t.second) : ''].filter(Boolean).join('\n\n');
 }

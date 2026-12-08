@@ -415,6 +415,10 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     ...(typeof v.pagesPerSheet === 'number' && Number.isInteger(v.pagesPerSheet) && v.pagesPerSheet >= 1 && v.pagesPerSheet <= 256 ? { pagesPerSheet: v.pagesPerSheet } : {}),
     spec: parseSpec(isObj(v.spec) ? v.spec : {}),
     ...(typeof v.wordCount === 'string' && v.wordCount.trim() ? { wordCount: v.wordCount } : {}),
+    ...(typeof v.printRun === 'string' && v.printRun.trim() ? { printRun: v.printRun } : {}),
+    ...(typeof v.printerOverride === 'string' && v.printerOverride.trim() ? { printerOverride: v.printerOverride } : {}),
+    ...(typeof v.printingPlaceOverride === 'string' && v.printingPlaceOverride.trim() ? { printingPlaceOverride: v.printingPlaceOverride } : {}),
+    ...(typeof v.printingOverride === 'string' && v.printingOverride.trim() ? { printingOverride: v.printingOverride } : {}),
   }));
   if (volumes.length === 0) volumes.push(createVolume());
   const watermark = WATERMARKS.some((w) => w.id === st.watermark) ? (st.watermark as WatermarkStyleId) : DEFAULT_STYLE.watermark;

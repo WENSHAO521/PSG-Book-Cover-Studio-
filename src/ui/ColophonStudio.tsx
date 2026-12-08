@@ -1,3 +1,4 @@
+import { publicationTemplate } from '../core/publicationRecord';
 import { formalOutputErrors } from '../core/compliance';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -324,7 +325,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
     });
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
-  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet'>(key: K, value: Volume[K]) =>
+  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'printRun' | 'printerOverride' | 'printingPlaceOverride' | 'printingOverride'>(key: K, value: Volume[K]) =>
     edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
   const deposit = vol.legalDeposit ?? defaultLegalDeposit();
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Hong_Kong', dateStyle: 'short' }).format();
@@ -432,7 +433,10 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
           {!fromContributors.designer && <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(value) => set('designer', value)} />}
         </div>}
         {(fromContributors.editor || fromContributors.designer) && <p className="field-hint">{[fromContributors.editor ? '責任編輯' : '', fromContributors.designer ? '封面設計' : ''].filter(Boolean).join('、')}取自<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>貢獻者</a>資料。</p>}
-        <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(value) => set('printer', value)} />
+        <TextInput name="colophon.printer" label="預設承印單位" value={col.printer} onChange={(value) => set('printer', value)} />
+        <TextInput name="volumes.printerOverride" label="本冊承印單位（選填）" value={vol.printerOverride ?? ''} placeholder={col.printer} onChange={value=>setVol('printerOverride',value||undefined)} />
+        <TextInput name="volumes.printingPlaceOverride" label="本冊印刷地（選填）" value={vol.printingPlaceOverride ?? ''} placeholder={col.printingPlace} onChange={value=>setVol('printingPlaceOverride',value||undefined)} />
+        <TextInput name="volumes.printRun" label="本冊印數（選填）" value={vol.printRun ?? ''} placeholder="例如：500 冊" onChange={value=>setVol('printRun',value||undefined)} hint="按實際印製紀錄填寫，不會輸出至電子版。" />
         <NumberInput name="colophon.sheetsPerSheet" label="全書預設開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(value) => set('sheetsPerSheet', Math.round(value))} />
         <div className="field-pair" key={vol.id}>
           {(['format', 'pagesPerSheet'] as const).map((key) => (
@@ -455,7 +459,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
         <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
         <div className="field-pair">
           <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(value) => set('edition', value)} />
-          <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(value) => set('printing', value)} />
+          <TextInput name="colophon.printing" label="預設印次" value={col.printing} onChange={(value) => set('printing', value)} />
+          <TextInput name="volumes.printingOverride" label="本冊印次（選填）" value={vol.printingOverride ?? ''} placeholder={col.printing} onChange={value=>setVol('printingOverride',value||undefined)} />
         </div>
       </Group>
       <IsbnAssignmentsGroup project={project} />
@@ -463,6 +468,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       <Group title="版權授權">
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
+        <TextArea name="colophon.publisherAddress" label="出版者公開地址" rows={2} value={col.publisherAddress ?? ''} onChange={value=>set('publisherAddress',value)} />
+        <TextInput name="colophon.publisherEmail" label="出版者公開聯絡電郵" value={col.publisherEmail ?? ''} onChange={value=>set('publisherEmail',value)} hint="只填供讀者聯絡的公開地址；留空不印出。" />
         {rights.mode !== 'records' && <LegacyRightsPanel project={project} />}
         {rights.mode !== 'records' && !rights.legacyDisabled && <>
         <div className="cp-rights-record">
@@ -524,8 +531,10 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       {professional && !legacy && <SupplementalRights project={project} />}
       {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
-        <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
-          onChange={(value) => setLayout('template', value)} />
+        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇版權頁母版</span></label>
+        <Select name="colophon.layout.template" label="版權頁母版" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
+          onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />
+        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整版面順序，不替代法律核查。手動選擇母版後即固定。</p>
         <div className="field-pair">
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}

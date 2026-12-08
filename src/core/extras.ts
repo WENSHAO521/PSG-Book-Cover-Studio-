@@ -76,7 +76,7 @@ export const defaultColophon = (sample = false): Colophon => ({
   language: 'zh-Hans',
   catalog: { mode: 'publisher', confirmed: false, text: '', customText: '', customTitle: '', agency: '', source: '' },
   rights: defaultRights(),
-  layout: defaultColophonLayout(),
+  layout: { ...defaultColophonLayout(), autoJurisdictionTemplate: true },
   place: '香港',
   date: sample ? '2026.1' : '',
   clc: sample ? 'D601' : '',
@@ -175,6 +175,8 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
   return {
     jurisdiction: pick(v.jurisdiction, [...JURISDICTION_CHOICES], 'legacy'),
     imprint: str(v.imprint),
+    publisherAddress: str(v.publisherAddress),
+    publisherEmail: str(v.publisherEmail),
     firstPublishedPlace: str(v.firstPublishedPlace),
     printingPlace: str(v.printingPlace),
     distributionMarkets: str(v.distributionMarkets),
@@ -217,6 +219,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     },
     layout: {
       template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id ?? d.layout.template,
+      ...(typeof layout.autoJurisdictionTemplate === 'boolean' ? { autoJurisdictionTemplate: layout.autoJurisdictionTemplate } : {}),
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),
       marginTop: number('marginTop'), marginSide: number('marginSide'), marginBottom: number('marginBottom'),
       rules: layout.rules !== false, markTone: layout.markTone === 'color' ? 'color' : 'mono',

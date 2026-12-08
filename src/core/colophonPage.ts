@@ -1,10 +1,10 @@
+import { publicationTemplate, publicationOrder, type PublicationSection } from './publicationRecord';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
 import { LANGUAGES, type LanguageTag } from './languages';
-import type { ColophonTemplate } from './publishingRules';
 import { bookOf } from './project';
 import type { ColophonLayout, Project } from './types';
 
@@ -30,15 +30,7 @@ export const noticeLines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).
 
 const mentionsQjyw = (s: string) => /全景印[務务]/.test(s);
 
-type Section = 'catalog' | 'rows' | 'rights';
-const TEMPLATE_ORDER: Record<ColophonTemplate, Section[]> = {
-  'hong-kong': ['catalog', 'rows', 'rights'],
-  international: ['rights', 'rows', 'catalog'],
-  chinese: ['catalog', 'rows', 'rights'],
-  'open-access': ['rights', 'catalog', 'rows'],
-  edited: ['catalog', 'rights', 'rows'],
-  minimal: ['rows', 'rights', 'catalog'],
-};
+type Section = PublicationSection;
 
 /** 依語言登記表的字體回退設定字族（中文沿用 colophon.css 的預設，外觀不變）。 */
 function fontStyle(lang: LanguageTag): string {
@@ -94,7 +86,7 @@ interface Slice { cip: string[]; cipHead: boolean; rows: [string, string][]; not
 const wholeSlice = (t: ColophonText): Slice => ({ cip: t.cip, cipHead: true, rows: t.rows, notice: t.notice });
 
 /** 一種語言的版權頁段落（CIP、欄位、聲明），依模板排序。 */
-function sectionHTML(t: Slice, template: ColophonTemplate, mark: boolean): string {
+function sectionHTML(t: Slice, order: Section[], mark: boolean): string {
   const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
   const catalog = t.cip.map((line, i) => '<p' + (i === 0 && t.cipHead ? ' class="cp-cip-head"' : '') + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
   const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
@@ -103,16 +95,17 @@ function sectionHTML(t: Slice, template: ColophonTemplate, mark: boolean): strin
     rows: rows ? '<dl class="cp-rows">' + rows + '</dl>' : '',
     rights: t.notice ? '<div class="cp-notice">' + notice + '</div>' : '',
   };
-  return TEMPLATE_ORDER[template].map((section) => sections[section]).join('');
+  return order.map((section) => sections[section]).join('');
 }
 
-const templateOf = (p: Project) => p.content.colophon.layout.template ?? 'hong-kong';
+const templateOf = (p: Project) => publicationTemplate(p.content.colophon);
+const orderOf = (p: Project) => publicationOrder(p.content.colophon);
 
 /** 外框 .cp：字號、間距、語言字體與版權頁字體角色。 */
 function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: string, extra = '', attrs = ''): string {
   const { layout } = p.content.colophon;
   const slot = slotFont(p, lang).css;
-  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + extra
+  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + extra
     + '" lang="' + lang + '" dir="' + dir + '"' + attrs + ' style="' + styleVars(layout, look) + ';' + (slot || fontStyle(lang)) + '">' + body + '</div>';
 }
 
@@ -122,12 +115,12 @@ function bilingualHTML(p: Project, t: ColophonText, look: Look, attrs = ''): str
   const mode = bilingual ?? 'stack';
   const part = (x: ColophonText, cls: string) => {
     const slot = slotFont(p, x.lang).css;
-    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang)) + '">' + sectionHTML(wholeSlice(x), templateOf(p), mark) + '</div>';
+    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang)) + '">' + sectionHTML(wholeSlice(x), orderOf(p), mark) + '</div>';
   };
   return shell(p, t.lang, t.dir, look, part(t, 'cp-lang-1') + part(t.second!, 'cp-lang-2'), ' cp-bilingual cp-bilingual-' + mode, attrs);
 }
 
-const sliceHTML = (p: Project, t: ColophonText, s: Slice, look: Look, attrs = '') => shell(p, t.lang, t.dir, look, sectionHTML(s, templateOf(p), p.content.colophon.mark), '', attrs);
+const sliceHTML = (p: Project, t: ColophonText, s: Slice, look: Look, attrs = '') => shell(p, t.lang, t.dir, look, sectionHTML(s, orderOf(p), p.content.colophon.mark), '', attrs);
 
 /**
  * 版權頁內容（CIP、版權欄位、版權聲明），照設定排、不做自動適配；不含頁面框，內容貼齊下方。
@@ -209,9 +202,9 @@ type Unit =
 
 const paragraphs = (notice: string) => (notice ? notice.split(/\r?\n(?:[ \t]*\r?\n)+/) : []);
 
-function unitsOf(t: ColophonText, template: ColophonTemplate): Unit[] {
+function unitsOf(t: ColophonText, order: Section[]): Unit[] {
   const paras = paragraphs(t.notice);
-  return TEMPLATE_ORDER[template].flatMap((section): Unit[] => {
+  return order.flatMap((section): Unit[] => {
     if (section === 'catalog') return t.cip.length ? [{ kind: 'cip', from: 0, to: t.cip.length }] : [];
     if (section === 'rows') return t.rows.map((_, i) => ({ kind: 'row', i }));
     return paras.map((para, p) => ({ kind: 'para', p, from: 0, to: para.split(/\r?\n/).length }));
@@ -249,7 +242,7 @@ function sliceOf(t: ColophonText, units: Unit[]): Slice {
 
 /** 依序填頁；單一單元放不下空白頁時先拆行，仍放不下就獨佔一頁並標記溢出（內容不刪）。 */
 function paginate(p: Project, t: ColophonText, look: Look, fits: (html: string) => boolean): { slices: Slice[]; overflow: boolean } {
-  const queue = unitsOf(t, templateOf(p));
+  const queue = unitsOf(t, orderOf(p));
   const pages: Unit[][] = [];
   let current: Unit[] = [];
   let overflow = false;
@@ -284,7 +277,7 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
   const t0 = colophonText(project, volume, medium, draftPreview);
   const t1 = colophonText(project, volume, medium, draftPreview, true);
   const block = bookOf(project, volume).block;
-  const key = JSON.stringify([t0, t1, layout, col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, draftPreview, fontEpoch]);
+  const key = JSON.stringify([t0, t1, layout, col.jurisdiction, templateOf(project), orderOf(project), col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, medium, draftPreview, typeof document !== 'undefined' && !!document.body, fontEpoch]);
   const hit = fitCache.get(key);
   if (hit) return hit;
 
