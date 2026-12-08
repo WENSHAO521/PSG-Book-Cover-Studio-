@@ -92,6 +92,30 @@ const withoutProjectTime = (value: unknown): unknown => {
 const valueHash = async (value: unknown) => digest((await pack(value)).payload);
 const projectHash = (value: unknown) => valueHash(withoutProjectTime(value));
 
+/** Read-only comparison of actual stored fields (including binary resources). */
+export async function syncChangedFields(a: unknown, b: unknown): Promise<string[]> {
+  if (!object(a) || !object(b)) return ['record'];
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  keys.delete('updatedAt');
+  const changed: string[] = [];
+  for (const key of keys) {
+    if ((key in a) !== (key in b) || await valueHash(a[key]) !== await valueHash(b[key])) changed.push(key);
+  }
+  if (changed.includes('interior') && object(a.interior) && object(b.interior) && Array.isArray(a.interior.chapters) && Array.isArray(b.interior.chapters)) {
+    const old = new Map(a.interior.chapters.filter(object).map(c => [c.id,c]));
+    const next = new Map(b.interior.chapters.filter(object).map(c => [c.id,c]));
+    for (const id of new Set([...old.keys(),...next.keys()])) {
+      const x = old.get(id), y = next.get(id);
+      if (await valueHash(x) !== await valueHash(y)) {
+        const md = y?.md ?? x?.md;
+        const title = typeof md === 'string' ? md.split(/\r\n|\r|\n/).find(l => l.trim())?.replace(/^#+\s*/, '').slice(0,80) : '';
+        changed.push('chapter:' + (title || String(id)));
+      }
+    }
+  }
+  return changed;
+}
+
 /** Deliberately limited three-way merge: only the project display name and
  * independent chapter Markdown edits. Structural edits, publication data,
  * images, styles, deletions and overlapping edits require human review. */
