@@ -75,7 +75,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const book = bookOf(p, volume);
   const coverSize = opt.cover ? jpegSize(opt.cover) : null;
   if (opt.cover && !coverSize) throw new Error('EPUB 封面不是有效的 JPEG 圖片');
-  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
+  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex, book.volumeId)];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
   const isbnError = epubIsbnError(p, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
@@ -105,8 +105,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   // ---------- 圖片 ----------
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>();
   const missingImages = new Set<string>();
-  const imageFile = (src: string): string | null => {
-    const img = findImage(interior.images, src);
+  const imageFile = (src: string, byId = false): string | null => {
+    const img = byId ? interior.images.find(i => i.id === src) : findImage(interior.images, src);
     if (!img) { missingImages.add(src); return null; }
     const hit = files.get(img.id);
     if (hit) return hit.name;
@@ -170,7 +170,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
     const openingId = vertical && c.es?.verticalImage ? c.artImage || c.es.verticalImage.imageId : undefined;
-    const openingFile = openingId ? imageFile(openingId) : null;
+    const openingFile = openingId ? imageFile(openingId, true) : null;
     const openingPic = openingFile ? `<figure class="vimage-flow"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
     const imageAfter = c.es?.verticalImage?.kind === 'image-bottom';
     const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${vertical && c.es?.head ? ' ' + esc(c.es.head) : ''}">${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
