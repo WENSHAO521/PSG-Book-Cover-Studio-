@@ -486,8 +486,7 @@ export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>
   for (const ch of chapters) {
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
-    const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterNumberLabel(layout, number, { chapterId: ch.id }) : '';
+    const { own, label: chLabel } = resolveChapterName(ch, number, layout, parsed.titleText);
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
