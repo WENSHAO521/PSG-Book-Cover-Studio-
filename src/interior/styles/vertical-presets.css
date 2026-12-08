@@ -129,3 +129,37 @@
 .ip-book.is-vertical .ip-page .ip-chead.es-FM-05 .ip-ctitle { font-size: 2.4em; font-weight: 800; border-block-end: 1pt solid var(--accent); padding-block-end: .4em; }
 .ip-book.is-vertical .ip-page .ip-chead.es-FM-06 { padding-inline-start: 0; margin-block-end: 3mm; }
 .ip-book.is-vertical .ip-page .ip-chead.es-FM-06 .ip-ctitle { font-size: 1.3em; }
+
+/* Running heads are vertical; folios remain in their physical page positions. */
+.ip-book.is-vertical[class*="es-running-RUN-"] .ip-page > .ip-rh { background: none; box-shadow: none; border: 0; }
+.ip-book.is-vertical.es-running-RUN-01 .ip-page > .ip-rh { border-block-end: .5pt solid var(--ink); padding-block-end: 1mm; letter-spacing: .15em; }
+.ip-book.is-vertical.es-running-RUN-02 .ip-page > .ip-rh { color: var(--soft); letter-spacing: .12em; }
+.ip-book.is-vertical.es-running-RUN-03 .ip-page > .ip-rh { border-block-end: 2pt double var(--ink); padding-block-end: 1mm; }
+.ip-book.is-vertical.es-running-RUN-04 .ip-page > .ip-rh { color: var(--accent); font-weight: 600; }
+.ip-book.is-vertical.es-running-RUN-05 .ip-page > .ip-rh { font-family: var(--f-kai); border-block-end: var(--hair) solid var(--ink); }
+.ip-book.is-vertical.es-running-RUN-06 .ip-page > .ip-rh { letter-spacing: .1em; }
+.ip-book.is-vertical.es-running-RUN-07 .ip-page > .ip-rh { color: var(--soft); }
+.ip-book.is-vertical.es-running-RUN-07 .ip-page > .ip-folio > span { display: inline-block; border-top: .8pt solid var(--accent); padding-top: .5mm; }
+.ip-book.is-vertical.es-running-RUN-08 .ip-page > .ip-rh { text-transform: uppercase; font-size: 6.8pt; letter-spacing: .3em; color: var(--soft); }
+.ip-book.is-vertical.es-running-RUN-04 .ip-page > .ip-folio { color: var(--accent); font-weight: 600; }
+.ip-book.is-vertical.es-running-RUN-06 .ip-page > .ip-folio { font-size: 11pt; font-weight: 800; }
+
+/* Quotations, emphasis and tables follow the same logical writing axes. */
+.ip-book.is-vertical.es-paragraph-PARA-01 .ip-frame .ip-p.ip-quote { margin-inline: 2em; font-family: var(--f-kai); }
+.ip-book.is-vertical.es-paragraph-PARA-02 .ip-frame .ip-p.ip-quote { margin-inline-start: 1em; border-block-start: 1.2pt solid var(--accent); padding-block-start: .55em; color: var(--soft); }
+.ip-book.is-vertical.es-paragraph-PARA-03 .ip-frame .ip-p.ip-quote { margin-inline: 2em; font-size: .9em; }
+.ip-book.is-vertical.es-paragraph-PARA-04 .ip-frame .ip-p.ip-quote { margin-inline: 2em; text-align: center !important; text-indent: 0; font-family: var(--f-kai); }
+.ip-book.is-vertical.es-character-CHR-01 .ip-frame em { font-style: normal; font-family: var(--f-kai); text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-02 .ip-frame em { font-style: normal; font-weight: 700; text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-03 .ip-frame em { font-style: normal; font-weight: inherit; text-emphasis: filled dot; text-emphasis-position: over right; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-04 .ip-frame em { font-style: italic; font-family: var(--f-kai); text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl table { border: 0; border-block: 1pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl th { border-block-end: .5pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-02 .ip-tbl table { border: .6pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-02 .ip-tbl :is(th,td) { border: .4pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl table { border: 0; border-block: .8pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl tbody tr + tr td { border-block-start: .3pt solid var(--soft); }
+.ip-book.is-vertical.es-object-OBJ-04 .ip-tbl table, .ip-book.is-vertical.es-object-OBJ-04 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-04 .ip-tbl th { border-block-end: .6pt solid var(--ink); }
