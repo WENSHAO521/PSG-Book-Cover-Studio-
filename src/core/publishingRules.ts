@@ -1,5 +1,5 @@
 import { chapterEs, pageTypeOf, renderLayout } from '../interior/styles';
-import { highRisk, rightsConflicts } from './rights';
+import { highRisk, rightsConflicts, rightsRecordsForPdf } from './rights';
 import { activeLegacyRights, legacyRightsState, legacyRightsStrings } from './legacyRights';
 import { usesMasterOpening } from '../interior/openingRule';
 import { hasOpeningArt } from '../interior/masters';
@@ -291,7 +291,8 @@ export function publishingOutputErrors(col: Colophon, medium: 'print' | 'epub' |
     errors.push('輸出前請補齊出版版本權利人及有效的四位數首次出版年份。');
   }
   if (rights.mode === 'records') {
-    const records = (rights.records ?? []).filter((r) => r.medium === 'all' || r.medium === rightsMedium);
+    const source = rights.records ?? [];
+    const records = (medium === 'pdf' ? rightsRecordsForPdf(source) : source).filter((r) => r.medium === 'all' || r.medium === rightsMedium);
     if (!records.length) errors.push('輸出前請建立權利紀錄，或改用其他版權聲明方式。');
     if (records.some(highRisk)) errors.push('輸出前請逐筆確認權利紀錄（未確認的紀錄只會以「待核查」草稿顯示）。');
     if (rightsConflicts(records, rights).length) errors.push('權利紀錄互相矛盾，請先處理衝突。');

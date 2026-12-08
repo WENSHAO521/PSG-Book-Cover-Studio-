@@ -5,7 +5,7 @@ import { creditLines, displayName, type ContributorRole, type CreditLine } from 
 import { roleTerm, type RoleId } from './roles';
 import { LANGUAGES, type LanguageTag } from './languages';
 import { copyrightRecordReady, defaultCopyrightYear, effectiveCopyrightYear, JURISDICTIONS, officialCatalogReady, publicationRules, supplementalRightReady } from './publishingRules';
-import { reservedSentence, rightsStatements } from './rights';
+import { reservedSentence, rightsStatements, rightsRecordsForPdf } from './rights';
 import { applyLegalVocabulary } from './jurisdictionLaw';
 import { effectiveTypeStyle, orderCredits, TYPE_STYLE_RULES, type TypeStyleRule } from './colophonStyles';
 import { validateIsbn } from './isbn';
@@ -107,7 +107,7 @@ function copyrightNotice(p: Project, col: Colophon, lang: LanguageTag, auto: Ret
     .filter((right) => !right.target && right.confirmed && supplementalRightReady(right) && (right.medium === 'all' || right.medium === rightsMedium))
     .map((right) => right.publicText.trim());
   if (r.mode === 'records') {
-    const statements = rightsStatements(r.records ?? [], {
+    const statements = rightsStatements(medium === 'pdf' ? rightsRecordsForPdf(r.records ?? []) : r.records ?? [], {
       lang, medium: rightsMedium, draft: draftPreview, original: originalSubject(p, lang),
       reprint: !!r.publicationType && !['original', 'open-access', 'composite'].includes(r.publicationType),
       ...(legalTypography ? { typographyTerm: legalTypography } : {}),

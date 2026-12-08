@@ -3,6 +3,8 @@ import { createProject, createVolume, electronicPdfBook, parseProject, serialize
 import { checkDigit, emptyIsbnAssignment, epubIsbnError, isbnUses, pdfIsbnError, isbnDigits } from '../src/core/isbn';
 import { colophonText, colophonPlain } from '../src/core/colophon';
 import { isbnCompliance } from '../src/core/compliance';
+import { emptyRightsRecord, rightsRecordsForPdf } from '../src/core/rights';
+import { publishingOutputErrors } from '../src/core/publishingRules';
 import { bibRecords, onix } from '../src/core/metadata';
 import { defaultBookSet } from '../src/core/bookset';
 import { emptySupplementalRight, linkedPdfRights, linkedRights, linkedRightsErrors } from '../src/core/publishingRules';
@@ -206,5 +208,27 @@ describe('electronic edition rights and full colophon fields',()=>{
     for(const key of ['size','pages','format','sheets','printing','printer']) expect(keys).not.toContain(key);
     col.layout.fields={editor:'hide'};
     expect(colophonPlain(colophonText(p,0,'epub'))).not.toContain('DIGITAL-EDITOR');
+  });
+});
+
+describe('PDF-only extension of confirmed typography rights',()=>{
+  it('preserves paper and PDF attribution independently of EPUB and requires confirmation',()=>{
+    const p=setup(), col=p.content.colophon;
+    col.jurisdiction='HK';col.rights.mode='records';
+    col.rights.records=[{...emptyRightsRecord('type','typography'),status:'copyright',holder:'PDF LAYOUT RIGHTS HOLDER',year:'2027',jurisdiction:'HK',medium:'print',confirmed:true}];
+    expect(colophonText(p,0,'print').notice).toContain('PDF LAYOUT RIGHTS HOLDER');
+    expect(colophonText(p,0,'pdf').notice).not.toContain('PDF LAYOUT RIGHTS HOLDER');
+    col.rights.records[0]!.includePdf=true;
+    col.rights.records[0]!.confirmed=false;
+    expect(colophonText(p,0,'pdf').notice).not.toContain('PDF LAYOUT RIGHTS HOLDER');
+    expect(publishingOutputErrors(col,'pdf').join()).toContain('逐筆確認');
+    col.rights.records[0]!.confirmed=true;
+    const q=parseProject(serializeProject(p));
+    expect(q.content.colophon.rights.records![0]!.includePdf).toBe(true);
+    expect(colophonText(q,0,'pdf').notice).toContain('PDF LAYOUT RIGHTS HOLDER');
+    expect(colophonText(q,0,'epub').notice).not.toContain('PDF LAYOUT RIGHTS HOLDER');
+    expect(q.content.colophon.rights.records![0]!.medium).toBe('print');
+    const unrelated={...emptyRightsRecord('other','original-work'),medium:'print' as const,includePdf:true};
+    expect(rightsRecordsForPdf([unrelated])[0]!.medium).toBe('print');
   });
 });

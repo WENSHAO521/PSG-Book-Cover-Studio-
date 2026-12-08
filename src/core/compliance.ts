@@ -1,5 +1,5 @@
 import { fieldLabel, hiddenEssentials } from './colophonFields';
-import { PUBLICATION_TYPE_LABELS, PD_BASES, recordCovers, recordRegions, SCOPE_LABELS, type PublicationType, type RightsScope } from './rights';
+import { PUBLICATION_TYPE_LABELS, PD_BASES, recordCovers, recordRegions, rightsRecordsForPdf, SCOPE_LABELS, type PublicationType, type RightsScope } from './rights';
 import { assignmentReady, isbnAssignmentFor, isbnAssignmentStatus, isbnDigits, isbnGroup, isbnUses, validateIsbn, type IsbnUse } from './isbn';
 import { publishingOutputErrors } from './publishingRules';
 import { legalProfile } from './jurisdictionLaw';
@@ -106,7 +106,7 @@ export function isbnCompliance(p: Project, medium?: 'print' | 'epub' | 'pdf', vo
 }
 
 /** 權利紀錄的完整性、出版類型、發行地區與公有領域交叉驗證。 */
-export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print', today = new Date().toISOString().slice(0, 10)): ComplianceItem[] {
+export function rightsCompliance(p: Project, medium: 'print' | 'epub' | 'pdf' = 'print', today = new Date().toISOString().slice(0, 10)): ComplianceItem[] {
   const col = p.content.colophon;
   const rights = col.rights;
   const legacy = col.jurisdiction === 'legacy';
@@ -123,10 +123,12 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
     }
   }
   if (rights.mode !== 'records') return out;
-  const records = (rights.records ?? []).filter((r) => coversMedium(r.medium, medium));
+  const rightsMedium = medium === 'pdf' ? 'epub' : medium;
+  const source = rights.records ?? [];
+  const records = (medium === 'pdf' ? rightsRecordsForPdf(source) : source).filter((r) => coversMedium(r.medium, rightsMedium));
   const active = records.filter((r) => r.status !== 'not-applicable');
   const has = (scope: RightsScope) => active.some((r) => r.scope === scope);
-  const media = medium === 'epub' ? '（電子版）' : '';
+  const media = medium === 'print' ? '' : medium === 'pdf' ? '（PDF 電子版）' : '（EPUB 電子版）';
   if (type) {
     for (const scope of REQUIRED_SCOPES[type]) {
       if (!has(scope)) out.push({ level: 'error', area: 'type', message: `「${PUBLICATION_TYPE_LABELS[type]}」缺少「${SCOPE_LABELS[scope]}」的權利紀錄${media}。` });
@@ -182,7 +184,7 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
     const r = (rights.records ?? []).find((y) => y.id === x.id)!;
     const typography = r.scope === 'typography';
     // 會印在版權頁上的排印編排權利屬於自創法律概念：阻擋輸出
-    out.push({ level: typography && r.status !== 'pending' && r.status !== 'not-applicable' && coversMedium(r.medium, medium) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
+    out.push({ level: typography && r.status !== 'pending' && r.status !== 'not-applicable' && records.some(x=>x.id===r.id) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
   }
   if (type === 'critical-edition' && (col.jurisdiction === 'DE' || markets.includes('DE'))) {
     const se = legalProfile('DE')!.scholarlyEdition!;
@@ -196,12 +198,12 @@ export function complianceReport(p: Project, medium?: 'print' | 'epub' | 'pdf', 
   const media: ('print' | 'epub' | 'pdf')[] = medium ? [medium] : ['print', 'epub', 'pdf'];
   const items: ComplianceItem[] = [];
   const hasEpub = p.volumes.some((v) => v.epubIsbn?.trim());
-  const hasPdf = p.volumes.some((v) => v.pdfIsbn?.trim() || v.pdfPrice?.trim()) || p.content.colophon.rights.editionPdfConfirmed === true;
+  const hasPdf = p.volumes.some((v) => v.pdfIsbn?.trim() || v.pdfPrice?.trim()) || p.content.colophon.rights.editionPdfConfirmed === true || (p.content.colophon.rights.records ?? []).some(r=>r.scope==='typography' && r.medium==='print' && r.includePdf===true);
   for (const m of media) {
     if (m === 'epub' && !medium && !hasEpub && !(p.content.colophon.rights.records ?? []).some((r) => r.medium === 'epub')) continue;
     if (m === 'pdf' && !medium && !hasPdf) continue;
     items.push(...publishingOutputErrors(p.content.colophon, m).map((message): ComplianceItem => ({ level: 'error', area: 'output', message: m !== 'print' && !medium ? message + '（' + m.toUpperCase() + '）' : message })));
-    items.push(...rightsCompliance(p, m === 'pdf' ? 'epub' : m));
+    items.push(...rightsCompliance(p, m));
   }
   items.push(...isbnCompliance(p, medium, volume));
   // 版權頁智能精簡：手動隱藏必要項目只提示，不阻擋
