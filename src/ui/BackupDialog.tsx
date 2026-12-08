@@ -59,7 +59,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const [checkpoints, setCheckpoints] = useState<SyncCheckpoint[]>([]);
   const [checkpoint, setCheckpoint] = useState('');
   const [comparisons, setComparisons] = useState<Record<string, { signature: string; detail: Awaited<ReturnType<typeof cloudConflictDetails>> }>>({});
-  useEffect(() => { setComparisons({}); }, [a.folder, lastManual, a.last?.at]);
+  useEffect(() => { setComparisons({}); }, [a.folder]);
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
