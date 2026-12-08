@@ -1,3 +1,4 @@
+import { publicationTemplate } from './publicationRecord';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { customFontMeta } from './customFonts';
@@ -106,7 +107,7 @@ function sectionHTML(t: Slice, template: ColophonTemplate, mark: boolean): strin
   return TEMPLATE_ORDER[template].map((section) => sections[section]).join('');
 }
 
-const templateOf = (p: Project) => p.content.colophon.layout.template ?? 'hong-kong';
+const templateOf = (p: Project) => publicationTemplate(p.content.colophon);
 
 /** 外框 .cp：字號、間距、語言字體與版權頁字體角色。 */
 function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: string, extra = '', attrs = ''): string {

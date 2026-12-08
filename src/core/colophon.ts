@@ -1,3 +1,4 @@
+import { publicationRecordLabels, printBinding, printRecord } from './publicationRecord';
 import { activeLegacyRights } from './legacyRights';
 import { electronicPrice, plainSetPrice } from './bookset';
 import { colophonTerms, type ColophonTerms } from './colophonTerms';
@@ -287,6 +288,8 @@ export type ColophonMedium = 'print' | 'epub' | 'pdf';
 function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPreview: boolean, lang: LanguageTag, second: boolean, forceMerge: boolean): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
+  const recordLabels = publicationRecordLabels(lang);
+  const paper = printRecord(p, book.volumeIndex);
   const col = c.colophon;
   const terms = colophonTerms(lang);
   const label = terms.labels;
@@ -347,7 +350,9 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const head: KRow[] = [['title', label.title, titleWithVol], ['series', label.series, (c.seriesName ?? '').trim() ? series : '']];
   const publishing: KRow[] = [
     ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''], ['place', label.place, col.place], ['date', label.date, col.date],
-    ['website', label.website, c.publisherUrl], ['printer', label.printer, medium === 'print' ? col.printer : ''],
+    ['publisherAddress', recordLabels.address, col.publisherAddress ?? ''], ['publisherEmail', recordLabels.email, col.publisherEmail ?? ''],
+    ['firstPublishedPlace', recordLabels.firstPlace, col.firstPublishedPlace ?? ''], ['website', label.website, c.publisherUrl],
+    ['printer', label.printer, medium === 'print' ? paper.printer : ''], ['printingPlace', recordLabels.printingPlace, medium === 'print' ? paper.printingPlace : ''],
   ];
   const digitalPrice = medium === 'print' ? '' : electronicPrice(p.volumes[book.volumeIndex]!, medium).text;
   const identifiers: KRow[] = medium === 'print'
@@ -374,7 +379,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
       ['sheets', label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
       ['setSheets', label.setSheets, setSheets === null ? '' : rounded(setSheets)],
       ['words', multi ? label.volumeWords : label.words, volumeWords(p, volume)], ['setWords', label.setWords, multi ? col.wordCount : ''],
-      ['edition', label.edition, col.edition], ['printing', label.printing, col.printing],
+      ['binding', recordLabels.binding, printBinding(spec, lang)], ['edition', label.edition, col.edition], ['printing', label.printing, paper.printing], ['printRun', recordLabels.printRun, paper.printRun],
     ],
     identifiers: rule.setFirst ? [...setIdentifiers, ...identifiers] : [...identifiers, ...setIdentifiers],
   };
