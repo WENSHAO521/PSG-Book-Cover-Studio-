@@ -3,6 +3,8 @@
 .deliver-sync { display: inline-flex; align-items: center; gap: var(--space-xs); margin-left: var(--space-sm); }
 .deliver-sync .q-warn-text { color: var(--color-error); font-size: var(--text-xs); }
 .print-package { display: grid; gap: var(--space-sm); }
+/* The package instructions span the card, rather than the shared note's 60ch measure. */
+.print-package > .note { max-width: none; min-width: 0; margin: 0; overflow-wrap: anywhere; }
 .print-package-list { margin: 0; padding-left: 1.2em; display: grid; gap: 4px; font-size: var(--text-sm); color: var(--color-ink-2); }
 .print-spec { border: 1px solid var(--color-rule); padding: var(--space-sm); margin: var(--space-sm) 0; }
 .print-spec legend { font-weight: 600; padding: 0 4px; }
