@@ -940,10 +940,10 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   const fontsReady = useFontCssLoaded();
   const findings = useMemo(
     () => withGlyphs(
-      checkInterior({ chapters, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays, edition: interior.edition?.mode, printSpec: interior.printImages }),
+      checkInterior({ chapters, volumeId: project.volumes[volume]?.id, allChapters: interior.chapters, images: interior.images, layout: renderLayout({ layout: interior.layout, styles: interior.styles }), size: ts.size, result: ts.fresh ? ts.result : null, overlays: interior.overlays, edition: interior.edition?.mode, printSpec: interior.printImages }),
       glyphFindings(chapters, interior.layout, fontFaces(fontsReady)),
     ),
-    [chapters, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, interior.edition?.mode, interior.printImages, ts.size, ts.fresh, ts.result, fontsReady],
+    [chapters, project.volumes, volume, interior.chapters, interior.images, interior.layout, interior.styles, interior.overlays, interior.edition?.mode, interior.printImages, ts.size, ts.fresh, ts.result, fontsReady],
   );
   const hits = useMemo(() => proofread(chapters.map((c) => ({ id: c.id, md: c.md, title: chapterTitle(c.md) })), interior.layout.script), [chapters, interior.layout.script]);
   const titleOf = (id?: string) => (id ? chapterTitle(chapters.find((c) => c.id === id)?.md ?? '') || '未命名章節' : '');
