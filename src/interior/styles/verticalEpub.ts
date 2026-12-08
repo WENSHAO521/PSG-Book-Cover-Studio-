@@ -19,6 +19,9 @@ export function verticalEpubEditorialCss(accent?: string): string {
 .vrtl .ch-head.es-CH-09 { background: ${color}; color: #fff; padding: .7em; }
 .vrtl .ch-head.es-CH-09 h1,.vrtl .ch-head.es-CH-09 .ch-num { color: #fff; }
 .vrtl .ch-head.es-CH-10 h1,.vrtl .ch-head.es-PART-04 h1,.vrtl .ch-head.es-FM-04 h1 { font-family: KaiTi, Kaiti SC, serif; font-weight: 400; color: ${color}; }
+.vrtl .ch-head.es-CH-11 h1 { font-weight: 500; letter-spacing: .13em; }
+.vrtl .vimage-flow { margin: 1em; break-inside: avoid; }
+.vrtl .vimage-flow img { max-width: 100%; max-height: 75vh; object-fit: contain; }
 .vrtl .ch-head.es-CH-10 .ch-num { border: 1pt solid ${color}; padding: .3em; }
 .vrtl .ch-head.es-PART-02 h1 { text-align: start; letter-spacing: .15em; }
 .vrtl .ch-head.es-PART-05 h1,.vrtl .ch-head.es-FM-05 h1 { font-size: 2em; font-weight: 800; }
