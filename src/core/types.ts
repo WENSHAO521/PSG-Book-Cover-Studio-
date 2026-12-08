@@ -271,6 +271,7 @@ export interface CoverImage {
   src: string;
   width: number;
   height: number;
+  original?: { hash: string; name: string };
   /** 圖片下方四分之一的平均亮度（0–1），用來決定壓在上面的出版社標誌用深色或淺色版 */
   bottomLuma?: number;
 }

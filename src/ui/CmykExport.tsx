@@ -7,7 +7,7 @@ import type { Project } from '../core/types';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
-import { importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
+import { allowProfileBackup, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
 
@@ -205,11 +205,18 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
           {busy ? '產生中' : '產生 CMYK PDF'}
         </button>
       </div>
+      {chosen && !chosen.builtin && <label className="toggle">
+        <input type="checkbox" checked={!!chosen.backupAllowed} disabled={busy} onChange={async (e) => {
+          try { await allowProfileBackup(chosen.id, e.target.checked); setProfiles(await listProfiles()); }
+          catch { setState({ kind: 'error', text: '無法更新設定檔的備份授權。' }); }
+        }} />
+        授權允許將此設定檔備份到共用資料夾並在其他裝置使用
+      </label>}
       <input ref={input} type="file" accept=".icc,.icm,.zip,application/vnd.iccprofile,application/zip" multiple hidden onChange={(e) => { void onImport(e.target.files); e.target.value = ''; }} />
       {state.kind === 'busy' && <p className="note" role="status">{state.text}</p>}
       {state.kind === 'done' && <p className={`note${state.warn ? ' is-warn' : ''}`} role="status">{state.text}</p>}
       {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}
-      <p className="note">色彩轉換使用 Little CMS（MIT 授權）。是否符合 PDF/X 與印廠規範，仍請以 Acrobat 預檢或印廠回覆為準；ICC 設定檔只存在這個瀏覽器。</p>
+      <p className="note">色彩轉換使用 Little CMS（MIT 授權）。是否符合 PDF/X 與印廠規範，仍請以 Acrobat 預檢或印廠回覆為準。</p>
     </section>
   );
 }

@@ -1,5 +1,7 @@
 import { MAX_IMAGE_BYTES, MAX_IMAGE_EDGE } from '../core/extras';
 import type { CoverImage } from '../core/types';
+import { digest } from '../core/cloudSync';
+import { loadImageOriginal, saveImageOriginal } from '../core/storage';
 import { encodeCanvas } from './encodeCanvas';
 
 export class ImageError extends Error {}
@@ -44,8 +46,26 @@ export async function readImage(file: File): Promise<CoverImage> {
     if (src.length > MAX_IMAGE_BYTES * 1.37) src = await encodeCanvas(canvas, 'image/jpeg', 0.82);
     canvas.width = 0; canvas.height = 0;
     if (src.length > MAX_IMAGE_BYTES * 1.37) throw new ImageError('圖片太大，請先縮小到 7000 像素以內再上傳。');
-    return { src, width, height, bottomLuma };
+    let original: CoverImage['original'];
+    if (globalThis.crypto?.subtle) {
+      const hash = await digest(file);
+      await saveImageOriginal(hash, file.slice(0, file.size, file.type));
+      original = { hash, name: file.name };
+    }
+    return { src, width, height, bottomLuma, ...(original ? { original } : {}) };
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+
+export async function downloadCoverOriginal(original: NonNullable<CoverImage['original']>): Promise<boolean> {
+  const file = await loadImageOriginal(original.hash);
+  if (!file) return false;
+  const url = URL.createObjectURL(file);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = original.name;
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return true;
 }

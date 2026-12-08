@@ -1,5 +1,6 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
 import { iccColorSpace, isIccProfile } from '../core/pdfx';
+import { listSyncResources, removeSyncResource, saveSyncResource } from '../core/storage';
 
 /**
  * 印刷色彩設定檔（ICC）。
@@ -18,6 +19,21 @@ export interface IccProfile {
   space: string;
   bytes: Uint8Array;
   addedAt: number;
+  backupAllowed?: boolean;
+}
+type SyncProfile = Omit<IccProfile, 'bytes'> & { data: Blob };
+
+export async function validateSyncProfile(id: string, value: unknown): Promise<boolean> {
+  const p = value as Partial<SyncProfile> | null;
+  if (!p || p.id !== id || p.backupAllowed !== true || typeof p.name !== 'string' || typeof p.fileName !== 'string'
+    || p.space !== 'CMYK' || !(p.data instanceof Blob) || p.data.size > 40 * 1024 * 1024) return false;
+  const bytes = new Uint8Array(await p.data.arrayBuffer());
+  return isIccProfile(bytes) && iccColorSpace(bytes) === 'CMYK' && id === 'icc-' + await hash(bytes);
+}
+
+async function syncedProfiles(): Promise<IccProfile[]> {
+  const all = await listSyncResources<SyncProfile>('icc:');
+  return Promise.all(all.map(async ({ data, ...meta }) => ({ ...meta, bytes: new Uint8Array(await data.arrayBuffer()) })));
 }
 
 export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string };
@@ -59,8 +75,9 @@ export async function listProfiles(): Promise<IccMeta[]> {
   if (!store) return builtin;
   const all = await keys(store);
   const items = await Promise.all(all.map((k) => get<IccProfile>(k, store)));
-  const own = items
-    .filter((p): p is IccProfile => !!p)
+  const merged = new Map((await syncedProfiles()).map((p) => [p.id, p]));
+  for (const p of items) if (p && !p.backupAllowed) merged.set(p.id, p);
+  const own = [...merged.values()]
     .map(({ bytes, ...m }) => ({ ...m, size: bytes.byteLength }))
     .sort((a, b) => a.name.localeCompare(b.name));
   return [...builtin, ...own];
@@ -86,12 +103,30 @@ export async function loadProfile(id: string): Promise<IccProfile | null> {
     }
     return p;
   }
-  return store ? ((await get<IccProfile>(id, store)) ?? null) : null;
+  const local = store ? await get<IccProfile>(id, store) : undefined;
+  return local && !local.backupAllowed ? local : (await syncedProfiles()).find((p) => p.id === id) ?? null;
 }
 
 export const removeProfile = async (id: string) => {
-  if (store && !id.startsWith('eci-')) await del(id, store);
+  if (store && !id.startsWith('eci-')) {
+    await del(id, store);
+    await removeSyncResource('icc:' + id);
+  }
 };
+
+export async function allowProfileBackup(id: string, allowed: boolean) {
+  if (!store || id.startsWith('eci-')) return;
+  const p = await loadProfile(id);
+  if (!p) return;
+  const { bytes, ...meta } = p;
+  if (allowed) {
+    await saveSyncResource('icc:' + id, { ...meta, backupAllowed: true, data: new Blob([bytes as BlobPart]) } satisfies SyncProfile);
+    await set(id, { ...p, backupAllowed: true }, store);
+  } else {
+    await set(id, { ...p, backupAllowed: false }, store);
+    await removeSyncResource('icc:' + id);
+  }
+}
 
 /**
  * 匯入 .icc／.icm，或 eci.org 下載的 .zip（取出其中的 CMYK 設定檔，RGB 與說明檔略過）。

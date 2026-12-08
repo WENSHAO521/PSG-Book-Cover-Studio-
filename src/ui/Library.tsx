@@ -4,6 +4,7 @@ import { defaultBookSet, volumeIsbnSettled } from '../core/bookset';
 import { authorNames, bookOf, createProject, createVolume, fullTitle, parseProject, ProjectFileError, uid } from '../core/project';
 import { backupOverdue, formatBytes, lastBackupAt, markBackedUp, parseLibrary, projectBackups, serializeLibrary } from '../core/backup';
 import { BackupDialog, BackupStatus } from './BackupDialog';
+import { editorLock, onCloudLibraryChange } from './autoBackup';
 import { deleteProject, listProjects, listSeries, requestPersistence, saveProject, storageAvailable, storageUsage, type Persistence, type SeriesPreset } from '../core/storage';
 import type { ChineseScript, Project } from '../core/types';
 import { fromSeries } from '../core/series';
@@ -16,7 +17,6 @@ import { navigate, projectRoute, routeHref, WORKSPACES } from './route';
 import { flushSave } from './saver';
 import { FrontThumb, TemplateGallery } from './Thumbs';
 import { OWN_BOOKS, applyOwnBook } from '../cover/masters/books';
-import { useEditor } from './store';
 import { stageOf, stepStates, type BookStage } from './progress';
 import { WORKSPACE_LABEL } from './Shell';
 
@@ -43,7 +43,6 @@ export function Library() {
   const [creating, setCreating] = useState(false);
   const [shelf, setShelf] = useState<string>('all');
   const file = useRef<HTMLInputElement>(null);
-  const open = useEditor((s) => s.open);
   const [persist, setPersist] = useState<Persistence | null>(null);
   const [usage, setUsage] = useState<{ usage: number; quota: number } | null>(null);
   const [lastBackup, setLastBackup] = useState(lastBackupAt);
@@ -63,6 +62,7 @@ export function Library() {
     );
   }, []);
   useEffect(refresh, [refresh]);
+  useEffect(() => onCloudLibraryChange(refresh), [refresh]);
 
   useEffect(() => {
     if (!notice) return;
@@ -77,7 +77,6 @@ export function Library() {
       setNotice({ text: e instanceof Error ? `無法建立書稿：${e.message}` : '無法建立書稿，請稍後再試。' });
       return;
     }
-    open(p);
     navigate(projectRoute(p.id, 'cover'));
   };
 
@@ -93,7 +92,17 @@ export function Library() {
 
   const remove = async (p: Project) => {
     try {
-      await deleteProject(p.id);
+      if (navigator.locks) {
+        const removed = await navigator.locks.request(editorLock(p.id), { ifAvailable: true }, async (lock) => {
+          if (!lock) return false;
+          await deleteProject(p.id);
+          return true;
+        });
+        if (!removed) {
+          setNotice({ text: '此書稿正在其他分頁編輯，關閉編輯頁後即可刪除。' });
+          return;
+        }
+      } else await deleteProject(p.id);
     } catch {
       setNotice({ text: '刪除失敗，請稍後再試。' });
       return;
@@ -221,7 +230,7 @@ export function Library() {
               <button type="button" className="btn btn-primary" onClick={() => setCreating(true)}><Icon name="plus" /> 新建書稿</button>
             </div>
           )}
-          {items.length > 0 && recent && !q && shelf === 'all' && <ContinueCard project={recent} onOpen={() => open(recent)} />}
+          {items.length > 0 && recent && !q && shelf === 'all' && <ContinueCard project={recent} />}
           {items.length > 0 && (
             <section className="lib-shelf" aria-label={shelfTitle}>
               <div className="lib-shelf-head">
@@ -257,7 +266,7 @@ export function Library() {
                     <tr key={p.id}>
                       <td className="thumb-cell"><FrontThumb book={bookOf(p, 0)} height={80} /></td>
                       <td>
-                        <a className="book-link" href={routeHref(projectRoute(p.id, st.next))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
+                        <a className="book-link" href={routeHref(projectRoute(p.id, st.next))}>{p.name || '未命名書稿'}</a>
                         {fullTitle(p.content) && fullTitle(p.content) !== p.name && <span className="muted book-sub">{fullTitle(p.content)}</span>}
                       </td>
                       <td>{authorNames(p.content).join('、') || <span className="muted">未填</span>}</td>
@@ -275,8 +284,8 @@ export function Library() {
               </table> : <ul className="lib-grid" aria-label="書稿卡片">
                 {shown.map((p) => { const st = stageOf(p); return (
                   <li className="lib-card" key={p.id}>
-                    <a className="lib-card-cover" href={routeHref(projectRoute(p.id, st.next))} aria-label={`開啟${p.name || '未命名書稿'}`} onClick={() => open(p)}><FrontThumb book={bookOf(p, 0)} height={170} /></a>
-                    <a className="book-link lib-card-title" href={routeHref(projectRoute(p.id, st.next))} onClick={() => open(p)}>{p.name || '未命名書稿'}</a>
+                    <a className="lib-card-cover" href={routeHref(projectRoute(p.id, st.next))} aria-label={`開啟${p.name || '未命名書稿'}`}><FrontThumb book={bookOf(p, 0)} height={170} /></a>
+                    <a className="book-link lib-card-title" href={routeHref(projectRoute(p.id, st.next))}>{p.name || '未命名書稿'}</a>
                     <span className="lib-card-author">{authorNames(p.content).join('、') || '作者未填'}</span>
                     <span className="lib-card-state"><i className={`dot is-${st.stage}`} />{st.label}<span className="muted">{st.nextLabel}</span></span>
                     <span className="lib-card-tools">
@@ -304,13 +313,13 @@ export function Library() {
 }
 
 /** 書庫頂端的「繼續編輯」：最近編輯的一本書，附六個工作區的進度，點一下回到該步。 */
-function ContinueCard({ project: p, onOpen }: { project: Project; onOpen: () => void }) {
+function ContinueCard({ project: p }: { project: Project }) {
   const states = stepStates(p);
   const st = stageOf(p);
   const vol = p.volumes[0]!;
   return (
     <section className="continue-card" aria-labelledby="continue-title">
-      <a className="continue-thumb" href={routeHref(projectRoute(p.id, st.next))} onClick={onOpen} aria-label={`開啟${p.name || '未命名書稿'}`}><FrontThumb book={bookOf(p, 0)} height={276} /></a>
+      <a className="continue-thumb" href={routeHref(projectRoute(p.id, st.next))} aria-label={`開啟${p.name || '未命名書稿'}`}><FrontThumb book={bookOf(p, 0)} height={276} /></a>
       <div className="continue-body">
         <p className="continue-eyebrow">繼續編輯 · <span className="num">{dateFmt.format(p.updatedAt)}</span></p>
         <h2 id="continue-title" className="continue-title">{p.name || '未命名書稿'}</h2>
@@ -319,7 +328,7 @@ function ContinueCard({ project: p, onOpen }: { project: Project; onOpen: () => 
         <ol className="continue-steps">
           {WORKSPACES.map((ws, i) => (
             <li key={ws} className={`is-${states[ws].tone}${ws === st.next ? ' is-next' : ''}`}>
-              <a href={routeHref(projectRoute(p.id, ws))} onClick={onOpen}>
+              <a href={routeHref(projectRoute(p.id, ws))}>
                 <span className="num continue-step-no">{String(i + 1).padStart(2, '0')}</span>
                 <span className="continue-step-label">{WORKSPACE_LABEL[ws]}</span>
                 <span className="continue-step-meta">{states[ws].meta}</span>
@@ -329,8 +338,8 @@ function ContinueCard({ project: p, onOpen }: { project: Project; onOpen: () => 
         </ol>
       </div>
       <div className="continue-actions">
-        <a className="btn btn-primary" href={routeHref(projectRoute(p.id, st.next))} onClick={onOpen}>繼續{st.nextLabel}</a>
-        <a className="btn btn-outline" href={routeHref(projectRoute(p.id, 'cover'))} onClick={onOpen}>封面設計</a>
+        <a className="btn btn-primary" href={routeHref(projectRoute(p.id, st.next))}>繼續{st.nextLabel}</a>
+        <a className="btn btn-outline" href={routeHref(projectRoute(p.id, 'cover'))}>封面設計</a>
         <span className="note">{p.content.seriesName?.trim() ? `${p.content.seriesName.trim()} · ` : ''}{p.volumes.length} 冊</span>
       </div>
     </section>

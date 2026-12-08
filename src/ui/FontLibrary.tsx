@@ -152,6 +152,10 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
               <input type="checkbox" checked={!!m.licenseConfirmed} onChange={(ev) => void updateFontMeta(m.id, { licenseConfirmed: ev.target.checked })} />
               <span>我確認擁有商業出版、網頁使用與 PDF 內嵌授權</span>
             </label>
+            <label className="toggle toggle-field">
+              <input type="checkbox" checked={!!m.backupAllowed} onChange={(ev) => void updateFontMeta(m.id, { backupAllowed: ev.target.checked })} />
+              <span>授權允許將字檔備份到共用資料夾並在其他裝置使用</span>
+            </label>
             <div className="dialog-actions">
               <button type="button" className="btn btn-outline" onClick={() => { if (confirm(`從這台電腦刪除「${m.name}」？用到它的書稿會提示缺少字體。`)) void removeFont(m.id); }}>刪除</button>
               <button type="button" className="btn" disabled={em.restricted} onClick={() => onPick(m.id)}>選用</button>

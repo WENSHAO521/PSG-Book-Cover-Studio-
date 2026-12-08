@@ -5,7 +5,7 @@ import { bookOf } from '../core/project';
 import type { CoverArt, CoverImage, Project, QrSettings, SpineArt } from '../core/types';
 import { textureCss } from '../template/art';
 import { Field, RangeInput, TextInput } from './fields';
-import { ImageError, readImage } from './images';
+import { downloadCoverOriginal, ImageError, readImage } from './images';
 import { Group } from './Sections';
 import { useEditor } from './store';
 import { Bookshelf } from './Thumbs';
@@ -45,6 +45,10 @@ function ImagePicker({ name, label, image, onChange, hint }: { name: string; lab
               </button>
             )}
             {image && <span className="muted num image-size">{image.width} × {image.height} px</span>}
+            {image?.original && <button type="button" className="btn btn-quiet btn-sm" onClick={async () => {
+              setError(null);
+              if (!await downloadCoverOriginal(image.original!)) setError('這張原圖目前不在本機，可待同步完成後再試。');
+            }}>下載原圖</button>}
           </div>
           <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" hidden
             onChange={(e) => { const f = e.target.files?.[0]; if (f) void pick(f); e.target.value = ''; }} />

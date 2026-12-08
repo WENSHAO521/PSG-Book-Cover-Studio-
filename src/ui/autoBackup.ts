@@ -1,227 +1,318 @@
 import { useSyncExternalStore } from 'react';
-import { AUTO_SUFFIX, autoBackupDue, autoBackupName, autoBackupsToPrune, librarySignature } from '../core/autoBackup';
-import { serializeLibrary } from '../core/backup';
-import { listProjects, listSeries, loadBackupDir, saveBackupDir } from '../core/storage';
+import { AUTO_SUFFIX, autoBackupDay } from '../core/autoBackup';
+import { readLibrary, serializeLibrary } from '../core/backup';
+import { CloudSync, digest, type SyncIssue, type SyncResolution } from '../core/cloudSync';
+import { parseProject } from '../core/project';
+import { listProjects, listSeries, loadBackupDir, onSyncLocalWrite, parseRound, saveBackupDir, saveProject, saveSeries, saveSnapshot, saveSyncResource, syncLocal } from '../core/storage';
 import { flushSave } from './saver';
+import { useEditor } from './store';
+import { parseRoute } from './route';
+import { safeWrite, syncFiles, type SyncDirectory } from './syncFolder';
 
-/**
- * 自動備份到使用者選的資料夾（File System Access API，Chrome／Edge）。
- * 資料夾若是 Google 雲端硬碟電腦版、Dropbox 或 OneDrive 的同步資料夾，備份就會自己上雲；
- * 網站不用登入任何雲端帳號，也不需要伺服器或 OAuth 金鑰。
- */
-
-type Perm = 'granted' | 'prompt' | 'denied';
-interface DirHandle {
-  name: string;
-  kind: 'directory';
-  queryPermission?: (o: { mode: 'readwrite' }) => Promise<Perm>;
-  requestPermission?: (o: { mode: 'readwrite' }) => Promise<Perm>;
-  getFileHandle: (name: string, o?: { create?: boolean }) => Promise<FileHandle>;
-  removeEntry: (name: string) => Promise<void>;
-  values: () => AsyncIterable<FileHandle | { kind: 'directory'; name: string }>;
-}
-interface FileHandle {
-  kind: 'file';
-  name: string;
-  getFile: () => Promise<File>;
-  createWritable: () => Promise<{ write: (d: string) => Promise<void>; close: () => Promise<void> }>;
-}
-type Picker = (o?: { id?: string; mode?: 'readwrite'; startIn?: string }) => Promise<DirHandle>;
+type Permission = 'granted' | 'prompt' | 'denied';
+type Picker = (options: { id: string; mode: 'readwrite'; startIn: string }) => Promise<SyncDirectory>;
+type Folder = { handle: SyncDirectory; scope: string };
+interface Version { key: string; revision: string; at?: number }
 
 export interface AutoBackupState {
-  /** 瀏覽器能不能寫入資料夾（Chrome、Edge 可以；Safari、Firefox 不行） */
   supported: boolean;
   loaded: boolean;
   folder: string | null;
-  permission: Perm | null;
-  last: { at: number; sig: string; file: string } | null;
+  permission: Permission | null;
+  last: { at: number; file: string } | null;
   running: boolean;
+  offline: boolean;
   error: string | null;
+  issues: SyncIssue[];
+  trash: Version[];
+  pending: string[];
 }
 
-const LAST_KEY = 'qjyw:autoBackup';
-const DEVICE_KEY = 'qjyw:backupDevice';
+const picker = () => typeof window === 'undefined' ? undefined
+  : (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker;
 
-/** 這個瀏覽器的備份代號（4 碼），寫在檔名裡區分不同電腦。 */
-function deviceTag(): string {
-  try {
-    let v = localStorage.getItem(DEVICE_KEY);
-    if (!v || !/^[0-9a-z]{4}$/.test(v)) {
-      v = Math.random().toString(36).slice(2, 6).padEnd(4, '0');
-      localStorage.setItem(DEVICE_KEY, v);
-    }
-    return v;
-  } catch {
-    return '';
-  }
-}
-const picker = (): Picker | undefined => (typeof window !== 'undefined' ? (window as unknown as { showDirectoryPicker?: Picker }).showDirectoryPicker : undefined);
-
-function readLast(): AutoBackupState['last'] {
-  try {
-    const v = JSON.parse(localStorage.getItem(LAST_KEY) ?? 'null') as AutoBackupState['last'];
-    return v && typeof v.at === 'number' && typeof v.sig === 'string' ? v : null;
-  } catch {
-    return null;
-  }
-}
-
-let handle: DirHandle | null = null;
-let state: AutoBackupState = { supported: !!picker(), loaded: false, folder: null, permission: null, last: readLast(), running: false, error: null };
+let folder: Folder | null = null;
+let state: AutoBackupState = { supported: !!picker() && !!globalThis.crypto?.subtle && !!globalThis.navigator?.locks, loaded: false, folder: null, permission: null,
+  last: null, running: false, offline: false, error: null, issues: [], trash: [], pending: [] };
+let running: Promise<boolean> | null = null;
+let engine: CloudSync | null = null;
+let initialized: Promise<void> | null = null;
 const listeners = new Set<() => void>();
+const changed = new Set<() => void>();
+const pending = new Map<string, symbol>();
 const setState = (patch: Partial<AutoBackupState>) => {
   state = { ...state, ...patch };
-  listeners.forEach((l) => l());
+  listeners.forEach((listener) => listener());
 };
 
+export const onCloudLibraryChange = (listener: () => void) => { changed.add(listener); return () => { changed.delete(listener); }; };
 export function useAutoBackup(): AutoBackupState {
-  return useSyncExternalStore((l) => (listeners.add(l), () => listeners.delete(l)), () => state, () => state);
+  return useSyncExternalStore((listener) => (listeners.add(listener), () => { listeners.delete(listener); }), () => state, () => state);
 }
 
-async function permissionOf(h: DirHandle, ask: boolean): Promise<Perm> {
+let deviceId: string | undefined;
+function device() {
+  if (deviceId) return deviceId;
+  const key = 'psg:cloud-device';
+  const old = localStorage.getItem(key);
+  deviceId = old && /^[a-f0-9-]{36}$/.test(old) ? old : crypto.randomUUID();
+  localStorage.setItem(key, deviceId);
+  return deviceId;
+}
+
+async function permissionOf(handle: SyncDirectory, ask = false): Promise<Permission> {
+  const options = { mode: 'readwrite' as const };
   try {
-    const q = (await h.queryPermission?.({ mode: 'readwrite' })) ?? 'granted';
-    if (q === 'granted' || !ask) return q;
-    return (await h.requestPermission?.({ mode: 'readwrite' })) ?? 'denied';
-  } catch {
-    return 'denied';
-  }
+    const q = await handle.queryPermission?.(options) ?? 'granted';
+    return q === 'granted' || !ask ? q : await handle.requestPermission?.(options) ?? 'denied';
+  } catch { return 'denied'; }
 }
 
-let initDone: Promise<void> | null = null;
-/** 讀回上次選的資料夾。瀏覽器重開後權限可能要再按一次「繼續自動備份」。 */
 export function initAutoBackup(): Promise<void> {
-  initDone ??= (async () => {
-    handle = await loadBackupDir<DirHandle>();
-    setState({ loaded: true, folder: handle?.name ?? null, permission: handle ? await permissionOf(handle, false) : null });
+  return initialized ??= (async () => {
+    const saved = await loadBackupDir<Folder | SyncDirectory>();
+    if (saved && 'handle' in saved) folder = saved;
+    else if (saved?.kind === 'directory') {
+      folder = { handle: saved, scope: crypto.randomUUID() };
+      await saveBackupDir(folder);
+    }
+    let last: AutoBackupState['last'] = null;
+    if (folder) {
+      try { last = JSON.parse(localStorage.getItem('psg:cloud-last:' + folder.scope) ?? 'null'); } catch { /* optional display */ }
+    }
+    setState({ loaded: true, last, folder: folder?.handle.name ?? null, permission: folder ? await permissionOf(folder.handle) : null });
   })();
-  return initDone;
 }
 
-const errorText = (e: unknown): string => {
-  const name = e instanceof DOMException || e instanceof Error ? e.name : '';
-  if (name === 'NotFoundError') return '找不到備份資料夾，可能被移動、改名或刪除。請重新選擇資料夾。';
-  if (name === 'NotAllowedError' || name === 'SecurityError') return '瀏覽器沒有允許寫入備份資料夾。請按「繼續自動備份」重新允許。';
-  if (name === 'QuotaExceededError' || name === 'NoModificationAllowedError') return '備份資料夾寫不進去（磁碟已滿或檔案被鎖住）。';
-  return '自動備份失敗，下次修改後會再試。';
-};
+export const editorLock = (id: string) => 'psg:editor:' + id;
 
-let running: Promise<boolean> | null = null;
-/** 寫一次備份。force：不管間隔，只要書庫跟上次寫出的不同就寫；always：一樣也寫（「立即備份」）。 */
-export function runAutoBackup({ force = false, always = false } = {}): Promise<boolean> {
-  if (running) return running;
+const asObject = (v: unknown) => v && typeof v === 'object' && !Array.isArray(v) ? v as Record<string, unknown> : null;
+
+async function validate(key: string, value: unknown) {
+  const i = key.indexOf(':');
+  const kind = key.slice(0, i);
+  const id = key.slice(i + 1);
+  const raw = asObject(value);
+  if (kind === 'imgorig' && value instanceof Blob && await digest(value) === id.toLowerCase()) return;
+  if (kind === 'project' && raw?.id === id && parseProject(value).id === id) return;
+  if (kind === 'series' && raw?.id === id && typeof raw.name === 'string' && Number.isFinite(raw.at) && parseProject(raw.seed)) return;
+  if (kind === 'snap' && raw && Number.isFinite(raw.at) && typeof raw.label === 'string'
+    && (!raw.round || parseRound(raw.round)) && id.startsWith(parseProject(raw.project).id + ':')) return;
+  if (kind === 'font') {
+    const { validateSyncFont } = await import('./customFontStore');
+    if (await validateSyncFont(id, value)) return;
+  }
+  if (kind === 'icc') {
+    const { validateSyncProfile } = await import('./icc');
+    if (await validateSyncProfile(id, value)) return;
+  }
+  throw new Error('無法驗證同步資料 ' + key);
+}
+
+async function permitApply(key: string, run: () => Promise<boolean>) {
+  if (!key.startsWith('project:')) return run();
+  const id = key.slice('project:'.length);
+  if (navigator.locks) return navigator.locks.request(editorLock(id), { ifAvailable: true }, (lock) => lock ? run() : false);
+  const route = parseRoute(location.hash);
+  return (route.view !== 'project' || route.id !== id) && await run();
+}
+
+async function migrateLegacy(h: SyncDirectory, sync: CloudSync) {
+  const newest = new Map<string, { day: number; name: string }>();
+  for await (const entry of h.values()) {
+    if (entry.kind !== 'file') continue;
+    const day = autoBackupDay(entry.name);
+    if (day === null) continue;
+    const device = /-([a-z0-9]{4})\.qjyw-library\.json$/.exec(entry.name)?.[1] ?? '';
+    if ((newest.get(device)?.day ?? -Infinity) < day) newest.set(device, { day, name: entry.name });
+  }
+  const records = new Map<string, { value: unknown; at: number }[]>();
+  const failed: string[] = [];
+  for (const file of newest.values()) {
+    let backup;
+    try {
+      backup = readLibrary(await (await (await h.getFileHandle(file.name)).getFile()).text(), { keepIds: true });
+    } catch (e) {
+      if (e instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(e.name)) throw e;
+    }
+    if (!backup) { failed.push(file.name); continue; }
+    for (const [key, value] of [
+      ...backup.projects.map((p) => ['project:' + p.id, p] as const),
+      ...backup.series.map((s) => ['series:' + s.id, s] as const),
+    ]) {
+      records.set(key, [...records.get(key) ?? [], { value, at: backup.exportedAt }]);
+    }
+  }
+  await sync.importLegacy(records);
+  return failed;
+}
+
+const textOf = (e: unknown) => e instanceof Error ? e.message : String(e);
+const withFolderLock = <T,>(run: () => Promise<T>) => navigator.locks ? navigator.locks.request('psg:cloud-sync', run) : run();
+
+export function runAutoBackup({ always = false, resolution }: { always?: boolean; resolution?: SyncResolution } = {}): Promise<boolean> {
+  if (running) return always || resolution ? running.then(() => runAutoBackup({ always, resolution })) : running;
   running = (async () => {
     await initAutoBackup();
-    const h = handle;
-    if (!h || state.permission !== 'granted') return false;
-    try {
-      await flushSave();
-      const projects = await listProjects();
-      if (!projects.length) return false;
-      const series = await listSeries().catch(() => []);
-      const sig = librarySignature(projects, series);
-      const now = Date.now();
-      if (!always && !autoBackupDue(sig, state.last, now, force)) return false;
+    const run = async () => {
+      const saved = await loadBackupDir<Folder>();
+      if (saved?.scope !== folder?.scope) {
+        folder = saved;
+        engine = null;
+        setState({ folder: saved?.handle.name ?? null, last: null, issues: [], trash: [] });
+        if (resolution) return false;
+      }
+      const binding = folder;
+      const permission = binding ? await permissionOf(binding.handle) : null;
+      setState({ permission, offline: navigator.onLine === false });
+      if (!binding || permission !== 'granted') return false;
       setState({ running: true });
-      const file = autoBackupName(now, deviceTag());
-      const fh = await h.getFileHandle(file, { create: true });
-      const w = await fh.createWritable();
-      await w.write(serializeLibrary(projects, now, series));
-      await w.close();
-      // 寫的途中換了資料夾：這次寫的是舊資料夾，不算新資料夾的備份
-      if (handle !== h) { setState({ running: false }); return false; }
-      const last = { at: now, sig, file };
-      try { localStorage.setItem(LAST_KEY, JSON.stringify(last)); } catch { /* 下次照樣比對 */ }
-      setState({ last, running: false, error: null });
-      void prune(h);
-      return true;
-    } catch (e) {
-      const name = e instanceof DOMException ? e.name : '';
-      setState({ running: false, error: errorText(e), ...(name === 'NotAllowedError' || name === 'SecurityError' ? { permission: 'prompt' as Perm } : {}) });
-      return false;
-    }
-  })().finally(() => { running = null; });
+      await flushSave();
+      if (useEditor.getState().saveState === 'error') throw new Error('本機書稿尚未成功儲存，請先重試儲存');
+      const sync = engine ??= new CloudSync(await syncFiles(binding.handle), syncLocal(binding.scope), device(), validate, permitApply);
+      const migrated = 'psg:cloud-migrated:' + binding.scope;
+      let migrationError: string | null = null;
+      if (!localStorage.getItem(migrated)) {
+        const failed = await migrateLegacy(binding.handle, sync);
+        if (failed.length) migrationError = '部分舊備份無法讀取，原檔已保留：' + failed.join('、');
+        else localStorage.setItem(migrated, '1');
+      }
+      const now = Date.now();
+      const submitted = new Map(pending);
+      const result = await sync.run(now, resolution);
+      if (result.changed) {
+        const { refreshSyncFonts } = await import('./customFontStore');
+        await refreshSyncFonts();
+        changed.forEach((listener) => listener());
+      }
+      if (always) {
+        const name = '全景印務手動備份-' + new Date(now).toISOString().replace(/[:.]/g, '-') + '-' + device().slice(0, 8) + AUTO_SUFFIX;
+        await safeWrite(binding.handle, name, serializeLibrary(await listProjects(), now, await listSeries()));
+      }
+      if (folder !== binding) return false;
+      const last = result.issues.some((issue) => issue.kind !== 'conflict')
+        ? state.last : { at: now, file: 'PSG Cloud Sync 2.0' };
+      if (last) localStorage.setItem('psg:cloud-last:' + binding.scope, JSON.stringify(last));
+      for (const [key, marker] of submitted) {
+        if (pending.get(key) === marker && !result.issues.some((issue) => issue.key === key)) pending.delete(key);
+      }
+      setState({ last, issues: result.issues, trash: result.trash, pending: [...pending.keys()], error: migrationError });
+      return !resolution || result.resolved;
+    };
+    return withFolderLock(run);
+  })().catch((e: unknown) => {
+    const permission = e instanceof DOMException && ['NotAllowedError', 'SecurityError'].includes(e.name) ? 'prompt' : state.permission;
+    setState({ error: textOf(e), permission });
+    return false;
+  }).finally(() => { running = null; setState({ running: false }); });
   return running;
 }
 
-async function prune(h: DirHandle) {
-  try {
-    const names: string[] = [];
-    for await (const e of h.values()) if (e.kind === 'file') names.push(e.name);
-    for (const n of autoBackupsToPrune(names)) await h.removeEntry(n).catch(() => undefined);
-  } catch {
-    /* 清不掉舊檔不影響備份 */
-  }
-}
-
-/** 選資料夾（要在按鈕事件裡呼叫），選好立刻備份一次。回傳 false 表示使用者取消。 */
 export async function chooseBackupFolder(): Promise<boolean> {
   const pick = picker();
   if (!pick) return false;
-  let h: DirHandle;
-  try {
-    h = await pick({ id: 'qjyw-backup', mode: 'readwrite', startIn: 'documents' });
-  } catch {
+  let h: SyncDirectory;
+  try { h = await pick.call(window, { id: 'qjyw-backup', mode: 'readwrite', startIn: 'documents' }); }
+  catch (e) {
+    if (!(e instanceof DOMException && e.name === 'AbortError')) setState({ error: textOf(e) });
     return false;
   }
-  await initAutoBackup();
-  // 正在寫舊資料夾就先等它寫完，免得它的結果被當成新資料夾的備份
-  if (running) await running;
-  handle = h;
-  await saveBackupDir(h).catch(() => undefined);
-  const permission = await permissionOf(h, true);
-  setState({ folder: h.name, permission, error: null, last: null });
-  try { localStorage.removeItem(LAST_KEY); } catch { /* 無妨 */ }
-  if (permission === 'granted') await runAutoBackup({ always: true });
-  return true;
+  try {
+    await initAutoBackup();
+    if (running) await running;
+    await withFolderLock(async () => {
+      const current = await loadBackupDir<Folder>();
+      const same = current && await h.isSameEntry?.(current.handle);
+      const next = { handle: h, scope: same && current ? current.scope : crypto.randomUUID() };
+      await saveBackupDir(next);
+      folder = next;
+      engine = null;
+      setState({ folder: h.name, permission: await permissionOf(h), last: same ? state.last : null, error: null, issues: [], trash: [] });
+    });
+    await runAutoBackup();
+    return true;
+  } catch (e) { setState({ error: textOf(e) }); return false; }
 }
 
-/** 瀏覽器重開後重新允許寫入（要在按鈕事件裡呼叫）。 */
 export async function resumeAutoBackup(): Promise<void> {
-  await initAutoBackup();
-  if (!handle) return;
-  const permission = await permissionOf(handle, true);
-  setState({ permission, error: permission === 'granted' ? null : state.error });
-  if (permission === 'granted') await runAutoBackup({ force: true });
+  if (!state.loaded) await initAutoBackup();
+  if (!folder) return;
+  const permission = await permissionOf(folder.handle, true);
+  setState({ permission });
+  if (permission === 'granted') await runAutoBackup();
 }
 
 export async function stopAutoBackup(): Promise<void> {
-  handle = null;
-  await saveBackupDir(null).catch(() => undefined);
-  try { localStorage.removeItem(LAST_KEY); } catch { /* 無妨 */ }
-  setState({ folder: null, permission: null, last: null, error: null });
+  if (running) await running;
+  await withFolderLock(async () => {
+    await saveBackupDir(null);
+    folder = engine = null;
+    setState({ folder: null, permission: null, last: null, error: null, issues: [], trash: [] });
+  });
+}
+
+export async function cloudHistory(): Promise<Version[]> {
+  if (!engine) return [];
+  return [...await engine.graph()].flatMap(([key, nodes]) =>
+    [...nodes].filter(([, entry]) => entry.content !== null).map(([revision, entry]) => ({ key, revision, at: entry.at })),
+  ).sort((a, b) => b.at - a.at);
+}
+export const cloudCheckpoints = () => engine?.checkpoints() ?? Promise.resolve([]);
+
+export async function restoreCloudCopy(key: string, revision: string): Promise<void> {
+  if (!engine) throw new Error('請先連接同步資料夾');
+  const value = await engine.readVersion(key, revision, true);
+  if (value === undefined) throw new Error('這個版本是刪除紀錄');
+  const raw = asObject(value)!;
+  if (key.startsWith('project:')) {
+    const p = parseProject(value, { keepId: false });
+    p.name += '（同步復原）';
+    await saveProject(p);
+  } else if (key.startsWith('series:')) {
+    await saveSeries({ id: crypto.randomUUID(), name: String(raw.name) + '（同步復原）', at: Date.now(), seed: parseProject(raw.seed) });
+  } else if (key.startsWith('snap:')) {
+    await saveSnapshot(parseProject(raw.project), String(raw.label) + '（同步復原）', parseRound(raw.round));
+  } else if (folder) {
+    if ((await syncLocal(folder.scope).read(key)).value !== undefined) throw new Error('本機已有同一資源，請先在衝突清單選擇版本');
+    await saveSyncResource(key, value);
+    if (key.startsWith('font:')) await (await import('./customFontStore')).refreshSyncFonts();
+  }
+  changed.forEach((listener) => listener());
+  void runAutoBackup();
 }
 
 export interface BackupFile { name: string; at: number; size: number; auto: boolean }
 
-/** 備份資料夾裡所有書庫備份檔（自動的與手動下載放進去的），新的在前。 */
 export async function listBackupFiles(): Promise<BackupFile[]> {
   await initAutoBackup();
-  const h = handle;
+  const h = folder?.handle;
   if (!h || state.permission !== 'granted') return [];
   const out: BackupFile[] = [];
-  for await (const e of h.values()) {
-    if (e.kind !== 'file' || !e.name.endsWith(AUTO_SUFFIX)) continue;
-    const f = await (e as FileHandle).getFile();
-    out.push({ name: e.name, at: f.lastModified, size: f.size, auto: e.name.startsWith('全景印務自動備份-') });
+  for await (const entry of h.values()) {
+    if (entry.kind !== 'file' || !entry.name.endsWith(AUTO_SUFFIX)) continue;
+    const f = await entry.getFile();
+    out.push({ name: entry.name, at: f.lastModified, size: f.size, auto: autoBackupDay(entry.name) !== null });
   }
   return out.sort((a, b) => b.at - a.at);
 }
 
 export async function readBackupFile(name: string): Promise<string> {
-  if (!handle) throw new Error('沒有備份資料夾');
-  return (await (await handle.getFileHandle(name)).getFile()).text();
+  if (!folder) throw new Error('沒有備份資料夾');
+  return (await (await folder.handle.getFileHandle(name)).getFile()).text();
 }
 
-const CHECK_EVERY = 60 * 1000;
 let started = false;
-/** 全站啟動一次：每分鐘看一次有沒有新修改；切走分頁或關閉前也補寫一次。 */
 export function startAutoBackup() {
-  if (started || typeof window === 'undefined' || !picker()) return;
+  if (started || !state.supported) return;
   started = true;
-  void initAutoBackup().then(() => runAutoBackup());
-  setInterval(() => void runAutoBackup(), CHECK_EVERY);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden') void runAutoBackup({ force: true });
+  onSyncLocalWrite((key) => {
+    pending.set(key, Symbol());
+    if (folder) setState({ pending: [...pending.keys()] });
   });
+  const sync = () => void runAutoBackup();
+  sync();
+  setInterval(sync, 30_000);
+  window.addEventListener('online', sync);
+  window.addEventListener('offline', sync);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sync(); });
 }
