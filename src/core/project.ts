@@ -1,6 +1,6 @@
 import { joinTitle, parseSpineTitleLayout } from '../cover/engine/spineLayout';
 import { DEPOSIT_STATES, type LegalDepositRecord } from './publishingRules';
-import { parseBookSet, resolvePricing, setInfoOf } from './bookset';
+import { electronicPrice, parseBookSet, resolvePricing, setInfoOf } from './bookset';
 import { SPINE_RANGE } from './geometry';
 import { effectiveSpec, hardcoverOf, parseHardcover } from './hardcover';
 import { parseInterior } from './interior';
@@ -279,7 +279,8 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
 /** Use the formal design, but never reuse the paper/EPUB barcode or paper price. */
 export function electronicPdfBook(p: Project, index = 0): Book {
   const book = bookOf(p,index);
-  return {...book,isbn:p.volumes[book.volumeIndex]?.pdfIsbn?.trim() ?? '',price:'',set:null};
+  const volume=p.volumes[book.volumeIndex]!;
+  return {...book,isbn:volume.pdfIsbn?.trim() ?? '',price:electronicPrice(volume,'pdf').text,set:null};
 }
 
 export const volumeName = (p: Project, i: number) => p.volumes[i]?.label.trim() || (p.volumes.length > 1 ? `第 ${i + 1} 冊` : '單冊');
@@ -403,6 +404,10 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     isbn: str(v.isbn),
     ...(typeof v.epubIsbn === 'string' && v.epubIsbn.trim() ? { epubIsbn: v.epubIsbn } : {}),
     ...(typeof v.pdfIsbn === 'string' && v.pdfIsbn.trim() ? { pdfIsbn: v.pdfIsbn } : {}),
+    ...(typeof v.pdfPrice === 'string' && v.pdfPrice.trim() ? { pdfPrice: v.pdfPrice } : {}),
+    ...(typeof v.epubPrice === 'string' && v.epubPrice.trim() ? { epubPrice: v.epubPrice } : {}),
+    ...(typeof v.pdfCurrency === 'string' && /^[A-Z]{3}$/.test(v.pdfCurrency) ? { pdfCurrency: v.pdfCurrency } : {}),
+    ...(typeof v.epubCurrency === 'string' && /^[A-Z]{3}$/.test(v.epubCurrency) ? { epubCurrency: v.epubCurrency } : {}),
     ...(isObj(v.legalDeposit) ? { legalDeposit: parseLegalDeposit(v.legalDeposit) } : {}),
     price: str(v.price),
     ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),

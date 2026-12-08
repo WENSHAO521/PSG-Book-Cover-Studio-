@@ -1,5 +1,5 @@
 import { activeLegacyRights } from './legacyRights';
-import { plainSetPrice } from './bookset';
+import { electronicPrice, plainSetPrice } from './bookset';
 import { colophonTerms, type ColophonTerms } from './colophonTerms';
 import { creditLines, displayName, type ContributorRole, type CreditLine } from './contributors';
 import { roleTerm, type RoleId } from './roles';
@@ -301,8 +301,9 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const series = [(c.seriesName ?? '').trim(), (c.seriesNo ?? '').trim()].filter(Boolean).join(en ? '; ' : '；');
   const seriesTag = (c.seriesName ?? '').trim() ? (en ? ' (' + series + ')' : '（' + series + '）') : '';
   const set = book.set?.colophon ? book.set : null;
-  const volumeIsbn = set?.usesSetIsbn ? '' : isbnLine(book.isbn, label.pending);
-  const setIsbn = set ? isbnLine(set.isbn, label.pending) : '';
+  const electronicIsbn = (medium === 'pdf' ? p.volumes[book.volumeIndex]?.pdfIsbn : p.volumes[book.volumeIndex]?.epubIsbn) ?? '';
+  const volumeIsbn = medium === 'print' ? (set?.usesSetIsbn ? '' : isbnLine(book.isbn, label.pending)) : validateIsbn(electronicIsbn).status === 'valid' ? 'ISBN ' + electronicIsbn.trim() : '';
+  const setIsbn = medium === 'print' && set ? isbnLine(set.isbn, label.pending) : '';
   const isbnTag = (text: string, tag: string) => text && tag ? text + (en ? ' (' + tag + ')' : '（' + tag + '）') : text;
   const auto = copyrightDefaults(p);
   const publisher = col.rights.publisher.trim() || auto.publisher;
@@ -330,10 +331,12 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   }[catalog.mode]);
 
   const rule = TYPE_STYLE_RULES[effectiveTypeStyle(p).id];
-  const pres = medium === 'print' ? presentation(p, forceMerge) : FULL;
+  // Fixed-layout PDF follows the same field presentation and typography as paper.
+  // Reflowable EPUB retains its existing simpler presentation.
+  const pres = medium === 'epub' ? FULL : presentation(p, forceMerge);
   const v = pres.visible;
   const rightsMedium = medium === 'pdf' ? 'epub' : medium;
-  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, rightsMedium, rule);
+  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, medium === 'pdf' ? 'print' : rightsMedium, rule);
   const credits: KRow[] = creditList.map(([field, k, val]) => [field, k, v(field as ColophonFieldKey) ? val : '']);
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
   const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
@@ -346,17 +349,28 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const head: KRow[] = [['title', label.title, titleWithVol], ['series', label.series, (c.seriesName ?? '').trim() ? series : '']];
   const publishing: KRow[] = [
     ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''], ['place', label.place, col.place], ['date', label.date, col.date],
-    ['website', label.website, c.publisherUrl], ['printer', label.printer, col.printer],
+    ['website', label.website, c.publisherUrl], ['printer', label.printer, medium === 'print' ? col.printer : ''],
   ];
-  const identifiers: KRow[] = [['isbn', label.isbn, volumeIsbn], ['price', label.price, plainPrice(book.price)]];
-  const setIdentifiers: KRow[] = [['setIsbn', label.setIsbn, setIsbn], ['setPrice', label.setPrice, set ? plainSetPrice(set.price) : '']];
+  const digitalPrice = medium === 'print' ? '' : electronicPrice(p.volumes[book.volumeIndex]!, medium).text;
+  const identifiers: KRow[] = medium === 'print'
+    ? [['isbn', label.isbn, volumeIsbn], ['price', label.price, plainPrice(book.price)]]
+    : [['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''], ['price', label.price, plainPrice(digitalPrice)]];
+  const setIdentifiers: KRow[] = medium === 'print' ? [['setIsbn', label.setIsbn, setIsbn], ['setPrice', label.setPrice, set ? plainSetPrice(set.price) : '']] : [];
   const sections: Record<import('./colophonStyles').ColophonSection, KRow[]> = {
     head,
     credits,
     production: [editorRow, designerRow],
     publishing,
     original,
-    physical: [
+    physical: medium === 'pdf' ? [
+      // PDF pagination is calculated after colophon composition. Do not reuse
+      // the stored print page count or claim an incorrect total.
+      ['size', label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'],
+      ['words', multi ? label.volumeWords : label.words, volumeWords(p, volume)],
+      ['setWords', label.setWords, multi ? col.wordCount : ''],
+      ['edition', label.edition, col.edition],
+      ['digitalFormat', lang === 'zh-Hans' || lang === 'zh-Hant' ? '出版形式' : 'Format', 'PDF'],
+    ] : [
       ['size', label.size, spec.trimWidth + ' mm × ' + spec.trimHeight + ' mm'], ['format', label.format, '1/' + print.format],
       ['pages', label.pages, spec.pages > 0 ? String(spec.pages) : ''],
       ['sheets', label.sheets, print.sheets === null ? '' : rounded(print.sheets)],
@@ -370,18 +384,19 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const visibleRow = ([key, , val]: KRow): boolean => !!val.trim() && (key === 'credits' || !isFieldKey(key) || v(key));
   let rows: KRow[] = rule.sections.flatMap((id) => sections[id]).filter(visibleRow);
   if (pres.merge) rows = mergeRows(rows, terms, lang);
-  const electronicIsbn = (medium === 'pdf' ? p.volumes[book.volumeIndex]?.pdfIsbn : p.volumes[book.volumeIndex]?.epubIsbn) ?? '';
   const electronicRows: KRow[] = [
     ['title', label.title, titleWithVol], ...credits, ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''],
     ['place', label.place, col.place], ['date', label.date, col.date], ['website', label.website, c.publisherUrl], ['edition', label.edition, col.edition],
     ...original,
-    ...(medium === 'pdf' ? [['format', lang === 'zh-Hans' ? '出版形式' : lang === 'zh-Hant' ? '出版形式' : 'Format', 'PDF'] as KRow] : []),
-    ['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''],
+    ['isbn', 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''],
+    ['price', label.price, plainPrice(digitalPrice)],
   ];
   // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
-  const kept = (medium === 'print' ? rows : electronicRows).filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
+  const kept = (medium === 'epub' ? electronicRows : rows).filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
   return {
-    cip: medium === 'print' ? cip : [],
+    // Publisher-generated cataloging uses the PDF identifier above. Official
+    // or custom catalog blocks are edition-specific and must not be copied blindly.
+    cip: medium === 'print' || (medium === 'pdf' && catalog.mode === 'publisher') ? cip : [],
     rows: kept.map(([, key, value]): [string, string] => [key, value]),
     keys: kept.map(([key]) => key),
     notice: dedupeNotice(copyrightNotice(p, col, lang, auto, rightsMedium, draftPreview, second), lang),

@@ -583,3 +583,16 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 @media (prefers-reduced-motion: reduce) {
   :is(.btn, .input, .icon-btn, .chip, .seg > button, .segmented .segment, .seg-item) { transition: none; }
 }
+
+/* Keep closed publication selectors on one line. Narrow panels stack the pair. */
+.publication-type-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); align-items: start; }
+.publication-type-pair > .field { min-width: 0; }
+.publication-type-pair select.input { font-size: var(--text-sm); block-size: var(--ui-control-height); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  .publication-type-pair select.input:not([multiple]):not([size]) { padding-inline: 8px; gap: 4px; }
+  .publication-type-pair select.input::picker-icon { flex-shrink: 0; }
+}
+.publication-product + .publication-product { border-top: 1px solid var(--ui-divider); margin-block-start: var(--space-sm); padding-block-start: var(--space-sm); }
+.publication-product-title { font: 500 var(--text-sm)/1.4 var(--font-body); letter-spacing: 0; color: var(--color-ink); margin: 0 0 var(--space-2xs); }
+.publication-price-pair { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
+.publication-price-pair > .field { min-width: 0; }

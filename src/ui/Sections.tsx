@@ -3,7 +3,7 @@ import { autoSpineValue, flaps, geometry, PAPERS, SPINE_RANGE, suggestedSpine } 
 import { remapChapterVolumes } from '../core/interior';
 import { applySeries, seriesSeed } from '../core/series';
 import { deleteSeries, listSeries, saveSeries, type SeriesPreset } from '../core/storage';
-import { validateIsbn } from '../core/isbn';
+import { isbnDigits, isbnUses, validateIsbn, type IsbnProduct } from '../core/isbn';
 import { matchTrim, QUICK_TRIMS, TRIM_GROUPS, trimById } from '../core/trimSizes';
 import { defaultBookSet, resolvePricing, setIsbnCovers, volumeUsesSetIsbn } from '../core/bookset';
 import { bookLang, bookOf, createVolume, creditLang, fullTitle, uid, volumeName, WATERMARKS, WM_POSITIONS, WM_SIZE, WM_STRENGTH } from '../core/project';
@@ -47,7 +47,7 @@ export function sectionOf(field: string, hasBackFlap = false): SectionId {
   if (['spineTitle'].includes(field)) return 'spine';
   // 書名與作者只在「書目」編輯
   if (['titleLine1', 'titleConnector', 'titleLine2', 'pinyin', 'subtitle', 'authors', 'byline2', 'title'].includes(field)) return 'book';
-  if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn'].includes(field)) return 'book';
+  if (['headings.abstract', 'abstract', 'keywords', 'meta', 'price', 'isbn', 'currency', 'pdfIsbn', 'epubIsbn', 'pdfPrice', 'epubPrice', 'pdfCurrency', 'epubCurrency', 'volumes.pdfIsbn', 'volumes.epubIsbn'].includes(field) || /^volumes\.\d+\.(pdfIsbn|epubIsbn|pdfPrice|epubPrice|pdfCurrency|epubCurrency)$/.test(field)) return 'book';
   if (field.startsWith('headings.') || ['publisherIntro', 'publisherUrl', 'publisher', 'intro', 'values', 'readers'].includes(field)) return 'flaps';
   if (field === 'volumeLabel' || field.startsWith('volumes') || field.startsWith('spineArt') || field === 'bookshelf') return 'volumes';
   if (field.startsWith('colophon')) return 'colophon';
@@ -191,31 +191,59 @@ function BackSection({ project, book }: { project: Project; book: Book }) {
   );
 }
 
-/** 本冊書號與定價：封底與出版資訊共用同一組欄位。 */
-function IsbnGroup({ project, book }: { project: Project; book: Book }) {
+/** 本冊書號與定價：三種出版產品在同一處管理，紙本套書規則不變。 */
+export function IsbnGroup({ project, book }: { project: Project; book: Book }) {
   const editVol = useVolumeEdit(book.volumeIndex);
-  const isbn = validateIsbn(book.isbn);
+  const current = project.volumes[book.volumeIndex]!;
+  const isbn = validateIsbn(current.isbn);
   const multi = project.volumes.length > 1;
   const vol = multi ? `（${volumeName(project, book.volumeIndex)}）` : '';
   const covered = setIsbnCovers(project);
-  const isbnError =
-    isbn.status === 'format' ? 'ISBN-13 應為 978 或 979 開頭的 13 位數字' : isbn.status === 'checksum' ? `校驗位應為 ${isbn.expected}` : null;
+  const fieldError = (value: string, product: IsbnProduct): string | null => {
+    const parsed = validateIsbn(value);
+    if (parsed.status === 'format') return 'ISBN-13 應為 978 或 979 開頭的 13 位數字';
+    if (parsed.status === 'checksum') return `校驗位應為 ${parsed.expected}`;
+    if (parsed.status === 'valid' && (isbnUses(project).some(u => u.digits === parsed.digits &&
+      !(u.product === product && u.volumeIndex === book.volumeIndex)) ||
+      isbnDigits(project.set?.isbn ?? '') === parsed.digits)) return '與其他出版形式或分冊的 ISBN 重複，須獨立編配。';
+    return null;
+  };
   return (
-      <Group title={`書號與定價${vol}`}>
-        <TextInput name="isbn" label={covered ? 'ISBN（選填）' : 'ISBN'} mono value={book.isbn} error={isbnError} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
+    <Group title={`書號與定價${vol}`}>
+      <div className="publication-product">
+        <h3 className="publication-product-title">印刷版</h3>
+        <TextInput name="isbn" label={covered ? '印刷版 ISBN（選填）' : '印刷版 ISBN'} mono value={current.isbn} error={fieldError(current.isbn,'print')} onChange={(v) => editVol('isbn', (x) => { x.isbn = v; })}
           placeholder={covered ? `沿用全套 ${project.set!.isbn.trim()}` : undefined}
           hint={isbn.status === 'valid' ? '校驗通過，可產生 EAN-13 條碼。正式編配請核對書號紀錄。'
-            : covered ? '已設定全套書號，本冊可不另申請書號：封底印全套條碼，版權頁只列全套書號。分冊單獨發售時再填。'
-            : multi ? '每一冊各有書號，切換分冊後分別填寫；已有全套書號時可留空' : '可含連字號'} />
-        {resolvePricing(project, book.volumeIndex).requiresVolume && <><TextInput name="price" label="定價" value={project.volumes[book.volumeIndex]!.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="HKD 128.00" />
-        <CurrencyInput name="currency" price={project.volumes[book.volumeIndex]!.price} value={project.volumes[book.volumeIndex]!.currency}
-          onChange={(v) => editVol('currency', (x) => { x.currency = v; })} /></>}
-        {multi && (
-          <p className="note">
-            全套書號與全套定價在<a href={`#/p/${encodeURIComponent(project.id)}/info/set`}>出版資訊的「全套書號與定價」</a>填寫，也可以在那裡一次改完各冊的書號與定價。
-          </p>
-        )}
-      </Group>
+            : covered ? '已設定全套書號，本冊可不另申請書號；分冊單獨發售時再填。'
+            : multi ? '切換分冊後分別填寫。' : '可含連字號'} />
+        {resolvePricing(project, book.volumeIndex).requiresVolume && <div className="field-pair publication-price-pair">
+          <TextInput name="price" label="印刷版定價" value={current.price} onChange={(v) => editVol('price', (x) => { x.price = v; })} placeholder="HKD 128.00" />
+          <CurrencyInput key={current.id+'print'} name="currency" label="印刷版幣別" price={current.price} value={current.currency}
+            onChange={(v) => editVol('currency', (x) => { x.currency = v; })} />
+        </div>}
+        {multi && <p className="field-hint">全套書號與紙本定價在<a href={routeHref(projectRoute(project.id,'info','set'))}>全套書號與定價</a>填寫。</p>}
+      </div>
+      {(['pdf','epub'] as const).map(format=>{
+        const isbnKey=format==='pdf'?'pdfIsbn':'epubIsbn';
+        const priceKey=format==='pdf'?'pdfPrice':'epubPrice';
+        const currencyKey=format==='pdf'?'pdfCurrency':'epubCurrency';
+        const label=format.toUpperCase()+' 電子版';
+        return <div className="publication-product" key={current.id+format}>
+          <h3 className="publication-product-title">{label}</h3>
+          <TextInput name={isbnKey} label={label+' ISBN'} mono value={current[isbnKey] ?? ''}
+            error={fieldError(current[isbnKey] ?? '',format)} onChange={value => editVol(isbnKey,x=>{x[isbnKey]=value||undefined;})}
+            hint="選填；留空不顯示書號，不沿用其他出版形式的 ISBN。" />
+          <div className="field-pair publication-price-pair">
+            <TextInput name={priceKey} label={label+'定價'} value={current[priceKey] ?? ''} placeholder="HKD 88.00"
+              hint="選填；留空不顯示定價。" onChange={value=>editVol(priceKey,x=>{x[priceKey]=value||undefined;})}/>
+            <CurrencyInput name={currencyKey} label={label+'幣別'} price={current[priceKey] ?? ''} value={current[currencyKey]}
+              onChange={value=>editVol(currencyKey,x=>{x[currencyKey]=value;})}/>
+          </div>
+        </div>;
+      })}
+      <p className="field-hint">各格式獨立定價及編配 ISBN；切換分冊後分別填寫。填寫書號後請至<a href={routeHref(projectRoute(project.id,'info','colophon'))}>版權頁的 ISBN 編配與正式獲配</a>核對獲配紀錄。</p>
+    </Group>
   );
 }
 
@@ -231,7 +259,7 @@ function BiblioSection({ project, book }: { project: Project; book: Book }) {
   const setCol = (key: 'place' | 'date' | 'clc', value: string) => edit(`content.colophon.${key}`, (p) => { p.content.colophon[key] = value; });
   return (
     <>
-      <p className="info-lede">一處填寫，封面、書脊、扉頁、版權頁與 EPUB 同步讀取</p>
+      <p className="info-lede">一處填寫，封面、書脊、扉頁、版權頁、PDF 與 EPUB 同步讀取</p>
       <BookTitleGroup c={c} />
       <Group title="作者與貢獻者">
         <ContributorsPanel project={project} />
