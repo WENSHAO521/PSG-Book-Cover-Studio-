@@ -42,5 +42,9 @@ export async function epubChapterPreview(bytes: Uint8Array, path: string): Promi
     a.removeAttributeNS('http://www.w3.org/1999/xlink','href');
   }
   for (const node of Array.from(doc.querySelectorAll('script,iframe,object,embed,base,form'))) node.remove();
-  return '<!DOCTYPE html>' + new XMLSerializer().serializeToString(doc.documentElement);
+  // Serialize in an HTML document: empty XHTML spans must not become
+  // self-closing non-void HTML elements when the iframe parses srcdoc.
+  const html = document.implementation.createHTMLDocument('');
+  html.replaceChild(html.importNode(doc.documentElement, true), html.documentElement);
+  return '<!DOCTYPE html>' + html.documentElement.outerHTML;
 }
