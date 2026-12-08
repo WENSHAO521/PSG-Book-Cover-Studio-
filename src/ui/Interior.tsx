@@ -207,7 +207,10 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const pickChapter = (id: string, hit?: PreviewHit) => {
     if (hit) {
       const md = interior.chapters.find((c) => c.id === id)?.md;
-      const at = md ? locateInSource(md, hit.after, hit.before) : null;
+      const chapterPages = ts.result?.pages.flatMap((p,index) => p.chapter === id ? [index] : []) ?? [];
+      const pageOffset = hit.pageIndex === undefined ? -1 : chapterPages.indexOf(hit.pageIndex);
+      const preferred = md && pageOffset >= 0 ? md.length * (pageOffset + 0.5) / chapterPages.length : undefined;
+      const at = md ? locateInSource(md, hit.after, hit.before, preferred) : null;
       if (at) caretRequest = { chapter: id, offset: at.offset, length: at.length };
     }
     setChapterId(id);
@@ -923,7 +926,7 @@ const CARET_EVENT = 'qjyw:interior-caret';
 const REVEAL_EVENT = 'qjyw:interior-reveal';
 interface RevealDetail { chapter: string; md: string; caret: number }
 /** 預覽上點到的文字：點選處之後與之前各一段（同一個段落、標題或清單項目內）。 */
-interface PreviewHit { after: string; before: string }
+interface PreviewHit { after: string; before: string; pageIndex?: number }
 
 /** 原文與排版結果差異：區分內容變更（文字、標點）與純排版差異（空白、縮排），列出自動加上的編號。 */
 function SourceDiffCheck({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
@@ -2660,8 +2663,12 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
                 if (overlayEditing && (e.target as HTMLElement).closest('.ip-ov')) return;
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
                 if (!id) return;
-                pickedHere.current = id;
-                onPick(id, previewHit(e.clientX, e.clientY, e.target as HTMLElement));
+                pickedHere.current = selected === id ? null : id;
+                const target = e.target as HTMLElement;
+                const hit = previewHit(e.clientX, e.clientY, target);
+                const page = target.closest<HTMLElement>('[data-preview-index]');
+                const pageIndex = page ? Number(page.dataset.previewIndex) : undefined;
+                onPick(id, hit ? { ...hit, pageIndex } : undefined);
               }}>
               {overlayEditing && <style>{`.pv-stage.ov-edit .ip-ov[data-ov="${CSS.escape(overlayEditing)}"]{outline:2px solid #2563eb}`}</style>}
               {groups.map((g, gi) => (

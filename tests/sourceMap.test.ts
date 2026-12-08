@@ -37,3 +37,21 @@ describe('預覽與稿件互相定位', () => {
     expect(pageText('<p>甲<sup class="ip-fnref">①</sup>乙&amp;丙</p>')).toBe('甲乙&丙');
   });
 });
+
+describe('long manuscript format-aware navigation', () => {
+  it('ignores local format attributes without losing raw source offsets', () => {
+    const md = '開頭文字<span data-psg-format="font=noto-serif-tc;size=14;color=#123456">公共治理的制度能力</span>結尾文字';
+    const hit = locateInSource(md,'公共治理的制度能力結尾文字')!;
+    expect(hit.offset).toBe(md.indexOf('公共治理'));
+    const pages = [{index:1,html:'<p>開頭文字</p>'},{index:2,html:'<p>公共治理的制度能力結尾文字</p>'}];
+    expect(locateInPages(pages,md,md.indexOf('data-psg-format'))).toBe(2);
+  });
+  it('chooses a nearby repeated paragraph on later pages', () => {
+    const repeated = '公共治理制度能力研究與學術出版品質。';
+    const md = Array.from({length:10},()=>repeated).join('\n\n');
+    const pages = Array.from({length:10},(_,i)=>({index:i+1,html:'<p>'+repeated+'</p>'}));
+    const caret = md.lastIndexOf(repeated);
+    expect(locateInPages(pages,md,caret)).toBe(10);
+    expect(locateInSource(md,repeated,'',caret)?.offset).toBe(caret);
+  });
+});
