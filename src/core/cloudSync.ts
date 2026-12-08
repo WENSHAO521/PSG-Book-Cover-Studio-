@@ -93,10 +93,10 @@ const valueHash = async (value: unknown) => digest((await pack(value)).payload);
 const projectHash = (value: unknown) => valueHash(withoutProjectTime(value));
 
 /** Read-only comparison of actual stored fields (including binary resources). */
-export async function syncChangedFields(a: unknown, b: unknown): Promise<string[]> {
+export async function syncChangedFields(a: unknown, b: unknown, project = true): Promise<string[]> {
   if (!object(a) || !object(b)) return ['record'];
   const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
-  keys.delete('updatedAt');
+  if (project) keys.delete('updatedAt');
   const changed: string[] = [];
   for (const key of keys) {
     if ((key in a) !== (key in b) || await valueHash(a[key]) !== await valueHash(b[key])) changed.push(key);
