@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultInterior, layoutFor, splitOwnNumber } from '../src/core/interior';
 import { createProject, createVolume } from '../src/core/project';
-import { chapterHeadHTML, prepareChapter } from '../src/interior/engine';
-import { runsText } from '../src/interior/markdown';
+import { chapterHeadHTML, collectAnchors, prepareChapter, resolveRefs } from '../src/interior/engine';
+import { parseChapter, runsText } from '../src/interior/markdown';
 import { renderLayout } from '../src/interior/styles';
 import { chapterNumbers, manuscriptChapterNames, volumeChapters } from '../src/interior/useTypeset';
 import { applyEditorText, editorOffset, editorText, manuscriptMarks, sourceOffset, visibleSourceWhitespace } from '../src/ui/manuscript/sourceTools';
@@ -68,6 +68,27 @@ describe('Manuscript Workspace chapter names', () => {
     expect(manuscriptChapterNames(project, interior, 1).get(interior.chapters[4]!.id)?.label).toBe('');
     expect(interior.chapters.map((c) => c.md)).toEqual(before);
   });
+  it('resolves references using the target volume numbering override', () => {
+    const project = createProject('blank');
+    project.volumes.push(createVolume());
+    const ids = project.volumes.map((v) => v.id);
+    const interior = defaultInterior('tc');
+    interior.layout.chapterNumbering = 'cn';
+    interior.styles = { schema: 1, book: { numbering: { props: { format: { m: 'set', v: 'cn' } } } }, volumes: { [ids[1]!]: { numbering: { props: { format: { m: 'set', v: 'roman' } } } } } };
+    interior.chapters = [
+      createChapter('# 研究背景 {#first}\n\n參見 [@second]。', 0),
+      createChapter('# 研究方法 {#second}\n\n參見 [@first]。', 1),
+    ];
+    const chapters = ids.flatMap((_, v) => volumeChapters(interior, v));
+    const numbers = chapterNumbers(interior, 2, ids);
+    const layout = renderLayout(interior);
+    const anchors = collectAnchors(chapters, numbers, layout, ids);
+    expect(anchors.get('first')).toBe('第一章');
+    expect(anchors.get('second')).toBe('II');
+    expect(resolveRefs(chapters[0]!.md, anchors, [], false)).toContain('參見 II。');
+    expect(prepareChapter(chapters[1]!, 2, layout, [], null, undefined, { volumeId: ids[1] }).label).toBe(anchors.get('second'));
+  });
+
 });
 
 describe('Manuscript Workspace source fidelity and locations', () => {
@@ -103,6 +124,25 @@ describe('Manuscript Workspace source fidelity and locations', () => {
     const marks = manuscriptMarks(md).filter((m) => m.kind === 'image');
     expect(marks.map((m) => m.key)).toEqual(['plate.png', 'other.png']);
     for (const m of marks) expect(md.slice(m.offset, m.offset + m.length)).toBe(m.text);
+  });
+
+  it('uses the publication figure destination even when the quoted caption contains parentheses', () => {
+    const md = `# Title\n\n![Plate](plate.png "Figure (a)"){width=60%}\n\n![Next](<next.png> 'Next (b)')`;
+    const images = manuscriptMarks(md).filter((m) => m.kind === 'image');
+    const published = parseChapter(md).blocks.filter((b) => b.type === 'figure');
+    expect(images.map((m) => m.key)).toEqual(published.map((b) => b.src));
+    expect(images.map((m) => m.key)).toEqual(['plate.png', 'next.png']);
+    expect(images[0]!.text).toBe('![Plate](plate.png "Figure (a)"){width=60%}');
+    for (const m of images) expect(md.slice(m.offset, m.offset + m.length)).toBe(m.text);
+  });
+
+  it('keeps Setext sections and their original CRLF ranges without treating the title or fenced text as sections', () => {
+    const md = 'Title\r\n=====\r\n\r\nMethods\r\n-------\r\n\r\n~~~md\r\nExample\r\n---\r\n~~~\r\n\r\nResults\r\n=======\r\n\r\n## Discussion';
+    const sections = sectionLocations(md);
+    expect(sections.map((h) => h.text)).toEqual(['Methods', 'Results', 'Discussion']);
+    expect(sections.map((h) => md.slice(h.offset, h.offset + h.length))).toEqual(['Methods\r\n-------', 'Results\r\n=======', '## Discussion']);
+    expect(parseChapter(md).blocks.filter((b) => b.type === 'heading').map((b) => runsText(b.runs))).toEqual(sections.map((h) => h.text));
+    expect(sectionLocations('# Title\n\nTwo lines\nof a paragraph\n---')).toEqual([]);
   });
 
   it('returns original offsets for nested sections, skipping fenced examples', () => {
