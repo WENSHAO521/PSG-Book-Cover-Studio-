@@ -8,11 +8,16 @@ export interface EpubAuditBlock {
   cells?: (string | undefined)[];
   alt?: string;
   breaks?: number;
+  id?: string;
+  role?: string;
+  rows?: number[];
+  tableNotes?: (string | undefined)[];
 }
 export interface EpubAuditChapter {
   path: string;
   title: string;
   heading?: string;
+  titleId?: string;
   blocks: EpubAuditBlock[];
   notes: number;
   noteTexts: (string | undefined)[];
@@ -29,23 +34,24 @@ function simpleText(runs: Run[]): string | undefined {
 export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAuditChapter {
   const blocks: EpubAuditBlock[] = [];
   for (const b of c.blocks) {
+    const anchor = 'id' in b && b.id ? { id: b.id } : {};
     switch (b.type) {
       case 'pagebreak': break;
       case 'para':
-        blocks.push({ selector: b.role === 'blank' ? 'p.ip-blank' : 'p.ip-p:not(.ip-blank)', text: simpleText(b.runs), breaks: b.runs.filter(r => r.br).length + (b.role === 'blank' ? 1 : 0) });
+        blocks.push({ selector: b.role === 'blank' ? 'p.ip-blank' : 'p.ip-p:not(.ip-blank)', ...anchor, role: b.role, text: simpleText(b.runs), breaks: b.box ? undefined : b.runs.filter(r => r.br).length + (b.role === 'blank' ? 1 : 0) });
         break;
-      case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', text: simpleText(b.runs), breaks: b.runs.filter(r => r.br).length }); break;
-      case 'figure': blocks.push({ selector: b.record ? 'section.ip-plate' : 'figure.fig', alt: b.alt ?? '', text: simpleText(b.caption) }); break;
-      case 'table': blocks.push({ selector: 'div.ip-tbl', cells: [...(b.head ?? []), ...b.rows.flat()].map(simpleText) }); break;
+      case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', ...anchor, text: simpleText(b.runs), breaks: b.runs.filter(r => r.br).length }); break;
+      case 'figure': blocks.push({ selector: b.record ? 'section.ip-plate' : 'figure.fig', ...anchor, alt: b.alt ?? '', text: simpleText(b.caption) }); break;
+      case 'table': blocks.push({ selector: 'div.ip-tbl', ...anchor, cells: [...(b.head ?? []), ...b.rows.flat()].map(simpleText), rows: b.rows.map(row => row.length), tableNotes: (b.note ?? []).map(simpleText) }); break;
       case 'code': blocks.push({ selector: 'pre.ip-code', text: b.lines.join('\n') }); break;
-      case 'math': blocks.push({ selector: 'div.ip-math' }); break;
+      case 'math': blocks.push({ selector: 'div.ip-math', ...anchor }); break;
       case 'rule': blocks.push({ selector: 'hr.rule' }); break;
       case 'parallel': blocks.push({ selector: 'div.ip-parallel-pair', cells: [simpleText(b.left), simpleText(b.right)] }); break;
-      case 'diagram': blocks.push({ selector: 'figure.ip-research-diagram' }); break;
+      case 'diagram': blocks.push({ selector: 'figure.ip-research-diagram', ...anchor }); break;
     }
   }
   const ids = [...new Set([...noteIds(c.sourceTitle ?? c.titleRuns), ...c.blocks.flatMap(b => blockNoteIds(b))])];
-  return { path, title: c.title, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])) };
+  return { path, title: c.title, titleId: c.titleId, heading: simpleText(c.sourceTitle ?? c.titleRuns), blocks, notes: ids.length, noteTexts: ids.map(id => simpleText(c.notes.get(id) ?? [])) };
 }
 
 /** Text nodes are compared exactly, including authored whitespace; generated
@@ -72,6 +78,7 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
   if (!section) return [expected.path + '：缺少正文'];
   const header = Array.from(section.children).find(e => e.matches('header.ch-head'));
   const h1 = header?.querySelector('h1');
+  if (expected.titleId && header?.getAttribute('id') !== expected.titleId) fail('章名錨點遺失');
   if (!h1 || (expected.heading !== undefined && expected.heading !== '' && manuscriptText(h1) !== expected.heading)) fail('章名缺失或不一致');
   const elements = Array.from(section.children).filter(e => !e.matches('header.ch-head,.vimage-flow,section.notes')).map(e => e.matches('.ip-box-mixed') && e.children.length === 1 ? e.children[0]! : e);
   if (elements.length !== expected.blocks.length) fail('正文區塊數量不一致（' + expected.blocks.length + ' → ' + elements.length + '）');
@@ -79,6 +86,19 @@ export function auditEpubChapter(doc: Document, expected: EpubAuditChapter): str
     const el = elements[i];
     if (!el?.matches(b.selector)) { fail('第 ' + (i + 1) + ' 個區塊缺失或類型不一致'); return; }
     const where = '第 ' + (i + 1) + ' 個區塊';
+    if (b.id && el.getAttribute('id') !== b.id) fail(where + '錨點遺失');
+    if (b.role && !el.classList.contains('ip-'+b.role)) fail(where + '段落角色不一致');
+    if (b.selector === 'div.ip-math' && !el.querySelector('math')) fail(where + 'MathML 公式遺失');
+    if (b.selector === 'figure.ip-research-diagram' && !el.querySelector('svg')) fail(where + '研究圖遺失');
+    if (b.rows) {
+      const rows = Array.from(el.querySelectorAll('tbody > tr'));
+      if (rows.length !== b.rows.length || rows.some((row,j) => row.children.length !== b.rows?.[j])) fail(where + '表格行列不一致');
+    }
+    if (b.tableNotes) {
+      const notes = Array.from(el.querySelectorAll('.ip-tnote > p'));
+      if (notes.length !== b.tableNotes.length) fail(where + '表注數量不一致');
+      b.tableNotes.forEach((text,j) => { if (text !== undefined && notes[j] && manuscriptText(notes[j]!) !== text) fail(where+'表注文字不一致'); });
+    }
     if (b.breaks !== undefined && b.text !== undefined && el.querySelectorAll('br').length !== b.breaks) fail(where + '換行不一致');
     if (b.alt !== undefined && el.querySelector('img')?.getAttribute('alt') !== b.alt) fail(where + '圖片或替代文字不一致');
     if (b.text !== undefined) {
