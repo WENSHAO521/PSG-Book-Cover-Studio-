@@ -104,9 +104,8 @@ function clearInline(text: string): string {
   }
   return out;
 }
-/** Determine whether every visible selected character already carries a
- * decoration, including inherited span flags and Markdown/HTML emphasis. */
-function allDecorated(text: string, flag: 'underline' | 'strike', inherited = false): boolean {
+/** All six switches use the same inherited state across nested wrappers. */
+function allEmphasized(text: string, flag: EmphasisFlag, inherited = false): boolean {
   for (let i = 0; i < text.length;) {
     const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
     if (plain) {
@@ -117,7 +116,8 @@ function allDecorated(text: string, flag: 'underline' | 'strike', inherited = fa
     const span = readFormatSpan(text.slice(i));
     const emphasis = span ? undefined : readHtmlEmphasis(text.slice(i)) ?? readMarkdownEmphasis(text,i);
     const wrapper = span ?? emphasis;
-    if (!wrapper || !allDecorated(wrapper.inner,flag,inherited || !!span?.format[flag] || emphasis?.flag === flag)) return false;
+    const spanFlag = (flag === 'underline' || flag === 'strike') && !!span?.format[flag];
+    if (!wrapper || !allEmphasized(wrapper.inner,flag,inherited || spanFlag || emphasis?.flag === flag)) return false;
     i += wrapper.length;
   }
   return true;
@@ -127,7 +127,7 @@ const EMPHASIS_TAG: Record<EmphasisFlag,string> = {b:'b',i:'i',sup:'sup',sub:'su
 /** Remove only properties targeted by the new command, even from nested
  * wrappers. Retain unrelated properties and emphasis; do not add a competing
  * outer value that would be overridden by an inner span. */
-function stripProperties(text: string, target: InlineFormat): string {
+function stripProperties(text: string, target: InlineFormat, flags: ReadonlySet<EmphasisFlag> = new Set()): string {
   let out = '';
   for (let i = 0; i < text.length;) {
     const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
@@ -136,16 +136,18 @@ function stripProperties(text: string, target: InlineFormat): string {
     if (span) {
       const next = {...span.format};
       for (const key of Object.keys(target) as (keyof InlineFormat)[]) delete next[key];
-      const inner = stripProperties(span.inner,target);
+      const inner = stripProperties(span.inner,target,flags);
       out += formatSpan(inner,next);
       i += span.length;
       continue;
     }
     const emphasis = readHtmlEmphasis(text.slice(i)) ?? readMarkdownEmphasis(text,i);
     if (!emphasis) return text; // safeInline already rejected ambiguous input
-    const inner = stripProperties(emphasis.inner,target);
-    if ((emphasis.flag === 'underline' && target.underline) || (emphasis.flag === 'strike' && target.strike)) out += inner;
-    else if (inner === emphasis.inner) out += text.slice(i,i+emphasis.length);
+    const inner = stripProperties(emphasis.inner,target,flags);
+    if (flags.has(emphasis.flag) || (emphasis.flag === 'underline' && target.underline) || (emphasis.flag === 'strike' && target.strike)) out += inner;
+    // During a switch, canonical HTML for retained emphasis avoids creating
+    // adjacent Markdown delimiter collisions when an inner wrapper is removed.
+    else if (!flags.size && inner === emphasis.inner) out += text.slice(i,i+emphasis.length);
     else {
       const tag = EMPHASIS_TAG[emphasis.flag];
       out += '<'+tag+'>'+inner+'</'+tag+'>';
@@ -155,34 +157,51 @@ function stripProperties(text: string, target: InlineFormat): string {
   return out;
 }
 
-function applyLine(text: string, kind: FormatCommand, format: InlineFormat, before: string, after: string): string {
-  if (!text.trim()) return text;
+const COMMAND_FLAG: Record<Exclude<FormatCommand,'span'|'clear'>,EmphasisFlag> = {bold:'b',italic:'i',sup:'sup',sub:'sub'};
+function trimSelection(text: string): {leading:string;core:string;trailing:string} {
+  if (!text.trim()) return {leading:text,core:'',trailing:''};
   const leading = /^\s*/.exec(text)![0], trailing = /\s*$/.exec(text)![0];
-  const core = text.slice(leading.length, text.length - trailing.length);
+  return {leading,core:text.slice(leading.length,text.length-trailing.length),trailing};
+}
+function applyLine(text: string, kind: FormatCommand, format: InlineFormat, before: string, after: string, active: ReadonlySet<EmphasisFlag>): string {
+  const {leading,core,trailing} = trimSelection(text);
+  if (!core) return text;
   if (kind === 'clear') return leading + clearInline(core) + trailing;
   if (kind === 'span') {
     const target = readInlineFormat(writeInlineFormat(format));
     if (!Object.keys(target).length) return text;
     const next = {...target};
-    if (target.underline && allDecorated(core,'underline')) delete next.underline;
-    if (target.strike && allDecorated(core,'strike')) delete next.strike;
-    const stripped = stripProperties(core,target);
-    // Merge a single retained outer span to keep canonical, compact source.
+    const flags = new Set<EmphasisFlag>();
+    if (target.underline) {
+      flags.add('underline');
+      if (active.has('underline')) delete next.underline;
+    }
+    if (target.strike) {
+      flags.add('strike');
+      if (active.has('strike')) delete next.strike;
+    }
+    const stripped = stripProperties(core,target,flags);
     const own = readFormatSpan(stripped);
     if (own?.length === stripped.length) return leading + formatSpan(own.inner,{...own.format,...next}) + trailing;
     return leading + formatSpan(stripped,next) + trailing;
   }
-  const markers = {bold:['**','**'],italic:['*','*'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
-  const tags = {bold:['<b>','</b>'],italic:['<i>','</i>'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
-  const wrap = inlineWrapper(core);
-  for (const [open,close] of [markers,tags]) {
-    if (wrap?.length === core.length && core.startsWith(open!) && core.endsWith(close!) &&
-        !(kind === 'italic' && core.startsWith('**') && open === '*')) return leading + wrap.inner + trailing;
+  const flag = COMMAND_FLAG[kind];
+  const flags = new Set<EmphasisFlag>([flag]);
+  // Superscript and subscript are mutually exclusive when turning one on.
+  // Turning off a flag leaves any other legacy flags unchanged.
+  if (!active.has(flag)) {
+    if (flag === 'sup') flags.add('sub');
+    if (flag === 'sub') flags.add('sup');
   }
-  // Avoid ambiguous *** nesting in Markdown. Existing emphasis is kept.
+  const stripped = stripProperties(core,{},flags);
+  if (active.has(flag)) return leading + stripped + trailing;
+  const tag = EMPHASIS_TAG[flag];
   const adjacent = (!leading && /[*_]$/.test(before)) || (!trailing && /^[*_]/.test(after));
-  const [open,close] = adjacent || /[*_<>]/.test(core) ? tags : markers;
-  return leading + open + core + close + trailing;
+  const marker = flag === 'b' ? '**' : flag === 'i' ? '*' : '';
+  // Keep the existing simple Markdown representation for plain prose.
+  // HTML is unambiguous for nested or neighbouring emphasis.
+  const wrapped = marker && !adjacent && !/[*_<>]/.test(stripped) ? marker+stripped+marker : '<'+tag+'>'+stripped+'</'+tag+'>';
+  return leading + wrapped + trailing;
 }
 /** Handles multi-paragraph selection in one source transaction. Newlines,
  * blank lines, structural prefixes and unselected text are never rewritten.
@@ -214,9 +233,8 @@ export function editInlineSelection(source: string, start: number, end: number, 
   }
   if (fence || comment || front || directives) return undefined;
   const lines = source.slice(lineStart, lineEnd).split('\n');
-  const result: string[] = [];
+  const fragments: {line:string;before:string;part:string;after:string}[] = [];
   let offset = lineStart;
-  let changed = false;
   for (const line of lines) {
     const from = Math.max(0, start - offset), to = Math.min(line.length, end - offset);
     if (from >= to) { offset += line.length + 1; continue; }
@@ -226,7 +244,21 @@ export function editInlineSelection(source: string, start: number, end: number, 
     // Check original line context as well as the three fragments. Otherwise
     // a selected _b_ inside a_b_c would look like a valid standalone wrapper.
     if (!safeInline(line) || !safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
-    const next = applyLine(part, kind, format, before, after);
+    fragments.push({line,before,part,after});
+    offset += line.length + 1;
+  }
+  // A mixed selection across paragraphs turns the style ON everywhere; only
+  // an entirely styled selection turns it OFF. Validate before recursing.
+  const active = new Set<EmphasisFlag>();
+  const targets: EmphasisFlag[] = kind === 'clear' ? [] : kind === 'span'
+    ? [...(format.underline ? ['underline' as const] : []), ...(format.strike ? ['strike' as const] : [])]
+    : [COMMAND_FLAG[kind]];
+  const nonblank = fragments.map(f=>trimSelection(f.part).core).filter(Boolean);
+  for (const flag of targets) if (nonblank.length && nonblank.every(part=>allEmphasized(part,flag))) active.add(flag);
+  const result: string[] = [];
+  let changed = false;
+  for (const {line,before,part,after} of fragments) {
+    const next = applyLine(part,kind,format,before,after,active);
     // Setext markers can currently be literal at the start of a chapter but
     // become structural if a preceding paragraph is added later. Do not
     // expose such latent block syntax by stripping a formatting wrapper.
@@ -234,7 +266,6 @@ export function editInlineSelection(source: string, start: number, end: number, 
     if (rebuilt !== line && /^\s*(?:=+|-+)\s*$/.test(rebuilt)) return undefined;
     result.push(next);
     changed ||= next !== part;
-    offset += line.length + 1;
   }
   if (!changed) return undefined;
   // Rebuild the selection from original line fragments, including empty
