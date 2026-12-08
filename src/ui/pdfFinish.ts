@@ -19,6 +19,8 @@ export interface FinishOptions {
   outline?: OutlineItem[];
   /** Reject an incomplete print job before assigning page-index bookmarks. */
   expectedPages?: number;
+  /** Formal electronic release: verify navigable contents and use document language. */
+  electronic?: { language: string; expectedLinks: number };
   /** 書稿預期的圖片；給了就核對向量圖有沒有被點陣化 */
   images?: ExpectedImages;
 }
@@ -40,7 +42,7 @@ export interface FinishResult {
  * 依書稿開本寫入 TrimBox、BleedBox、文件資訊與書籤，不經過伺服器。
  */
 export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<FinishResult> {
-  const { PDFDocument } = await import('pdf-lib');
+  const { PDFDocument, PDFName, PDFHexString } = await import('pdf-lib');
   const doc = await PDFDocument.load(data, { updateMetadata: false });
   const pages = doc.getPages();
   if (opt.expectedPages !== undefined && pages.length !== opt.expectedPages) throw new Error(`pages:${pages.length}:${opt.expectedPages}`);
@@ -53,15 +55,25 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
     matched++;
     sizes.add(`${box.target.label} ${box.target.trimWidth} × ${box.target.trimHeight} mm`);
     const pt = (r: { x: number; y: number; width: number; height: number }) => [r.x * MM_TO_PT, r.y * MM_TO_PT, r.width * MM_TO_PT, r.height * MM_TO_PT] as const;
-    page.setTrimBox(...pt(box.trim));
-    page.setBleedBox(...pt(box.bleed));
-    page.setCropBox(0, 0, width, height);
+    if (opt.electronic) {
+      // A distribution PDF uses its actual full page; no residual print boxes.
+      const {x,y}=page.getMediaBox();
+      page.setCropBox(x,y,width,height);
+      page.node.delete(PDFName.of('TrimBox'));
+      page.node.delete(PDFName.of('BleedBox'));
+      page.node.delete(PDFName.of('ArtBox'));
+    } else {
+      page.setTrimBox(...pt(box.trim));
+      page.setBleedBox(...pt(box.bleed));
+      page.setCropBox(0, 0, width, height);
+    }
   }
   if (opt.expectedPages !== undefined && matched !== pages.length) throw new Error('page-size-mismatch');
   doc.setTitle(opt.title, { showInWindowTitleBar: true });
   doc.setAuthor(opt.author);
   if (opt.subject) doc.setSubject(opt.subject);
   if (opt.keywords?.length) doc.setKeywords(opt.keywords);
+  if (opt.electronic) doc.catalog.set(PDFName.of('Lang'), PDFHexString.fromText(opt.electronic.language));
   doc.setCreator('全景印務');
   doc.setProducer('全景印務（pdf-lib）');
   doc.setModificationDate(new Date());
@@ -69,6 +81,8 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   // 目錄連結改成直接指向頁面（不靠具名目的地），切冊、合併後也不會斷
   await detachLinks(doc);
   const links = await attachLinks(doc);
+  if (opt.electronic && links < opt.electronic.expectedLinks) throw new Error('electronic-links-missing');
+  if (opt.electronic) await checkElectronicPdfResources(doc);
   const images = opt.images ? compareImages(await pdfRasters(doc), opt.images) : undefined;
   return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links, ...(images ? { images } : {}) };
 }
@@ -117,4 +131,57 @@ async function addOutline(doc: Doc, items: OutlineItem[]) {
   ctx.assign(outlinesRef, ctx.obj({ Type: 'Outlines', First: root[0]!.ref, Last: root[root.length - 1]!.ref, Count: count(root) }));
   doc.catalog.set(PDFName.of('Outlines'), outlinesRef);
   doc.catalog.set(PDFName.of('PageMode'), PDFName.of('UseOutlines'));
+}
+
+/** Check actual PDF resource dictionaries, not just the UI or expected page count.
+ * Embedded fonts and images on both cover pages are required for release.
+ * Type3 glyph programs are stored directly in the document. */
+async function checkElectronicPdfResources(doc: Doc) {
+  const { PDFDict, PDFName, PDFArray, PDFRawStream } = await import('pdf-lib');
+  const name = (s: string) => PDFName.of(s);
+  const seenFonts = new Set<string>();
+  const pages = doc.getPages();
+  let bodyFonts = 0;
+  const inspect = (resource: unknown, pageIndex: number, visited: Set<unknown>): boolean => {
+    if (!(resource instanceof PDFDict) || visited.has(resource)) return false;
+    visited.add(resource);
+    const fonts = resource.lookupMaybe(name('Font'), PDFDict);
+    for (const [,ref] of fonts?.entries() ?? []) {
+      const font = doc.context.lookup(ref);
+      if (!(font instanceof PDFDict)) continue;
+      if (pageIndex>0 && pageIndex<pages.length-1) bodyFonts++;
+      const key=ref.toString();
+      if (seenFonts.has(key)) continue;
+      seenFonts.add(key);
+      const subtype = font.get(name('Subtype'))?.toString();
+      if (subtype === '/Type3') {
+        if (!font.lookupMaybe(name('CharProcs'),PDFDict)) throw new Error('electronic-fonts-missing');
+        continue;
+      }
+      const descendants = font.lookupMaybe(name('DescendantFonts'),PDFArray);
+      const faces = descendants ? Array.from({length:descendants.size()},(_,i)=>descendants.lookup(i)) : [font];
+      if (!faces.length || faces.some(face=>{
+        if (!(face instanceof PDFDict)) return true;
+        const d=face.lookupMaybe(name('FontDescriptor'),PDFDict);
+        return !d || !['FontFile','FontFile2','FontFile3'].some(n=>d.lookupMaybe(name(n),PDFRawStream));
+      })) throw new Error('electronic-fonts-missing');
+    }
+    let image=false;
+    const objects=resource.lookupMaybe(name('XObject'),PDFDict);
+    for (const [,ref] of objects?.entries() ?? []) {
+      const obj=doc.context.lookup(ref);
+      if (!(obj instanceof PDFRawStream)) continue;
+      const subtype=obj.dict.get(name('Subtype'))?.toString();
+      if (subtype==='/Image') image=true;
+      else if(subtype==='/Form') image=inspect(obj.dict.lookupMaybe(name('Resources'),PDFDict),pageIndex,visited)||image;
+    }
+    return image;
+  };
+  for (const [i,p] of pages.entries()) {
+    const hasImage=inspect(p.node.Resources(),i,new Set());
+    if ((i===0 || i===pages.length-1) && !hasImage) throw new Error('electronic-cover-missing');
+  }
+  // Resource presence is a conservative technical check, not a guarantee of
+  // complete Unicode extraction or visual quality. Actual readers still matter.
+  if (bodyFonts===0) throw new Error('electronic-body-fonts-missing');
 }

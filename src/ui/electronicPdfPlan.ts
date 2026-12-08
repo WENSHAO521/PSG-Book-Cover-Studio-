@@ -1,16 +1,14 @@
 import type { OutlineItem } from './pdfFinish';
 
-/** All page indices refer to the final PDF, not the printed body folios. */
-export function electronicPdfPlan(bodyPages: number, outline: OutlineItem[], includeSpread: boolean) {
-  const spreadPage = bodyPages + 1;
-  const backPage = spreadPage + (includeSpread ? 1 : 0);
+/** Release PDFs contain the front and back cover only. Page indices refer to
+ * the final file, not to the original printed folios. */
+export function electronicPdfPlan(bodyPages: number, outline: OutlineItem[]) {
   return {
-    pages: backPage + 1,
+    pages: bodyPages + 2,
     outline: [
       {title:'封面',page:0,level:1},
       ...outline.filter(o=>o.page>=0 && o.page<bodyPages).map(o=>({...o,page:o.page+1})),
-      ...(includeSpread ? [{title:'完整封面展開面',page:spreadPage,level:1}] : []),
-      {title:'封底',page:backPage,level:1},
+      {title:'封底',page:bodyPages+1,level:1},
     ],
   };
 }
