@@ -111,9 +111,9 @@
 .info-nav-anchor { display: block; width: 100%; min-height: 30px; padding: 0 12px; border: 0; background: none; color: var(--color-muted); font: 400 13px/30px var(--font-body); text-align: left; cursor: pointer; border-radius: 0 6px 6px 0; }
 .info-title { margin: 0 0 var(--space-sm); font: var(--ui-page-title); letter-spacing: 0; }
 .info-bench .panel-edit { background: var(--ui-workspace); }
-.info-bench.is-book .info-form { padding: var(--space-lg) clamp(var(--space-md), 4vw, var(--space-2xl)); }
+.info-bench.is-book .info-form { padding: var(--space-lg) clamp(var(--space-md), 6%, var(--space-2xl)); }
 .info-bench.is-book .info-form > * { max-width: 62rem; }
-.bib-card { grid-area: canvas; min-height: 0; overflow-y: auto; padding: var(--space-lg); border-left: 1px solid var(--ui-divider); display: flex; flex-direction: column; gap: var(--space-lg); background: var(--ui-panel); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
+.bib-card { grid-area: canvas; min-height: 0; min-width: 0; container: psg-summary / inline-size; overflow-y: auto; padding: var(--space-lg); border-left: 1px solid var(--ui-divider); display: flex; flex-direction: column; gap: var(--space-lg); background: var(--ui-panel); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
 .bib-card-eyebrow { margin: 0; font-size: 12px; color: var(--color-muted); letter-spacing: 0.04em; }
 .bib-card-book { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: start; }
 .bib-card-thumb { box-shadow: var(--shadow-paper); line-height: 0; }
@@ -177,3 +177,10 @@
 .ctb-row-main > *, .bib-card-title, .bib-card-sub { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
 .ctb-row-main-badge { justify-self: start; }
 @container psg-editor (max-width: 400px) { .ctb-row-main { grid-template-columns: 16px minmax(0,1fr); } .ctb-row-main :is(.ctb-row-role,.ctb-row-bio,.ctb-row-main-badge) { grid-column: 2; } }
+
+/* Stack the cover thumbnail and long metadata only when the card itself is narrow. */
+.bib-card-meta { min-width: 0; }
+@container psg-summary (max-width: 250px) {
+  .bib-card-book { grid-template-columns: minmax(0,1fr); }
+  .bib-card-thumb { justify-self: start; }
+}
