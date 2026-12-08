@@ -282,7 +282,9 @@ function originalRows(p: Project, terms: ColophonTerms, lang: LanguageTag, rule:
 
 type OriginalFieldKey = TypeStyleRule['original'][number];
 
-function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draftPreview: boolean, lang: LanguageTag, second: boolean, forceMerge: boolean): ColophonText {
+export type ColophonMedium = 'print' | 'epub' | 'pdf';
+
+function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPreview: boolean, lang: LanguageTag, second: boolean, forceMerge: boolean): ColophonText {
   const book = bookOf(p, volume);
   const { content: c, block: spec } = book;
   const col = c.colophon;
@@ -330,7 +332,8 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   const rule = TYPE_STYLE_RULES[effectiveTypeStyle(p).id];
   const pres = medium === 'print' ? presentation(p, forceMerge) : FULL;
   const v = pres.visible;
-  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, medium, rule);
+  const rightsMedium = medium === 'pdf' ? 'epub' : medium;
+  const { rows: creditList, productionRoles } = creditRows(p, lang, volumeId, rightsMedium, rule);
   const credits: KRow[] = creditList.map(([field, k, val]) => [field, k, v(field as ColophonFieldKey) ? val : '']);
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
   const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
@@ -367,12 +370,13 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   const visibleRow = ([key, , val]: KRow): boolean => !!val.trim() && (key === 'credits' || !isFieldKey(key) || v(key));
   let rows: KRow[] = rule.sections.flatMap((id) => sections[id]).filter(visibleRow);
   if (pres.merge) rows = mergeRows(rows, terms, lang);
-  const epubIsbn = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
+  const electronicIsbn = (medium === 'pdf' ? p.volumes[book.volumeIndex]?.pdfIsbn : p.volumes[book.volumeIndex]?.epubIsbn) ?? '';
   const electronicRows: KRow[] = [
     ['title', label.title, titleWithVol], ...credits, ['publisher', label.publisher, publisher], ['imprint', label.imprint, col.imprint ?? ''],
     ['place', label.place, col.place], ['date', label.date, col.date], ['website', label.website, c.publisherUrl], ['edition', label.edition, col.edition],
     ...original,
-    ['isbn', 'ISBN', validateIsbn(epubIsbn).status === 'valid' ? epubIsbn.trim() : ''],
+    ...(medium === 'pdf' ? [['format', lang === 'zh-Hans' ? '出版形式' : lang === 'zh-Hant' ? '出版形式' : 'Format', 'PDF'] as KRow] : []),
+    ['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''],
   ];
   // 空白欄不顯示；完全相同的欄（例如原著作者同時出現在署名與原著資訊）只排一次
   const kept = (medium === 'print' ? rows : electronicRows).filter(([, key, value], i, all) => value.trim() && all.findIndex(([, k, val]) => k === key && val === value) === i);
@@ -380,7 +384,7 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
     cip: medium === 'print' ? cip : [],
     rows: kept.map(([, key, value]): [string, string] => [key, value]),
     keys: kept.map(([key]) => key),
-    notice: dedupeNotice(copyrightNotice(p, col, lang, auto, medium, draftPreview, second), lang),
+    notice: dedupeNotice(copyrightNotice(p, col, lang, auto, rightsMedium, draftPreview, second), lang),
     lang,
     dir: LANGUAGES[lang].dir,
   };
@@ -456,7 +460,7 @@ export function dedupeNotice(notice: string, lang: LanguageTag): string {
  * 版權頁文字（CIP、欄位、版權聲明）。語言：跟隨書籍語言或版權頁單獨指定；
  * 設定第二語言時附上第二語言段落（雙語版權頁）。
  */
-export function colophonText(p: Project, volume = 0, medium: 'print' | 'epub' = 'print', draftPreview = false, forceMerge = false): ColophonText {
+export function colophonText(p: Project, volume = 0, medium: ColophonMedium = 'print', draftPreview = false, forceMerge = false): ColophonText {
   const lang = colophonLang(p);
   const main = colophonFor(p, volume, medium, draftPreview, lang, false, forceMerge);
   const lang2 = p.content.colophon.language2;

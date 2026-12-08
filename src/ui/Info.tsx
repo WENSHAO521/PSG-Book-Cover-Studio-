@@ -52,7 +52,7 @@ export function InfoWorkbench({ project, panel }: { project: Project; panel: For
 const USES: [RegExp, string[]][] = [
   [/^title|^subtitle|pinyin|connector/i, ['封面', '書脊', '扉頁', '版權頁', 'EPUB', 'ONIX']],
   [/contributor|author|role/i, ['封面', '書脊', '扉頁', '版權頁', 'EPUB', 'ONIX']],
-  [/^isbn|epubIsbn/i, ['封底條碼', '版權頁', 'ONIX']],
+  [/^isbn|epubIsbn|pdfIsbn/i, ['封底條碼', '版權頁', 'ONIX']],
   [/price|currency/i, ['封底', '版權頁', 'ONIX']],
   [/^series/i, ['封面色塊', '叢書扉頁', '版權頁']],
   [/publisher/i, ['封面', '書脊', '扉頁', '版權頁']],

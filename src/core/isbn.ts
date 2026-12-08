@@ -26,9 +26,24 @@ export function epubIsbnError(project: Project, volume: number): string | null {
   if (printIsbns.some((print) => isbnDigits(print) === isbn.digits)) {
     return 'EPUB ISBN 須與印刷版 ISBN 分開編配。';
   }
+  if (project.volumes.some(other => isbnDigits(other.pdfIsbn ?? '') === isbn.digits)) return 'EPUB ISBN 須與 PDF ISBN 分開編配。';
   if (project.volumes.some((other, index) => index !== volume && isbnDigits(other.epubIsbn ?? '') === isbn.digits)) {
     return 'EPUB ISBN 與其他分冊重複。請為各冊填寫獨立書號。';
   }
+  return null;
+}
+
+/** Empty means the publisher elects not to assign/display an ISBN for this PDF. */
+export function pdfIsbnError(project: Project, volume: number): string | null {
+  const raw = project.volumes[volume]?.pdfIsbn ?? '';
+  const isbn = validateIsbn(raw);
+  if (isbn.status === 'empty') return null;
+  if (isbn.status !== 'valid') return '請修正 PDF ISBN。';
+  const uses = isbnUses(project);
+  if (uses.some(u => u.digits === isbn.digits && !(u.product === 'pdf' && u.volumeIndex === volume))) return 'PDF ISBN 須與其他出版形式及分冊分開編配。';
+  if (isbnDigits(project.set?.isbn ?? '') === isbn.digits) return 'PDF ISBN 須與全套 ISBN 分開編配。';
+  const use = uses.find(u=>u.product==='pdf' && u.volumeIndex===volume);
+  if (!use || isbnAssignmentStatus(project.content.colophon.isbnRecords,use)!=='assigned') return '請先確認本冊 PDF ISBN 的正式獲配紀錄。';
   return null;
 }
 
@@ -75,7 +90,7 @@ export function ean13Modules(digits: string): Ean13Module[] | null {
  * 格式有效（13 位、校驗碼正確）不等於正式獲配。正式獲配須記錄編配機構、登記出版者、
  * 獲配日期或通知編號，並由人工確認；確認時同時記錄登記書名，供書目歸屬核查。
  */
-export type IsbnProduct = 'print' | 'epub' | 'set';
+export type IsbnProduct = 'print' | 'epub' | 'pdf' | 'set';
 
 export interface IsbnAssignment {
   /** 13 位數字（不含連字號） */
@@ -110,7 +125,7 @@ export function parseIsbnAssignments(v: unknown): IsbnAssignment[] | undefined {
   return v.filter(isObj).slice(0, 200).flatMap((x) => {
     const isbn = isbnDigits(str(x.isbn));
     if (!/^\d{13}$/.test(isbn)) return [];
-    const product: IsbnProduct = x.product === 'epub' || x.product === 'set' ? x.product : 'print';
+    const product: IsbnProduct = x.product === 'epub' || x.product === 'pdf' || x.product === 'set' ? x.product : 'print';
     const a: IsbnAssignment = {
       ...emptyIsbnAssignment(isbn, product, str(x.volumeId) || undefined),
       agency: str(x.agency), registrant: str(x.registrant), title: str(x.title), date: str(x.date), evidence: str(x.evidence),
@@ -155,6 +170,7 @@ export function isbnUses(p: Project): IsbnUse[] {
   p.volumes.forEach((v, i) => {
     if (v.isbn.trim()) out.push({ digits: isbnDigits(v.isbn), raw: v.isbn, product: 'print', volumeId: v.id, volumeIndex: i });
     if (v.epubIsbn?.trim()) out.push({ digits: isbnDigits(v.epubIsbn), raw: v.epubIsbn, product: 'epub', volumeId: v.id, volumeIndex: i });
+    if (v.pdfIsbn?.trim()) out.push({ digits: isbnDigits(v.pdfIsbn), raw: v.pdfIsbn, product: 'pdf', volumeId: v.id, volumeIndex: i });
   });
   if (p.set?.enabled && p.set.isbn.trim()) out.push({ digits: isbnDigits(p.set.isbn), raw: p.set.isbn, product: 'set' });
   return out;

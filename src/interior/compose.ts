@@ -185,6 +185,7 @@ export interface ComposeInput {
   project: Project;
   interior: Interior;
   volume: number;
+  medium?: 'print' | 'pdf';
   chapters: PreparedChapter[];
   layouts: Map<string, ChapterLayout>;
   /** 正文起始頁碼 */
@@ -195,7 +196,7 @@ export interface ComposeInput {
   setToc?: SetTocInput;
 }
 
-export function composeVolume({ project, interior, volume, chapters, layouts, startPage, measurer, index: ixIn, setToc: setIn }: ComposeInput): ComposedVolume {
+export function composeVolume({ project, interior, volume, chapters, layouts, startPage, measurer, index: ixIn, setToc: setIn, medium = 'print' }: ComposeInput): ComposedVolume {
   const { layout, front } = interior;
   const vertical = isVertical(layout);
   const en = isEnglishLayout(layout);
@@ -223,7 +224,7 @@ export function composeVolume({ project, interior, volume, chapters, layouts, st
     if(seriesTitle)preliminary('series');
     if(front.volumeTitlePage&&project.volumes.length>1&&bookOf(project,volume).volumeLabel.trim())preliminary('volume');
     // 版權頁（含自動適配）：第一頁在扉頁背面；分頁或雙語分頁時其餘各頁接續，必要時補空白頁保持單雙頁次序
-    const cpPages = front.colophon ? colophonPages(project, volume) : [];
+    const cpPages = front.colophon || medium === 'pdf' ? colophonPages(project, volume, false, medium) : [];
     if (front.titlePage) {
       pages.push({ kind: 'title', frames: [], notes: [], html: titlePageHTML(project, volume, vertical) });
       pages.push(cpPages[0] ? { kind: 'colophon', frames: [], notes: [], html: cpPages[0] } : blank());
