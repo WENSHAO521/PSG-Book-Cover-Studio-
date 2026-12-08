@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
 import JSZip from 'jszip';
+import { readFileSync } from 'node:fs';
+import { fixedEditorialCss } from '../src/interior/epubFixedCss';
 import { describe, expect, it } from 'vitest';
 import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
@@ -66,6 +68,22 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(zip.file('OEBPS/fonts/test.woff2')).not.toBeNull();
     expect(await zip.file('META-INF/psg-font-licenses/test.txt')!.async('string')).toBe('Test license fixture');
     await expect(buildFixedEpub({...options,assets:fonts.assets})).rejects.toThrow('字體授權檔');
+  });
+  it('packages the actual editorial stylesheet and a separate formal cover', async () => {
+    const css = fixedEditorialCss();
+    expect(css).toContain('.ip-page');
+    expect(css).toContain('.ip-book.is-vertical');
+    expect(css).toContain('.cp-rows');
+    const cover = new Uint8Array(readFileSync('src/cover/masters/art/met-49393.jpg'));
+    const bytes = await buildFixedEpub({...options,css,cover});
+    expect((await checkEpub(bytes,true)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(bytes);
+    const opf = parse(await zip.file('OEBPS/content.opf')!.async('string'));
+    expect(opf.querySelector('spine itemref')?.getAttribute('idref')).toBe('cover');
+    expect(opf.querySelectorAll('spine itemref')).toHaveLength(3);
+    expect(zip.file('OEBPS/images/cover.jpg')).not.toBeNull();
+    expect(await zip.file('OEBPS/fixed.css')!.async('string')).toContain(css);
+    await expect(buildFixedEpub({...options,cover:new Uint8Array([1,2,3])})).rejects.toThrow('封面 JPEG');
   });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');

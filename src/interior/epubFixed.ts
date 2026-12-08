@@ -36,6 +36,8 @@ export interface FixedEpubOptions {
   css: string;
   assets?: readonly FixedEpubAsset[];
   fontLicenses?: readonly { name: string; text: string }[];
+  /** Formal cover JPEG; packaged as the first fixed page, not a rasterized body. */
+  cover?: Uint8Array;
   now?: Date;
 }
 const XHTML = 'http://www.w3.org/1999/xhtml';
@@ -112,6 +114,8 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   if (!Number.isSafeInteger(opt.width) || !Number.isSafeInteger(opt.height) || opt.width <= 0 || opt.height <= 0) throw new Error('固定版式 EPUB 頁面尺寸無效');
   if (!opt.pages.length || !opt.title.trim() || !opt.identifier.trim() || !opt.language.trim()) throw new Error('固定版式 EPUB 缺少必要資料');
   if (opt.toc.some(entry => !Number.isSafeInteger(entry.page) || entry.page < 0 || entry.page >= opt.pages.length || !entry.label.trim())) throw new Error('固定版式 EPUB 目錄頁碼無效');
+  const coverSize = opt.cover ? jpegSize(opt.cover) : null;
+  if (opt.cover && !coverSize) throw new Error('固定版式 EPUB 封面 JPEG 無效');
   const assets = opt.assets ?? [];
   const names = new Set<string>();
   const licenses = opt.fontLicenses ?? [];
@@ -169,6 +173,8 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
       properties: [source.querySelector('svg') ? 'svg' : '', source.querySelector('math') ? 'mathml' : ''].filter(Boolean).join(' '),
     };
   });
+  const coverDoc = coverSize ? xml('<html xmlns="' + XHTML + '" lang="' + attr(opt.language) + '" xml:lang="' + attr(opt.language) + '"><head><title>' + esc(opt.title) + '</title><meta name="viewport" content="width=' + coverSize.width + ',height=' + coverSize.height + '"/><style>html,body{margin:0;padding:0;}img{display:block;width:' + coverSize.width + 'px;height:' + coverSize.height + 'px;}</style></head><body><img src="../images/cover.jpg" alt="' + attr(opt.title) + '"/></body></html>') : null;
+  if (coverDoc && names.has('images/cover.jpg')) throw new Error('固定版式 EPUB 封面資源路徑重複');
   const toc = opt.toc.length ? opt.toc : [{ page: 0, label: opt.title }];
   const links = (entries: readonly FixedEpubNav[]) => entries.map(entry => '<li><a href="text/' + pageName(entry.page) + '">' + esc(entry.label) + '</a></li>').join('');
   const pageList = opt.pages.flatMap((page, i) => page.folio.trim() ? [{page:i,label:page.folio}] : []);
@@ -177,10 +183,11 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   const manifest = [
     '<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>',
     '<item id="css" href="fixed.css" media-type="text/css"/>',
+    ...(coverDoc ? ['<item id="cover" href="text/cover.xhtml" media-type="application/xhtml+xml"/>','<item id="cover-image" href="images/cover.jpg" media-type="image/jpeg" properties="cover-image"/>'] : []),
     ...docs.map((d, i) => '<item id="p' + i + '" href="text/' + d.name + '" media-type="application/xhtml+xml"' + (d.properties ? ' properties="' + d.properties + '"' : '') + '/>'),
     ...assets.map((asset, i) => '<item id="a' + i + '" href="' + attr(asset.path) + '" media-type="' + asset.mediaType + '"/>'),
   ].join('\n');
-  const spine = docs.map((_, i) => '<itemref idref="p' + i + '"/>').join('\n');
+  const spine = [...(coverDoc ? ['<itemref idref="cover"/>'] : []), ...docs.map((_, i) => '<itemref idref="p' + i + '"/>')].join('\n');
   const opf = xml('<package xmlns="http://www.idpf.org/2007/opf" version="3.0" unique-identifier="uid"><metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:identifier id="uid">' + esc(opt.identifier) + '</dc:identifier><dc:title>' + esc(opt.title) + '</dc:title><dc:language>' + esc(opt.language) + '</dc:language><meta property="dcterms:modified">' + modified + '</meta><meta property="rendition:layout">pre-paginated</meta><meta property="rendition:spread">none</meta></metadata><manifest>' + manifest + '</manifest><spine page-progression-direction="' + opt.direction + '">' + spine + '</spine></package>');
   const { default: JSZip } = await import('jszip');
   const zip = new JSZip();
@@ -189,6 +196,10 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', nav);
   zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css);
+  if (coverDoc && opt.cover) {
+    zip.file('OEBPS/text/cover.xhtml',coverDoc);
+    zip.file('OEBPS/images/cover.jpg',opt.cover);
+  }
   for (const d of docs) zip.file('OEBPS/text/' + d.name, d.text);
   for (const asset of assets) zip.file('OEBPS/' + asset.path, asset.bytes);
   for (const license of licenses) zip.file('META-INF/psg-font-licenses/' + license.name, license.text);
