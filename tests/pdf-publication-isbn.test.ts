@@ -170,3 +170,41 @@ describe('independent publication prices and complete PDF colophon',()=>{
     expect(colophonPlain(colophonText(p,0,'pdf'))).not.toContain('EDITOR-TEST');
   });
 });
+
+
+describe('electronic edition rights and full colophon fields',()=>{
+  it('includes an explicitly confirmed PDF layout right without extending it to EPUB',()=>{
+    const p=setup();
+    const col=p.content.colophon;
+    col.jurisdiction='HK';
+    col.rights.mode='reserved';
+    col.rights.editionHolder='PSG EDITION HOLDER';
+    col.rights.editionYear='2027';
+    expect(colophonText(p,0,'print').notice).toContain('PSG EDITION HOLDER');
+    expect(colophonText(p,0,'pdf').notice).not.toContain('PSG EDITION HOLDER');
+    col.rights.editionPdfConfirmed=true;
+    const q=parseProject(serializeProject(p));
+    expect(q.content.colophon.rights.editionPdfConfirmed).toBe(true);
+    expect(colophonText(q,0,'pdf').notice).toContain('PSG EDITION HOLDER');
+    expect(colophonText(q,0,'pdf').notice).toContain('2027');
+    expect(colophonText(q,0,'epub').notice).not.toContain('PSG EDITION HOLDER');
+    q.content.colophon.rights.legacyDisabled=true;
+    expect(colophonText(q,0,'pdf').notice).not.toContain('PSG EDITION HOLDER');
+  });
+  it('keeps publisher cataloging, edition and production credits in reflowable EPUB without paper specifications',()=>{
+    const p=setup();
+    const col=p.content.colophon;
+    col.layout.detail='detailed'; col.layout.fields={}; col.catalog.mode='publisher';
+    col.wordCount='DIGITAL-WORD-COUNT'; col.editor='DIGITAL-EDITOR'; col.designer='DIGITAL-DESIGNER';
+    col.printer='PAPER-PRINTER'; col.printing='PAPER-PRINTING'; col.edition='DIGITAL-EDITION';
+    col.subjects=['DIGITAL-SUBJECT']; p.content.seriesName='DIGITAL-SERIES';
+    p.content.contributors=p.content.contributors.filter(c=>!c.roles.some(r=>r.role==='responsible-editor'||r.role==='cover-designer'));
+    const text=colophonPlain(colophonText(p,0,'epub'));
+    for(const value of ['DIGITAL-WORD-COUNT','DIGITAL-EDITOR','DIGITAL-DESIGNER','DIGITAL-EDITION','DIGITAL-SUBJECT','DIGITAL-SERIES','ISBN (EPUB)',number(2)]) expect(text).toContain(value);
+    for(const value of ['PAPER-PRINTER','PAPER-PRINTING',number(1),number(3)]) expect(text).not.toContain(value);
+    const keys=colophonText(p,0,'epub').keys;
+    for(const key of ['size','pages','format','sheets','printing','printer']) expect(keys).not.toContain(key);
+    col.layout.fields={editor:'hide'};
+    expect(colophonPlain(colophonText(p,0,'epub'))).not.toContain('DIGITAL-EDITOR');
+  });
+});

@@ -352,7 +352,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   const digitalPrice = medium === 'print' ? '' : electronicPrice(p.volumes[book.volumeIndex]!, medium).text;
   const identifiers: KRow[] = medium === 'print'
     ? [['isbn', label.isbn, volumeIsbn], ['price', label.price, plainPrice(book.price)]]
-    : [['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''], ['price', label.price, plainPrice(digitalPrice)]];
+    : [['isbn', medium === 'pdf' ? 'ISBN (PDF)' : 'ISBN (EPUB)', validateIsbn(electronicIsbn).status === 'valid' ? electronicIsbn.trim() : ''], ['price', label.price, plainPrice(digitalPrice)]];
   const setIdentifiers: KRow[] = medium === 'print' ? [['setIsbn', label.setIsbn, setIsbn], ['setPrice', label.setPrice, set ? plainSetPrice(set.price) : '']] : [];
   const sections: Record<import('./colophonStyles').ColophonSection, KRow[]> = {
     head,

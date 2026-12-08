@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { complianceReport, isbnCompliance } from '../core/compliance';
+import { complianceReport } from '../core/compliance';
 import { pdfIsbnError } from '../core/isbn';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { interiorOf } from '../core/interior';
@@ -42,8 +42,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
   const hasColophon = !!result?.pages.some(p=>p.kind==='colophon');
   const colophonOverflow = useColophonOverflow(project,volume,hasColophon,false,'pdf');
   const errors = useMemo(()=>[...new Set([
-    ...complianceReport(project,'epub',volume).filter(x=>x.level==='error' && x.area!=='isbn').map(x=>x.message),
-    ...isbnCompliance(project,'pdf',volume).filter(x=>x.level==='error').map(x=>x.message),
+    ...complianceReport(project,'pdf',volume).filter(x=>x.level==='error').map(x=>x.message),
     ...[pdfIsbnError(project,volume)].filter((x): x is string=>!!x),
     ...linkedRightsErrors(project.content.colophon,interior,'print',volume,project.volumes[volume]?.id),
     ...linkedRightsErrors(project.content.colophon,interior,'epub',volume,project.volumes[volume]?.id),

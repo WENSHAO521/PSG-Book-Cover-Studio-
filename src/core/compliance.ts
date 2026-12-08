@@ -192,14 +192,16 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
 }
 
 /** 完整報告（版權頁頁面用）：印刷版與 EPUB 的檢查合併，重複訊息只列一次。 */
-export function complianceReport(p: Project, medium?: 'print' | 'epub', volume?: number): ComplianceItem[] {
-  const media: ('print' | 'epub')[] = medium ? [medium] : ['print', 'epub'];
+export function complianceReport(p: Project, medium?: 'print' | 'epub' | 'pdf', volume?: number): ComplianceItem[] {
+  const media: ('print' | 'epub' | 'pdf')[] = medium ? [medium] : ['print', 'epub', 'pdf'];
   const items: ComplianceItem[] = [];
-  const hasEpub = p.volumes.some((v) => v.epubIsbn?.trim() || v.pdfIsbn?.trim());
+  const hasEpub = p.volumes.some((v) => v.epubIsbn?.trim());
+  const hasPdf = p.volumes.some((v) => v.pdfIsbn?.trim() || v.pdfPrice?.trim()) || p.content.colophon.rights.editionPdfConfirmed === true;
   for (const m of media) {
     if (m === 'epub' && !medium && !hasEpub && !(p.content.colophon.rights.records ?? []).some((r) => r.medium === 'epub')) continue;
-    items.push(...publishingOutputErrors(p.content.colophon, m).map((message): ComplianceItem => ({ level: 'error', area: 'output', message: m === 'epub' && !medium ? message + '（EPUB）' : message })));
-    items.push(...rightsCompliance(p, m));
+    if (m === 'pdf' && !medium && !hasPdf) continue;
+    items.push(...publishingOutputErrors(p.content.colophon, m).map((message): ComplianceItem => ({ level: 'error', area: 'output', message: m !== 'print' && !medium ? message + '（' + m.toUpperCase() + '）' : message })));
+    items.push(...rightsCompliance(p, m === 'pdf' ? 'epub' : m));
   }
   items.push(...isbnCompliance(p, medium, volume));
   // 版權頁智能精簡：手動隱藏必要項目只提示，不阻擋
@@ -210,7 +212,7 @@ export function complianceReport(p: Project, medium?: 'print' | 'epub', volume?:
 }
 
 /** 正式輸出（複製、列印版權頁、正文 PDF、EPUB）的阻擋原因。 */
-export function formalOutputErrors(p: Project, medium: 'print' | 'epub' = 'print', volume?: number): string[] {
+export function formalOutputErrors(p: Project, medium: 'print' | 'epub' | 'pdf' = 'print', volume?: number): string[] {
   return complianceReport(p, medium, volume).filter((x) => x.level === 'error').map((x) => x.message);
 }
 
