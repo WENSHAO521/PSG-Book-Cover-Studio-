@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canonical, CloudSync, expiredCheckpoints, type LocalRecord, type SyncFiles, type SyncLocal } from '../src/core/cloudSync';
+import { canonical, CloudSync, expiredCheckpoints, syncChangedFields, type LocalRecord, type SyncFiles, type SyncLocal } from '../src/core/cloudSync';
 
 const A = '00000000-0000-4000-8000-000000000001';
 const B = '00000000-0000-4000-8000-000000000002';
@@ -72,6 +72,53 @@ describe('PSG Cloud Sync 2.0', () => {
     expect(disk.writes.filter((key) => key.startsWith('revisions/'))).toHaveLength(1);
     await b.sync.run(NOW + 2);
     expect(b.value()).toEqual({ title: '二版', src });
+  });
+
+  it('reconciles duplicate legacy roots with identical content and different save times, preserving both histories', async () => {
+    const disk = new Disk();
+    const a = client(disk,A), b = client(disk,B);
+    const first = { title: '相同', updatedAt: 100 };
+    const second = { title: '相同', updatedAt: 200 };
+    await a.sync.importLegacy(new Map([[KEY,[{value:first,at:NOW-2},{value:second,at:NOW-1}]]]));
+    const originals = [...(await a.sync.graph()).get(KEY)!.keys()];
+    a.edit(first);
+    expect((await a.sync.run(NOW)).issues).toEqual([]);
+    expect(a.value()).toEqual(second);
+    expect((await b.sync.run(NOW+1)).issues).toEqual([]);
+    expect(b.value()).toEqual(second);
+    expect(await Promise.all(originals.map(id=>a.sync.readVersion(KEY,id)))).toEqual(expect.arrayContaining([first,second]));
+  });
+
+  it('automatically merges independent chapter edits from a common ancestor', async () => {
+    const disk = new Disk(), a = client(disk,A), b = client(disk,B);
+    const project = (one: string,two: string,updatedAt: number) => ({ name: '書', updatedAt, interior:{ chapters:[{id:'a',md:one},{id:'b',md:two}] } });
+    a.edit(project('一','二',1));
+    await a.sync.run(NOW); await b.sync.run(NOW);
+    a.edit(project('甲','二',2)); b.edit(project('一','乙',3));
+    await a.sync.run(NOW+1); await b.sync.run(NOW+2);
+    expect((await a.sync.run(NOW+3)).issues).toEqual([]);
+    await b.sync.run(NOW+4);
+    expect(a.value()).toEqual(project('甲','乙',3));
+    expect(b.value()).toEqual(a.value());
+  });
+
+  it('keeps competing edits to the same chapter unresolved', async () => {
+    const disk = new Disk(), a = client(disk,A), b = client(disk,B);
+    const project = (md:string) => ({name:'書',interior:{chapters:[{id:'a',md}]}});
+    a.edit(project('原文')); await a.sync.run(NOW); await b.sync.run(NOW);
+    a.edit(project('甲')); b.edit(project('乙'));
+    await a.sync.run(NOW+1); await b.sync.run(NOW+2);
+    expect((await a.sync.run(NOW+3)).issues[0]?.kind).toBe('conflict');
+    expect(a.value()).toEqual(project('甲'));
+    expect(b.value()).toEqual(project('乙'));
+  });
+
+  it('reports actual fields and chapter changes, ignoring only project timestamps', async () => {
+    const a = {updatedAt:1,interior:{chapters:[{id:'a',md:'# 標題\n原文'}]}};
+    const b = {updatedAt:2,interior:{chapters:[{id:'a',md:'# 標題\n修改'}]}};
+    expect(await syncChangedFields(a,b)).toEqual(['interior','chapter:標題']);
+    expect(await syncChangedFields(a,{...a,updatedAt:2})).toEqual([]);
+    expect(await syncChangedFields(a,{...a,updatedAt:2},false)).toEqual(['updatedAt']);
   });
 
   it('detects simultaneous offline edits and keeps both before resolving explicitly', async () => {
