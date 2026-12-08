@@ -69,7 +69,8 @@ import { PaletteRow, TemplateCard, TemplatePicker } from './StyleCenter';
 import { TEMPLATE_REGISTRY, templateInfo } from '../interior/registry';
 import { paletteOf } from '../interior/palettes';
 import { chapterRole, rolesOf } from '../core/structure';
-import { MissingImages, sectionHeadings, StructureTree } from './manuscript/Structure';
+import { MissingImages, sectionLocations, StructureTree } from './manuscript/Structure';
+import { applyEditorText, editorOffset, editorText, manuscriptMarks, visibleSourceWhitespace, type SourceMarkKind } from './manuscript/sourceTools';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
@@ -467,11 +468,19 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
   }, [chapterId, chapter, setChapterId]);
   const [compare, setCompare] = useState(false);
   const [finding, setFinding] = useState(false);
+  const [diffOpen, setDiffOpen] = useState(false);
+  const diffLayout = useMemo(() => renderLayout(interior), [interior]);
+  const diffs = useSourceDiffs(project, interior, volume, diffLayout, diffOpen);
   const findState = useState<FindState>(EMPTY_FIND);
   const words = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
   const ranges = pageRanges(ts.fresh ? ts.result : null);
   const cr = chapter ? ranges.get(chapter.id) : undefined;
-  const onOpen = (id: string) => { setChapterId(id); if (tab !== 'text') go('text'); };
+  const onOpen = (id: string, offset?: number, length = 0) => {
+    if (offset !== undefined) caretRequest = { chapter: id, offset, length };
+    setChapterId(id);
+    if (tab !== 'text') go('text');
+    if (offset !== undefined) window.dispatchEvent(new Event(CARET_EVENT));
+  };
   return (
     <>
       <aside className="ms-chap-col" aria-label="章節">
@@ -492,8 +501,9 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
                       <button type="button" aria-pressed={compare} onClick={() => setCompare(true)}>對照排版</button>
                     </div>
                     <button type="button" className="btn btn-outline btn-sm" aria-expanded={finding} onClick={() => setFinding(!finding)}>查找與替換</button>
+                    <button type="button" className="btn btn-outline btn-sm" aria-expanded={diffOpen} onClick={() => setDiffOpen(!diffOpen)}>原稿差異</button>
                   </div>}
-                  finder={finding ? <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open state={findState} /> : null} />
+                  finder={<>{finding && <FindReplace project={project} interior={interior} volume={volume} onOpen={onOpen} open state={findState} />}{diffOpen && <section className="ms-diff-inline"><p className="note">比較原稿與排版解析結果；不改動稿件。實際 PDF 字元與複雜語法仍需另行核對。</p><SourceDiffList diffs={diffs.filter((d) => d.chapter === chapter.id)} /></section>}</>} />
               : <div className="ms-empty">
                   <p className="ms-empty-title">選一章開始寫作</p>
                   <p className="note">點左邊的章節就在這裡編輯；也可以把 .md、.docx 或整個資料夾拖進視窗匯入。</p>
@@ -519,21 +529,26 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
         )}
       </section>
       <aside className="ms-side" aria-label={compare ? '書頁預覽' : '本章資訊'}>
-        {compare ? preview : <ChapterSide project={project} interior={interior} chapter={chapter} onImport={onImport} go={go} />}
+        {compare ? preview : <ChapterSide project={project} interior={interior} chapter={chapter} onImport={onImport} go={go} onOpen={onOpen} />}
       </aside>
     </>
   );
 }
 
 /** 稿件管理右側：目前這章用到的圖片、註釋與章節樣式。 */
-function ChapterSide({ project, interior, chapter, onImport, go }: { project: Project; interior: Interior; chapter: Chapter | undefined; onImport: (f: File[]) => void; go: (t: InteriorTab) => void }) {
+function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { project: Project; interior: Interior; chapter: Chapter | undefined; onImport: (f: File[]) => void; go: (t: InteriorTab) => void; onOpen: (id: string, offset?: number, length?: number) => void }) {
   const editInterior = useEditInterior();
   const multi = project.volumes.length > 1;
   const imgFiles = useRef<HTMLInputElement>(null);
+  const marks = useMemo(() => manuscriptMarks(chapter?.md ?? ''), [chapter?.md]);
   if (!chapter) return <div className="ms-side-empty"><p className="note">選一章後，這裡會列出本章的圖片、註釋與章節樣式。</p></div>;
-  const md = chapter.md.toLowerCase();
-  const used = interior.images.filter((img) => img.name && md.includes(img.name.toLowerCase()));
-  const notes = [...chapter.md.matchAll(/^\[\^([^\]]+)\]:\s*(.+)$/gm)].map((m) => ({ id: m[1]!, text: m[2]! }));
+  const used = interior.images.flatMap((img) => {
+    const ref = marks.find((m) => m.kind === 'image' && img.name && m.key.toLowerCase().includes(img.name.toLowerCase()));
+    return ref ? [{ img, ref }] : [];
+  });
+  const notes = marks.filter((m) => m.kind === 'note-definition');
+  const related = marks.filter((m) => ['note', 'index', 'reference', 'anchor'].includes(m.kind));
+  const markLabel: Partial<Record<SourceMarkKind, string>> = { note: '注碼', index: '索引', reference: '引用', anchor: '錨點' };
   const spec = interior.printImages;
   return (
     <div className="ms-side-scroll">
@@ -541,15 +556,15 @@ function ChapterSide({ project, interior, chapter, onImport, go }: { project: Pr
         <div className="ms-side-head"><h2>本章圖片</h2><span className="num muted">{used.length}</span></div>
         {used.length === 0 ? <p className="note">這章還沒有引用圖片。</p> : (
           <ul className="ms-img-list">
-            {used.map((img) => {
+            {used.map(({ img, ref }) => {
               const vector = imageClass(img) === 'vector';
               const need = requiredPPI(img, spec);
-              const textW = project.volumes[0]!.spec.trimWidth - interior.layout.marginInner - interior.layout.marginOuter;
+              const textW = project.volumes[chapter.volume]!.spec.trimWidth - interior.layout.marginInner - interior.layout.marginOuter;
               const ppi = Math.round(img.width / (textW / 25.4));
               return (
                 <li key={img.id}>
                   <img src={img.src} alt="" className="ms-img-thumb" loading="lazy" decoding="async" />
-                  <span className="ms-img-name">{img.name}</span>
+                  <button type="button" className="link-btn ms-img-name" onClick={() => onOpen(chapter.id, ref.offset, ref.length)}>{img.name}</button>
                   <span className={'ms-img-meta num' + (!vector && ppi < need ? ' is-warn' : '')}>{vector ? '向量' : `${ppi} dpi${ppi < need ? ' · 偏低' : ''}`}</span>
                 </li>
               );
@@ -565,8 +580,12 @@ function ChapterSide({ project, interior, chapter, onImport, go }: { project: Pr
       <section className="ms-side-block">
         <div className="ms-side-head"><h2>本章註釋</h2><span className="num muted">{notes.length}</span></div>
         {notes.length === 0 ? <p className="note">這章沒有註釋。</p> : (
-          <ol className="ms-notes">{notes.map((n, i) => <li key={n.id}><span className="num ms-note-no" title={`[^${n.id}]`}>{i + 1}</span><span className="ms-note-text">{n.text}{!/^\d+$/.test(n.id) && <span className="ms-note-id muted"> [^{n.id}]</span>}</span></li>)}</ol>
+          <ol className="ms-notes">{notes.map((n, i) => <li key={n.offset}><span className="num ms-note-no">{i + 1}</span><button type="button" className="link-btn ms-note-text" onClick={() => onOpen(chapter.id, n.offset, n.length)}>{n.text}</button></li>)}</ol>
         )}
+      </section>
+      <section className="ms-side-block">
+        <div className="ms-side-head"><h2>索引與引用定位</h2><span className="num muted">{related.length}</span></div>
+        {related.length ? <ul className="ms-source-marks">{related.map((m) => <li key={m.offset + ':' + m.kind}><span className="muted">{markLabel[m.kind]}</span><button type="button" className="link-btn" onClick={() => onOpen(chapter.id, m.offset, m.length)}>{m.text}</button></li>)}</ul> : <p className="note">本章沒有顯式標記。</p>}
       </section>
       <section className="ms-side-block">
         <div className="ms-side-head"><h2>本章樣式</h2></div>
@@ -631,7 +650,7 @@ function pageRanges(result: ComposedVolume | null): Map<string, [string, string]
 }
 
 function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected = null, structure, images }: {
-  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string) => void; onImport: (f: File[]) => void; selected?: string | null;
+  project: Project; interior: Interior; volume: number; ts: Typeset; onOpen: (id: string, offset?: number, length?: number) => void; onImport: (f: File[]) => void; selected?: string | null;
   structure?: ReactNode; images?: { count: number; current: boolean; open: () => void };
 }) {
   const editInterior = useEditInterior();
@@ -700,7 +719,9 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
               const peers = list.filter((x) => x.kind === c.kind);
               const r = ranges.get(c.id);
               const title = names.get(c.id)?.display || chapterTitle(c.md) || c.importTitle || '（沒有章名）';
-              const subs = toc.get(c.id) ?? sectionHeadings(c.md);
+              const locations = sectionLocations(c.md).filter((h) => h.level === 2);
+              const printed = toc.get(c.id);
+              const subs = locations.map((h, j) => ({ ...h, text: printed?.length === locations.length ? printed[j]! : h.text }));
               const showSubs = expanded[c.id] ?? selected === c.id;
               const hidden = collapsed.has(c.kind) && selected !== c.id;
               const prevKind = list[i - 1]?.kind;
@@ -750,7 +771,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
                   </div>}
                   {!hidden && subs.length > 0 && <>
                     <button type="button" className="btn btn-quiet btn-sm" aria-expanded={showSubs} onClick={() => setExpanded((prev) => ({ ...prev, [c.id]: !showSubs }))}>{showSubs ? '收起' : '展開'} {subs.length} 個小節</button>
-                    {showSubs && <ol className="ch-subs" aria-label={`${title}的小節`}>{subs.map((h, j) => <li key={j}>{h}</li>)}</ol>}
+                    {showSubs && <ol className="ch-subs" aria-label={`${title}的小節`}>{subs.map((h) => <li key={h.offset}><button type="button" className="link-btn" title={h.text} onClick={() => onOpen(c.id, h.offset, h.length)}>{h.text}</button></li>)}</ol>}
                   </>}
                 </li>
               );
@@ -979,9 +1000,12 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         const el = area.current;
         if (!el) return;
         el.focus({ preventScroll: true });
-        el.setSelectionRange(req.offset, req.offset + req.length);
+        const start = editorOffset(chapter.md, req.offset);
+        const end = editorOffset(chapter.md, req.offset + req.length);
+        el.setSelectionRange(start, end);
+        setCaret(start);
         // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
-        const line = el.value.slice(0, req.offset).split('\n').length;
+        const line = el.value.slice(0, start).split('\n').length;
         el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
       });
     };
@@ -989,7 +1013,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
     // 章節已開著時，預覽上再點同一章的別處
     window.addEventListener(CARET_EVENT, apply);
     return () => window.removeEventListener(CARET_EVENT, apply);
-  }, [chapter.id]);
+  }, [chapter.id, chapter.md]);
   // 在稿件裡點選或用方向鍵移動游標時，預覽捲到那段文字所在的頁
   const reveal = () => {
     const el = area.current;
@@ -998,11 +1022,16 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   };
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
-    if (c) { c.md = md; c.kind = effectiveChapterKind(c); }
+    if (c) { const next = applyEditorText(c.md, md); if (next !== c.md) { c.md = next; c.kind = effectiveChapterKind(c); } }
   });
-  const input = useFrameInput(chapter.md, setMd, undefined, 180);
+  const input = useFrameInput(editorText(chapter.md), setMd, undefined, 180);
   // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
   const [caret, setCaret] = useState(0);
+  const [inspect, setInspect] = useState(false);
+  const [showWhitespace, setShowWhitespace] = useState(true);
+  const line = input.value.slice(0, caret).split('\n').length;
+  const column = caret - input.value.lastIndexOf('\n', caret - 1);
+  const inspectLines = useMemo(() => inspect ? input.value.split('\n') : [], [inspect, input.value]);
   const [figDefault, setFigDefault] = useState<{ layout: FigureLayout; size: FigureSize }>({ layout: 'center', size: 'full' });
   const figAt = (() => {
     const v = input.value, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
@@ -1085,9 +1114,22 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
       {bar}
       </div>
       {finder}
+      <div className="ce-source-controls">
+        <span className="muted num">行 {line} · 列 {Math.max(1, column)}</span>
+        <button type="button" className="btn btn-quiet btn-sm" aria-expanded={inspect} onClick={() => setInspect(!inspect)}>原稿標記</button>
+        {inspect && <label className="toggle"><input type="checkbox" checked={showWhitespace} onChange={(e) => setShowWhitespace(e.target.checked)} /> 顯示空白</label>}
+      </div>
+      {inspect && <section className="ce-source-inspector" aria-label="Markdown 原稿標記（唯讀）">
+        <p className="note">唯讀對照：點行號定位編輯器；標記不寫入稿件。· 空格，⇥ Tab，⍽ 不換行空格，□ 全形空格，↵ 換行。</p>
+        <ol>{inspectLines.slice(Math.max(0, line - 101), line + 100).map((text, i) => {
+          const n = Math.max(0, line - 101) + i;
+          const kind = /^\s*#/.test(text) ? 'heading' : /^\s*(?:!\[|\[\^|\[@|\[\[|\{#)/.test(text) ? 'mark' : /^\s*(?:>|[-*+]\s|\d+[.)]\s)/.test(text) ? 'quote' : '';
+          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus(); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
+        })}</ol>
+      </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
       <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
-        onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
+        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
     </div>
   );
 }
@@ -2376,7 +2418,7 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
   useEffect(() => {
     const onReveal = (e: Event) => {
       const d = (e as CustomEvent<RevealDetail>).detail;
-      if (!r || !d) return;
+      if (!r || !d || !ts.fresh) return;
       const pages = r.pages.flatMap((p, i) => (p.chapter === d.chapter ? [{ index: i, html: pageHTML(p, i) }] : []));
       const i = locateInPages(pages, d.md, d.caret);
       if (i < 0) return;
