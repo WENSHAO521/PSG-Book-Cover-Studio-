@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import { createProject, createVolume, parseProject, serializeProject } from '../src/core/project';
 import { colophonText, colophonPlain } from '../src/core/colophon';
-import { publicationTemplate, printRecord, printBinding } from '../src/core/publicationRecord';
+import { publicationTemplate, publicationSectionOrder, printRecord, printBinding } from '../src/core/publicationRecord';
 
 describe('Colophon 3 publication record',()=>{
   it('auto-selects jurisdiction presentation without rewriting explicit choices',()=>{
     const p=createProject('sample'), c=p.content.colophon;
     c.layout.autoJurisdictionTemplate=true;
-    c.jurisdiction='HK'; expect(publicationTemplate(c)).toBe('hong-kong');
-    c.jurisdiction='CN'; expect(publicationTemplate(c)).toBe('chinese');
-    c.jurisdiction='GB'; expect(publicationTemplate(c)).toBe('international');
+    c.jurisdiction='HK'; expect(publicationTemplate(c)).toBe('hong-kong'); expect(publicationSectionOrder(c)).toEqual(['rights','catalog','rows']);
+    c.jurisdiction='CN'; expect(publicationTemplate(c)).toBe('chinese'); expect(publicationSectionOrder(c)).toEqual(['catalog','rights','rows']);
+    c.jurisdiction='GB'; expect(publicationTemplate(c)).toBe('international'); expect(publicationSectionOrder(c)).toEqual(['rights','rows','catalog']);
     c.layout.autoJurisdictionTemplate=false;c.layout.template='edited';
-    expect(publicationTemplate(c)).toBe('edited');
+    expect(publicationTemplate(c)).toBe('edited'); expect(publicationSectionOrder(c)).toBeUndefined();
   });
   it('round-trips publisher contacts and physical volume records',()=>{
     const p=createProject('sample'), c=p.content.colophon;

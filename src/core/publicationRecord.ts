@@ -36,3 +36,9 @@ export function printRecord(p: Project, volume: number) {
     printing:v?.printingOverride?.trim() || c.printing,
     printRun:v?.printRun?.trim() || ''};
 }
+
+/** Explicitly selected old templates retain their historical section order. */
+export function publicationSectionOrder(col: Colophon): ('catalog'|'rows'|'rights')[] | undefined {
+  if (!col.layout.autoJurisdictionTemplate || col.jurisdiction==='legacy') return undefined;
+  return col.jurisdiction==='CN' ? ['catalog','rights','rows'] : col.jurisdiction==='HK' ? ['rights','catalog','rows'] : ['rights','rows','catalog'];
+}

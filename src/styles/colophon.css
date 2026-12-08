@@ -48,3 +48,14 @@
 
 /* 逐行排的模板（國際、極簡）欄位間距 */
 .cp:is(.cp-template-international, .cp-template-minimal) .cp-rows > div + div { margin-top: var(--cp-field-gap, 0); }
+
+/* Colophon 3.0 automatic regional publication record. Keep measurement and
+   formal output on the same CSS, including bilingual and split pages. */
+.cp-publication-record :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
+.cp-publication-record :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) {
+  margin-block-start: var(--cp-block-gap,var(--cp-gap)); padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule);
+}
+.cp-publication-record .cp-rows { grid-template-columns: minmax(0,min(9em,35%)) minmax(0,1fr); column-gap: 1em; }
+.cp-publication-record .cp-rows dt { max-width: none; font-weight: 500; letter-spacing: 0; }
+.cp-publication-record.cp-template-international .cp-rows dt { font-weight: 600; }
+.cp-publication-record .cp-cip-head { font-weight: 600; }
