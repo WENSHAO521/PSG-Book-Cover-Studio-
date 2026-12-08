@@ -169,7 +169,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       if (b.type === 'pagebreak') return '';
       const html = blockHTML(b, ctx);
       // The print renderer tracks equation anchors outside its HTML fragments.
-      return b.type === 'math' && b.id ? html.replace(/^<div /, '<div id="' + esc(b.id) + '" ') : html;
+      return b.type === 'math' && b.id ? html.replace(/<div class="ip-math(?=[" ])/, '<div id="' + esc(b.id) + '" class="ip-math') : html;
     }).join('\n');
     // 注釋：依第一次出現的順序編號，放在章末，雙向連結
     const noteNo = new Map(order.map((id, i) => [id, i + 1]));
