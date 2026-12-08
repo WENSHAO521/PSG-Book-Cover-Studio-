@@ -128,6 +128,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
+  // Keep working-view state separate from the project and its undo history.
+  const editorPositions = useMemo(() => new Map<string, EditorPosition>(), [project.id]);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -215,7 +217,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
 
   const previewEl = (
     <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
-        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} />
+        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} editorPositions={ws === 'manuscript' ? editorPositions : undefined} />
   );
   return (
     <div
@@ -237,7 +239,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     >
       <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} pages={false} />
       {ws === 'manuscript' ? (
-        <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId}
+        <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId} editorPositions={editorPositions}
           onImport={runImport} preview={previewEl} />
       ) : ws === 'layout' ? (<>
       <aside className="panel panel-edit ip-panel lo-panel" aria-label="排版設定">
@@ -460,17 +462,15 @@ function InteriorTopBar({ project, volume, title, ts, onPrint, pages: showPages 
  * 稿件管理：左邊章節樹，中間寫作欄，右邊是本章的圖片、註釋與樣式；
  * 按「對照排版」時右邊換成書頁預覽。圖片分頁在左邊切換，寫作欄換成插圖管理。
  */
-function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, setChapterId, onImport, preview }: {
+function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, setChapterId, onImport, preview, editorPositions }: {
   project: Project; interior: Interior; volume: number; ts: Typeset; tab: InteriorTab; go: (t: InteriorTab) => void;
-  chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void; preview: React.ReactNode;
+  chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void; preview: React.ReactNode; editorPositions: Map<string, EditorPosition>;
 }) {
   const chapter = chapterId ? interior.chapters.find((c) => c.id === chapterId) : undefined;
   useEffect(() => {
     if (chapterId && !chapter) setChapterId(null);
   }, [chapterId, chapter, setChapterId]);
   const [compare, setCompare] = useState(false);
-  // Working-view state is not publication data. Scope it to this project and stable chapter IDs.
-  const editorPositions = useMemo(() => new Map<string, EditorPosition>(), [project.id]);
   const [finding, setFinding] = useState(false);
   const [diffOpen, setDiffOpen] = useState(false);
   const diffLayout = useMemo(() => renderLayout(interior), [interior]);
@@ -1101,13 +1101,12 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     if (!selected || /[\r\n]/.test(selected)) { setFormatHint('請先選取同一行內要設定格式的文字。'); return; }
     const markers = { bold: '**', italic: '*', sup: '<sup>', sub: '<sub>' } as const;
     const ends = { bold: '**', italic: '*', sup: '</sup>', sub: '</sub>' } as const;
-    let from = start, to = end, replacement = selected, innerStart = 0, innerEnd = selected.length;
+    let from = start, to = end, replacement = selected, innerEnd = selected.length;
     const span = readFormatSpan(selected);
     // Keep an entire existing wrapper editable without accumulating nested tags.
     if (kind === 'span') {
       const content = span?.length === selected.length ? span.inner : selected;
       replacement = formatSpan(content, { ...(span?.length === selected.length ? span.format : {}), ...format });
-      innerStart = 0;
       innerEnd = replacement.length;
     } else if (kind === 'clear') {
       // Clear only explicit whole-selection wrappers; never strip arbitrary
@@ -1138,7 +1137,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     const raw = applyEditorText(input.value, next);
     input.flush();
     el.focus({ preventScroll: true });
-    positions.set(chapter.id, { ...saved, text: editorText(raw), start: from + innerStart, end: from + innerEnd });
+    positions.set(chapter.id, { ...saved, text: editorText(raw), start: from, end: from + innerEnd });
     // A toolbar command is one history transaction, not part of typing debounce.
     editInterior(`format.${chapter.id}.${++formatSequence.current}`, it => {
       const c = it.chapters.find(x => x.id === chapter.id);
@@ -1182,8 +1181,8 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     const caret = a + t.length;
     if (el) {
       const saved = readEditorPosition(el);
-      positions.set(chapter.id, { ...saved, text: editorText(raw), start: caret, end: caret, direction: 'none' });
       el.focus({ preventScroll: true });
+      positions.set(chapter.id, { ...saved, text: editorText(raw), start: caret, end: caret, direction: 'none' });
     }
     input.update(raw);
     input.flush();
@@ -2490,7 +2489,7 @@ function PageRail({ pages, groups, scroller, onGo, onActive }: { pages: Composed
   );
 }
 
-function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref, rail = false }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string; rail?: boolean }) {
+function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref, rail = false, editorPositions }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string; rail?: boolean; editorPositions?: Map<string, EditorPosition> }) {
   const scroller = useRef<HTMLDivElement>(null);
   const editInterior = useEditInterior();
   const overlayEditing = useEditingOverlay();
@@ -2553,24 +2552,31 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
     return () => observer.disconnect();
   }, [lazy, groups]);
   // Scroll only the preview viewport, never its editor/workbench ancestors.
-  const scrollPreview = (el: HTMLElement) => {
+  const scrollPreview = useCallback((el: HTMLElement) => {
     const root = scroller.current;
     if (!root) return;
     root.scrollTo({ top: root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - root.clientTop, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  };
+  }, []);
   const lastSelected = useRef<string | null>(null);
   // A fresh pagination result for the same chapter is not a new navigation.
   useEffect(() => {
     if (!selected) { lastSelected.current = null; return; }
     if (!r || lastSelected.current === selected) return;
     if (pickedHere.current === selected) { pickedHere.current = null; lastSelected.current = selected; return; }
-    const start = r.chapterStart[selected];
+    let start = r.chapterStart[selected];
+    const saved = editorPositions?.get(selected);
+    if (editorPositions && !ts.fresh) return;
+    if (saved) {
+      const pages = r.pages.flatMap((page, index) => page.chapter === selected ? [{ index, html: pageHTML(page, index) }] : []);
+      const found = locateInPages(pages, saved.text, saved.start);
+      if (found >= 0) start = found;
+    }
     if (start === undefined) return;
     const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${start}"]`);
     if (!el) return;
     lastSelected.current = selected;
     scrollPreview(el);
-  }, [selected, r]);
+  }, [selected, r, editorPositions, ts.fresh, scrollPreview]);
   const [jump, setJump] = useState('');
   const [jumpMiss, setJumpMiss] = useState(false);
   const scrollToPage = (i: number) => {

@@ -11,7 +11,9 @@ export function inlineFontStack(id: string | undefined): string | undefined {
   const font = inlineFont(id);
   if (!font) return undefined;
   const base = font.base === 'serif' ? 'Serif' : 'Sans';
-  return ['"' + font.family + '"', ...['TC', 'SC', 'KR', 'JP'].map(s => '"Noto ' + base + ' ' + s + '"'), font.base === 'serif' ? 'serif' : 'sans-serif'].join(', ');
+  const preferred = font.scripts.map(s => ({hant:'TC',hans:'SC',ko:'KR',ja:'JP'} as Partial<Record<string,string>>)[s]).filter((s): s is string => !!s);
+  const fallback = [...new Set([...preferred, 'TC', 'SC', 'KR', 'JP'])];
+  return ['"' + font.family + '"', ...fallback.map(s => '"Noto ' + base + ' ' + s + '"'), font.base === 'serif' ? 'serif' : 'sans-serif'].join(', ');
 }
 export function readInlineFormat(value: string): InlineFormat {
   const f: InlineFormat = {};
