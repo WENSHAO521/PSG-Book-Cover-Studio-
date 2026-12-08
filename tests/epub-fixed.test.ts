@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
-import { buildFixedEpub, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
+import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
 import { defaultInterior } from '../src/core/interior';
 import type { ComposedPage } from '../src/interior/compose';
@@ -39,6 +39,24 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(result.pages[0]!.html).toContain('ip-folio');
     expect(result.pages[0]!.html).toContain('ip-rh');
     expect(result.pages[0]!.folio).toBe('7');
+  });
+  it('extracts and deduplicates offline image resources across composed leaves', async () => {
+    const pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jB1sAAAAASUVORK5CYII=';
+    const extracted = collectFixedImages([{folio:'1',html:'<img alt="圖一" src="'+pixel+'">'},{folio:'2',html:'<img alt="圖二" src="'+pixel+'">'}]);
+    expect(extracted.assets).toHaveLength(1);
+    expect(extracted.pages[1]!.html).toContain('../images/leaf-0001.png');
+    expect(extracted.pages[0]!.html).toContain('alt="圖一"');
+    const zip = await JSZip.loadAsync(await buildFixedEpub({...options,...extracted}));
+    expect(zip.file('OEBPS/images/leaf-0001.png')).not.toBeNull();
+    expect(() => collectFixedImages([{folio:'1',html:'<img src="https://example.com/a.png">'}])).toThrow('圖片');
+    expect(() => collectFixedImages([{folio:'1',html:'<img src="data:image/png;base64,YQ==">'}])).toThrow('圖片格式');
+  });
+  it('retains licensed font assets and license notices', async () => {
+    const fonts = fixedFontResources({assets:[{name:'fonts/test.woff2',bytes:new Uint8Array([119,79,70,50]),css:'@font-face{font-family:Test;src:url("fonts/test.woff2")}'}],licenses:[{name:'test.txt',text:'Test license fixture'}],warnings:[]});
+    const zip = await JSZip.loadAsync(await buildFixedEpub({...options,...fonts,css:options.css+fonts.css}));
+    expect(zip.file('OEBPS/fonts/test.woff2')).not.toBeNull();
+    expect(await zip.file('META-INF/psg-font-licenses/test.txt')!.async('string')).toBe('Test license fixture');
+    await expect(buildFixedEpub({...options,assets:fonts.assets})).rejects.toThrow('字體授權檔');
   });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');

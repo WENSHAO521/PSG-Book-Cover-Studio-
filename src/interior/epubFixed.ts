@@ -2,6 +2,8 @@ import type { InteriorLayout } from '../core/types';
 import { pageHTML, type ComposedVolume } from './compose';
 import { bookClass, bookVars, type PageSize, PX_PER_MM } from './engine';
 import { esc } from './render';
+import { jpegSize } from './epubAssets';
+import type { EpubFontBundle } from './epubFonts';
 
 /** Experimental fixed-layout packing boundary. Caller must supply an EPUB-specific
  * composition (including its own copyright page), offline stylesheet and licensed
@@ -31,6 +33,7 @@ export interface FixedEpubOptions {
   toc: readonly FixedEpubNav[];
   css: string;
   assets?: readonly FixedEpubAsset[];
+  fontLicenses?: readonly { name: string; text: string }[];
   now?: Date;
 }
 const XHTML = 'http://www.w3.org/1999/xhtml';
@@ -55,6 +58,50 @@ export function fixedComposition(volume: Pick<ComposedVolume, 'pages' | 'content
   };
 }
 
+/** Translate raster images emitted by the print renderer into offline assets.
+ * Never fetch unknown URLs or silently discard an unsupported image. SVG data
+ * images require separate active-content validation before production use. */
+export function collectFixedImages(pages: readonly FixedEpubPage[]) {
+  const assets: FixedEpubAsset[] = [];
+  const sources = new Map<string, string>();
+  const converted = pages.map(page => {
+    const doc = new DOMParser().parseFromString(page.html, 'text/html');
+    for (const img of Array.from(doc.querySelectorAll('img'))) {
+      const src = img.getAttribute('src') ?? '';
+      let path = sources.get(src);
+      if (!path) {
+        const match = /^data:image\/(png|jpeg|jpg|gif|webp);base64,([A-Za-z0-9+/=\s]+)$/i.exec(src);
+        if (!match) throw new Error('固定版式 EPUB 含未處理或不支援的圖片');
+        const format = match[1]!.toLowerCase().replace('jpg','jpeg') as 'png'|'jpeg'|'gif'|'webp';
+        const bytes = Uint8Array.from(atob(match[2]!), c => c.charCodeAt(0));
+        const ascii = (start: number, end: number) => String.fromCharCode(...bytes.slice(start,end));
+        const valid = format === 'jpeg' ? !!jpegSize(bytes)
+          : format === 'png' ? bytes.length >= 24 && bytes.slice(0,8).every((v,i) => v === [137,80,78,71,13,10,26,10][i])
+          : format === 'gif' ? /^GIF8[79]a$/.test(ascii(0,6)) && bytes.length >= 13
+          : ascii(0,4) === 'RIFF' && ascii(8,12) === 'WEBP' && bytes.length >= 12;
+        if (!valid) throw new Error('固定版式 EPUB 圖片格式不符或已損壞');
+        path = 'images/leaf-' + String(assets.length+1).padStart(4,'0') + '.' + (format === 'jpeg' ? 'jpg' : format);
+        assets.push({path,mediaType:'image/'+format,bytes});
+        sources.set(src,path);
+      }
+      img.setAttribute('src','../'+path);
+    }
+    return { ...page, html: doc.body.innerHTML };
+  });
+  return {pages:converted,assets};
+}
+
+/** Use the existing licensed EPUB font collector's output. Its warnings are
+ * retained: fixed layout cannot guarantee geometry when fonts fall back. */
+export function fixedFontResources(bundle: EpubFontBundle) {
+  return {
+    assets: bundle.assets.map(asset => ({path:asset.name,mediaType:'font/woff2' as const,bytes:asset.bytes})),
+    css: bundle.assets.map(asset => asset.css).join('\n'),
+    fontLicenses: bundle.licenses,
+    warnings: bundle.warnings,
+  };
+}
+
 function safeAssetPath(path: string) {
   return /^(images|fonts)\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path);
 }
@@ -65,6 +112,13 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   if (opt.toc.some(entry => !Number.isSafeInteger(entry.page) || entry.page < 0 || entry.page >= opt.pages.length || !entry.label.trim())) throw new Error('固定版式 EPUB 目錄頁碼無效');
   const assets = opt.assets ?? [];
   const names = new Set<string>();
+  const licenses = opt.fontLicenses ?? [];
+  const licenseNames = new Set<string>();
+  for (const license of licenses) {
+    if (!/^[a-zA-Z0-9][a-zA-Z0-9._-]*\.txt$/.test(license.name) || licenseNames.has(license.name) || !license.text.trim()) throw new Error('固定版式 EPUB 字體授權檔無效');
+    licenseNames.add(license.name);
+  }
+  if (assets.some(asset => asset.mediaType.startsWith('font/')) && !licenses.length) throw new Error('固定版式 EPUB 缺少字體授權檔');
   for (const asset of assets) {
     if (!safeAssetPath(asset.path) || names.has(asset.path) || !asset.bytes.length) throw new Error('固定版式 EPUB 資源路徑或內容無效：' + asset.path);
     names.add(asset.path);
@@ -135,5 +189,6 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css);
   for (const d of docs) zip.file('OEBPS/text/' + d.name, d.text);
   for (const asset of assets) zip.file('OEBPS/' + asset.path, asset.bytes);
+  for (const license of licenses) zip.file('META-INF/psg-font-licenses/' + license.name, license.text);
   return zip.generateAsync({ type:'uint8array', compression:'DEFLATE', mimeType:'application/epub+zip' });
 }
