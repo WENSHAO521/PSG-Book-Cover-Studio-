@@ -535,7 +535,7 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
 .seg > button, .seg-item { white-space: nowrap; }
 .seg-item { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; }
 .segmented .segment { white-space: normal; overflow-wrap: anywhere; }
-:is(.seg > button, .segmented .segment, .seg-item):hover:not(:disabled):not([aria-disabled="true"]) { background: var(--ui-hover); color: var(--color-ink); }
+:is(.seg > button, .segmented .segment, .seg-item):hover:not(:disabled):not([aria-disabled="true"]):not(:is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current="page"])) { background: var(--ui-hover); color: var(--color-ink); }
 :is(.seg > button, .segmented .segment, .seg-item):is([aria-checked="true"], [aria-pressed="true"], [aria-selected="true"], [aria-current="page"]) {
   background: var(--ui-thumb); color: var(--ui-on-selected); font-weight: 500; border-color: var(--ui-field-border); box-shadow: var(--ui-thumb-shadow);
 }
