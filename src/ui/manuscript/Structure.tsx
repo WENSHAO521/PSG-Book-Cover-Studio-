@@ -5,6 +5,7 @@ import { manuscriptChapterNames, volumeChapters } from '../../interior/useTypese
 import { volumeName } from '../../core/project';
 import type { ChapterKind, Interior, Project } from '../../core/types';
 import { takeHeadingTail } from '../../interior/markdown';
+import { sourceLines } from './sourceTools';
 import { figureRefs } from '../../interior/check';
 import { useEditor } from '../store';
 
@@ -14,8 +15,7 @@ const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文
 export function sectionLocations(md: string): { text: string; offset: number; length: number; level: number }[] {
   const out: { text: string; offset: number; length: number; level: number }[] = [];
   let fence: string | undefined;
-  let offset = 0;
-  for (const line of md.split('\n')) {
+  for (const { text: line, offset } of sourceLines(md)) {
     const marker = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (marker) {
       const run = marker[1]!;
@@ -25,7 +25,6 @@ export function sectionLocations(md: string): { text: string; offset: number; le
       const m = /^\s{0,3}(#{2,6})[ \t]+(.+?)\s*#*\s*$/.exec(line);
       if (m) out.push({ text: takeHeadingTail(m[2]!).text, offset, length: line.replace(/\r$/, '').length, level: Math.min(4, m[1]!.length) });
     }
-    offset += line.length + 1;
   }
   return out;
 }
