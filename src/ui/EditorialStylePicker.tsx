@@ -190,7 +190,7 @@ function TocOptions({ interior, scope, edit }: { interior: Interior; scope: Scop
     <>
       <div className="field-pair">
         {select('leader', '引導線', LEADER_LABEL)}
-        {select('folio', '頁碼位置', FOLIO_LABEL)}
+        {select('folio', '頁碼位置', isVertical(interior.layout) ? { right: '下端對齊', after: '緊跟標題', left: '上端對齊' } : FOLIO_LABEL)}
       </div>
       {select('columns', '欄數', { '1': '單欄', '2': isVertical(interior.layout) ? '上下兩欄' : '雙欄（長目錄省頁）' })}
       <div className="toggle-field">
