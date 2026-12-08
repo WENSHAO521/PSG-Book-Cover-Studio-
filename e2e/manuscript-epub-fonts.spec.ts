@@ -1,0 +1,15 @@
+import { expect, test } from '@playwright/test';
+
+test('EPUB includes real same-origin font slices and their license notice',async ({page}) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/');
+  const result = await page.evaluate(async ({url}) => {
+    const {collectEpubFonts} = await import(url) as typeof import('../src/interior/epubFonts');
+    const bundle = await collectEpubFonts(['<p><span class="ip-inline-format" style="font-family: Noto Serif TC, serif">中文ABC</span></p>']);
+    return {count:bundle.assets.length,licenses:bundle.licenses.map(f=>f.name),warnings:bundle.warnings,signatures:bundle.assets.map(f=>String.fromCharCode(...f.bytes.slice(0,4)))};
+  },{url:'/src/interior/epubFonts.ts'});
+  expect(result.count).toBeGreaterThan(0);
+  expect(result.licenses).toContain('noto-serif-tc.txt');
+  expect(result.warnings).toEqual([]);
+  expect(new Set(result.signatures)).toEqual(new Set(['wOF2']));
+});

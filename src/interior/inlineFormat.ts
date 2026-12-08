@@ -72,6 +72,7 @@ type SelectionEdit = { text: string; start: number; end: number };
 /** Only work on plain prose or complete supported inline wrappers. A partial
  * selection intersecting Markdown structure is rejected, never reinterpreted. */
 function safeInline(text: string): boolean {
+  text = text.trim();
   if (!text) return true;
   const own = readFormatSpan(text);
   if (own?.length === text.length) return safeInline(own.inner);

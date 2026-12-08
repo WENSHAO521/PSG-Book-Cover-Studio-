@@ -36,6 +36,19 @@ describe('EPUB 3', () => {
     expect(html).toContain('color:#9b2335');
     expect(html).toContain('Noto Serif TC');
     expect(html).toContain('<s><u>中文 English 한국어 日本語</u></s>');
+    expect(r.fontWarnings).toHaveLength(1);
+    // Package boundary test with an injected collector. Actual WOFF2 loading
+    // is exercised separately by the browser integration test.
+    const withFonts = await buildEpub({project:p,interior:p.interior!,volume:0,collectFonts:async chapters => {
+      expect(chapters.join('')).toContain('Noto Serif TC');
+      return {assets:[{name:'fonts/inline-1.woff2',bytes:new Uint8Array([119,79,70,50]),css:'@font-face{font-family:"Noto Serif TC";src:url("fonts/inline-1.woff2") format("woff2");}'}],licenses:[{name:'noto-serif-tc.txt',text:'fixture license'}],warnings:[]};
+    }});
+    const packed = await JSZip.loadAsync(withFonts.bytes);
+    expect(await packed.file('OEBPS/content.opf')!.async('string')).toContain('href="fonts/inline-1.woff2" media-type="font/woff2"');
+    expect(await packed.file('OEBPS/style.css')!.async('string')).toContain('url("fonts/inline-1.woff2")');
+    expect(packed.file('OEBPS/fonts/inline-1.woff2')).not.toBeNull();
+    expect(packed.file('META-INF/psg-font-licenses/noto-serif-tc.txt')).not.toBeNull();
+    expect(withFonts.fontWarnings).toEqual([]);
   });
   it('packages chapters, notes, images, citations and navigation', async () => {
     const p = await sampleBook();

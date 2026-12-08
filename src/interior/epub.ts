@@ -29,6 +29,7 @@ import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
 import { jpegSize } from './epubAssets';
+import type { EpubFontCollector, EpubFontBundle } from './epubFonts';
 import { renderLayout, resolveBookStyles, styleClasses } from './styles';
 import { verticalEpubEditorialCss } from './styles/verticalEpub';
 
@@ -38,6 +39,8 @@ export interface EpubOptions {
   volume: number;
   /** 封面 JPEG（可省略） */
   cover?: Uint8Array;
+  /** Browser font resources and license notices; optional for non-browser callers. */
+  collectFonts?: EpubFontCollector;
   /** 測試用：固定修改時間與識別碼 */
   now?: Date;
   uuid?: string;
@@ -48,6 +51,7 @@ export interface EpubResult {
   chapters: number;
   images: number;
   notes: number;
+  fontWarnings: string[];
 }
 
 interface Doc {
@@ -227,6 +231,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...docs.flatMap((d) => d.toc),
   ];
   const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
+  const styled = docs.map(d => d.html).filter(html => html.includes('ip-inline-format') && html.includes('font-family:'));
+  const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled) : {assets:[],licenses:[],warnings:styled.length ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
@@ -264,6 +270,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       return `<item id="${d.id}" href="${d.file}" media-type="application/xhtml+xml"${properties ? ' properties="'+properties+'"' : ''}/>`;
     }),
     ...[...files.values()].map((f, i) => `<item id="img${i + 1}" href="${f.name}" media-type="${f.type}"/>`),
+    ...fonts.assets.map((f,i) => `<item id="inline-font${i + 1}" href="${esc(f.name)}" media-type="font/woff2"/>`),
   ].filter(Boolean);
   const spine = [...all.slice(0, all.indexOf(colDoc) + 1), { id: 'nav' }, ...docs].map((d) =>
     `<itemref idref="${d.id}"${d.id === 'cover' ? ' properties="rendition:layout-pre-paginated rendition:page-spread-center"' : ''}/>`);
@@ -287,13 +294,15 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : ''));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : '') + '\n' + fonts.assets.map(f => f.css).join('\n'));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));
   for (const f of files.values()) zip.file(`OEBPS/${f.name}`, f.bytes);
+  for (const f of fonts.assets) zip.file(`OEBPS/${f.name}`, f.bytes);
+  for (const license of fonts.licenses) zip.file(`META-INF/psg-font-licenses/${license.name}`, license.text);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
-  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal };
+  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings };
 }
 
 const plain = (b: Extract<Block, { type: 'heading' }>) => b.runs.filter((r) => !r.fn && !r.ix).map((r) => r.t).join('');
