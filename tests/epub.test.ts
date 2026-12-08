@@ -42,7 +42,7 @@ describe('EPUB 3', () => {
     expect(nav).toContain('epub:type="toc"');
     const chapters = names.filter((n) => /text\/ch\d+\.xhtml$/.test(n));
     const texts = await Promise.all(chapters.map((n) => zip.file(n)!.async('string')));
-    const last = texts.find((t) => t.includes('<h1>引用</h1>'))!;
+    const last = texts.find((t) => t.includes('<h1>第二章 引用</h1>'))!;
     expect(last).toContain('epub:type="noteref"');
     expect(last).toContain('<sup>[1]</sup>');
     expect(last).toMatch(/<img src="\.\.\/images\/img-001\.png"[^>]*\/>/);

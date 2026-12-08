@@ -55,7 +55,10 @@
 
 /* 段落 */
 .ip-p { margin: 0; }
+.ip-book :is(.ip-p, .ip-h, .ip-ctitle, .ip-note, .ip-tbl th, .ip-tbl td, .ip-tcap, .ip-fig figcaption, .ip-parallel-text, .ip-facing-prose) { white-space: pre-wrap; white-space: break-spaces; }
+.ip-auto-gap { display: inline-block; inline-size: 0.1667em; }
 .is-indent .ip-p { text-indent: 2em; }
+.is-indent .ip-p.ip-authored-indent { text-indent: 0; }
 .is-justify .ip-p { text-align: justify; }
 .is-justify .ip-split { text-align-last: justify; }
 .ip-p.ip-cont, .ip-p.ip-li, .ip-p.ip-center, .ip-p.ip-right, .ip-p.ip-epigraph { text-indent: 0; }
@@ -473,6 +476,7 @@
 .ip-box.is-box-last { margin-block-end: 0.7em; padding-block-end: 0.45em; }
 .ip-p.ip-box.is-box-first { text-indent: 0; }
 .ip-box-l { font-family: var(--f-head); font-weight: 700; color: var(--accent); margin-inline-end: 0.7em; }
+.ip-box-l.has-authored-gap { margin-inline-end: 0; }
 .ip-box-t { font-family: var(--f-head); font-weight: 700; margin-inline-end: 0.7em; }
 .ip-box-t::before { content: "（"; } .ip-box-t::after { content: "）"; }
 /* 定義、案例：底色 */
@@ -1034,3 +1038,5 @@
 .ip-book.psg-v3 .is-margin-notes > .ip-notes:not(:has(.ip-note)) { border: 0 !important; padding: 0 !important; background: none !important; }
 /* 署名、日期（::: right）與正文之間空半行，不緊貼上一段 */
 .ip-frame > :not(.ip-right) + .ip-p.ip-right { margin-block-start: 0.9em; }
+.ip-book .ip-hn.has-authored-gap { margin: 0; }
+.ip-book .ip-p.ip-ref.ip-authored-indent { padding-inline-start: 0; text-indent: 0; }

@@ -23,7 +23,7 @@ import { collectAnchors, isEnglishLayout, isVertical, prepareChapter, resolveRef
 import { bookLanguage } from './language';
 import { scriptTypography } from './scriptTypography';
 import type { PreparedChapter } from './engine';
-import type { Block } from './markdown';
+import { runsText, type Block } from './markdown';
 import { blockHTML, esc, rightsCreditHTML, runsHTML, plateRecordHTML, mixedBoxHTML } from './render';
 import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
@@ -125,8 +125,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       if (!order.includes(id)) order.push(id);
       return `${FN}${id}${FN}`;
     };
-    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical };
-    const toc: Doc['toc'] = [{ level: 1, text: [c.label, c.title].filter(Boolean).join(en ? ' ' : '　'), href: file }];
+    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical, deco: { paren: false, space: layout.autospace } };
+    const toc: Doc['toc'] = [{ level: 1, text: c.sourceTitle ? runsText(c.sourceTitle) : [c.label, c.title].filter(Boolean).join(en ? ' ' : '　'), href: file }];
+    const titleRuns = c.sourceTitle ?? c.titleRuns;
+    const titleHtml = titleRuns.length ? runsHTML(titleRuns, label, vertical) : esc(c.title);
     let h = 0;
     const body = c.blocks.map((b) => {
       if (b.type === 'heading') {
@@ -154,14 +156,14 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn)) : esc(c.title)}</h1>${rightsCreditHTML(c.credits)}</header>`;
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
     const EPUB_SEMANTIC: Partial<Record<string, string>> = { acknowledgements: 'acknowledgments', preface: 'preface', foreword: 'foreword', introduction: 'introduction', conclusion: 'conclusion', afterword: 'afterword', dedication: 'dedication', bibliography: 'bibliography', appendix: 'appendix', index: 'index', notes: 'notes', glossary: 'glossary', epigraph: 'epigraph', errata: 'errata', 'part-intro': 'part-intro', 'editor-afterword': 'afterword' };
     const semantic = c.specialRole ? EPUB_SEMANTIC[c.specialRole] ?? '' : '';
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
-    const html = `<section epub:type="${sec}"${role}>${head}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
+    const html = `<section epub:type="${sec}"${role}>${link(head)}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
     docs.push({ file, id: `ch${k + 1}`, title: c.title, region, html: xhtmlFix(mathToMathML(html), rtl), toc });
   });
   if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
@@ -282,7 +284,7 @@ const plain = (b: Extract<Block, { type: 'heading' }>) => b.runs.filter((r) => !
 function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file: (src: string) => string | null): string {
   const src = file(b.src);
   const cap = b.caption.length || b.label || b.credits?.length
-    ? `<figcaption>${b.label ? `<span class="cl">${esc(b.label)}</span>` : ''}${blockHTML({ type: 'para', runs: b.caption }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}${rightsCreditHTML(b.credits)}</figcaption>`
+    ? `<figcaption>${b.label && !b.captionHasOwn ? `<span class="cl">${esc(b.label)}</span>` : ''}${blockHTML({ type: 'para', runs: b.caption }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}${rightsCreditHTML(b.credits)}</figcaption>`
     : '';
   if (!src) return `<figure class="fig missing"><p>[${esc(b.src)}]</p>${cap}</figure>`;
   const w = b.width ?? 100;
@@ -400,8 +402,12 @@ h3 { font-size: 1.25em; margin: 1.6em 0 .8em; }
 h4 { font-size: 1.1em; margin: 1.4em 0 .6em; }
 h5 { font-size: 1em; margin: 1.2em 0 .4em; }
 .ip-hn { margin-inline-end: .5em; }
+.ip-hn.has-authored-gap, .ip-box-l.has-authored-gap { margin-inline-end: 0; }
 p { margin: 0 0 .6em; }
 :where(html[lang^="zh"], html[lang^="ja"]) p { margin: 0; text-indent: 2em; }
+:is(.ip-p, .ip-h, .ip-ht, figcaption, th, td, .ip-tcap, .ip-parallel-text, aside[epub|type~="footnote"] p) { white-space: pre-wrap; white-space: break-spaces; }
+.ip-auto-gap { display: inline-block; inline-size: 0.1667em; }
+.ip-p.ip-authored-indent { text-indent: 0; }
 .ip-quote { margin: .8em 2em; text-indent: 0; }
 .ip-wari { display: inline-block; font-size: .5em; line-height: 1.1; vertical-align: middle; text-indent: 0; }
 .ip-wari-r { display: block; }
@@ -435,6 +441,7 @@ p { margin: 0 0 .6em; }
 .ip-li { text-indent: 0; margin-inline-start: 2em; }
 .ip-mk { display: inline-block; min-width: 1.6em; margin-inline-start: -1.6em; }
 .ip-ref, .ip-endnote { text-indent: -2em; margin-inline-start: 2em; margin-bottom: .3em; }
+.ip-ref.ip-authored-indent { text-indent: 0; margin-inline-start: 0; }
 .ip-pa { }
 figure.fig { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
 figure.fig img { max-width: 100%; height: auto; }

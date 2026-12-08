@@ -429,6 +429,8 @@ export interface Chapter {
   /** 所屬分冊（從 0 起算） */
   volume: number;
   md: string;
+  /** 匯入無章名檔案時使用的顯示名稱，不寫進 Markdown 原文。 */
+  importTitle?: string;
   /** 結構：編或章。不填時依標題自動判定（src/core/structure.ts）；判定不了的在稿件管理標為待確認 */
   role?: 'part' | 'chapter';
   /** 本章的例外設定：不填就沿用全書版式 */
@@ -515,6 +517,9 @@ export type FolioPosition = 'bottom-center' | 'bottom-outer' | 'top-outer' | 'bo
 export type HeadSource = 'book' | 'volume' | 'part' | 'chapter' | 'section' | 'custom' | 'none';
 export type RunningHead = 'both' | 'chapter' | 'none';
 
+/** 原稿保真是預設；整理功能只作用於排版副本。 */
+export type ManuscriptMode = 'faithful' | 'standard' | 'smart';
+
 /** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
 export interface InteriorLayout {
   template: string;
@@ -590,6 +595,9 @@ export interface InteriorLayout {
   floatFigures: boolean;
   /** 排列方向：橫排，或直排（由上而下、由右而左，書口在左、右翻） */
   direction: TextDirection;
+  manuscriptMode?: ManuscriptMode;
+  /** 僅在非忠實原稿模式下，且明確開啟時整理空白。 */
+  normalizeWhitespace?: boolean;
   /** 自動整理正文標點：中文語境半形改全形、引號配對、刪節號與破折號、多餘空格 */
   punct: boolean;
   /** 引號樣式：auto 依字形（繁體「」、簡體“”），keep 不改引號 */

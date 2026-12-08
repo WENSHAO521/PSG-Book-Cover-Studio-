@@ -109,7 +109,7 @@ describe('文獻再版模式', () => {
   const src = '# 第一篇 學而\n\n子曰:"學而時習之,不亦說乎?"……  有朋自遠方來。\n\n## 時習\n\n註文 ABC ，異體字「爲」與「為」並存。[^1]\n\n[^1]: 見《論語》.';
   it('標準模式會改標點；差異分成內容變更與純排版差異', () => {
     const l = layoutFor('psg-cn-gb', 'tc');
-    const d = sourceDiff(createChapter(src), { ...l, punct: true, headingNumbers: true }, 1);
+    const d = sourceDiff(createChapter(src), { ...l, manuscriptMode: 'standard', punct: true, headingNumbers: true }, 1);
     expect(d.content).toBeGreaterThan(0);
     expect(d.hunks.some((h) => h.kind === 'punct')).toBe(true);
     expect(d.hunks.every((h) => h.kind !== 'text')).toBe(true);
@@ -136,6 +136,16 @@ describe('文獻再版模式', () => {
     expect(reprintConflicts(it.layout)).toContain('自動整理標點已開啟');
     applyEdition(it, 'standard');
     expect(it.layout.punct).toBe(layoutFor(it.layout.template, 'tc').punct);
+  });
+
+  it('文獻再版下啟用空白規範化會標示為自訂', () => {
+    const it = defaultInterior('tc');
+    applyEdition(it, 'reprint');
+    it.layout.manuscriptMode = 'standard';
+    it.layout.normalizeWhitespace = true;
+    touchSourceSetting(it, 'normalizeWhitespace');
+    expect(editionMode(it)).toBe('custom');
+    expect(reprintConflicts(it.layout)).toContain('空白規範化已開啟');
   });
 
   it('逐字差異：純空白算排版差異、字母數字算文字變更', () => {

@@ -7,11 +7,13 @@ const WORD=/[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}\p{Script=Hangul
 const JOIN=/^['’\u2010\u2011\-.,:/\u00b7]$/u;
 const EXTEND=/\p{M}|\u200d|\ufe0e|\ufe0f|\p{Emoji_Modifier}/u;
 const RI=/[\u{1f1e6}-\u{1f1ff}]/u;
+const NO_BREAK=/[\u00a0\u2007\u202f\u2060\ufeff]/u;
 export function safeFlowCut(chars:readonly string[],from:number,limit:number):number{
   const end=Math.min(chars.length,from+limit);
   for(let cut=end;cut>from;cut--){
     if(cut===chars.length)return cut-from;
     const left=chars[cut-1]??'',right=chars[cut]??'';
+    if(NO_BREAK.test(left)||NO_BREAK.test(right))continue;
     if(NO_START.has(right)||NO_END.has(left)||EXTEND.test(right)||left==='\u200d')continue;
     if(WORD.test(left)&&WORD.test(right))continue;
     if(WORD.test(left)&&JOIN.test(right)&&WORD.test(chars[cut+1]??''))continue;

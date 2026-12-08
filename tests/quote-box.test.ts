@@ -7,7 +7,8 @@ describe('引文寫成的區塊', () => {
     const blocks = parseChapter(md).blocks.filter((b) => b.type === 'para');
     expect(blocks.map((b) => b.type === 'para' && b.box?.kind)).toEqual(['plan-text', 'plan-text', 'plan-text']);
     const first = blocks[0]!;
-    expect(first.type === 'para' && first.box).toMatchObject({ word: '规划原文0-1', first: true, title: [{ t: '历史方位' }] });
+    expect(first.type === 'para' && first.box).toMatchObject({ word: '规划原文0-1', first: true, authoredGap: true });
+    expect(first.type === 'para' && first.box?.title?.map((r) => r.t).join('')).toBe('　历史方位');
   });
 
   it('整段只有一段粗體的引文排成論點框，取消粗體', () => {

@@ -78,9 +78,9 @@ describe('index sorting', () => {
 });
 
 describe('vertical layout', () => {
-  it('turns curly quotes into corner brackets and sets short numbers upright', () => {
-    expect(verticalText('“十五五”時期')).toBe('「十五五」時期');
-    expect(verticalText('他說‘好’')).toBe('他說『好』');
+  it('preserves authored quotes and sets short numbers upright', () => {
+    expect(verticalText('“十五五”時期')).toBe('“十五五”時期');
+    expect(verticalText('他說‘好’')).toBe('他說‘好’');
     expect(verticalText("don’t")).toBe('don’t');
     expect(verticalText('第3章，2024年')).toBe('第<span class="ip-tcy">3</span>章，<span class="ip-up">2024</span>年');
     expect(verticalText('3.14 與 v2')).toBe('3.14 與 v2');

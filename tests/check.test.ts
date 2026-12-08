@@ -93,10 +93,12 @@ describe('稿件自己寫的圖表號', () => {
     const pc = prepareChapter(ch, 0, layout, []);
     const tables = pc.blocks.filter((b) => b.type === 'table');
     expect(tables[0]!.type === 'table' && tables[0]!.label).toBe('表0-1');
-    expect(tables[0]!.type === 'table' && tables[0]!.caption.map((r) => r.t).join('')).toBe('本书的研究问题');
+    expect(tables[0]!.type === 'table' && tables[0]!.caption.map((r) => r.t).join('')).toBe('表0-1　本书的研究问题');
+    expect(tables[0]!.type === 'table' && tables[0]!.captionHasOwn).toBe(true);
     const fig = pc.blocks.find((b) => b.type === 'figure');
     expect(fig?.type === 'figure' && fig.label).toBe('图0-2');
-    expect(fig?.type === 'figure' && fig.caption.map((r) => r.t).join('')).toBe('研究框架');
+    expect(fig?.type === 'figure' && fig.caption.map((r) => r.t).join('')).toBe('图0-2 研究框架');
+    expect(fig?.type === 'figure' && fig.captionHasOwn).toBe(true);
   });
 });
 

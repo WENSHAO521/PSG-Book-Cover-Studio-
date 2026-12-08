@@ -94,6 +94,8 @@ export interface BoxInfo {
   resume?: boolean;
   /** 區塊標題（::: 案例 標題） */
   title?: Run[];
+  /** The separator in an automatically recognised quote belongs to its author. */
+  authoredGap?: boolean;
   /** 編號後的名稱，例如「定理 2.1」；排版時加上 */
   label?: string;
 }
@@ -103,10 +105,10 @@ export interface PlateRecord { kind: 'artwork' | 'facsimile'; rows: [Run[],Run[]
 export type Block = (
   | { type: 'diagram'; graph: ResearchDiagram; caption: Run[]; id?: string; label?: string }
   | { type: 'parallel'; left: Run[]; right: Run[]; facing?: boolean }
-  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; id?: string; /** 副語言標題（雙語目錄） */ alt?: string }
+  | { type: 'heading'; level: 2 | 3 | 4; runs: Run[]; num?: string; authoredGap?: boolean; id?: string; /** 副語言標題（雙語目錄） */ alt?: string }
   | { type: 'para'; runs: Run[]; role?: 'quote' | 'li' | 'epigraph' | 'center' | 'right' | 'endnote' | 'ref' | 'blank'; marker?: string; depth?: number; box?: BoxInfo; id?: string }
-  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; /** 圖文繞排：圖在左（右），文字排在另一側，排完再回到通欄 */ wrap?: FigureWrap; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
-  | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
+  | { type: 'figure'; record?: PlateRecord; src: string; caption: Run[]; captionHasOwn?: boolean; credits?: string[]; width?: number; spread?: boolean; tracks?: { start: number; count: number }; /** 排法：page 單獨成頁、span 雙欄時跨兩欄（放在頁頂） */ place?: FigurePlace; /** 圖文繞排：圖在左（右），文字排在另一側，排完再回到通欄 */ wrap?: FigureWrap; label?: string; id?: string; /** 稿件自己寫的圖號 */ own?: string; /** 替代文字（給讀屏軟體）：![替代文字](圖 "圖說") 有圖說時取方括號裡的字，否則用圖說 */ alt?: string }
+  | { type: 'table'; structured?: StructuredTableKind; head: Run[][] | null; rows: Run[][][]; align: Align[]; caption: Run[]; captionHasOwn?: boolean; /** 表注：表格後緊接的「注：」「資料來源：」段落，排在表下 */ note?: Run[][]; label?: string; id?: string; /** 稿件自己寫的表號 */ own?: string }
   | { type: 'code'; lines: string[] }
   /** 獨立公式 $$…$$；有 {#eq:名稱} 時依章編號並可交叉引用 */
   | { type: 'math'; tex: string; id?: string; label?: string }
@@ -195,7 +197,7 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
   while (i < s.length) {
     const c = s[i]!;
     const rest = s.slice(i);
-    if (c === '\\' && i + 1 < s.length) {
+    if (c === '\\' && i + 1 < s.length && /[!"#$%&'()*+,\-./:;<=>?@[\\\]^_`{|}~]/.test(s[i + 1]!)) {
       buf += s[i + 1];
       i += 2;
       continue;
@@ -214,7 +216,7 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       const m = /^\{\{[夾夹]注[:：]([^\n]*?)\}\}/.exec(rest);
       if (m && m[1]!.trim()) {
         flush();
-        out.push({ t: '', wari: m[1]!.trim() });
+        out.push({ t: '', wari: m[1]! });
         i += m[0].length;
         continue;
       }
@@ -224,7 +226,7 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       const m = /^\{([^{}|\n]{1,20})\|([^{}|\n]{1,40})\}/.exec(rest);
       if (m && m[1]!.trim() && m[2]!.trim()) {
         flush();
-        out.push({ t: m[1]!, ...flags, ruby: m[2]!.trim() });
+        out.push({ t: m[1]!, ...flags, ruby: m[2]! });
         i += m[0].length;
         continue;
       }
@@ -399,8 +401,10 @@ export const runsText = (runs: Run[]) => runs.map((r) => (r.br ? ' ' : r.math !=
 function joinLines(lines: string[]): string {
   let out = '';
   lines.forEach((raw, i) => {
-    const line = raw.replace(/\\$/, '').trim();
-    if (i > 0 && out && !/<br\s*\/?>$/i.test(out)) out += '<br>';
+    // 一個未跳脫的行尾反斜線是 Markdown 換行記號；其餘空白屬於原稿。
+    const slashes = /\\+$/.exec(raw)?.[0].length ?? 0;
+    const line = i < lines.length - 1 && slashes % 2 ? raw.slice(0, -1) : raw;
+    if (i > 0 && !/<br\s*\/?>$/i.test(lines[i - 1]!)) out += '<br>';
     out += line;
   });
   return out;
@@ -409,7 +413,7 @@ function joinLines(lines: string[]): string {
 const PAGEBREAK = /^(<!--\s*(pagebreak|newpage|page-break)\s*-->|\\newpage|\\pagebreak|\\clearpage|<div[^>]*page-break-(before|after)\s*:\s*always[^>]*>\s*(<\/div>)?)$/i;
 const HR = /^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
-const LIST = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
+const LIST = /^([ \t]*)([-*+]|\d{1,3}[.)])[ \t](.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
 const FIGURE = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["']([^"']*)["'])?\s*\)\s*(\{[^}]*\})?$/;
 const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
@@ -417,7 +421,7 @@ const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
 const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-center)\s*\}?\s*$/i;
 const DIV_CLOSE = /^:{3,}\s*$/;
 const BOX_ALIASES = Object.entries(BOX_WORDS).flatMap(([k, ws]) => ws.map((w) => [w, k as BoxKind] as const)).sort((a, b) => b[0].length - a[0].length);
-const BOX_CLASS = /^:{3,}\s*\{\s*\.([a-z-]+)\s*\}\s*(.*)$/i;
+const BOX_CLASS = /^[ \t]*:{3,}[ \t]*\{[ \t]*\.([a-z-]+)[ \t]*\}[ \t]?(.*)$/i;
 /** 引文寫成的區塊：粗體首行是區塊名稱（如「**規劃原文0-1 標題**」），或整段只有一段粗體（論點句）。 */
 export function quoteAsBox(quote: string[]): string[] | null {
   const text = quote.filter((l) => l.trim());
@@ -437,23 +441,24 @@ export function boxOpen(line: string): { kind: BoxKind; word: string; title: str
   if (c) {
     const kind = c[1]!.toLowerCase() as BoxKind;
     if (!(kind in BOX_WORDS)) return null;
-    return { kind, word: '', title: c[2]!.trim() };
+    return { kind, word: '', title: c[2]! };
   }
-  const m = /^:{3,}\s*(.+?)\s*$/.exec(line);
+  const m = /^[ \t]*:{3,}[ \t]*(.+)$/.exec(line);
   if (!m) return null;
+  const afterSeparator = (s: string) => s.replace(/^(?:[ \t]?[:：][ \t]?|[ \t])/, '');
   for (const [w, kind] of BOX_ALIASES) {
     if (m[1]!.toLowerCase().startsWith(w.toLowerCase())) {
       const rest = m[1]!.slice(w.length);
       // 不自動編號的區塊可帶作者自己的編號：「規劃原文0-1 標題」
       const own = NUMBERED_BOXES.includes(kind) ? null : /^[\s\u3000]*((?:\d+|[⺀-鿿])(?:[-－.．]\d+)+)(?=$|[\s\u3000:：])/.exec(rest);
-      if (own) return { kind, word: m[1]!.slice(0, w.length) + own[1], title: rest.slice(own[0].length).replace(/^[\s\u3000:：]+/, '') };
+      if (own) return { kind, word: m[1]!.slice(0, w.length) + own[0], title: afterSeparator(rest.slice(own[0].length)) };
       if (rest && !/^[\s\u3000:：]/.test(rest)) continue;
-      return { kind, word: m[1]!.slice(0, w.length), title: rest.replace(/^[\s\u3000:：]+/, '') };
+      return { kind, word: m[1]!.slice(0, w.length), title: afterSeparator(rest) };
     }
   }
   return null;
 }
-const FOOTDEF = /^\[\^([^\]\s]+)\]:\s?(.*)$/;
+const FOOTDEF = /^\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
 const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[⺀-鿿][-－]\d+\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
 /** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「表结-1 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
 const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*(?:[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*|[⺀-鿿](?:[-－.．·]\d+)+))[\s\u3000]*[:：.．]?[\s\u3000]*/i;
@@ -461,7 +466,7 @@ export const takeOwnNumber = (text: string): { text: string; own?: string } => {
   const m = OWN_NUMBER.exec(text.trim());
   return m && m[0].length < text.trim().length ? { text: text.trim().slice(m[0].length), own: m[1]!.replace(/\s+/g, ' ').trim() } : { text };
 };
-const TABLE_CAPTION_AFTER = /^(?:Table:|:)\s+(.+)$/i;
+const TABLE_CAPTION_AFTER = /^(?:Table:|:)[ \t](.+)$/i;
 
 /** 交叉引用的錨點：標題、表題行尾的 {#名稱}，或圖片屬性裡的 {#名稱 width=60%}。 */
 const ANCHOR_TAIL = /\s*\{#([^\s{}#]+)\}\s*$/;
@@ -486,7 +491,7 @@ export const takeHeadingTail = (text: string): { text: string; id?: string; alt?
 const attrAnchor = (attrs: string | undefined) => (attrs ? /(?:^|[\s{])#([^\s{}#]+)/.exec(attrs)?.[1] : undefined);
 
 function splitRow(line: string): string[] {
-  let t = line.trim();
+  let t = line.replace(/^[ \t]+|[ \t]+$/g, '');
   if (t.startsWith('|')) t = t.slice(1);
   if (t.endsWith('|') && !t.endsWith('\\|')) t = t.slice(0, -1);
   const cells: string[] = [];
@@ -496,11 +501,11 @@ function splitRow(line: string): string[] {
       cur += '|';
       i++;
     } else if (t[i] === '|') {
-      cells.push(cur.trim());
+      cells.push(cur.replace(/^ /, '').replace(/ $/, ''));
       cur = '';
     } else cur += t[i];
   }
-  cells.push(cur.trim());
+  cells.push(cur.replace(/^ /, '').replace(/ $/, ''));
   return cells;
 }
 
@@ -559,9 +564,12 @@ function attachTableNotes(blocks: Block[]) {
 export function parseChapter(md: string): ParsedChapter {
   const ctx: InlineCtx = { notes: new Map(), inlineCount: { n: 0 } };
   const lines = md.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');
+  // split 的最後一格只是檔案結尾的換行，不是一個額外空白行。
+  if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
   // 先收集注釋定義（可以寫在任何地方）
   const body: string[] = [];
   let fence: string | null = null;
+  let trailingNote = false;
   for (let i = 0; i < lines.length; i++) {
     // 程式碼區塊裡的內容原樣保留，不當注釋定義
     const f = /^\s*(`{3,}|~{3,})/.exec(lines[i]!);
@@ -569,12 +577,15 @@ export function parseChapter(md: string): ParsedChapter {
     const m = fence || f ? null : FOOTDEF.exec(lines[i]!);
     if (!m) {
       body.push(lines[i]!);
+      if (lines[i]!.trim()) trailingNote = false;
       continue;
     }
+    trailingNote = true;
     const parts = [m[2]!];
-    while (i + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[i + 1]!)) parts.push(lines[++i]!.trim());
+    while (i + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[i + 1]!)) parts.push(lines[++i]!.replace(/^(?: {2}|\t)/, ''));
     ctx.notes.set(m[1]!, parseInline(joinLines(parts), ctx));
   }
+  if (trailingNote && body[body.length - 1] === '') body.pop();
   let title: Run[] = [];
   let titleText = '';
   let titleId: string | undefined;
@@ -610,12 +621,13 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
   const flushPara = () => {
     if (para.length) {
       const text = joinLines(para);
-      if (text.trim()) blocks.push({ type: 'para', runs: parseInline(text, ctx) });
+      if (text.length) blocks.push({ type: 'para', runs: parseInline(text, ctx) });
     }
     para = [];
   };
   // 連續的空行：空一行是分段，多空的每一行都在排版上留一行空白（署名與日期之間的空行等）
-  let blank = 0;
+  let blank: string[] = [];
+  const addBlank = (raw: string) => blocks.push({ type: 'para', role: 'blank', runs: raw ? parseInline(raw, ctx) : [] });
   let i = 0;
   // 首行的 YAML front matter（只看整份稿件開頭，不看引文、對齊區塊裡面）
   if (!nested && lines[0]?.trim() === '---') {
@@ -625,22 +637,21 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
   for (; i < lines.length; i++) {
     const raw = lines[i]!;
     const line = raw.trim();
-    if (!line) {
+    if (/^[ \t]*$/.test(raw)) {
       flushPara();
-      blank++;
+      blank.push(raw);
       continue;
     }
-    // 對齊區塊、引文裡開頭的空行也算（「::: right」後空一行再署名）；章首與區塊結尾的空行不留
-    if (blank > 1 && (blocks.length || nested) && !DIV_CLOSE.test(line)) {
-      for (let k = 1; k < blank; k++) blocks.push({ type: 'para', role: 'blank', runs: [] });
-    }
-    blank = 0;
+    // 一個空行是 Markdown 分段；額外空行及含空格的空白行保留。
+    blank.forEach((value, k) => { if (k > 0 || value.length > 0) addBlank(value); });
+    blank = [];
+    if (!line) { para.push(raw); continue; }
     // 程式碼區塊
     const fence = /^(```|~~~)/.exec(line);
     if (fence) {
       flushPara();
       const code: string[] = [];
-      while (++i < lines.length && !lines[i]!.trim().startsWith(fence[1]!)) code.push(lines[i]!.replace(/\t/g, '    '));
+      while (++i < lines.length && !lines[i]!.trim().startsWith(fence[1]!)) code.push(lines[i]!);
       blocks.push({ type: 'code', lines: code.length ? code : [''] });
       continue;
     }
@@ -681,16 +692,16 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (para.length === 1 && /^(=+|-+)$/.test(line)) {
       const text = para[0]!;
       para = [];
-      const runs = parseInline(text.trim(), ctx);
+      const runs = parseInline(text, ctx);
       if (line.startsWith('=')) {
         if (!(onTitle?.(runs))) blocks.push({ type: 'heading', level: 2, runs });
       } else blocks.push({ type: 'heading', level: 2, runs });
       continue;
     }
-    const h = HEADING.exec(line);
+    const h = /^[ \t]*(#{1,6})[ \t](.*)$/.exec(raw);
     if (h) {
       flushPara();
-      const a = takeHeadingTail(h[2]!);
+      const a = takeHeadingTail(h[2]!.replace(/[ \t]+#+[ \t]*$/, ''));
       const runs = parseInline(a.text, ctx);
       const level = h[1]!.length;
       if (level === 1 && onTitle?.(runs, a.id, a.alt)) continue;
@@ -706,13 +717,13 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (fig || htmlImg) {
       flushPara();
       if (fig) {
-        const rawCaption = (fig[3] || fig[1] || '').trim();
+        const rawCaption = fig[3] || fig[1] || '';
         const { text: caption, own: figOwn } = takeOwnNumber(rawCaption);
-        const captionRuns = parseInline(caption, ctx);
-        const alt = (fig[3] ? fig[1]! : runsText(captionRuns)).trim();
+        const captionRuns = parseInline(figOwn ? rawCaption : caption, ctx);
+        const alt = fig[3] ? fig[1]! : runsText(captionRuns);
         const id = attrAnchor(fig[4]);
         const tracks = figureTrackSpan(fig[4]);
-        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), ...(figurePlace(fig[4]) ? { place: figurePlace(fig[4]) } : {}), ...(figureWrap(fig[4]) ? { wrap: figureWrap(fig[4]) } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn } : {}) });
+        blocks.push({ type: 'figure', src: fig[2]!, caption: captionRuns, width: figureWidth(fig[4]), ...(tracks ? { tracks } : {}), ...(figureSpread(fig[4]) ? { spread: true } : {}), ...(figurePlace(fig[4]) ? { place: figurePlace(fig[4]) } : {}), ...(figureWrap(fig[4]) ? { wrap: figureWrap(fig[4]) } : {}), alt, ...(id ? { id } : {}), ...(figOwn ? { own: figOwn, captionHasOwn: true } : {}) });
       } else {
         const alt = /alt=["']([^"']*)["']/i.exec(line)?.[1] ?? '';
         const w = /width=["']?(\d{1,3})%/i.exec(line)?.[1];
@@ -726,6 +737,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       let caption: Run[] = [];
       let tableId: string | undefined;
       let tableOwn: string | undefined;
+      let captionHasOwn = false;
       const cap = (text: string) => {
         const a = takeAnchor(text);
         tableId ??= a.id;
@@ -734,11 +746,11 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       // 表題前若寫了表號（表0-1），記下來照用
       const own = (whole: string, rest: string) => {
         const o = takeOwnNumber(whole);
-        if (o.own) tableOwn ??= o.own;
+        if (o.own) { tableOwn ??= o.own; captionHasOwn = true; return whole; }
         return rest;
       };
       if (para.length === 1 && TABLE_CAPTION_BEFORE.test(para[0]!.trim())) {
-        caption = parseInline(cap(own(para[0]!.trim(), TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!)), ctx);
+        caption = parseInline(cap(own(para[0]!, TABLE_CAPTION_BEFORE.exec(para[0]!.trim())![1]!)), ctx);
         para = [];
       } else {
         flushPara();
@@ -747,7 +759,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         const m = prev?.type === 'para' && !prev.role ? TABLE_CAPTION_BEFORE.exec(runsText(prev.runs).trim()) : null;
         if (m && prev?.type === 'para') {
           blocks.pop();
-          const rest = own(runsText(prev.runs).trim(), m[1]!);
+          const rest = own(runsText(prev.runs), m[1]!);
           caption = prev.runs.length === 1 ? parseInline(cap(rest), ctx) : [{ t: cap(rest) }];
         }
       }
@@ -763,15 +775,15 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       // 表格後的「Table: 標題」或「: 標題」
       let j = i;
       while (j < lines.length && !lines[j]!.trim()) j++;
-      const after = j < lines.length ? TABLE_CAPTION_AFTER.exec(lines[j]!.trim()) : null;
+      const after = j < lines.length ? TABLE_CAPTION_AFTER.exec(lines[j]!.replace(/^[ \t]*/, '')) : null;
       if (after && !caption.length) {
         const o = takeOwnNumber(after[1]!);
-        if (o.own) tableOwn ??= o.own;
-        caption = parseInline(cap(o.text), ctx);
+        if (o.own) { tableOwn ??= o.own; captionHasOwn = true; }
+        caption = parseInline(cap(o.own ? after[1]! : o.text), ctx);
         i = j;
       } else i--;
       const headRuns = head.every((c) => !c) ? null : head.map((c) => parseInline(c, ctx));
-      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}), ...(tableOwn ? { own: tableOwn } : {}) });
+      blocks.push({ type: 'table', head: headRuns, rows, align: head.map((_, k) => align[k] ?? ''), caption, ...(tableId ? { id: tableId } : {}), ...(tableOwn ? { own: tableOwn } : {}), ...(captionHasOwn ? { captionHasOwn: true } : {}) });
       continue;
     }
     // 對齊區塊：::: right … :::，裡面的段落靠右（或置中）、不縮排
@@ -803,8 +815,8 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       const end = lines.findIndex((l, j) => j > i && DIV_CLOSE.test(l.trim()));
       const inner = end > i ? lines.slice(i + 1, end) : [];
       const split = inner.findIndex(l => /^:::\s*(?:translation|譯文|译文)\s*$/i.test(l.trim()));
-      const left = inner.slice(0, split).join(' ').trim();
-      const right = inner.slice(split + 1).join(' ').trim();
+      const left = joinLines(inner.slice(0, split));
+      const right = joinLines(inner.slice(split + 1));
       const plainSide = (part: string[]) => part.every(l => !/^\s*(?:#{1,6}\s|:::|!\[|\||```|~~~|\$\$|>|[-*+]\s|\d+[.)]\s|\[\^[^\]]+\]:)/.test(l));
       if (split > 0 && left && right && plainSide(inner.slice(0, split)) && plainSide(inner.slice(split + 1))) {
         flushPara();
@@ -878,7 +890,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
       continue;
     }
     // 學術區塊：::: 定理 … :::，段落帶上區塊資訊，照一般段落分頁
-    const box = !DIV_CLOSE.test(line) ? boxOpen(line) : null;
+    const box = !DIV_CLOSE.test(line) ? boxOpen(raw) : null;
     if (box) {
       flushPara();
       const inner: string[] = [];
@@ -889,17 +901,16 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         inner.push(lines[i]!);
       }
       const isBlank = (b: Block) => b.type === 'para' && b.role === 'blank';
-      // 區塊頭尾的空行不留（框線與標題跟著第一、最後一段有字的段落）
+      // 額外空行也是稿件的一部分，標題仍跟著第一段有內容的段落。
       const parsed = parseBlocks(inner, ctx, undefined, true);
-      while (parsed.length && isBlank(parsed[0]!)) parsed.shift();
-      while (parsed.length && isBlank(parsed[parsed.length - 1]!)) parsed.pop();
       const mixed=parsed.some(b=>b.type!=='para');
-      if (!parsed.length || parsed[0]!.type!=='para') parsed.unshift({ type: 'para', runs: [] });
+      const firstContent = parsed.find((b) => !isBlank(b));
+      if (!firstContent || firstContent.type!=='para') parsed.unshift({ type: 'para', runs: [] });
       const group = mixed ? (ctx.boxCount=(ctx.boxCount??0)+1) : undefined;
       const membership = group===undefined?{}:{editorialGroup:group,editorialKind:box.kind};
       const info = { kind: box.kind, word: box.word };
       const id = ANCHOR_TAIL.exec(box.title)?.[1];
-      const titleText = box.title.replace(ANCHOR_TAIL,'').trim();
+      const titleText = box.title.replace(ANCHOR_TAIL,'');
       const title = titleText ? parseInline(titleText, ctx) : undefined;
       let seen = 0;
       const total = parsed.filter((b) => b.type === 'para' && !isBlank(b)).length;
@@ -910,7 +921,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
         if (isBlank(b)) { blocks.push({ ...b,...membership, box: { ...info } }); continue; }
         seen++;
         const seam = mixed ? { ...(neighbour(position, 1) && neighbour(position, 1)!.type !== 'para' ? { pause: true } : {}), ...(seen > 1 && neighbour(position, -1) && neighbour(position, -1)!.type !== 'para' ? { resume: true } : {}) } : {};
-        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...seam, ...(seen === 1 ? { first: true, ...(title ? { title } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
+        blocks.push({ ...b,...membership, ...(seen === 1 && id ? { id } : {}), box: { ...info, ...seam, ...(seen === 1 ? { first: true, ...(title ? { title, ...(/^[\p{White_Space}]/u.test(titleText) ? { authoredGap: true } : {}) } : {}) } : {}), ...(seen === total && (!mixed||position===parsed.length-1) ? { last: true } : {}) } });
       }
       continue;
     }
@@ -923,17 +934,26 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     if (line.startsWith('>')) {
       flushPara();
       const quote: string[] = [];
-      const start = i;
       while (i < lines.length && lines[i]!.trim().startsWith('>')) {
-        quote.push(lines[i]!.trim().replace(/^>\s?/, ''));
+        quote.push(lines[i]!.replace(/^[ \t]*>[ \t]?/, ''));
         i++;
       }
       // 引文其實是區塊：第一行是粗體的「規劃原文0-1 標題」，或整段粗體的論點句。
       // 改寫成 ::: 區塊重新解析，作者不必改稿。
-      const asBox = quoteAsBox(quote);
+      const sensitive = quote.some((value, k) => value ? value !== value.trim() || /[ \t]{2,}/.test(value)
+        : k === 0 || k === quote.length - 1 || quote[k - 1] === '');
+      const asBox = sensitive ? null : quoteAsBox(quote);
       if (asBox && !nested) {
-        lines.splice(start, quote.length, ...asBox);
-        i = start - 1;
+        const converted = parseBlocks(asBox, ctx, undefined, true);
+        const heading = /^\*\*(.*?)\*\*$/.exec(quote[0] ?? '')?.[1];
+        const info = heading ? boxOpen(`::: ${heading}`) : null;
+        const first = converted.find((b) => b.type === 'para' && b.box?.first);
+        if (heading && info?.title && heading.startsWith(info.word) && heading.endsWith(info.title) && first?.type === 'para' && first.box) {
+          const gap = heading.slice(info.word.length, heading.length - info.title.length);
+          if (gap) first.box = { ...first.box, authoredGap: true, title: [{ t: gap }, ...(first.box.title ?? [])] };
+        }
+        blocks.push(...converted);
+        i--;
         continue;
       }
       i--;
@@ -947,7 +967,7 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
     const li = LIST.exec(raw);
     if (li && (para.length === 0 || /^\s*([-*+]|1[.)])\s/.test(raw))) {
       flushPara();
-      const items: { depth: number; marker: string; lines: string[] }[] = [];
+      const items: { depth: number; marker: string; lines: string[]; trailingBlank?: string }[] = [];
       const counters: number[] = [];
       const indents: number[] = [];
       while (i < lines.length) {
@@ -966,22 +986,27 @@ function parseBlocks(lines: string[], ctx: InlineCtx, onTitle?: (runs: Run[], id
           const depth = indents.length - 1;
           const ordered = /\d/.test(m[2]!);
           counters[depth] = ordered ? (counters[depth] || Number.parseInt(m[2]!, 10) - 1) + 1 : 0;
-          const marker = ordered ? `${counters[depth]}${m[2]!.endsWith(')') ? ')' : '.'}` : depth % 2 ? '◦' : '•';
+          const marker = ordered ? m[2]! : depth % 2 ? '◦' : '•';
           items.push({ depth, marker, lines: [m[3]!] });
           i++;
         } else if (cur.trim() && (/^\s{2,}/.test(cur) || (items.length && !/^\s*$/.test(cur) && !HEADING.test(cur.trim()) && !cur.trim().startsWith('>') && !cur.includes('|') && !/^\s*$/.test(lines[i - 1] ?? '')))) {
           items[items.length - 1]!.lines.push(cur);
           i++;
-        } else if (!cur.trim() && LIST.test(lines[i + 1] ?? '')) {
+        } else if (/^[ \t]*$/.test(cur) && LIST.test(lines[i + 1] ?? '')) {
+          if (cur.length && items.length) items[items.length - 1]!.trailingBlank = cur;
           i++;
         } else break;
       }
       i--;
-      for (const it of items) blocks.push({ type: 'para', role: 'li', marker: it.marker, depth: it.depth, runs: parseInline(joinLines(it.lines), ctx) });
+      for (const it of items) {
+        blocks.push({ type: 'para', role: 'li', marker: it.marker, depth: it.depth, runs: parseInline(joinLines(it.lines), ctx) });
+        if (it.trailingBlank !== undefined) addBlank(it.trailingBlank);
+      }
       continue;
     }
     para.push(raw);
   }
   flushPara();
+  blank.forEach(addBlank);
   return blocks;
 }

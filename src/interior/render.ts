@@ -89,10 +89,10 @@ export function wariHTML(text: string, vertical: boolean): string {
 export function rubyHTML(base: string, ruby: string, vertical: boolean): string {
   const txt = (t: string) => (vertical ? verticalText(t) : esc(t));
   const chars = [...base];
-  const parts = ruby.split(/\s+/);
+  const parts = ruby.split(' ');
   const one = (b: string, rt: string) => `<span class="ip-ruby"><span class="ip-rb">${txt(b)}</span><span class="ip-rt" aria-hidden="true">${esc(rt)}</span></span>`;
-  if (chars.length > 1 && parts.length === chars.length) return chars.map((c, i) => one(c, parts[i]!)).join('');
-  return one(base, parts.join(' '));
+  if (chars.length > 1 && parts.length === chars.length && parts.every(Boolean)) return chars.map((c, i) => one(c, parts[i]!)).join('');
+  return one(base, ruby);
 }
 
 const isAtom = (r: Run) => !!r.fn || !!r.br || !!r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined;
@@ -128,23 +128,12 @@ export function sliceRuns(runs: Run[], from: number, to: number): Run[] {
 
 export const noteIds = (runs: Run[]) => runs.filter((r) => r.fn).map((r) => r.fn!);
 
-const CJK_CHAR = /[\u2e80-\u303f\u3400-\u9fff\uf900-\ufaff\uff00-\uffef]/;
-
 /**
- * 直排用的文字：彎引號換成直角引號（“”→「」，中文旁的‘’→『』），
- * 一兩位數字直立合字（縱中橫），三四位數字逐字直立，其餘西文照常側轉。回傳已跳脫的 HTML。
+ * 直排用的文字：原樣保留標點，一兩位數字直立合字，三四位數字逐字直立。
  */
 export function verticalText(text: string): string {
-  const chars = [...text];
-  let s = '';
-  chars.forEach((ch, i) => {
-    if (ch === '“') s += '「';
-    else if (ch === '”') s += '」';
-    else if ((ch === '‘' || ch === '’') && (CJK_CHAR.test(chars[i - 1] ?? '') || CJK_CHAR.test(chars[i + 1] ?? ''))) s += ch === '‘' ? '『' : '』';
-    else s += ch;
-  });
   // 網址裡的數字跟著西文側轉，不直立
-  return s
+  return text
     .split(/(\uE0B0[^\uE0B1]*(?:\uE0B1|$))/)
     .map((x) => (x.startsWith(URL_OPEN) ? esc(x) : esc(x).replace(/(?<![0-9A-Za-z]|\d[.,:])\d{1,4}(?![0-9A-Za-z]|[.,:]\d)/g, (m) => (m.length <= 2 ? `<span class="ip-tcy">${m}</span>` : `<span class="ip-up">${m}</span>`))))
     .join('');
@@ -172,7 +161,7 @@ export const nativeAutospace = () =>
 export const AUTOSPACE = '\u2006';
 
 /** 在漢字與英文字母、數字之間插入窄空白。prev 是前一段文字的最後一個字。 */
-export function autospace(t: string, prev = ''): string {
+export function autospace(t: string, prev = '', gap = AUTOSPACE): string {
   let s = '';
   let p = prev;
   for (const ch of t) {
@@ -183,8 +172,8 @@ export function autospace(t: string, prev = ''): string {
     }
     if ((isHan(p) && isLatinWord(ch)) || (isLatinWord(p) && isHan(ch))) {
       // 間距放在網址外面
-      if (s.endsWith(URL_OPEN)) s = s.slice(0, -1) + AUTOSPACE + URL_OPEN;
-      else s += AUTOSPACE;
+      if (s.endsWith(URL_OPEN)) s = s.slice(0, -1) + gap + URL_OPEN;
+      else s += gap;
     }
     s += ch;
     p = ch;
@@ -233,8 +222,10 @@ export function parenDepth(runs: Run[]): number {
 }
 
 function decoText(t: string, vertical: boolean, deco: Deco, st: DecoState): string {
-  const text = deco.space ? autospace(t, st.prev) : t;
-  const piece = (x: string) => (vertical ? verticalText(x) : latinQuotes(x));
+  let marker = '\u{f0000}';
+  while (t.includes(marker)) marker += '\u{f0000}';
+  const text = deco.space ? autospace(t, st.prev, marker) : t;
+  const piece = (x: string) => (vertical ? verticalText(x) : latinQuotes(x)).split(marker).join('<span class="ip-auto-gap" aria-hidden="true"></span>');
   if (!deco.paren) return piece(text);
   let s = st.depth > 0 ? '<span class="ip-pa">' : '';
   let buf = '';
@@ -322,16 +313,6 @@ const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<
 
 export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
   const st: DecoState = { depth, prev: '' };
-  // 直排：行內公式兩側的半形空格（橫排時用來與漢字隔開）在直排裡變成整格空白，改由公式自身的上下留白隔開
-  if (vertical && runs.some((r) => r.math !== undefined)) {
-    runs = runs.map((r, i) => {
-      if (r.math !== undefined || r.code || r.fn || r.br || r.ix) return r;
-      let t = r.t;
-      if (runs[i + 1]?.math !== undefined) t = t.replace(/[ \t]+$/, '');
-      if (runs[i - 1]?.math !== undefined) t = t.replace(/^[ \t]+/, '');
-      return t === r.t ? r : { ...r, t };
-    });
-  }
   return urlHTML(runs
     .map((r) => {
       if (r.br) {
@@ -468,6 +449,7 @@ export function blockUnits(b: Block): number {
 
 export function blockNoteIds(b: Block, from = 0, to = Infinity): string[] {
   if (b.type === 'parallel') return [...noteIds(b.left), ...noteIds(b.right)];
+  if (b.type === 'heading') return noteIds(b.runs);
   if (b.type === 'para') return [...(from === 0 && b.box?.first ? noteIds(b.box.title ?? []) : []), ...noteIds(sliceRuns(b.runs, from, to))];
   if (b.type === 'table') {
     const ids = from === 0 ? noteIds(b.caption) : [];
@@ -513,13 +495,14 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
     case 'math':
       return `<div class="ip-math${b.label ? ' has-num' : ''}">${mathHTML(b.tex, true)}${b.label ? `<span class="ip-eqn">${esc(b.label)}</span>` : ''}</div>`;
     case 'heading': {
-      const num = b.num ? `<span class="ip-hn">${esc(b.num)}</span>` : '';
+      const num = b.num ? `<span class="ip-hn${b.authoredGap ? ' has-authored-gap' : ''}">${esc(b.num)}</span>` : '';
       const es = ctx.headCls?.[b.level as 2 | 3 | 4];
-      return `<h${b.level + 1} class="ip-h ip-h${b.level}${es ? ` ${es}` : ''}"${b.id ? ` id="${esc(b.id)}"` : ''}>${num}<span class="ip-ht">${runsHTML(b.runs.filter((r) => !r.fn), undefined, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
+      return `<h${b.level + 1} class="ip-h ip-h${b.level}${es ? ` ${es}` : ''}"${b.id ? ` id="${esc(b.id)}"` : ''}>${num}<span class="ip-ht">${runsHTML(b.runs, ctx.label, ctx.vertical, ctx.deco && { ...ctx.deco, paren: false })}</span></h${b.level + 1}>`;
     }
     case 'para': {
       const cls = ['ip-p'];
       if (b.role) cls.push(`ip-${b.role}`);
+      if ((!b.role || b.role === 'quote' || b.role === 'ref') && /^[\s\u3000]/u.test(b.runs.find((r) => r.t)?.t ?? '')) cls.push('ip-authored-indent');
       if (b.box) cls.push('ip-box', `ip-box-${b.box.kind}`, ...((b.box.first || b.box.resume) && !cont ? ['is-box-first'] : []), ...(b.box.resume && !cont ? ['is-box-resume'] : []), ...((b.box.last || b.box.pause) && !split ? ['is-box-last'] : []), ...(b.box.pause && !split ? ['is-box-pause'] : []));
       // 規劃原文框裡的出處行、省略行與說明，各有版式
       if (b.box?.kind === 'plan-text') {
@@ -531,10 +514,10 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       if (cont) cls.push('ip-cont');
       if (split && justifyLast) cls.push('ip-split');
       // 稿件裡多空的行：留一行空白（在學術區塊裡照樣帶底色與框線）
-      if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true"><br></p>`;
+      if (b.role === 'blank') return `<p class="${cls.join(' ')}" aria-hidden="true">${runsHTML(b.runs, ctx.label, ctx.vertical, ctx.deco)}<br></p>`;
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
-      const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
+      const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
       return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
@@ -544,7 +527,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       }
       const img = findImage(ctx.images, b.src);
       const cap = b.caption.length || b.label || b.credits?.length
-        ? `<figcaption>${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}${rightsCreditHTML(b.credits)}</figcaption>`
+        ? `<figcaption>${b.label && !b.captionHasOwn ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}${rightsCreditHTML(b.credits)}</figcaption>`
         : '';
       const w = b.width ?? 100;
       if (!img) return `<figure class="ip-fig is-missing"${b.id ? ` id="${esc(b.id)}"` : ''}><div class="ip-missing" style="width:${w}%">${esc(ctx.en ? 'Missing image' : ctx.script === 'tc' ? '缺圖' : '缺图')}：${esc(b.src)}</div>${cap}</figure>`;
@@ -590,7 +573,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const capText = cont ? `${b.label ?? ''}${(ctx.continued ?? continuedWord(ctx.script, ctx.en))}` : '';
       const cap = cont
         ? `<p class="ip-tcap is-cont"><span class="ip-cl">${esc(capText)}</span></p>`
-        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
+        : b.caption.length || b.label ? `<p class="ip-tcap">${b.label && !b.captionHasOwn ? `<span class="ip-cl">${esc(b.label)}</span>` : ''}${runsHTML(b.caption, ctx.label, ctx.vertical, ctx.deco)}</p>` : '';
       // 表注只排在表格最後一段的下面
       const note = to >= b.rows.length && b.note?.length ? `<div class="ip-tnote">${b.note.map((n) => `<p>${runsHTML(n, ctx.label, ctx.vertical, ctx.deco)}</p>`).join('')}</div>` : '';
       return `<div class="ip-tbl${b.structured ? ` ip-structured-${b.structured}` : ''}"${b.id && from === 0 ? ` id="${esc(b.id)}"` : ''}>${cap}<table>${head}<tbody>${body}</tbody></table>${note}</div>`;
