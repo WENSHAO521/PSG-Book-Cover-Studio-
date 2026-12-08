@@ -207,7 +207,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   const numbers = chapterNumbers(source, p.volumes.length, p.volumes.map((v) => v.id));
   // 交叉引用：有 [@名稱] 時才掃全書的錨點
   const anchors = source.chapters.some((c) => c.md.includes('[@'))
-    ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout)
+    ? collectAnchors(p.volumes.flatMap((_, v) => volumeChapters(source, v)), numbers, layout, p.volumes.map((v) => v.id))
     : new Map<string, string>();
   // 引文與參考文獻（CSL）：換掉 [@書目鍵]，書目放進 {{參考文獻}} 或書末
   const cited = source.bib?.entries.length || source.chapters.some((c) => BIB_PLACEHOLDER.test(c.md))
