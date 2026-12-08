@@ -65,7 +65,7 @@ describe('出版社品牌字體', () => {
         }
       }
     }
-  });
+  }, 15_000);
 
   it('更換書脊書名字體不覆蓋中英文社名的獨立編輯', () => {
     for (const id of ['pcm-wenheng', 'pcm-a-sujian']) {

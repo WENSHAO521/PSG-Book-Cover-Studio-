@@ -22,7 +22,7 @@ import { ImageExport } from './ImageExport';
 import { ColophonSheets } from './ColophonStudio';
 import { specSheet } from '../core/specsheet';
 import { download } from './download';
-import { PdfFinish } from './PdfFinish';
+import { PdfFinish } from './PdfFinishPanel';
 import { Fold } from './Fold';
 import { CmykExport } from './CmykExport';
 import { hardcoverOf } from '../core/hardcover';

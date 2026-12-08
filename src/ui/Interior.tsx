@@ -56,7 +56,7 @@ import { extendToBleed } from '../interior/bleed';
 import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
-import { PdfFinish } from './PdfFinish';
+import { PdfFinish } from './PdfFinishPanel';
 import { expectedImages } from './pdfImages';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
