@@ -1,8 +1,6 @@
-import { Fragment } from 'react';
-import { electronicPrice } from '../core/bookset';
-import { useRef } from 'react';
+import { Fragment, useRef } from 'react';
 import { flaps } from '../core/geometry';
-import { volumeUsesSetIsbn } from '../core/bookset';
+import { electronicPrice, volumeUsesSetIsbn } from '../core/bookset';
 import { bookOf, fullTitle } from '../core/project';
 import type { Book, Project } from '../core/types';
 import { Canvas } from './Canvas';
