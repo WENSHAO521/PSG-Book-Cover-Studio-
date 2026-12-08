@@ -5,6 +5,7 @@
  * 缺少的自訂字體不會被悄悄換掉：畫面以後備字體顯示，同時在面板與印前檢查列為錯誤，請使用者重新匯入或替換。
  */
 import type { FontRef, Project } from './types';
+import { inlineFontFamilies } from '../interior/inlineFormat';
 import { FONT_USES, familyOf, isCustomFontId, isFontId, libraryFont, libraryFontByFamily, licenseOk, type FontUse } from './fontLibrary';
 import { customFontMeta, embedding } from './customFonts';
 import { libIdOf, type TypeFont } from '../cover/engine/titleFonts';
@@ -40,6 +41,12 @@ export function fontUsages(p: Project): FontUsage[] {
       if (id) out.push({ id, where: `正文．${ROLE[role.replace('Latin', '')] ?? role}${role.endsWith('Latin') ? '（西文）' : ''}`, use: 'body' });
     }
     for (const [slot, f] of Object.entries(l.fontSlots ?? {})) if (f) out.push({ id: f.font, where: `正文．${nameOfUse(slot as FontUse)}`, use: slot as FontUse });
+  }
+  for (const chapter of p.interior?.chapters ?? []) {
+    for (const family of inlineFontFamilies(chapter.md)) {
+      const id = libraryFontIdOfFamily(family);
+      if (id) out.push({ id, where: '正文．局部格式（' + chapter.id + '）', use: 'body' });
+    }
   }
   return out;
 }

@@ -1,6 +1,6 @@
 import { formalOutputErrors } from '../core/compliance';
 import { ensureFont, settleFontLoads } from '../core/fontLoader';
-import { formatSpan, inlineFontStack, INLINE_FONTS, readFormatSpan, type InlineFormat } from '../interior/inlineFormat';
+import { formatSelection, inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -1091,54 +1091,16 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
   }, [viewFont, viewSize, viewLeading]);
   const [formatHint, setFormatHint] = useState('');
   const formatSequence = useRef(0);
-  const changeFormat = (kind: 'span' | 'bold' | 'italic' | 'sup' | 'sub' | 'clear', format: InlineFormat = {}) => {
+  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}) => {
     const el = area.current;
     if (!el || composing.current) return;
     const saved = readEditorPosition(el);
-    const { start, end } = saved;
-    const selected = el.value.slice(start, end);
-    // Never wrap a partial block, note definition, or code fence across lines.
-    if (!selected || /[\r\n]/.test(selected)) { setFormatHint('請先選取同一行內要設定格式的文字。'); return; }
-    const markers = { bold: '**', italic: '*', sup: '<sup>', sub: '<sub>' } as const;
-    const ends = { bold: '**', italic: '*', sup: '</sup>', sub: '</sub>' } as const;
-    let from = start, to = end, replacement = selected, innerEnd = selected.length;
-    const span = readFormatSpan(selected);
-    // Keep an entire existing wrapper editable without accumulating nested tags.
-    if (kind === 'span') {
-      const content = span?.length === selected.length ? span.inner : selected;
-      replacement = formatSpan(content, { ...(span?.length === selected.length ? span.format : {}), ...format });
-      innerEnd = replacement.length;
-    } else if (kind === 'clear') {
-      // Clear only explicit whole-selection wrappers; never strip arbitrary
-      // Markdown, citations or punctuation from a manuscript.
-      let content = selected;
-      for (;;) {
-        const own = readFormatSpan(content);
-        if (own?.length === content.length) { content = own.inner; continue; }
-        const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(content);
-        if (tag) { content = tag[2]!; continue; }
-        const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(content);
-        if (mark) { content = mark[2]!; continue; }
-        break;
-      }
-      if (content === selected) { setFormatHint('請選取含格式標記的完整文字，再清除格式。'); return; }
-      replacement = content;
-      innerEnd = content.length;
-    } else {
-      const open = markers[kind], close = ends[kind];
-      if (selected.startsWith(open) && selected.endsWith(close) && selected.length > open.length + close.length) {
-        replacement = selected.slice(open.length, -close.length);
-      } else if (el.value.slice(start - open.length, start) === open && el.value.slice(end, end + close.length) === close) {
-        from -= open.length; to += close.length;
-      } else replacement = open + selected + close;
-      innerEnd = replacement.length;
-    }
-    const next = el.value.slice(0, from) + replacement + el.value.slice(to);
-    const raw = applyEditorText(input.value, next);
+    const result = formatSelection(el.value, saved.start, saved.end, kind, format);
+    if (!result) { setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。'); return; }
+    const raw = applyEditorText(input.value, result.text);
     input.flush();
     el.focus({ preventScroll: true });
-    positions.set(chapter.id, { ...saved, text: editorText(raw), start: from, end: from + innerEnd });
-    // A toolbar command is one history transaction, not part of typing debounce.
+    positions.set(chapter.id, { ...saved, text: editorText(raw), start: result.start, end: result.end });
     editInterior(`format.${chapter.id}.${++formatSequence.current}`, it => {
       const c = it.chapters.find(x => x.id === chapter.id);
       if (c) { c.md = raw; c.kind = effectiveChapterKind(c); }

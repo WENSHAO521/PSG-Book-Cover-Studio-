@@ -81,4 +81,16 @@ test('長篇稿件在輸入、延遲提交、格式插入、模式及章節切�
   await page.getByRole('button', {name:'重做',exact:true}).click();
   await expect.poll(() => area.inputValue()).toBe(formatted);
   await expect.poll(async () => (await get()).top).toBeGreaterThan(0);
+  await area.evaluate(el => {
+    const a = el as HTMLTextAreaElement;
+    const start = a.value.indexOf('原稿測試201：');
+    const end = a.value.indexOf('原稿測試203：');
+    a.setSelectionRange(start,end);
+    a.dispatchEvent(new Event('select',{bubbles:true}));
+  });
+  await page.getByRole('combobox',{name:'局部出版字號'}).selectOption('16');
+  await expect.poll(() => area.inputValue()).toContain('data-psg-format="size=16">原稿測試201：');
+  await expect.poll(() => area.inputValue()).toContain('data-psg-format="size=16">原稿測試202：');
+  await page.getByRole('button',{name:'清除格式',exact:true}).click();
+  await expect.poll(() => area.inputValue()).not.toContain('data-psg-format="size=16">原稿測試201：');
 });

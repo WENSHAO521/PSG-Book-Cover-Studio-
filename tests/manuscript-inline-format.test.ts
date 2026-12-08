@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatSpan, readFormatSpan, inlineFontFamilies } from '../src/interior/inlineFormat';
+import { formatSpan, readFormatSpan, inlineFontFamilies, formatSelection } from '../src/interior/inlineFormat';
 import { parseInline, runsText } from '../src/interior/markdown';
 import { runsHTML, sliceRuns } from '../src/interior/render';
 import { xhtmlFix } from '../src/interior/epub';
@@ -26,5 +26,21 @@ describe('manuscript inline formats', () => {
   it('rejects unknown font ids and injected CSS', () => {
     expect(formatSpan('文字', {font:'bad;position=absolute',color:'red',size:99})).toBe('文字');
     expect(readFormatSpan('<span data-psg-format="color=red">文字</span>')).toBeUndefined();
+  });
+});
+
+describe('multi-line format source transactions', () => {
+  it('preserves paragraph boundaries, whitespace and unselected text', () => {
+    const s = '前綴甲  \n\n  乙後綴';
+    const a = formatSelection(s, 2, s.length - 2, 'span', {color:'#123456'})!;
+    expect(a.text).toBe('前綴' + formatSpan('甲',{color:'#123456'}) + '  \n\n  ' + formatSpan('乙',{color:'#123456'}) + '後綴');
+    const b = formatSelection(a.text,a.start,a.end,'clear')!;
+    expect(b.text).toBe(s);
+  });
+  it('does not modify a partial markup selection, code or structure', () => {
+    for (const s of ['# 標題','正文 [^1]','|甲|乙|','\x60\x60\x60\n正文\n\x60\x60\x60']) {
+      const start = s.indexOf('正文') >= 0 ? s.indexOf('正文') : 0;
+      expect(formatSelection(s,start,s.length,'span',{size:14})).toBeUndefined();
+    }
   });
 });

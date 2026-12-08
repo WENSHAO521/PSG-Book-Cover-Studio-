@@ -65,3 +65,92 @@ export function inlineFontFamilies(source: string): string[] {
   }
   return [...families];
 }
+
+export type FormatCommand = 'span' | 'bold' | 'italic' | 'sup' | 'sub' | 'clear';
+type SelectionEdit = { text: string; start: number; end: number };
+
+/** Only work on plain prose or complete supported inline wrappers. A partial
+ * selection intersecting Markdown structure is rejected, never reinterpreted. */
+function safeInline(text: string): boolean {
+  if (!text) return true;
+  const own = readFormatSpan(text);
+  if (own?.length === text.length) return safeInline(own.inner);
+  const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(text);
+  if (tag) return safeInline(tag[2]!);
+  const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(text);
+  if (mark) return safeInline(mark[2]!);
+  return !/[<>\x60*_[\]{}|\\^~$]/.test(text);
+}
+function clearInline(text: string): string {
+  for (;;) {
+    const own = readFormatSpan(text);
+    if (own?.length === text.length) { text = own.inner; continue; }
+    const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(text);
+    if (tag) { text = tag[2]!; continue; }
+    const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(text);
+    if (mark) { text = mark[2]!; continue; }
+    return text;
+  }
+}
+function applyLine(text: string, kind: FormatCommand, format: InlineFormat): string {
+  if (!text.trim()) return text;
+  const leading = /^\s*/.exec(text)![0], trailing = /\s*$/.exec(text)![0];
+  const core = text.slice(leading.length, text.length - trailing.length);
+  if (kind === 'clear') return leading + clearInline(core) + trailing;
+  if (kind === 'span') {
+    const own = readFormatSpan(core);
+    const existing = own?.length === core.length ? own.format : {};
+    const next = { ...existing, ...format };
+    if (format.underline && existing.underline) delete next.underline;
+    if (format.strike && existing.strike) delete next.strike;
+    return leading + formatSpan(own?.length === core.length ? own.inner : core, next) + trailing;
+  }
+  const open = {bold:'**',italic:'*',sup:'<sup>',sub:'<sub>'}[kind];
+  const close = {bold:'**',italic:'*',sup:'</sup>',sub:'</sub>'}[kind];
+  const wrapped = core.startsWith(open) && core.endsWith(close) && core.length > open.length + close.length;
+  return leading + (wrapped ? core.slice(open.length, -close.length) : open + core + close) + trailing;
+}
+/** Handles multi-paragraph selection in one source transaction. Newlines,
+ * blank lines, structural prefixes and unselected text are never rewritten.
+ * Complex syntax is deliberately not edited by this source-mode command. */
+export function formatSelection(source: string, start: number, end: number, kind: FormatCommand, format: InlineFormat = {}): SelectionEdit | undefined {
+  if (start >= end || start < 0 || end > source.length) return undefined;
+  const selected = source.slice(start, end);
+  if (!selected.trim()) return undefined;
+  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const nextBreak = source.indexOf('\n', end);
+  const lineEnd = nextBreak < 0 ? source.length : nextBreak;
+  // Fenced code and directives can contain plain-looking lines. Refuse edits
+  // inside an open fence; preserve these blocks until semantic editing exists.
+  let fence = '';
+  for (const line of source.slice(0, lineStart).split('\n')) {
+    const m = /^\s{0,3}(\x60{3,}|~{3,}|:{3,}|\$\$)/.exec(line);
+    if (!m) continue;
+    const ch = m[1]![0]!;
+    if (!fence) fence = ch;
+    else if (fence === ch) fence = '';
+  }
+  if (fence) return undefined;
+  const lines = source.slice(lineStart, lineEnd).split('\n');
+  const result: string[] = [];
+  let offset = lineStart;
+  let changed = false;
+  for (const line of lines) {
+    const from = Math.max(0, start - offset), to = Math.min(line.length, end - offset);
+    if (from >= to) { offset += line.length + 1; continue; }
+    const before = line.slice(0, from), part = line.slice(from, to), after = line.slice(to);
+    // Never modify a heading/list/table/footnote/HTML/code structural line.
+    if (/^\s*(?:#{1,6}\s|>|[-+*]\s|\d+[.)]\s|!\[|\[\^|:::|---|===|\$\$|<!--| {4}|\t)/.test(line)) return undefined;
+    if (!safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
+    const next = applyLine(part, kind, format);
+    result.push(next);
+    changed ||= next !== part;
+    offset += line.length + 1;
+  }
+  if (!changed) return undefined;
+  // Rebuild the selection from original line fragments, including empty
+  // segments at the boundaries and any blank paragraphs.
+  let index = 0;
+  const replacement = selected.split('\n').map(line => line.length ? result[index++] ?? line : '').join('\n');
+  return {text: source.slice(0, start) + replacement + source.slice(end), start, end: start + replacement.length};
+}
