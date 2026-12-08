@@ -6,7 +6,7 @@
  */
 import { formalOutputErrors } from '../core/compliance';
 import { mathToMathML } from './math';
-import { expectedEpubChapter, type EpubAuditChapter } from './epubAudit';
+import { expectedEpubChapter, sourceNoteOrder, type EpubAuditChapter } from './epubAudit';
 import { epubIsbnError, validateIsbn } from '../core/isbn';
 import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText, type ColophonText } from '../core/colophon';
@@ -137,7 +137,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const ordinary = !c.part && (c.kind === 'body' && !c.specialRole || layout.chapterStyle?.matter);
     const legacyHead = !vertical && ordinary && chapterSlot.preset !== MASTER ? 'es-ch ' + styleClasses({ chapter: chapterSlot }, source.styles).replace('es-chapter-', 'es-') : '';
     const headClass = c.es?.head || legacyHead;
-    const order: string[] = [];
+    const order = sourceNoteOrder(c);
     const label = (id: string) => {
       if (!order.includes(id)) order.push(id);
       return `${FN}${id}${FN}`;
