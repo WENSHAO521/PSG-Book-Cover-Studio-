@@ -106,6 +106,70 @@ export function fixedFontResources(bundle: EpubFontBundle) {
   };
 }
 
+/** Link note bodies using original source IDs scoped by chapter. Printed labels
+ * are not identities: page numbering resets, and two chapters may both use [^1].
+ * Only the first fragment of a continued note is a target. */
+function fixedNoteLinks(docs:readonly Document[]):void {
+  type Target={page:number;id:string;body:Element;label:Element;firstRef?:{page:number;id:string}};
+  const targets=new Map<string,Target[]>();
+  const reserved=docs.map(doc=>new Set(Array.from(doc.body.querySelectorAll('[id]'),e=>e.getAttribute('id')!)));
+  const allocate=(page:number,base:string)=>{
+    const used=reserved[page]!;
+    let id=base,n=1;
+    while(used.has(id)) id=base+'-'+n++;
+    used.add(id);
+    return id;
+  };
+  const key=(el:Element)=>{
+    const chapter=el.closest('[data-chapter]')?.getAttribute('data-chapter');
+    const source=el.getAttribute('data-note-source');
+    return chapter&&source?JSON.stringify([chapter,source]):null;
+  };
+  const href=(from:number,to:number,id:string)=>(from===to?'':pageName(to))+'#'+encodeURIComponent(id);
+  docs.forEach((doc,page)=>{
+    Array.from(doc.body.querySelectorAll('.ip-note[data-note-source],.ip-endnote[data-note-source]')).forEach((body,i)=>{
+      if(body.closest('.ip-note-continuation'))return;
+      const k=key(body),label=body.querySelector('.ip-nl,.ip-mk');
+      if(!k||!label)return;
+      const id=allocate(page,'psg-note-'+(i+1));
+      if(body.hasAttribute('id'))throw new Error('固定版式 EPUB 注釋錨點衝突');
+      body.setAttribute('id',id);
+      body.setAttribute('role','doc-footnote');
+      const list=targets.get(k)??[];
+      list.push({page,id,body,label});
+      targets.set(k,list);
+    });
+  });
+  docs.forEach((doc,page)=>{
+    Array.from(doc.body.querySelectorAll('sup.ip-fnref[data-note-source]')).forEach((ref,i)=>{
+      const k=key(ref);
+      const list=k?targets.get(k):undefined;
+      if(!list?.length)throw new Error('固定版式 EPUB 注釋缺少對應正文：'+(ref.getAttribute('data-note-source')??''));
+      const local=list.filter(t=>t.page===page);
+      if(local.length>1)throw new Error('固定版式 EPUB 同頁注釋身分不唯一');
+      const target=local[0]??(list.length===1?list[0]:undefined);
+      // More than one remote copy is ambiguous. Do not guess from a label.
+      if(!target)throw new Error('固定版式 EPUB 跨頁注釋身分不唯一');
+      const id=allocate(page,'psg-noteref-'+(i+1));
+      const link=doc.createElement('a');
+      link.setAttribute('id',id);
+      link.setAttribute('role','doc-noteref');
+      link.setAttribute('href',href(page,target.page,target.id));
+      while(ref.firstChild)link.append(ref.firstChild);
+      ref.append(link);
+      target.firstRef??={page,id};
+    });
+  });
+  for(const list of targets.values())for(const target of list){
+    if(!target.firstRef)continue;
+    const link=target.body.ownerDocument.createElement('a');
+    link.setAttribute('role','doc-backlink');
+    link.setAttribute('href',href(target.page,target.firstRef.page,target.firstRef.id));
+    while(target.label.firstChild)link.append(target.label.firstChild);
+    target.label.append(link);
+  }
+}
+
 /** Resolve only explicit local anchors and same-volume TOC page indices.
  * Do not guess an anchor from a printed folio or a footnote number. */
 export function fixedPageLinks(pages: readonly FixedEpubPage[]): FixedEpubPage[] {
@@ -122,7 +186,7 @@ export function fixedPageLinks(pages: readonly FixedEpubPage[]): FixedEpubPage[]
       anchors.set(id,indices);
     }
   });
-  return docs.map((doc,i)=>{
+  const linked = docs.map((doc,i)=>{
     const target = (id:string, preferLocal:boolean): string => {
       const matches = anchors.get(id);
       if (preferLocal && matches?.has(i)) return '#'+encodeURIComponent(id);
@@ -158,8 +222,10 @@ export function fixedPageLinks(pages: readonly FixedEpubPage[]): FixedEpubPage[]
       while(ref.firstChild) link.append(ref.firstChild);
       ref.append(link);
     }
-    return {...pages[i]!,html:doc.body.innerHTML};
+    return doc;
   });
+  fixedNoteLinks(linked);
+  return linked.map((doc,i)=>({...pages[i]!,html:doc.body.innerHTML}));
 }
 
 function safeAssetPath(path: string) {
@@ -254,7 +320,7 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   zip.file('META-INF/container.xml', xml('<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'));
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', nav);
-  zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css + '\n.ip-fixed-page-ref{color:inherit;text-decoration:inherit;} .ip-toc{position:relative;} .ip-toc-link{position:absolute;inset:0;z-index:1;}');
+  zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css + '\n .ip-fixed-page-ref,.ip-fnref a,.ip-nl a,.ip-endnote .ip-mk a{color:inherit;text-decoration:inherit;} .ip-toc{position:relative;} .ip-toc-link{position:absolute;inset:0;z-index:1;}');
   if (coverDoc && opt.cover) {
     zip.file('OEBPS/text/cover.xhtml',coverDoc);
     zip.file('OEBPS/images/cover.jpg',opt.cover);

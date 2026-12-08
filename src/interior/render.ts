@@ -312,7 +312,8 @@ export function pageRefHTML(h: string): string {
 }
 const urlHTML = (h: string) => (h.includes(URL_OPEN) ? h.replaceAll(URL_OPEN, '<span class="ip-url">').replaceAll(URL_CLOSE, '</span>') : h);
 
-export function runsHTML(runs: Run[], label: (id: string) => string = () => '*', vertical = false, deco?: Deco, depth = 0): string {
+type NoteLabel = ((id: string) => string) & { sourceNoteIds?: true };
+export function runsHTML(runs: Run[], label: NoteLabel = () => '*', vertical = false, deco?: Deco, depth = 0): string {
   const st: DecoState = { depth, prev: '' };
   return urlHTML(runs
     .map((r) => {
@@ -321,7 +322,7 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
         return '<br>';
       }
       // 注號前加零寬連字（U+2060），注號不會單獨折到下一行
-      if (r.fn) return `\u2060<sup class="ip-fnref">${esc(label(r.fn))}</sup>`;
+      if (r.fn) return `\u2060<sup class="ip-fnref"${label.sourceNoteIds ? ` data-note-source="${esc(r.fn)}"` : ''}>${esc(label(r.fn))}</sup>`;
       // 原書頁碼標記：標記本身不佔位；印不印「〔原 12〕」由版式的「正文標出原書頁碼」決定（CSS）
       if (r.ix) return `<span class="ip-ix" data-ix="${esc(r.ix)}"></span>${r.ix.startsWith('__orig::') ? `<span class="ip-origp">${esc(r.ix.slice(8))}</span>` : ''}`;
       if (r.math !== undefined) {
@@ -524,7 +525,7 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
       const style = b.depth ? ` style="--depth:${b.depth}"` : '';
       const marker = (b.role === 'li' || b.role === 'endnote') && b.marker && !cont ? `<span class="ip-mk">${esc(b.marker)}</span>` : '';
       const mk = b.box?.first && !cont && b.box.label ? `<span class="ip-box-l${b.box.authoredGap ? ' has-authored-gap' : ''}">${textHTML(b.box.label, ctx.vertical)}</span>${b.box.title?.length ? `<span class="ip-box-t">${runsHTML(b.box.title, ctx.label, ctx.vertical, ctx.deco)}</span>` : ''}` : '';
-      return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
+      return `<p class="${cls.join(' ')}"${style}${b.id && !cont ? ` id="${esc(b.id)}"` : ''}${b.noteSource && !cont ? ` data-note-source="${esc(b.noteSource)}"` : ''}>${mk}${marker}${runsHTML(sliceRuns(b.runs, from, to), ctx.label, ctx.vertical, ctx.deco, ctx.deco?.paren && from > 0 ? parenDepth(sliceRuns(b.runs, 0, from)) : 0)}</p>`;
     }
     case 'figure': {
       if(b.record){
@@ -593,4 +594,4 @@ export function blockHTML(b: Block, ctx: RenderCtx, from = 0, to = Infinity, con
   }
 }
 
-export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx) => `<p class="ip-note"><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;
+export const noteHTML = (label: string, runs: Run[], ctx: RenderCtx, sourceId?: string) => `<p class="ip-note"${sourceId ? ` data-note-source="${esc(sourceId)}"` : ''}><span class="ip-nl">${esc(label)}</span>${runsHTML(runs, ctx.label, ctx.vertical, ctx.deco)}</p>`;

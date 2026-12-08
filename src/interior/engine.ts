@@ -1077,7 +1077,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   let pageNoteOrder: string[] = [];
   // 每頁重新編號的注號：圈碼①②，或英式符號 * † ‡ §（母版 noteMarks）
   const pageMark = SPECS[layout.template]?.noteMarks === 'symbols' ? noteSymbol : circled;
-  const makeLabel = (pending: string[]) => (id: string) => {
+  const makeLabel = (pending: string[]) => Object.assign((id: string) => {
     if (continuous) {
       const n = chapterNotes.get(id) ?? chapterNotes.size + 1 + [...new Set(pending.filter((x) => !chapterNotes.has(x)))].indexOf(id);
       return String(n);
@@ -1085,7 +1085,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const idx = pageNoteOrder.indexOf(id);
     if (idx >= 0) return pageMark(idx + 1);
     return pageMark(pageNoteOrder.length + 1 + [...new Set(pending.filter((x) => !pageNoteOrder.includes(x)))].indexOf(id));
-  };
+  }, { sourceNoteIds: true as const });
   const vertical = isVertical(layout);
   const deco = { paren: layout.parenFont !== 'none' && bookLanguage(layout).startsWith('zh'), space: layout.autospace && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko' && !nativeAutospace(), hyphen: layout.hyphenate !== false && !isEnglishLayout(layout) };
   // 表格可用的行長（以表格字計），第一次開頁後量一次
@@ -1112,7 +1112,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (cached) return cached;
     const runs = c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }];
     const ctx = { ...ctxFor([]), label: () => '' };
-    const original = noteHTML(label,runs,ctx);
+    const original = noteHTML(label,runs,ctx,id);
     const ordinary: NotePlan = { first: original, continuations: [] };
     if (vertical || endnotes || c.kind !== 'body' || c.part) return ordinary;
     const body = m.span.parentElement!.getBoundingClientRect();
@@ -1130,7 +1130,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     if (measure(original,width) <= limit) return store(ordinary);
     const total = unitCount(runs);
     const block: Block = { type:'para',runs };
-    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
+    const firstHTML = (n: number) => noteHTML(label,sliceRuns(runs,0,n),ctx,id).replace(/<\/p>$/, '<span class="ip-note-next">'+esc(nextLabel)+'</span></p>');
     const maximum = (from: number, fit: (n:number)=>boolean) => {
       let lo=0,hi=total-from;
       while(lo<hi){const mid=Math.ceil((lo+hi)/2);if(fit(mid))lo=mid;else hi=mid-1;}
@@ -1144,7 +1144,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     while(from<total){
       if(continuations.length>=256)return store({...ordinary,failed:true});
       const part=continuations.length+1;
-      const content=(n:number)=>'<section class="ip-note-continuation" data-note-part="'+part+'"><p class="ip-note-cont-title">'+esc(continuedLabel+' '+label+' · '+part)+'</p>'+noteHTML(label,sliceRuns(runs,from,from+n),ctx)+'</section>';
+      const content=(n:number)=>'<section class="ip-note-continuation" data-note-part="'+part+'"><p class="ip-note-cont-title">'+esc(continuedLabel+' '+label+' · '+part)+'</p>'+noteHTML(label,sliceRuns(runs,from,from+n),ctx,id)+'</section>';
       const count=maximum(from,n=>measure(content(n),fullWidth)<=m.bodySize-m.lineH);
       if(!count||measure(content(count),fullWidth)>m.bodySize-m.lineH)return store({...ordinary,failed:true});
       continuations.push('<div class="ip-notes ip-note-cont-page">'+content(count)+'</div>');
@@ -1874,7 +1874,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const title = en ? 'Notes' : layout.script === 'tc' ? '註釋' : '注释';
     const tail: Block[] = [
       { type: 'heading', level: 3, runs: [{ t: title }] },
-      ...[...chapterNotes.entries()].sort((a, b) => a[1] - b[1]).map(([id, n]): Block => ({ type: 'para', role: 'endnote', marker: `${n}`, runs: (c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }]).filter((r) => !r.fn) })),
+      ...[...chapterNotes.entries()].sort((a, b) => a[1] - b[1]).map(([id, n]): Block => ({ type: 'para', role: 'endnote', marker: `${n}`, noteSource:id, runs: (c.notes.get(id) ?? [{ t: '（注釋內容缺漏）' }]).filter((r) => !r.fn) })),
     ];
     tail.forEach((b, i) => place(b, i, tail, false));
   }

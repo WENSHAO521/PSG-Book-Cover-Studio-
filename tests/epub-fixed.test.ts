@@ -149,6 +149,24 @@ describe('experimental fixed-layout EPUB packaging', () => {
     zip.file('OEBPS/content.opf',opf.replace('<itemref idref="p0"/>','<itemref idref="p1"/>'));
     expect((await auditFixedEpub(await zip.generateAsync({type:'uint8array'}),expected)).join(' ')).toContain('閱讀順序不一致');
   });
+  it('links source note IDs across pages and scopes repeated IDs to their chapter', async () => {
+    const pages=[
+      {folio:'1',html:'<div data-chapter="a"><p>正文<sup class="ip-fnref" data-note-source="1">1</sup></p></div>'},
+      {folio:'2',html:'<div data-chapter="a"><p class="ip-endnote" data-note-source="1"><span class="ip-mk">1</span>注甲</p></div>'},
+      {folio:'3',html:'<div data-chapter="b"><p>正文<sup class="ip-fnref" data-note-source="1">1</sup></p><p class="ip-note" data-note-source="1"><span class="ip-nl">1</span>注乙</p></div>'},
+    ];
+    const input={...options,pages};
+    const bytes=await buildFixedEpub(input);
+    expect(await auditFixedEpub(bytes,input)).toEqual([]);
+    const zip=await JSZip.loadAsync(bytes);
+    const first=parse(await zip.file('OEBPS/text/p00001.xhtml')!.async('string'));
+    const second=parse(await zip.file('OEBPS/text/p00002.xhtml')!.async('string'));
+    const third=parse(await zip.file('OEBPS/text/p00003.xhtml')!.async('string'));
+    expect(first.querySelector('[role="doc-noteref"]')?.getAttribute('href')).toBe('p00002.xhtml#psg-note-1');
+    expect(second.querySelector('[role="doc-backlink"]')?.getAttribute('href')).toBe('p00001.xhtml#psg-noteref-1');
+    expect(third.querySelector('[role="doc-noteref"]')?.getAttribute('href')).toBe('#psg-note-1');
+    await expect(buildFixedEpub({...input,pages:[pages[0]!],toc:[]})).rejects.toThrow('注釋缺少對應正文');
+  });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');
     await expect(buildFixedEpub({...options,toc:[{page:2,label:'missing'}]})).rejects.toThrow('目錄頁碼');
