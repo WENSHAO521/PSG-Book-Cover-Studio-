@@ -30,7 +30,7 @@ import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
 import { jpegSize } from './epubAssets';
 import type { EpubFontCollector, EpubFontBundle } from './epubFonts';
-import { renderLayout, resolveBookStyles, styleClasses } from './styles';
+import { MASTER, pageTypeOf, renderLayout, resolveSlot, styleClasses } from './styles';
 import { verticalEpubEditorialCss } from './styles/verticalEpub';
 
 export interface EpubOptions {
@@ -88,7 +88,6 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = renderLayout(source);
   const vertical = isVertical(layout);
-  const editorialClasses = styleClasses(resolveBookStyles(source, ['paragraph', 'character', 'object']), source.styles);
   // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
   // 書籍內容語言（不是版權頁語言）
@@ -127,6 +126,14 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const docs: Doc[] = [];
   prepared.forEach((c, k) => {
     const file = `text/ch${String(k + 1).padStart(3, '0')}.xhtml`;
+    const scope = { chapterId: c.id, volumeId: p.volumes[volume]?.id, pageType: pageTypeOf(c.kind, c.specialRole === 'appendix') };
+    const editorialClasses = styleClasses({ paragraph: resolveSlot(source, 'paragraph', scope), character: resolveSlot(source, 'character', scope), object: resolveSlot(source, 'object', scope) }, source.styles);
+    const chapterSlot = resolveSlot(source, 'chapter', scope);
+    // Horizontal print openings with legacy equivalents omit the CSS class in
+    // PreparedChapter; the reflow renderer still needs their resolved identity.
+    const ordinary = !c.part && (c.kind === 'body' && !c.specialRole || layout.chapterStyle?.matter);
+    const legacyHead = !vertical && ordinary && chapterSlot.preset !== MASTER ? 'es-ch ' + styleClasses({ chapter: chapterSlot }, source.styles).replace('es-chapter-', 'es-') : '';
+    const headClass = c.es?.head || legacyHead;
     const order: string[] = [];
     const label = (id: string) => {
       if (!order.includes(id)) order.push(id);
@@ -180,7 +187,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const openingFile = openingId ? imageFile(openingId, true) : null;
     const openingPic = openingFile ? `<figure class="vimage-flow"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
     const imageAfter = c.es?.verticalImage?.kind === 'image-bottom';
-    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${c.es?.head ? ' ' + esc(c.es.head) : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${headClass ? ' ' + esc(headClass) : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
     const EPUB_SEMANTIC: Partial<Record<string, string>> = { acknowledgements: 'acknowledgments', preface: 'preface', foreword: 'foreword', introduction: 'introduction', conclusion: 'conclusion', afterword: 'afterword', dedication: 'dedication', bibliography: 'bibliography', appendix: 'appendix', index: 'index', notes: 'notes', glossary: 'glossary', epigraph: 'epigraph', errata: 'errata', 'part-intro': 'part-intro', 'editor-afterword': 'afterword' };
@@ -298,7 +305,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + epubManuscriptCss(layout) + verticalEpubEditorialCss(paletteAccent(layout), vertical) + '\n' + fonts.assets.map(f => f.css).join('\n'));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + verticalEpubEditorialCss(paletteAccent(layout), vertical) + epubManuscriptCss(layout) + '\n' + fonts.assets.map(f => f.css).join('\n'));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));
@@ -450,8 +457,8 @@ ${en ? '.chapter-flow .ip-p.ip-box { text-indent: 0; }' : ''}
 .chapter-flow .ip-origp { font-size: .72em; margin-inline: .15em; white-space: nowrap; }
 .chapter-flow .ip-url { overflow-wrap: anywhere; }
 ${scriptTypography(bookLanguage(layout)).family === 'western' && layout.indent ? '.chapter-flow .ch-head + .ip-p:not(.ip-box,.ip-li,.ip-ref), .chapter-flow :is(.ip-h,.ip-tbl,.fig,.ip-math,.ip-quote,.ip-epigraph,.ip-box,.rule) + .ip-p:not(.ip-box,.ip-li,.ip-ref,.ip-quote) { text-indent: 0; }' : ''}
-${layout.chapterTitleSize && Number.isFinite(layout.chapterTitleSize) ? '.chapter-flow .ch-head h1 { font-size: ' + Number((layout.chapterTitleSize / size).toFixed(3)) + 'em; }' : ''}
-${layout.chapterLabelSize && Number.isFinite(layout.chapterLabelSize) ? '.chapter-flow .ch-num { font-size: ' + Number((layout.chapterLabelSize / size).toFixed(3)) + 'em; }' : ''}
+${layout.chapterTitleSize && Number.isFinite(layout.chapterTitleSize) ? '.chapter-flow .ch-head:is(.ch-head,.es-ch,.es-part,.es-fm) h1 { font-size: ' + Number((layout.chapterTitleSize / size).toFixed(3)) + 'em; }' : ''}
+${layout.chapterLabelSize && Number.isFinite(layout.chapterLabelSize) ? '.chapter-flow .ch-head:is(.ch-head,.es-ch,.es-part,.es-fm) .ch-num { font-size: ' + Number((layout.chapterLabelSize / size).toFixed(3)) + 'em; }' : ''}
 `;
 }
 
