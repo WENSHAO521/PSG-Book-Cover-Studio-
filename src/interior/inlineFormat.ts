@@ -227,6 +227,11 @@ export function editInlineSelection(source: string, start: number, end: number, 
     // a selected _b_ inside a_b_c would look like a valid standalone wrapper.
     if (!safeInline(line) || !safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
     const next = applyLine(part, kind, format, before, after);
+    // Setext markers can currently be literal at the start of a chapter but
+    // become structural if a preceding paragraph is added later. Do not
+    // expose such latent block syntax by stripping a formatting wrapper.
+    const rebuilt = before + next + after;
+    if (rebuilt !== line && /^\s*(?:=+|-+)\s*$/.test(rebuilt)) return undefined;
     result.push(next);
     changed ||= next !== part;
     offset += line.length + 1;
