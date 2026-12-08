@@ -1,5 +1,5 @@
 import type { Chapter, Interior, InteriorLayout } from '../../core/types';
-import { openingPage, prepareChapter } from '../engine';
+import { isVertical, openingPage, prepareChapter } from '../engine';
 import { bookLanguage, isLatinLanguage } from '../language';
 import { blockHTML, esc, type RenderCtx } from '../render';
 import { tocEntryAtoms, tocHeadHTML, type TocEntry } from '../compose';
@@ -84,12 +84,13 @@ const TOC_SAMPLE: Record<'tc' | 'sc' | 'latin', Entry[]> = {
 
 /** 一頁示範內容的 HTML（.ip-page），外層要包 bookClass／bookVars。 */
 export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images: Interior['images'] = []): string {
+  const vertical = isVertical(layout);
   if (kind === 'toc') {
     const st = tocStyleOf({ layout, styles: layout.styles }, 'volume');
     const entries = TOC_SAMPLE[isLatinLanguage(bookLanguage(layout)) ? 'latin' : layout.script === 'sc' ? 'sc' : 'tc'];
-    const html = tocEntryAtoms(entries, false, 'volume', true, true, { ...st, lang2: layout.language2 }).map((a) => a.html);
+    const html = tocEntryAtoms(entries, vertical, 'volume', true, true, { ...st, lang2: layout.language2 }).map((a) => a.html);
     const second = layout.language2 ? TERMS[layout.language2].toc : undefined;
-    const head = tocHeadHTML(termsOf(layout).toc, '', st, second, false, layout.language2);
+    const head = tocHeadHTML(termsOf(layout).toc, '', st, second, vertical, layout.language2);
     const half = Math.ceil(html.length / 2);
     const frames = st.cols === 2 ? [html.slice(0, half), html.slice(half)] : [html];
     return `<div class="ip-page is-recto kind-toc-first"><div class="ip-body"><div class="ip-span">${head}</div><div class="ip-cols">${frames.map((f) => `<div class="ip-frame">${f.join('')}</div>`).join('')}</div></div><div class="ip-folio"><span>v</span></div></div>`;
@@ -114,7 +115,7 @@ export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images:
   const l = kind === 'section' || kind === 'subhead' ? { ...layout, headingNumbers: true } : layout;
   const c = prepareChapter(ch, kind === 'part' ? 0 : 1, l, images);
   const ctx: RenderCtx = {
-    images, script: l.script, en: isLatinLanguage(bookLanguage(l)), label: (id) => id, vertical: false,
+    images, script: l.script, en: isLatinLanguage(bookLanguage(l)), label: (id) => id, vertical,
     ...(c.es?.section || c.es?.subhead ? { headCls: { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } } : {}),
   };
   const body = c.blocks.map((b) => blockHTML(b, ctx)).join('');
