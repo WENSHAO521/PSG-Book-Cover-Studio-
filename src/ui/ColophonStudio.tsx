@@ -178,8 +178,8 @@ export function ColophonStudio({ project }: { project: Project }) {
         <div className="cp-preview">
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
-            <label className="field"><span className="field-label">預覽出版形式</span><select className="input input-sm" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select></label>
-            <span className="num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
+            <select className="input cp-medium" aria-label="預覽出版形式" title="預覽出版形式" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select>
+            <span className="cp-size num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
           </div>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
           <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>

@@ -318,3 +318,36 @@ test('responsive rights records and matrix retain full text at five inspector wi
   await expect(rr.locator('.rr-grid').first()).toBeVisible();
   expect(await rr.locator('.rr-grid').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
 });
+
+test('colophon preview toolbar aligns controls and wraps as a group at narrow widths', async ({ page }) => {
+  await openCase(page);
+  const toolbar = page.locator('.cp-toolbar');
+  const medium = toolbar.getByRole('combobox', { name: '預覽出版形式' });
+  const detail = toolbar.getByRole('radiogroup', { name: '資訊輸出模式' });
+  await expect(medium).toHaveValue('print');
+  await expect(detail.getByRole('radio')).toHaveCount(3);
+  await toolbar.evaluate(el => {
+    const node = el as HTMLElement;
+    node.style.width = '520px';
+    node.style.maxWidth = 'none';
+    node.style.boxSizing = 'border-box';
+  });
+  await expect.poll(() => toolbar.evaluate(el => {
+    const a = el.querySelector('.cpf-seg')!.getBoundingClientRect();
+    const b = el.querySelector('.cp-medium')!.getBoundingClientRect();
+    const c = el.querySelector('.cp-size')!.getBoundingClientRect();
+    return { aligned: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) <= 1 && Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) <= 1, equalHeight: Math.abs(a.height - b.height) <= 1 };
+  })).toEqual({ aligned: true, equalHeight: true });
+  await toolbar.evaluate(el => { (el as HTMLElement).style.width = '220px'; });
+  await expect.poll(() => toolbar.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    const children = Array.from(el.children).map(c => c.getBoundingClientRect());
+    return { wrapped: children[1]!.top >= children[0]!.bottom - 1, inside: children.every(b => b.left >= bounds.left - 1 && b.right <= bounds.right + 1), overflow: el.scrollWidth > el.clientWidth + 1 };
+  })).toEqual({ wrapped: true, inside: true, overflow: false });
+  await medium.selectOption('pdf');
+  await expect(medium).toHaveValue('pdf');
+  await medium.selectOption('epub');
+  await expect(medium).toHaveValue('epub');
+  await medium.selectOption('print');
+  await expect(medium).toHaveValue('print');
+});
