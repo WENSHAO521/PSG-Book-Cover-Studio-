@@ -82,3 +82,27 @@ test('編輯器畫布與列印 PDF 的書脊是同一份排版結果', async ({ 
   const doc = await PDFDocument.load(raw);
   expect(doc.getPageCount()).toBeGreaterThanOrEqual(1);
 });
+
+test('書脊多列作者按右至左排列，頂端對齊且不重新斷列', async ({ page }) => {
+  await page.goto('/cover-masters/#/spines/pcm-wenheng,pcm-a-sujian?case=full&sp=40,50');
+  await settled(page);
+  const credits = await page.$$eval('.lab .cm-s-author.cm-v .cm-fit-in', (els) => els.map(e => {
+    const rows = [...e.querySelectorAll<HTMLElement>('[data-author-row]')];
+    const rects = rows.map(r => r.getBoundingClientRect());
+    return {
+      count: rows.length,
+      ordered: rects.every((r,i) => i === 0 || r.right < rects[i-1]!.right),
+      aligned: rects.every(r => Math.abs(r.top - rects[0]!.top) < 2),
+      mode: getComputedStyle(e).writingMode,
+      space: getComputedStyle(e).whiteSpace,
+    };
+  }));
+  expect(credits.length).toBeGreaterThan(0);
+  expect(credits.some(c => c.count > 1)).toBe(true);
+  for (const c of credits) {
+    expect(c.mode).toBe('vertical-rl');
+    expect(c.space).toBe(c.count > 1 ? 'pre' : 'nowrap');
+    expect(c.ordered).toBe(true);
+    expect(c.aligned).toBe(true);
+  }
+});
