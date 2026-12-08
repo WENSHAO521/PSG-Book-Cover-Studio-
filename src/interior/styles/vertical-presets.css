@@ -163,3 +163,13 @@
 .ip-book.is-vertical.es-object-OBJ-03 .ip-tbl tbody tr + tr td { border-block-start: .3pt solid var(--soft); }
 .ip-book.is-vertical.es-object-OBJ-04 .ip-tbl table, .ip-book.is-vertical.es-object-OBJ-04 .ip-tbl :is(th,td) { border: 0; }
 .ip-book.is-vertical.es-object-OBJ-04 .ip-tbl th { border-block-end: .6pt solid var(--ink); }
+
+/* Override the master reset of physical padding-top on vertical chapter heads. */
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead:is(.es-ch,.es-fm):not(.kind-part) { padding-inline-start: min(calc(var(--th) * var(--es-top,.12)), 35%) !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-07 { padding-inline-start: 1.4em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-08 { padding-inline-start: .7em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-09 { padding-inline-start: .9em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-FM-06 { padding-inline-start: 0 !important; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-title"] .ip-ctitle { font-size: var(--es-title) !important; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-label"] .ip-cnum { font-size: var(--es-label) !important; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-toc .ip-toc-t { min-inline-size: 0; overflow-wrap: anywhere; }
