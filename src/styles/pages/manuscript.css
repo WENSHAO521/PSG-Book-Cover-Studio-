@@ -204,3 +204,23 @@
 .set-head h1 { font: var(--ui-page-title); letter-spacing: 0; text-wrap: balance; }
 .ms-work .ce-text { max-width: none; padding-inline: max(var(--space-md), calc((100% - 50rem) / 2)); }
 .ms-work .ce > :not(.ce-text) { margin-right: var(--space-lg); }
+
+/* 原稿檢視與定位沿用莫奈睡蓮設計變數，與正文紙張樣式分離。 */
+.ms-chap-col .ch-item.is-current .ch-title { display: block; overflow-wrap: anywhere; white-space: normal; }
+.ms-chap-col .ch-group .link-btn { font-size: inherit; color: inherit; text-align: start; }
+.ms-chap-col .ch-subs li { white-space: normal; overflow-wrap: anywhere; }
+.ms-chap-col .ch-subs .link-btn, .ms-heads .link-btn { text-align: start; white-space: normal; overflow-wrap: anywhere; }
+.ms-source-marks { list-style: none; padding: 0; margin: 0; display: grid; gap: var(--space-xs); }
+.ms-source-marks li { display: grid; grid-template-columns: 3em minmax(0, 1fr); align-items: baseline; font-size: var(--text-xs); gap: var(--space-2xs); }
+.ms-source-marks button, .ms-note-text, .ms-img-name { text-align: start; overflow-wrap: anywhere; min-width: 0; }
+.ce-source-controls { display: flex; align-items: center; gap: var(--space-xs); flex-wrap: wrap; font-size: var(--text-xs); }
+.ce-source-inspector, .ms-diff-inline { overflow: auto; min-height: 0; max-height: 28vh; padding: var(--space-xs); border: 1px solid var(--ui-divider); border-radius: var(--ui-control-radius); background: var(--ui-panel); }
+.ce-source-inspector { font: 400 var(--text-xs)/1.6 var(--font-outlier), var(--font-body); }
+.ce-source-inspector ol { list-style: none; padding: 0; margin: 0; }
+.ce-source-inspector li { display: grid; grid-template-columns: 4ch minmax(0, 1fr); gap: var(--space-xs); align-items: baseline; }
+.ce-source-inspector li code { font: inherit; white-space: pre-wrap; overflow-wrap: anywhere; }
+.ce-source-inspector li.is-heading code { color: var(--ui-primary); }
+.ce-source-inspector li.is-mark code { color: var(--ui-mark-ink); }
+.ce-source-inspector li.is-quote code { color: var(--ui-warning); }
+.ce-source-inspector .link-btn { color: var(--color-muted); text-align: end; }
+.ms-work .ce:has(.ce-source-inspector) .ce-text, .ms-work .ce:has(.ms-diff-inline) .ce-text { min-height: 8rem; }
