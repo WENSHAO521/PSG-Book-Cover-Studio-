@@ -70,7 +70,7 @@ import { TEMPLATE_REGISTRY, templateInfo } from '../interior/registry';
 import { paletteOf } from '../interior/palettes';
 import { chapterRole, rolesOf } from '../core/structure';
 import { MissingImages, sectionLocations, StructureTree } from './manuscript/Structure';
-import { applyEditorText, editorOffset, editorText, manuscriptMarks, visibleSourceWhitespace, type SourceMarkKind } from './manuscript/sourceTools';
+import { applyEditorText, editorOffset, editorText, manuscriptMarks, sourceLines, visibleSourceWhitespace, type SourceMarkKind } from './manuscript/sourceTools';
 import { chapterStyleDedicated } from '../interior/chapterStyle';
 import { PageOverlayPanel } from './PageOverlays';
 import { ChapterStyleSettings } from './ChapterStyleSettings';
@@ -580,7 +580,7 @@ function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { pro
       <section className="ms-side-block">
         <div className="ms-side-head"><h2>本章註釋</h2><span className="num muted">{notes.length}</span></div>
         {notes.length === 0 ? <p className="note">這章沒有註釋。</p> : (
-          <ol className="ms-notes">{notes.map((n, i) => <li key={n.offset}><span className="num ms-note-no">{i + 1}</span><button type="button" className="link-btn ms-note-text" onClick={() => onOpen(chapter.id, n.offset, n.length)}>{n.text}</button></li>)}</ol>
+          <ol className="ms-notes">{notes.map((n, i) => <li key={n.offset}><span className="num ms-note-no">{i + 1}</span><button type="button" className="link-btn ms-note-text" onClick={() => onOpen(chapter.id, n.offset, n.length)} title={`[^${n.key}]`}>{n.body || n.text}</button></li>)}</ol>
         )}
       </section>
       <section className="ms-side-block">
@@ -1022,46 +1022,48 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   };
   const setMd = (md: string) => editInterior(`md.${chapter.id}`, (it) => {
     const c = it.chapters.find((x) => x.id === chapter.id);
-    if (c) { const next = applyEditorText(c.md, md); if (next !== c.md) { c.md = next; c.kind = effectiveChapterKind(c); } }
+    if (c && md !== c.md) { c.md = md; c.kind = effectiveChapterKind(c); }
   });
-  const input = useFrameInput(editorText(chapter.md), setMd, undefined, 180);
+  const input = useFrameInput(chapter.md, setMd, undefined, 180);
+  const editable = useMemo(() => editorText(input.value), [input.value]);
+  const updateEditor = (next: string) => input.update(applyEditorText(input.value, next));
   // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
   const [caret, setCaret] = useState(0);
   const [inspect, setInspect] = useState(false);
   const [showWhitespace, setShowWhitespace] = useState(true);
-  const line = input.value.slice(0, caret).split('\n').length;
-  const column = caret - input.value.lastIndexOf('\n', caret - 1);
-  const inspectLines = useMemo(() => inspect ? input.value.split('\n') : [], [inspect, input.value]);
-  const originalInspectLines = useMemo(() => inspect ? applyEditorText(chapter.md, input.value).split('\n') : [], [inspect, chapter.md, input.value]);
+  const line = editable.slice(0, caret).split('\n').length;
+  const column = caret - editable.lastIndexOf('\n', caret - 1);
+  const inspectLines = useMemo(() => inspect ? editable.split('\n') : [], [inspect, editable]);
+  const originalInspectLines = useMemo(() => inspect ? sourceLines(input.value).map((l) => l.text + l.ending.replace(/\n$/, '')) : [], [inspect, input.value]);
   const [figDefault, setFigDefault] = useState<{ layout: FigureLayout; size: FigureSize }>({ layout: 'center', size: 'full' });
   const figAt = (() => {
-    const v = input.value, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
+    const v = editable, s = v.lastIndexOf('\n', Math.max(0, caret - 1)) + 1, e0 = v.indexOf('\n', caret), e = e0 < 0 ? v.length : e0;
     const fig = readFigure(v.slice(s, e));
     return fig ? { s, e, text: v.slice(s, e), layout: fig.layout, size: sizeOf(fig.layout, fig.width) } : undefined;
   })();
   const figValue = figAt ? { layout: figAt.layout, size: figAt.size } : figDefault;
   const setFigure = (next: { layout: FigureLayout; size: FigureSize }) => {
     if (!figAt) { setFigDefault(next); return; }
-    const v = input.value;
-    input.update(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
+    const v = editable;
+    updateEditor(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
   };
   const insert = (text: string, line = false, note?: string) => {
     const el = area.current;
-    const md = el?.value ?? input.value;
-    input.flush();
+    const md = el?.value ?? editable;
     const a = el?.selectionStart ?? md.length;
     const b = el?.selectionEnd ?? md.length;
-    let before = md.slice(0, a);
-    let after = md.slice(b);
+    const before = md.slice(0, a);
+    const after = md.slice(b);
     let t = text;
     if (line) {
       if (before && !before.endsWith('\n\n')) t = (before.endsWith('\n') ? '\n' : '\n\n') + t;
       if (!after.startsWith('\n\n')) t += after.startsWith('\n') ? '\n' : '\n\n';
     }
-    if (note) after = `${after}${after.endsWith('\n\n') ? '' : after.endsWith('\n') ? '\n' : '\n\n'}${note}\n`;
     const next = before + t + after;
-    before = '';
-    setMd(next);
+    let raw = applyEditorText(input.value, next);
+    if (note) raw = applyEditorText(raw, next + (next.endsWith('\n\n') ? '' : next.endsWith('\n') ? '\n' : '\n\n') + note + '\n');
+    input.update(raw);
+    input.flush();
     const caret = a + t.length;
     requestAnimationFrame(() => {
       el?.focus();
@@ -1069,7 +1071,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
     });
   };
   const nextNote = () => {
-    const used = [...(area.current?.value ?? input.value).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
+    const used = [...(area.current?.value ?? editable).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
     return used.length ? Math.max(...used) + 1 : 1;
   };
   return (
@@ -1129,7 +1131,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         })}</ol>
       </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={input.value} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => input.update(e.target.value)} onBlur={input.flush}
+      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={editable} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => updateEditor(e.target.value)} onBlur={input.flush}
         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
     </div>
   );
