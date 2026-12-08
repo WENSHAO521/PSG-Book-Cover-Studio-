@@ -74,6 +74,18 @@ describe('自動書脊排版引擎', () => {
     expect(wide.title!.rows.join('')).toBe('国家治理现代化的制度逻辑与政策评估');
   });
 
+  it('保留兩位與五位作者的原始順序及署名方向', () => {
+    for (const names of [['宋成文', '劉榮源'], ['宋成文', '吳夢舟', '王昕萌', '徐榮利', '陳霏霏']]) {
+      for (const roleFirst of [false, true]) {
+        const l = computeSpineLayout(base({ S: 40, authors: names, role: '編著', roleFirst }));
+        expect(l.authors?.rows.flatMap((r) => r.split('　'))).toEqual(names);
+        expect(l.authors?.roleFirst).toBe(roleFirst);
+        expect(l.authors?.role).toBe('編著');
+        expect(verifySpine(l, { bottom: 223 })).toEqual([]);
+      }
+    }
+  });
+
   it('署名已含「等」時不重複', () => {
     const l = computeSpineLayout(base({ S: 9, authors: AUTHORS[1], role: '等著' }));
     expect(l.authors?.text ?? '').not.toContain('等　等');
