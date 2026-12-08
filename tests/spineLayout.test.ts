@@ -86,6 +86,42 @@ describe('自動書脊排版引擎', () => {
     }
   });
 
+  it.each(['著','編著','主編','合著'])('兩列作者共同署名「%s」置於姓名下方中軸，並計入安全區', (role) => {
+    const l = computeSpineLayout(base({ S: 40, authors: ['宋成文', '劉榮源'], role }));
+    const a = l.authors!;
+    const r = l.authorRole!;
+    expect(a.rows).toEqual(['宋成文','劉榮源']);
+    expect(r.text).toBe(role);
+    expect(r.x + r.w / 2).toBeCloseTo(a.x + a.w / 2, 1);
+    expect(r.y - (a.y + a.h)).toBeCloseTo(a.pt * PT_MM, 1);
+    expect(r.pt).toBeCloseTo(a.pt * 0.8, 1);
+    expect(verifySpine(l, { bottom: 223 })).toEqual([]);
+  });
+
+  it('不同姓名長度也以完整作者組合置中，不將署名附在短姓名後', () => {
+    const l = computeSpineLayout(base({ S: 40, authors: ['宋成文', '歐陽文遠'], role: '著' }));
+    const a = l.authors!;
+    const r = l.authorRole!;
+    expect(a.rows).toEqual(['宋成文','歐陽文遠']);
+    expect(r.y).toBeGreaterThan(a.y + a.h);
+    expect(verifySpine(l, { bottom: 223 })).toEqual([]);
+  });
+
+  it('單列、三位以上、西文及明確角色在前仍使用原規則', () => {
+    for (const o of [
+      { S: 7, authors: ['宋成文','劉榮源'] },
+      { S: 40, authors: ['宋成文'] },
+      { S: 40, authors: ['宋成文','劉榮源','王昕萌'] },
+      { S: 40, authors: ['宋成文','劉榮源'], roleFirst: true },
+      { S: 40, authors: ['宋成文','劉榮源'], role: '' },
+      { S: 40, authors: ['David Chen','Margaret Hughes'], title: 'Political Economy', lang: 'en', role: 'by' },
+    ]) {
+      const l = computeSpineLayout(base(o));
+      expect(l.authorRole).toBeUndefined();
+      expect(verifySpine(l, { bottom: 223 })).toEqual([]);
+    }
+  });
+
   it('署名已含「等」時不重複', () => {
     const l = computeSpineLayout(base({ S: 9, authors: AUTHORS[1], role: '等著' }));
     expect(l.authors?.text ?? '').not.toContain('等　等');
