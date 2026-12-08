@@ -1162,7 +1162,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       <div className="ce-bar">
       <div className="ce-tools" role="toolbar" aria-label="書稿結構與插入">
         {SNIPPETS.filter(s => s.label !== 'B' && s.label !== '強調').map((s) => (
-          <button key={s.label} type="button" className="chip" title={s.title}
+          <button key={s.label} type="button" className="btn btn-quiet btn-sm" title={s.title} onMouseDown={e => e.preventDefault()}
             onClick={() => {
               const el = area.current;
               const sel = el ? el.value.slice(el.selectionStart, el.selectionEnd) : '';
@@ -1173,10 +1173,10 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           </button>
         ))}
         <details className="ms-pop ce-img-pop">
-          <summary className={`chip${figAt ? ' is-on' : ''}`} title={figAt ? '改游標所在這張圖' : '插入圖片、設定下一張圖的佈局與大小'}>{figAt ? '這張圖' : '圖片'}</summary>
+          <summary className={`btn btn-quiet btn-sm${figAt ? ' is-on' : ''}`} title={figAt ? '改游標所在這張圖' : '插入圖片、設定下一張圖的佈局與大小'}>{figAt ? '這張圖' : '圖片'}<Icon name="down" /></summary>
           <div className="ms-pop-body ce-img-body">
           {interior.images.length > 0 && (
-            <select className="chip ce-img" value="" aria-label="插入圖片"
+            <select className="input ce-img" value="" aria-label="插入圖片"
               onChange={(e) => {
                 const img = interior.images.find((i) => i.id === e.target.value);
                 if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
@@ -1187,10 +1187,10 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           )}
           <span className="ce-fig" title={figAt ? '改游標所在這張圖' : '下一張插入的圖；游標放在圖片那一行可改那張圖'}>
             <span className="ce-fig-label">{figAt ? '這張圖' : '插圖'}</span>
-            <select className="chip" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
+            <select className="input" aria-label="圖片佈局" value={figValue.layout} onChange={(e) => setFigure({ ...figValue, layout: e.target.value as FigureLayout })}>
               {FIGURE_LAYOUTS.map((f) => <option key={f.id} value={f.id} title={f.hint}>{f.name}</option>)}
             </select>
-            <select className="chip" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
+            <select className="input" aria-label="圖片大小" value={figValue.size} onChange={(e) => setFigure({ ...figValue, size: e.target.value as FigureSize })}>
               {FIGURE_SIZES.map((f) => <option key={f.id} value={f.id}>{f.name}</option>)}
             </select>
           </span>
@@ -1199,35 +1199,46 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       </div>
       {bar}
       </div>
-      <div className="ce-format-bar" role="toolbar" aria-label="文字格式">
-        <select className="input" aria-label="局部出版字體" value="" onChange={e => { if (e.target.value) changeFormat('span', { font: e.target.value }); }}>
-          <option value="">出版字體…</option>
-          {INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-        </select>
-        <select className="input" aria-label="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
-          <option value="">字號…</option>
-          {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
-        </select>
-        {([{label:'B',title:'粗體',kind:'bold'},{label:'I',title:'斜體／強調',kind:'italic'},{label:'X²',title:'上標',kind:'sup'},{label:'X₂',title:'下標',kind:'sub'},{label:'清除',title:'清除格式',kind:'clear'}] as const).map(f =>
-          <button key={f.kind} type="button" className="chip" title={f.title} aria-label={f.title} onMouseDown={e => e.preventDefault()} onClick={() => changeFormat(f.kind)}>{f.label}</button>)}
-        <button type="button" className="chip" aria-label="底線" title="底線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {underline:true})}><u>U</u></button>
-        <button type="button" className="chip" aria-label="刪除線" title="刪除線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {strike:true})}><s>S</s></button>
-        <details className="ms-pop ce-format-pop">
-          <summary className="chip">文字顏色</summary>
-          <div className="ms-pop-body">
-            <ColorControl label="文字顏色" value={formatColor} onChange={setFormatColor} />
-            <button type="button" className="btn btn-outline btn-sm" onClick={() => changeFormat('span', { color: formatColor })}>套用顏色</button>
-          </div>
-        </details>
-        <details className="ms-pop ce-format-pop">
-          <summary className="chip">顯示設定</summary>
-          <div className="ms-pop-body">
-            <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
-            <label>編輯器字體<select className="input" value={viewFont} onChange={e => setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
-            <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
-            <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
-          </div>
-        </details>
+      <div className="ce-format-bar" role="group" aria-label="文字格式">
+        <div className="ce-format-group ce-format-type" role="group" aria-label="出版字體與字號">
+          <select className="input input-sm select-sm" aria-label="局部出版字體" title="局部出版字體" value="" onChange={e => { if (e.target.value) changeFormat('span', { font: e.target.value }); }}>
+            <option value="">出版字體…</option>
+            {INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>
+          <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
+            <option value="">字號…</option>
+            {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
+          </select>
+        </div>
+        <div className="ce-format-group ce-format-emphasis" role="group" aria-label="強調樣式">
+          <button type="button" className="icon-btn ce-format-symbol" title="粗體" aria-label="粗體" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('bold')}><strong aria-hidden="true">B</strong></button>
+          <button type="button" className="icon-btn ce-format-symbol" title="斜體／強調" aria-label="斜體／強調" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('italic')}><em aria-hidden="true">I</em></button>
+          <button type="button" className="icon-btn ce-format-symbol" aria-label="底線" title="底線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {underline:true})}><u aria-hidden="true">U</u></button>
+          <button type="button" className="icon-btn ce-format-symbol" aria-label="刪除線" title="刪除線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {strike:true})}><s aria-hidden="true">S</s></button>
+          <button type="button" className="icon-btn ce-format-symbol" title="上標" aria-label="上標" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('sup')}><span aria-hidden="true">X<sup>2</sup></span></button>
+          <button type="button" className="icon-btn ce-format-symbol" title="下標" aria-label="下標" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('sub')}><span aria-hidden="true">X<sub>2</sub></span></button>
+        </div>
+        <div className="ce-format-group ce-format-actions" role="group" aria-label="顏色與格式清除">
+          <details className="ms-pop ce-format-pop" name="ce-format-panel">
+            <summary className="btn btn-quiet btn-sm"><span className="ce-format-color" aria-hidden="true" style={{ '--ce-color': formatColor } as CSSProperties}>A</span><span>文字顏色</span><Icon name="down" /></summary>
+            <div className="ms-pop-body">
+              <ColorControl label="文字顏色" value={formatColor} onChange={setFormatColor} />
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => changeFormat('span', { color: formatColor })}>套用顏色</button>
+            </div>
+          </details>
+          <button type="button" className="btn btn-quiet btn-sm" title="清除格式" aria-label="清除格式" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('clear')}>清除格式</button>
+        </div>
+        <div className="ce-format-group ce-format-view" role="group" aria-label="編輯器顯示">
+          <details className="ms-pop ce-format-pop" name="ce-format-panel">
+            <summary className="btn btn-quiet btn-sm"><span>顯示設定</span><Icon name="down" /></summary>
+            <div className="ms-pop-body">
+              <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
+              <label>編輯器字體<select className="input" value={viewFont} onChange={e => setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+              <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
+              <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+            </div>
+          </details>
+        </div>
       </div>
       {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}

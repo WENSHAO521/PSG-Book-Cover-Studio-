@@ -432,7 +432,6 @@ details.group > summary.group-title { float: none; }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .ms-chap-col .ch-row > .icon-btn { opacity: 0; transition: opacity var(--dur-micro); width: 28px; height: 28px; color: var(--color-muted); }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
-.ms-work .ce-tools > .chip { min-height: 30px; padding: 0 9px; border: 0; border-radius: 6px; background: none; color: var(--color-ink-2); font-size: 13px; box-shadow: none; }
 .dialog-rounds { max-width: 72rem; }
 /* 情境調整（proof），須排在下方元件規則之前 */
 .pr-pick .input { min-width: 8rem; color: var(--color-ink); }
