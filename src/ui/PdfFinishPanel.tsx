@@ -3,7 +3,7 @@ import { finishPdf, type FinishOptions, type FinishResult } from './pdfFinish';
 import type { PdfImageReport } from './pdfImages';
 
 /** 輸出對話框的第二步：把剛存好的 PDF 拖回來，寫入裁切框、出血框、文件資訊與書籤。 */
-export function PdfFinish({ options, filename }: { options: FinishOptions; filename: string }) {
+export function PdfFinish({ options, filename, electronic = false }: { options: FinishOptions; filename: string; electronic?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<{ kind: 'idle' } | { kind: 'busy' } | { kind: 'done'; r: FinishResult } | { kind: 'error'; text: string }>({ kind: 'idle' });
   const [over, setOver] = useState(false);
@@ -25,13 +25,16 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       setState({ kind: 'done', r });
     } catch (e) {
-      setState({ kind: 'error', text: e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
+      const count = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
+      const publicationErrors: Record<string,string> = {'electronic-links-missing':'目錄連結不完整，請使用支援內部連結的瀏覽器重新另存 PDF。','electronic-cover-missing':'缺少正封面或封底圖片，請重新輸出完整電子書。','electronic-fonts-missing':'有字型未嵌入 PDF，請使用瀏覽器另存為 PDF 並核對字型。','electronic-body-fonts-missing':'沒有檢查到正文文字字型，請勿將整本書轉為圖片。'};
+      if (e instanceof Error && publicationErrors[e.message]) { setState({kind:'error',text:publicationErrors[e.message]!}); return; }
+      setState({ kind: 'error', text: count ? `這個 PDF 有 ${count[1]} 頁，預期 ${count[2]} 頁。請重新輸出全部頁面。` : e instanceof Error && e.message === 'page-size-mismatch' ? 'PDF 頁面尺寸與本次輸出不符，請確認使用成品尺寸及縮放 100%。' : e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
     }
   };
   return (
     <section className="pdf-finish" aria-labelledby="pdf-finish-title">
-      <h3 id="pdf-finish-title" className="group-title">第二步：整理成交印 PDF</h3>
-      <p className="note">瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</p>
+      <h3 id="pdf-finish-title" className="group-title">{electronic ? '第二步：驗證並下載正式發行 PDF' : '第二步：整理成交印 PDF'}</h3>
+      <p className="note">{electronic ? '請將第一步的待整理 PDF 拖回此處。系統會檢查頁數、尺寸、封面、字型嵌入及目錄連結，寫入文件資訊和書籤，下載正式發行檔。無須另外匯出封面。上架前仍須核對閱讀器顯示及發行平台規格。' : <>瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</>}</p>
       <button
         type="button"
         className={`drop-zone${over ? ' is-over' : ''}`}
@@ -46,7 +49,7 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(f); e.target.value = ''; }} />
       {state.kind === 'done' && (
         <p className={`note${state.r.matched < state.r.total ? ' is-warn' : ''}`} role="status">
-          {state.r.matched === state.r.total
+          {electronic ? `已下載正式發行 PDF（${state.r.total} 頁、${state.r.links} 個內部連結）。已通過本機技術檢查；請在目標閱讀器核對全書，並依平台要求確認電子版書號與權利資訊。` : state.r.matched === state.r.total
             ? `已下載。${state.r.total} 頁都寫入了裁切框與出血框（${state.r.sizes.join('、')}）${state.r.links ? `，目錄 ${state.r.links} 個條目可點擊跳頁` : ''}。`
             : `已下載，但只有 ${state.r.matched} / ${state.r.total} 頁對得上書稿開本，其餘頁面保持原樣。請確認列印時縮放為 100%，且輸出的是這本書目前的開本。`}
         </p>

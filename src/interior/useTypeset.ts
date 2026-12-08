@@ -1,4 +1,4 @@
-import { linkedRights } from '../core/publishingRules';
+import { linkedRights, linkedPdfRights } from '../core/publishingRules';
 import { WeightedLru } from '../core/weightedLru';
 import { chapterRole, rolesOf, withRole } from '../core/structure';
 import { loadMathFonts } from './math';
@@ -152,7 +152,7 @@ const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) ===
 /** Compose all required volumes from the same prepared leaves. Compare the
  * entire set, including the selected volume: it is also a remote group in
  * every other volume. The result is deterministic for a fixed input. */
-export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[] | Map<string, string[]>, needAll: boolean): ComposedVolume[] {
+export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[] | Map<string, string[]>, needAll: boolean, medium: 'print' | 'pdf' = 'print'): ComposedVolume[] {
   if(first<0||last>=p.volumes.length||last<first||laid.length!==last-first+1||(needAll&&(first!==0||last!==p.volumes.length-1))){
     throw new Error('Invalid prepared volume range');
   }
@@ -166,7 +166,7 @@ export function composePreparedVolumes(p: Project, interior: Interior, laid: { m
       const {m,prepared,layouts}=laid[v-first]!;
       const bi=bookIndexIn(p,interior,v);
       const composed=composeVolume({
-        project:p,interior,volume:v,chapters:prepared,layouts,startPage,measurer:m,
+        project:p,interior,volume:v,chapters:prepared,layouts,startPage,measurer:m,medium,
         // 每個索引各自決定：本冊索引每冊都排；全書索引只排在最後一冊
         index:{include:(d)=>d.scope==='volume'||p.volumes.length===1||(bi&&d.scope==='book'),refs,prior:bi?prior:undefined,volumeLabel},
         setToc:groups&&hasSetToc(p,interior,v)?{groups}:undefined,
@@ -199,7 +199,7 @@ export function customFontSig(layout: Interior['layout']): string {
 
 /** 排一冊（連同頁碼接續、總目錄需要的其他冊）。alive() 回傳 false 時中途放棄，回傳 null。
  * 正文排版預覽與校次記錄（另存各頁文字供對紅）共用。 */
-export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
+export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined, medium: 'print' | 'pdf' = 'print'): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
   await ensureFontCss();
   await (document.fonts?.ready ?? Promise.resolve());
   if (!alive()) return null;
@@ -221,7 +221,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   const matcher = termMatcher(terms.rules);
   // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
   const termsSig = matcher ? JSON.stringify(terms.rules) : '';
-  const rights = linkedRights(p.content.colophon, 'print');
+  const rights = medium === 'pdf' ? linkedPdfRights(p.content.colophon) : linkedRights(p.content.colophon, 'print');
   const imageRightsSig = JSON.stringify([...rights.image]);
   const imagesSig = interior.images.map(imageSig).join(',');
   const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
@@ -304,12 +304,12 @@ export async function runTypeset(project: Project, source: Interior, volume: num
       }
     }
     // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
-    if (interior.front.colophon) {
-      for (let v = first; v <= last; v++) await loadColophonFonts(p, v).catch(() => undefined);
+    if (interior.front.colophon || medium === 'pdf') {
+      for (let v = first; v <= last; v++) await loadColophonFonts(p, v, false, medium).catch(() => undefined);
       if (!alive()) return null;
     }
     // 頁碼交叉引用 [@名稱:頁]：分頁完成後填入錨點所在頁的頁碼
-    const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll)) as ReturnType<typeof composePreparedVolumes>;
+    const composed=fillPageRefs(composePreparedVolumes(p,interior,laid,first,last,terms.refs,needAll,medium)) as ReturnType<typeof composePreparedVolumes>;
     composed.forEach((c, i) => { totals[first + i] = { pages: c.pages.length, first: c.bodyFirst, last: c.bodyLast }; });
     return { composed, first, result: composed[volume - first] ?? null, totals, fixes };
   } finally {
@@ -318,7 +318,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   }
 }
 
-export function useTypeset(project: Project, volume: number): Typeset {
+export function useTypeset(project: Project, volume: number, medium: 'print' | 'pdf' = 'print'): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const source = interior;
@@ -328,7 +328,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
   // 自訂字體裝上或移除時重排（只看本書用到的那幾款，其他書稿不受影響）
   useSyncExternalStore(onCustomFonts, customFontsVersion, customFontsVersion);
   const fontSig = customFontSig(interior.layout);
-  const inputs: Inputs = [interior, content, volumes, set, volume, id, name, fontSig];
+  const inputs: Inputs = [interior, content, volumes, set, volume, id, name, fontSig, medium];
   const [state, setState] = useState<Finished>(() => recentResults.find(r => sameInputs(r.inputs, inputs)) ?? { running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
   useEffect(() => {
     let alive = true;
@@ -340,7 +340,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     }, 220);
     const run = async () => {
       setState((s) => ({ ...s, running: true }));
-      const out = await runTypeset(project, source, volume, fontSig, () => alive, (progress) => setState((s) => ({ ...s, progress })));
+      const out = await runTypeset(project, source, volume, fontSig, () => alive, (progress) => setState((s) => ({ ...s, progress })), medium);
       if (!out || !alive) return;
       const finished = { running: false, progress: 1, result: out.result, size: sizeOf(project, volume), totals: out.totals, fixes: out.fixes, inputs: runInputs };
       rememberResult(finished);
@@ -352,7 +352,7 @@ export function useTypeset(project: Project, volume: number): Typeset {
     };
     // project 只在相關部分變動時重排
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [interior, content, volumes, set, volume, id, name, fontSig]);
+  }, [interior, content, volumes, set, volume, id, name, fontSig, medium]);
 
   const { inputs: done, ...rest } = state;
   return { ...rest, fresh: !state.running && sameInputs(done, inputs) };

@@ -43,7 +43,7 @@ function outputGroups(project: Project, title: string): { id: string; name: stri
     ] },
     { id: 'ebook', name: '電子書', note: '上架電子書平台', items: [
       { areas: ['interior-', 'interior-pages-'], name: 'EPUB 3', format: '含目錄與註釋連結', open: { ws: 'layout', panel: 'design', action: 'interior-print' }, label: '開啟 EPUB 輸出' },
-      { areas: ['interior-', 'interior-pages-'], name: '電子版 PDF', format: 'RGB · 淨尺寸 · 含書籤', open: { ws: 'layout', panel: 'design', action: 'interior-print' }, label: '開啟電子版輸出' },
+      { areas: ['interior-', 'interior-pages-'], name: '電子版 PDF', format: '固定版式 · 正封面與封底 · 發行檢查與書籤', open: { ws: 'layout', panel: 'design', action: 'ebook-pdf' }, label: '開啟電子版輸出' },
     ] },
   ];
 }

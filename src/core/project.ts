@@ -276,6 +276,12 @@ export function bookOf(p: Project, index = 0, part?: 'jacket' | 'case'): Book {
   };
 }
 
+/** Use the formal design, but never reuse the paper/EPUB barcode or paper price. */
+export function electronicPdfBook(p: Project, index = 0): Book {
+  const book = bookOf(p,index);
+  return {...book,isbn:p.volumes[book.volumeIndex]?.pdfIsbn?.trim() ?? '',price:'',set:null};
+}
+
 export const volumeName = (p: Project, i: number) => p.volumes[i]?.label.trim() || (p.volumes.length > 1 ? `第 ${i + 1} 冊` : '單冊');
 
 export const fullTitle = (c: Content) => `${c.titleLine1}${c.titleConnector}${c.titleLine2}`.trim();
@@ -396,6 +402,7 @@ export function parseProject(raw: string | unknown, { keepId = true } = {}): Pro
     label: str(v.label),
     isbn: str(v.isbn),
     ...(typeof v.epubIsbn === 'string' && v.epubIsbn.trim() ? { epubIsbn: v.epubIsbn } : {}),
+    ...(typeof v.pdfIsbn === 'string' && v.pdfIsbn.trim() ? { pdfIsbn: v.pdfIsbn } : {}),
     ...(isObj(v.legalDeposit) ? { legalDeposit: parseLegalDeposit(v.legalDeposit) } : {}),
     price: str(v.price),
     ...(typeof v.currency === 'string' && /^[A-Z]{3}$/.test(v.currency) ? { currency: v.currency } : {}),

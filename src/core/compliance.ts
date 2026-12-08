@@ -56,17 +56,17 @@ const norm = (s: string) => s.replace(/[\s\u3000·・.,，、()（）]/g, '').to
 
 function isbnUseLabel(p: Project, use: IsbnUse): string {
   const vol = use.volumeIndex !== undefined && p.volumes.length > 1 ? volumeName(p, use.volumeIndex) + ' ' : '';
-  return use.product === 'set' ? '全套' : vol + (use.product === 'epub' ? 'EPUB' : '印刷版');
+  return use.product === 'set' ? '全套' : vol + (use.product === 'epub' ? 'EPUB' : use.product === 'pdf' ? 'PDF' : '印刷版');
 }
 
 /** ISBN：格式、重複、正式獲配、書目歸屬。 */
-export function isbnCompliance(p: Project, medium?: 'print' | 'epub', volume?: number): ComplianceItem[] {
+export function isbnCompliance(p: Project, medium?: 'print' | 'epub' | 'pdf', volume?: number): ComplianceItem[] {
   const col = p.content.colophon;
   const legacy = col.jurisdiction === 'legacy';
   const records = col.isbnRecords;
   const all = isbnUses(p);
   const uses = all
-    .filter((u) => !medium || (medium === 'epub' ? u.product === 'epub' : u.product !== 'epub'))
+    .filter((u) => !medium || (medium === 'print' ? u.product === 'print' || u.product === 'set' : u.product === medium))
     // 只輸出某一冊時，只檢查該冊（與全套）書號
     .filter((u) => volume === undefined || u.volumeIndex === undefined || u.volumeIndex === volume);
   const out: ComplianceItem[] = [];
@@ -215,7 +215,7 @@ export function formalOutputErrors(p: Project, medium: 'print' | 'epub' = 'print
 }
 
 /** ISBN 欄位附近顯示的簡短狀態。 */
-export function isbnStateLabel(p: Project, raw: string, product: 'print' | 'epub' | 'set', volumeId?: string): { state: 'empty' | 'invalid' | 'format-valid' | 'assigned' | 'mismatch'; label: string } {
+export function isbnStateLabel(p: Project, raw: string, product: 'print' | 'epub' | 'pdf' | 'set', volumeId?: string): { state: 'empty' | 'invalid' | 'format-valid' | 'assigned' | 'mismatch'; label: string } {
   if (!raw.trim()) return { state: 'empty', label: '未填' };
   const status = isbnAssignmentStatus(p.content.colophon.isbnRecords, { digits: isbnDigits(raw), raw, product, ...(volumeId ? { volumeId } : {}) });
   return { state: status, label: { invalid: '格式有誤', 'format-valid': '格式有效・未確認獲配', assigned: '已正式獲配', mismatch: '登記用途不符' }[status] };

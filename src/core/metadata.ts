@@ -77,6 +77,7 @@ export interface BibRecord {
   setIsbn: string;
   language: PublicationLanguage;
   epub?: true;
+  pdf?: true;
   /** 分冊可列入書目及套書組件，但不一定是獨立發售的商品。 */
   sellable?: boolean;
   parts?: { isbn: string; form: 'BB' | 'BC' }[];
@@ -171,14 +172,19 @@ export function bibRecords(p: Project): BibRecord[] {
     });
   }
   const printIsbns = new Set(records.map((record) => record.isbn));
+  if (setIsbn) printIsbns.add(setIsbn);
   const electronic = p.volumes.flatMap((volume, i): BibRecord[] => {
-    const isbn = extractIsbn(volume.epubIsbn ?? '');
     const print = records[i];
-    if (!isbn || !print || printIsbns.has(isbn)) return [];
-    return [{
-      ...print, isbn, epub: true, sellable: true, binding: 'EPUB', width: 0, height: 0, spine: 0, pages: 0,
-      price: '', currency: '', amount: null, date: '', setIsbn: '',
-    }];
+    if (!print) return [];
+    return (['epub','pdf'] as const).flatMap((format): BibRecord[] => {
+      const isbn = extractIsbn(format==='epub' ? volume.epubIsbn ?? '' : volume.pdfIsbn ?? '');
+      if (!isbn || printIsbns.has(isbn)) return [];
+      return [{
+        ...print, isbn, ...(format==='epub' ? {epub:true as const} : {pdf:true as const}), sellable:true,
+        binding:format==='epub' ? 'EPUB' : 'PDF', width:0,height:0,spine:0,pages:0,
+        price:'',currency:'',amount:null,date:'',setIsbn:'',
+      }];
+    });
   });
   const duplicates = new Set(electronic.filter((record, i) => electronic.findIndex((other) => other.isbn === record.isbn) !== i).map((record) => record.isbn));
   return [...records, ...electronic.filter((record) => !duplicates.has(record.isbn))];
@@ -194,8 +200,8 @@ const HEAD: [string, (r: BibRecord) => string | number | null][] = [
   ['作者', (r) => r.authors.join('；')], ['著作方式', (r) => r.role], ['出版者', (r) => r.publisher], ['出版地', (r) => r.place],
   ['出版年月', (r) => r.date], ['定價', (r) => r.price], ['幣別', (r) => r.currency], ['金額', (r) => r.amount],
   ['開本寬（mm）', (r) => r.width || null], ['開本高（mm）', (r) => r.height || null], ['頁數', (r) => r.pages || null], ['裝訂', (r) => r.binding],
-  ['書脊（mm）', (r) => r.parts || r.epub ? null : r.spine], ['中圖分類號', (r) => r.clc], ['主題詞', (r) => r.subjects.join('；')], ['關鍵詞', (r) => r.keywords.join('；')],
-  ['全套 ISBN', (r) => r.setIsbn], ['內容簡介', (r) => r.description], ['產品類型', (r) => r.epub ? 'EPUB' : r.parts ? '全套' : r.volume ? '分冊' : '單冊'],
+  ['書脊（mm）', (r) => r.parts || r.epub || r.pdf ? null : r.spine], ['中圖分類號', (r) => r.clc], ['主題詞', (r) => r.subjects.join('；')], ['關鍵詞', (r) => r.keywords.join('；')],
+  ['全套 ISBN', (r) => r.setIsbn], ['內容簡介', (r) => r.description], ['產品類型', (r) => r.pdf ? 'PDF' : r.epub ? 'EPUB' : r.parts ? '全套' : r.volume ? '分冊' : '單冊'],
   ['出版品牌', (r) => r.imprint], ['版次', (r) => r.edition],
   // 以下為貢獻者與版權系統 1.0 新增欄位（舊欄位與順序不變）
   ['書目署名', (r) => r.byline],
@@ -277,8 +283,8 @@ export function onix(projects: Project[], sender: string, now = new Date()): str
     <ProductIdentifier><ProductIDType>15</ProductIDType><IDValue>${r.isbn}</IDValue></ProductIdentifier>
     <DescriptiveDetail>
       <ProductComposition>${r.parts ? '10' : '00'}</ProductComposition>
-      <ProductForm>${r.parts ? 'SA' : r.epub ? 'ED' : r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>${r.epub ? `
-      <ProductFormDetail>E101</ProductFormDetail>` : r.parts ? `
+      <ProductForm>${r.parts ? 'SA' : r.epub || r.pdf ? 'ED' : r.binding.startsWith('精裝') ? 'BB' : 'BC'}</ProductForm>${r.epub || r.pdf ? `
+      <ProductFormDetail>${r.pdf?'E107':'E101'}</ProductFormDetail>` : r.parts ? `
       ${parts.join('\n      ')}` : `
       <Measure><MeasureType>01</MeasureType><Measurement>${r.height}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>
       <Measure><MeasureType>02</MeasureType><Measurement>${r.width}</Measurement><MeasureUnitCode>mm</MeasureUnitCode></Measure>

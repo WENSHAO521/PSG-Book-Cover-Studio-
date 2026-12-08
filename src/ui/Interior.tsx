@@ -59,6 +59,9 @@ import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinishPanel';
+import { ElectronicPdfDialog } from './ElectronicPdfDialog';
+import { printLinks } from './pdfPrintLinks';
+export { printLinks } from './pdfPrintLinks';
 import { expectedImages } from './pdfImages';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -132,6 +135,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   // Keep working-view state separate from the project and its undo history.
   const editorPositions = useMemo(() => new Map<string, EditorPosition>(), [project.id]);
   const [printing, setPrinting] = useState(false);
+  const [ebookPrinting, setEbookPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
   const editInterior = useEditInterior();
@@ -161,7 +165,9 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   // 從出版交付中心過來時，排版完成就打開輸出視窗
   const ready = !!ts.result && ts.fresh && (ts.result?.pages.length ?? 0) > 0;
   useEffect(() => {
-    if (ready && takeAction('interior-print')) setPrinting(true);
+    if (!ready) return;
+    if (takeAction('ebook-pdf')) setEbookPrinting(true);
+    else if (takeAction('interior-print')) setPrinting(true);
   }, [ready]);
 
   const [review, setReview] = useState<ImportResult | null>(null);
@@ -280,6 +286,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       {previewEl}
       </>)}
       {printing && ts.result && <PrintDialog project={project} volume={volume} ts={ts} layout={renderLayout(interior)} onClose={() => setPrinting(false)} />}
+      {ebookPrinting && <ElectronicPdfDialog project={project} initialVolume={volume} onClose={() => setEbookPrinting(false)} />}
       {review && <ImportReview sources={review.sources} images={review.images} warnings={review.errors} interior={interior}
         onCancel={() => setReview(null)} onConfirm={(d) => { const r = review; setReview(null); commitImport(r, d); }} />}
       {dragging && <div className="drop-hint" aria-hidden="true"><p>放開滑鼠即可匯入 Markdown 與圖片</p></div>}
@@ -2938,16 +2945,6 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
       {state.kind === 'error' && <p className="note is-warn" role="alert">{state.text}</p>}
     </section>
   );
-}
-
-/**
- * 交印 PDF 的可點擊目錄：每頁加錨點，目錄條目加一個蓋滿整行的透明連結指向目標頁。
- * 只在列印用的 DOM 裡加（預覽不加，免得點了改掉網址的路由）；瀏覽器存 PDF 時寫成內部連結。
- */
-export function printLinks(html: string, volume: number, index: number): string {
-  return html
-    .replace(` data-index="${index}"`, ` id="pdfp-${volume}-${index}" data-index="${index}"`)
-    .replace(/ data-toc-page="(\d+)">/g, (_, n: string) => ` data-toc-page="${n}"><a class="ip-toc-link" href="#pdfp-${volume}-${n}" tabindex="-1" aria-hidden="true"></a>`);
 }
 
 function InteriorPrint({ results, layout, size, crop, bleed, includePaper, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; includePaper: boolean; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {

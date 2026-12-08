@@ -166,6 +166,18 @@ export function linkedRights(col: Colophon, medium: PublicationMedium) {
   return credits;
 }
 
+/** Fixed-layout PDF retains the printed artwork and also carries digital-only
+ * credits. A credit is not a grant of distribution rights: publishers must
+ * still verify actual PDF permission under the existing electronic checks. */
+export function linkedPdfRights(col: Colophon) {
+  const print = linkedRights(col,'print');
+  const electronic = linkedRights(col,'epub');
+  for (const kind of ['chapter','image'] as const) {
+    for (const [id, texts] of electronic[kind]) print[kind].set(id,[...new Set([...(print[kind].get(id) ?? []),...texts])]);
+  }
+  return print;
+}
+
 export function linkedRightsErrors(col: Colophon, interior: Interior, medium: PublicationMedium, volume: number, volumeId?: string): string[] {
   const errors: string[] = [];
   let usedImages: Set<string> | undefined;

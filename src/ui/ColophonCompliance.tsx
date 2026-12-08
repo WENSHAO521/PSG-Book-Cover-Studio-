@@ -149,7 +149,7 @@ function IsbnRow({ project, use }: { project: Project; use: IsbnUse }) {
   const group = isbnGroup(use.digits);
   const title = isbnTitle(project, use);
   const publisher = col.rights.publisher.trim() || copyrightDefaults(project).publisher;
-  const label = use.product === 'set' ? '全套' : (project.volumes.length > 1 && use.volumeIndex !== undefined ? volumeName(project, use.volumeIndex) + ' ' : '') + (use.product === 'epub' ? 'EPUB' : '印刷版');
+  const label = use.product === 'set' ? '全套' : (project.volumes.length > 1 && use.volumeIndex !== undefined ? volumeName(project, use.volumeIndex) + ' ' : '') + (use.product === 'epub' ? 'EPUB' : use.product === 'pdf' ? 'PDF' : '印刷版');
   const a: IsbnAssignment = record ?? { ...emptyIsbnAssignment(use.digits, use.product, use.volumeId), agency: col.isbnAgency?.trim() || group?.agency || '' };
   const save = (next: IsbnAssignment) => edit('content.colophon.isbnRecords.' + use.digits, (p) => {
     const list = (p.content.colophon.isbnRecords ?? []).filter((x) => x.isbn !== use.digits);

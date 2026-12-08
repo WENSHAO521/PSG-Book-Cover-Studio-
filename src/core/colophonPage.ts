@@ -1,4 +1,4 @@
-import { colophonText, type ColophonText } from './colophon';
+import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
@@ -277,12 +277,12 @@ const spacingLabel = (base: Look, l: Look) => '間距 ' + Math.round(l.gapScale 
  * 版權頁正式排法（含自動版面適配與分頁）。預覽、內文書頁、獨立 PDF、整書 PDF 都用這個結果。
  * 結果依內容、版式、成品尺寸與字體載入狀態快取。
  */
-export function fitColophon(project: Project, volume: number, draftPreview = false): ColophonFit {
+export function fitColophon(project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): ColophonFit {
   listenFonts();
   const col = project.content.colophon;
   const layout = col.layout;
-  const t0 = colophonText(project, volume, 'print', draftPreview);
-  const t1 = colophonText(project, volume, 'print', draftPreview, true);
+  const t0 = colophonText(project, volume, medium, draftPreview);
+  const t1 = colophonText(project, volume, medium, draftPreview, true);
   const block = bookOf(project, volume).block;
   const key = JSON.stringify([t0, t1, layout, col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, draftPreview, fontEpoch]);
   const hit = fitCache.get(key);
@@ -383,12 +383,12 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
 }
 
 /** 正式輸出的版權頁各頁 HTML（含自動適配與分頁）。 */
-export const colophonPages = (project: Project, volume: number, draftPreview = false): string[] => fitColophon(project, volume, draftPreview).pages;
+export const colophonPages = (project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): string[] => fitColophon(project, volume, draftPreview, medium).pages;
 
 /** 等實際出版語言所需的字型切片到位（含版權頁字體角色），再量度或輸出。 */
-export async function loadColophonFonts(project: Project, volume: number, draftPreview = false): Promise<void> {
+export async function loadColophonFonts(project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts) return;
-  const text = colophonText(project, volume, 'print', draftPreview);
+  const text = colophonText(project, volume, medium, draftPreview);
   await import('../styles/fonts.css');
   const parts = text.second ? [text, text.second] : [text];
   const slotFamily = slotFont(project, text.lang).family;
@@ -403,8 +403,8 @@ export async function loadColophonFonts(project: Project, volume: number, draftP
 }
 
 /** 正式輸出前的檢查：自動適配與分頁後仍有內容超出版心（或關閉了分頁）才算溢出。 */
-export function colophonOverflows(project: Project, volume: number, draftPreview = false): boolean {
-  return fitColophon(project, volume, draftPreview).overflow;
+export function colophonOverflows(project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): boolean {
+  return fitColophon(project, volume, draftPreview, medium).overflow;
 }
 
 /** 測試用：清除排版快取。 */

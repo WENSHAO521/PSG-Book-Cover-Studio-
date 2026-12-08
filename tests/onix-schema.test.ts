@@ -94,3 +94,13 @@ describe('ONIX 代碼對照官方代碼表', () => {
     expect(codes(44).has('16') && codes(44).has('21')).toBe(true);
   });
 });
+
+it('independent PDF and EPUB identifiers pass official ONIX XSD', async () => {
+  const p=rich();
+  p.volumes[0]!.epubIsbn='9787010268163';
+  p.volumes[0]!.pdfIsbn='9787010268170';
+  const xml=onix([p],'Publisher');
+  expect(xml).toContain('<ProductFormDetail>E101</ProductFormDetail>');
+  expect(xml).toContain('<ProductFormDetail>E107</ProductFormDetail>');
+  expect(await validate(xml)).toEqual([]);
+},30_000);
