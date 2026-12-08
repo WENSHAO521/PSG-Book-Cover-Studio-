@@ -7,7 +7,7 @@ for (const theme of ['light', 'dark'] as const) {
     await page.goto('/#/');
     const button = page.getByRole('button', { name: /新建/ }).first();
     await expect(button).toBeVisible();
-    await expect(button).toHaveCSS('border-radius', '10px');
+    await expect(button).toHaveCSS('border-radius', '8px');
     const before = await button.evaluate((el) => getComputedStyle(el).backgroundColor);
     await button.hover();
     await expect(button).not.toHaveCSS('background-color', before);

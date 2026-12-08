@@ -52,8 +52,7 @@
 .gallery-item:active .thumb { transform: none; outline-color: var(--ui-selected-border); }
 .gallery-item:hover .ip-tpl-thumb { transform: none; outline-color: var(--ui-selected-border); }
 .gallery-item:hover .thumb { transform: none; outline-color: var(--ui-selected-border); }
-.gallery-item[aria-checked="true"] .ip-tpl-thumb { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
-.gallery-item[aria-checked="true"] .thumb { outline: 2px solid var(--ui-focus); outline-offset: 3px; }
+.gallery-item[aria-checked="true"] :is(.ip-tpl-thumb, .thumb) { outline: 1px solid var(--ui-selected-border); outline-offset: 3px; }
 .gallery-item:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 4px; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .cover-browser .gallery-item .thumb { transform: none; max-width: none; outline: none; }

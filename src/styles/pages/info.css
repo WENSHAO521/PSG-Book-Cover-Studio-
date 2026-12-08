@@ -1,7 +1,6 @@
 .mark-preview .vol { margin: 0; justify-content: center; font-size: 12px; }
 .vol-switch { display: flex; align-items: center; gap: 2px; padding-left: var(--space-md); border-left: 1px solid var(--color-rule); }
-.vol-select { max-width: 10rem; padding: 0 var(--space-xs); background: var(--color-paper-3); color: var(--color-ink); font: 500 var(--text-sm)/1 var(--font-body); cursor: pointer; border: 1px solid var(--ui-control-border); border-radius: var(--ui-control-radius); }
-.vol-select:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
+.vol-select { max-width: 10rem; }
 .vol-list { display: grid; border-top: 1px solid var(--color-rule); border-top-color: var(--ui-divider); }
 .vol-item { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid var(--color-rule); border-left: 0; border-bottom-color: var(--ui-soft-border); }
 .vol-item.is-current { border-left-color: var(--ui-selected-border); background: var(--ui-selected); box-shadow: inset 3px 0 0 var(--ui-nav-marker); }

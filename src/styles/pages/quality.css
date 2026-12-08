@@ -134,7 +134,7 @@
 .set-empty h2 { font: var(--ui-section-title); }
 .set-main .set-form { border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); padding: var(--space-lg); }
 .q-area:hover { border-color: transparent; box-shadow: var(--ui-card-shadow), 0 0 0 1px var(--ui-control-border); }
-.q-area[aria-current="true"] { border-color: transparent; background: var(--ui-selected); box-shadow: none; }
-.q-total-btn[aria-pressed="true"] { background: var(--ui-thumb); border-color: transparent; box-shadow: var(--ui-thumb-shadow); }
+.q-area[aria-current="true"] { border-color: var(--ui-selected-border); background: var(--ui-selected); color: var(--ui-on-selected); box-shadow: none; }
+.q-total-btn[aria-pressed="true"] { background: var(--ui-thumb); border-color: var(--ui-field-border); color: var(--ui-on-selected); box-shadow: var(--ui-thumb-shadow); }
 .q-total-btn:hover { background: transparent; color: var(--ui-primary); }
 .q-row[aria-current="true"] { background: var(--ui-selected); border-color: transparent; box-shadow: inset 3px 0 0 var(--ui-nav-marker); }

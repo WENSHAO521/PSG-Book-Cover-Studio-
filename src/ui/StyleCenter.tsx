@@ -1,3 +1,4 @@
+import { ColorControl } from './fields';
 import { memo, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { layoutFor } from '../core/interior';
@@ -92,20 +93,22 @@ export function PaletteRow({ layout, onColors }: { layout: InteriorLayout; onCol
           ))}
         </div>
       ))}
-      <div className="tpl-palette-group tpl-palette-custom">
-        <span className="tpl-palette-gname">自訂</span>
-        <label className="tpl-palette-pick" title="自訂主色">
-          <input type="color" className="swatch" aria-label="自訂主色" value={a1}
-            onChange={(e) => onColors({ palette: layout.palette, accentColor: e.target.value, ...(gradient ? { accentColor2: layout.accentColor2 } : {}) })} />
-          主色
-        </label>
+      <div className="ui-color-section">
+        <div className="ui-color-section-head">
+          <span>自訂主色</span>
+          {custom && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onColors({ palette: layout.palette })}>恢復預設</button>}
+        </div>
+        <ColorControl label="自訂主色" value={a1} onChange={v => onColors({ palette: layout.palette, accentColor: v, ...(gradient ? { accentColor2: layout.accentColor2 } : {}) })} />
         <label className="tpl-palette-pick">
-          <input type="checkbox" checked={gradient} onChange={(e) => onColors({ palette: layout.palette, accentColor: a1, ...(e.target.checked ? { accentColor2: a2 } : {}) })} />
-          漸變到
+          <input type="checkbox" checked={gradient} onChange={e => onColors({ palette: layout.palette, accentColor: a1, ...(e.target.checked ? { accentColor2: a2 } : {}) })} />
+          使用漸變
         </label>
-        <input type="color" className="swatch" aria-label="漸變終色" value={layout.accentColor2 ?? a2} disabled={!gradient}
-          onChange={(e) => { setA2(e.target.value); onColors({ palette: layout.palette, accentColor: a1, accentColor2: e.target.value }); }} />
-        {custom && <button type="button" className="btn btn-quiet btn-sm" onClick={() => onColors({ palette: layout.palette })}>取消自訂</button>}
+        {gradient && <>
+          <span className="ui-color-section-label">漸變終色</span>
+          <ColorControl label="漸變終色" value={layout.accentColor2 ?? a2}
+            onChange={v => { setA2(v); onColors({ palette: layout.palette, accentColor: a1, accentColor2: v }); }} />
+          <div className="ui-color-gradient-preview" aria-label="漸變效果" style={{ background: `linear-gradient(90deg, ${a1}, ${layout.accentColor2 ?? a2})` }} />
+        </>}
       </div>
       <p className="note">文字用主色；漸變用在章號底、豎條、圓點、膠囊標籤與章題線等色塊。法式純排、英倫古典這類沒有色塊的模板只看得到主色。</p>
     </div>
