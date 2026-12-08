@@ -3,6 +3,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
+import { epubFixedPagePreview } from '../src/interior/epubPreview';
 import { defaultInterior } from '../src/core/interior';
 import type { ComposedPage } from '../src/interior/compose';
 
@@ -27,6 +28,12 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(page.querySelector('meta[name="viewport"]')?.getAttribute('content')).toBe('width=600,height=800');
     expect(page.querySelector('p')?.textContent).toBe('甲  乙丙');
     expect(page.querySelector('br')).not.toBeNull();
+    expect(page.documentElement.getAttribute('dir')).toBe('ltr');
+    const preview = new DOMParser().parseFromString(await epubFixedPagePreview(bytes,'OEBPS/text/p00001.xhtml'),'text/html');
+    expect(preview.querySelector('meta[name="viewport"]')?.getAttribute('content')).toBe('width=600,height=800');
+    expect(preview.querySelector('p')?.textContent).toBe('甲  乙丙');
+    expect(preview.querySelector('meta[http-equiv="Content-Security-Policy"]')).not.toBeNull();
+    await expect(epubFixedPagePreview(bytes,'../outside.xhtml')).rejects.toThrow('無效');
     const nav = parse(await zip.file('OEBPS/nav.xhtml')!.async('string'));
     expect(nav.querySelector('#pages a[href="text/p00002.xhtml"]')?.textContent).toBe('2');
   });
@@ -48,6 +55,8 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(extracted.pages[0]!.html).toContain('alt="圖一"');
     const zip = await JSZip.loadAsync(await buildFixedEpub({...options,...extracted}));
     expect(zip.file('OEBPS/images/leaf-0001.png')).not.toBeNull();
+    const preview = new DOMParser().parseFromString(await epubFixedPagePreview(await buildFixedEpub({...options,...extracted}),'OEBPS/text/p00001.xhtml'),'text/html');
+    expect(preview.querySelector('img')?.getAttribute('src')).toBe(pixel);
     expect(() => collectFixedImages([{folio:'1',html:'<img src="https://example.com/a.png">'}])).toThrow('圖片');
     expect(() => collectFixedImages([{folio:'1',html:'<img src="data:image/png;base64,YQ==">'}])).toThrow('圖片格式');
   });

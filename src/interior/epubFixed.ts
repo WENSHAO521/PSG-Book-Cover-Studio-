@@ -27,6 +27,8 @@ export interface FixedEpubOptions {
   identifier: string;
   language: string;
   direction: 'ltr' | 'rtl';
+  /** Text direction is independent of right-to-left page progression (e.g. vertical CJK). */
+  textDirection?: 'ltr' | 'rtl';
   width: number;
   height: number;
   pages: readonly FixedEpubPage[];
@@ -81,7 +83,7 @@ export function collectFixedImages(pages: readonly FixedEpubPage[]) {
           : ascii(0,4) === 'RIFF' && ascii(8,12) === 'WEBP' && bytes.length >= 12;
         if (!valid) throw new Error('固定版式 EPUB 圖片格式不符或已損壞');
         path = 'images/leaf-' + String(assets.length+1).padStart(4,'0') + '.' + (format === 'jpeg' ? 'jpg' : format);
-        assets.push({path,mediaType:'image/'+format,bytes});
+        assets.push({path,mediaType:`image/${format}` as const,bytes});
         sources.set(src,path);
       }
       img.setAttribute('src','../'+path);
@@ -147,7 +149,7 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
     const root = doc.documentElement;
     root.setAttribute('lang', opt.language);
     root.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:lang', opt.language);
-    root.setAttribute('dir', opt.direction);
+    root.setAttribute('dir', opt.textDirection ?? 'ltr');
     const head = doc.createElementNS(XHTML, 'head');
     const title = doc.createElementNS(XHTML, 'title');
     title.textContent = page.folio || String(i + 1);
