@@ -1,4 +1,5 @@
 import { FONT_LIBRARY, libraryFont } from '../core/fontLibrary';
+import { readHtmlEmphasis, readMarkdownEmphasis } from './inlineDelimiters';
 
 export interface InlineFormat { font?: string; size?: number; color?: string; underline?: boolean; strike?: boolean }
 
@@ -73,14 +74,9 @@ type SelectionEdit = { text: string; start: number; end: number };
  * selection intersecting Markdown structure is rejected, never reinterpreted. */
 type Wrapper = {inner:string; length:number};
 /** Read one complete known wrapper at a source boundary. */
-function inlineWrapper(text: string): Wrapper | undefined {
-  const own = readFormatSpan(text);
-  if (own) return own;
-  const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*?)<\/\1>/.exec(text);
-  if (tag) return {inner:tag[2]!,length:tag[0].length};
-  const mark = /^(\*\*|__|~~|\*|_|\^|~)(.+?)\1/.exec(text);
-  if (mark && mark[2] && !/^\s|\s$/.test(mark[2])) return {inner:mark[2],length:mark[0].length};
-  return undefined;
+function inlineWrapper(text: string, offset = 0): Wrapper | undefined {
+  const rest = text.slice(offset);
+  return readFormatSpan(rest) ?? readHtmlEmphasis(rest) ?? readMarkdownEmphasis(text,offset);
 }
 /** Tokenize only known text and complete inline wrappers. Unsupported
  * structure, or a range cutting through a wrapper, cannot be modified. */
@@ -90,7 +86,7 @@ function safeInline(text: string, depth = 0): boolean {
   while (i < text.length) {
     const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
     if (plain) { i += plain[0].length; continue; }
-    const wrapper = inlineWrapper(text.slice(i));
+    const wrapper = inlineWrapper(text,i);
     if (!wrapper || !safeInline(wrapper.inner,depth+1)) return false;
     i += wrapper.length;
   }
@@ -101,7 +97,7 @@ function clearInline(text: string): string {
   while (i < text.length) {
     const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
     if (plain) { out += plain[0]; i += plain[0].length; continue; }
-    const wrapper = inlineWrapper(text.slice(i));
+    const wrapper = inlineWrapper(text,i);
     if (!wrapper) return text;
     out += clearInline(wrapper.inner);
     i += wrapper.length;
@@ -171,7 +167,9 @@ export function formatSelection(source: string, start: number, end: number, kind
     const before = line.slice(0, from), part = line.slice(from, to), after = line.slice(to);
     // Never modify a heading/list/table/footnote/HTML/code structural line.
     if (/^\s*(?:#{1,6}\s|>|[-+*]\s|\d+[.)]\s|!\[|\[\^|:::|---|===|\$\$|<!--| {4}|\t)/.test(line)) return undefined;
-    if (!safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
+    // Check original line context as well as the three fragments. Otherwise
+    // a selected _b_ inside a_b_c would look like a valid standalone wrapper.
+    if (!safeInline(line) || !safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
     const next = applyLine(part, kind, format);
     result.push(next);
     changed ||= next !== part;

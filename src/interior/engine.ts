@@ -9,7 +9,7 @@ import { chapterEs, pageTypeOf, type ChapterEs } from './styles/apply';
 import { formatChapterNumber, headingStyle, numberingOf } from './styles/numbering';
 import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
-import { familyOf, libraryFont, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
+import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { ensureFamilies } from '../core/fontLoader';
 import { diagramText } from './researchDiagram';
@@ -339,6 +339,11 @@ export async function loadFonts(layout: InteriorLayout, text: string, inlineFami
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
   await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams, ...inlineFamilies]);
   for (const fam of [...slotFams, ...inlineFamilies]) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
+  // Wait for separate italic and bold-italic resources before measuring.
+  for (const fam of inlineFamilies) {
+    if (!libraryFontByFamily(fam)?.italic) continue;
+    for (const weight of [400, 700]) want(`italic ${weight} ${size} "${fam}"`, unique);
+  }
   for (const role of roles) {
     const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);

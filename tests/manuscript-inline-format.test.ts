@@ -59,3 +59,29 @@ describe('adjacent format ranges', () => {
     expect(parseInline(a.text)).toEqual([{t:'甲',b:true,i:true}]);
   });
 });
+
+describe('Codex regression: literal source punctuation and balanced emphasis', () => {
+  it('does not remove intraword underscores or literal whitespace delimiters', () => {
+    for (const s of ['a_b_c','literal ^two words^','literal ~two words~','a_b_']) {
+      expect(runsText(parseInline(s))).toBe(s);
+      expect(formatSelection(s,0,s.length,'clear')).toBeUndefined();
+    }
+    expect(formatSelection('a_b_c',1,4,'clear')).toBeUndefined();
+  });
+  it('clears valid delimiters using publication parser rules', () => {
+    for (const s of ['_word_','**word**','^2^','~2~','~~word~~']) {
+      const result = formatSelection(s,0,s.length,'clear')!;
+      expect(result.text).toBe(runsText(parseInline(s)));
+    }
+  });
+  it('preserves nested same-name HTML emphasis and inline font flags', () => {
+    const s = '*one* two';
+    const first = formatSelection(s,0,5,'bold')!;
+    const second = formatSelection(first.text,0,first.text.length,'bold')!;
+    expect(parseInline(second.text)).toEqual([{t:'one',b:true,i:true},{t:' two',b:true}]);
+    const colored = formatSpan('one',{color:'#123456',font:'noto-serif-tc'});
+    const nested = '<b><b>'+colored+'</b> two</b>';
+    expect(parseInline(nested)).toEqual([{t:'one',b:true,color:'#123456',font:'noto-serif-tc'},{t:' two',b:true}]);
+    expect(formatSelection(nested,0,nested.length,'clear')?.text).toBe('one two');
+  });
+});
