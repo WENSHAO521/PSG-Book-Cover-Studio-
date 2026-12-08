@@ -117,7 +117,7 @@ export const SUPPLEMENTAL_RIGHTS = [
   { id: 'licence', label: '出版或傳播許可' }, { id: 'assignment', label: '權利轉讓' },
 ] as const;
 export const RIGHTS_MEDIA = [
-  { id: 'all', label: '所有形式' }, { id: 'print', label: '印刷版' }, { id: 'epub', label: 'EPUB' },
+  { id: 'all', label: '所有形式' }, { id: 'print', label: '印刷版' }, { id: 'epub', label: '電子版（PDF／EPUB）' },
 ] as const;
 
 export interface SupplementalRight {

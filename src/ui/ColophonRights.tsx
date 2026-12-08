@@ -28,7 +28,7 @@ import '../styles/contributors.css';
  */
 
 const CC: CreativeCommons[] = ['BY', 'BY-SA', 'BY-ND', 'BY-NC', 'BY-NC-SA', 'BY-NC-ND'];
-const MEDIA = [{ id: 'all', label: '紙本及電子版' }, { id: 'print', label: '僅紙本' }, { id: 'epub', label: '僅電子版' }] as const;
+const MEDIA = [{ id: 'all', label: '紙本及電子版' }, { id: 'print', label: '僅紙本' }, { id: 'epub', label: '僅電子版（PDF／EPUB）' }] as const;
 const GRANTS = [{ id: 'unspecified', label: '未指定' }, { id: 'non-exclusive', label: '非專有' }, { id: 'exclusive', label: '專有' }] as const;
 
 const LANG_CHOICES = PUBLICATION_LANGUAGES;
@@ -124,6 +124,7 @@ function RecordCard({ r, index, count, project, proposals, stale, onChange, onMo
           <button type="button" className="btn btn-icon btn-quiet" aria-label={`刪除權利紀錄 ${n}`} title="刪除" onClick={onRemove}><Icon name="remove" /></button>
         </span>
       </div>
+      {r.scope === 'typography' && r.medium === 'print' && r.status !== 'not-applicable' && <p className="field-hint">此版式設計權利僅適用紙本，不會列入電子版。若已核實同一權利亦適用 PDF／EPUB，請展開進階設定修改適用版本，再重新確認。<button type="button" className="btn btn-quiet btn-sm" onClick={()=>setOpen(true)}>檢查適用版本</button></p>}
       {open && (
         <div className="rr-body">
           <div className="ctb-grid rr-grid">

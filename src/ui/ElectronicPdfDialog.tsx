@@ -149,6 +149,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         <p className="note">電子書逐冊輸出。現有電子版權利紀錄同時用於 PDF 檢查及署名，請核對授權範圍確實包含 PDF 發行及平台要求。電子版版權頁及封底使用本冊專屬 PDF ISBN，不沿用紙本或 EPUB 書號。</p>
         <p className="note">本冊 PDF ISBN：{book.isbn || '未編配（不顯示書號）'}。本冊定價：{book.price || '未設定（不顯示定價）'}。請在出版資訊的「書目 → 書號與定價」填寫或清空電子版書號與定價，並在版權頁核對獲配紀錄。</p>
         {result && <p className="note">共 {plan.pages} 頁（原書頁 {result.pages.length} 頁＋正封面與封底 2 頁）。{result.pages.some(p=>p.overflow)?'有正文頁超出版心，請先核對排版。':''}</p>}
+        {project.content.colophon.rights.mode === 'records' && (project.content.colophon.rights.records ?? []).some(r=>r.scope==='typography' && r.medium==='print' && r.status!=='not-applicable') && !(project.content.colophon.rights.records ?? []).some(r=>r.scope==='typography' && r.medium!=='print' && r.confirmed && r.status!=='not-applicable') && <p className="note is-warn">版式設計權利目前僅適用紙本；如確實涵蓋 PDF，請在版權頁核對適用版本並重新確認。</p>}
         {errors.map(e=><p className="dialog-alert" role="alert" key={e}>{e}</p>)}
         {colophonOverflow && <p className="dialog-alert" role="alert">版權頁超出版心，請先調整。</p>}
         {error && <p className="dialog-alert" role="alert">{error}</p>}

@@ -182,7 +182,7 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
     const r = (rights.records ?? []).find((y) => y.id === x.id)!;
     const typography = r.scope === 'typography';
     // 會印在版權頁上的排印編排權利屬於自創法律概念：阻擋輸出
-    out.push({ level: typography && medium === 'print' && r.status !== 'pending' && r.status !== 'not-applicable' && coversMedium(r.medium, medium) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
+    out.push({ level: typography && r.status !== 'pending' && r.status !== 'not-applicable' && coversMedium(r.medium, medium) ? 'error' : 'warn', area: 'rights', recordId: x.id, message: `「${SCOPE_LABELS[r.scope]}」：${x.reason}` });
   }
   if (type === 'critical-edition' && (col.jurisdiction === 'DE' || markets.includes('DE'))) {
     const se = legalProfile('DE')!.scholarlyEdition!;
@@ -195,7 +195,7 @@ export function rightsCompliance(p: Project, medium: 'print' | 'epub' = 'print',
 export function complianceReport(p: Project, medium?: 'print' | 'epub', volume?: number): ComplianceItem[] {
   const media: ('print' | 'epub')[] = medium ? [medium] : ['print', 'epub'];
   const items: ComplianceItem[] = [];
-  const hasEpub = p.volumes.some((v) => v.epubIsbn?.trim());
+  const hasEpub = p.volumes.some((v) => v.epubIsbn?.trim() || v.pdfIsbn?.trim());
   for (const m of media) {
     if (m === 'epub' && !medium && !hasEpub && !(p.content.colophon.rights.records ?? []).some((r) => r.medium === 'epub')) continue;
     items.push(...publishingOutputErrors(p.content.colophon, m).map((message): ComplianceItem => ({ level: 'error', area: 'output', message: m === 'epub' && !medium ? message + '（EPUB）' : message })));

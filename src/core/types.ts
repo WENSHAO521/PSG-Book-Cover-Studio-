@@ -156,6 +156,8 @@ export interface CopyrightSettings {
   editionYear: string;
   editionHolder: string;
   editionUsesPublisher: boolean;
+  /** Explicit confirmation that the same edition rights apply to the fixed-layout PDF. Never inferred from print rights. */
+  editionPdfConfirmed?: boolean;
   /** 舊版權利欄位已停用（原值保留，不產生聲明、不參與檢查） */
   legacyDisabled?: boolean;
   /** 舊版權利欄位清除或遷移前的備份，可恢復 */

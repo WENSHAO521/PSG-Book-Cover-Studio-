@@ -1,7 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
+import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec, type ColophonMedium } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
@@ -37,16 +37,16 @@ export function ColophonSheets({ project, volume, draftPreview = false, fit: giv
 }
 
 /** 量度後的版權頁排法：先照目前字體排，版權頁字體載入後重新量度。 */
-export function useColophonFit(project: Project, volume: number, draftPreview = false): ColophonFit & { fontsReady: boolean } {
-  const [loaded, setLoaded] = useState<{ project: Project; volume: number }>();
+export function useColophonFit(project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): ColophonFit & { fontsReady: boolean } {
+  const [loaded, setLoaded] = useState<{ project: Project; volume: number; medium: ColophonMedium }>();
   useEffect(() => {
     let active = true;
-    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined)
+    void loadColophonFonts(project, volume, draftPreview, medium).catch(() => undefined)
       .then(() => document.fonts?.ready)
-      .then(() => { if (active) setLoaded({ project, volume }); });
+      .then(() => { if (active) setLoaded({ project, volume, medium }); });
     return () => { active = false; };
-  }, [project, volume, draftPreview]);
-  return { ...fitColophon(project, volume, draftPreview), fontsReady: loaded?.project === project && loaded.volume === volume };
+  }, [project, volume, draftPreview, medium]);
+  return { ...fitColophon(project, volume, draftPreview, medium), fontsReady: loaded?.project === project && loaded.volume === volume && loaded.medium === medium };
 }
 
 /** 小預覽卡：封面「版權頁」分頁與「全套」頁用，字級與正式版權頁相同，只是不畫整頁。 */
@@ -145,7 +145,8 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
-  const fit = useColophonFit(project, volume, true);
+  const [previewMedium, setPreviewMedium] = useState<ColophonMedium>('print');
+  const fit = useColophonFit(project, volume, true, previewMedium);
   const overflow = fit.overflow;
   const { jurisdiction, rights } = project.content.colophon;
   const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
@@ -176,6 +177,7 @@ export function ColophonStudio({ project }: { project: Project }) {
         <div className="cp-preview">
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
+            <label className="field"><span className="field-label">預覽出版形式</span><select className="input input-sm" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select></label>
             <span className="num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
           </div>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
@@ -189,7 +191,7 @@ export function ColophonStudio({ project }: { project: Project }) {
           </div>
           <ColophonFitReport fit={fit} />
           {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
-          <ColophonButtons project={project} volume={volume} />
+          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為電子版欄位及權利聲明預覽；EPUB 實際版面由閱讀器重排。正式電子書請從出版交付輸出。</p>}
         </div>
       </section>
       <aside className="panel panel-edit cp-inspector" aria-label="版權頁資料">
@@ -303,7 +305,9 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
     if (key === 'language') c.followBook = false;
     if (key === 'jurisdiction') {
       c.catalog.confirmed = false;
+      c.rights.editionPdfConfirmed = false;
     }
+    if (key === 'date') c.rights.editionPdfConfirmed = false;
   });
   const setCatalog = <K extends keyof Colophon['catalog']>(key: K, value: Colophon['catalog'][K]) =>
     edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
@@ -312,6 +316,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       const colophon = p.content.colophon;
       const next = colophon.rights;
       next[key] = value;
+      if (key === 'editionHolder' || key === 'editionYear' || key === 'editionUsesPublisher' || key === 'publisher' || key === 'mode') next.editionPdfConfirmed = false;
       if (key === 'mode' && value === 'custom' && !colophon.notice.trim()) {
         colophon.notice = standardCopyrightStatement(colophonLang(p), colophon.jurisdiction === 'legacy' ? undefined : colophon.jurisdiction);
       }
@@ -477,6 +482,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
               onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
           </div>
         </div>
+        <label className="toggle toggle-field"><input type="checkbox" checked={rights.editionPdfConfirmed === true} onChange={e=>setRights('editionPdfConfirmed',e.target.checked)} /><span>已核實本版式設計版權亦適用固定版式 PDF 電子版</span></label>
+        <p className="field-hint">未確認時僅在紙本顯示；不自動延伸至重排式 EPUB。權利人或年份改動後須重新確認。</p>
         {legacy && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
