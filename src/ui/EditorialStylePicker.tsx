@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, useState, type CSSProperties, type ReactNode } f
 import { chapterTitle, specialChapterRole } from '../core/interior';
 import { chapterRole, rolesOf } from '../core/structure';
 import type { Interior, InteriorLayout, Project } from '../core/types';
-import { bookClass, bookLang, bookVars, chapterNumberLabel, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, chapterNumberLabel, isVertical, PX_PER_MM } from '../interior/engine';
 import {
   HEADING_FORMAT_LABEL, HEADING_FORMATS, KIND_LABEL, MASTER, NUMBER_FORMAT_LABEL, NUMBER_FORMATS, numberingOf, presetsOf, RESET_LABEL, RESET_SCOPES,
   applyStyle, deleteCustomStyle, exportCustomStyles, importCustomStyles, markRecent, presetById, renameCustomStyle, renderLayout, resolveSlot, saveAsCustomStyle,
@@ -99,13 +99,14 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   // 縮圖用全書設定為底（本冊、本章的差異只在被選中的那款上）
   const resolved = resolveSlot(interior, kind, ctxOf(scope));
   const own = storedAt(interior, scope, kind);
-  const vertical = interior.layout.direction === 'vertical';
+  const vertical = isVertical(interior.layout);
   const favs = new Set(interior.styles?.favorites ?? []);
   const all = [...presetsOf(kind).map((p) => p.id).sort(), ...(interior.styles?.custom ?? []).filter((c) => c.kind === kind).map((c) => c.id)];
   // 收藏的排在母版設計之後、其他樣式之前
   const options = [MASTER, ...all.filter((id) => favs.has(id)), ...all.filter((id) => !favs.has(id))];
   const nameOf = (id: string) => (id === MASTER ? '母版設計' : presetsOf(kind).find((p) => p.id === id)?.name['zh-Hant'] ?? interior.styles?.custom?.find((c) => c.id === id)?.name ?? id);
-  const pick = (id: string) => edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); });
+  const unavailable = (id: string) => vertical && !!presetById(interior.styles?.custom?.find((c) => c.id === id)?.base ?? id)?.limits?.vertical;
+  const pick = (id: string) => { if (!unavailable(id)) edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); }); };
   const recent = (interior.styles?.recent ?? []).filter((id) => id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
   const [naming, setNaming] = useState<string | null>(null);
   const isCustom = resolved.preset.startsWith('custom-');
@@ -123,12 +124,12 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
         )}
       </p>
       {resolved.warnings.map((w) => <p key={w} className="field-hint" role="status">{w}</p>)}
-      {vertical && kind !== 'part' && <p className="field-hint">直排書的章首與標題沿用母版直排設計；這裡的樣式在橫排時生效。</p>}
+      {vertical && <p className="field-hint">直排縮圖與正文使用同一排版方向；尚未適配的樣式會停用，原有設定不會被清除。</p>}
       <div className="gallery es-gallery" role="radiogroup" aria-label={`${KIND_LABEL[kind]}樣式`}>
         {options.map((id) => {
           const def = presetsOf(kind).find((p) => p.id === id);
           return (
-            <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
+            <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} disabled={unavailable(id)} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
               title={def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
               <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />
               <span className="gallery-name">{favs.has(id) && <span className="es-fav" aria-label="已收藏">★</span>}{nameOf(id)}{def ? <span className="es-id">{def.id}</span> : id !== MASTER && <span className="es-id">自訂</span>}</span>
