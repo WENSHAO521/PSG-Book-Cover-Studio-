@@ -179,7 +179,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       return `<aside epub:type="footnote" role="doc-footnote" id="fn-${n}"><p><a href="#fnref-${n}" role="doc-backlink">${n}</a>\u2002${blockHTML({ type: 'para', runs }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}</p></aside>`;
     });
     noteTotal += notes.length;
-    audit.push(expectedEpubChapter(c, 'OEBPS/' + file, notes.length));
+    audit.push(expectedEpubChapter(c, 'OEBPS/' + file));
     const seen = new Set<number>();
     const link = (s: string) => s.replace(new RegExp(`<sup class="ip-fnref">${FN}([^${FN}]+)${FN}</sup>`, 'g'), (_, id: string) => {
       const n = noteNo.get(id) ?? 0;
