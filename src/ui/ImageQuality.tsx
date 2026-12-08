@@ -125,6 +125,7 @@ export function ImageReport({ interior, volume, size }: { interior: Interior; vo
     <section className="group img-report" aria-labelledby="img-report-title">
       <h3 id="img-report-title" className="group-title">印前圖片報告</h3>
       <p className="note" role="status">本冊用圖 {uses.length} 處：向量圖 {vectors} 張保持向量；{bad ? `${bad} 處解析度不足` : '點陣圖解析度都符合要求'}。</p>
+      <div className="img-report-scroll" role="region" aria-label="印前圖片報告表格" tabIndex={0}>
       <table className="data-table img-report-table">
         <thead><tr><th>圖片</th><th>類型</th><th>用在</th><th className="num">印寬</th><th className="num">有效解析度</th><th className="num">要求</th><th>結果</th></tr></thead>
         <tbody>
@@ -141,6 +142,7 @@ export function ImageReport({ interior, volume, size }: { interior: Interior; vo
           ))}
         </tbody>
       </table>
+      </div>
       <ul className="img-paths">
         {OUTPUT_PATHS.map((p) => <li key={p.id}><strong>{p.label}</strong>：{p.vector ? '保持向量' : '點陣化'}。{p.note}</li>)}
       </ul>
