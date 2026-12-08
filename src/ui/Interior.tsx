@@ -68,6 +68,7 @@ import { Fold } from './Fold';
 import { PaletteRow, TemplateCard, TemplatePicker } from './StyleCenter';
 import { TEMPLATE_REGISTRY, templateInfo } from '../interior/registry';
 import { paletteOf } from '../interior/palettes';
+import { PAPER_COLORS, paperColorOf, paperOutputColor, paperBleedInset } from '../interior/paperColor';
 import { chapterRole, rolesOf } from '../core/structure';
 import { MissingImages, sectionLocations, StructureTree } from './manuscript/Structure';
 import { applyEditorText, editorOffset, editorText, manuscriptMarks, sourceLines, visibleSourceWhitespace, type SourceMarkKind } from './manuscript/sourceTools';
@@ -1534,9 +1535,9 @@ function PunctPreview({ project, interior, volume }: { project: Project; interio
 function applyTemplate(it: Interior, id: string, switchMode: MasterSwitchMode) {
   // 固定目前樣式要在換版式之前解析（舊母版的編首、章首設定會隨版式重建而消失）
   if (switchMode === 'keep') switchMasterStyles(it, 'keep');
-  const cs = switchMode === 'reset' ? undefined : it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout;
+  const cs = switchMode === 'reset' ? undefined : it.layout.chapterStyle, { palette, accentColor, accentColor2, paperColor } = it.layout;
   const { manuscriptMode, normalizeWhitespace, punct, quotes, autospace } = it.layout;
-  it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, manuscriptMode: manuscriptMode ?? 'faithful', normalizeWhitespace, punct, quotes, autospace, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) };
+  it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, manuscriptMode: manuscriptMode ?? 'faithful', normalizeWhitespace, punct, quotes, autospace, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}), ...(paperColor ? { paperColor } : {}) };
   if (switchMode === 'reset') switchMasterStyles(it, 'reset');
   // 文獻再版：換模板不能把標點整理與自動編號帶回來
   if (isReprint(it)) applyEdition(it, 'reprint');
@@ -1568,18 +1569,27 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
           onPick={(id) => editInterior('template', (it) => applyTemplate(it, id, switchMode))}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, manuscriptMode: l.manuscriptMode ?? 'faithful', normalizeWhitespace: l.normalizeWhitespace, punct: l.punct, quotes: l.quotes, autospace: l.autospace }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, manuscriptMode: l.manuscriptMode ?? 'faithful', normalizeWhitespace: l.normalizeWhitespace, punct: l.punct, quotes: l.quotes, autospace: l.autospace, ...(l.paperColor ? { paperColor: l.paperColor } : {}) }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })} />
         <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
         <p className="field-hint">{SWITCH_HINT[switchMode]}</p>
       </fieldset>
       )}
-      {part === 'palette' && (
+      {part === 'palette' && (<>
       <fieldset className="group">
-        <legend className="group-title">配色</legend>
+        <legend className="group-title">正文主色與強調色</legend>
         <PaletteRow layout={l} onColors={(c) => editInterior('layout.palette', (it) => { delete it.layout.palette; delete it.layout.accentColor; delete it.layout.accentColor2; Object.assign(it.layout, Object.fromEntries(Object.entries(c).filter(([, v]) => v))); })} />
       </fieldset>
-      )}
+      <fieldset className="group">
+        <legend className="group-title">紙張底色</legend>
+        <div className="ip-paper-options" role="group" aria-label="紙張底色預設">
+          {PAPER_COLORS.map(p => <button key={p.color} type="button" className="btn btn-outline ip-paper-option" aria-pressed={paperColorOf(l) === p.color} onClick={() => set('paperColor', p.color)}><span className="ip-paper-swatch" style={{ backgroundColor: p.color }} aria-hidden="true" />{p.name}</button>)}
+        </div>
+        <label className="tpl-palette-pick"><input type="color" className="swatch" aria-label="自訂紙張底色" value={paperColorOf(l)} onChange={e => set('paperColor', e.target.value)} />自訂紙色 <span className="num">{paperColorOf(l)}</span></label>
+        <button type="button" className="btn btn-quiet btn-sm" onClick={() => editInterior('layout.paperColor', it => { delete it.layout.paperColor; })}>恢復預設紙色</button>
+        <p className="field-hint">全書各冊共用紙色，與正文主色分開設定。預覽顯示選定紙色；正式交印預設不印紙色，電子版或校樣可在輸出時保留。EPUB 由閱讀器控制底色。</p>
+      </fieldset>
+      </>)}
       {part === 'type' && (<>
       <fieldset className="group">
         <legend className="group-title">文字</legend>
@@ -2580,6 +2590,9 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const [go, setGo] = useState(false);
   // 校樣：加「校樣・日期・第幾校」標記，可只印部分頁碼
   const [proof, setProof] = useState(false);
+  const [paperOutput, setPaperOutput] = useState<boolean | null>(null);
+  const includePaper = paperOutput ?? proof;
+  const selectedPaper = paperColorOf(layout);
   const [round, setRound] = useState('一校');
   const [range, setRange] = useState('');
   const r = ts.result!;
@@ -2676,6 +2689,11 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             <input type="checkbox" name="interiorBleed" checked={bleed > 0} onChange={(e) => setBleed(e.target.checked ? 3 : 0)} />
             <span>四周加 3 mm 出血</span>
           </label>
+          <label className="toggle">
+            <input type="checkbox" name="interiorPaperColor" checked={includePaper} onChange={e => setPaperOutput(e.target.checked)} />
+            <span>PDF 保留紙張底色（電子版／彩色校樣）</span>
+          </label>
+          <p className="field-hint"><span className="ip-paper-swatch" style={{ backgroundColor: paperOutputColor(layout, includePaper) }} aria-hidden="true" />{includePaper ? `輸出紙色 ${selectedPaper}；如有出血，紙色延伸至出血線。` : '不印紙色，保留實際紙張的自然顏色；章首、圖表及其他設計色彩不受影響。'}{includePaper && selectedPaper !== '#ffffff' && !proof ? ' 全頁底色可能增加印製成本，正式交印請與印廠確認。' : ''}</p>
           <p className="note field-hint">有滿版圖、章首色帶或頁面底圖時打開：貼齊成品邊的圖與色塊會延伸到出血線，裁切後不留白邊。{crop ? '' : `頁面尺寸變成 ${size.width + 6} × ${size.height + 6} mm。`}</p>
           <dl className="readout">
             <dt>範圍</dt><dd>{project.volumes.length > 1 ? volumeName(project, volume) : '全書'}，{proofMatch ? <>校樣印 <span className="num">{proofCount}</span> / {r.pages.length} 頁</> : <>共 <span className="num">{r.pages.length}</span> 頁</>}</dd>
@@ -2712,7 +2730,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
         </form>
       </dialog>
       {all && project.volumes.map((_, i) => i === volume ? null : <VolumeTypesetProbe key={i} project={project} volume={i} onDone={onVolume} />)}
-      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} proof={proof ? { word: layout.script === 'tc' ? '校樣' : '校样', label: `${layout.script === 'tc' ? '校樣' : '校样'}・${new Date().toLocaleDateString('sv-SE')}・${round}`, match: proofMatch } : undefined} />}
+      {go && <InteriorPrint results={ready} layout={layout} size={size} crop={crop} bleed={bleed} includePaper={includePaper} proof={proof ? { word: layout.script === 'tc' ? '校樣' : '校样', label: `${layout.script === 'tc' ? '校樣' : '校样'}・${new Date().toLocaleDateString('sv-SE')}・${round}`, match: proofMatch } : undefined} />}
     </>
   );
 }
@@ -2778,7 +2796,7 @@ export function printLinks(html: string, volume: number, index: number): string 
     .replace(/ data-toc-page="(\d+)">/g, (_, n: string) => ` data-toc-page="${n}"><a class="ip-toc-link" href="#pdfp-${volume}-${n}" tabindex="-1" aria-hidden="true"></a>`);
 }
 
-function InteriorPrint({ results, layout, size, crop, bleed, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
+function InteriorPrint({ results, layout, size, crop, bleed, includePaper, proof }: { results: ComposedVolume[]; layout: InteriorLayout; size: { width: number; height: number }; crop: boolean; bleed: number; includePaper: boolean; proof?: { word: string; label: string; match: ((p: { index: number; folio: string }) => boolean) | null } }) {
   const host = document.getElementById('print-root');
   const root = useRef<HTMLDivElement>(null);
   // 出血：列印前把貼邊的圖與色塊往外延伸（列印用 DOM 每次重新產生，延伸不會累加）
@@ -2814,13 +2832,17 @@ function InteriorPrint({ results, layout, size, crop, bleed, proof }: { results:
       vt(o, o - 9), vt(o + W, o - 9), vt(o, o + H + 3), vt(o + W, o + H + 3),
     ].join('');
   })();
+  const paper = paperOutputColor(layout, includePaper);
+  const paintBleed = bleed > 0 && paper !== '#ffffff';
+  const sheetClass = `ip-sheet${paintBleed ? ' ip-paper-bleed' : ''}`;
+  const sheetInset = `--ip-paper-bleed-inset:${paperBleedInset(bleed, crop ? SLUG : bleed)}mm;`;
   const body = crop
-    ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
+    ? pages.map((h) => `<div class="${sheetClass}" style="${sheetInset}width:${size.width + SLUG * 2}mm;height:${size.height + SLUG * 2}mm;padding:${SLUG}mm">${h}<div class="ip-crop">${marks}</div></div>`).join('')
     : bleed > 0
-      ? pages.map((h) => `<div class="ip-sheet" style="width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${h}</div>`).join('')
+      ? pages.map((h) => `<div class="${sheetClass}" style="${sheetInset}width:${size.width + bleed * 2}mm;height:${size.height + bleed * 2}mm;padding:${bleed}mm;overflow:hidden">${h}</div>`).join('')
       : pages.join('');
   return createPortal(
-    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={bookVars(layout, size) as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
+    <div ref={root} className={`${bookClass(layout)}${bleed > 0 ? ' ip-bleed' : ''}`} lang={bookLang(layout)} style={{ ...bookVars(layout, size), '--ip-paper-color': paper } as CSSProperties} dangerouslySetInnerHTML={{ __html: body }} />,
     host,
   );
 }

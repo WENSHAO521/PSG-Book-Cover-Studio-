@@ -1,3 +1,4 @@
+import { paperColorOf } from './paperColor';
 import { CATALOG } from './masters/catalog';
 import { bookLanguage, boxTerm, isCjkLanguage, termsOf } from './language';
 import { effectiveLeading, scriptFonts, scriptTypography } from './scriptTypography';
@@ -242,6 +243,7 @@ export function bookVars(layout: InteriorLayout, size: PageSize): Record<string,
     ...slotVars('colophon', layout.fontSlots?.colophon, layout),
     ...(isMasterId(layout.template) ? masterVars(layout.template) : {}),
     ...paletteVars(layout),
+    '--ip-paper-color': paperColorOf(layout),
     ...(layout.chapterLabelSize ? { '--c-label': `${layout.chapterLabelSize}pt` } : {}),
     ...(layout.chapterTitleSize ? { '--c-title': `${layout.chapterTitleSize}pt` } : {}),
     ...(layout.art && layout.art.opacity < 100 ? { '--art-opacity': String(layout.art.opacity / 100) } : {}),
