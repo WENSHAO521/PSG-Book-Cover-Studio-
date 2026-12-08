@@ -6,7 +6,7 @@ import JSZip from 'jszip';
 import { describe, expect, it } from 'vitest';
 import { createChapter, defaultInterior } from '../src/core/interior';
 import { createProject } from '../src/core/project';
-import { buildEpub, xhtmlFix } from '../src/interior/epub';
+import { buildEpub, epubManuscriptCss, xhtmlFix } from '../src/interior/epub';
 import { jpegSize } from '../src/interior/epubAssets';
 import { checkEpub } from '../src/interior/epubCheck';
 
@@ -98,6 +98,44 @@ describe('EPUB 封面及完整性', () => {
     expect(doc.querySelector('[role="doc-backlink"]')).not.toBeNull();
     expect(interior.chapters[0]!.md).toBe(md);
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('preserves authored chapter and figure anchors and manuscript spacing in packaged XHTML', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    Object.assign(interior.layout, { language: 'zh-Hant', direction: 'horizontal', manuscriptMode: 'faithful', autospace: false, indent: false, justify: false, fontSize: 15, leading: 1.8, origPages: true, bodyFont: 'sans', headFont: 'serif' });
+    const md = ['# 第一章  標題 {#h1}', '## 次標題', '　甲  乙\n丙', '', '丁[[原頁::12]]。', '![圖說](photo.jpg){#fig-one width=70%}'].join('\n\n');
+    interior.images = [{ id: 'photo', name: 'photo.jpg', src: 'data:image/jpeg;base64,' + Buffer.from(COVER).toString('base64'), width: 600, height: 800 }];
+    interior.chapters = [createChapter(md)];
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    const zip = await JSZip.loadAsync(result.bytes);
+    const doc = new DOMParser().parseFromString(await zip.file('OEBPS/text/ch001.xhtml')!.async('string'), 'application/xml');
+    expect(doc.getElementById('h1')?.localName).toBe('header');
+    expect(doc.getElementById('h2')?.localName).toBe('h3');
+    expect(doc.getElementById('fig-one')?.localName).toBe('figure');
+    const para = [...doc.getElementsByTagNameNS('*', 'p')].find(p => p.textContent?.includes('甲  乙'));
+    expect(para?.textContent).toBe('　甲  乙丙');
+    expect(para?.getElementsByTagNameNS('*', 'br')).toHaveLength(1);
+    expect(doc.querySelector('.ip-origp')?.textContent).toBe('〔原12〕');
+    const css = await zip.file('OEBPS/style.css')!.async('string');
+    expect(css).toContain('font-size: 125%');
+    expect(css).toContain('text-indent: 0; text-align: start');
+    expect(interior.chapters[0]!.md).toBe(md);
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('projects resolved flow settings without imposing fixed pages', () => {
+    const layout = defaultInterior('tc').layout;
+    Object.assign(layout, { language: 'zh-Hant', fontSize: 12, leading: 1.8, indent: true, justify: true });
+    const css = epubManuscriptCss(layout);
+    expect(css).toContain('font-size: 100%');
+    expect(css).toContain('line-height: 1.8');
+    expect(css).toContain('text-indent: 2em; text-align: justify');
+    expect(css).toContain('.ip-authored-indent');
+    expect(css).toContain('white-space: break-spaces');
+    expect(css).not.toContain('position: absolute');
+    expect(xhtmlFix('<span class="ip-origp">12</span>')).toBe('');
+    expect(xhtmlFix('<span class="ip-origp">12</span>', false, true)).toBe('<span class="ip-origp">〔原12〕</span>');
   });
 
   it('exports vertical editorial typography as reflow-safe classes', async () => {
