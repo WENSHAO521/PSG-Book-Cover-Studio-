@@ -56,6 +56,31 @@ describe('EPUB 封面及完整性', () => {
     expect(chapter).toContain('role="doc-backlink"');
   });
 
+  it('保留自訂章節錨點，避免自動 ID 撞名，且目錄通過 EPUB 完整性檢查', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.chapters = [createChapter([
+      '# Title',
+      '## Automatic',
+      '## Section {#sec}',
+      '### Nested {#節&50%}',
+      '## Reserved {#h1}',
+      '## Another automatic',
+    ].join('\n\n'))];
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const chapter = new DOMParser().parseFromString(await zip.file('OEBPS/text/ch001.xhtml')!.async('string'), 'application/xml');
+    const nav = new DOMParser().parseFromString(await zip.file('OEBPS/nav.xhtml')!.async('string'), 'application/xml');
+    const headings = [...chapter.getElementsByTagNameNS('*', 'h3'), ...chapter.getElementsByTagNameNS('*', 'h4')];
+    expect(headings.map((heading) => heading.getAttribute('id'))).toEqual(['h2', 'sec', 'h1', 'h3', '節&50%']);
+    const links = [...nav.getElementsByTagNameNS('*', 'a')].map((a) => a.getAttribute('href'));
+    for (const heading of headings) {
+      const id = heading.getAttribute('id')!;
+      expect(links).toContain('text/ch001.xhtml#' + encodeURIComponent(id));
+    }
+  });
+
   it('拒絕損壞封面與缺少的正文圖片', async () => {
     const project = createProject('blank');
     const interior = defaultInterior('tc');
