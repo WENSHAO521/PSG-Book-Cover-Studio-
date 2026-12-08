@@ -1,3 +1,5 @@
+import { FIGURE_SYNTAX } from '../../interior/figureSyntax';
+
 /** Textarea displays LF only. Keep the original line endings outside the
  * edited range, including mixed CRLF/LF manuscripts. */
 export const editorText = (source: string) => source.replace(/\r\n?/g, '\n');
@@ -57,10 +59,10 @@ export function manuscriptMarks(md: string): SourceMark[] {
     } else if (!fence) {
       // Mask inline code and escaped punctuation without changing offsets.
       const scan = line.replace(/(`+)(.*?)\1|\\[\\[\]{}!]/g, (m) => ' '.repeat(m.length));
-      const add = (kind: SourceMarkKind, pattern: RegExp) => {
+      const add = (kind: SourceMarkKind, pattern: RegExp, keyGroup = 1) => {
         for (const m of scan.matchAll(pattern)) {
           const at = m.index ?? 0;
-          out.push({ kind, key: m[1]!, offset: offset + at, length: m[0].length, text: line.slice(at, at + m[0].length) });
+          out.push({ kind, key: m[keyGroup]!, offset: offset + at, length: m[0].length, text: line.slice(at, at + m[0].length) });
         }
       };
       const definition = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(scan);
@@ -78,7 +80,7 @@ export function manuscriptMarks(md: string): SourceMark[] {
       add('index', /\[\[([^\]\n]+)\]\]/g);
       add('reference', /\[@([^\]\s]+)\]/g);
       add('anchor', /\{#([^\s{}#]+)\}/g);
-      add('image', /!\[[^\]\n]*\]\(([^)\n]+)\)/g);
+      add('image', new RegExp(FIGURE_SYNTAX.source, 'g'), 2);
       add('image', /<img\s[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi);
     }
   }
