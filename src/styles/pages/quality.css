@@ -124,7 +124,7 @@
 .q-detail-actions { flex-wrap: wrap; gap: var(--space-sm); margin-top: var(--space-lg); }
 .q-detail > .q-areas { max-width: 56rem; margin-top: var(--space-2xl); padding-top: var(--space-lg); border-top: 1px solid var(--ui-divider); }
 .q-areas-title { margin: 0 0 var(--space-sm); font: var(--ui-section-title); letter-spacing: 0; }
-.q-areas-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); gap: var(--space-sm); }
+.q-areas-list { margin: 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%,16rem), 1fr)); gap: var(--space-sm); }
 .q-area { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: "dot name state" ". sum sum"; align-items: center; gap: 4px var(--space-xs); width: 100%; height: 100%; padding: var(--space-sm) var(--space-md); color: var(--color-ink); font: inherit; text-align: left; cursor: pointer; border-radius: var(--radius-card); border: 1px solid transparent; background: var(--ui-surface); box-shadow: var(--ui-card-shadow); }
 .q-area:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: 2px; }
 .q-area .q-dot { grid-area: dot; }
@@ -141,3 +141,9 @@
 
 .q-row-title,.q-detail-title,.q-detail-summary,.q-detail-meta,.q-banner p { min-width: 0; overflow-wrap: anywhere; }
 .q-detail-bar,.q-detail-meta { flex-wrap: wrap; }
+
+/* A long volume name or finding must not set the minimum width of the QA card. */
+.q-list-col,.q-detail,.q-area,.q-area-name,.q-area-sum,.q-detail-meta > .muted { min-width: 0; overflow-wrap: anywhere; }
+.quality-filters > label { min-width: min(100%,9rem); max-width: 100%; }
+.quality-filters select { min-width: 0; max-width: 100%; }
+.q-detail { padding-inline: clamp(var(--space-md), 6%, var(--space-3xl)); }
