@@ -153,16 +153,31 @@ export function parseColor(input: string): string | null {
 }
 
 /** 色塊旁的色碼欄：直接打或貼上色碼就改色，不必在瀏覽器的 R/G/B 面板逐格輸入。 */
-export function HexInput({ value, onChange, label }: { value: string; onChange: (hex: string) => void; label: string }) {
+export function HexInput({ value, onChange, label, disabled }: { value: string; onChange: (hex: string) => void; label: string; disabled?: boolean }) {
   const [draft, setDraft] = useState<string | null>(null);
   const bad = draft !== null && draft.trim() !== '' && parseColor(draft) === null;
   return (
-    <input className={`input hex-input num${bad ? ' is-invalid' : ''}`} aria-label={`${label}色碼`} aria-invalid={bad || undefined} spellCheck={false} placeholder="#RRGGBB"
+    <input className={`input hex-input num${bad ? ' is-invalid' : ''}`} aria-label={`${label}色碼`} aria-invalid={bad || undefined} disabled={disabled} spellCheck={false} autoComplete="off" placeholder="#RRGGBB"
       value={draft ?? value.toUpperCase()}
       onChange={(e) => { setDraft(e.target.value); const c = parseColor(e.target.value); if (c && c !== value.toLowerCase()) onChange(c); }}
       onFocus={(e) => e.target.select()}
       onBlur={() => setDraft(null)}
-      onKeyDown={(e) => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); if (e.key === 'Escape') { setDraft(null); (e.target as HTMLInputElement).blur(); } }} />
+      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); e.currentTarget.blur(); } if (e.key === 'Escape') { setDraft(null); (e.target as HTMLInputElement).blur(); } }} />
+  );
+}
+
+/** One color editor for paper, accents, chapter styles and cover fields. */
+export function ColorControl({ id, label, value, onChange, onHexChange, onBlur, disabled }: {
+  id?: string; label: string; value: string; onChange: (v: string) => void;
+  onHexChange?: (v: string) => void; onBlur?: () => void; disabled?: boolean;
+}) {
+  const color = parseColor(value) ?? '#ffffff';
+  return (
+    <div className="ui-color-control" role="group" aria-label={label}>
+      <input id={id} type="color" className="swatch" aria-label={label + '選色器'} value={color}
+        disabled={disabled} onChange={e => onChange(e.target.value)} onBlur={onBlur} />
+      <HexInput label={label} value={color} onChange={onHexChange ?? onChange} disabled={disabled} />
+    </div>
   );
 }
 
@@ -172,11 +187,7 @@ export function ColorInput({ label, value, onChange, coverPreview }: { label: st
   return (
     <Field name="palette" label={label}>
       {(id) => (
-        <div className="color-row">
-          <input id={id} type="color" className="swatch" value={input.value}
-            onChange={(e) => input.update(e.target.value)} onBlur={input.flush} />
-          <HexInput label={label} value={input.value} onChange={(v) => { input.update(v); input.flush(); }} />
-        </div>
+        <ColorControl id={id} label={label} value={input.value} onChange={input.update} onBlur={input.flush} onHexChange={v => { input.update(v); input.flush(); }} />
       )}
     </Field>
   );
