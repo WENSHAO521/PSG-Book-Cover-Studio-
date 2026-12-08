@@ -629,7 +629,11 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
-  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, ...(own && keepTitle ? { sourceTitle: parsed.title } : {}), credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  const openingImageId = es.verticalImage ? ch.opts?.art || es.verticalImage.imageId : undefined;
+  if (openingImageId && !images.some(i => i.id === openingImageId)) warnings.push(`「${title}」的章首圖片已遺失`);
+  const artCredits = openingImageId ? rights?.image.get(openingImageId) ?? [] : [];
+  const allCredits = [...(credits ?? []), ...artCredits];
+  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, ...(own && keepTitle ? { sourceTitle: parsed.title } : {}), credits: allCredits.length ? allCredits : undefined, blocks, notes: parsed.notes, warnings, text: text + creditText + artCredits.join(''), fixes };
 }
 
 /** Native vertical color-band/block openings use a separate page. */
