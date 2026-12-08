@@ -500,15 +500,45 @@ details.group > summary.group-title { float: none; }
 .link-btn:hover { color: var(--ui-primary-hover); text-decoration-color: currentColor; }
 .input { padding-inline: 12px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); }
 select.input { border: 1px solid var(--ui-field-border); border-radius: var(--ui-control-radius); color: var(--color-ink); background: var(--ui-field); background-image: linear-gradient(45deg, transparent 50%, var(--color-muted) 50%), linear-gradient(135deg, var(--color-muted) 50%, transparent 50%); background-position: calc(100% - 17px) 50%, calc(100% - 12px) 50%; background-size: 5px 5px; background-repeat: no-repeat; padding-inline: 12px; padding-right: 32px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out), box-shadow var(--dur-micro) var(--ease-out); appearance: none; cursor: pointer; }
-.input:hover:not(:disabled):not([aria-invalid="true"]):not(:focus) { border-color: var(--ui-control-border-hover); background: var(--ui-field); }
-.input:focus { outline: 0; border-color: var(--ui-focus); background: var(--ui-surface); box-shadow: var(--ui-ring); }
-.input:focus-visible { outline: 0; border-color: var(--ui-focus); background: var(--ui-surface); box-shadow: var(--ui-ring); }
+.input:hover:not(:disabled):not([aria-invalid="true"]):not(:focus) { border-color: var(--ui-control-border-hover); background-color: var(--ui-field); }
+.input:focus { outline: 0; border-color: var(--ui-focus); background-color: var(--ui-surface); box-shadow: var(--ui-ring); }
+.input:focus-visible { outline: 0; border-color: var(--ui-focus); background-color: var(--ui-surface); box-shadow: var(--ui-ring); }
 .input[aria-invalid="true"] { border-color: var(--ui-error); background: var(--ui-error-bg); box-shadow: none; }
 .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px color-mix(in srgb, var(--ui-error) 18%, transparent); }
 .input[readonly] { background: transparent; border-style: dashed; color: var(--color-ink-2); }
 .input::placeholder { color: color-mix(in srgb, var(--color-muted) 80%, transparent); }
 .input-sm { min-height: var(--ui-control-height-sm); }
 select.input:focus { background-image: linear-gradient(45deg, transparent 50%, var(--ui-focus) 50%), linear-gradient(135deg, var(--ui-focus) 50%, transparent 50%); }
+/* Native fallback: retain keyboard/mobile semantics and theme-aware text. */
+select.input option, select.input optgroup { background-color: var(--ui-surface); color: var(--color-ink); }
+select.input option:checked { background-color: var(--ui-selected); color: var(--ui-on-selected); }
+select.input:disabled { cursor: not-allowed; }
+/* Progressive enhancement: browsers supporting customizable native selects
+   use the same tokens for the opened picker, without replacing form semantics. */
+@supports (appearance: base-select) and selector(::picker(select)) {
+  select.input:not([multiple]):not([size]), select.input:not([multiple]):not([size])::picker(select) { appearance: base-select; }
+  select.input:not([multiple]):not([size]) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; }
+  select.input:not([multiple]):not([size]):focus { background-image: none; }
+  select.input:not([multiple]):not([size])::picker-icon { color: var(--color-muted); margin-inline-start: auto; transition: rotate var(--dur-micro) var(--ease-out); }
+  select.input:not([multiple]):not([size]):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
+  select.input:not([multiple]):not([size])::picker(select) {
+    background: var(--ui-surface); color: var(--color-ink);
+    border: 1px solid var(--ui-control-border); border-radius: var(--ui-control-radius);
+    box-shadow: var(--shadow-pop); padding: 4px; margin-block: 4px;
+    max-block-size: min(320px, 50vh); overflow-y: auto;
+    font: 400 var(--text-sm)/1.4 var(--font-body);
+  }
+  select.input:not([multiple]):not([size]) option { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+  select.input:not([multiple]):not([size]) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
+  select.input:not([multiple]):not([size]) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
+  select.input:not([multiple]):not([size]) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  select.input:not([multiple]):not([size]) option:disabled { opacity: .55; cursor: not-allowed; }
+  select.input:not([multiple]):not([size]) option::checkmark { order: 1; margin-inline-start: auto; color: var(--ui-on-selected); }
+  @media (prefers-reduced-motion: reduce) {
+    select.input:not([multiple]):not([size])::picker-icon { transition: none; }
+  }
+}
+
 .info-form .field-label { color: var(--color-ink-2); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; }
 .panel .field-label { color: var(--color-ink-2); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; }
 .field.is-selected .input { border-color: var(--ui-focus); background: var(--ui-surface); }
