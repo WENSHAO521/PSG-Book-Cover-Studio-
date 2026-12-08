@@ -75,6 +75,7 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon[class*=" cp-master-"] > div > * + * { margin-block-start: 1em; }
 .colophon[class*=" cp-master-"] > div + div { margin-block-start: 1.5em; padding-block-start: .6em; border-block-start: ${rule}; }
 .colophon.cp-master-cp01 th { font-weight: bold; }
+.colophon.cp-master-cp01 > div > * + * { border-block-start: ${rule}; padding-block-start: .5em; }
 .colophon.cp-master-cp02 th { width: 32%; }
 .colophon.cp-master-cp05 th { width: 40%; }
 .colophon.cp-master-cp07 th { width: 30%; }
@@ -85,13 +86,15 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon.cp-master-cp03 :is(th,td), .colophon.cp-master-cp06 :is(th,td) { display: inline; }
 .colophon.cp-master-cp03 th { margin-inline-end: .6em; font-weight: bold; }
 .colophon:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) tr + tr { margin-block-start: .5em; }
-.colophon.cp-master-cp04 th { font-weight: bold; }
+.colophon.cp-master-cp03 .colophon-rights { max-inline-size: 58ch; }
+.colophon.cp-master-cp04 th { font-weight: normal; }
 .colophon.cp-master-cp05 > div > * + * { padding-block-start: .5em; border-block-start: ${rule}; }
 .colophon.cp-master-cp05 th { font-weight: bold; }
 .colophon.cp-master-cp06 tr { text-align: center; }
 .colophon.cp-master-cp06 th { margin-inline-end: .6em; }
 .colophon.cp-master-cp06 th { font-weight: bold; }
-.colophon.cp-master-cp07 .colophon-rights { padding-inline-start: .8em; border-inline-start: ${rule}; }
+.colophon.cp-master-cp06 .colophon-rights { max-inline-size: 56ch; margin-inline: auto; }
+.colophon.cp-master-cp07 .colophon-rights { padding-inline-start: .8em; border-inline-start: ${rules ? '2px solid currentColor' : '0'}; }
 .colophon.cp-master-cp08 > div + div { margin-block-start: 2em; padding-block-start: 1em; }
 `;
 };

@@ -436,3 +436,30 @@ describe('master font selection', () => {
     expect(colophonPages(p,0).join('')).toContain('--cp-double-rule:0;--cp-rights-rule:0');
   });
 });
+
+describe('master publication matrix', () => {
+  it('preserves the complete content contract in all 72 master/detail/medium combinations', () => {
+    const p = bureaucracy();
+    for (const medium of ['print','pdf','epub'] as const) {
+      for (const detail of ['compact','standard','detailed'] as const) {
+        p.content.colophon.layout.detail = detail;
+        p.content.colophon.layout.master = 'cp01';
+        const baseline = colophonText(p,0,medium);
+        for (const master of COLOPHON_MASTERS) {
+          p.content.colophon.layout.master = master.id;
+          expect(colophonText(p,0,medium)).toEqual(baseline);
+          expect(fitColophon(p,0,false,medium).pages.join('')).toContain('cp-master-' + master.id);
+        }
+      }
+    }
+  });
+  it('does not replace a manually selected font when the master changes', async () => {
+    const p = bureaucracy();
+    const { ensureInterior } = await import('../src/core/interior');
+    ensureInterior(p).layout.fontSlots = { colophon: { font: 'chiron-hei-hk', weight: 350 } };
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      expect(colophonPages(p,0).join('')).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
+    }
+  });
+});

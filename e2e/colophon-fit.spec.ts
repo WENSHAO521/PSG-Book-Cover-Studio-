@@ -418,3 +418,23 @@ test('master font and divider changes remain in the shared preview', async ({ pa
   await page.getByLabel('顯示分隔線').uncheck();
   await expect(cp.locator(':scope > :first-child')).toHaveCSS('border-top-width','0px');
 });
+
+for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
+  test('professional master ' + master + ' — preview and independent PDF', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await openCase(page,{ detail: 'compact' });
+    await page.getByLabel('專業排印母版').selectOption(master);
+    await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + master));
+    await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+    await expectInsidePages(page,'.cp-preview');
+    await page.getByText('瀏覽八款排印母版', { exact: true }).click();
+    const preview = await page.locator('.cp-preview .cp-page .cp').evaluateAll(els => els.map(e => e.outerHTML));
+    const output = await printColophon(page,info.outputPath(master + '-colophon.pdf'));
+    expect(output.blocks).toEqual(preview);
+    expect(output.pages).toBe(preview.length);
+    expect(Math.abs(output.width - 170 * MM_PT)).toBeLessThan(2);
+    expect(Math.abs(output.height - 240 * MM_PT)).toBeLessThan(2);
+    expect(output.blocks.every(html => html.includes('cp-master-' + master))).toBe(true);
+    expect(output.blocks.join('')).not.toContain('排印示例，非正式權利聲明');
+  });
+}
