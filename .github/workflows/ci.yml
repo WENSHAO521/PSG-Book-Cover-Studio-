@@ -79,6 +79,19 @@ jobs:
             test-results/**/chapter-rights.pdf
           if-no-files-found: ignore
           retention-days: 14
+      # Manual-only workflow since 2026-12-05: collect the eight colophon proofs
+      # without re-enabling automatic runs or changing build/test requirements.
+      - name: Upload professional colophon master proofs
+        if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'feat/colophon-masters-')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: colophon-master-proofs
+          path: |
+            test-results/**/colophon-master-*.pdf
+            test-results/**/colophon-master-*.png
+          if-no-files-found: warn
+          retention-days: 3
       - name: Upload editorial master proof pages
         if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
         uses: actions/upload-artifact@v4

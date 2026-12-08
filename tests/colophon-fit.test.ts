@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon';
 import { clearColophonFitCache, colophonPages, fitColophon } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
+import { COLOPHON_MASTERS } from '../src/core/colophonMasters';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -396,5 +397,69 @@ describe('自動版面適配（次序：合併 → 間距 → 字號 → 分頁�
     expect(fit.pages.length).toBeGreaterThanOrEqual(2);
     expect(fit.pages.some((x) => x.includes('lang="en"'))).toBe(true);
     expect(fit.pages.some((x) => x.includes('lang="zh-Hant"'))).toBe(true);
+  });
+});
+
+describe('professional colophon masters', () => {
+  it('round-trips each master without changing publication content or order', () => {
+    const p = bureaucracy();
+    const baseline = colophonText(p);
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      const restored = parseProject(serializeProject(p));
+      expect(restored.content.colophon.layout.master).toBe(master.id);
+      expect(colophonText(p)).toEqual(baseline);
+      expect(colophonPages(restored,0).join('')).toContain('cp-master-' + master.id);
+      expect(fitColophon(restored,0,false,'pdf').pages.join('')).toContain('cp-master-' + master.id);
+    }
+    delete p.content.colophon.layout.master;
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
+    expect(parseProject(serializeProject(p)).content.colophon.layout.master).toBe('cp01');
+  });
+});
+
+describe('master font selection', () => {
+  it('selects default typography independently for each language', () => {
+    const p = bureaucracy();
+    p.content.colophon.language = 'en';
+    p.content.colophon.followBook = false;
+    p.content.colophon.language2 = 'zh-Hant';
+    p.content.colophon.bilingual = 'stack';
+    p.content.colophon.layout.master = 'cp05';
+    const html = colophonPages(p,0).join('');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans&quot;');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans TC&quot;');
+    p.content.colophon.layout.master = 'cp02';
+    expect(colophonPages(p,0).join('')).toContain('font-family:&quot;QJ Latin Serif&quot;');
+    p.content.colophon.layout.rules = false;
+    expect(colophonPages(p,0).join('')).toContain('--cp-double-rule:0;--cp-rights-rule:0');
+  });
+});
+
+describe('master publication matrix', () => {
+  it('preserves the complete content contract in all 72 master/detail/medium combinations', () => {
+    const p = bureaucracy();
+    for (const medium of ['print','pdf','epub'] as const) {
+      for (const detail of ['compact','standard','detailed'] as const) {
+        p.content.colophon.layout.detail = detail;
+        p.content.colophon.layout.master = 'cp01';
+        const baseline = colophonText(p,0,medium);
+        for (const master of COLOPHON_MASTERS) {
+          p.content.colophon.layout.master = master.id;
+          expect(colophonText(p,0,medium)).toEqual(baseline);
+          expect(fitColophon(p,0,false,medium).pages.join('')).toContain('cp-master-' + master.id);
+        }
+      }
+    }
+  });
+  it('does not replace a manually selected font when the master changes', async () => {
+    const p = bureaucracy();
+    const { ensureInterior } = await import('../src/core/interior');
+    ensureInterior(p).layout.fontSlots = { colophon: { font: 'chiron-hei-hk', weight: 350 } };
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      expect(colophonPages(p,0).join('')).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
+    }
   });
 });

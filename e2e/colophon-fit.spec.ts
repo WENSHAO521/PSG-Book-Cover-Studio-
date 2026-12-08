@@ -9,7 +9,7 @@ import { PDFDocument } from 'pdf-lib';
 const shots = process.env.PSG_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-interface Variant { detail?: 'compact' | 'standard' | 'detailed'; fontSize?: number; language2?: 'en'; minFontSize?: number; allowSplit?: boolean; longNotes?: boolean }
+interface Variant { detail?: 'compact' | 'standard' | 'detailed'; fontSize?: number; language2?: 'en'; bilingual?: 'stack' | 'columns'; minFontSize?: number; allowSplit?: boolean; longNotes?: boolean }
 
 async function openCase(page: Page, v: Variant = {}): Promise<string> {
   await page.goto('/');
@@ -53,7 +53,7 @@ async function openCase(page: Page, v: Variant = {}): Promise<string> {
     if (v.fontSize) col.layout.fontSize = v.fontSize;
     if (v.minFontSize) col.layout.minFontSize = v.minFontSize;
     if (v.allowSplit === false) col.layout.allowSplit = false;
-    if (v.language2) { col.language2 = v.language2; col.bilingual = 'stack'; }
+    if (v.language2) { col.language2 = v.language2; col.bilingual = v.bilingual ?? 'stack'; }
     const interior = ensureInterior(p);
     interior.chapters = [createChapter('# 導讀\n\n本書據1948年時代文化出版社初版整理，參校1981年中國社會科學出版社版。', 0)];
     interior.front.toc = false;
@@ -351,3 +351,94 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
   await medium.selectOption('print');
   await expect(medium).toHaveValue('print');
 });
+
+test('eight professional colophon masters preserve publication content', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  const preview = page.locator('.cp-preview-pages');
+  await expect(select).toHaveValue('cp01');
+  for (const id of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
+    await select.selectOption(id);
+    await expect(preview.locator('.cp').first()).toHaveClass(new RegExp('cp-master-' + id));
+    await expect(preview).toContainText('中國官僚政治研究');
+    await expect(preview).toContainText('宋成文');
+    await expect(preview).toHaveAttribute('data-fonts-ready','true');
+    await expectInsidePages(page,'.cp-preview-pages');
+    if (shots) await preview.screenshot({ path: shots + '/colophon-master-' + id + '.png' });
+  }
+  await select.selectOption('cp01');
+  await expect(preview.locator('.cp').first()).toHaveClass(/cp-master-cp01/);
+});
+
+test('new aligned masters cap label widths in non-CJK bilingual columns', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { language2: 'en', bilingual: 'columns', detail: 'compact' });
+  const select = page.getByLabel('專業排印母版');
+  for (const [id, cap] of [['cp01',.35],['cp02',.32],['cp05',.40],['cp07',.30],['cp08',.36]] as const) {
+    await select.selectOption(id);
+    await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + id));
+    await expect(page.locator('.cp-preview .cp-bilingual-columns')).toHaveCount(1);
+    const widths = await page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
+      const el = row as HTMLElement;
+      const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
+      return { first: tracks[0]!, total: el.clientWidth };
+    }));
+    expect(widths.length).toBeGreaterThan(0);
+    for (const w of widths) expect(w.first).toBeLessThanOrEqual(w.total * cap + 1);
+  }
+});
+
+test('visual master gallery selects only the eight new designs', async ({ page }) => {
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  await expect(select.locator('option')).toHaveCount(8);
+  await page.getByText('瀏覽八款排印母版', { exact: true }).click();
+  const gallery = page.getByRole('group', { name: '專業排印母版圖庫' });
+  await expect(gallery.getByRole('button')).toHaveCount(8);
+  const choice = gallery.getByRole('button', { name: 'CP06 · 博雅' });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed','true');
+  await expect(select).toHaveValue('cp06');
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp06/);
+  await select.selectOption('cp02');
+  await expect(gallery.getByRole('button', { name: 'CP02 · 經綸' })).toHaveAttribute('aria-pressed','true');
+});
+
+test('master font and divider changes remain in the shared preview', async ({ page }) => {
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  const cp = page.locator('.cp-preview .cp').first();
+  await select.selectOption('cp05');
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expect(cp).toHaveCSS('font-family', /QJ Latin Sans/);
+  await select.selectOption('cp02');
+  await expect(cp).toHaveCSS('font-family', /QJ Latin Serif/);
+  await expect(cp.locator(':scope > :first-child')).toHaveCSS('border-top-style','double');
+  await page.getByLabel('顯示分隔線').uncheck();
+  await expect(cp.locator(':scope > :first-child')).toHaveCSS('border-top-width','0px');
+});
+
+for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
+  test('professional master ' + master + ' — preview and independent PDF', async ({ page }, info) => {
+    test.setTimeout(120_000);
+    await openCase(page,{ detail: 'compact' });
+    await page.getByLabel('專業排印母版').selectOption(master);
+    await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + master));
+    await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+    await expectInsidePages(page,'.cp-preview');
+    await page.getByText('瀏覽八款排印母版', { exact: true }).click();
+    const preview = await page.locator('.cp-preview .cp-page .cp').evaluateAll(els => els.map(e => e.outerHTML));
+    const pages = page.locator('.cp-preview .cp-preview-page');
+    for (let i = 0; i < preview.length; i++) {
+      await pages.nth(i).screenshot({ path: info.outputPath('colophon-master-' + master + '-page-' + (i + 1) + '.png') });
+    }
+    const output = await printColophon(page,info.outputPath('colophon-master-' + master + '.pdf'));
+    expect(output.blocks).toEqual(preview);
+    expect(output.pages).toBe(preview.length);
+    expect(Math.abs(output.width - 170 * MM_PT)).toBeLessThan(2);
+    expect(Math.abs(output.height - 240 * MM_PT)).toBeLessThan(2);
+    expect(output.blocks.every(html => html.includes('cp-master-' + master))).toBe(true);
+    expect(output.blocks.join('')).not.toContain('排印示例，非正式權利聲明');
+  });
+}

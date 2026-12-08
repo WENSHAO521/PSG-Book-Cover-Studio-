@@ -111,7 +111,7 @@ test('編目、授權、分冊封底、全套、內文與 PDF 共用版權頁資
   await expect(preview.locator('.cp-notice')).toContainText('排印编排版权 © 2027');
   await expect(page.getByLabel('確認版本權利適用、權利人與首次出版年份')).toHaveCount(0);
   await page.getByRole('button', { name: '使用 PSG 版權與授權政策網址' }).click();
-  await page.getByLabel('版權頁母版').selectOption('international');
+  await page.getByLabel('出版資訊區塊順序').selectOption('international');
   await expect(preview.locator(':scope > :first-child')).toHaveClass('cp-notice');
   await expect(preview.locator('.cp-notice')).toContainText('作品版权 © 2027');
   await expect(preview.locator('.cp-notice')).toContainText('陈霏霏');
