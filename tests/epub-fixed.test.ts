@@ -1,0 +1,50 @@
+// @vitest-environment jsdom
+import JSZip from 'jszip';
+import { describe, expect, it } from 'vitest';
+import { buildFixedEpub, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
+import { checkEpub } from '../src/interior/epubCheck';
+import { defaultInterior } from '../src/core/interior';
+import type { ComposedPage } from '../src/interior/compose';
+
+const options: FixedEpubOptions = {
+  title:'固定版式測試', identifier:'urn:uuid:00000000-0000-4000-8000-000000000000',
+  language:'zh-Hant', direction:'rtl', width:600, height:800,
+  pages:[{folio:'1',html:'<div class="ip-page"><p>甲  乙<br>丙</p></div>'},{folio:'2',html:'<div class="ip-page"><p>丁</p></div>'}],
+  toc:[{page:0,label:'第一章'},{page:1,label:'第二章'}], css:'.ip-page{width:600px;height:800px}',
+};
+const parse = (s:string) => new DOMParser().parseFromString(s,'application/xml');
+
+describe('experimental fixed-layout EPUB packaging', () => {
+  it('uses one XHTML per page, viewport, fixed metadata and searchable text', async () => {
+    const bytes = await buildFixedEpub(options);
+    expect((await checkEpub(bytes,false)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(bytes);
+    const opf = parse(await zip.file('OEBPS/content.opf')!.async('string'));
+    expect(opf.querySelector('meta[property="rendition:layout"]')?.textContent).toBe('pre-paginated');
+    expect(opf.querySelectorAll('spine itemref')).toHaveLength(2);
+    expect(opf.querySelector('spine')?.getAttribute('page-progression-direction')).toBe('rtl');
+    const page = parse(await zip.file('OEBPS/text/p00001.xhtml')!.async('string'));
+    expect(page.querySelector('meta[name="viewport"]')?.getAttribute('content')).toBe('width=600,height=800');
+    expect(page.querySelector('p')?.textContent).toBe('甲  乙丙');
+    expect(page.querySelector('br')).not.toBeNull();
+    const nav = parse(await zip.file('OEBPS/nav.xhtml')!.async('string'));
+    expect(nav.querySelector('#pages a[href="text/p00002.xhtml"]')?.textContent).toBe('2');
+  });
+  it('reuses composed page markup, folios and real trim dimensions', () => {
+    const page: ComposedPage = {kind:'body',frames:[['<p>原稿</p>']],notes:[],recto:true,folio:'7',head:'章名',showFolio:true,showHead:true};
+    const result = fixedComposition({pages:[page],contents:[]},defaultInterior('tc').layout,{width:150,height:210});
+    expect(result.width).toBe(567);
+    expect(result.height).toBe(794);
+    expect(result.pages[0]!.html).toContain('<p>原稿</p>');
+    expect(result.pages[0]!.html).toContain('ip-folio');
+    expect(result.pages[0]!.html).toContain('ip-rh');
+    expect(result.pages[0]!.folio).toBe('7');
+  });
+  it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
+    await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');
+    await expect(buildFixedEpub({...options,toc:[{page:2,label:'missing'}]})).rejects.toThrow('目錄頁碼');
+    await expect(buildFixedEpub({...options,pages:[{folio:'1',html:'<img src="https://example.com/a.png">'}],toc:[]})).rejects.toThrow('頁面資源');
+    await expect(buildFixedEpub({...options,css:'@import "remote.css";'})).rejects.toThrow('CSS');
+    await expect(buildFixedEpub({...options,css:'@font-face{src:url(fonts/missing.woff2)}'})).rejects.toThrow('樣式資源');
+  });
+});
