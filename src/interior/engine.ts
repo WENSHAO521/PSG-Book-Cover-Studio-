@@ -312,6 +312,8 @@ export const bookLang = (layout: InteriorLayout): string => (ENGLISH_MASTERS.has
 
 /** 各字型描述已經載入過的字元：同一個字只載入一次 */
 const loadedChars = new Map<string, Set<string>>();
+// An overlapping pagination job must also wait for the currently loading font.
+const pendingFonts = new Map<string, Promise<unknown>>();
 
 /**
  * 預先下載用到的字型切片，量測才準。
@@ -332,8 +334,16 @@ export async function loadFonts(layout: InteriorLayout, text: string, inlineFami
     if (!seen) loadedChars.set(font, (seen = new Set()));
     let fresh = '';
     for (const ch of chars) if (!seen.has(ch)) { seen.add(ch); fresh += ch; }
-    if (!fresh) return;
-    jobs.push(document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); }));
+    const previous = pendingFonts.get(font);
+    if (!fresh) {
+      if (previous) jobs.push(previous);
+      return;
+    }
+    const load = document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); });
+    const pending = previous ? Promise.all([previous,load]) : load;
+    pendingFonts.set(font,pending);
+    jobs.push(pending);
+    void pending.then(() => { if (pendingFonts.get(font) === pending) pendingFonts.delete(font); });
   };
   // 字體庫「用到才載入」的字族：先插入樣式表，下面的 document.fonts.load 才找得到它們
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
