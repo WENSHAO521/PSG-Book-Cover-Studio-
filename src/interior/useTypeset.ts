@@ -16,7 +16,8 @@ import { loadColophonFonts } from '../core/colophonPage';
 import { assignNumbers, renderLayout } from './styles';
 import type { ComposedVolume, SetTocGroup } from './compose';
 import { applyCitations, BIB_PLACEHOLDER } from './cite';
-import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveRefs } from './engine';
+import { chapterLayout, collectAnchors, fillPageRefs, loadFonts, Measurer, paginateChapterAsync, prepareChapter, resolveChapterName, resolveRefs } from './engine';
+import { parseChapter } from './markdown';
 import type { ChapterLayout, PageSize, PreparedChapter } from './engine';
 
 export interface Typeset {
@@ -75,6 +76,16 @@ export function chapterNumbers(interior: Interior, volumeCount: number, volumeId
     chapters: volumeChapters(interior, v).map((c) => ({ id: c.id, part: c.kind === 'body' && chapterRole(c) === 'part', numbered: c.kind === 'body' && chapterRole(c) !== 'part' && !isUnnumbered(chapterTitle(c.md)) })),
   }));
   return assignNumbers(vols, { ...interior.layout, styles: interior.styles });
+}
+
+/** Derive current names without waiting for pagination or changing Markdown. */
+export function manuscriptChapterNames(project: Project, interior: Interior, volume: number) {
+  const numbers = chapterNumbers(interior, project.volumes.length, project.volumes.map((v) => v.id));
+  const layout = renderLayout(interior);
+  const scope = { volumeId: project.volumes[volume]?.id };
+  return new Map(volumeChapters(interior, volume).map((ch) => [
+    ch.id, resolveChapterName(ch, numbers.get(ch.id) ?? 0, layout, parseChapter(ch.md).titleText, scope),
+  ] as const));
 }
 
 // 各章排版結果快取：只要章節原文、章號、版式、開本與用到的圖片不變，就不必重排。
