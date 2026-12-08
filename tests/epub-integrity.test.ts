@@ -81,6 +81,24 @@ describe('EPUB 封面及完整性', () => {
     }
   });
 
+  it('註釋不在 EPUB 正文產生虛假空行，但保留原稿刻意的空行及雙向注釋連結', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    const md = '# 四\n\n甲[^a]。\n\n[^a]: 整理者註。\n\n乙。\n\n\n丙。';
+    interior.chapters = [createChapter(md)];
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    const zip = await JSZip.loadAsync(result.bytes);
+    const doc = new DOMParser().parseFromString(await zip.file('OEBPS/text/ch001.xhtml')!.async('string'), 'application/xml');
+    const blank = [...doc.getElementsByTagNameNS('*', 'p')].filter((p) => (p.getAttribute('class') ?? '').split(/\s+/).includes('ip-blank'));
+    expect(blank).toHaveLength(1);
+    expect(blank[0]!.previousElementSibling?.textContent).toContain('乙。');
+    expect(blank[0]!.nextElementSibling?.textContent).toContain('丙。');
+    expect(doc.querySelector('[role="doc-noteref"]')).not.toBeNull();
+    expect(doc.querySelector('[role="doc-backlink"]')).not.toBeNull();
+    expect(interior.chapters[0]!.md).toBe(md);
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
   it('拒絕損壞封面與缺少的正文圖片', async () => {
     const project = createProject('blank');
     const interior = defaultInterior('tc');
