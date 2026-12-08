@@ -131,5 +131,10 @@ export function styleSampleHTML(layout: InteriorLayout, kind: StyleKind, images:
     return `<div class="ip-page is-recto kind-body">${rh}<div class="ip-body"><div class="ip-span"></div><div class="ip-cols"><div class="ip-frame">${body}</div></div></div><div class="ip-folio"><span>27</span></div></div>`;
   }
   const op = openingPage(c, l, images);
+  // A neutral sample image area is shown only in the gallery when no
+  // image is selected; it never enters a real manuscript or export.
+  if (c.es?.verticalImage && op.span.includes(' no-art"')) {
+    op.span = op.span.replace(' no-art"', ' sample-art"').replace('<div class="ip-vimage-heading">', '<div class="ip-vimage-art ip-vimage-placeholder" aria-hidden="true"></div><div class="ip-vimage-heading">');
+  }
   return `<div class="ip-page is-recto kind-opening${op.deco ? ' has-deco' : ''}">${op.deco ?? ''}<div class="ip-body"><div class="ip-span">${op.span}</div><div class="ip-cols"><div class="ip-frame">${verticalOpeningDedicated(c, l) ? '' : body}</div></div></div><div class="ip-folio"><span>1</span></div></div>`;
 }
