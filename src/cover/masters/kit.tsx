@@ -1331,7 +1331,7 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
         </Fit>
       )}
       {a && role && !authorEdit?.hidden && (
-        <Fit {...fit(role)} x={role.x + (authorEdit?.e?.dx ?? 0)} y={role.y + (authorEdit?.e?.dy ?? 0)} fixedRows place="center" align="center" font={authorEdit?.e?.font ? slotStack(authorEdit.e.font) : aFont} weight={authorEdit?.e?.weight ?? 400} color={authorEdit?.e?.color ?? aColor} lh={1.1} field="role" className="cm-s-author-role" style={{ direction: 'ltr' }}>
+        <Fit {...fit(role)} x={role.x + (authorEdit?.e?.dx ?? 0)} y={role.y + (authorEdit?.e?.dy ?? 0)} fixedRows place="center" align="center" font={authorEdit?.e?.font ? (authorEdit.e.font in FONT ? authorEdit.e.font : slotStack(authorEdit.e.font)) : aFont} weight={authorEdit?.e?.weight ?? 400} color={authorEdit?.e?.color ?? aColor} lh={1.1} field="role" className="cm-s-author-role" style={{ direction: 'ltr' }}>
           {role.text}
         </Fit>
       )}
