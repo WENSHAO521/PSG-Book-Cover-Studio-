@@ -224,3 +224,9 @@
 .ce-source-inspector li.is-quote code { color: var(--ui-warning); }
 .ce-source-inspector .link-btn { color: var(--color-muted); text-align: end; }
 .ms-work .ce:has(.ce-source-inspector) .ce-text, .ms-work .ce:has(.ms-diff-inline) .ce-text { min-height: 8rem; }
+
+/* Writing controls share the existing design system; view settings stay local. */
+.ce-format-bar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); padding-block: var(--space-xs); border-top: 1px solid var(--ui-divider); border-bottom: 1px solid var(--ui-divider); }
+.ce-format-bar > select.input { width: auto; max-width: 12rem; min-width: 0; }
+.ce-format-pop[open] .ms-pop-body { top: 34px; bottom: auto; left: 0; right: auto; width: min(18rem, 80vw); display: flex; flex-direction: column; gap: var(--space-sm); }
+.ce-format-pop .ms-pop-body label { display: flex; flex-direction: column; gap: var(--space-xs); }

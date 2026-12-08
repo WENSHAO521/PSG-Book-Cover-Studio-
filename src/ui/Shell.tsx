@@ -320,7 +320,7 @@ export function useAutosave(project: Project) {
 export function useShortcuts() {
   useEffect(() => {
     const on = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey)) return;
+      if (!(e.metaKey || e.ctrlKey) || e.isComposing) return;
       const k = e.key.toLowerCase();
       if (k === 'z') {
         e.preventDefault();

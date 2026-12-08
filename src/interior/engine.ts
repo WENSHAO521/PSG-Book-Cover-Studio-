@@ -9,7 +9,7 @@ import { chapterEs, pageTypeOf, type ChapterEs } from './styles/apply';
 import { formatChapterNumber, headingStyle, numberingOf } from './styles/numbering';
 import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
-import { familyOf, libraryFont, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
+import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { ensureFamilies } from '../core/fontLoader';
 import { diagramText } from './researchDiagram';
@@ -312,13 +312,15 @@ export const bookLang = (layout: InteriorLayout): string => (ENGLISH_MASTERS.has
 
 /** 各字型描述已經載入過的字元：同一個字只載入一次 */
 const loadedChars = new Map<string, Set<string>>();
+// An overlapping pagination job must also wait for the currently loading font.
+const pendingFonts = new Map<string, Promise<unknown>>();
 
 /**
  * 預先下載用到的字型切片，量測才準。
  * 只把還沒載入過的字交給 document.fonts.load：一章幾萬字時，每次重排都整章丟進去會卡住主執行緒好幾百毫秒，
  * 打字時每停一下就頓一次。
  */
-export async function loadFonts(layout: InteriorLayout, text: string): Promise<void> {
+export async function loadFonts(layout: InteriorLayout, text: string, inlineFamilies: string[] = []): Promise<void> {
   if (typeof document === 'undefined' || !document.fonts?.load) return;
   const bodyWeight = masterBodyWeight(layout);
   if (bodyWeight === 300 && layout.script === 'sc') await ensureLightFontCss().catch(() => undefined);
@@ -332,13 +334,26 @@ export async function loadFonts(layout: InteriorLayout, text: string): Promise<v
     if (!seen) loadedChars.set(font, (seen = new Set()));
     let fresh = '';
     for (const ch of chars) if (!seen.has(ch)) { seen.add(ch); fresh += ch; }
-    if (!fresh) return;
-    jobs.push(document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); }));
+    const previous = pendingFonts.get(font);
+    if (!fresh) {
+      if (previous) jobs.push(previous);
+      return;
+    }
+    const load = document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); });
+    const pending = previous ? Promise.all([previous,load]) : load;
+    pendingFonts.set(font,pending);
+    jobs.push(pending);
+    void pending.then(() => { if (pendingFonts.get(font) === pending) pendingFonts.delete(font); });
   };
   // 字體庫「用到才載入」的字族：先插入樣式表，下面的 document.fonts.load 才找得到它們
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
-  await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams]);
-  for (const fam of slotFams) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
+  await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams, ...inlineFamilies]);
+  for (const fam of [...slotFams, ...inlineFamilies]) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
+  // Wait for separate italic and bold-italic resources before measuring.
+  for (const fam of inlineFamilies) {
+    if (!libraryFontByFamily(fam)?.italic) continue;
+    for (const weight of [400, 700]) want(`italic ${weight} ${size} "${fam}"`, unique);
+  }
   for (const role of roles) {
     const families = fontStack(role, layout).slice(0, 4);
     for (const weight of [400, 700]) want(`${weight} ${size} ${families.map((f) => `"${f}"`).join(', ')}`, unique);

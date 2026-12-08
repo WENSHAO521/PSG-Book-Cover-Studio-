@@ -74,6 +74,19 @@ export async function checkEpub(bytes: Uint8Array, requireCover = true): Promise
     if (!img || covers[0].type !== 'image/jpeg' || !jpegSize(img)) fail('封面 JPEG 無法辨識');
   }
 
+  // Font URLs in our generated stylesheet must resolve to packaged manifest
+  // resources, not external files that fail during offline reading.
+  for (const item of items.values()) {
+    if (item.type !== 'text/css') continue;
+    const css = await zip.file(item.path)?.async('string') ?? '';
+    for (const match of css.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/gi)) {
+      const target = resolve(match[1]!,new URL(item.path,'https://epub.invalid/'));
+      if (!target || !paths.has(target.path) || !zip.file(target.path)) { fail('EPUB 字體資源遺失：' + match[1]); continue; }
+      const bytes = await zip.file(target.path)!.async('uint8array');
+      if (String.fromCharCode(...bytes.slice(0,4)) !== 'wOF2') fail('EPUB 字體資源格式不符：' + match[1]);
+    }
+  }
+
   const parsed = new Map<string, Document>();
   for (const item of items.values()) {
     if (item.type !== 'application/xhtml+xml' && item.type !== 'image/svg+xml' && item.type !== 'application/x-dtbncx+xml') continue;

@@ -1,5 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
-import { settleFontLoads } from '../core/fontLoader';
+import { ensureFont, settleFontLoads } from '../core/fontLoader';
+import { inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
+import { formatSelection } from '../interior/manuscriptFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -127,6 +129,8 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [project.id, volumeId, pageCheck]);
   const [chapterId, setChapterId] = useState<string | null>(null);
+  // Keep working-view state separate from the project and its undo history.
+  const editorPositions = useMemo(() => new Map<string, EditorPosition>(), [project.id]);
   const [printing, setPrinting] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -204,7 +208,10 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
   const pickChapter = (id: string, hit?: PreviewHit) => {
     if (hit) {
       const md = interior.chapters.find((c) => c.id === id)?.md;
-      const at = md ? locateInSource(md, hit.after, hit.before) : null;
+      const chapterPages = ts.result?.pages.flatMap((p,index) => p.chapter === id ? [index] : []) ?? [];
+      const pageOffset = hit.pageIndex === undefined ? -1 : chapterPages.indexOf(hit.pageIndex);
+      const preferred = md && pageOffset >= 0 ? md.length * (pageOffset + 0.5) / chapterPages.length : undefined;
+      const at = md ? locateInSource(md, hit.after, hit.before, preferred) : null;
       if (at) caretRequest = { chapter: id, offset: at.offset, length: at.length };
     }
     setChapterId(id);
@@ -214,7 +221,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
 
   const previewEl = (
     <Preview ts={ts} layout={renderLayout(interior)} selected={chapterId} onPick={pickChapter} empty={interior.chapters.filter((c) => c.volume === volume).length === 0}
-        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} />
+        onLoadSample={ws === 'manuscript' ? undefined : () => editInterior('sample', addSampleChapters(interior.layout.script, volume))} manuscriptHref={routeHref(projectRoute(project.id, 'manuscript', 'text'))} rail={ws === 'layout'} editorPositions={ws === 'manuscript' ? editorPositions : undefined} />
   );
   return (
     <div
@@ -236,7 +243,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
     >
       <InteriorTopBar project={project} volume={volume} title={WS_TITLE[ws]} ts={ts} onPrint={() => setPrinting(true)} pages={false} />
       {ws === 'manuscript' ? (
-        <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId}
+        <ManuscriptBench project={project} interior={interior} volume={volume} ts={ts} tab={tab} go={go} chapterId={chapterId} setChapterId={setChapterId} editorPositions={editorPositions}
           onImport={runImport} preview={previewEl} />
       ) : ws === 'layout' ? (<>
       <aside className="panel panel-edit ip-panel lo-panel" aria-label="排版設定">
@@ -459,9 +466,9 @@ function InteriorTopBar({ project, volume, title, ts, onPrint, pages: showPages 
  * 稿件管理：左邊章節樹，中間寫作欄，右邊是本章的圖片、註釋與樣式；
  * 按「對照排版」時右邊換成書頁預覽。圖片分頁在左邊切換，寫作欄換成插圖管理。
  */
-function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, setChapterId, onImport, preview }: {
+function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, setChapterId, onImport, preview, editorPositions }: {
   project: Project; interior: Interior; volume: number; ts: Typeset; tab: InteriorTab; go: (t: InteriorTab) => void;
-  chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void; preview: React.ReactNode;
+  chapterId: string | null; setChapterId: (id: string | null) => void; onImport: (f: File[]) => void; preview: React.ReactNode; editorPositions: Map<string, EditorPosition>;
 }) {
   const chapter = chapterId ? interior.chapters.find((c) => c.id === chapterId) : undefined;
   useEffect(() => {
@@ -495,7 +502,7 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
         ) : (
           <>
             {chapter
-              ? <ChapterEditor key={chapter.id} interior={interior} chapter={chapter}
+              ? <ChapterEditor key={`${project.id}:${chapter.id}`} interior={interior} chapter={chapter} positions={editorPositions} compare={compare}
                   bar={<div className="ms-modes">
                     <div className="seg" role="group" aria-label="預覽方式">
                       <button type="button" aria-pressed={!compare} onClick={() => setCompare(false)}>寫作</button>
@@ -920,7 +927,7 @@ const CARET_EVENT = 'qjyw:interior-caret';
 const REVEAL_EVENT = 'qjyw:interior-reveal';
 interface RevealDetail { chapter: string; md: string; caret: number }
 /** 預覽上點到的文字：點選處之後與之前各一段（同一個段落、標題或清單項目內）。 */
-interface PreviewHit { after: string; before: string }
+interface PreviewHit { after: string; before: string; pageIndex?: number }
 
 /** 原文與排版結果差異：區分內容變更（文字、標點）與純排版差異（空白、縮排），列出自動加上的編號。 */
 function SourceDiffCheck({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
@@ -989,9 +996,35 @@ function CheckPanel({ project, interior, volume, ts, onOpen }: { project: Projec
   );
 }
 
-function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior; chapter: Chapter; bar?: React.ReactNode; finder?: React.ReactNode }) {
+interface EditorPosition {
+  text: string;
+  start: number;
+  end: number;
+  direction: 'forward' | 'backward' | 'none';
+  top: number;
+  left: number;
+}
+
+function readEditorPosition(el: HTMLTextAreaElement): EditorPosition {
+  return { text: el.value, start: el.selectionStart, end: el.selectionEnd, direction: el.selectionDirection, top: el.scrollTop, left: el.scrollLeft };
+}
+
+/** Map a saved range over an external source change (undo/redo, find/replace, etc.).
+ * Offsets refer to the LF-normalised textarea, not the underlying CRLF manuscript. */
+function mapEditorPosition(saved: EditorPosition, text: string): EditorPosition {
+  if (saved.text === text) return saved;
+  let prefix = 0;
+  while (prefix < saved.text.length && prefix < text.length && saved.text[prefix] === text[prefix]) prefix++;
+  let before = saved.text.length, after = text.length;
+  while (before > prefix && after > prefix && saved.text[before - 1] === text[after - 1]) { before--; after--; }
+  const map = (n: number) => n <= prefix ? n : n >= before ? n + after - before : Math.min(after, prefix + n - prefix);
+  return { ...saved, text, start: map(saved.start), end: map(saved.end) };
+}
+
+function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: { interior: Interior; chapter: Chapter; bar?: React.ReactNode; finder?: React.ReactNode; positions: Map<string, EditorPosition>; compare: boolean }) {
   const editInterior = useEditInterior();
   const area = useRef<HTMLTextAreaElement>(null);
+  const composing = useRef(false);
   useEffect(() => {
     const apply = () => {
       const req = caretRequest;
@@ -1008,13 +1041,14 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         // 把選取的位置捲到可見範圍：先跳到開頭，再讓瀏覽器捲到游標
         const line = el.value.slice(0, start).split('\n').length;
         el.scrollTop = Math.max(0, (line - 3) * parseFloat(getComputedStyle(el).lineHeight || '20'));
+        positions.set(chapter.id, readEditorPosition(el));
       });
     };
     apply();
     // 章節已開著時，預覽上再點同一章的別處
     window.addEventListener(CARET_EVENT, apply);
     return () => window.removeEventListener(CARET_EVENT, apply);
-  }, [chapter.id, chapter.md]);
+  }, [chapter.id, chapter.md, positions]);
   // 在稿件裡點選或用方向鍵移動游標時，預覽捲到那段文字所在的頁
   const reveal = () => {
     const el = area.current;
@@ -1029,8 +1063,54 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   const editable = useMemo(() => editorText(input.value), [input.value]);
   const updateEditor = (next: string) => input.update(applyEditorText(input.value, next));
   // 游標所在那一行是圖片時，「大小」「佈局」改這張圖；不是圖片時，設定下一張插入的圖
-  const [caret, setCaret] = useState(0);
+  const [caret, setCaret] = useState(() => positions.get(chapter.id)?.start ?? 0);
+  const remember = (el: HTMLTextAreaElement) => positions.set(chapter.id, readEditorPosition(el));
+  // Restore before paint, after React writes the controlled value. Do not steal
+  // focus from another control or interfere with the browser's IME composition.
+  useLayoutEffect(() => {
+    const el = area.current;
+    const saved = positions.get(chapter.id);
+    if (!el || !saved || composing.current) return;
+    const next = mapEditorPosition(saved, editable);
+    if (el.selectionStart !== next.start || el.selectionEnd !== next.end || el.selectionDirection !== next.direction) {
+      el.setSelectionRange(next.start, next.end, next.direction);
+    }
+    el.scrollTop = next.top;
+    el.scrollLeft = next.left;
+    positions.set(chapter.id, readEditorPosition(el));
+    setCaret(el.selectionStart);
+  }, [chapter.id, editable, compare, positions]);
   const [inspect, setInspect] = useState(false);
+  const [formatColor, setFormatColor] = useState('#9b2335');
+  const [viewFont, setViewFont] = useState(() => { try { return localStorage.getItem('qjyw.editor-font') ?? ''; } catch { return ''; } });
+  const [viewSize, setViewSize] = useState(() => { try { const n = Number(localStorage.getItem('qjyw.editor-size')); return n >= 12 && n <= 28 ? n : 15; } catch { return 15; } });
+  const [viewLeading, setViewLeading] = useState(() => { try { const n = Number(localStorage.getItem('qjyw.editor-leading')); return n >= 1.3 && n <= 2.2 ? n : 1.7; } catch { return 1.7; } });
+  useEffect(() => {
+    if (viewFont) void ensureFont(viewFont);
+    try {
+      localStorage.setItem('qjyw.editor-font', viewFont);
+      localStorage.setItem('qjyw.editor-size', String(viewSize));
+      localStorage.setItem('qjyw.editor-leading', String(viewLeading));
+    } catch { /* reading preferences only */ }
+  }, [viewFont, viewSize, viewLeading]);
+  const [formatHint, setFormatHint] = useState('');
+  const formatSequence = useRef(0);
+  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}) => {
+    const el = area.current;
+    if (!el || composing.current) return;
+    const saved = readEditorPosition(el);
+    const result = formatSelection(el.value, saved.start, saved.end, kind, format);
+    if (!result) { setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。'); return; }
+    const raw = applyEditorText(input.value, result.text);
+    input.flush();
+    el.focus({ preventScroll: true });
+    positions.set(chapter.id, { ...saved, text: editorText(raw), start: result.start, end: result.end });
+    editInterior(`format.${chapter.id}.${++formatSequence.current}`, it => {
+      const c = it.chapters.find(x => x.id === chapter.id);
+      if (c) { c.md = raw; c.kind = effectiveChapterKind(c); }
+    });
+    setFormatHint('');
+  };
   const [showWhitespace, setShowWhitespace] = useState(true);
   const line = editable.slice(0, caret).split('\n').length;
   const column = caret - editable.lastIndexOf('\n', caret - 1);
@@ -1046,6 +1126,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   const setFigure = (next: { layout: FigureLayout; size: FigureSize }) => {
     if (!figAt) { setFigDefault(next); return; }
     const v = editable;
+    if (area.current) remember(area.current);
     updateEditor(v.slice(0, figAt.s) + writeFigure(figAt.text, next.layout, next.size) + v.slice(figAt.e));
   };
   const insert = (text: string, line = false, note?: string) => {
@@ -1063,13 +1144,14 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
     const next = before + t + after;
     let raw = applyEditorText(input.value, next);
     if (note) raw = applyEditorText(raw, next + (next.endsWith('\n\n') ? '' : next.endsWith('\n') ? '\n' : '\n\n') + note + '\n');
+    const caret = a + t.length;
+    if (el) {
+      const saved = readEditorPosition(el);
+      el.focus({ preventScroll: true });
+      positions.set(chapter.id, { ...saved, text: editorText(raw), start: caret, end: caret, direction: 'none' });
+    }
     input.update(raw);
     input.flush();
-    const caret = a + t.length;
-    requestAnimationFrame(() => {
-      el?.focus();
-      el?.setSelectionRange(caret, caret);
-    });
   };
   const nextNote = () => {
     const used = [...(area.current?.value ?? editable).matchAll(/\[\^(\d+)\]/g)].map((m) => Number(m[1]));
@@ -1078,8 +1160,8 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
   return (
     <div className="ce">
       <div className="ce-bar">
-      <div className="ce-tools" role="toolbar" aria-label="插入">
-        {SNIPPETS.map((s) => (
+      <div className="ce-tools" role="toolbar" aria-label="書稿結構與插入">
+        {SNIPPETS.filter(s => s.label !== 'B' && s.label !== '強調').map((s) => (
           <button key={s.label} type="button" className="chip" title={s.title}
             onClick={() => {
               const el = area.current;
@@ -1117,6 +1199,37 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
       </div>
       {bar}
       </div>
+      <div className="ce-format-bar" role="toolbar" aria-label="文字格式">
+        <select className="input" aria-label="局部出版字體" value="" onChange={e => { if (e.target.value) changeFormat('span', { font: e.target.value }); }}>
+          <option value="">出版字體…</option>
+          {INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+        <select className="input" aria-label="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
+          <option value="">字號…</option>
+          {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
+        </select>
+        {([{label:'B',title:'粗體',kind:'bold'},{label:'I',title:'斜體／強調',kind:'italic'},{label:'X²',title:'上標',kind:'sup'},{label:'X₂',title:'下標',kind:'sub'},{label:'清除',title:'清除格式',kind:'clear'}] as const).map(f =>
+          <button key={f.kind} type="button" className="chip" title={f.title} aria-label={f.title} onMouseDown={e => e.preventDefault()} onClick={() => changeFormat(f.kind)}>{f.label}</button>)}
+        <button type="button" className="chip" aria-label="底線" title="底線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {underline:true})}><u>U</u></button>
+        <button type="button" className="chip" aria-label="刪除線" title="刪除線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {strike:true})}><s>S</s></button>
+        <details className="ms-pop ce-format-pop">
+          <summary className="chip">文字顏色</summary>
+          <div className="ms-pop-body">
+            <ColorControl label="文字顏色" value={formatColor} onChange={setFormatColor} />
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => changeFormat('span', { color: formatColor })}>套用顏色</button>
+          </div>
+        </details>
+        <details className="ms-pop ce-format-pop">
+          <summary className="chip">顯示設定</summary>
+          <div className="ms-pop-body">
+            <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
+            <label>編輯器字體<select className="input" value={viewFont} onChange={e => setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
+            <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          </div>
+        </details>
+      </div>
+      {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
         <span className="muted num">行 {line} · 列 {Math.max(1, column)}</span>
@@ -1128,12 +1241,18 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
         <ol>{inspectLines.slice(Math.max(0, line - 101), line + 100).map((text, i) => {
           const n = Math.max(0, line - 101) + i;
           const kind = /^\s*#/.test(text) ? 'heading' : /^\s*(?:!\[|\[\^|\[@|\[\[|\{#)/.test(text) ? 'mark' : /^\s*(?:>|[-*+]\s|\d+[.)]\s)/.test(text) ? 'quote' : '';
-          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus(); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(originalInspectLines[n] ?? text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
+          return <li key={n} className={kind ? 'is-' + kind : undefined}><button type="button" className="link-btn num" onClick={() => { const start = inspectLines.slice(0, n).reduce((sum, l) => sum + l.length + 1, 0); const el = area.current; if (el) { el.focus({ preventScroll: true }); el.setSelectionRange(start, start); setCaret(start); el.scrollTop = Math.max(0, (n - 2) * parseFloat(getComputedStyle(el).lineHeight || '20')); remember(el); reveal(); } }}>{n + 1}</button><code>{showWhitespace ? visibleSourceWhitespace(originalInspectLines[n] ?? text) + (n < inspectLines.length - 1 ? '↵' : '') : text}</code></li>;
         })}</ol>
       </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={editable} onSelect={(e) => setCaret(e.currentTarget.selectionStart)} onChange={(e) => updateEditor(e.target.value)} onBlur={input.flush}
-        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
+      <textarea id="ce-text" ref={area} className="input ce-text" style={{ fontFamily: inlineFontStack(viewFont), fontSize: viewSize, lineHeight: viewLeading }} spellCheck={false} value={editable}
+        onSelect={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); }}
+        onScroll={(e) => remember(e.currentTarget)}
+        onChange={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); updateEditor(e.currentTarget.value); }}
+        onCompositionStart={() => { composing.current = true; }}
+        onCompositionEnd={(e) => { composing.current = false; remember(e.currentTarget); updateEditor(e.currentTarget.value); }}
+        onBlur={(e) => { remember(e.currentTarget); input.flush(); }}
+        onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); remember(e.currentTarget); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
     </div>
   );
 }
@@ -2338,7 +2457,7 @@ function PageRail({ pages, groups, scroller, onGo, onActive }: { pages: Composed
   );
 }
 
-function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref, rail = false }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string; rail?: boolean }) {
+function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscriptHref, rail = false, editorPositions }: { ts: Typeset; layout: InteriorLayout; selected: string | null; onPick: (id: string, hit?: PreviewHit) => void; empty: boolean; onLoadSample?: () => void; manuscriptHref: string; rail?: boolean; editorPositions?: Map<string, EditorPosition> }) {
   const scroller = useRef<HTMLDivElement>(null);
   const editInterior = useEditInterior();
   const overlayEditing = useEditingOverlay();
@@ -2400,20 +2519,38 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
     root.querySelectorAll('[data-preview-group]').forEach(el => observer.observe(el));
     return () => observer.disconnect();
   }, [lazy, groups]);
-  // 選取章節時捲到該章第一頁
+  // Scroll only the preview viewport, never its editor/workbench ancestors.
+  const scrollPreview = useCallback((el: HTMLElement) => {
+    const root = scroller.current;
+    if (!root) return;
+    root.scrollTo({ top: root.scrollTop + el.getBoundingClientRect().top - root.getBoundingClientRect().top - root.clientTop, behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  }, []);
+  const lastSelected = useRef<string | null>(null);
+  // A fresh pagination result for the same chapter is not a new navigation.
   useEffect(() => {
-    if (!selected || !r) return;
-    if (pickedHere.current === selected) { pickedHere.current = null; return; }
-    const start = r.chapterStart[selected];
+    if (!selected) { lastSelected.current = null; return; }
+    if (!r || lastSelected.current === selected) return;
+    if (pickedHere.current === selected) { pickedHere.current = null; lastSelected.current = selected; return; }
+    let start = r.chapterStart[selected];
+    const saved = editorPositions?.get(selected);
+    if (editorPositions && !ts.fresh) return;
+    if (saved) {
+      const pages = r.pages.flatMap((page, index) => page.chapter === selected ? [{ index, html: pageHTML(page, index) }] : []);
+      const found = locateInPages(pages, saved.text, saved.start);
+      if (found >= 0) start = found;
+    }
     if (start === undefined) return;
-    scroller.current?.querySelector(`[data-preview-index="${start}"]`)?.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-  }, [selected, r]);
+    const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${start}"]`);
+    if (!el) return;
+    lastSelected.current = selected;
+    scrollPreview(el);
+  }, [selected, r, editorPositions, ts.fresh, scrollPreview]);
   const [jump, setJump] = useState('');
   const [jumpMiss, setJumpMiss] = useState(false);
   const scrollToPage = (i: number) => {
     const el = scroller.current?.querySelector<HTMLElement>(`[data-preview-index="${i}"]`);
     if (!el) return;
-    el.scrollIntoView({ block: 'start', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    scrollPreview(el);
     el.classList.remove('is-flash');
     void el.offsetWidth;
     el.classList.add('is-flash');
@@ -2529,8 +2666,12 @@ function Preview({ ts, layout, selected, onPick, empty, onLoadSample, manuscript
                 if (overlayEditing && (e.target as HTMLElement).closest('.ip-ov')) return;
                 const id = (e.target as HTMLElement).closest<HTMLElement>('[data-chapter]')?.dataset.chapter;
                 if (!id) return;
-                pickedHere.current = id;
-                onPick(id, previewHit(e.clientX, e.clientY, e.target as HTMLElement));
+                pickedHere.current = selected === id ? null : id;
+                const target = e.target as HTMLElement;
+                const hit = previewHit(e.clientX, e.clientY, target);
+                const page = target.closest<HTMLElement>('[data-preview-index]');
+                const pageIndex = page ? Number(page.dataset.previewIndex) : undefined;
+                onPick(id, hit ? { ...hit, pageIndex } : undefined);
               }}>
               {overlayEditing && <style>{`.pv-stage.ov-edit .ip-ov[data-ov="${CSS.escape(overlayEditing)}"]{outline:2px solid #2563eb}`}</style>}
               {groups.map((g, gi) => (

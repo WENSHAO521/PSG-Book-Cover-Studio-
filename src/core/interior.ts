@@ -86,7 +86,7 @@ export function chapterTitle(md: string): string {
     start = next === -1 ? md.length + 1 : next + 1;
     const m = H1.exec(line.trim());
     // 行尾的 {#錨點} 是交叉引用用的，不算章名
-    if (m) return stripAltTitle(m[1]!.replace(/\s*\{#[^\s{}#]+\}\s*$/, '')).replace(/\s*\{#[^\s{}#]+\}\s*$/, '').replace(/[*_`]/g, '').trim();
+    if (m) return stripAltTitle(m[1]!.replace(/\s*\{#[^\s{}#]+\}\s*$/, '')).replace(/\s*\{#[^\s{}#]+\}\s*$/, '').replace(/<span data-psg-format="[^"<>]*">|<\/span>|<\/?(?:b|strong|i|em|u|s|del|sup|sub)>/gi, '').replace(/[*_`]/g, '').trim();
   }
   return '';
 }

@@ -57,7 +57,8 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
       }
       setState({ kind: 'busy', text: '整理章節、圖片並檢查檔案…' });
       const [{ buildEpub }, { checkEpub }] = await Promise.all([import('../interior/epub'), import('../interior/epubCheck')]);
-      const result = await buildEpub({ project, interior, volume, cover: cover.bytes });
+      const { collectEpubFonts } = await import('../interior/epubFonts');
+      const result = await buildEpub({ project, interior, volume, cover: cover.bytes, collectFonts: collectEpubFonts });
       const check = await checkEpub(result.bytes);
       if (check.errors.length) throw new Error(check.errors.join('；'));
       if (job !== epoch.current) return;
@@ -70,7 +71,7 @@ export function EpubExport({ project, volume }: { project: Project; volume: numb
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(href), 5000);
-      setState({ kind: 'done', text: `已下載 ${name}（${result.chapters} 章、${result.images} 張圖、${result.notes} 條注釋）。檔案完整性檢查通過。${check.warnings.length ? ' ' + check.warnings.join('；') : ''}上架前請另用 EPUBCheck 與目標閱讀器驗收。` });
+      setState({ kind: 'done', text: `已下載 ${name}（${result.chapters} 章、${result.images} 張圖、${result.notes} 條注釋）。檔案完整性檢查通過。${[...check.warnings, ...result.fontWarnings].length ? ' ' + [...check.warnings, ...result.fontWarnings].join('；') : ''}上架前請另用 EPUBCheck 與目標閱讀器驗收。` });
     } catch (error) {
       if (job === epoch.current) setState({ kind: 'error', text: error instanceof Error ? error.message : 'EPUB 產生失敗，請再試一次。' });
     }

@@ -1,0 +1,135 @@
+/** EPUB font assets are collected from the app's own installed font library,
+ * not from the network's Google Fonts service or arbitrary CSS supplied by a manuscript.
+ * Keep license notices with the embedded slices. */
+import { libraryFontByFamily } from '../core/fontLibrary';
+import { ensureFamilies } from '../core/fontLoader';
+import { parseUnicodeRange, unquote } from '../core/fonts';
+
+export interface EpubFontAsset {
+  name: string;
+  bytes: Uint8Array;
+  css: string;
+}
+export interface EpubFontBundle {
+  assets: EpubFontAsset[];
+  licenses: { name: string; text: string }[];
+  warnings: string[];
+}
+export type EpubFontCollector = (chapters: string[]) => Promise<EpubFontBundle>;
+
+const licenseFiles = import.meta.glob<string>([
+  '/node_modules/@fontsource/*/LICENSE',
+  '/node_modules/@fontsource-variable/*/LICENSE',
+], { query: '?raw', import: 'default', exhaustive: true });
+
+/** Browser-only collector. The EPUB builder accepts an explicit collector so
+ * headless callers do not silently depend on CSSOM or fetch. */
+export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBundle> {
+  const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
+  const stacks = new Map<string,{families:string[];codes:Set<number>}>();
+  const parser = new DOMParser();
+  for (const html of chapters) {
+    const doc = parser.parseFromString(html,'text/html');
+    for (const element of doc.querySelectorAll<HTMLElement>('.ip-inline-format')) {
+      const families = [...new Set(element.style.fontFamily.split(',').map(unquote).filter(f => !!libraryFontByFamily(f)))];
+      if (!families.length) continue;
+      const key = families.join('|');
+      const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
+      for (const ch of element.textContent ?? '') if (!/\s/u.test(ch)) stack.codes.add(ch.codePointAt(0)!);
+      stacks.set(key,stack);
+    }
+  }
+  if (!stacks.size) return bundle;
+  const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
+  const primary = new Set([...stacks.values()].map(s => s.families[0]));
+  await import('../styles/fonts.css');
+  await ensureFamilies(families);
+  const permitted = new Map<string,{name:string;text:string}>();
+  for (const family of families) {
+    const font = libraryFontByFamily(family);
+    const pkg = font?.pkg;
+    if (!font || !pkg || font.license.id !== 'OFL-1.1' || !font.license.redistribute) {
+      if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
+      continue;
+    }
+    const key = '/node_modules/' + (pkg.startsWith('@') ? pkg : '@fontsource/' + pkg) + '/LICENSE';
+    const read = licenseFiles[key];
+    let notice = '';
+    try { notice = read ? await read() : ''; } catch { /* report below */ }
+    if (!notice || !/SIL OPEN FONT LICENSE/i.test(notice)) {
+      if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（缺少完整授權檔）：' + family);
+      continue;
+    }
+    permitted.set(family,{name:font.id + '.txt',text:notice});
+  }
+  const sheets = [...document.styleSheets];
+  const visited = new Set<CSSStyleSheet>();
+  const files = new Map<string,EpubFontAsset>();
+  const seen = new Set<string>();
+  type Face = {family:string;range:string;ranges:[number,number][];url:string;weight:string;kind:string};
+  const faces = new Map<string,Face[]>();
+  for (const sheet of sheets) {
+    if (visited.has(sheet)) continue;
+    visited.add(sheet);
+    let rules: CSSRuleList;
+    try { rules = sheet.cssRules; } catch { continue; }
+    for (const rule of rules) {
+      if (rule instanceof CSSImportRule && rule.styleSheet) { sheets.push(rule.styleSheet); continue; }
+      if (!(rule instanceof CSSFontFaceRule)) continue;
+      const style = rule.style;
+      const family = unquote(style.getPropertyValue('font-family'));
+      if (!permitted.has(family)) continue;
+      const range = style.getPropertyValue('unicode-range');
+      const ranges = parseUnicodeRange(range);
+      const src = /url\(\s*["']?([^"')]+)["']?\s*\)/.exec(style.getPropertyValue('src'));
+      if (!src) continue;
+      const url = new URL(src[1]!,sheet.href ?? location.href);
+      if (url.origin !== location.origin || !/\.woff2$/i.test(url.pathname)) continue;
+      const weight = style.getPropertyValue('font-weight') || '400';
+      const kind = style.getPropertyValue('font-style') || 'normal';
+      const descriptor = [family,weight,kind,range,url.href].join('|');
+      if (seen.has(descriptor)) continue;
+      seen.add(descriptor);
+      const face = {family,range,ranges,url:url.href,weight,kind};
+      const list = faces.get(family) ?? [];
+      list.push(face);
+      faces.set(family,list);
+    }
+  }
+  // Assign each Unicode code point to the first licensed family that covers
+  // it. Do not embed every fallback font for an entire CJK book.
+  const requests = new Map<string,Set<number>>();
+  let missing = 0;
+  for (const stack of stacks.values()) {
+    for (const cp of stack.codes) {
+      const family = stack.families.find(f => faces.get(f)?.some(face => face.ranges.some(([a,b]) => cp >= a && cp <= b)));
+      if (!family) { missing++; continue; }
+      const set = requests.get(family) ?? new Set<number>();
+      set.add(cp);
+      requests.set(family,set);
+    }
+  }
+  if (missing) bundle.warnings.push('部分局部字體字元缺少可內嵌字形（' + missing + ' 項），由閱讀器補字。');
+  for (const family of primary) if (family && permitted.has(family) && !faces.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未找到適用字體切片）：' + family);
+  for (const [family,codes] of requests) {
+    const notice = permitted.get(family);
+    if (notice) bundle.licenses.push(notice);
+    for (const face of faces.get(family) ?? []) {
+      if (![...codes].some(cp => face.ranges.some(([a,b]) => cp >= a && cp <= b))) continue;
+      let asset = files.get(face.url);
+      if (!asset) {
+        const response = await fetch(face.url);
+        if (!response.ok) throw new Error('EPUB 字體資源下載失敗：' + family);
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (String.fromCharCode(...bytes.slice(0,4)) !== 'wOF2') throw new Error('EPUB 字體資源格式不符：' + family);
+        asset = {name:'fonts/inline-' + (bundle.assets.length+1) + '.woff2',bytes,css:''};
+        files.set(face.url,asset);
+        bundle.assets.push(asset);
+      }
+      // A shared URL may have several weight/style declarations. Keep one
+      // binary in the ZIP and all descriptors in the stylesheet.
+      asset.css += '@font-face{font-family:"' + family + '";font-weight:' + face.weight + ';font-style:' + face.kind + ';src:url("' + asset.name + '") format("woff2");' + (face.range ? 'unicode-range:' + face.range + ';' : '') + '}\n';
+    }
+  }
+  return bundle;
+}

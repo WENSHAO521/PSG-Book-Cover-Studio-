@@ -6,6 +6,7 @@ import { createProject, createVolume, parseProject, serializeProject } from '../
 import { emptySupplementalRight, linkedRightsErrors, publishingOutputErrors } from '../src/core/publishingRules';
 import { parseReferences } from '../src/interior/cite';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
+import { formatSpan } from '../src/interior/inlineFormat';
 import { SAMPLE_CHAPTERS } from '../src/interior/sample';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
@@ -24,6 +25,31 @@ async function sampleBook(vertical = false) {
 }
 
 describe('EPUB 3', () => {
+  it('keeps manuscript local formats in the packaged XHTML', async () => {
+    const p = await sampleBook();
+    p.interior!.chapters.push(createChapter('# 局部文字格式\n\n' + formatSpan('中文 English 한국어 日本語', {font:'noto-serif-tc',size:14,color:'#9b2335',underline:true,strike:true}), 0));
+    const r = await buildEpub({project:p,interior:p.interior!,volume:0,uuid:'00000000-0000-4000-8000-000000000000',now:new Date('2026-01-01T00:00:00Z')});
+    const zip = await JSZip.loadAsync(r.bytes);
+    const chapters = await Promise.all(Object.keys(zip.files).filter(n => /text\/ch\d+\.xhtml$/.test(n)).map(n => zip.file(n)!.async('string')));
+    const html = chapters.find(t => t.includes('中文 English 한국어 日本語'))!;
+    expect(html).toContain('font-size:14pt');
+    expect(html).toContain('color:#9b2335');
+    expect(html).toContain('Noto Serif TC');
+    expect(html).toContain('<s><u>中文 English 한국어 日本語</u></s>');
+    expect(r.fontWarnings).toHaveLength(1);
+    // Package boundary test with an injected collector. Actual WOFF2 loading
+    // is exercised separately by the browser integration test.
+    const withFonts = await buildEpub({project:p,interior:p.interior!,volume:0,collectFonts:async chapters => {
+      expect(chapters.join('')).toContain('Noto Serif TC');
+      return {assets:[{name:'fonts/inline-1.woff2',bytes:new Uint8Array([119,79,70,50]),css:'@font-face{font-family:"Noto Serif TC";src:url("fonts/inline-1.woff2") format("woff2");}'}],licenses:[{name:'noto-serif-tc.txt',text:'fixture license'}],warnings:[]};
+    }});
+    const packed = await JSZip.loadAsync(withFonts.bytes);
+    expect(await packed.file('OEBPS/content.opf')!.async('string')).toContain('href="fonts/inline-1.woff2" media-type="font/woff2"');
+    expect(await packed.file('OEBPS/style.css')!.async('string')).toContain('url("fonts/inline-1.woff2")');
+    expect(packed.file('OEBPS/fonts/inline-1.woff2')).not.toBeNull();
+    expect(packed.file('META-INF/psg-font-licenses/noto-serif-tc.txt')).not.toBeNull();
+    expect(withFonts.fontWarnings).toEqual([]);
+  });
   it('packages chapters, notes, images, citations and navigation', async () => {
     const p = await sampleBook();
     const r = await buildEpub({ project: p, interior: p.interior!, volume: 0, cover: JPEG, uuid: '00000000-0000-4000-8000-000000000000', now: new Date('2026-01-01T00:00:00Z') });
