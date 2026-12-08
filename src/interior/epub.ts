@@ -29,6 +29,7 @@ import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
 import { jpegSize } from './epubAssets';
+import { renderLayout } from './styles';
 
 export interface EpubOptions {
   project: Project;
@@ -80,7 +81,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   if (errors.length) throw new Error(errors.join(' '));
   const epubIsbn = validateIsbn(epubValue);
   const source = opt.interior;
-  const layout = source.layout;
+  const layout = renderLayout(source);
   const vertical = isVertical(layout);
   // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
@@ -96,7 +97,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const rights = linkedRights(p.content.colophon, 'epub');
   const prepared: PreparedChapter[] = volumeChapters(interior, volume).map((ch) => {
     const md = resolveRefs(ch.md, anchors, [], false);
-    return prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, null, rights);
+    return prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, null, rights, { volumeId: p.volumes[volume]?.id });
   });
 
   // ---------- 圖片 ----------
@@ -174,7 +175,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
     const html = `<section epub:type="${sec}"${role}>${link(head)}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
-    docs.push({ file, id: `ch${k + 1}`, title: c.title, region, html: xhtmlFix(mathToMathML(html), rtl), toc });
+    docs.push({ file, id: `ch${k + 1}`, title: c.title || c.label, region, html: xhtmlFix(mathToMathML(html), rtl), toc });
   });
   if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
 
