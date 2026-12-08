@@ -258,3 +258,46 @@ describe('visible attribution and confirmation regressions',()=>{
     useEditor.getState().close();
   });
 });
+
+describe('effective PDF edition rights holder confirmation',()=>{
+  function legacyPublisher() {
+    const p=setup();
+    const c=p.content.colophon;
+    c.jurisdiction='legacy';c.followBook=false;c.language='zh-Hant';c.date='2027.1';
+    p.content.publisherZh='ORIGINAL PUBLISHER';p.content.publisherEn='ENGLISH PUBLISHER';
+    Object.assign(c.rights,{mode:'reserved',editionHolder:'',editionYear:'2027',publisher:'',editionUsesPublisher:true,editionPdfConfirmed:true,legacyDisabled:false});
+    return p;
+  }
+  it('invalidates a confirmed publisher fallback on the bibliographic editor path',()=>{
+    const p=legacyPublisher();
+    expect(colophonText(p,0,'pdf').notice).toContain('ORIGINAL PUBLISHER');
+    useEditor.getState().open(p);
+    useEditor.getState().edit('content.publisherZh',d=>{d.content.publisherZh='NEW PUBLISHER';});
+    const changed=useEditor.getState().project!;
+    expect(changed.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    expect(colophonText(changed,0,'pdf').notice).not.toContain('NEW PUBLISHER');
+    expect(colophonText(changed,0,'print').notice).toContain('NEW PUBLISHER');
+    useEditor.getState().close();
+  });
+  it('also invalidates when language changes the effective publisher or sync changes the holder',()=>{
+    const p=legacyPublisher();
+    useEditor.getState().open(p);
+    useEditor.getState().edit('content.colophon.language',d=>{d.content.colophon.language='en';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    useEditor.getState().open(p);
+    useEditor.getState().sync(d=>{d.content.colophon.rights.publisher='LEGAL PUBLISHER';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    useEditor.getState().close();
+  });
+  it('retains confirmation when an explicit holder is unchanged or the user explicitly confirms again',()=>{
+    const p=legacyPublisher();p.content.colophon.rights.editionHolder='INDEPENDENT HOLDER';
+    useEditor.getState().open(p);
+    useEditor.getState().edit('content.publisherZh',d=>{d.content.publisherZh='OTHER PUBLISHER';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(true);
+    useEditor.getState().edit('content.colophon.rights.editionHolder',d=>{d.content.colophon.rights.editionHolder='NEW HOLDER';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    useEditor.getState().edit('content.colophon.rights.editionPdfConfirmed',d=>{d.content.colophon.rights.editionPdfConfirmed=true;});
+    expect(colophonText(useEditor.getState().project!,0,'pdf').notice).toContain('NEW HOLDER');
+    useEditor.getState().close();
+  });
+});

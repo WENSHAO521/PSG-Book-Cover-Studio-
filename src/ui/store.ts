@@ -1,3 +1,4 @@
+import { effectiveEditionRights } from '../core/colophon';
 import type { Plate } from '../template/finishes';
 import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
@@ -59,11 +60,16 @@ interface EditorState {
   setPrintVolumes: (v: number[]) => void;
 }
 
-/** Invalidate confirmation on any date edit, including bibliographic and sync paths. */
+/** Compare the same derived identity used in the output, not just individual form fields. */
 function applyProjectEdit(project: Project, recipe: (draft: Project) => void): Project {
   return produce(project, draft=>{
     recipe(draft);
-    if (draft.content.colophon.date !== project.content.colophon.date) draft.content.colophon.rights.editionPdfConfirmed=false;
+    if (draft.content.colophon.rights.editionPdfConfirmed !== true) return;
+    const before = project.content.colophon, after = draft.content.colophon;
+    const a = effectiveEditionRights(project), b = effectiveEditionRights(draft);
+    if (after.date !== before.date || after.jurisdiction !== before.jurisdiction ||
+        after.rights.mode !== before.rights.mode || after.rights.legacyDisabled !== before.rights.legacyDisabled ||
+        a.holder !== b.holder || a.year !== b.year) after.rights.editionPdfConfirmed = false;
   });
 }
 
