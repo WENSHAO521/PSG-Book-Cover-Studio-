@@ -83,6 +83,77 @@ async function pack(value: unknown): Promise<Value> {
   return { payload: new Blob([canonical(await walk(value))]), objects };
 }
 
+/** Compare project content without treating the last-save timestamp as a manuscript edit. */
+const withoutProjectTime = (value: unknown): unknown => {
+  if (!object(value)) return value;
+  const { updatedAt: _updatedAt, ...rest } = value;
+  return rest;
+};
+const valueHash = async (value: unknown) => digest((await pack(value)).payload);
+const projectHash = (value: unknown) => valueHash(withoutProjectTime(value));
+
+/** Read-only comparison of actual stored fields (including binary resources). */
+export async function syncChangedFields(a: unknown, b: unknown, project = true): Promise<string[]> {
+  if (!object(a) || !object(b)) return ['record'];
+  const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+  if (project) keys.delete('updatedAt');
+  const changed: string[] = [];
+  for (const key of keys) {
+    if ((key in a) !== (key in b) || await valueHash(a[key]) !== await valueHash(b[key])) changed.push(key);
+  }
+  if (changed.includes('interior') && object(a.interior) && object(b.interior) && Array.isArray(a.interior.chapters) && Array.isArray(b.interior.chapters)) {
+    const old = new Map(a.interior.chapters.filter(object).map(c => [c.id,c]));
+    const next = new Map(b.interior.chapters.filter(object).map(c => [c.id,c]));
+    for (const id of new Set([...old.keys(),...next.keys()])) {
+      const x = old.get(id), y = next.get(id);
+      if (await valueHash(x) !== await valueHash(y)) {
+        const md = y?.md ?? x?.md;
+        const title = typeof md === 'string' ? md.split(/\r\n|\r|\n/).find(l => l.trim())?.replace(/^#+\s*/, '').slice(0,80) : '';
+        changed.push('chapter:' + (title || String(id)));
+      }
+    }
+  }
+  return changed;
+}
+
+/** Deliberately limited three-way merge: only the project display name and
+ * independent chapter Markdown edits. Structural edits, publication data,
+ * images, styles, deletions and overlapping edits require human review. */
+export async function mergeIndependentProjectEdits(base: unknown, versions: unknown[]): Promise<unknown | undefined> {
+  if (!object(base) || !object(base.interior) || !Array.isArray(base.interior.chapters)) return undefined;
+  const skeleton = (value: unknown): unknown => {
+    if (!object(value) || !object(value.interior) || !Array.isArray(value.interior.chapters)) return undefined;
+    const { updatedAt: _at, name: _name, ...rest } = value;
+    return { ...rest, interior: { ...value.interior, chapters: value.interior.chapters.map((c: unknown) => {
+      if (!object(c) || typeof c.id !== 'string' || typeof c.md !== 'string') return null;
+      const { md: _md, ...metadata } = c;
+      return metadata;
+    }) } };
+  };
+  const shape = skeleton(base);
+  if (!shape || !base.interior.chapters.every((c: unknown) => object(c) && typeof c.id === 'string' && typeof c.md === 'string')) return undefined;
+  const hash = await valueHash(shape);
+  const all = versions.filter(object);
+  if (all.length !== versions.length || !all.length) return undefined;
+  for (const v of all) {
+    if (!object(v.interior) || !Array.isArray(v.interior.chapters) || await valueHash(skeleton(v)) !== hash) return undefined;
+  }
+  const choose = (original: unknown, edits: unknown[]) => {
+    const changes = [...new Set(edits.filter((v) => v !== original))];
+    return changes.length > 1 ? { conflict: true as const } : { conflict: false as const, value: changes.length ? changes[0] : original };
+  };
+  const name = choose(base.name, all.map((v) => v.name));
+  if (name.conflict || typeof name.value !== 'string') return undefined;
+  const chapters: unknown[] = [];
+  for (let i = 0; i < base.interior.chapters.length; i++) {
+    const original = base.interior.chapters[i] as Record<string, unknown>;
+    const md = choose(original.md, all.map((v) => ((v.interior as Record<string, unknown>).chapters as Record<string, unknown>[])[i]?.md));
+    if (md.conflict || typeof md.value !== 'string') return undefined;
+    chapters.push({ ...original, md: md.value });
+  }
+  return { ...base, name: name.value, updatedAt: Math.max(...[base, ...all].map((v) => typeof v.updatedAt === 'number' ? v.updatedAt : 0)), interior: { ...base.interior, chapters } };
+}
+
 async function verified(files: SyncFiles, area: string, id: string): Promise<Blob> {
   if (!hashPattern.test(id)) throw new Error('無效的同步指紋');
   const data = await files.read(area, id);
@@ -265,6 +336,44 @@ export class CloudSync {
       const resolution = choose?.key === key ? choose : undefined;
       checkpoint[key] = heads;
       try {
+        // Only live projects are candidates for automatic convergence.
+        // Never infer a deletion, merge unrelated roots, or ignore real edits.
+        if (!resolution && key.startsWith('project:') && heads.length &&
+          heads.every((id) => nodes.get(id)!.content !== null) && before.deleted === undefined &&
+          (divergent || (heads.length > 1) || (present && localContent !== remote?.content && dirty))) {
+          const values = await Promise.all(heads.map((id) => this.readVersion(key, id)));
+          const hashes = await Promise.all(values.map(projectHash));
+          const localHash = before.value === undefined ? undefined : await projectHash(before.value);
+          const localMatches = localHash === undefined ? !before.base : hashes.includes(localHash);
+          let nextValue: unknown;
+          if (localMatches && new Set(hashes).size === 1) {
+            // Content is identical: keep the most recent saved timestamp only.
+            const candidates = [...values, ...(before.value === undefined ? [] : [before.value])].filter(object);
+            nextValue = candidates.sort((a,b) => Number(b.updatedAt ?? 0) - Number(a.updatedAt ?? 0))[0];
+          } else if (divergent && localMatches) {
+            const common = [...nodes.keys()].filter((id) => nodes.get(id)!.content !== null && heads.every((h) => reaches(nodes,h,id)));
+            const bases = common.filter((id) => !common.some((other) => other !== id && reaches(nodes,other,id)));
+            if (bases.length === 1) nextValue = await mergeIndependentProjectEdits(await this.readVersion(key,bases[0]!), values);
+          }
+          if (nextValue !== undefined) {
+            await this.validate(key,nextValue);
+            const data = await pack(nextValue);
+            const content = await digest(data.payload);
+            const ok = await this.mayApply(key, async () => {
+              // Joining all current heads records the resolution without erasing history.
+              const next = heads.length === 1 && content === remote?.content
+                ? { id: heads[0]!, content }
+                : await this.publish(key, heads, content, data, Math.max(at, ...heads.map((id) => nodes.get(id)!.at)));
+              const published = this.revisions.get(next.id);
+              if (published) nodes.set(next.id,published);
+              graph.set(key,nodes);
+              checkpoint[key] = [next.id];
+              return this.local.commit(key,before,next,localContent === content ? undefined : { value: nextValue });
+            });
+            if (ok) changed++; else report('waiting');
+            continue;
+          }
+        }
         if (resolution) {
           if (!heads.length || canonical(heads) !== canonical([...resolution.expected].sort())
             || ('revision' in resolution && !heads.includes(resolution.revision))) { report('waiting'); continue; }
