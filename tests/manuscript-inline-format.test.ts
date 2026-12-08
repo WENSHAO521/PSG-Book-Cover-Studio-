@@ -127,3 +127,60 @@ describe('Codex second review: boundary and nested-format safety', () => {
     expect(parseInline(clearStrike.text)).toEqual([{t:'甲乙丙'}]);
   });
 });
+
+describe('unified emphasis switch regression (PR #132 follow-up)', () => {
+  const switches = [
+    {kind:'bold',flag:'b',format:{}},
+    {kind:'italic',flag:'i',format:{}},
+    {kind:'sup',flag:'sup',format:{}},
+    {kind:'sub',flag:'sub',format:{}},
+    {kind:'span',flag:'underline',format:{underline:true}},
+    {kind:'span',flag:'strike',format:{strike:true}},
+  ] as const;
+  const properties = [{color:'#ff0000'},{size:18},{font:'noto-serif-tc'}] as const;
+  const apply = (s:string,kind: Parameters<typeof formatSelection>[3],format: Parameters<typeof formatSelection>[4] = {}) => {
+    const edit = formatSelection(s,0,s.length,kind,format);
+    expect(edit, 'format transaction: '+kind+' '+s).toBeDefined();
+    return edit!.text;
+  };
+  for (const sw of switches) {
+    for (const property of properties) {
+      it('toggles '+sw.flag+' through '+Object.keys(property)[0], () => {
+        const on = apply('word',sw.kind,sw.format);
+        const decorated = apply(on,'span',property);
+        const off = apply(decorated,sw.kind,sw.format);
+        expect(parseInline(off)).toEqual([{t:'word',...property}]);
+        expect(parseInline(apply(off,sw.kind,sw.format))).toEqual([{t:'word',...property,[sw.flag]:true}]);
+      });
+    }
+    for (const other of switches) {
+      if (sw.flag === other.flag || (sw.flag === 'sup' && other.flag === 'sub') || (sw.flag === 'sub' && other.flag === 'sup')) continue;
+      it('removes '+sw.flag+' but keeps '+other.flag, () => {
+        let s = apply('word',sw.kind,sw.format);
+        s = apply(s,other.kind,other.format);
+        s = apply(s,'span',{color:'#123456',font:'noto-serif-tc',size:14});
+        s = apply(s,sw.kind,sw.format);
+        expect(parseInline(s)).toEqual([{t:'word',[other.flag]:true,color:'#123456',font:'noto-serif-tc',size:14}]);
+      });
+    }
+    it('normalizes mixed selections across paragraphs: '+sw.flag, () => {
+      const first = apply('alpha',sw.kind,sw.format);
+      const mixed = first+'\n\nbeta';
+      const on = apply(mixed,sw.kind,sw.format);
+      for (const line of on.split('\n').filter(Boolean)) expect(parseInline(line).every(r=>r[sw.flag])).toBe(true);
+      const off = apply(on,sw.kind,sw.format);
+      expect(off).toBe('alpha\n\nbeta');
+    });
+  }
+  it('switches superscript and subscript without retaining the opposing flag', () => {
+    const sup = apply('word','sup');
+    const sub = apply(sup,'sub');
+    expect(parseInline(sub)).toEqual([{t:'word',sub:true}]);
+    expect(parseInline(apply(sub,'sup'))).toEqual([{t:'word',sup:true}]);
+  });
+  it('removes repeated same-name wrappers and avoids newly adjacent delimiters', () => {
+    const s = '<b><strong><i>one</i></strong></b>**<i>two</i>**';
+    const off = apply(s,'bold');
+    expect(parseInline(off)).toEqual([{t:'onetwo',i:true}]);
+  });
+});
