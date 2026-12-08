@@ -73,8 +73,6 @@
 .pv-stage.is-windowed .pv-spread { content-visibility: visible; }
 .pv-placeholder { background: #fff; }
 .pv-jump input:hover { border-color: var(--ui-control-border-hover); }
-.swatch:hover { border-color: var(--ui-control-border-hover); }
-.vol-select:hover { border-color: var(--ui-control-border-hover); }
 .bp-body { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
 .bp-stage { min-height: 0; display: grid; place-items: center; overflow: hidden; background: var(--color-canvas); border-radius: var(--ui-control-radius); }
 .bp-spread { display: flex; gap: 0; }
@@ -181,5 +179,5 @@ a.lo-back { text-decoration: none; }
 .ip-paper-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: var(--space-xs); }
 .ip-paper-options .ip-paper-option { display: grid; grid-template-columns: 1fr; justify-items: stretch; gap: var(--space-2xs); min-width: 0; height: auto; padding: 6px; background: var(--ui-surface); text-align: center; font-size: var(--text-xs); }
 .ip-paper-options .ip-paper-option .ip-paper-swatch { width: 100%; height: 26px; margin: 0; border-radius: 5px; }
-.ip-paper-options .ip-paper-option[aria-pressed="true"] { border-color: var(--ui-selected-border); background: var(--ui-selected); color: var(--ui-on-selected); box-shadow: inset 0 0 0 1px var(--ui-selected-border); }
+.ip-paper-options .ip-paper-option[aria-pressed="true"] { border-color: var(--ui-selected-border); background: var(--ui-selected); color: var(--ui-on-selected); box-shadow: none; }
 .ip-paper-swatch { display: inline-block; vertical-align: middle; width: 20px; height: 20px; flex: none; border: 1px solid var(--ui-control-border); border-radius: 4px; margin-inline-end: 4px; }
