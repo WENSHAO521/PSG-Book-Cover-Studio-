@@ -132,7 +132,7 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
           return (
             <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} disabled={unavailable(id)} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
               title={unavailable(id) ? limitOf(id) : def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
-              <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />
+              {unavailable(id) ? <span className="field-hint" style={{ minHeight: 96, display: 'grid', placeItems: 'center' }}>尚未適配直排</span> : <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />}
               <span className="gallery-name">{favs.has(id) && <span className="es-fav" aria-label="已收藏">★</span>}{nameOf(id)}{def ? <span className="es-id">{def.id}</span> : id !== MASTER && <span className="es-id">自訂</span>}</span>
             </button>
           );
