@@ -480,14 +480,13 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
 }
 
 /** 交叉引用的錨點：{#名稱} → 印出來的文字（圖 2-1、表 3-2、第一節、第三章）。 */
-export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>, layout: InteriorLayout): Map<string, string> {
+export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>, layout: InteriorLayout, volumeIds?: readonly string[]): Map<string, string> {
   const out = new Map<string, string>();
   const en = isEnglishLayout(layout);
   for (const ch of chapters) {
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
-    const own = splitOwnNumber(parsed.titleText);
-    const chLabel = own ? own.label : ch.kind === 'body' && chapterRole(ch) !== 'part' && !specialChapterRole(parsed.titleText) ? chapterNumberLabel(layout, number, { chapterId: ch.id }) : '';
+    const { own, label: chLabel } = resolveChapterName(ch, number, layout, parsed.titleText, { volumeId: volumeIds?.[ch.volume] });
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
@@ -572,6 +571,17 @@ export function fixParsed(parsed: ParsedChapter, layout: Pick<InteriorLayout, 'p
   return fixes;
 }
 
+/** Shared chapter naming policy for manuscript UI and publication output.
+ * The authored heading is never rewritten; only derived display metadata is returned. */
+export function resolveChapterName(ch: Chapter, number: number, layout: InteriorLayout, sourceTitle: string, scope?: { volumeId?: string }) {
+  const own = splitOwnNumber(sourceTitle);
+  const part = chapterRole(ch) === 'part';
+  const specialRole = !own && !part ? specialChapterRole(sourceTitle) : undefined;
+  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterNumberLabel(layout, number, { chapterId: ch.id, volumeId: scope?.volumeId }) : '';
+  const title = own ? own.title : sourceTitle || ch.importTitle || (isEnglishLayout(layout) ? 'Untitled' : '未命名章節');
+  return { own, part, specialRole, label, title, display: own ? sourceTitle : [label, title].filter(Boolean).join(isEnglishLayout(layout) ? ' ' : '\u3000') };
+}
+
 export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayout, images: InteriorImage[], terms: TermMatcher | null = null,
   rights?: ReturnType<typeof linkedRights>, scope?: { volumeId?: string }): PreparedChapter {
   const parsed = parseChapter(ch.md);
@@ -591,16 +601,9 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   // 先標索引再整理標點：詞表照稿件原文比對，標點整理不會讓索引詞對不上
   // 標點與中英混排整理（只影響排版結果，不改稿件）
   const fixes = fixParsed(parsed, layout);
-  const en = isEnglishLayout(layout);
-  const own = splitOwnNumber(parsed.titleText);
-  const keepTitle = !cleanupPolicy(layout).whitespace;
-  // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
-  const part = chapterRole(ch) === 'part';
-  // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
-  const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
-  const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterNumberLabel(layout, number, { chapterId: ch.id, volumeId: scope?.volumeId }) : '';
+  const { own, part, specialRole, label, title } = resolveChapterName(ch, number, layout, parsed.titleText, scope);
+  const keepTitle = !cleanupPolicy(layout).whitespace || !!(own && !own.title);
   const warnings: string[] = [];
-  const title = own?.title || parsed.titleText || ch.importTitle || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
   const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), part);

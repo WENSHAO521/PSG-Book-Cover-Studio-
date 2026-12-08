@@ -1,26 +1,71 @@
 import { useMemo, useState } from 'react';
-import { chapterTitle, ensureInterior, findImage, guessKind, SPECIAL_ROLE_LABEL, specialChapterRole, wordCount } from '../../core/interior';
+import { chapterTitle, ensureInterior, findImage, guessKind, SPECIAL_ROLE_LABEL, wordCount } from '../../core/interior';
 import { chapterRole, rolesOf, type RoleInfo, type StructureUnit } from '../../core/structure';
-import { volumeChapters } from '../../interior/useTypeset';
+import { manuscriptChapterNames, volumeChapters } from '../../interior/useTypeset';
 import { volumeName } from '../../core/project';
 import type { ChapterKind, Interior, Project } from '../../core/types';
+import { takeHeadingTail } from '../../interior/markdown';
+import { sourceLines } from './sourceTools';
 import { figureRefs } from '../../interior/check';
 import { useEditor } from '../store';
 
 const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文', back: '書後' };
 
 /** 稿件裡的二級標題（節），給結構樹用；略過程式碼區塊。 */
-export function sectionHeadings(md: string): string[] {
-  const out: string[] = [];
-  let fence = false;
-  for (const line of md.split('\n')) {
-    if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    else if (!fence) {
-      const m = /^##\s+(.+?)\s*#*\s*$/.exec(line);
-      if (m) out.push(m[1]!.replace(/\s*\{#[^}]*\}\s*$/, ''));
+export function sectionLocations(md: string): { text: string; offset: number; length: number; level: number }[] {
+  const out: { text: string; offset: number; length: number; level: number }[] = [];
+  const lines = sourceLines(md);
+  let start = 0;
+  if (lines[0]?.text.replace(/^\uFEFF/, '').trim() === '---') {
+    const end = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)$/.test(l.text.trim()));
+    if (end > 0 && lines.slice(1, end).every((l) => /^\s*[\w-]+\s*:|^\s*$|^\s+-/.test(l.text))) start = end + 1;
+  }
+  let fence: string | undefined;
+  let hasTitle = false;
+  let paragraph: typeof lines = [];
+  let comment = false;
+  for (const row of lines.slice(start)) {
+    const { text: line, offset } = row;
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
+    if (marker) {
+      const run = marker[1]!;
+      if (!fence) fence = run;
+      else if (run[0] === fence[0] && run.length >= fence.length && !marker[2]!.trim()) fence = undefined;
+      paragraph = [];
+      continue;
     }
+    if (fence) continue;
+    if (comment || line.trimStart().startsWith('<!--')) {
+      comment = !line.includes('-->');
+      paragraph = [];
+      continue;
+    }
+    const underline = /^(=+|-+)$/.exec(line.trim());
+    if (underline && paragraph.length === 1) {
+      const previous = paragraph[0]!;
+      if (underline[0].startsWith('=') && !hasTitle) hasTitle = true;
+      else out.push({ text: previous.text, offset: previous.offset, length: offset + line.length - previous.offset, level: 2 });
+      paragraph = [];
+      continue;
+    }
+    const m = /^[ \t]*(#{1,6})[ \t](.*)$/.exec(line);
+    if (m) {
+      const text = takeHeadingTail(m[2]!.replace(/[ \t]+#+[ \t]*$/, '')).text;
+      const level = m[1]!.length;
+      if (level === 1 && !hasTitle) hasTitle = !!text.trim();
+      else out.push({ text, offset, length: line.length, level: Math.min(4, Math.max(2, level)) });
+      paragraph = [];
+      continue;
+    }
+    // A Setext underline only promotes a single pending paragraph; do not
+    // promote rules, list items, figures, footnote definitions or table rows.
+    if (!line.trim() || /^(?:[-*_]{3,}\s*$|[>*+-]\s|\d+[.)]\s|!\[|<img\b|\[\^[^\]]+\]:|:::+|\$\$|\\newpage|\|)/i.test(line.trim())) paragraph = [];
+    else paragraph.push(row);
   }
   return out;
+}
+export function sectionHeadings(md: string): string[] {
+  return sectionLocations(md).filter((h) => h.level === 2).map((h) => h.text);
 }
 
 /**
@@ -29,7 +74,7 @@ export function sectionHeadings(md: string): string[] {
  * 正文的一級標題可能是編或章：依全書上下文判定（篇之下有章才是編），可設全書規則（例如「篇」一律排成章），
  * 也可單章或多選批量指定；手動指定永遠優先，不改原稿標題。
  */
-export function StructureTree({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string) => void }) {
+export function StructureTree({ project, interior, volume, onOpen }: { project: Project; interior: Interior; volume: number; onOpen: (id: string, offset?: number, length?: number) => void }) {
   const setVolume = useEditor((s) => s.setVolume);
   const edit = useEditor((s) => s.edit);
   const [picked, setPicked] = useState<Set<string>>(new Set());
@@ -70,8 +115,8 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
   const units = [...new Set([...roles.values()].flatMap((r) => (r.unit && r.unit !== '章' && r.unit !== 'Chapter' && r.unit !== '節' ? [r.unit] : [])))];
   const volumes = useMemo(() => project.volumes.map((v, i) => {
     const chapters = volumeChapters(interior, i);
-    return { id: v.id, i, chapters, words: chapters.reduce((n, c) => n + wordCount(c.md), 0) };
-  }), [project.volumes, interior]);
+    return { id: v.id, i, chapters, names: manuscriptChapterNames(project, interior, i), words: chapters.reduce((n, c) => n + wordCount(c.md), 0) };
+  }), [project, interior]);
   const multi = project.volumes.length > 1;
   const total = volumes.reduce((n, v) => n + v.words, 0);
   const ids = [...picked].filter((id) => interior.chapters.some((c) => c.id === id));
@@ -123,20 +168,20 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
             {(v.i === volume || !multi) && (
               <ol className="ms-chapters">
                 {v.chapters.map((c, k) => {
-                  const heads = sectionHeadings(c.md);
+                  const heads = sectionLocations(c.md);
                   const kindStart = v.chapters[k - 1]?.kind !== c.kind;
                   const info = roles.get(c.id);
                   const role = chapterRole(c, roles);
                   const inPart = c.kind === 'body' && role === 'chapter' && v.chapters.slice(0, k).some((x) => x.kind === 'body' && chapterRole(x, roles) === 'part');
-                  const title = chapterTitle(c.md) || '（沒有章名）';
-                  const special = specialChapterRole(title);
+                  const title = v.names.get(c.id)?.display || chapterTitle(c.md) || '（沒有章名）';
+                  const special = v.names.get(c.id)?.specialRole;
                   const own = interior.chapters.find((x) => x.id === c.id);
                   return (
                     <li key={c.id} className={`${role === 'part' ? 'ms-part' : ''}${inPart ? ' ms-in-part' : ''}`}>
                       {kindStart && <p className="ms-kind">{KIND_LABEL[c.kind]}</p>}
                       <div className="ms-row">
                         <input type="checkbox" className="ms-pick" aria-label={`選取${title}`} checked={picked.has(c.id)} onChange={(e) => toggle(c.id, e.target.checked)} />
-                        <button type="button" className="link-btn ms-ch" onClick={() => onOpen(c.id)}>{title}</button>
+                        <button type="button" className="link-btn ms-ch" title={title} style={{ overflowWrap: 'anywhere' }} onClick={() => onOpen(c.id)}>{title}</button>
                         {special && special !== 'part-intro' && <span className="ms-status">{SPECIAL_ROLE_LABEL[special]}</span>}
                         {own?.kindManual && <span className="ms-status" title="位置是手動指定的，自動判斷不會改動">位置已指定</span>}
                         {c.kind === 'body' && info && (
@@ -153,9 +198,9 @@ export function StructureTree({ project, interior, volume, onOpen }: { project: 
                         )}
                       </div>
                       {heads.length > 0 && (
-                        <ul className="ms-heads">
-                          {heads.map((h, j) => <li key={j}>{h}</li>)}
-                        </ul>
+                        <details><summary className="muted">小節（{heads.length}）</summary><ul className="ms-heads">
+                          {heads.map((h) => <li key={h.offset} style={{ paddingInlineStart: (h.level - 2) * 8 }}><button type="button" className="link-btn" title={h.text} onClick={() => onOpen(c.id, h.offset, h.length)}>{h.text}</button></li>)}
+                        </ul></details>
                       )}
                     </li>
                   );

@@ -29,7 +29,7 @@ describe('markdown chapters', () => {
   it('keeps the author’s own chapter number and skips numbering for introductions', () => {
     expect(splitOwnNumber('第一章 文献概述')).toEqual({ label: '第一章', title: '文献概述' });
     expect(splitOwnNumber('Chapter 3: Methods')).toEqual({ label: 'Chapter 3', title: 'Methods' });
-    expect(splitOwnNumber('第一章')).toBeNull();
+    expect(splitOwnNumber('第一章')).toEqual({ label: '第一章', title: '' });
     expect(isUnnumbered('绪论')).toBe(true);
     expect(isUnnumbered('绪论与方法')).toBe(false);
   });
