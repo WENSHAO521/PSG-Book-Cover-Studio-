@@ -56,5 +56,13 @@ for (const theme of ['light','dark'] as const) {
     await expect(bar.getByRole('button',{name:'套用顏色'})).toBeHidden();
     await page.setViewportSize({width:390,height:844});
     await assertLayout();
+    const panel = bar.locator('.ce-format-pop[open] .ms-pop-body');
+    const bounds = await panel.evaluate(el => {
+      const r = el.getBoundingClientRect();
+      const b = el.closest('.ce-format-bar')!.getBoundingClientRect();
+      return {left:r.left-b.left,right:b.right-r.right};
+    });
+    expect(bounds.left).toBeGreaterThanOrEqual(-1);
+    expect(bounds.right).toBeGreaterThanOrEqual(-1);
   });
 }
