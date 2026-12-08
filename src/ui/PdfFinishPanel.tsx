@@ -3,7 +3,7 @@ import { finishPdf, type FinishOptions, type FinishResult } from './pdfFinish';
 import type { PdfImageReport } from './pdfImages';
 
 /** 輸出對話框的第二步：把剛存好的 PDF 拖回來，寫入裁切框、出血框、文件資訊與書籤。 */
-export function PdfFinish({ options, filename }: { options: FinishOptions; filename: string }) {
+export function PdfFinish({ options, filename, electronic = false }: { options: FinishOptions; filename: string; electronic?: boolean }) {
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<{ kind: 'idle' } | { kind: 'busy' } | { kind: 'done'; r: FinishResult } | { kind: 'error'; text: string }>({ kind: 'idle' });
   const [over, setOver] = useState(false);
@@ -25,13 +25,14 @@ export function PdfFinish({ options, filename }: { options: FinishOptions; filen
       setTimeout(() => URL.revokeObjectURL(url), 2000);
       setState({ kind: 'done', r });
     } catch (e) {
-      setState({ kind: 'error', text: e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
+      const count = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
+      setState({ kind: 'error', text: count ? `這個 PDF 有 ${count[1]} 頁，預期 ${count[2]} 頁。請重新輸出全部頁面。` : e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
     }
   };
   return (
     <section className="pdf-finish" aria-labelledby="pdf-finish-title">
-      <h3 id="pdf-finish-title" className="group-title">第二步：整理成交印 PDF</h3>
-      <p className="note">瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</p>
+      <h3 id="pdf-finish-title" className="group-title">{electronic ? '選用：補齊電子版書籤與書目資訊' : '第二步：整理成交印 PDF'}</h3>
+      <p className="note">{electronic ? '剛儲存的 PDF 已含封面與全部書頁。若需要書籤和書名作者等文件資訊，可把同一份 PDF 拖回這裡整理；無須另行匯出或合併封面。' : <>瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</>}</p>
       <button
         type="button"
         className={`drop-zone${over ? ' is-over' : ''}`}

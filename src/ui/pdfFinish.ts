@@ -17,6 +17,8 @@ export interface FinishOptions {
   subject?: string;
   keywords?: string[];
   outline?: OutlineItem[];
+  /** Reject an incomplete print job before assigning page-index bookmarks. */
+  expectedPages?: number;
   /** 書稿預期的圖片；給了就核對向量圖有沒有被點陣化 */
   images?: ExpectedImages;
 }
@@ -41,6 +43,7 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   const { PDFDocument } = await import('pdf-lib');
   const doc = await PDFDocument.load(data, { updateMetadata: false });
   const pages = doc.getPages();
+  if (opt.expectedPages !== undefined && pages.length !== opt.expectedPages) throw new Error(`pages:${pages.length}:${opt.expectedPages}`);
   let matched = 0;
   const sizes = new Set<string>();
   for (const page of pages) {

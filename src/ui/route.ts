@@ -103,7 +103,7 @@ export function fieldRoute(projectId: string, section: SectionId | 'set'): Route
  * 從別的工作區要求開啟某個對話框（例如出版交付中心的「開啟封面輸出」）。
  * 目標工作區掛上後用 takeAction 取走，只執行一次。
  */
-export type PendingAction = 'cover-export' | 'interior-print' | 'colophon-print';
+export type PendingAction = 'cover-export' | 'interior-print' | 'ebook-pdf' | 'colophon-print';
 let pending: PendingAction | null = null;
 export function requestAction(a: PendingAction) {
   pending = a;

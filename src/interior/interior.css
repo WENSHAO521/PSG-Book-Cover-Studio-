@@ -217,6 +217,10 @@
 /* ============ 列印 ============ */
 .ip-sheet { position: relative; break-after: page; }
 .ip-sheet:last-child { break-after: auto; }
+/* Electronic covers are individual fixed-size leaves, including the optional
+   full unfolded design. Never stretch or crop the source image. */
+.ip-electronic-cover { display: flex; align-items: center; justify-content: center; overflow: hidden; background: #fff; }
+.ip-electronic-cover > img { width: 100%; height: 100%; object-fit: contain; display: block; }
 /* Independent full-page stock color: paint only trim + requested bleed, not slug. */
 .ip-sheet.ip-paper-bleed::before { content: ''; position: absolute; inset: var(--ip-paper-bleed-inset, 0mm); background: var(--ip-paper-color, #fff); pointer-events: none; }
 /* The embedded copyright page inherits the sheet; standalone copyright output is unchanged. */
