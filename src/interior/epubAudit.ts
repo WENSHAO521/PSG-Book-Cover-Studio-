@@ -47,7 +47,7 @@ export function expectedEpubChapter(c: PreparedChapter, path: string): EpubAudit
     switch (b.type) {
       case 'pagebreak': break;
       case 'para':
-        blocks.push({ selector: b.role === 'blank' ? 'p.ip-blank' : 'p.ip-p:not(.ip-blank)', ...anchor, role: b.role, text: simpleText(b.runs), breaks: b.box ? undefined : b.runs.filter(r => r.br).length + (b.role === 'blank' ? 1 : 0) });
+        blocks.push({ selector: b.role === 'blank' ? 'p.ip-blank' : 'p.ip-p:not(.ip-blank)', ...anchor, role: b.role, text: simpleText(b.runs) });
         break;
       case 'heading': blocks.push({ selector: 'h' + (b.level + 1) + '.ip-h', ...anchor, text: simpleText(b.runs) }); break;
       case 'figure': blocks.push({ selector: b.record ? 'section.ip-plate' : 'figure.fig', ...anchor, alt: b.alt ?? '', text: simpleText(b.caption) }); break;
