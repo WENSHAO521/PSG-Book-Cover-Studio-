@@ -11,7 +11,8 @@ import {
 import { isReprint, reprintConflicts } from '../core/edition';
 import { download } from './download';
 import { layoutWithPreset, styleSampleHTML } from '../interior/styles/thumb';
-import { Field, TextInput } from './fields';
+import { Field, TextInput, RangeInput } from './fields';
+import { readInteriorImage } from './interiorFiles';
 import { Fold } from './Fold';
 import { useLazyMount } from './useLazyMount';
 
@@ -97,7 +98,8 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   const [scope, setScope] = useState<Scope>({ level: 'book' });
   const source = useMemo(() => ({ layout: renderLayout(interior), styles: interior.styles, images: interior.images }), [interior]);
   // 縮圖用全書設定為底（本冊、本章的差異只在被選中的那款上）
-  const resolved = resolveSlot(interior, kind, ctxOf(scope));
+  const scopeCtx = scope.level === 'chapter' ? { ...ctxOf(scope), volumeId: project.volumes[interior.chapters.find(c => c.id === scope.id)?.volume ?? 0]?.id } : ctxOf(scope);
+  const resolved = resolveSlot(interior, kind, scopeCtx);
   const own = storedAt(interior, scope, kind);
   const vertical = isVertical(interior.layout);
   const favs = new Set(interior.styles?.favorites ?? []);
@@ -125,7 +127,7 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
         )}
       </p>
       {resolved.warnings.map((w) => <p key={w} className="field-hint" role="status">{w}</p>)}
-      {vertical && <p className="field-hint">直排縮圖與正文使用同一排版方向；尚未適配的樣式會停用，原有設定不會被清除。</p>}
+      {vertical && <p className="field-hint">直排縮圖與正文使用同一排版方向；橫直排切換會保留原有樣式設定。</p>}
       <div className="gallery es-gallery" role="radiogroup" aria-label={`${KIND_LABEL[kind]}樣式`}>
         {options.map((id) => {
           const def = presetsOf(kind).find((p) => p.id === id);
@@ -164,9 +166,44 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
       )}
       {isCustom && <p className="field-hint">自訂樣式可在「樣式庫」改名、刪除、匯出。</p>}
       {kind === 'toc' && <TocOptions interior={interior} scope={scope} edit={edit} />}
+      {kind === 'chapter' && vertical && (interior.styles?.custom?.find(c => c.id === resolved.preset)?.base ?? resolved.preset) === 'CH-11' && <VerticalImageOptions interior={interior} scope={scope} props={resolved.props} edit={edit} />}
       {after}
     </Fold>
   );
+}
+
+/** Native vertical image opening options use the exact selected scope. */
+function VerticalImageOptions({ interior, scope, props, edit }: { interior: Interior; scope: Scope; props: ReturnType<typeof resolveSlot>['props']; edit: EditInterior }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (key: string, value: string | number) => edit('styles.chapter.' + key, it => setStyleProp(it, scope, 'chapter', key, { m: 'set', v: value }));
+  const select = (key: string, label: string, values: [string,string][]) => <Field name={'styles.chapter.' + key} label={label}>{id => <select id={id} className="input" value={String(props[key]?.value ?? '')} onChange={e => set(key,e.target.value)}>{values.map(([v,t]) => <option key={v} value={v}>{t}</option>)}</select>}</Field>;
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setBusy(true); setError('');
+    try {
+      const im = await readInteriorImage(file);
+      edit('styles.chapter.imageId', it => { it.images.push(im); setStyleProp(it, scope, 'chapter', 'imageId', { m: 'set', v: im.id }); });
+    } catch (e) { setError(e instanceof Error ? e.message : '圖片讀取失敗'); }
+    finally { setBusy(false); }
+  };
+  const imageId = String(props.imageId?.value ?? '');
+  return <div className="es-after">
+    <p className="field-label es-sub">映章 · 直排圖片章首</p>
+    <p className="field-hint">圖片與章名在安全版心內獨立排版，正文另頁起排。單章圖片設定可覆寫共用圖片；電子書改用流式插圖，不使用固定底圖。</p>
+    {select('image', '圖片位置', [['top','頂部'],['bottom','底部'],['side','左側'],['background','版心底圖']])}
+    <Field name="styles.chapter.imageId" label="章首圖片">{id => <div className="btn-row"><select id={id} className="input" value={imageId} onChange={e => set('imageId', e.target.value)}>
+      <option value="">不使用圖片</option>
+      {imageId && !interior.images.some(im => im.id === imageId) && <option value={imageId}>圖片遺失</option>}
+      {interior.images.map(im => <option key={im.id} value={im.id}>{im.name}</option>)}
+    </select><label className="btn btn-outline btn-sm">{busy ? '讀取中…' : '上傳圖片'}<input type="file" hidden disabled={busy} accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label></div>}</Field>
+    {error && <p role="alert" className="note is-warn">{error}</p>}
+    {props.image?.value !== 'background' && <RangeInput name="styles.chapter.imageSize" label="圖片比例" value={Number(props.imageSize?.value ?? 40)} min={10} max={60} step={1} onChange={v => set('imageSize',v)} />}
+    <RangeInput name="styles.chapter.imageOpacity" label="圖片不透明度" value={Number(props.imageOpacity?.value ?? 100)} min={5} max={100} step={1} onChange={v => set('imageOpacity',v)} />
+    {select('imageFit', '圖片放法', [['contain','完整顯示'],['cover','填滿裁切']])}
+    {select('align', '章名對齊', [['start','頂端'],['center','置中'],['end','下端']])}
+    <RangeInput name="styles.chapter.top" label="章名起始位置" value={Math.min(35,Number(props.top?.value ?? 12))} min={5} max={35} step={1} onChange={v => set('top',v)} />
+  </div>;
 }
 
 const LEADER_LABEL: Record<string, string> = { dots: '引導點', line: '細實線', none: '不拉線' };
