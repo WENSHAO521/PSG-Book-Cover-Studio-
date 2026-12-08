@@ -164,7 +164,7 @@ export function ChapterStyleSettings({ interior, size, edit, children, hidePicke
           </label>
           <Field name="layout.chapterStyle.color" label="重點色（線、色帶、大號章號）">
             {(id) => (
-              <div className="btn-row">
+              <div className="ui-color-section">
                 <ColorControl id={id} label="重點色" value={cs.color ?? '#8a2b22'} onChange={v => set({ color: v })} />
                 {cs.color && <button type="button" className="btn btn-quiet btn-sm" onClick={() => edit('layout.chapterStyle', (it) => { delete it.layout.chapterStyle?.color; })}>用模板重點色</button>}
               </div>
