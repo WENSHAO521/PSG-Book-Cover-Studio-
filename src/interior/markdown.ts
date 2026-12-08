@@ -1,4 +1,5 @@
 import { extractFootnoteDefinitions } from './footnoteDefinitions';
+import { readFormatSpan, type InlineFormat } from './inlineFormat';
 import { FIGURE } from './figureSyntax';
 import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
 /**
@@ -14,7 +15,7 @@ import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
  * 也可寫 ::: {.theorem}）。區塊裡的段落各自帶著區塊資訊，照一般段落分頁，跨頁時兩邊都保留框線與底色。
  */
 
-export interface Run {
+export interface Run extends InlineFormat {
   t: string;
   b?: boolean;
   i?: boolean;
@@ -308,10 +309,19 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
       i += m[0].length;
       continue;
     }
-    if ((m = /^<(sup|sub|b|strong|i|em)>([\s\S]*?)<\/\1>/i.exec(rest))) {
+    if (c === '<') {
+      const span = readFormatSpan(rest);
+      if (span) {
+        flush();
+        out.push(...parseInline(span.inner, ctx, { ...flags, ...span.format }));
+        i += span.length;
+        continue;
+      }
+    }
+    if ((m = /^<(sup|sub|b|strong|i|em|u|s|del)>([\s\S]*?)<\/\1>/i.exec(rest))) {
       flush();
       const tag = m[1]!.toLowerCase();
-      const f: Flags = tag === 'sup' ? { sup: true } : tag === 'sub' ? { sub: true } : tag === 'b' || tag === 'strong' ? { b: true } : { i: true };
+      const f: Flags = tag === 'sup' ? { sup: true } : tag === 'sub' ? { sub: true } : tag === 'b' || tag === 'strong' ? { b: true } : tag === 'u' ? { underline: true } : tag === 's' || tag === 'del' ? { strike: true } : { i: true };
       out.push(...parseInline(m[2]!, ctx, { ...flags, ...f }));
       i += m[0].length;
       continue;
@@ -378,7 +388,7 @@ function matchBracket(s: string, open: number): number {
   return -1;
 }
 
-const sameFlags = (a: Run, b: Run) => !a.fn && !b.fn && !a.br && !b.br && !a.ix && !b.ix && !!a.b === !!b.b && !!a.i === !!b.i && !!a.code === !!b.code && !!a.sup === !!b.sup && !!a.sub === !!b.sub;
+const sameFlags = (a: Run, b: Run) => !a.fn && !b.fn && !a.br && !b.br && !a.ix && !b.ix && !!a.b === !!b.b && !!a.i === !!b.i && !!a.code === !!b.code && !!a.sup === !!b.sup && !!a.sub === !!b.sub && a.font === b.font && a.size === b.size && a.color === b.color && !!a.underline === !!b.underline && !!a.strike === !!b.strike;
 
 function mergeRuns(runs: Run[]): Run[] {
   const out: Run[] = [];

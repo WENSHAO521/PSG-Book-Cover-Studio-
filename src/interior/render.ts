@@ -4,6 +4,7 @@ import type { ChapterNumbering, ChineseScript, InteriorImage } from '../core/typ
 import { findImage } from '../core/interior';
 import type { Block, Run } from './markdown';
 import { runsText } from './markdown';
+import { inlineFontStack, writeInlineFormat, readInlineFormat } from './inlineFormat';
 import { mathHTML } from './math';
 import { isHan, isLatinWord } from './typography';
 
@@ -345,7 +346,12 @@ export function runsHTML(runs: Run[], label: (id: string) => string = () => '*',
       if (r.sub) h = `<sub>${h}</sub>`;
       if (r.i) h = `<em>${h}</em>`;
       if (r.b) h = `<strong>${h}</strong>`;
-      return h;
+      const format = readInlineFormat(writeInlineFormat(r));
+      if (format.underline) h = `<u>${h}</u>`;
+      if (format.strike) h = `<s>${h}</s>`;
+      const family = inlineFontStack(format.font);
+      const style = [family && 'font-family:' + family, format.size && 'font-size:' + format.size + 'pt', format.color && 'color:' + format.color].filter(Boolean).join(';');
+      return style ? `<span class="ip-inline-format" style="${esc(style)}">${h}</span>` : h;
     })
     .join(''));
 }

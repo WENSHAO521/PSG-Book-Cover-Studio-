@@ -2,6 +2,7 @@ import { linkedRights } from '../core/publishingRules';
 import { WeightedLru } from '../core/weightedLru';
 import { chapterRole, rolesOf, withRole } from '../core/structure';
 import { loadMathFonts } from './math';
+import { inlineFontFamilies } from './inlineFormat';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { customFontMeta, customFontsVersion, onCustomFonts } from '../core/customFonts';
 import { isCustomFontId } from '../core/fontLibrary';
@@ -275,7 +276,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
         }
         let l = cache.get(ckey);
         if (!l) {
-          await loadFonts(layout, pc.text);
+          await loadFonts(layout, pc.text, inlineFontFamilies(md));
           if (md.includes('$')) await loadMathFonts();
           if (!alive()) return null;
           // 分段排、隨時讓出主執行緒；排到一半稿件又改了就放棄這次

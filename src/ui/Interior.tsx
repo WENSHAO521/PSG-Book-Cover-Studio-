@@ -1,5 +1,6 @@
 import { formalOutputErrors } from '../core/compliance';
-import { settleFontLoads } from '../core/fontLoader';
+import { ensureFont, settleFontLoads } from '../core/fontLoader';
+import { formatSpan, inlineFontStack, INLINE_FONTS, readFormatSpan, type InlineFormat } from '../interior/inlineFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -35,7 +36,7 @@ import { interiorTemplate } from '../interior/templates';
 import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
-import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
+import { Field, HexInput, Icon, NumberInput, RangeInput, TextInput } from './fields';
 import { TocNameInput } from './TocNameInput';
 import { droppedFiles, importFiles, readInteriorImage, replaceImage, restoreImage, type ImportResult } from './interiorFiles';
 import { ImageKind, ImageOrigin, ImageReport, PrintSpecSettings, VectorZoom } from './ImageQuality';
@@ -1076,6 +1077,75 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     setCaret(el.selectionStart);
   }, [chapter.id, editable, compare, positions]);
   const [inspect, setInspect] = useState(false);
+  const [formatColor, setFormatColor] = useState('#9b2335');
+  const [viewFont, setViewFont] = useState(() => { try { return localStorage.getItem('qjyw.editor-font') ?? ''; } catch { return ''; } });
+  const [viewSize, setViewSize] = useState(() => { try { const n = Number(localStorage.getItem('qjyw.editor-size')); return n >= 12 && n <= 28 ? n : 15; } catch { return 15; } });
+  const [viewLeading, setViewLeading] = useState(() => { try { const n = Number(localStorage.getItem('qjyw.editor-leading')); return n >= 1.3 && n <= 2.2 ? n : 1.7; } catch { return 1.7; } });
+  useEffect(() => {
+    if (viewFont) void ensureFont(viewFont);
+    try {
+      localStorage.setItem('qjyw.editor-font', viewFont);
+      localStorage.setItem('qjyw.editor-size', String(viewSize));
+      localStorage.setItem('qjyw.editor-leading', String(viewLeading));
+    } catch { /* reading preferences only */ }
+  }, [viewFont, viewSize, viewLeading]);
+  const [formatHint, setFormatHint] = useState('');
+  const formatSequence = useRef(0);
+  const changeFormat = (kind: 'span' | 'bold' | 'italic' | 'sup' | 'sub' | 'clear', format: InlineFormat = {}) => {
+    const el = area.current;
+    if (!el || composing.current) return;
+    const saved = readEditorPosition(el);
+    const { start, end } = saved;
+    const selected = el.value.slice(start, end);
+    // Never wrap a partial block, note definition, or code fence across lines.
+    if (!selected || /[\r\n]/.test(selected)) { setFormatHint('請先選取同一行內要設定格式的文字。'); return; }
+    const markers = { bold: '**', italic: '*', sup: '<sup>', sub: '<sub>' } as const;
+    const ends = { bold: '**', italic: '*', sup: '</sup>', sub: '</sub>' } as const;
+    let from = start, to = end, replacement = selected, innerStart = 0, innerEnd = selected.length;
+    const span = readFormatSpan(selected);
+    // Keep an entire existing wrapper editable without accumulating nested tags.
+    if (kind === 'span') {
+      const content = span?.length === selected.length ? span.inner : selected;
+      replacement = formatSpan(content, { ...(span?.length === selected.length ? span.format : {}), ...format });
+      innerStart = 0;
+      innerEnd = replacement.length;
+    } else if (kind === 'clear') {
+      // Clear only explicit whole-selection wrappers; never strip arbitrary
+      // Markdown, citations or punctuation from a manuscript.
+      let content = selected;
+      for (;;) {
+        const own = readFormatSpan(content);
+        if (own?.length === content.length) { content = own.inner; continue; }
+        const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(content);
+        if (tag) { content = tag[2]!; continue; }
+        const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(content);
+        if (mark) { content = mark[2]!; continue; }
+        break;
+      }
+      if (content === selected) { setFormatHint('請選取含格式標記的完整文字，再清除格式。'); return; }
+      replacement = content;
+      innerEnd = content.length;
+    } else {
+      const open = markers[kind], close = ends[kind];
+      if (selected.startsWith(open) && selected.endsWith(close) && selected.length > open.length + close.length) {
+        replacement = selected.slice(open.length, -close.length);
+      } else if (el.value.slice(start - open.length, start) === open && el.value.slice(end, end + close.length) === close) {
+        from -= open.length; to += close.length;
+      } else replacement = open + selected + close;
+      innerEnd = replacement.length;
+    }
+    const next = el.value.slice(0, from) + replacement + el.value.slice(to);
+    const raw = applyEditorText(input.value, next);
+    input.flush();
+    el.focus({ preventScroll: true });
+    positions.set(chapter.id, { ...saved, text: editorText(raw), start: from + innerStart, end: from + innerEnd });
+    // A toolbar command is one history transaction, not part of typing debounce.
+    editInterior(`format.${chapter.id}.${++formatSequence.current}`, it => {
+      const c = it.chapters.find(x => x.id === chapter.id);
+      if (c) { c.md = raw; c.kind = effectiveChapterKind(c); }
+    });
+    setFormatHint('');
+  };
   const [showWhitespace, setShowWhitespace] = useState(true);
   const line = editable.slice(0, caret).split('\n').length;
   const column = caret - editable.lastIndexOf('\n', caret - 1);
@@ -1125,8 +1195,8 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
   return (
     <div className="ce">
       <div className="ce-bar">
-      <div className="ce-tools" role="toolbar" aria-label="插入">
-        {SNIPPETS.map((s) => (
+      <div className="ce-tools" role="toolbar" aria-label="書稿結構與插入">
+        {SNIPPETS.filter(s => s.label !== 'B' && s.label !== '強調').map((s) => (
           <button key={s.label} type="button" className="chip" title={s.title}
             onClick={() => {
               const el = area.current;
@@ -1164,6 +1234,37 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       </div>
       {bar}
       </div>
+      <div className="ce-format-bar" role="toolbar" aria-label="文字格式">
+        <select className="input" aria-label="局部出版字體" value="" onChange={e => { if (e.target.value) changeFormat('span', { font: e.target.value }); }}>
+          <option value="">出版字體…</option>
+          {INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
+        </select>
+        <select className="input" aria-label="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
+          <option value="">字號…</option>
+          {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
+        </select>
+        {([{label:'B',title:'粗體',kind:'bold'},{label:'I',title:'斜體／強調',kind:'italic'},{label:'X²',title:'上標',kind:'sup'},{label:'X₂',title:'下標',kind:'sub'},{label:'清除',title:'清除格式',kind:'clear'}] as const).map(f =>
+          <button key={f.kind} type="button" className="chip" title={f.title} aria-label={f.title} onMouseDown={e => e.preventDefault()} onClick={() => changeFormat(f.kind)}>{f.label}</button>)}
+        <button type="button" className="chip" aria-label="底線" title="底線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {underline:true})}><u>U</u></button>
+        <button type="button" className="chip" aria-label="刪除線" title="刪除線" onMouseDown={e => e.preventDefault()} onClick={() => changeFormat('span', {strike:true})}><s>S</s></button>
+        <details className="ms-pop ce-format-pop">
+          <summary className="chip">文字顏色</summary>
+          <div className="ms-pop-body">
+            <div className="color-row"><input type="color" className="swatch" aria-label="文字顏色" value={formatColor} onChange={e => setFormatColor(e.target.value)} /><HexInput label="文字顏色" value={formatColor} onChange={setFormatColor} /></div>
+            <button type="button" className="btn btn-outline btn-sm" onClick={() => changeFormat('span', { color: formatColor })}>套用顏色</button>
+          </div>
+        </details>
+        <details className="ms-pop ce-format-pop">
+          <summary className="chip">顯示設定</summary>
+          <div className="ms-pop-body">
+            <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
+            <label>編輯器字體<select className="input" value={viewFont} onChange={e => setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+            <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
+            <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
+          </div>
+        </details>
+      </div>
+      {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
         <span className="muted num">行 {line} · 列 {Math.max(1, column)}</span>
@@ -1179,7 +1280,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
         })}</ol>
       </section>}
       <label className="visually-hidden" htmlFor="ce-text">章節內容（Markdown）</label>
-      <textarea id="ce-text" ref={area} className="input ce-text" spellCheck={false} value={editable}
+      <textarea id="ce-text" ref={area} className="input ce-text" style={{ fontFamily: inlineFontStack(viewFont), fontSize: viewSize, lineHeight: viewLeading }} spellCheck={false} value={editable}
         onSelect={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); }}
         onScroll={(e) => remember(e.currentTarget)}
         onChange={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); updateEditor(e.currentTarget.value); }}
