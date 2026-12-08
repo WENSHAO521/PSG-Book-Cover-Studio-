@@ -15,7 +15,8 @@ export interface EpubFontBundle {
   licenses: { name: string; text: string }[];
   warnings: string[];
 }
-export type EpubFontCollector = (chapters: string[]) => Promise<EpubFontBundle>;
+export interface EpubFontRoles { body: string[]; heading: string[]; }
+export type EpubFontCollector = (chapters: string[], roles?: EpubFontRoles) => Promise<EpubFontBundle>;
 
 const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
@@ -24,19 +25,31 @@ const licenseFiles = import.meta.glob<string>([
 
 /** Browser-only collector. The EPUB builder accepts an explicit collector so
  * headless callers do not silently depend on CSSOM or fetch. */
-export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBundle> {
+export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles): Promise<EpubFontBundle> {
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
   const parser = new DOMParser();
+  const request = (requested: string[], text: string) => {
+    const families = [...new Set(requested.map(unquote).filter(f => !!libraryFontByFamily(f)))];
+    if (!families.length) return;
+    const key = families.join('|');
+    const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
+    for (const ch of text) if (!/\s/u.test(ch)) stack.codes.add(ch.codePointAt(0)!);
+    if (stack.codes.size) stacks.set(key,stack);
+  };
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
-    for (const element of doc.querySelectorAll<HTMLElement>('.ip-inline-format')) {
-      const families = [...new Set(element.style.fontFamily.split(',').map(unquote).filter(f => !!libraryFontByFamily(f)))];
-      if (!families.length) continue;
-      const key = families.join('|');
-      const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
-      for (const ch of element.textContent ?? '') if (!/\s/u.test(ch)) stack.codes.add(ch.codePointAt(0)!);
-      stacks.set(key,stack);
+    // Each text node belongs to its nearest explicitly formatted ancestor, a
+    // heading, or the body. Avoid embedding body fallback glyphs twice for
+    // a passage whose local font overrides the book font.
+    const walker = doc.createTreeWalker(doc.body, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) {
+      const node = walker.currentNode;
+      const parent = node.parentElement;
+      if (!parent || parent.closest('script,style,math,svg')) continue;
+      const local = parent.closest<HTMLElement>('.ip-inline-format');
+      if (local?.style.fontFamily) request(local.style.fontFamily.split(','), node.textContent ?? '');
+      else if (roles) request(parent.closest('h1,h2,h3,h4,h5,h6,.ch-num') ? roles.heading : roles.body, node.textContent ?? '');
     }
   }
   if (!stacks.size) return bundle;
@@ -109,7 +122,7 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
       requests.set(family,set);
     }
   }
-  if (missing) bundle.warnings.push('部分局部字體字元缺少可內嵌字形（' + missing + ' 項），由閱讀器補字。');
+  if (missing) bundle.warnings.push('部分電子書字體字元缺少可內嵌字形（' + missing + ' 項），由閱讀器補字。');
   for (const family of primary) if (family && permitted.has(family) && !faces.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未找到適用字體切片）：' + family);
   for (const [family,codes] of requests) {
     const notice = permitted.get(family);
