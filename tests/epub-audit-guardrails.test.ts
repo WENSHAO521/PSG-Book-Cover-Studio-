@@ -1,0 +1,38 @@
+// @vitest-environment jsdom
+import { describe, expect, it } from 'vitest';
+import { auditEpubChapter, type EpubAuditChapter } from '../src/interior/epubAudit';
+
+const expected: EpubAuditChapter = {
+  path: 'OEBPS/text/ch001.xhtml', title:'章題', titleId:'chapter-a', heading:'章題', notes:1,
+  blocks:[
+    {selector:'p.ip-p:not(.ip-blank)', text:'　甲  乙\n丙', breaks:1, role:'right',id:'para-a'},
+    {selector:'div.ip-tbl',id:'table-a',cells:['欄一','欄二','甲','乙'],rows:[2],tableNotes:['表注  原文']},
+    {selector:'div.ip-math',id:'eq-a'},
+    {selector:'figure.fig',id:'fig-a',alt:'圖說',text:'圖說'},
+  ],
+};
+const source = '<section class="chapter-flow"><header class="ch-head" id="chapter-a"><h1>章題</h1></header>'
+  + '<p class="ip-p ip-right" id="para-a">　甲  乙<br/>丙</p>'
+  + '<div class="ip-tbl" id="table-a"><table><thead><tr><th>欄一</th><th>欄二</th></tr></thead><tbody><tr><td>甲</td><td>乙</td></tr></tbody></table><div class="ip-tnote"><p>表注  原文</p></div></div>'
+  + '<div class="ip-box-mixed"><div class="ip-math" id="eq-a"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math></div></div>'
+  + '<figure class="fig" id="fig-a"><img src="../images/a.png" alt="圖說"/><figcaption>圖說</figcaption></figure>'
+  + '<section class="notes"><aside role="doc-footnote"><p>注釋</p></aside></section></section>';
+const audit = (html: string) => auditEpubChapter(new DOMParser().parseFromString('<html xmlns="http://www.w3.org/1999/xhtml"><body>'+html+'</body></html>', 'application/xml'), expected);
+
+describe('EPUB audit guardrails', () => {
+  it('accepts matching authored structure, whitespace and mixed formula', () => expect(audit(source)).toEqual([]));
+  it.each([
+    ['missing chapter anchor', 'id="chapter-a"', '', '章名錨點遺失'],
+    ['missing paragraph anchor', 'id="para-a"', '', '錨點遺失'],
+    ['changed paragraph role', 'ip-right', 'ip-center', '段落角色不一致'],
+    ['collapsed whitespace', '甲  乙', '甲 乙', '文字或空白不一致'],
+    ['missing break', '<br/>', '', '換行不一致'],
+    ['changed table row boundaries', '<td>甲</td><td>乙</td>', '<td>甲</td></tr><tr><td>乙</td>', '表格行列不一致'],
+    ['changed table note', '表注  原文', '表注 原文', '表注文字不一致'],
+    ['missing formula', '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>', '', 'MathML 公式遺失'],
+    ['missing image', '<img src="../images/a.png" alt="圖說"/>', '', '圖片或替代文字不一致'],
+    ['missing note', '<aside role="doc-footnote"><p>注釋</p></aside>', '', '注釋數量不一致'],
+  ])('rejects %s', (_name, from, to, error) => {
+    expect(audit(source.replace(from,to)).join('\n')).toContain(error);
+  });
+});
