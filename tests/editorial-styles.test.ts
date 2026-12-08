@@ -100,7 +100,7 @@ describe('樣式繼承解析', () => {
   it('直排書不支援的章首樣式：明確標示限制', () => {
     const it0 = book();
     it0.layout.direction = 'vertical';
-    applyStyle(it0, { level: 'book' }, 'chapter', 'CH-03');
+    applyStyle(it0, { level: 'book' }, 'chapter', 'CH-11');
     const r = resolveSlot(it0, 'chapter');
     expect(r.preset).toBe(MASTER);
     expect(r.warnings[0]).toContain('直排');
