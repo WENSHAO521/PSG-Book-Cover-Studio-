@@ -105,9 +105,10 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   // 收藏的排在母版設計之後、其他樣式之前
   const options = [MASTER, ...all.filter((id) => favs.has(id)), ...all.filter((id) => !favs.has(id))];
   const nameOf = (id: string) => (id === MASTER ? '母版設計' : presetsOf(kind).find((p) => p.id === id)?.name['zh-Hant'] ?? interior.styles?.custom?.find((c) => c.id === id)?.name ?? id);
-  const unavailable = (id: string) => vertical && !!presetById(interior.styles?.custom?.find((c) => c.id === id)?.base ?? id)?.limits?.vertical;
+  const limitOf = (id: string) => presetById(interior.styles?.custom?.find((c) => c.id === id)?.base ?? id)?.limits?.vertical;
+  const unavailable = (id: string) => vertical && !!limitOf(id);
   const pick = (id: string) => { if (!unavailable(id)) edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); }); };
-  const recent = (interior.styles?.recent ?? []).filter((id) => id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
+  const recent = (interior.styles?.recent ?? []).filter((id) => !unavailable(id) && id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
   const [naming, setNaming] = useState<string | null>(null);
   const isCustom = resolved.preset.startsWith('custom-');
   const thumbW = 96;
@@ -130,7 +131,7 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
           const def = presetsOf(kind).find((p) => p.id === id);
           return (
             <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} disabled={unavailable(id)} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
-              title={def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
+              title={unavailable(id) ? limitOf(id) : def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
               <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />
               <span className="gallery-name">{favs.has(id) && <span className="es-fav" aria-label="已收藏">★</span>}{nameOf(id)}{def ? <span className="es-id">{def.id}</span> : id !== MASTER && <span className="es-id">自訂</span>}</span>
             </button>
@@ -191,7 +192,7 @@ function TocOptions({ interior, scope, edit }: { interior: Interior; scope: Scop
         {select('leader', '引導線', LEADER_LABEL)}
         {select('folio', '頁碼位置', FOLIO_LABEL)}
       </div>
-      {select('columns', '欄數', { '1': '單欄', '2': '雙欄（長目錄省頁）' })}
+      {select('columns', '欄數', { '1': '單欄', '2': isVertical(interior.layout) ? '上下兩欄' : '雙欄（長目錄省頁）' })}
       <div className="toggle-field">
         <label className="toggle">
           <input type="checkbox" checked={p.bilingual?.value === true} onChange={(e) => set('bilingual', e.target.checked)} />
