@@ -31,7 +31,7 @@
 .ip-book.is-latin .ip-p.ip-fit-t { letter-spacing: normal; word-spacing: -0.06em; }
 .ip-book.is-latin .ip-p.ip-fit-l { letter-spacing: normal; word-spacing: 0.08em; }
 .ip-book img { max-width: 100%; }
-.ip-page { position: relative; width: var(--pw); height: var(--ph); overflow: hidden; background: #fff; }
+.ip-page { position: relative; width: var(--pw); height: var(--ph); overflow: hidden; background: var(--ip-paper-color, #fff); }
 
 /* 版心 */
 .ip-body { position: absolute; top: var(--mt); bottom: var(--mb); display: flex; flex-direction: column; }
@@ -217,6 +217,10 @@
 /* ============ 列印 ============ */
 .ip-sheet { position: relative; break-after: page; }
 .ip-sheet:last-child { break-after: auto; }
+/* Independent full-page stock color: paint only trim + requested bleed, not slug. */
+.ip-sheet.ip-paper-bleed::before { content: ''; position: absolute; inset: var(--ip-paper-bleed-inset, 0mm); background: var(--ip-paper-color, #fff); pointer-events: none; }
+/* The embedded copyright page inherits the sheet; standalone copyright output is unchanged. */
+.ip-book .kind-colophon .cp-page { background: transparent; }
 .ip-crop { position: absolute; inset: 0; pointer-events: none; }
 /* 正文出血：頁面不裁，讓貼邊的圖與色塊延伸到外層 .ip-sheet 的出血區（interior/bleed.ts） */
 .ip-bleed .ip-page { overflow: visible; }
