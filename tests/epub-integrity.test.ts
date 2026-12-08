@@ -179,6 +179,35 @@ describe('EPUB 封面及完整性', () => {
     expect((await checkEpub(await zip.generateAsync({type:'uint8array'}), true, result.audit)).errors.join(' ')).toContain('正文區塊數量不一致');
   });
 
+
+  it('audits repeated note targets and text around inline math in the actual EPUB package', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.layout.autospace = false;
+    interior.chapters = [createChapter('# 原稿\n\n甲[^a] 行內 $x$ 公式之後[^a] 乙[^b]。\n\n[^a]: 第一條注釋。\n\n[^b]: 第二條注釋。')];
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    expect((await checkEpub(result.bytes, true, result.audit)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const path = result.audit[0]!.path;
+    const original = await zip.file(path)!.async('string');
+    const doc = new DOMParser().parseFromString(original, 'application/xml');
+    expect(Array.from(doc.querySelectorAll('a[role="doc-noteref"]'), a => a.getAttribute('href'))).toEqual(['#fn-1','#fn-1','#fn-2']);
+    expect(doc.querySelector('.ip-mi math')).not.toBeNull();
+    const mutations = [
+      ['href="#fn-1"', 'href="#fn-2"', '注釋引用數量或指向不一致'],
+      ['公式之後', '公式', '文字或空白不一致'],
+    ];
+    for (const [from, to, message] of mutations) {
+      expect(original).toContain(from);
+      zip.file(path, original.replace(from!, to!));
+      expect((await checkEpub(await zip.generateAsync({type:'uint8array'}), true, result.audit)).errors.join(' ')).toContain(message);
+    }
+    const inline = doc.querySelector('.ip-mi')!;
+    inline.remove();
+    zip.file(path, new XMLSerializer().serializeToString(doc));
+    expect((await checkEpub(await zip.generateAsync({type:'uint8array'}), true, result.audit)).errors.join(' ')).toContain('文字或空白不一致');
+  });
+
   it('uses the actual packaged chapter, CSS and images for an isolated preview', async () => {
     const project = createProject('blank');
     const interior = defaultInterior('tc');
