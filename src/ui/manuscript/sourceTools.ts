@@ -17,20 +17,38 @@ export function applyEditorText(source: string, next: string): string {
   let a = previous.length, b = next.length;
   while (a > start && b > start && previous[a - 1] === next[b - 1]) { a--; b--; }
   const from = sourceOffset(source, start), to = sourceOffset(source, a);
-  const eol = source.slice(from, to).match(/\r\n|\r|\n/)?.[0] ?? source.match(/\r\n|\r|\n/)?.[0] ?? '\n';
-  return source.slice(0, from) + next.slice(start, b).replace(/\n/g, eol) + source.slice(to);
+  const endings = source.slice(from, to).match(/\r\n|\r|\n/g) ?? [];
+  const eol = endings[0] ?? source.slice(to).match(/\r\n|\r|\n/)?.[0] ?? source.match(/\r\n|\r|\n/)?.[0] ?? '\n';
+  // Retain existing separators in the changed range rather than replacing
+  // every separator with the first style (e.g. two edits before a debounce).
+  let i = 0;
+  return source.slice(0, from) + next.slice(start, b).replace(/\n/g, () => endings[i++] ?? eol) + source.slice(to);
 }
 
 export type SourceMarkKind = 'note' | 'note-definition' | 'index' | 'reference' | 'anchor' | 'image';
-export interface SourceMark { kind: SourceMarkKind; key: string; offset: number; length: number; text: string }
+export interface SourceMark { kind: SourceMarkKind; key: string; offset: number; length: number; text: string; body?: string }
+
+/** Source line ranges, including CR, LF and CRLF without changing offsets. */
+export function sourceLines(md: string): { text: string; offset: number; ending: string }[] {
+  const lines: { text: string; offset: number; ending: string }[] = [];
+  let offset = 0;
+  for (const m of md.matchAll(/\r\n|\r|\n/g)) {
+    const at = m.index!;
+    lines.push({ text: md.slice(offset, at), offset, ending: m[0] });
+    offset = at + m[0].length;
+  }
+  lines.push({ text: md.slice(offset), offset, ending: '' });
+  return lines;
+}
 
 /** Locate explicit manuscript markup without editing the source. Fenced
  * examples are not references. Keep UTF-16 offsets for textarea selections. */
 export function manuscriptMarks(md: string): SourceMark[] {
   const out: SourceMark[] = [];
   let fence: string | undefined;
-  let offset = 0;
-  for (const line of md.split('\n')) {
+  const lines = sourceLines(md);
+  for (let i = 0; i < lines.length; i++) {
+    const { text: line, offset } = lines[i]!;
     const f = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
     if (f) {
       const run = f[1]!;
@@ -45,14 +63,24 @@ export function manuscriptMarks(md: string): SourceMark[] {
           out.push({ kind, key: m[1]!, offset: offset + at, length: m[0].length, text: line.slice(at, at + m[0].length) });
         }
       };
-      add('note-definition', /^\[\^([^\]\s]+)\]:/g);
+      const definition = /^\[\^([^\]\s]+)\]:[ \t]?/.exec(scan);
+      if (definition) {
+        const body = [line.slice(definition[0].length)];
+        let last = i;
+        // Match the publication parser's indented footnote continuations.
+        while (last + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[last + 1]!.text)) {
+          body.push(lines[++last]!.text.replace(/^(?: {2}|\t)/, ''));
+        }
+        const end = lines[last]!.offset + lines[last]!.text.length;
+        out.push({ kind: 'note-definition', key: definition[1]!, offset, length: end - offset, text: md.slice(offset, end), body: body.join('\n') });
+      }
       add('note', /\[\^([^\]\s]+)\](?!:)/g);
       add('index', /\[\[([^\]\n]+)\]\]/g);
       add('reference', /\[@([^\]\s]+)\]/g);
       add('anchor', /\{#([^\s{}#]+)\}/g);
       add('image', /!\[[^\]\n]*\]\(([^)\n]+)\)/g);
+      add('image', /<img\s[^>]*\bsrc=["']([^"']+)["'][^>]*>/gi);
     }
-    offset += line.length + 1;
   }
   return out.sort((a, b) => a.offset - b.offset);
 }
