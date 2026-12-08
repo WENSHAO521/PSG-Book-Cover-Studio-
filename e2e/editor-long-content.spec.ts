@@ -158,3 +158,47 @@ test('image report keeps wide table scrolling inside the image workspace', async
   await region.press('ArrowRight');
   await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
 });
+
+test('saved cover master names wrap without hiding their actions', async ({ page }) => {
+  test.setTimeout(120_000);
+  const id = await fixture(page);
+  await page.goto('/#/p/' + encodeURIComponent(id) + '/cover/style');
+  await page.getByRole('button', { name: /瀏覽全部.*款母版/ }).click();
+  await page.getByRole('dialog', { name: '封面母版' }).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.keyboard.press('Escape');
+  const pro = page.getByRole('group', { name: '專業編輯' });
+  await pro.getByRole('checkbox', { name: /在畫布上點選、拖曳個別文字/ }).check();
+  const name = 'InternationalAcademicPublicationMaster2027';
+  await page.getByLabel('自訂母版名稱').fill(name);
+  await page.getByRole('button', { name: '另存自訂母版' }).click();
+  const row = page.locator('.pro-custom li').filter({ hasText: name.slice(0, 40) });
+  await expect(row).toBeVisible();
+  for (const width of widths) {
+    await checkPanel(page, '.cover-bench .panel-edit', [{ selector: '.pro-custom .series-list li > span:first-child', contains: name.slice(0, 40) }], width);
+    await expect(row.getByRole('button', { name: '套用' })).toBeVisible();
+    await expect(row.getByRole('button', { name: /^刪除/ })).toBeVisible();
+  }
+  await row.getByRole('button', { name: '套用' }).click();
+  await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
+});
+
+test('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
+  test.setTimeout(120_000);
+  const folder = 'InternationalPublishingCloudSyncArchive'.repeat(3);
+  await page.addInitScript((name) => {
+    (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () =>
+      (await navigator.storage.getDirectory()).getDirectoryHandle(name, { create: true });
+  }, folder);
+  await fixture(page);
+  await page.goto('/#/');
+  await page.getByRole('button', { name: '備份與還原' }).click();
+  const dialog = page.getByRole('dialog', { name: '書庫備份與還原' });
+  await dialog.getByRole('button', { name: '選擇備份資料夾…' }).click();
+  await expect(dialog.getByTestId('backup-folder')).toHaveText(folder);
+  for (const width of widths) {
+    await checkPanel(page, '.dialog-backup', [{ selector: '[data-testid="backup-folder"]', contains: folder }], width);
+    await expect(dialog.getByRole('button', { name: '關閉' })).toBeVisible();
+  }
+  await dialog.getByRole('button', { name: '關閉' }).click();
+  await expect(dialog).not.toBeVisible();
+});
