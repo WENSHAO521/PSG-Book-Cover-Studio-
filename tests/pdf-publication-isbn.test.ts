@@ -1,3 +1,5 @@
+import { caseD } from './fixtures/contributor-cases';
+import { useEditor } from '../src/ui/store';
 import { describe, expect, it } from 'vitest';
 import { createProject, createVolume, electronicPdfBook, parseProject, serializeProject } from '../src/core/project';
 import { checkDigit, emptyIsbnAssignment, epubIsbnError, isbnUses, pdfIsbnError, isbnDigits } from '../src/core/isbn';
@@ -230,5 +232,29 @@ describe('PDF-only extension of confirmed typography rights',()=>{
     expect(q.content.colophon.rights.records![0]!.medium).toBe('print');
     const unrelated={...emptyRightsRecord('other','original-work'),medium:'print' as const,includePdf:true};
     expect(rightsRecordsForPdf([unrelated])[0]!.medium).toBe('print');
+  });
+});
+
+
+describe('visible attribution and confirmation regressions',()=>{
+  it('retains a separately enabled original author after hiding credits',()=>{
+    const p=caseD();
+    p.content.colophon.layout.detail='detailed';
+    p.content.colophon.layout.fields={credits:'hide',originalAuthor:'show'};
+    for(const medium of ['print','pdf','epub'] as const){
+      const t=colophonText(p,0,medium);
+      expect(t.keys).toContain('originalAuthor');
+      expect(t.keys).not.toContain('credits');
+    }
+  });
+  it('invalidates PDF confirmation in both store date-edit paths',()=>{
+    const p=setup(); p.content.colophon.date='2027.1';p.content.colophon.rights.editionPdfConfirmed=true;
+    useEditor.getState().open(p);
+    useEditor.getState().edit('content.colophon.date',draft=>{draft.content.colophon.date='2030.1';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    useEditor.getState().open(p);
+    useEditor.getState().sync(draft=>{draft.content.colophon.date='2031.1';});
+    expect(useEditor.getState().project!.content.colophon.rights.editionPdfConfirmed).toBe(false);
+    useEditor.getState().close();
   });
 });

@@ -342,7 +342,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
   // 責任編輯、封面設計：貢獻者有這個角色就用貢獻者資料，否則沿用版權頁的舊欄位（相容）
   const editorRow: KRow = ['editor', label.editor, productionRoles.has('responsible-editor') ? '' : col.editor];
   const designerRow: KRow = ['designer', label.designer, productionRoles.has('cover-designer') ? '' : col.designer];
-  const credited = creditList.map(([, , val]) => val);
+  const credited = credits.map(([, , val]) => val).filter(val=>val.trim());
   const original = originalRows(p, terms, lang, rule, credited, pres);
   const print = volumePrintSpec(p, volume);
   const allSheets = p.volumes.map((_, i) => volumePrintSpec(p, i).sheets);
