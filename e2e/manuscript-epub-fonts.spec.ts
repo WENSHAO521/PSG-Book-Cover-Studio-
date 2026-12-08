@@ -28,3 +28,21 @@ test('EPUB packages CJK fallback only when the primary Latin font lacks glyphs',
   expect(new Set(result.names).size).toBe(result.names.length);
   expect(result.warnings).toEqual([]);
 });
+
+test('EPUB collects body and heading font roles without overriding nested inline formatting', async ({page}) => {
+  test.setTimeout(120_000);
+  await page.goto('/#/');
+  const result = await page.evaluate(async ({url}) => {
+    const {collectEpubFonts} = await import(url) as typeof import('../src/interior/epubFonts');
+    const bundle = await collectEpubFonts([
+      '<h1>標題</h1><p>正文<span class="ip-inline-format" style="font-family:Noto Serif TC,serif"><span class="ip-inline-format" style="color:#aa0000">局部</span></span></p>'
+    ], {body:['Noto Sans TC','sans-serif'],heading:['Noto Serif TC','serif']});
+    return {css:bundle.assets.map(f=>f.css).join('\n'),licenses:bundle.licenses.map(f=>f.name),names:bundle.assets.map(f=>f.name),warnings:bundle.warnings};
+  },{url:'/src/interior/epubFonts.ts'});
+  expect(result.css).toContain('font-family:"Noto Sans TC"');
+  expect(result.css).toContain('font-family:"Noto Serif TC"');
+  expect(result.licenses).toContain('noto-sans-tc.txt');
+  expect(result.licenses).toContain('noto-serif-tc.txt');
+  expect(new Set(result.names).size).toBe(result.names.length);
+  expect(result.warnings).toEqual([]);
+});
