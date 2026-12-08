@@ -435,7 +435,8 @@ export function epubManuscriptCss(layout: InteriorLayout): string {
 .chapter-flow { font-family: ${stack(layout.bodyFont)}; font-size: ${Number((size / 12 * 100).toFixed(3))}%; line-height: ${lh}; }
 .chapter-flow :is(h1, .ip-h, .ch-num) { font-family: ${stack(layout.headFont)}; }
 .chapter-flow :is(h1, .ip-h, .ch-num, .ip-p, .ip-ht, figcaption, th, td, dt, dd, .ip-parallel-text, .notes p) { white-space: pre-wrap; white-space: break-spaces; }
-.chapter-flow .ip-p { margin: 0; text-indent: ${indent}; text-align: ${layout.justify ? 'justify' : 'start'}; }
+.chapter-flow .ip-p { text-indent: ${indent}; text-align: ${layout.justify ? 'justify' : 'start'}; }
+.chapter-flow .ip-p:not(.ip-quote,.ip-epigraph,.ip-box,.ip-ref,.ip-endnote) { margin: 0; }
 .chapter-flow .ip-p:is(.ip-authored-indent, .ip-blank, .ip-li, .ip-endnote, .ip-center, .ip-right, .ip-epigraph, .ip-box.is-box-first) { text-indent: 0; }
 .chapter-flow .ip-p.ip-blank { min-block-size: 1em; }
 .chapter-flow .ip-p.ip-center { text-align: center; }
@@ -443,6 +444,7 @@ export function epubManuscriptCss(layout: InteriorLayout): string {
 .chapter-flow .ip-p.ip-ref:not(.ip-authored-indent) { text-indent: -2em; }
 .chapter-flow .ip-p.ip-ref.ip-authored-indent { margin-inline-start: 0; }
 .chapter-flow .ip-p.ip-epigraph { text-align: start; }
+${en ? '.chapter-flow .ip-p.ip-box { text-indent: 0; }' : ''}
 .chapter-flow .ch-num, .chapter-flow .notes p { text-indent: 0; }
 .chapter-flow .ip-origp { font-size: .72em; margin-inline: .15em; white-space: nowrap; }
 .chapter-flow .ip-url { overflow-wrap: anywhere; }
