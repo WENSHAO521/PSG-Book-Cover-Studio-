@@ -48,6 +48,12 @@ export function chapterStyleFromSlot(slot: ResolvedSlot, prev?: ChapterStyle, ba
     align: p.align?.value != null ? align(p.align.value) : base.align,
     top: typeof p.top?.value === 'number' ? p.top.value : base.top,
     rule: p.rule?.off ? false : typeof p.rule?.value === 'boolean' ? p.rule.value : base.rule,
+    ...(id === 'CH-11' ? {
+      ...(p.imageId?.source !== 'system' && typeof p.imageId?.value === 'string' ? { imageId: p.imageId.value || undefined } : {}),
+      ...(p.imageSize?.source !== 'system' && typeof p.imageSize?.value === 'number' ? { imageSize: Math.max(10,Math.min(90,p.imageSize.value)) } : {}),
+      ...(p.imageFit?.source !== 'system' && (p.imageFit?.value === 'contain' || p.imageFit?.value === 'cover') ? { fit: p.imageFit.value } : {}),
+      ...(p.imageOpacity?.source !== 'system' && typeof p.imageOpacity?.value === 'number' ? { opacity: Math.max(5,Math.min(100,p.imageOpacity.value)) } : {}),
+    } : {}),
   };
 }
 
