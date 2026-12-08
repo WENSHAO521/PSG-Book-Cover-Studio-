@@ -23,7 +23,7 @@ export interface LegacyRightsBackup extends LegacyRightsValues {
   action: 'migrated' | 'cleared';
 }
 
-type Rights = Pick<CopyrightSettings, 'mode' | 'workYear' | 'workHolder' | 'editionYear' | 'editionHolder' | 'editionUsesPublisher' | 'records' | 'legacyDisabled' | 'legacyBackup'>;
+type Rights = Pick<CopyrightSettings, 'mode' | 'workYear' | 'workHolder' | 'editionYear' | 'editionHolder' | 'editionUsesPublisher' | 'editionPdfConfirmed' | 'records' | 'legacyDisabled' | 'legacyBackup'>;
 
 const EMPTY: LegacyRightsValues = { workYear: '', workHolder: '', editionYear: '', editionHolder: '', editionUsesPublisher: false };
 
@@ -67,7 +67,7 @@ export function enableLegacyRights<T extends Rights>(r: T): T {
 export function clearLegacyRights<T extends Rights>(r: T, now: string, action: LegacyRightsBackup['action'] = 'cleared'): T {
   if (!hasLegacyRights(r)) return r;
   const next: T = {
-    ...r, ...EMPTY,
+    ...r, ...EMPTY, editionPdfConfirmed: false,
     legacyBackup: { workYear: r.workYear, workHolder: r.workHolder, editionYear: r.editionYear, editionHolder: r.editionHolder, editionUsesPublisher: r.editionUsesPublisher, savedAt: now, action },
   };
   delete next.legacyDisabled;
@@ -81,7 +81,7 @@ export function clearLegacyRights<T extends Rights>(r: T, now: string, action: L
 export function restoreLegacyRights<T extends Rights>(r: T): T {
   const b = r.legacyBackup;
   if (!b) return r;
-  const next: T = { ...r, workYear: b.workYear, workHolder: b.workHolder, editionYear: b.editionYear, editionHolder: b.editionHolder, editionUsesPublisher: b.editionUsesPublisher };
+  const next: T = { ...r, workYear: b.workYear, workHolder: b.workHolder, editionYear: b.editionYear, editionHolder: b.editionHolder, editionUsesPublisher: b.editionUsesPublisher, editionPdfConfirmed: false };
   delete next.legacyBackup;
   return next;
 }

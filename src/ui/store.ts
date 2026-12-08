@@ -1,3 +1,4 @@
+import { effectiveEditionRights } from '../core/colophon';
 import type { Plate } from '../template/finishes';
 import { produce, setAutoFreeze } from 'immer';
 import { create } from 'zustand';
@@ -59,6 +60,19 @@ interface EditorState {
   setPrintVolumes: (v: number[]) => void;
 }
 
+/** Compare the same derived identity used in the output, not just individual form fields. */
+function applyProjectEdit(project: Project, recipe: (draft: Project) => void): Project {
+  return produce(project, draft=>{
+    recipe(draft);
+    if (draft.content.colophon.rights.editionPdfConfirmed !== true) return;
+    const before = project.content.colophon, after = draft.content.colophon;
+    const a = effectiveEditionRights(project), b = effectiveEditionRights(draft);
+    if (after.date !== before.date || after.jurisdiction !== before.jurisdiction ||
+        after.rights.mode !== before.rights.mode || after.rights.legacyDisabled !== before.rights.legacyDisabled ||
+        a.holder !== b.holder || a.year !== b.year) after.rights.editionPdfConfirmed = false;
+  });
+}
+
 export const useEditor = create<EditorState>((set, get) => ({
   project: null,
   past: [],
@@ -88,7 +102,7 @@ export const useEditor = create<EditorState>((set, get) => ({
     flushContinuousInputs();
     const { project, past, lastKey, lastAt } = get();
     if (!project) return;
-    const changed = produce(project, recipe);
+    const changed = applyProjectEdit(project, recipe);
     if (changed === project) return;
     const now = Date.now();
     const draft = { ...changed, updatedAt: now };
@@ -105,7 +119,7 @@ export const useEditor = create<EditorState>((set, get) => ({
   sync: (recipe) => {
     const { project } = get();
     if (!project) return;
-    const changed = produce(project, recipe);
+    const changed = applyProjectEdit(project, recipe);
     if (changed === project) return;
     set({ project: { ...changed, updatedAt: Date.now() }, lastKey: null });
   },

@@ -64,6 +64,8 @@ export interface RightsRecord {
   /** 適用發行地區 */
   territory: string;
   medium: 'all' | 'print' | 'epub';
+  /** Explicitly extends a print typography record to the same fixed-layout PDF, not EPUB. */
+  includePdf?: boolean;
   start: string;
   end: string;
   /** 權利核查日期 YYYY-MM-DD */
@@ -162,6 +164,7 @@ export function parseRightsRecords(v: unknown): RightsRecord[] {
       grant: r.grant === 'exclusive' || r.grant === 'non-exclusive' ? r.grant : 'unspecified',
       basis: str(r.basis), jurisdiction: str(r.jurisdiction), territory: str(r.territory),
       medium: r.medium === 'print' || r.medium === 'epub' ? r.medium : 'all',
+      ...(r.scope === 'typography' && r.medium === 'print' && r.includePdf === true ? { includePdf: true } : {}),
       start: str(r.start), end: str(r.end), verified: str(r.verified), evidence: str(r.evidence),
       publicText: text,
       confirmed: r.confirmed === true,
@@ -169,6 +172,12 @@ export function parseRightsRecords(v: unknown): RightsRecord[] {
       ...(parseSmartAuto(r.auto) ? { auto: parseSmartAuto(r.auto)! } : {}),
     };
   });
+}
+
+/** Project only explicitly scoped typography records into the existing electronic
+ * rights pipeline for PDF. Pending records stay pending; no grant is inferred. */
+export function rightsRecordsForPdf(records: RightsRecord[]): RightsRecord[] {
+  return records.map(r=>r.scope === 'typography' && r.medium === 'print' && r.includePdf === true ? {...r,medium:'epub'} : r);
 }
 
 export function parseOriginalWork(v: unknown): OriginalWork | undefined {

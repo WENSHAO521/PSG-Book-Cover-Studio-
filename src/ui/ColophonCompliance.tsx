@@ -10,6 +10,7 @@ import { formatRegions, marketsOf, parseRegions } from '../core/rightsRegions';
 import type { Project } from '../core/types';
 import { Group } from './Sections';
 import { useEditor } from './store';
+import { projectRoute, routeHref } from './route';
 import '../styles/contributors.css';
 
 /**
@@ -64,10 +65,10 @@ export function PublicationTypeGroup({ project }: { project: Project }) {
   const autoStyle = recommendTypeStyle(project);
   return (
     <Group title="出版類型與版權頁樣式">
-      <div className="field-pair">
+      <div className="field-pair publication-type-pair">
         <label className="field">
           <span className="field-label">出版類型</span>
-          <select className="input" name="colophon.rights.publicationType" value={type ?? ''} onChange={(e) => edit('content.colophon.rights.publicationType', (p) => {
+          <select className="input" name="colophon.rights.publicationType" title={type ? PUBLICATION_TYPE_LABELS[type] : "未指定"} value={type ?? ''} onChange={(e) => edit('content.colophon.rights.publicationType', (p) => {
             const v = e.target.value as PublicationType;
             if (v) p.content.colophon.rights.publicationType = v; else delete p.content.colophon.rights.publicationType;
           })}>
@@ -77,7 +78,7 @@ export function PublicationTypeGroup({ project }: { project: Project }) {
         </label>
         <label className="field">
           <span className="field-label">出版類型樣式</span>
-          <select className="input" name="colophon.layout.typeTemplate" value={col.layout.typeTemplate ?? ''} onChange={(e) => edit('content.colophon.layout.typeTemplate', (p) => {
+          <select className="input" name="colophon.layout.typeTemplate" title={col.layout.typeTemplate ? typeStyleLabel(col.layout.typeTemplate) : `自動（${typeStyleLabel(autoStyle)}）`} value={col.layout.typeTemplate ?? ''} onChange={(e) => edit('content.colophon.layout.typeTemplate', (p) => {
             const v = e.target.value as ColophonTypeTemplate;
             if (v) p.content.colophon.layout.typeTemplate = v; else delete p.content.colophon.layout.typeTemplate;
           })}>
@@ -200,8 +201,8 @@ export function IsbnAssignmentsGroup({ project }: { project: Project }) {
   const uses = isbnUses(project);
   return (
     <Group title="ISBN 編配與正式獲配">
-      <p className="field-hint">校驗碼正確只代表「格式有效」。正式輸出前，請記錄每個書號的編配機構與獲配資料並確認書目歸屬。書號本身在封底、分冊與全套頁面填寫。</p>
-      {uses.length === 0 ? <p className="field-hint">尚未填寫任何書號；版權頁會顯示「ISBN（待填）」。</p> : (
+      <p className="field-hint">校驗碼正確只代表「格式有效」。正式輸出前，請記錄每個書號的編配機構與獲配資料並確認書目歸屬。印刷版、PDF 與 EPUB 書號及定價統一在<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>「書目」的書號與定價</a>填寫。</p>
+      {uses.length === 0 ? <p className="field-hint">尚未填寫任何書號。印刷版顯示待填提示；未編配書號的電子版不顯示 ISBN。</p> : (
         <ol className="rr-list">{uses.map((u) => <IsbnRow key={u.product + (u.volumeId ?? '') + u.digits} project={project} use={u} />)}</ol>
       )}
     </Group>

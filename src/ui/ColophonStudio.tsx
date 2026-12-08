@@ -1,13 +1,13 @@
+import { publicationTemplate } from '../core/publicationRecord';
 import { formalOutputErrors } from '../core/compliance';
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec } from '../core/colophon';
+import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec, type ColophonMedium } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
-import { validateIsbn } from '../core/isbn';
-import { currencyOf, resolvePricing } from '../core/bookset';
+import { currencyOf } from '../core/bookset';
 import { COLOPHON_TEMPLATES, copyrightRecordReady, effectiveCopyrightYear, DEPOSIT_STATES, defaultLegalDeposit, depositIssues, JURISDICTION_CHOICES, type LegalDepositRecord, officialCatalogReady, PSG_PERMISSIONS, publicationRules, publishingIssues, RIGHTS_MEDIA, supplementalRightReady, SUPPLEMENTAL_RIGHTS, emptySupplementalRight, type SupplementalRight } from '../core/publishingRules';
 import { authorNames, bookLanguageOf, bookOf, colophonLang, uid, volumeName } from '../core/project';
 import { isCjk, languageLabel } from '../core/languages';
@@ -38,16 +38,16 @@ export function ColophonSheets({ project, volume, draftPreview = false, fit: giv
 }
 
 /** 量度後的版權頁排法：先照目前字體排，版權頁字體載入後重新量度。 */
-export function useColophonFit(project: Project, volume: number, draftPreview = false): ColophonFit & { fontsReady: boolean } {
-  const [loaded, setLoaded] = useState<{ project: Project; volume: number }>();
+export function useColophonFit(project: Project, volume: number, draftPreview = false, medium: ColophonMedium = 'print'): ColophonFit & { fontsReady: boolean } {
+  const [loaded, setLoaded] = useState<{ project: Project; volume: number; medium: ColophonMedium }>();
   useEffect(() => {
     let active = true;
-    void loadColophonFonts(project, volume, draftPreview).catch(() => undefined)
+    void loadColophonFonts(project, volume, draftPreview, medium).catch(() => undefined)
       .then(() => document.fonts?.ready)
-      .then(() => { if (active) setLoaded({ project, volume }); });
+      .then(() => { if (active) setLoaded({ project, volume, medium }); });
     return () => { active = false; };
-  }, [project, volume, draftPreview]);
-  return { ...fitColophon(project, volume, draftPreview), fontsReady: loaded?.project === project && loaded.volume === volume };
+  }, [project, volume, draftPreview, medium]);
+  return { ...fitColophon(project, volume, draftPreview, medium), fontsReady: loaded?.project === project && loaded.volume === volume && loaded.medium === medium };
 }
 
 /** 小預覽卡：封面「版權頁」分頁與「全套」頁用，字級與正式版權頁相同，只是不畫整頁。 */
@@ -146,7 +146,8 @@ export function ColophonStudio({ project }: { project: Project }) {
   const rawVolume = useEditor((s) => s.volume);
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
-  const fit = useColophonFit(project, volume, true);
+  const [previewMedium, setPreviewMedium] = useState<ColophonMedium>('print');
+  const fit = useColophonFit(project, volume, true, previewMedium);
   const overflow = fit.overflow;
   const { jurisdiction, rights } = project.content.colophon;
   const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
@@ -177,6 +178,7 @@ export function ColophonStudio({ project }: { project: Project }) {
         <div className="cp-preview">
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
+            <label className="field"><span className="field-label">預覽出版形式</span><select className="input input-sm" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select></label>
             <span className="num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
           </div>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
@@ -190,7 +192,7 @@ export function ColophonStudio({ project }: { project: Project }) {
           </div>
           <ColophonFitReport fit={fit} />
           {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
-          <ColophonButtons project={project} volume={volume} />
+          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為電子版欄位及權利聲明預覽；EPUB 實際版面由閱讀器重排。正式電子書請從出版交付輸出。</p>}
         </div>
       </section>
       <aside className="panel panel-edit cp-inspector" aria-label="版權頁資料">
@@ -259,14 +261,14 @@ const LAYOUT_FIELDS = [
   { id: 'marginBottom', label: '下邊距', step: 1, unit: 'mm' },
 ] as const;
 
-export function CurrencyInput({ name, price, value, onChange }: {
-  name: string; price: string; value: string | undefined; onChange: (value: string | undefined) => void;
+export function CurrencyInput({ name, label = '定價幣別', price, value, onChange }: {
+  name: string; label?: string; price: string; value: string | undefined; onChange: (value: string | undefined) => void;
 }) {
   const [draft, setDraft] = useState<string | null>(null);
   const typed = (draft ?? value ?? '').trim().toUpperCase();
   const valid = !typed || /^[A-Z]{3}$/.test(typed);
   const source = currencyOf(price);
-  return <Field name={name} label="定價幣別" hint={value ? '人工覆寫' : source ? '自動帶入：' + source : '輸入 ISO 4217 代碼，例如 HKD、CNY、USD。'} error={valid ? null : '請輸入三個英文字母'}>
+  return <Field name={name} label={label} hint={value ? '人工覆寫' : source ? '自動帶入：' + source : '輸入 ISO 4217 代碼，例如 HKD、CNY、USD。'} error={valid ? null : '請輸入三個英文字母'}>
     {(id) => <input id={id} name={name} className="input num" value={draft ?? value ?? ''} maxLength={3}
       placeholder={source || 'HKD'} aria-describedby={id + '-hint'} aria-invalid={!valid}
       onChange={(e) => {
@@ -304,7 +306,9 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
     if (key === 'language') c.followBook = false;
     if (key === 'jurisdiction') {
       c.catalog.confirmed = false;
+      c.rights.editionPdfConfirmed = false;
     }
+    if (key === 'date') c.rights.editionPdfConfirmed = false;
   });
   const setCatalog = <K extends keyof Colophon['catalog']>(key: K, value: Colophon['catalog'][K]) =>
     edit('content.colophon.catalog.' + key, (p) => { p.content.colophon.catalog[key] = value; });
@@ -313,6 +317,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       const colophon = p.content.colophon;
       const next = colophon.rights;
       next[key] = value;
+      if (key === 'editionHolder' || key === 'editionYear' || key === 'editionUsesPublisher' || key === 'publisher' || key === 'mode') next.editionPdfConfirmed = false;
       if (key === 'mode' && value === 'custom' && !colophon.notice.trim()) {
         colophon.notice = standardCopyrightStatement(colophonLang(p), colophon.jurisdiction === 'legacy' ? undefined : colophon.jurisdiction);
       }
@@ -320,7 +325,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
     });
   const setLayout = <K extends keyof Colophon['layout']>(key: K, value: Colophon['layout'][K]) =>
     edit('content.colophon.layout.' + key, (p) => { p.content.colophon.layout[key] = value; });
-  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'currency' | 'epubIsbn' | 'pdfIsbn'>(key: K, value: Volume[K]) =>
+  const setVol = <K extends 'wordCount' | 'format' | 'pagesPerSheet' | 'printRun' | 'printerOverride' | 'printingPlaceOverride' | 'printingOverride'>(key: K, value: Volume[K]) =>
     edit('volumes.' + v + '.' + key, (p) => { p.volumes[v]![key] = value; });
   const deposit = vol.legalDeposit ?? defaultLegalDeposit();
   const today = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Hong_Kong', dateStyle: 'short' }).format();
@@ -428,7 +433,10 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
           {!fromContributors.designer && <TextInput name="colophon.designer" label="封面設計" value={col.designer} onChange={(value) => set('designer', value)} />}
         </div>}
         {(fromContributors.editor || fromContributors.designer) && <p className="field-hint">{[fromContributors.editor ? '責任編輯' : '', fromContributors.designer ? '封面設計' : ''].filter(Boolean).join('、')}取自<a href={routeHref(projectRoute(project.id, 'info', 'book'))}>貢獻者</a>資料。</p>}
-        <TextInput name="colophon.printer" label="印刷廠" value={col.printer} onChange={(value) => set('printer', value)} />
+        <TextInput name="colophon.printer" label="預設承印單位" value={col.printer} onChange={(value) => set('printer', value)} />
+        <TextInput name="volumes.printerOverride" label="本冊承印單位（選填）" value={vol.printerOverride ?? ''} placeholder={col.printer} onChange={value=>setVol('printerOverride',value||undefined)} />
+        <TextInput name="volumes.printingPlaceOverride" label="本冊印刷地（選填）" value={vol.printingPlaceOverride ?? ''} placeholder={col.printingPlace} onChange={value=>setVol('printingPlaceOverride',value||undefined)} />
+        <TextInput name="volumes.printRun" label="本冊印數（選填）" value={vol.printRun ?? ''} placeholder="例如：500 冊" onChange={value=>setVol('printRun',value||undefined)} hint="按實際印製紀錄填寫，不會輸出至電子版。" />
         <NumberInput name="colophon.sheetsPerSheet" label="全書預設開數" value={col.sheetsPerSheet} min={1} max={128} step={1} unit="開" onChange={(value) => set('sheetsPerSheet', Math.round(value))} />
         <div className="field-pair" key={vol.id}>
           {(['format', 'pagesPerSheet'] as const).map((key) => (
@@ -446,20 +454,13 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
             value={multi ? vol.wordCount ?? '' : vol.wordCount ?? col.wordCount}
             onChange={(value) => { if (multi || vol.wordCount !== undefined) setVol('wordCount', value); else set('wordCount', value); }} />
           {multi && <TextInput name="colophon.wordCount" label="全套字數" value={col.wordCount} onChange={(value) => set('wordCount', value)} />}
-          <TextInput name="volumes.pdfIsbn" label="本冊 PDF 電子版 ISBN" value={vol.pdfIsbn ?? ''} mono
-            hint="選填：只填本冊 PDF 專屬的 ISBN-13；留空則電子版不顯示 ISBN。勿沿用紙本或 EPUB 書號。"
-            error={vol.pdfIsbn?.trim() && validateIsbn(vol.pdfIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
-            onChange={(value) => setVol('pdfIsbn', value || undefined)} />
-          {professional && <TextInput name="volumes.epubIsbn" label="本冊 EPUB ISBN" value={vol.epubIsbn ?? ''} mono
-            hint="填寫已編配給本冊 EPUB 的 ISBN-13。"
-            error={vol.epubIsbn?.trim() && validateIsbn(vol.epubIsbn).status !== 'valid' ? 'ISBN 格式或校驗碼有誤。' : null}
-            onChange={(value) => setVol('epubIsbn', value || undefined)} />}
-          {resolvePricing(project, v).requiresVolume && <CurrencyInput name="volumes.currency" price={vol.price} value={vol.currency} onChange={(value) => setVol('currency', value)} />}
+
         </div>
         <p className="field-hint">自動帶入：{book.block.trimWidth} × {book.block.trimHeight} mm，{book.block.pages || '—'} 頁，{print.sheets === null ? '—' : Math.round(print.sheets * 100) / 100} 印張。</p>
         <div className="field-pair">
           <TextInput name="colophon.edition" label="版次" value={col.edition} onChange={(value) => set('edition', value)} />
-          <TextInput name="colophon.printing" label="印次" value={col.printing} onChange={(value) => set('printing', value)} />
+          <TextInput name="colophon.printing" label="預設印次" value={col.printing} onChange={(value) => set('printing', value)} />
+          <TextInput name="volumes.printingOverride" label="本冊印次（選填）" value={vol.printingOverride ?? ''} placeholder={col.printing} onChange={value=>setVol('printingOverride',value||undefined)} />
         </div>
       </Group>
       <IsbnAssignmentsGroup project={project} />
@@ -467,6 +468,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       <Group title="版權授權">
         <TextInput name="colophon.rights.publisher" label="法定出版者（版權頁）" value={rights.publisher} placeholder={auto.publisher} hint={autoHint(rights.publisher, auto.publisher)} onChange={(value) => setRights('publisher', value)} />
         <TextInput name="colophon.imprint" label="出版品牌" value={col.imprint ?? ''} placeholder="Panorama Scholarly Books" onChange={(value) => set('imprint', value)} />
+        <TextArea name="colophon.publisherAddress" label="出版者公開地址" rows={2} value={col.publisherAddress ?? ''} onChange={value=>set('publisherAddress',value)} />
+        <TextInput name="colophon.publisherEmail" label="出版者公開聯絡電郵" value={col.publisherEmail ?? ''} onChange={value=>set('publisherEmail',value)} hint="只填供讀者聯絡的公開地址；留空不印出。" />
         {rights.mode !== 'records' && <LegacyRightsPanel project={project} />}
         {rights.mode !== 'records' && !rights.legacyDisabled && <>
         <div className="cp-rights-record">
@@ -486,6 +489,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
               onClick={() => setRights('editionHolder', rights.publisher.trim() || auto.publisher)}>以法定出版者填入版本權利人欄位</button>}
           </div>
         </div>
+        <label className="toggle toggle-field"><input type="checkbox" checked={rights.editionPdfConfirmed === true} onChange={e=>setRights('editionPdfConfirmed',e.target.checked)} /><span>已核實本版式設計版權亦適用固定版式 PDF 電子版</span></label>
+        <p className="field-hint">未確認時僅在紙本顯示；不自動延伸至重排式 EPUB。權利人或年份改動後須重新確認。</p>
         {legacy && <label className="toggle toggle-field">
           <input type="checkbox" checked={rights.editionUsesPublisher} onChange={(e) => setRights('editionUsesPublisher', e.target.checked)} /> <span>由版權頁出版社持有排印編排版權</span>
         </label>}
@@ -526,8 +531,10 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       {professional && !legacy && <SupplementalRights project={project} />}
       {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
-        <Select name="colophon.layout.template" label="版權頁母版" value={layout.template ?? 'hong-kong'} choices={COLOPHON_TEMPLATES}
-          onChange={(value) => setLayout('template', value)} />
+        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇版權頁母版</span></label>
+        <Select name="colophon.layout.template" label="版權頁母版" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
+          onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />
+        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整版面順序，不替代法律核查。手動選擇母版後即固定。</p>
         <div className="field-pair">
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}

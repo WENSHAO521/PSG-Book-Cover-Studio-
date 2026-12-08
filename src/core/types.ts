@@ -156,6 +156,8 @@ export interface CopyrightSettings {
   editionYear: string;
   editionHolder: string;
   editionUsesPublisher: boolean;
+  /** Explicit confirmation that the same edition rights apply to the fixed-layout PDF. Never inferred from print rights. */
+  editionPdfConfirmed?: boolean;
   /** 舊版權利欄位已停用（原值保留，不產生聲明、不參與檢查） */
   legacyDisabled?: boolean;
   /** 舊版權利欄位清除或遷移前的備份，可恢復 */
@@ -167,6 +169,8 @@ export interface CopyrightSettings {
 
 export interface ColophonLayout {
   template?: import('./publishingRules').ColophonTemplate;
+  /** Auto selects a publication layout, never a legal jurisdiction. Explicit templates remain unchanged. */
+  autoJurisdictionTemplate?: boolean;
   /** 出版類型樣式（資訊排序與層級），與司法管轄區模板獨立 */
   typeTemplate?: import('./colophonTerms').ColophonTypeTemplate;
   fontSize: number;
@@ -197,6 +201,8 @@ export interface ColophonLayout {
 export interface Colophon {
   jurisdiction: import('./publishingRules').PublishingJurisdiction;
   imprint?: string;
+  publisherAddress?: string;
+  publisherEmail?: string;
   firstPublishedPlace?: string;
   printingPlace?: string;
   distributionMarkets?: string;
@@ -345,6 +351,11 @@ export interface Volume {
   epubIsbn?: string;
   /** Independently assigned ISBN-13 for the fixed-layout PDF edition. Empty = no ISBN. */
   pdfIsbn?: string;
+  /** Independent digital-edition price and optional currency override. */
+  pdfPrice?: string;
+  pdfCurrency?: string;
+  epubPrice?: string;
+  epubCurrency?: string;
   legalDeposit?: import('./publishingRules').LegalDepositRecord;
   id: string;
   /** 例如「上册」「第一卷」，單冊時通常留空 */
@@ -358,6 +369,11 @@ export interface Volume {
   pagesPerSheet?: number;
   /** 本冊字數（版權頁用），例如「296 千字」。 */
   wordCount?: string;
+  /** Actual print-run details, separate for each physical volume. */
+  printRun?: string;
+  printerOverride?: string;
+  printingPlaceOverride?: string;
+  printingOverride?: string;
 }
 
 export interface Project {

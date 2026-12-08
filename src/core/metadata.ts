@@ -1,4 +1,4 @@
-import { currencyOf, parsePrice, resolvePricing, setInfoOf } from './bookset';
+import { currencyOf, electronicPrice, parsePrice, resolvePricing, setInfoOf } from './bookset';
 import { bookLanguageOf, fullTitle, volumeName } from './project';
 import { copyrightDefaults } from './colophon';
 import { mod112Ok } from './identifiers';
@@ -179,10 +179,11 @@ export function bibRecords(p: Project): BibRecord[] {
     return (['epub','pdf'] as const).flatMap((format): BibRecord[] => {
       const isbn = extractIsbn(format==='epub' ? volume.epubIsbn ?? '' : volume.pdfIsbn ?? '');
       if (!isbn || printIsbns.has(isbn)) return [];
+      const price=electronicPrice(volume,format);
       return [{
         ...print, isbn, ...(format==='epub' ? {epub:true as const} : {pdf:true as const}), sellable:true,
         binding:format==='epub' ? 'EPUB' : 'PDF', width:0,height:0,spine:0,pages:0,
-        price:'',currency:'',amount:null,date:'',setIsbn:'',
+        price:price.text,currency:price.currency,amount:price.amount,date:'',setIsbn:'',
       }];
     });
   });

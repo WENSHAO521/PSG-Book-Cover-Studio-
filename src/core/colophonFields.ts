@@ -19,7 +19,7 @@ export const COLOPHON_DETAILS: { id: ColophonDetail; label: string; note: string
 export const COLOPHON_FIELD_GROUPS = [
   { id: 'head', label: '書名', fields: [['title', '書名'], ['series', '叢書']] },
   { id: 'credits', label: '署名與製作', fields: [['credits', '署名（著者、整理者…）'], ['editor', '責任編輯'], ['designer', '封面設計']] },
-  { id: 'publishing', label: '出版', fields: [['publisher', '出版發行'], ['imprint', '出版品牌'], ['place', '出版地'], ['date', '出版年月'], ['website', '網址'], ['printer', '印刷']] },
+  { id: 'publishing', label: '出版', fields: [['publisher', '出版發行'], ['imprint', '出版品牌'], ['place', '出版地'], ['date', '出版年月'], ['publisherAddress', '出版者地址'], ['publisherEmail', '出版者電郵'], ['firstPublishedPlace', '首次出版地'], ['website', '網址'], ['printer', '印刷'], ['printingPlace', '印刷地']] },
   {
     id: 'original', label: '原版與版本', fields: [
       ['originalTitle', '原著書名'], ['originalAuthor', '原著作者'], ['originalLanguage', '原著語言'], ['originalPublished', '原著初版日期'],
@@ -30,7 +30,7 @@ export const COLOPHON_FIELD_GROUPS = [
   {
     id: 'physical', label: '規格', fields: [
       ['size', '成品尺寸'], ['format', '開本'], ['pages', '頁數'], ['sheets', '印張'], ['setSheets', '全套印張'],
-      ['words', '字數'], ['setWords', '全套字數'], ['edition', '版次'], ['printing', '印次'],
+      ['words', '字數'], ['setWords', '全套字數'], ['binding', '裝幀形式'], ['edition', '版次'], ['printing', '印次'], ['printRun', '印數'],
     ],
   },
   { id: 'identifiers', label: '書號與定價', fields: [['isbn', '書號'], ['price', '定價'], ['setIsbn', '全套書號'], ['setPrice', '全套定價']] },
@@ -55,7 +55,7 @@ const ESSENTIAL_CN: ColophonFieldKey[] = ['printer', 'size', 'format', 'sheets',
 
 /** 精簡版自動收起的項目（使用者可逐項改為「顯示」）。 */
 const COMPACT_HIDDEN: ColophonFieldKey[] = [
-  'editor', 'designer', 'imprint', 'website', 'printer', 'place', 'originalLanguage', 'collated', 'history', 'editionType', 'editionYear',
+  'editor', 'designer', 'imprint', 'website', 'publisherAddress', 'publisherEmail', 'firstPublishedPlace', 'printer', 'printingPlace', 'printRun', 'binding', 'place', 'originalLanguage', 'collated', 'history', 'editionType', 'editionYear',
   'size', 'format', 'pages', 'sheets', 'setSheets', 'words', 'setWords',
 ];
 

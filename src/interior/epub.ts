@@ -231,7 +231,14 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ].filter(Boolean);
   });
   const col = colophonText(p, volume, 'epub');
-  const colSection = (part: ColophonText) => `<div xml:lang="${part.lang}" lang="${part.lang}" dir="${part.dir}"><table>${part.rows.map(([k, v]) => `<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>${noticeLines(part.notice).map((l) => `<p>${esc(l)}</p>`).join('')}</div>`;
+  const colSection = (part: ColophonText) => {
+    const sections = {
+      catalog: part.cip.length ? `<div class="colophon-catalog">${part.cip.map(line=>`<p>${esc(line)}</p>`).join('')}</div>` : '',
+      rows: part.rows.length ? `<table>${part.rows.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>` : '',
+      rights: part.notice.trim() ? `<div class="colophon-rights">${noticeLines(part.notice).map(l=>`<p>${esc(l)}</p>`).join('')}</div>` : '',
+    };
+    return `<div xml:lang="${part.lang}" lang="${part.lang}" dir="${part.dir}">${(part.sectionOrder ?? ['catalog','rows','rights']).map(k=>sections[k]).join('')}</div>`;
+  };
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: labels.copyright, toc: [],
     html: `<section epub:type="copyright-page" class="colophon">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
