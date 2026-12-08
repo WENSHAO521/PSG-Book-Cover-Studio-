@@ -111,7 +111,6 @@
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-09 .ip-toc-n { color: var(--es-seal); font-family: var(--f-kai); }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-10 { line-height: 2.3; font-weight: 400; }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-11.l1 { border-block-start: var(--hair) solid var(--soft); padding-block-start: .35em; }
-.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-11.l1:first-child { border-block-start: 0; padding-block-start: 0; }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l1 { font-weight: 700; }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l2 { font-size: .92em; }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l3 { font-size: .85em; color: var(--soft); }
