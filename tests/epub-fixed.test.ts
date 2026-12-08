@@ -85,6 +85,23 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(await zip.file('OEBPS/fixed.css')!.async('string')).toContain(css);
     await expect(buildFixedEpub({...options,cover:new Uint8Array([1,2,3])})).rejects.toThrow('封面 JPEG');
   });
+  it('links same-volume TOC and authored anchors across fixed XHTML pages', async () => {
+    const pages = [
+      {folio:'i',html:'<p class="ip-toc" data-toc-page="1"><span class="ip-toc-t">章名</span></p><p><a href="#sec">見章節</a> <span class="ip-pref" data-ref="sec">1</span></p>'},
+      {folio:'1',html:'<h1 id="sec">章名</h1><p><a href="#sec">本頁</a></p>'},
+    ];
+    const bytes = await buildFixedEpub({...options,pages});
+    const zip = await JSZip.loadAsync(bytes);
+    const first = parse(await zip.file('OEBPS/text/p00001.xhtml')!.async('string'));
+    expect(first.querySelector('.ip-toc-link')?.getAttribute('href')).toBe('p00002.xhtml');
+    expect(first.querySelector('p:not(.ip-toc) > a')?.getAttribute('href')).toBe('p00002.xhtml#sec');
+    expect(first.querySelector('.ip-pref a')?.getAttribute('href')).toBe('p00002.xhtml#sec');
+    const second = parse(await zip.file('OEBPS/text/p00002.xhtml')!.async('string'));
+    expect(second.querySelector('a')?.getAttribute('href')).toBe('#sec');
+    expect((await checkEpub(bytes,false)).errors).toEqual([]);
+    await expect(buildFixedEpub({...options,pages:[{folio:'1',html:'<a href="#missing">missing</a>'}],toc:[]})).rejects.toThrow('錨點');
+    await expect(buildFixedEpub({...options,pages:[{folio:'1',html:'<p class="ip-toc" data-toc-page="9">missing</p>'}],toc:[]})).rejects.toThrow('目錄頁碼');
+  });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');
     await expect(buildFixedEpub({...options,toc:[{page:2,label:'missing'}]})).rejects.toThrow('目錄頁碼');

@@ -106,6 +106,62 @@ export function fixedFontResources(bundle: EpubFontBundle) {
   };
 }
 
+/** Resolve only explicit local anchors and same-volume TOC page indices.
+ * Do not guess an anchor from a printed folio or a footnote number. */
+export function fixedPageLinks(pages: readonly FixedEpubPage[]): FixedEpubPage[] {
+  const docs = pages.map(page=>new DOMParser().parseFromString(page.html,'text/html'));
+  const anchors = new Map<string,Set<number>>();
+  docs.forEach((doc,i)=>{
+    const local = new Set<string>();
+    for (const el of Array.from(doc.body.querySelectorAll('[id]'))) {
+      const id = el.getAttribute('id')!;
+      if (local.has(id)) throw new Error('固定版式 EPUB 頁面錨點重複：'+id);
+      local.add(id);
+      const indices = anchors.get(id) ?? new Set<number>();
+      indices.add(i);
+      anchors.set(id,indices);
+    }
+  });
+  return docs.map((doc,i)=>{
+    const target = (id:string, preferLocal:boolean): string => {
+      const matches = anchors.get(id);
+      if (preferLocal && matches?.has(i)) return '#'+encodeURIComponent(id);
+      if (!matches || matches.size!==1) throw new Error('固定版式 EPUB 錨點遺失或不唯一：'+id);
+      const page = [...matches][0]!;
+      return (page===i?'':pageName(page))+'#'+encodeURIComponent(id);
+    };
+    for (const a of Array.from(doc.body.querySelectorAll('a[href^="#"]'))) {
+      const id = decodeURIComponent(a.getAttribute('href')!.slice(1));
+      if (!id) throw new Error('固定版式 EPUB 錨點為空');
+      a.setAttribute('href',target(id,true));
+    }
+    for (const row of Array.from(doc.body.querySelectorAll('.ip-toc[data-toc-page]'))) {
+      const raw = row.getAttribute('data-toc-page')!;
+      const page = Number(raw);
+      if (!/^\d+$/.test(raw) || !Number.isSafeInteger(page) || page>=pages.length) throw new Error('固定版式 EPUB 目錄頁碼無效');
+      // Retain original grid children, using the existing print-link overlay.
+      const link=doc.createElement('a');
+      link.className='ip-toc-link';
+      link.href=pageName(page);
+      link.setAttribute('aria-label',row.querySelector('.ip-toc-t')?.textContent?.trim() || row.textContent?.trim() || String(page+1));
+      row.prepend(link);
+    }
+    for (const ref of Array.from(doc.body.querySelectorAll('.ip-pref[data-ref]'))) {
+      const id = ref.getAttribute('data-ref')!;
+      // A reference to another volume cannot be linked inside this package.
+      // Keep its resolved printed folio, never invent a same-volume target.
+      if (!anchors.has(id)) continue;
+      const href=target(id,false);
+      const link=doc.createElement('a');
+      link.setAttribute('href',href);
+      link.className='ip-fixed-page-ref';
+      while(ref.firstChild) link.append(ref.firstChild);
+      ref.append(link);
+    }
+    return {...pages[i]!,html:doc.body.innerHTML};
+  });
+}
+
 function safeAssetPath(path: string) {
   return /^(images|fonts)\/[a-zA-Z0-9][a-zA-Z0-9._-]*$/.test(path);
 }
@@ -135,7 +191,8 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   for (const match of opt.css.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/gi)) {
     if (!names.has(match[1]!.trim())) throw new Error('固定版式 EPUB 樣式資源未打包：' + match[1]);
   }
-  const docs = opt.pages.map((page, i) => {
+  const linkedPages = fixedPageLinks(opt.pages);
+  const docs = linkedPages.map((page, i) => {
     // The shared print renderer emits HTML, not necessarily well-formed XML.
     // Parse HTML then serialize DOM nodes as XHTML, preserving text and SVG/MathML namespaces.
     const source = new DOMParser().parseFromString(page.html, 'text/html');
@@ -147,7 +204,9 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
       const src = el.getAttribute('src');
       if (src !== null && (!src.startsWith('../') || !names.has(src.slice(3)))) throw new Error('固定版式 EPUB 頁面資源未打包：' + src);
       const href = el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href');
-      if (href && !href.startsWith('#') && (!href.startsWith('../') || !names.has(href.slice(3)))) throw new Error('固定版式 EPUB 頁面連結尚未轉換：' + href);
+      const internalPage = el.localName === 'a' && href ? /^p(\d{5,})\.xhtml(?:#.*)?$/.exec(href) : null;
+      const validPage = internalPage && Number(internalPage[1])>=1 && Number(internalPage[1])<=opt.pages.length;
+      if (href && !href.startsWith('#') && !validPage && (!href.startsWith('../') || !names.has(href.slice(3)))) throw new Error('固定版式 EPUB 頁面連結尚未轉換：' + href);
     }
     const doc = document.implementation.createDocument(XHTML, 'html', null);
     const root = doc.documentElement;
@@ -195,7 +254,7 @@ export async function buildFixedEpub(opt: FixedEpubOptions): Promise<Uint8Array>
   zip.file('META-INF/container.xml', xml('<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container"><rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles></container>'));
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', nav);
-  zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css);
+  zip.file('OEBPS/fixed.css', 'html,body{margin:0;padding:0;width:' + opt.width + 'px;height:' + opt.height + 'px;}\n' + opt.css + '\n.ip-fixed-page-ref{color:inherit;text-decoration:inherit;} .ip-toc{position:relative;} .ip-toc-link{position:absolute;inset:0;z-index:1;}');
   if (coverDoc && opt.cover) {
     zip.file('OEBPS/text/cover.xhtml',coverDoc);
     zip.file('OEBPS/images/cover.jpg',opt.cover);
