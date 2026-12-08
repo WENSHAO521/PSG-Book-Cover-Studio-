@@ -277,7 +277,7 @@ export async function cloudConflictDetails(key: string, revisions: string[]): Pr
     const raw = asObject(value);
     const interior = asObject(raw?.interior);
     const chapters = Array.isArray(interior?.chapters) ? interior.chapters : undefined;
-    const fields = local.value !== undefined && value !== undefined ? await syncChangedFields(local.value, value) : ['record'];
+    const fields = local.value !== undefined && value !== undefined ? await syncChangedFields(local.value, value, key.startsWith('project:')) : ['record'];
     return {
       revision, at: entry.at, device: entry.device, deleted: entry.content === null, fields,
       sameAsLocal: local.value !== undefined && value !== undefined && fields.length === 0,
