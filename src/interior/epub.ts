@@ -6,6 +6,7 @@
  */
 import { formalOutputErrors } from '../core/compliance';
 import { mathToMathML } from './math';
+import { expectedEpubChapter, type EpubAuditChapter } from './epubAudit';
 import { epubIsbnError, validateIsbn } from '../core/isbn';
 import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText, type ColophonText } from '../core/colophon';
@@ -52,6 +53,7 @@ export interface EpubResult {
   images: number;
   notes: number;
   fontWarnings: string[];
+  audit: EpubAuditChapter[];
 }
 
 interface Doc {
@@ -124,6 +126,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   // ---------- 章節 ----------
   let noteTotal = 0;
   const docs: Doc[] = [];
+  const audit: EpubAuditChapter[] = [];
   prepared.forEach((c, k) => {
     const file = `text/ch${String(k + 1).padStart(3, '0')}.xhtml`;
     const scope = { chapterId: c.id, volumeId: p.volumes[volume]?.id, pageType: pageTypeOf(c.kind, c.specialRole === 'appendix') };
@@ -176,6 +179,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       return `<aside epub:type="footnote" role="doc-footnote" id="fn-${n}"><p><a href="#fnref-${n}" role="doc-backlink">${n}</a>\u2002${blockHTML({ type: 'para', runs }, ctx).replace(/^<p[^>]*>|<\/p>$/g, '')}</p></aside>`;
     });
     noteTotal += notes.length;
+    audit.push(expectedEpubChapter(c, 'OEBPS/' + file, notes.length));
     const seen = new Set<number>();
     const link = (s: string) => s.replace(new RegExp(`<sup class="ip-fnref">${FN}([^${FN}]+)${FN}</sup>`, 'g'), (_, id: string) => {
       const n = noteNo.get(id) ?? 0;
@@ -313,7 +317,7 @@ ${spine.join('\n')}
   for (const f of fonts.assets) zip.file(`OEBPS/${f.name}`, f.bytes);
   for (const license of fonts.licenses) zip.file(`META-INF/psg-font-licenses/${license.name}`, license.text);
   const bytes = await zip.generateAsync({ type: 'uint8array', compression: 'DEFLATE', compressionOptions: { level: 9 }, mimeType: 'application/epub+zip' });
-  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings };
+  return { bytes, chapters: docs.length, images: files.size, notes: noteTotal, fontWarnings: fonts.warnings, audit };
 }
 
 const plain = (b: Extract<Block, { type: 'heading' }>) => b.runs.filter((r) => !r.fn && !r.ix).map((r) => r.t).join('');
