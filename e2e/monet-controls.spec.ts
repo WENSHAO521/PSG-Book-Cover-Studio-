@@ -39,6 +39,22 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(fixture.getByRole('button', { name: 'Selected' })).toHaveCSS('color', tokens.onSelected);
     await expect(fixture.getByRole('button', { name: 'Confirm' })).toHaveCSS('background-color', tokens.primary);
     await expect(fixture.getByRole('button', { name: 'Active' })).toHaveCSS('background-color', tokens.thumb);
+    // Hovering an already selected segment must not clear its selected colors.
+    const active = fixture.getByRole('button', { name: 'Active' });
+    await active.hover();
+    await expect(active).toHaveCSS('background-color', tokens.thumb);
+    await expect(active).toHaveCSS('color', tokens.onSelected);
+    // Cover navigation uses links rather than buttons, but the state contract is identical.
+    await fixture.evaluate(el => {
+      const nav = document.createElement('div');
+      nav.className = 'seg';
+      nav.innerHTML = '<a class="seg-item" href="#/" aria-current="page">Current navigation</a>';
+      el.append(nav);
+    });
+    const current = fixture.getByRole('link', { name: 'Current navigation' });
+    await current.hover();
+    await expect(current).toHaveCSS('background-color', tokens.thumb);
+    await expect(current).toHaveCSS('color', tokens.onSelected);
     await expect(fixture.getByRole('button', { name: 'Disabled' })).toBeDisabled();
     for (let i = 0; i < 5; i++) {
       const select = fixture.getByRole('combobox', { name: 'Fixture ' + i });
