@@ -429,7 +429,11 @@ for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) 
     await expectInsidePages(page,'.cp-preview');
     await page.getByText('瀏覽八款排印母版', { exact: true }).click();
     const preview = await page.locator('.cp-preview .cp-page .cp').evaluateAll(els => els.map(e => e.outerHTML));
-    const output = await printColophon(page,info.outputPath(master + '-colophon.pdf'));
+    const pages = page.locator('.cp-preview .cp-preview-page');
+    for (let i = 0; i < preview.length; i++) {
+      await pages.nth(i).screenshot({ path: info.outputPath('colophon-master-' + master + '-page-' + (i + 1) + '.png') });
+    }
+    const output = await printColophon(page,info.outputPath('colophon-master-' + master + '.pdf'));
     expect(output.blocks).toEqual(preview);
     expect(output.pages).toBe(preview.length);
     expect(Math.abs(output.width - 170 * MM_PT)).toBeLessThan(2);
