@@ -1,3 +1,4 @@
+import { extractFootnoteDefinitions } from './footnoteDefinitions';
 import { FIGURE } from './figureSyntax';
 import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
 /**
@@ -458,7 +459,6 @@ export function boxOpen(line: string): { kind: BoxKind; word: string; title: str
   }
   return null;
 }
-const FOOTDEF = /^\[\^([^\]\s]+)\]:[ \t]?(.*)$/;
 const TABLE_CAPTION_BEFORE = /^(?:表|Table)\s*(?:[\d一二三四五六七八九十]+(?:[-－.．]\d+)?\s*[:：.．]?|[⺀-鿿][-－]\d+\s*[:：.．]?|[:：])\s*(.{1,80})$/i;
 /** 稿件自己寫的圖表編號：「表0-1 標題」「图 2-3 标题」「表结-1 标题」「Table 1.2: Title」，排版時照用，不自動改號。 */
 const OWN_NUMBER = /^((?:表|圖|图|Table|Figure|Fig\.)\s*(?:[\d一二三四五六七八九十〇]+(?:[-－.．·]\d+)*|[⺀-鿿](?:[-－.．·]\d+)+))[\s\u3000]*[:：.．]?[\s\u3000]*/i;
@@ -566,26 +566,9 @@ export function parseChapter(md: string): ParsedChapter {
   const lines = md.replace(/\r\n?/g, '\n').replace(/^\uFEFF/, '').split('\n');
   // split 的最後一格只是檔案結尾的換行，不是一個額外空白行。
   if (lines.length > 1 && lines[lines.length - 1] === '') lines.pop();
-  // 先收集注釋定義（可以寫在任何地方）
-  const body: string[] = [];
-  let fence: string | null = null;
-  let trailingNote = false;
-  for (let i = 0; i < lines.length; i++) {
-    // 程式碼區塊裡的內容原樣保留，不當注釋定義
-    const f = /^\s*(`{3,}|~{3,})/.exec(lines[i]!);
-    if (f && (!fence || f[1]!.startsWith(fence))) fence = fence ? null : f[1]!;
-    const m = fence || f ? null : FOOTDEF.exec(lines[i]!);
-    if (!m) {
-      body.push(lines[i]!);
-      if (lines[i]!.trim()) trailingNote = false;
-      continue;
-    }
-    trailingNote = true;
-    const parts = [m[2]!];
-    while (i + 1 < lines.length && /^( {2,}|\t)\S/.test(lines[i + 1]!)) parts.push(lines[++i]!.replace(/^(?: {2}|\t)/, ''));
-    ctx.notes.set(m[1]!, parseInline(joinLines(parts), ctx));
-  }
-  if (trailingNote && body[body.length - 1] === '') body.pop();
+  // 注釋的 Markdown 分隔符不是正文留白；只在解析層提取，不修改原稿。
+  const { body, definitions } = extractFootnoteDefinitions(lines);
+  for (const { id, parts } of definitions) ctx.notes.set(id, parseInline(joinLines(parts), ctx));
   let title: Run[] = [];
   let titleText = '';
   let titleId: string | undefined;
