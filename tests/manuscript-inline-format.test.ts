@@ -44,3 +44,18 @@ describe('multi-line format source transactions', () => {
     }
   });
 });
+
+describe('adjacent format ranges', () => {
+  it('applies a format beside other formatted text and clears mixed complete wrappers', () => {
+    const original = '**甲**乙丙';
+    const a = formatSelection(original,5,6,'span',{size:14})!;
+    expect(a.text).toBe('**甲**' + formatSpan('乙',{size:14}) + '丙');
+    const b = formatSelection(a.text,0,a.text.length,'clear')!;
+    expect(b.text).toBe('甲乙丙');
+  });
+  it('renders Markdown strike and preserves nested emphasis', () => {
+    expect(parseInline('~~刪除~~')).toEqual([{t:'刪除',strike:true}]);
+    const a = formatSelection('**甲**',0,5,'italic')!;
+    expect(parseInline(a.text)).toEqual([{t:'甲',b:true,i:true}]);
+  });
+});

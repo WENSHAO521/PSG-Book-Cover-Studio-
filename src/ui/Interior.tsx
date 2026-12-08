@@ -1246,7 +1246,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
         onScroll={(e) => remember(e.currentTarget)}
         onChange={(e) => { remember(e.currentTarget); setCaret(e.currentTarget.selectionStart); updateEditor(e.currentTarget.value); }}
         onCompositionStart={() => { composing.current = true; }}
-        onCompositionEnd={(e) => { composing.current = false; remember(e.currentTarget); }}
+        onCompositionEnd={(e) => { composing.current = false; remember(e.currentTarget); updateEditor(e.currentTarget.value); }}
         onBlur={(e) => { remember(e.currentTarget); input.flush(); }}
         onKeyDown={(e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') { e.preventDefault(); remember(e.currentTarget); input.flush(); } }} onClick={reveal} onKeyUp={(e) => { if (/^(Arrow|Page|Home|End)/.test(e.key)) reveal(); }} />
     </div>

@@ -6,20 +6,21 @@ test('長篇稿件在輸入、延遲提交、格式插入、模式及章節切�
   await page.goto('/#/');
   const fixture = await page.evaluate(async ({ projectURL, interiorURL, storageURL }) => {
     const { createProject } = await import(projectURL) as typeof import('../src/core/project');
-    const { defaultInterior, createChapter } = await import(interiorURL) as typeof import('../src/core/interior');
+    const { defaultInterior, createChapter, wordCount } = await import(interiorURL) as typeof import('../src/core/interior');
     const { saveProject } = await import(storageURL) as typeof import('../src/core/storage');
     const p = createProject('blank');
     const it = defaultInterior('tc');
     it.front.titlePage = false;
     it.front.colophon = false;
     const make = (title: string, count: number) => '# ' + title + '\n\n' + Array.from({ length: count }, (_, i) => '原稿測試' + i + '：公共管理制度研究、學術出版、文字與空白 fidelity 한국어 日本語。').join('\n\n');
-    const a = make('位置測試甲章', 2500);
+    const a = make('位置測試甲章', 3600);
     const b = make('位置測試乙章', 150);
     const first = createChapter(a, 0);
     it.chapters.push(first, createChapter(b, 0));
+    it.images = [{id:'position-image',name:'position-image.png',src:'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',width:1,height:1}];
     p.interior = it;
     await saveProject(p);
-    return { id: p.id, chapterId: first.id, length: a.length + b.length };
+    return { id: p.id, chapterId: first.id, length: wordCount(a) + wordCount(b) };
   }, { projectURL: '/src/core/project.ts', interiorURL: '/src/core/interior.ts', storageURL: '/src/core/storage.ts' });
   expect(fixture.length).toBeGreaterThan(100_000);
   await page.goto('/#/p/' + fixture.id + '/manuscript/text');
@@ -93,4 +94,22 @@ test('長篇稿件在輸入、延遲提交、格式插入、模式及章節切�
   await expect.poll(() => area.inputValue()).toContain('data-psg-format="size=16">原稿測試202：');
   await page.getByRole('button',{name:'清除格式',exact:true}).click();
   await expect.poll(() => area.inputValue()).not.toContain('data-psg-format="size=16">原稿測試201：');
+  await area.evaluate(el => {
+    const a = el as HTMLTextAreaElement;
+    const end = a.value.indexOf('原稿測試204：');
+    a.focus({preventScroll:true});
+    a.setSelectionRange(end,end);
+    a.dispatchEvent(new Event('select',{bubbles:true}));
+  });
+  const beforeImage = await get();
+  await page.locator('.ce-img-pop summary').click();
+  await page.getByLabel('插入圖片',{exact:true}).selectOption('position-image');
+  await expect.poll(() => area.inputValue()).toContain('![圖說](position-image.png)');
+  await expect.poll(async () => (await get()).top).toBeGreaterThan(0);
+  expect(Math.abs((await get()).top-beforeImage.top)).toBeLessThan(500);
+  const beforeProperty = await get();
+  await page.getByRole('radiogroup',{name:'章節種類'}).getByRole('radio',{name:'書前',exact:true}).click();
+  await expect.poll(get).toEqual(beforeProperty);
+  await page.getByRole('radiogroup',{name:'章節種類'}).getByRole('radio',{name:'正文',exact:true}).click();
+  await expect.poll(get).toEqual(beforeProperty);
 });

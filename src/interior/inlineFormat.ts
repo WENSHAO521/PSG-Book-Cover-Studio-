@@ -71,27 +71,42 @@ type SelectionEdit = { text: string; start: number; end: number };
 
 /** Only work on plain prose or complete supported inline wrappers. A partial
  * selection intersecting Markdown structure is rejected, never reinterpreted. */
-function safeInline(text: string): boolean {
-  text = text.trim();
-  if (!text) return true;
+type Wrapper = {inner:string; length:number};
+/** Read one complete known wrapper at a source boundary. */
+function inlineWrapper(text: string): Wrapper | undefined {
   const own = readFormatSpan(text);
-  if (own?.length === text.length) return safeInline(own.inner);
-  const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(text);
-  if (tag) return safeInline(tag[2]!);
-  const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(text);
-  if (mark) return safeInline(mark[2]!);
-  return !/[<>\x60*_[\]{}|\\^~$]/.test(text);
+  if (own) return own;
+  const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*?)<\/\1>/.exec(text);
+  if (tag) return {inner:tag[2]!,length:tag[0].length};
+  const mark = /^(\*\*|__|~~|\*|_|\^|~)(.+?)\1/.exec(text);
+  if (mark && mark[2] && !/^\s|\s$/.test(mark[2])) return {inner:mark[2],length:mark[0].length};
+  return undefined;
+}
+/** Tokenize only known text and complete inline wrappers. Unsupported
+ * structure, or a range cutting through a wrapper, cannot be modified. */
+function safeInline(text: string, depth = 0): boolean {
+  if (depth > 64) return false;
+  let i = 0;
+  while (i < text.length) {
+    const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
+    if (plain) { i += plain[0].length; continue; }
+    const wrapper = inlineWrapper(text.slice(i));
+    if (!wrapper || !safeInline(wrapper.inner,depth+1)) return false;
+    i += wrapper.length;
+  }
+  return true;
 }
 function clearInline(text: string): string {
-  for (;;) {
-    const own = readFormatSpan(text);
-    if (own?.length === text.length) { text = own.inner; continue; }
-    const tag = /^<(b|strong|i|em|u|s|del|sup|sub)>([\s\S]*)<\/\1>$/.exec(text);
-    if (tag) { text = tag[2]!; continue; }
-    const mark = /^(\*\*|\*|__|_)(.+)\1$/.exec(text);
-    if (mark) { text = mark[2]!; continue; }
-    return text;
+  let out = '', i = 0;
+  while (i < text.length) {
+    const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
+    if (plain) { out += plain[0]; i += plain[0].length; continue; }
+    const wrapper = inlineWrapper(text.slice(i));
+    if (!wrapper) return text;
+    out += clearInline(wrapper.inner);
+    i += wrapper.length;
   }
+  return out;
 }
 function applyLine(text: string, kind: FormatCommand, format: InlineFormat): string {
   if (!text.trim()) return text;
@@ -106,10 +121,16 @@ function applyLine(text: string, kind: FormatCommand, format: InlineFormat): str
     if (format.strike && existing.strike) delete next.strike;
     return leading + formatSpan(own?.length === core.length ? own.inner : core, next) + trailing;
   }
-  const open = {bold:'**',italic:'*',sup:'<sup>',sub:'<sub>'}[kind];
-  const close = {bold:'**',italic:'*',sup:'</sup>',sub:'</sub>'}[kind];
-  const wrapped = core.startsWith(open) && core.endsWith(close) && core.length > open.length + close.length;
-  return leading + (wrapped ? core.slice(open.length, -close.length) : open + core + close) + trailing;
+  const markers = {bold:['**','**'],italic:['*','*'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
+  const tags = {bold:['<b>','</b>'],italic:['<i>','</i>'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
+  const wrap = inlineWrapper(core);
+  for (const [open,close] of [markers,tags]) {
+    if (wrap?.length === core.length && core.startsWith(open!) && core.endsWith(close!) &&
+        !(kind === 'italic' && core.startsWith('**') && open === '*')) return leading + wrap.inner + trailing;
+  }
+  // Avoid ambiguous *** nesting in Markdown. Existing emphasis is kept.
+  const [open,close] = /[*_<>]/.test(core) ? tags : markers;
+  return leading + open + core + close + trailing;
 }
 /** Handles multi-paragraph selection in one source transaction. Newlines,
  * blank lines, structural prefixes and unselected text are never rewritten.
@@ -118,20 +139,28 @@ export function formatSelection(source: string, start: number, end: number, kind
   if (start >= end || start < 0 || end > source.length) return undefined;
   const selected = source.slice(start, end);
   if (!selected.trim()) return undefined;
-  const lineStart = source.lastIndexOf('\n', start - 1) + 1;
+  const lineStart = start === 0 ? 0 : source.lastIndexOf('\n', start - 1) + 1;
   const nextBreak = source.indexOf('\n', end);
   const lineEnd = nextBreak < 0 ? source.length : nextBreak;
   // Fenced code and directives can contain plain-looking lines. Refuse edits
   // inside an open fence; preserve these blocks until semantic editing exists.
-  let fence = '';
-  for (const line of source.slice(0, lineStart).split('\n')) {
-    const m = /^\s{0,3}(\x60{3,}|~{3,}|:{3,}|\$\$)/.exec(line);
-    if (!m) continue;
-    const ch = m[1]![0]!;
-    if (!fence) fence = ch;
-    else if (fence === ch) fence = '';
+  let fence = '', comment = false, front = false, directives = 0;
+  for (const [index,line] of source.slice(0, lineStart).split('\n').entries()) {
+    const t = line.trim();
+    if (index === 0 && t === '---') { front = true; continue; }
+    if (front) { if (t === '---' || t === '...') front = false; continue; }
+    if (comment) { if (t.includes('-->')) comment = false; continue; }
+    if (!fence && t.startsWith('<!--')) { comment = !t.includes('-->'); continue; }
+    const m = /^(\x60{3,}|~{3,}|\$\$)/.exec(t);
+    if (m) {
+      const mark = m[1]!;
+      if (!fence) { if (mark !== '$$' || !t.slice(2).includes('$$')) fence = mark; }
+      else if (mark[0] === fence[0] && mark.length >= fence.length) fence = '';
+      continue;
+    }
+    if (!fence && /^:{3,}/.test(t)) directives = /^:{3,}$/.test(t) ? Math.max(0,directives-1) : directives+1;
   }
-  if (fence) return undefined;
+  if (fence || comment || front || directives) return undefined;
   const lines = source.slice(lineStart, lineEnd).split('\n');
   const result: string[] = [];
   let offset = lineStart;

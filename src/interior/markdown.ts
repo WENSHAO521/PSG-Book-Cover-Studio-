@@ -352,9 +352,8 @@ export function parseInline(src: string, ctx: InlineCtx = { notes: new Map(), in
     if (c === '~' && s[i + 1] === '~') {
       const end = s.indexOf('~~', i + 2);
       if (end > 0) {
-        buf += '';
         flush();
-        out.push(...parseInline(s.slice(i + 2, end), ctx, flags));
+        out.push(...parseInline(s.slice(i + 2, end), ctx, { ...flags, strike: true }));
         i = end + 2;
         continue;
       }
