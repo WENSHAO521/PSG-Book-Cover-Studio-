@@ -3,6 +3,7 @@ import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, Creative
 
 import { ALL_LANGUAGES, languageLabel } from './languages';
 import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
+import { colophonMasterOf } from './colophonMasters';
 import { normalizePublicationType, parseRightsRecords } from './rights';
 import { parseIsbnAssignments } from './isbn';
 import { parseLegacyBackup } from './legacyRights';
@@ -218,6 +219,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,
     },
     layout: {
+      ...(colophonMasterOf(layout.master) ? { master: colophonMasterOf(layout.master)!.id } : {}),
       template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id ?? d.layout.template,
       ...(typeof layout.autoJurisdictionTemplate === 'boolean' ? { autoJurisdictionTemplate: layout.autoJurisdictionTemplate } : {}),
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),

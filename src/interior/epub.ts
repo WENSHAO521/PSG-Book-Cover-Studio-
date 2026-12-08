@@ -10,6 +10,7 @@ import { epubIsbnError, validateIsbn } from '../core/isbn';
 import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText, type ColophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
+import { colophonMasterClass, colophonMasterEpubCss } from '../core/colophonMasters';
 import { findImage } from '../core/interior';
 import { bookLanguageOf, bookOf, creditLang, fullTitle } from '../core/project';
 import { creditLines, displayName, rolesAt } from '../core/contributors';
@@ -227,7 +228,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   };
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: labels.copyright, toc: [],
-    html: `<section epub:type="copyright-page" class="colophon">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
+    html: `<section epub:type="copyright-page" class="colophon${colophonMasterClass(p.content.colophon.layout.master)}">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
@@ -301,7 +302,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : '') + '\n' + fonts.assets.map(f => f.css).join('\n'));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : '') + colophonMasterEpubCss(p.content.colophon.layout.master, p.content.colophon.layout.rules) + '\n' + fonts.assets.map(f => f.css).join('\n'));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));

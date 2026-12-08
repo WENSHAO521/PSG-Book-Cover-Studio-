@@ -67,3 +67,42 @@
 .cp-publication-record.cp-template-international .cp-rows dt { margin-right: 0; margin-inline-end: .65em; }
 .cp-publication-record .cp-rows dt, .cp-publication-record .cp-rows dd { unicode-bidi: isolate; }
 
+
+/* PSG Colophon Masters 1.0: opt-in; keep original section order, fonts,
+   margins, fit parameters, content and divider setting. */
+.cp[class*=" cp-master-"] { text-align: start; }
+.cp[class*=" cp-master-"] :is(.cp-lang,.cp-rows,.cp-rows dt,.cp-rows dd) { min-width: 0; overflow-wrap: anywhere; }
+.cp[class*=" cp-master-"] .cp-lang { text-align: start; }
+.cp[class*=" cp-master-"] .cp-rows dt { max-width: none; margin: 0; unicode-bidi: isolate; font-weight: 700; }
+.cp[class*=" cp-master-"] .cp-rows dd { unicode-bidi: isolate; }
+.cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
+.cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { margin-block-start: var(--cp-block-gap,var(--cp-gap)); }
+/* Aligned record masters override older regional run-in presentation. */
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) { margin-top: 0; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows,
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: minmax(0,min(8em,35%)) minmax(0,1fr); column-gap: 1.2em; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows > div { display: contents; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows :is(dt,dd) { display: block; }
+.cp.cp-master-cp01 :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule); }
+/* 02 traditional edition record */
+.cp.cp-master-cp02:not(.cp-bilingual) > :first-child, .cp.cp-master-cp02 .cp-lang > :first-child { border-block-start: var(--cp-rule); padding-block-start: var(--cp-gap); }
+.cp.cp-master-cp02:not(.cp-bilingual) > :last-child, .cp.cp-master-cp02 .cp-lang > :last-child { border-block-end: var(--cp-rule); padding-block-end: var(--cp-gap); }
+.cp.cp-master-cp02 .cp-cip-head { text-align: center; letter-spacing: .12em; }
+.cp.cp-master-cp02 .cp-rows dt { letter-spacing: .06em; }
+/* 03 international bottom-set run-in entries; 04 stacked minimal entries; 06 centered imprint. */
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows,
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows > div { display: block; }
+.cp:is(.cp-master-cp03,.cp-master-cp06) .cp-rows :is(dt,dd) { display: inline; }
+.cp:is(.cp-master-cp03,.cp-master-cp06) .cp-rows dt { margin-inline-end: .7em; }
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows > div + div { margin-block-start: var(--cp-field-gap,0.15mm); }
+.cp.cp-master-cp04 .cp-rows :is(dt,dd) { display: block; }
+.cp.cp-master-cp06 .cp-cip-head, .cp.cp-master-cp06 .cp-rows { text-align: center; }
+/* 05 institutional sections */
+.cp.cp-master-cp05 :is(.cp-notice,.cp-cip,.cp-rows) { border-block-start: var(--cp-rule); padding-block-start: var(--cp-gap); }
+.cp.cp-master-cp05 .cp-rows, .cp.cp-master-cp05 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(9em,40%)) minmax(0,1fr); column-gap: .8em; }
+/* 07 rights emphasis never invents a CC claim. */
+.cp.cp-master-cp07 .cp-notice { border-inline-start: var(--cp-rule); padding-inline-start: .8em; }
+/* 08 preserve the selected bilingual mode; align independent languages. */
+.cp.cp-master-cp08.cp-bilingual-columns { align-items: start; gap: 0 1.5em; }
+.cp.cp-master-cp08 .cp-rows, .cp.cp-master-cp08 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(7em,36%)) minmax(0,1fr); column-gap: .8em; }
+.cp.cp-master-cp08.cp-bilingual-stack .cp-lang-2 { border-block-start: var(--cp-rule); padding-block-start: var(--cp-block-gap,var(--cp-gap)); }

@@ -293,3 +293,16 @@ describe('EPUB 貢獻者元數據', () => {
     expect(title).toContain('宋成文');
   });
 });
+
+it('packages the selected colophon master without changing copyright XHTML content', async () => {
+  const p = await sampleBook();
+  const options = { project: p, interior: p.interior!, volume: 0 };
+  const plain = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  const original = await plain.file('OEBPS/text/colophon.xhtml')!.async('string');
+  p.content.colophon.layout.master = 'cp07';
+  const styled = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  const html = await styled.file('OEBPS/text/colophon.xhtml')!.async('string');
+  expect(html).toContain('class="colophon cp-master-cp07"');
+  expect(html.replace('colophon cp-master-cp07', 'colophon')).toBe(original);
+  expect(await styled.file('OEBPS/style.css')!.async('string')).toContain('.colophon.cp-master-cp07 .colophon-rights');
+});

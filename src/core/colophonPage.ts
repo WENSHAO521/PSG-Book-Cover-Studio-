@@ -1,6 +1,7 @@
 import { publicationTemplate, publicationOrder, type PublicationSection } from './publicationRecord';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
+import { colophonMasterClass } from './colophonMasters';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
@@ -105,7 +106,7 @@ const orderOf = (p: Project) => publicationOrder(p.content.colophon);
 function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: string, extra = '', attrs = ''): string {
   const { layout } = p.content.colophon;
   const slot = slotFont(p, lang).css;
-  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + extra
+  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + colophonMasterClass(layout.master) + extra
     + '" lang="' + lang + '" dir="' + dir + '"' + attrs + ' style="' + styleVars(layout, look) + ';' + (slot || fontStyle(lang)) + '">' + body + '</div>';
 }
 

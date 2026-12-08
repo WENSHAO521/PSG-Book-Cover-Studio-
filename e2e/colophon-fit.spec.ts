@@ -351,3 +351,22 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
   await medium.selectOption('print');
   await expect(medium).toHaveValue('print');
 });
+
+test('eight professional colophon masters preserve publication content', async ({ page }) => {
+  test.setTimeout(180_000);
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  const preview = page.locator('.cp-preview-pages');
+  await expect(select).toHaveValue('legacy');
+  for (const id of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
+    await select.selectOption(id);
+    await expect(preview.locator('.cp').first()).toHaveClass(new RegExp('cp-master-' + id));
+    await expect(preview).toContainText('中國官僚政治研究');
+    await expect(preview).toContainText('宋成文');
+    await expect(preview).toHaveAttribute('data-fonts-ready','true');
+    await expectInsidePages(page,'.cp-preview-pages');
+    if (shots) await preview.screenshot({ path: shots + '/colophon-master-' + id + '.png' });
+  }
+  await select.selectOption('legacy');
+  await expect(preview.locator('.cp').first()).not.toHaveClass(/cp-master-/);
+});

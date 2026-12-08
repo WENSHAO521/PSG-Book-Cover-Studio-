@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec, type ColophonMedium } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
+import { COLOPHON_MASTERS, colophonMasterOf, type ColophonMasterId } from '../core/colophonMasters';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { currencyOf } from '../core/bookset';
@@ -531,10 +532,13 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       {professional && !legacy && <SupplementalRights project={project} />}
       {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
-        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇版權頁母版</span></label>
-        <Select name="colophon.layout.template" label="版權頁母版" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
+        <Select<ColophonMasterId | 'legacy'> name="colophon.layout.master" label="專業排印母版" value={layout.master ?? 'legacy'} choices={[{ id: 'legacy', label: '原有出版版式（相容）' }, ...COLOPHON_MASTERS]}
+          hint={colophonMasterOf(layout.master)?.description ?? '保留原有版式；新母版只改變排印，不改變出版資訊、權利或法域。'}
+          onChange={value => edit('content.colophon.layout.master', p => { if (value === 'legacy') delete p.content.colophon.layout.master; else p.content.colophon.layout.master = value; })} />
+        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
+        <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
           onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />
-        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整版面順序，不替代法律核查。手動選擇母版後即固定。</p>
+        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整資訊區塊順序，不替代法律核查。手動選擇後即固定；專業排印母版獨立設定。</p>
         <div className="field-pair">
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}

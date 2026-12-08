@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon';
 import { clearColophonFitCache, colophonPages, fitColophon } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
+import { COLOPHON_MASTERS } from '../src/core/colophonMasters';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -396,5 +397,23 @@ describe('自動版面適配（次序：合併 → 間距 → 字號 → 分頁�
     expect(fit.pages.length).toBeGreaterThanOrEqual(2);
     expect(fit.pages.some((x) => x.includes('lang="en"'))).toBe(true);
     expect(fit.pages.some((x) => x.includes('lang="zh-Hant"'))).toBe(true);
+  });
+});
+
+describe('professional colophon masters', () => {
+  it('round-trips each master without changing publication content or order', () => {
+    const p = bureaucracy();
+    const baseline = colophonText(p);
+    expect(colophonPages(p,0).join('')).not.toContain('cp-master-');
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      const restored = parseProject(serializeProject(p));
+      expect(restored.content.colophon.layout.master).toBe(master.id);
+      expect(colophonText(p)).toEqual(baseline);
+      expect(colophonPages(restored,0).join('')).toContain('cp-master-' + master.id);
+      expect(fitColophon(restored,0,false,'pdf').pages.join('')).toContain('cp-master-' + master.id);
+    }
+    delete p.content.colophon.layout.master;
+    expect(colophonPages(p,0).join('')).not.toContain('cp-master-');
   });
 });

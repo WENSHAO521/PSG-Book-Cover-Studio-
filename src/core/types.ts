@@ -168,6 +168,8 @@ export interface CopyrightSettings {
 }
 
 export interface ColophonLayout {
+  /** Optional professional master; absent preserves the original appearance. */
+  master?: import('./colophonMasters').ColophonMasterId;
   template?: import('./publishingRules').ColophonTemplate;
   /** Auto selects a publication layout, never a legal jurisdiction. Explicit templates remain unchanged. */
   autoJurisdictionTemplate?: boolean;
