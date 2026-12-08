@@ -2603,7 +2603,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
   const colophonErrors = [...new Set([
     ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? formalOutputErrors(project, 'print', all ? undefined : volume) : []),
-    ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v)),
+    ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v, project.volumes[v]?.id)),
   ])];
   const fill = signatureFill(r.pages.length, volumePrintSpec(project, volume).format, project.volumes[volume]?.pagesPerSheet);
   useEffect(() => {
