@@ -24,7 +24,7 @@
 .dl-group-head { display: flex; align-items: baseline; gap: var(--space-sm); flex-wrap: wrap; }
 .dl-group-head .group-title { margin: 0; flex: none; width: auto; min-width: 0; }
 .dl-card { padding: var(--space-md) var(--space-lg); border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); }
-.dl-sheet { min-height: 0; overflow-y: auto; padding: var(--space-lg); background: var(--ui-surface); border-left: 1px solid var(--ui-divider); display: flex; flex-direction: column; gap: var(--space-md); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
+.dl-sheet { min-height: 0; container: psg-summary / inline-size; overflow-y: auto; padding: var(--space-lg); background: var(--ui-surface); border-left: 1px solid var(--ui-divider); display: flex; flex-direction: column; gap: var(--space-md); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
 .dl-sheet-eyebrow { margin: 0; font-size: 12px; color: var(--color-muted); letter-spacing: 0.04em; }
 .dl-sheet-book { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--space-md); align-items: center; }
 .dl-sheet-thumb { line-height: 0; box-shadow: var(--shadow-paper); }
@@ -76,3 +76,11 @@
 .dl-sheet .q-banner .link-btn { font-size: 13px; }
 .dl-main.deliver > * { max-width: 72rem; }
 .dl-step.is-current .dl-step-no { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); }
+
+.dl-sheet, .dl-sheet-book > *, .dl-sheet-title,.dl-sheet-sub,.dl-sheet-actions,.print-package-list > li { min-width: 0; overflow-wrap: anywhere; }
+.dl-sheet-actions .btn { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+
+@container psg-summary (max-width: 250px) {
+  .dl-sheet-book { grid-template-columns: minmax(0,1fr); }
+  .dl-sheet-thumb { justify-self: start; }
+}

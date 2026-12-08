@@ -246,3 +246,75 @@ test('新版法域母版：雙語對齊、紙本獨立 PDF 與預覽一致',asyn
   await expect(page.locator('.cp-preview')).not.toContainText('500 copies');
   await expectInsidePages(page,'.cp-preview');
 });
+
+test('responsive rights records and matrix retain full text at five inspector widths',async({page})=>{
+  await openCase(page,{longNotes:true});
+  // Exercise the real rendered components; fix only panel width, not the children.
+  const longName='學術整理內容（校勘記、標點與版本整理之獨創性表述）';
+  const longHolder='InternationalAssociationForAcademicPublicationAndResearch'.repeat(3);
+  const rr=page.locator('.rr-card[data-record="r2"]');
+  await expect(rr).toBeVisible();
+  await page.evaluate(async({longName,longHolder})=>{
+    const url='/src/ui/store.ts';
+    const {useEditor}=await import(url) as typeof import('../src/ui/store');
+    useEditor.getState().edit('responsive-rights-fixture',p=>{
+      const r=p.content.colophon.rights.records!.find(x=>x.id==='r2')!;
+      r.scopeNote=longName; r.holder=longHolder;
+      // Eight real markets ensure an intrinsically wide table without altering its CSS.
+      p.content.colophon.distributionMarkets='HK,CN,GB,US,MO,TW,EU,DE';
+    });
+  },{longName,longHolder});
+  await expect(rr.locator('.rr-label')).toContainText(longName);
+  await expect(rr.locator('.rr-summary')).toContainText(longHolder);
+  for(const width of [280,320,360,400,480]){
+    await page.evaluate(w=>{
+      for(const panel of document.querySelectorAll<HTMLElement>('.cp-inspector,.cp-rules')){
+        panel.style.width=w+'px'; panel.style.maxWidth='none';
+        panel.style.justifySelf='start';
+      }
+    },width);
+    for(const selector of ['.rr-card[data-record="r2"] .rr-label','.rr-card[data-record="r2"] .rr-summary','.rm-wrap > .field-hint','.rr-card[data-record="r4"] .field-hint']){
+      const element=page.locator(selector).first();
+      await expect(element).toBeVisible();
+      const fits=await element.evaluate(el=>{
+        const panel=el.closest('.panel-scroll')!;
+        const a=el.getBoundingClientRect(),b=panel.getBoundingClientRect();
+        return el.scrollWidth<=el.clientWidth+1 && a.right<=b.left+panel.clientWidth+1 && getComputedStyle(el).whiteSpace!=='nowrap';
+      });
+      expect(fits,selector+' at '+width).toBe(true);
+    }
+    await expect(rr.locator('.rr-actions')).toBeVisible();
+    const matrix=page.getByRole('region',{name:'多法域權利矩陣表格',exact:true});
+    await expect(matrix).toBeVisible();
+    await expect(matrix.getByRole('columnheader')).toHaveCount(9);
+    const dimensions=await matrix.evaluate(el=>{
+      const panel=el.closest('.panel-scroll')!;
+      const table=el.querySelector('table')!;
+      const a=el.getBoundingClientRect(), b=panel.getBoundingClientRect();
+      return {
+        inside: a.left>=b.left+panel.clientLeft-1 &&
+          a.right<=b.left+panel.clientLeft+panel.clientWidth+1,
+        overflow: el.scrollWidth-el.clientWidth,
+        tableWidth: table.getBoundingClientRect().width,
+        clientWidth: el.clientWidth,
+        overflowX: getComputedStyle(el).overflowX,
+      };
+    });
+    expect(dimensions.inside,'matrix scroller inside panel at '+width).toBe(true);
+    expect(['auto','scroll']).toContain(dimensions.overflowX);
+    if(width===280){
+      expect(dimensions.tableWidth).toBeGreaterThan(dimensions.clientWidth+1);
+      expect(dimensions.overflow).toBeGreaterThan(1);
+      await matrix.focus();
+      await expect(matrix).toBeFocused();
+      await matrix.evaluate(el=>{el.scrollLeft=0;});
+      await expect.poll(()=>matrix.evaluate(el=>el.scrollLeft)).toBe(0);
+      await matrix.press('ArrowRight');
+      await expect.poll(()=>matrix.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+    }
+  }
+  const button=rr.locator('.rr-toggle');
+  if(await button.getAttribute('aria-expanded')==='false') await button.click();
+  await expect(rr.locator('.rr-grid').first()).toBeVisible();
+  expect(await rr.locator('.rr-grid').first().evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+});

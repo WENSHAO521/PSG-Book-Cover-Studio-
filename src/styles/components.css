@@ -52,9 +52,9 @@ input[type="number"].input { text-align: right; }
 .swatch:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: 2px; }
 .hex-input { width: 7.5em; min-width: 0; font-family: var(--font-outlier); text-transform: uppercase; }
 .hex-input.is-invalid { border-color: var(--color-error); }
-.readout { display: grid; grid-template-columns: auto 1fr; gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
+.readout { display: grid; grid-template-columns: minmax(0, min(38%, 12em)) minmax(0,1fr); gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
 .readout dt { color: var(--color-muted); }
-.readout dd { margin: 0; font-weight: 500; }
+.readout dd { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
 .toggle-field { display: flex; width: fit-content; margin-bottom: var(--space-xs); }
 .toggle-field:not(.toggle) { flex-direction: column; width: auto; }
 .toggle-field:not(.toggle) > .field-hint { margin: -4px 0 0 24px; }
@@ -216,7 +216,7 @@ input[type="number"].input { text-align: right; }
 /* 情境調整（quality），須排在下方元件規則之前 */
 .q-banner.q-warning { border-left-color: var(--color-accent-2); background: var(--ui-warning-bg); color: var(--color-ink); }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
-.ms-row .ms-ch { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ms-row .ms-ch { flex: 1 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 /* 情境調整（shell），須排在下方元件規則之前 */
 .panel-scroll .fold > .fold-title { padding-inline: var(--space-xs); }
 /* 情境調整（quality），須排在下方元件規則之前 */
@@ -322,7 +322,7 @@ input[type="number"].input { text-align: right; }
 .dialog .mode-name { font: 500 var(--text-sm)/1.4 var(--font-body); color: var(--color-ink); }
 .dialog .mode-detail { font-size: 12px; line-height: 1.5; color: var(--color-muted); opacity: 1; }
 .dialog .readout { margin: 0; padding: 12px 16px; gap: 6px var(--space-lg); border-radius: 10px; background: var(--ui-panel); border: 1px solid var(--ui-soft-border); font-size: 13px; }
-.dialog .readout dt { color: var(--color-muted); white-space: nowrap; }
+.dialog .readout dt { color: var(--color-muted); white-space: normal; overflow-wrap: anywhere; }
 .dialog .readout dd { font-weight: 400; color: var(--color-ink); }
 .dialog .readout dd.num { font-family: var(--font-body); font-variant-numeric: tabular-nums; }
 .dialog .toggle { min-height: 32px; }
@@ -585,7 +585,7 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 }
 
 /* Keep closed publication selectors on one line. Narrow panels stack the pair. */
-.publication-type-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,9rem),1fr)); align-items: start; }
+.publication-type-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,10.5rem),1fr)); align-items: start; }
 .publication-type-pair > .field { min-width: 0; }
 .publication-type-pair select.input { font-size: var(--text-sm); block-size: var(--ui-control-height); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
 @supports (appearance: base-select) and selector(::picker(select)) {
@@ -596,3 +596,23 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 .publication-product-title { font: 500 var(--text-sm)/1.4 var(--font-body); letter-spacing: 0; color: var(--color-ink); margin: 0 0 var(--space-2xs); }
 .publication-price-pair { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
 .publication-price-pair > .field { min-width: 0; }
+
+/* Responsive editor controls only; never apply to printed book/page markup. */
+:is(.panel-scroll,.dialog-body) :is(.field-hint,.field-label,.note,.dialog-alert,.group-title,.mode-name,.mode-detail,.fold-title,.readout dt) { min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+:is(.panel-scroll,.dialog-body) :is(.field,.group,.field-pair,.field-trio,.mode,.toggle,.fold,.dialog-actions) { min-width: 0; }
+:is(.panel-scroll,.dialog-body) :is(.field-pair,.field-trio) > * { min-width: 0; }
+:is(.panel-scroll,.dialog-body) .toggle { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+:is(.panel-scroll,.dialog-body) .toggle > span { min-width: 0; }
+:is(.panel-scroll,.dialog-body) .toggle:has(> span) { align-items: flex-start; }
+:is(.panel-scroll,.dialog-body) .toggle:has(> span) > input { margin-top: .3em; }
+:is(.panel-scroll,.dialog-body) .fold > .fold-title::after { flex: none; }
+:is(.panel-scroll,.dialog-body) :is(.btn,.link-btn):not(.btn-icon):not(.rr-toggle) { max-width: 100%; }
+:is(.panel-scroll,.dialog-body) :is(.group > .btn,.dialog-actions .btn,.rr-smart .btn,.rr-legacy-actions .btn,.rr-foot .btn,.ctb-add .btn,.ctb-batch .btn,.cmp-suggest .btn,.dl-sheet-actions .btn) { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
+:is(.panel-scroll,.dialog-body) select.input { min-width: 0; max-width: 100%; }
+@supports (appearance: base-select) and selector(::picker(select)) {
+  :is(.panel-scroll,.dialog-body) select.input:not([multiple]):not([size]) { white-space: nowrap; }
+  :is(.panel-scroll,.dialog-body) select.input:not([multiple]):not([size])::picker-icon { flex-shrink: 0; }
+}
+@container psg-editor (max-width: 260px) {
+  :is(.field-pair,.field-trio,.publication-price-pair):not(.publication-type-pair) { grid-template-columns: minmax(0,1fr); }
+}
