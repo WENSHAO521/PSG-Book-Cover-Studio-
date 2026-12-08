@@ -1,3 +1,4 @@
+import { applyStyle } from '../src/interior/styles';
 // @vitest-environment jsdom
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -96,6 +97,27 @@ describe('EPUB 封面及完整性', () => {
     expect(doc.querySelector('[role="doc-noteref"]')).not.toBeNull();
     expect(doc.querySelector('[role="doc-backlink"]')).not.toBeNull();
     expect(interior.chapters[0]!.md).toBe(md);
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('exports vertical editorial typography as reflow-safe classes', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.layout.language = 'zh-Hant';
+    interior.layout.direction = 'vertical';
+    interior.chapters = [createChapter('# 標題\n\n## 節標題\n\n正文。')];
+    applyStyle(interior, { level: 'book' }, 'chapter', 'CH-08');
+    applyStyle(interior, { level: 'book' }, 'section', 'SEC-03');
+    applyStyle(interior, { level: 'book' }, 'character', 'CHR-03');
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    const zip = await JSZip.loadAsync(result.bytes);
+    const chapter = await zip.file('OEBPS/text/ch001.xhtml')!.async('string');
+    const css = await zip.file('OEBPS/style.css')!.async('string');
+    expect(chapter).toContain('es-CH-08');
+    expect(chapter).toContain('es-SEC-03');
+    expect(chapter).toContain('es-character-CHR-03');
+    expect(css).toContain('.vrtl .ch-head.es-CH-08');
+    expect(css).toContain('.vrtl .ip-h.es-SEC-03');
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
   });
 
