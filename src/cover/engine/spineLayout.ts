@@ -106,8 +106,10 @@ export interface SpineLayout {
   /** 左右安全距離（mm） */
   safe: number;
   title?: SpineText;
-  /** 作者（rows 為每列的名字，role 接在最後一列） */
+  /** 作者（rows 為每列的名字）；共同署名若獨立置中，見 authorRole。 */
   authors?: SpineText & { role: string; roleFirst?: boolean };
+  /** 兩位直排作者的共同署名，位於姓名組合下方中軸。 */
+  authorRole?: SpineText;
   volume?: SpineText;
   logo?: SpineBox;
   pressZh?: SpineText;
@@ -404,7 +406,18 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     // 作者平均分到放得下的列數：厚書脊列數多、每列短，作者區越短書名越大；窄書脊只有一列
     const maxCols = Math.max(1, Math.floor(U / (aEm * 1.6)));
     const aRows = chunk(list, Math.max(1, Math.ceil(list.length / maxCols))).map((r) => r.join(sep));
-    const aLen = aRows.length ? Math.max(...aRows.map((r, i) => advance(inp.roleFirst ? (i === 0 && roleTail ? role + roleGap : '') + r : r + (i === aRows.length - 1 ? roleTail : ''), aTrk2))) * aEm : 0;
+    // The credit engine supplies one shared role. Only a genuine two-name
+    // CJK credit, already laid out as two columns, receives a centered suffix.
+    // Explicit role-first, rotated/Latin, abbreviated and single-column
+    // credits keep their existing layout.
+    const centeredRole = mode === 'vertical' && !inp.roleFirst && p.authors === 'all' &&
+      list.length === 2 && aRows.length === 2 &&
+      list.every(n => [...n].some(isCjkChar) && !isLatinMain(n) && !/[\r\n\u2028\u2029]/u.test(n)) &&
+      /^(?!等)[\p{Script=Han}]{1,4}$/u.test(role);
+    const aLen = aRows.length ? Math.max(...aRows.map((r, i) => advance(centeredRole ? r : inp.roleFirst ? (i === 0 && roleTail ? role + roleGap : '') + r : r + (i === aRows.length - 1 ? roleTail : ''), aTrk2))) * aEm : 0;
+    const roleEm = centeredRole ? aEm * 0.8 : 0;
+    const roleLen = centeredRole ? advance(role, aTrk2) * roleEm + 0.6 : 0;
+    const roleSpace = centeredRole ? aEm + roleLen : 0;
     // 作者框寬：單列 1.15 em，多列每列 1.6 em（與渲染的行高相同）
     const aW = aRows.length ? (aRows.length === 1 ? aEm * 1.15 : aRows.length * aEm * 1.6) : 0;
     const vEm = vol ? clamp(em * 0.68, mm(7), Math.min(mm(16), U * 0.9)) : 0;
@@ -412,8 +425,8 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     const gapTA = clamp(em * 1.15, 4, 14) * (compact ? 0.75 : 1);
     const gapTV = clamp(em * 0.7, 3, 10) * (compact ? 0.75 : 1);
     const tLen = longest(trk) * em;
-    const total = tLen + 0.6 + (vol ? gapTV + vLen + 0.4 : 0) + (aRows.length ? gapTA + aLen + 0.6 : 0);
-    return { em, aEm, aRows, aLen, aW, vEm, vLen, gapTA, gapTV, tLen, total };
+    const total = tLen + 0.6 + (vol ? gapTV + vLen + 0.4 : 0) + (aRows.length ? gapTA + aLen + 0.6 + roleSpace : 0);
+    return { em, aEm, aRows, aLen, aW, roleEm, roleLen, roleSpace, centeredRole, vEm, vLen, gapTA, gapTV, tLen, total };
   };
   const zone = zoneEnd - topY;
   let compact = false;
@@ -439,7 +452,7 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
       best = plan(lo, trk0, compact);
     }
   }
-  const { em, aEm, aRows, aLen, aW, vEm, vLen, gapTA, gapTV } = best;
+  const { em, aEm, aRows, aLen, aW, roleEm, roleLen, centeredRole, vEm, vLen, gapTA, gapTV } = best;
   // 短書名加大字距（中日韓最多 0.9 em），讓書名佔文字區約三分之一，不顯得孤零零
   let trk = trk0;
   let tLen = best.tLen;
@@ -465,6 +478,12 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
     const w = Math.min(U, aW);
     layout.authors = { x: r2(cx - w / 2), y: r2(y), w: r2(w), h: r2(aLen + 0.6), text: aRows.join('\n'), pt: r2(pt(aEm)), tracking: aTrk2, lines: aRows.length, dir: 'vertical', rows: aRows, role, roleFirst: inp.roleFirst };
     y += aLen + 0.6;
+    if (centeredRole) {
+      y += aEm;
+      const rw = roleEm * 1.15;
+      layout.authorRole = { x: r2(cx - rw / 2), y: r2(y), w: r2(rw), h: r2(roleLen), text: role, pt: r2(pt(roleEm)), tracking: aTrk2, lines: 1, dir: 'vertical', rows: [role] };
+      y += roleLen;
+    }
   }
   const over = Math.max(y - zoneEnd, aW > U + 0.05 ? aW - U : 0);
   return { layout, over: r2(over), em };
@@ -586,6 +605,7 @@ export function spineBoxes(l: SpineLayout): { id: string; box: SpineBox }[] {
   push('title', l.title);
   push('volume', l.volume);
   push('authors', l.authors);
+  push('authorRole', l.authorRole);
   push('logo', l.logo);
   push('pressZh', l.pressZh);
   push('pressEn', l.pressEn);

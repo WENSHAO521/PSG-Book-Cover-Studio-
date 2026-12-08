@@ -1304,6 +1304,8 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
   const aFont = look.authorFont ?? font;
   const t = L.title;
   const a = L.authors;
+  const role = L.authorRole;
+  const authorEdit = useElem('authors');
   const v = L.volume;
   const fit = (x: SpineText) => ({ x: x.x, y: x.y, w: x.w, h: x.h, max: x.pt, min: Math.min(x.pt, Math.max(x.pt * 0.85, 4.5)), lines: x.lines, v: x.dir === 'vertical', tracking: x.tracking });
   return (
@@ -1324,8 +1326,13 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
           {a.rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}<span className="cm-spine-author-row" data-author-row={i} style={a.dir === 'vertical' ? { direction: 'ltr', unicodeBidi: 'isolate' } : undefined}>
             {a.roleFirst && i === 0 && a.role && <><Span field="role">{a.role}</Span>{a.dir === 'vertical' ? '　' : ' '}</>}
             <span dir="auto">{r}</span>
-            {!a.roleFirst && i === a.rows.length - 1 && a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(r) ? '　' : ' '}<Span field="role">{a.role}</Span></>}
+            {!role && !a.roleFirst && i === a.rows.length - 1 && a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(r) ? '　' : ' '}<Span field="role">{a.role}</Span></>}
           </span></Fragment>)}
+        </Fit>
+      )}
+      {a && role && !authorEdit?.hidden && (
+        <Fit {...fit(role)} x={role.x + (authorEdit?.e?.dx ?? 0)} y={role.y + (authorEdit?.e?.dy ?? 0)} fixedRows place="center" align="center" font={authorEdit?.e?.font ? (authorEdit.e.font in FONT ? authorEdit.e.font : slotStack(authorEdit.e.font)) : aFont} weight={authorEdit?.e?.weight ?? 400} color={authorEdit?.e?.color ?? aColor} lh={1.1} field="role" className="cm-s-author-role" style={{ direction: 'ltr' }}>
+          {role.text}
         </Fit>
       )}
       {look.press !== false && <SpinePressNames L={L} color={look.pressColor ?? look.logoColor ?? color} />}
