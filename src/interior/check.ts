@@ -1,3 +1,6 @@
+import { chapterEs, pageTypeOf } from './styles/apply';
+import { chapterRole } from '../core/structure';
+import { specialChapterRole, splitOwnNumber } from '../core/interior';
 import { parseChapter as parseChapterRaw, figurePlace, figureTrackSpan, figureSpread, type Block, type Run } from './markdown';
 import { mathError } from './math';
 import { chapterTitle, findImage } from '../core/interior';
@@ -119,6 +122,26 @@ export function imageUses({ chapters, images, layout, size, overlays = [], print
       push(img, 'figure', mm, Math.round(img.width / (mm / 25.4)), { chapter: c.id, pct: ref.width });
     }
   }
+  // Resolve the actual scoped artwork; where no volume ID is supplied,
+  // conservatively inspect the possible volume overrides rather than miss an asset.
+  if (layout.direction === 'vertical') for (const c of chapters) {
+    const title = parseChapter(c.md).titleText;
+    const special = !splitOwnNumber(title) ? specialChapterRole(title) : undefined;
+    const part = chapterRole(c) === 'part';
+    const seen = new Set<string>();
+    for (const volumeId of [undefined, ...Object.keys(layout.styles?.volumes ?? {})]) {
+      const cs = chapterEs(layout, { chapterId: c.id, volumeId, pageType: pageTypeOf(c.kind, special === 'appendix') }, part, c.kind !== 'body' || !!special).verticalImage;
+      const id = cs && (c.opts?.art || cs.imageId);
+      const img = id ? images.find(i => i.id === id) : undefined;
+      if (!cs || !img) continue;
+      const frame = chapterStyleFrame(cs, { width: size.width-layout.marginInner-layout.marginOuter, height: size.height-layout.marginTop-layout.marginBottom });
+      if (!frame) continue;
+      const key = JSON.stringify([id,frame,cs.fit]);
+      if (seen.has(key)) continue;
+      seen.add(key);
+      push(img,'style',frame.w,artPPI(img,frame,cs.fit),{frame,chapter:c.id});
+    }
+  }
   const art = layout.art;
   if (art?.mode === 'custom' && usesMasterOpening(layout) && layout.chapterOpening !== 'inline') {
     const img = art.imageId ? images.find((i) => i.id === art.imageId) : undefined;
@@ -237,6 +260,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
     }
   }
   const uses = imageUses({ chapters, images, layout, size, overlays, printSpec });
+  for (const u of uses.filter(u => u.where === 'style' && u.chapter && u.level !== 'ok')) out.push({ id: 'vertical-art-ppi-' + u.chapter + '-' + u.image.id, severity: u.level === 'error' ? 'error' : 'warning', title: `章首圖片 ${u.image.name} 約 ${u.ppi} ppi`, detail: `需至少 ${u.need} ppi。請更換圖片或縮小圖片區域。`, chapter:u.chapter });
   const kindName = (img: InteriorImage) => IMAGE_CLASS_LABEL[imageClass(img)];
   for (const u of uses) {
     if (u.where !== 'figure' || u.level === 'ok' || lowRes.has(u.image.id)) continue;
@@ -331,6 +355,7 @@ export function checkInterior({ chapters, allChapters, images, layout, size, res
   const used = new Set(allChapters.flatMap((c) => figureRefs(c.md).map((r) => findImage(images, r.src)?.id)).filter(Boolean));
   if (art?.mode === 'custom' && art.imageId) used.add(art.imageId);
   if (layout.partArt?.mode === 'custom' && layout.partArt.imageId) used.add(layout.partArt.imageId);
+  for (const u of uses) used.add(u.image.id);
   for (const o of overlays) used.add(o.imageId);
   if (layout.chapterStyle?.imageId) used.add(layout.chapterStyle.imageId);
   for (const c of allChapters) if (c.opts?.art) used.add(c.opts.art);
