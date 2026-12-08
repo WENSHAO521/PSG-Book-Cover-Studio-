@@ -543,7 +543,7 @@ function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { pro
   const marks = useMemo(() => manuscriptMarks(chapter?.md ?? ''), [chapter?.md]);
   if (!chapter) return <div className="ms-side-empty"><p className="note">選一章後，這裡會列出本章的圖片、註釋與章節樣式。</p></div>;
   const used = interior.images.flatMap((img) => {
-    const ref = marks.find((m) => m.kind === 'image' && findImage(interior.images, m.key.replace(/\s+["'][\s\S]*["']$/, '').replace(/^<|>$/g, ''))?.id === img.id);
+    const ref = marks.find((m) => m.kind === 'image' && findImage(interior.images, m.key)?.id === img.id);
     return ref ? [{ img, ref }] : [];
   });
   const notes = marks.filter((m) => m.kind === 'note-definition');
