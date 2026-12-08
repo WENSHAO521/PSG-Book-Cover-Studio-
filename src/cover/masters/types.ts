@@ -25,6 +25,7 @@ export interface CoverText {
   /** 書脊署名（預設只有主要著作者；整理者等不擠入書脊） */
   spineAuthors?: string[];
   spineRole?: string;
+  spineRoleFirst?: boolean;
   /** 署名語言與文字方向：西文姓名不逐字直排、RTL 姓名不反排 */
   creditLang?: string;
   creditDir?: 'ltr' | 'rtl';

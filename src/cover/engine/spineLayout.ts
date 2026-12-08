@@ -60,6 +60,8 @@ export interface SpineInput {
   authors: string[];
   /** 署名方式（著、主編、編著…），接在作者之後 */
   role?: string;
+  /** Honor the credit engine's name/role order. */
+  roleFirst?: boolean;
   /** 分冊標識（上冊、卷二…）；沒有分冊時為空字串 */
   volume?: string;
   publisher?: string;
@@ -105,7 +107,7 @@ export interface SpineLayout {
   safe: number;
   title?: SpineText;
   /** 作者（rows 為每列的名字，role 接在最後一列） */
-  authors?: SpineText & { role: string };
+  authors?: SpineText & { role: string; roleFirst?: boolean };
   volume?: SpineText;
   logo?: SpineBox;
   pressZh?: SpineText;
@@ -376,10 +378,10 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
       const aEm = Math.min(clamp(em * 0.5 * aAuthor, mm(AUTHOR_FLOOR), mm(14)), (U * 0.98) / longA);
       if (aEm < mm(AUTHOR_FLOOR) - 1e-6) layout.warnings.push(`書脊作者名有長單字，字級縮到 ${pt(aEm).toFixed(1)} pt`);
       const aLines = names.flatMap((n) => wrapWords(n, U, aEm));
-      if (role) aLines.push(role);
+      if (role) inp.roleFirst ? aLines.unshift(role) : aLines.push(role);
       y += Math.max(3, em * 0.9);
       const ah = aLines.length * aEm * 1.3;
-      layout.authors = { x: r2(safe), y: r2(y), w: r2(U), h: r2(ah), text: names.join('\n'), pt: r2(pt(aEm)), tracking: 0.02, lines: aLines.length, dir: 'horizontal', rows: names, role };
+      layout.authors = { x: r2(safe), y: r2(y), w: r2(U), h: r2(ah), text: names.join('\n'), pt: r2(pt(aEm)), tracking: 0.02, lines: aLines.length, dir: 'horizontal', rows: names, role, roleFirst: inp.roleFirst };
       y += ah;
     }
     return { layout, over: r2(y - zoneEnd), em };
@@ -394,14 +396,15 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   // 署名方式本身已含「等」（等著、等編）時不再加「等」
   const etAl = latin ? ' et al.' : /^等/.test(role) ? '' : '　等';
   const list = authorNames.length && p.authors !== 'none' ? (p.authors === 'first' && authorNames.length > 1 ? [authorNames[0]! + etAl] : authorNames) : [];
-  const roleTail = role && list.length ? (latin ? ' ' : '　') + role : '';
+  const roleGap = latin ? ' ' : '　';
+  const roleTail = role && list.length ? roleGap + role : '';
   const plan = (em: number, trk: number, compact: boolean) => {
     const aEm = Math.min(Math.max(clamp(em * 0.58, mm(AUTHOR_FLOOR), mm(14)) * aAuthor, mm(Math.min(AUTHOR_FLOOR, pt(U) * 0.9))), U * 0.92);
     // 作者每列最多三位（西文兩位），列數受寬度限制
     // 作者平均分到放得下的列數：厚書脊列數多、每列短，作者區越短書名越大；窄書脊只有一列
     const maxCols = Math.max(1, Math.floor(U / (aEm * 1.6)));
     const aRows = chunk(list, Math.max(1, Math.ceil(list.length / maxCols))).map((r) => r.join(sep));
-    const aLen = aRows.length ? Math.max(...aRows.map((r, i) => advance(r + (i === aRows.length - 1 ? roleTail : ''), aTrk2))) * aEm : 0;
+    const aLen = aRows.length ? Math.max(...aRows.map((r, i) => advance(inp.roleFirst ? (i === 0 && roleTail ? role + roleGap : '') + r : r + (i === aRows.length - 1 ? roleTail : ''), aTrk2))) * aEm : 0;
     // 作者框寬：單列 1.15 em，多列每列 1.6 em（與渲染的行高相同）
     const aW = aRows.length ? (aRows.length === 1 ? aEm * 1.15 : aRows.length * aEm * 1.6) : 0;
     const vEm = vol ? clamp(em * 0.68, mm(7), Math.min(mm(16), U * 0.9)) : 0;
@@ -460,7 +463,7 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
   if (aRows.length) {
     y += gapTA;
     const w = Math.min(U, aW);
-    layout.authors = { x: r2(cx - w / 2), y: r2(y), w: r2(w), h: r2(aLen + 0.6), text: aRows.join('\n'), pt: r2(pt(aEm)), tracking: aTrk2, lines: aRows.length, dir: 'vertical', rows: aRows, role };
+    layout.authors = { x: r2(cx - w / 2), y: r2(y), w: r2(w), h: r2(aLen + 0.6), text: aRows.join('\n'), pt: r2(pt(aEm)), tracking: aTrk2, lines: aRows.length, dir: 'vertical', rows: aRows, role, roleFirst: inp.roleFirst };
     y += aLen + 0.6;
   }
   const over = Math.max(y - zoneEnd, aW > U + 0.05 ? aW - U : 0);
@@ -548,16 +551,17 @@ export function computeSpineLayout(input: SpineInput): SpineLayout {
     if (two && (strategy !== 'smart' || !splitPossible || count < 6 || !smartRows?.[0] || !smartRows[1])) return false;
     return true;
   });
-  let pick: { b: Built; score: number; note?: string } | null = null;
+  let pick: { b: Built; score: number; note?: string; creditPriority?: number } | null = null;
   for (const v of variants) {
     if (v.p.titleCols === 2 && U < mm(TITLE_FLOOR) * 2.45) continue;
     const b = build(inp, { ...START, ...v.p }, mode);
     if (b.over > 0) continue;
-    // 書名越大越好；方案的取捨以分數折算
-    // 四位以上作者擠在同一列（窄書脊）字很小，改「等」較好
-    const crowded = (b.layout.authors?.rows.length ?? 0) === 1 && (v.p.authors ?? 'all') === 'all' && inp.authors.filter((a) => a.trim()).length > 3 ? 0.8 : 1;
-    const score = b.em * crowded * v.score;
-    if (!pick || score > pick.score + 1e-6) pick = { b, score, note: v.note };
+    // Prefer complete contributor credits whenever the readable layout fits.
+    const creditPriority = !inp.authors.some((a) => a.trim()) ? 0 : v.p.authors === 'none' ? 0 : v.p.authors === 'first' ? 1 : 2;
+    const score = b.em * v.score;
+    if (!pick || creditPriority > (pick.creditPriority ?? 0) || (creditPriority === pick.creditPriority && score > pick.score + 1e-6)) {
+      pick = { b, score, note: v.note, creditPriority };
+    }
   }
   if (!pick) {
     // 都放不下：允許書名縮到可讀下限以下，取放不下最少的方案

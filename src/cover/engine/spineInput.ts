@@ -29,6 +29,7 @@ export function spineInputOfBook(book: Book, o: { band?: boolean; top?: number; 
     title: spineTitle(c),
     authors: credit.spineAuthors ?? credit.authors,
     role: credit.spineRole ?? credit.role,
+    roleFirst: credit.spineRoleFirst ?? credit.roleFirst,
     volume: o.volume === false ? '' : (o.volume ?? spineVolumeText(book)),
     publisher: c.publisherZh,
     publisherEn: c.publisherEn,
