@@ -76,3 +76,6 @@
 .dl-sheet .q-banner .link-btn { font-size: 13px; }
 .dl-main.deliver > * { max-width: 72rem; }
 .dl-step.is-current .dl-step-no { background: var(--ui-selected); border-color: var(--ui-selected-border); color: var(--ui-on-selected); }
+
+.dl-sheet, .dl-sheet-book > *, .dl-sheet-title,.dl-sheet-sub,.dl-sheet-actions,.print-package-list > li { min-width: 0; overflow-wrap: anywhere; }
+.dl-sheet-actions .btn { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }

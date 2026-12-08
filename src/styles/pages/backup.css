@@ -18,7 +18,10 @@
 .bk-files { margin: 0; padding: 0; list-style: none; border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); }
 .bk-files li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-sm); min-height: 40px; padding: 2px 6px 2px 14px; border-bottom: 1px solid var(--ui-soft-border); font-size: 13px; }
 .bk-files li:last-child { border-bottom: 0; }
-.bk-file-name { font-variant-numeric: tabular-nums; }
+.bk-file-name { font-variant-numeric: tabular-nums; min-width: 0; overflow-wrap: anywhere; white-space: normal; }
+.bk-files li > .btn { flex: none; }
+.bk-row .note, .bk-replace { min-width: 0; overflow-wrap: anywhere; }
+.bk-replace input { flex: none; }
 .bk-plan { display: flex; flex-direction: column; gap: var(--space-sm); padding: 12px 14px; border-radius: 10px; background: var(--ui-workspace); }
 .bk-replace { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .bk-replace input { margin-top: 4px; accent-color: var(--ui-primary); }

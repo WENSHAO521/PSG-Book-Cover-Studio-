@@ -101,7 +101,7 @@
 .ov-head { flex: 1 1 160px; min-width: 0; display: flex; align-items: center; gap: var(--space-xs); background: none; border: 0; padding: 0; text-align: left; cursor: pointer; color: inherit; font: inherit; }
 .ov-head img { width: 40px; height: 40px; object-fit: contain; background: var(--ui-hover); border-radius: 3px; flex: none; }
 .ov-missing { width: 40px; height: 40px; object-fit: contain; background: var(--ui-hover); border-radius: 3px; flex: none; display: grid; place-items: center; font-size: 10px; color: var(--color-muted); }
-.ov-name { min-width: 0; display: grid; font-size: var(--text-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ov-name { min-width: 0; display: grid; grid-template-columns: minmax(0,1fr); font-size: var(--text-sm); white-space: normal; overflow-wrap: anywhere; }
 .ov-name small { color: var(--color-muted); font-size: var(--text-xs); white-space: normal; }
 .ov-actions { display: flex; gap: 2px; }
 .ov-editor { margin-top: var(--space-sm); padding-top: var(--space-sm); border-top: 1px solid var(--ui-control-border); display: grid; gap: var(--space-xs); }
@@ -157,7 +157,7 @@
 .cover-stage { display: grid; place-items: center; height: var(--stage-h, 208px); padding: 16px; overflow: hidden; background: var(--color-paper-2); border-bottom: 1px solid var(--ui-soft-border); }
 .cover-stage .bookshelf { max-width: 100%; }
 .cover-browser .gallery-name { display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-2xs); padding: 10px 12px 0; font-size: var(--text-sm); line-height: 1.4; text-align: left; }
-.cover-browser .gallery-name > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cover-browser .gallery-name > span:first-child { min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .cover-browser .gallery-item[aria-checked="true"] .gallery-name { color: var(--color-ink); font-weight: 500; }
 .cover-card-current { flex: none; font-size: 11px; font-weight: 400; color: var(--color-ink-2); }
 .cover-card-current::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 4px; border-radius: 50%; background: var(--color-ink); vertical-align: 1px; }
@@ -219,7 +219,7 @@
 .fl-dl dt { color: var(--color-muted); }
 .fl-dl dd { margin: 0; overflow-wrap: anywhere; }
 .fl-slot-row { display: flex; gap: var(--space-2xs); align-items: center; }
-.fl-slot-btn { flex: 1; text-align: start; cursor: pointer; font-size: var(--text-md); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fl-slot-btn { flex: 1; min-width: 0; text-align: start; cursor: pointer; font-size: var(--text-md); white-space: normal; overflow-wrap: anywhere; }
 .fl-slot .range-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-xs); align-items: center; }
 .fl-interior { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); margin-bottom: var(--space-sm); }
 .pdf-quality { font-size: var(--text-xs); }
