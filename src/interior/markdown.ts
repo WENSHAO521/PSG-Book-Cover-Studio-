@@ -1,3 +1,4 @@
+import { FIGURE } from './figureSyntax';
 import { parseResearchDiagram, type ResearchDiagram } from './researchDiagram';
 /**
  * 內文用的 Markdown 解析：只做排書需要的子集，輸出排版引擎直接使用的區塊。
@@ -415,7 +416,6 @@ const HR = /^(\*\s*){3,}$|^(-\s*){3,}$|^(_\s*){3,}$/;
 const HEADING = /^(#{1,6})\s+(.+?)\s*#*\s*$/;
 const LIST = /^([ \t]*)([-*+]|\d{1,3}[.)])[ \t](.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)*\|?\s*$/;
-const FIGURE = /^!\[([^\]]*)\]\(\s*<?([^)\s>]+)>?(?:\s+["']([^"']*)["'])?\s*\)\s*(\{[^}]*\})?$/;
 const HTML_IMG = /^<img\s[^>]*src=["']([^"']+)["'][^>]*>$/i;
 /** 對齊區塊的開頭：::: right、::: {.right}、:::{.center} */
 const DIV_OPEN = /^:{3,}\s*\{?\s*\.?(right|center|flushright|align-right|align-center)\s*\}?\s*$/i;
