@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
-import { agoText, KEEP_DAYS } from '../core/autoBackup';
+import { agoText } from '../core/autoBackup';
 import { backupAgo, formatBytes, readLibrary, restorePlan, type LibraryBackup } from '../core/backup';
 import { ProjectFileError } from '../core/project';
-import { listProjects, listSeries, saveProject, saveSeries, saveSnapshot } from '../core/storage';
+import { listProjects, listSeries, saveProject, saveSeries, saveSnapshot, storageAvailable } from '../core/storage';
+import type { SyncCheckpoint } from '../core/cloudSync';
 import type { Project } from '../core/types';
-import { chooseBackupFolder, listBackupFiles, readBackupFile, resumeAutoBackup, runAutoBackup, stopAutoBackup, useAutoBackup, type BackupFile } from './autoBackup';
+import { chooseBackupFolder, cloudCheckpoints, cloudHistory, listBackupFiles, readBackupFile, restoreCloudCopy, resumeAutoBackup, runAutoBackup, stopAutoBackup, useAutoBackup, type BackupFile } from './autoBackup';
 import { DialogHeader } from './DialogHeader';
 
 const dateFmt = new Intl.DateTimeFormat('zh-Hant', { year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
@@ -19,13 +20,14 @@ export function BackupStatus({ lastManual, overdue, onOpen }: { lastManual: numb
   }, []);
   const on = !!a.folder;
   const paused = on && a.permission !== 'granted';
-  const warn = on ? paused || !!a.error : overdue || !lastManual;
+  const warn = on ? paused || !!a.error || !!a.issues.length : overdue || !lastManual;
   const text = !on
     ? (lastManual ? `上次備份：${backupAgo(lastManual, now)}` : '還沒有備份')
-    : paused ? '自動備份已暫停'
-    : a.error ? '自動備份失敗'
-    : a.running ? '正在自動備份…'
-    : a.last ? `自動備份：${agoText(a.last.at, now)}` : '自動備份：已開啟';
+    : paused ? '同步已暫停'
+    : a.error ? '同步失敗，稍後重試'
+    : a.issues.some((issue) => issue.kind === 'conflict') ? '有同步衝突'
+    : a.running ? '正在同步…'
+    : a.last ? `同步：${agoText(a.last.at, now)}` : '同步已開啟';
   const title = on ? `備份資料夾：${a.folder}${a.last ? `\n上次寫入：${dateFmt.format(a.last.at)}` : ''}${a.error ? `\n${a.error}` : ''}` : lastManual ? dateFmt.format(lastManual) : undefined;
   return (
     <>
@@ -53,6 +55,9 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const [replace, setReplace] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [history, setHistory] = useState<Awaited<ReturnType<typeof cloudHistory>> | null>(null);
+  const [checkpoints, setCheckpoints] = useState<SyncCheckpoint[]>([]);
+  const [checkpoint, setCheckpoint] = useState('');
   useEffect(() => {
     const d = ref.current;
     if (d && !d.open) d.showModal();
@@ -62,7 +67,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   useEffect(() => {
     if (!granted) { setFiles(null); return; }
     void listBackupFiles().then(setFiles, () => setFiles([]));
-  }, [granted, a.folder, lastAt]);
+  }, [granted, a.folder, lastAt, a.running]);
 
   const stage = async (source: string, text: string) => {
     setError(null);
@@ -111,6 +116,17 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
 
   const plan = pending && restorePlan(pending.backup.projects, pending.current);
   const nameOf = (id: string) => pending?.backup.projects.find((p) => p.id === id)?.name || '未命名書稿';
+  const labelOf = (key: string) => items.find((p) => 'project:' + p.id === key)?.name || key;
+  const action = async (work: () => Promise<unknown>) => {
+    setBusy(true);
+    setError(null);
+    try { await work(); } catch (e) { setError(e instanceof Error ? e.message : '同步操作失敗，請稍後重試。'); }
+    finally { setBusy(false); }
+  };
+  const restoreCopy = (key: string, revision: string) => void action(async () => {
+    await restoreCloudCopy(key, revision);
+    onRestored('已將同步版本還原為副本');
+  });
 
   return (
     <dialog ref={ref} className="dialog dialog-backup" aria-labelledby="backup-title" onClose={onClose}>
@@ -118,34 +134,87 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
         <DialogHeader id="backup-title" title="書庫備份與還原" onClose={() => ref.current?.close()} />
 
         <section className="bk-sec" aria-labelledby="bk-auto">
-          <h3 id="bk-auto">自動備份</h3>
+          <h3 id="bk-auto">PSG Cloud Sync 2.0</h3>
           {!a.supported ? (
             <p className="note">這個瀏覽器不能直接寫入資料夾，自動備份要用 Chrome 或 Edge 開啟本站。仍可用下方「下載全部書稿」手動備份。</p>
           ) : !a.folder ? (
             <>
-              <p className="bk-lead">選一個資料夾，之後每次修改書稿，最多每 10 分鐘就把整個書庫寫進去一次；每天一個檔，保留最近 {KEEP_DAYS} 天。</p>
-              <p className="note">建議選 Google 雲端硬碟電腦版（或 Dropbox、OneDrive）的同步資料夾，備份會自己上傳到雲端。清除瀏覽器資料或換電腦時，在這裡選同一個資料夾就能還原。</p>
+              <p className="bk-lead">選擇本機資料夾，或選 Google Drive、OneDrive、Dropbox 桌面程式的同步資料夾。其他裝置選同一個已同步的資料夾即可。</p>
+              <p className="note">請將資料夾設為可離線使用。網站開啟且瀏覽器授權有效時會自動同步；瀏覽器撤銷權限時可在這裡重新允許。</p>
+              {a.error && <p className="dialog-alert" role="alert">{a.error}</p>}
               <div><button type="button" className="btn btn-primary" onClick={() => void chooseBackupFolder()}>選擇備份資料夾…</button></div>
             </>
           ) : (
             <>
               <dl className="readout bk-readout">
                 <dt>資料夾</dt><dd data-testid="backup-folder">{a.folder}</dd>
+                <dt>本機儲存</dt><dd>{storageAvailable() ? 'IndexedDB 可用' : 'IndexedDB 無法使用'}</dd>
                 <dt>狀態</dt>
                 <dd>
                   <i className={`dot${a.permission !== 'granted' || a.error ? ' is-warn' : ''}`} />
-                  {a.permission !== 'granted' ? '已暫停：瀏覽器重新開啟後，要再允許一次寫入' : a.error ? a.error : a.running ? '正在備份…' : '已開啟，修改後自動寫入'}
+                  {a.permission !== 'granted' ? '已暫停，請重新授權' : a.error ? a.error : a.running ? '正在同步…' : a.offline ? '離線，可繼續編輯' : '自動同步已啟用'}
                 </dd>
-                <dt>上次寫入</dt><dd>{a.last ? `${dateFmt.format(a.last.at)}（${a.last.file}）` : '還沒有'}</dd>
-                <dt>保留</dt><dd>每天一個檔，最近 {KEEP_DAYS} 天；資料夾裡其他檔案不會動</dd>
+                <dt>上次完成同步</dt><dd>{a.last ? dateFmt.format(a.last.at) : '還沒有'}</dd>
+                <dt>待處理與衝突</dt><dd>{new Set([...a.pending, ...a.issues.map((issue) => issue.key)]).size} 筆</dd>
+                <dt>自動備份保留</dt><dd>每日 14 天、每週 12 週、每月 12 個月</dd>
               </dl>
               <div className="bk-actions">
                 {a.permission !== 'granted'
                   ? <button type="button" className="btn btn-primary btn-sm" onClick={() => void resumeAutoBackup()}>繼續自動備份</button>
-                  : <button type="button" className="btn btn-outline btn-sm" disabled={a.running || !items.length} onClick={() => void runAutoBackup({ always: true })}>立即備份</button>}
+                  : <button type="button" className="btn btn-outline btn-sm" disabled={a.running} onClick={() => void runAutoBackup()}>立即同步</button>}
+                {granted && <button type="button" className="btn btn-outline btn-sm" disabled={a.running || !items.length} onClick={() => void runAutoBackup({ always: true })}>另存手動備份</button>}
                 <button type="button" className="btn btn-quiet btn-sm" onClick={() => void chooseBackupFolder()}>換資料夾…</button>
-                <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => void stopAutoBackup()}>停用自動備份</button>
+                <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => void action(stopAutoBackup)}>停用同步</button>
               </div>
+              {a.issues.length > 0 && <ul className="bk-files" aria-label="待同步項目">
+                {a.issues.map((issue) => <li key={issue.key}>
+                  <div>
+                    <span>{labelOf(issue.key)} · {issue.kind === 'conflict' ? '多個版本待選擇' : issue.kind === 'damaged' ? '校驗或寫入失敗，將再試' : '等待下載或關閉正在編輯的書稿'}</span>
+                    {issue.kind === 'conflict' && <div className="bk-actions">
+                      {issue.revisions.map((rev) => <span key={rev}>
+                        <button type="button" className="btn btn-quiet btn-sm" disabled={busy || a.running} onClick={() => restoreCopy(issue.key, rev)}>還原副本 {rev.slice(0, 8)}</button>
+                        <button type="button" className="btn btn-outline btn-sm" disabled={busy || a.running} onClick={() => void action(async () => {
+                          if (!await runAutoBackup({ resolution: { key: issue.key, expected: issue.revisions, revision: rev } })) {
+                            throw new Error('版本已有變動或正在編輯，請重新同步後再選。');
+                          }
+                        })}>採用 {rev.slice(0, 8)}</button>
+                      </span>)}
+                    </div>}
+                  </div>
+                </li>)}
+              </ul>}
+              {a.pending.some((key) => !a.issues.some((issue) => issue.key === key)) && <ul className="bk-files" aria-label="待寫入資料">
+                {a.pending.filter((key) => !a.issues.some((issue) => issue.key === key)).map((key) => <li key={key}>{labelOf(key)} · 等待同步</li>)}
+              </ul>}
+              {a.trash.length > 0 && <details>
+                <summary>同步回收站（{a.trash.length}）</summary>
+                <ul className="bk-files">{a.trash.map(({ key, revision }) => <li key={revision}>
+                  {labelOf(key)} <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
+                </li>)}</ul>
+              </details>}
+              {granted && <div className="bk-actions">
+                <button type="button" className="btn btn-quiet btn-sm" disabled={busy || a.running} onClick={() => void action(async () => {
+                  const [versions, backups] = await Promise.all([cloudHistory(), cloudCheckpoints()]);
+                  setHistory(versions);
+                  setCheckpoints(backups);
+                  setCheckpoint('');
+                })}>瀏覽同步版本與自動備份</button>
+              </div>}
+              {granted && history && <>
+                <label className="field">復原來源
+                  <select className="input" value={checkpoint} onChange={(e) => setCheckpoint(e.target.value)}>
+                    <option value="">全部歷史版本</option>
+                    {checkpoints.map((entry) => <option key={entry.name} value={entry.name}>
+                      {dateFmt.format(entry.at)} · {entry.name.startsWith('daily-') ? '每日' : entry.name.startsWith('weekly-') ? '每週' : '每月'}
+                    </option>)}
+                  </select>
+                </label>
+                <ul className="bk-files">{history.filter((v) => !checkpoint || checkpoints.find((c) => c.name === checkpoint)?.records.some((r) => r.revision === v.revision)).map(({ key, revision, at }) => (
+                  <li key={revision}>{labelOf(key)} {at === undefined ? '' : dateFmt.format(at)}
+                    <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
+                  </li>
+                ))}</ul>
+              </>}
             </>
           )}
         </section>

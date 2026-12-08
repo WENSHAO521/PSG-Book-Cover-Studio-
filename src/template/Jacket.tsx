@@ -1,7 +1,7 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useMemo, useRef } from 'react';
-import { coverFontVars, elemProps, FONT, fontCss, slotStack, SpineRender, useElem } from '../cover/masters/kit';
+import { coverFontVars, elemProps, FONT, fontCss, PRESS_FONTS, slotStack, SpineRender, useElem } from '../cover/masters/kit';
 import { computeSpineLayout } from '../cover/engine/spineLayout';
 import { spineInputOfBook } from '../cover/engine/spineInput';
 import { isFontId } from '../core/fontLibrary';
@@ -9,6 +9,7 @@ import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx, PRINT_SCALE } from '../core/geometry';
 import { ean13Modules, humanReadable, validateIsbn } from '../core/isbn';
+import { coverPriceItems } from '../core/bookset';
 import { fullTitle, watermarkStyle } from '../core/project';
 import { coverTextFromBook } from '../cover/engine/text';
 import qrcode from 'qrcode-generator';
@@ -45,9 +46,8 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
 
   // ---------- 封底定價與條碼：多卷本可印本冊、全套或兩者 ----------
   const set = book.set;
-  const showVolPrice = !set || set.backPrice !== 'set';
-  const showSetPrice = !!set && set.backPrice !== 'volume';
-  const setOnlyIsbn = !book.isbn.trim() && !!set && validateIsbn(set.isbn).status === 'valid';
+  const prices = coverPriceItems(book);
+  const setOnlyIsbn = !!set?.usesSetIsbn;
   const volBarcode = !setOnlyIsbn && (!set || set.backBarcode !== 'set');
   const setBarcode = !!set && (set.backBarcode !== 'volume' || setOnlyIsbn);
   const barcodes =
@@ -172,16 +172,11 @@ export function Jacket({ book, screen = false }: { book: Book; screen?: boolean 
                 {m}
               </div>
             ))}
-            {showVolPrice && book.price.trim() && (
-              <div className="price" data-field="price">
-                {book.price}
+            {prices.map((price) => (
+              <div key={price.field} className={price.field === 'set.price' ? 'price price-set' : 'price'} data-field={price.field}>
+                {price.text}
               </div>
-            )}
-            {showSetPrice && set.price.trim() && (
-              <div className="price price-set" data-field="set.price">
-                {set.price}
-              </div>
-            )}
+            ))}
           </div>
           {qrUrl && !qrOnFlap ? (
             <div className="codes">
@@ -349,6 +344,7 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
   const pAuthor = useJacketElem('authors', 'authors');
   const pCredits = useJacketElem('byline2', 'authors');
   const pPress = useJacketElem('publisher', 'publisher', 'center');
+  const pPressEn = useJacketElem('publisherEn', 'publisherEn', 'center');
   return (
     <main className="face" data-panel="front" style={{ width, flexBasis: width }}>
       {art}
@@ -420,9 +416,9 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
           <div className="press-logo" dangerouslySetInnerHTML={{ __html: logoSvg }} />
           <div className="press-names">
             <div className="press-names-inner">
-              <div className="name-zh">{spread(c.publisherZh)}</div>
-              <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn}>
-                <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs">
+              <div className="name-zh" style={{ fontFamily: pPress.style.fontFamily ?? PRESS_FONTS.zh, fontWeight: pPress.style.fontWeight ?? 700, color: pPress.style.color }}>{spread(c.publisherZh)}</div>
+              <svg className="name-en" width="220" height="13" viewBox="0 0 220 13" aria-label={c.publisherEn} {...pPressEn}>
+                <text x="0" y="10.4" textLength="220" lengthAdjust="spacingAndGlyphs" style={{ fontFamily: pPressEn.style.fontFamily ?? PRESS_FONTS.en, fontWeight: pPressEn.style.fontWeight ?? 600, fill: pPressEn.style.color }}>
                   {c.publisherEn}
                 </text>
               </svg>

@@ -104,6 +104,9 @@ const IMAGE_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
 export function parseImage(v: unknown): CoverImage | null {
   if (!isObj(v) || typeof v.src !== 'string' || !IMAGE_URL.test(v.src) || v.src.length > MAX_IMAGE_BYTES * 1.4) return null;
   const img: CoverImage = { src: v.src, width: num(v.width, 1, 1, 20000), height: num(v.height, 1, 1, 20000) };
+  if (isObj(v.original) && typeof v.original.hash === 'string' && /^[a-f0-9]{64}$/.test(v.original.hash) && typeof v.original.name === 'string') {
+    img.original = { hash: v.original.hash, name: v.original.name };
+  }
   if (typeof v.bottomLuma === 'number' && v.bottomLuma >= 0 && v.bottomLuma <= 1) img.bottomLuma = v.bottomLuma;
   return img;
 }

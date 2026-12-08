@@ -20,6 +20,9 @@ describe('legal cross-frame break',()=>{
     expect(cut('甲👍🏽乙',2)).toBe(1);
     expect(cut('甲✈️乙',2)).toBe(1);
     expect(cut('甲乙丙',2)).toBe(2);
+    expect(cut('甲 A\u00a0B 乙',4)).toBe(2);
+    expect(cut('甲 A\u2007B 乙',4)).toBe(2);
+    expect(cut('甲 A\u202fB 乙',4)).toBe(2);
   });
   it('uses template defaults and preserves explicit column-rule and balancing choices',()=>{
     expect(parseInterior({layout:{columns:2}},'tc',1)?.layout.columnRule).toBeUndefined();

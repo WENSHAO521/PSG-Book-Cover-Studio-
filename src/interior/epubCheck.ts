@@ -1,0 +1,110 @@
+import type { default as ZipArchive } from 'jszip';
+import { jpegSize } from './epubAssets';
+
+export interface EpubCheck {
+  errors: string[];
+  warnings: string[];
+}
+
+/** 檢查打包內容及內部參照；此檢查不取代 EPUBCheck 或閱讀器驗收。 */
+export async function checkEpub(bytes: Uint8Array, requireCover = true): Promise<EpubCheck> {
+  const errors: string[] = [];
+  const warnings: string[] = [];
+  const fail = (message: string) => { if (!errors.includes(message)) errors.push(message); };
+  if (bytes.length < 30 || bytes[0] !== 0x50 || bytes[1] !== 0x4b || bytes[2] !== 3 || bytes[3] !== 4) {
+    return { errors: ['檔案不是有效的 EPUB ZIP'], warnings };
+  }
+  const nameLength = bytes[26]! | bytes[27]! << 8;
+  const first = new TextDecoder().decode(bytes.slice(30, 30 + nameLength));
+  if (first !== 'mimetype' || bytes[8] !== 0 || bytes[9] !== 0) fail('mimetype 必須是第一個且未壓縮的檔案');
+  const { default: JSZip } = await import('jszip');
+  let zip: ZipArchive;
+  try {
+    zip = await JSZip.loadAsync(bytes, { checkCRC32: true });
+  } catch {
+    return { errors: [...errors, 'EPUB ZIP 校驗失敗'], warnings };
+  }
+  const getText = async (name: string) => zip.file(name)?.async('string');
+  if (await getText('mimetype') !== 'application/epub+zip') fail('mimetype 內容錯誤');
+  const parse = async (name: string) => {
+    const text = await getText(name);
+    if (text === undefined) { fail('缺少檔案：' + name); return null; }
+    const xml = new DOMParser().parseFromString(text, 'application/xml');
+    if (xml.getElementsByTagName('parsererror').length) { fail('XML 格式錯誤：' + name); return null; }
+    return xml;
+  };
+  const container = await parse('META-INF/container.xml');
+  const packageName = container?.getElementsByTagNameNS('*', 'rootfile')[0]?.getAttribute('full-path');
+  if (!packageName || packageName.startsWith('/') || packageName.includes('..')) {
+    fail('EPUB 容器缺少有效的 package 路徑');
+    return { errors, warnings };
+  }
+  const opf = await parse(packageName);
+  if (!opf) return { errors, warnings };
+  const base = new URL(packageName, 'https://epub.invalid/');
+  const resolve = (ref: string, from: URL) => {
+    try {
+      const url = new URL(ref, from);
+      if (url.origin !== base.origin) return null;
+      return { path: decodeURIComponent(url.pathname.slice(1)), fragment: decodeURIComponent(url.hash.slice(1)) };
+    } catch { return null; }
+  };
+  const items = new Map<string, { path: string; type: string; properties: string[] }>();
+  const paths = new Set<string>();
+  for (const item of [...opf.getElementsByTagNameNS('*', 'item')]) {
+    const id = item.getAttribute('id') ?? '';
+    const href = item.getAttribute('href') ?? '';
+    const target = resolve(href, base);
+    if (!id || !target || items.has(id) || paths.has(target.path)) { fail('manifest 存在重複或無效的項目'); continue; }
+    items.set(id, { path: target.path, type: item.getAttribute('media-type') ?? '', properties: (item.getAttribute('properties') ?? '').split(/\s+/) });
+    paths.add(target.path);
+    if (!zip.file(target.path)) fail('manifest 檔案遺失：' + target.path);
+  }
+  for (const ref of [...opf.getElementsByTagNameNS('*', 'itemref')]) {
+    const id = ref.getAttribute('idref') ?? '';
+    if (!items.has(id)) fail('spine 指向不存在的項目：' + id);
+  }
+  const nav = [...items.values()].filter((item) => item.properties.includes('nav'));
+  if (nav.length !== 1) fail('導覽文件數量錯誤');
+  const covers = [...items.values()].filter((item) => item.properties.includes('cover-image'));
+  if (requireCover && covers.length !== 1) fail('缺少電子書封面');
+  if (covers.length > 1) fail('封面圖片重複');
+  if (covers[0]) {
+    const img = await zip.file(covers[0].path)?.async('uint8array');
+    if (!img || covers[0].type !== 'image/jpeg' || !jpegSize(img)) fail('封面 JPEG 無法辨識');
+  }
+
+  const parsed = new Map<string, Document>();
+  for (const item of items.values()) {
+    if (item.type !== 'application/xhtml+xml' && item.type !== 'image/svg+xml' && item.type !== 'application/x-dtbncx+xml') continue;
+    const xml = await parse(item.path);
+    if (!xml) continue;
+    parsed.set(item.path, xml);
+    const ids = new Set<string>();
+    for (const el of [...xml.getElementsByTagName('*')]) {
+      const id = el.getAttribute('id');
+      if (id && ids.has(id)) fail('文件含重複 id：' + item.path + '#' + id);
+      if (id) ids.add(id);
+    }
+  }
+  for (const [path, xml] of parsed) {
+    const source = new URL(path, 'https://epub.invalid/');
+    for (const el of [...xml.getElementsByTagName('*')]) {
+      const tag = el.localName;
+      const ref = tag === 'content' ? el.getAttribute('src')
+        : tag === 'img' || tag === 'script' ? el.getAttribute('src')
+        : tag === 'a' || tag === 'link' || tag === 'image' ? (el.getAttribute('href') ?? el.getAttributeNS('http://www.w3.org/1999/xlink', 'href')) : null;
+      if (!ref) continue;
+      if (/^https?:/i.test(ref) && tag === 'a') { warnings.push('含外部連結，離線閱讀時可能無法開啟'); continue; }
+      if (/^(mailto|tel):/i.test(ref) && tag === 'a') continue;
+      if (/^data:/i.test(ref) && tag === 'image') continue;
+      const target = resolve(ref, source);
+      if (!target || !zip.file(target.path) || !paths.has(target.path)) { fail('資源連結無效：' + path + ' → ' + ref); continue; }
+      const doc = parsed.get(target.path);
+      if (target.fragment && doc && ![...doc.getElementsByTagName('*')].some((node) => node.getAttribute('id') === target.fragment)) {
+        fail('文件錨點不存在：' + path + ' → ' + ref);
+      }
+    }
+  }
+  return { errors, warnings: [...new Set(warnings)] };
+}

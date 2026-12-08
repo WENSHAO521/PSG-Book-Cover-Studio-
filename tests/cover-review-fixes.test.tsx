@@ -1,6 +1,5 @@
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import { defaultBookSet } from '../src/core/bookset';
 import { checkContent } from '../src/core/preflight';
 import { bookOf, createProject, createVolume } from '../src/core/project';
 import { coverTextFromBook, MasterCover } from '../src/cover/engine';
@@ -12,7 +11,7 @@ function threeVolumes(template: string) {
   p.volumes[0]!.label = '上册';
   p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '中册'), isbn: '978-7-01-026816-3', price: '定价 98.00 元' });
   p.volumes.push({ ...createVolume(p.volumes[0]!.spec, '下册'), isbn: '978-7-01-026818-7', price: '定价 108.5 元' });
-  p.set = { ...defaultBookSet(), isbn: SET_ISBN };
+  p.set = { enabled: true, isbn: SET_ISBN, autoPrice: true, price: '', countNote: true, backPrice: 'both', backBarcode: 'volume', colophon: true };
   return p;
 }
 

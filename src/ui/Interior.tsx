@@ -56,7 +56,7 @@ import { extendToBleed } from '../interior/bleed';
 import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
-import { PdfFinish } from './PdfFinish';
+import { PdfFinish } from './PdfFinishPanel';
 import { expectedImages } from './pdfImages';
 import { EpubExport } from './EpubExport';
 import { useEditor } from './store';
@@ -182,6 +182,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
       }
       for (const c0 of list) {
         const c = createChapter(c0.md, volume, c0.kind);
+        if (c0.importTitle) c.importTitle = c0.importTitle;
         if (c0.role) c.role = c0.role;
         firstNew ??= c.id;
         it.chapters.push(c);
@@ -697,7 +698,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
             {list.map((c, i) => {
               const peers = list.filter((x) => x.kind === c.kind);
               const r = ranges.get(c.id);
-              const title = chapterTitle(c.md) || '（沒有章名）';
+              const title = chapterTitle(c.md) || c.importTitle || '（沒有章名）';
               const prevKind = list[i - 1]?.kind;
               return (
                 <li key={c.id}
@@ -759,7 +760,7 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
         {images && <button type="button" className="ms-images-link" aria-pressed={images.current} onClick={images.open}>插圖庫{images.count > 0 && <span className="num muted"> {images.count} 張</span>}</button>}
         <p>拖入 .md、.docx 或整個資料夾</p>
         <ImportButtons onImport={onImport} onExport={list.length ? () => {
-          const md = list.map((c) => c.md.trim()).join('\n\n<!-- pagebreak -->\n\n');
+          const md = list.map((c) => c.md).join('\n\n<!-- pagebreak -->\n\n');
           download(`${project.name || 'book'}${multi ? `-${volumeName(project, volume)}` : ''}.md`, md, 'text/markdown');
         } : undefined} />
       </div>
@@ -822,7 +823,7 @@ function FindReplace({ project, interior, volume, onOpen, open, state }: {
               <li key={c.id}>
                 <div className="ip-find-row">
                   <button type="button" className="ip-find-title" onClick={() => onOpen(c.id)}>
-                    {multi && whole && <span className="muted">{volumeName(project, c.volume)} · </span>}{chapterTitle(c.md) || '（沒有章名）'}
+                    {multi && whole && <span className="muted">{volumeName(project, c.volume)} · </span>}{chapterTitle(c.md) || c.importTitle || '（沒有章名）'}
                   </button>
                   <span className="num muted">{n} 處</span>
                   <button type="button" className="btn btn-quiet btn-sm" onClick={() => replace([c.id])}>替換本章</button>
@@ -1449,11 +1450,11 @@ function SelectField<T extends string>({ name, label, value, options, onChange }
   );
 }
 
-function Toggle({ label, checked, onChange, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: ReactNode }) {
+function Toggle({ label, checked, onChange, hint, disabled }: { label: string; checked: boolean; onChange: (v: boolean) => void; hint?: ReactNode; disabled?: boolean }) {
   return (
     <div className="toggle-field">
       <label className="toggle">
-        <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+        <input type="checkbox" checked={checked} disabled={disabled} onChange={(e) => onChange(e.target.checked)} />
         {label}
       </label>
       {hint && <p className="field-hint">{hint}</p>}
@@ -1470,11 +1471,11 @@ const SWITCH_HINT: Record<MasterSwitchMode, string> = {
 /** 自動整理標點的修改預覽：關閉時預覽打開後會改哪些地方，開啟時列出目前改了哪些地方；按「關閉」或復原即撤銷（稿件本身從來不改）。 */
 function PunctPreview({ project, interior, volume }: { project: Project; interior: Interior; volume: number }) {
   const [open, setOpen] = useState(false);
-  const layout = useMemo(() => ({ ...interior.layout, punct: true, quotes: interior.layout.quotes, chapterNumbering: 'none' as const, headingNumbers: false }), [interior.layout]);
+  const layout = useMemo(() => ({ ...interior.layout, manuscriptMode: 'standard' as const, punct: true, quotes: interior.layout.quotes, chapterNumbering: 'none' as const, headingNumbers: false }), [interior.layout]);
   const diffs = useSourceDiffs(project, interior, volume, layout, open);
   return (
     <details className="field" onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
-      <summary className="link-btn">{interior.layout.punct ? '查看標點整理改了哪些地方' : '預覽：打開自動整理標點會改哪些地方'}</summary>
+      <summary className="link-btn">{interior.layout.manuscriptMode !== 'faithful' && interior.layout.manuscriptMode && interior.layout.punct ? '查看標點整理改了哪些地方' : '預覽：打開自動整理標點會改哪些地方'}</summary>
       {open && <SourceDiffList diffs={diffs} />}
     </details>
   );
@@ -1485,7 +1486,8 @@ function applyTemplate(it: Interior, id: string, switchMode: MasterSwitchMode) {
   // 固定目前樣式要在換版式之前解析（舊母版的編首、章首設定會隨版式重建而消失）
   if (switchMode === 'keep') switchMasterStyles(it, 'keep');
   const cs = switchMode === 'reset' ? undefined : it.layout.chapterStyle, { palette, accentColor, accentColor2 } = it.layout;
-  it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) };
+  const { manuscriptMode, normalizeWhitespace, punct, quotes, autospace } = it.layout;
+  it.layout = { ...layoutFor(id, it.layout.script), direction: it.layout.direction, manuscriptMode: manuscriptMode ?? 'faithful', normalizeWhitespace, punct, quotes, autospace, ...(cs ? { chapterStyle: cs } : {}), ...(palette ? { palette } : {}), ...(accentColor ? { accentColor } : {}), ...(accentColor2 ? { accentColor2 } : {}) };
   if (switchMode === 'reset') switchMasterStyles(it, 'reset');
   // 文獻再版：換模板不能把標點整理與自動編號帶回來
   if (isReprint(it)) applyEdition(it, 'reprint');
@@ -1517,7 +1519,7 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         <legend className="group-title">版式模板</legend>
         <TemplatePicker layout={l} size={size} differs={differs}
           onPick={(id) => editInterior('template', (it) => applyTemplate(it, id, switchMode))}
-          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
+          onReset={() => editInterior('template', (it) => { it.layout = { ...layoutFor(l.template, l.script), direction: l.direction, manuscriptMode: l.manuscriptMode ?? 'faithful', normalizeWhitespace: l.normalizeWhitespace, punct: l.punct, quotes: l.quotes, autospace: l.autospace }; if (isReprint(it)) applyEdition(it, 'reprint'); })}
           onTrim={(W, H) => edit('spec.trim', (p) => { p.volumes.forEach((v) => { v.spec.trimWidth = W; v.spec.trimHeight = H; }); })} />
         <Segmented label="換模板時的正文樣式" value={switchMode} options={[['inherit', '保留自訂'], ['keep', '固定目前樣式'], ['reset', '全部重設']]} onChange={setSwitchMode} />
         <p className="field-hint">{SWITCH_HINT[switchMode]}</p>
@@ -1533,7 +1535,7 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
       <fieldset className="group">
         <legend className="group-title">文字</legend>
         <Segmented label="排列方向" value={l.direction} options={[['horizontal', '橫排'], ['vertical', '直排']]} onChange={(v) => set('direction', v)} />
-        {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊。“彎引號”自動改為「直角引號」，一兩位數字直立合字，圖片不旋轉。</p>}
+        {vertical && <p className="field-hint ip-dir-hint">直排由上而下、由右而左，書口在左、向右翻，奇數頁在左手邊；原稿引號保持不變，一兩位數字直立合字，圖片不旋轉。</p>}
         <SelectField name="layout.language" label="書籍語言" value={bookLanguage(l)} options={BOOK_LANGUAGES.map((x) => [x.id, x.name])}
           onChange={(v) => editInterior('layout.language', (it) => applyBookLanguage(it, v))} />
         <SelectField name="layout.language2" label="副語言（雙語標題、雙語目錄）" value={l.language2 ?? ''} options={[['', '無'], ...BOOK_LANGUAGES.filter((x) => x.id !== bookLanguage(l)).map((x): [string, string] => [x.id, x.name])]}
@@ -1582,14 +1584,21 @@ function DesignPanel({ project, interior, volume, ts, part }: { project: Project
         </dl>
       </fieldset>
       <Fold id="layout.punct" title="標點與中英混排" defaultOpen={editionMode(interior) !== 'standard'}>
+        <Segmented label="原稿排印模式" value={l.manuscriptMode ?? 'faithful'} options={[["faithful", "忠實原稿"], ["standard", "標準出版"], ["smart", "智能整理"]]} onChange={(mode) => editInterior('layout.manuscriptMode', (it) => {
+          it.layout.manuscriptMode = mode;
+          if (mode === 'standard') { it.layout.punct = false; it.layout.normalizeWhitespace = false; }
+          if (mode === 'smart') { it.layout.punct = true; it.layout.normalizeWhitespace = true; touchSourceSetting(it, 'punct'); }
+        })} />
+        <p className="field-hint">忠實原稿保留文字與空白；標準出版由你獨立選擇整理功能；智能整理預設開啟標點與空白整理。所有整理只作用於排版副本。</p>
         {isReprint(interior) && <p className="note">文獻再版：自動整理標點已關閉，原文標點、引號與符號照錄。打開任何一項會改字的整理，出版模式會改成「自訂」。</p>}
         <PunctPreview project={project} interior={interior} volume={volume} />
-        <Toggle label="自動整理標點" checked={l.punct} onChange={(v) => set('punct', v)}
-          hint={<>中文裡的半形 , . : ; ? ! ( ) 改全形，英文詞之間的全形標點改半形；引號重新配對；... 和 — 改成「……」「——」；全形英數改半形；刪掉標點旁與段首多餘的空白。只影響排版結果，不改稿件。{l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
-        {l.punct && (
+        <Toggle label="自動整理標點" checked={!!l.manuscriptMode && l.manuscriptMode !== 'faithful' && l.punct} disabled={!l.manuscriptMode || l.manuscriptMode === 'faithful'} onChange={(v) => set('punct', v)}
+          hint={<>整理標點與引號，不會自行整理原稿空白。{l.manuscriptMode !== 'faithful' && l.punct && ts.fresh && ts.fixes > 0 && <strong className="num">{project.volumes.length > 1 ? volumeName(project, volume) : '本書'}共整理 {ts.fixes} 處。</strong>}</>} />
+        {l.manuscriptMode && l.manuscriptMode !== 'faithful' && l.punct && (
           <Segmented label="引號" value={l.quotes} options={[['auto', l.script === 'tc' ? '依字形（「」）' : '依字形（“”）'], ['corner', '「直角」'], ['curly', '“彎引號”'], ['keep', '不改']]} onChange={(v) => set('quotes', v)} />
         )}
-        <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="漢字與英文、數字之間自動留約八分之一字寬；稿件裡手打的空格會改成這個間距，避免兩端對齊時被拉得很寬。" />
+        <Toggle label="空白規範化" checked={!!l.manuscriptMode && l.manuscriptMode !== 'faithful' && l.normalizeWhitespace === true} disabled={!l.manuscriptMode || l.manuscriptMode === 'faithful'} onChange={(v) => set('normalizeWhitespace', v)} hint="僅在排版副本整理普通空格與定位字元；全形及不換行空格會保留。" />
+        <Toggle label="中英文之間自動加間距" checked={l.autospace} onChange={(v) => set('autospace', v)} hint="以視覺間距排版，不刪除或替換稿件已有的空格。" />
         <Toggle label="英文長詞行尾斷字" checked={l.hyphenate !== false} onChange={(v) => editInterior('layout.hyphenate', (it) => { if (v) delete it.layout.hyphenate; else it.layout.hyphenate = false; })} hint="七個字母以上的英文詞在行尾可加連字號斷開，兩端對齊時不會把整行字距撐開；直排不適用。" />
       </Fold>
       </>)}

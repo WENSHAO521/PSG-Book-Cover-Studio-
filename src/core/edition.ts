@@ -10,7 +10,7 @@ import type { EditionMode, Interior, InteriorLayout } from './types';
 import type { EditorialStyles, SlotMap } from '../interior/styles/types';
 
 export const EDITION_MODES: { id: EditionMode; label: string; note: string }[] = [
-  { id: 'standard', label: '標準出版', note: '依母版預設整理標點、自動加章號與小標編號。' },
+  { id: 'standard', label: '標準出版', note: '採用母版預設的編號；標點與空白整理由原稿排印模式控制。' },
   { id: 'reprint', label: '文獻再版', note: '原文忠實：不改標點、字形、異體字、繁簡與原有編號，只排版面。' },
   { id: 'custom', label: '自訂', note: '自己決定要開哪幾項自動整理。' },
 ];
@@ -19,13 +19,14 @@ export const editionMode = (it: Pick<Interior, 'edition'>): EditionMode => it.ed
 export const isReprint = (it: Pick<Interior, 'edition'>) => editionMode(it) === 'reprint';
 
 /** 會改動原文文字的版式設定（文獻再版一律關閉）。 */
-type SourceKeys = 'punct' | 'quotes' | 'chapterNumbering' | 'headingNumbers';
-const REPRINT: Pick<InteriorLayout, SourceKeys> = { punct: false, quotes: 'keep', chapterNumbering: 'none', headingNumbers: false };
+type SourceKeys = 'punct' | 'normalizeWhitespace' | 'quotes' | 'chapterNumbering' | 'headingNumbers';
+const REPRINT: Pick<InteriorLayout, SourceKeys> = { punct: false, normalizeWhitespace: false, quotes: 'keep', chapterNumbering: 'none', headingNumbers: false };
 
 /** 切換出版模式：文獻再版關閉所有會改字的整理；標準出版恢復母版預設；自訂不動現有設定。 */
 export function applyEdition(it: Interior, mode: EditionMode): void {
   it.edition = { mode };
   if (mode === 'reprint') {
+    it.layout.manuscriptMode = 'faithful';
     Object.assign(it.layout, REPRINT);
     for (const slot of numberingSlots(it.styles)) {
       const props = slot.props!;
@@ -62,6 +63,7 @@ export function reprintConflicts(layout: Pick<InteriorLayout, SourceKeys> & { st
   if (slots.some((s) => autoChapterNumber(s.props!.format))) out.push('編號系統設了章號格式');
   if (slots.some((s) => autoHeadingNumber(s.props!.heading))) out.push('編號系統設了節標題編號');
   if (layout.punct) out.push('自動整理標點已開啟');
+  if (layout.normalizeWhitespace) out.push('空白規範化已開啟');
   if (layout.punct && layout.quotes !== 'keep') out.push('引號會被統一');
   if (layout.chapterNumbering !== 'none') out.push('沒有章號的章會自動加章號');
   if (layout.headingNumbers) out.push('小標會自動加編號');

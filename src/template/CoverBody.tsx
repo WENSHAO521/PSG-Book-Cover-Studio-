@@ -59,6 +59,11 @@ export function CoverFace({ book, face }: { book: Book; face: 'front' | 'back' |
   );
 }
 
+/** 電子書封面以整張正式設計為來源，裁切成品正面。 */
+export function EpubCover({ book }: { book: Book }) {
+  return <CoverFace book={book} face="front" />;
+}
+
 /**
  * 圖片與 EPUB 輸出：要渲染的節點與要擷取的元素。
  * 退役舊模板照舊擷取 Jacket 的封面面板或整張展開面；文衡與 A–E 的圖層畫在整張展開面上，封面圖改用 CoverFace 裁出。

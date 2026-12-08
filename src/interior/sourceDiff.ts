@@ -7,8 +7,9 @@
  */
 import type { Chapter, InteriorLayout } from '../core/types';
 import { splitOwnNumber } from '../core/interior';
-import { fixParsed, prepareChapter } from './engine';
+import { fixParsed, isVertical, prepareChapter } from './engine';
 import { parseChapter, runsText, type ParsedChapter, type Run } from './markdown';
+import { runsHTML } from './render';
 
 export type HunkKind = 'text' | 'punct' | 'layout';
 export interface SourceHunk {
@@ -33,21 +34,37 @@ export interface SourceDiff {
 }
 
 /** 一章所有會印出的文字段，依固定次序列出（原文與整理後的結構相同，可以逐段對照）。 */
-export function textSegments(p: ParsedChapter): { where: string; text: string }[] {
-  const out: { where: string; text: string }[] = [];
-  const add = (where: string, runs: Run[] | null | undefined) => { if (runs) out.push({ where, text: runsText(runs) }); };
+interface Segment { where: string; text: string; runs?: Run[] }
+function segments(p: ParsedChapter): Segment[] {
+  const out: Segment[] = [];
+  const add = (where: string, runs: Run[] | null | undefined) => { if (runs) out.push({ where, text: runs.map((r) => r.br ? '\n' : runsText([r])).join(''), runs }); };
   add('章名', p.title);
   let para = 0;
   p.blocks.forEach((b) => {
-    if (b.type === 'para') { para++; if (b.box?.title) add(`第 ${para} 段框題`, b.box.title); add(`第 ${para} 段`, b.runs); }
+    if (b.type === 'para') { para++; if (b.box?.title) add(`第 ${para} 段框題`, b.box.title); if (b.role === 'blank') out.push({ where: `第 ${para} 段空行`, text: b.runs.map((r) => r.t).join('') + '\n' }); else add(`第 ${para} 段`, b.runs); }
     else if (b.type === 'heading') add(`小標「${runsText(b.runs).slice(0, 12)}」`, b.runs);
     else if (b.type === 'parallel') { add('對照原文', b.left); add('對照譯文', b.right); }
     else if (b.type === 'figure') { add('圖說', b.caption); b.record?.rows.forEach(([k, v]) => { add('圖版記錄', k); add('圖版記錄', v); }); }
     else if (b.type === 'diagram') add('圖說', b.caption);
     else if (b.type === 'table') { add('表題', b.caption); b.head?.forEach((c) => add('表頭', c)); b.rows.forEach((r) => r.forEach((c) => add('表格', c))); b.note?.forEach((n) => add('表注', n)); }
+    else if (b.type === 'code') out.push({ where: '程式碼', text: b.lines.join('\n') });
   });
   for (const [id, runs] of p.notes) add(`注釋 ${id}`, runs);
   return out;
+}
+
+export function textSegments(p: ParsedChapter): { where: string; text: string }[] {
+  return segments(p).map(({ where, text }) => ({ where, text }));
+}
+
+/** Reconstruct text from the HTML that the renderer will use.  A br is an
+ * authored line break; the visual CJK spacing spans contain no characters. */
+export function renderedText(html: string): string {
+  const root = document.createElement('div');
+  root.innerHTML = html;
+  const read = (node: Node): string => node.nodeType === Node.TEXT_NODE ? node.textContent ?? ''
+    : node.nodeName === 'BR' ? '\n' : Array.from(node.childNodes, read).join('');
+  return read(root);
 }
 
 type Op = { t: '=' | '-' | '+'; c: string };
@@ -100,7 +117,7 @@ export function diffChars(a: string, b: string, maxD = 2000): Op[] {
   return [...head, ...mid.reverse(), ...tail];
 }
 
-const SPACE_ONLY = /^[\s\u3000\u00a0]*$/u;
+const SPACE_ONLY = /^[\p{White_Space}\u200b\u2060\ufeff]*$/u;
 const LETTER = /[\p{L}\p{N}]/u;
 
 /** 把連續的改動合成一處，分類為文字、標點或純排版差異。 */
@@ -128,6 +145,48 @@ export function hunksOf(before: string, after: string, where: string): SourceHun
   return out;
 }
 
+/** Independently check ordinary manuscript lines before parsing against the
+ * parsed content. Syntax-rich regions have their own semantics and are left
+ * to the cleanup/render comparison instead of guessing what should print. */
+export function auditPlainSource(md: string, parsed: ParsedChapter): SourceHunk[] {
+  const normal = md.replace(/\r\n?/g, '\n');
+  const lines = normal.split('\n');
+  const printed = textSegments(parsed).flatMap((s) => s.text.split('\n'));
+  const exact = new Set(printed);
+  const unspaced = (s: string) => s.replace(/[\p{White_Space}\u200b\u2060\ufeff]/gu, '');
+  const similar = new Map(printed.map((s) => [unspaced(s), s]));
+  const letters = (s: string) => unspaced(s).replace(/[\p{P}\p{S}]/gu, '');
+  const similarLetters = new Map(printed.map((s) => [letters(s), s]));
+  const out: SourceHunk[] = [];
+  let front = /^\uFEFF?---[ \t]*\n[\s\S]*?\n(?:---|\.\.\.)[ \t]*(?:\n|$)/.test(normal);
+  let fence = false;
+  let directive = false;
+  let math = false;
+  let comment = false;
+  let note = false;
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i]!;
+    if (front) { if (i > 0 && /^(?:---|\.\.\.)[ \t]*$/.test(line)) front = false; continue; }
+    if (comment) { if (line.includes('-->')) comment = false; continue; }
+    if (/^[ \t]*<!--/.test(line)) { comment = !line.includes('-->'); continue; }
+    if (/^[ \t]*(```|~~~)/.test(line)) { fence = !fence; continue; }
+    if (fence) continue;
+    if (/^[ \t]*\$\$/.test(line)) { if (!/^[ \t]*\$\$.*\$\$[ \t]*$/.test(line)) math = !math; continue; }
+    if (math) continue;
+    if (/^[ \t]*:::/.test(line)) { directive = !/^[ \t]*:::[ \t]*$/.test(line); continue; }
+    if (directive) continue;
+    if (/^[ \t]*\[\^[^\]]+\]:/.test(line)) { note = true; continue; }
+    if (note && /^(?: {2,}|\t)/.test(line)) continue;
+    note = false;
+    if (!line.trim() || /^[ \t]*(?:#{1,6}[ \t]|>|[-+*][ \t]|\d{1,3}[.)][ \t]|[-=_]{3,}[ \t]*$)/.test(line)) continue;
+    if (/[`*_[\]{}<>|\\^~$]/.test(line)) continue;
+    if (!exact.has(line)) {
+      out.push(...hunksOf(line, similar.get(unspaced(line)) ?? similarLetters.get(letters(line)) ?? '', `原稿第 ${i + 1} 行（解析）`));
+    }
+  }
+  return out;
+}
+
 /**
  * 比對一章：原文（稿件解析結果）對排版要印的文字（照版式整理後）。
  * number：本章章序（自動章號用）；不給時不檢查章號。
@@ -138,8 +197,16 @@ export function sourceDiff(ch: Pick<Chapter, 'id' | 'md' | 'kind' | 'role' | 'vo
   fixParsed(fixed, layout);
   const a = textSegments(raw);
   const b = textSegments(fixed);
-  const hunks: SourceHunk[] = [];
+  const hunks: SourceHunk[] = auditPlainSource(ch.md, raw);
   for (let i = 0; i < Math.max(a.length, b.length); i++) hunks.push(...hunksOf(a[i]?.text ?? '', b[i]?.text ?? '', a[i]?.where ?? b[i]?.where ?? ''));
+  // Inspect the renderer as well as the cleanup stage. Markup with formulae,
+  // annotations or generated references has its own semantics and is not
+  // compared as plain text here.
+  if (typeof document !== 'undefined') for (const segment of segments(fixed)) {
+    if (!segment.runs || segment.runs.some((r) => r.fn || r.ix || r.math !== undefined || r.wari !== undefined || r.ruby !== undefined)) continue;
+    const rendered = renderedText(runsHTML(segment.runs, undefined, isVertical(layout), { paren: false, space: layout.autospace }));
+    hunks.push(...hunksOf(segment.text, rendered, `${segment.where}（輸出）`));
+  }
   const numbering: string[] = [];
   const prepared = prepareChapter({ ...ch, kindManual: true } as Chapter, number, layout, []);
   if (prepared.label && !splitOwnNumber(raw.titleText)) numbering.push(`章名前加「${prepared.label}」`);

@@ -271,6 +271,7 @@ export interface CoverImage {
   src: string;
   width: number;
   height: number;
+  original?: { hash: string; name: string };
   /** 圖片下方四分之一的平均亮度（0–1），用來決定壓在上面的出版社標誌用深色或淺色版 */
   bottomLuma?: number;
 }
@@ -321,6 +322,8 @@ export interface Style {
   coverNoArt?: boolean;
   /** 封面樣式表覆寫（字體、字級、字距、行距、間距），整本書套用，換母版保留 */
   coverType?: Partial<import('../cover/engine/coverType').CoverType>;
+  /** 書脊書名的分列方式，整本書套用，換母版保留。 */
+  spineTitleLayout?: import('../cover/engine/spineLayout').SpineTitleLayout;
   /** 書稿用到的自訂字體的名稱紀錄（字檔只在使用者本機）；換電腦開啟時用來提示缺少哪一款 */
   fontRefs?: Record<string, FontRef>;
 }
@@ -375,9 +378,13 @@ export interface Project {
 /** 封底顯示本冊、全套，或兩者都顯示。 */
 export type SetShow = 'volume' | 'set' | 'both';
 
+/** 多冊出版的銷售單位；未設定表示舊版專案。 */
+export type SetDistribution = 'set' | 'volume' | 'both';
+
 /** 多卷本的全套書號（套書 ISBN）與全套定價。只有兩冊以上才會出現在封底與版權頁。 */
 export interface BookSet {
   enabled: boolean;
+  distribution?: SetDistribution;
   /** 全套書號 */
   isbn: string;
   /** 全套定價依各冊定價自動加總 */
@@ -391,6 +398,8 @@ export interface BookSet {
   backPrice: SetShow;
   /** 封底條碼 */
   backBarcode: SetShow;
+  /** 使用者明確指定封底條碼；否則隨發行模式選取預設。 */
+  barcodeManual?: boolean;
   /** 版權頁與 CIP 加上全套書號與全套定價 */
   colophon: boolean;
 }
@@ -402,6 +411,8 @@ export interface BookSetInfo {
   backPrice: SetShow;
   backBarcode: SetShow;
   colophon: boolean;
+  /** 本冊未單獨發行，且由有效的全套 ISBN 涵蓋。 */
+  usesSetIsbn?: boolean;
 }
 
 // ---------- 內文排版 ----------
@@ -418,6 +429,8 @@ export interface Chapter {
   /** 所屬分冊（從 0 起算） */
   volume: number;
   md: string;
+  /** 匯入無章名檔案時使用的顯示名稱，不寫進 Markdown 原文。 */
+  importTitle?: string;
   /** 結構：編或章。不填時依標題自動判定（src/core/structure.ts）；判定不了的在稿件管理標為待確認 */
   role?: 'part' | 'chapter';
   /** 本章的例外設定：不填就沿用全書版式 */
@@ -504,6 +517,9 @@ export type FolioPosition = 'bottom-center' | 'bottom-outer' | 'top-outer' | 'bo
 export type HeadSource = 'book' | 'volume' | 'part' | 'chapter' | 'section' | 'custom' | 'none';
 export type RunningHead = 'both' | 'chapter' | 'none';
 
+/** 原稿保真是預設；整理功能只作用於排版副本。 */
+export type ManuscriptMode = 'faithful' | 'standard' | 'smart';
+
 /** 版式：模板提供預設值，使用者可再逐項調整。長度單位為毫米，字號為點（pt）。 */
 export interface InteriorLayout {
   template: string;
@@ -579,6 +595,9 @@ export interface InteriorLayout {
   floatFigures: boolean;
   /** 排列方向：橫排，或直排（由上而下、由右而左，書口在左、右翻） */
   direction: TextDirection;
+  manuscriptMode?: ManuscriptMode;
+  /** 僅在非忠實原稿模式下，且明確開啟時整理空白。 */
+  normalizeWhitespace?: boolean;
   /** 自動整理正文標點：中文語境半形改全形、引號配對、刪節號與破折號、多餘空格 */
   punct: boolean;
   /** 引號樣式：auto 依字形（繁體「」、簡體“”），keep 不改引號 */

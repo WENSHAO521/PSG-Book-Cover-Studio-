@@ -6,7 +6,8 @@ import { chapterNumbers, volumeChapters } from '../../interior/useTypeset';
 import { useEditor } from '../store';
 import { ensureInterior } from '../../core/interior';
 
-const KIND: Record<string, string> = { text: '文字', punct: '標點', layout: '排版' };
+const KIND: Record<string, string> = { text: '文字', punct: '標點', layout: '空白' };
+const visibleWhitespace = (text: string) => text.replace(/ /g, '␠').replace(/\t/g, '⇥').replace(/\n/g, '↵').replace(/\u00a0/g, '⍽').replace(/\u3000/g, '□').replace(/[\u1680\u2000-\u200a\u202f\u205f]/gu, (ch) => `⟦U+${ch.codePointAt(0)!.toString(16).toUpperCase()}⟧`);
 
 /** 本冊各章的原文差異（只在打開時計算）。 */
 export function useSourceDiffs(project: Project, interior: Interior, volume: number, layout: InteriorLayout, on: boolean): SourceDiff[] {
@@ -20,7 +21,7 @@ export function useSourceDiffs(project: Project, interior: Interior, volume: num
 /** 差異清單：每章內容變更、純排版差異與自動編號；可點章名打開稿件。 */
 export function SourceDiffList({ diffs, onOpen, limit = 200 }: { diffs: SourceDiff[]; onOpen?: (id: string) => void; limit?: number }) {
   const changed = diffs.filter((d) => d.hunks.length || d.numbering.length);
-  if (!changed.length) return <p className="note" role="status">排版結果與原文一字不差，也沒有自動加上的編號。</p>;
+  if (!changed.length) return <p className="note" role="status">已比較的文字、標點與空白沒有差異，也沒有自動加上的編號。</p>;
   let shown = 0;
   return (
     <ul className="sd-list" role="list">
@@ -28,13 +29,13 @@ export function SourceDiffList({ diffs, onOpen, limit = 200 }: { diffs: SourceDi
         <li key={d.chapter}>
           <p>
             {onOpen ? <button type="button" className="link-btn" onClick={() => onOpen(d.chapter)}>{d.title}</button> : <b>{d.title}</b>}
-            <span className="muted num">{'　'}內容變更 {d.content} 處 · 純排版差異 {d.layout} 處{d.numbering.length ? ` · 自動編號 ${d.numbering.length} 處` : ''}</span>
+            <span className="muted num">{'　'}內容變更 {d.content} 處 · 空白變更 {d.layout} 處{d.numbering.length ? ` · 自動編號 ${d.numbering.length} 處` : ''}</span>
           </p>
           {d.numbering.slice(0, 5).map((n, i) => <div key={`n${i}`} className="sd-hunk"><span className="sd-kind">編號</span><span>{n}</span></div>)}
-          {d.hunks.filter((h) => h.kind !== 'layout').map((h, i) => (shown++ < limit ? (
+          {d.hunks.map((h, i) => (shown++ < limit ? (
             <div key={i} className={`sd-hunk is-${h.kind}`}>
               <span className="sd-kind">{KIND[h.kind]}</span>
-              <span>{h.where}：{h.before ? <del>{h.before}</del> : <span className="muted">（無）</span>} → {h.after ? <ins>{h.after}</ins> : <span className="muted">（刪去）</span>}<span className="muted">{'　'}…{h.context}…</span></span>
+              <span>{h.where}：{h.before ? <del>{visibleWhitespace(h.before)}</del> : <span className="muted">（無）</span>} → {h.after ? <ins>{visibleWhitespace(h.after)}</ins> : <span className="muted">（刪去）</span>}<span className="muted">{'　'}…{visibleWhitespace(h.context)}…</span></span>
             </div>
           ) : null))}
         </li>
@@ -64,7 +65,7 @@ export function EditionSettings({ project, interior, volume, bare = false }: { p
       {mode === 'custom' && conflicts.length > 0 && <p className="note">目前會改動原文的設定：{conflicts.join('、')}。</p>}
       <details onToggle={(e) => setOpen((e.target as HTMLDetailsElement).open)}>
         <summary className="link-btn">原文與排版結果差異</summary>
-        {open && <SourceDiffList diffs={diffs} />}
+        {open && <><p className="field-hint">檢查一般原稿文字、已解析文字與輸出文字；複雜 Markdown、公式、注音及實際分頁效果請另行核對。</p><SourceDiffList diffs={diffs} /></>}
       </details>
     </Wrap>
   );

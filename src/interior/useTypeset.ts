@@ -236,7 +236,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
         const missingRefs: string[] = [];
         const md = resolveRefs(ch.md, anchors, missingRefs);
         // 解析與標點整理也有快取：改一章時其他章不必重新解析
-        const pkey = JSON.stringify([layout, p.volumes[v]!.id, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
+        const pkey = JSON.stringify([layout, p.volumes[v]!.id, ch.id, ch.kind, chapterRole(ch), numbers.get(ch.id) ?? 0, md, ch.importTitle, termsSig, imagesSig, rights.chapter.get(ch.id), imageRightsSig, ch.opts?.art]);
         let base = prepCache.get(pkey);
         if (!base) {
           base = prepareChapter(md === ch.md ? ch : { ...ch, md }, numbers.get(ch.id) ?? 0, layout, interior.images, matcher, rights, { volumeId: p.volumes[v]!.id });
@@ -248,7 +248,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
         prepared.push(pc);
         if (v === volume) fixes += pc.fixes;
         const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
-        const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
+        const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, ch.importTitle, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
         const own = chapterLayout(layout, vsize, ch.opts);
         if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);
         // 樣式系統：本章（或本冊、本類頁面）的章首構圖與全書不同時，本章用自己的通用章首設定排

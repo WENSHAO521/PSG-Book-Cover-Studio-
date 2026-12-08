@@ -19,7 +19,7 @@ const backupFiles = (page: Page) => page.evaluate(async () => {
   return out;
 });
 
-test('自動備份寫進資料夾，刪掉的書能從備份還原', async ({ page }) => {
+test('資料夾自動同步，另存的舊格式備份仍可手動還原', async ({ page }) => {
   await newBook(page);
   await page.goto('/#/');
   const status = page.getByTestId('backup-status');
@@ -31,12 +31,14 @@ test('自動備份寫進資料夾，刪掉的書能從備份還原', async ({ pa
   await shot(page, '02-對話框-選資料夾');
   await dlg.getByRole('button', { name: '選擇備份資料夾…' }).click();
   await expect(dlg.getByTestId('backup-folder')).toHaveText('Google 雲端硬碟-書庫備份');
-  await expect(dlg.getByText(/已開啟，修改後自動寫入/)).toBeVisible();
+  await expect(dlg.getByText('自動同步已啟用')).toBeVisible();
+  expect(await backupFiles(page)).toContain('PSG Cloud Sync 2.0');
+  await dlg.getByRole('button', { name: '另存手動備份' }).click();
   await expect(dlg.locator('.bk-files li')).toHaveCount(1);
-  expect((await backupFiles(page)).some((n) => /^全景印務自動備份-\d{8}-[0-9a-z]{4}\.qjyw-library\.json$/.test(n))).toBe(true);
+  expect((await backupFiles(page)).some((n) => n.startsWith('全景印務手動備份-') && n.endsWith('.qjyw-library.json'))).toBe(true);
   await shot(page, '03-對話框-已開啟');
   await dlg.getByRole('button', { name: '關閉' }).click();
-  await expect(status).toHaveText(/自動備份：剛剛/);
+  await expect(status).toHaveText(/同步：剛剛/);
   await shot(page, '04-書庫-狀態');
 
   // 刪掉這本書，再從資料夾裡的備份還原
@@ -54,5 +56,5 @@ test('自動備份寫進資料夾，刪掉的書能從備份還原', async ({ pa
 
   // 重新整理後資料夾仍記得，狀態照樣顯示
   await page.reload();
-  await expect(status).toHaveText(/自動備份/);
+  await expect(status).toHaveText(/同步/);
 });

@@ -2,6 +2,7 @@ import { createStore, del, entries, get, set } from 'idb-keyval';
 import { useSyncExternalStore } from 'react';
 import { customFamily } from '../core/fontLibrary';
 import { customFontList, customFontsVersion, onCustomFonts, setCustomFonts, type CustomFontMeta } from '../core/customFonts';
+import { listSyncResources, removeSyncResource, saveSyncResource } from '../core/storage';
 
 /**
  * 自訂字體的本機儲存（IndexedDB：資料庫 psg-fonts）。
@@ -14,6 +15,18 @@ import { customFontList, customFontsVersion, onCustomFonts, setCustomFonts, type
 const store = typeof indexedDB !== 'undefined' ? createStore('psg-fonts', 'files') : undefined;
 
 interface Record_ { meta: CustomFontMeta; data: ArrayBuffer }
+interface SyncFont { meta: CustomFontMeta; data: Blob }
+
+export async function validateSyncFont(id: string, value: unknown): Promise<boolean> {
+  const font = value as Partial<SyncFont> | null;
+  if (!font?.meta || font.meta.id !== id || font.meta.backupAllowed !== true
+    || typeof font.meta.name !== 'string' || !(font.data instanceof Blob) || font.data.size > MAX_FONT_BYTES) return false;
+  const { fontIdOf, sniffFormat } = await import('../core/fontParse');
+  const data = await font.data.arrayBuffer();
+  return sniffFormat(data) === font.meta.format && await fontIdOf(data) === id
+    && Array.isArray(font.meta.weights) && font.meta.weights.every(Number.isFinite)
+    && Array.isArray(font.meta.ranges) && font.meta.ranges.every((r) => Array.isArray(r) && r.length === 2 && r.every(Number.isFinite));
+}
 
 const urls = new Map<string, string>();
 let loaded: Promise<void> | null = null;
@@ -56,12 +69,24 @@ function install(list: Record_[]) {
 async function readAll(): Promise<Record_[]> {
   if (!store) return [];
   const all = await entries<string, Record_>(store);
-  return all.map(([, v]) => v).filter((v) => v && v.meta && v.data);
+  const local = all.map(([, v]) => v).filter((v) => v?.meta && v.data && !v.meta.backupAllowed);
+  const permitted = await listSyncResources<SyncFont>('font:');
+  const merged = new Map(local.map((v) => [v.meta.id, v]));
+  for (const { meta, data } of permitted) {
+    if (!merged.has(meta.id)) merged.set(meta.id, { meta, data: await data.arrayBuffer() });
+  }
+  return [...merged.values()];
 }
 
 /** 讀出本機所有自訂字體並安裝（只做一次；之後由匯入、刪除更新）。 */
 export function loadCustomFonts(): Promise<void> {
   return (loaded ??= readAll().then(install, () => undefined));
+}
+export const refreshSyncFonts = () => readAll().then(install);
+
+/** 匯出必須確認本機字檔可讀；編輯畫面的容錯載入維持原有行為。 */
+export async function loadCustomFontsForExport(): Promise<void> {
+  install(await readAll());
 }
 
 export const MAX_FONT_BYTES = 40 * 1024 * 1024;
@@ -85,17 +110,25 @@ export async function importFontFile(file: File): Promise<{ meta: CustomFontMeta
 }
 
 /** 修改字體資訊（名稱、來源、授權、確認授權）。 */
-export async function updateFontMeta(id: string, patch: Partial<Pick<CustomFontMeta, 'name' | 'source' | 'license' | 'licenseUrl' | 'licenseConfirmed'>>) {
+export async function updateFontMeta(id: string, patch: Partial<Pick<CustomFontMeta, 'name' | 'source' | 'license' | 'licenseUrl' | 'licenseConfirmed' | 'backupAllowed'>>) {
   if (!store) return;
-  const r = await get<Record_>(id, store);
+  const r = (await readAll()).find((entry) => entry.meta.id === id);
   if (!r) return;
-  await set(id, { ...r, meta: { ...r.meta, ...patch } }, store);
+  const meta = { ...r.meta, ...patch };
+  if (meta.backupAllowed) {
+    await saveSyncResource('font:' + id, { meta, data: new Blob([r.data]) } satisfies SyncFont);
+  } else if (r.meta.backupAllowed) {
+    await set(id, { ...r, meta }, store);
+    await removeSyncResource('font:' + id);
+  }
+  await set(id, { ...r, meta }, store);
   install(await readAll());
 }
 
 export async function removeFont(id: string) {
   if (!store) return;
   await del(id, store);
+  await removeSyncResource('font:' + id);
   install(await readAll());
 }
 

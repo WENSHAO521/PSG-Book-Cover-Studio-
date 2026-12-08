@@ -10,6 +10,7 @@ import { SaveStatus } from './SaveStatus';
 import { useEditor } from './store';
 import { volumeName } from '../core/project';
 import { flushSave, scheduleSave } from './saver';
+import { editorLock, onCloudLibraryChange } from './autoBackup';
 import { VersionsDialog } from './Versions';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
 import { stepStates } from './progress';
@@ -44,30 +45,35 @@ export function ProjectFrame({ route, children }: { route: Extract<Route, { view
   const project = useEditor((s) => s.project);
   const open = useEditor((s) => s.open);
   const id = route.id;
-  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>(project?.id === id ? 'ready' : 'loading');
+  const [state, setState] = useState<'loading' | 'missing' | 'error' | 'ready'>('loading');
+  const [reload, setReload] = useState(0);
+  useEffect(() => {
+    if (state === 'missing') return onCloudLibraryChange(() => setReload((n) => n + 1));
+  }, [state]);
   useEffect(() => {
     lastPanel.set(`${route.id}/${route.ws}`, route.panel);
   }, [route.id, route.ws, route.panel]);
   useEffect(() => {
-    if (useEditor.getState().project?.id === id) {
-      setState('ready');
-      return;
-    }
     let alive = true;
+    let release: () => void;
+    const hold = new Promise<void>((resolve) => { release = resolve; });
     setState('loading');
-    loadProject(id)
-      .then((p) => {
-        if (!alive) return;
-        if (p) {
-          open(p);
-          setState('ready');
-        } else setState('missing');
-      })
-      .catch(() => alive && setState('error'));
+    const edit = async () => {
+      if (!alive) return;
+      const p = await loadProject(id);
+      if (!alive) return;
+      if (!p) { setState('missing'); return; }
+      open(p);
+      setState('ready');
+      await hold;
+    };
+    void (navigator.locks ? navigator.locks.request(editorLock(id), edit) : edit())
+      .catch(() => { if (alive) setState('error'); });
     return () => {
       alive = false;
+      void flushSave().finally(() => release());
     };
-  }, [id, open]);
+  }, [id, open, reload]);
 
   if (state === 'loading' || !project || project.id !== id) {
     if (state === 'missing' || state === 'error') {

@@ -9,14 +9,15 @@ describe('markdown chapters', () => {
   it('splits a file into chapters at each level-one heading, ignoring code fences and front matter', () => {
     const md = '---\ntitle: x\n---\n前置文字\n\n# 序\n\n內容\n\n```\n# 不是標題\n```\n\n# 第一章 開端\n\n正文';
     const parts = splitMarkdown(md);
-    expect(parts).toHaveLength(2);
-    expect(chapterTitle(parts[0]!)).toBe('序');
+    expect(parts).toHaveLength(3);
+    expect(parts.join('')).toBe(md);
+    expect(chapterTitle(parts[1]!)).toBe('序');
     expect(parts[0]).toContain('前置文字');
-    expect(parts[0]).toContain('# 不是標題');
-    expect(chapterTitle(parts[1]!)).toBe('第一章 開端');
+    expect(parts[1]).toContain('# 不是標題');
+    expect(chapterTitle(parts[2]!)).toBe('第一章 開端');
   });
-  it('uses the file name when there is no heading', () => {
-    expect(chapterTitle(splitMarkdown('只有正文', '後記')[0]!)).toBe('後記');
+  it('does not add a heading to a manuscript without one', () => {
+    expect(splitMarkdown('只有正文', '後記')[0]).toBe('只有正文');
   });
   it('guesses front and back matter from the title', () => {
     expect(guessKind('前言')).toBe('front');
@@ -89,7 +90,7 @@ describe('markdown blocks', () => {
     expect(ch.blocks[3]).toMatchObject({ type: 'figure', src: 'images/Fig-1.PNG', width: 60 });
     const t = ch.blocks[4]!;
     if (t.type !== 'table') throw new Error('not a table');
-    expect(runsText(t.caption)).toBe('指標');
+    expect(runsText(t.caption)).toBe('表 1 指標');
     expect(t.align).toEqual(['left', 'right']);
     expect(t.rows).toHaveLength(2);
     expect(ch.blocks.slice(5, 9).map((b) => (b.type === 'para' ? [b.marker, b.depth] : null))).toEqual([['•', 0], ['◦', 1], ['1.', 0], ['2.', 0]]);
@@ -99,15 +100,15 @@ describe('markdown blocks', () => {
     expect(c.blocks.map((b) => (b.type === 'para' ? b.role ?? '' : b.type))).toEqual(['', 'blank', 'right', 'blank', 'blank', 'right', '']);
     const last = c.blocks[6]!;
     expect(last.type === 'para' && last.runs.some((r) => r.br)).toBe(true);
-    // 章首、區塊結尾的空行不留白
-    expect(parseChapter('# t\n\n\n\n正文\n\n\n').blocks).toHaveLength(1);
+    // 原稿在章首和末尾多留的空行也保留。
+    expect(parseChapter('# t\n\n\n\n正文\n\n\n').blocks.map((b) => b.type === 'para' ? b.role ?? '' : b.type)).toEqual(['blank', 'blank', '', 'blank', 'blank']);
   });
   it('keeps epigraphs and box headers across extra blank lines', () => {
     const e = parseChapter('# t\n\n> 第一段\n>\n>\n> 第二段\n\n正文');
     expect(e.blocks.map((b) => (b.type === 'para' ? b.role ?? '' : b.type))).toEqual(['epigraph', 'blank', 'epigraph', '']);
     const t = parseChapter('# t\n\n::: 定理 中值定理\n\n\n內容。\n\n\n第二段。\n\n\n:::');
     const paras = t.blocks.filter((b) => b.type === 'para');
-    expect(paras.map((b) => (b.type === 'para' ? [b.role ?? '', !!b.box?.first, !!b.box?.last, !!b.box?.title] : null))).toEqual([['', true, false, true], ['blank', false, false, false], ['', false, true, false]]);
+    expect(paras.map((b) => (b.type === 'para' ? [b.role ?? '', !!b.box?.first, !!b.box?.last, !!b.box?.title] : null))).toEqual([['blank', false, false, false], ['', true, false, true], ['blank', false, false, false], ['', false, true, false], ['blank', false, false, false], ['blank', false, false, false]]);
   });
   it('treats a paragraph starting with 表 as text unless it looks like a caption', () => {
     const c = parseChapter('# t\n\n表明了一個觀點。\n\n| a | b |\n| - | - |\n| 1 | 2 |');
@@ -335,7 +336,7 @@ describe('稿件自編表號', () => {
   it('認得「表结-1」，自編表號的章裡無表題的表格不自動編號', () => {
     const md = '# 結語\n\n表结-1　各章斷點\n\n| a | b |\n|---|---|\n| 1 | 2 |\n\n> | c | d |\n> |---|---|\n> | 3 | 4 |\n';
     const tables = parseChapter(md).blocks.filter((b) => b.type === 'table');
-    expect(tables.map((t) => (t.type === 'table' ? [t.own, runsText(t.caption)] : null))).toEqual([['表结-1', '各章斷點'], ['', '']]);
+    expect(tables.map((t) => (t.type === 'table' ? [t.own, runsText(t.caption)] : null))).toEqual([['表结-1', '表结-1　各章斷點'], ['', '']]);
   });
 });
 

@@ -72,16 +72,18 @@ export function applyTargets(md: string, targets: Record<string, ImportTarget>):
   if (!Object.values(targets).some((t) => t !== 'keep')) return md;
   let fence = false;
   const fm = FRONT_MATTER.exec(md)?.[0] ?? '';
-  const body = md.slice(fm.length).replace(/\r\n?/g, '\n');
-  return fm + body.split('\n').map((line) => {
+  const body = md.slice(fm.length);
+  const lines = body.split(/(\r\n|\r|\n)/);
+  return fm + lines.map((line, index) => {
+    if (index % 2) return line;
     if (/^\s*(```|~~~)/.test(line)) { fence = !fence; return line; }
     if (fence) return line;
     const m = HEADING.exec(line.trim());
     if (!m || m[1]!.length > 3) return line;
     const t = targets[patternKey(m[1]!.length, unitOf(cleanTitle(m[2]!)) ?? '其他')] ?? 'keep';
     if (t === 'keep') return line;
-    return `${'#'.repeat(LEVEL_OF[t])} ${line.trim().slice(m[1]!.length).trim()}`;
-  }).join('\n');
+    return line.replace(/^(\s*)#{1,3}/, (_, indent: string) => indent + '#'.repeat(LEVEL_OF[t]));
+  }).join('');
 }
 
 export interface PlannedChapter {
@@ -89,6 +91,7 @@ export interface PlannedChapter {
   file: string;
   md: string;
   title: string;
+  importTitle?: string;
   /** 自動判斷的書前／正文／書後 */
   kind: ChapterKind;
   special?: SpecialChapterRole;
@@ -102,11 +105,12 @@ export function planImport(sources: ImportSource[], targets: Record<string, Impo
   for (const s of sources) {
     const base = s.name.replace(/\.[^.]+$/, '');
     for (const md of splitMarkdown(applyTargets(s.md, targets), base)) {
-      const title = chapterTitle(md);
+      const actualTitle = chapterTitle(md);
+      const title = actualTitle || base || '未命名章節';
       const orig = scanHeadings(s.md).find((h) => cleanTitle(h.text).replace(/[*_`]/g, '') === title);
       const t = orig ? targets[patternKey(orig.level, unitOf(orig.text) ?? '其他')] : undefined;
       const special = specialChapterRole(title);
-      out.push({ file: s.name, md, title, kind: guessKind(title), ...(special ? { special } : {}), ...(t === 'part' || t === 'chapter' ? { role: t } : {}) });
+      out.push({ file: s.name, md, title, ...(!actualTitle ? { importTitle: title } : {}), kind: guessKind(title), ...(special ? { special } : {}), ...(t === 'part' || t === 'chapter' ? { role: t } : {}) });
     }
   }
   return out;
@@ -200,35 +204,29 @@ export interface ImportCompare {
   chapters: number;
   /** 原稿去掉標題層級記號後的文字與匯入後全部章節文字是否一字不差 */
   identical: boolean;
-  /** 原稿與匯入後的字元數差（不含 # 記號與空白） */
+  /** 原稿與匯入後的字元數差（只排除標題層級差異） */
   delta: number;
   /** 層級改了的標題數 */
   relevelled: number;
 }
 
-const textOnly = (md: string) => md.replace(FRONT_MATTER, '').replace(/^#{1,6}\s+/gm, '').replace(/\s+/g, '');
-
-const tally = (s: string) => {
-  const m = new Map<string, number>();
-  for (const ch of s) m.set(ch, (m.get(ch) ?? 0) + 1);
-  return m;
+const comparable = (md: string) => {
+  const fm = FRONT_MATTER.exec(md)?.[0] ?? '';
+  let fence = false;
+  return fm + md.slice(fm.length).split(/(\r\n|\r|\n)/).map((line, index) => {
+    if (index % 2) return line;
+    if (/^[ \t]*(```|~~~)/.test(line)) { fence = !fence; return line; }
+    return !fence && HEADING.test(line.trim()) ? line.replace(/^([ \t]*)#{1,6}(?=[ \t])/, '$1#') : line;
+  }).join('');
 };
 
 /**
- * 匯入後比對：確認切章與層級映射沒有掉字、加字（標題層級記號與空白不算；
- * 第一個標題前的零星文字會併進第一章，所以比的是字的總量而不是次序）。沒有標題時補上的檔名章名不算加字。
+ * 匯入後依順序比較所有文字及空白；使用者改選的標題層級不算內容差異。
  */
 export function compareImport(sources: ImportSource[], planned: Pick<PlannedChapter, 'md'>[]): ImportCompare {
-  const srcHeads = new Set(sources.flatMap((s) => scanHeadings(s.md).map((h) => h.text)));
-  const before = sources.map((s) => textOnly(s.md)).join('');
-  const after = planned.map((p) => {
-    const t = chapterTitle(p.md);
-    // 補上的檔名章名（原稿沒有這個標題）不算
-    return srcHeads.has(t) ? textOnly(p.md) : textOnly(p.md.replace(/^#\s+.+\n?/, ''));
-  }).join('');
-  const a = tally(before);
-  const b = tally(after);
-  const identical = a.size === b.size && [...a].every(([k, v]) => b.get(k) === v);
+  const before = sources.map((s) => comparable(s.md)).join('');
+  const after = planned.map((p) => comparable(p.md)).join('');
+  const identical = before === after;
   const relevelled = sources.reduce((n, s) => {
     const heads = planned.flatMap((p) => scanHeadings(p.md));
     return n + scanHeadings(s.md).filter((h) => !heads.some((x) => x.text === h.text && x.level === h.level)).length;

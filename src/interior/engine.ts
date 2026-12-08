@@ -25,10 +25,11 @@ import { DEFAULT_OPENING_ART, findImage, splitOwnNumber, specialChapterRole, app
 import { chapterRole, isPartIntroTitle } from '../core/structure';
 import { BOX_DEFAULT, NUMBERED_BOXES, parseChapter, runsText } from './markdown';
 import { fixRuns, quoteStyleFor } from './typography';
+import { cleanupPolicy } from './fidelity';
 import { safeFlowCut } from './flowBreak';
 import type { PunctOptions } from './typography';
 import type { Block, ParsedChapter, Run } from './markdown';
-import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
+import { blockHTML, blockNoteIds, blockUnits, circled, cnNumber, noteSymbol, esc, headingLabel, nativeAutospace, noteHTML, noteIds, rightsCreditHTML, runsHTML, tableFontPt, textHTML, unitChars, sliceRuns, unitCount, pageRefCode } from './render';
 import type { RenderCtx } from './render';
 import { ENGLISH_MASTERS, PILOT, isMasterId, masterBodyWeight, masterColumnGap, masterHeadSizes, masterVars, openingDecoHTML } from './masters';
 import { chapterStyleDeco, chapterStyleDedicated, chapterStyleForcesDedicated, chapterStyleHead } from './chapterStyle';
@@ -361,6 +362,8 @@ export interface PreparedChapter {
   label: string;
   title: string;
   titleRuns: Run[];
+  /** 原稿把章號與章名寫在同一行時，保留那一行的文字及空白。 */
+  sourceTitle?: Run[];
   credits?: string[];
   blocks: Block[];
   notes: Map<string, Run[]>;
@@ -393,14 +396,14 @@ const OWN_HEADING_NUM = new RegExp([
 export const hasOwnHeadingNumber = (text: string) => OWN_HEADING_NUM.test(text.trim().replace(/^[\s\u3000]+/, ''));
 
 /** 去掉 runs 開頭的 n 個字（作者自寫的章號），保留後面的公式、粗體等格式。 */
-function dropLeading(runs: Run[], n: number): Run[] {
+function dropLeading(runs: Run[], n: number, trimGap = true): Run[] {
   const out: Run[] = [];
   for (const r of runs) {
     if (n > 0 && !r.fn && !r.ix && r.math === undefined && r.wari === undefined && r.ruby === undefined) {
       const cs = [...r.t];
       const k = Math.min(n, cs.length);
       n -= k;
-      const t = cs.slice(k).join('').replace(n === 0 ? /^[\s\u3000]+/ : /^/, '');
+      const t = cs.slice(k).join('').replace(n === 0 && trimGap ? /^[\s\u3000]+/ : /^/, '');
       if (t) out.push({ ...r, t });
       continue;
     }
@@ -459,7 +462,9 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
       const authored=OWN_HEADING_NUM.exec(text);
       if(authored && text.slice(authored[0].length).trim() && !b.runs.some(r=>r.fn || r.ix || r.math!==undefined || r.wari!==undefined || r.ruby!==undefined)) {
         if(layout.headingNumbers){const i=b.level-2;counters[i]=(counters[i]??0)+1;for(let j=i+1;j<counters.length;j++)counters[j]=0;}
-        return {...b,num:authored[0],runs:dropLeading(b.runs,authored[0].length)};
+        const preserveGap = !cleanupPolicy(layout).whitespace;
+        const runs = dropLeading(b.runs, authored[0].length, !preserveGap);
+        return {...b,num:authored[0],runs,...(preserveGap && /^[\p{White_Space}]/u.test(runs[0]?.t ?? '') ? { authoredGap: true } : {})};
       }
     }
     if (b.type === 'heading' && layout.headingNumbers) {
@@ -538,12 +543,14 @@ export function fillPageRefs<P extends { html?: string; span?: string; frames: s
 }
 
 /** 依版式整理一章解析結果的標點與中英混排（就地修改），回傳修改處數。文獻再版（punct 關閉）時不動任何字。 */
-export function fixParsed(parsed: ParsedChapter, layout: Pick<InteriorLayout, 'punct' | 'quotes' | 'script' | 'autospace' | 'language'>): number {
+export function fixParsed(parsed: ParsedChapter, layout: Pick<InteriorLayout, 'punct' | 'quotes' | 'script' | 'autospace' | 'language' | 'manuscriptMode' | 'normalizeWhitespace'>): number {
   let fixes = 0;
   // 韓文用半形標點、詞間有空格：中文標點整理與中英間距都不適用
   // 只有中文、日文做漢字標點整理（韓文用半形標點；其他文字照原稿）
-  if (layout.punct && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko') {
-    const opt: PunctOptions = { quotes: quoteStyleFor(layout.quotes, layout.script), autospace: layout.autospace };
+  const policy = cleanupPolicy(layout);
+  const punct = policy.punct && scriptTypography(bookLanguage(layout)).cjkPunct && bookLanguage(layout) !== 'ko';
+  if (punct || policy.whitespace) {
+    const opt: PunctOptions = { quotes: quoteStyleFor(layout.quotes, layout.script), autospace: policy.autospace, punct, normalizeWhitespace: policy.whitespace };
     const fix = (runs: Run[]) => {
       const r = fixRuns(runs, opt);
       fixes += r.fixes;
@@ -586,13 +593,14 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const fixes = fixParsed(parsed, layout);
   const en = isEnglishLayout(layout);
   const own = splitOwnNumber(parsed.titleText);
+  const keepTitle = !cleanupPolicy(layout).whitespace;
   // 章名裡已經寫了「第一章」就用作者的章號，不再自動加
   const part = chapterRole(ch) === 'part';
   // 編不佔章號：作者寫了「第一編」就照用，沒寫就不加
   const specialRole = !own && !part ? specialChapterRole(parsed.titleText) : undefined;
   const label = own ? own.label : ch.kind === 'body' && !part && !specialRole ? chapterNumberLabel(layout, number, { chapterId: ch.id, volumeId: scope?.volumeId }) : '';
   const warnings: string[] = [];
-  const title = own?.title || parsed.titleText || (en ? 'Untitled' : '未命名章節');
+  const title = own?.title || parsed.titleText || ch.importTitle || (en ? 'Untitled' : '未命名章節');
   const titleRuns = markRuns(own ? dropLeading(parsed.title, parsed.titleText.length - own.title.length) : parsed.title, terms);
   if (!parsed.titleText) warnings.push(`有一章沒有章名（第一行寫「# 章名」）`);
   const labeler = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), part);
@@ -613,20 +621,21 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   for (const b of blocks) {
     for (const id of blockNoteIds(b)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   }
+  for (const id of noteIds(parsed.title)) if (!parsed.notes.has(id)) warnings.push(`「${title}」的注釋 [^${id}] 沒有內容`);
   const text = [title, label, ...blocks.map((b) => (b.type === 'diagram' ? runsText(b.caption)+diagramText(b.graph).join('')+(b.label??'') : b.type === 'parallel' ? runsText(b.left) + runsText(b.right) + '原文譯文译文SourceTranslation' : b.type === 'para' ? runsText(b.runs) + (b.box?.first ? `${b.box.label ?? ''}${runsText(b.box.title ?? [])}（）∎ · 續续 (continued)` : '') : b.type === 'heading' ? runsText(b.runs) : b.type === 'table' ? [b.caption, ...(b.head ?? []), ...b.rows.flat(), ...(b.note ?? [])].map(runsText).join('') : b.type === 'figure' ? runsText(b.caption) + (b.label ?? '') + (b.record?.rows.flat().map(runsText).join('')??'') : '')), ...[...parsed.notes.values()].map(runsText)].join('');
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
-  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, ...(own && keepTitle ? { sourceTitle: parsed.title } : {}), credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
 }
 
 /** 章首頁的標題區與裝飾層（插畫、色帶、大數字）。排版與樣式挑選器的縮圖共用。 */
-export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: InteriorImage[]): { span: string; deco?: string } {
+export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: InteriorImage[], label?: (id: string) => string): { span: string; deco?: string } {
   const masterOpening = usesMasterOpening(layout) && layout.chapterOpening !== 'inline' && c.kind === 'body' && !c.part && !c.specialRole;
   const cs = genericOpening(layout) ? layout.chapterStyle : undefined;
   const styled = cs && (c.part ? cs.parts : c.kind === 'body' && !c.specialRole ? true : cs.matter) ? cs : undefined;
   const styledHead = styled ? chapterStyleHead(styled, layout.chapterTitleSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).title : undefined), layout.chapterLabelSize ?? (isMasterId(layout.template) ? masterHeadSizes(layout.template).label : undefined)) : undefined;
-  const out: { span: string; deco?: string } = { span: chapterHeadHTML(c, isVertical(layout), styledHead) };
+  const out: { span: string; deco?: string } = { span: chapterHeadHTML(c, isVertical(layout), styledHead, label) };
   // 本章章首圖：換掉全書共用的章首插畫或通用章首圖片
   const ownArt = c.artImage ? images.find((i) => i.id === c.artImage) : undefined;
   const num = layout.chapterNumbering === 'none' || !c.label ? 0 : c.number;
@@ -638,10 +647,11 @@ export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: 
   return out;
 }
 
-export function chapterHeadHTML(c: PreparedChapter, vertical = false, styleIn?: { cls: string; style: string }): string {
+export function chapterHeadHTML(c: PreparedChapter, vertical = false, styleIn?: { cls: string; style: string }, label?: (id: string) => string): string {
   const style = c.es?.head || c.es?.headVars ? { cls: [styleIn?.cls, c.es.head].filter(Boolean).join(' '), style: [styleIn?.style, c.es.headVars].filter(Boolean).join(';') } : styleIn;
-  const n = c.label ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
-  const title = c.titleRuns.length ? runsHTML(c.titleRuns.filter((r) => !r.fn), undefined, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
+  const n = c.label && !c.sourceTitle ? `<p class="ip-cnum"><span class="ip-cnum-t">${textHTML(c.label, vertical)}</span><span class="ip-cnum-n">${c.number > 0 ? String(c.number).padStart(2, '0') : esc(c.label)}</span></p>` : '';
+  const titleRuns = c.sourceTitle ?? c.titleRuns;
+  const title = titleRuns.length ? runsHTML(titleRuns, label, vertical, { paren: false, space: false }) : textHTML(c.title, vertical);
   return `<header class="ip-chead kind-${c.part ? 'part' : c.kind}${c.specialRole ? ' matter-'+c.specialRole : ''}${style ? ` ${style.cls}" style="${style.style}` : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${n}<h1 class="ip-ctitle">${title}</h1>${rightsCreditHTML(c.credits)}<span class="ip-corn" aria-hidden="true"></span></header>`;
 }
 
@@ -1169,15 +1179,24 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   };
   const startPage = (opening: boolean) => {
     flushNotePages();
-    const op = opening ? openingPage(c, layout, images) : undefined;
+    const titleIds = opening ? noteIds(c.sourceTitle ?? c.titleRuns) : [];
+    const op = opening ? openingPage(c, layout, images, makeLabel(titleIds)) : undefined;
     page = { kind: opening ? 'opening' : 'body', span: op?.span, frames: Array.from({ length: cols }, () => []), notes: [], chapter: c.id, ...(c.part ? { partIntro: true } : {}) };
     if (op?.deco !== undefined) page.deco = op.deco;
     // 旁註欄母版：章題與正文同頁時，章首頁的正文也排在同一條主欄、注釋放旁註欄，全章行長一致
-    if (c.kind === 'body' && !c.part && m.marginalGrid?.ok) page.marginNotes = true;
+    if (c.kind === 'body' && !c.part && m.marginalGrid?.ok && !titleIds.length) page.marginNotes = true;
     if (!opening && hasCases && m.caseGrid?.ok) { page.caseRail = true; page.aside = []; }
     pages.push(page);
     pageNoteOrder = [];
     m.reset(page.kind, cols, page.span, page.marginNotes, page.caseRail, partCls());
+    if (titleIds.length) {
+      const plans = endnotes ? [] : newNotes(titleIds).map((id) => notePlan(id, makeLabel(titleIds)(id)));
+      const notes = plans.map((plan) => plan.first);
+      notes.forEach((html) => m.append(m.notes, html));
+      page.notes.push(...notes);
+      commitNotes(titleIds, plans);
+      if (!m.fits(cols - 1)) { page.overflow = true; warnings.push(`「${c.title}」章名注釋超出版心，請調整章首或注釋。`); }
+    }
     fi = 0;
     if (tableMeasure === undefined || m.marginalGrid?.ok || m.caseGrid?.ok || m.asymmetricGrid?.ok || m.modularGrid?.ok) {
       updateTableMeasure();
@@ -1387,7 +1406,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
     const panel = m.span.parentElement!.getBoundingClientRect().width / PX_PER_MM;
     const geometry = spreadImageGeometry(panel,m.bodySize / PX_PER_MM * .65,image,b.width ?? 100);
     if (!geometry) return false;
-    const cap = b.caption.length || b.label || b.credits?.length ? '<figcaption>' + (b.label ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + rightsCreditHTML(b.credits) + '</figcaption>' : '';
+    const cap = b.caption.length || b.label || b.credits?.length ? '<figcaption>' + (b.label && !b.captionHasOwn ? '<span class="ip-cl">'+esc(b.label)+'</span>' : '') + runsHTML(b.caption,ctxFor([]).label,vertical,deco) + rightsCreditHTML(b.credits) + '</figcaption>' : '';
     const halves = (['left','right'] as const).map(side => '<figure class="ip-spread-figure"><div class="ip-spread-panel" style="height:'+geometry.height+'mm"><img src="'+esc(image.src)+'" alt="'+(side==='left'?esc(b.alt ?? ''):'')+'" style="width:'+geometry.width+'mm;height:'+geometry.height+'mm;left:'+geometry[side]+'mm"></div>'+(side==='right'?cap:'')+'</figure>');
     for (const html of halves) {
       const el = m.append(m.span,html);
@@ -1768,9 +1787,10 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
       }
       return;
     }
-    // 稿件裡多空的行：只在欄中間留白，排到欄首或本欄放不下就略去，不把空白帶到下一頁
+    // 原稿的空行也要跨欄續排，不能在頁首或頁尾丟棄。
     if (b.type === 'para' && b.role === 'blank') {
-      if (!frameEmpty()) tryPlace(sliceOf(b, 0, Infinity, false, false));
+      const line = sliceOf(b, 0, Infinity, false, false);
+      if (!tryPlace(line)) { nextFrame(); if (!tryPlace(line)) tryPlace(line, true); }
       return;
     }
     if(b.type==='figure'&&b.editorialGroup!==undefined&&(b.spread||b.tracks))warnings.push('「'+c.title+'」學術區塊內圖像保留正文順序，不使用獨立跨頁或跨軌浮動。');

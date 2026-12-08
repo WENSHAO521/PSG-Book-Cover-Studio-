@@ -24,7 +24,7 @@ export function typesetSignature(project: Project, volume: number): string | nul
   const block = bookOf(project, volume).block;
   return fnv1a(JSON.stringify([
     // 頁碼接續、總目錄、跨冊索引與引用會用到其他冊，所以全部冊的稿件與頁碼設定都算進去
-    project.volumes.map((_, v) => volumeChapters(interior, v).map((c) => [c.id, c.kind, c.role ?? null, c.md, c.opts ?? null])),
+    project.volumes.map((_, v) => volumeChapters(interior, v).map((c) => [c.id, c.kind, c.role ?? null, c.md, c.importTitle ?? null, c.opts ?? null])),
     // 扉頁、版權頁取自出版資訊與各冊書號、冊名
     project.content,
     project.volumes,

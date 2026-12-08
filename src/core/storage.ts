@@ -1,4 +1,5 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
+import { canonical, recordKey, type LocalRecord, type SyncLocal } from './cloudSync';
 import { parseProject } from './project';
 import type { Project } from './types';
 import type { ProofPage, ProofRound } from '../interior/proofRounds';
@@ -32,23 +33,22 @@ export async function loadProject(id: string): Promise<Project | null> {
 
 export async function saveProject(p: Project): Promise<void> {
   if (!store) throw new Error('瀏覽器不支援本機儲存');
-  await set(PREFIX + p.id, p, store);
+  await putSyncRecord(PREFIX + p.id, p);
 }
 
 export async function deleteProject(id: string): Promise<void> {
   if (!store) return;
-  await del(PREFIX + id, store);
+  await deleteSyncRecord(PREFIX + id);
   await del(TYPESET + id, store);
   await del(TYPESET_CHECK + id, store);
 }
 
 // ---------- 書稿快照 ----------
 /**
- * 快照：某個時間點的完整書稿，鍵為 snap:<書稿 id>:<時間>。一般快照每本書最多保留 30 份。
+ * 快照：某個時間點的完整書稿，鍵為 snap:<書稿 id>:<時間>:<UUID>。舊鍵仍可讀取。
  * 校次（一校、二校…）也是快照，另帶各頁校樣文字（round），不受 30 份上限影響，只能手動刪。
  */
 const SNAP = 'snap:';
-const SNAP_LIMIT = 30;
 
 export interface Snapshot {
   key: string;
@@ -88,10 +88,8 @@ export async function listSnapshots(projectId: string): Promise<Snapshot[]> {
 export async function saveSnapshot(p: Project, label: string, round?: ProofRound): Promise<string> {
   if (!store) throw new Error('瀏覽器不支援本機儲存');
   const at = Date.now();
-  const key = `${SNAP}${p.id}:${at}`;
-  await set(key, round ? { at, label, project: p, round } : { at, label, project: p }, store);
-  const existing = (await listSnapshots(p.id)).filter((s) => !s.round);
-  await Promise.all(existing.slice(SNAP_LIMIT).map((s) => del(s.key, store)));
+  const key = `${SNAP}${p.id}:${at}:${crypto.randomUUID()}`;
+  await putSyncRecord(key, round ? { at, label, project: p, round } : { at, label, project: p });
   return key;
 }
 
@@ -102,12 +100,12 @@ export async function updateRound(key: string, patch: Partial<Pick<ProofRound, '
   const round = parseRound(raw?.round);
   if (!raw || !round) return;
   const next = { ...round, ...patch };
-  await set(key, { ...raw, label: next.name, round: next }, store);
+  await putSyncRecord(key, { ...raw, label: next.name, round: next });
 }
 
 export async function deleteSnapshot(key: string): Promise<void> {
   if (!store) return;
-  await del(key, store);
+  await deleteSyncRecord(key);
 }
 
 export async function deleteSnapshotsOf(projectId: string): Promise<void> {
@@ -215,12 +213,12 @@ export async function listSeries(): Promise<SeriesPreset[]> {
 
 export async function saveSeries(s: SeriesPreset): Promise<void> {
   if (!store) throw new Error('瀏覽器不支援本機儲存');
-  await set(SERIES + s.id, s, store);
+  await putSyncRecord(SERIES + s.id, s);
 }
 
 export async function deleteSeries(id: string): Promise<void> {
   if (!store) return;
-  await del(SERIES + id, store);
+  await deleteSyncRecord(SERIES + id);
 }
 
 // ---------- 圖片原檔 ----------
@@ -231,7 +229,7 @@ export async function saveImageOriginal(hash: string, blob: Blob): Promise<void>
   if (!store) return;
   try {
     if (await get(IMG_ORIGINAL + hash, store)) return;
-    await set(IMG_ORIGINAL + hash, blob, store);
+    await putSyncRecord(IMG_ORIGINAL + hash, blob);
   } catch {
     // 空間不足時不影響匯入，只是沒有原檔可下載
   }
@@ -264,4 +262,119 @@ export async function saveBackupDir(handle: unknown): Promise<void> {
   if (!store) throw new Error('瀏覽器不支援本機儲存');
   if (handle === null) await del(BACKUP_DIR, store);
   else await set(BACKUP_DIR, handle, store);
+}
+
+// 同步只讀明確列入的資料類別。以單筆交易比對並提交資料及共同基準。
+function transactionDone(t: IDBTransaction): Promise<void> {
+  return new Promise((resolve, reject) => {
+    t.oncomplete = () => resolve();
+    t.onabort = () => reject(t.error ?? new Error('本機儲存交易中斷'));
+    t.onerror = () => reject(t.error ?? new Error('本機儲存交易失敗'));
+  });
+}
+
+const deletedKey = (key: string) => 'sync-deleted:' + key;
+const baseKey = (scope: string, key: string) => 'sync-base:' + scope + ':' + key;
+const syncWrites = new Set<(key: string) => void>();
+export function onSyncLocalWrite(listener: (key: string) => void) {
+  syncWrites.add(listener);
+  return () => { syncWrites.delete(listener); };
+}
+
+async function putSyncRecord(key: string, value: unknown) {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  await store('readwrite', (s) => {
+    s.put(value, key);
+    s.delete(deletedKey(key));
+    return transactionDone(s.transaction);
+  });
+  syncWrites.forEach((listener) => listener(key));
+}
+
+async function deleteSyncRecord(key: string) {
+  if (!store) return;
+  await store('readwrite', (s) => {
+    const request = s.get(key);
+    request.onsuccess = () => {
+      if (request.result === undefined) return;
+      s.put(request.result, deletedKey(key));
+      s.delete(key);
+    };
+    return transactionDone(s.transaction);
+  });
+  syncWrites.forEach((listener) => listener(key));
+}
+
+/** 同一 SHA-256 原圖只寫入一次，並保留原始 MIME 類型。 */
+const localEqual = (a: unknown, b: unknown) => a instanceof Blob || b instanceof Blob
+  ? a instanceof Blob && b instanceof Blob && a.size === b.size && a.type === b.type
+  : canonical(a) === canonical(b);
+
+export function syncLocal(scope: string): SyncLocal {
+  return {
+    async keys() {
+      if (!store) throw new Error('瀏覽器不支援本機儲存');
+      const all = await keys(store);
+      const prefix = 'sync-base:' + scope + ':';
+      return [...new Set(all.flatMap((key) => {
+        if (typeof key !== 'string') return [];
+        const raw = key.startsWith(prefix) ? key.slice(prefix.length)
+          : key.startsWith('sync-deleted:') ? key.slice('sync-deleted:'.length) : key;
+        return recordKey(raw) ? [raw] : [];
+      }))];
+    },
+    async read(key) {
+      if (!store) throw new Error('瀏覽器不支援本機儲存');
+      const fields = [key, deletedKey(key), baseKey(scope, key)];
+      const result: LocalRecord = {};
+      await store('readonly', (s) => {
+        const [value, deleted, base] = fields.map((k) => s.get(k));
+        base!.onsuccess = () => Object.assign(result, { value: value!.result, deleted: deleted!.result, base: base!.result });
+        return transactionDone(s.transaction);
+      });
+      return result;
+    },
+    async commit(key, before, base, update) {
+      if (!store) throw new Error('瀏覽器不支援本機儲存');
+      let applied = false;
+      const tomb = deletedKey(key);
+      const baseId = baseKey(scope, key);
+      await store('readwrite', (s) => {
+        const value = s.get(key);
+        const deleted = s.get(tomb);
+        const cursor = s.get(baseId);
+        cursor.onsuccess = () => {
+          if (!localEqual(value.result, before.value) || !localEqual(deleted.result, before.deleted)
+            || !localEqual(cursor.result, before.base)) return;
+          if (update) {
+            if (update.value === undefined) {
+              if (value.result !== undefined) s.put(value.result, tomb);
+              else if (deleted.result === undefined) s.put(null, tomb);
+              s.delete(key);
+              if (key.startsWith(PREFIX)) {
+                const id = key.slice(PREFIX.length);
+                s.delete(TYPESET + id);
+                s.delete(TYPESET_CHECK + id);
+              }
+            } else {
+              s.put(update.value, key);
+              s.delete(tomb);
+            }
+          }
+          if (!localEqual(cursor.result, base)) s.put(base, baseId);
+          applied = true;
+        };
+        return transactionDone(s.transaction);
+      });
+      return applied;
+    },
+  };
+}
+
+export const saveSyncResource = (key: string, value: unknown) => putSyncRecord(key, value);
+export const removeSyncResource = (key: string) => deleteSyncRecord(key);
+export async function listSyncResources<T>(prefix: 'font:' | 'icc:'): Promise<T[]> {
+  if (!store) return [];
+  const all = (await keys(store)).filter((key): key is string => typeof key === 'string' && key.startsWith(prefix));
+  return (await Promise.all(all.map((key) => get<T>(key, store)))).filter((v) => v !== undefined);
 }

@@ -1,7 +1,7 @@
 /**
  * 自訂字體：使用者自己匯入的 TTF、OTF、WOFF、WOFF2（含可變字體）。
  *
- * 字檔只存在使用者自己瀏覽器的 IndexedDB（ui/customFontStore.ts），不上傳、不隨網站或書稿檔散布；
+ * 字檔預設留在使用者自己的 IndexedDB；僅在另外確認可備份時加入同步資料夾。
  * 這裡只負責讀出字型資訊：名稱、版本、授權、字重、可變軸、字元覆蓋範圍與 OS/2 內嵌權限（fsType），
  * 以及給排版用的記憶體登錄表（customFontMeta）。
  *
@@ -26,6 +26,8 @@ export interface CustomFontMeta {
   licenseUrl?: string;
   /** 使用者確認擁有商用與 PDF 內嵌授權 */
   licenseConfirmed?: boolean;
+  /** 另外確認授權允許備份到共同資料夾及在其他裝置使用。 */
+  backupAllowed?: boolean;
   copyright?: string;
   format: CustomFontFormat;
   bytes: number;

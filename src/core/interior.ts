@@ -21,7 +21,7 @@ export const LAYOUT_RANGE = {
 
 export function layoutFor(template: string, script: ChineseScript = 'sc'): InteriorLayout {
   const t = interiorTemplate(template);
-  return { template: t.id, script, ...t.defaults, masterRevision: 2 };
+  return { template: t.id, script, ...t.defaults, manuscriptMode: 'faithful', masterRevision: 2 };
 }
 
 /** 圖目錄、表目錄的預設標題 */
@@ -171,31 +171,29 @@ export function guessKind(title: string): ChapterKind {
   return 'body';
 }
 
-/** 去掉 YAML front matter。 */
-const stripFrontMatter = (md: string) => md.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n(---|\.\.\.)\s*(\r?\n|$)/, '');
-
 /**
- * 把一份 Markdown 依一級標題切成多章。沒有一級標題時整份當成一章，以 fallbackTitle 當章名。
+ * 把一份 Markdown 依一級標題切成多章，不改動任何原稿字元。
  * 程式碼區塊裡的 # 不算標題。
  */
-export function splitMarkdown(md: string, fallbackTitle = ''): string[] {
-  const text = stripFrontMatter(md.replace(/\r\n?/g, '\n'));
-  const lines = text.split('\n');
-  const parts: string[][] = [[]];
+export function splitMarkdown(md: string, _fallbackTitle = ''): string[] {
+  void _fallbackTitle; // 相容既有呼叫；未命名章的顯示名稱另存於中繼資料。
+  if (!md) return [];
+  const front = /^\uFEFF?---(?:\r\n|\r|\n)[\s\S]*?(?:\r\n|\r|\n)(?:---|\.\.\.)[ \t]*(?:\r\n|\r|\n|$)/.exec(md)?.[0] ?? '';
+  const starts = [0];
   let fence = false;
-  for (const line of lines) {
+  let sawHeading = false;
+  for (const match of md.matchAll(/[^\r\n]*(?:\r\n|\r|\n|$)/g)) {
+    if (!match[0]) continue;
+    const offset = match.index;
+    if (offset < front.length) continue;
+    const line = match[0].replace(/(?:\r\n|\r|\n)$/, '');
     if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (!fence && H1.test(line.trim()) && parts[parts.length - 1]!.some((l) => l.trim())) parts.push([]);
-    parts[parts.length - 1]!.push(line);
+    if (!fence && H1.test(line.trim())) {
+      if (sawHeading || md.slice(front.length, offset).trim()) starts.push(offset);
+      sawHeading = true;
+    }
   }
-  const chunks = parts.map((p) => p.join('\n').trim()).filter(Boolean);
-  if (chunks.length === 0) return [];
-  // 第一個一級標題之前的零星文字併到第一章
-  if (chunks.length > 1 && !chapterTitle(chunks[0]!) ) {
-    const head = chunks.shift()!;
-    chunks[0] = chunks[0]!.replace(/^(#\s+.+\n?)/, `$1\n${head}\n\n`);
-  }
-  return chunks.map((c) => (chapterTitle(c) ? c : `# ${fallbackTitle || '未命名章節'}\n\n${c}`));
+  return starts.map((start, i) => md.slice(start, starts[i + 1] ?? md.length)).filter((chunk) => chunk.length > 0);
 }
 
 /** Correct old introduction classifications without changing explicit placement. */
@@ -421,6 +419,8 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     indent: typeof l.indent === 'boolean' ? l.indent : d.indent,
     floatFigures: typeof l.floatFigures === 'boolean' ? l.floatFigures : d.floatFigures,
     direction: pick(l.direction, ['horizontal', 'vertical'] as const, d.direction),
+    manuscriptMode: pick(stored.manuscriptMode, ['faithful', 'standard', 'smart'] as const, 'faithful'),
+    ...(typeof stored.normalizeWhitespace === 'boolean' ? { normalizeWhitespace: stored.normalizeWhitespace } : {}),
     punct: typeof l.punct === 'boolean' ? l.punct : d.punct,
     quotes: pick(l.quotes, ['auto', 'corner', 'curly', 'keep'] as const, d.quotes),
     autospace: typeof l.autospace === 'boolean' ? l.autospace : d.autospace,
@@ -465,6 +465,7 @@ export function parseInterior(raw: unknown, script: ChineseScript, volumeCount: 
     ...(c.kindManual === true ? { kindManual: true } : {}),
     volume: Math.min(Math.max(0, Math.round(num(c.volume, 0, 0, 999))), Math.max(0, volumeCount - 1)),
     md: str(c.md),
+    ...(typeof c.importTitle === 'string' && c.importTitle ? { importTitle: c.importTitle } : {}),
     ...(c.role === 'part' || c.role === 'chapter' ? { role: c.role } : {}),
     ...chapterOpts(c.opts),
   }));

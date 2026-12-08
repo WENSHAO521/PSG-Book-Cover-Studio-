@@ -1,4 +1,4 @@
-import { currencyOf, parsePrice, priceWithCurrency, setInfoOf } from './bookset';
+import { currencyOf, parsePrice, resolvePricing, setInfoOf } from './bookset';
 import { bookLanguageOf, fullTitle, volumeName } from './project';
 import { copyrightDefaults } from './colophon';
 import { mod112Ok } from './identifiers';
@@ -77,6 +77,8 @@ export interface BibRecord {
   setIsbn: string;
   language: PublicationLanguage;
   epub?: true;
+  /** 分冊可列入書目及套書組件，但不一定是獨立發售的商品。 */
+  sellable?: boolean;
   parts?: { isbn: string; form: 'BB' | 'BC' }[];
 }
 
@@ -116,8 +118,9 @@ export function bibRecords(p: Project): BibRecord[] {
   const publisher = c.colophon.rights.publisher.trim() || copyrightDefaults(p).publisher;
   const set = setInfoOf(p);
   const setIsbn = extractIsbn(set?.isbn ?? '');
+  const pricing = resolvePricing(p);
   const records: BibRecord[] = p.volumes.map((v, i) => {
-    const priceText = priceWithCurrency(v.price, v.currency).trim();
+    const priceText = resolvePricing(p, i).volume;
     const price = parsePrice(priceText);
     return {
       title: fullTitle(c) || p.name,
@@ -137,8 +140,9 @@ export function bibRecords(p: Project): BibRecord[] {
       originalIsbn: extractIsbn(original?.identifier ?? ''),
       isbn: extractIsbn(v.isbn),
       price: priceText,
-      currency: v.currency ?? currencyOf(priceText),
+      currency: priceText ? v.currency ?? currencyOf(priceText) : '',
       amount: price?.value ?? null,
+      sellable: pricing.requiresVolume,
       publisher,
       imprint: c.colophon.imprint?.trim() ?? '',
       edition: c.colophon.edition.trim(),
@@ -158,11 +162,11 @@ export function bibRecords(p: Project): BibRecord[] {
     };
   });
   const first = records[0];
-  if (set && setIsbn && first && !records.some((r) => r.isbn === setIsbn)) {
+  if (pricing.requiresSet && set && first && (!setIsbn || !records.some((r) => r.isbn === setIsbn))) {
     const pages = records.every((r) => r.pages > 0) ? records.reduce((sum, r) => sum + r.pages, 0) : 0;
     records.push({
       ...first, isbn: setIsbn, volume: '', width: 0, height: 0, spine: 0, pages, setIsbn: '',
-      binding: '套書', price: set.price, amount: parsePrice(set.price)?.value ?? null, currency: currencyOf(set.price),
+      binding: '套書', price: set.price, amount: parsePrice(set.price)?.value ?? null, currency: currencyOf(set.price), sellable: true,
       parts: records.map((r) => ({ isbn: r.isbn, form: r.binding.startsWith('精裝') ? 'BB' : 'BC' })),
     });
   }
@@ -172,7 +176,7 @@ export function bibRecords(p: Project): BibRecord[] {
     const print = records[i];
     if (!isbn || !print || printIsbns.has(isbn)) return [];
     return [{
-      ...print, isbn, epub: true, binding: 'EPUB', width: 0, height: 0, spine: 0, pages: 0,
+      ...print, isbn, epub: true, sellable: true, binding: 'EPUB', width: 0, height: 0, spine: 0, pages: 0,
       price: '', currency: '', amount: null, date: '', setIsbn: '',
     }];
   });
@@ -257,7 +261,7 @@ function onixLanguages(r: BibRecord): string {
 /** ONIX 3.0（Reference tags）書目：書號、書名、叢書、貢獻者、版本、語言、出版者、出版日、頁數、尺寸、定價。 */
 export function onix(projects: Project[], sender: string, now = new Date()): string {
   const stamp = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(now.getDate()).padStart(2, '0')}`;
-  const products = projects.flatMap(bibRecords).filter((r) => r.isbn.length === 13).map((r) => {
+  const products = projects.flatMap(bibRecords).filter((r) => r.isbn.length === 13 && r.sellable !== false).map((r) => {
     const date = /(\d{4})\D*(\d{1,2})?/.exec(r.date);
     const pub = date ? `${date[1]}${date[2] ? date[2].padStart(2, '0') : ''}` : '';
     const unnamed = new Map<string, number>();

@@ -5,8 +5,8 @@
  * - 中文語境的半形標點（, . ; : ! ? ( )）改全形；中文之間的全形標點若兩邊都是英文詞，改回半形。
  * - 引號配對：直引號 "" '' 依前後文改成彎引號或直角引號，前後顛倒的彎引號重新配對；可選一律用「」或“”。
  * - 刪節號、破折號：... 。。。 … ⋯ 改成兩個「……」；-- — 改成「——」。
- * - 全形標點前後多餘的空格刪除；中英文之間手打的空格刪除（由排版自動加間距）。
- * - 段首用來縮排的全形空格刪除（縮排由版式設定），重複的 ，， 。。 、、 合併。
+ * - 可選的空白規範化與標點整理分開控制；忠實原稿模式不執行這些變換。
+ * - 特殊 Unicode 排印空白由排版規則保護；視覺上的中英間距不改原稿字元。
  *
  * 程式碼、注號、索引標記原樣保留，只當作前後文參考。
  */
@@ -18,8 +18,11 @@ export type { QuoteStyle };
 export interface PunctOptions {
   /** 引號樣式；auto 依中文字形：繁體「」、簡體“” */
   quotes: Exclude<QuoteStyle, 'auto'>;
-  /** 中英文之間由排版自動加間距：手打的空格刪除 */
+  /** 中英文之間的視覺間距設定。 */
   autospace: boolean;
+  /** 可獨立停用標點變換或空白整理；未指定時保留舊呼叫的行為。 */
+  punct?: boolean;
+  normalizeWhitespace?: boolean;
 }
 
 // 漢字、假名、注音、諺文
@@ -150,8 +153,8 @@ export function fixChars(chars: string[], locked: boolean[], opt: PunctOptions):
       for (let k = cl - 1; k > o && free(k) && SPACE.test(at(k) || 'x'); k--) out[k] = '';
       for (let k = cl + 1; k < n && free(k) && SPACE.test(at(k) || 'x'); k++) out[k] = '';
     } else if (out[o] === '（') {
-      out[o] = isLatinWord(lastOf(o - 1)) ? ' (' : '(';
-      out[cl] = isLatinWord(firstOf(cl + 1)) ? ') ' : ')';
+      out[o] = opt.normalizeWhitespace !== false && isLatinWord(lastOf(o - 1)) ? ' (' : '(';
+      out[cl] = opt.normalizeWhitespace !== false && isLatinWord(firstOf(cl + 1)) ? ') ' : ')';
     }
   }
 
@@ -197,7 +200,7 @@ export function fixChars(chars: string[], locked: boolean[], opt: PunctOptions):
     if (!free(i) || !(out[i]! in HALF)) continue;
     if (wordBefore(i) >= 2 && wordAfter(i) >= 2) {
       out[i] = HALF[out[i]!]!;
-      if (!SPACE.test(chars[i + 1] ?? '')) out[i] += ' ';
+      if (opt.normalizeWhitespace !== false && !SPACE.test(chars[i + 1] ?? '')) out[i] += ' ';
     }
   }
 
@@ -348,7 +351,9 @@ export function fixRuns(runs: Run[], opt: PunctOptions, paraStart = true): { run
     } else {
       for (const ch of r.t) {
         chars.push(ch);
-        locked.push(!!r.code);
+        const preserveSpace = opt.normalizeWhitespace === false && /\s/u.test(ch);
+        const specialSpace = opt.normalizeWhitespace !== undefined && /[\u00a0\u1680\u2000-\u200a\u202f\u205f\u3000]/u.test(ch);
+        locked.push(!!r.code || preserveSpace || specialSpace);
         owner.push(k);
       }
     }
@@ -365,8 +370,18 @@ export function fixRuns(runs: Run[], opt: PunctOptions, paraStart = true): { run
     const len = [...url].length;
     for (let k = start; k < start + len; k++) locked[k] = true;
   }
-  const out = fixChars(chars, locked, opt);
-  if (paraStart) {
+  const out = opt.punct === false ? chars.slice() : fixChars(chars, locked, opt);
+  if (opt.normalizeWhitespace === true) {
+    let previousSpace = false;
+    for (let i = 0; i < out.length; i++) {
+      if (locked[i]) { previousSpace = false; continue; }
+      if (out[i] === ' ' || out[i] === '\t') {
+        out[i] = previousSpace ? '' : ' ';
+        previousSpace = true;
+      } else if (out[i] !== '') previousSpace = false;
+    }
+  }
+  if (paraStart && opt.normalizeWhitespace !== false) {
     for (let i = 0; i < out.length && !locked[i] && /^[\s\u3000]*$/.test(out[i]!); i++) out[i] = '';
   }
   // 修改處：連續改動算一處

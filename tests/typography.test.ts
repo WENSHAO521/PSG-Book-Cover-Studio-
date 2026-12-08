@@ -103,7 +103,7 @@ describe('parentheses font', () => {
 
 describe('chapter preparation', () => {
   it('fixes punctuation in titles, paragraphs and notes and counts the fixes', () => {
-    const l = layoutFor('classic', 'tc');
+    const l = { ...layoutFor('classic', 'tc'), manuscriptMode: 'standard' as const, normalizeWhitespace: true };
     const pc = prepareChapter({ id: 'c', kind: 'body', volume: 0, md: '# 導論:問題\n\n他說"好",然後走了[^1].\n\n[^1]: 見(Smith,2020).' }, 1, l, []);
     expect(pc.title).toBe('導論：問題');
     expect(pc.blocks[0]).toMatchObject({ type: 'para' });
@@ -172,7 +172,7 @@ describe('long URLs', () => {
   });
   it('keeps escaping, vertical text and autospace intact', () => {
     const html = runsHTML([{ t: '見http://a.example.com/?q=1&r=2' }], undefined, false, { paren: true, space: true });
-    expect(html).toBe(`見${AUTOSPACE}${U('http://a.example.com/?q=1&amp;r=2')}`);
+    expect(html).toBe(`見<span class="ip-auto-gap" aria-hidden="true"></span>${U('http://a.example.com/?q=1&amp;r=2')}`);
     expect(html).not.toMatch(/[\uE0B0\uE0B1]/);
     expect(runsHTML([{ t: '網址https://www.gov.cn/a' }], undefined, true)).toBe(`網址${U('https://www.gov.cn/a')}`);
     // 直排：網址裡的數字不直立，網址外的照舊

@@ -10,7 +10,7 @@ const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文
 const LEVEL_LABEL = ['', '一級標題 #', '二級標題 ##', '三級標題 ###'];
 
 export interface ImportDecision {
-  chapters: { md: string; kind?: ChapterKind; role?: 'part' | 'chapter' }[];
+  chapters: { md: string; importTitle?: string; kind?: ChapterKind; role?: 'part' | 'chapter' }[];
   mode: EditionMode;
   rules: StructureRules;
 }
@@ -57,7 +57,7 @@ export function ImportReview({ sources, images, warnings, interior, onCancel, on
         if (p.unit !== '其他' && (t === 'part' || t === 'chapter')) rules[p.unit as StructureUnit] = t;
       }
     }
-    onConfirm({ mode, rules, chapters: planned.map((p, i) => ({ md: p.md, ...(kinds[i] ? { kind: kinds[i] } : {}), ...(p.role ? { role: p.role } : {}) })) });
+    onConfirm({ mode, rules, chapters: planned.map((p, i) => ({ md: p.md, ...(p.importTitle ? { importTitle: p.importTitle } : {}), ...(kinds[i] ? { kind: kinds[i] } : {}), ...(p.role ? { role: p.role } : {}) })) });
   };
   return (
     <dialog ref={ref} className="dialog dialog-wide import-review" aria-labelledby="ir-title" onClose={onCancel}>
@@ -139,7 +139,7 @@ export function ImportReview({ sources, images, warnings, interior, onCancel, on
         </fieldset>
 
         <p className={`note ir-compare${compare.identical ? '' : ' is-warn'}`} role="status">
-          {compare.identical ? '匯入後比對：切章後的文字與原稿一字不差' : `匯入後比對：與原稿相差 ${compare.delta} 字，請檢查`}
+          {compare.identical ? '匯入後比對：切章後的文字、順序與空白和原稿一致' : `匯入後比對：文字、順序或空白與原稿不一致（字元數差 ${compare.delta}），請檢查`}
           {compare.relevelled ? `；${compare.relevelled} 個標題改了層級（標題文字不變）` : ''}。
         </p>
         <div className="btn-row">

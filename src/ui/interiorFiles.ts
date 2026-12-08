@@ -53,15 +53,15 @@ const isSvgFile = (file: File, name: string) => /svg/i.test(file.type) || /\.svg
 export async function readInteriorImage(file: File, name = file.name): Promise<InteriorImage> {
   const buf = await file.arrayBuffer();
   const hash = await fingerprint(buf);
-  const keepOriginal = (changed: boolean) => {
-    if (changed && hash) void saveImageOriginal(hash, new Blob([buf], { type: file.type || 'application/octet-stream' }));
+  const keepOriginal = async () => {
+    if (hash) await saveImageOriginal(hash, new Blob([buf], { type: file.type || 'application/octet-stream' }));
   };
   if (isSvgFile(file, name)) {
     const text = new TextDecoder().decode(buf);
     const r = sanitizeSvg(text);
     if (!r) throw new Error(`${name} 不是可讀的 SVG`);
     const changed = r.removed.length > 0;
-    keepOriginal(changed);
+    await keepOriginal();
     const notes = [
       ...(r.removed.length ? [`已移除：${r.removed.join('、')}`] : []),
       ...(r.rasterRisk.length ? [`含${r.rasterRisk.join('、')}，列印 PDF 時這部分可能被點陣化`] : []),
@@ -113,7 +113,7 @@ export async function readInteriorImage(file: File, name = file.name): Promise<I
     const same = scale === 1 && file.type === type && file.size < 25 * 1024 * 1024;
     const src = same ? await blobToDataUrl(file) : await encodeCanvas(canvas, type, 0.88);
     canvas.width = 0; canvas.height = 0;
-    keepOriginal(!same);
+    if (!same) await keepOriginal();
     return {
       ...createImage(name, src, width, height),
       kind,

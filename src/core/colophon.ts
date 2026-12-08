@@ -299,7 +299,7 @@ function colophonFor(p: Project, volume: number, medium: 'print' | 'epub', draft
   const series = [(c.seriesName ?? '').trim(), (c.seriesNo ?? '').trim()].filter(Boolean).join(en ? '; ' : '；');
   const seriesTag = (c.seriesName ?? '').trim() ? (en ? ' (' + series + ')' : '（' + series + '）') : '';
   const set = book.set?.colophon ? book.set : null;
-  const volumeIsbn = !book.isbn.trim() && set?.isbn.trim() ? '' : isbnLine(book.isbn, label.pending);
+  const volumeIsbn = set?.usesSetIsbn ? '' : isbnLine(book.isbn, label.pending);
   const setIsbn = set ? isbnLine(set.isbn, label.pending) : '';
   const isbnTag = (text: string, tag: string) => text && tag ? text + (en ? ' (' + tag + ')' : '（' + tag + '）') : text;
   const auto = copyrightDefaults(p);
