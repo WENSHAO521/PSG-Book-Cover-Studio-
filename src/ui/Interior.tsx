@@ -32,7 +32,7 @@ import { addSampleChapters } from './sampleInterior';
 import { esc } from '../interior/render';
 import { pageListMatcher } from '../interior/overlays';
 import { interiorTemplate } from '../interior/templates';
-import { continuousPaging, useTypeset, volumeChapters } from '../interior/useTypeset';
+import { continuousPaging, manuscriptChapterNames, useTypeset, volumeChapters } from '../interior/useTypeset';
 import type { Typeset } from '../interior/useTypeset';
 import { download } from './download';
 import { Field, Icon, NumberInput, RangeInput, TextInput } from './fields';
@@ -265,7 +265,7 @@ export function InteriorWorkbench({ project, ws, tab }: { project: Project; ws: 
           <h2 className="lo-title">正文完整檢查</h2>
         </div>
         <div className="panel-scroll">
-          <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); }} />
+          <CheckPanel project={project} interior={interior} volume={volume} ts={ts} onOpen={(id, offset, length) => { if (offset !== undefined) caretRequest = { chapter: id, offset, length: length ?? 1 }; pickChapter(id); if (offset !== undefined) window.dispatchEvent(new Event(CARET_EVENT)); }} />
         </div>
       </aside>
       {previewEl}
@@ -469,7 +469,7 @@ function ManuscriptBench({ project, interior, volume, ts, tab, go, chapterId, se
   const [finding, setFinding] = useState(false);
   const findState = useState<FindState>(EMPTY_FIND);
   const words = volumeChapters(interior, volume).reduce((n, c) => n + wordCount(c.md), 0);
-  const ranges = pageRanges(ts.result);
+  const ranges = pageRanges(ts.fresh ? ts.result : null);
   const cr = chapter ? ranges.get(chapter.id) : undefined;
   const onOpen = (id: string) => { setChapterId(id); if (tab !== 'text') go('text'); };
   return (
@@ -636,19 +636,18 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
 }) {
   const editInterior = useEditInterior();
   const list = volumeChapters(interior, volume);
-  const ranges = pageRanges(ts.result);
+  const ranges = pageRanges(ts.fresh ? ts.result : null);
+  const names = useMemo(() => manuscriptChapterNames(project, interior, volume), [project, interior, volume]);
   const multi = project.volumes.length > 1;
   const words = list.reduce((n, c) => n + wordCount(c.md), 0);
   // 章號與小節取自排版目錄（跟書上印的一致）；還沒排好時小節直接讀稿件標題
   const toc = useMemo(() => {
-    const num = new Map<string, string>();
     const subs = new Map<string, string[]>();
-    for (const e of ts.result?.toc ?? []) {
-      if (e.level === 1 && !num.has(e.chapter)) num.set(e.chapter, e.num);
+    for (const e of (ts.fresh ? ts.result?.contents : null) ?? []) {
       if (e.level === 2) subs.set(e.chapter, [...(subs.get(e.chapter) ?? []), [e.num, e.text].filter(Boolean).join(e.num.endsWith('、') ? '' : ' ')]);
     }
-    return { num, subs };
-  }, [ts.result]);
+    return subs;
+  }, [ts.fresh, ts.result]);
 
   const addChapter = () => {
     const c = createChapter(`# ${project.style.script === 'tc' ? '新章節' : '新章节'}\n\n`, volume, 'body');
@@ -674,6 +673,8 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
     const other = peers[peers.findIndex((x) => x.id === c.id) + dir];
     if (other) placeChapter(c.id, other.id, dir > 0);
   };
+  const [collapsed, setCollapsed] = useState<Set<ChapterKind>>(new Set());
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({});
   const [drag, setDrag] = useState<{ id: string; kind: ChapterKind } | null>(null);
   const [over, setOver] = useState<{ id: string; after: boolean } | null>(null);
   const endDrag = () => { setDrag(null); setOver(null); };
@@ -698,7 +699,10 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
             {list.map((c, i) => {
               const peers = list.filter((x) => x.kind === c.kind);
               const r = ranges.get(c.id);
-              const title = chapterTitle(c.md) || c.importTitle || '（沒有章名）';
+              const title = names.get(c.id)?.display || chapterTitle(c.md) || c.importTitle || '（沒有章名）';
+              const subs = toc.get(c.id) ?? sectionHeadings(c.md);
+              const showSubs = expanded[c.id] ?? selected === c.id;
+              const hidden = collapsed.has(c.kind) && selected !== c.id;
               const prevKind = list[i - 1]?.kind;
               return (
                 <li key={c.id}
@@ -718,8 +722,8 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
                     if (over?.id === c.id) placeChapter(drag.id, c.id, over.after);
                     endDrag();
                   }}>
-                  {c.kind !== prevKind && <p className="ch-group">{KIND_LABEL[c.kind]}</p>}
-                  <div className="ch-row" draggable={peers.length > 1}
+                  {c.kind !== prevKind && <div className="ch-group"><button type="button" className="link-btn" aria-expanded={!collapsed.has(c.kind)} onClick={() => setCollapsed((prev) => { const next = new Set(prev); if (next.has(c.kind)) next.delete(c.kind); else next.add(c.kind); return next; })}>{KIND_LABEL[c.kind]} · {peers.length} 節</button></div>}
+                  {!hidden && <div className="ch-row" draggable={peers.length > 1}
                     onDragStart={(e) => {
                       e.dataTransfer.effectAllowed = 'move';
                       e.dataTransfer.setData('text/plain', title);
@@ -736,18 +740,18 @@ function ChapterList({ project, interior, volume, ts, onOpen, onImport, selected
                       <Icon name="grip" />
                     </button>
                     <button type="button" className="ch-open" aria-current={selected === c.id ? 'true' : undefined} onClick={() => onOpen(c.id)}>
-                      <span className="ch-title">{toc.num.get(c.id) && <span className="ch-num">{toc.num.get(c.id)}</span>}{title}</span>
+                      <span className="ch-title" title={title} style={{ overflowWrap: 'anywhere', whiteSpace: 'normal' }}>{title}</span>
                       <span className="ch-meta num">{wordCount(c.md).toLocaleString('zh-Hant')} 字{r ? ` · 第 ${r[0]}${r[1] !== r[0] ? `–${r[1]}` : ''} 頁` : ''}</span>
                     </button>
                     <button type="button" className="icon-btn" aria-label={`刪除${title}`}
                       onClick={() => editInterior('remove', (it) => { it.chapters = it.chapters.filter((x) => x.id !== c.id); })}>
                       <Icon name="remove" />
                     </button>
-                  </div>
-                  {selected === c.id && (() => {
-                    const subs = toc.subs.get(c.id) ?? (ts.result ? [] : sectionHeadings(c.md));
-                    return subs.length > 0 && <ol className="ch-subs" aria-label={`${title}的小節`}>{subs.map((h, j) => <li key={j}>{h}</li>)}</ol>;
-                  })()}
+                  </div>}
+                  {!hidden && subs.length > 0 && <>
+                    <button type="button" className="btn btn-quiet btn-sm" aria-expanded={showSubs} onClick={() => setExpanded((prev) => ({ ...prev, [c.id]: !showSubs }))}>{showSubs ? '收起' : '展開'} {subs.length} 個小節</button>
+                    {showSubs && <ol className="ch-subs" aria-label={`${title}的小節`}>{subs.map((h, j) => <li key={j}>{h}</li>)}</ol>}
+                  </>}
                 </li>
               );
             })}
@@ -1024,7 +1028,7 @@ function ChapterEditor({ interior, chapter, bar, finder }: { interior: Interior;
       if (before && !before.endsWith('\n\n')) t = (before.endsWith('\n') ? '\n' : '\n\n') + t;
       if (!after.startsWith('\n\n')) t += after.startsWith('\n') ? '\n' : '\n\n';
     }
-    if (note) after = `${after.replace(/\s*$/, '')}\n\n${note}\n`;
+    if (note) after = `${after}${after.endsWith('\n\n') ? '' : after.endsWith('\n') ? '\n' : '\n\n'}${note}\n`;
     const next = before + t + after;
     before = '';
     setMd(next);
