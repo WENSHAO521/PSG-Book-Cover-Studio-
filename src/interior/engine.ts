@@ -480,13 +480,13 @@ export function makeLabeler(kind: ChapterKind, number: number, layout: InteriorL
 }
 
 /** 交叉引用的錨點：{#名稱} → 印出來的文字（圖 2-1、表 3-2、第一節、第三章）。 */
-export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>, layout: InteriorLayout): Map<string, string> {
+export function collectAnchors(chapters: Chapter[], numbers: Map<string, number>, layout: InteriorLayout, volumeIds?: readonly string[]): Map<string, string> {
   const out = new Map<string, string>();
   const en = isEnglishLayout(layout);
   for (const ch of chapters) {
     const parsed = parseChapter(ch.md);
     const number = numbers.get(ch.id) ?? 0;
-    const { own, label: chLabel } = resolveChapterName(ch, number, layout, parsed.titleText);
+    const { own, label: chLabel } = resolveChapterName(ch, number, layout, parsed.titleText, { volumeId: volumeIds?.[ch.volume] });
     if (parsed.titleId) out.set(parsed.titleId, chLabel || (en ? parsed.titleText : `「${own?.title || parsed.titleText}」`));
     const label = makeLabeler(ch.kind, number, layout, appendixDesignator(parsed.titleText), chapterRole(ch) === 'part');
     for (const raw of parsed.blocks) {
