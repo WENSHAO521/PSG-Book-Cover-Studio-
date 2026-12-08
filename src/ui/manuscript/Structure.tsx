@@ -14,17 +14,53 @@ const KIND_LABEL: Record<ChapterKind, string> = { front: '書前', body: '正文
 /** 稿件裡的二級標題（節），給結構樹用；略過程式碼區塊。 */
 export function sectionLocations(md: string): { text: string; offset: number; length: number; level: number }[] {
   const out: { text: string; offset: number; length: number; level: number }[] = [];
+  const lines = sourceLines(md);
+  let start = 0;
+  if (lines[0]?.text.replace(/^\uFEFF/, '').trim() === '---') {
+    const end = lines.findIndex((l, i) => i > 0 && /^(---|\.\.\.)$/.test(l.text.trim()));
+    if (end > 0 && lines.slice(1, end).every((l) => /^\s*[\w-]+\s*:|^\s*$|^\s+-/.test(l.text))) start = end + 1;
+  }
   let fence: string | undefined;
-  for (const { text: line, offset } of sourceLines(md)) {
-    const marker = /^\s{0,3}(`{3,}|~{3,})(.*)$/.exec(line);
+  let hasTitle = false;
+  let paragraph: typeof lines = [];
+  let comment = false;
+  for (const row of lines.slice(start)) {
+    const { text: line, offset } = row;
+    const marker = /^\s*(`{3,}|~{3,})(.*)$/.exec(line);
     if (marker) {
       const run = marker[1]!;
       if (!fence) fence = run;
       else if (run[0] === fence[0] && run.length >= fence.length && !marker[2]!.trim()) fence = undefined;
-    } else if (!fence) {
-      const m = /^\s{0,3}(#{2,6})[ \t]+(.+?)\s*#*\s*$/.exec(line);
-      if (m) out.push({ text: takeHeadingTail(m[2]!).text, offset, length: line.replace(/\r$/, '').length, level: Math.min(4, m[1]!.length) });
+      paragraph = [];
+      continue;
     }
+    if (fence) continue;
+    if (comment || line.trimStart().startsWith('<!--')) {
+      comment = !line.includes('-->');
+      paragraph = [];
+      continue;
+    }
+    const underline = /^(=+|-+)$/.exec(line.trim());
+    if (underline && paragraph.length === 1) {
+      const previous = paragraph[0]!;
+      if (underline[0].startsWith('=') && !hasTitle) hasTitle = true;
+      else out.push({ text: previous.text, offset: previous.offset, length: offset + line.length - previous.offset, level: 2 });
+      paragraph = [];
+      continue;
+    }
+    const m = /^[ \t]*(#{1,6})[ \t](.*)$/.exec(line);
+    if (m) {
+      const text = takeHeadingTail(m[2]!.replace(/[ \t]+#+[ \t]*$/, '')).text;
+      const level = m[1]!.length;
+      if (level === 1 && !hasTitle) hasTitle = !!text.trim();
+      else out.push({ text, offset, length: line.length, level: Math.min(4, Math.max(2, level)) });
+      paragraph = [];
+      continue;
+    }
+    // A Setext underline only promotes a single pending paragraph; do not
+    // promote rules, list items, figures, footnote definitions or table rows.
+    if (!line.trim() || /^(?:[-*_]{3,}\s*$|[>*+-]\s|\d+[.)]\s|!\[|<img\b|\[\^[^\]]+\]:|:::+|\$\$|\\newpage|\|)/i.test(line.trim())) paragraph = [];
+    else paragraph.push(row);
   }
   return out;
 }
