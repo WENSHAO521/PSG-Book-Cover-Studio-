@@ -116,3 +116,57 @@ describe('PDF linked rights attribution (Codex #135)',()=>{
     expect(linkedRightsErrors(p.content.colophon,interior,'epub',0).length).toBeGreaterThan(0);
   });
 });
+
+
+describe('independent publication prices and complete PDF colophon',()=>{
+  it('round-trips optional digital prices and never substitutes print prices',()=>{
+    const p=setup();
+    Object.assign(p.volumes[0]!,{pdfPrice:'88.00',pdfCurrency:'HKD',epubPrice:'12.50',epubCurrency:'USD'});
+    const q=parseProject(serializeProject(p));
+    expect(q.volumes[0]).toMatchObject({price:'HKD 100',pdfPrice:'88.00',pdfCurrency:'HKD',epubPrice:'12.50',epubCurrency:'USD'});
+    const paper=colophonPlain(colophonText(q,0,'print'));
+    const pdf=colophonPlain(colophonText(q,0,'pdf'));
+    const epub=colophonPlain(colophonText(q,0,'epub'));
+    expect(paper).toContain('HKD 100');
+    expect(paper).not.toContain('HKD 88.00');
+    expect(pdf).toContain('HKD 88.00');
+    expect(pdf).not.toContain('HKD 100');
+    expect(pdf).not.toContain('USD 12.50');
+    expect(epub).toContain('USD 12.50');
+    expect(epub).not.toContain('HKD 88.00');
+    expect(electronicPdfBook(q).price).toBe('HKD 88.00');
+    const records=bibRecords(q);
+    expect(records.find(r=>r.pdf)).toMatchObject({price:'HKD 88.00',currency:'HKD',amount:88});
+    expect(records.find(r=>r.epub)).toMatchObject({price:'USD 12.50',currency:'USD',amount:12.5});
+    q.volumes[0]!.pdfPrice=undefined;
+    expect(electronicPdfBook(q).price).toBe('');
+    expect(colophonText(q,0,'pdf').keys).not.toContain('price');
+  });
+  it('preserves common print colophon information and rebuilds publisher cataloging for PDF',()=>{
+    const p=setup();
+    const col=p.content.colophon;
+    col.layout.detail='detailed';
+    col.layout.fields={};
+    col.catalog.mode='publisher';
+    col.editor='EDITOR-TEST';
+    col.designer='DESIGNER-TEST';
+    col.wordCount='296 千字';
+    col.printer='PRINT-ONLY';
+    col.printing='PRINT-RUN-ONLY';
+    col.edition='EDITION-TEST';
+    col.subjects=['SUBJECT-TEST'];
+    col.clc='CLASS-TEST';
+    p.content.seriesName='SERIES-TEST';
+    p.content.contributors=p.content.contributors.filter(c=>!c.roles.some(r=>r.role==='responsible-editor'||r.role==='cover-designer'));
+    const pdf=colophonText(p,0,'pdf');
+    const text=colophonPlain(pdf);
+    for(const value of ['EDITOR-TEST','DESIGNER-TEST','296 千字','EDITION-TEST','SERIES-TEST','SUBJECT-TEST','CLASS-TEST',number(3)]) expect(text).toContain(value);
+    for(const value of ['PRINT-ONLY','PRINT-RUN-ONLY',number(1),number(2),'HKD 100']) expect(text).not.toContain(value);
+    expect(pdf.keys).not.toEqual(expect.arrayContaining(['printer','printing']));
+    expect(pdf.keys).not.toContain('pages');
+    col.catalog.mode='custom';col.catalog.customText='PRINT CATALOG '+number(1);
+    expect(colophonPlain(colophonText(p,0,'pdf'))).not.toContain('PRINT CATALOG');
+    col.layout.fields={editor:'hide'};
+    expect(colophonPlain(colophonText(p,0,'pdf'))).not.toContain('EDITOR-TEST');
+  });
+});
