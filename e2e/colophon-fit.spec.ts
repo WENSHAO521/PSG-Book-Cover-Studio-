@@ -404,3 +404,17 @@ test('visual master gallery selects only the eight new designs', async ({ page }
   await select.selectOption('cp02');
   await expect(gallery.getByRole('button', { name: 'CP02 · 經綸' })).toHaveAttribute('aria-pressed','true');
 });
+
+test('master font and divider changes remain in the shared preview', async ({ page }) => {
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  const cp = page.locator('.cp-preview .cp').first();
+  await select.selectOption('cp05');
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expect(cp).toHaveCSS('font-family', /QJ Latin Sans/);
+  await select.selectOption('cp02');
+  await expect(cp).toHaveCSS('font-family', /QJ Latin Serif/);
+  await expect(cp.locator(':scope > :first-child')).toHaveCSS('border-top-style','double');
+  await page.getByLabel('顯示分隔線').uncheck();
+  await expect(cp.locator(':scope > :first-child')).toHaveCSS('border-top-width','0px');
+});

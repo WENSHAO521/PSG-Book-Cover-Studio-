@@ -418,3 +418,21 @@ describe('professional colophon masters', () => {
     expect(parseProject(serializeProject(p)).content.colophon.layout.master).toBe('cp01');
   });
 });
+
+describe('master font selection', () => {
+  it('selects default typography independently for each language', () => {
+    const p = bureaucracy();
+    p.content.colophon.language = 'en';
+    p.content.colophon.followBook = false;
+    p.content.colophon.language2 = 'zh-Hant';
+    p.content.colophon.bilingual = 'stack';
+    p.content.colophon.layout.master = 'cp05';
+    const html = colophonPages(p,0).join('');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans&quot;');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans TC&quot;');
+    p.content.colophon.layout.master = 'cp02';
+    expect(colophonPages(p,0).join('')).toContain('font-family:&quot;QJ Latin Serif&quot;');
+    p.content.colophon.layout.rules = false;
+    expect(colophonPages(p,0).join('')).toContain('--cp-double-rule:0;--cp-rights-rule:0');
+  });
+});

@@ -1,11 +1,11 @@
 import { publicationTemplate, publicationOrder, type PublicationSection } from './publicationRecord';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
-import { colophonMasterClass } from './colophonMasters';
+import { colophonMasterClass, colophonMasterFamilies, colophonMasterFontKind } from './colophonMasters';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
-import { LANGUAGES, type LanguageTag } from './languages';
+import type { LanguageTag } from './languages';
 import { bookOf } from './project';
 import type { ColophonLayout, Project } from './types';
 
@@ -33,15 +33,13 @@ const mentionsQjyw = (s: string) => /全景印[務务]/.test(s);
 
 type Section = PublicationSection;
 
-/** 依語言登記表的字體回退設定字族（中文沿用 colophon.css 的預設，外觀不變）。 */
-function fontStyle(lang: LanguageTag): string {
-  if (lang === 'zh-Hans' || lang === 'zh-Hant') return '';
-  return 'font-family:' + langStack(lang);
+/** Explicit language stacks also cover a secondary Chinese language block. */
+const langStack = (lang: LanguageTag, master?: ColophonLayout['master']) =>
+  colophonMasterFamilies(master,lang).map(f => '&quot;' + f + '&quot;').join(',') + ',' + (colophonMasterFontKind(master) === 'sans' ? 'sans-serif' : 'serif');
+
+function fontStyle(lang: LanguageTag, master?: ColophonLayout['master']): string {
+  return 'font-family:' + langStack(lang,master);
 }
-/** 非中文版權頁：語言字體在前，夾雜的中文（人名、書名）用本站中文宋體，不落到系統字體（螢幕與列印量度一致）。 */
-const CJK_FALLBACK = ['Noto Serif TC', 'Noto Serif SC'];
-const langFamilies = (lang: LanguageTag) => [...new Set(['QJ Latin Serif', ...LANGUAGES[lang].fonts.serif, ...CJK_FALLBACK])];
-const langStack = (lang: LanguageTag) => langFamilies(lang).map((f) => '&quot;' + f + '&quot;').join(',') + ',serif';
 
 /**
  * 內文「版權頁」字體角色（layout.fontSlots.colophon）：選的字族在前，缺字退回語言字體。
@@ -80,6 +78,7 @@ function styleVars(layout: ColophonLayout, look: Look): string {
     '--cp-top:' + layout.marginTop + 'mm', '--cp-side:' + layout.marginSide + 'mm', '--cp-bottom:' + layout.marginBottom + 'mm',
     '--cp-rule:' + (layout.rules ? '0.4pt solid currentColor' : '0'),
     '--cp-double-rule:' + (layout.rules ? '1.2pt double currentColor' : '0'),
+    '--cp-rights-rule:' + (layout.rules ? '1.2pt solid currentColor' : '0'),
   ].join(';');
 }
 
@@ -108,7 +107,7 @@ function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: str
   const { layout } = p.content.colophon;
   const slot = slotFont(p, lang).css;
   return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + colophonMasterClass(layout.master) + extra
-    + '" lang="' + lang + '" dir="' + dir + '"' + attrs + ' style="' + styleVars(layout, look) + ';' + (slot || fontStyle(lang)) + '">' + body + '</div>';
+    + '" lang="' + lang + '" dir="' + dir + '"' + attrs + ' style="' + styleVars(layout, look) + ';' + (slot || fontStyle(lang, layout.master)) + '">' + body + '</div>';
 }
 
 /** 雙語同頁（上下或左右）。 */
@@ -117,7 +116,7 @@ function bilingualHTML(p: Project, t: ColophonText, look: Look, attrs = ''): str
   const mode = bilingual ?? 'stack';
   const part = (x: ColophonText, cls: string) => {
     const slot = slotFont(p, x.lang).css;
-    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang)) + '">' + sectionHTML(wholeSlice(x), orderOf(p), mark) + '</div>';
+    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang, p.content.colophon.layout.master)) + '">' + sectionHTML(wholeSlice(x), orderOf(p), mark) + '</div>';
   };
   return shell(p, t.lang, t.dir, look, part(t, 'cp-lang-1') + part(t.second!, 'cp-lang-2'), ' cp-bilingual cp-bilingual-' + mode, attrs);
 }
@@ -388,9 +387,11 @@ export async function loadColophonFonts(project: Project, volume: number, draftP
   const parts = text.second ? [text, text.second] : [text];
   const slotFamily = slotFont(project, text.lang).family;
   if (slotFamily) await ensureFamilies([slotFamily]).catch(() => undefined);
+  const master = project.content.colophon.layout.master;
+  await ensureFamilies(parts.flatMap(t => [...colophonMasterFamilies(master,t.lang), ...(slotFamily ? colophonMasterFamilies(undefined,t.lang) : [])])).catch(() => undefined);
   const loads = parts.flatMap((t) => {
     const sample = [...t.cip, ...t.rows.flat(), t.notice].join('\n');
-    const families = [...new Set([...(t.lang === 'zh-Hans' || t.lang === 'zh-Hant' ? [LANGUAGES[t.lang].fonts.serif[0]!, 'QJ Latin Serif'] : langFamilies(t.lang)), ...(slotFamily ? [slotFamily] : [])])];
+    const families = [...new Set([...colophonMasterFamilies(master,t.lang), ...(slotFamily ? [...colophonMasterFamilies(undefined,t.lang),slotFamily] : [])])];
     return ['400', '700'].flatMap((weight) => families.map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample).catch(() => [])));
   });
   await Promise.all(loads);

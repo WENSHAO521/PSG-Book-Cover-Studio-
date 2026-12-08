@@ -1,4 +1,4 @@
-import { COLOPHON_MASTERS, colophonMasterOf, type ColophonMasterId } from '../core/colophonMasters';
+import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterFamilies, colophonMasterFontKind, type ColophonMasterId } from '../core/colophonMasters';
 import type { ColophonLayout } from '../core/types';
 
 function SampleRecord({ english = false }: { english?: boolean }) {
@@ -23,8 +23,8 @@ export function ColophonMasterPicker({ layout, onChange }: { layout: ColophonLay
     <div className="cpm-grid" role="group" aria-label="專業排印母版圖庫">
       {COLOPHON_MASTERS.map(master => <div className="cpm-option" key={master.id} data-selected={selected === master.id}>
         <div className="cpm-thumb" aria-hidden="true">
-          <div className="cp-page cpm-paper">
-            <div className={'cp cp-master-' + master.id + (master.id === 'cp08' ? ' cp-bilingual cp-bilingual-stack' : '')} lang="zh-Hant" dir="ltr">
+          <div className="cpm-paper">
+            <div className={'cp cp-master-' + master.id + (master.id === 'cp08' ? ' cp-bilingual cp-bilingual-stack' : '')} lang="zh-Hant" dir="ltr" style={{ fontFamily: colophonMasterFamilies(master.id,'zh-Hant').map(name => '"' + name + '"').join(',') + (colophonMasterFontKind(master.id) === 'sans' ? ',sans-serif' : ',serif') }}>
               {master.id === 'cp08' ? <><div className="cp-lang cp-lang-1" lang="zh-Hant"><SampleRecord /></div><div className="cp-lang cp-lang-2" lang="en"><SampleRecord english /></div></> : <SampleRecord />}
             </div>
           </div>

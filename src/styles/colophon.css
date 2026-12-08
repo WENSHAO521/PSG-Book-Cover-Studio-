@@ -66,3 +66,12 @@
 .cp.cp-master-cp02:not(.cp-bilingual) > :first-child, .cp.cp-master-cp02 .cp-lang > :first-child { border-block-start: var(--cp-double-rule,var(--cp-rule)); }
 .cp.cp-master-cp02:not(.cp-bilingual) > :last-child, .cp.cp-master-cp02 .cp-lang > :last-child { border-block-end: var(--cp-double-rule,var(--cp-rule)); }
 .cp.cp-master-cp07 .cp-rows, .cp.cp-master-cp07 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(8em,30%)) minmax(0,1fr); column-gap: 1em; }
+
+/* Distinct rhythm within the user's selected page margins and type size. */
+.cp.cp-master-cp03 .cp-notice { max-inline-size: 58ch; }
+.cp.cp-master-cp03 .cp-cip-head { letter-spacing: .035em; }
+.cp.cp-master-cp04 .cp-rows dt { font-weight: 400; }
+.cp.cp-master-cp04 .cp-cip-head { font-weight: 500; }
+.cp.cp-master-cp06 .cp-notice { max-inline-size: 56ch; margin-inline: auto; }
+.cp.cp-master-cp07 .cp-notice { border-inline-start: var(--cp-rights-rule,var(--cp-rule)); }
+.cp.cp-master-cp08.cp-bilingual-columns .cp-lang-2 { border-inline-start: var(--cp-rule); padding-inline-start: .75em; }

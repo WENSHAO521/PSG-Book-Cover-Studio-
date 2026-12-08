@@ -1,3 +1,5 @@
+import { LANGUAGES, type LanguageTag } from './languages';
+
 /** Typographic presentation only: no rights or field changes. */
 export const COLOPHON_MASTERS = [
   {
@@ -48,13 +50,25 @@ export const colophonMasterClass = (id: unknown): string => {
   const m = colophonMasterOf(id);
   return ' cp-master-' + m.id;
 };
+/** Default typography only; explicit font slots remain authoritative. */
+export const colophonMasterFontKind = (id: unknown): 'serif' | 'sans' =>
+  ['cp04','cp05','cp07'].includes(colophonMasterOf(id).id) ? 'sans' : 'serif';
+
+export function colophonMasterFamilies(id: unknown, lang: LanguageTag): string[] {
+  const kind = colophonMasterFontKind(id);
+  const latin = kind === 'sans' ? 'QJ Latin Sans' : 'QJ Latin Serif';
+  const cjk = kind === 'sans' ? ['Noto Sans TC','Noto Sans SC'] : ['Noto Serif TC','Noto Serif SC'];
+  return [...new Set([latin, ...LANGUAGES[lang].fonts[kind], ...cjk])];
+}
+
 /** Reflowable counterpart: no fixed dimensions, positioning or hidden content. */
 export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
   const master = colophonMasterOf(id).id;
   const rule = rules ? '1px solid currentColor' : '0';
+  const family = colophonMasterFontKind(master) === 'sans' ? 'sans-serif' : 'serif';
   return `
 /* Active colophon master: ${master} */
-.colophon[class*=" cp-master-"] { writing-mode: horizontal-tb; -epub-writing-mode: horizontal-tb; -webkit-writing-mode: horizontal-tb; text-align: start; }
+.colophon[class*=" cp-master-"] { writing-mode: horizontal-tb; -epub-writing-mode: horizontal-tb; -webkit-writing-mode: horizontal-tb; text-align: start; font-family: ${family}; font-weight: 400; }
 .colophon[class*=" cp-master-"] table { width: 100%; table-layout: fixed; margin: 0; border: 0; }
 .colophon[class*=" cp-master-"] th { width: 35%; }
 .colophon[class*=" cp-master-"] :is(th,td,p) { white-space: pre-wrap; overflow-wrap: anywhere; vertical-align: top; text-align: start; }
@@ -68,13 +82,14 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon.cp-master-cp02 > div { border-block: ${rules ? '3px double currentColor' : '0'}; padding-block: .6em; }
 .colophon.cp-master-cp02 th { font-weight: bold; }
 .colophon:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) :is(table,tbody,tr,th,td) { display: block; width: auto; padding: 0; }
-.colophon.cp-master-cp03 :is(th,td) { display: inline; }
+.colophon.cp-master-cp03 :is(th,td), .colophon.cp-master-cp06 :is(th,td) { display: inline; }
 .colophon.cp-master-cp03 th { margin-inline-end: .6em; font-weight: bold; }
 .colophon:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) tr + tr { margin-block-start: .5em; }
 .colophon.cp-master-cp04 th { font-weight: bold; }
 .colophon.cp-master-cp05 > div > * + * { padding-block-start: .5em; border-block-start: ${rule}; }
 .colophon.cp-master-cp05 th { font-weight: bold; }
-.colophon.cp-master-cp06 :is(th,td) { text-align: center; }
+.colophon.cp-master-cp06 tr { text-align: center; }
+.colophon.cp-master-cp06 th { margin-inline-end: .6em; }
 .colophon.cp-master-cp06 th { font-weight: bold; }
 .colophon.cp-master-cp07 .colophon-rights { padding-inline-start: .8em; border-inline-start: ${rule}; }
 .colophon.cp-master-cp08 > div + div { margin-block-start: 2em; padding-block-start: 1em; }
