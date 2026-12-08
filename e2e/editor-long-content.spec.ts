@@ -9,6 +9,9 @@ const chapter = '組織溝通與制度改革：' + 'InternationalComparativeAdmi
 const volumeLabel = '跨國公共治理與制度改革研究'.repeat(4);
 const tocTitle = '跨國制度改革與公共治理研究總目錄'.repeat(3);
 const widths = [280, 320, 360, 400, 480];
+const imageName = 'ComparativeGovernanceResearchFigure'.repeat(4) + '.svg';
+const imageNote = 'ImageSourceArchiveReference'.repeat(5);
+const isbn = '978-962-000-000-3';
 
 async function fixture(page: Page) {
   await page.goto('/');
@@ -18,7 +21,7 @@ async function fixture(page: Page) {
     const interiors = '/src/core/interior.ts';
     const { createProject, createVolume } = await import(projects) as typeof import('../src/core/project');
     const { saveProject } = await import(storage) as typeof import('../src/core/storage');
-    const { createChapter, ensureInterior } = await import(interiors) as typeof import('../src/core/interior');
+    const { createChapter, createImage, ensureInterior } = await import(interiors) as typeof import('../src/core/interior');
     const p = createProject('sample', undefined, undefined, 'tc');
     Object.assign(p.content, { titleLine1: data.bookTitle, titleLine2: '', titleConnector: '', subtitle: data.subtitle });
     p.content.contributors = [{
@@ -26,14 +29,19 @@ async function fixture(page: Page) {
       bio: data.bio, roles: [{ role: 'corporate-author' }],
     }];
     p.volumes[0]!.label = data.volumeLabel;
+    p.volumes[0]!.isbn = data.isbn;
     p.volumes.push(createVolume(p.volumes[0]!.spec, '下冊'));
     const it = ensureInterior(p);
     it.chapters = [createChapter('# ' + data.chapter + '\n\n研究正文。', 0, 'chapter')];
+    const img = createImage(data.imageName, 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="black"/></svg>'), 100, 100);
+    img.notes = [data.imageNote];
+    it.images = [img];
+    it.chapters[0]!.md += '\n\n![研究圖片](' + data.imageName + ')';
     it.front.toc = true;
     it.front.tocTitle = data.tocTitle;
     await saveProject(p);
     return p.id;
-  }, { bookTitle, subtitle, institution, bio, chapter, volumeLabel, tocTitle });
+  }, { bookTitle, subtitle, institution, bio, chapter, volumeLabel, tocTitle, imageName, imageNote, isbn });
 }
 
 type Target = { selector: string; contains: string };
@@ -88,6 +96,12 @@ for (const theme of ['light', 'dark'] as const) {
           { selector: '.bib-card-sub', contains: subtitle },
         ] },
       ] },
+      { route: 'info/colophon', panels: [
+        { selector: '.cp-inspector', targets: [{ selector: '.isbn-rec .rr-label', contains: volumeLabel }, { selector: '.isbn-rec .rr-summary', contains: isbn }] },
+      ] },
+      { route: 'manuscript/images', panels: [
+        { selector: '.ms-images', targets: [{ selector: '.img-note', contains: imageNote }] },
+      ] },
       { route: 'manuscript/text', panels: [
         { selector: '.ms-chap-col', targets: [{ selector: '.ch-title', contains: chapter }] },
       ] },
@@ -123,3 +137,24 @@ for (const theme of ['light', 'dark'] as const) {
     }
   });
 }
+
+test('image report keeps wide table scrolling inside the image workspace', async ({ page }) => {
+  const id = await fixture(page);
+  await page.goto('/#/p/' + encodeURIComponent(id) + '/manuscript/images');
+  await checkPanel(page, '.ms-images', [{ selector: '.img-note', contains: imageNote }], 280);
+  await expect(page.getByRole('textbox', { name: '圖片檔名' })).toHaveValue(imageName);
+  const region = page.getByRole('region', { name: '印前圖片報告表格' });
+  await expect(region.getByRole('cell', { name: imageName, exact: true })).toBeVisible();
+  const dims = await region.evaluate(el => {
+    const p = el.closest('.ms-images')!;
+    const a = el.getBoundingClientRect(), b = p.getBoundingClientRect();
+    return { overflow: el.scrollWidth - el.clientWidth, inside: a.left >= b.left - 1 && a.right <= b.left + p.clientLeft + p.clientWidth + 1 };
+  });
+  expect(dims.inside).toBe(true);
+  expect(dims.overflow).toBeGreaterThan(1);
+  await region.focus();
+  await expect(region).toBeFocused();
+  await region.evaluate(el => { el.scrollLeft = 0; });
+  await region.press('ArrowRight');
+  await expect.poll(() => region.evaluate(el => el.scrollLeft)).toBeGreaterThan(0);
+});
