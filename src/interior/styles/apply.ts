@@ -21,6 +21,7 @@ export interface ChapterEs {
   subhead?: string;
   /** 本章章首構圖與全書不同時，本章要用的通用章首設定（null＝本章改用母版章首） */
   chapterStyle?: ChapterStyle | null;
+  verticalImage?: ChapterStyle;
 }
 
 export const pageTypeOf = (kind: ChapterKind, appendix = false): PageType => (appendix ? 'appendix' : kind);
@@ -74,6 +75,7 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
     const own = resolveSlot(it, 'chapter', ctx);
     const id = own.preset === MASTER ? undefined : baseId(own.preset);
     if (id && presetById(id) && (vertical || !hasLegacy(id))) out.head = `es-ch es-${id}`;
+    if (id === 'CH-11' && vertical && (!matter || layout.chapterStyle?.matter)) out.verticalImage = verticalImageStyle(own, layout.chapterStyle);
     if (id && vertical) {
       const top = own.props.top?.value;
       const al = own.props.align?.value;
@@ -103,4 +105,18 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
   const sub = resolveSlot(it, 'subhead', ctx);
   if (sub.preset !== MASTER) out.subhead = `es-sub es-${baseId(sub.preset)}`;
   return out;
+}
+
+// Scoped image settings use the existing style property system; legacy values
+// are read through legacyBookSlots and never require a schema migration.
+export function verticalImageStyle(slot: ResolvedSlot, previous?: ChapterStyle): ChapterStyle {
+  const cs = chapterStyleFromSlot(slot, previous, 'CH-11')!;
+  const p = slot.props;
+  const number = (key: string, fallback: number, min: number, max: number) => {
+    const v = p[key]?.value;
+    return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max,v)) : fallback;
+  };
+  return { ...cs, imageId: typeof p.imageId?.value === 'string' ? p.imageId.value || undefined : undefined,
+    imageSize: number('imageSize',40,10,60), opacity: number('imageOpacity',100,5,100),
+    fit: p.imageFit?.value === 'cover' ? 'cover' : 'contain', dedicated: true };
 }
