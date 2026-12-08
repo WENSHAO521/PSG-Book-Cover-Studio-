@@ -9,7 +9,7 @@ import { PDFDocument } from 'pdf-lib';
 const shots = process.env.PSG_SHOTS;
 if (shots) mkdirSync(shots, { recursive: true });
 
-interface Variant { detail?: 'compact' | 'standard' | 'detailed'; fontSize?: number; language2?: 'en'; minFontSize?: number; allowSplit?: boolean; longNotes?: boolean }
+interface Variant { detail?: 'compact' | 'standard' | 'detailed'; fontSize?: number; language2?: 'en'; bilingual?: 'stack' | 'columns'; minFontSize?: number; allowSplit?: boolean; longNotes?: boolean }
 
 async function openCase(page: Page, v: Variant = {}): Promise<string> {
   await page.goto('/');
@@ -53,7 +53,7 @@ async function openCase(page: Page, v: Variant = {}): Promise<string> {
     if (v.fontSize) col.layout.fontSize = v.fontSize;
     if (v.minFontSize) col.layout.minFontSize = v.minFontSize;
     if (v.allowSplit === false) col.layout.allowSplit = false;
-    if (v.language2) { col.language2 = v.language2; col.bilingual = 'stack'; }
+    if (v.language2) { col.language2 = v.language2; col.bilingual = v.bilingual ?? 'stack'; }
     const interior = ensureInterior(p);
     interior.chapters = [createChapter('# 導讀\n\n本書據1948年時代文化出版社初版整理，參校1981年中國社會科學出版社版。', 0)];
     interior.front.toc = false;
@@ -373,12 +373,13 @@ test('eight professional colophon masters preserve publication content', async (
 
 test('new aligned masters cap label widths in non-CJK bilingual columns', async ({ page }) => {
   test.setTimeout(120_000);
-  await openCase(page, { language2: 'en' });
+  await openCase(page, { language2: 'en', bilingual: 'columns', detail: 'compact' });
   const select = page.getByLabel('專業排印母版');
   for (const [id, cap] of [['cp01',.35],['cp02',.32],['cp05',.40],['cp07',.30],['cp08',.36]] as const) {
     await select.selectOption(id);
     await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + id));
-    const widths = await page.locator('.cp-preview .cp[lang="en"] .cp-rows, .cp-preview .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
+    await expect(page.locator('.cp-preview .cp-bilingual-columns')).toHaveCount(1);
+    const widths = await page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
       const el = row as HTMLElement;
       const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
       return { first: tracks[0]!, total: el.clientWidth };
@@ -386,4 +387,20 @@ test('new aligned masters cap label widths in non-CJK bilingual columns', async 
     expect(widths.length).toBeGreaterThan(0);
     for (const w of widths) expect(w.first).toBeLessThanOrEqual(w.total * cap + 1);
   }
+});
+
+test('visual master gallery selects only the eight new designs', async ({ page }) => {
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  await expect(select.locator('option')).toHaveCount(8);
+  await page.getByText('瀏覽八款排印母版', { exact: true }).click();
+  const gallery = page.getByRole('group', { name: '專業排印母版圖庫' });
+  await expect(gallery.getByRole('button')).toHaveCount(8);
+  const choice = gallery.getByRole('button', { name: 'CP06 · 博雅' });
+  await choice.click();
+  await expect(choice).toHaveAttribute('aria-pressed','true');
+  await expect(select).toHaveValue('cp06');
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp06/);
+  await select.selectOption('cp02');
+  await expect(gallery.getByRole('button', { name: 'CP02 · 經綸' })).toHaveAttribute('aria-pressed','true');
 });
