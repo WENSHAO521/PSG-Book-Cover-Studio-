@@ -260,7 +260,8 @@ test('responsive rights records and matrix retain full text at five inspector wi
     useEditor.getState().edit('responsive-rights-fixture',p=>{
       const r=p.content.colophon.rights.records!.find(x=>x.id==='r2')!;
       r.scopeNote=longName; r.holder=longHolder;
-      p.content.colophon.distributionMarkets='HK,CN,GB';
+      // Eight real markets ensure an intrinsically wide table without altering its CSS.
+      p.content.colophon.distributionMarkets='HK,CN,GB,US,MO,TW,EU,DE';
     });
   },{longName,longHolder});
   await expect(rr.locator('.rr-label')).toContainText(longName);
@@ -283,7 +284,34 @@ test('responsive rights records and matrix retain full text at five inspector wi
       expect(fits,selector+' at '+width).toBe(true);
     }
     await expect(rr.locator('.rr-actions')).toBeVisible();
-    expect(await page.locator('.rm-scroll').evaluate(el=>el.scrollWidth>=el.clientWidth)).toBe(true);
+    const matrix=page.getByRole('region',{name:'多法域權利矩陣表格',exact:true});
+    await expect(matrix).toBeVisible();
+    await expect(matrix.getByRole('columnheader')).toHaveCount(9);
+    const dimensions=await matrix.evaluate(el=>{
+      const panel=el.closest('.panel-scroll')!;
+      const table=el.querySelector('table')!;
+      const a=el.getBoundingClientRect(), b=panel.getBoundingClientRect();
+      return {
+        inside: a.left>=b.left+panel.clientLeft-1 &&
+          a.right<=b.left+panel.clientLeft+panel.clientWidth+1,
+        overflow: el.scrollWidth-el.clientWidth,
+        tableWidth: table.getBoundingClientRect().width,
+        clientWidth: el.clientWidth,
+        overflowX: getComputedStyle(el).overflowX,
+      };
+    });
+    expect(dimensions.inside,'matrix scroller inside panel at '+width).toBe(true);
+    expect(['auto','scroll']).toContain(dimensions.overflowX);
+    if(width===280){
+      expect(dimensions.tableWidth).toBeGreaterThan(dimensions.clientWidth+1);
+      expect(dimensions.overflow).toBeGreaterThan(1);
+      await matrix.focus();
+      await expect(matrix).toBeFocused();
+      await matrix.evaluate(el=>{el.scrollLeft=0;});
+      await expect.poll(()=>matrix.evaluate(el=>el.scrollLeft)).toBe(0);
+      await matrix.press('ArrowRight');
+      await expect.poll(()=>matrix.evaluate(el=>el.scrollLeft)).toBeGreaterThan(0);
+    }
   }
   const button=rr.locator('.rr-toggle');
   if(await button.getAttribute('aria-expanded')==='false') await button.click();
