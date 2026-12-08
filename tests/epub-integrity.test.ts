@@ -9,6 +9,7 @@ import { createProject } from '../src/core/project';
 import { buildEpub, epubManuscriptCss, xhtmlFix } from '../src/interior/epub';
 import { jpegSize } from '../src/interior/epubAssets';
 import { checkEpub } from '../src/interior/epubCheck';
+import { epubChapterPreview } from '../src/interior/epubPreview';
 
 const COVER = new Uint8Array(readFileSync('src/cover/masters/art/met-49393.jpg'));
 const UUID = '00000000-0000-4000-8000-000000000000';
@@ -157,6 +158,41 @@ describe('EPUB 封面及完整性', () => {
     expect(css).toContain('.vrtl .ch-head.es-CH-08');
     expect(css).toContain('.vrtl .ip-h.es-SEC-03');
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('compares source content with the actual ZIP, and rejects deleted or changed content', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.layout.autospace = false;
+    interior.chapters = [createChapter('# 第一章  原稿\n\n　甲  乙[^a]\n丙\n\n\n丁。\n\n[^a]: 注釋  內容。')];
+    const result = await buildEpub({ project, interior, volume: 0, cover: COVER });
+    expect((await checkEpub(result.bytes, true, result.audit)).errors).toEqual([]);
+    const zip = await JSZip.loadAsync(result.bytes);
+    const path = 'OEBPS/text/ch001.xhtml';
+    const original = await zip.file(path)!.async('string');
+    zip.file(path, original.replace('甲  乙', '甲乙'));
+    const changed = await zip.generateAsync({type:'uint8array'});
+    expect((await checkEpub(changed, true, result.audit)).errors.join(' ')).toContain('文字或空白不一致');
+    zip.file(path, original.replace('注釋  內容', '注釋內容'));
+    expect((await checkEpub(await zip.generateAsync({type:'uint8array'}), true, result.audit)).errors.join(' ')).toContain('注釋文字不一致');
+    zip.file(path, original.replace(/<p class="ip-p[^"]*"[^>]*>丁。<\/p>/, ''));
+    expect((await checkEpub(await zip.generateAsync({type:'uint8array'}), true, result.audit)).errors.join(' ')).toContain('正文區塊數量不一致');
+  });
+
+  it('uses the actual packaged chapter, CSS and images for an isolated preview', async () => {
+    const project = createProject('blank');
+    const interior = defaultInterior('tc');
+    interior.images = [{id:'photo',name:'photo.jpg',src:'data:image/jpeg;base64,'+Buffer.from(COVER).toString('base64'),width:600,height:800}];
+    interior.chapters = [createChapter('# 標題\n\n正文[^a]。\n\n![圖說](photo.jpg)\n\n[^a]: 注釋。')];
+    const result = await buildEpub({project,interior,volume:0,cover:COVER});
+    const preview = await epubChapterPreview(result.bytes, result.audit[0]!.path);
+    const doc = new DOMParser().parseFromString(preview, 'text/html');
+    expect(doc.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toContain("default-src 'none'");
+    expect(doc.querySelector('link[rel="stylesheet"]')?.getAttribute('href')).toMatch(/^data:text\/css/);
+    expect(doc.querySelector('figure img')?.getAttribute('src')).toMatch(/^data:image\/jpeg;base64,/);
+    expect(doc.querySelector('a[role="doc-noteref"]')?.getAttribute('href')).toBe('#fn-1');
+    expect(doc.querySelector('.chapter-flow')?.textContent).toContain('正文');
+    await expect(epubChapterPreview(result.bytes,'../outside.xhtml')).rejects.toThrow('無效');
   });
 
   it('inherits horizontal editorial presets and passes book font roles to the collector', async () => {
