@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { applyStyle } from '../src/interior/styles';
+import { applyStyle, setStyleProp } from '../src/interior/styles';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import JSZip from 'jszip';
@@ -118,6 +118,24 @@ describe('EPUB 封面及完整性', () => {
     expect(chapter).toContain('es-character-CHR-03');
     expect(css).toContain('.vrtl .ch-head.es-CH-08');
     expect(css).toContain('.vrtl .ip-h.es-SEC-03');
+    expect((await checkEpub(result.bytes)).errors).toEqual([]);
+  });
+
+  it('packages CH-11 artwork by image ID and keeps the reading flow', async () => {
+    const project=createProject('blank');
+    const interior=defaultInterior('tc');
+    interior.layout.language='zh-Hant';
+    interior.layout.direction='vertical';
+    interior.chapters=[createChapter('# 標題\n\n正文。')];
+    interior.images=[{id:'opening-art',name:'other-name.jpg',src:'data:image/jpeg;base64,'+Buffer.from(COVER).toString('base64'),width:600,height:800}];
+    applyStyle(interior,{level:'book'},'chapter','CH-11');
+    setStyleProp(interior,{level:'book'},'chapter','imageId',{m:'set',v:'opening-art'});
+    const result=await buildEpub({project,interior,volume:0,cover:COVER});
+    const zip=await JSZip.loadAsync(result.bytes);
+    const html=await zip.file('OEBPS/text/ch001.xhtml')!.async('string');
+    expect(html).toContain('vimage-flow');
+    expect(html).toContain('es-CH-11');
+    expect(zip.file('OEBPS/images/img-001.jpg')).not.toBeNull();
     expect((await checkEpub(result.bytes)).errors).toEqual([]);
   });
 
