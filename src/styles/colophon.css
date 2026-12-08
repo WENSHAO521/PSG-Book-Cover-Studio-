@@ -28,14 +28,22 @@
 .cp[class*=" cp-master-"] { text-align: start; }
 .cp[class*=" cp-master-"] :is(.cp-lang,.cp-rows,.cp-rows dt,.cp-rows dd) { min-width: 0; overflow-wrap: anywhere; }
 .cp[class*=" cp-master-"] .cp-lang { text-align: start; }
-.cp[class*=" cp-master-"] .cp-rows dt { max-width: none; margin: 0; unicode-bidi: isolate; font-weight: 700; }
-.cp[class*=" cp-master-"] .cp-rows dd { unicode-bidi: isolate; }
+.cp[class*=" cp-master-"] .cp-rows dt { max-width: none; margin: 0; unicode-bidi: isolate; font-weight: 700; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cp[class*=" cp-master-"] .cp-rows dd { unicode-bidi: isolate; min-width: 0; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
 .cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
 .cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { margin-block-start: var(--cp-block-gap,var(--cp-gap)); }
 /* Aligned record masters, independent of publication section order. */
-.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) { margin-top: 0; }
+/* Size labels to the longest actual label rather than a fixed em width.
+   Keep the cap relative to the actual typeset column, including bilingual
+   pages and print measurement. Never use viewport width or nowrap here:
+   a long custom label must be allowed to wrap rather than overlap values. */
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) { margin-top: 0; --cp-label-cap: 35%; --cp-label-gap: 1.2em; }
+.cp.cp-master-cp02 { --cp-label-cap: 32%; --cp-label-gap: 1.5em; }
+.cp.cp-master-cp05 { --cp-label-cap: 40%; --cp-label-gap: .8em; }
+.cp.cp-master-cp07 { --cp-label-cap: 30%; --cp-label-gap: 1em; }
+.cp.cp-master-cp08 { --cp-label-cap: 36%; --cp-label-gap: .8em; }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows,
-.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: minmax(0,min(8em,35%)) minmax(0,1fr); column-gap: 1.2em; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: fit-content(var(--cp-label-cap)) minmax(0,1fr); column-gap: var(--cp-label-gap); }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows > div { display: contents; }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows :is(dt,dd) { display: block; }
 .cp.cp-master-cp01 :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule); }
@@ -54,16 +62,12 @@
 .cp.cp-master-cp06 .cp-cip-head, .cp.cp-master-cp06 .cp-rows { text-align: center; }
 /* 05 institutional sections */
 .cp.cp-master-cp05 :is(.cp-notice,.cp-cip,.cp-rows) { border-block-start: var(--cp-rule); padding-block-start: var(--cp-gap); }
-.cp.cp-master-cp05 .cp-rows, .cp.cp-master-cp05 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(9em,40%)) minmax(0,1fr); column-gap: .8em; }
 /* 07 rights emphasis never invents a CC claim. */
 .cp.cp-master-cp07 .cp-notice { border-inline-start: var(--cp-rights-rule,var(--cp-rule)); padding-inline-start: .8em; }
 /* 08 preserve the selected bilingual mode; align independent languages. */
 .cp.cp-master-cp08.cp-bilingual-columns { align-items: start; gap: 0 1.5em; }
-.cp.cp-master-cp08 .cp-rows, .cp.cp-master-cp08 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(7em,36%)) minmax(0,1fr); column-gap: .8em; }
 .cp.cp-master-cp08.cp-bilingual-stack .cp-lang-2 { border-block-start: var(--cp-rule); padding-block-start: var(--cp-block-gap,var(--cp-gap)); }
 
-.cp.cp-master-cp02 .cp-rows, .cp.cp-master-cp02 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(7em,32%)) minmax(0,1fr); column-gap: 1.5em; }
-.cp.cp-master-cp07 .cp-rows, .cp.cp-master-cp07 .cp-lang .cp-rows { grid-template-columns: minmax(0,min(8em,30%)) minmax(0,1fr); column-gap: 1em; }
 
 /* Distinct rhythm within the user's selected page margins and type size. */
 .cp.cp-master-cp03 .cp-notice { max-inline-size: 58ch; }

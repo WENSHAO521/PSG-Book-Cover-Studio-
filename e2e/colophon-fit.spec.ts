@@ -442,3 +442,65 @@ for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) 
     expect(output.blocks.join('')).not.toContain('排印示例，非正式權利聲明');
   });
 }
+
+// Regression: the combined credit is one semantic label, not an empty author row.
+// A full-size page has room for it; a genuinely narrow column may wrap safely.
+test('combined Chinese credit labels fit one line on a 170 × 240 mm colophon', async ({ page }, info) => {
+  test.setTimeout(120_000);
+  await openCase(page);
+  const select = page.getByLabel('專業排印母版');
+  const preview = page.locator('.cp-preview-pages');
+  for (const id of ['cp01','cp02','cp05','cp07','cp08']) {
+    await select.selectOption(id);
+    await expect(preview.locator('.cp').first()).toHaveClass(new RegExp('cp-master-' + id));
+    await expect(preview).toHaveAttribute('data-fonts-ready','true');
+    const label = preview.locator('dt').filter({ hasText: /^整理者、導讀作者$/ });
+    await expect(label).toHaveCount(1);
+    await expect(label.locator('xpath=following-sibling::dd')).toHaveText('宋成文');
+    const metrics = await label.evaluate(el => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const lines = Array.from(range.getClientRects()).filter(rect => rect.width > 0);
+      const value = el.nextElementSibling!.getBoundingClientRect();
+      return { singleLine: lines.length > 0 && lines.every(r => Math.abs(r.top - lines[0]!.top) < 1), fits: lines.every(r => r.right <= value.left + 1) };
+    });
+    expect(metrics).toEqual({ singleLine: true, fits: true });
+    await expectInsidePages(page,'.cp-preview-pages');
+  }
+  await select.selectOption('cp02');
+  await expect(preview.locator('.cp').first()).toHaveClass(/cp-master-cp02/);
+  await expect(preview).toHaveAttribute('data-fonts-ready','true');
+  const before = await preview.locator('.cp-page .cp').evaluateAll(els => els.map(e => e.outerHTML));
+  const printed = await printColophon(page,info.outputPath('colophon-label-fit.pdf'));
+  expect(printed.blocks).toEqual(before);
+});
+
+// Geometry test with the real loaded master CSS, using a narrow proof container.
+// A very long label/value must never consume the other column or extend past the page.
+test('adaptive record labels respect actual narrow column width', async ({ page }) => {
+  await openCase(page);
+  for (const [id, cap] of [['cp01',.35],['cp02',.32],['cp05',.40],['cp07',.30],['cp08',.36]] as const) {
+    const report = await page.evaluate(({ id, cap }) => {
+      const proof = document.createElement('div');
+      proof.className = 'cp cp-master-' + id;
+      proof.lang = 'zh-Hant';
+      Object.assign(proof.style,{ width: '140px', position: 'absolute', visibility: 'hidden', fontSize: '12px', margin: '0' });
+      const dl = document.createElement('dl');
+      dl.className = 'cp-rows';
+      const row = document.createElement('div');
+      const dt = document.createElement('dt');
+      dt.textContent = '整理者、導讀作者、校勘者及非常長的自訂出版署名';
+      const dd = document.createElement('dd');
+      dd.textContent = 'https://example.test/' + 'long-unbroken-value'.repeat(10);
+      row.append(dt,dd); dl.append(row); proof.append(dl); document.body.append(proof);
+      try {
+        const a = dt.getBoundingClientRect(), b = dd.getBoundingClientRect(), box = dl.getBoundingClientRect();
+        const lr = document.createRange(), vr = document.createRange();
+        lr.selectNodeContents(dt); vr.selectNodeContents(dd);
+        const labels = Array.from(lr.getClientRects()), values = Array.from(vr.getClientRects());
+        return { labelFits: a.width <= box.width * cap + 1, valueRoom: b.width > box.width * .4, noOverlap: labels.every(r => r.right <= b.left + 1), valueFits: values.every(r => r.right <= box.right + 1), noOverflow: proof.scrollWidth <= proof.clientWidth + 1 };
+      } finally { proof.remove(); }
+    },{id,cap});
+    expect(report).toEqual({ labelFits: true, valueRoom: true, noOverlap: true, valueFits: true, noOverflow: true });
+  }
+});
