@@ -97,14 +97,14 @@ describe('樣式繼承解析', () => {
     expect(f.some((x) => x.chapter === it0.chapters[1]!.id)).toBe(true);
   });
 
-  it('直排書不支援的章首樣式：明確標示限制', () => {
+  it('直排映章不再回退母版', () => {
     const it0 = book();
     it0.layout.direction = 'vertical';
-    applyStyle(it0, { level: 'book' }, 'chapter', 'CH-03');
+    applyStyle(it0, { level: 'book' }, 'chapter', 'CH-11');
     const r = resolveSlot(it0, 'chapter');
-    expect(r.preset).toBe(MASTER);
-    expect(r.warnings[0]).toContain('直排');
-    expect(styleFindings(renderLayout(it0), it0.chapters)[0]!.severity).toBe('warning');
+    expect(r.preset).toBe('CH-11');
+    expect(r.warnings).toEqual([]);
+    expect(styleFindings(renderLayout(it0), it0.chapters).some(f => f.detail.includes('直排'))).toBe(false);
   });
 });
 

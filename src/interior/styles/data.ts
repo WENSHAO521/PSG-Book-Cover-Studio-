@@ -149,6 +149,11 @@ export function setStyleProp(it: Interior, scope: Exclude<StyleScope, { level: '
   const props = { ...(slot.props ?? {}) };
   if (state) props[key] = state; else delete props[key];
   if (Object.keys(props).length) slot.props = props; else delete slot.props;
+  if (scope.level === 'book' && kind === 'chapter' && ['image','imageId','imageSize','imageFit','imageOpacity','align','top','rule'].includes(key)) {
+    const resolved = resolveSlot(it,'chapter');
+    const base = it.styles?.custom?.find(c=>c.id===resolved.preset)?.base ?? resolved.preset;
+    if (base === 'CH-11') it.layout.chapterStyle = chapterStyleFromSlot(resolved,it.layout.chapterStyle,base);
+  }
   tidy(it);
 }
 

@@ -258,7 +258,8 @@ export async function runTypeset(project: Project, source: Interior, volume: num
         if (ch === chapters[0] && v === volume) pc.warnings.push(...cited.warnings);
         prepared.push(pc);
         if (v === volume) fixes += pc.fixes;
-        const imgSig = pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])).join(',');
+        const openingId = pc.es?.verticalImage ? pc.artImage || pc.es.verticalImage.imageId : undefined;
+        const imgSig = [...pc.blocks.flatMap((b) => (b.type === 'figure' ? [imageSig(findImage(interior.images, b.src)) ?? `missing:${b.src}`] : [])), ...(openingId ? [imageSig(interior.images.find(i => i.id === openingId)) ?? `missing:${openingId}`] : [])].join(',');
         const key = JSON.stringify([fontSig, layout, vsize, ch.id, pc.number, ch.kind, pc.part ?? false, md, ch.importTitle, imgSig, termsSig, pc.credits, pc.blocks.flatMap((block) => block.type === 'figure' ? [block.credits] : []), pc.artImage]);
         const own = chapterLayout(layout, vsize, ch.opts);
         if (own.refused) pc.warnings.push(`「${pc.title}」的欄數例外沒有套用：${own.refused}。`);

@@ -1,3 +1,4 @@
+import { isCjk } from '../../core/languages';
 import type { ChapterKind, ChapterStyle, InteriorLayout } from '../../core/types';
 import { chapterStyleDefaults } from '../../core/interior';
 import { presetById } from './registry';
@@ -20,6 +21,7 @@ export interface ChapterEs {
   subhead?: string;
   /** 本章章首構圖與全書不同時，本章要用的通用章首設定（null＝本章改用母版章首） */
   chapterStyle?: ChapterStyle | null;
+  verticalImage?: ChapterStyle;
 }
 
 export const pageTypeOf = (kind: ChapterKind, appendix = false): PageType => (appendix ? 'appendix' : kind);
@@ -46,6 +48,12 @@ export function chapterStyleFromSlot(slot: ResolvedSlot, prev?: ChapterStyle, ba
     align: p.align?.value != null ? align(p.align.value) : base.align,
     top: typeof p.top?.value === 'number' ? p.top.value : base.top,
     rule: p.rule?.off ? false : typeof p.rule?.value === 'boolean' ? p.rule.value : base.rule,
+    ...(id === 'CH-11' ? {
+      ...(p.imageId?.source !== 'system' && typeof p.imageId?.value === 'string' ? { imageId: p.imageId.value || undefined } : {}),
+      ...(p.imageSize?.source !== 'system' && typeof p.imageSize?.value === 'number' ? { imageSize: Math.max(10,Math.min(90,p.imageSize.value)) } : {}),
+      ...(p.imageFit?.source !== 'system' && (p.imageFit?.value === 'contain' || p.imageFit?.value === 'cover') ? { fit: p.imageFit.value } : {}),
+      ...(p.imageOpacity?.source !== 'system' && typeof p.imageOpacity?.value === 'number' ? { opacity: Math.max(5,Math.min(100,p.imageOpacity.value)) } : {}),
+    } : {}),
   };
 }
 
@@ -55,6 +63,7 @@ const sameStyle = (a: ChapterStyle | undefined | null, b: ChapterStyle | undefin
 /** 解析一章的樣式。ctx 帶章節 ID、頁面類型與分冊。 */
 export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boolean, matter = false): ChapterEs {
   const it = { layout, styles: layout.styles };
+  const vertical = layout.direction === 'vertical' && (!layout.language || isCjk(layout.language));
   // 自訂樣式用底樣式的版式
   const baseId = (p: string) => presetById(p)?.id ?? layout.styles?.custom?.find((c) => c.id === p)?.base ?? p;
   const out: ChapterEs = {};
@@ -71,7 +80,13 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
   } else {
     const own = resolveSlot(it, 'chapter', ctx);
     const id = own.preset === MASTER ? undefined : baseId(own.preset);
-    if (id && presetById(id) && !hasLegacy(id)) out.head = `es-ch es-${id}`;
+    if (id && presetById(id) && (vertical || !hasLegacy(id))) out.head = `es-ch es-${id}`;
+    if (id === 'CH-11' && vertical && (!matter || layout.chapterStyle?.matter)) out.verticalImage = verticalImageStyle(own, layout.chapterStyle);
+    if (id && vertical) {
+      const top = own.props.top?.value;
+      const al = own.props.align?.value;
+      out.headVars = [typeof top === 'number' ? `--es-top:${top / 100}` : '', typeof al === 'string' ? `--es-align:${al}` : '', own.props.rule?.value === false || own.props.rule?.off ? '--es-rule:0' : '', layout.chapterTitleSize ? `--es-title:${layout.chapterTitleSize}pt` : '', layout.chapterLabelSize ? `--es-label:${layout.chapterLabelSize}pt` : ''].filter(Boolean).join(';');
+    }
     // 本章與全書不同：算出本章自己的章首設定
     if (ctx.chapterId || ctx.volumeId || ctx.pageType) {
       const book = resolveSlot(it, 'chapter');
@@ -87,6 +102,7 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
   }
   // 書前書後頁（序、前言、後記、參考文獻…）：通用章首沒有套到這些頁時，才用特殊頁面樣式
   if (matter && !part && !layout.chapterStyle?.matter) {
+    if (vertical) { delete out.head; delete out.headVars; }
     const fm = resolveSlot(it, 'matter', ctx);
     if (fm.preset !== MASTER) out.head = [out.head, `es-fm es-${baseId(fm.preset)}`].filter(Boolean).join(' ');
   }
@@ -95,4 +111,18 @@ export function chapterEs(layout: InteriorLayout, ctx: StyleContext, part: boole
   const sub = resolveSlot(it, 'subhead', ctx);
   if (sub.preset !== MASTER) out.subhead = `es-sub es-${baseId(sub.preset)}`;
   return out;
+}
+
+// Scoped image settings use the existing style property system; legacy values
+// are read through legacyBookSlots and never require a schema migration.
+export function verticalImageStyle(slot: ResolvedSlot, previous?: ChapterStyle): ChapterStyle {
+  const cs = chapterStyleFromSlot(slot, previous, 'CH-11')!;
+  const p = slot.props;
+  const number = (key: string, fallback: number, min: number, max: number) => {
+    const v = p[key]?.value;
+    return typeof v === 'number' && Number.isFinite(v) ? Math.max(min, Math.min(max,v)) : fallback;
+  };
+  return { ...cs, imageId: typeof p.imageId?.value === 'string' ? p.imageId.value || undefined : undefined,
+    imageSize: number('imageSize',40,10,60), opacity: number('imageOpacity',100,5,100),
+    fit: p.imageFit?.value === 'cover' ? 'cover' : 'contain', dedicated: true };
 }

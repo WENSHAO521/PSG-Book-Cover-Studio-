@@ -629,7 +629,16 @@ export function prepareChapter(ch: Chapter, number: number, layout: InteriorLayo
   const credits = rights?.chapter.get(ch.id);
   const creditText = [...(credits ?? []), ...blocks.flatMap((b) => b.type === 'figure' ? b.credits ?? [] : [])].join('');
   const es = chapterEs(layout, { chapterId: ch.id, pageType: pageTypeOf(ch.kind, specialRole === 'appendix'), ...(scope?.volumeId ? { volumeId: scope.volumeId } : {}) }, part, ch.kind !== 'body' || !!specialRole);
-  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, ...(own && keepTitle ? { sourceTitle: parsed.title } : {}), credits, blocks, notes: parsed.notes, warnings, text: text + creditText, fixes };
+  const openingImageId = es.verticalImage ? ch.opts?.art || es.verticalImage.imageId : undefined;
+  if (openingImageId && !images.some(i => i.id === openingImageId)) warnings.push(`「${title}」的章首圖片已遺失`);
+  const artCredits = openingImageId ? rights?.image.get(openingImageId) ?? [] : [];
+  const allCredits = [...(credits ?? []), ...artCredits];
+  return { id: ch.id, kind: ch.kind, ...(Object.keys(es).length ? { es } : {}), ...(part ? { part } : {}), ...(specialRole ? {specialRole} : {}), ...(parsed.titleId ? { titleId: parsed.titleId } : {}), ...(parsed.titleAlt ? { titleAlt: parsed.titleAlt } : {}), ...(ch.opts?.art ? { artImage: ch.opts.art } : {}), number, label, title, titleRuns, ...(own && keepTitle ? { sourceTitle: parsed.title } : {}), credits: allCredits.length ? allCredits : undefined, blocks, notes: parsed.notes, warnings, text: text + creditText + artCredits.join(''), fixes };
+}
+
+/** Native vertical color-band/block openings use a separate page. */
+export function verticalOpeningDedicated(c: PreparedChapter, layout: InteriorLayout): boolean {
+  return isVertical(layout) && !c.part && (!!c.es?.verticalImage || (c.kind === 'body' && !c.specialRole && /\bes-CH-(?:07|09)\b/.test(c.es?.head ?? '')));
 }
 
 /** 章首頁的標題區與裝飾層（插畫、色帶、大數字）。排版與樣式挑選器的縮圖共用。 */
@@ -641,6 +650,15 @@ export function openingPage(c: PreparedChapter, layout: InteriorLayout, images: 
   const out: { span: string; deco?: string } = { span: chapterHeadHTML(c, isVertical(layout), styledHead, label) };
   // 本章章首圖：換掉全書共用的章首插畫或通用章首圖片
   const ownArt = c.artImage ? images.find((i) => i.id === c.artImage) : undefined;
+  const verticalImage = isVertical(layout) ? c.es?.verticalImage : undefined;
+  if (verticalImage) {
+    const artId = c.artImage || verticalImage.imageId;
+    const img = artId ? images.find(i => i.id === artId) : undefined;
+    const pos = verticalImage.kind;
+    const pic = img ? `<img class="ip-vimage-art" src="${esc(img.src)}" alt="" style="object-fit:${verticalImage.fit};opacity:${verticalImage.opacity / 100}"/>` : '';
+    out.span = `<div class="ip-vimage-opening ${esc(pos)}${img ? '' : ' no-art'}" style="--vi-ratio:${verticalImage.imageSize}%;--vi-top:${Math.min(35, verticalImage.top)}%">${pic}<div class="ip-vimage-heading">${out.span}</div></div>`;
+    return out;
+  }
   const num = layout.chapterNumbering === 'none' || !c.label ? 0 : c.number;
   if (masterOpening) {
     const art = ownArt ? { ...(layout.art ?? DEFAULT_OPENING_ART), mode: 'custom' as const, imageId: ownArt.id } : layout.art;
@@ -1594,7 +1612,7 @@ function* paginateSteps(c: PreparedChapter, m: Measurer, layout: InteriorLayout,
   // 母版章首頁獨佔一頁（章名、插畫與裝飾），正文從下一頁起排
   // 編首頁用色帶、側圖、底圖等會蓋到正文的構圖時，編首語一定另起一頁（否則正文排到色帶底下）
   const partBreak = !!styled && c.part && chapterStyleForcesDedicated(styled.kind) && !partIntroOwnPage(layout);
-  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak) && c.blocks.length) {
+  if ((masterOpening || (styled && !c.part && chapterStyleDedicated(styled)) || partBreak || verticalOpeningDedicated(c, layout)) && c.blocks.length) {
     // 獨立章首頁不排正文，不留旁註欄
     delete pages[pages.length - 1]!.marginNotes;
     startPage(false);

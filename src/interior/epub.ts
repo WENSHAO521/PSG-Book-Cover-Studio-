@@ -29,7 +29,8 @@ import type { RenderCtx } from './render';
 import { chapterNumbers, volumeChapters } from './useTypeset';
 import { paletteAccent } from './palettes';
 import { jpegSize } from './epubAssets';
-import { renderLayout } from './styles';
+import { renderLayout, resolveBookStyles, styleClasses } from './styles';
+import { verticalEpubEditorialCss } from './styles/verticalEpub';
 
 export interface EpubOptions {
   project: Project;
@@ -74,7 +75,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const book = bookOf(p, volume);
   const coverSize = opt.cover ? jpegSize(opt.cover) : null;
   if (opt.cover && !coverSize) throw new Error('EPUB 封面不是有效的 JPEG 圖片');
-  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex)];
+  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex, book.volumeId)];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
   const isbnError = epubIsbnError(p, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
@@ -83,6 +84,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = renderLayout(source);
   const vertical = isVertical(layout);
+  const editorialClasses = vertical ? styleClasses(resolveBookStyles(source, ['paragraph', 'character', 'object']), source.styles) : '';
   // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
   // 書籍內容語言（不是版權頁語言）
@@ -103,8 +105,8 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   // ---------- 圖片 ----------
   const files = new Map<string, { name: string; type: string; bytes: Uint8Array }>();
   const missingImages = new Set<string>();
-  const imageFile = (src: string): string | null => {
-    const img = findImage(interior.images, src);
+  const imageFile = (src: string, byId = false): string | null => {
+    const img = byId ? interior.images.find(i => i.id === src) : findImage(interior.images, src);
     if (!img) { missingImages.add(src); return null; }
     const hit = files.get(img.id);
     if (hit) return hit.name;
@@ -126,7 +128,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       if (!order.includes(id)) order.push(id);
       return `${FN}${id}${FN}`;
     };
-    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical, deco: { paren: false, space: layout.autospace } };
+    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical, deco: { paren: false, space: layout.autospace }, ...(vertical && c.es ? { headCls: { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } } : {}) };
     const toc: Doc['toc'] = [{ level: 1, text: c.sourceTitle ? runsText(c.sourceTitle) : [c.label, c.title].filter(Boolean).join(en ? ' ' : '　'), href: file }];
     const titleRuns = c.sourceTitle ?? c.titleRuns;
     const titleHtml = titleRuns.length ? runsHTML(titleRuns, label, vertical) : esc(c.title);
@@ -167,14 +169,18 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       seen.add(n);
       return `<a epub:type="noteref" role="doc-noteref" href="#fn-${n}"${first ? ` id="fnref-${n}"` : ''}><sup>${n}</sup></a>`;
     });
-    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}">${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
+    const openingId = vertical && c.es?.verticalImage ? c.artImage || c.es.verticalImage.imageId : undefined;
+    const openingFile = openingId ? imageFile(openingId, true) : null;
+    const openingPic = openingFile ? `<figure class="vimage-flow"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
+    const imageAfter = c.es?.verticalImage?.kind === 'image-bottom';
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${vertical && c.es?.head ? ' ' + esc(c.es.head) : ''}">${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
     const EPUB_SEMANTIC: Partial<Record<string, string>> = { acknowledgements: 'acknowledgments', preface: 'preface', foreword: 'foreword', introduction: 'introduction', conclusion: 'conclusion', afterword: 'afterword', dedication: 'dedication', bibliography: 'bibliography', appendix: 'appendix', index: 'index', notes: 'notes', glossary: 'glossary', epigraph: 'epigraph', errata: 'errata', 'part-intro': 'part-intro', 'editor-afterword': 'afterword' };
     const semantic = c.specialRole ? EPUB_SEMANTIC[c.specialRole] ?? '' : '';
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
-    const html = `<section epub:type="${sec}"${role}>${link(head)}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
+    const html = `<section epub:type="${sec}"${role}${editorialClasses ? ` class="${esc(editorialClasses)}"` : ''}>${imageAfter ? '' : openingPic}${link(head)}${imageAfter ? openingPic : ''}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
     docs.push({ file, id: `ch${k + 1}`, title: c.title || c.label, region, html: xhtmlFix(mathToMathML(html), rtl), toc });
   });
   if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
@@ -281,7 +287,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : ''));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));

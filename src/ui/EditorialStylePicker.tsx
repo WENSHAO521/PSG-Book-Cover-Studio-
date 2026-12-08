@@ -2,7 +2,7 @@ import { memo, useMemo, useRef, useState, type CSSProperties, type ReactNode } f
 import { chapterTitle, specialChapterRole } from '../core/interior';
 import { chapterRole, rolesOf } from '../core/structure';
 import type { Interior, InteriorLayout, Project } from '../core/types';
-import { bookClass, bookLang, bookVars, chapterNumberLabel, PX_PER_MM } from '../interior/engine';
+import { bookClass, bookLang, bookVars, chapterNumberLabel, isVertical, PX_PER_MM } from '../interior/engine';
 import {
   HEADING_FORMAT_LABEL, HEADING_FORMATS, KIND_LABEL, MASTER, NUMBER_FORMAT_LABEL, NUMBER_FORMATS, numberingOf, presetsOf, RESET_LABEL, RESET_SCOPES,
   applyStyle, deleteCustomStyle, exportCustomStyles, importCustomStyles, markRecent, presetById, renameCustomStyle, renderLayout, resolveSlot, saveAsCustomStyle,
@@ -11,7 +11,8 @@ import {
 import { isReprint, reprintConflicts } from '../core/edition';
 import { download } from './download';
 import { layoutWithPreset, styleSampleHTML } from '../interior/styles/thumb';
-import { Field, TextInput } from './fields';
+import { Field, TextInput, RangeInput } from './fields';
+import { readInteriorImage } from './interiorFiles';
 import { Fold } from './Fold';
 import { useLazyMount } from './useLazyMount';
 
@@ -97,16 +98,19 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
   const [scope, setScope] = useState<Scope>({ level: 'book' });
   const source = useMemo(() => ({ layout: renderLayout(interior), styles: interior.styles, images: interior.images }), [interior]);
   // 縮圖用全書設定為底（本冊、本章的差異只在被選中的那款上）
-  const resolved = resolveSlot(interior, kind, ctxOf(scope));
+  const scopeCtx = scope.level === 'chapter' ? { ...ctxOf(scope), volumeId: project.volumes[interior.chapters.find(c => c.id === scope.id)?.volume ?? 0]?.id } : ctxOf(scope);
+  const resolved = resolveSlot(interior, kind, scopeCtx);
   const own = storedAt(interior, scope, kind);
-  const vertical = interior.layout.direction === 'vertical';
+  const vertical = isVertical(interior.layout);
   const favs = new Set(interior.styles?.favorites ?? []);
   const all = [...presetsOf(kind).map((p) => p.id).sort(), ...(interior.styles?.custom ?? []).filter((c) => c.kind === kind).map((c) => c.id)];
   // 收藏的排在母版設計之後、其他樣式之前
   const options = [MASTER, ...all.filter((id) => favs.has(id)), ...all.filter((id) => !favs.has(id))];
   const nameOf = (id: string) => (id === MASTER ? '母版設計' : presetsOf(kind).find((p) => p.id === id)?.name['zh-Hant'] ?? interior.styles?.custom?.find((c) => c.id === id)?.name ?? id);
-  const pick = (id: string) => edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); });
-  const recent = (interior.styles?.recent ?? []).filter((id) => id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
+  const limitOf = (id: string) => presetById(interior.styles?.custom?.find((c) => c.id === id)?.base ?? id)?.limits?.vertical;
+  const unavailable = (id: string) => vertical && !!limitOf(id);
+  const pick = (id: string) => { if (!unavailable(id)) edit(`styles.${kind}`, (it) => { applyStyle(it, scope, kind, id); markRecent(it, id); }); };
+  const recent = (interior.styles?.recent ?? []).filter((id) => !unavailable(id) && id !== resolved.preset && id !== MASTER && all.includes(id)).slice(0, 5);
   const [naming, setNaming] = useState<string | null>(null);
   const isCustom = resolved.preset.startsWith('custom-');
   const thumbW = 96;
@@ -123,14 +127,14 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
         )}
       </p>
       {resolved.warnings.map((w) => <p key={w} className="field-hint" role="status">{w}</p>)}
-      {vertical && kind !== 'part' && <p className="field-hint">直排書的章首與標題沿用母版直排設計；這裡的樣式在橫排時生效。</p>}
+      {vertical && <p className="field-hint">直排縮圖與正文使用同一排版方向；橫直排切換會保留原有樣式設定。</p>}
       <div className="gallery es-gallery" role="radiogroup" aria-label={`${KIND_LABEL[kind]}樣式`}>
         {options.map((id) => {
           const def = presetsOf(kind).find((p) => p.id === id);
           return (
-            <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
-              title={def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
-              <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />
+            <button key={id} type="button" role="radio" aria-checked={resolved.preset === id} disabled={unavailable(id)} className="gallery-item ip-tpl es-item" onClick={() => pick(id)}
+              title={unavailable(id) ? limitOf(id) : def ? `${def.id} ${def.name['zh-Hant']}：${def.design}${def.suits.length ? `\n適用：${def.suits.join('、')}` : ''}` : id === MASTER ? '沿用正文母版自己的設計' : undefined}>
+              {unavailable(id) ? <span className="field-hint" style={{ minHeight: 96, display: 'grid', placeItems: 'center' }}>尚未適配直排</span> : <StyleThumb interior={source} kind={kind} preset={id} size={size} width={thumbW} />}
               <span className="gallery-name">{favs.has(id) && <span className="es-fav" aria-label="已收藏">★</span>}{nameOf(id)}{def ? <span className="es-id">{def.id}</span> : id !== MASTER && <span className="es-id">自訂</span>}</span>
             </button>
           );
@@ -162,9 +166,44 @@ export function EditorialStylePicker({ project, interior, kind, size, edit, titl
       )}
       {isCustom && <p className="field-hint">自訂樣式可在「樣式庫」改名、刪除、匯出。</p>}
       {kind === 'toc' && <TocOptions interior={interior} scope={scope} edit={edit} />}
+      {kind === 'chapter' && vertical && (interior.styles?.custom?.find(c => c.id === resolved.preset)?.base ?? resolved.preset) === 'CH-11' && <VerticalImageOptions interior={interior} scope={scope} props={resolved.props} edit={edit} />}
       {after}
     </Fold>
   );
+}
+
+/** Native vertical image opening options use the exact selected scope. */
+function VerticalImageOptions({ interior, scope, props, edit }: { interior: Interior; scope: Scope; props: ReturnType<typeof resolveSlot>['props']; edit: EditInterior }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const set = (key: string, value: string | number) => edit('styles.chapter.' + key, it => setStyleProp(it, scope, 'chapter', key, { m: 'set', v: value }));
+  const select = (key: string, label: string, values: [string,string][]) => <Field name={'styles.chapter.' + key} label={label}>{id => <select id={id} className="input" value={String(props[key]?.value ?? '')} onChange={e => set(key,e.target.value)}>{values.map(([v,t]) => <option key={v} value={v}>{t}</option>)}</select>}</Field>;
+  const upload = async (file?: File) => {
+    if (!file) return;
+    setBusy(true); setError('');
+    try {
+      const im = await readInteriorImage(file);
+      edit('styles.chapter.imageId', it => { it.images.push(im); setStyleProp(it, scope, 'chapter', 'imageId', { m: 'set', v: im.id }); });
+    } catch (e) { setError(e instanceof Error ? e.message : '圖片讀取失敗'); }
+    finally { setBusy(false); }
+  };
+  const imageId = String(props.imageId?.value ?? '');
+  return <div className="es-after">
+    <p className="field-label es-sub">映章 · 直排圖片章首</p>
+    <p className="field-hint">圖片與章名在安全版心內獨立排版，正文另頁起排。單章圖片設定可覆寫共用圖片；電子書改用流式插圖，不使用固定底圖。</p>
+    {select('image', '圖片位置', [['top','頂部'],['bottom','底部'],['side','左側'],['background','版心底圖']])}
+    <Field name="styles.chapter.imageId" label="章首圖片">{id => <div className="btn-row"><select id={id} className="input" value={imageId} onChange={e => set('imageId', e.target.value)}>
+      <option value="">不使用圖片</option>
+      {imageId && !interior.images.some(im => im.id === imageId) && <option value={imageId}>圖片遺失</option>}
+      {interior.images.map(im => <option key={im.id} value={im.id}>{im.name}</option>)}
+    </select><label className="btn btn-outline btn-sm">{busy ? '讀取中…' : '上傳圖片'}<input type="file" hidden disabled={busy} accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={e => { void upload(e.target.files?.[0]); e.target.value = ''; }} /></label></div>}</Field>
+    {error && <p role="alert" className="note is-warn">{error}</p>}
+    {props.image?.value !== 'background' && <RangeInput name="styles.chapter.imageSize" label="圖片比例" value={Number(props.imageSize?.value ?? 40)} min={10} max={60} step={1} onChange={v => set('imageSize',v)} />}
+    <RangeInput name="styles.chapter.imageOpacity" label="圖片不透明度" value={Number(props.imageOpacity?.value ?? 100)} min={5} max={100} step={1} onChange={v => set('imageOpacity',v)} />
+    {select('imageFit', '圖片放法', [['contain','完整顯示'],['cover','填滿裁切']])}
+    {select('align', '章名對齊', [['start','頂端'],['center','置中'],['end','下端']])}
+    <RangeInput name="styles.chapter.top" label="章名起始位置" value={Math.min(35,Number(props.top?.value ?? 12))} min={5} max={35} step={1} onChange={v => set('top',v)} />
+  </div>;
 }
 
 const LEADER_LABEL: Record<string, string> = { dots: '引導點', line: '細實線', none: '不拉線' };
@@ -188,9 +227,9 @@ function TocOptions({ interior, scope, edit }: { interior: Interior; scope: Scop
     <>
       <div className="field-pair">
         {select('leader', '引導線', LEADER_LABEL)}
-        {select('folio', '頁碼位置', FOLIO_LABEL)}
+        {select('folio', '頁碼位置', isVertical(interior.layout) ? { right: '下端對齊', after: '緊跟標題', left: '上端對齊' } : FOLIO_LABEL)}
       </div>
-      {select('columns', '欄數', { '1': '單欄', '2': '雙欄（長目錄省頁）' })}
+      {select('columns', '欄數', { '1': '單欄', '2': isVertical(interior.layout) ? '上下兩欄' : '雙欄（長目錄省頁）' })}
       <div className="toggle-field">
         <label className="toggle">
           <input type="checkbox" checked={p.bilingual?.value === true} onChange={(e) => set('bilingual', e.target.checked)} />

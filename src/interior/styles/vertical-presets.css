@@ -1,0 +1,208 @@
+/* Vertical editorial styles: logical axes, right-to-left column flow.
+   Only explicitly resolved preset classes are styled. Master designs remain unchanged. */
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm) {
+  writing-mode: vertical-rl; display: block; position: static; inset: auto;
+  transform: none; margin: 0; margin-block-end: 6mm;
+  padding: 0; padding-inline-start: min(calc(var(--th) * var(--es-top,.12)), 35%);
+  padding-inline-end: .5em; border: 0; background: none; box-shadow: none;
+  text-align: var(--es-align,start);
+}
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm) .ip-ctitle {
+  font-family: var(--f-head); font-weight: 700; font-size: 1.95em;
+  color: var(--ink); letter-spacing: .12em; line-height: 1.4;
+  margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  text-align: inherit; max-inline-size: 100%; overflow-wrap: anywhere;
+}
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm) .ip-cnum {
+  margin: 0; margin-block-end: .7em; padding: 0; border: 0; background: none;
+  color: var(--accent); font-weight: 500; letter-spacing: .18em; font-size: .95em;
+}
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm)::before,
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm)::after { content: none; }
+.ip-book.is-vertical .ip-page .ip-chead:is(.es-ch,.es-part,.es-fm) .ip-corn { display: none; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-01 .ip-ctitle { font-weight: 700; letter-spacing: .22em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-02 .ip-cnum { font-size: .72em; letter-spacing: .45em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-02 .ip-ctitle { font-weight: 400; font-size: 2.25em; letter-spacing: .04em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-03 .ip-cnum { font-size: 1.6em; font-weight: 800; color: var(--accent); }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-04 { border-block-end: .65pt solid var(--accent); padding-block-end: .8em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-05 .ip-cnum { font-size: 1.4em; font-weight: 800; padding-inline-end: .6em; border-inline-end: .6pt solid var(--accent); }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-05 .ip-ctitle { padding-inline-start: 1.4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-06 .ip-ctitle { font-weight: 400; letter-spacing: .3em; border-block-end: 2pt double var(--accent); padding-block-end: .5em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-07 { border-inline-start: 4pt solid var(--accent); padding-inline-start: 1.4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-07 .ip-cnum { background: var(--accent); color: #fff; padding: .4em .15em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-08 { border: 2pt double var(--accent); padding: .7em; margin-inline: .4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-09 { background: var(--accent); padding: .9em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-09 :is(.ip-cnum,.ip-ctitle) { color: #fff; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-10 :is(.ip-cnum,.ip-ctitle) { font-family: var(--f-kai); font-weight: 400; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-10 .ip-cnum { border: 1pt solid var(--es-seal); color: var(--es-seal); padding: .35em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch.es-CH-12 .ip-ctitle { font-family: var(--f-kai); border-block-start: 2pt double var(--ink); border-block-end: .5pt solid var(--ink); padding-block: .5em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-rule:0"]:is(.es-CH-04) { border-block-end: 0; }
+
+/* Part openings: same IDs and logical alignment, no rotated horizontal text. */
+.ip-book.is-vertical .ip-page .ip-chead.es-part .ip-ctitle { font-size: 2.2em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-01 .ip-ctitle { letter-spacing: .24em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-02 { padding-inline-start: .8em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-03 { border-block-end: .5pt solid var(--ink); padding-block-end: 1em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-04 .ip-ctitle { font-family: var(--f-kai); color: var(--es-seal); font-weight: 400; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-05 .ip-ctitle { font-size: 2.65em; color: var(--accent); font-weight: 800; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-06 { border: 2pt double var(--accent); padding: 1em; margin-inline: .4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-07 { background: var(--tint); border-block-start: 5mm solid var(--accent); padding-block: .8em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-PART-08 { border-block-end: 1pt solid var(--accent); padding-block-end: .9em; text-align: start; }
+
+/* Section and subheading presets. All are real vertical text, with logical borders. */
+.ip-book.is-vertical .ip-page .ip-h:is(.es-sec,.es-sub) {
+  display: block; font-family: var(--f-head); color: var(--ink); font-weight: 700;
+  padding: 0; padding-inline-start: 2em; border: 0; background: none; box-shadow: none;
+  text-align: start; margin-block: calc(var(--ln) * .9) calc(var(--ln) * .4);
+}
+.ip-book.is-vertical .ip-page .ip-h.es-sec { font-size: 1.15em; }
+.ip-book.is-vertical .ip-page .ip-h:is(.es-sec,.es-sub)::before,
+.ip-book.is-vertical .ip-page .ip-h:is(.es-sec,.es-sub)::after { content: none; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-01 .ip-hn { color: var(--accent); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-02 { border-block-end: var(--hair) solid var(--ink); padding-block-end: .25em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-03 { border-inline-start: 3pt solid var(--accent); padding-inline-start: .6em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-04 .ip-hn { font-size: 1.7em; color: var(--accent); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-05 { text-align: center; padding-inline-start: 0; font-weight: 400; letter-spacing: .2em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-05::after { content: ''; display: block; inline-size: 10mm; margin-inline: auto; border-block-start: .6pt solid var(--accent); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-06 .ip-hn { display: inline-block; border: .6pt solid var(--accent); color: var(--accent); padding-inline: .25em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-07 { font-family: var(--f-kai); font-weight: 400; text-align: center; padding-inline-start: 0; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-07 .ip-hn { display: block; color: var(--es-seal); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-08 { border-block-start: 1.4pt solid var(--ink); padding-block-start: .35em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-08 .ip-hn { color: var(--accent); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-09 .ip-hn { font-size: 1.5em; font-weight: 400; color: var(--soft); }
+.ip-book.is-vertical .ip-page .ip-h.es-SEC-10 { font-family: var(--f-body); font-size: 1.05em; letter-spacing: 0; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-01 { font-weight: 700; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-02 .ip-hn { color: var(--accent); margin-inline-end: 1em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-03:has(.ip-hn) { padding-inline-start: 2.6em; text-indent: -2.6em; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-03 .ip-hn { display: inline-block; min-inline-size: 2.6em; margin: 0; text-indent: 0; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-04::before { content: ''; display: inline-block; inline-size: 1em; border-inline-start: 1.2pt solid var(--accent); margin-inline-end: .5em; }
+.ip-book.is-vertical .ip-page .ip-h.ip-h3.es-SUB-05 { font-weight: 600; }
+.ip-book.is-vertical .ip-page .ip-h.ip-h4.es-SUB-05 { font-family: var(--f-kai); font-weight: 400; }
+.ip-book.is-vertical .ip-page .ip-h.es-SUB-06 .ip-hn { display: none; }
+
+/* Contents: leader and folio positions follow the inline (top-to-bottom) axis. */
+.ip-book.is-vertical .ip-frame > .ip-toc.es-toc { background: none; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-leader-dots .ip-toc-d {
+  visibility: visible; display: block; border: 0; min-inline-size: .8em;
+  background: radial-gradient(circle,currentColor .06em,transparent .075em) center top / .2em .5em repeat-y; opacity: .6;
+}
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-leader-line .ip-toc-d {
+  visibility: visible; display: block; border: 0; border-block-start: .4pt solid currentColor;
+  background: none; align-self: center; block-size: 0; min-inline-size: .8em;
+}
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-leader-none .ip-toc-d { visibility: hidden; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-folio-after .ip-toc-t { flex: 0 1 auto; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-folio-after .ip-toc-d { flex: 0 0 .65em; min-inline-size: 0; visibility: hidden; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-folio-after .ip-toc-p { min-inline-size: 0; text-align: start; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-folio-left .ip-toc-d { display: none; }
+.ip-book.is-vertical .ip-frame > .ip-toc.toc-folio-left .ip-toc-p { order: -1; min-inline-size: 2em; text-align: start; margin-inline-end: .5em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-01.l1 { font-family: var(--f-head); font-weight: 700; margin-block-start: .5em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-02.l1 { font-weight: 500; margin-block-start: .45em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-03 .ip-toc-p { color: var(--accent); }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-04 .ip-toc-p { color: var(--accent); font-weight: 600; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-05.l1 .ip-toc-n { color: var(--accent); font-size: 1.3em; font-weight: 800; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-06 { justify-content: center; padding-inline-start: 0; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-06 .ip-toc-t { text-align: center; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-07 { font-size: .9em; line-height: 1.55; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-07:is(.l2,.in-part.l1) { padding-inline-start: 1em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-07:is(.l3,.in-part.l2) { padding-inline-start: 2em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-08.is-part { border-block-start: 1.2pt solid var(--ink); padding-block-start: .35em; font-weight: 700; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-09 .ip-toc-t { font-family: var(--f-kai); }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-09 .ip-toc-n { color: var(--es-seal); font-family: var(--f-kai); }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-10 { line-height: 2.3; font-weight: 400; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-11.l1 { border-block-start: var(--hair) solid var(--soft); padding-block-start: .35em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-11.l1:first-child { border-block-start: 0; padding-block-start: 0; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l1 { font-weight: 700; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l2 { font-size: .92em; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-TOC-12.l3 { font-size: .85em; color: var(--soft); }
+.ip-book.is-vertical .ip-page .ip-chead.kind-toc.es-TOC-06 .ip-corn { display: none !important; }
+.ip-book.is-vertical .ip-page .ip-chead.kind-toc.es-TOC-09 .ip-ctitle { font-family: var(--f-kai); letter-spacing: .25em; }
+.ip-book.is-vertical .ip-page .ip-chead.kind-toc.es-TOC-10 .ip-ctitle { font-weight: 400; letter-spacing: .3em; }
+.ip-book.is-vertical .ip-toc-alt { margin: 0; margin-block-start: .2em; }
+.ip-book.is-vertical .ip-chead.kind-toc .ip-toc-title2 { margin: 0; margin-block-start: .35em; }
+
+/* Front/back matter. */
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-01 .ip-ctitle { font-weight: 400; letter-spacing: .4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-02 .ip-ctitle { font-weight: 400; letter-spacing: .05em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-03 .ip-ctitle { border-block: .6pt solid var(--ink); padding-block: .5em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-04 .ip-ctitle { font-family: var(--f-kai); font-weight: 400; color: var(--es-seal); }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-05 .ip-ctitle { font-size: 2.4em; font-weight: 800; border-block-end: 1pt solid var(--accent); padding-block-end: .4em; }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-06 { padding-inline-start: 0; margin-block-end: 3mm; }
+.ip-book.is-vertical .ip-page .ip-chead.es-FM-06 .ip-ctitle { font-size: 1.3em; }
+
+/* Running heads are vertical; folios remain in their physical page positions. */
+.ip-book.is-vertical[class*="es-running-RUN-"] .ip-page > .ip-rh { background: none; box-shadow: none; border: 0; }
+.ip-book.is-vertical.es-running-RUN-01 .ip-page > .ip-rh { border-block-end: .5pt solid var(--ink); padding-block-end: 1mm; letter-spacing: .15em; }
+.ip-book.is-vertical.es-running-RUN-02 .ip-page > .ip-rh { color: var(--soft); letter-spacing: .12em; }
+.ip-book.is-vertical.es-running-RUN-03 .ip-page > .ip-rh { border-block-end: 2pt double var(--ink); padding-block-end: 1mm; }
+.ip-book.is-vertical.es-running-RUN-04 .ip-page > .ip-rh { color: var(--accent); font-weight: 600; }
+.ip-book.is-vertical.es-running-RUN-05 .ip-page > .ip-rh { font-family: var(--f-kai); border-block-end: var(--hair) solid var(--ink); }
+.ip-book.is-vertical.es-running-RUN-06 .ip-page > .ip-rh { letter-spacing: .1em; }
+.ip-book.is-vertical.es-running-RUN-07 .ip-page > .ip-rh { color: var(--soft); }
+.ip-book.is-vertical.es-running-RUN-07 .ip-page > .ip-folio > span { display: inline-block; border-top: .8pt solid var(--accent); padding-top: .5mm; }
+.ip-book.is-vertical.es-running-RUN-08 .ip-page > .ip-rh { text-transform: uppercase; font-size: 6.8pt; letter-spacing: .3em; color: var(--soft); }
+.ip-book.is-vertical.es-running-RUN-04 .ip-page > .ip-folio { color: var(--accent); font-weight: 600; }
+.ip-book.is-vertical.es-running-RUN-06 .ip-page > .ip-folio { font-size: 11pt; font-weight: 800; }
+
+/* Quotations, emphasis and tables follow the same logical writing axes. */
+.ip-book.is-vertical.es-paragraph-PARA-01 .ip-frame .ip-p.ip-quote { margin-inline: 2em; font-family: var(--f-kai); }
+.ip-book.is-vertical.es-paragraph-PARA-02 .ip-frame .ip-p.ip-quote { margin-inline-start: 1em; border-block-start: 1.2pt solid var(--accent); padding-block-start: .55em; color: var(--soft); }
+.ip-book.is-vertical.es-paragraph-PARA-03 .ip-frame .ip-p.ip-quote { margin-inline: 2em; font-size: .9em; }
+.ip-book.is-vertical.es-paragraph-PARA-04 .ip-frame .ip-p.ip-quote { margin-inline: 2em; text-align: center !important; text-indent: 0; font-family: var(--f-kai); }
+.ip-book.is-vertical.es-character-CHR-01 .ip-frame em { font-style: normal; font-family: var(--f-kai); text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-02 .ip-frame em { font-style: normal; font-weight: 700; text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-03 .ip-frame em { font-style: normal; font-weight: inherit; text-emphasis: filled dot; text-emphasis-position: over right; text-decoration: none; }
+.ip-book.is-vertical.es-character-CHR-04 .ip-frame em { font-style: italic; font-family: var(--f-kai); text-emphasis: none; text-decoration: none; }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl table { border: 0; border-block: 1pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-01 .ip-tbl th { border-block-end: .5pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-02 .ip-tbl table { border: .6pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-02 .ip-tbl :is(th,td) { border: .4pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl table { border: 0; border-block: .8pt solid var(--ink); }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-03 .ip-tbl tbody tr + tr td { border-block-start: .3pt solid var(--soft); }
+.ip-book.is-vertical.es-object-OBJ-04 .ip-tbl table, .ip-book.is-vertical.es-object-OBJ-04 .ip-tbl :is(th,td) { border: 0; }
+.ip-book.is-vertical.es-object-OBJ-04 .ip-tbl th { border-block-end: .6pt solid var(--ink); }
+
+/* Override the master reset of physical padding-top on vertical chapter heads. */
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead:is(.es-ch,.es-fm):not(.kind-part) { padding-inline-start: min(calc(var(--th) * var(--es-top,.12)), 35%) !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-07 { padding-inline-start: 1.4em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-08 { padding-inline-start: .7em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-ch.es-CH-09 { padding-inline-start: .9em !important; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-chead.es-FM-06 { padding-inline-start: 0 !important; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-title"] .ip-ctitle { font-size: var(--es-title) !important; }
+.ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-label"] .ip-cnum { font-size: var(--es-label) !important; }
+.ip-book.is-vertical .ip-frame > .ip-toc.es-toc .ip-toc-t { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* CH-11: fixed physical image regions with genuine vertical title typography.
+   All positions are inside the text rectangle, leaving the binding/trim safe. */
+.ip-book.is-vertical .ip-vimage-opening {
+  writing-mode: horizontal-tb; direction: ltr; display: grid; position: relative;
+  box-sizing: border-box; width: calc(var(--pw) - var(--mi) - var(--mo));
+  height: calc(var(--ph) - var(--mt) - var(--mb));
+  grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr);
+}
+.ip-book.is-vertical .ip-vimage-opening.image-top:not(.no-art) { grid-template-rows: var(--vi-ratio) minmax(0,1fr); }
+.ip-book.is-vertical .ip-vimage-opening.image-bottom:not(.no-art) { grid-template-rows: minmax(0,1fr) var(--vi-ratio); }
+.ip-book.is-vertical .ip-vimage-opening.image-bottom > .ip-vimage-art { grid-row: 2; }
+.ip-book.is-vertical .ip-vimage-opening.image-side:not(.no-art) { grid-template-columns: var(--vi-ratio) minmax(0,1fr); }
+.ip-book.is-vertical .ip-vimage-opening.image-side:not(.no-art) > .ip-vimage-heading { grid-column: 2; }
+.ip-book.is-vertical .ip-vimage-opening > .ip-vimage-art { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.ip-book.is-vertical .ip-vimage-opening > .ip-vimage-heading {
+  position: relative; min-height: 0; min-width: 0; writing-mode: vertical-rl;
+  display: flex; flex-direction: column; justify-content: center; padding: 2mm;
+  box-sizing: border-box;
+}
+.ip-book.is-vertical .ip-vimage-opening.background > .ip-vimage-art { position: absolute; inset: 0; }
+.ip-book.is-vertical .ip-vimage-opening.background:not(.no-art) > .ip-vimage-heading { background: rgba(255,255,255,.88); justify-self: end; width: 54%; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11,
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 {
+  margin: 0; padding: 0 !important; padding-inline-start: var(--vi-top,12%) !important;
+  text-align: var(--es-align,start); max-inline-size: 100%; max-block-size: 100%; box-sizing: border-box;
+}
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 .ip-ctitle {
+  font-weight: 500; letter-spacing: .13em; overflow-wrap: anywhere;
+}
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 .ip-cnum { color: var(--accent); }
+
+.ip-book.is-vertical .ip-vimage-opening.sample-art .ip-vimage-placeholder { background: linear-gradient(150deg,#d9d4ca 0 36%,#a2aca5 36% 60%,#e8e4da 60%); }

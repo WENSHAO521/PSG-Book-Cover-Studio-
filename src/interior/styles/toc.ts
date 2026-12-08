@@ -31,11 +31,10 @@ export function tocStyleOf(it: Source, scope: 'set' | 'volume', volumeId?: strin
   // 沿用母版設計時，只有明確改過的引導線、頁碼位置才加 class
   if (base || explicit('leader')) cls.push(`toc-leader-${p.leader?.off ? 'none' : String(p.leader?.value ?? 'dots')}`);
   if (base || explicit('folio')) cls.push(`toc-folio-${String(p.folio?.value ?? 'right')}`);
-  const vertical = it.layout.direction === 'vertical';
   return {
     entry: cls.join(' '),
     head: base ? `es-toc-head es-${base}` : '',
-    cols: !vertical && p.columns?.value === '2' ? 2 : 1,
+    cols: p.columns?.value === '2' ? 2 : 1,
     bilingual: p.bilingual?.value === true,
   };
 }

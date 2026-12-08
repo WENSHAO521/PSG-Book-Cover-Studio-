@@ -1,3 +1,4 @@
+import { isCjk } from '../../core/languages';
 import type { Interior, InteriorLayout } from '../../core/types';
 import { KIND_PROPS, legacyPreset, presetById } from './registry';
 import type { CustomStylePreset, EditorialStyles, PageType, PropState, PropValue, ResolvedProp, ResolvedSlot, SlotMap, SlotSetting, Source, StyleKind } from './types';
@@ -33,7 +34,13 @@ export function legacyBookSlots(layout: Pick<InteriorLayout, 'partStyle' | 'chap
     if (id) {
       const props: Record<string, PropState> = { align: { m: 'set', v: cs.align === 'left' ? 'start' : cs.align === 'right' ? 'end' : 'center' }, top: { m: 'set', v: cs.top }, rule: cs.rule ? { m: 'set', v: true } : { m: 'off' } };
       const image = { 'image-top': 'top', 'image-bottom': 'bottom', 'image-side': 'side', background: 'background' }[cs.kind as string];
-      if (image) props.image = { m: 'set', v: image };
+      if (image) {
+        props.image = { m: 'set', v: image };
+        if (cs.imageId) props.imageId = { m: 'set', v: cs.imageId };
+        props.imageSize = { m: 'set', v: cs.imageSize };
+        props.imageFit = { m: 'set', v: cs.fit };
+        props.imageOpacity = { m: 'set', v: cs.opacity };
+      }
       out.chapter = { preset: id, props };
     }
   }
@@ -79,7 +86,7 @@ export function resolveSlot(interior: Pick<Interior, 'layout'> & { styles?: Edit
   if (baseId !== MASTER && (!def || def.kind !== kind)) {
     warnings.push(`引用了不存在的樣式 ${preset}，已改用母版設計。`);
     baseId = MASTER;
-  } else if (def?.limits?.vertical && layout.direction === 'vertical') {
+  } else if (def?.limits?.vertical && layout.direction === 'vertical' && (!layout.language || isCjk(layout.language))) {
     warnings.push(`${def.id} ${def.name['zh-Hant']}：${def.limits.vertical}。`);
     baseId = MASTER;
   }
