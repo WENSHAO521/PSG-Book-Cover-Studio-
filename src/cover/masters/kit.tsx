@@ -492,7 +492,7 @@ interface FitProps extends BoxProps {
   font?: FontArg;
   weight?: number;
   color?: string;
-  align?: 'left' | 'center' | 'right' | 'justify';
+  align?: 'left' | 'center' | 'right' | 'justify' | 'start' | 'end';
   /** 橫排時在框內的垂直位置；直排時的水平位置 */
   place?: 'start' | 'center' | 'end';
   tracking?: number;
