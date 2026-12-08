@@ -43,3 +43,22 @@ describe('Colophon 3 publication record',()=>{
     expect(printBinding({...spec,binding:'flapped',hardcover:undefined},'en')).toBe('Paperback with flaps');
   });
 });
+
+
+it('uses identical section ordering for plain text and fixed-layout output across jurisdictions',async()=>{
+  const {fitColophon,clearColophonFitCache}=await import('../src/core/colophonPage');
+  const p=createProject('sample');const c=p.content.colophon;
+  c.layout.autoJurisdictionTemplate=true;c.catalog.mode='publisher';
+  c.publisherAddress='UNIQUE_PUBLIC_ADDRESS';
+  for(const [j,template,order] of [['HK','hong-kong',['rights','catalog','rows']],['CN','chinese',['catalog','rights','rows']],['GB','international',['rights','rows','catalog']]] as const){
+    c.jurisdiction=j;
+    const t=colophonText(p,0,'print');expect(t.sectionOrder).toEqual(order);
+    const html=fitColophon(p,0).pages.join('');
+    expect(html).toContain('cp-template-'+template);
+    const plain=colophonPlain(t);const parts={rights:t.notice,catalog:t.cip.join('\n'),rows:t.rows[0]![0]+'　'+t.rows[0]![1]};
+    const indexes=order.filter(k=>parts[k]).map(k=>plain.indexOf(parts[k]));expect(indexes).toEqual([...indexes].sort((a,b)=>a-b));
+    const classes={rights:'cp-notice',catalog:'cp-cip',rows:'cp-rows'};const positions=order.filter(k=>parts[k]).map(k=>html.indexOf('class="'+classes[k]+'"'));
+    expect(positions.every(i=>i>=0)).toBe(true);expect(positions).toEqual([...positions].sort((a,b)=>a-b));
+  }
+  clearColophonFitCache();
+});

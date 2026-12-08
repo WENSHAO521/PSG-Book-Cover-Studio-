@@ -1,11 +1,10 @@
-import { publicationTemplate, publicationSectionOrder } from './publicationRecord';
+import { publicationTemplate, publicationOrder, type PublicationSection } from './publicationRecord';
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
 import { LANGUAGES, type LanguageTag } from './languages';
-import type { ColophonTemplate } from './publishingRules';
 import { bookOf } from './project';
 import type { ColophonLayout, Project } from './types';
 
@@ -31,15 +30,7 @@ export const noticeLines = (s: string) => s.split(/\r?\n/).map((l) => l.trim()).
 
 const mentionsQjyw = (s: string) => /全景印[務务]/.test(s);
 
-type Section = 'catalog' | 'rows' | 'rights';
-const TEMPLATE_ORDER: Record<ColophonTemplate, Section[]> = {
-  'hong-kong': ['catalog', 'rows', 'rights'],
-  international: ['rights', 'rows', 'catalog'],
-  chinese: ['catalog', 'rows', 'rights'],
-  'open-access': ['rights', 'catalog', 'rows'],
-  edited: ['catalog', 'rights', 'rows'],
-  minimal: ['rows', 'rights', 'catalog'],
-};
+type Section = PublicationSection;
 
 /** 依語言登記表的字體回退設定字族（中文沿用 colophon.css 的預設，外觀不變）。 */
 function fontStyle(lang: LanguageTag): string {
@@ -108,7 +99,7 @@ function sectionHTML(t: Slice, order: Section[], mark: boolean): string {
 }
 
 const templateOf = (p: Project) => publicationTemplate(p.content.colophon);
-const orderOf = (p: Project) => publicationSectionOrder(p.content.colophon) ?? TEMPLATE_ORDER[templateOf(p)];
+const orderOf = (p: Project) => publicationOrder(p.content.colophon);
 
 /** 外框 .cp：字號、間距、語言字體與版權頁字體角色。 */
 function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: string, extra = '', attrs = ''): string {
@@ -286,7 +277,7 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
   const t0 = colophonText(project, volume, medium, draftPreview);
   const t1 = colophonText(project, volume, medium, draftPreview, true);
   const block = bookOf(project, volume).block;
-  const key = JSON.stringify([t0, t1, layout, col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, draftPreview, fontEpoch]);
+  const key = JSON.stringify([t0, t1, layout, col.jurisdiction, templateOf(project), orderOf(project), col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, medium, draftPreview, typeof document !== 'undefined' && !!document.body, fontEpoch]);
   const hit = fitCache.get(key);
   if (hit) return hit;
 

@@ -42,3 +42,13 @@ export function publicationSectionOrder(col: Colophon): ('catalog'|'rows'|'right
   if (!col.layout.autoJurisdictionTemplate || col.jurisdiction==='legacy') return undefined;
   return col.jurisdiction==='CN' ? ['catalog','rights','rows'] : col.jurisdiction==='HK' ? ['rights','catalog','rows'] : ['rights','rows','catalog'];
 }
+
+/** One section-order contract for plain text, fixed layout and reflowable output. */
+export type PublicationSection = 'catalog'|'rows'|'rights';
+const MANUAL_ORDER: Record<ColophonTemplate, PublicationSection[]> = {
+  'hong-kong':['catalog','rows','rights'], international:['rights','rows','catalog'], chinese:['catalog','rows','rights'],
+  'open-access':['rights','catalog','rows'], edited:['catalog','rights','rows'], minimal:['rows','rights','catalog'],
+};
+export function publicationOrder(col: Colophon): PublicationSection[] {
+  return publicationSectionOrder(col) ?? [...MANUAL_ORDER[publicationTemplate(col)]];
+}

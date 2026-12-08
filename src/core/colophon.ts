@@ -1,4 +1,4 @@
-import { publicationRecordLabels, printBinding, printRecord } from './publicationRecord';
+import { publicationOrder, publicationRecordLabels, printBinding, printRecord, type PublicationSection } from './publicationRecord';
 import { activeLegacyRights } from './legacyRights';
 import { electronicPrice, plainSetPrice } from './bookset';
 import { colophonTerms, type ColophonTerms } from './colophonTerms';
@@ -16,6 +16,8 @@ import type { Colophon, CreativeCommons, Project } from './types';
 
 export interface ColophonText {
   cip: string[];
+  /** Shared section order, including when copying or exporting reflowable text. */
+  sectionOrder?: PublicationSection[];
   rows: [string, string][];
   /** 每一欄的欄位鍵（與 rows 一一對應；合併欄如 originalImprint、textualBasis、editionPrinting） */
   keys?: string[];
@@ -393,6 +395,7 @@ function colophonFor(p: Project, volume: number, medium: ColophonMedium, draftPr
     // Publisher-generated cataloging uses the PDF identifier above. Official
     // or custom catalog blocks are edition-specific and must not be copied blindly.
     cip: medium === 'print' || catalog.mode === 'publisher' ? cip : [],
+    sectionOrder: publicationOrder(col),
     rows: kept.map(([, key, value]): [string, string] => [key, value]),
     keys: kept.map(([key]) => key),
     notice: dedupeNotice(copyrightNotice(p, col, lang, auto, medium, draftPreview, second), lang),
@@ -482,6 +485,9 @@ export function colophonText(p: Project, volume = 0, medium: ColophonMedium = 'p
 export const metadataLanguages = (p: Project) => ({ book: bookLanguageOf(p), second: p.interior?.layout.language2, original: p.content.original?.language });
 
 export function colophonPlain(t: ColophonText): string {
-  const one = (x: ColophonText) => [x.cip.join('\n'), x.rows.map(([k, v]) => k + SP + v).join('\n'), x.notice].filter(Boolean).join('\n\n');
+  const one = (x: ColophonText) => {
+    const sections: Record<PublicationSection,string>={catalog:x.cip.join('\n'),rows:x.rows.map(([k,v])=>k+SP+v).join('\n'),rights:x.notice};
+    return (x.sectionOrder ?? ['catalog','rows','rights']).map(k=>sections[k]).filter(Boolean).join('\n\n');
+  };
   return [one(t), t.second ? one(t.second) : ''].filter(Boolean).join('\n\n');
 }

@@ -141,7 +141,10 @@ describe('逐欄顯示與隱藏', () => {
     expect(r['原著初版']).toBe('時代文化出版社，1948年');
     expect(p.content.colophon.printer).toBe('全景印務有限公司');
     expect(p.content.original!.place).toBe('上海');
-    expect(Object.fromEntries(colophonText(p, 0, 'epub').rows)['原出版地']).toBe('上海');
+    // Shared presentation hides the field from the electronic colophon as well,
+    // without changing the bibliographic source record.
+    expect(Object.fromEntries(colophonText(p, 0, 'epub').rows)['原出版地']).toBeUndefined();
+    expect(p.content.original!.place).toBe('上海');
     const again = parseProject(serializeProject(p));
     expect(again.content.colophon.layout.fields).toEqual({ printer: 'hide', originalPlace: 'hide', website: 'hide' });
   });

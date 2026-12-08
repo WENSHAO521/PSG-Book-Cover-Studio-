@@ -221,3 +221,28 @@ test('七種正式出版語言：標準版合併行與溢出處理', async ({ pa
   }
   void id;
 });
+
+
+test('新版法域母版：雙語對齊、紙本獨立 PDF 與預覽一致',async({page},info)=>{
+  await openCase(page,{language2:'en'});
+  await page.evaluate(async()=>{
+    const url='/src/ui/store.ts';const {useEditor}=await import(url) as typeof import('../src/ui/store');
+    useEditor.getState().edit('colophon-3-layout-fixture',p=>{
+      const c=p.content.colophon;c.layout.autoJurisdictionTemplate=true;c.bilingual='columns';
+      c.publisherAddress='PUBLICATION ADDRESS SAMPLE';c.publisherEmail='publisher@example.test';
+      p.volumes[0]!.printRun='500 copies';
+    });
+  });
+  await expect(page.locator('.cp-preview .cp-publication-record').first()).toBeVisible();
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expectInsidePages(page,'.cp-preview');
+  const preview=await page.locator('.cp-preview .cp-page .cp').evaluateAll(els=>els.map(e=>e.outerHTML));
+  const printed=await printColophon(page,info.outputPath('colophon-3-hong-kong.pdf'));
+  expect(printed.blocks).toEqual(preview);expect(printed.pages).toBe(preview.length);
+  if(shots) await page.locator('.cp-preview-page').first().screenshot({path:shots+'/colophon-3-hong-kong.png'});
+  await page.getByLabel('預覽出版形式').selectOption('pdf');
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expect(page.locator('.cp-preview')).toContainText('PUBLICATION ADDRESS SAMPLE');
+  await expect(page.locator('.cp-preview')).not.toContainText('500 copies');
+  await expectInsidePages(page,'.cp-preview');
+});
