@@ -7,24 +7,24 @@ export function verticalEpubEditorialCss(accent?: string): string {
 .vrtl .ch-head.es-ch,.vrtl .ch-head.es-part,.vrtl .ch-head.es-fm { margin-block: 1.5em 1em; padding: 0; border: 0; }
 .vrtl .ch-head.es-ch h1,.vrtl .ch-head.es-part h1,.vrtl .ch-head.es-fm h1 { margin: 0; padding: 0; font-size: 1.65em; line-height: 1.4; }
 .vrtl .ch-head.es-ch .ch-num,.vrtl .ch-head.es-part .ch-num { text-indent: 0; color: ${color}; margin: 0; margin-block-end: .6em; }
-.vrtl .es-CH-01 h1,.vrtl .es-PART-01 h1 { font-weight: 700; letter-spacing: .2em; }
-.vrtl .es-CH-02 h1,.vrtl .es-FM-02 h1 { font-weight: 400; letter-spacing: .05em; }
-.vrtl .es-CH-02 .ch-num { font-size: .8em; letter-spacing: .3em; }
-.vrtl .es-CH-03 .ch-num,.vrtl .es-CH-05 .ch-num { font-size: 1.4em; font-weight: 800; }
-.vrtl .es-CH-04,.vrtl .es-PART-03,.vrtl .es-PART-08 { border-block-end: .6pt solid ${color}; padding-block-end: .5em; }
-.vrtl .es-CH-05 h1 { padding-inline-start: 1em; }
-.vrtl .es-CH-06 h1,.vrtl .es-CH-12 h1,.vrtl .es-FM-03 h1 { border-block-end: 2pt double currentColor; padding-block-end: .4em; }
-.vrtl .es-CH-07 { border-inline-start: 3pt solid ${color}; padding-inline-start: .6em; }
-.vrtl .es-CH-08,.vrtl .es-PART-06 { border: 2pt double ${color}; padding: .6em; }
-.vrtl .es-CH-09 { background: ${color}; color: #fff; padding: .7em; }
-.vrtl .es-CH-09 h1,.vrtl .es-CH-09 .ch-num { color: #fff; }
-.vrtl .es-CH-10 h1,.vrtl .es-PART-04 h1,.vrtl .es-FM-04 h1 { font-family: KaiTi, Kaiti SC, serif; font-weight: 400; color: ${color}; }
-.vrtl .es-CH-10 .ch-num { border: 1pt solid ${color}; padding: .3em; }
-.vrtl .es-PART-02 h1 { text-align: start; letter-spacing: .15em; }
-.vrtl .es-PART-05 h1,.vrtl .es-FM-05 h1 { font-size: 2em; font-weight: 800; }
-.vrtl .es-PART-07 { border-block-start: 4pt solid ${color}; padding-block-start: .5em; }
-.vrtl .es-FM-01 h1 { font-weight: 400; letter-spacing: .3em; }
-.vrtl .es-FM-06 h1 { font-size: 1.25em; }
+.vrtl .ch-head.es-CH-01 h1,.vrtl .ch-head.es-PART-01 h1 { font-weight: 700; letter-spacing: .2em; }
+.vrtl .ch-head.es-CH-02 h1,.vrtl .ch-head.es-FM-02 h1 { font-weight: 400; letter-spacing: .05em; }
+.vrtl .ch-head.es-CH-02 .ch-num { font-size: .8em; letter-spacing: .3em; }
+.vrtl .ch-head.es-CH-03 .ch-num,.vrtl .ch-head.es-CH-05 .ch-num { font-size: 1.4em; font-weight: 800; }
+.vrtl .ch-head.es-CH-04,.vrtl .ch-head.es-PART-03,.vrtl .ch-head.es-PART-08 { border-block-end: .6pt solid ${color}; padding-block-end: .5em; }
+.vrtl .ch-head.es-CH-05 h1 { padding-inline-start: 1em; }
+.vrtl .ch-head.es-CH-06 h1,.vrtl .ch-head.es-CH-12 h1,.vrtl .ch-head.es-FM-03 h1 { border-block-end: 2pt double currentColor; padding-block-end: .4em; }
+.vrtl .ch-head.es-CH-07 { border-inline-start: 3pt solid ${color}; padding-inline-start: .6em; }
+.vrtl .ch-head.es-CH-08,.vrtl .ch-head.es-PART-06 { border: 2pt double ${color}; padding: .6em; }
+.vrtl .ch-head.es-CH-09 { background: ${color}; color: #fff; padding: .7em; }
+.vrtl .ch-head.es-CH-09 h1,.vrtl .ch-head.es-CH-09 .ch-num { color: #fff; }
+.vrtl .ch-head.es-CH-10 h1,.vrtl .ch-head.es-PART-04 h1,.vrtl .ch-head.es-FM-04 h1 { font-family: KaiTi, Kaiti SC, serif; font-weight: 400; color: ${color}; }
+.vrtl .ch-head.es-CH-10 .ch-num { border: 1pt solid ${color}; padding: .3em; }
+.vrtl .ch-head.es-PART-02 h1 { text-align: start; letter-spacing: .15em; }
+.vrtl .ch-head.es-PART-05 h1,.vrtl .ch-head.es-FM-05 h1 { font-size: 2em; font-weight: 800; }
+.vrtl .ch-head.es-PART-07 { border-block-start: 4pt solid ${color}; padding-block-start: .5em; }
+.vrtl .ch-head.es-FM-01 h1 { font-weight: 400; letter-spacing: .3em; }
+.vrtl .ch-head.es-FM-06 h1 { font-size: 1.25em; }
 .vrtl .ip-h.es-sec,.vrtl .ip-h.es-sub { margin: 0; margin-block: 1em .5em; padding: 0; }
 .vrtl .ip-h.es-SEC-01 .ip-hn,.vrtl .ip-h.es-SEC-08 .ip-hn,.vrtl .ip-h.es-SUB-02 .ip-hn { color: ${color}; }
 .vrtl .ip-h.es-SEC-02 { border-block-end: .5pt solid currentColor; padding-block-end: .25em; }
