@@ -41,14 +41,24 @@ function sourceLetters(source: string): { chars: string; at: number[] } {
 
 /** Choose the occurrence nearest to the caller's manuscript position. */
 function nearestOccurrence(chars: string, probe: string, at: number[], preferred?: number): number {
-  let best = -1, distance = Infinity;
-  for (let i = chars.indexOf(probe); i >= 0; i = chars.indexOf(probe,i+Math.max(1,probe.length))) {
-    if (preferred === undefined) return i;
-    const position = at[[...chars.slice(0,i)].length] ?? 0;
-    const d = Math.abs(position-preferred);
-    if (d < distance) { distance = d; best = i; }
+  if (preferred === undefined) return chars.indexOf(probe);
+  // Binary-search the source offsets, then convert the target code-point
+  // position into UTF-16 once. Searching nearest on both sides avoids
+  // allocating a new prefix for every repeated occurrence in a long book.
+  let lo = 0, hi = at.length;
+  while (lo < hi) {
+    const mid = (lo+hi) >>> 1;
+    if (at[mid]! < preferred) lo = mid+1; else hi = mid;
   }
-  return best;
+  let target = 0, n = 0;
+  for (const ch of chars) {
+    if (n++ >= lo) break;
+    target += ch.length;
+  }
+  const left = chars.lastIndexOf(probe,target), right = chars.indexOf(probe,target);
+  if (left < 0) return right;
+  if (right < 0) return left;
+  return target-left <= right-target ? left : right;
 }
 
 /** 依序嘗試幾段字：從頭開始的長段、往後錯開幾個字（避開章號、節號）、再縮短。 */

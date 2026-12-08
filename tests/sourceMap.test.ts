@@ -55,3 +55,13 @@ describe('long manuscript format-aware navigation', () => {
     expect(locateInSource(md,repeated,'',caret)?.offset).toBe(caret);
   });
 });
+
+it('locates the final repeated paragraph in a 199,998-character source', () => {
+  const repeated = '公共治理制度能力研究與學術出版品質。';
+  const md = Array.from({length:10000},()=>repeated).join('\n\n');
+  const pages = Array.from({length:1000},(_,i)=>({index:i+1,html:'<p>'+repeated.repeat(10)+'</p>'}));
+  const caret = md.lastIndexOf(repeated);
+  expect(md.length).toBeGreaterThan(100000);
+  expect(locateInPages(pages,md,caret)).toBe(1000);
+  expect(locateInSource(md,repeated,'',caret)?.offset).toBe(caret);
+});
