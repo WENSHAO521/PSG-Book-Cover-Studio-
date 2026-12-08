@@ -173,3 +173,34 @@
 .ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-title"] .ip-ctitle { font-size: var(--es-title) !important; }
 .ip-book.is-vertical .ip-page .ip-chead.es-ch[style*="--es-label"] .ip-cnum { font-size: var(--es-label) !important; }
 .ip-book.is-vertical .ip-frame > .ip-toc.es-toc .ip-toc-t { min-inline-size: 0; overflow-wrap: anywhere; }
+
+/* CH-11: fixed physical image regions with genuine vertical title typography.
+   All positions are inside the text rectangle, leaving the binding/trim safe. */
+.ip-book.is-vertical .ip-vimage-opening {
+  writing-mode: horizontal-tb; direction: ltr; display: grid; position: relative;
+  box-sizing: border-box; width: calc(var(--pw) - var(--mi) - var(--mo));
+  height: calc(var(--ph) - var(--mt) - var(--mb));
+  grid-template-columns: minmax(0,1fr); grid-template-rows: minmax(0,1fr);
+}
+.ip-book.is-vertical .ip-vimage-opening.image-top:not(.no-art) { grid-template-rows: var(--vi-ratio) minmax(0,1fr); }
+.ip-book.is-vertical .ip-vimage-opening.image-bottom:not(.no-art) { grid-template-rows: minmax(0,1fr) var(--vi-ratio); }
+.ip-book.is-vertical .ip-vimage-opening.image-bottom > .ip-vimage-art { grid-row: 2; }
+.ip-book.is-vertical .ip-vimage-opening.image-side:not(.no-art) { grid-template-columns: var(--vi-ratio) minmax(0,1fr); }
+.ip-book.is-vertical .ip-vimage-opening.image-side:not(.no-art) > .ip-vimage-heading { grid-column: 2; }
+.ip-book.is-vertical .ip-vimage-opening > .ip-vimage-art { display: block; width: 100%; height: 100%; min-width: 0; min-height: 0; }
+.ip-book.is-vertical .ip-vimage-opening > .ip-vimage-heading {
+  position: relative; min-height: 0; min-width: 0; writing-mode: vertical-rl;
+  display: flex; flex-direction: column; justify-content: center; padding: 2mm;
+  box-sizing: border-box;
+}
+.ip-book.is-vertical .ip-vimage-opening.background > .ip-vimage-art { position: absolute; inset: 0; }
+.ip-book.is-vertical .ip-vimage-opening.background:not(.no-art) > .ip-vimage-heading { background: rgba(255,255,255,.88); justify-self: end; width: 54%; }
+.ip-book.psg-v3.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11,
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 {
+  margin: 0; padding: 0 !important; padding-inline-start: var(--vi-top,12%) !important;
+  text-align: var(--es-align,start); max-inline-size: 100%; max-block-size: 100%; box-sizing: border-box;
+}
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 .ip-ctitle {
+  font-weight: 500; letter-spacing: .13em; overflow-wrap: anywhere;
+}
+.ip-book.is-vertical .ip-page .ip-vimage-heading .ip-chead.es-CH-11 .ip-cnum { color: var(--accent); }
