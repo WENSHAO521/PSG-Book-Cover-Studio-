@@ -3,9 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { auditEpubChapter, type EpubAuditChapter } from '../src/interior/epubAudit';
 
 const expected: EpubAuditChapter = {
-  path: 'OEBPS/text/ch001.xhtml', title:'章題', titleId:'chapter-a', heading:'章題', notes:1,
+  path: 'OEBPS/text/ch001.xhtml', title:'章題', titleId:'chapter-a', heading:'章題', notes:1, noteTexts:['注釋'],
   blocks:[
-    {selector:'p.ip-p:not(.ip-blank)', text:'　甲  乙\n丙', breaks:1, role:'right',id:'para-a'},
+    {selector:'p.ip-p:not(.ip-blank)', text:'　甲  乙\n丙', role:'right',id:'para-a'},
     {selector:'div.ip-tbl',id:'table-a',cells:['欄一','欄二','甲','乙'],rows:[2],tableNotes:['表注  原文']},
     {selector:'div.ip-math',id:'eq-a'},
     {selector:'figure.fig',id:'fig-a',alt:'圖說',text:'圖說'},
@@ -26,12 +26,13 @@ describe('EPUB audit guardrails', () => {
     ['missing paragraph anchor', 'id="para-a"', '', '錨點遺失'],
     ['changed paragraph role', 'ip-right', 'ip-center', '段落角色不一致'],
     ['collapsed whitespace', '甲  乙', '甲 乙', '文字或空白不一致'],
-    ['missing break', '<br/>', '', '換行不一致'],
+    ['missing break', '<br/>', '', '文字或空白不一致'],
     ['changed table row boundaries', '<td>甲</td><td>乙</td>', '<td>甲</td></tr><tr><td>乙</td>', '表格行列不一致'],
     ['changed table note', '表注  原文', '表注 原文', '表注文字不一致'],
     ['missing formula', '<math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>', '', 'MathML 公式遺失'],
     ['missing image', '<img src="../images/a.png" alt="圖說"/>', '', '圖片或替代文字不一致'],
     ['missing note', '<aside role="doc-footnote"><p>注釋</p></aside>', '', '注釋數量不一致'],
+    ['changed note text', '<p>注釋</p>', '<p>改動</p>', '注釋文字不一致'],
   ])('rejects %s', (_name, from, to, error) => {
     expect(audit(source.replace(from,to)).join('\n')).toContain(error);
   });
