@@ -25,3 +25,11 @@
 .bk-plan { display: flex; flex-direction: column; gap: var(--space-sm); padding: 12px 14px; border-radius: 10px; background: var(--ui-workspace); }
 .bk-replace { display: flex; gap: 8px; align-items: flex-start; font-size: 13px; line-height: 1.6; cursor: pointer; }
 .bk-replace input { margin-top: 4px; accent-color: var(--ui-primary); }
+
+/* Sync names may be unbroken paths or long book titles, not just backup dates. */
+.dialog-backup .dialog-body { grid-template-columns: minmax(0,1fr); }
+.bk-sec,.bk-files,.bk-files li,.bk-files li > div,.bk-conflict,.bk-conflict-version,.bk-replace > span { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+.bk-files li { flex-wrap: wrap; }
+.bk-files li > .bk-file-name { flex: 1 1 10em; }
+.bk-files li > .btn { margin-inline-start: auto; }
+.bk-actions .btn,.bk-row .btn,.bk-files .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
