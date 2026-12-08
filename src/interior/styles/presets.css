@@ -286,7 +286,6 @@
 
 /* TOC-11 格錄：每章之間細線 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-11.l1 { margin-top: 0.4em; padding-top: 0.35em; border-top: var(--hair) solid color-mix(in srgb, var(--ink) 45%, transparent); font-weight: 600; }
-.ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-11.l1:first-child { border-top: 0; padding-top: 0; }
 
 /* TOC-12 詳錄：逐級縮小並淡化 */
 .ip-book:not(.is-vertical) .ip-frame > .ip-toc.es-TOC-12.l1 { font-weight: 700; margin-top: 0.6em; }
