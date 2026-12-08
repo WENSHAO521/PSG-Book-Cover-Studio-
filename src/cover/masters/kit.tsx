@@ -538,7 +538,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
     const b = box.current;
     const e = el.current;
     if (!b || !e) return;
-    const params = [max, min, lines, lh, trk, v, w, h, oneFirst].join(',');
+    const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align].join(',');
     const key = fitKey('fit', b, e, params);
     if (key !== null) {
       // 字型還在載入時量到的結果不可靠：記下字型版本，載入後再量
@@ -622,7 +622,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined }}>
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined, textWrap: fixedRows ? 'nowrap' : undefined }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}
@@ -1320,11 +1320,12 @@ export function SpineRender({ L, look }: { L: SpineLayout; look: SpineLook }) {
         </Fit>
       )}
       {a && (
-        <Fit {...fit(a)} place="center" align="center" font={aFont} weight={400} color={aColor} lh={a.dir === 'vertical' ? (a.lines > 1 ? 1.55 : 1.1) : 1.3} field="authors" className="cm-s-author">
-          <span>
-            {a.rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}<span dir="auto">{r}</span></Fragment>)}
-            {a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(a.rows[a.rows.length - 1] ?? '') ? '　' : ' '}<Span field="role">{a.role}</Span></>}
-          </span>
+        <Fit {...fit(a)} fixedRows={a.dir === 'vertical'} place="center" align={a.dir === 'vertical' ? 'start' : 'center'} font={aFont} weight={400} color={aColor} lh={a.dir === 'vertical' ? (a.lines > 1 ? 1.55 : 1.1) : 1.3} field="authors" className="cm-s-author">
+          {a.rows.map((r, i) => <Fragment key={i}>{i > 0 && '\n'}<span className="cm-spine-author-row" data-author-row={i} style={a.dir === 'vertical' ? { direction: 'ltr', unicodeBidi: 'isolate' } : undefined}>
+            {a.roleFirst && i === 0 && a.role && <><Span field="role">{a.role}</Span>{a.dir === 'vertical' ? '　' : ' '}</>}
+            <span dir="auto">{r}</span>
+            {!a.roleFirst && i === a.rows.length - 1 && a.role && <>{a.dir === 'vertical' && !/[A-Za-z]$/.test(r) ? '　' : ' '}<Span field="role">{a.role}</Span></>}
+          </span></Fragment>)}
         </Fit>
       )}
       {look.press !== false && <SpinePressNames L={L} color={look.pressColor ?? look.logoColor ?? color} />}
@@ -1348,6 +1349,7 @@ export function spineInputOf(c: Ctx, o: { top?: number; bottom?: number; logo?: 
     title: t.spineTitle || t.title,
     authors: t.spineAuthors ?? t.authors,
     role: t.spineRole ?? t.role,
+    roleFirst: t.spineRoleFirst ?? t.roleFirst,
     volume: showVol ? (o.volText ?? volText(c)) : '',
     publisher: t.publisher,
     publisherEn: t.publisherEn,
