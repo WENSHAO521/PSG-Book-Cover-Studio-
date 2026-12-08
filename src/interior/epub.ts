@@ -88,7 +88,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const source = opt.interior;
   const layout = renderLayout(source);
   const vertical = isVertical(layout);
-  const editorialClasses = vertical ? styleClasses(resolveBookStyles(source, ['paragraph', 'character', 'object']), source.styles) : '';
+  const editorialClasses = styleClasses(resolveBookStyles(source, ['paragraph', 'character', 'object']), source.styles);
   // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
   // 書籍內容語言（不是版權頁語言）
@@ -132,7 +132,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
       if (!order.includes(id)) order.push(id);
       return `${FN}${id}${FN}`;
     };
-    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical, deco: { paren: false, space: layout.autospace }, ...(vertical && c.es ? { headCls: { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } } : {}) };
+    const ctx: RenderCtx = { images: interior.images, script: layout.script, en, label, vertical, deco: { paren: false, space: layout.autospace }, ...(c.es ? { headCls: { 2: c.es.section, 3: c.es.subhead, 4: c.es.subhead } } : {}) };
     const toc: Doc['toc'] = [{ level: 1, text: c.sourceTitle ? runsText(c.sourceTitle) : [c.label, c.title].filter(Boolean).join(en ? ' ' : '　'), href: file }];
     const titleRuns = c.sourceTitle ?? c.titleRuns;
     const titleHtml = titleRuns.length ? runsHTML(titleRuns, label, vertical) : esc(c.title);
@@ -180,7 +180,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const openingFile = openingId ? imageFile(openingId, true) : null;
     const openingPic = openingFile ? `<figure class="vimage-flow"><img src="../${esc(openingFile)}" alt=""/></figure>` : '';
     const imageAfter = c.es?.verticalImage?.kind === 'image-bottom';
-    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${vertical && c.es?.head ? ' ' + esc(c.es.head) : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
+    const head = `<header class="ch-head${c.specialRole ? ' matter-'+c.specialRole : ''}${c.es?.head ? ' ' + esc(c.es.head) : ''}"${c.titleId ? ` id="${esc(c.titleId)}"` : ''}>${c.label && !c.sourceTitle ? `<p class="ch-num">${esc(c.label)}</p>` : ''}<h1>${titleHtml}</h1>${rightsCreditHTML(c.credits)}</header>`;
     const region = c.kind === 'front' ? 'frontmatter' : c.kind === 'back' ? 'backmatter' : 'bodymatter';
     // EPUB 3 結構語意只用規範裡有的詞；出版說明、整理說明等沒有對應詞的不加
     const EPUB_SEMANTIC: Partial<Record<string, string>> = { acknowledgements: 'acknowledgments', preface: 'preface', foreword: 'foreword', introduction: 'introduction', conclusion: 'conclusion', afterword: 'afterword', dedication: 'dedication', bibliography: 'bibliography', appendix: 'appendix', index: 'index', notes: 'notes', glossary: 'glossary', epigraph: 'epigraph', errata: 'errata', 'part-intro': 'part-intro', 'editor-afterword': 'afterword' };
@@ -234,8 +234,9 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...docs.flatMap((d) => d.toc),
   ];
   const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
-  const styled = docs.map(d => d.html).filter(html => html.includes('ip-inline-format') && html.includes('font-family:'));
-  const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled) : {assets:[],licenses:[],warnings:styled.length ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
+  const styled = docs.map(d => d.html);
+  const hasInlineFonts = styled.some(html => html.includes('ip-inline-format') && html.includes('font-family:'));
+  const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled, { body: fontStack(layout.bodyFont, layout), heading: fontStack(layout.headFont, layout) }) : {assets:[],licenses:[],warnings:hasInlineFonts ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
@@ -297,7 +298,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + epubManuscriptCss(layout) + (vertical ? verticalEpubEditorialCss(paletteAccent(layout)) : '') + '\n' + fonts.assets.map(f => f.css).join('\n'));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + epubManuscriptCss(layout) + verticalEpubEditorialCss(paletteAccent(layout), vertical) + '\n' + fonts.assets.map(f => f.css).join('\n'));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));
@@ -318,7 +319,7 @@ function figureHTML(b: Extract<Block, { type: 'figure' }>, ctx: RenderCtx, file:
   // A plate record already owns the figure anchor on its outer section.
   const anchor = b.id && !b.record ? ` id="${esc(b.id)}"` : '';
   if (!src) return `<figure class="fig missing"${anchor}><p>[${esc(b.src)}]</p>${cap}</figure>`;
-  const w = b.width ?? 100;
+  const w = b.width ?? (b.wrap ? 45 : 100);
   return `<figure class="fig"${anchor}><img src="../${src}" alt="${esc(b.alt ?? '')}" style="width:${w}%"/>${cap}</figure>`;
 }
 
@@ -512,6 +513,11 @@ p { margin: 0 0 .6em; }
 .ip-pa { }
 figure.fig { margin: 1.2em 0; text-align: center; page-break-inside: avoid; break-inside: avoid; }
 figure.fig img { max-width: 100%; height: auto; }
+.vrtl figure.fig img { max-width: 100%; max-height: 75vh; object-fit: contain; }
+.ip-plate { margin-block: 1em; }
+.ip-plate-record dd { overflow-wrap: anywhere; }
+.ip-math { overflow-x: auto; text-align: center; margin-block: .8em; }
+.ip-eqn { display: inline-block; margin-inline-start: .5em; }
 .ip-rights-credit { display: block; font-size: .85em; margin-block-start: .25em; white-space: pre-line; overflow-wrap: anywhere; }
 figcaption { font-size: .9em; text-indent: 0; margin-top: .4em; }
 .cl, .ip-cl { margin-inline-end: .5em; font-weight: bold; }
