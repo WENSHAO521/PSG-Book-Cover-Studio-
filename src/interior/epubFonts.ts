@@ -15,7 +15,7 @@ export interface EpubFontBundle {
   licenses: { name: string; text: string }[];
   warnings: string[];
 }
-export interface EpubFontRoles { body: string[]; heading: string[]; }
+export interface EpubFontRoles { body: string[]; heading: string[]; fixed?: boolean; }
 export type EpubFontCollector = (chapters: string[], roles?: EpubFontRoles) => Promise<EpubFontBundle>;
 
 // Latin-only aliases use the same licensed source binaries as their parent face.
@@ -28,6 +28,37 @@ const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
   '/node_modules/@fontsource-variable/*/LICENSE',
 ], { query: '?raw', import: 'default', exhaustive: true });
+
+/** Known specialized roles in the shared fixed-page CSS. A nearest explicit
+ * inline override wins, except the dedicated title-page slot which is !important.
+ * These are conservative resource requests, not a computed glyph-coverage audit. */
+export function fixedTextFontStack(parent:Element,roles:EpubFontRoles):string[] {
+  const root=parent.closest<HTMLElement>('.ip-book');
+  const read=(name:string,fallback:string[])=>{
+    const value=root?.style.getPropertyValue('--f-'+name).trim();
+    return value&&value!=='inherit'?value.split(','):fallback;
+  };
+  if(parent.closest('.kind-title .ip-body')&&root?.classList.contains('has-f-titlepage'))return read('titlepage',roles.heading);
+  if(parent.closest('.kind-colophon .ip-body')&&root?.classList.contains('has-f-colophon'))return read('colophon',roles.body);
+  for(let el:Element|null=parent;el&&el!==root;el=el.parentElement){
+    if(el.classList.contains('ip-inline-format')){
+      const family=(el as HTMLElement).style.fontFamily;
+      if(family)return family.split(',');
+    }
+    if(el.matches('.ip-fnref,.ip-h4,.ip-box-plan-text.is-src-note'))return read('body',roles.body);
+    if(el.matches('.ip-pa'))return read('paren',roles.body);
+    if(el.matches('.ip-lq'))return read('lq',roles.body);
+    if(el.matches('code,.ip-code'))return read('mono',roles.body);
+    if(el.matches('.cp,.cp-lang')){
+      const tc=el.closest('[lang]')?.getAttribute('lang')==='zh-Hant';
+      return ['QJ Latin Serif',tc?'Noto Serif TC':'Noto Serif SC',tc?'Noto Serif SC':'Noto Serif TC','serif'];
+    }
+    if(el.matches('em,.ip-quote,.ip-epigraph,.ip-box-editor,.ip-box-historical-source,.ip-box-plan-text,.ip-box-proof .ip-box-l'))return read('kai',roles.body);
+    if(el.matches('.psg-band-no,.psg-split span,.psg-num.nf-sans'))return ['QJ Latin Sans',...read('sans',roles.heading)];
+    if(el.matches('h1,h2,h3,h4,h5,h6,.ch-num,.ip-cnum,.ip-ctitle,.ip-t-main,.ip-t-vol,.ip-toc.l1,.ip-toc-vol,.ip-toc.is-part,.ip-ixg,.ip-box-l,.ip-box-t,.ip-parallel-label,.ip-plate-record dt,.ip-structured-artwork-record tbody th,.ip-box-thesis,.ip-box-plan-text.is-src-line'))return read('head',roles.heading);
+  }
+  return read('body',roles.body);
+}
 
 /** Browser-only collector. The EPUB builder accepts an explicit collector so
  * headless callers do not silently depend on CSSOM or fetch. */
@@ -44,6 +75,7 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
     if (!families) {
       const names = requested.map(unquote);
       for (const family of names) if (family.startsWith('PSG Custom ')) unsupported.add(family);
+      if (roles?.fixed && names[0] && !licensedFamily(names[0]) && !/^(serif|sans-serif|monospace|system-ui|inherit)$/i.test(names[0])) unsupported.add(names[0]);
       families = [...new Set(names.filter(f => !!licensedFamily(f)))];
       normalized.set(rawKey, families);
     }
@@ -62,14 +94,15 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
     while (walker.nextNode()) {
       const node = walker.currentNode;
       const parent = node.parentElement;
-      if (!parent || parent.closest('script,style,math,svg')) continue;
+      if (!parent || parent.closest('script,style,math,svg') || (roles?.fixed && parent.closest('.katex'))) continue;
+      if (roles?.fixed) { request(fixedTextFontStack(parent,roles),node.textContent ?? ''); continue; }
       let local = parent.closest<HTMLElement>('.ip-inline-format');
       while (local && !local.style.fontFamily) local = local.parentElement?.closest<HTMLElement>('.ip-inline-format') ?? null;
       if (local?.style.fontFamily) request(local.style.fontFamily.split(','), node.textContent ?? '');
       else if (roles) request(parent.closest('h1,h2,h3,h4,h5,h6,.ch-num') ? roles.heading : roles.body, node.textContent ?? '');
     }
   }
-  for (const family of unsupported) bundle.warnings.push('EPUB 自訂字體未內嵌（未確認再分發條件）：' + family);
+  for (const family of unsupported) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));

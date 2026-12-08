@@ -6,6 +6,7 @@ import { prepareFixedMath, collectFixedMath } from '../src/interior/epubFixedMat
 import { describe, expect, it } from 'vitest';
 import { buildFixedEpub, collectFixedImages, fixedFontResources, fixedComposition, type FixedEpubOptions } from '../src/interior/epubFixed';
 import { checkEpub } from '../src/interior/epubCheck';
+import { fixedTextFontStack } from '../src/interior/epubFonts';
 import { auditFixedEpub } from '../src/interior/epubFixedAudit';
 import { epubFixedPagePreview } from '../src/interior/epubPreview';
 import { defaultInterior } from '../src/core/interior';
@@ -166,6 +167,13 @@ describe('experimental fixed-layout EPUB packaging', () => {
     expect(second.querySelector('[role="doc-backlink"]')?.getAttribute('href')).toBe('p00001.xhtml#psg-noteref-1');
     expect(third.querySelector('[role="doc-noteref"]')?.getAttribute('href')).toBe('#psg-note-1');
     await expect(buildFixedEpub({...input,pages:[pages[0]!],toc:[]})).rejects.toThrow('注釋缺少對應正文');
+  });
+  it('requests specialized fixed-page font roles and explicit title slot overrides', () => {
+    const doc=new DOMParser().parseFromString('<div class="ip-book has-f-titlepage" style="--f-body: Body;--f-head: Heading;--f-kai: Kai;--f-mono: Mono;--f-titlepage: Title"><h1 id="h">章</h1><p id="p">正文</p><em id="e">引文</em><code id="c">code</code><div class="kind-title"><div class="ip-body"><span class="ip-inline-format" style="font-family:Local" id="t">扉頁</span></div></div><div class="cp" lang="zh-Hant"><p id="cp">版權</p></div></div>','text/html');
+    const roles={body:['Fallback'],heading:['HeadFallback'],fixed:true};
+    for(const [id,name] of [['h','Heading'],['p','Body'],['e','Kai'],['c','Mono'],['t','Title'],['cp','QJ Latin Serif']]){
+      expect(fixedTextFontStack(doc.getElementById(id!)!,roles)[0]?.trim()).toBe(name);
+    }
   });
   it('rejects invalid dimensions, missing assets and invalid navigation', async () => {
     await expect(buildFixedEpub({...options,width:0})).rejects.toThrow('頁面尺寸');

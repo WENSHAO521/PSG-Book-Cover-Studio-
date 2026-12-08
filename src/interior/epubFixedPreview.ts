@@ -28,7 +28,7 @@ export async function buildFixedPreview(project: Project, interior: Interior, vo
   const math = await collectFixedMath(leaf.pages);
   if (!alive()) return null;
   const images = collectFixedImages(leaf.pages);
-  const fonts = fixedFontResources(await collectEpubFonts(images.pages.map(page => page.html), {body:fontStack(layout.bodyFont,layout),heading:fontStack(layout.headFont,layout)}));
+  const fonts = fixedFontResources(await collectEpubFonts(images.pages.map(page => page.html), {body:fontStack(layout.bodyFont,layout),heading:fontStack(layout.headFont,layout),fixed:true}));
   if (!alive()) return null;
   const language = bookLanguage(layout);
   const isbn = validateIsbn(project.volumes[book.volumeIndex]?.epubIsbn ?? '');
