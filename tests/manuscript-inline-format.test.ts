@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatSpan, readFormatSpan, inlineFontFamilies, formatSelection } from '../src/interior/inlineFormat';
+import { formatSpan, readFormatSpan, inlineFontFamilies } from '../src/interior/inlineFormat';
+import { formatSelection } from '../src/interior/manuscriptFormat';
 import { parseInline, runsText } from '../src/interior/markdown';
 import { runsHTML, sliceRuns } from '../src/interior/render';
 import { xhtmlFix } from '../src/interior/epub';
@@ -83,5 +84,46 @@ describe('Codex regression: literal source punctuation and balanced emphasis', (
     const nested = '<b><b>'+colored+'</b> two</b>';
     expect(parseInline(nested)).toEqual([{t:'one',b:true,color:'#123456',font:'noto-serif-tc'},{t:' two',b:true}]);
     expect(formatSelection(nested,0,nested.length,'clear')?.text).toBe('one two');
+  });
+});
+
+describe('Codex second review: boundary and nested-format safety', () => {
+  it('preserves adjacent Markdown emphasis when applying italic or bold', () => {
+    for (const [s,start,end] of [['one*two*',0,3],['*one*two',5,8],['one**two**',0,3],['**one**two',7,10]] as const) {
+      for (const kind of ['italic','bold'] as const) {
+        const edit = formatSelection(s,start,end,kind)!;
+        expect(edit).toBeDefined();
+        expect(runsText(parseInline(edit.text))).toBe(runsText(parseInline(s)));
+      }
+    }
+  });
+  it('rejects clearing or toggling off wrappers that expose block syntax', () => {
+    for (const s of ['**1. Introduction**','<b># Heading</b>','**---**','**===**','**- item**','**> quotation**','previous\n**---**']) {
+      const start = s.lastIndexOf('\n')+1;
+      expect(formatSelection(s,start,s.length,'clear')).toBeUndefined();
+      expect(formatSelection(s,start,s.length,'bold')).toBeUndefined();
+    }
+  });
+  it('overrides nested properties and preserves unrelated flags', () => {
+    const red = formatSpan('word',{color:'#ff0000',size:14,underline:true});
+    const bold = '<b>'+red+'</b>';
+    const blue = formatSelection(bold,0,bold.length,'span',{color:'#0000ff'})!;
+    expect(parseInline(blue.text)).toEqual([{t:'word',b:true,color:'#0000ff',size:14,underline:true}]);
+    const resized = formatSelection(blue.text,0,blue.text.length,'span',{size:18})!;
+    expect(parseInline(resized.text)).toEqual([{t:'word',b:true,color:'#0000ff',size:18,underline:true}]);
+    const clearUnderline = formatSelection(resized.text,0,resized.text.length,'span',{underline:true})!;
+    expect(parseInline(clearUnderline.text)).toEqual([{t:'word',b:true,color:'#0000ff',size:18}]);
+  });
+  it('toggles mixed nested underline/strike uniformly without touching unselected text', () => {
+    const s = '<u>甲</u>~~乙~~丙';
+    const underline = formatSelection(s,0,s.length,'span',{underline:true})!;
+    expect(parseInline(underline.text).every(r=>r.underline)).toBe(true);
+    const off = formatSelection(underline.text,0,underline.text.length,'span',{underline:true})!;
+    expect(parseInline(off.text).some(r=>r.underline)).toBe(false);
+    expect(parseInline(off.text).find(r=>r.t==='乙')?.strike).toBe(true);
+    const strike = formatSelection(off.text,0,off.text.length,'span',{strike:true})!;
+    expect(parseInline(strike.text).every(r=>r.strike)).toBe(true);
+    const clearStrike = formatSelection(strike.text,0,strike.text.length,'span',{strike:true})!;
+    expect(parseInline(clearStrike.text)).toEqual([{t:'甲乙丙'}]);
   });
 });

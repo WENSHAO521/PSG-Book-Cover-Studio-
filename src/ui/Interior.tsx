@@ -1,6 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { ensureFont, settleFontLoads } from '../core/fontLoader';
-import { formatSelection, inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
+import { inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
+import { formatSelection } from '../interior/manuscriptFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';

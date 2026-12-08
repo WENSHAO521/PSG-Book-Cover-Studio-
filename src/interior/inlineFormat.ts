@@ -1,5 +1,5 @@
 import { FONT_LIBRARY, libraryFont } from '../core/fontLibrary';
-import { readHtmlEmphasis, readMarkdownEmphasis } from './inlineDelimiters';
+import { readHtmlEmphasis, readMarkdownEmphasis, type EmphasisFlag } from './inlineDelimiters';
 
 export interface InlineFormat { font?: string; size?: number; color?: string; underline?: boolean; strike?: boolean }
 
@@ -104,18 +104,73 @@ function clearInline(text: string): string {
   }
   return out;
 }
-function applyLine(text: string, kind: FormatCommand, format: InlineFormat): string {
+/** Determine whether every visible selected character already carries a
+ * decoration, including inherited span flags and Markdown/HTML emphasis. */
+function allDecorated(text: string, flag: 'underline' | 'strike', inherited = false): boolean {
+  for (let i = 0; i < text.length;) {
+    const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
+    if (plain) {
+      if (plain[0].trim() && !inherited) return false;
+      i += plain[0].length;
+      continue;
+    }
+    const span = readFormatSpan(text.slice(i));
+    const emphasis = span ? undefined : readHtmlEmphasis(text.slice(i)) ?? readMarkdownEmphasis(text,i);
+    const wrapper = span ?? emphasis;
+    if (!wrapper || !allDecorated(wrapper.inner,flag,inherited || !!span?.format[flag] || emphasis?.flag === flag)) return false;
+    i += wrapper.length;
+  }
+  return true;
+}
+
+const EMPHASIS_TAG: Record<EmphasisFlag,string> = {b:'b',i:'i',sup:'sup',sub:'sub',underline:'u',strike:'s'};
+/** Remove only properties targeted by the new command, even from nested
+ * wrappers. Retain unrelated properties and emphasis; do not add a competing
+ * outer value that would be overridden by an inner span. */
+function stripProperties(text: string, target: InlineFormat): string {
+  let out = '';
+  for (let i = 0; i < text.length;) {
+    const plain = /^[^<>\x60*_[\]{}|\\^~$]+/.exec(text.slice(i));
+    if (plain) { out += plain[0]; i += plain[0].length; continue; }
+    const span = readFormatSpan(text.slice(i));
+    if (span) {
+      const next = {...span.format};
+      for (const key of Object.keys(target) as (keyof InlineFormat)[]) delete next[key];
+      const inner = stripProperties(span.inner,target);
+      out += formatSpan(inner,next);
+      i += span.length;
+      continue;
+    }
+    const emphasis = readHtmlEmphasis(text.slice(i)) ?? readMarkdownEmphasis(text,i);
+    if (!emphasis) return text; // safeInline already rejected ambiguous input
+    const inner = stripProperties(emphasis.inner,target);
+    if ((emphasis.flag === 'underline' && target.underline) || (emphasis.flag === 'strike' && target.strike)) out += inner;
+    else if (inner === emphasis.inner) out += text.slice(i,i+emphasis.length);
+    else {
+      const tag = EMPHASIS_TAG[emphasis.flag];
+      out += '<'+tag+'>'+inner+'</'+tag+'>';
+    }
+    i += emphasis.length;
+  }
+  return out;
+}
+
+function applyLine(text: string, kind: FormatCommand, format: InlineFormat, before: string, after: string): string {
   if (!text.trim()) return text;
   const leading = /^\s*/.exec(text)![0], trailing = /\s*$/.exec(text)![0];
   const core = text.slice(leading.length, text.length - trailing.length);
   if (kind === 'clear') return leading + clearInline(core) + trailing;
   if (kind === 'span') {
-    const own = readFormatSpan(core);
-    const existing = own?.length === core.length ? own.format : {};
-    const next = { ...existing, ...format };
-    if (format.underline && existing.underline) delete next.underline;
-    if (format.strike && existing.strike) delete next.strike;
-    return leading + formatSpan(own?.length === core.length ? own.inner : core, next) + trailing;
+    const target = readInlineFormat(writeInlineFormat(format));
+    if (!Object.keys(target).length) return text;
+    const next = {...target};
+    if (target.underline && allDecorated(core,'underline')) delete next.underline;
+    if (target.strike && allDecorated(core,'strike')) delete next.strike;
+    const stripped = stripProperties(core,target);
+    // Merge a single retained outer span to keep canonical, compact source.
+    const own = readFormatSpan(stripped);
+    if (own?.length === stripped.length) return leading + formatSpan(own.inner,{...own.format,...next}) + trailing;
+    return leading + formatSpan(stripped,next) + trailing;
   }
   const markers = {bold:['**','**'],italic:['*','*'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
   const tags = {bold:['<b>','</b>'],italic:['<i>','</i>'],sup:['<sup>','</sup>'],sub:['<sub>','</sub>']}[kind];
@@ -125,13 +180,14 @@ function applyLine(text: string, kind: FormatCommand, format: InlineFormat): str
         !(kind === 'italic' && core.startsWith('**') && open === '*')) return leading + wrap.inner + trailing;
   }
   // Avoid ambiguous *** nesting in Markdown. Existing emphasis is kept.
-  const [open,close] = /[*_<>]/.test(core) ? tags : markers;
+  const adjacent = (!leading && /[*_]$/.test(before)) || (!trailing && /^[*_]/.test(after));
+  const [open,close] = adjacent || /[*_<>]/.test(core) ? tags : markers;
   return leading + open + core + close + trailing;
 }
 /** Handles multi-paragraph selection in one source transaction. Newlines,
  * blank lines, structural prefixes and unselected text are never rewritten.
  * Complex syntax is deliberately not edited by this source-mode command. */
-export function formatSelection(source: string, start: number, end: number, kind: FormatCommand, format: InlineFormat = {}): SelectionEdit | undefined {
+export function editInlineSelection(source: string, start: number, end: number, kind: FormatCommand, format: InlineFormat = {}): SelectionEdit | undefined {
   if (start >= end || start < 0 || end > source.length) return undefined;
   const selected = source.slice(start, end);
   if (!selected.trim()) return undefined;
@@ -170,7 +226,7 @@ export function formatSelection(source: string, start: number, end: number, kind
     // Check original line context as well as the three fragments. Otherwise
     // a selected _b_ inside a_b_c would look like a valid standalone wrapper.
     if (!safeInline(line) || !safeInline(part) || !safeInline(before) || !safeInline(after)) return undefined;
-    const next = applyLine(part, kind, format);
+    const next = applyLine(part, kind, format, before, after);
     result.push(next);
     changed ||= next !== part;
     offset += line.length + 1;
