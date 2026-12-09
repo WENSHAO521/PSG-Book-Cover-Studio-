@@ -14,41 +14,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 89d1f6e5dff8b2be45390599e09a320037a9908f
+          ref: 9380963a2670d6dd6cc68d1e4949bf2002c5ae45
           persist-credentials: false
       - run: git rev-parse HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Inspect real upstream public response contract
+      - name: Verify committed snapshot without refreshing
         run: |
-          node --input-type=module - <<'NODE'
-          const r=await fetch('https://api.fontsource.org/v1/fonts',{signal:AbortSignal.timeout(20000),redirect:'error'});
-          console.log('HTTP',r.status,'content-type',r.headers.get('content-type'));
-          if(!r.ok)throw Error('Fontsource HTTP '+r.status);
-          const rows=await r.json();
-          if(!Array.isArray(rows))throw Error('Expected array');
-          console.log('count',rows.length);
-          console.log('first three public records',JSON.stringify(rows.slice(0,3)));
-          const fields=['id','family','subsets','weights','styles','variable','category','version','lastModified','license','type'];
-          for(const field of fields){
-            const counts={};
-            for(const row of rows){const v=row?.[field];const key=Array.isArray(v)?'array':v===null?'null':typeof v;counts[key]=(counts[key]??0)+1;}
-            console.log(field,JSON.stringify(counts));
-          }
-          NODE
-      - name: Generate real public catalog snapshot
-        run: |
-          node --experimental-strip-types scripts/refresh-fontsource-catalog.mjs
-          sha256sum public/fontsource/catalog-snapshot.json
-          node --input-type=module -e 'import fs from "node:fs"; const s=JSON.parse(fs.readFileSync("public/fontsource/catalog-snapshot.json","utf8")); console.log("accepted fonts",s.fonts.length,"captured at",new Date(s.fetchedAt).toISOString());'
-      - name: Retain verified snapshot for manual review
-        uses: actions/upload-artifact@v4
-        with:
-          name: fontsource-catalog-159
-          path: public/fontsource/catalog-snapshot.json
-          if-no-files-found: error
-          retention-days: 7
+          echo "c4b622955923018c8ceb42d5d71ae338b7c9df3a5d42b91805ad1e70cd463b1f  public/fontsource/catalog-snapshot.json" | sha256sum -c -
+          node --experimental-strip-types --input-type=module -e 'import fs from "node:fs"; import {parsePublishedCatalog} from "./src/core/onlineFontCatalog.ts"; const s=parsePublishedCatalog(JSON.parse(fs.readFileSync("public/fontsource/catalog-snapshot.json","utf8"))); if(s.fonts.length!==2188)throw Error("Unexpected snapshot count"); console.log(s.fonts.length,"verified");'
       - run: node --test scripts/fontsource-worker.test.mjs
       - run: npm ci
       - run: npm run typecheck
