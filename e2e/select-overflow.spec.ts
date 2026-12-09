@@ -61,6 +61,11 @@ for (const theme of ['light', 'dark'] as const) {
         });
         const context = 'control ' + i + ' @ ' + width;
         expect(result.inside, context).toBe(true);
+        expect(await control.evaluate(el => {
+          const host = el.closest('#select-overflow-fixture')!;
+          const a = el.getBoundingClientRect(), b = host.getBoundingClientRect();
+          return a.left >= b.left - 2 && a.right <= b.left + host.clientWidth + 2;
+        }), context + ' / outer container').toBe(true);
         if (i === 0 && result.supportsEnhanced) {
           expect(result.appearance, context).toBe('base-select');
           expect(result.scrollFits, context).toBe(true);
