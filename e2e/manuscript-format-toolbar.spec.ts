@@ -52,7 +52,7 @@ for (const theme of ['light','dark'] as const) {
     await bar.getByText('文字顏色',{exact:true}).click();
     await expect(bar.getByRole('button',{name:'套用顏色'})).toBeVisible();
     await bar.getByText('顯示設定',{exact:true}).click();
-    await expect(bar.getByRole('combobox',{name:'編輯器字體'})).toBeVisible();
+    await expect(bar.getByRole('button',{name:'編輯器字體'})).toBeVisible();
     await expect(bar.getByRole('button',{name:'套用顏色'})).toBeHidden();
     await page.setViewportSize({width:390,height:844});
     await assertLayout();

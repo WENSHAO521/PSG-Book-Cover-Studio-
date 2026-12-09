@@ -69,3 +69,20 @@ test('shared Font Studio stages selections, supports list view and cancels witho
   await expect(slot).toHaveText(before??'');
   expect(await slot.evaluate(el=>getComputedStyle(el).fontFamily)).not.toContain('QJ Chuanming');
 });
+
+test('role font choices use shared studio and keep CJK and Latin bindings separate',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page,true);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await openLayoutGroup(page,'字體與間距');
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^宋體（中日韓）$/})}).locator('.fl-slot-btn');
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：宋體（中日韓）'});
+  await expect(d.getByRole('button',{name:'自訂字體',exact:true})).toHaveCount(0);
+  await d.getByRole('searchbox').fill('EB Garamond');
+  await expect(d.locator('.fl-card')).toHaveCount(0);
+  await d.getByRole('searchbox').fill('昭源宋體');
+  await d.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(slot).toContainText('昭源宋體');
+});

@@ -20,11 +20,11 @@ import { findPageIndex, headSources, pageHTML } from '../interior/compose';
 import { bookClass, bookLang, bookVars, isEnglishLayout, isRightBound, isVertical, PX_PER_MM, usesMasterOpening } from '../interior/engine';
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
-import { FONT_FACES, type FontFaces } from '../interior/fontFaces';
+import { FONT_FACES, isFontFace, type FaceGroup, type FontFaces } from '../interior/fontFaces';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts } from '../core/fontChecks';
-import { customScripts, SlotFontField } from './FontLibrary';
+import { customScripts, FontLibraryDialog, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -1101,11 +1101,15 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     } catch { /* reading preferences only */ }
   }, [viewFont, viewSize, viewLeading]);
   const [formatHint, setFormatHint] = useState('');
+  const [inlinePicker,setInlinePicker] = useState<{chapterId:string;position:EditorPosition}|null>(null);
+  const [viewPicker,setViewPicker] = useState(false);
+  const inlineIds=useMemo(()=>INLINE_FONTS.map(f=>f.id),[]);
   const formatSequence = useRef(0);
-  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}) => {
+  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}, locked?: EditorPosition) => {
     const el = area.current;
     if (!el || composing.current) return;
-    const saved = readEditorPosition(el);
+    if (locked && el.value!==locked.text) { setFormatHint('選取的稿件已變更，請重新選取文字。'); return; }
+    const saved = locked ?? readEditorPosition(el);
     const result = formatSelection(el.value, saved.start, saved.end, kind, format);
     if (!result) { setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。'); return; }
     const raw = applyEditorText(input.value, result.text);
@@ -1208,10 +1212,13 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       </div>
       <div className="ce-format-bar" role="group" aria-label="文字格式">
         <div className="ce-format-group ce-format-type" role="group" aria-label="出版字體與字號">
-          <select className="input input-sm select-sm" aria-label="局部出版字體" title="局部出版字體" value="" onChange={e => { if (e.target.value) changeFormat('span', { font: e.target.value }); }}>
-            <option value="">出版字體…</option>
-            {INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}
-          </select>
+          <button type="button" className="btn btn-outline btn-sm" aria-label="局部出版字體" aria-haspopup="dialog" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+            const el=area.current;
+            if(!el||composing.current) return;
+            const position=readEditorPosition(el);
+            if(position.start===position.end){setFormatHint('請先選取要調整出版字體的正文文字。');return;}
+            setInlinePicker({chapterId:chapter.id,position});
+          }}>出版字體…</button>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
@@ -1240,13 +1247,15 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <summary className="btn btn-quiet btn-sm"><span>顯示設定</span><Icon name="down" /></summary>
             <div className="ms-pop-body">
               <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
-              <label>編輯器字體<select className="input" value={viewFont} onChange={e => setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f => <option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
+              <label>編輯器字體<button type="button" className="input fl-slot-btn" aria-label="編輯器字體" aria-haspopup="dialog" onClick={()=>setViewPicker(true)}><span>{libraryFont(viewFont)?.label??'預設等寬字體'}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span></button></label>
               <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
               <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
             </div>
           </details>
         </div>
       </div>
+      {inlinePicker&&inlinePicker.chapterId===chapter.id&&<FontLibraryDialog title="選擇字體：局部出版字體" use="body" allowedIds={inlineIds} allowCustom={false} resetLabel={false} sample={Array.from(inlinePicker.position.text.slice(inlinePicker.position.start,inlinePicker.position.end)).slice(0,120).join('')} onPick={id=>{if(id&&inlineIds.includes(id))changeFormat('span',{font:id},inlinePicker.position)}} onClose={()=>{setInlinePicker(null);area.current?.focus({preventScroll:true})}} />}
+      {viewPicker&&<FontLibraryDialog title="選擇字體：編輯器顯示" use="body" value={viewFont||undefined} allowedIds={inlineIds} allowCustom={false} resetLabel="預設等寬字體" sample="正文字體預覽 · ABC 123" onPick={id=>setViewFont(id??'')} onClose={()=>setViewPicker(false)} />}
       {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
@@ -1488,17 +1497,31 @@ function FontsFold({ layout: l, edit, set, children }: {
   set: <K extends keyof InteriorLayout>(k: K, v: InteriorLayout[K]) => void; children?: ReactNode;
 }) {
   const lang = bookLanguage(l);
+  const project=useEditor(s=>s.project);
   const setFace = (key: keyof FontFaces, v: string) => edit(`layout.fontFaces.${key}`, (it) => {
     const next: FontFaces = { ...it.layout.fontFaces };
     if (v) next[key] = v; else delete next[key];
     if (Object.keys(next).length) it.layout.fontFaces = next; else delete it.layout.fontFaces;
   });
-  const opts = (role: 'serif' | 'sans' | 'kai', group: 'cjk' | 'latin'): [string, string][] => [
-    ['', '依書籍語言預設'],
-    ...FONT_FACES.filter((f) => f.group === group && f.roles.includes(role))
-      .sort((a, b) => Number(b.langs.includes(lang)) - Number(a.langs.includes(lang)))
-      .map((f): [string, string] => [f.family, f.name]),
-  ];
+  const faceField=(role:'serif'|'sans'|'kai',group:FaceGroup)=>{
+    const key: keyof FontFaces=group==='cjk'?role:`${role}Latin`;
+    const stored=l.fontFaces?.[key];
+    const current=stored?(isCustomFontId(stored)?stored:libraryFontByFamily(stored)?.id):undefined;
+    // Retain the old role-specific choices plus the currently valid override.
+    // Custom fonts already assigned remain visible; new custom fonts are chosen
+    // through the existing PublishingFonts path, not these restricted fields.
+    const allowed=[...new Set([...FONT_FACES.filter(f=>f.group===group&&f.roles.includes(role))
+      .sort((a,b)=>Number(b.langs.includes(lang))-Number(a.langs.includes(lang)))
+      .flatMap(f=>{const id=libraryFontByFamily(f.family)?.id;return id?[id]:[]}),...(current?[current]:[])])];
+    const sample=group==='latin'?'The Art of the Book · ABC 123':lang==='ja'?'日本語の書物　出版':lang==='ko'?'한국의 책과 출판':lang==='zh-Hans'?'学术出版与正文排版':'學術出版與正文排印';
+    return <SlotFontField label={FONT_LABEL[role]+(group==='cjk'?'（中日韓）':'（西文）')} use="body" plain defaultLabel="依書籍語言預設"
+      value={current?{font:current}:undefined} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
+      sample={sample} allowedIds={allowed} allowCustom={false} onChange={v=>{
+        if(!v){setFace(key,'');return;}
+        const family=libraryFont(v.font)?.family;
+        if(family&&allowed.includes(v.font)&&isFontFace(family,group))setFace(key,family);
+      }}/>;
+  };
   return (
     <Fold id="layout.fonts" title="字體" defaultOpen>
       <Segmented label="正文字體" value={l.bodyFont} options={(['serif', 'sans', 'kai'] as const).map((f) => [f, FONT_LABEL[f]])} onChange={(v) => set('bodyFont', v)} />
@@ -1509,8 +1532,8 @@ function FontsFold({ layout: l, edit, set, children }: {
       <p className="field-hint">上面選的是宋、黑、楷哪一個角色；這裡決定每個角色實際用哪套字。漢字、假名、諺文用左欄，西文字母與數字用右欄。</p>
       {(['serif', 'sans', 'kai'] as const).map((role) => (
         <div className="field-pair" key={role}>
-          <SelectField name={`layout.fontFaces.${role}`} label={`${FONT_LABEL[role]}（中日韓）`} value={l.fontFaces?.[role] ?? ''} options={opts(role, 'cjk')} onChange={(v) => setFace(role, v)} />
-          <SelectField name={`layout.fontFaces.${role}Latin`} label={`${FONT_LABEL[role]}（西文）`} value={l.fontFaces?.[`${role}Latin`] ?? ''} options={opts(role, 'latin')} onChange={(v) => setFace(`${role}Latin`, v)} />
+          {faceField(role,'cjk')}
+          {faceField(role,'latin')}
         </div>
       ))}
       <p className="field-label es-sub">混排</p>

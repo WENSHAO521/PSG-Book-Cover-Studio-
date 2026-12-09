@@ -229,11 +229,16 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
   );
 }
 
-export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }: {
+export function FontLibraryDialog({ title, use, value, sample, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
   title: string;
   use: FontUse;
   value?: string;
   sample: string;
+  /** A restricted consumer must supply its own exact persistable font IDs. */
+  allowedIds?: readonly string[];
+  allowCustom?: boolean;
+  /** False disables resetting (e.g. applying a font to a text selection). */
+  resetLabel?: string | false;
   onPick: (id: string | undefined) => void;
   onClose: () => void;
 }) {
@@ -245,9 +250,9 @@ export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }
     void loadCustomFonts();
   }, []);
   const [q,setQ] = useState('');
-  const [cat,setCat] = useState<FontCategory|'all'|'favorites'|'recent'>(()=>isCustomFontId(value)?'custom':'all');
+  const [cat,setCat] = useState<FontCategory|'all'|'favorites'|'recent'>(()=>allowCustom&&isCustomFontId(value)?'custom':'all');
   const [script,setScript] = useState<FontScript|'all'>('all');
-  const [useF,setUseF] = useState<FontUse|'all'>(use);
+  const [useF,setUseF] = useState<FontUse|'all'>(allowedIds?'all':use);
   const [text,setText] = useState(sample);
   const [scriptExamples,setScriptExamples] = useState(false);
   const [view,setView] = useState<'grid'|'list'>('grid');
@@ -259,17 +264,17 @@ export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }
     const libs = cat==='custom'?[]:searchLibrary({text:q,category:cat==='recent'?'all':cat,script,use:useF,favorites:favs}).map(fromLib);
     const term=q.trim().toLowerCase();
     const cs = ['all','custom','favorites','recent'].includes(cat)?customs.map(fromCustom).filter(e=>(cat!=='favorites'||favs.has(e.id))&&(script==='all'||e.scripts.includes(script))&&(!term||e.label.toLowerCase().includes(term))):[];
-    const all=[...cs,...libs];
+    const all=[...(allowCustom?cs:[]),...libs].filter(e=>!allowedIds||allowedIds.includes(e.id));
     return cat==='recent'?recent.flatMap(id=>all.filter(e=>e.id===id)):all;
-  },[q,cat,script,useF,favs,customs,recent]);
+  },[q,cat,script,useF,favs,customs,recent,allowCustom,allowedIds]);
   const currentLib = libraryFont(candidate);
   const currentCustom = customs.find(m=>m.id===candidate);
   const selected = currentLib?fromLib(currentLib):currentCustom?fromCustom(currentCustom):undefined;
   const appliedName = libraryFont(value)?.label ?? customs.find(m=>m.id===value)?.name ?? (value?'缺少字體':'照母版');
-  const restricted = !!selected?.custom && embedding(selected.custom.fsType).restricted;
+  const restricted = !!selected && ((!!selected.custom && (!allowCustom || embedding(selected.custom.fsType).restricted)) || (!!allowedIds && !allowedIds.includes(selected.id)));
   const toggleFav=(id:string)=>setFavs(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);saveFavs(next);return next;});
   const apply=(id:string|undefined)=>{
-    if (id && (!selected || selected.id!==id || restricted)) return;
+    if (id ? (!selected || selected.id!==id || restricted) : resetLabel===false) return;
     if(id){
       const next=[id,...recent.filter(x=>x!==id)].slice(0,24);
       setRecent(next);saveIds(RECENT_KEY,next);
@@ -281,14 +286,14 @@ export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }
     const script=e.scripts.find(x=>SCRIPT_SAMPLE[x]);
     return e.scripts.includes('hant')||e.scripts.includes('hans')?sample:script?SCRIPT_SAMPLE[script]!:sample;
   };
-  const categories: [typeof cat,string][]=[['all','全部字體'],['favorites','我的收藏'],['recent','最近使用'],['custom','自訂字體'],...FONT_CATEGORIES.filter(c=>c.id!=='custom').map(c=>[c.id,c.name] as [typeof cat,string])];
+  const categories: [typeof cat,string][]=[['all','全部字體'],['favorites','我的收藏'],['recent','最近使用'],...(allowCustom?[['custom','自訂字體'] as [typeof cat,string]]:[]),...FONT_CATEGORIES.filter(c=>c.id!=='custom').map(c=>[c.id,c.name] as [typeof cat,string])];
   return <dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby={titleId} onClose={onClose}>
     <div className="dialog-body fl-shell">
       <DialogHeader id={titleId} title={title} closeLabel="關閉字體庫" onClose={()=>ref.current?.close()}/>
       <div className="fl-workspace">
         <nav className="fl-navigation" aria-label="字體分類">
           {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
-            {(i===0||i===4)&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
+            {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
             <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>setCat(id)}>{name}</button>
           </div>)}
         </nav>
@@ -328,12 +333,12 @@ export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }
         <aside className="fl-detail" aria-label="字體詳情">
           <p className="fl-nav-heading">字體詳情</p>
           {selected?<FontDetails key={selected.id} e={selected} text={previewFor(selected)}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
-          {restricted&&<p className="dialog-alert" role="alert">此自訂字體限制內嵌，不能選用。</p>}
+          {restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
         </aside>
       </div>
       <footer className="fl-footer dialog-actions">
         <div className="fl-selection"><span className="field-hint">目前使用：{appliedName}</span><span>{selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
-        <button type="button" className="btn btn-quiet" onClick={()=>apply(undefined)}>不指定（照母版）</button>
+        {resetLabel!==false&&<button type="button" className="btn btn-quiet" onClick={()=>apply(undefined)}>{resetLabel}</button>}
         <button type="button" className="btn btn-outline" onClick={()=>ref.current?.close()}>取消</button>
         <button type="button" className="btn" disabled={!selected||restricted} onClick={()=>apply(selected?.id)}>套用字體</button>
       </footer>
@@ -342,10 +347,13 @@ export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }
 }
 
 /** 一個元素的字體欄：目前字體（以該字體顯示名稱）、選擇、清除，以及實際字重與可變軸。 */
-export function SlotFontField({ label, use, value, sample, missingName, plain, onChange }: {
+export function SlotFontField({ label, use, value, sample, missingName, plain, allowedIds, allowCustom = true, defaultLabel = '照母版', onChange }: {
   label: string;
   /** 只選字族（字重由模板決定） */
   plain?: boolean;
+  allowedIds?: readonly string[];
+  allowCustom?: boolean;
+  defaultLabel?: string;
   use: FontUse;
   value?: SlotFont;
   sample: string;
@@ -361,7 +369,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, o
   const missing = !!id && !lib && !meta;
   const weights = lib?.weights ?? meta?.weights ?? [];
   const axes = (lib?.axes ?? meta?.axes ?? []).filter((a) => a.tag !== 'wght' && a.tag !== 'ital');
-  const name = lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : '照母版');
+  const name = lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : defaultLabel);
   const fid = useId();
   return (
     <div className={'field fl-slot' + (missing ? ' is-missing' : '')}>
@@ -370,7 +378,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, o
         <button type="button" className="input fl-slot-btn" aria-labelledby={fid} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
           <span>{name}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
         </button>
-        {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title="清除（照母版）" onClick={() => onChange(undefined)}>×</button>}
+        {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
       {missing && <p className="field-hint fl-miss" role="alert">這台電腦沒有這款自訂字體，畫面暫以後備字體顯示。請到「自訂字體」重新匯入同一個字檔，或改選其他字體。</p>}
       {id && !missing && !plain && weights.length > 1 && (
@@ -387,7 +395,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, o
           <output className="num">{Math.round((value?.axes?.[a.tag] ?? a.default) * 10) / 10}</output>
         </label>
       ))}
-      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} onPick={(v) => { if (v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
+      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
     </div>
   );
 }
