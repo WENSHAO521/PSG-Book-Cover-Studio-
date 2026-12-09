@@ -1,0 +1,45 @@
+name: PR 156 isolated PDF parity verification
+on:
+  push:
+    branches: [qa/pr156-pdf-parity-20261210]
+permissions:
+  contents: read
+jobs:
+  verification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 2f0d84806ca67f2b409df23ba40190f591b0655f
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: git rev-parse HEAD
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Print layout and raster regression
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts
+      - name: Little CMS runtime proof
+        env:
+          PSG_CMYK_PROOF: '1'
+          PSG_CMYK_REPORT: cmyk-proof.json
+        run: |
+          npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts
+          echo 'db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  cmyk-proof.json' | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: pr156-test-diagnostics
+          path: |
+            cmyk-proof.json
+            test-results/**/error-context.md
+            test-results/**/trace.zip
+          if-no-files-found: ignore
+          retention-days: 3
