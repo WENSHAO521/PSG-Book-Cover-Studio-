@@ -46,6 +46,11 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
     await new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r())));
   });
   await expect(sheet).toHaveAttribute('data-mode','print');
+  await sheet.evaluate(async node=>{
+    const url='/src/ui/snapshot.ts';
+    const {prepareCoverPrintFonts}=await import(url) as typeof import('../src/ui/snapshot');
+    await prepareCoverPrintFonts(node as HTMLElement);
+  });
   await expect(page.locator('#print-root > .psg-sheet')).toHaveCount(1);
   const g=fixture.geometry;
   expect(g.page.width).toBeCloseTo(518.6,4);
@@ -62,6 +67,7 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
   expect(extracted.replace(/\s+/g,'')).toContain('印刷版面測試');
   const baseline=grayscale(nativePath);
   const report=[];
+  let coldImage:Buffer|undefined;
   for(const [iteration,dpi] of [300,400,600,300].entries()){
     const [download,rgbDiagnostic]=await Promise.all([
       page.waitForEvent('download',{timeout:180000}),
@@ -101,7 +107,10 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
     const stem='sample-'+iteration+'-'+dpi;
     const path=testInfo.outputPath(stem+'-cmyk.pdf');await download.saveAs(path);
     const rgbPath=testInfo.outputPath(stem+'-rgb.png');
-    writeFileSync(rgbPath,Buffer.from(rgbDiagnostic,'base64'));
+    const png=Buffer.from(rgbDiagnostic,'base64');
+    writeFileSync(rgbPath,png);
+    if(iteration===0)coldImage=png;
+    if(iteration===3)expect.soft(png.equals(coldImage!),'cold/warm RGB image bytes').toBe(true);
     const rgbDoc=await PDFDocument.create();
     const embedded=await rgbDoc.embedPng(readFileSync(rgbPath));
     rgbDoc.addPage([g.page.width*pt,g.page.height*pt]).drawImage(embedded,{x:0,y:0,width:g.page.width*pt,height:g.page.height*pt});
