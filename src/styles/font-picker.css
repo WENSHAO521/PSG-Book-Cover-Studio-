@@ -154,3 +154,7 @@
 .fl-online-card .field-hint { margin:0; }
 .fl-online-details { border:1px solid var(--ui-divider); border-radius:var(--ui-control-radius); padding:var(--space-sm); margin-block-end:var(--space-sm); overflow-wrap:anywhere; background:var(--ui-panel); }
 .fl-online-pagination { justify-content:center; margin-block-start:var(--space-md); }
+
+.fl-online-proof { display:grid; gap:var(--space-xs); margin-block:var(--space-sm); padding-block-start:var(--space-sm); border-block-start:1px solid var(--ui-divider); }
+.fl-online-proof .field-hint { margin:0; }
+.fl-online-license { font:400 var(--text-xs)/1.5 var(--font-body); white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }

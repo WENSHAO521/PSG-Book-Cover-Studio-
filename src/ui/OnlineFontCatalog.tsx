@@ -2,6 +2,8 @@ import {useEffect,useMemo,useState} from 'react';
 import {FONT_LIBRARY,FONT_SCRIPTS,type FontScript} from '../core/fontLibrary';
 import {fetchOnlineVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,readCatalogCache,syncOnlineCatalog,type OnlineFont,type PackageVersions} from '../core/onlineFontCatalog';
 
+import { OnlineFontProof } from './OnlineFontProof';
+
 const EXCLUDED=new Set(FONT_LIBRARY.map(f=>f.id));
 const FAMILIES=new Set(FONT_LIBRARY.flatMap(f=>[f.family,f.family.replace(/ Variable$/,'')]).map(s=>s.normalize('NFKC').trim().toLowerCase()));
 const PAGE_SIZE=36;
@@ -67,7 +69,9 @@ function OnlineDetails({font,onClose}:{font:OnlineFont;onClose:()=>void}){
     <div className="fl-online-toolbar"><strong>{font.family}</strong><button type="button" className="btn btn-quiet btn-sm" onClick={onClose}>關閉詳情</button></div>
     <dl className="fl-dl"><dt>字體版本</dt><dd>{font.version}</dd><dt>套件版本</dt><dd>{versions?[versions.staticVersion?'靜態 '+versions.staticVersion:null,versions.variableVersion?'可變 '+versions.variableVersion:null].filter(Boolean).join('／'):error?'未取得':'查詢中…'}</dd><dt>字重</dt><dd>{font.weights.join('、')}</dd><dt>樣式</dt><dd>{font.styles.join('、')}</dd><dt>文字子集</dt><dd>{font.subsets.join('、')}</dd><dt>授權及輸出</dt><dd>尚待核查</dd></dl>
     {error&&<button type="button" className="btn btn-outline btn-sm" onClick={()=>setRetry(n=>n+1)}>重試版本查詢</button>}
-    <p className="field-hint">以上為上游登錄資料，不代表已取得字檔或驗證地區字形。此處不以後備字體冒充實際預覽。</p>
+    <p className="field-hint">以上為上游登錄資料，不代表已取得字檔或驗證地區字形。可透過下方操作取得固定版本字檔試看。</p>
+    {versions?.staticVersion&&<OnlineFontProof key={font.id+'@'+versions.staticVersion} font={font} version={versions.staticVersion}/>}
+    {versions&&!versions.staticVersion&&<p className="field-hint">目前未取得靜態套件版本；可變字體試看將在後續支援。</p>}
     <a href={'https://fontsource.org/fonts/'+font.id} target="_blank" rel="noreferrer">查看 Fontsource 原始資料</a>
   </section>;
 }

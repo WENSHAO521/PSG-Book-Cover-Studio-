@@ -304,3 +304,31 @@ test('online discovery is opt-in, searches locally, and never applies unverified
   await d.getByRole('button',{name:'取消',exact:true}).click();
   await expect(slot).toHaveText(before??'');
 });
+
+test('online font preview fails closed on license mismatch without downloading font binaries',async({page})=>{
+  const id=await newBook(page);
+  const requests:string[]=[];
+  await page.route('https://api.fontsource.org/v1/**',async route=>{
+    const font={id:'test-online-serif',family:'Test Online Serif',subsets:['latin'],weights:[400],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
+    await route.fulfill({json:route.request().url().endsWith('/fonts')?[font]:{latest:'5.3.1'},headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.route('https://cdn.jsdelivr.net/npm/@fontsource/test-online-serif@5.3.1/**',async route=>{
+    const url=route.request().url();requests.push(url);
+    await route.fulfill({body:url.endsWith('/package.json')?JSON.stringify({name:'@fontsource/test-online-serif',version:'5.3.1',license:'UNLICENSED'}):'not a license',headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('button',{name:'線上開源字體',exact:true}).click();
+  await d.getByRole('button',{name:/Test Online Serif/}).click();
+  expect(requests).toEqual([]);
+  await d.getByRole('button',{name:'取得試看及授權'}).click();
+  await expect(d.getByRole('alert')).toContainText('授權不符合');
+  expect(requests).toHaveLength(2);
+  expect(requests.every(x=>/\/(package\.json|LICENSE)$/.test(x))).toBe(true);
+  await expect(d.locator('.fl-online-proof .fl-detail-sample')).toHaveCount(0);
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeDisabled();
+});
