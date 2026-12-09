@@ -250,3 +250,29 @@ test('font studio density and suggested proof do not implicitly select or apply 
   await d.getByRole('button',{name:'取消',exact:true}).click();
   await expect(slot).toContainText('照母版');
 });
+
+test('font studio remembers UI preferences without persisting preview text or selecting a font',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('combobox',{name:'圖庫密度'}).selectOption('large');
+  await d.getByRole('button',{name:'列表',exact:true}).click();
+  await d.getByRole('checkbox',{name:'完整預覽'}).uncheck();
+  await d.getByRole('textbox',{name:'預覽文字'}).fill('temporary preview only');
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await slot.click();
+  await expect(d.locator('.fl-grid')).toHaveClass(/fl-list/);
+  await expect(d.getByRole('checkbox',{name:'完整預覽'})).not.toBeChecked();
+  await expect(d.getByRole('textbox',{name:'預覽文字'})).not.toHaveValue('temporary preview only');
+  await d.getByRole('button',{name:'圖庫',exact:true}).click();
+  await expect(d.getByRole('combobox',{name:'圖庫密度'})).toHaveValue('large');
+  await d.getByRole('searchbox').fill('no-font-matches-123456');
+  await d.getByRole('button',{name:'清除篩選，瀏覽全部'}).click();
+  await expect(d.getByRole('searchbox')).toHaveValue('');
+});

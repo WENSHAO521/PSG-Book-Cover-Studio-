@@ -4,6 +4,7 @@ import { bookLanguageOf } from '../core/project';
 import { LANGUAGES, type LanguageTag } from '../core/languages';
 import { fontRecommendationRank, fontSuitability, preferredFontScript } from '../core/fontRecommendation';
 import { useEditor } from './store';
+import { readFontStudioPrefs, writeFontStudioPrefs, type FontBrowseView, type FontDensity } from '../core/fontStudioPrefs';
 import {
   FONT_CATEGORIES, FONT_SCRIPTS, FONT_USES, familyOf, isCustomFontId, libraryFont, searchLibrary, snapToWeights,
   type FontCategory, type FontScript, type FontUse, type LibraryFont, type SlotFont,
@@ -38,6 +39,7 @@ const saveFavs = (ids: Set<string>) => saveIds(FAV_KEY,[...ids]);
 
 const SCRIPT_SAMPLE: Partial<Record<FontScript, string>> = {
   ja: '日本語の書物　永遠', ko: '한국의 책과 출판', latin: 'The Art of the Book', arabic: 'فنّ الكتاب', hebrew: 'אמנות הספר', indic: 'पुस्तक कला', sea: 'ศิลปะหนังสือ',
+  deva:'पुस्तक कला', beng:'বইয়ের শিল্প', taml:'நூல் கலை', mlym:'പുസ്തക കല', khmr:'សិល្បៈសៀវភៅ', mymr:'စာအုပ်အနုပညာ', tibt:'དཔེ་དེབ།',
 };
 
 /** 自訂字體涵蓋的文字（由覆蓋率摘要推得） */
@@ -121,8 +123,8 @@ function FontCard({ e, text, selected, applied, fav, onFav, onPick }: { e: Entry
         <span>{e.variable?'可變字體':weightText(e)}</span>
         <span>{e.license}</span>
         {proof?.status==='ready' && proof.missing.length>0 && <span className="fl-miss" title={proof.missing.join(' ')}>缺 {proof.missing.length} 字</span>}
-        {seen && !proof && <span>載入中</span>}
-        {proof?.status==='unavailable' && <span className="fl-miss">預覽未就緒</span>}
+        {seen && !proof && <span className="fl-loading">載入中</span>}
+        {proof?.status==='unavailable' && <span className="fl-miss">預覽未就緒（可能使用後備字體）</span>}
       </span>
     </button>
     <button type="button" className={'fl-fav'+(fav?' is-on':'')} aria-pressed={fav} aria-label={fav?'取消收藏 '+e.label:'收藏 '+e.label} title={fav?'取消收藏':'收藏'} onClick={onFav}>{fav?'★':'☆'}</button>
@@ -306,14 +308,19 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   const [script,setScript] = useState<FontScript|'all'>('all');
   const [useF,setUseF] = useState<FontUse|'all'>(allowedIds?'all':use);
   const [text,setText] = useState(sample);
-  const [fullPreview,setFullPreview]=useState(()=>Array.from(sample).length<=48);
+  const [prefs]=useState(readFontStudioPrefs);
+  const [fullOverride,setFullOverride]=useState<boolean|undefined>(prefs.fullPreview);
+  const fullPreview=fullOverride??Array.from(sample).length<=48;
   const [scriptExamples,setScriptExamples] = useState(false);
-  const [view,setView] = useState<'grid'|'list'|'compare'>('grid');
-  const [density,setDensity]=useState<'compact'|'standard'|'large'>('standard');
+  const [view,setView] = useState<FontBrowseView|'compare'>(prefs.view);
+  const [browseView,setBrowseView]=useState<FontBrowseView>(prefs.view);
+  const [density,setDensity]=useState<FontDensity>(prefs.density);
+  const switchView=(v:FontBrowseView|'compare')=>{setView(v);if(v!=='compare')setBrowseView(v);};
   const [comparison,setComparison]=useState<string[]>([]);
-  const [compareSize,setCompareSize]=useState(36);
-  const [compareWeight,setCompareWeight]=useState(400);
-  const [compareVertical,setCompareVertical]=useState(false);
+  const [compareSize,setCompareSize]=useState(prefs.compareSize);
+  const [compareWeight,setCompareWeight]=useState(prefs.compareWeight);
+  const [compareVertical,setCompareVertical]=useState(prefs.compareVertical);
+  useEffect(()=>writeFontStudioPrefs({view:browseView,density,fullPreview:fullOverride,compareSize,compareWeight,compareVertical}),[browseView,density,fullOverride,compareSize,compareWeight,compareVertical]);
   const [candidate,setCandidate] = useState(value);
   const [favs,setFavs] = useState(loadFavs);
   const [recent,setRecent] = useState(()=>loadIds(RECENT_KEY));
@@ -372,13 +379,13 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
         <nav className="fl-navigation" aria-label="字體分類">
           {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
             {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
-            <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>{setCat(id);if(view==='compare')setView('grid')}}>{name}</button>
+            <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>{setCat(id);if(view==='compare')switchView(browseView)}}>{name}</button>
           </div>)}
         </nav>
         <section className="fl-browser" ref={browseRef} tabIndex={-1} aria-label="字體瀏覽">
           {view==='compare'?<>
             <div className="fl-filterbar fl-compare-tools">
-              <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>setView('grid')}>返回瀏覽</button></div></div>
+              <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>switchView(browseView)}>返回瀏覽</button></div></div>
               <label className="field"><span className="field-label">比較文字</span><input className="input" aria-label="比較文字" value={text} maxLength={240} onChange={ev=>setText(ev.target.value)}/></label>
               <div className="fl-compare-controls">
                 <label>大小 <span className="num">{compareSize} px</span><input type="range" className="range" min={20} max={72} step={2} value={compareSize} onChange={ev=>setCompareSize(ev.target.valueAsNumber)}/></label>
@@ -409,14 +416,14 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
               <div className="fl-results-bar">
                 <span className="num muted">{entries.length} 款字體{targetLabel&&script==='all'&&cat!=='recent'?' · '+targetLabel+'優先':''}</span>
                 <label className="toggle"><input type="checkbox" checked={scriptExamples} onChange={e=>setScriptExamples(e.target.checked)}/><span>各語言示例</span></label>
-                <label className="toggle"><input type="checkbox" checked={fullPreview} onChange={e=>setFullPreview(e.target.checked)}/><span>完整預覽</span></label>
+                <label className="toggle"><input type="checkbox" checked={fullPreview} onChange={e=>setFullOverride(e.target.checked)}/><span>完整預覽</span></label>
                 <div className="fl-browser-actions">
                   {view==='grid'&&<select className="input input-sm fl-density" aria-label="圖庫密度" value={density} onChange={e=>{const v=e.target.value;if(v==='compact'||v==='standard'||v==='large')setDensity(v)}}>
                     <option value="compact">緊湊</option><option value="standard">標準</option><option value="large">大圖</option>
                   </select>}
                   <div className="segmented fl-view-switch" role="group" aria-label="字體瀏覽模式">
-                    <button type="button" className="segment" aria-pressed={view==='grid'} onClick={()=>setView('grid')}>圖庫</button>
-                    <button type="button" className="segment" aria-pressed={view==='list'} onClick={()=>setView('list')}>列表</button>
+                    <button type="button" className="segment" aria-pressed={view==='grid'} onClick={()=>switchView('grid')}>圖庫</button>
+                    <button type="button" className="segment" aria-pressed={view==='list'} onClick={()=>switchView('list')}>列表</button>
                     <button type="button" className="segment" onClick={()=>setView('compare')}>比較（{compareEntries.length}）</button>
                   </div>
                 </div>
@@ -426,7 +433,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
               {!fullPreview&&<p className="fl-preview-hint">精簡試看 · 長文字可能省略，勾選完整預覽可查看所有試看文字。</p>}
               <div className={'fl-grid'+(view==='list'?' fl-list':'')+(fullPreview?' fl-full':'')} data-density={density}>
                 {entries.map(e=><FontCard key={e.id} e={e} text={previewFor(e)} selected={candidate===e.id} applied={value===e.id} fav={favs.has(e.id)} onFav={()=>toggleFav(e.id)} onPick={()=>setCandidate(e.id)}/>)}
-                {!entries.length&&<p className="note">沒有符合條件的字體。{cat==='favorites'?'按字體卡片的星號收藏。':cat==='recent'?'正式套用的字體會顯示在這裡。':''}</p>}
+                {!entries.length&&<div className="fl-empty" role="status"><strong>{cat==='favorites'?'沒有符合條件的收藏':cat==='recent'?'沒有符合條件的最近使用字體':'沒有符合條件的字體'}</strong><p className="field-hint">{cat==='favorites'?'按字體卡片的星號收藏。':cat==='recent'?'正式套用的字體會顯示在這裡。':'調整搜尋文字、文字篩選或用途。'}</p><button type="button" className="btn btn-outline btn-sm" onClick={()=>{setQ('');setCat('all');setScript('all');setUseF('all')}}>清除篩選，瀏覽全部</button></div>}
               </div>
             </div>
           </>}

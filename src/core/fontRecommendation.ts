@@ -5,7 +5,7 @@ import { LANGUAGES, type LanguageTag, type ScriptCode } from './languages';
  * CJK fonts often share Unicode characters but differ in glyph conventions. */
 const SCRIPT: Partial<Record<ScriptCode,FontScript>> = {
   Hant:'hant', Hans:'hans', Jpan:'ja', Kore:'ko', Latn:'latin',
-  Arab:'arabic', Hebr:'hebrew', Deva:'indic', Thai:'sea',
+  Arab:'arabic', Hebr:'hebrew', Deva:'deva', Thai:'sea', Mymr:'mymr', Khmr:'khmr', Tibt:'tibt',
 };
 export function preferredFontScript(language: LanguageTag | undefined): FontScript | undefined {
   return language ? SCRIPT[LANGUAGES[language].script] : undefined;

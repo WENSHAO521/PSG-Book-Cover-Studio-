@@ -26,7 +26,7 @@ export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[]
 ];
 
 /** 字體涵蓋的文字（篩選用；比書籍語言更細）。 */
-export type FontScript = 'hant' | 'hans' | 'ja' | 'ko' | 'latin' | 'arabic' | 'hebrew' | 'indic' | 'sea' | 'other';
+export type FontScript = 'hant' | 'hans' | 'ja' | 'ko' | 'latin' | 'arabic' | 'hebrew' | 'indic' | 'sea' | 'deva' | 'beng' | 'taml' | 'mlym' | 'khmr' | 'mymr' | 'tibt' | 'other';
 export const FONT_SCRIPTS: { id: FontScript; name: string }[] = [
   { id: 'hant', name: '繁體中文' },
   { id: 'hans', name: '簡體中文' },
@@ -37,6 +37,13 @@ export const FONT_SCRIPTS: { id: FontScript; name: string }[] = [
   { id: 'hebrew', name: '希伯來文' },
   { id: 'indic', name: '南亞文字' },
   { id: 'sea', name: '東南亞文字' },
+  { id: 'deva', name: '天城文' },
+  { id: 'beng', name: '孟加拉文' },
+  { id: 'taml', name: '泰米爾文' },
+  { id: 'mlym', name: '馬拉雅拉姆文' },
+  { id: 'khmr', name: '高棉文' },
+  { id: 'mymr', name: '緬甸文' },
+  { id: 'tibt', name: '藏文' },
   { id: 'other', name: '其他文字' },
 ];
 
@@ -197,7 +204,7 @@ export const FONT_LIBRARY: LibraryFont[] = [
   ...worldEntries(),
 ];
 
-/** 多語言補字字族（core/worldFonts.ts 的 Noto 系列）：只當補字，不在選單當主字族，阿拉伯與希伯來文除外。 */
+/** 多語言字族：既有本站字體資源中適合獨立排印者可選用；符號及其他未開放字族保留補字用途。 */
 function worldEntries(): LibraryFont[] {
   const list: [string, FontScript, FontUse[] | null, number[]][] = [
     ['Noto Naskh Arabic', 'arabic', ALL_USES, [400, 700]],
@@ -205,22 +212,22 @@ function worldEntries(): LibraryFont[] {
     ['Noto Serif Hebrew', 'hebrew', ALL_USES, [400, 700]],
     ['Noto Sans Hebrew', 'hebrew', ALL_USES, [400, 700]],
     ['Noto Sans Syriac', 'other', null, [400, 700]],
-    ['Noto Serif Devanagari', 'indic', null, [400, 700]],
-    ['Noto Sans Devanagari', 'indic', null, [400, 700]],
-    ['Noto Sans Bengali', 'indic', null, [400, 700]],
+    ['Noto Serif Devanagari', 'deva', ALL_USES, [400, 700]],
+    ['Noto Sans Devanagari', 'deva', ALL_USES, [400, 700]],
+    ['Noto Sans Bengali', 'beng', ALL_USES, [400, 700]],
     ['Noto Sans Gurmukhi', 'indic', null, [400, 700]],
     ['Noto Sans Gujarati', 'indic', null, [400, 700]],
-    ['Noto Sans Tamil', 'indic', null, [400, 700]],
+    ['Noto Sans Tamil', 'taml', ALL_USES, [400, 700]],
     ['Noto Sans Telugu', 'indic', null, [400, 700]],
     ['Noto Sans Kannada', 'indic', null, [400, 700]],
-    ['Noto Sans Malayalam', 'indic', null, [400, 700]],
+    ['Noto Sans Malayalam', 'mlym', ALL_USES, [400, 700]],
     ['Noto Sans Sinhala', 'indic', null, [400, 700]],
     ['Noto Serif Thai', 'sea', ALL_USES, [400, 700]],
     ['Noto Sans Thai', 'sea', ALL_USES, [400, 700]],
     ['Noto Sans Lao', 'sea', null, [400, 700]],
-    ['Noto Sans Khmer', 'sea', null, [400, 700]],
-    ['Noto Sans Myanmar', 'sea', null, [400, 700]],
-    ['Noto Serif Tibetan', 'other', null, [400, 700]],
+    ['Noto Sans Khmer', 'khmr', ALL_USES, [400, 700]],
+    ['Noto Sans Myanmar', 'mymr', ALL_USES, [400, 700]],
+    ['Noto Serif Tibetan', 'tibt', ALL_USES, [400, 700]],
     ['Noto Sans Mongolian', 'other', null, [400]],
     ['Noto Sans Yi', 'other', null, [400]],
     ['Noto Sans Georgian', 'other', null, [400, 700]],
@@ -229,8 +236,9 @@ function worldEntries(): LibraryFont[] {
     ['Noto Sans Math', 'other', null, [400]],
     ['Noto Sans Symbols 2', 'other', null, [400]],
   ];
+  const groups: Partial<Record<FontScript,FontScript>> = { deva:'indic', beng:'indic', taml:'indic', mlym:'indic', khmr:'sea', mymr:'sea', tibt:'other' };
   return list.map(([family, script, uses, weights]) => ({
-    id: family.toLowerCase().replace(/ /g, '-'), family, label: family, category: 'world' as const, scripts: [script],
+    id: family.toLowerCase().replace(/ /g, '-'), family, label: family, category: 'world' as const, scripts: groups[script] ? [script,groups[script]!] : [script],
     uses: uses ?? [], fallbackOnly: !uses, weights, base: family.includes('Serif') || family.includes('Naskh') ? 'serif' as const : 'sans' as const,
     dir: script === 'arabic' || script === 'hebrew' ? 'rtl' as const : undefined,
     load: 'eager' as const, pkg: family.toLowerCase().replace(/ /g, '-'), source: GF(family), license: OFL,
