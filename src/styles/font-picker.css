@@ -87,9 +87,12 @@
 .fl-dl dt { color: var(--color-muted); }
 .fl-dl dd { margin: 0; overflow-wrap: anywhere; }
 .fl-slot-row { display: flex; gap: var(--space-2xs); align-items: center; }
-.fl-slot-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; text-align:start; cursor:pointer; font:400 var(--text-sm)/1.55 var(--font-body); white-space:normal; overflow-wrap:anywhere; }
-.fl-slot-btn > span:first-child { min-width:0; overflow-wrap:anywhere; }
-.fl-slot-chevron { flex:none; color:var(--color-muted); }
+.fl-slot-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; text-align:start; cursor:pointer; font:400 var(--text-sm)/1.55 var(--font-body); white-space:nowrap; }
+.fl-slot-value { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; }
+.fl-slot-chevron { display:block; flex:0 0 16px; inline-size:16px; block-size:16px; color:var(--color-muted); transition:transform var(--dur-micro) var(--ease-out); }
+.fl-slot-btn[aria-expanded="true"] .fl-slot-chevron { transform:rotate(180deg); color:var(--ui-focus); }
+.fl-slot-row > .icon-btn { flex:none; }
+@media(prefers-reduced-motion:reduce) { .fl-slot-chevron { transition:none; } }
 .fl-slot .range-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-xs); align-items: center; }
 .fl-interior { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); margin-bottom: var(--space-sm); }
 
@@ -158,3 +161,8 @@
 .fl-online-proof { display:grid; gap:var(--space-xs); margin-block:var(--space-sm); padding-block-start:var(--space-sm); border-block-start:1px solid var(--ui-divider); }
 .fl-online-proof .field-hint { margin:0; }
 .fl-online-license { font:400 var(--text-xs)/1.5 var(--font-body); white-space:pre-wrap; overflow-wrap:anywhere; max-height:220px; overflow:auto; }
+
+/* Compact resource status inside the common editor field, not a second dialog. */
+.fl-slot .fl-slot-recovery { margin:0; padding:var(--space-xs); border:1px solid var(--ui-divider); border-radius:var(--ui-control-radius); background:var(--ui-panel); }
+.fl-slot-recovery .fl-online-toolbar { justify-content:flex-start; }
+.fl-online-proof .fl-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }

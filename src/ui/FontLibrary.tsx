@@ -17,7 +17,7 @@ import { DialogHeader } from './DialogHeader';
 import { importFontFile, loadCustomFonts, removeFont, updateFontMeta, useCustomFonts } from './customFontStore';
 import { useFontCssLoaded } from './fontCss';
 import { OnlineFontCatalog } from './OnlineFontCatalog';
-import { PinnedOnlineFonts } from './PinnedOnlineFonts';
+import { PinnedOnlineFonts, type PinnedFontSelection } from './PinnedOnlineFonts';
 import type {FaceGroup} from '../interior/fontFaces';
 import { isOnlineFontId } from '../core/onlineFontIdentity';
 import { OnlineFontRecovery } from './OnlineFontRecovery';
@@ -313,6 +313,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   }, []);
   const [online,setOnline]=useState(()=>!!onPinnedPick&&isOnlineFontId(value));
   const [pinned,setPinned]=useState(()=>!!onPinnedPick&&isOnlineFontId(value));
+  const [pinnedSelection,setPinnedSelection]=useState<PinnedFontSelection|null>(null);
   const [q,setQ] = useState('');
   const [cat,setCat] = useState<FontCategory|'all'|'favorites'|'recent'>(()=>allowCustom&&isCustomFontId(value)?'custom':'all');
   const [script,setScript] = useState<FontScript|'all'>('all');
@@ -394,7 +395,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
           {(!allowedIds||onPinnedPick)&&<div className="fl-nav-item"><p className="fl-nav-heading">線上資源</p><button type="button" className="fl-nav-btn" aria-pressed={online&&!pinned} onClick={()=>{setOnline(true);setPinned(false)}}>線上開源字體</button><button type="button" className="fl-nav-btn" aria-pressed={online&&pinned} onClick={()=>{setOnline(true);setPinned(true)}}>已固定的線上字體</button></div>}
         </nav>
         <section className="fl-browser" ref={browseRef} tabIndex={-1} aria-label="字體瀏覽">
-          {online?(pinned?<PinnedOnlineFonts sample={text} group={pinnedGroup} familyOnly={pinnedFamilyOnly} onApply={onPinnedPick?(slot,group)=>{onPinnedPick(slot,group);ref.current?.close();}:undefined}/>:<OnlineFontCatalog target={targetScript} onBack={()=>{setOnline(false);setPinned(false)}}/>):view==='compare'?<>
+          {online?(pinned?<PinnedOnlineFonts sample={text} value={value} group={pinnedGroup} familyOnly={pinnedFamilyOnly} onSelectionChange={onPinnedPick?setPinnedSelection:undefined}/>:<OnlineFontCatalog target={targetScript} onBack={()=>{setOnline(false);setPinned(false)}}/>):view==='compare'?<>
             <div className="fl-filterbar fl-compare-tools">
               <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>switchView(browseView)}>返回瀏覽</button></div></div>
               <label className="field"><span className="field-label">比較文字</span><input className="input" aria-label="比較文字" value={text} maxLength={240} onChange={ev=>setText(ev.target.value)}/></label>
@@ -457,11 +458,11 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
         </aside>
       </div>
       <footer className="fl-footer dialog-actions">
-        <div className="fl-selection"><span className="field-hint">{scopeLabel??('目前使用：'+appliedName)}</span><span>{online?(pinned&&onPinnedPick?'固定字體 · 可套用預覽':'線上目錄 · 不改變書稿'):selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
-        {!online&&resetLabel!==false&&<button type="button" className="btn btn-quiet" onClick={()=>apply(undefined)}>{resetLabel}</button>}
+        <div className="fl-selection"><span className="field-hint">{scopeLabel??('目前使用：'+appliedName)}</span><span>{online?(pinned&&onPinnedPick?(pinnedSelection?'已核對：'+pinnedSelection.label+'（僅預覽）':'選取固定字體並完成本機試看'):'線上目錄 · 不改變書稿'):selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
+        {resetLabel!==false&&(!online||pinned)&&<button type="button" className="btn btn-quiet" onClick={()=>{if(online){onPick(undefined);ref.current?.close();}else apply(undefined);}}>{resetLabel}</button>}
         {!online&&detail&&<button type="button" className="btn btn-quiet fl-narrow-action" onClick={()=>showPanel(detailRef.current)}>查看詳情</button>}
         <button type="button" className="btn btn-outline" onClick={()=>ref.current?.close()}>取消</button>
-        <button type="button" className="btn btn-primary" disabled={online||!selected||restricted} onClick={()=>apply(selected?.id)}>套用字體</button>
+        {!online?<button type="button" className="btn btn-primary" disabled={!selected||restricted} onClick={()=>apply(selected?.id)}>套用字體</button>:pinned&&onPinnedPick?<button type="button" className="btn btn-primary" disabled={!pinnedSelection} onClick={()=>{if(!pinnedSelection)return;onPinnedPick(pinnedSelection.slot,pinnedSelection.group);ref.current?.close();}}>套用至書稿預覽</button>:null}
       </footer>
     </div>
   </dialog>,document.body);
@@ -503,7 +504,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
       <span className="field-label" id={fid}>{label}</span>
       <div className="fl-slot-row">
         <button type="button" className="input fl-slot-btn" aria-labelledby={fid} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          <span>{name}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
+          <span className="fl-slot-value" title={name}>{name}</span><svg className="fl-slot-chevron" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
         </button>
         {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
