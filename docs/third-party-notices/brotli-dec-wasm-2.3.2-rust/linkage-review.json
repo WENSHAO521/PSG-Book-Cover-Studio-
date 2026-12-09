@@ -1,0 +1,2222 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-final-wasm-symbol-and-pre-bindgen-map-review",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "finalWasmSha256": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93",
+  "preBindgenWasmSha256": "7e19b31d51afefd9bc478580d94f56547ff25ea3946c0a74f4eb19902b7c4a81",
+  "preBindgenMapSha256": "0f5a3c63b0668a1195d836fb265bbcba776494b5b7bea8fc6a7936f46821343b",
+  "preBindgenMapBytes": 258491,
+  "mapLineCount": 1301,
+  "functionNameCount": 284,
+  "functionNames": [
+    {
+      "index": 0,
+      "name": "console_error_panic_hook::Error::new::__wbg_new_227d7c05414eb861::h74a740b790eda962"
+    },
+    {
+      "index": 1,
+      "name": "console_error_panic_hook::Error::stack::__wbg_stack_3b0d974bbf31e44f::h2da88ff5e0ffb63c"
+    },
+    {
+      "index": 2,
+      "name": "console_error_panic_hook::error::__wbg_error_a6fa202b58aa1cd3::hd0f609c8006a2bba"
+    },
+    {
+      "index": 3,
+      "name": "wasm_bindgen::__wbindgen_throw::__wbg___wbindgen_throw_6ddd609b62940d55::h2f20a3757210d38c"
+    },
+    {
+      "index": 4,
+      "name": "wasm_bindgen::__wbindgen_error_new::__wbg_Error_83742b46f01ce22d::h903e946ab1ac91f2"
+    },
+    {
+      "index": 6,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::malloc::h56d0ddc1cdd2a835"
+    },
+    {
+      "index": 7,
+      "name": "brotli_decompressor::decode::ProcessCommandsInternal::h0a35c678d8e3bc85"
+    },
+    {
+      "index": 8,
+      "name": "brotli_decompressor::decode::BrotliDecompressStream::h1a65dbac319d3660"
+    },
+    {
+      "index": 9,
+      "name": "brotli_decompressor::decode::ReadDistanceInternal::h39a6c7e1794c2042"
+    },
+    {
+      "index": 10,
+      "name": "brotli_decompressor::decode::ReadCommandInternal::h40d8ed67db287ce7"
+    },
+    {
+      "index": 11,
+      "name": "brotli_decompressor::huffman::BrotliBuildHuffmanTable::hdf441d320910b7bb"
+    },
+    {
+      "index": 12,
+      "name": "brotli_decompressor::huffman::BrotliBuildSimpleHuffmanTable::heb62b94d7171c59f"
+    },
+    {
+      "index": 13,
+      "name": "brotli_decompressor::decode::DecodeContextMapInner::h667f66cd916ea540"
+    },
+    {
+      "index": 14,
+      "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::new::h318fb8fbfaeb7863"
+    },
+    {
+      "index": 15,
+      "name": "brotli_decompressor::decode::ReadBlockLength::hf5cb17e7519800ff"
+    },
+    {
+      "index": 16,
+      "name": "brotli_decompressor::decode::DecodeBlockTypeAndLength::h0554fbcb48f64f23"
+    },
+    {
+      "index": 17,
+      "name": "core::str::count::do_count_chars::h53eda46924511659"
+    },
+    {
+      "index": 18,
+      "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::new_with_custom_dictionary::h6743ce8b22cfc588"
+    },
+    {
+      "index": 19,
+      "name": "<str as core::fmt::Debug>::fmt::h9ceff952be0e37a5"
+    },
+    {
+      "index": 20,
+      "name": "core::str::slice_error_fail_rt::hce13635d97be4e8c"
+    },
+    {
+      "index": 21,
+      "name": "__rustc[4425a7e20b4c8619]::__rdl_realloc"
+    },
+    {
+      "index": 22,
+      "name": "brotli_decompressor::decode::HuffmanTreeGroupDecode::heb9cacdd4fa77995"
+    },
+    {
+      "index": 23,
+      "name": "core::unicode::printable::is_printable::h9b3ef6dc34afcaf6"
+    },
+    {
+      "index": 24,
+      "name": "brotli_decompressor::huffman::BrotliBuildCodeLengthsHuffmanTable::h0b4ea5a943abc68c"
+    },
+    {
+      "index": 25,
+      "name": "brotli_decompressor::decode::ReadHuffmanCode::hc680f062f95d74ab"
+    },
+    {
+      "index": 26,
+      "name": "brotli_decompressor::decode::DecodeMetaBlockLength::h3caf8d16c645b869"
+    },
+    {
+      "index": 27,
+      "name": "core::fmt::Formatter::pad_integral::hc160c494f42f5c87"
+    },
+    {
+      "index": 28,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::free::h1ed7b84c178240f9"
+    },
+    {
+      "index": 29,
+      "name": "brotli_decompressor::transform::TransformDictionaryWord::h2658c475abc5ac6b"
+    },
+    {
+      "index": 30,
+      "name": "core::char::methods::<impl char>::escape_debug_ext::h01b6a09d2f99173e"
+    },
+    {
+      "index": 31,
+      "name": "core::fmt::Formatter::pad::h74a340fd872752aa"
+    },
+    {
+      "index": 32,
+      "name": "brotli_decompressor::bit_reader::BrotliGetBits::h13b409cd0cd0d4d6"
+    },
+    {
+      "index": 33,
+      "name": "brotli_decompressor::decode::BrotliAllocateRingBuffer::hd0b88cc1a92e49ff"
+    },
+    {
+      "index": 34,
+      "name": "core::fmt::write::h8a3933e32b2d6a91"
+    },
+    {
+      "index": 35,
+      "name": "core::fmt::num::imp::<impl u32>::_fmt_inner::h689fb7c6c0da79c3"
+    },
+    {
+      "index": 36,
+      "name": "brotli_dec_wasm::stream::BrotliDecStream::dec::h421d5c2e3ce03031"
+    },
+    {
+      "index": 37,
+      "name": "brotli_decompressor::decode::ReadSymbolCodeLengths::ha020b8ed3f02316b"
+    },
+    {
+      "index": 38,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::dispose_chunk::hae588b8b17945682"
+    },
+    {
+      "index": 39,
+      "name": "brotli_decompressor::decode::DecodeContextMap::h7325be8bd632a7ae"
+    },
+    {
+      "index": 40,
+      "name": "brotli_decompressor::decode::ReadSimpleHuffmanSymbols::h2a62f78dcf56d03a"
+    },
+    {
+      "index": 41,
+      "name": "brotli_decompressor::decode::DetectTrivialLiteralBlockTypes::h0d07ec069f4074b1"
+    },
+    {
+      "index": 42,
+      "name": "brotli_decompressor::BrotliDecompressCustomIoCustomDict::h99ec818277a9054e"
+    },
+    {
+      "index": 43,
+      "name": "alloc::fmt::format::format_inner::h32c4432df66cb685"
+    },
+    {
+      "index": 44,
+      "name": "console_error_panic_hook::hook::h16bdda1d4cd97a65"
+    },
+    {
+      "index": 45,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::memalign::haf349dd76c9a5091"
+    },
+    {
+      "index": 46,
+      "name": "brotli_decompressor::decode::ReadCodeLengthCodeLengths::h6118b323419f3725"
+    },
+    {
+      "index": 47,
+      "name": "brotli_decompressor::decode::WriteRingBuffer::hea2c3f03c26e16c7"
+    },
+    {
+      "index": 48,
+      "name": "brotli_decompressor::decode::ReadPreloadedSymbol::hce020471efaa77e8"
+    },
+    {
+      "index": 49,
+      "name": "brotli_decompressor::decode::SafeReadSymbolCodeLengths::hc0d8b8e550051a85"
+    },
+    {
+      "index": 50,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::unlink_chunk::h73e8fc0a8f8e75b2"
+    },
+    {
+      "index": 51,
+      "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateCleanup::he81235cc3657f5c3"
+    },
+    {
+      "index": 52,
+      "name": "core::unicode::unicode_data::grapheme_extend::lookup_slow::h36a9fb5c88751b1e"
+    },
+    {
+      "index": 53,
+      "name": "brotli_decompressor::decode::ProcessRepeatedCodeLength::h6dbdafab6c8aae92"
+    },
+    {
+      "index": 54,
+      "name": "brotli_decompressor::bit_reader::BrotliCopyBytes::h41bda883a6ec66cc"
+    },
+    {
+      "index": 55,
+      "name": "brotli_dec_wasm::brotli_dec::he9749be54c7779f2"
+    },
+    {
+      "index": 56,
+      "name": "dlmalloc::dlmalloc::Dlmalloc<A>::insert_large_chunk::h05591b2b4b88c2c0"
+    },
+    {
+      "index": 57,
+      "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateMetablockBegin::h81863241ae5d96a7"
+    },
+    {
+      "index": 58,
+      "name": "brotli_decompressor::decode::SafeDecodeSymbol::haa0207e24bf4ec07"
+    },
+    {
+      "index": 59,
+      "name": "brotli_decompressor::decode::CopyUncompressedBlockToOutput::hd8fe8c3fdea8b988"
+    },
+    {
+      "index": 60,
+      "name": "core::slice::index::slice_index_fail::hd5820a8e667bb547"
+    },
+    {
+      "index": 61,
+      "name": "core::fmt::num::<impl core::fmt::Debug for u32>::fmt::h18f893dbea134152"
+    },
+    {
+      "index": 62,
+      "name": "<std::panic::PanicHookInfo as core::fmt::Display>::fmt::h82a88b230f80870d"
+    },
+    {
+      "index": 63,
+      "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09[1]"
+    },
+    {
+      "index": 64,
+      "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09[2]"
+    },
+    {
+      "index": 65,
+      "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h46444e25e3fefcc3"
+    },
+    {
+      "index": 66,
+      "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h5763aa296abd76ad"
+    },
+    {
+      "index": 67,
+      "name": "__externref_table_alloc"
+    },
+    {
+      "index": 68,
+      "name": "brotlidecstream_dec"
+    },
+    {
+      "index": 69,
+      "name": "brotlidecstream_decompress"
+    },
+    {
+      "index": 70,
+      "name": "decompressstream_decompress"
+    },
+    {
+      "index": 71,
+      "name": "brotli_decompressor::decode::SafeReadSymbol::h5bbbabd77f631971"
+    },
+    {
+      "index": 72,
+      "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09"
+    },
+    {
+      "index": 73,
+      "name": "brotli_decompressor::decode::DecodeVarLenUint8::hd12d43ac62f0ec66"
+    },
+    {
+      "index": 74,
+      "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateCleanupAfterMetablock::h5ff56f3673286bbe"
+    },
+    {
+      "index": 75,
+      "name": "core::panicking::assert_failed_inner::hfb039360ece1159d"
+    },
+    {
+      "index": 76,
+      "name": "brotli_decompressor::decode::DecodeWindowBits::h95f9834f6c4c378d"
+    },
+    {
+      "index": 77,
+      "name": "<std::panicking::panic_handler::FormatStringPayload as core::panic::PanicPayload>::take_box::h8e2d5423ef79face"
+    },
+    {
+      "index": 78,
+      "name": "alloc::raw_vec::RawVecInner<A>::shrink_unchecked::h8c4ec6aa5a2a6ead"
+    },
+    {
+      "index": 79,
+      "name": "alloc::raw_vec::RawVecInner<A>::shrink_unchecked::h375add7b197c57db"
+    },
+    {
+      "index": 80,
+      "name": "brotli_decompressor::decode::memcpy_within_slice::h460292aacf456658"
+    },
+    {
+      "index": 81,
+      "name": "core::ptr::drop_in_place<brotli_dec_wasm::stream::BrotliDecStream>::h6c207dfbfb0d9c65"
+    },
+    {
+      "index": 82,
+      "name": "core::ptr::drop_in_place<brotli_dec_wasm::stream::BrotliDecStream>::h6c207dfbfb0d9c65[1]"
+    },
+    {
+      "index": 83,
+      "name": "core::ptr::drop_in_place<brotli_decompressor::state::BrotliState<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h01e7b030c1c22d8c"
+    },
+    {
+      "index": 84,
+      "name": "alloc::vec::from_elem::h3463fd11f3c709c9"
+    },
+    {
+      "index": 85,
+      "name": "brotli_decompressor::decode::InverseMoveToFrontTransform::hab80336aca68dafb"
+    },
+    {
+      "index": 86,
+      "name": "std::panicking::panic_with_hook::hb44ff7a7db1d4a36"
+    },
+    {
+      "index": 87,
+      "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::init::hfde4f56c87e204e0"
+    },
+    {
+      "index": 88,
+      "name": "<brotli_dec_wasm::stream::BrotliStreamResult as wasm_bindgen::convert::traits::FromWasmAbi>::from_abi::h9032b16027eb4ac3"
+    },
+    {
+      "index": 89,
+      "name": "alloc::vec::from_elem::h8a88f1f9c7095736"
+    },
+    {
+      "index": 90,
+      "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::build_hgroup_cache::he0b86b1c9c672dfc"
+    },
+    {
+      "index": 91,
+      "name": "alloc::raw_vec::RawVecInner<A>::grow_amortized::hc33b4f0d2d6cb0bf"
+    },
+    {
+      "index": 92,
+      "name": "alloc::raw_vec::RawVecInner<A>::grow_amortized::hece29f595438069e"
+    },
+    {
+      "index": 93,
+      "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h2960490eaec09c54"
+    },
+    {
+      "index": 94,
+      "name": "brotli_decompressor::decode::ProcessSingleCodeLength::h8db4f4efd54815fd"
+    },
+    {
+      "index": 95,
+      "name": "brotli_decompressor::decode::BrotliMaxDistanceSymbol::h58214e370565db19"
+    },
+    {
+      "index": 96,
+      "name": "alloc::raw_vec::RawVecInner<A>::try_allocate_in::h596a4f7969b1111f"
+    },
+    {
+      "index": 97,
+      "name": "alloc::raw_vec::RawVecInner<A>::try_allocate_in::h36f065adfd52e35d"
+    },
+    {
+      "index": 98,
+      "name": "brotli_decompressor::decode::ReadContextModes::h3910fa0000fd3360"
+    },
+    {
+      "index": 99,
+      "name": "brotli_decompressor::bit_reader::BrotliFillBitWindow16::hb54cb06890a72703"
+    },
+    {
+      "index": 100,
+      "name": "brotli_decompressor::decode::PrepareLiteralDecoding::ha32d37cae70657b8"
+    },
+    {
+      "index": 101,
+      "name": "alloc::vec::Vec<T,A>::extend_with::hc058f6f91e1c0f5a"
+    },
+    {
+      "index": 102,
+      "name": "brotli_decompressor::transform::ToUpperCase::hf9c38bb8e202b42b"
+    },
+    {
+      "index": 103,
+      "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::hfdc0e158016a3786"
+    },
+    {
+      "index": 104,
+      "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::FromWasmAbi>::from_abi::h48f65c7d6ea285ec"
+    },
+    {
+      "index": 105,
+      "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::reset::h3c9c7f5f17ba5827"
+    },
+    {
+      "index": 106,
+      "name": "brotli_decompressor::bit_reader::BrotliPeekByte::h789dcd1589bc4f01"
+    },
+    {
+      "index": 107,
+      "name": "core::fmt::num::imp::<impl core::fmt::Display for u8>::fmt::h6ae45b1545bc63f3"
+    },
+    {
+      "index": 108,
+      "name": "alloc::vec::Vec<T,A>::extend_with::h01930d717210ffcd"
+    },
+    {
+      "index": 109,
+      "name": "std::io::error::Error::new::h4436369d48b1beeb"
+    },
+    {
+      "index": 110,
+      "name": "<std::panicking::panic_handler::FormatStringPayload as core::panic::PanicPayload>::get::h38e2909e2ad1bc1a"
+    },
+    {
+      "index": 111,
+      "name": "<char as core::fmt::Debug>::fmt::he67a1fb6d57a3bcb"
+    },
+    {
+      "index": 112,
+      "name": "brotli_dec"
+    },
+    {
+      "index": 113,
+      "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::he4304346624f94d3"
+    },
+    {
+      "index": 114,
+      "name": "__wbg_set_brotlistreamresult_buf"
+    },
+    {
+      "index": 115,
+      "name": "<alloc::boxed::Box<[T],A> as core::clone::Clone>::clone::hb16cd648c8944219"
+    },
+    {
+      "index": 116,
+      "name": "brotli_decompressor::decode::SafeReadBlockLengthFromIndex::h34f8932305e97593"
+    },
+    {
+      "index": 117,
+      "name": "wasm_bindgen::__rt::maybe_catch_unwind::h211c4f4b0e6ab55a"
+    },
+    {
+      "index": 118,
+      "name": "<T as alloc::vec::spec_from_elem::SpecFromElem>::from_elem::hf0889d2fb5c11986"
+    },
+    {
+      "index": 119,
+      "name": "alloc::raw_vec::RawVecInner<A>::grow_exact::h2316360bd43c0141"
+    },
+    {
+      "index": 120,
+      "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::hf4e303f260475484"
+    },
+    {
+      "index": 121,
+      "name": "core::fmt::num::<impl core::fmt::LowerHex for u8>::fmt::h9f7f3f48cb8095da"
+    },
+    {
+      "index": 122,
+      "name": "core::fmt::num::<impl core::fmt::UpperHex for u8>::fmt::hdb379772e99201ab"
+    },
+    {
+      "index": 123,
+      "name": "alloc::raw_vec::RawVecInner<A>::deallocate::h8ecd7ea69d04ad84"
+    },
+    {
+      "index": 124,
+      "name": "__wbg_get_brotlistreamresult_buf"
+    },
+    {
+      "index": 125,
+      "name": "brotli_decompressor::decode::WrapRingBuffer::h44d4ad9890adb6dc"
+    },
+    {
+      "index": 126,
+      "name": "std::panicking::panic_handler::{{closure}}::hc45753d38c23abcf"
+    },
+    {
+      "index": 127,
+      "name": "std::panicking::set_hook::h6e1cc0e8373c0284"
+    },
+    {
+      "index": 128,
+      "name": "brotlidecstream_new"
+    },
+    {
+      "index": 129,
+      "name": "decompressstream_new"
+    },
+    {
+      "index": 130,
+      "name": "brotli_decompressor::bit_reader::BrotliSafeReadBits::hbb5dc8b00dfb4d72"
+    },
+    {
+      "index": 131,
+      "name": "__externref_table_dealloc"
+    },
+    {
+      "index": 132,
+      "name": "__wbg_brotlistreamresult_free"
+    },
+    {
+      "index": 133,
+      "name": "<brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC> as core::default::Default>::default::h198d6c139727244e"
+    },
+    {
+      "index": 134,
+      "name": "brotli_decompressor::bit_reader::BrotliPullByte::h6b917c0de75311f9"
+    },
+    {
+      "index": 135,
+      "name": "alloc::vec::Vec<T,A>::try_reserve_exact::h50360262ac1b2015"
+    },
+    {
+      "index": 136,
+      "name": "alloc::vec::Vec<T,A>::into_boxed_slice::h57e4d8f569071269"
+    },
+    {
+      "index": 137,
+      "name": "alloc::vec::Vec<T,A>::into_boxed_slice::ha98f70bd27f2cce3"
+    },
+    {
+      "index": 138,
+      "name": "alloc::vec::Vec<T,A>::into_boxed_slice::hc9a1299b4bae7bf4"
+    },
+    {
+      "index": 139,
+      "name": "alloc::vec::Vec<T,A>::into_boxed_slice::h9dacae02743ca4f7"
+    },
+    {
+      "index": 140,
+      "name": "<dlmalloc::sys::System as dlmalloc::Allocator>::alloc::h5e0d28c009e5d62c"
+    },
+    {
+      "index": 141,
+      "name": "brotli_decompressor::decode::DecodeDistanceBlockSwitchInternal::h96922add51922148"
+    },
+    {
+      "index": 142,
+      "name": "<brotli_decompressor::io_wrappers::IoReaderWrapper<InputType> as brotli_decompressor::io_wrappers::CustomRead<std::io::error::Error>>::read::h7122890988ae45b2"
+    },
+    {
+      "index": 143,
+      "name": "std::sys::sync::once::no_threads::Once::call::h1d5df46ec1721901"
+    },
+    {
+      "index": 144,
+      "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::RefFromWasmAbi>::ref_from_abi::hfe7e61b2fc809eb6"
+    },
+    {
+      "index": 145,
+      "name": "brotli_decompressor::BrotliDecompressCustomAlloc::h66133bb2c32d130c"
+    },
+    {
+      "index": 146,
+      "name": "wasm_bindgen::__rt::maybe_catch_unwind::h68f59343b39bce59"
+    },
+    {
+      "index": 147,
+      "name": "wasm_bindgen::__rt::maybe_catch_unwind::hc0a5286e8d1f7909"
+    },
+    {
+      "index": 148,
+      "name": "__rustc[4425a7e20b4c8619]::__rdl_dealloc"
+    },
+    {
+      "index": 149,
+      "name": "core::result::unwrap_failed::h0f3535ea1a218143"
+    },
+    {
+      "index": 150,
+      "name": "wasm_bindgen::__rt::maybe_catch_unwind::h02b1c5d083d6af5c"
+    },
+    {
+      "index": 151,
+      "name": "__wbg_brotlidecstream_free"
+    },
+    {
+      "index": 152,
+      "name": "__wbg_decompressstream_free"
+    },
+    {
+      "index": 153,
+      "name": "core::fmt::num::imp::<impl core::fmt::Display for i32>::fmt::h9c88fd8fc89d848d"
+    },
+    {
+      "index": 154,
+      "name": "brotli_decompressor::bit_reader::BrotliBitReaderUnload::h01ba05ee2f537519"
+    },
+    {
+      "index": 155,
+      "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::RefMutFromWasmAbi>::ref_mut_from_abi::h12986566468d01e0"
+    },
+    {
+      "index": 156,
+      "name": "core::panicking::panic_bounds_check::h7579eaf72437c68d"
+    },
+    {
+      "index": 157,
+      "name": "core::slice::copy_from_slice_impl::len_mismatch_fail::h8fb4b693f2a61653"
+    },
+    {
+      "index": 158,
+      "name": "core::ptr::drop_in_place<std::io::error::Error>::ha6b80f1c50d60c34"
+    },
+    {
+      "index": 159,
+      "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c[1]"
+    },
+    {
+      "index": 160,
+      "name": "alloc::rc::Rc<T>::new::hc00fd4c079621496"
+    },
+    {
+      "index": 161,
+      "name": "__rustc[4425a7e20b4c8619]::__rdl_alloc_zeroed"
+    },
+    {
+      "index": 162,
+      "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c[2]"
+    },
+    {
+      "index": 163,
+      "name": "brotli_decompressor::decode::PreloadSymbol::h51610bca3fdb3496"
+    },
+    {
+      "index": 164,
+      "name": "<alloc_stdlib::heap_alloc::WrapBox<T> as core::default::Default>::default::hb3aafa9d004b41a2"
+    },
+    {
+      "index": 165,
+      "name": "<alloc_stdlib::heap_alloc::WrapBox<T> as core::default::Default>::default::hd04fa38857577d8d"
+    },
+    {
+      "index": 166,
+      "name": "alloc::rc::Rc<T,A>::drop_slow::hc0e77c0868345537"
+    },
+    {
+      "index": 167,
+      "name": "std::panicking::panic_count::increase::hec40e8e4ee32347e"
+    },
+    {
+      "index": 168,
+      "name": "core::fmt::num::imp::<impl core::fmt::Display for u32>::fmt::h7aaa6d510d044ea7"
+    },
+    {
+      "index": 169,
+      "name": "brotli_dec_wasm::utils::set_panic_hook::h0af92aca7ece933c"
+    },
+    {
+      "index": 170,
+      "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::h6ab672156be74912"
+    },
+    {
+      "index": 171,
+      "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::h36632579a445c552"
+    },
+    {
+      "index": 172,
+      "name": "wasm_bindgen::convert::slices::<impl wasm_bindgen::convert::traits::FromWasmAbi for alloc::boxed::Box<[T]>>::from_abi::h1ccfe28b8e439c3d"
+    },
+    {
+      "index": 173,
+      "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::take_box::h191f69f185fcbba8"
+    },
+    {
+      "index": 174,
+      "name": "std::io::error::Error::_new::h002fa8aa1da58608"
+    },
+    {
+      "index": 175,
+      "name": "alloc::rc::Rc<T>::new::h9074b19fa0d2d02e"
+    },
+    {
+      "index": 176,
+      "name": "__wbg_set_brotlistreamresult_code"
+    },
+    {
+      "index": 177,
+      "name": "<alloc_stdlib::std_alloc::StandardAlloc as alloc_no_stdlib::stack_allocator::Allocator<T>>::alloc_cell::h2cb27c87f59e3b1e"
+    },
+    {
+      "index": 178,
+      "name": "core::panicking::panic_fmt::hb8badb9a939ccf7a"
+    },
+    {
+      "index": 179,
+      "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51"
+    },
+    {
+      "index": 180,
+      "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51[1]"
+    },
+    {
+      "index": 181,
+      "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51[2]"
+    },
+    {
+      "index": 182,
+      "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::hf4185450c420ed1a"
+    },
+    {
+      "index": 183,
+      "name": "__wbindgen_malloc"
+    },
+    {
+      "index": 184,
+      "name": "<&T as core::fmt::Debug>::fmt::h1c7efe562f335746"
+    },
+    {
+      "index": 185,
+      "name": "core::panicking::assert_failed::he4bb1125b0530629"
+    },
+    {
+      "index": 186,
+      "name": "core::panicking::assert_failed::hc08e79bb2e591ce8"
+    },
+    {
+      "index": 187,
+      "name": "<std::panicking::panic_handler::FormatStringPayload as core::fmt::Display>::fmt::heb4624cd16326d0a"
+    },
+    {
+      "index": 188,
+      "name": "core::fmt::Formatter::pad_integral::write_prefix::hbac726506c465456"
+    },
+    {
+      "index": 189,
+      "name": "core::ptr::drop_in_place<wasm_bindgen::__rt::RcRefMut<brotli_dec_wasm::stream::BrotliDecStream>>::hac64bca34867ef35"
+    },
+    {
+      "index": 190,
+      "name": "alloc::rc::Rc<T,A>::drop_slow::had71c128c5e77352"
+    },
+    {
+      "index": 191,
+      "name": "__wbindgen_realloc"
+    },
+    {
+      "index": 192,
+      "name": "<core::ops::range::Range<Idx> as core::fmt::Debug>::fmt::h321ae74063e3d1b9"
+    },
+    {
+      "index": 193,
+      "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c"
+    },
+    {
+      "index": 194,
+      "name": "core::cell::panic_already_borrowed::h7b804d3058207baa"
+    },
+    {
+      "index": 195,
+      "name": "brotlidecstream_dec multivalue shim"
+    },
+    {
+      "index": 196,
+      "name": "brotlidecstream_decompress multivalue shim"
+    },
+    {
+      "index": 197,
+      "name": "decompressstream_decompress multivalue shim"
+    },
+    {
+      "index": 198,
+      "name": "brotli_dec multivalue shim"
+    },
+    {
+      "index": 199,
+      "name": "brotli_dec multivalue shim"
+    },
+    {
+      "index": 200,
+      "name": "__rustc[4425a7e20b4c8619]::rust_begin_unwind"
+    },
+    {
+      "index": 201,
+      "name": "core::slice::copy_from_slice_impl::hc7b0fc34e1a4a1ec"
+    },
+    {
+      "index": 202,
+      "name": "brotlidecstream_total_out"
+    },
+    {
+      "index": 203,
+      "name": "decompressstream_total_out"
+    },
+    {
+      "index": 204,
+      "name": "brotli_decompressor::decode::DecodeLiteralBlockSwitchInternal::h49b7ea7416befe13"
+    },
+    {
+      "index": 205,
+      "name": "__wbg_get_brotlistreamresult_code"
+    },
+    {
+      "index": 206,
+      "name": "__wbg_get_brotlistreamresult_input_offset"
+    },
+    {
+      "index": 207,
+      "name": "__wbg_set_brotlistreamresult_input_offset"
+    },
+    {
+      "index": 208,
+      "name": "alloc::vec::Vec<T,A>::reserve::h47d11ca262f06e30"
+    },
+    {
+      "index": 209,
+      "name": "std::alloc::rust_oom::h7a8d9eb6e4a15477"
+    },
+    {
+      "index": 210,
+      "name": "__wbg_get_brotlistreamresult_buf multivalue shim"
+    },
+    {
+      "index": 211,
+      "name": "core::ptr::drop_in_place<std::panicking::panic_handler::FormatStringPayload>::h277ad6c190aac400"
+    },
+    {
+      "index": 212,
+      "name": "<bool as core::fmt::Display>::fmt::h4c9cc61cff1c163f"
+    },
+    {
+      "index": 213,
+      "name": "std::alloc::rust_oom::{{closure}}::hd13bcc51971a1721"
+    },
+    {
+      "index": 214,
+      "name": "__rustc[4425a7e20b4c8619]::__rdl_alloc"
+    },
+    {
+      "index": 215,
+      "name": "core::ptr::drop_in_place<core::option::Option<alloc::vec::Vec<u8>>>::h953c7719105495e1"
+    },
+    {
+      "index": 216,
+      "name": "core::ptr::drop_in_place<alloc::string::String>::hd8bb0d969dc84d34"
+    },
+    {
+      "index": 217,
+      "name": "core::ptr::drop_in_place<alloc::string::String>::hf93247b5f5ddbcfa"
+    },
+    {
+      "index": 218,
+      "name": "core::error::Error::type_id::h885d14ac2e548e9c"
+    },
+    {
+      "index": 219,
+      "name": "<T as core::any::Any>::type_id::h6197f0ebcddc27d1"
+    },
+    {
+      "index": 220,
+      "name": "<T as core::any::Any>::type_id::hb068e4e2067c10da"
+    },
+    {
+      "index": 221,
+      "name": "alloc::raw_vec::handle_error::h4e2f08c15e85715c"
+    },
+    {
+      "index": 222,
+      "name": "<alloc::vec::Vec<T,A> as core::convert::From<alloc::boxed::Box<[T],A>>>::from::h24458c8f0fa4bb3a"
+    },
+    {
+      "index": 223,
+      "name": "core::panicking::panic::h19814263112256c0"
+    },
+    {
+      "index": 224,
+      "name": "<core::fmt::Arguments as core::fmt::Display>::fmt::he043c2a2fa295599"
+    },
+    {
+      "index": 225,
+      "name": "wasm_bindgen::__wbindgen_error_new::__wbg_Error_83742b46f01ce22d::h903e946ab1ac91f2 externref shim"
+    },
+    {
+      "index": 226,
+      "name": "__wbindgen_exn_store"
+    },
+    {
+      "index": 227,
+      "name": "__wbindgen_free"
+    },
+    {
+      "index": 228,
+      "name": "core::fmt::Formatter::write_str::hebb2b1ebf80b0253"
+    },
+    {
+      "index": 229,
+      "name": "core::str::slice_error_fail::h5e07314c67ca524f"
+    },
+    {
+      "index": 230,
+      "name": "<&T as core::fmt::Debug>::fmt::hbb6739267e179261"
+    },
+    {
+      "index": 231,
+      "name": "console_error_panic_hook::Error::new::__wbg_new_227d7c05414eb861::h74a740b790eda962 externref shim"
+    },
+    {
+      "index": 232,
+      "name": "core::error::Error::description::h88acad606d42353e"
+    },
+    {
+      "index": 233,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_realloc"
+    },
+    {
+      "index": 234,
+      "name": "wasm_bindgen::convert::slices::<impl wasm_bindgen::convert::traits::IntoWasmAbi for alloc::boxed::Box<[T]>>::into_abi::h26984679f6486ca3"
+    },
+    {
+      "index": 235,
+      "name": "brotli_decompressor::bit_reader::BrotliInitBitReader::h6d4f630aa1c19743"
+    },
+    {
+      "index": 236,
+      "name": "wasm_bindgen::convert::traits::WasmRet<T>::join::h61a9d3047eb95bfe"
+    },
+    {
+      "index": 237,
+      "name": "<&T as core::fmt::Display>::fmt::h414d32bd5bab6746"
+    },
+    {
+      "index": 238,
+      "name": "<std::panicking::panic_handler::StaticStrPayload as core::fmt::Display>::fmt::hc09e543b77e45d95"
+    },
+    {
+      "index": 239,
+      "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::get::h9dfb5af2d9d69a8d"
+    },
+    {
+      "index": 240,
+      "name": "<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError as core::fmt::Debug>::fmt::hf081b92bddb011b6"
+    },
+    {
+      "index": 241,
+      "name": "<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError as core::fmt::Display>::fmt::hf7dd00ef25cf99b5"
+    },
+    {
+      "index": 242,
+      "name": "<&T as core::fmt::Display>::fmt::h6011d1b40ffa7fc2"
+    },
+    {
+      "index": 243,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_dealloc"
+    },
+    {
+      "index": 244,
+      "name": "core::fmt::Write::write_fmt::h438fa0a82f117814"
+    },
+    {
+      "index": 245,
+      "name": "__rustc[4425a7e20b4c8619]::rust_panic"
+    },
+    {
+      "index": 246,
+      "name": "core::fmt::Write::write_fmt::hc11eb16c9bd02408"
+    },
+    {
+      "index": 247,
+      "name": "core::fmt::Write::write_fmt::h50ea9de0bbf4769c"
+    },
+    {
+      "index": 248,
+      "name": "alloc::raw_vec::capacity_overflow::haeb652f2b2f086fb"
+    },
+    {
+      "index": 249,
+      "name": "core::option::unwrap_failed::h8ebba99799176358"
+    },
+    {
+      "index": 250,
+      "name": "core::ptr::drop_in_place<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError>::h37bd2a7122b88f91"
+    },
+    {
+      "index": 251,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_alloc"
+    },
+    {
+      "index": 252,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_alloc_zeroed"
+    },
+    {
+      "index": 253,
+      "name": "core::ptr::drop_in_place<alloc::string::String>::h04e5c7325ef7d416"
+    },
+    {
+      "index": 254,
+      "name": "<core::fmt::Error as core::fmt::Debug>::fmt::h25009d44b1b6377a"
+    },
+    {
+      "index": 255,
+      "name": "wasm_bindgen::throw_str::hc0346db353b5472e"
+    },
+    {
+      "index": 256,
+      "name": "wasm_bindgen::__rt::throw_null::h8243971a2ce0896e"
+    },
+    {
+      "index": 257,
+      "name": "wasm_bindgen::__rt::borrow_fail::hf6d27e4fda8af6ba"
+    },
+    {
+      "index": 258,
+      "name": "<alloc::raw_vec::RawVec<T,A> as core::ops::drop::Drop>::drop::hafae14920cba03ff"
+    },
+    {
+      "index": 259,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_alloc_error_handler"
+    },
+    {
+      "index": 260,
+      "name": "<&T as core::fmt::Debug>::fmt::h486f55f0065d2f82"
+    },
+    {
+      "index": 261,
+      "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::as_str::h0ec005313dced4d5"
+    },
+    {
+      "index": 262,
+      "name": "alloc::alloc::handle_alloc_error::h6f1f2cbeb5405317"
+    },
+    {
+      "index": 263,
+      "name": "<core::fmt::Error as core::fmt::Debug>::fmt::h25009d44b1b6377a[1]"
+    },
+    {
+      "index": 264,
+      "name": "<str as core::fmt::Display>::fmt::h2c2643320af0bbc5"
+    },
+    {
+      "index": 265,
+      "name": "<core::cell::BorrowMutError as core::fmt::Display>::fmt::hd4301a935f27db5f"
+    },
+    {
+      "index": 266,
+      "name": "console_error_panic_hook::Error::stack::__wbg_stack_3b0d974bbf31e44f::h2da88ff5e0ffb63c externref shim"
+    },
+    {
+      "index": 267,
+      "name": "core::error::Error::cause::h37ae1b04b99fc560"
+    },
+    {
+      "index": 268,
+      "name": "wasm_bindgen::__wbindgen_throw::h3401d7a2fe47b6d8"
+    },
+    {
+      "index": 269,
+      "name": "wasm_bindgen::__wbindgen_error_new::h0f59e3bd944d4fd4"
+    },
+    {
+      "index": 270,
+      "name": "std::sys::backtrace::__rust_end_short_backtrace::hc8287529a3915aa1"
+    },
+    {
+      "index": 271,
+      "name": "std::sys::backtrace::__rust_end_short_backtrace::h341ccca66f3093f3"
+    },
+    {
+      "index": 272,
+      "name": "std::alloc::default_alloc_error_hook::h6e0a53e9d2f3abae"
+    },
+    {
+      "index": 273,
+      "name": "std::panicking::panic_count::is_zero_slow_path::hdad670c743d024ca"
+    },
+    {
+      "index": 274,
+      "name": "core::panic::PanicPayload::as_str::h48fb9d5ce40d3222"
+    },
+    {
+      "index": 275,
+      "name": "core::ops::function::Fn::call::h98ea4420c4130a2d"
+    },
+    {
+      "index": 276,
+      "name": "core::ops::function::FnMut::call_mut::hf1c43ccaca106844"
+    },
+    {
+      "index": 277,
+      "name": "core::ops::function::FnOnce::call_once{{vtable.shim}}::ha10338ca849b4abb"
+    },
+    {
+      "index": 278,
+      "name": "<brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC> as core::ops::drop::Drop>::drop::h9346b268c3f58409"
+    },
+    {
+      "index": 279,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_start_panic"
+    },
+    {
+      "index": 280,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_no_alloc_shim_is_unstable_v2"
+    },
+    {
+      "index": 281,
+      "name": "wasm_bindgen::convert::traits::WasmRet<T>::join::h0d8bad42b6f343d8"
+    },
+    {
+      "index": 282,
+      "name": "__rustc[4425a7e20b4c8619]::__rust_abort"
+    },
+    {
+      "index": 283,
+      "name": "core::error::Error::provide::h9ea177c9b51d7a38"
+    },
+    {
+      "index": 284,
+      "name": "<alloc::vec::Vec<T,A> as core::ops::drop::Drop>::drop::hf09eaf420e387f8f"
+    }
+  ],
+  "namespaceObservations": [
+    {
+      "namespace": "brotli_dec_wasm",
+      "finalNamedFunctions": [
+        {
+          "index": 36,
+          "name": "brotli_dec_wasm::stream::BrotliDecStream::dec::h421d5c2e3ce03031"
+        },
+        {
+          "index": 55,
+          "name": "brotli_dec_wasm::brotli_dec::he9749be54c7779f2"
+        },
+        {
+          "index": 88,
+          "name": "<brotli_dec_wasm::stream::BrotliStreamResult as wasm_bindgen::convert::traits::FromWasmAbi>::from_abi::h9032b16027eb4ac3"
+        },
+        {
+          "index": 104,
+          "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::FromWasmAbi>::from_abi::h48f65c7d6ea285ec"
+        },
+        {
+          "index": 144,
+          "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::RefFromWasmAbi>::ref_from_abi::hfe7e61b2fc809eb6"
+        },
+        {
+          "index": 155,
+          "name": "<brotli_dec_wasm::stream::BrotliDecStream as wasm_bindgen::convert::traits::RefMutFromWasmAbi>::ref_mut_from_abi::h12986566468d01e0"
+        },
+        {
+          "index": 169,
+          "name": "brotli_dec_wasm::utils::set_panic_hook::h0af92aca7ece933c"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "brotli_decompressor",
+      "finalNamedFunctions": [
+        {
+          "index": 7,
+          "name": "brotli_decompressor::decode::ProcessCommandsInternal::h0a35c678d8e3bc85"
+        },
+        {
+          "index": 8,
+          "name": "brotli_decompressor::decode::BrotliDecompressStream::h1a65dbac319d3660"
+        },
+        {
+          "index": 9,
+          "name": "brotli_decompressor::decode::ReadDistanceInternal::h39a6c7e1794c2042"
+        },
+        {
+          "index": 10,
+          "name": "brotli_decompressor::decode::ReadCommandInternal::h40d8ed67db287ce7"
+        },
+        {
+          "index": 11,
+          "name": "brotli_decompressor::huffman::BrotliBuildHuffmanTable::hdf441d320910b7bb"
+        },
+        {
+          "index": 12,
+          "name": "brotli_decompressor::huffman::BrotliBuildSimpleHuffmanTable::heb62b94d7171c59f"
+        },
+        {
+          "index": 13,
+          "name": "brotli_decompressor::decode::DecodeContextMapInner::h667f66cd916ea540"
+        },
+        {
+          "index": 14,
+          "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::new::h318fb8fbfaeb7863"
+        },
+        {
+          "index": 15,
+          "name": "brotli_decompressor::decode::ReadBlockLength::hf5cb17e7519800ff"
+        },
+        {
+          "index": 16,
+          "name": "brotli_decompressor::decode::DecodeBlockTypeAndLength::h0554fbcb48f64f23"
+        },
+        {
+          "index": 18,
+          "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::new_with_custom_dictionary::h6743ce8b22cfc588"
+        },
+        {
+          "index": 22,
+          "name": "brotli_decompressor::decode::HuffmanTreeGroupDecode::heb9cacdd4fa77995"
+        },
+        {
+          "index": 24,
+          "name": "brotli_decompressor::huffman::BrotliBuildCodeLengthsHuffmanTable::h0b4ea5a943abc68c"
+        },
+        {
+          "index": 25,
+          "name": "brotli_decompressor::decode::ReadHuffmanCode::hc680f062f95d74ab"
+        },
+        {
+          "index": 26,
+          "name": "brotli_decompressor::decode::DecodeMetaBlockLength::h3caf8d16c645b869"
+        },
+        {
+          "index": 29,
+          "name": "brotli_decompressor::transform::TransformDictionaryWord::h2658c475abc5ac6b"
+        },
+        {
+          "index": 32,
+          "name": "brotli_decompressor::bit_reader::BrotliGetBits::h13b409cd0cd0d4d6"
+        },
+        {
+          "index": 33,
+          "name": "brotli_decompressor::decode::BrotliAllocateRingBuffer::hd0b88cc1a92e49ff"
+        },
+        {
+          "index": 37,
+          "name": "brotli_decompressor::decode::ReadSymbolCodeLengths::ha020b8ed3f02316b"
+        },
+        {
+          "index": 39,
+          "name": "brotli_decompressor::decode::DecodeContextMap::h7325be8bd632a7ae"
+        },
+        {
+          "index": 40,
+          "name": "brotli_decompressor::decode::ReadSimpleHuffmanSymbols::h2a62f78dcf56d03a"
+        },
+        {
+          "index": 41,
+          "name": "brotli_decompressor::decode::DetectTrivialLiteralBlockTypes::h0d07ec069f4074b1"
+        },
+        {
+          "index": 42,
+          "name": "brotli_decompressor::BrotliDecompressCustomIoCustomDict::h99ec818277a9054e"
+        },
+        {
+          "index": 46,
+          "name": "brotli_decompressor::decode::ReadCodeLengthCodeLengths::h6118b323419f3725"
+        },
+        {
+          "index": 47,
+          "name": "brotli_decompressor::decode::WriteRingBuffer::hea2c3f03c26e16c7"
+        },
+        {
+          "index": 48,
+          "name": "brotli_decompressor::decode::ReadPreloadedSymbol::hce020471efaa77e8"
+        },
+        {
+          "index": 49,
+          "name": "brotli_decompressor::decode::SafeReadSymbolCodeLengths::hc0d8b8e550051a85"
+        },
+        {
+          "index": 51,
+          "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateCleanup::he81235cc3657f5c3"
+        },
+        {
+          "index": 53,
+          "name": "brotli_decompressor::decode::ProcessRepeatedCodeLength::h6dbdafab6c8aae92"
+        },
+        {
+          "index": 54,
+          "name": "brotli_decompressor::bit_reader::BrotliCopyBytes::h41bda883a6ec66cc"
+        },
+        {
+          "index": 57,
+          "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateMetablockBegin::h81863241ae5d96a7"
+        },
+        {
+          "index": 58,
+          "name": "brotli_decompressor::decode::SafeDecodeSymbol::haa0207e24bf4ec07"
+        },
+        {
+          "index": 59,
+          "name": "brotli_decompressor::decode::CopyUncompressedBlockToOutput::hd8fe8c3fdea8b988"
+        },
+        {
+          "index": 71,
+          "name": "brotli_decompressor::decode::SafeReadSymbol::h5bbbabd77f631971"
+        },
+        {
+          "index": 73,
+          "name": "brotli_decompressor::decode::DecodeVarLenUint8::hd12d43ac62f0ec66"
+        },
+        {
+          "index": 74,
+          "name": "brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC>::BrotliStateCleanupAfterMetablock::h5ff56f3673286bbe"
+        },
+        {
+          "index": 76,
+          "name": "brotli_decompressor::decode::DecodeWindowBits::h95f9834f6c4c378d"
+        },
+        {
+          "index": 80,
+          "name": "brotli_decompressor::decode::memcpy_within_slice::h460292aacf456658"
+        },
+        {
+          "index": 85,
+          "name": "brotli_decompressor::decode::InverseMoveToFrontTransform::hab80336aca68dafb"
+        },
+        {
+          "index": 87,
+          "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::init::hfde4f56c87e204e0"
+        },
+        {
+          "index": 90,
+          "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::build_hgroup_cache::he0b86b1c9c672dfc"
+        },
+        {
+          "index": 94,
+          "name": "brotli_decompressor::decode::ProcessSingleCodeLength::h8db4f4efd54815fd"
+        },
+        {
+          "index": 95,
+          "name": "brotli_decompressor::decode::BrotliMaxDistanceSymbol::h58214e370565db19"
+        },
+        {
+          "index": 98,
+          "name": "brotli_decompressor::decode::ReadContextModes::h3910fa0000fd3360"
+        },
+        {
+          "index": 99,
+          "name": "brotli_decompressor::bit_reader::BrotliFillBitWindow16::hb54cb06890a72703"
+        },
+        {
+          "index": 100,
+          "name": "brotli_decompressor::decode::PrepareLiteralDecoding::ha32d37cae70657b8"
+        },
+        {
+          "index": 102,
+          "name": "brotli_decompressor::transform::ToUpperCase::hf9c38bb8e202b42b"
+        },
+        {
+          "index": 105,
+          "name": "brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC>::reset::h3c9c7f5f17ba5827"
+        },
+        {
+          "index": 106,
+          "name": "brotli_decompressor::bit_reader::BrotliPeekByte::h789dcd1589bc4f01"
+        },
+        {
+          "index": 116,
+          "name": "brotli_decompressor::decode::SafeReadBlockLengthFromIndex::h34f8932305e97593"
+        },
+        {
+          "index": 125,
+          "name": "brotli_decompressor::decode::WrapRingBuffer::h44d4ad9890adb6dc"
+        },
+        {
+          "index": 130,
+          "name": "brotli_decompressor::bit_reader::BrotliSafeReadBits::hbb5dc8b00dfb4d72"
+        },
+        {
+          "index": 133,
+          "name": "<brotli_decompressor::huffman::HuffmanTreeGroup<AllocU32,AllocHC> as core::default::Default>::default::h198d6c139727244e"
+        },
+        {
+          "index": 134,
+          "name": "brotli_decompressor::bit_reader::BrotliPullByte::h6b917c0de75311f9"
+        },
+        {
+          "index": 141,
+          "name": "brotli_decompressor::decode::DecodeDistanceBlockSwitchInternal::h96922add51922148"
+        },
+        {
+          "index": 142,
+          "name": "<brotli_decompressor::io_wrappers::IoReaderWrapper<InputType> as brotli_decompressor::io_wrappers::CustomRead<std::io::error::Error>>::read::h7122890988ae45b2"
+        },
+        {
+          "index": 145,
+          "name": "brotli_decompressor::BrotliDecompressCustomAlloc::h66133bb2c32d130c"
+        },
+        {
+          "index": 154,
+          "name": "brotli_decompressor::bit_reader::BrotliBitReaderUnload::h01ba05ee2f537519"
+        },
+        {
+          "index": 163,
+          "name": "brotli_decompressor::decode::PreloadSymbol::h51610bca3fdb3496"
+        },
+        {
+          "index": 204,
+          "name": "brotli_decompressor::decode::DecodeLiteralBlockSwitchInternal::h49b7ea7416befe13"
+        },
+        {
+          "index": 235,
+          "name": "brotli_decompressor::bit_reader::BrotliInitBitReader::h6d4f630aa1c19743"
+        },
+        {
+          "index": 278,
+          "name": "<brotli_decompressor::state::BrotliState<AllocU8,AllocU32,AllocHC> as core::ops::drop::Drop>::drop::h9346b268c3f58409"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "alloc_no_stdlib",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "alloc_stdlib",
+      "finalNamedFunctions": [
+        {
+          "index": 164,
+          "name": "<alloc_stdlib::heap_alloc::WrapBox<T> as core::default::Default>::default::hb3aafa9d004b41a2"
+        },
+        {
+          "index": 165,
+          "name": "<alloc_stdlib::heap_alloc::WrapBox<T> as core::default::Default>::default::hd04fa38857577d8d"
+        },
+        {
+          "index": 177,
+          "name": "<alloc_stdlib::std_alloc::StandardAlloc as alloc_no_stdlib::stack_allocator::Allocator<T>>::alloc_cell::h2cb27c87f59e3b1e"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "wasm_bindgen",
+      "finalNamedFunctions": [
+        {
+          "index": 3,
+          "name": "wasm_bindgen::__wbindgen_throw::__wbg___wbindgen_throw_6ddd609b62940d55::h2f20a3757210d38c"
+        },
+        {
+          "index": 4,
+          "name": "wasm_bindgen::__wbindgen_error_new::__wbg_Error_83742b46f01ce22d::h903e946ab1ac91f2"
+        },
+        {
+          "index": 117,
+          "name": "wasm_bindgen::__rt::maybe_catch_unwind::h211c4f4b0e6ab55a"
+        },
+        {
+          "index": 146,
+          "name": "wasm_bindgen::__rt::maybe_catch_unwind::h68f59343b39bce59"
+        },
+        {
+          "index": 147,
+          "name": "wasm_bindgen::__rt::maybe_catch_unwind::hc0a5286e8d1f7909"
+        },
+        {
+          "index": 150,
+          "name": "wasm_bindgen::__rt::maybe_catch_unwind::h02b1c5d083d6af5c"
+        },
+        {
+          "index": 172,
+          "name": "wasm_bindgen::convert::slices::<impl wasm_bindgen::convert::traits::FromWasmAbi for alloc::boxed::Box<[T]>>::from_abi::h1ccfe28b8e439c3d"
+        },
+        {
+          "index": 225,
+          "name": "wasm_bindgen::__wbindgen_error_new::__wbg_Error_83742b46f01ce22d::h903e946ab1ac91f2 externref shim"
+        },
+        {
+          "index": 234,
+          "name": "wasm_bindgen::convert::slices::<impl wasm_bindgen::convert::traits::IntoWasmAbi for alloc::boxed::Box<[T]>>::into_abi::h26984679f6486ca3"
+        },
+        {
+          "index": 236,
+          "name": "wasm_bindgen::convert::traits::WasmRet<T>::join::h61a9d3047eb95bfe"
+        },
+        {
+          "index": 255,
+          "name": "wasm_bindgen::throw_str::hc0346db353b5472e"
+        },
+        {
+          "index": 256,
+          "name": "wasm_bindgen::__rt::throw_null::h8243971a2ce0896e"
+        },
+        {
+          "index": 257,
+          "name": "wasm_bindgen::__rt::borrow_fail::hf6d27e4fda8af6ba"
+        },
+        {
+          "index": 268,
+          "name": "wasm_bindgen::__wbindgen_throw::h3401d7a2fe47b6d8"
+        },
+        {
+          "index": 269,
+          "name": "wasm_bindgen::__wbindgen_error_new::h0f59e3bd944d4fd4"
+        },
+        {
+          "index": 281,
+          "name": "wasm_bindgen::convert::traits::WasmRet<T>::join::h0d8bad42b6f343d8"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "wasm_bindgen_shared",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "console_error_panic_hook",
+      "finalNamedFunctions": [
+        {
+          "index": 0,
+          "name": "console_error_panic_hook::Error::new::__wbg_new_227d7c05414eb861::h74a740b790eda962"
+        },
+        {
+          "index": 1,
+          "name": "console_error_panic_hook::Error::stack::__wbg_stack_3b0d974bbf31e44f::h2da88ff5e0ffb63c"
+        },
+        {
+          "index": 2,
+          "name": "console_error_panic_hook::error::__wbg_error_a6fa202b58aa1cd3::hd0f609c8006a2bba"
+        },
+        {
+          "index": 44,
+          "name": "console_error_panic_hook::hook::h16bdda1d4cd97a65"
+        },
+        {
+          "index": 231,
+          "name": "console_error_panic_hook::Error::new::__wbg_new_227d7c05414eb861::h74a740b790eda962 externref shim"
+        },
+        {
+          "index": 266,
+          "name": "console_error_panic_hook::Error::stack::__wbg_stack_3b0d974bbf31e44f::h2da88ff5e0ffb63c externref shim"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "once_cell",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "unicode_ident",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "cfg_if",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "core",
+      "finalNamedFunctions": [
+        {
+          "index": 17,
+          "name": "core::str::count::do_count_chars::h53eda46924511659"
+        },
+        {
+          "index": 20,
+          "name": "core::str::slice_error_fail_rt::hce13635d97be4e8c"
+        },
+        {
+          "index": 23,
+          "name": "core::unicode::printable::is_printable::h9b3ef6dc34afcaf6"
+        },
+        {
+          "index": 27,
+          "name": "core::fmt::Formatter::pad_integral::hc160c494f42f5c87"
+        },
+        {
+          "index": 30,
+          "name": "core::char::methods::<impl char>::escape_debug_ext::h01b6a09d2f99173e"
+        },
+        {
+          "index": 31,
+          "name": "core::fmt::Formatter::pad::h74a340fd872752aa"
+        },
+        {
+          "index": 34,
+          "name": "core::fmt::write::h8a3933e32b2d6a91"
+        },
+        {
+          "index": 35,
+          "name": "core::fmt::num::imp::<impl u32>::_fmt_inner::h689fb7c6c0da79c3"
+        },
+        {
+          "index": 52,
+          "name": "core::unicode::unicode_data::grapheme_extend::lookup_slow::h36a9fb5c88751b1e"
+        },
+        {
+          "index": 60,
+          "name": "core::slice::index::slice_index_fail::hd5820a8e667bb547"
+        },
+        {
+          "index": 61,
+          "name": "core::fmt::num::<impl core::fmt::Debug for u32>::fmt::h18f893dbea134152"
+        },
+        {
+          "index": 75,
+          "name": "core::panicking::assert_failed_inner::hfb039360ece1159d"
+        },
+        {
+          "index": 81,
+          "name": "core::ptr::drop_in_place<brotli_dec_wasm::stream::BrotliDecStream>::h6c207dfbfb0d9c65"
+        },
+        {
+          "index": 82,
+          "name": "core::ptr::drop_in_place<brotli_dec_wasm::stream::BrotliDecStream>::h6c207dfbfb0d9c65[1]"
+        },
+        {
+          "index": 83,
+          "name": "core::ptr::drop_in_place<brotli_decompressor::state::BrotliState<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h01e7b030c1c22d8c"
+        },
+        {
+          "index": 107,
+          "name": "core::fmt::num::imp::<impl core::fmt::Display for u8>::fmt::h6ae45b1545bc63f3"
+        },
+        {
+          "index": 121,
+          "name": "core::fmt::num::<impl core::fmt::LowerHex for u8>::fmt::h9f7f3f48cb8095da"
+        },
+        {
+          "index": 122,
+          "name": "core::fmt::num::<impl core::fmt::UpperHex for u8>::fmt::hdb379772e99201ab"
+        },
+        {
+          "index": 149,
+          "name": "core::result::unwrap_failed::h0f3535ea1a218143"
+        },
+        {
+          "index": 153,
+          "name": "core::fmt::num::imp::<impl core::fmt::Display for i32>::fmt::h9c88fd8fc89d848d"
+        },
+        {
+          "index": 156,
+          "name": "core::panicking::panic_bounds_check::h7579eaf72437c68d"
+        },
+        {
+          "index": 157,
+          "name": "core::slice::copy_from_slice_impl::len_mismatch_fail::h8fb4b693f2a61653"
+        },
+        {
+          "index": 158,
+          "name": "core::ptr::drop_in_place<std::io::error::Error>::ha6b80f1c50d60c34"
+        },
+        {
+          "index": 168,
+          "name": "core::fmt::num::imp::<impl core::fmt::Display for u32>::fmt::h7aaa6d510d044ea7"
+        },
+        {
+          "index": 178,
+          "name": "core::panicking::panic_fmt::hb8badb9a939ccf7a"
+        },
+        {
+          "index": 179,
+          "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51"
+        },
+        {
+          "index": 180,
+          "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51[1]"
+        },
+        {
+          "index": 181,
+          "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::h7469b74c23838d51[2]"
+        },
+        {
+          "index": 182,
+          "name": "core::ptr::drop_in_place<brotli_decompressor::huffman::HuffmanTreeGroup<alloc_stdlib::std_alloc::StandardAlloc,alloc_stdlib::std_alloc::StandardAlloc>>::hf4185450c420ed1a"
+        },
+        {
+          "index": 185,
+          "name": "core::panicking::assert_failed::he4bb1125b0530629"
+        },
+        {
+          "index": 186,
+          "name": "core::panicking::assert_failed::hc08e79bb2e591ce8"
+        },
+        {
+          "index": 188,
+          "name": "core::fmt::Formatter::pad_integral::write_prefix::hbac726506c465456"
+        },
+        {
+          "index": 189,
+          "name": "core::ptr::drop_in_place<wasm_bindgen::__rt::RcRefMut<brotli_dec_wasm::stream::BrotliDecStream>>::hac64bca34867ef35"
+        },
+        {
+          "index": 192,
+          "name": "<core::ops::range::Range<Idx> as core::fmt::Debug>::fmt::h321ae74063e3d1b9"
+        },
+        {
+          "index": 194,
+          "name": "core::cell::panic_already_borrowed::h7b804d3058207baa"
+        },
+        {
+          "index": 201,
+          "name": "core::slice::copy_from_slice_impl::hc7b0fc34e1a4a1ec"
+        },
+        {
+          "index": 211,
+          "name": "core::ptr::drop_in_place<std::panicking::panic_handler::FormatStringPayload>::h277ad6c190aac400"
+        },
+        {
+          "index": 215,
+          "name": "core::ptr::drop_in_place<core::option::Option<alloc::vec::Vec<u8>>>::h953c7719105495e1"
+        },
+        {
+          "index": 216,
+          "name": "core::ptr::drop_in_place<alloc::string::String>::hd8bb0d969dc84d34"
+        },
+        {
+          "index": 217,
+          "name": "core::ptr::drop_in_place<alloc::string::String>::hf93247b5f5ddbcfa"
+        },
+        {
+          "index": 218,
+          "name": "core::error::Error::type_id::h885d14ac2e548e9c"
+        },
+        {
+          "index": 223,
+          "name": "core::panicking::panic::h19814263112256c0"
+        },
+        {
+          "index": 224,
+          "name": "<core::fmt::Arguments as core::fmt::Display>::fmt::he043c2a2fa295599"
+        },
+        {
+          "index": 228,
+          "name": "core::fmt::Formatter::write_str::hebb2b1ebf80b0253"
+        },
+        {
+          "index": 229,
+          "name": "core::str::slice_error_fail::h5e07314c67ca524f"
+        },
+        {
+          "index": 232,
+          "name": "core::error::Error::description::h88acad606d42353e"
+        },
+        {
+          "index": 244,
+          "name": "core::fmt::Write::write_fmt::h438fa0a82f117814"
+        },
+        {
+          "index": 246,
+          "name": "core::fmt::Write::write_fmt::hc11eb16c9bd02408"
+        },
+        {
+          "index": 247,
+          "name": "core::fmt::Write::write_fmt::h50ea9de0bbf4769c"
+        },
+        {
+          "index": 249,
+          "name": "core::option::unwrap_failed::h8ebba99799176358"
+        },
+        {
+          "index": 250,
+          "name": "core::ptr::drop_in_place<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError>::h37bd2a7122b88f91"
+        },
+        {
+          "index": 253,
+          "name": "core::ptr::drop_in_place<alloc::string::String>::h04e5c7325ef7d416"
+        },
+        {
+          "index": 254,
+          "name": "<core::fmt::Error as core::fmt::Debug>::fmt::h25009d44b1b6377a"
+        },
+        {
+          "index": 263,
+          "name": "<core::fmt::Error as core::fmt::Debug>::fmt::h25009d44b1b6377a[1]"
+        },
+        {
+          "index": 265,
+          "name": "<core::cell::BorrowMutError as core::fmt::Display>::fmt::hd4301a935f27db5f"
+        },
+        {
+          "index": 267,
+          "name": "core::error::Error::cause::h37ae1b04b99fc560"
+        },
+        {
+          "index": 274,
+          "name": "core::panic::PanicPayload::as_str::h48fb9d5ce40d3222"
+        },
+        {
+          "index": 275,
+          "name": "core::ops::function::Fn::call::h98ea4420c4130a2d"
+        },
+        {
+          "index": 276,
+          "name": "core::ops::function::FnMut::call_mut::hf1c43ccaca106844"
+        },
+        {
+          "index": 277,
+          "name": "core::ops::function::FnOnce::call_once{{vtable.shim}}::ha10338ca849b4abb"
+        },
+        {
+          "index": 283,
+          "name": "core::error::Error::provide::h9ea177c9b51d7a38"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "alloc",
+      "finalNamedFunctions": [
+        {
+          "index": 43,
+          "name": "alloc::fmt::format::format_inner::h32c4432df66cb685"
+        },
+        {
+          "index": 63,
+          "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09[1]"
+        },
+        {
+          "index": 64,
+          "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09[2]"
+        },
+        {
+          "index": 65,
+          "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h46444e25e3fefcc3"
+        },
+        {
+          "index": 66,
+          "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h5763aa296abd76ad"
+        },
+        {
+          "index": 72,
+          "name": "<alloc::string::String as core::fmt::Write>::write_char::hc950aab5deb5eb09"
+        },
+        {
+          "index": 78,
+          "name": "alloc::raw_vec::RawVecInner<A>::shrink_unchecked::h8c4ec6aa5a2a6ead"
+        },
+        {
+          "index": 79,
+          "name": "alloc::raw_vec::RawVecInner<A>::shrink_unchecked::h375add7b197c57db"
+        },
+        {
+          "index": 84,
+          "name": "alloc::vec::from_elem::h3463fd11f3c709c9"
+        },
+        {
+          "index": 89,
+          "name": "alloc::vec::from_elem::h8a88f1f9c7095736"
+        },
+        {
+          "index": 91,
+          "name": "alloc::raw_vec::RawVecInner<A>::grow_amortized::hc33b4f0d2d6cb0bf"
+        },
+        {
+          "index": 92,
+          "name": "alloc::raw_vec::RawVecInner<A>::grow_amortized::hece29f595438069e"
+        },
+        {
+          "index": 93,
+          "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::h2960490eaec09c54"
+        },
+        {
+          "index": 96,
+          "name": "alloc::raw_vec::RawVecInner<A>::try_allocate_in::h596a4f7969b1111f"
+        },
+        {
+          "index": 97,
+          "name": "alloc::raw_vec::RawVecInner<A>::try_allocate_in::h36f065adfd52e35d"
+        },
+        {
+          "index": 101,
+          "name": "alloc::vec::Vec<T,A>::extend_with::hc058f6f91e1c0f5a"
+        },
+        {
+          "index": 103,
+          "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::hfdc0e158016a3786"
+        },
+        {
+          "index": 108,
+          "name": "alloc::vec::Vec<T,A>::extend_with::h01930d717210ffcd"
+        },
+        {
+          "index": 113,
+          "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::he4304346624f94d3"
+        },
+        {
+          "index": 115,
+          "name": "<alloc::boxed::Box<[T],A> as core::clone::Clone>::clone::hb16cd648c8944219"
+        },
+        {
+          "index": 119,
+          "name": "alloc::raw_vec::RawVecInner<A>::grow_exact::h2316360bd43c0141"
+        },
+        {
+          "index": 120,
+          "name": "alloc::raw_vec::RawVecInner<A>::finish_grow::hf4e303f260475484"
+        },
+        {
+          "index": 123,
+          "name": "alloc::raw_vec::RawVecInner<A>::deallocate::h8ecd7ea69d04ad84"
+        },
+        {
+          "index": 135,
+          "name": "alloc::vec::Vec<T,A>::try_reserve_exact::h50360262ac1b2015"
+        },
+        {
+          "index": 136,
+          "name": "alloc::vec::Vec<T,A>::into_boxed_slice::h57e4d8f569071269"
+        },
+        {
+          "index": 137,
+          "name": "alloc::vec::Vec<T,A>::into_boxed_slice::ha98f70bd27f2cce3"
+        },
+        {
+          "index": 138,
+          "name": "alloc::vec::Vec<T,A>::into_boxed_slice::hc9a1299b4bae7bf4"
+        },
+        {
+          "index": 139,
+          "name": "alloc::vec::Vec<T,A>::into_boxed_slice::h9dacae02743ca4f7"
+        },
+        {
+          "index": 159,
+          "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c[1]"
+        },
+        {
+          "index": 160,
+          "name": "alloc::rc::Rc<T>::new::hc00fd4c079621496"
+        },
+        {
+          "index": 162,
+          "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c[2]"
+        },
+        {
+          "index": 166,
+          "name": "alloc::rc::Rc<T,A>::drop_slow::hc0e77c0868345537"
+        },
+        {
+          "index": 170,
+          "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::h6ab672156be74912"
+        },
+        {
+          "index": 171,
+          "name": "alloc::raw_vec::RawVecInner<A>::reserve::do_reserve_and_handle::h36632579a445c552"
+        },
+        {
+          "index": 175,
+          "name": "alloc::rc::Rc<T>::new::h9074b19fa0d2d02e"
+        },
+        {
+          "index": 190,
+          "name": "alloc::rc::Rc<T,A>::drop_slow::had71c128c5e77352"
+        },
+        {
+          "index": 193,
+          "name": "<alloc::string::String as core::fmt::Write>::write_str::h016b3e6048253d3c"
+        },
+        {
+          "index": 208,
+          "name": "alloc::vec::Vec<T,A>::reserve::h47d11ca262f06e30"
+        },
+        {
+          "index": 221,
+          "name": "alloc::raw_vec::handle_error::h4e2f08c15e85715c"
+        },
+        {
+          "index": 222,
+          "name": "<alloc::vec::Vec<T,A> as core::convert::From<alloc::boxed::Box<[T],A>>>::from::h24458c8f0fa4bb3a"
+        },
+        {
+          "index": 240,
+          "name": "<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError as core::fmt::Debug>::fmt::hf081b92bddb011b6"
+        },
+        {
+          "index": 241,
+          "name": "<alloc::boxed::convert::<impl core::convert::From<alloc::string::String> for alloc::boxed::Box<dyn core::error::Error+core::marker::Sync+core::marker::Send>>::from::StringError as core::fmt::Display>::fmt::hf7dd00ef25cf99b5"
+        },
+        {
+          "index": 248,
+          "name": "alloc::raw_vec::capacity_overflow::haeb652f2b2f086fb"
+        },
+        {
+          "index": 258,
+          "name": "<alloc::raw_vec::RawVec<T,A> as core::ops::drop::Drop>::drop::hafae14920cba03ff"
+        },
+        {
+          "index": 262,
+          "name": "alloc::alloc::handle_alloc_error::h6f1f2cbeb5405317"
+        },
+        {
+          "index": 284,
+          "name": "<alloc::vec::Vec<T,A> as core::ops::drop::Drop>::drop::hf09eaf420e387f8f"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "std",
+      "finalNamedFunctions": [
+        {
+          "index": 62,
+          "name": "<std::panic::PanicHookInfo as core::fmt::Display>::fmt::h82a88b230f80870d"
+        },
+        {
+          "index": 77,
+          "name": "<std::panicking::panic_handler::FormatStringPayload as core::panic::PanicPayload>::take_box::h8e2d5423ef79face"
+        },
+        {
+          "index": 86,
+          "name": "std::panicking::panic_with_hook::hb44ff7a7db1d4a36"
+        },
+        {
+          "index": 109,
+          "name": "std::io::error::Error::new::h4436369d48b1beeb"
+        },
+        {
+          "index": 110,
+          "name": "<std::panicking::panic_handler::FormatStringPayload as core::panic::PanicPayload>::get::h38e2909e2ad1bc1a"
+        },
+        {
+          "index": 126,
+          "name": "std::panicking::panic_handler::{{closure}}::hc45753d38c23abcf"
+        },
+        {
+          "index": 127,
+          "name": "std::panicking::set_hook::h6e1cc0e8373c0284"
+        },
+        {
+          "index": 143,
+          "name": "std::sys::sync::once::no_threads::Once::call::h1d5df46ec1721901"
+        },
+        {
+          "index": 167,
+          "name": "std::panicking::panic_count::increase::hec40e8e4ee32347e"
+        },
+        {
+          "index": 173,
+          "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::take_box::h191f69f185fcbba8"
+        },
+        {
+          "index": 174,
+          "name": "std::io::error::Error::_new::h002fa8aa1da58608"
+        },
+        {
+          "index": 187,
+          "name": "<std::panicking::panic_handler::FormatStringPayload as core::fmt::Display>::fmt::heb4624cd16326d0a"
+        },
+        {
+          "index": 209,
+          "name": "std::alloc::rust_oom::h7a8d9eb6e4a15477"
+        },
+        {
+          "index": 213,
+          "name": "std::alloc::rust_oom::{{closure}}::hd13bcc51971a1721"
+        },
+        {
+          "index": 238,
+          "name": "<std::panicking::panic_handler::StaticStrPayload as core::fmt::Display>::fmt::hc09e543b77e45d95"
+        },
+        {
+          "index": 239,
+          "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::get::h9dfb5af2d9d69a8d"
+        },
+        {
+          "index": 261,
+          "name": "<std::panicking::panic_handler::StaticStrPayload as core::panic::PanicPayload>::as_str::h0ec005313dced4d5"
+        },
+        {
+          "index": 270,
+          "name": "std::sys::backtrace::__rust_end_short_backtrace::hc8287529a3915aa1"
+        },
+        {
+          "index": 271,
+          "name": "std::sys::backtrace::__rust_end_short_backtrace::h341ccca66f3093f3"
+        },
+        {
+          "index": 272,
+          "name": "std::alloc::default_alloc_error_hook::h6e0a53e9d2f3abae"
+        },
+        {
+          "index": 273,
+          "name": "std::panicking::panic_count::is_zero_slow_path::hdad670c743d024ca"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "compiler_builtins",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "dlmalloc",
+      "finalNamedFunctions": [
+        {
+          "index": 6,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::malloc::h56d0ddc1cdd2a835"
+        },
+        {
+          "index": 28,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::free::h1ed7b84c178240f9"
+        },
+        {
+          "index": 38,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::dispose_chunk::hae588b8b17945682"
+        },
+        {
+          "index": 45,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::memalign::haf349dd76c9a5091"
+        },
+        {
+          "index": 50,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::unlink_chunk::h73e8fc0a8f8e75b2"
+        },
+        {
+          "index": 56,
+          "name": "dlmalloc::dlmalloc::Dlmalloc<A>::insert_large_chunk::h05591b2b4b88c2c0"
+        },
+        {
+          "index": 140,
+          "name": "<dlmalloc::sys::System as dlmalloc::Allocator>::alloc::h5e0d28c009e5d62c"
+        }
+      ],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "panic_abort",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "panic_unwind",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "hashbrown",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "rustc_demangle",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "memchr",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "unwind",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "proc_macro2",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "quote",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "syn",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "rustversion",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "bumpalo",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "wasm_bindgen_macro",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    },
+    {
+      "namespace": "wasm_bindgen_macro_support",
+      "finalNamedFunctions": [],
+      "interpretation": "namespace observation only; LTO, inlining and generated code prevent completeness claims"
+    }
+  ],
+  "limitations": [
+    "Linker map describes pre-bindgen output, not the post-bindgen binary.",
+    "Named functions do not prove all inlined or embedded components; absence is not exclusion.",
+    "Namespace attribution is not a legal ownership or complete SBOM determination."
+  ]
+}
