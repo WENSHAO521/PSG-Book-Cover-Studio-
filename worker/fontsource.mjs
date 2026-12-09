@@ -35,7 +35,16 @@ export default {
           chunks.push(value);
         }
       } finally { reader.releaseLock(); }
-      return new Response(new Blob(chunks), {headers: {
+      const bytes = new Blob(chunks);
+      let payload;
+      try { payload = JSON.parse(await bytes.text()); }
+      catch { return error(502, 'Invalid upstream JSON'); }
+      if (path === 'fonts' ? !Array.isArray(payload) || payload.length === 0
+        : !payload || typeof payload !== 'object' || Array.isArray(payload) ||
+          ![payload.latest, payload.latestVariable].some(v => typeof v === 'string' && /^\d+\.\d+\.\d+$/.test(v))) {
+        return error(502, 'Invalid upstream metadata');
+      }
+      return new Response(bytes, {headers: {
         'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'public, max-age=300',
         'X-Content-Type-Options': 'nosniff'
       }});
