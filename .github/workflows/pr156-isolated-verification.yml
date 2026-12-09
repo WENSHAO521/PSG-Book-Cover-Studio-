@@ -1,4 +1,4 @@
-name: PR 156 final regression and native print entry
+name: PR 156 integration with pinned main
 on:
   push:
     branches: [qa/pr156-pdf-parity-20261210]
@@ -16,11 +16,17 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify candidate scope
+      - name: Merge pinned PR into pinned main locally (no push)
         run: |
-          git fetch origin fix/cover-print-raster-layout-parity
-          git diff --exit-code f7e90df68ca7a28883ea95359e8edca1ab92c419 HEAD -- src package.json package-lock.json vendor ':!src/ui/Editor.tsx'
-          git diff f7e90df68ca7a28883ea95359e8edca1ab92c419 HEAD -- src/ui/Editor.tsx
+          git fetch origin main fix/cover-print-raster-layout-parity
+          git switch --detach b43e917135c9f938a972024631367891bd62ee7d
+          git -c user.name="PSG QA" -c user.email="qa@example.invalid" merge --no-ff --no-edit d2c70ab210a649084744fc3c4c77d9194157872d
+          git log -1 --format='%H %P'
+          git merge-base --is-ancestor b43e917135c9f938a972024631367891bd62ee7d HEAD
+          git merge-base --is-ancestor d2c70ab210a649084744fc3c4c77d9194157872d HEAD
+          git diff --check b43e917135c9f938a972024631367891bd62ee7d HEAD
+          grep -F 'select-compact' src/ui/CmykExport.tsx
+          grep -F 'physicalSizeMm: g.page' src/ui/CmykExport.tsx
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
@@ -29,21 +35,22 @@ jobs:
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Native print entry and targeted regression
-        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/pr156-native-print-entry.spec.ts e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts e2e/cover-editor.spec.ts
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/pr156-native-print-entry.spec.ts e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts e2e/cover-editor.spec.ts e2e/select-overflow.spec.ts --output=test-results/entry
       - name: Full-size PDF comparison
-        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off e2e/pr156-full-size-proof.spec.ts
+        env:
+          PSG_FULL_SIZE_PRINT_PROOF: '1'
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off e2e/pr156-full-size-proof.spec.ts --output=test-results/specimen
       - name: Little CMS runtime proof
         env:
           PSG_CMYK_PROOF: '1'
           PSG_CMYK_REPORT: cmyk-proof.json
         run: |
-          npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts
+          npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts --output=test-results/lcms
           echo 'db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  cmyk-proof.json' | sha256sum -c -
       - uses: actions/upload-artifact@v4
         if: always()
-        continue-on-error: true
         with:
-          name: pr156-final-regression
+          name: pr156-main-integration
           path: |
             cmyk-proof.json
             test-results/**/parity-report.json
