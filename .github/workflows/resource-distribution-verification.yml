@@ -1,0 +1,40 @@
+name: PSG distribution review verification
+on:
+  push:
+    branches:
+      - verify/resource-compliance-distribution-v7
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/test-audit-icc-resources.py
+      - run: python3 scripts/test-audit-legacy-icc-history.py
+      - run: python3 scripts/test-audit-icc-archives.py
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: python3 scripts/test-icc-image-extract.py
+      - run: sudo apt-get update && sudo apt-get install -y python3-pikepdf
+      - run: /usr/bin/python3 scripts/test-audit-pdf-icc.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify unified technical review
+        run: |
+          python3 scripts/review-distribution.py > "$RUNNER_TEMP/review.json"
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["technicalChecksPassed"] and not d["releaseReady"] and d["blockers"]; print(json.dumps({"technicalChecksPassed":d["technicalChecksPassed"],"releaseReady":d["releaseReady"],"blockers":d["blockers"]},indent=2))' "$RUNNER_TEMP/review.json"
+      - name: Confirm release gate refuses unresolved review
+        run: |
+          set +e
+          python3 scripts/review-distribution.py --require-release-ready > "$RUNNER_TEMP/release-review.json"
+          code=$?
+          set -e
+          test "$code" = 1
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["technicalChecksPassed"] and not d["releaseReady"]' "$RUNNER_TEMP/release-review.json"
