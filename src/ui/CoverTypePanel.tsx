@@ -134,6 +134,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
         {COVER_SLOTS.map((slot) => (
           <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
             value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sampleFor(slot)}
+            language={['author','role','author2','role2'].includes(slot)?creditLang(content,bookLanguageOf(project),'cover'):bookLanguageOf(project)}
             missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}
             onChange={(v) => setSlot(slot, v)} />
         ))}

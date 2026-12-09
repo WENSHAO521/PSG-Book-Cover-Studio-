@@ -195,3 +195,84 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await page.setViewportSize({width:1280,height:900});
   await expect(trigger).toHaveText(before??'');
 });
+
+test('full sample remains visible and language suitability is separate from coverage',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  const sample='中國官僚政治之經濟的歷史的解析';
+  await d.getByRole('textbox',{name:'預覽文字'}).fill(sample);
+  await d.getByRole('checkbox',{name:'完整預覽'}).check();
+  await d.getByRole('searchbox').fill('Noto Serif JP');
+  const proof=d.locator('.fl-card .fl-preview').first();
+  await expect(proof).toHaveText(sample);
+  expect(await proof.evaluate(el=>getComputedStyle(el).webkitLineClamp)).toBe('none');
+  await d.getByRole('button',{name:'選取 源ノ明朝',exact:true}).click();
+  await expect(d.getByText('語言適用性',{exact:true})).toBeVisible();
+  await expect(d.getByText('收錄文字與字形覆蓋不等於地區字形、正字法或出版規範已驗證。')).toBeVisible();
+  await expect(d.getByText('字形檢查',{exact:true})).toBeVisible();
+});
+
+test('font studio density and suggested proof do not implicitly select or apply a font',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('button',{name:'不指定（照母版）',exact:true}).click();
+  await slot.click();
+  await expect(d.getByText('推薦試看 · 尚未選取',{exact:true})).toBeVisible();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeDisabled();
+  const density=d.getByRole('combobox',{name:'圖庫密度'});
+  for(const v of ['compact','standard','large']){
+    await density.selectOption(v);
+    await expect(d.locator('.fl-grid')).toHaveAttribute('data-density',v);
+  }
+  await d.getByRole('button',{name:'選取此字體',exact:true}).click();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeEnabled();
+  const details=d.locator('.fl-technical');
+  await expect(details).not.toHaveAttribute('open','');
+  await d.getByText('完整字體及授權資訊',{exact:true}).click();
+  await expect(details).toHaveAttribute('open','');
+  await expect(d.getByText('可用字重',{exact:true})).toBeVisible();
+  const action=await d.getByRole('button',{name:'加入比較',exact:true}).boundingBox();
+  const sample=await d.locator('.fl-detail .fl-detail-sample').boundingBox();
+  expect(action!.y).toBeLessThan(sample!.y);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toContainText('照母版');
+});
+
+test('font studio remembers UI preferences without persisting preview text or selecting a font',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('combobox',{name:'圖庫密度'}).selectOption('large');
+  await d.getByRole('button',{name:'列表',exact:true}).click();
+  await d.getByRole('checkbox',{name:'完整預覽'}).uncheck();
+  await d.getByRole('textbox',{name:'預覽文字'}).fill('temporary preview only');
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await slot.click();
+  await expect(d.locator('.fl-grid')).toHaveClass(/fl-list/);
+  await expect(d.getByRole('checkbox',{name:'完整預覽'})).not.toBeChecked();
+  await expect(d.getByRole('textbox',{name:'預覽文字'})).not.toHaveValue('temporary preview only');
+  await d.getByRole('button',{name:'圖庫',exact:true}).click();
+  await expect(d.getByRole('combobox',{name:'圖庫密度'})).toHaveValue('large');
+  await d.getByRole('searchbox').fill('no-font-matches-123456');
+  await d.getByRole('button',{name:'清除篩選，瀏覽全部'}).click();
+  await expect(d.getByRole('searchbox')).toHaveValue('');
+});

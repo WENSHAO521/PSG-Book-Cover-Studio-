@@ -3,6 +3,8 @@ import { join, resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { FONT_LIBRARY, familyOf, isFontId, libraryFont, libraryFontByFamily, licenseOk, parseInteriorSlots, parseSlotFont, searchLibrary, snapToWeights, variationSettings } from '../src/core/fontLibrary';
 import { lazyIdsWithoutLoader } from '../src/core/fontLoader';
+import { fontRecommendationRank, fontSuitability, preferredFontScript } from '../src/core/fontRecommendation';
+import { parseFontStudioPrefs } from '../src/core/fontStudioPrefs';
 import { TITLE_FONTS, libIdOf, typeFontOfLib, type TypeFont } from '../src/cover/engine/titleFonts';
 import { FONT_FACES, cjkFamilies, isFontFace, latinOnlyFamily, parseFontFaces } from '../src/interior/fontFaces';
 import { WORLD_SANS, WORLD_SERIF } from '../src/core/worldFonts';
@@ -291,5 +293,54 @@ describe('字體瀏覽器篩選', () => {
     expect(searchLibrary({ text: '昭源' }).map((f) => f.id).sort()).toEqual(['chiron-hei-hk', 'chiron-sung-hk']);
     expect(searchLibrary({ category: 'favorites', favorites: new Set(['literata']) }).map((f) => f.id)).toEqual(['literata']);
     expect(searchLibrary({}).some((f) => f.fallbackOnly)).toBe(false);
+  });
+});
+
+describe('language-aware font recommendations',()=>{
+  it('prefers traditional or simplified registry variants without treating overlapping coverage as regional proof',()=>{
+    const tc=libraryFont('noto-serif-tc')!,sc=libraryFont('noto-serif-sc')!,jp=libraryFont('noto-serif-jp')!;
+    expect(fontSuitability(tc,'hant')).toBe('preferred');
+    expect(fontSuitability(sc,'hant')).toBe('covered');
+    expect(fontSuitability(jp,'hant')).toBe('other');
+    expect(fontRecommendationRank(tc,'hant','body')).toBeLessThan(fontRecommendationRank(sc,'hant','body'));
+    expect(fontRecommendationRank(sc,'hans','body')).toBeLessThan(fontRecommendationRank(tc,'hans','body'));
+    expect(fontSuitability(undefined,'hant')).toBe('unknown');
+  });
+  it('uses supported script categories and does not infer coverage for unmapped languages',()=>{
+    expect(preferredFontScript('ja')).toBe('ja');
+    expect(preferredFontScript('ko')).toBe('ko');
+    expect(preferredFontScript('en')).toBe('latin');
+    expect(preferredFontScript('ar')).toBe('arabic');
+    expect(preferredFontScript('ru')).toBeUndefined();
+  });
+});
+
+describe('expanded self-hosted publishing choices',()=>{
+  const added=['noto-serif-devanagari','noto-sans-devanagari','noto-sans-bengali','noto-sans-tamil','noto-sans-malayalam','noto-sans-khmer','noto-sans-myanmar','noto-serif-tibetan'];
+  it('exposes exactly these existing resources as selectable and licensed without changing their IDs',()=>{
+    for(const id of added){
+      const font=libraryFont(id)!;
+      expect(searchLibrary({use:'body'}).some(f=>f.id===id)).toBe(true);
+      expect(font.fallbackOnly).toBe(false);
+      expect(font.license.id).toBe('OFL-1.1');
+      for(const weight of font.weights)expect(fontsCss).toContain('@fontsource/'+font.pkg+'/'+weight+'.css');
+      expect(parseSlotFont({font:id})?.font).toBe(id);
+    }
+    expect(libraryFont('noto-sans-math')?.fallbackOnly).toBe(true);
+    expect(libraryFont('noto-sans-symbols-2')?.fallbackOnly).toBe(true);
+  });
+  it('distinguishes individual scripts and preserves broad filter groups',()=>{
+    expect(preferredFontScript('hi')).toBe('deva');
+    expect(preferredFontScript('km')).toBe('khmr');
+    expect(preferredFontScript('my')).toBe('mymr');
+    expect(preferredFontScript('bo')).toBe('tibt');
+    expect(searchLibrary({script:'indic'}).map(f=>f.id)).toContain('noto-sans-bengali');
+    expect(fontSuitability(libraryFont('noto-sans-bengali'),'deva')).toBe('other');
+  });
+});
+describe('font studio preferences',()=>{
+  it('validates UI settings and strips document data',()=>{
+    expect(parseFontStudioPrefs({view:'compare',density:'bad',compareSize:999,compareWeight:123,compareVertical:'yes',sample:'private',candidate:'foo'})).toEqual({view:'grid',density:'standard',compareSize:72,compareWeight:400,compareVertical:false});
+    expect(parseFontStudioPrefs({view:'list',density:'large',fullPreview:false,compareSize:42,compareWeight:700,compareVertical:true})).toEqual({view:'list',density:'large',fullPreview:false,compareSize:42,compareWeight:700,compareVertical:true});
   });
 });
