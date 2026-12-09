@@ -9,7 +9,7 @@ import { linkedRightsErrors } from '../core/publishingRules';
 import { fixedRightsReport } from './epubFixedRights';
 import { LANGUAGES } from '../core/languages';
 import { colophonOverflows } from '../core/colophonPage';
-import { customFontSig, runTypeset } from './useTypeset';
+import { customFontSig, onlineTypesetSig, runTypeset } from './useTypeset';
 import { renderLayout } from './styles';
 import { fontStack, isRightBound } from './engine';
 import { bookLanguage } from './language';
@@ -30,7 +30,7 @@ export async function buildFixedPreview(project: Project, interior: Interior, vo
   const isbnError=epubIsbnError(project,book.volumeIndex);
   if(isbnError) errors.push(isbnError);
   if(errors.length)throw new Error(errors.join('；'));
-  const composed = await runTypeset(project,interior,volume,customFontSig(layout),alive,progress,'epub');
+  const composed = await runTypeset(project,interior,volume,customFontSig(layout)+'|'+onlineTypesetSig(layout),alive,progress,'epub');
   if (!alive() || !composed?.result) return null;
   if (colophonOverflows(project,volume,false,'epub')) throw new Error('EPUB 版權頁溢出，請調整版權頁後再預覽。');
   const leaf = fixedComposition(composed.result,layout,{width:book.spec.trimWidth,height:book.spec.trimHeight});

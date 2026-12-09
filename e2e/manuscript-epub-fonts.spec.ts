@@ -36,7 +36,7 @@ test('EPUB collects body and heading font roles without overriding nested inline
     const {collectEpubFonts} = await import(url) as typeof import('../src/interior/epubFonts');
     const bundle = await collectEpubFonts([
       '<h1>標題</h1><p>正文<span class="ip-inline-format" style="font-family:Noto Serif TC,serif"><span class="ip-inline-format" style="color:#aa0000">局部</span></span></p>'
-    ], {body:['Noto Sans TC','sans-serif'],heading:['Noto Serif TC','serif']});
+    ], {rules:[],css:'',body:['Noto Sans TC','sans-serif'],heading:['Noto Serif TC','serif']});
     return {css:bundle.assets.map(f=>f.css).join('\n'),licenses:bundle.licenses.map(f=>f.name),names:bundle.assets.map(f=>f.name),warnings:bundle.warnings};
   },{url:'/src/interior/epubFonts.ts'});
   expect(result.css).toContain('font-family:"Noto Sans TC"');
