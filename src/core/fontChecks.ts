@@ -33,7 +33,10 @@ export function fontUsages(p: Project): FontUsage[] {
   }
   for (const [slot, f] of Object.entries(ct?.fonts ?? {})) if (f) out.push({ id: f.font, where: `封面．${nameOfUse(slot as FontUse)}`, use: slot as FontUse });
   for (const edits of Object.values(p.style.coverEdits ?? {})) {
-    for (const [key, e] of Object.entries(edits)) if (e.font && isFontId(e.font)) out.push({ id: e.font, where: `專業編輯．${key}`, use: 'title' });
+    for (const [key, e] of Object.entries(edits)) {
+      const id=parsePinnedBookFamily(e.font)?.font??(e.font&&isFontId(e.font)?e.font:undefined);
+      if(id)out.push({id,where:`專業編輯．${key}`,use:'title'});
+    }
   }
   const l = p.interior?.layout;
   if (l) {

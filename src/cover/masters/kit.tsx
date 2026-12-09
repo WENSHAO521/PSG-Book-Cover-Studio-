@@ -19,6 +19,8 @@ import { SPINE_BAND_MM, spineInputOfBook } from '../engine/spineInput';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
 import { familyOf, isFontId, libraryFont, snapToWeights, variationSettings } from '../../core/fontLibrary';
 import { ensureFont, ensureStack } from '../../core/fontLoader';
+import {isOnlineFontId,onlineIdFromFamily} from '../../core/onlineFontIdentity';
+import {parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../../core/onlineFontReference';
 import { customFontMeta } from '../../core/customFonts';
 import type { SlotFont } from '../engine/coverType';
 
@@ -61,6 +63,7 @@ export function coverFontVars(layout: Pick<import('../../core/types').InteriorLa
   const stack = (role: 'serif' | 'sans' | 'kai', world: string, generic: string) => {
     const cjk = cjkFamilies(role, layout);
     const head = latin ? [latinFamily(role, layout)] : [latinOnlyFamily(role, layout)];
+    if(typeof document!=='undefined')for(const family of [...head,...cjk]){const id=onlineIdFromFamily(family);if(id)void ensureFont(id);}
     return `${q([...head, ...cjk])}, ${world}, ${generic}`;
   };
   return { '--cm-serif': stack('serif', W_SERIF, 'serif'), '--cm-sans': stack('sans', W_SANS, 'sans-serif'), '--cm-kai': stack('kai', W_SERIF, 'serif') };
@@ -99,12 +102,15 @@ export function fontCss(f: FontArg): string {
  * 字體庫或自訂字體的 CSS 字族堆疊：選的字族在前，缺字退回書籍語言的宋體或黑體（--cm-serif／--cm-sans），
  * 再由 Noto 世界字族補字。lazy 字體在這裡觸發樣式表載入（只載入一次）。
  */
-export function slotStack(id: string, base0?: 'serif' | 'sans'): string {
+export function slotStack(id: string, base0?: 'serif' | 'sans', pin?:OnlineFontPin): string {
   const lib = libraryFont(id);
   const base = base0 ?? lib?.base ?? customFontMeta(id)?.base ?? 'serif';
   const fallback = base === 'sans' ? `var(--cm-sans, ${FONT_STACKS.tc.sans})` : `var(--cm-serif, ${FONT_STACKS.tc.serif})`;
-  const fam = familyOf(id);
+  const ref=parsePinnedBookFamily(id);
+  const online=ref?.font??(isOnlineFontId(id)?id:undefined);
+  const fam=ref?id:online?pinnedBookFamily(online,pin):familyOf(id);
   if (!fam) return fallback;
+  if(online&&typeof document!=='undefined')void ensureFont(online);
   if (lib) void ensureFont(lib.id);
   // 沒有西文字母的中文字體：西文用本書的西文字體（與書名特色字體相同）
   const latinHead = lib && !lib.scripts.includes('latin') && lib.scripts.every((x) => x === 'hant' || x === 'hans') ? `'QJ Latin ${base === 'sans' ? 'Sans' : 'Serif'}', ` : '';
@@ -113,7 +119,12 @@ export function slotStack(id: string, base0?: 'serif' | 'sans'): string {
 
 /** 元素字體設定 → 字族、實際字重與可變軸（不假加粗）。 */
 export function slotFace(slot: SlotFont | undefined, weight: number, base?: 'serif' | 'sans'): { font: string; weight: number; style: CSSProperties } | undefined {
-  if (!slot || !isFontId(slot.font)) return undefined;
+  if(!slot)return undefined;
+  if(isOnlineFontId(slot.font)){
+    if(!pinnedBookFamily(slot.font,slot.onlinePin))return undefined;
+    return {font:slotStack(slot.font,base,slot.onlinePin),weight:slot.weight??weight,style:{fontSynthesis:'none'}};
+  }
+  if(!isFontId(slot.font))return undefined;
   const lib = libraryFont(slot.font);
   const meta = lib ? undefined : customFontMeta(slot.font);
   const axes = lib?.axes ?? meta?.axes;
@@ -165,7 +176,7 @@ function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max:
   // 已縮小的文字：網路字型換掉後備字型，字形變窄時文字尺寸可能不變，卻放得下更大字級，所以字型載入後要重量。
   // 維持最大字級的文字只可能因字型變寬而放不下，那會反映在下面的文字尺寸上（只讀不寫，不會反覆重排）。
   const shrunk = parseFloat(inner.style.fontSize) < max - 0.001;
-  return [params, shrunk ? fontsVersion : '', box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
+  return [params, shrunk || cs.fontFamily.includes('PSG Online ') || inner.innerHTML.includes('PSG Online ') ? fontsVersion : '', box.clientWidth, box.clientHeight, inner.offsetWidth, inner.offsetHeight, inner.scrollWidth, inner.scrollHeight, cs.fontFamily, cs.fontWeight, cs.writingMode, own, inner.innerHTML].join('\u0001');
 }
 
 /**
@@ -224,6 +235,8 @@ const fontsSettled = () => isFontCssLoaded() && (typeof document === 'undefined'
 function fitKey(kind: string, box: HTMLElement, inner: HTMLElement, params: string): string | null {
   if (!box.style.width || !box.style.height) return null;
   const cs = getComputedStyle(inner);
+  // A late local font registration must never persist fallback geometry.
+  if(cs.fontFamily.includes('PSG Online ')||inner.innerHTML.includes('PSG Online '))return null;
   const own = inner.style.cssText.replace(/font-size:[^;]*;?/, '');
   const scope = (box.closest('[data-master]')?.getAttribute('data-master') ?? '') + '/' + (box.closest('[data-layout]')?.getAttribute('data-layout') ?? '');
   return [kind, params, scope, box.className, box.style.cssText, own, cs.fontFamily, cs.fontWeight, cs.fontStyle, cs.writingMode, cs.textTransform, inner.innerHTML].join('\u0001');
@@ -326,7 +339,7 @@ export function elemProps(el: ElemRef | null, o: { color?: string; flow?: boolea
   if (e?.leading !== undefined) style.lineHeight = e.leading;
   if (e?.align) style.textAlign = e.align;
   if (e?.font) style.fontFamily = fontCss(e.font in FONT ? e.font : slotStack(e.font));
-  if (e?.font && isFontId(e.font)) style.fontSynthesis = 'none';
+  if (e?.font && (isFontId(e.font)||parsePinnedBookFamily(e.font))) style.fontSynthesis = 'none';
   if (el.hidden) {
     if (o.flow) style.display = 'none';
     else style.visibility = 'hidden';
@@ -634,7 +647,7 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
         color, ...style, ...es, fontFamily: undefined,
       }}
     >
-      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined, textWrap: fixedRows ? 'nowrap' : undefined }}>
+      <div ref={el} className="cm-fit-in" style={{ fontFamily: fontCss(f), fontWeight: el0?.e?.weight ?? weight, ...(f.includes('PSG Online ')?{fontSynthesis:'none'}:{}), lineHeight: lh, textAlign: el0?.e?.align ?? align, letterSpacing: trk ? trk + 'em' : undefined, fontSize: max + 'pt', whiteSpace: fixedRows ? (lines > 1 ? 'pre' : 'nowrap') : undefined, textWrap: fixedRows ? 'nowrap' : undefined }}>
         <GhostCtx.Provider value={ghost || g0}><LinesCtx.Provider value={lines}>{children}</LinesCtx.Provider></GhostCtx.Provider>
       </div>
       {over && <span className="cm-over">{field === 'title' || field === 'spineTitle' ? '書名過長' : '文字過長'}</span>}

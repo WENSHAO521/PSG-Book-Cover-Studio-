@@ -129,10 +129,10 @@ export function CoverTypePanel({ project }: { project: Project }) {
       </div>
       <details className="ty-group" open={!!ty.fonts || missing.length > 0}>
         <summary>各元素字體（字體庫）</summary>
-        <p className="field-hint">每個元素可以各自選字體庫或自訂字體，並選實際字重（不假加粗）；不選就照母版。換母版也保留。</p>
+        <p className="field-hint">每個元素可以各自選字體庫、自訂字體或已固定的線上字體（僅書稿預覽），並選實際字重；不選就照母版。換母版也保留。</p>
         {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
         {COVER_SLOTS.map((slot) => (
-          <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
+          <SlotFontField key={slot} allowPinned label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
             value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sampleFor(slot)}
             language={['author','role','author2','role2'].includes(slot)?creditLang(content,bookLanguageOf(project),'cover'):bookLanguageOf(project)}
             missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}

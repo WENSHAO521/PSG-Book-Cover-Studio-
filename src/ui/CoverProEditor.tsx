@@ -11,6 +11,8 @@ import { isCustomFontId, isFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { fontLabel } from '../core/fontChecks';
 import { FontLibraryDialog } from './FontLibrary';
+import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReference';
+import {OnlineFontRecovery} from './OnlineFontRecovery';
 
 /**
  * 專業編輯（Cover-08）：新母版的圖層、逐元素調整與自訂母版。
@@ -108,6 +110,7 @@ export function CoverProEditor({ project }: { project: Project }) {
   };
 
   const cur = element ? edits[element] ?? {} : null;
+  const pinned=parsePinnedBookFamily(cur?.font);
   const curEl = elems.find((x) => x.key === element);
   const art = !!element && isArtKey(element);
   const shape = !!element && isShapeKey(element);
@@ -173,6 +176,7 @@ export function CoverProEditor({ project }: { project: Project }) {
                     <select className="input" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
                       {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                       {cur.font && isFontId(cur.font) && <option value={cur.font}>{fontLabel(cur.font, project.style.fontRefs)}</option>}
+                      {cur.font&&pinned&&<option value={cur.font}>{pinned.font.split(':')[2]}（{pinned.font.split(':')[3]}）</option>}
                     </select>
                     <button type="button" className="btn btn-outline btn-sm" onClick={() => {
                       const node=Array.from(document.querySelectorAll<HTMLElement|SVGElement>('#canvas-jacket [data-el]')).find(el=>el.dataset.el===element);
@@ -181,8 +185,10 @@ export function CoverProEditor({ project }: { project: Project }) {
                     }}>字體庫…</button>
                   </span>
                 </label>
+                {pinned&&<OnlineFontRecovery key={cur.font} id={pinned.font} pin={pinned.onlinePin}/>}
                 {libOpen && (
-                  <FontLibraryDialog title="選擇字體：這個元素" use="title" value={cur.font && isFontId(cur.font) ? cur.font : undefined}
+                  <FontLibraryDialog title="選擇字體：這個元素" use="title" value={pinned?.font??(cur.font && isFontId(cur.font) ? cur.font : undefined)}
+                    pinnedFamilyOnly onPinnedPick={slot=>{const family=pinnedBookFamily(slot.font,slot.onlinePin);if(family)setEdit(element,{font:family},'font');}}
                     sample={libSample}
                     onPick={(id) => {
                       setEdit(element, { font: id }, 'font');

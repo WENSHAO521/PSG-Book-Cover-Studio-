@@ -71,3 +71,23 @@ it('round trips pinned role families without converting them to mutable font nam
   expect(pinnedFaceGroup(['latin','japanese'])).toBe('cjk');
   expect(pinnedFaceGroup(['latin','latin-ext'])).toBe('latin');
 });
+
+import {cleanEdit,parseCoverEdits} from '../src/cover/engine/edits';
+import {slotFace,slotStack} from '../src/cover/masters/kit';
+it('retains exact cover slots and local element identities and blocks unvalidated export',()=>{
+  const family=pinnedBookFamily(id,pin)!;
+  const slot={font:id,onlinePin:pin,weight:700};
+  expect(slotFace(slot,400)?.font).toContain(family);
+  expect(slotFace(slot,400)?.weight).toBe(700);
+  expect(slotFace({font:id},400)).toBeUndefined();
+  expect(slotStack(family)).toContain(family);
+  expect(cleanEdit({font:family,weight:500})).toEqual({font:family,weight:500});
+  expect(cleanEdit({font:'PSG Online '+id})).toBeUndefined();
+  const project=createProject('blank');
+  project.style.coverEdits=parseCoverEdits({'pcm-wenheng':{'back.abstract':{font:family}}});
+  expect(project.style.coverEdits?.['pcm-wenheng']?.['back.abstract']?.font).toBe(family);
+  expect(()=>assertOnlineFontOutputAllowed(project)).toThrow();
+  delete project.style.coverEdits;
+  project.style.coverType={fonts:{title:slot,spine:slot,flap:slot}};
+  expect(onlineFontOutputErrors(project)).toHaveLength(1);
+});
