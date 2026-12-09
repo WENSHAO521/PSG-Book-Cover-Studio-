@@ -1,0 +1,52 @@
+name: EPUB 137 official standards acceptance
+on:
+  push:
+    branches:
+      - verify/epub-137-official-6998f6a
+    paths:
+      - .github/workflows/epub-137-official.yml
+permissions:
+  contents: read
+jobs:
+  epubcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact PR source
+        run: |
+          test "$(git rev-parse HEAD^)" = 6998f6acb44e950d724c7ac898b9fa501962afad
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/epub-137-official.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Generate six actual multilingual EPUB samples
+        run: |
+          mkdir -p "$RUNNER_TEMP/epub-matrix"
+          EPUB_MATRIX_DIR="$RUNNER_TEMP/epub-matrix" npx vitest run tests/epub-integrity.test.ts
+          ls -l "$RUNNER_TEMP/epub-matrix"
+          for sample in zh-Hant-vertical ja-vertical ko en ar zh-Hant; do
+            test -s "$RUNNER_TEMP/epub-matrix/$sample.epub"
+          done
+          test "$(find "$RUNNER_TEMP/epub-matrix" -name '*.epub' | wc -l)" -eq 6
+      - name: Install pinned official EPUBCheck 5.4.0
+        run: |
+          java -version
+          curl --fail --location --retry 3 --output "$RUNNER_TEMP/epubcheck.zip" https://github.com/w3c/epubcheck/releases/download/v5.4.0/epubcheck-5.4.0.zip
+          echo "33350c61038e71dfb3d45a76aed04bf5481e6d5500cb780f6e98db8bbd15a28c  $RUNNER_TEMP/epubcheck.zip" | sha256sum -c -
+          unzip -q "$RUNNER_TEMP/epubcheck.zip" -d "$RUNNER_TEMP/epubcheck"
+          test -s "$RUNNER_TEMP/epubcheck/epubcheck-5.4.0/epubcheck.jar"
+      - name: Validate all six EPUB samples
+        run: |
+          result=0
+          for sample in "$RUNNER_TEMP"/epub-matrix/*.epub; do
+            echo "::group::$(basename "$sample")"
+            java -jar "$RUNNER_TEMP/epubcheck/epubcheck-5.4.0/epubcheck.jar" "$sample" || result=1
+            echo "::endgroup::"
+          done
+          exit "$result"
