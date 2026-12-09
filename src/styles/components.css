@@ -294,7 +294,7 @@ input[type="number"].input { text-align: right; }
 .q-banner.q-error { border-color: color-mix(in srgb, var(--ui-error) 25%, transparent); background: var(--ui-error-bg); color: var(--color-ink); }
 .banner-error::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: 2px; background: var(--ui-error); }
 .dialog-alert::before { content: ""; display: inline-block; width: 6px; height: 6px; margin-right: 8px; border-radius: 50%; vertical-align: 2px; background: var(--ui-error); }
-.dialog-body { display: grid; gap: var(--space-md); padding: var(--space-lg); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
+.dialog-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-md); padding: var(--space-lg); scrollbar-width: thin; scrollbar-color: var(--ui-control-border) transparent; }
 .dialog-body h2 { font-size: var(--text-lg); line-height: 1.35; max-width: none; }
 .toast-undo { color: var(--ui-surface); text-decoration: underline; text-underline-offset: 3px; }
 .toast-undo:hover { background: rgb(255 255 255 / 0.12); }
@@ -325,8 +325,8 @@ input[type="number"].input { text-align: right; }
 .dialog .note.field-hint { margin-top: -8px; padding-left: 24px; font-size: 12px; }
 .dialog .toggle + .note.field-hint { margin-top: -8px; padding-left: 24px; font-size: 12px; }
 .dialog .dialog-actions { padding-top: var(--space-md); }
-.dialog .cmyk-export { display: grid; gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-md); border-top: 1px solid var(--ui-divider); }
-.dialog .pdf-finish { display: grid; gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-md); border-top: 1px solid var(--ui-divider); }
+.dialog .cmyk-export { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-md); border-top: 1px solid var(--ui-divider); }
+.dialog .pdf-finish { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-xs); margin-top: var(--space-xs); padding-top: var(--space-md); border-top: 1px solid var(--ui-divider); }
 .dialog .cmyk-export .note { margin: 0; font-size: 13px; }
 .dialog .pdf-finish .note { margin: 0; font-size: 13px; }
 .note.is-warn { color: var(--ui-error); }
@@ -482,33 +482,38 @@ select:is(.input, .vol-select, .ms-role, .select, .chip) { border: 1px solid var
 .input::placeholder { color: color-mix(in srgb, var(--color-muted) 80%, transparent); }
 .input-sm { min-height: var(--ui-control-height-sm); }
 select:is(.input, .vol-select, .ms-role, .select, .chip):focus { background-image: linear-gradient(45deg, transparent 50%, var(--ui-focus) 50%), linear-gradient(135deg, var(--ui-focus) 50%, transparent 50%); }
+/* Closed native selects reserve the arrow space and truncate only their value.
+   Enhanced selects below instead allow text to reflow beside the real picker icon. */
+select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) { min-inline-size: 0; max-inline-size: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Native fallback: retain keyboard/mobile semantics and theme-aware text. */
 select:is(.input, .vol-select, .ms-role, .select, .chip) option, select:is(.input, .vol-select, .ms-role, .select, .chip) optgroup { background-color: var(--ui-surface); color: var(--color-ink); }
 select:is(.input, .vol-select, .ms-role, .select, .chip) option:checked { background-color: var(--ui-selected); color: var(--ui-on-selected); }
 select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-allowed; opacity: .55; }
 /* Progressive enhancement: browsers supporting customizable native selects
-   use the same tokens for the opened picker, without replacing form semantics. */
+   use the same tokens for the opened picker, without replacing form semantics.
+   Fixed-height publication/template selectors deliberately keep the native
+   single-line fallback: anonymous base-select text cannot reliably ellipsize. */
 @supports (appearance: base-select) and selector(::picker(select)) {
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]), select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker(select) { appearance: base-select; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):focus { background-image: none; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker-icon { color: var(--color-muted); margin-inline-start: auto; flex-shrink: 0; font-size: 12px; line-height: 1; transition: rotate var(--dur-micro) var(--ease-out); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker(select) {
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)), select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker(select) { appearance: base-select; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)):focus { background-image: none; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker-icon { color: var(--color-muted); margin-inline-start: auto; flex-shrink: 0; font-size: 12px; line-height: 1; transition: rotate var(--dur-micro) var(--ease-out); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker(select) {
     background: var(--ui-surface); color: var(--color-ink);
     border: 1px solid var(--ui-control-border); border-radius: var(--ui-popover-radius);
     box-shadow: var(--shadow-pop); padding: 4px; margin-block: 4px;
-    max-block-size: min(320px, 50vh); overflow-y: auto;
+    max-block-size: min(320px, 50vh); max-inline-size: calc(100vw - 24px); overflow-y: auto;
     font: 400 var(--text-sm)/1.4 var(--font-body);
   }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option { display: flex; align-items: center; gap: 8px; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option:disabled { opacity: .55; cursor: not-allowed; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) option::checkmark { order: 1; margin-inline-start: auto; color: var(--ui-on-selected); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option { display: flex; align-items: center; gap: 8px; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:disabled { opacity: .55; cursor: not-allowed; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option::checkmark { order: 1; flex-shrink: 0; margin-inline-start: auto; color: var(--ui-on-selected); }
   @media (prefers-reduced-motion: reduce) {
-    select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker-icon { transition: none; }
+    select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker-icon { transition: none; }
   }
 }
 
@@ -584,10 +589,6 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 .publication-type-pair { grid-template-columns: repeat(auto-fit,minmax(min(100%,10.5rem),1fr)); align-items: start; }
 .publication-type-pair > .field { min-width: 0; }
 .publication-type-pair select.input { font-size: var(--text-sm); block-size: var(--ui-control-height); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-inline-start: 8px; }
-@supports (appearance: base-select) and selector(::picker(select)) {
-  .publication-type-pair select.input:not([multiple]):not([size]) { padding-inline: 8px; gap: 4px; }
-  .publication-type-pair select.input::picker-icon { flex-shrink: 0; }
-}
 .publication-product + .publication-product { border-top: 1px solid var(--ui-divider); margin-block-start: var(--space-sm); padding-block-start: var(--space-sm); }
 .publication-product-title { font: 500 var(--text-sm)/1.4 var(--font-body); letter-spacing: 0; color: var(--color-ink); margin: 0 0 var(--space-2xs); }
 .publication-price-pair { grid-template-columns: minmax(0,2fr) minmax(0,1fr); }
@@ -604,11 +605,8 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 :is(.panel-scroll,.dialog-body) .fold > .fold-title::after { flex: none; }
 :is(.panel-scroll,.dialog-body) :is(.btn,.link-btn):not(.btn-icon):not(.rr-toggle) { max-width: 100%; }
 :is(.panel-scroll,.dialog-body) :is(.group > .btn,.dialog-actions .btn,.rr-smart .btn,.rr-legacy-actions .btn,.rr-foot .btn,.ctb-add .btn,.ctb-batch .btn,.cmp-suggest .btn,.dl-sheet-actions .btn) { white-space: normal; overflow-wrap: anywhere; padding-block: 5px; }
-:is(.panel-scroll,.dialog-body) select.input { min-width: 0; max-width: 100%; }
-@supports (appearance: base-select) and selector(::picker(select)) {
-  :is(.panel-scroll,.dialog-body) select.input:not([multiple]):not([size]) { white-space: nowrap; }
-  :is(.panel-scroll,.dialog-body) select.input:not([multiple]):not([size])::picker-icon { flex-shrink: 0; }
-}
+:is(.panel-scroll,.dialog-body) select { min-width: 0; max-width: 100%; }
+.dialog-body > *, .dialog .fold-body, .dialog .cmyk-export, .dialog .pdf-finish { min-width: 0; }
 @container psg-editor (max-width: 260px) {
   :is(.field-pair,.field-trio,.publication-price-pair):not(.publication-type-pair) { grid-template-columns: minmax(0,1fr); }
 }
