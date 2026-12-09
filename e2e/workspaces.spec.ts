@@ -112,28 +112,28 @@ test('稿件一鍵轉繁體，可以復原', async ({ page }) => {
   await page.goto(`/#/p/${id}/manuscript/text`);
   await page.getByRole('button', { name: '載入範例內文' }).click();
   await expect(page.locator('.ch-title').first()).toHaveText('前言');
-  await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('第一章　转化链：一个分析框架');
   // 繁簡轉換在寫作欄底部狀態列的彈出層
   await page.locator('.ms-pop > summary', { hasText: '繁簡轉換' }).click();
   await page.getByRole('button', { name: '開始轉換' }).click();
   await expect(page.getByRole('status').filter({ hasText: '已轉成繁體' })).toBeVisible({ timeout: 20_000 });
-  await expect(page.locator('.ch-title').nth(1)).toHaveText('轉化鏈：一個分析框架');
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('第一章　轉化鏈：一個分析框架');
   await page.keyboard.press('Control+z');
-  await expect(page.locator('.ch-title').nth(1)).toHaveText('转化链：一个分析框架');
+  await expect(page.locator('.ch-title').nth(1)).toHaveText('第一章　转化链：一个分析框架');
 });
 
 test('配色可以直接貼色碼改色', async ({ page }) => {
   const id = await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
-  const hex = page.locator('.color-row .hex-input').first();
+  const hex = page.locator('.ui-color-control .hex-input').first();
   await hex.fill('#123ABC');
   await hex.press('Enter');
-  await expect(page.locator('.color-row .swatch').first()).toHaveValue('#123abc');
+  await expect(page.locator('.ui-color-control .swatch').first()).toHaveValue('#123abc');
   // 儲存有防抖，等寫入後再重新整理
   await page.waitForTimeout(800);
   await expect(page.locator('.save-state')).toHaveText('已儲存', { timeout: 15_000 });
   await page.reload();
-  await expect(page.locator('.color-row .hex-input').first()).toHaveValue('#123ABC');
+  await expect(page.locator('.ui-color-control .hex-input').first()).toHaveValue('#123ABC');
 });
 
 test('書前可加圖目錄與表目錄', async ({ page }) => {
@@ -206,7 +206,7 @@ test('編章辨識、編首頁與學術區塊', async ({ page }) => {
   await page.locator('input[type=file]').first().setInputFiles({ name: 'book.md', mimeType: 'text/markdown', buffer: Buffer.from(md) });
   // 匯入前先確認結構：照自動判定匯入
   await page.getByRole('dialog', { name: '確認書稿結構' }).getByRole('button', { name: /^匯入 3 章/ }).click();
-  await expect(page.locator('.ms-ch')).toHaveText(['第一編 理論', '問題的提出', '第一部分 背景']);
+  await expect(page.locator('.ms-ch')).toHaveText(['第一編 理論', '第一章　問題的提出', '第一部分 背景']);
   await expect(page.locator('.ms-row .ms-pending')).toHaveCount(1);
   // 書頁預覽在「對照排版」裡
   await page.getByRole('button', { name: '對照排版' }).click();

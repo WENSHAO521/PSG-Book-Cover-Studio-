@@ -36,7 +36,9 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await dialog.getByLabel('二級標題 ##「其他」排成').selectOption('chapter');
   await dialog.getByLabel('三級標題 ###「其他」排成').selectOption('section');
   await expect(dialog.getByRole('button', { name: /^匯入 22 章/ })).toBeVisible();
-  await expect(dialog.getByText('匯入後比對：切章後的文字與原稿一字不差')).toBeVisible();
+  const comparison=dialog.locator('.ir-compare');
+  await expect(comparison).toContainText('匯入後比對：切章後的文字、順序與空白和原稿一致');
+  await expect(comparison).not.toHaveClass(/is-warn/);
   // 出版說明、凡例、導讀、序言自動歸書前，附錄歸書後；把序言改到正文
   await expect(dialog.locator('.ir-ch.kind-front')).toHaveCount(4);
   await dialog.getByLabel('序言的位置').selectOption('body');

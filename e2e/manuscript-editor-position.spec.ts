@@ -13,7 +13,7 @@ test('長篇稿件在輸入、延遲提交、格式插入、模式及章節切�
     it.front.titlePage = false;
     it.front.colophon = false;
     const make = (title: string, count: number) => '# ' + title + '\n\n' + Array.from({ length: count }, (_, i) => '原稿測試' + i + '：公共管理制度研究、學術出版、文字與空白 fidelity 한국어 日本語。').join('\n\n');
-    const a = make('位置測試甲章', 3600);
+    const a = make('位置測試甲章', 4000);
     const b = make('位置測試乙章', 150);
     const first = createChapter(a, 0);
     it.chapters.push(first, createChapter(b, 0));

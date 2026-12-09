@@ -24,7 +24,7 @@ test('正文排版總覽、設定合併與設定搜尋', async ({ page }) => {
   // 標點整理一組（出版模式在總覽最上面）
   const punct = panel.locator('details.fold', { has: page.locator('summary', { hasText: '標點與中英混排' }) });
   await punct.locator('summary.fold-title').click();
-  await expect(punct.getByText('自動整理標點')).toBeVisible();
+  await expect(punct.getByText('自動整理標點',{exact:true})).toBeVisible();
 
   // 設定搜尋：本分頁沒有時指向其他分頁
   const search = page.getByLabel('搜尋設定');
