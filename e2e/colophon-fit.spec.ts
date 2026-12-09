@@ -568,3 +568,41 @@ test('switching master keeps manual typography until applying its recommended pr
   await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp02/);
   await expect(page.locator('.cp-preview-pages')).toContainText('宋成文');
 });
+
+test('preview zoom changes only screen scale, not fitted publication HTML', async ({ page }) => {
+  await openCase(page);
+  const zoom = page.getByLabel('預覽縮放', { exact: true });
+  const proof = page.locator('.cp-preview-pages');
+  const paper = proof.locator('.cp-page').first();
+  const before = await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML));
+  await zoom.selectOption('50');
+  const half = await paper.evaluate(el => el.getBoundingClientRect().width);
+  await zoom.selectOption('100');
+  const full = await paper.evaluate(el => el.getBoundingClientRect().width);
+  expect(Math.abs(full / half - 2)).toBeLessThan(.05);
+  await zoom.selectOption('200');
+  expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML))).toEqual(before);
+  await zoom.selectOption('fit');
+  expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('master gallery compares current book proofs without changing project settings', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { fontSize: 11 });
+  const font = page.locator('input[name="colophon.layout.fontSize"]');
+  const picker = page.locator('.cpm-picker');
+  await expect(picker.locator('.cpm-proof')).toHaveCount(0);
+  await picker.locator('summary').click();
+  const gallery = page.getByRole('group', { name: '專業排印母版圖庫' });
+  await expect(gallery).toHaveAttribute('data-proofs-ready','true',{timeout:60_000});
+  await expect(gallery.locator('.cpm-proof')).toHaveCount(8);
+  await expect(gallery.locator('.cpm-proof').first()).toContainText('中國官僚政治研究');
+  await expect(gallery.locator('.cp-page')).toHaveCount(0);
+  await expect(font).toHaveValue('11');
+  await gallery.getByRole('button',{name:'CP05 · 方略',exact:true}).click();
+  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp05');
+  await expect(font).toHaveValue('11');
+  await picker.locator('summary').click();
+  await expect(picker.locator('.cpm-proof')).toHaveCount(0);
+});
