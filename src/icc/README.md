@@ -62,3 +62,7 @@ PSG_ICC_CANDIDATES=1 PSG_ICC_CANDIDATES_REPORT="$PWD/icc-international-proof.jso
 ```
 
 十份候選各兩種意圖、5,169 色塊，共 103,380 原始分色樣本，另計純 K 後處理；原始墨量超限及後處理 TAC 超限仍使測試失敗。不得把隔離候選測試通過等同於正式輸出准入。
+
+## 第七階段：國際候選實測分類（尚未啟用）
+
+Actions #48365041643 完成十份 ICC 的檔案完整性、103,380 次分色樣本及後處理診斷；typecheck、單元測試及構建成功，但整體工作流程因墨量超限而失敗。摘要固定於 evidence/international-proof-48365041643.json，十份 SHA-256 已固定。FOGRA27、FOGRA28、FOGRA29、TR006、CRPC6、TR003、JCS2011 通過本輪抽樣門檻（digital-pass）；CRPC1、CRPC3、CRPC5 未通過（digital-fail）。不得放寬原生成 TAC 或裁切墨量以使測試通過。兩種意圖皆須通過，且指紋與證據完全一致；admission.ts 提供拒絕缺失或不一致證據的檢查。所有十份仍隔離，尚未加入正式選單；七份可進入下一輪特性數據擬合及輸出驗證。三份需評估同條件較低 TAC 的候選或重新生成，使用新的指紋與獨立證據。原始參考數據授權及實際印刷驗證仍待確認。

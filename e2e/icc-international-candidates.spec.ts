@@ -9,7 +9,7 @@ test('staged international ICC sampled quality in real browser WASM',async({page
   test.skip(process.env.PSG_ICC_CANDIDATES!=='1','Dedicated sampled ICC diagnostic');
   test.setTimeout(240_000);
   const reportPath=process.env.PSG_ICC_CANDIDATES_REPORT;
-  if(!reportPath) throw Error('Missing PSG_CMYK_QUALITY_REPORT path');
+  if(!reportPath) throw Error('Missing PSG_ICC_CANDIDATES_REPORT path');
   await page.goto('/#/');
   const rgba=Array.from(proofSamples());
   const profiles=[];
@@ -22,7 +22,8 @@ test('staged international ICC sampled quality in real browser WASM',async({page
     expect(bytes.subarray(36,40).toString()).toBe('acsp');
     expect(bytes.includes(Buffer.from('CC0 1.0 Universal Public Domain Dedication'))).toBe(true);
     expect(createHash('sha1').update('blob '+bytes.length+'\0').update(bytes).digest('hex')).toBe(p.gitBlob);
-    if(p.sha256)expect(sha256).toBe(p.sha256);
+    expect(p.sha256).toMatch(/^[a-f0-9]{64}$/);
+    expect(sha256).toBe(p.sha256);
     const probe='/psg-icc-candidate-probe/'+p.file;
     await page.route('**'+probe,route=>route.fulfill({body:bytes,contentType:'application/octet-stream',headers:{'cache-control':'no-store'}}));
     const intents=[];
