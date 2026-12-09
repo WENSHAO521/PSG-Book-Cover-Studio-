@@ -1,0 +1,40 @@
+name: Archive exact Brotli linkage evidence
+on:
+  push:
+    branches:
+      - verify/brotli-linkage-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: da2649a7373905206db63598ae59e13c0f4cf6fc
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48434129522
+          name: brotli-linkage-evidence-review-only
+          path: ${{ runner.temp }}/linkage
+      - name: Verify exact evidence and archive
+        run: |
+          set -euo pipefail
+          src="$RUNNER_TEMP/linkage"
+          echo "1b00e006dc8933368d58d5f0c08862c70dcb56e6a4e5eb6a4e09505b2370996e  $src/linkage-review.json" | sha256sum -c -
+          echo "0f5a3c63b0668a1195d836fb265bbcba776494b5b7bea8fc6a7936f46821343b  $src/pre-bindgen.map" | sha256sum -c -
+          test "$(git hash-object "$src/linkage-review.json")" = 4ff3612a4133999a1c937d32c2b8941ec0f0a528
+          test "$(git hash-object "$src/pre-bindgen.map")" = 5951e023db7b65196790938666c6c427355e710a
+          target=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust
+          test ! -e "$target/linkage-review.json"
+          test ! -e "$target/pre-bindgen.map"
+          cp "$src/linkage-review.json" "$src/pre-bindgen.map" "$target/"
+          git add -- "$target/linkage-review.json"
+          git add -f -- "$target/pre-bindgen.map"
+          test "$(git diff --cached --name-only | wc -l)" -eq 2
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): permanently archive exact linkage evidence'
+          test "$(git rev-parse HEAD^)" = da2649a7373905206db63598ae59e13c0f4cf6fc
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
