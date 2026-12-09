@@ -12,6 +12,7 @@ import type { Plate } from '../template/finishes';
 import { allowProfileBackup, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
+import { ColorManagementCenter } from './ColorManagementCenter';
 import { selectedIcc, isRetiredIccId } from '../icc/registry';
 
 /** 這個瀏覽器記住的 CMYK 輸出選項（ICC 本身也存在瀏覽器，不在書稿裡）。 */
@@ -171,9 +172,8 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             <span className="field-label">色彩設定檔</span>
             <select className="input" value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>{p.builtin ? `${p.name}｜${p.hint}｜試印候選` : `${p.name}（自行匯入：${p.fileName}）`}</option>
-              ))}
+              <optgroup label="開放 ICC · 歐洲試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
+              {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
             </select>
           </label>
           <label className="field">
@@ -203,6 +203,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       ) : (
         <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
       )}
+      <ColorManagementCenter />
       {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '舊版 ECI 內建設定檔已移除，不會自動替換分色條件。請重新匯入原 ICC，或明確選擇開放候選設定檔。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
       {chosen?.tac !== undefined && pref.tac > chosen.tac && <p className="note is-warn">ICC 生成 TAC 為 {chosen.tac}%，仍採較嚴格的 {chosen.tac}% 檢查；不會重新限制或裁切墨量。</p>}
       {chosen?.experimental && <div className="note is-warn"><p>來源 Amethyst · CC0 1.0 · {chosen.condition} · 生成 TAC {chosen.tac}% · Max K {chosen.maxK}%。尚未經實際印刷驗證，並非 ECI 等價替代品。</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
