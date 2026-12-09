@@ -1,0 +1,35 @@
+name: PSG resource PDF ICC verification
+on:
+  push:
+    branches:
+      - verify/resource-compliance-pdf-v6
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: python3 scripts/test-audit-icc-resources.py
+      - run: python3 scripts/test-audit-legacy-icc-history.py
+      - run: python3 scripts/test-audit-icc-archives.py
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: python3 scripts/test-icc-image-extract.py
+      - run: sudo apt-get update && sudo apt-get install -y python3-pikepdf
+      - run: /usr/bin/python3 scripts/test-audit-pdf-icc.py
+      - run: python3 scripts/audit-icc-resources.py source
+      - run: python3 scripts/audit-resource-inventory.py
+      - run: python3 scripts/audit-legacy-icc-history.py
+      - run: python3 scripts/audit-icc-archives.py vendor/lcms-wasm-1.0.5-psg.tgz
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: python3 scripts/collect-resource-notices.py --output "$RUNNER_TEMP/psg-notice-review"
+      - run: python3 scripts/inspect-notice-gaps.py
+      - run: npm run build
+      - run: python3 scripts/audit-icc-resources.py dist
