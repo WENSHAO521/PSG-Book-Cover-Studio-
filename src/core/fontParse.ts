@@ -51,7 +51,14 @@ let brotliMod: Promise<Brotli> | null = null;
 const MAX_LOCAL_WOFF2_DECODED = 128 * 1024 * 1024;
 export function loadBrotli(): Promise<Brotli> {
   if (!brotliMod) {
-    brotliMod = import('brotli-dec-wasm').then(m => m.default).then(api => {
+    // Vite must own the WASM asset URL in both the main and worker graphs.
+    brotliMod = Promise.all([
+      import('brotli-dec-wasm/web'),
+      import('brotli-dec-wasm/web/bg.wasm?url'),
+    ]).then(async ([api, wasm]) => {
+      await api.default({ module_or_path: wasm.default });
+      return api;
+    }).then(api => {
       const decode: Brotli = (input, size) => {
         if (size === undefined || !Number.isSafeInteger(size) || size < 1 || size > MAX_LOCAL_WOFF2_DECODED) throw Error('WOFF2 解壓限制超出');
         const out = new Uint8Array(size);
