@@ -1,16 +1,19 @@
-# 內建 ICC 設定檔（僅限內部使用）
+# PSG Open Color Profiles 1.0 — 候選資源
 
-這些是 ECI（European Color Initiative）的 CMYK 設定檔，來源 eci.org。設定檔本身的授權寫著：
-可以使用、嵌入（PDF）與交換，但未經 ECI 書面同意不得散布、販售或修改。
+以固定上游提交的 Amethyst CMYK ICC Profiles 取代受限 ECI 內建資源。四個 ICC 二進制檔原樣保留，授權 CC0-1.0（見 LICENSE-CC0-1.0.txt）；各檔內嵌 cprt 亦標示 CC0。不可把候選稱為 ECI 的相同分色結果。上游明示尚未經實際印刷驗證，正式量產前須完成獨立色彩驗證及印廠打樣。
 
-所以只能放在**私有**儲存庫，部署在 Cloudflare Access 保護、只有自己人能開的網站。
-儲存庫或網站要公開、或給外部的人使用之前，必須先刪除這個資料夾的 .icc（程式會自動改回只能自行匯入）。
+- 上游：https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/tree/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e
+- 特性數據來源：Fogra，https://fogra.org/en/downloads/work-tools/characterisation-data ，原始資料未隨本倉庫重新分發。
+- 生成流程：上游原樣保存的 upstream-generation.sh（ArgyllCMS >= 3.1.0；腳本記錄數據來源、GCR 及 TAC 參數）。不在使用者瀏覽器執行。精確工具版本與獨立重建仍待驗證。
+- 固定檔案大小、SHA-256、Git blob、來源及授權見 registry.ts。
 
-| 檔案 | 印刷條件 |
-| --- | --- |
-| PSOcoated_v3.icc | FOGRA51，銅版紙 |
-| PSOuncoated_v3_FOGRA52.icc | FOGRA52，非塗佈紙 |
-| PSO_Coated_v3_Matte_laminate.icc／Glossy_laminate.icc | 銅版紙上霧膜／亮膜（2020 補充） |
-| eciCMYK_v2.icc | FOGRA53，交換用色域 |
-| ISOcoated_v2_eci.icc／ISOcoated_v2_300_eci.icc | FOGRA39（舊標準） |
-| PSO_Uncoated_ISO12647_eci.icc | FOGRA47（舊標準） |
+| 印刷條件 | TAC | Max K | 候選資源 |
+| --- | --- | --- | --- |
+| FOGRA51 | 300% | 96% | PSOcoated_v3_300_mth.icc |
+| FOGRA52 | 300% | 96% | PSOuncoated_v3_300_mth.icc |
+| FOGRA39 | 300% | 98% | ISOcoated_v2_300_mth.icc |
+| FOGRA47 | 300% | 98% | PSOuncoated_ISO12647_300_mth.icc |
+
+舊版 ECI 內建 ID 不自動映射到新 ICC。若印廠指定 ECI、FOGRA53 或覆膜專用設定檔，使用者仍可自行合法取得並匯入原檔；自訂 ICC 及其備份授權流程保留。
+
+刪除當前樹不等於刪除 Git 歷史、既有部署、快取或已發行產物。公開發布前應另行審查並處理這些位置的 ECI 舊檔；不要未經授權重寫 Git 歷史。

@@ -43,6 +43,7 @@ const REGISTERED: [RegExp, string, string][] = [
   [/eciCMYK\s*v2/i, 'FOGRA53', 'Characterization data for eciCMYK v2 (FOGRA53)'],
   [/PSO\s*Coated\s*v3/i, 'FOGRA51', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 1 or 2 = premium coated'],
   [/PSO\s*Uncoated\s*v3/i, 'FOGRA52', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 5 = wood-free uncoated'],
+  [/ISO\s*Coated\s*v2\s*300%\s*\(Amethyst\)/i, 'FOGRA39', 'Offset printing, FOGRA39 characterization data (Amethyst)'],
   [/ISO\s*Coated\s*v2\s*300/i, 'FOGRA39L', 'Offset printing, ISO 12647-2:2004, paper type 1 or 2, TAC 300%'],
   [/ISO\s*Coated\s*v2/i, 'FOGRA39', 'Offset printing, according to ISO 12647-2:2004/Amd 1, paper type 1 or 2'],
   [/PSO\s*Uncoated\s*ISO12647|ISO\s*Uncoated/i, 'FOGRA47', 'Offset printing, according to ISO 12647-2:2004/Amd 1, paper type 4 = uncoated white'],

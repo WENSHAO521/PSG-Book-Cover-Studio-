@@ -1,11 +1,11 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
 import { iccColorSpace, isIccProfile } from '../core/pdfx';
+import { OPEN_ICC_PROFILES, isBuiltinIccId, isRetiredIccId } from '../icc/registry';
 import { listSyncResources, removeSyncResource, saveSyncResource } from '../core/storage';
 
 /**
  * 印刷色彩設定檔（ICC）。
- * 內建：src/icc 的 ECI 設定檔，隨網站部署、用到時才下載。ECI 授權允許嵌入 PDF，但不得另行散布，
- * 所以只能放在私有儲存庫、由 Cloudflare Access 保護的內部網站；倉庫或網站公開前必須先移除。
+ * 內建：固定版本的 CC0 Amethyst 候選設定檔，使用前需確認試印風險。
  * 匯入：印廠另給的 .icc／.icm 存在這個瀏覽器的 IndexedDB，不放進書稿。
  */
 const store = typeof indexedDB !== 'undefined' ? createStore('qjyw-icc', 'profiles') : undefined;
@@ -36,36 +36,29 @@ async function syncedProfiles(): Promise<IccProfile[]> {
   return Promise.all(all.map(async ({ data, ...meta }) => ({ ...meta, bytes: new Uint8Array(await data.arrayBuffer()) })));
 }
 
-export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string };
+export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; experimental?: boolean; license?: string; sha256?: string; condition?: string; tac?: number };
 
 /** 內建設定檔的檔案網址（Vite 打包後才決定）。 */
 const BUILTIN_URLS = import.meta.glob<string>('../icc/*.icc', { query: '?url', import: 'default' });
 
-/** 內建順序：常用的放前面。 */
-export const BUILTIN_PROFILES: { file: string; name: string; hint: string }[] = [
-  { file: 'PSOcoated_v3.icc', name: 'PSO Coated v3', hint: '銅版紙、雪銅（FOGRA51）' },
-  { file: 'PSOuncoated_v3_FOGRA52.icc', name: 'PSO Uncoated v3 (FOGRA52)', hint: '道林紙、模造紙等非塗佈紙' },
-  { file: 'PSO_Coated_v3_Matte_laminate.icc', name: 'PSO Coated v3 Matte laminate', hint: '銅版紙上霧膜' },
-  { file: 'PSO_Coated_v3_Glossy_laminate.icc', name: 'PSO Coated v3 Glossy laminate', hint: '銅版紙上亮膜' },
-  { file: 'eciCMYK_v2.icc', name: 'eciCMYK v2', hint: '通用交換色域（FOGRA53），印刷條件未定時' },
-  { file: 'ISOcoated_v2_eci.icc', name: 'ISO Coated v2 (ECI)', hint: '舊版銅版紙標準（FOGRA39），印廠仍用舊標準時' },
-  { file: 'ISOcoated_v2_300_eci.icc', name: 'ISO Coated v2 300% (ECI)', hint: 'FOGRA39，總墨量 300%' },
-  { file: 'PSO_Uncoated_ISO12647_eci.icc', name: 'PSO Uncoated ISO12647 (ECI)', hint: '舊版非塗佈紙標準（FOGRA47）' },
-];
-
-const builtinId = (file: string) => `eci-${file.replace(/\.icc$/i, '')}`;
+export const BUILTIN_PROFILES = OPEN_ICC_PROFILES;
 const builtinUrl = (file: string) => BUILTIN_URLS[`../icc/${file}`];
 
 export function builtinProfiles(): IccMeta[] {
   return BUILTIN_PROFILES.filter((b) => builtinUrl(b.file)).map((b) => ({
-    id: builtinId(b.file),
+    id: b.id,
     name: b.name,
     fileName: b.file,
     space: 'CMYK',
     addedAt: 0,
-    size: 0,
+    size: b.size,
     builtin: true,
-    hint: b.hint,
+    hint: b.hint + '（' + b.condition + '）',
+    experimental: true,
+    license: b.license,
+    sha256: b.sha256,
+    condition: b.condition,
+    tac: b.tac,
   }));
 }
 
@@ -86,7 +79,8 @@ export async function listProfiles(): Promise<IccMeta[]> {
 const cache = new Map<string, Promise<IccProfile | null>>();
 
 export async function loadProfile(id: string): Promise<IccProfile | null> {
-  const b = BUILTIN_PROFILES.find((x) => builtinId(x.file) === id);
+  if (isRetiredIccId(id)) return null;
+  const b = BUILTIN_PROFILES.find((x) => x.id === id);
   if (b) {
     const url = builtinUrl(b.file);
     if (!url) return null;
@@ -96,6 +90,9 @@ export async function loadProfile(id: string): Promise<IccProfile | null> {
         const res = await fetch(await url());
         if (!res.ok) throw new Error(`下載 ${b.file} 失敗（${res.status}）`);
         const bytes = new Uint8Array(await res.arrayBuffer());
+        const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes as BufferSource));
+        const sha256 = [...digest].map(x=>x.toString(16).padStart(2,'0')).join('');
+        if (bytes.length !== b.size || !isIccProfile(bytes) || iccColorSpace(bytes) !== 'CMYK' || sha256 !== b.sha256) throw Error('內建 ICC 完整性校驗失敗：'+b.file);
         return { id, name: b.name, fileName: b.file, space: 'CMYK', bytes, addedAt: 0 };
       })();
       cache.set(id, p);
@@ -108,14 +105,14 @@ export async function loadProfile(id: string): Promise<IccProfile | null> {
 }
 
 export const removeProfile = async (id: string) => {
-  if (store && !id.startsWith('eci-')) {
+  if (store && !isBuiltinIccId(id) && !isRetiredIccId(id)) {
     await del(id, store);
     await removeSyncResource('icc:' + id);
   }
 };
 
 export async function allowProfileBackup(id: string, allowed: boolean) {
-  if (!store || id.startsWith('eci-')) return;
+  if (!store || isBuiltinIccId(id) || isRetiredIccId(id)) return;
   const p = await loadProfile(id);
   if (!p) return;
   const { bytes, ...meta } = p;

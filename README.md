@@ -183,7 +183,7 @@
   interior/       正文排印、分頁、索引及 EPUB
   ui/             工作區、資源管理及交付
   styles/         設計系統及字體樣式
-  icc/            受授權限制的色彩設定檔
+  icc/            CC0 開放 ICC 候選設定檔
 design/interior/  正文母版設計
 cover-masters/    封面樣張庫
 masters/          正文樣張庫
@@ -247,7 +247,7 @@ npm run deploy</code></pre>
       <p><a href="docs/publishing-rules.md">出版規則</a><br>
       <a href="docs/interior-design/dom-contract.md">正文 DOM 契約</a><br>
       <a href="vendor/README.md">Little CMS 溯源</a><br>
-      <a href="src/icc/README.md">ICC 使用限制</a></p>
+      <a href="src/icc/README.md">ICC 來源與驗證狀態</a></p>
     </td>
   </tr>
 </table>
@@ -269,11 +269,11 @@ npm run deploy</code></pre>
       <tr><td>Citation.js、brotli.js</td><td>MIT</td></tr>
       <tr><td>lcms-wasm 1.0.5</td><td>MIT；保留上游執行檔與授權；<a href="vendor/README.md">溯源紀錄</a></td></tr>
       <tr><td>其他 npm 依賴</td><td>各套件 LICENSE 及授權聲明</td></tr>
-      <tr><td>ECI ICC 設定檔</td><td>受 ECI 使用及再散布條款限制；<a href="src/icc/README.md">詳細說明</a></td></tr>
+      <tr><td>Amethyst ICC 候選設定檔</td><td>CC0 1.0；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
     </tbody>
   </table>
 </details>
-<p><strong>資源發布限制：</strong>未獲書面許可的 ECI ICC 檔案不得公開再散布。對外發布前須移除受限設定檔或取得適用許可，並核對既有部署與靜態資源的實際可存取範圍。自訂字體、圖像與書稿之使用及嵌入權利須依適用授權確認。</p>
+<p><strong>資源發布限制：</strong>本版內建 CC0 Amethyst 候選 ICC；舊版 ECI 資源已從當前源碼樹移除，仍須核對 Git 歷史、既有部署與靜態資源的實際可存取範圍。自訂字體、圖像與書稿之使用及嵌入權利須依適用授權確認。</p>
 
 <h2>版權與授權</h2>
 <p>Copyright © 2026 全景印務. All rights reserved except as granted under the applicable license.</p>

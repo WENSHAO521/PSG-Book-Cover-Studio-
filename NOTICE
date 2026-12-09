@@ -24,5 +24,7 @@ Additional terms under section 7 of the GNU AGPL v3:
 
 Third-party components and assets bundled with this program are licensed
 under their own terms, as listed in README.md ("第三方元件與素材").
-The ECI ICC profiles in src/icc/ are NOT covered by this license and may
-not be redistributed; they must be removed before any public release.
+The bundled Amethyst ICC candidate profiles are CC0-1.0, not covered by the
+application's AGPL. See src/icc/README.md and src/icc/LICENSE-CC0-1.0.txt.
+Retired ECI profiles may remain in prior Git history and deployments; audit
+those separately before any public redistribution.

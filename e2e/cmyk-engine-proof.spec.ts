@@ -11,7 +11,7 @@ test('Little CMS converts real profiles and preserves CMYK PDF output intent',as
   test.setTimeout(180_000);
   await page.goto('/#/');
   const proofs=[];
-  for(const [id,condition] of ([['eci-PSOcoated_v3','FOGRA51'],['eci-PSOuncoated_v3_FOGRA52','FOGRA52']] as const)){
+  for(const [id,condition] of ([['psg-open-v1-fogra51','FOGRA51'],['psg-open-v1-fogra52','FOGRA52'],['psg-open-v1-fogra39','FOGRA39'],['psg-open-v1-fogra47','FOGRA47']] as const)){
     const result=await page.evaluate(async ({id})=>{
       const iccUrl='/src/ui/icc.ts',pdfxUrl='/src/core/pdfx.ts';
       const {loadProfile,rgbaToCmyk}=await import(iccUrl) as typeof import('../src/ui/icc');
