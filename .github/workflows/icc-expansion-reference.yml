@@ -1,0 +1,36 @@
+name: PSG ICC 1.1 reference inventory
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-reference
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Official Fogra reference archive metadata only
+        run: |
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl --fail --location --max-time 90 --max-filesize 16777216 'https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip' -o "$dir/FOGRA39_to_FOGRA60_v2.zip"
+          python3 scripts/inspect-icc-expansion.py "$dir/FOGRA39_to_FOGRA60_v2.zip"
+      - name: Attempt original CGATS reference archives
+        if: always()
+        run: |
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          for item in TR003 TR006; do
+            if [ "$item" = TR003 ]; then
+              url='https://printtechnologies.org/wp-content/uploads/2020/03/cgats_swop_tr003_2016-1.zip'
+            else
+              url='https://printtechnologies.org/wp-content/uploads/2020/03/cgats-gracol-tr006-2016-1.zip'
+            fi
+            if curl --fail --location --max-time 45 --max-filesize 16777216 "$url" -o "$dir/$item.zip"; then
+              python3 scripts/inspect-icc-reference.py "$dir/$item.zip"
+            else
+              echo "$item: official archive retrieval failed; still blocked"
+            fi
+          done
