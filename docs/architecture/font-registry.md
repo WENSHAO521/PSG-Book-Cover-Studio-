@@ -1,0 +1,28 @@
+# PSG Font Registry — 第一階段：上游准入預檢
+
+## 定位
+
+現有 Fontsource 套件、字體 ID、CSS 及出版引擎不變。此階段僅建立開源字體候選的可重現查核，並非已可選用的字體，也不在瀏覽器連接 GitHub、npm 或 Google Fonts。現有書稿不自動升級字體。
+
+上游 [fontsource/font-files](https://github.com/fontsource/font-files/tree/8d43b4d24a9be5cb5e958cb21cc0345df7bb542f) 已固定 commit。四款候選的 metadata.json、package.json、LICENSE、published.json 及 CSS 宣告已查核；版本以各字體 npm package 版本為準，並非 Google 字體版本或 GitHub 倉庫版本。
+
+## 執行
+
+在專案目錄使用 Node.js 22：
+
+```sh
+node --test scripts/font-registry-preflight.test.mjs
+node scripts/font-registry-preflight.mjs
+```
+
+只核對上游及 npm 登錄資訊、不下載完整套件時使用 `--metadata-only`。預檢輸出 JSON 至 stdout；錯誤時退出碼非零，不寫入 package.json、lockfile 或現有字體資源。完整模式串流下載 npm archive、核對 SHA-512，並限制資源大小。不執行套件腳本、不自動安裝或改動原稿。
+
+## 准入後續（尚未執行）
+
+1. 人工審查 JSON 報告和各字體授權；npm archive 完整性僅證明與 npm 宣告一致，不代替 GitHub 來源與已安裝文件逐項核對。
+2. 在獨立開發分支執行 npm install --save-exact --ignore-scripts，生成真實 lockfile；核對安裝的 metadata、LICENSE、CSS 與固定上游資料。不得手寫 integrity。
+3. 接入現有 fontLibrary.ts、fontLoader.ts 及 CSS 產生器，保留既有 ID；新字體採 lazy 並保留 Unicode 切片與授權原文。核對每一個 WOFF2 路徑、檔案大小及缺字；不得未驗證覆蓋就移除大型切片。
+4. 執行 typecheck、lint、Vitest、build、Playwright；實際測試 PDF 字體載入、嵌入、搜尋性與 EPUB 局部字體資產及授權；未支持的 EPUB 入口不得宣稱可嵌入。
+5. 通過後才出現在共同 Font Studio；不將未驗收候選加入快捷清單。將來的擴展字體託管需另做固定版本、同源資源及離線恢復設計。
+
+四款為首批受控候選，不是全量 Google Fonts 鏡像。禁止直接以浮動 main 或即時 CDN 作為正式排印資源。
