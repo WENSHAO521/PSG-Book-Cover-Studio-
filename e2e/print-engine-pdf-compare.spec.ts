@@ -10,18 +10,28 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
   const dir=process.env.PSG_PRINT_PDF_COMPARE_DIR;
   if(!dir)throw Error('Missing temporary output directory');
   mkdirSync(dir,{recursive:true});
+  const template=process.env.PSG_PRINT_COMPARE_TEMPLATE??'classic';
+  const dpi=Number(process.env.PSG_PRINT_COMPARE_DPI??300);
+  const binding=process.env.PSG_PRINT_COMPARE_BINDING??'flapped';
+  if(![300,400,600].includes(dpi)||!['flapped','paperback'].includes(binding))throw Error('Invalid fixture options');
+  const expectedWidth=binding==='flapped'?518.6:324.6;
   const id=await newBook(page);
   await page.goto('/#/p/'+id+'/cover/cover');
   await expect(page.locator('#print-root > .psg-sheet')).toHaveCount(1);
-  await page.evaluate(async()=>{
+  await page.evaluate(async({template,binding})=>{
     const url='/src/ui/store.ts';
     const {useEditor}=await import(url) as typeof import('../src/ui/store');
+    const projectUrl='/src/core/project.ts',templatesUrl='/src/template/coverTemplates.ts';
+    const {styleFor}=await import(projectUrl) as typeof import('../src/core/project');
+    const {PICKABLE}=await import(templatesUrl) as typeof import('../src/template/coverTemplates');
+    if(!PICKABLE.some(p=>p.templateId===template))throw Error('Unknown active template');
     const store=useEditor.getState();
     store.setPrintKind('jacket');store.setPrintPart('jacket');store.setPrintPlate(null);store.setOutputMode('print');
     store.edit('diagnostic',p=>{
       const v=p.volumes[0]!;
-      v.spec={...v.spec,binding:'flapped',trimWidth:148,trimHeight:240,spine:22.6,backFlap:97,frontFlap:97,bleed:3};
-      p.style.template='classic';
+      v.spec={...v.spec,binding:binding as 'flapped'|'paperback',trimWidth:148,trimHeight:240,spine:22.6,backFlap:97,frontFlap:97,bleed:3};
+      if(template!=='classic')p.style={...p.style,...styleFor(template),script:'tc'};
+      else p.style.template='classic';
       p.content.titleLine1='中國制度研究';
       p.content.titleLine2='Governance and Institutions';
       p.content.spineTitle='中國制度研究';
@@ -30,7 +40,7 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
       p.content.readers='研究人員、教師及公共部門管理者。 Researchers and practitioners.';
       p.content.publisherIntro='學術出版與知識傳播。 Scholarly publishing.';
     });
-  });
+  },{template,binding});
 
   const sheet=page.locator('#print-root > .psg-sheet');
   await expect(sheet).toHaveCount(1);
@@ -43,7 +53,7 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
   await page.evaluate(()=>new Promise<void>(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
   const native=await page.pdf({preferCSSPageSize:true,printBackground:true,margin:{top:0,right:0,bottom:0,left:0}});
   await page.emulateMedia({media:'screen'});
-  const output=await page.evaluate(async()=>{
+  const output=await page.evaluate(async(dpi)=>{
     const storeUrl='/src/ui/store.ts',projectUrl='/src/core/project.ts',geometryUrl='/src/core/geometry.ts',snapUrl='/src/ui/snapshot.ts',sheetUrl='/src/template/Sheet.tsx',iccUrl='/src/ui/icc.ts',pdfUrl='/src/core/pdfx.ts',prepareUrl='/src/icc/output-profile.ts';
     const {useEditor}=await import(storeUrl) as typeof import('../src/ui/store');
     const {bookOf}=await import(projectUrl) as typeof import('../src/core/project');
@@ -55,7 +65,7 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
     const {prepareOpenOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
     const p=useEditor.getState().project;
     if(!p)throw Error('Missing fixture');
-    const book=bookOf(p,0,'jacket'),g=geometry(book.spec,'print'),dpi=300;
+    const book=bookOf(p,0,'jacket'),g=geometry(book.spec,'print');
     const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
     const {width,height}=canvas;
     const rgbPng=canvas.toDataURL('image/png').split(',')[1]!;
@@ -73,21 +83,21 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
     let binary='';
     for(let i=0;i<pdf.length;i+=16384)binary+=String.fromCharCode(...pdf.subarray(i,i+16384));
     return {rgbPng,cmykPdf:btoa(binary),geometry:g.page,panels:g.panels,offset:g.offset,width,height,dpi,ink};
-  });
+  },dpi);
   const cmyk=Buffer.from(output.cmykPdf,'base64');
   for(const bytes of [native,cmyk]){
     const doc=await PDFDocument.load(bytes);
     expect(doc.getPageCount()).toBe(1);
-    expect(Math.abs(doc.getPage(0).getWidth()-518.6*72/25.4)).toBeLessThan(1.5);
+    expect(Math.abs(doc.getPage(0).getWidth()-expectedWidth*72/25.4)).toBeLessThan(1.5);
     expect(Math.abs(doc.getPage(0).getHeight()-246*72/25.4)).toBeLessThan(1.5);
   }
-  expect(output.geometry).toEqual({width:518.6,height:246});
-  expect(output.width).toBe(Math.round(518.6*300/25.4));
-  expect(output.height).toBe(Math.round(246*300/25.4));
+  expect(output.geometry).toEqual({width:expectedWidth,height:246});
+  expect(output.width).toBe(Math.round(expectedWidth*dpi/25.4));
+  expect(output.height).toBe(Math.round(246*dpi/25.4));
   expect(output.ink.over).toBe(0);
   const {rgbPng,cmykPdf,...meta}=output;
   writeFileSync(join(dir,'native.pdf'),native);
   writeFileSync(join(dir,'rgb.png'),Buffer.from(rgbPng,'base64'));
   writeFileSync(join(dir,'cmyk.pdf'),cmyk);
-  writeFileSync(join(dir,'geometry.json'),JSON.stringify(meta,null,2)+'\n');
+  writeFileSync(join(dir,'geometry.json'),JSON.stringify({...meta,template,binding},null,2)+'\n');
 });
