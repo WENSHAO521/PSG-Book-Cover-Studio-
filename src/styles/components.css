@@ -30,6 +30,8 @@ input[type="number"].input { text-align: right; }
 .group-title + * { clear: both; }
 .group > .note { margin-bottom: var(--space-sm); }
 .field { margin-bottom: var(--space-2xs); margin-inline: -8px; transition: border-color var(--dur-micro) var(--ease-out), background-color var(--dur-micro) var(--ease-out); padding: 6px 8px; border-left: 0; border-radius: var(--ui-control-radius); }
+/* Native labels used as field wrappers need the same block box as Field. */
+label.field { display: block; }
 .field.is-selected { border-left-color: transparent; background: none; box-shadow: none; }
 .field-hint:empty { display: none; }
 .field-pair { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: var(--space-sm); }
@@ -270,9 +272,10 @@ input[type="number"].input { text-align: right; }
 .gnav-item .icon { width: 16px; height: 16px; color: var(--color-muted); flex: none; }
 .btn-primary .icon { color: currentColor; }
 .field-label { display: block; margin-bottom: 6px; color: var(--color-ink-2); font-size: 13px; font-weight: 500; letter-spacing: 0.01em; }
-/* A second field label begins a new control, not a caption of the preceding segmented control. */
-.field > :is(.segmented, .seg) + .field-label { margin-top: var(--space-md); }
-.field-hint { font-size: 12px; line-height: 1.5; margin-top: 4px; color: var(--color-muted); }
+/* A new label after a control begins a separate field, not a caption. */
+.field > :is(.segmented, .seg, .input, .input-unit, .range-row, .fl-slot-row, .choice-grid, .ui-color-control) + .field-label { margin-top: var(--space-md); }
+.field-hint { font-size: 12px; line-height: 1.5; margin-top: var(--space-2xs); color: var(--color-muted); }
+.field > :is(.input, .input-unit, .range-row, .segmented, .seg, .fl-slot-row, .fl-slot-btn, .ui-color-control, .choice-grid) + .field-hint { margin-top: var(--space-xs); }
 .field.has-error .field-hint { color: var(--ui-error); font-weight: 400; }
 .toggle { font-size: 13px; }
 .dialog input[type="checkbox"] { accent-color: var(--ui-primary); }

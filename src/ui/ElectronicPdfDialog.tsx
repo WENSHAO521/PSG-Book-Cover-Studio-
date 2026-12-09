@@ -152,7 +152,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
     <dialog ref={ref} className="dialog" aria-labelledby="ebook-pdf-title" onClose={()=>{if(internalCloses.current>0) internalCloses.current--; else onClose();}} onCancel={e=>{if(busy)e.preventDefault();}}>
       <div className="dialog-body">
         <DialogHeader id="ebook-pdf-title" title="輸出電子版 PDF" closeLabel="關閉電子版 PDF" onClose={()=>{if(!busy)ref.current?.close();}}/>
-        {project.volumes.length>1 && <label className="field">輸出分冊<select className="input" disabled={busy} value={volume} onChange={e=>setVolume(Number(e.target.value))}>{project.volumes.map((v,i)=><option key={v.id} value={i}>{volumeName(project,i)}</option>)}</select></label>}
+        {project.volumes.length>1 && <label className="field"><span className="field-label">輸出分冊</span><select className="input select-compact" title={volumeName(project,volume)} disabled={busy} value={volume} onChange={e=>setVolume(Number(e.target.value))}>{project.volumes.map((v,i)=><option key={v.id} value={i}>{volumeName(project,i)}</option>)}</select></label>}
         <p className="note">正式發行用固定版式 PDF：正封面、原有扉頁／版權頁／目錄／正文／書後及封底依閱讀順序合成一份檔案。全部採成品尺寸，不含書脊展開印張、勒口、裁切線、出血或校樣標記。封面採高解析度圖片，正文保留原排版與文字。</p>
         <p className="note">電子書逐冊輸出。現有電子版權利紀錄同時用於 PDF 檢查及署名，請核對授權範圍確實包含 PDF 發行及平台要求。電子版版權頁及封底使用本冊專屬 PDF ISBN，不沿用紙本或 EPUB 書號。</p>
         <p className="note">本冊 PDF ISBN：{book.isbn || '未編配（不顯示書號）'}。本冊定價：{book.price || '未設定（不顯示定價）'}。請在出版資訊的「書目 → 書號與定價」填寫或清空電子版書號與定價，並在版權頁核對獲配紀錄。</p>

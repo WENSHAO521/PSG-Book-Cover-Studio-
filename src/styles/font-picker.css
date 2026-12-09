@@ -94,6 +94,8 @@
 .fl-slot-btn[aria-expanded="true"] .fl-slot-chevron { transform:rotate(180deg); color:var(--ui-focus); }
 .fl-slot-row > .icon-btn { flex:none; }
 @media(prefers-reduced-motion:reduce) { .fl-slot-chevron { transition:none; } }
+/* Secondary font controls remain grouped but never touch the picker or each other. */
+.fl-slot > :is(.input, .range-row, .fl-slot-recovery):not(:first-child) { margin-block-start: var(--space-xs); }
 .fl-slot .range-row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--space-xs); align-items: center; }
 .fl-interior { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); margin-bottom: var(--space-sm); }
 
