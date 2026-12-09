@@ -26,6 +26,7 @@ for (const theme of ['light', 'dark'] as const) {
       add('input', 'publication-type-pair');
       add('input select-compact');
       add('input', 'pr-pick');
+      add('input input-sm');
       const browser = document.createElement('div');
       browser.className = 'cover-browser';
       const filters = document.createElement('div');
@@ -40,10 +41,10 @@ for (const theme of ['light', 'dark'] as const) {
     }, longLabel);
     const host = page.locator('#select-overflow-fixture');
     const selects = host.locator('select');
-    await expect(selects).toHaveCount(9);
+    await expect(selects).toHaveCount(10);
     for (const width of widths) {
       await host.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
-      for (let i = 0; i < 9; i++) {
+      for (let i = 0; i < 10; i++) {
         const control = selects.nth(i);
         await control.selectOption('long');
         await expect(control).toHaveValue('long');
@@ -52,26 +53,30 @@ for (const theme of ['light', 'dark'] as const) {
           const parent = el.parentElement!;
           const a = el.getBoundingClientRect(), b = parent.getBoundingClientRect();
           const css = getComputedStyle(el);
+          const supportsEnhanced = CSS.supports('appearance', 'base-select') && CSS.supports('selector(::picker(select))');
           return { inside: a.left >= b.left - 2 && a.right <= b.right + 2,
-            appearance: css.appearance, whiteSpace: css.whiteSpace,
+            appearance: css.appearance, supportsEnhanced, scrollFits: el.scrollWidth <= el.clientWidth + 2, whiteSpace: css.whiteSpace,
             overflowWrap: css.overflowWrap, textOverflow: css.textOverflow,
             height: a.height, iconShrink: getComputedStyle(el, '::picker-icon').flexShrink };
         });
-        expect(result.inside, 'control ' + i + ' @ ' + width).toBe(true);
-        if (result.appearance === 'base-select') {
-          expect([0, 2, 3, 4]).toContain(i);
+        const context = 'control ' + i + ' @ ' + width;
+        expect(result.inside, context).toBe(true);
+        if (i === 0 && result.supportsEnhanced) {
+          expect(result.appearance, context).toBe('base-select');
+          expect(result.scrollFits, context).toBe(true);
           expect(result.whiteSpace).toBe('normal');
           expect(result.overflowWrap).toBe('anywhere');
           expect(result.iconShrink).toBe('0');
           await control.selectOption('short');
           const shortHeight = await control.evaluate(el => el.getBoundingClientRect().height);
-          expect(result.height).toBeGreaterThan(shortHeight);
+          expect(result.height, context).toBeGreaterThan(shortHeight);
         } else {
+          expect(result.appearance, context).not.toBe('base-select');
           expect(result.whiteSpace).toBe('nowrap');
           expect(result.textOverflow).toBe('ellipsis');
           await control.selectOption('short');
           const shortHeight = await control.evaluate(el => el.getBoundingClientRect().height);
-          expect(Math.abs(result.height - shortHeight)).toBeLessThanOrEqual(1);
+          expect(Math.abs(result.height - shortHeight), context).toBeLessThanOrEqual(1);
         }
         await control.selectOption('short');
         await expect(control).toHaveValue('short');
