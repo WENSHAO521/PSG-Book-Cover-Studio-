@@ -2,12 +2,14 @@
 
 # 全景印務 PSG Book Cover Studio
 
-**學術圖書的封面設計、正文排版與印前交付工作台**
+**全景出版專業圖書製作與數位出版工作台**
 
-在瀏覽器中完成一本書從出版資訊、封面、正文到交印 PDF 的全部流程。<br>
-書稿只存在使用者自己的瀏覽器，不經過任何伺服器。
+整合出版資訊、稿件管理、封面設計、正文排印、字體資源管理、印前檢查與多格式出版交付。<br>
+以本機優先為核心；書稿預設保存在瀏覽器，並可由使用者選擇備份與同步資料夾。
 
-`v1.1.0` · React 18 · TypeScript · Vite · Cloudflare Workers
+`v1.1.0` · Font Studio 2.1 · Font Registry 4.0 · PSG Cloud Sync 2.0
+
+React 18 · TypeScript · Vite · WebAssembly · Cloudflare Workers
 
 </div>
 
@@ -17,6 +19,9 @@
 
 - [概覽](#概覽)
 - [主要功能](#主要功能)
+- [字體與資源管理](#字體與資源管理)
+- [備份與同步](#備份與同步)
+- [近期整合紀錄](#近期整合紀錄)
 - [母版體系](#母版體系)
 - [快速開始](#快速開始)
 - [開發與品質保證](#開發與品質保證)
@@ -42,10 +47,10 @@
 
 設計原則：
 
-- **本機優先**：書稿存在瀏覽器 IndexedDB，以專案檔（`.qjyw.json`）搬移與備份，不上傳、不經過伺服器。
+- **本機優先**：書稿預設保存在瀏覽器 IndexedDB；可下載專案檔（`.qjyw.json`）或由使用者選擇本機／桌面雲端同步資料夾。書稿不由全景印務應用伺服器處理。
 - **所見即所印**：預覽與輸出使用同一套 HTML 與 CSS，螢幕分頁與 PDF 分頁一致。
 - **出版規範內建**：EAN-13 條碼、ISBN 校驗、出血與安全區、避頭尾、孤行控制、每章右頁起排等規則由程式處理，而不是靠人工記憶。
-- **字型自主**：所有字型隨網站部署，不依賴 Google Fonts 或系統字型，在任何網路環境都能顯示與輸出。
+- **字體資源自主**：內建出版字體按需載入，另支援自訂字體及固定版本線上資源。線上目錄與初次取得資源需要網路；已核查並保存的固定資源可在本機恢復試看。正式出版限制與缺字檢查獨立執行。
 
 ## 主要功能
 
@@ -83,13 +88,45 @@
 
 ### 出版交付
 
-- **印刷版／校樣版／電子版 PDF**：印前檢查有錯誤時，印刷版與校樣版不能輸出；電子版不受限制。
+- **印刷版／校樣版／電子版 PDF**：依輸出類型執行適用的出版與印前檢查；未驗收的固定線上字體會阻擋正式輸出，電子版亦不例外。
 - **交印 PDF 後處理**：在本機為列印出的 PDF 寫入 TrimBox、BleedBox、文件資訊與章節書籤。
 - **CMYK 交印 PDF**：在本機點陣化（300／400／600 dpi），以 Little CMS 轉 CMYK，寫成 PDF/X-1a:2001 結構並內嵌輸出意圖；可匯入印廠提供的 ICC 設定檔，報告最大總墨量。
 - **EPUB 3**：可重排，含目錄、封面與注釋連結，帶各正文母版的主色與字體，直排書右翻。
 - **其他**：預覽圖（封面、展開圖、套書書架圖）、印製規格單、書目 CSV 與 ONIX 3.0、全書庫備份（`.qjyw-library.json`）。
 
 > 本工具沒有做獨立的 PDF/X 合規驗證，是否合格以 Acrobat 預檢或印廠檢查為準。ISBN 只檢查數字結構與校驗位，條碼實物仍須由印廠掃描驗證。
+
+## 字體與資源管理
+
+### PSG Font Studio 2.1
+
+- 共用字體工作台，整合分類、搜尋、圖庫／列表、比較、語言與用途推薦、三種圖庫密度、完整或精簡試看及本機偏好。
+- 保留稿件局部排印字體及編輯器顯示字體的快捷下拉選單；試看使用可見出版文字，取消後保留編輯位置，套用前重新核查選取範圍。
+- 支援內建多語言字族、自訂字體與授權提示；語言推薦不等同全量字形覆蓋或印刷認證。
+
+### PSG Font Registry 4.0
+
+- Fontsource 官方目錄及固定 npm 版本發現、授權查閱、主動試看、套件下載與本機保存。
+- 以 SHA-512 SRI、資源清單 SHA-256、安全解包、字重／斜體／WOFF2 字形核查及授權核查建立固定版本引用。
+- 本機離線恢復、書稿引用指紋、共用字族載入、缺失資源精確恢復及正文重新分頁。
+- **出版限制**：固定線上資源可在受支援入口選用、試看及恢復；涉及未完成正式出版驗收的引用時，PDF、EPUB、封面影像及 CMYK 等正式輸出仍受共用安全限制。診斷樣張不等同完整出版認證。
+
+技術細節與階段紀錄見 [Font Registry 架構](docs/architecture/font-registry.md)。
+
+## 備份與同步
+
+PSG Cloud Sync 2.0 支援瀏覽器本機儲存、使用者選取的資料夾同步（例如 Google Drive、OneDrive 或 Dropbox 桌面同步資料夾）、手動備份、歷史版本、衝突處理、同步回收站及復原。需要支援相關 File System Access API 的瀏覽器及有效授權；不是全景印務託管的雲端書稿服務。
+
+## 近期整合紀錄
+
+| 整合 | 內容 | 狀態 |
+| --- | --- | --- |
+| [PR #150](../../pull/150) | Font Studio 2.1：上下文試看、快捷下拉、語言推薦、比較與偏好 | 已合併 `4f58047` |
+| [PR #151](../../pull/151) | Font Registry 4.0：固定線上資源、精確恢復、輸出防護、全局介面與安全依賴 | 已合併 `ef557f5` |
+
+2026-12-10（韓國時間）整合基線：[Studio checks #48343265181](../../actions/runs/48343265181) 對已驗收 PR 頭部 `a3cd79b` 執行 10 項任務全部通過（另 2 項按設計跳過），127 組／1,191 項單元測試通過，四組瀏覽器回歸通過，完整及生產依賴 npm audit 均為零項；Codex 未發現重大問題，11 條歷史審查討論已解決。此為該次驗收紀錄，不代表未來依賴無漏洞或後續部署已完成。
+
+EPUB Engine 2.0（PR #137）仍是獨立開發項目，尚未合併；本 README 不把其固定版式或成品審計功能列為現行版本功能。
 
 ## 母版體系
 
@@ -107,7 +144,7 @@
 開發與構建需求：Node.js 22.22.2 以上的 22.x、24.15.0 以上的 24.x，或 26 以上（依 Vitest、jsdom 與 Wrangler 的工具鏈要求；CI 以 Node.js 22.x 驗證）。建議使用已更新的 Node.js 22 LTS；此要求不影響瀏覽器端使用。
 
 ```bash
-npm install
+npm ci
 npm run dev        # 開發伺服器 http://localhost:5173
 npm run build      # 型別檢查並輸出 dist/
 npm run preview    # 預覽建置結果
@@ -123,7 +160,7 @@ npm run preview    # 預覽建置結果
 | `npm run e2e` | Playwright 端對端測試（版面、交付、效能） |
 | `npm run qc:interior` | 48 款正文母版 × 4 種排法的版面品質檢查（溢出、跑版、空白頁、頁面錯誤） |
 
-GitHub Actions（`.github/workflows/ci.yml`）**不再自動執行**，只保留手動觸發（Actions 頁籤 → Run workflow）。合併前請在本地跑完以下檢查，全部通過即可合併：
+GitHub Actions（`.github/workflows/ci.yml`）支援手動觸發；PR #151 的專用整合分支另外設有範圍限定的 push 驗收。一般 main 與其他分支不因此自動執行。私有倉庫應留意 Actions 額度；合併前須依改動範圍完成必要的本機或 CI 驗收：
 
 ```bash
 npm ci
@@ -156,7 +193,8 @@ src/icc         內建 CMYK 設定檔（僅限內部使用，見下文）
 design/interior 48 款正文母版的設計樣張與樣式
 masters         正文母版樣張庫（第二個 Vite 入口）
 cover-masters   封面母版樣張庫（第三個 Vite 入口）
-scripts         筆順資料產生、正文品質檢查、館藏圖像取得工具
+scripts         筆順資料產生、正文品質檢查、字體准入與館藏圖像工具
+vendor          固定版本 Little CMS 安全套件、原始資源雜湊與溯源紀錄
 tests           Vitest 測試
 e2e             Playwright 測試
 docs            架構、設計規格、出版規則與驗收紀錄
@@ -182,7 +220,7 @@ docs            架構、設計規格、出版規則與驗收紀錄
 npm run deploy     # 建置後執行 wrangler deploy
 ```
 
-網站部署在 Cloudflare Workers Static Assets。`wrangler.jsonc` 預設停用 workers.dev 與預覽網址，正式網域以 Cloudflare Access 保護，只供內部人員使用。
+網站部署在 Cloudflare Workers Static Assets。`wrangler.jsonc` 預設停用 workers.dev 與預覽網址；正式網域必須另外確認 Cloudflare Access 的實際保護範圍，私有倉庫本身不代表網站私有。
 
 書稿只存在各自的瀏覽器：換網域、換瀏覽器或清除網站資料前，請先在「出版交付」下載專案檔或全書庫備份。
 
@@ -214,7 +252,7 @@ npm run deploy     # 建置後執行 wrangler deploy
 | CSL 樣式與語系檔（`src/interior/csl/`） | 引文格式 | CC BY-SA 3.0 |
 | citeproc-js | 引文處理 | CPAL 1.0／AGPL 1.0 |
 | Citation.js | 書目匯入 | MIT |
-| Little CMS（lcms-wasm） | CMYK 色彩轉換 | MIT |
+| Little CMS（lcms-wasm 1.0.5，本機安全重封裝） | CMYK 色彩轉換，保留原始 JS／WASM 與授權 | MIT；見 [vendor/README.md](vendor/README.md) |
 | pdf-lib、KaTeX、mammoth、JSZip 等 npm 套件 | PDF、公式、Word 匯入、EPUB 封裝 | 見各套件 `LICENSE` |
 | ECI 色彩設定檔（`src/icc/`） | CMYK 交印 PDF | ECI 授權：可使用、嵌入 PDF，**不得另行散布** |
 
