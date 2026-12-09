@@ -34,3 +34,15 @@ PSG_CMYK_QUALITY=1 PSG_CMYK_QUALITY_REPORT="$PWD/icc-quality-report.json" npx pl
 ## 第三階段：輸出後處理與墨量檢查
 
 報告 schemaVersion 2 同時記錄 ICC 原始分色（metrics）與預設純黑版後處理（neutralKMetrics）。純黑版是應用程式的額外規則，可能使黑墨達 K100，不能當作 ICC 原始 LUT 超限；原始 Max K 仍獨立判定，後處理 TAC 亦須檢查。保留使用者選擇與工藝版既有規則，不自動削減黑墨。交印 UI 顯示最嚴格的使用者／ICC 生成 TAC 檢查上限及實際最大黑墨量；超限是提示而非墨量裁切，未取得印廠確認前不視為合格。每個原始分色樣本另有一份後處理診斷，並不代表新增獨立分色樣本。
+
+## 第四階段：特性數據擬合檢查
+
+首輪數位實測摘要固定於 evidence/digital-proof-48361941699.json（來源為 Actions 日誌，不包含原始 ICC 或測量數據）。四份 ICC 原始 TAC/Max K 均無超限；純黑版後處理可達 K100，仍需印廠確認。此結果不解除 experimental。
+
+新增 Fogra A2B 擬合診斷：使用 ICC Registry 提供的 FOGRA51、FOGRA52、FOGRA39L、FOGRA47L 各 1617 個原始 CMYK/Lab 色塊，採 16-bit CMYK 輸入、絕對色度 Lab D50、不加 BPC，記錄參考檔 SHA-256、均值、P95、最大 ΔE00 與最差色塊編號。這些也是上游生成 ICC 的特性數據，故只代表擬合一致性，不是獨立留出樣本或實物印刷驗證。無虛構合格門檻。原始特性數據不提交、不重新分發。
+
+使用者可從 https://registry.color.org/cmyk-registry/ 取得四份原始 TXT 檔並置於本機資料夾，執行：
+
+```sh
+PSG_FOGRA_PROOF=1 PSG_FOGRA_DATA_DIR=/path/to/chardata PSG_FOGRA_REPORT="$PWD/fogra-fit.json" npx playwright test e2e/icc-characterisation.spec.ts --project=desktop
+```
