@@ -1,0 +1,73 @@
+name: PSG controlled Brotli build browser validation
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-self-browser-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Rebuild from fixed source on independent runner
+        run: bash scripts/verify-brotli-self-build.sh
+      - name: Assert previous exact output and overlay only in this runner
+        run: |
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          import {createHash} from 'node:crypto';
+          const root=process.env.RUNNER_TEMP+'/psg-wasm-self-build';
+          const prior=JSON.parse(fs.readFileSync('docs/brotli-self-build-evidence-48427486140.json'));
+          const current=JSON.parse(fs.readFileSync(root+'/evidence/report.json'));
+          const digest=b=>createHash('sha256').update(b).digest('hex');
+          assert(current.sameRunnerRepeatWasm&&current.sameRunnerRepeatGlue);
+          for(const c of current.cases){
+            assert.equal(c.sha256,prior.cases[0].sha256);
+            assert.equal(c.jsSha256,prior.cases[0].jsSha256);
+            assert(c.streamDecode);
+          }
+          const target='node_modules/brotli-dec-wasm/pkg/';
+          const files=['brotli_dec_wasm_bg.wasm','brotli_dec_wasm.js','brotli_dec_wasm.d.ts','brotli_dec_wasm_bg.wasm.d.ts'];
+          const hashes={};
+          for(const file of files){
+            const bytes=fs.readFileSync(root+'/a/'+file);
+            fs.writeFileSync(target+file,bytes);
+            hashes[file]=digest(bytes);
+          }
+          assert.equal(hashes[files[0]],prior.cases[0].sha256);
+          assert.equal(hashes[files[1]],prior.cases[0].jsSha256);
+          const result={status:'independent-runner-overlay',releaseReady:false,previousRun:48427486140,currentRun:process.env.GITHUB_RUN_ID,hashes,matchedPrevious:true,scope:'Temporary node_modules overlay; npm package metadata is unchanged; no redistribution or deployment.'};
+          fs.writeFileSync(root+'/evidence/overlay.json',JSON.stringify(result,null,2)+'\n');
+          console.log(JSON.stringify(result,null,2));
+          JS
+          git diff --exit-code -- package.json package-lock.json
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Development browser strict decode regression
+        run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
+      - name: Production worker uses exact self-built WASM
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify-brotli-self-production-worker.mjs | tee "$RUNNER_TEMP/psg-wasm-self-build/evidence/worker.json"
+          git diff --exit-code -- package.json package-lock.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: self-build-browser-review-only
+          path: ${{ runner.temp }}/psg-wasm-self-build/evidence/
+          if-no-files-found: warn
+          retention-days: 3
