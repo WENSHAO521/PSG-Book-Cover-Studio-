@@ -60,11 +60,13 @@ test('native print DOM versus actual prepared raster DOM in physical millimetres
     if(!p)throw Error('Missing fixture');
     const book=bookOf(p,0,'jacket'),g=geometry(book.spec,'print');
     let layout:ReturnType<typeof measurePrintLayout>|undefined;
-    const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:300/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet'),inspectLayout:node=>{layout=measurePrintLayout(node,g.panels,g.offset);}});
+    let serialized:Awaited<ReturnType<typeof measureSerializedPrintLayout>>|undefined;
+    const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:300/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet'),inspectLayout:node=>{layout=measurePrintLayout(node,g.panels,g.offset);},inspectSerializedLayout:async uri=>{serialized=await measureSerializedPrintLayout(uri,g.panels,g.offset);}});
     const dimensions={width:canvas.width,height:canvas.height};
     canvas.width=canvas.height=0;
     if(!layout)throw Error('Missing actual pre-raster layout');
-    return {layout,dimensions,geometry:g.page};
+    if(!serialized)throw Error('Missing serialized layout diagnostic');
+    return {layout,serialized,dimensions,geometry:g.page};
   });
   expect(capture.geometry).toEqual({width:518.6,height:246});
   expect(capture.dimensions).toEqual({width:Math.round(518.6*300/25.4),height:Math.round(246*300/25.4)});
@@ -72,7 +74,8 @@ test('native print DOM versus actual prepared raster DOM in physical millimetres
   expect(print.runs.length).toBeGreaterThan(0);
   expect(capture.layout.runs.length).toBeGreaterThan(0);
   const {comparePrintLayouts}=await import('../src/ui/printLayoutAudit');
-  const screenPrint=comparePrintLayouts(screen,print),nativeRaster=comparePrintLayouts(print,capture.layout);
-  writeFileSync(report,JSON.stringify({schemaVersion:1,status:'diagnostic-only',fixture:'synthetic-classic-flapped',geometry:capture.geometry,dpi:300,dimensions:capture.dimensions,screen,print,preRaster:capture.layout,screenPrint,nativeRaster},null,2)+'\n');
-  console.log(JSON.stringify({screenRuns:screen.runs.length,printRuns:print.runs.length,preRasterRuns:capture.layout.runs.length,screenPrint:{missing:screenPrint.missing,added:screenPrint.added.length,fragments:screenPrint.fragmentCountMismatch,styles:screenPrint.styleMismatch,maxDeltaMm:screenPrint.maxDeltaMm},nativeRaster:{missing:nativeRaster.missing,added:nativeRaster.added.length,fragments:nativeRaster.fragmentCountMismatch,styles:nativeRaster.styleMismatch,maxDeltaMm:nativeRaster.maxDeltaMm}}));
+  expect(capture.serialized.layout.runs.length).toBeGreaterThan(0);
+  const screenPrint=comparePrintLayouts(screen,print),nativeRaster=comparePrintLayouts(print,capture.layout),rasterSerialized=comparePrintLayouts(capture.layout,capture.serialized.layout);
+  writeFileSync(report,JSON.stringify({schemaVersion:1,status:'diagnostic-only',fixture:'synthetic-classic-flapped',geometry:capture.geometry,dpi:300,dimensions:capture.dimensions,screen,print,preRaster:capture.layout,serialized:capture.serialized,screenPrint,nativeRaster,rasterSerialized},null,2)+'\n');
+  console.log(JSON.stringify({screenRuns:screen.runs.length,printRuns:print.runs.length,preRasterRuns:capture.layout.runs.length,screenPrint:{missing:screenPrint.missing,added:screenPrint.added.length,fragments:screenPrint.fragmentCountMismatch,styles:screenPrint.styleMismatch,maxDeltaMm:screenPrint.maxDeltaMm},nativeRaster:{missing:nativeRaster.missing,added:nativeRaster.added.length,fragments:nativeRaster.fragmentCountMismatch,styles:nativeRaster.styleMismatch,maxDeltaMm:nativeRaster.maxDeltaMm},rasterSerialized:{missing:rasterSerialized.missing,added:rasterSerialized.added.length,fragments:rasterSerialized.fragmentCountMismatch,styles:rasterSerialized.styleMismatch,maxDeltaMm:rasterSerialized.maxDeltaMm}}));
 });
