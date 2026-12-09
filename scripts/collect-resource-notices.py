@@ -13,6 +13,7 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 LEGAL = re.compile(r"^(licen[cs]es?|copying|copyright|notice|ofl|third[-_ ]party[-_ ]notices?)(?:[._ -].*)?$", re.I)
 MAX_DOC = 4 * 1024 * 1024
+UPSTREAM_PROVENANCE = 'docs/third-party-notices/provenance.json'
 LOCAL = (
     "LICENSE", "NOTICE", "src/icc/LICENSE-CC0-1.0.txt",
     "src/fonts/brush/OFL.txt", "src/fonts/brush/README.md",
@@ -41,6 +42,17 @@ def collect(root, output):
     lock = json.loads((root / "package-lock.json").read_text(encoding="utf-8"))
     output.mkdir(parents=True)
     files, packages, findings = [], [], []
+    upstream = {}
+    provenance_path = safe_under(root, UPSTREAM_PROVENANCE)
+    if provenance_path.exists():
+        provenance = json.loads(provenance_path.read_text(encoding='utf-8'))
+        if provenance.get('schemaVersion') != 1:
+            raise ValueError('Unknown upstream notice provenance schema')
+        for candidate in provenance['noticeEvidence']:
+            key = 'node_modules/' + candidate['package']
+            if key in upstream:
+                raise ValueError('Duplicate upstream notice candidate: ' + key)
+            upstream[key] = candidate
 
     def copy(rel):
         source = safe_under(root, rel)
@@ -85,7 +97,35 @@ def collect(root, output):
                 if LEGAL.fullmatch(p.name) and p.is_file():
                     row["notices"].append(copy(p.relative_to(root).as_posix()))
             if not row["notices"]:
-                findings.append({"code": "no-root-notice-document", "path": rel})
+                candidate = upstream.get(rel)
+                if candidate is None:
+                    findings.append({"code": "no-root-notice-document", "path": rel})
+                else:
+                    # An exact upstream candidate is review evidence, not a claim that
+                    # the published package contained a root license or is cleared.
+                    if (candidate["version"] != row["version"] or
+                            candidate["version"] != row["installedVersion"] or
+                            candidate["declaredLicense"] != row["declaredLicense"] or
+                            candidate["declaredLicense"] != row["installedLicense"] or
+                            not locked.get("integrity") or
+                            candidate["lockIntegrity"] != locked["integrity"] or
+                            not re.fullmatch(r"[0-9a-f]{40}", candidate["commit"]) or
+                            not re.fullmatch(r"[0-9a-f]{40}", candidate["gitBlob"])):
+                        raise ValueError("Upstream notice release identity mismatch: " + rel)
+                    notice_path = candidate["localPath"]
+                    if not Path(notice_path).is_relative_to("docs/third-party-notices"):
+                        raise ValueError("Upstream notice outside evidence directory")
+                    src = safe_under(root, notice_path)
+                    if not src.is_file() or not 0 < src.stat().st_size <= MAX_DOC:
+                        raise ValueError("Invalid upstream notice document")
+                    data = src.read_bytes()
+                    blob = hashlib.sha1(b"blob " + str(len(data)).encode("ascii") + b"\0" + data).hexdigest()
+                    if blob != candidate["gitBlob"]:
+                        raise ValueError("Upstream notice Git blob mismatch: " + rel)
+                    row["notices"].append(copy(notice_path))
+                    row["noticeOrigin"] = "exact-upstream-candidate-not-package-root"
+                    row["upstreamEvidence"] = candidate
+                    row["status"] = "upstream-notice-candidate-review-required"
         except (OSError, ValueError, TypeError) as exc:
             findings.append({"code": "package-notice-unavailable", "path": rel, "detail": str(exc)})
 
@@ -93,7 +133,7 @@ def collect(root, output):
               "lockfileSha256": hashlib.sha256((root / "package-lock.json").read_bytes()).hexdigest(),
               "packages": packages, "documents": files, "findings": findings,
               "limitations": ["Non-dev lockfile entries include optional/platform packages; not a bundle SBOM.",
-                              "Only root notice filenames are collected; nested notices, SPDX choices, attribution and source obligations need review.",
+                              "Root notices and exact-version upstream candidates are collected; nested notices, SPDX choices, attribution and source obligations need review.",
                               "Collected bytes are not certified as the complete license or approved for publication.",
                               "No production deployment or source change."]}
     (output / "index.json").write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
