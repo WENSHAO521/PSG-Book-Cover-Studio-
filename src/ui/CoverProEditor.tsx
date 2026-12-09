@@ -82,6 +82,7 @@ export function CoverProEditor({ project }: { project: Project }) {
   const count = Object.keys(edits).length;
   const [imgErr, setImgErr] = useState('');
   const [libOpen, setLibOpen] = useState(false);
+  const [libSample,setLibSample] = useState('');
 
   const setEdit = (key: string, patch: Partial<ElemEdit> | null, tag = 'value') =>
     edit(`coverEdits.${id}.${key}.${tag}`, (p) => {
@@ -173,12 +174,16 @@ export function CoverProEditor({ project }: { project: Project }) {
                       {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                       {cur.font && isFontId(cur.font) && <option value={cur.font}>{fontLabel(cur.font, project.style.fontRefs)}</option>}
                     </select>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => setLibOpen(true)}>字體庫…</button>
+                    <button type="button" className="btn btn-outline btn-sm" onClick={() => {
+                      const node=Array.from(document.querySelectorAll<HTMLElement|SVGElement>('#canvas-jacket [data-el]')).find(el=>el.dataset.el===element);
+                      setLibSample(Array.from(node?.textContent?.trim()||'元素文字預覽').slice(0,120).join(''));
+                      setLibOpen(true);
+                    }}>字體庫…</button>
                   </span>
                 </label>
                 {libOpen && (
                   <FontLibraryDialog title="選擇字體：這個元素" use="title" value={cur.font && isFontId(cur.font) ? cur.font : undefined}
-                    sample={(project.content.titleLine1 + project.content.titleLine2).trim() || '書名預覽'}
+                    sample={libSample}
                     onPick={(id) => {
                       setEdit(element, { font: id }, 'font');
                       const m = id && isCustomFontId(id) ? customFontMeta(id) : undefined;

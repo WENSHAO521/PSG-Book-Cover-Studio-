@@ -251,12 +251,8 @@ input[type="number"].input { text-align: right; }
 .es-saveas .input { flex: 1; min-width: 0; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .es-lib-row .input { grid-column: 1; min-width: 0; }
-.dialog-fonts { max-width: 72rem; }
 /* 情境調整（cover），須排在下方元件規則之前 */
-.fl-lic.is-warn { color: var(--color-error); }
-.fl-miss { color: var(--color-error); }
 /* 情境調整（cover），須排在下方元件規則之前 */
-.fl-slot.is-missing .fl-slot-btn { border-color: var(--color-error); color: var(--color-error); }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .import-review .dialog-body { max-height: calc(100vh - 48px); overflow: auto; }
 /* 情境調整（manuscript），須排在下方元件規則之前 */

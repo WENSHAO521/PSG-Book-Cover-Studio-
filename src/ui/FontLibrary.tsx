@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import {
-  FONT_CATEGORIES, FONT_SCRIPTS, FONT_USES, familyOf, isCustomFontId, libraryFont, searchLibrary,
+  FONT_CATEGORIES, FONT_SCRIPTS, FONT_USES, familyOf, isCustomFontId, libraryFont, searchLibrary, snapToWeights,
   type FontCategory, type FontScript, type FontUse, type LibraryFont, type SlotFont,
 } from '../core/fontLibrary';
 import { ensureFont, isFontRequested } from '../core/fontLoader';
@@ -13,17 +13,23 @@ import { useFontCssLoaded } from './fontCss';
 
 /**
  * 字體庫瀏覽器：經典學術、現代學術、人文典藏、楷書手寫、書法藝術、國際多語言、自訂字體七類，
- * 可搜尋、依文字與用途篩選、收藏，卡片以書稿的書名即時預覽；自訂字體在這裡匯入與管理。
+ * 共用字體工作站：依分類、文字及用途篩選，預覽當前元素的文字；選取與正式套用分離，自訂字體在這裡匯入與管理。
  * 預覽卡片捲進畫面才載入該字體（lazy 字體的樣式表也在那時才插入），開啟對話框不會一次下載整個字體庫。
  */
 
 const FAV_KEY = 'psg-font-favorites';
-function loadFavs(): Set<string> {
-  try { return new Set(JSON.parse(localStorage.getItem(FAV_KEY) ?? '[]') as string[]); } catch { return new Set(); }
+const RECENT_KEY = 'psg-font-recent';
+function loadIds(key: string): string[] {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(raw) ? [...new Set(raw.filter((id): id is string => typeof id === 'string'))] : [];
+  } catch { return []; }
 }
-function saveFavs(s: Set<string>) {
-  try { localStorage.setItem(FAV_KEY, JSON.stringify([...s])); } catch { /* 無痕模式 */ }
+function saveIds(key: string, ids: string[]) {
+  try { localStorage.setItem(key, JSON.stringify(ids)); } catch { /* 無痕模式 */ }
 }
+const loadFavs = () => new Set(loadIds(FAV_KEY));
+const saveFavs = (ids: Set<string>) => saveIds(FAV_KEY,[...ids]);
 
 const SCRIPT_SAMPLE: Partial<Record<FontScript, string>> = {
   ja: '日本語の書物　永遠', ko: '한국의 책과 출판', latin: 'The Art of the Book', arabic: 'فنّ الكتاب', hebrew: 'אמנות הספר', indic: 'पुस्तक कला', sea: 'ศิลปะหนังสือ',
@@ -50,58 +56,115 @@ const fromCustom = (m: CustomFontMeta): Entry => ({ id: m.id, label: m.name, nat
 
 const weightText = (e: Entry) => (e.variable ? `可變 ${e.weights[0]}–${e.weights[e.weights.length - 1]}` : e.weights.join('／'));
 
-/** 一張預覽卡（捲進畫面才載入字體）。 */
-function FontCard({ e, text, selected, fav, onFav, onPick }: { e: Entry; text: string; selected: boolean; fav: boolean; onFav: () => void; onPick: () => void }) {
+/** Actual available proof weight; do not synthesize unavailable faces. */
+const proofWeight = (e: Entry) => snapToWeights(400,e.weights.length ? e.weights : [400],(e.lib?.axes ?? e.custom?.axes)?.find(a=>a.tag==='wght'));
+type ProofState = { key: string; status: 'ready' | 'unavailable'; missing: string[] };
+
+/** Shared lazy proof for cards and the selected font. Coverage is only reported
+ * once the declared face exists and loading succeeds, never from fallback text. */
+function useFontProof(e: Entry, text: string, enabled: boolean, weight: number) {
+  const cssReady = useFontCssLoaded();
+  const key = JSON.stringify([e.id,text,weight]);
+  const [result,setResult] = useState<ProofState>();
+  useEffect(() => {
+    if (!enabled || (!cssReady && !e.custom)) return;
+    let live = true;
+    void (async () => {
+      let next: ProofState = { key,status:'unavailable',missing:[] };
+      try {
+        await ensureFont(e.id);
+        const fam = familyOf(e.id);
+        if (fam && document.fonts?.load) {
+          await document.fonts.load(weight + ' 24px "' + fam + '"',text);
+          const declared = Array.from(document.fonts).some(face=>face.family.replace(/^["']|["']$/g,'')===fam);
+          if (declared) {
+            const report = {notLoaded:new Set<string>(),uncovered:new Set<string>()};
+            checkTextFonts(document.fonts,[fam],weight,'normal',text,report);
+            const missing = e.custom
+              ? [...new Set(text.replace(/\s+/g,''))].filter(ch=>!covers(e.custom!.ranges,ch.codePointAt(0)!))
+              : [...report.uncovered];
+            next = {key,status:report.notLoaded.size ? 'unavailable' : 'ready',missing};
+          }
+        }
+      } catch { /* a failed face is explicitly marked unavailable */ }
+      if (live) setResult(next);
+    })();
+    return () => { live=false; };
+  },[enabled,cssReady,e.id,e.custom,text,weight,key]);
+  return result?.key===key ? result : undefined;
+}
+
+function FontCard({ e, text, selected, applied, fav, onFav, onPick }: { e: Entry; text: string; selected: boolean; applied: boolean; fav: boolean; onFav: () => void; onPick: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [seen, setSeen] = useState(() => !e.lib || e.lib.load === 'eager' || isFontRequested(e.id));
-  const [ready, setReady] = useState(false);
+  const [seen,setSeen] = useState(() => !e.lib || e.lib.load==='eager' || isFontRequested(e.id));
   useEffect(() => {
     const el = ref.current;
     if (!el || seen) return;
-    const io = new IntersectionObserver((xs) => { if (xs.some((x) => x.isIntersecting)) { setSeen(true); io.disconnect(); } }, { rootMargin: '200px' });
+    if (typeof IntersectionObserver==='undefined') { setSeen(true); return; }
+    const io = new IntersectionObserver(xs=>{ if (xs.some(x=>x.isIntersecting)) { setSeen(true); io.disconnect(); } },{rootMargin:'200px'});
     io.observe(el);
-    return () => io.disconnect();
-  }, [seen]);
-  useEffect(() => {
-    if (!seen) return;
-    let live = true;
-    const fam = familyOf(e.id);
-    void ensureFont(e.id).then(() => (fam && document.fonts?.load ? document.fonts.load(`400 24px "${fam}"`, text).catch(() => []) : [])).then(() => { if (live) setReady(true); });
-    return () => { live = false; };
-  }, [seen, e.id, text]);
-  // 缺字：自訂字體用 cmap；字體庫字體載入後用 @font-face 的 unicode-range 判斷
-  const missing = useMemo(() => {
-    if (!ready) return [];
-    if (e.custom) return [...new Set(text.replace(/\s+/g, ''))].filter((ch) => !covers(e.custom!.ranges, ch.codePointAt(0)!));
-    const fam = familyOf(e.id);
-    if (!fam || typeof document === 'undefined' || !document.fonts) return [];
-    const r = { notLoaded: new Set<string>(), uncovered: new Set<string>() };
-    checkTextFonts(document.fonts, [fam], 400, 'normal', text, r);
-    return [...r.uncovered];
-  }, [ready, e, text]);
-  return (
-    <div ref={ref} className={'fl-card' + (selected ? ' is-on' : '')}>
-      <button type="button" className="fl-pick" aria-pressed={selected} onClick={onPick}>
-        <span className="fl-preview" dir={e.rtl && !/[一-鿿]/.test(text) ? 'rtl' : undefined} style={{ fontFamily: seen ? slotStack(e.id) : undefined, fontSynthesis: 'none' }}>{text}</span>
-        <span className="fl-name">{e.label}{e.native && e.native !== e.label && <small>{'\u3000'}{e.native}</small>}</span>
-        <span className="fl-meta">
-          <span>{FONT_CATEGORIES.find((c) => c.id === e.category)?.name}</span>
-          <span>{weightText(e)}</span>
-          <span className={'fl-lic' + (e.custom && !e.custom.licenseConfirmed ? ' is-warn' : '')}>{e.license}</span>
-          {e.lib?.load === 'lazy' && <span title="用到才下載，不影響首頁速度">按需載入</span>}
-          {missing.length > 0 && <span className="fl-miss" title={missing.join(' ')}>缺 {missing.length} 字</span>}
-        </span>
-        {e.note && <span className="fl-note">{e.note}</span>}
-      </button>
-      <button type="button" className={'fl-fav' + (fav ? ' is-on' : '')} aria-pressed={fav} aria-label={fav ? `取消收藏 ${e.label}` : `收藏 ${e.label}`} title={fav ? '取消收藏' : '收藏'} onClick={onFav}>{fav ? '★' : '☆'}</button>
+    return ()=>io.disconnect();
+  },[seen]);
+  const weight = proofWeight(e);
+  const proof = useFontProof(e,text,seen,weight);
+  return <div ref={ref} className={'fl-card'+(selected?' is-on':'')}>
+    <button type="button" className="fl-pick" aria-pressed={selected} aria-label={'選取 '+e.label} onClick={onPick}>
+      <span className="fl-preview" dir="auto" style={{fontFamily:seen?slotStack(e.id):undefined,fontWeight:weight,fontSynthesis:'none'}}>{text}</span>
+      <span className="fl-name">{e.label}{applied && <span className="fl-current">使用中</span>}
+        {e.native && e.native!==e.label && <small>{e.native}</small>}</span>
+      <span className="fl-meta">
+        <span>{e.variable?'可變字體':weightText(e)}</span>
+        <span>{e.license}</span>
+        {proof?.status==='ready' && proof.missing.length>0 && <span className="fl-miss" title={proof.missing.join(' ')}>缺 {proof.missing.length} 字</span>}
+        {seen && !proof && <span>載入中</span>}
+        {proof?.status==='unavailable' && <span className="fl-miss">預覽未就緒</span>}
+      </span>
+    </button>
+    <button type="button" className={'fl-fav'+(fav?' is-on':'')} aria-pressed={fav} aria-label={fav?'取消收藏 '+e.label:'收藏 '+e.label} title={fav?'取消收藏':'收藏'} onClick={onFav}>{fav?'★':'☆'}</button>
+  </div>;
+}
+
+/** Metadata and preview only; weight/size/direction here do not modify a book. */
+function FontDetails({e,text}: {e:Entry;text:string}) {
+  const [weight,setWeight] = useState(()=>proofWeight(e));
+  const [size,setSize] = useState(42);
+  const [vertical,setVertical] = useState(false);
+  const proof = useFontProof(e,text,true,weight);
+  const rights = e.custom ? embedding(e.custom.fsType) : undefined;
+  return <>
+    <div className="fl-detail-sample" data-vertical={vertical} dir="auto"
+      style={{fontFamily:slotStack(e.id),fontWeight:weight,fontSize:size,fontSynthesis:'none'}}>{text}</div>
+    <h3 className="fl-detail-name">{e.label}</h3>
+    {e.native && e.native!==e.label && <p className="fl-detail-sub">{e.native}</p>}
+    <div className="fl-detail-controls">
+      <label>預覽字重<select className="input" value={weight} onChange={ev=>setWeight(Number(ev.target.value))}>
+        {(e.weights.length?e.weights:[400]).map(w=><option key={w} value={w}>{w}</option>)}
+      </select></label>
+      <label>預覽大小 <span className="num">{size} px</span><input type="range" className="range" min={20} max={72} step={2} value={size} onChange={ev=>setSize(ev.target.valueAsNumber)}/></label>
+      <label className="toggle toggle-field"><input type="checkbox" checked={vertical} onChange={ev=>setVertical(ev.target.checked)}/><span>直排試看</span></label>
+      <p className="field-hint">僅調整預覽；套用後的實際字重及可變軸仍在原編輯欄設定。</p>
     </div>
-  );
+    <dl className="fl-dl fl-detail-meta">
+      <dt>分類</dt><dd>{FONT_CATEGORIES.find(c=>c.id===e.category)?.name}</dd>
+      <dt>文字</dt><dd>{e.scripts.map(id=>FONT_SCRIPTS.find(s=>s.id===id)?.name??id).join('、')}</dd>
+      <dt>字重</dt><dd>{weightText(e)}</dd>
+      {e.variable && <><dt>可變軸</dt><dd>{(e.lib?.axes??e.custom?.axes??[]).map(a=>a.name+' '+a.min+'–'+a.max).join('；')}</dd></>}
+      <dt>字形檢查</dt><dd role="status">{!proof?'正在載入…':proof.status!=='ready'?'尚未確認字形':proof.missing.length?<span className="fl-miss">缺 {proof.missing.length} 字：{proof.missing.slice(0,24).join(' ')}</span>:'目前預覽文字未發現缺字'}</dd>
+      <dt>授權</dt><dd>{e.lib?<a href={e.lib.license.url} target="_blank" rel="noreferrer">{e.lib.license.name}</a>:e.custom?.license||e.license}</dd>
+      <dt>PDF 內嵌</dt><dd>{rights?rights.label:e.lib?.license.pdfEmbed?'授權允許':'未確認'}</dd>
+      {e.lib && <><dt>來源</dt><dd><a href={e.lib.source.url} target="_blank" rel="noreferrer">{e.lib.source.name}</a></dd></>}
+    </dl>
+    {e.lib?.license.note && <p className="field-hint">{e.lib.license.note}</p>}
+    {e.note && <p className="field-hint">{e.note}</p>}
+    {e.custom&&!e.custom.licenseConfirmed && <p className="fl-miss">自訂字體尚未確認授權，正式輸出仍須通過原有授權檢查。</p>}
+  </>;
 }
 
 /** 自訂字體：匯入與管理。 */
 function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: string }) {
   const list = useCustomFonts();
   const [busy, setBusy] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
   const [msg, setMsg] = useState<string>('');
   const [open, setOpen] = useState<string | null>(null);
   const onFiles = async (files: FileList | null) => {
@@ -122,17 +185,17 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
   };
   return (
     <div className="fl-custom">
-      <label className="btn btn-outline fl-import">
-        <input type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden disabled={busy} onChange={(ev) => { void onFiles(ev.target.files); ev.target.value = ''; }} />
+      <input ref={fileInput} type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" multiple hidden disabled={busy} onChange={(ev) => { void onFiles(ev.target.files); ev.target.value = ''; }} />
+      <button type="button" className="btn btn-outline fl-import" disabled={busy} onClick={()=>fileInput.current?.click()}>
         {busy ? '匯入中…' : '匯入字體（TTF、OTF、WOFF、WOFF2）'}
-      </label>
+      </button>
       <p className="field-hint">字檔只存在這台電腦的瀏覽器（IndexedDB），不會上傳，也不會隨書稿檔分享。請確認擁有商業出版與 PDF 內嵌授權；商業字體不可分發給沒有授權的人。</p>
       {msg && <p className="note" role="status">{msg}</p>}
       {list.map((m) => {
         const em = embedding(m.fsType);
         return (
           <details key={m.id} className="fl-cf" open={open === m.id} onToggle={(ev) => setOpen((ev.target as HTMLDetailsElement).open ? m.id : open === m.id ? null : open)}>
-            <summary><span style={{ fontFamily: slotStack(m.id) }}>{m.name}</span>{value === m.id && <span className="fl-lic">使用中</span>}{em.restricted && <span className="fl-miss">不可內嵌</span>}</summary>
+            <summary><span className="fl-custom-name">{m.name}</span>{value === m.id && <span className="fl-lic">已選取</span>}{em.restricted && <span className="fl-miss">不可內嵌</span>}</summary>
             <dl className="fl-dl">
               <dt>字族</dt><dd>{m.family}{m.subfamily ? `（${m.subfamily}）` : ''}</dd>
               <dt>版本</dt><dd>{m.version ?? '—'}</dd>
@@ -158,7 +221,7 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
             </label>
             <div className="dialog-actions">
               <button type="button" className="btn btn-outline" onClick={() => { if (confirm(`從這台電腦刪除「${m.name}」？用到它的書稿會提示缺少字體。`)) void removeFont(m.id); }}>刪除</button>
-              <button type="button" className="btn" disabled={em.restricted} onClick={() => onPick(m.id)}>選用</button>
+              <button type="button" className="btn btn-outline" disabled={em.restricted} onClick={() => onPick(m.id)}>選取字體</button>
             </div>
           </details>
         );
@@ -167,95 +230,186 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
   );
 }
 
-export function FontLibraryDialog({ title, use, value, sample, onPick, onClose }: {
+/** Equal sample, size and requested weight across every candidate.
+ * A face without the requested weight is snapped to its actual supported weight. */
+function ComparisonProof({e,text,size,requestedWeight,vertical,selected,onSelect,onRemove}:{
+  e:Entry;text:string;size:number;requestedWeight:number;vertical:boolean;selected:boolean;onSelect:()=>void;onRemove:()=>void;
+}) {
+  const weight=snapToWeights(requestedWeight,e.weights.length?e.weights:[400],(e.lib?.axes??e.custom?.axes)?.find(a=>a.tag==='wght'));
+  const proof=useFontProof(e,text,true,weight);
+  return <article className={'fl-compare-card'+(selected?' is-on':'')} data-font-id={e.id}>
+    <div className="fl-compare-head">
+      <button type="button" className="btn btn-quiet btn-sm" aria-pressed={selected} onClick={onSelect}>{e.label}</button>
+      <button type="button" className="icon-btn" aria-label={'移除比較 '+e.label} onClick={onRemove}>×</button>
+    </div>
+    <div className="fl-detail-sample fl-compare-sample" data-vertical={vertical} dir="auto" style={{fontFamily:slotStack(e.id),fontWeight:weight,fontSize:size,fontSynthesis:'none'}}>{text}</div>
+    <div className="fl-meta"><span>實際字重 {weight}{weight!==requestedWeight?'（已吸附）':''}</span><span>{e.license}</span></div>
+    <p className="field-hint" role="status">{!proof?'字體載入中…':proof.status!=='ready'?'字形尚未確認，可能顯示後備字體':proof.missing.length?'缺字 '+proof.missing.length+' 個（使用後備字體）：'+proof.missing.slice(0,20).join(' '):'目前文字未發現缺字'}</p>
+  </article>;
+}
+
+export function FontLibraryDialog({ title, use, value, sample, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
   title: string;
   use: FontUse;
   value?: string;
-  /** 預覽文字（預設用書名） */
   sample: string;
+  /** A restricted consumer must supply its own exact persistable font IDs. */
+  allowedIds?: readonly string[];
+  allowCustom?: boolean;
+  /** False disables resetting (e.g. applying a font to a text selection). */
+  resetLabel?: string | false;
   onPick: (id: string | undefined) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const detailRef = useRef<HTMLElement>(null);
+  const browseRef = useRef<HTMLElement>(null);
+  const titleId = useId();
   useEffect(() => {
-    const d = ref.current;
-    if (d && !d.open) d.showModal();
+    const dialog = ref.current;
+    if (dialog && !dialog.open) dialog.showModal();
     void loadCustomFonts();
   }, []);
-  useFontCssLoaded();
-  const [q, setQ] = useState('');
-  const [cat, setCat] = useState<FontCategory | 'all' | 'favorites'>(() => (isCustomFontId(value) ? 'custom' : 'all'));
-  const [script, setScript] = useState<FontScript | 'all'>('all');
-  const [useF, setUseF] = useState<FontUse | 'all'>(use);
-  const [text, setText] = useState('');
-  const [favs, setFavs] = useState(loadFavs);
+  const [q,setQ] = useState('');
+  const [cat,setCat] = useState<FontCategory|'all'|'favorites'|'recent'>(()=>allowCustom&&isCustomFontId(value)?'custom':'all');
+  const [script,setScript] = useState<FontScript|'all'>('all');
+  const [useF,setUseF] = useState<FontUse|'all'>(allowedIds?'all':use);
+  const [text,setText] = useState(sample);
+  const [scriptExamples,setScriptExamples] = useState(false);
+  const [view,setView] = useState<'grid'|'list'|'compare'>('grid');
+  const [comparison,setComparison]=useState<string[]>([]);
+  const [compareSize,setCompareSize]=useState(36);
+  const [compareWeight,setCompareWeight]=useState(400);
+  const [compareVertical,setCompareVertical]=useState(false);
+  const [candidate,setCandidate] = useState(value);
+  const [favs,setFavs] = useState(loadFavs);
+  const [recent,setRecent] = useState(()=>loadIds(RECENT_KEY));
   const customs = useCustomFonts();
-  const entries = useMemo(() => {
-    const libs = cat === 'custom' ? [] : searchLibrary({ text: q, category: cat, script, use: useF, favorites: favs }).map(fromLib);
-    const t = q.trim().toLowerCase();
-    const cs = cat === 'all' || cat === 'custom' || cat === 'favorites'
-      ? customs.map(fromCustom).filter((e) => (cat !== 'favorites' || favs.has(e.id)) && (script === 'all' || e.scripts.includes(script)) && (!t || e.label.toLowerCase().includes(t)))
-      : [];
-    return [...cs, ...libs];
-  }, [q, cat, script, useF, favs, customs]);
-  const toggleFav = (id: string) => setFavs((s) => {
-    const n = new Set(s);
-    if (n.has(id)) n.delete(id); else n.add(id);
-    saveFavs(n);
-    return n;
+  const entries = useMemo(()=>{
+    const libs = cat==='custom'?[]:searchLibrary({text:q,category:cat==='recent'?'all':cat,script,use:useF,favorites:favs}).map(fromLib);
+    const term=q.trim().toLowerCase();
+    const cs = ['all','custom','favorites','recent'].includes(cat)?customs.map(fromCustom).filter(e=>(cat!=='favorites'||favs.has(e.id))&&(script==='all'||e.scripts.includes(script))&&(!term||e.label.toLowerCase().includes(term))):[];
+    const all=[...(allowCustom?cs:[]),...libs].filter(e=>!allowedIds||allowedIds.includes(e.id));
+    return cat==='recent'?recent.flatMap(id=>all.filter(e=>e.id===id)):all;
+  },[q,cat,script,useF,favs,customs,recent,allowCustom,allowedIds]);
+  const compareEntries=comparison.flatMap(id=>{
+    const lib=libraryFont(id),custom=customs.find(m=>m.id===id);
+    const entry=lib?fromLib(lib):custom?fromCustom(custom):undefined;
+    return entry&&(!allowedIds||allowedIds.includes(id))&&(!entry.custom||(allowCustom&&!embedding(entry.custom.fsType).restricted))?[entry]:[];
   });
-  const pick = (id: string | undefined) => { onPick(id); ref.current?.close(); };
-  const previewFor = (e: Entry) => {
-    if (text.trim()) return text;
-    if (e.scripts.includes('hant') || e.scripts.includes('hans')) return sample;
-    const s = e.scripts.find((x) => SCRIPT_SAMPLE[x]);
-    return s ? SCRIPT_SAMPLE[s]! : sample;
+  const currentLib = libraryFont(candidate);
+  const currentCustom = customs.find(m=>m.id===candidate);
+  const selected = currentLib?fromLib(currentLib):currentCustom?fromCustom(currentCustom):undefined;
+  const appliedName = libraryFont(value)?.label ?? customs.find(m=>m.id===value)?.name ?? (value?'缺少字體':resetLabel==='不指定（照母版）'?'照母版':resetLabel===false?'未指定':resetLabel);
+  const restricted = !!selected && ((!!selected.custom && (!allowCustom || embedding(selected.custom.fsType).restricted)) || (!!allowedIds && !allowedIds.includes(selected.id)));
+  // A removed or newly restricted custom font must not consume a comparison slot.
+  const availableComparison = compareEntries.map(e=>e.id);
+  const toggleComparison=(id:string)=>setComparison(availableComparison.includes(id)?availableComparison.filter(x=>x!==id):availableComparison.length<3?[...availableComparison,id]:availableComparison);
+  const showPanel=(panel:HTMLElement|null)=>{
+    if (!panel) return;
+    panel.focus({preventScroll:true});
+    panel.scrollIntoView({block:'start',inline:'nearest',behavior:'instant'});
   };
-  return (
-    <dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby="fl-title" onClose={onClose}>
-      <div className="dialog-body">
-        <DialogHeader id="fl-title" title={title} closeLabel="關閉字體庫" onClose={() => ref.current?.close()} />
-        <div className="fl-tabs" role="tablist" aria-label="字體分類">
-          {([['all', '全部'], ['favorites', '收藏'], ...FONT_CATEGORIES.map((c) => [c.id, c.name])] as [typeof cat, string][]).map(([id, name]) => (
-            <button key={id} type="button" role="tab" aria-selected={cat === id} className="segment" onClick={() => setCat(id)}>{name}</button>
-          ))}
-        </div>
-        {cat !== 'custom' && (
-          <div className="fl-filters">
-            <input className="input" type="search" placeholder="搜尋字體名稱" aria-label="搜尋字體名稱" value={q} onChange={(e) => setQ(e.target.value)} />
-            <select className="input" aria-label="文字" value={script} onChange={(e) => setScript(e.target.value as FontScript | 'all')}>
-              <option value="all">所有文字</option>
-              {FONT_SCRIPTS.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </select>
-            <select className="input" aria-label="用途" value={useF} onChange={(e) => setUseF(e.target.value as FontUse | 'all')}>
-              <option value="all">所有用途</option>
-              {FONT_USES.map((u) => <option key={u.id} value={u.id}>適合{u.name}</option>)}
-            </select>
-            <input className="input" placeholder={`預覽文字（預設：${sample}）`} aria-label="預覽文字" value={text} onChange={(e) => setText(e.target.value)} />
-          </div>
-        )}
-        {cat === 'custom' && <CustomFonts value={value} onPick={pick} />}
-        {cat !== 'custom' && (
-          <div className="fl-grid">
-            {entries.map((e) => (
-              <FontCard key={e.id} e={e} text={previewFor(e)} selected={value === e.id} fav={favs.has(e.id)} onFav={() => toggleFav(e.id)} onPick={() => pick(e.id)} />
-            ))}
-            {!entries.length && <p className="note">沒有符合條件的字體。{cat === 'favorites' && '在字體卡片右上角按 ☆ 收藏。'}</p>}
-          </div>
-        )}
-        <div className="dialog-actions">
-          <button type="button" className="btn btn-outline" onClick={() => pick(undefined)}>不指定（照母版）</button>
-        </div>
+  const toggleFav=(id:string)=>setFavs(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);saveFavs(next);return next;});
+  const apply=(id:string|undefined)=>{
+    if (id ? (!selected || selected.id!==id || restricted) : resetLabel===false) return;
+    if(id){
+      const next=[id,...recent.filter(x=>x!==id)].slice(0,24);
+      setRecent(next);saveIds(RECENT_KEY,next);
+    }
+    onPick(id);ref.current?.close();
+  };
+  const previewFor=(e:Entry)=>{
+    if (!scriptExamples) return text.trim()||sample;
+    const script=e.scripts.find(x=>SCRIPT_SAMPLE[x]);
+    return e.scripts.includes('hant')||e.scripts.includes('hans')?sample:script?SCRIPT_SAMPLE[script]!:sample;
+  };
+  const categories: [typeof cat,string][]=[['all','全部字體'],['favorites','我的收藏'],['recent','最近使用'],...(allowCustom?[['custom','自訂字體'] as [typeof cat,string]]:[]),...FONT_CATEGORIES.filter(c=>c.id!=='custom').map(c=>[c.id,c.name] as [typeof cat,string])];
+  return <dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby={titleId} onClose={onClose}>
+    <div className="dialog-body fl-shell">
+      <DialogHeader id={titleId} title={title} closeLabel="關閉字體庫" onClose={()=>ref.current?.close()}/>
+      <div className="fl-workspace">
+        <nav className="fl-navigation" aria-label="字體分類">
+          {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
+            {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
+            <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>{setCat(id);if(view==='compare')setView('grid')}}>{name}</button>
+          </div>)}
+        </nav>
+        <section className="fl-browser" ref={browseRef} tabIndex={-1} aria-label="字體瀏覽">
+          {view==='compare'?<>
+            <div className="fl-filterbar fl-compare-tools">
+              <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>setView('grid')}>返回瀏覽</button></div></div>
+              <label className="field"><span className="field-label">比較文字</span><input className="input" aria-label="比較文字" value={text} maxLength={240} onChange={ev=>setText(ev.target.value)}/></label>
+              <div className="fl-compare-controls">
+                <label>大小 <span className="num">{compareSize} px</span><input type="range" className="range" min={20} max={72} step={2} value={compareSize} onChange={ev=>setCompareSize(ev.target.valueAsNumber)}/></label>
+                <label>目標字重<select className="input" value={compareWeight} onChange={ev=>setCompareWeight(Number(ev.target.value))}>{[300,400,500,600,700,800,900].map(w=><option key={w} value={w}>{w}</option>)}</select></label>
+                <label className="toggle"><input type="checkbox" checked={compareVertical} onChange={ev=>setCompareVertical(ev.target.checked)}/>直排</label>
+              </div>
+              <p className="field-hint">所有候選使用相同文字與大小；不支援的字重自動吸附。預覽設定不修改書稿。</p>
+            </div>
+            <div className="fl-results"><div className="fl-comparison" role="group" aria-label="字體並排比較">
+              {compareEntries.map(e=><ComparisonProof key={e.id} e={e} text={text.trim()||sample} size={compareSize} requestedWeight={compareWeight} vertical={compareVertical} selected={candidate===e.id} onSelect={()=>setCandidate(e.id)} onRemove={()=>toggleComparison(e.id)}/>)}
+              {!compareEntries.length&&<p className="note">返回瀏覽，選取字體後從詳情加入比較（最多三款）。</p>}
+            </div></div>
+          </>:cat==='custom'?<div className="fl-results"><CustomFonts value={candidate} onPick={setCandidate}/></div>:<>
+            <div className="fl-filterbar">
+              <div className="fl-filters">
+                <input className="input" type="search" placeholder="搜尋字體名稱" aria-label="搜尋字體名稱" value={q} onChange={e=>setQ(e.target.value)}/>
+                <select className="input" aria-label="文字" value={script} onChange={e=>setScript(e.target.value as FontScript|'all')}>
+                  <option value="all">所有文字</option>{FONT_SCRIPTS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}
+                </select>
+                <select className="input" aria-label="用途" value={useF} onChange={e=>setUseF(e.target.value as FontUse|'all')}>
+                  <option value="all">所有用途</option>{FONT_USES.map(u=><option key={u.id} value={u.id}>適合{u.name}</option>)}
+                </select>
+              </div>
+              <div className="fl-sample-row">
+                <label className="field"><span className="field-label">預覽文字</span><input className="input" aria-label="預覽文字" value={text} maxLength={240} onChange={e=>{setText(e.target.value);setScriptExamples(false)}}/></label>
+                <button className="btn btn-quiet btn-sm" type="button" onClick={()=>{setText(sample);setScriptExamples(false)}}>恢復原文</button>
+              </div>
+              <div className="fl-results-bar">
+                <span className="num muted">{entries.length} 款字體</span>
+                <label className="toggle"><input type="checkbox" checked={scriptExamples} onChange={e=>setScriptExamples(e.target.checked)}/><span>各語言示例</span></label>
+                <div className="fl-view-switch" role="group" aria-label="字體瀏覽模式">
+                  <button type="button" className="btn btn-sm" aria-pressed={view==='grid'} onClick={()=>setView('grid')}>圖庫</button>
+                  <button type="button" className="btn btn-sm" aria-pressed={view==='list'} onClick={()=>setView('list')}>列表</button>
+                  <button type="button" className="btn btn-sm" onClick={()=>setView('compare')}>比較（{compareEntries.length}）</button>
+                </div>
+              </div>
+            </div>
+            <div className="fl-results">
+              <div className={'fl-grid'+(view==='list'?' fl-list':'')}>
+                {entries.map(e=><FontCard key={e.id} e={e} text={previewFor(e)} selected={candidate===e.id} applied={value===e.id} fav={favs.has(e.id)} onFav={()=>toggleFav(e.id)} onPick={()=>setCandidate(e.id)}/>)}
+                {!entries.length&&<p className="note">沒有符合條件的字體。{cat==='favorites'?'按字體卡片的星號收藏。':cat==='recent'?'正式套用的字體會顯示在這裡。':''}</p>}
+              </div>
+            </div>
+          </>}
+        </section>
+        <aside className="fl-detail" ref={detailRef} tabIndex={-1} aria-label="字體詳情">
+          <div className="fl-detail-heading"><p className="fl-nav-heading">字體詳情</p><button type="button" className="btn btn-quiet btn-sm fl-narrow-action" onClick={()=>showPanel(browseRef.current)}>返回字體瀏覽</button></div>
+          {selected?<FontDetails key={selected.id} e={selected} text={previewFor(selected)}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
+          {selected&&!restricted&&<div className="fl-compare-actions"><button type="button" className="btn btn-outline btn-sm" disabled={!availableComparison.includes(selected.id)&&availableComparison.length>=3} aria-pressed={availableComparison.includes(selected.id)} onClick={()=>toggleComparison(selected.id)}>{availableComparison.includes(selected.id)?'從比較移除':'加入比較'}</button><button type="button" className="btn btn-quiet btn-sm" onClick={()=>{setView('compare');if(window.matchMedia('(max-width:720px)').matches)showPanel(browseRef.current)}}>查看比較（{compareEntries.length}）</button></div>}
+          {restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
+        </aside>
       </div>
-    </dialog>
-  );
+      <footer className="fl-footer dialog-actions">
+        <div className="fl-selection"><span className="field-hint">目前使用：{appliedName}</span><span>{selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
+        {resetLabel!==false&&<button type="button" className="btn btn-quiet" onClick={()=>apply(undefined)}>{resetLabel}</button>}
+        {selected&&<button type="button" className="btn btn-quiet fl-narrow-action" onClick={()=>showPanel(detailRef.current)}>查看詳情</button>}
+        <button type="button" className="btn btn-outline" onClick={()=>ref.current?.close()}>取消</button>
+        <button type="button" className="btn btn-primary" disabled={!selected||restricted} onClick={()=>apply(selected?.id)}>套用字體</button>
+      </footer>
+    </div>
+  </dialog>;
 }
 
-/** 一個元素的字體欄：目前字體（以該字體顯示名稱）、選擇、清除，以及實際字重與可變軸。 */
-export function SlotFontField({ label, use, value, sample, missingName, plain, onChange }: {
+/** 共用字體欄：UI 字體顯示目前名稱，另提供選擇、清除與實際字重及可變軸。 */
+export function SlotFontField({ label, use, value, sample, missingName, plain, allowedIds, allowCustom = true, defaultLabel = '照母版', onChange }: {
   label: string;
   /** 只選字族（字重由模板決定） */
   plain?: boolean;
+  allowedIds?: readonly string[];
+  allowCustom?: boolean;
+  defaultLabel?: string;
   use: FontUse;
   value?: SlotFont;
   sample: string;
@@ -271,14 +425,16 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, o
   const missing = !!id && !lib && !meta;
   const weights = lib?.weights ?? meta?.weights ?? [];
   const axes = (lib?.axes ?? meta?.axes ?? []).filter((a) => a.tag !== 'wght' && a.tag !== 'ital');
-  const name = lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : '照母版');
-  const fid = `slot-${use}`;
+  const name = lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : defaultLabel);
+  const fid = useId();
   return (
     <div className={'field fl-slot' + (missing ? ' is-missing' : '')}>
       <span className="field-label" id={fid}>{label}</span>
       <div className="fl-slot-row">
-        <button type="button" className="input fl-slot-btn" aria-labelledby={fid} onClick={() => setOpen(true)} style={id && !missing ? { fontFamily: slotStack(id), fontSynthesis: 'none' } : undefined}>{name}</button>
-        {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title="清除（照母版）" onClick={() => onChange(undefined)}>×</button>}
+        <button type="button" className="input fl-slot-btn" aria-labelledby={fid} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+          <span>{name}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
+        </button>
+        {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
       {missing && <p className="field-hint fl-miss" role="alert">這台電腦沒有這款自訂字體，畫面暫以後備字體顯示。請到「自訂字體」重新匯入同一個字檔，或改選其他字體。</p>}
       {id && !missing && !plain && weights.length > 1 && (
@@ -295,7 +451,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, o
           <output className="num">{Math.round((value?.axes?.[a.tag] ?? a.default) * 10) / 10}</output>
         </label>
       ))}
-      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} onPick={(v) => onChange(v ? { font: v } : undefined)} onClose={() => setOpen(false)} />}
+      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v === undefined || v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
     </div>
   );
 }

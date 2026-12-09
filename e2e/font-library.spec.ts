@@ -17,9 +17,11 @@ test('字體庫：封面主作者改用傳承明體，樣式表用到才載入�
   await page.getByText('各元素字體（字體庫）').click();
   await page.locator('.fl-slot', { has: page.locator('.field-label', { hasText: /^主作者姓名$/ }) }).locator('.fl-slot-btn').click();
   const d = page.getByRole('dialog', { name: '選擇字體：主作者姓名' });
-  await expect(d.getByRole('tab', { name: '書法藝術' })).toBeVisible();
+  await expect(d.getByRole('button', { name: '書法藝術', exact:true })).toBeVisible();
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('傳承明體');
   await d.locator('.fl-card .fl-pick').first().click();
+  await expect(d).toBeVisible();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
   const authors = page.locator('#canvas-jacket [data-panel="front"] [data-field="authors"] .cm-fit-in').first();
   await expect.poll(() => authors.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('QJ Chuanming');
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family === 'QJ Chuanming' && f.status === 'loaded')), { timeout: 30_000 }).toBe(true);
@@ -38,7 +40,158 @@ test('字體庫：正文扉頁獨立選字', async ({ page }) => {
   const d = page.getByRole('dialog', { name: '選擇字體：扉頁' });
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('昭源宋體');
   await d.locator('.fl-card .fl-pick').first().click();
+  await expect(d).toBeVisible();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
   const book = page.locator('.pv-stage').locator('xpath=..');
   await expect.poll(() => book.evaluate((el) => getComputedStyle(el).getPropertyValue('--f-titlepage'))).toContain('Chiron Sung HK Variable');
   await expect(book).toHaveClass(/has-f-titlepage/);
+});
+
+test('shared Font Studio stages selections, supports list view and cancels without a font change',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^主作者姓名$/})}).locator('.fl-slot-btn');
+  const before=await slot.textContent();
+  await slot.click();
+  const dialog=page.getByRole('dialog',{name:'選擇字體：主作者姓名'});
+  await expect(dialog.getByRole('navigation',{name:'字體分類'})).toBeVisible();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeVisible();
+  await dialog.getByRole('button',{name:'列表',exact:true}).click();
+  await expect(dialog.locator('.fl-grid')).toHaveClass(/fl-list/);
+  await dialog.getByRole('searchbox',{name:'搜尋字體名稱'}).fill('傳承明體');
+  await dialog.getByRole('button',{name:'選取 傳承明體',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'套用字體',exact:true})).toBeEnabled();
+  await dialog.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(slot).toHaveText(before??'');
+  expect(await slot.evaluate(el=>getComputedStyle(el).fontFamily)).not.toContain('QJ Chuanming');
+});
+
+test('role font choices use shared studio and keep CJK and Latin bindings separate',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page,true);
+  await page.goto(`/#/p/${id}/layout/design`);
+  await openLayoutGroup(page,'字體與間距');
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^宋體（中日韓）$/})}).locator('.fl-slot-btn');
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：宋體（中日韓）'});
+  await expect(d.getByRole('button',{name:'自訂字體',exact:true})).toHaveCount(0);
+  await d.getByRole('searchbox').fill('EB Garamond');
+  await expect(d.locator('.fl-card')).toHaveCount(0);
+  await d.getByRole('searchbox').fill('昭源宋體');
+  await d.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(slot).toContainText('昭源宋體');
+  const latin=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^宋體（西文）$/})}).locator('.fl-slot-btn');
+  await latin.click();
+  const latinDialog=page.getByRole('dialog',{name:'選擇字體：宋體（西文）'});
+  await latinDialog.getByRole('searchbox').fill('EB Garamond');
+  await latinDialog.getByRole('button',{name:'選取 EB Garamond',exact:true}).click();
+  await latinDialog.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(latin).toContainText('EB Garamond');
+  await expect(slot).toContainText('昭源宋體');
+  const storedFaces=()=>page.evaluate(async ()=>{
+    const url='/src/ui/store.ts';
+    const {useEditor}=await import(url) as typeof import('../src/ui/store');
+    return useEditor.getState().project?.interior?.layout.fontFaces;
+  });
+  await expect.poll(storedFaces).toEqual(expect.objectContaining({serif:'Chiron Sung HK Variable',serifLatin:'EB Garamond'}));
+  await expect(page.locator('.save-state').first()).toHaveText('已儲存',{timeout:15_000});
+  await page.reload();
+  await expect.poll(storedFaces).toEqual(expect.objectContaining({serif:'Chiron Sung HK Variable',serifLatin:'EB Garamond'}));
+});
+
+test('reset is forwarded even for language-dependent title fonts without a library ID',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const quick=page.getByRole('radiogroup',{name:'書名字體',exact:true});
+  const before=await quick.locator('[aria-checked="true"]').textContent();
+  const different=before==='黑體'?'楷體':'黑體';
+  await quick.getByRole('radio',{name:different,exact:true}).click();
+  await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','true');
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^主書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：主書名'});
+  await d.getByRole('button',{name:'不指定（照母版）',exact:true}).click();
+  await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','false');
+});
+
+test('shared font comparison uses identical text, stages selection and leaves book untouched on cancel',async({page},info)=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const trigger=page.getByRole('button',{name:'特色字體',exact:true});
+  const before=await trigger.textContent();
+  await trigger.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
+  for(const label of ['昭源宋體','傳承明體']){
+    await d.getByRole('searchbox').fill(label);
+    await d.getByRole('button',{name:'選取 '+label,exact:true}).click();
+    await d.getByRole('button',{name:'加入比較',exact:true}).click();
+  }
+  await d.getByRole('button',{name:'比較（2）',exact:true}).click();
+  const group=d.getByRole('group',{name:'字體並排比較'});
+  await expect(group.locator('.fl-compare-card')).toHaveCount(2);
+  await d.getByRole('textbox',{name:'比較文字',exact:true}).fill('學術出版 ABC');
+  await expect(group.locator('.fl-compare-sample')).toHaveText(['學術出版 ABC','學術出版 ABC']);
+  const families=await group.locator('.fl-compare-sample').evaluateAll(els=>els.map(el=>getComputedStyle(el).fontFamily));
+  expect(families[0]).toContain('Chiron Sung HK');
+  expect(families[1]).toContain('QJ Chuanming');
+  await group.getByRole('status').first().waitFor();
+  await expect.poll(()=>group.getByRole('status').allTextContents(),{timeout:30_000}).not.toEqual(expect.arrayContaining(['字體載入中…']));
+  await d.screenshot({path:info.outputPath('font-studio-comparison.png')});
+  await group.getByRole('button',{name:'移除比較 傳承明體',exact:true}).click();
+  await expect(group.locator('.fl-compare-card')).toHaveCount(1);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(trigger).toHaveText(before??'');
+  await trigger.click();
+  await d.getByRole('searchbox').fill('昭源宋體');
+  await d.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(trigger).toContainText('昭源宋體');
+});
+
+test('shared picker retains reachable controls, design tokens and keyboard cancellation on narrow screens',async({page},info)=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const trigger=page.getByRole('button',{name:'特色字體',exact:true});
+  const before=await trigger.textContent();
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
+  await dialog.getByRole('searchbox').fill('昭源宋體');
+  await dialog.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await page.setViewportSize({width:1440,height:900});
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
+    const apply=dialog.getByRole('button',{name:'套用字體',exact:true});
+    expect(await apply.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await dialog.evaluate(el=>{
+      const test=document.createElement('span');test.style.color='var(--ui-primary)';el.append(test);
+      const color=getComputedStyle(test).color;test.remove();return color;
+    }));
+    await dialog.screenshot({path:info.outputPath('font-studio-'+theme+'.png')});
+  }
+  await page.setViewportSize({width:390,height:844});
+  const details=dialog.getByRole('button',{name:'查看詳情',exact:true});
+  await expect(details).toBeVisible();
+  await details.click();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-mobile-detail.png')});
+  await dialog.getByRole('button',{name:'返回字體瀏覽',exact:true}).click();
+  await expect(dialog.getByRole('region',{name:'字體瀏覽'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-mobile-browser.png')});
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.setViewportSize({width:1280,height:900});
+  await expect(trigger).toHaveText(before??'');
 });
