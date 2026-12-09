@@ -81,7 +81,7 @@ async function getJsonFrom(url:string,signal?:AbortSignal):Promise<unknown>{
   const abort=()=>controller.abort();
   if(signal?.aborted)abort();
   signal?.addEventListener('abort',abort,{once:true});
-  const timer=setTimeout(abort,15000);
+  const timer=setTimeout(abort,url.startsWith('/api/')?12000:8000);
   try{
     const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('Fontsource HTTP '+response.status);
@@ -103,9 +103,9 @@ async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
   try{return await getJsonFrom(API+path,signal);}
   catch(e){
     if(signal?.aborted)throw Error('已取消同步');
-    const transportFailure=e instanceof TypeError||(e instanceof Error&&e.name==='AbortError');
+    const transportFailure=e instanceof TypeError||(e instanceof Error&&(e.name==='AbortError'||/^Fontsource HTTP (408|5\d\d)$/.test(e.message)));
     if(!transportFailure)throw e;
-    if(!import.meta.env.PROD)throw Error('Fontsource 連線失敗或逾時');
+    if(!import.meta.env.PROD)throw e;
     try{return await getJsonFrom('/api/fontsource/'+path,signal);}
     catch(fallback){
       if(signal?.aborted)throw Error('已取消同步');
