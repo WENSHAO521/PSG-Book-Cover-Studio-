@@ -1,0 +1,49 @@
+name: ICC 157 output and UI retry
+on:
+  push:
+    branches: ['verify/icc-157-output-ui-retry-20261210']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        proof: [output, ui]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Staged ICC PDF proof
+        if: matrix.proof == 'output'
+        env:
+          PSG_ICC_OUTPUT_PROOF: '1'
+          PSG_ICC_OUTPUT_REPORT: ${{ runner.temp }}/international-output.json
+        run: npx playwright test e2e/icc-international-output.spec.ts --project=desktop --retries=0
+      - name: Actual export dialog
+        if: matrix.proof == 'ui'
+        env:
+          PSG_ICC_UI_PROOF: '1'
+        run: npx playwright test e2e/icc-color-center-ui.spec.ts --project=desktop --retries=0
+      - name: Report
+        if: always() && matrix.proof == 'output'
+        run: |
+          if [ -f "$RUNNER_TEMP/international-output.json" ]; then cat "$RUNNER_TEMP/international-output.json"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icc-157-${{ matrix.proof }}-evidence
+          path: |
+            ${{ runner.temp }}/international-output.json
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
