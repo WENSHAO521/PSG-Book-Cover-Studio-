@@ -92,6 +92,15 @@ jobs:
             test-results/**/colophon-master-*.png
           if-no-files-found: warn
           retention-days: 3
+      - name: Upload Font Studio visual proofs
+        if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'feat/font-studio-')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: font-studio-visual-proofs
+          path: test-results/**/font-studio-*.png
+          if-no-files-found: warn
+          retention-days: 3
       - name: Upload editorial master proof pages
         if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
         uses: actions/upload-artifact@v4

@@ -69,6 +69,35 @@ describe('統一出版字體庫：登錄表', () => {
   });
 });
 
+describe('Font Studio constrained entry compatibility', () => {
+  it('every specialty title font round-trips through its shared library ID', () => {
+    for (const f of TITLE_FONTS) {
+      if (!('family' in f)) continue;
+      const id = libIdOf(f.key as TypeFont);
+      expect(id, f.key).toBeDefined();
+      expect(typeFontOfLib(id!), f.key).toBe(f.key);
+    }
+  });
+  it('every existing role-specific family remains valid and selectable', () => {
+    for (const f of FONT_FACES) {
+      const lib = libraryFontByFamily(f.family);
+      expect(lib, f.family).toBeDefined();
+      expect(lib!.fallbackOnly, f.family).not.toBe(true);
+      expect(isFontFace(lib!.family, f.group), f.family).toBe(true);
+      for (const role of f.roles) {
+        const key = f.group === 'cjk' ? role : `${role}Latin`;
+        expect(parseFontFaces({ [key]: lib!.family })).toEqual({ [key]: f.family });
+      }
+    }
+  });
+  it('independent role families and custom font references survive legacy parsing', () => {
+    const faces = { serif: 'Chiron Sung HK Variable', serifLatin: 'EB Garamond', sans: 'custom:0123456789abcdef' };
+    expect(parseFontFaces(faces)).toEqual(faces);
+    const cover = { titleFont: 'chironsung', fonts: { subtitle: { font: 'literata', weight: 600, axes: { opsz: 24 } } } };
+    expect(parseCoverType(cover)).toEqual(expect.objectContaining(cover));
+  });
+});
+
 describe('授權', () => {
   it('每款字體庫字體都允許商用、網頁部署、再分發、子集化與 PDF 內嵌', () => {
     for (const f of FONT_LIBRARY) expect(licenseOk(f.license), f.id).toBe(true);

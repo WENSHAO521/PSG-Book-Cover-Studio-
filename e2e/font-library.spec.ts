@@ -85,6 +85,23 @@ test('role font choices use shared studio and keep CJK and Latin bindings separa
   await d.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
   await d.getByRole('button',{name:'套用字體',exact:true}).click();
   await expect(slot).toContainText('昭源宋體');
+  const latin=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^宋體（西文）$/})}).locator('.fl-slot-btn');
+  await latin.click();
+  const latinDialog=page.getByRole('dialog',{name:'選擇字體：宋體（西文）'});
+  await latinDialog.getByRole('searchbox').fill('EB Garamond');
+  await latinDialog.getByRole('button',{name:'選取 EB Garamond',exact:true}).click();
+  await latinDialog.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(latin).toContainText('EB Garamond');
+  await expect(slot).toContainText('昭源宋體');
+  const storedFaces=()=>page.evaluate(async ()=>{
+    const url='/src/ui/store.ts';
+    const {useEditor}=await import(url) as typeof import('../src/ui/store');
+    return useEditor.getState().project?.interior?.layout.fontFaces;
+  });
+  await expect.poll(storedFaces).toEqual(expect.objectContaining({serif:'Chiron Sung HK Variable',serifLatin:'EB Garamond'}));
+  await expect(page.locator('.save-state').first()).toHaveText('已儲存',{timeout:15_000});
+  await page.reload();
+  await expect.poll(storedFaces).toEqual(expect.objectContaining({serif:'Chiron Sung HK Variable',serifLatin:'EB Garamond'}));
 });
 
 test('reset is forwarded even for language-dependent title fonts without a library ID',async({page})=>{
@@ -104,7 +121,7 @@ test('reset is forwarded even for language-dependent title fonts without a libra
   await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','false');
 });
 
-test('shared font comparison uses identical text, stages selection and leaves book untouched on cancel',async({page})=>{
+test('shared font comparison uses identical text, stages selection and leaves book untouched on cancel',async({page},info)=>{
   test.setTimeout(120_000);
   const id=await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
@@ -127,6 +144,9 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   const families=await group.locator('.fl-compare-sample').evaluateAll(els=>els.map(el=>getComputedStyle(el).fontFamily));
   expect(families[0]).toContain('Chiron Sung HK');
   expect(families[1]).toContain('QJ Chuanming');
+  await group.getByRole('status').first().waitFor();
+  await expect.poll(()=>group.getByRole('status').allTextContents(),{timeout:30_000}).not.toEqual(expect.arrayContaining(['字體載入中…']));
+  await d.screenshot({path:info.outputPath('font-studio-comparison.png')});
   await group.getByRole('button',{name:'移除比較 傳承明體',exact:true}).click();
   await expect(group.locator('.fl-compare-card')).toHaveCount(1);
   await d.getByRole('button',{name:'取消',exact:true}).click();
@@ -138,7 +158,7 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   await expect(trigger).toContainText('昭源宋體');
 });
 
-test('shared picker retains reachable controls, design tokens and keyboard cancellation on narrow screens',async({page})=>{
+test('shared picker retains reachable controls, design tokens and keyboard cancellation on narrow screens',async({page},info)=>{
   test.setTimeout(120_000);
   const id=await newBook(page);
   await page.goto(`/#/p/${id}/cover/style`);
@@ -150,6 +170,7 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   const dialog=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
   await dialog.getByRole('searchbox').fill('昭源宋體');
   await dialog.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await page.setViewportSize({width:1440,height:900});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
     const apply=dialog.getByRole('button',{name:'套用字體',exact:true});
@@ -157,14 +178,17 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
       const test=document.createElement('span');test.style.color='var(--ui-primary)';el.append(test);
       const color=getComputedStyle(test).color;test.remove();return color;
     }));
+    await dialog.screenshot({path:info.outputPath('font-studio-'+theme+'.png')});
   }
   await page.setViewportSize({width:390,height:844});
   const details=dialog.getByRole('button',{name:'查看詳情',exact:true});
   await expect(details).toBeVisible();
   await details.click();
   await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-mobile-detail.png')});
   await dialog.getByRole('button',{name:'返回字體瀏覽',exact:true}).click();
   await expect(dialog.getByRole('region',{name:'字體瀏覽'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-mobile-browser.png')});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
