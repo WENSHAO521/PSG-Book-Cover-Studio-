@@ -10,6 +10,8 @@ import sys
 import tarfile
 import zipfile
 
+import icc_image_extract
+
 ROOT = Path(__file__).resolve().parents[1]
 MAX_FILE = 64 * 1024 * 1024
 MAX_TOTAL = 512 * 1024 * 1024
@@ -87,7 +89,20 @@ class Inspector:
             if name.lower().endswith((".zip", ".7z", ".rar", ".gz", ".bz2", ".xz")):
                 self.issue("unsupported-or-invalid-archive", name)
             else:
-                self.raw(data, name)
+                if data.startswith((icc_image_extract.PNG, icc_image_extract.JPEG)):
+                    try:
+                        remaining = min(MAX_FILE, MAX_TOTAL - self.total)
+                        for label, profile in icc_image_extract.extract(data, remaining):
+                            self.total += len(profile)
+                            if (len(profile) < 128 or profile[36:40] != b"acsp"
+                                    or int.from_bytes(profile[:4], "big") != len(profile)):
+                                self.issue("malformed-image-icc", name + "!/" + label)
+                            else:
+                                self.profile(profile, name + "!/" + label, 0)
+                    except ValueError:
+                        self.issue("image-icc-inspection-error", name)
+                else:
+                    self.raw(data, name)
             return
         if depth >= MAX_DEPTH:
             self.issue("archive-depth-limit", name)
@@ -143,7 +158,7 @@ class Inspector:
                 "membersRead": self.members, "bytesRead": self.total, "profiles": self.profiles,
                 "issues": self.findings,
                 "limitations": ["Explicit input files only; ZIP and TAR families with bounded nested inspection.",
-                                "Uncompressed ICC header search, not PDF/image/container decoding.",
+                                "Raw header search plus PNG iCCP and pre-scan JPEG APP2; not PDF stream decoding.",
                                 "Encoded, encrypted, unsupported or externally hosted assets are not certified.",
                                 "No rights determination or deletion."]}
 
