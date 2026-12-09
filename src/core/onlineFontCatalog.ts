@@ -10,7 +10,7 @@ export interface OnlineFont {
   id:string; family:string; subsets:string[]; weights:number[]; styles:string[];
   variable:boolean; category:string; version:string; type:string;
 }
-export interface CatalogSnapshot { fetchedAt:number; fonts:OnlineFont[] }
+export interface CatalogSnapshot { fetchedAt:number; fonts:OnlineFont[]; source?:'published' }
 export interface PackageVersions { staticVersion:string|null; variableVersion:string|null }
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
 const safeText=(v:unknown,max=160):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&![...v].some(ch=>{const cp=ch.charCodeAt(0);return cp<=31||cp===127;});
@@ -67,14 +67,14 @@ export function readCatalogCache(now=Date.now()):CatalogSnapshot|null {
     if(!raw||raw.length>MAX_BYTES)return null;
     const data=object(JSON.parse(raw));
     if(!data||typeof data.fetchedAt!=='number'||!Number.isFinite(data.fetchedAt)||data.fetchedAt<=0||data.fetchedAt>now)return null;
-    return {fetchedAt:data.fetchedAt,fonts:parseCatalog(data.fonts)};
+    return {fetchedAt:data.fetchedAt,fonts:parseCatalog(data.fonts),...(data.source==='published'?{source:'published' as const}:{})};
   }catch{return null;}
 }
 function cache(snapshot:CatalogSnapshot){
   try{const raw=JSON.stringify(snapshot);if(raw.length<=MAX_BYTES)localStorage.setItem(CATALOG_KEY,raw);}catch{/* storage denied/full: session still works */}
 }
 export function isCatalogFresh(s:CatalogSnapshot|null,now=Date.now()):boolean {
-  return !!s&&now>=s.fetchedAt&&now-s.fetchedAt<CATALOG_TTL;
+  return !!s&&s.source!=='published'&&now>=s.fetchedAt&&now-s.fetchedAt<CATALOG_TTL;
 }
 async function getJsonFrom(url:string,signal?:AbortSignal):Promise<unknown>{
   const controller=new AbortController();
@@ -113,6 +113,20 @@ async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
         (fallback instanceof Error&&/^Fontsource HTTP \d+$/.test(fallback.message)?fallback.message:'連線、逾時或回應格式異常'));
     }
   }
+}
+export const PUBLISHED_CATALOG_PATH='/fontsource/catalog-snapshot.json';
+export function parsePublishedCatalog(value:unknown,now=Date.now()):CatalogSnapshot {
+  const x=object(value);
+  if(!x||x.schema!==1||x.upstream!==API+'fonts'||typeof x.fetchedAt!=='number'||!Number.isSafeInteger(x.fetchedAt)||x.fetchedAt<=0||x.fetchedAt>now)throw Error('字體目錄快照格式不正確');
+  return {fetchedAt:x.fetchedAt,fonts:parseCatalog(x.fonts),source:'published'};
+}
+/** A deployed snapshot is discovery only; never renew its original timestamp or treat it as live. */
+export async function readPublishedCatalog(signal?:AbortSignal):Promise<CatalogSnapshot>{
+  const snapshot=parsePublishedCatalog(await getJsonFrom(PUBLISHED_CATALOG_PATH,signal));
+  if(signal?.aborted)throw Error('已取消同步');
+  const previous=readCatalogCache();
+  if(previous&&previous.fetchedAt>=snapshot.fetchedAt)return previous;
+  cache(snapshot);return snapshot;
 }
 export async function syncOnlineCatalog(signal?:AbortSignal):Promise<CatalogSnapshot>{
   const fonts=parseCatalog(await getJson('fonts',signal));
