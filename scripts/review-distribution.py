@@ -35,6 +35,18 @@ def review(root):
         checks[name] = run_json(root, script, *args)
         if checks[name]["exitCode"] != 0:
             blockers.append(name + ":technical-findings")
+    # Validate exact installed notice provenance separately from notice collection.
+    # A successful identity check is evidence, not approval of license coverage.
+    proc = subprocess.run(["node", str(root / "scripts" / "verify-exact-dependency-notices.mjs")],
+                          cwd=root, capture_output=True, text=True, timeout=120)
+    if proc.returncode != 0:
+        raise ValueError("Exact dependency notice verification failed (exit " + str(proc.returncode) + ")")
+    exact = json.loads(proc.stdout)
+    if (exact.get("status") != "exact-source-and-dictionary-evidence-only" or
+            exact.get("releaseReady") is not False or
+            exact.get("dictionary", {}).get("identical") is not True):
+        raise ValueError("Incomplete exact dependency notice evidence")
+    checks["exactDependencyNotices"] = {"exitCode": 0, "report": exact}
     with tempfile.TemporaryDirectory(prefix="psg-notice-review-") as tmp:
         target = Path(tmp) / "collection"
         collected = run_json(root, "collect-resource-notices.py", "--output", target)
@@ -54,6 +66,7 @@ def review(root):
     # The review is deliberately not a release approval system. Keep the
     # current production path unchanged until the owner reviews these scopes.
     blockers.extend(("distribution:notice-obligations-not-reviewed",
+                     "distribution:citation-js-subpackage-and-brotli-mit-notice-scope-unconfirmed",
                      "distribution:asset-rights-and-runtime-sbom-not-reviewed",
                      "legacy:deployment-and-artifact-content-not-reviewed"))
     historical = checks["historicalICC"]["report"]
