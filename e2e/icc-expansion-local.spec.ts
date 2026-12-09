@@ -2,14 +2,14 @@ import {expect,test} from '@playwright/test';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {createHash} from 'node:crypto';
-type LocalManifest={condition:string;iccSize:number;iccSha256:string;releaseAllowed:boolean;status:string;parameters:{generationTac:number;acceptanceTac:number;maxK:number}};
+type LocalManifest={referenceSha256:string;mappingSha256:string;condition:string;iccSize:number;iccSha256:string;releaseAllowed:boolean;status:string;parameters:{generationTac:number;acceptanceTac:number;maxK:number}};
 import {proofSamples,summarizeProof} from '../src/icc/quality';
 
 test('locally generated expansion ICC sampled quality in real browser WASM',async({page})=>{
   test.skip(process.env.PSG_ICC_EXPANSION!=='1','Dedicated sampled ICC diagnostic');
   test.setTimeout(240_000);
   const reportPath=process.env.PSG_ICC_EXPANSION_REPORT;
-  if(!reportPath) throw Error('Missing PSG_ICC_CANDIDATES_REPORT path');
+  if(!reportPath) throw Error('Missing PSG_ICC_EXPANSION_REPORT path');
   await page.goto('/#/');
   const rgba=Array.from(proofSamples());
   const dir=process.env.PSG_ICC_EXPANSION_DIR;
@@ -18,6 +18,13 @@ test('locally generated expansion ICC sampled quality in real browser WASM',asyn
   expect(m.releaseAllowed).toBe(false);
   expect(m.status).toBe('generated-local-unvalidated');
   expect(m.condition).toMatch(/^FOGRA(45|46|48|54|56|57)$/);
+  const config=JSON.parse(readFileSync('src/icc/expansion-v1-1.json','utf8')) as {candidates:{condition:string;reference:{sha256:string};parameters:LocalManifest['parameters']}[]};
+  const pinned=config.candidates.find(c=>c.condition===m.condition);
+  if(!pinned)throw Error('Missing pinned condition');
+  expect(m.parameters).toEqual(pinned.parameters);
+  expect(m.referenceSha256).toBe(pinned.reference.sha256);
+  const toolchain=JSON.parse(readFileSync('src/icc/evidence/expansion-toolchain-48398658470.json','utf8')) as {mapping:{sha256:string}};
+  expect(m.mappingSha256).toBe(toolchain.mapping.sha256);
   const profiles=[];
   for(const p of [{condition:m.condition,file:'candidate.icc',size:m.iccSize,sha256:m.iccSha256,tac:m.parameters.acceptanceTac,maxK:m.parameters.maxK}]){
     const bytes=readFileSync(join(dir,p.file));
