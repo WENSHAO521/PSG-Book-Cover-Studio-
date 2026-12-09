@@ -4,6 +4,8 @@
 import { libraryFontByFamily } from '../core/fontLibrary';
 import { ensureFamilies } from '../core/fontLoader';
 import { parseUnicodeRange, unquote } from '../core/fonts';
+import { onlineIdFromFamily } from '../core/onlineFontIdentity';
+import { collectPinnedEpubFonts } from './epubPinnedFonts';
 
 export interface EpubFontAsset {
   name: string;
@@ -27,11 +29,23 @@ const licenseFiles = import.meta.glob<string>([
 export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBundle> {
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
+  const pinned = new Map<string,Set<number>>();
   const parser = new DOMParser();
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
     for (const element of doc.querySelectorAll<HTMLElement>('.ip-inline-format')) {
-      const families = [...new Set(element.style.fontFamily.split(',').map(unquote).filter(f => !!libraryFontByFamily(f)))];
+      const rawFamilies = element.style.fontFamily.split(',').map(unquote);
+      const online = rawFamilies.map(onlineIdFromFamily).filter((id):id is string=>!!id);
+      if (online.length) {
+        // Only an explicit primary online family is supported. Do not silently
+        // reinterpret unsupported mixed online fallback stacks.
+        if (online.length!==1||onlineIdFromFamily(rawFamilies[0]??'')!==online[0]) throw Error('EPUB 尚未支援此線上字體後備組合');
+        const set=pinned.get(online[0]!)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))set.add(ch.codePointAt(0)!);
+        pinned.set(online[0]!,set);
+        continue;
+      }
+      const families = [...new Set(rawFamilies.filter(f => !!libraryFontByFamily(f)))];
       if (!families.length) continue;
       const key = families.join('|');
       const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
@@ -39,6 +53,7 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
       stacks.set(key,stack);
     }
   }
+  await collectPinnedEpubFonts(bundle,pinned);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));

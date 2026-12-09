@@ -1,0 +1,28 @@
+import {describe,it,expect} from 'vitest';
+import {appendPinnedEpubFont} from '../src/interior/epubPinnedFonts';
+import type {EpubFontBundle} from '../src/interior/epubFonts';
+import type {MaterializedFont} from '../src/core/onlineFontMaterialized';
+const id='online:v:test-serif:5.3.1',key='@fontsource-variable/test-serif@5.3.1';
+const notice='Copyright Test\nSIL OPEN FONT LICENSE Version 1.1\nPREAMBLE\nPERMISSION & CONDITIONS\nTERMINATION\nDISCLAIMER';
+const data=()=>new Uint8Array([119,79,70,50,0,0,0,0]).buffer;
+const source=():MaterializedFont=>({admission:{id,integrity:'test',manifestSha256:'test',assetCount:2,verifiedAt:1},manifest:{key,name:'@fontsource-variable/test-serif',version:'5.3.1',integrity:'test',family:'Test Serif Variable',kind:'variable',weights:[400,700],styles:['normal','italic'],subsets:['latin'],license:notice,licenseSha256:'test',bytes:16,assets:[{file:'files/a.woff2',bytes:8,sha256:'test'},{file:'files/b.woff2',bytes:8,sha256:'test'}],faces:[{file:'files/a.woff2',style:'normal',weight:'400 700',range:'U+0041-005A'},{file:'files/b.woff2',style:'normal',weight:'400 700',range:'U+0061-007A'},{file:'files/a.woff2',style:'italic',weight:'400 700',range:'U+0041-005A'}]},assets:[{file:'files/a.woff2',data:data()},{file:'files/b.woff2',data:data()}]});
+const bundle=():EpubFontBundle=>({assets:[],licenses:[],warnings:[]});
+describe('pinned EPUB resources',()=>{
+  it('embeds local slices and the version-specific license without duplicating binary or reordering CSS',()=>{
+    const b=bundle();appendPinnedEpubFont(b,id,source(),new Set([65,97]));
+    expect(b.assets).toHaveLength(2);
+    expect(b.licenses).toEqual([{name:'online-v-test-serif-5.3.1.txt',text:notice}]);
+    const css=b.assets.map(x=>x.css).join('');
+    expect(css.match(/@font-face/g)).toHaveLength(3);
+    expect(css).toContain('font-family:"PSG Online '+id+'"');
+    expect(css.indexOf('fonts/inline-2.woff2')).toBeLessThan(css.indexOf('font-style:italic'));
+    expect(css).not.toMatch(/blob:|https?:/);
+  });
+  it('rejects missing coverage, mismatched versions and unavailable resources before mutating the bundle',()=>{
+    const b=bundle();expect(()=>appendPinnedEpubFont(b,id,source(),new Set([0x4e00]))).toThrow(/缺少/);
+    expect(()=>appendPinnedEpubFont(b,'online:v:test-serif:5.3.2',source(),new Set([65]))).toThrow(/身分/);
+    const s=source();s.assets.pop();
+    expect(()=>appendPinnedEpubFont(b,id,s,new Set([65,97]))).toThrow(/不存在/);
+    expect(b.assets).toHaveLength(0);expect(b.licenses).toHaveLength(0);
+  });
+});
