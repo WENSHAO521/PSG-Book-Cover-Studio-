@@ -8,7 +8,7 @@ import {join} from 'node:path';
 // Exercise the same real native APIs in a dedicated persistent browser profile.
 // Each test owns its profile; never reuse a developer's profile or browser data.
 export const test=base.extend<{context:BrowserContext}>({
-  context:async({baseURL,viewport},use,info)=>{
+  context:async({baseURL,viewport},runWithContext)=>{
     const profile=await mkdtemp(join(tmpdir(),'psg-native-storage-'));
     let context:BrowserContext|undefined;
     try{
@@ -16,11 +16,9 @@ export const test=base.extend<{context:BrowserContext}>({
         channel:'chromium',headless:true,baseURL,viewport:viewport??{width:1440,height:900},
       });
       console.log('native-storage-context: persistent profile');
-      await context.tracing.start({screenshots:true,snapshots:true,sources:false});
-      await use(context);
-      if(info.status!==info.expectedStatus){
-        await context.tracing.stop({path:info.outputPath('trace.zip')}).catch(()=>undefined);
-      }else await context.tracing.stop().catch(()=>undefined);
+      // Playwright's runner already owns tracing (--trace retain-on-failure).
+      // Do not start or stop it manually on the persistent context.
+      await runWithContext(context);
     }finally{
       try{await context?.close();}finally{await rm(profile,{recursive:true,force:true,maxRetries:3}).catch(()=>undefined);}
     }

@@ -201,3 +201,52 @@ jobs:
           path: ${{ runner.temp }}/dependency-candidate/
           retention-days: 3
           if-no-files-found: error
+
+  dependency-major-candidates:
+    # Independently evaluate the explicit patched versions recommended by npm audit.
+    # Do not alter the repository lockfile or upgrade unrelated dependencies.
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: vitest
+            target: vitest@5.1.2
+            scope: --save-dev
+          - name: katex
+            target: katex@0.19.1
+            scope: --save-prod
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve exact candidate
+        env:
+          TARGET: ${{ matrix.target }}
+          SCOPE: ${{ matrix.scope }}
+        run: |
+          OUT="$RUNNER_TEMP/major-candidate"
+          mkdir -p "$OUT"
+          # Preserve existing package constraints, including Vite and supported Node versions.
+          npm install --package-lock-only --ignore-scripts --save-exact "$SCOPE" "$TARGET" 2>&1 | tee "$OUT/resolve.log"
+          cp package.json package-lock.json "$OUT/"
+          git diff -- package.json package-lock.json > "$OUT/candidate.patch"
+          npm audit --json > "$OUT/all.json" || true
+          npm audit --omit=dev --json > "$OUT/production.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); if(r.error||!r.metadata?.vulnerabilities) throw Error("Audit failed: "+f); console.log(f,JSON.stringify(r.metadata.vulnerabilities));}' "$OUT/all.json" "$OUT/production.json"
+          git hash-object package.json package-lock.json > "$OUT/git-blob-sha.txt"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - name: Verify test collection
+        run: npx playwright test --list
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-major-${{ matrix.name }}
+          path: ${{ runner.temp }}/major-candidate/
+          retention-days: 3
+          if-no-files-found: error
