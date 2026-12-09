@@ -51,6 +51,8 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const file = useRef<HTMLInputElement>(null);
   const a = useAutoBackup();
   const [files, setFiles] = useState<BackupFile[] | null>(null);
+  const [choosingFolder,setChoosingFolder]=useState(false);
+  const choose=async()=>{setChoosingFolder(true);try{await chooseBackupFolder();}finally{setChoosingFolder(false);}};
   const [pending, setPending] = useState<Pending | null>(null);
   const [replace, setReplace] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -67,9 +69,12 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const granted = !!a.folder && a.permission === 'granted';
   const lastAt = a.last?.at;
   useEffect(() => {
-    if (!granted) { setFiles(null); return; }
-    void listBackupFiles().then(setFiles, () => setFiles([]));
-  }, [granted, a.folder, lastAt, a.running]);
+    if (!granted || choosingFolder) { setFiles(null); return; }
+    if(a.running)return;
+    let active=true;
+    void listBackupFiles().then(next=>{if(active)setFiles(next);},()=>{if(active)setFiles([]);});
+    return ()=>{active=false;};
+  }, [granted, a.folder, lastAt, a.running, choosingFolder]);
 
   const stage = async (source: string, text: string) => {
     setError(null);
@@ -152,17 +157,17 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
               <p className="bk-lead">選擇本機資料夾，或選 Google Drive、OneDrive、Dropbox 桌面程式的同步資料夾。其他裝置選同一個已同步的資料夾即可。</p>
               <p className="note">請將資料夾設為可離線使用。網站開啟且瀏覽器授權有效時會自動同步；瀏覽器撤銷權限時可在這裡重新允許。</p>
               {a.error && <p className="dialog-alert" role="alert">{a.error}</p>}
-              <div><button type="button" className="btn btn-primary" onClick={() => void chooseBackupFolder()}>選擇備份資料夾…</button></div>
+              <div><button type="button" className="btn btn-primary" disabled={choosingFolder||a.running} onClick={() => void choose()}>選擇備份資料夾…</button></div>
             </>
           ) : (
             <>
               <dl className="readout bk-readout">
-                <dt>資料夾</dt><dd data-testid="backup-folder">{a.folder}</dd>
+                <dt>資料夾</dt><dd data-testid="backup-folder" dir="auto">{a.folder}</dd>
                 <dt>本機儲存</dt><dd>{storageAvailable() ? 'IndexedDB 可用' : 'IndexedDB 無法使用'}</dd>
                 <dt>狀態</dt>
-                <dd>
+                <dd data-testid="backup-sync-state" data-permission={a.permission??''} data-running={a.running} data-last={a.last?.at??''}>
                   <i className={`dot${a.permission !== 'granted' || a.error ? ' is-warn' : ''}`} />
-                  {a.permission !== 'granted' ? '已暫停，請重新授權' : a.error ? a.error : a.running ? '正在同步…' : a.offline ? '離線，可繼續編輯' : '自動同步已啟用'}
+                  {a.permission !== 'granted' ? '已暫停，請重新授權' : a.error ? a.error : a.running ? '正在同步…' : a.offline ? '離線，可繼續編輯' : !a.last ? '尚未完成首次同步，請檢查待處理項目' : '自動同步已啟用'}
                 </dd>
                 <dt>上次完成同步</dt><dd>{a.last ? dateFmt.format(a.last.at) : '還沒有'}</dd>
                 <dt>待處理與衝突</dt><dd>{new Set([...a.pending, ...a.issues.map((issue) => issue.key)]).size} 筆</dd>
@@ -173,7 +178,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                   ? <button type="button" className="btn btn-primary btn-sm" onClick={() => void resumeAutoBackup()}>繼續自動備份</button>
                   : <button type="button" className="btn btn-outline btn-sm" disabled={a.running} onClick={() => void runAutoBackup()}>立即同步</button>}
                 {granted && <button type="button" className="btn btn-outline btn-sm" disabled={a.running || !items.length} onClick={() => void runAutoBackup({ always: true })}>另存手動備份</button>}
-                <button type="button" className="btn btn-quiet btn-sm" onClick={() => void chooseBackupFolder()}>換資料夾…</button>
+                <button type="button" className="btn btn-quiet btn-sm" disabled={choosingFolder||a.running} onClick={() => void choose()}>換資料夾…</button>
                 <button type="button" className="btn btn-quiet btn-sm btn-danger-text" onClick={() => void action(stopAutoBackup)}>停用同步</button>
               </div>
               {a.issues.length > 0 && <ul className="bk-files" aria-label="待同步項目">
@@ -219,7 +224,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
               {a.trash.length > 0 && <details>
                 <summary>同步回收站（{a.trash.length}）</summary>
                 <ul className="bk-files">{a.trash.map(({ key, revision }) => <li key={revision}>
-                  {labelOf(key)} <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
+                  <span className="bk-file-name">{labelOf(key)}</span> <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
                 </li>)}</ul>
               </details>}
               {granted && <div className="bk-actions">
@@ -240,7 +245,7 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                   </select>
                 </label>
                 <ul className="bk-files">{history.filter((v) => !checkpoint || checkpoints.find((c) => c.name === checkpoint)?.records.some((r) => r.revision === v.revision)).map(({ key, revision, at }) => (
-                  <li key={revision}>{labelOf(key)} {at === undefined ? '' : dateFmt.format(at)}
+                  <li key={revision}><span className="bk-file-name">{labelOf(key)} {at === undefined ? '' : dateFmt.format(at)}</span>
                     <button type="button" className="btn btn-quiet btn-sm" disabled={busy} onClick={() => restoreCopy(key, revision)}>還原為副本</button>
                   </li>
                 ))}</ul>

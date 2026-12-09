@@ -14,6 +14,10 @@
  * 商業字體不收（使用者可自行匯入，只存在自己瀏覽器的 IndexedDB，不會上傳或散布）。
  */
 
+import { REGISTRY_FONTS } from './fontRegistry.generated';
+import { isOnlineFontId } from './onlineFontIdentity';
+import { parseOnlineFontPin, type OnlineFontPin } from './onlineFontReference';
+
 export type FontCategory = 'classic' | 'modern' | 'heritage' | 'kai' | 'calli' | 'world' | 'custom';
 export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[] = [
   { id: 'classic', name: '經典學術', hint: '宋體、明朝、Garamond 等書籍正文襯線' },
@@ -26,7 +30,7 @@ export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[]
 ];
 
 /** 字體涵蓋的文字（篩選用；比書籍語言更細）。 */
-export type FontScript = 'hant' | 'hans' | 'ja' | 'ko' | 'latin' | 'arabic' | 'hebrew' | 'indic' | 'sea' | 'other';
+export type FontScript = 'hant' | 'hans' | 'ja' | 'ko' | 'latin' | 'arabic' | 'hebrew' | 'indic' | 'sea' | 'deva' | 'beng' | 'taml' | 'mlym' | 'khmr' | 'mymr' | 'tibt' | 'other';
 export const FONT_SCRIPTS: { id: FontScript; name: string }[] = [
   { id: 'hant', name: '繁體中文' },
   { id: 'hans', name: '簡體中文' },
@@ -37,6 +41,13 @@ export const FONT_SCRIPTS: { id: FontScript; name: string }[] = [
   { id: 'hebrew', name: '希伯來文' },
   { id: 'indic', name: '南亞文字' },
   { id: 'sea', name: '東南亞文字' },
+  { id: 'deva', name: '天城文' },
+  { id: 'beng', name: '孟加拉文' },
+  { id: 'taml', name: '泰米爾文' },
+  { id: 'mlym', name: '馬拉雅拉姆文' },
+  { id: 'khmr', name: '高棉文' },
+  { id: 'mymr', name: '緬甸文' },
+  { id: 'tibt', name: '藏文' },
   { id: 'other', name: '其他文字' },
 ];
 
@@ -195,9 +206,10 @@ export const FONT_LIBRARY: LibraryFont[] = [
   /* ---------- 國際多語言 ---------- */
   { id: 'amiri', family: 'Amiri', label: 'Amiri', native: 'أميري', category: 'world', scripts: ['arabic', 'latin'], uses: ALL_USES, weights: w(400, 700), italic: true, base: 'serif', dir: 'rtl', load: 'lazy', pkg: '@fontsource/amiri', source: GF('Amiri'), license: OFL, note: '古典納斯赫體阿拉伯文書籍字體（右到左）' },
   ...worldEntries(),
+  ...REGISTRY_FONTS,
 ];
 
-/** 多語言補字字族（core/worldFonts.ts 的 Noto 系列）：只當補字，不在選單當主字族，阿拉伯與希伯來文除外。 */
+/** 多語言字族：既有本站字體資源中適合獨立排印者可選用；符號及其他未開放字族保留補字用途。 */
 function worldEntries(): LibraryFont[] {
   const list: [string, FontScript, FontUse[] | null, number[]][] = [
     ['Noto Naskh Arabic', 'arabic', ALL_USES, [400, 700]],
@@ -205,22 +217,22 @@ function worldEntries(): LibraryFont[] {
     ['Noto Serif Hebrew', 'hebrew', ALL_USES, [400, 700]],
     ['Noto Sans Hebrew', 'hebrew', ALL_USES, [400, 700]],
     ['Noto Sans Syriac', 'other', null, [400, 700]],
-    ['Noto Serif Devanagari', 'indic', null, [400, 700]],
-    ['Noto Sans Devanagari', 'indic', null, [400, 700]],
-    ['Noto Sans Bengali', 'indic', null, [400, 700]],
+    ['Noto Serif Devanagari', 'deva', ALL_USES, [400, 700]],
+    ['Noto Sans Devanagari', 'deva', ALL_USES, [400, 700]],
+    ['Noto Sans Bengali', 'beng', ALL_USES, [400, 700]],
     ['Noto Sans Gurmukhi', 'indic', null, [400, 700]],
     ['Noto Sans Gujarati', 'indic', null, [400, 700]],
-    ['Noto Sans Tamil', 'indic', null, [400, 700]],
+    ['Noto Sans Tamil', 'taml', ALL_USES, [400, 700]],
     ['Noto Sans Telugu', 'indic', null, [400, 700]],
     ['Noto Sans Kannada', 'indic', null, [400, 700]],
-    ['Noto Sans Malayalam', 'indic', null, [400, 700]],
+    ['Noto Sans Malayalam', 'mlym', ALL_USES, [400, 700]],
     ['Noto Sans Sinhala', 'indic', null, [400, 700]],
     ['Noto Serif Thai', 'sea', ALL_USES, [400, 700]],
     ['Noto Sans Thai', 'sea', ALL_USES, [400, 700]],
     ['Noto Sans Lao', 'sea', null, [400, 700]],
-    ['Noto Sans Khmer', 'sea', null, [400, 700]],
-    ['Noto Sans Myanmar', 'sea', null, [400, 700]],
-    ['Noto Serif Tibetan', 'other', null, [400, 700]],
+    ['Noto Sans Khmer', 'khmr', ALL_USES, [400, 700]],
+    ['Noto Sans Myanmar', 'mymr', ALL_USES, [400, 700]],
+    ['Noto Serif Tibetan', 'tibt', ALL_USES, [400, 700]],
     ['Noto Sans Mongolian', 'other', null, [400]],
     ['Noto Sans Yi', 'other', null, [400]],
     ['Noto Sans Georgian', 'other', null, [400, 700]],
@@ -229,8 +241,9 @@ function worldEntries(): LibraryFont[] {
     ['Noto Sans Math', 'other', null, [400]],
     ['Noto Sans Symbols 2', 'other', null, [400]],
   ];
+  const groups: Partial<Record<FontScript,FontScript>> = { deva:'indic', beng:'indic', taml:'indic', mlym:'indic', khmr:'sea', mymr:'sea', tibt:'other' };
   return list.map(([family, script, uses, weights]) => ({
-    id: family.toLowerCase().replace(/ /g, '-'), family, label: family, category: 'world' as const, scripts: [script],
+    id: family.toLowerCase().replace(/ /g, '-'), family, label: family, category: 'world' as const, scripts: groups[script] ? [script,groups[script]!] : [script],
     uses: uses ?? [], fallbackOnly: !uses, weights, base: family.includes('Serif') || family.includes('Naskh') ? 'serif' as const : 'sans' as const,
     dir: script === 'arabic' || script === 'hebrew' ? 'rtl' as const : undefined,
     load: 'eager' as const, pkg: family.toLowerCase().replace(/ /g, '-'), source: GF(family), license: OFL,
@@ -313,6 +326,8 @@ export const licenseOk = (l: FontLicense) => l.commercial && l.web && l.redistri
 /** 一個元素的字體：字體庫 ID 或自訂字體 ID（custom:…），可另指定實際字重與可變軸。 */
 export interface SlotFont {
   font: string;
+  /** Exact content identity for versioned online references. */
+  onlinePin?: OnlineFontPin;
   weight?: number;
   /** 可變軸（wght 以外，例如 opsz）的值 */
   axes?: Record<string, number>;
@@ -322,8 +337,13 @@ export interface SlotFont {
 export function parseSlotFont(raw: unknown): SlotFont | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  if (!isFontId(r.font)) return undefined;
+  if (!isFontId(r.font) && !isOnlineFontId(r.font)) return undefined;
   const s: SlotFont = { font: r.font };
+  if(isOnlineFontId(s.font)){
+    const pin=parseOnlineFontPin(r.onlinePin);
+    if(pin)s.onlinePin=pin;
+    // Preserve unresolved IDs; never silently erase the requested font.
+  }
   if (typeof r.weight === 'number' && Number.isFinite(r.weight)) s.weight = Math.round(Math.min(1000, Math.max(100, r.weight)));
   if (r.axes && typeof r.axes === 'object') {
     const axes: Record<string, number> = {};

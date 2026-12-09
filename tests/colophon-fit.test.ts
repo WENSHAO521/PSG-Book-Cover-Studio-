@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon';
-import { clearColophonFitCache, colophonPages, fitColophon } from '../src/core/colophonPage';
+import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
+import { COLOPHON_MASTERS, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset } from '../src/core/colophonMasters';
+import { captureColophonPreset, parseSavedColophonPreset, applySavedColophonPreset, colophonPresetFits } from '../src/core/colophonPresets';
+import { colophonAlignmentOf, justifyColophonText, colophonNoticeParagraphs } from '../src/core/colophonAlignment';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -397,4 +400,186 @@ describe('自動版面適配（次序：合併 → 間距 → 字號 → 分頁�
     expect(fit.pages.some((x) => x.includes('lang="en"'))).toBe(true);
     expect(fit.pages.some((x) => x.includes('lang="zh-Hant"'))).toBe(true);
   });
+});
+
+describe('professional colophon masters', () => {
+  it('round-trips each master without changing publication content or order', () => {
+    const p = bureaucracy();
+    const baseline = colophonText(p);
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      const restored = parseProject(serializeProject(p));
+      expect(restored.content.colophon.layout.master).toBe(master.id);
+      expect(colophonText(p)).toEqual(baseline);
+      expect(colophonPages(restored,0).join('')).toContain('cp-master-' + master.id);
+      expect(fitColophon(restored,0,false,'pdf').pages.join('')).toContain('cp-master-' + master.id);
+    }
+    delete p.content.colophon.layout.master;
+    expect(colophonPages(p,0).join('')).toContain('cp-master-cp01');
+    expect(parseProject(serializeProject(p)).content.colophon.layout.master).toBe('cp01');
+  });
+});
+
+describe('master font selection', () => {
+  it('selects default typography independently for each language', () => {
+    const p = bureaucracy();
+    p.content.colophon.language = 'en';
+    p.content.colophon.followBook = false;
+    p.content.colophon.language2 = 'zh-Hant';
+    p.content.colophon.bilingual = 'stack';
+    p.content.colophon.layout.master = 'cp05';
+    const html = colophonPages(p,0).join('');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans&quot;');
+    expect(html).toContain('font-family:&quot;QJ Latin Sans&quot;,&quot;Noto Sans TC&quot;');
+    p.content.colophon.layout.master = 'cp02';
+    expect(colophonPages(p,0).join('')).toContain('font-family:&quot;QJ Latin Serif&quot;');
+    p.content.colophon.layout.rules = false;
+    expect(colophonPages(p,0).join('')).toContain('--cp-double-rule:0;--cp-rights-rule:0');
+  });
+});
+
+describe('master publication matrix', () => {
+  it('preserves the complete content contract in all 72 master/detail/medium combinations', () => {
+    const p = bureaucracy();
+    for (const medium of ['print','pdf','epub'] as const) {
+      for (const detail of ['compact','standard','detailed'] as const) {
+        p.content.colophon.layout.detail = detail;
+        p.content.colophon.layout.master = 'cp01';
+        const baseline = colophonText(p,0,medium);
+        for (const master of COLOPHON_MASTERS) {
+          p.content.colophon.layout.master = master.id;
+          expect(colophonText(p,0,medium)).toEqual(baseline);
+          expect(fitColophon(p,0,false,medium).pages.join('')).toContain('cp-master-' + master.id);
+        }
+      }
+    }
+  });
+  it('does not replace a manually selected font when the master changes', async () => {
+    const p = bureaucracy();
+    const { ensureInterior } = await import('../src/core/interior');
+    ensureInterior(p).layout.fontSlots = { colophon: { font: 'chiron-hei-hk', weight: 350 } };
+    for (const master of COLOPHON_MASTERS) {
+      p.content.colophon.layout.master = master.id;
+      expect(colophonPages(p,0).join('')).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
+    }
+  });
+});
+
+describe('exact auto-fit limits', () => {
+  it('includes the actual configured floor for non-aligned steps', () => {
+    expect(fitDescending(9.1, 8.5, .25)).toEqual([8.85, 8.6, 8.5]);
+    expect(fitDescending(1.53, 1.3, .05)).toEqual([1.48, 1.43, 1.38, 1.33, 1.3]);
+    expect(fitDescending(7, 6.5, .25)).toEqual([6.75, 6.5]);
+    expect(fitDescending(8.5, 8.5, .25)).toEqual([]);
+  });
+});
+
+describe('1.1 master typography presets', () => {
+  it('provides eight distinct reference presets and adapts margins to small formats', () => {
+    const reference = COLOPHON_MASTERS.map(m => colophonMasterPreset(m.id));
+    expect(new Set(reference.map(p => JSON.stringify(p))).size).toBe(8);
+    for (const master of COLOPHON_MASTERS) {
+      const full = colophonMasterPreset(master.id);
+      const small = colophonMasterPreset(master.id, 100, 140);
+      expect(small.marginSide).toBeLessThan(full.marginSide);
+      expect(small.marginTop + small.marginBottom).toBeLessThan(full.marginTop + full.marginBottom);
+      expect(small.fontSize).toBe(full.fontSize);
+      expect(small.leading).toBe(full.leading);
+      expect(small.marginSide * 2).toBeLessThan(100);
+      expect(small.marginTop + small.marginBottom).toBeLessThan(140);
+    }
+  });
+  it('master selection preserves manual numbers; applying the preset touches only typography', () => {
+    const p = bureaucracy();
+    p.content.colophon.layout.fontSize = 11;
+    p.content.colophon.layout.marginSide = 22;
+    p.content.colophon.layout.rules = false;
+    p.content.colophon.layout.autoFit = false;
+    p.content.colophon.layout.master = 'cp06';
+    const layout = p.content.colophon.layout;
+    expect(layout.fontSize).toBe(11);
+    expect(layout.marginSide).toBe(22);
+    const baseline = colophonText(p);
+    const preset = colophonMasterPreset('cp06');
+    expect(matchesColophonMasterPreset(layout,preset)).toBe(false);
+    const applied = applyColophonMasterPreset(layout,preset);
+    expect(applied).toEqual({ ...layout, ...preset });
+    expect(layout.fontSize).toBe(11);
+    p.content.colophon.layout = applied;
+    expect(matchesColophonMasterPreset(applied,preset)).toBe(true);
+    expect(colophonText(p)).toEqual(baseline);
+    const restored = parseProject(serializeProject(p));
+    expect(restored.content.colophon.layout).toEqual(applied);
+    expect(colophonText(restored)).toEqual(baseline);
+  });
+});
+
+describe('saved colophon typography presets', () => {
+  it('stores only whitelisted typography and validates ranges and identity', () => {
+    const p = bureaucracy();
+    const layout = p.content.colophon.layout;
+    layout.master = 'cp02';
+    layout.fontSize = 11;
+    const preset = captureColophonPreset(layout,'p1',' 校勘本 ',170,240,1);
+    expect(preset.name).toBe('校勘本');
+    expect(preset.values.fontSize).toBe(11);
+    expect(parseSavedColophonPreset({...preset,rights:p.content.colophon.rights})).toEqual(preset);
+    expect(parseSavedColophonPreset({...preset,master:'invalid'})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,fontSize:99}})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,marginSide:NaN}})).toBeUndefined();
+    expect(colophonPresetFits(preset,170,240)).toBe(true);
+    expect(colophonPresetFits({...preset,values:{...preset.values,marginSide:60}},100,140)).toBe(false);
+    const target = bureaucracy();
+    target.content.colophon.layout.detail = 'detailed';
+    target.content.colophon.layout.autoFit = false;
+    const baseline = colophonText(target);
+    const original = target.content.colophon.layout;
+    target.content.colophon.layout = applySavedColophonPreset(original,preset);
+    expect(target.content.colophon.layout).toEqual({...original,...preset.values,master:preset.master,rules:preset.rules});
+    expect(colophonText(target)).toEqual(baseline);
+  });
+});
+
+describe('professional paragraph alignment', () => {
+  it('justifies prose but never stretches short entries, URLs, ISBN or names', () => {
+    const prose = '本書受版權保護的內容，未經權利人書面許可，不得複製、發行、改編或傳播。';
+    expect(colophonAlignmentOf(undefined)).toBe('smart');
+    expect(colophonAlignmentOf('invalid')).toBe('smart');
+    expect(justifyColophonText(prose,'rights',undefined)).toBe(true);
+    expect(justifyColophonText(prose,'rights','start')).toBe(false);
+    expect(justifyColophonText(prose,'rights','master')).toBe(false);
+    expect(justifyColophonText('原版整理與版本補充說明，供讀者參考。','rights','justify')).toBe(true);
+    for (const value of ['宋成文','ISBN 978-988-72442-9-5','HKD 168','https://books.panorama-sg.com/policies/copyright/','books@panorama-sg.com','中國官僚政治研究——中國官僚政治之經濟的歷史的解析']) {
+      expect(justifyColophonText(value,'value','justify')).toBe(false);
+    }
+    expect(justifyColophonText('版權與授權：https://books.panorama-sg.com/policies/copyright/','rights','justify')).toBe(false);
+  });
+  it('preserves optional alignment through project save and saved presets without changing content', () => {
+    const p = bureaucracy();
+    const before = colophonText(p);
+    p.content.colophon.layout.alignment = 'justify';
+    const restored = parseProject(serializeProject(p));
+    expect(restored.content.colophon.layout.alignment).toBe('justify');
+    expect(colophonText(restored)).toEqual(before);
+    const saved = captureColophonPreset(restored.content.colophon.layout,'a','對齊',170,240,1);
+    expect(saved.alignment).toBe('justify');
+    expect(applySavedColophonPreset({...restored.content.colophon.layout,alignment:'start'},saved).alignment).toBe('justify');
+    const {alignment: _alignment,...old} = saved;
+    void _alignment;
+    expect(applySavedColophonPreset({...restored.content.colophon.layout,alignment:'start'},old).alignment).toBe('start');
+  });
+});
+
+it('uses field identity instead of initials or punctuation to classify contributor rows', () => {
+  const names = 'Alice B. Smith, Robert C. Jones, Carol D. Brown, David E. Wilson, Emma F. Davis, Frank G. Miller';
+  for (const mode of ['smart','justify'] as const) {
+    for (const key of ['credits','editor','designer','originalAuthor','editor+designer',undefined]) {
+      expect(justifyColophonText(names,'value',mode,key)).toBe(false);
+    }
+    expect(justifyColophonText('原版整理與版本補充說明，供讀者參考；本次校勘內容保留原著所有重要論述。','value',mode,'textualBasis')).toBe(true);
+  }
+  const paragraph = '本書內容僅供學術研究使用，相關權利依法保留。\n未經權利人事先書面許可，不得複製或公開傳播。';
+  expect(colophonNoticeParagraphs(paragraph+'\n\n短句')).toEqual([paragraph,'短句']);
+  expect(justifyColophonText(paragraph,'rights','smart')).toBe(true);
 });

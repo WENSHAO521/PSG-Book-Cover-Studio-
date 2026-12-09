@@ -108,6 +108,14 @@ test('Cover-08：專業編輯拖曳、圖層隱藏、自訂母版並保存', asy
   await page.mouse.up();
   await expect(title).toHaveAttribute('style', /translate:\s*[\d.]+mm [\d.]+mm/);
   await expect(page.getByLabel('調整封面・主書名')).toBeVisible();
+  const fonts=page.getByRole('button',{name:'選擇元素字體庫'});
+  await expect(fonts.locator('svg.fl-slot-chevron')).toHaveCount(1);
+  await expect(page.getByRole('combobox',{name:'元素快速字體'})).toBeVisible();
+  await fonts.click();
+  const library=page.getByRole('dialog',{name:'選擇字體：這個元素'});
+  await expect(library).toBeVisible();
+  await library.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(fonts).toHaveAttribute('aria-expanded','false');
   await page.keyboard.press('ArrowRight');
 
   await pro.getByRole('button', { name: '隱藏封面・副書名' }).click();

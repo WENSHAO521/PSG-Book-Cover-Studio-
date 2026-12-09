@@ -1,6 +1,8 @@
 import type { FontRole, InteriorLayout } from '../core/types';
 import { bookLanguage, type BookLanguage } from './language';
 import { customFamily, isCustomFontId, libraryFontByFamily } from '../core/fontLibrary';
+import { REGISTRY_LATIN_ONLY } from '../core/fontRegistry.generated';
+import {parsePinnedBookFamily} from '../core/onlineFontReference';
 
 /**
  * 正文可選字體：只列本站已內建、可商用的開源字型（SIL OFL 1.1，經 Fontsource 依 unicode-range 切片載入）。
@@ -8,6 +10,10 @@ import { customFamily, isCustomFontId, libraryFontByFamily } from '../core/fontL
  * 所以換字體不會改壞任何母版的版式，量測與成品用同一個字族堆疊。
  */
 export type FaceGroup = 'cjk' | 'latin';
+/** Metadata classification is an eligibility hint, not proof of glyph coverage. */
+export function pinnedFaceGroup(subsets:readonly string[]):FaceGroup{
+  return subsets.some(s=>['chinese-hongkong','chinese-traditional','chinese-simplified','japanese','korean'].includes(s))?'cjk':'latin';
+}
 export interface FontFaceChoice {
   family: string;
   name: string;
@@ -45,7 +51,7 @@ export const FONT_FACES: FontFaceChoice[] = [
 const KNOWN = new Set(FONT_FACES.map((f) => f.family));
 /** 內建字族，或自訂字體 ID（custom:…，兩欄都可選；本機沒有這款字時由「缺少字體」提示替換）。 */
 export const isFontFace = (v: unknown, group?: FaceGroup): v is string =>
-  isCustomFontId(v) || (typeof v === 'string' && !!groupOf(v) && (!group || groupOf(v) === group));
+  isCustomFontId(v) || !!parsePinnedBookFamily(v) || (typeof v === 'string' && !!groupOf(v) && (!group || groupOf(v) === group));
 /** 字族屬於中日韓或西文欄：先看正文字體清單，其次看字體庫（字體瀏覽器可選任何非補字用的字族） */
 function groupOf(fam: string): FaceGroup | undefined {
   if (KNOWN.has(fam)) return FONT_FACES.find((f) => f.family === fam)!.group;
@@ -94,7 +100,7 @@ export function latinFamily(role: FontRole, layout: Pick<InteriorLayout, 'fontFa
 }
 
 /** 有「QJ Latin <字族>」西文限定版的字族（fonts.css 與 src/fonts/library/*.css） */
-export const LATIN_ONLY = new Set(['EB Garamond', 'Source Serif 4', 'Source Sans 3', 'Literata Variable', 'Crimson Pro Variable']);
+export const LATIN_ONLY = new Set(['EB Garamond', 'Source Serif 4', 'Source Sans 3', 'Literata Variable', 'Crimson Pro Variable', ...REGISTRY_LATIN_ONLY]);
 
 /** 中文書裡只負責西文字母與數字的字族（unicode-range 限定版，見 fonts.css「QJ Latin …」）。 */
 export function latinOnlyFamily(role: FontRole, layout: Pick<InteriorLayout, 'fontFaces'>): string {

@@ -3,6 +3,8 @@ import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, Creative
 
 import { ALL_LANGUAGES, languageLabel } from './languages';
 import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
+import { DEFAULT_COLOPHON_MASTER, colophonMasterOf } from './colophonMasters';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf } from './colophonAlignment';
 import { normalizePublicationType, parseRightsRecords } from './rights';
 import { parseIsbnAssignments } from './isbn';
 import { parseLegacyBackup } from './legacyRights';
@@ -62,7 +64,7 @@ export const COLOPHON_LAYOUT_RANGE = {
 } as const;
 
 export const defaultColophonLayout = (): ColophonLayout => ({
-  template: 'hong-kong', fontSize: 9, leading: 1.55, paragraphGap: 2, marginTop: 20,
+  master: DEFAULT_COLOPHON_MASTER, template: 'hong-kong', fontSize: 9, leading: 1.55, paragraphGap: 2, marginTop: 20,
   marginSide: 18, marginBottom: 24, rules: true, markTone: 'mono',
 });
 
@@ -72,7 +74,7 @@ export const defaultRights = (): CopyrightSettings => ({
 });
 
 export const defaultColophon = (sample = false): Colophon => ({
-  jurisdiction: 'HK', imprint: '', firstPublishedPlace: '', printingPlace: '', distributionMarkets: '', contractLaw: '', isbnAgency: '',
+  jurisdiction: 'HK', imprint: '', publisherAddress: '', publisherEmail: '', firstPublishedPlace: '', printingPlace: '', distributionMarkets: '', contractLaw: '', isbnAgency: '',
   language: 'zh-Hans',
   catalog: { mode: 'publisher', confirmed: false, text: '', customText: '', customTitle: '', agency: '', source: '' },
   rights: defaultRights(),
@@ -218,6 +220,8 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
       cc: CC_LICENSES.find((id) => id === rights.cc) ?? d.rights.cc,
     },
     layout: {
+      master: colophonMasterOf(layout.master).id,
+      ...(COLOPHON_ALIGNMENTS.some(a => a.id === layout.alignment) ? { alignment: colophonAlignmentOf(layout.alignment) } : {}),
       template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id ?? d.layout.template,
       ...(typeof layout.autoJurisdictionTemplate === 'boolean' ? { autoJurisdictionTemplate: layout.autoJurisdictionTemplate } : {}),
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),

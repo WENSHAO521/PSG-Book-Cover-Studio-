@@ -1,10 +1,12 @@
 import { useState } from 'react';
+import { creditLines } from '../core/contributors';
+import { bookLanguageOf, creditLang } from '../core/project';
 import { COVER_SLOTS, resolveType, TYPE_FIELDS, type CoverSlot, type CoverType, type SlotFont } from '../cover/engine/coverType';
 import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, type TypeFont } from '../cover/engine/titleFonts';
 import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts } from '../core/fontChecks';
-import { SlotFontField } from './FontLibrary';
+import { FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
 import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
@@ -49,6 +51,8 @@ function Slider({ id, label, value, min, max, step, unit, changed, onChange }: {
  */
 export function CoverTypePanel({ project }: { project: Project }) {
   const edit = useEditor((s) => s.edit);
+  const volume = useEditor((s) => s.volume);
+  const [specialOpen,setSpecialOpen]=useState(false);
   const def = masterById(project.style.template === 'classic' ? 'pcm-wenheng' : project.style.template);
   if (!def?.unified) return null;
   const own = project.style.coverType ?? {};
@@ -84,7 +88,16 @@ export function CoverTypePanel({ project }: { project: Project }) {
     }
   });
   const titleSlot: SlotFont | undefined = ty.fonts?.title ?? (libIdOf(ty.titleFont) ? { font: libIdOf(ty.titleFont)! } : undefined);
-  const sample = (project.content.titleLine1 + project.content.titleLine2).trim() || '書名預覽';
+  const content=project.content;
+  const title=(content.titleLine1+content.titleLine2).trim()||'書名預覽';
+  const lines=creditLines(content.contributors,{placement:'cover',lang:creditLang(content,bookLanguageOf(project),'cover'),volumeId:project.volumes[volume]?.id,settings:content.credits});
+  const primary=lines.filter(l=>l.primary), secondary=lines.filter(l=>!l.primary);
+  const sampleFor=(slot:CoverSlot):string=>{
+    const name=(items:typeof lines)=>items.flatMap(l=>l.names).join('、');
+    const role=(items:typeof lines)=>items.map(l=>l.role).filter(Boolean).join('、');
+    const samples:Record<CoverSlot,string>={title,subtitle:content.subtitle,author:name(primary),role:role(primary),author2:name(secondary),role2:role(secondary),spine:content.spineTitle||title,flap:content.intro.find(t=>t.trim())||content.abstract.find(t=>t.trim())||''};
+    return Array.from(samples[slot].trim()||FONT_USES.find(u=>u.id===slot)!.name).slice(0,120).join('');
+  };
   const missing = missingCustomFonts(project);
   const lang: BookLanguage = project.interior ? bookLanguage(project.interior.layout) : 'zh-Hant';
   const groups = LANG_GROUPS.map((g) => ({ title: g.title, mine: g.langs.includes(lang), fonts: SPECIAL.filter((f) => g.langs.some((l) => fitsLanguage(f.key, l))) }))
@@ -104,25 +117,22 @@ export function CoverTypePanel({ project }: { project: Project }) {
             return <button key={f} type="button" role="radio" aria-checked={ty.titleFont === f} className="segment" onClick={() => set('titleFont', f)}>{d.label}</button>;
           })}
         </div>
-        <label className="field-label" htmlFor="ty.titleFontSpecial">特色字體</label>
-        <select id="ty.titleFontSpecial" name="ty.titleFontSpecial" className="input" value={BASE.includes(ty.titleFont) ? '' : ty.titleFont}
-          onChange={(e) => set('titleFont', (e.target.value || 'serif') as TypeFont)}>
-          <option value="">（不用，跟著上面的宋、黑、楷）</option>
-          {groups.map((g) => (
-            <optgroup key={g.title} label={g.mine ? `${g.title}・本書語言` : g.title}>
-              {g.fonts.map((f) => <option key={f.key} value={f.key}>{f.label}{f.native && f.native !== f.label ? `（${f.native}）` : ''}｜{f.note}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體都是 SIL OFL 開源字型，可商用、可內嵌 PDF；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
+        <span className="field-label" id="ty-title-special-label">特色字體</span>
+        <FontPickerTrigger label="特色字體" labelledBy="ty-title-special-label" value={BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'} expanded={specialOpen} onClick={()=>setSpecialOpen(true)}/>
+        {specialOpen&&<FontLibraryDialog title="選擇字體：特色書名字體" use="title" sample={title}
+          value={libIdOf(ty.titleFont)} allowedIds={[...new Set([...groups.flatMap(g=>g.fonts.flatMap(f=>{const id=libIdOf(f.key);return id?[id]:[]})),...(libIdOf(ty.titleFont)?[libIdOf(ty.titleFont)!]:[])])]}
+          allowCustom={false} resetLabel="不指定特色字體（宋體）"
+          onPick={id=>{const key=id?typeFontOfLib(id):'serif';if(key)set('titleFont',key)}} onClose={()=>setSpecialOpen(false)}/>}
+        <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體的實際授權與內嵌條件可在字體詳情中查看；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
       </div>
       <details className="ty-group" open={!!ty.fonts || missing.length > 0}>
         <summary>各元素字體（字體庫）</summary>
-        <p className="field-hint">每個元素可以各自選字體庫或自訂字體，並選實際字重（不假加粗）；不選就照母版。換母版也保留。</p>
+        <p className="field-hint">每個元素可以各自選字體庫、自訂字體或已固定的線上字體（僅書稿預覽），並選實際字重；不選就照母版。換母版也保留。</p>
         {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
         {COVER_SLOTS.map((slot) => (
-          <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
-            value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sample}
+          <SlotFontField key={slot} allowPinned label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
+            value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sampleFor(slot)}
+            language={['author','role','author2','role2'].includes(slot)?creditLang(content,bookLanguageOf(project),'cover'):bookLanguageOf(project)}
             missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}
             onChange={(v) => setSlot(slot, v)} />
         ))}

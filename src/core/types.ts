@@ -168,6 +168,10 @@ export interface CopyrightSettings {
 }
 
 export interface ColophonLayout {
+  /** Professional master; old projects without this setting migrate to CP01. */
+  master?: import('./colophonMasters').ColophonMasterId;
+  /** Undefined on older projects means smart; never changes publication data. */
+  alignment?: import('./colophonAlignment').ColophonAlignment;
   template?: import('./publishingRules').ColophonTemplate;
   /** Auto selects a publication layout, never a legal jurisdiction. Explicit templates remain unchanged. */
   autoJurisdictionTemplate?: boolean;

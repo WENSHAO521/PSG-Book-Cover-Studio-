@@ -4,6 +4,8 @@ import { buildRasterPdf, deflate, inkCoverage, neutralToK, outputCondition } fro
 import type { RasterPage } from '../core/pdfx';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Project } from '../core/types';
+import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
+import {useEditor} from './store';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
@@ -78,12 +80,15 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   const run = async () => {
     if (!chosen) return;
     try {
+      const guard=()=>{const current=useEditor.getState().project;assertOnlineFontOutputAllowed(current?.id===project.id?current:project);};
+      guard();
       setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
       const pages: RasterPage[] = [];
       let maxInk = 0, over = 0;
       for (const [n, i] of volumes.entries()) {
+        guard();
         const book = bookOf(project, i, part);
         const g = geometry(book.spec, 'print');
         const label = volumes.length > 1 ? `第 ${n + 1}／${volumes.length} 冊：` : '';
@@ -124,6 +129,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         subject: project.content.subtitle,
         keywords: project.content.keywords,
       });
+      guard();
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
@@ -137,11 +143,11 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       setState({
         kind: 'done',
         warn,
-        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。最大總墨量 ${maxInk}%${warn ? `，超過 ${pref.tac}% 的面積約 ${(over * 100).toFixed(1)}%，請和印廠確認或改用感知式意圖` : ''}。`,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${warn ? `，超過 ${pref.tac}% 的面積約 ${(over * 100).toFixed(1)}%，請和印廠確認或改用感知式意圖` : ''}。`,
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
-      setState({ kind: 'error', text: mem ? '記憶體不夠，請改用較低的解析度，或一次只輸出一冊。' : '輸出失敗。請確認字型都已載入後再試一次。' });
+      setState({ kind: 'error', text: mem ? '記憶體不夠，請改用較低的解析度，或一次只輸出一冊。' : e instanceof Error ? e.message : '輸出失敗。請確認字型都已載入後再試一次。' });
     }
   };
 

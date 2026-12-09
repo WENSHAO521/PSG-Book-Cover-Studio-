@@ -1,10 +1,23 @@
 name: Studio checks
-# 2026-12-05 起不再自動執行（GitHub Actions 額度有限）。合併前以本地測試為準，見 README「開發與品質保證」。
-# 需要時可在 GitHub 的 Actions 頁籤手動執行（Run workflow）。網站部署走 Cloudflare，與此無關。
+# Public repository: enable CI only for the current Font Registry integration branch.
+# Other branches remain manual; no deployment jobs are added.
 on:
   workflow_dispatch:
+  push:
+    branches:
+      - feat/font-registry-preflight-20261209
+concurrency:
+  group: studio-checks-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
+  # Registry branches run both candidate integrity and application integration checks.
+  font-registry:
+    if: startsWith(github.ref_name, 'feat/font-registry-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/font-registry-verify.yml
   studio:
+    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +39,7 @@ jobs:
           path: dist
           retention-days: 3
   e2e:
+    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
@@ -79,6 +93,28 @@ jobs:
             test-results/**/chapter-rights.pdf
           if-no-files-found: ignore
           retention-days: 14
+      # Manual-only workflow since 2026-12-05: collect the eight colophon proofs
+      # without re-enabling automatic runs or changing build/test requirements.
+      - name: Upload professional colophon master proofs
+        if: always() && github.event_name == 'workflow_dispatch' && (startsWith(github.ref_name, 'feat/colophon-masters-') || startsWith(github.ref_name, 'feat/colophon-polish-'))
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: colophon-master-proofs
+          path: |
+            test-results/**/colophon-master-*.pdf
+            test-results/**/colophon-master-*.png
+          if-no-files-found: warn
+          retention-days: 3
+      - name: Upload Font Studio visual proofs
+        if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'feat/font-studio-')
+        continue-on-error: true
+        uses: actions/upload-artifact@v4
+        with:
+          name: font-studio-visual-proofs
+          path: test-results/**/font-studio-*.png
+          if-no-files-found: warn
+          retention-days: 3
       - name: Upload editorial master proof pages
         if: success() && github.event_name == 'pull_request' && startsWith(github.head_ref, 'feat/editorial-masters-2-')
         uses: actions/upload-artifact@v4

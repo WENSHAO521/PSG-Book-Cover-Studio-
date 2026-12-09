@@ -5,7 +5,7 @@ import { CATALOG } from '../src/interior/masters';
 const root = 'design/interior';
 const dirs = readdirSync(root, { withFileTypes: true }).filter((d) => d.isDirectory() && !d.name.startsWith('_')).map((d) => d.name);
 
-const ALLOWED = [/^ip-/, /^psg-/, /^tpl-/, /^kind-/, /^matter-/, /^is-/, /^has-/, /^k-/, /^cols-/, /^folio-/, /^rh-/, /^part-/, /^script-/, /^l[1-4]$/, /^in-part$/, /^chapter-inline$/, /^v3-master-opening$/, /^katex/];
+const ALLOWED = [/^ip-/, /^psg-/, /^tpl-/, /^kind-/, /^matter-/, /^is-/, /^has-/, /^k-/, /^cols-/, /^folio-/, /^rh-/, /^part-/, /^script-/, /^l[1-4]$/, /^in-part$/, /^chapter-inline$/, /^v3-master-opening$/, /^katex/, /^es-toc$/];
 
 const strip = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '');
 /** 取出所有規則的選擇器（展開 @media、@supports 裡的規則，略過 @font-face、@page、@keyframes） */

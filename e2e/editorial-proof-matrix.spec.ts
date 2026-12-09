@@ -35,16 +35,23 @@ test('full catalogue matrix keeps real representative leaves and shared page geo
   await page.locator('#proof-focus').selectOption('toc');
   const tocAudit=await lanes.evaluateAll(nodes=>nodes.map(lane=>{
     const rows=Array.from(lane.querySelectorAll<HTMLElement>('.proof-page:not([hidden]) .ip-toc'));
-    const borderless=rows.every(row=>{
+    const id=lane.getAttribute('data-proof-master');
+    const entries=rows.map(row=>{
       const style=getComputedStyle(row);
-      return [style.borderTopWidth,style.borderRightWidth,style.borderBottomWidth,style.borderLeftWidth].every(v=>parseFloat(v)===0);
+      const part=row.classList.contains('is-part'),levelOne=row.classList.contains('l1');
+      // Preserve the masters' intentional TOC separators; reject all other borders.
+      const masterRow=!row.classList.contains('es-toc');
+      const start=masterRow&&((id==='psg-us-chicago'&&part)||(['psg-de-bauhaus','psg-ch-swiss'].includes(id??'')&&(part||levelOne)));
+      const end=masterRow&&id==='psg-cn-gb'&&part;
+      const actual=[style.borderBlockStartWidth,style.borderBlockEndWidth,style.borderInlineStartWidth,style.borderInlineEndWidth].map(v=>parseFloat(v)>0);
+      return {part,levelOne,expected:[start,end,false,false],actual};
     });
-    return {id:lane.getAttribute('data-proof-master'),rows:rows.length,borderless};
+    return {id,rows:rows.length,entries};
   }));
   await writeFile(info.outputPath('editorial-proof-toc-audit-48.json'),JSON.stringify(tocAudit,null,2));
   for(const row of tocAudit){
     expect(row.rows,row.id??'').toBeGreaterThan(0);
-    expect(row.borderless,row.id??'').toBe(true);
+    for(const entry of row.entries)expect(entry.actual,JSON.stringify({master:row.id,...entry})).toEqual(entry.expected);
   }
   for(let i=0;i<6;i++){
     await lanes.nth(i).screenshot({path:info.outputPath('editorial-proof-toc-'+String(i+1).padStart(2,'0')+'.png')});

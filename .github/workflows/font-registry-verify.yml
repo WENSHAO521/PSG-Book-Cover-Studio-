@@ -1,0 +1,240 @@
+name: Font Registry candidate verification
+# Manual or reusable verification; the caller controls the scoped push trigger.
+on:
+  workflow_dispatch:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline validator tests
+        run: node --test scripts/font-registry-preflight.test.mjs scripts/font-registry-installed.test.mjs
+      - name: Verify pinned upstream and npm archive integrity
+        run: |
+          mkdir -p "$RUNNER_TEMP/font-registry-report"
+          node scripts/font-registry-preflight.mjs > "$RUNNER_TEMP/font-registry-report/preflight.json"
+      - name: Install exact candidates in isolated staging directory
+        run: |
+          STAGE="$RUNNER_TEMP/font-registry-stage"
+          mkdir -p "$STAGE"
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("config/font-registry-candidates.json","utf8")); fs.writeFileSync(process.argv[1],JSON.stringify({name:"psg-font-registry-stage",version:"0.0.0",private:true,dependencies:Object.fromEntries(p.candidates.map(f=>[f.package,f.version]))},null,2))' "$STAGE/package.json"
+          npm --prefix "$STAGE" install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node scripts/font-registry-installed.mjs "$STAGE" "$RUNNER_TEMP/font-registry-report/preflight.json" > "$RUNNER_TEMP/font-registry-report/installed.json"
+          cp "$STAGE/package-lock.json" "$RUNNER_TEMP/font-registry-report/staging-package-lock.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: font-registry-verified-candidates
+          path: ${{ runner.temp }}/font-registry-report/
+          retention-days: 3
+          if-no-files-found: error
+
+  application:
+    # Application integration, not only candidate archive metadata.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - name: Validate Playwright test collection
+        run: npx playwright test --list
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Browser integration and visual proofs
+        run: npx playwright test --project=desktop --trace retain-on-failure --fail-on-flaky-tests e2e/font-library.spec.ts e2e/manuscript-epub-fonts.spec.ts e2e/font-raster-export.spec.ts e2e/manuscript-format-toolbar.spec.ts e2e/cover-editor.spec.ts
+      - name: Repeat independent electronic PDF proof
+        # This resource-heavy export timed out once under concurrent workers.
+        # Run it twice without retries; do not treat a retry as a stable pass.
+        if: always() && !cancelled()
+        env:
+          PSG_PDF_TEXT_PROOF: '1'
+        run: npx playwright test --project=desktop --workers=1 --repeat-each=2 --retries=0 --trace retain-on-failure --output=test-results-pdf e2e/electronic-pdf-cover.spec.ts
+      - name: Isolated native storage and backup proof (full Chromium)
+        if: always() && !cancelled()
+        env:
+          DEBUG: pw:browser
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure --output=test-results-backup e2e/native-backup-storage.spec.ts e2e/auto-backup.spec.ts e2e/editor-long-content.spec.ts --grep 'native OPFS|資料夾自動同步|backup dialog displays'
+      - name: Real pinned online font proof
+        if: always() && !cancelled()
+        env:
+          PSG_REAL_FONT_PROOF: '1'
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off --output=test-results-real-font e2e/real-online-font-proof.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: font-registry-application-proofs
+          path: |
+            test-results-pdf/**/electronic-font-proof.pdf
+            test-results-pdf/**/electronic-font-proof.txt
+            test-results/**/font-studio-*.png
+            test-results/**/error-context.md
+            test-results/**/trace.zip
+            test-results-pdf/**/error-context.md
+            test-results-pdf/**/trace.zip
+            test-results-pdf/**/print-readiness.json
+            test-results-real-font/**/real-font-proof.json
+            test-results-real-font/**/error-context.md
+            test-results-backup/**/error-context.md
+            test-results-backup/**/trace.zip
+          retention-days: 3
+          if-no-files-found: warn
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Report all and production dependency advisories
+        run: |
+          mkdir -p audit-results
+          npm audit --json > audit-results/all.json || true
+          npm audit --omit=dev --json > audit-results/production.json || true
+          node --input-type=module -e '
+            import fs from "node:fs";
+            for (const name of ["all", "production"]) {
+              const report=JSON.parse(fs.readFileSync("audit-results/"+name+".json","utf8"));
+              if(report.error || !report.metadata?.vulnerabilities || !report.vulnerabilities) throw Error("npm audit unavailable: "+name);
+              const summary=report.metadata.vulnerabilities;
+              console.log(name,JSON.stringify(summary));
+              for(const [pkg,v] of Object.entries(report.vulnerabilities)) {
+                console.log(JSON.stringify({scope:name,pkg,severity:v.severity,direct:v.isDirect,via:v.via,range:v.range,fix:v.fixAvailable}));
+              }
+              if(summary.total>0) process.exitCode=1;
+            }'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-audit-reports
+          path: audit-results/
+          retention-days: 3
+          if-no-files-found: error
+
+  studio-lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - name: Validate Playwright test collection
+        run: npx playwright test --list
+
+  full-studio-browser:
+    needs: studio-lint
+    # The targeted registry proof is not a substitute for Studio regression tests.
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Full desktop and mobile regression shard
+        run: npx playwright test --workers=2 --fail-on-flaky-tests --trace retain-on-failure --shard=${{ matrix.shard }}/4
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: studio-regression-failures-${{ matrix.shard }}
+          path: |
+            test-results/**/error-context.md
+            test-results/**/trace.zip
+          retention-days: 3
+          if-no-files-found: ignore
+
+  dependency-compatible-candidate:
+    # Generate and test a semver-compatible candidate, never push lockfiles automatically.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate compatible dependency remediation candidate
+        run: |
+          mkdir -p "$RUNNER_TEMP/dependency-candidate"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/dependency-candidate/fix.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; const report=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(report.error) throw Error(JSON.stringify(report.error));' "$RUNNER_TEMP/dependency-candidate/fix.json"
+          git diff -- package.json package-lock.json > "$RUNNER_TEMP/dependency-candidate/compatible.patch"
+          cp package.json package-lock.json "$RUNNER_TEMP/dependency-candidate/"
+          npm audit --json > "$RUNNER_TEMP/dependency-candidate/after.json" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/dependency-candidate/production-after.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); if(r.error||!r.metadata?.vulnerabilities) throw Error("Audit failed: "+f); console.log(f,JSON.stringify(r.metadata.vulnerabilities));}' "$RUNNER_TEMP/dependency-candidate/after.json" "$RUNNER_TEMP/dependency-candidate/production-after.json"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-compatible-candidate
+          path: ${{ runner.temp }}/dependency-candidate/
+          retention-days: 3
+          if-no-files-found: error
+
+  lcms-runtime-proof:
+    # Verify the actual committed package, not a newly generated candidate.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      PSG_CMYK_PROOF: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Verify pinned local package and lockfile
+        run: |
+          echo 'e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a  vendor/lcms-wasm-1.0.5-psg.tgz' | sha256sum -c -
+          node --input-type=module -e 'import fs from "node:fs"; import {createHash} from "node:crypto"; const p=JSON.parse(fs.readFileSync("package.json"));const l=JSON.parse(fs.readFileSync("package-lock.json"));const e=l.packages["node_modules/lcms-wasm"];const path="vendor/lcms-wasm-1.0.5-psg.tgz";if(p.dependencies["lcms-wasm"]!=="file:"+path||e.resolved!=="file:"+path||e.version!=="1.0.5"||e.integrity!=="sha512-"+createHash("sha512").update(fs.readFileSync(path)).digest("base64")||e.dependencies?.tape||Object.keys(l.packages).some(k=>/(^|\/)node_modules\/(tape|glob)$/.test(k)))throw Error("Unexpected Little CMS dependency chain");'
+      - run: npm ci
+      - name: Verify original upstream runtime and notice bytes
+        run: |
+          python3 -c 'import json,hashlib,pathlib; p=json.loads(pathlib.Path("vendor/lcms-wasm-1.0.5-provenance.json").read_text()); assert all(hashlib.sha256((pathlib.Path("node_modules/lcms-wasm")/name.removeprefix("package/")).read_bytes()).hexdigest()==sha for name,sha in p["unchangedFiles"].items())'
+      - run: npx playwright install --with-deps chromium
+      - name: Real CMYK color and PDF proof against upstream baseline
+        run: |
+          OUT="$RUNNER_TEMP/lcms-proof"
+          mkdir -p "$OUT"
+          PSG_CMYK_REPORT="$OUT/actual.json" npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/cmyk-engine-proof.spec.ts
+          echo "db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  $OUT/actual.json" | sha256sum -c -
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lcms-runtime-proof
+          path: |
+            ${{ runner.temp }}/lcms-proof/actual.json
+            test-results/**/error-context.md
+          retention-days: 3
+          if-no-files-found: warn

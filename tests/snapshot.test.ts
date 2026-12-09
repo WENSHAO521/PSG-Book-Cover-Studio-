@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { inlineSvgStyles, normalizeSvgText } from '../src/ui/snapshot';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { inlineSvgStyles, normalizeSvgText, waitForOnlineSnapshotFonts, assertRasterDimensions, matchesSnapshotFace } from '../src/ui/snapshot';
 
 afterEach(() => {
   document.head.innerHTML = '';
@@ -43,4 +43,33 @@ describe('inlineSvgStyles', () => {
     const copy = host.querySelector('svg')!.cloneNode(true) as SVGSVGElement;
     expect(copy.querySelector('rect')!.getAttribute('style')).toContain('fill');
   });
+});
+
+describe('fixed online snapshot font loading',()=>{
+  it('rejects browser sanitizer failures and missing faces, even if fonts.ready resolved',async()=>{
+    const family='PSG Online online:v:test-serif:5.3.1';
+    const node=document.createElement('div');
+    node.style.fontFamily='"'+family+'", serif';node.style.fontWeight='700';node.style.fontStyle='italic';node.textContent='ABBA';
+    document.body.append(node);
+    const load=vi.fn().mockRejectedValueOnce(new Error('sanitizer')).mockResolvedValueOnce([]).mockResolvedValueOnce([{family,status:'error'}]).mockResolvedValueOnce([{family,status:'loaded',weight:'400',style:'normal'}]).mockResolvedValueOnce([{family,status:'loaded',weight:'400 700',style:'italic'}]);
+    const previous=Object.getOwnPropertyDescriptor(document,'fonts');
+    Object.defineProperty(document,'fonts',{configurable:true,value:{ready:Promise.resolve(),load}});
+    try{
+      for(let i=0;i<4;i++)await expect(waitForOnlineSnapshotFonts(node)).rejects.toThrow(/固定版本字體載入失敗/);
+      await expect(waitForOnlineSnapshotFonts(node)).resolves.toBeUndefined();
+      expect(load).toHaveBeenLastCalledWith(expect.stringContaining('italic 700'), 'AB');
+    }finally{if(previous)Object.defineProperty(document,'fonts',previous);else Reflect.deleteProperty(document,'fonts');}
+  });
+});
+
+it('rejects raster downscaling and mismatched fixed weight or style',()=>{
+  expect(()=>assertRasterDimensions({width:800,height:1200},{width:800,height:1200})).not.toThrow();
+  expect(()=>assertRasterDimensions({width:799,height:1200},{width:800,height:1200},1)).not.toThrow();
+  expect(()=>assertRasterDimensions({width:400,height:600},{width:800,height:1200})).toThrow(/像素尺寸/);
+  expect(()=>assertRasterDimensions({width:0,height:0},{width:0,height:0})).toThrow();
+  const family='PSG Online online:v:test-serif:5.3.1';
+  const face={family,weight:'300 700',style:'normal',status:'loaded' as const};
+  expect(matchesSnapshotFace(face,family,'500','normal')).toBe(true);
+  expect(matchesSnapshotFace(face,family,'800','normal')).toBe(false);
+  expect(matchesSnapshotFace(face,family,'500','italic')).toBe(false);
 });

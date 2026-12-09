@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { complianceReport } from '../core/compliance';
+import { formalOutputErrors } from '../core/compliance';
+import {assertOnlineFontOutputAllowed} from '../core/fontChecks';
+import {useEditor} from './store';
 import { pdfIsbnError } from '../core/isbn';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { interiorOf } from '../core/interior';
@@ -17,6 +19,7 @@ import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { DialogHeader } from './DialogHeader';
 import { PdfFinish } from './PdfFinishPanel';
+import {expectedPdfTextPages} from './pdfFontAudit';
 import { printLinks } from './pdfPrintLinks';
 import { electronicPdfPlan } from './electronicPdfPlan';
 import { renderToImage } from './snapshot';
@@ -42,7 +45,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
   const hasColophon = !!result?.pages.some(p=>p.kind==='colophon');
   const colophonOverflow = useColophonOverflow(project,volume,hasColophon,false,'pdf');
   const errors = useMemo(()=>[...new Set([
-    ...complianceReport(project,'pdf',volume).filter(x=>x.level==='error').map(x=>x.message),
+    ...formalOutputErrors(project,'pdf',volume),
     ...[pdfIsbnError(project,volume)].filter((x): x is string=>!!x),
     ...linkedRightsErrors(project.content.colophon,interior,'print',volume,project.volumes[volume]?.id),
     ...linkedRightsErrors(project.content.colophon,interior,'epub',volume,project.volumes[volume]?.id),
@@ -69,6 +72,8 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
     setError('');
     setPrinted(false);
     try {
+      assertOnlineFontOutputAllowed(project);
+      if(errors.length)throw Error(errors.join('；'));
       if(hasColophon) {
         await loadColophonFonts(project,volume,false,'pdf');
         if(colophonOverflows(project,volume,false,'pdf')) throw new Error('版權頁超出版心，請先調整。');
@@ -126,7 +131,11 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         await settleFontLoads();
         await document.fonts?.ready;
         await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-        if(!cancelled) window.print();
+        if(!cancelled){
+          const current=useEditor.getState().project;
+          assertOnlineFontOutputAllowed(current?.id===project.id?current:project);
+          window.print();
+        }
       } catch(e) {
         if(cancelled)return;
         restore();
@@ -135,7 +144,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
       }
     })();
     return ()=>{cancelled=true;restore();};
-  },[prepared,result,ts.fresh,ts.size.width,ts.size.height,filename]);
+  },[prepared,result,ts.fresh,ts.size.width,ts.size.height,filename,project]);
   const host=document.getElementById('print-root');
   const sizeStyle={width:ts.size.width+'mm',height:ts.size.height+'mm'};
   const cover=(url:string,key:string,label:string)=><div key={key} className="ip-sheet ip-electronic-cover" data-ebook-cover={key} style={sizeStyle}><img src={url} alt={label}/></div>;
@@ -154,7 +163,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         {error && <p className="dialog-alert" role="alert">{error}</p>}
         <p className="note">第一步：在瀏覽器列印視窗選「另存為 PDF」、全部頁面、縮放 100%、關閉頁首頁尾並開啟背景圖形。這份檔案是待整理的中間檔，回到此處完成第二步才是正式發行檔。</p>
         <div className="dialog-actions"><button type="button" className="btn btn-quiet" disabled={busy} onClick={()=>ref.current?.close()}>關閉</button><button type="button" className="btn btn-primary" disabled={busy||!ts.fresh||!result?.pages.length||colophonOverflow||errors.length>0} onClick={()=>void prepare()}>{busy?'準備封面與書頁…':ts.fresh?'第一步：產生完整電子書 PDF':'排版中…'}</button></div>
-        {printed && result && ts.fresh && <PdfFinish electronic key={filename+plan.pages} filename={filename+'.pdf'} options={{targets:[{trimWidth:ts.size.width,trimHeight:ts.size.height,bleed:0,insets:[0],label:'電子版'}],title:project.volumes.length>1?title+'・'+volumeName(project,volume):title,author:authorNames(project.content).join('、'),subject:project.content.subtitle,keywords:project.content.keywords,expectedPages:plan.pages,outline:plan.outline,electronic:{language:bookLang(layout),expectedLinks:result.pages.reduce((sum,p,i)=>sum+(printLinks(pageHTML(p,i),0,i).match(/class="ip-toc-link"/g)?.length??0),0)}}}/>}
+        {printed && result && ts.fresh && <PdfFinish electronic project={project} key={filename+plan.pages} filename={filename+'.pdf'} options={{targets:[{trimWidth:ts.size.width,trimHeight:ts.size.height,bleed:0,insets:[0],label:'電子版'}],title:project.volumes.length>1?title+'・'+volumeName(project,volume):title,author:authorNames(project.content).join('、'),subject:project.content.subtitle,keywords:project.content.keywords,expectedPages:plan.pages,expectedTextPages:expectedPdfTextPages(result.pages.map((p,i)=>pageHTML(p,i)),1),outline:plan.outline,electronic:{language:bookLang(layout),expectedLinks:result.pages.reduce((sum,p,i)=>sum+(printLinks(pageHTML(p,i),0,i).match(/class="ip-toc-link"/g)?.length??0),0)}}}/>}
       </div>
     </dialog>
     {prepared && result && host && createPortal(

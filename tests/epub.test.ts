@@ -8,6 +8,7 @@ import { parseReferences } from '../src/interior/cite';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
 import { formatSpan } from '../src/interior/inlineFormat';
 import { SAMPLE_CHAPTERS } from '../src/interior/sample';
+import { COLOPHON_MASTERS } from '../src/core/colophonMasters';
 
 const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
 const JPEG = new Uint8Array(readFileSync('src/cover/masters/art/met-49393.jpg'));
@@ -292,4 +293,56 @@ describe('EPUB 貢獻者元數據', () => {
     expect(title).toContain('王亞南');
     expect(title).toContain('宋成文');
   });
+});
+
+it('packages every professional master without changing copyright XHTML content', async () => {
+  const p = await sampleBook();
+  const options = { project: p, interior: p.interior!, volume: 0 };
+  p.content.colophon.layout.master = 'cp01';
+  const plain = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  const original = await plain.file('OEBPS/text/colophon.xhtml')!.async('string');
+  for (const master of COLOPHON_MASTERS) {
+    p.content.colophon.layout.master = master.id;
+    const styled = await JSZip.loadAsync((await buildEpub(options)).bytes);
+    const html = await styled.file('OEBPS/text/colophon.xhtml')!.async('string');
+    expect(html).toContain('class="colophon cp-master-' + master.id + '"');
+    expect(html.replace('colophon cp-master-' + master.id, 'colophon cp-master-cp01')).toBe(original);
+    const css = await styled.file('OEBPS/style.css')!.async('string');
+    expect(css).toContain('Active colophon master: ' + master.id);
+    expect(css).toContain('.colophon.cp-master-' + master.id);
+    expect(css).toContain('th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }');
+  }
+}, 60_000);
+
+it('uses the same prose classification in the packaged copyright page without changing wording', async () => {
+  const p = await sampleBook();
+  const options = {project:p,interior:p.interior!,volume:0};
+  p.content.colophon.layout.alignment = 'justify';
+  const justified = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  p.content.colophon.layout.alignment = 'start';
+  const natural = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  const a = await justified.file('OEBPS/text/colophon.xhtml')!.async('string');
+  const b = await natural.file('OEBPS/text/colophon.xhtml')!.async('string');
+  expect(a).toContain('class="cp-prose"');
+  expect(a.replaceAll(' class="cp-prose"','')).toBe(b);
+  expect(await justified.file('OEBPS/style.css')!.async('string')).toContain('text-align: justify; text-align-last: start');
+}, 60_000);
+
+it('applies CP06 natural alignment in EPUB while preserving the default centered record', async () => {
+  const p = await sampleBook();
+  const options = {project:p,interior:p.interior!,volume:0};
+  p.content.colophon.layout.master = 'cp06';
+  p.content.colophon.layout.alignment = 'start';
+  const natural = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  expect(await natural.file('OEBPS/style.css')!.async('string')).toContain('.colophon.cp-master-cp06 tr { text-align: start; }');
+  p.content.colophon.layout.alignment = 'master';
+  const centered = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  expect(await centered.file('OEBPS/style.css')!.async('string')).toContain('.colophon.cp-master-cp06 tr { text-align: center; }');
+}, 60_000);
+
+it('does not bypass the publication gate through a separately supplied EPUB interior',async()=>{
+  const p=await sampleBook();
+  const separate=defaultInterior('sc');
+  separate.layout.fontSlots={titlePage:{font:'online:s:test-serif:1.0.0',onlinePin:{integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)}}};
+  await expect(buildEpub({project:p,interior:separate,volume:0})).rejects.toThrow(/固定版本線上字體/);
 });

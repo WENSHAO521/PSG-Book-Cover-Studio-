@@ -6,6 +6,8 @@ import { inlineFontFamilies } from './inlineFormat';
 import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { customFontMeta, customFontsVersion, onCustomFonts } from '../core/customFonts';
 import { isCustomFontId } from '../core/fontLibrary';
+import {isOnlineFontId,onlineIdFromFamily} from '../core/onlineFontIdentity';
+import {onlineFontVersion,onlineFontsVersion,onOnlineFonts} from '../core/fontLoader';
 import { chapterTitle, findImage, interiorOf, isUnnumbered } from '../core/interior';
 import { volumeName } from '../core/project';
 import type { Chapter, Interior, InteriorImage, Project } from '../core/types';
@@ -197,6 +199,12 @@ export function customFontSig(layout: Interior['layout']): string {
   return [...new Set(ids)].sort().map((id) => `${id}${customFontMeta(id) ? '+' : '-'}`).join(',');
 }
 
+/** Cache keys change only for the online families referenced in this book. */
+export function onlineTypesetSig(layout:Interior['layout']):string{
+  const ids=[...Object.values(layout.fontFaces??{}).map(f=>f?onlineIdFromFamily(f):undefined),...Object.values(layout.fontSlots??{}).map(s=>s?.font)].filter(isOnlineFontId);
+  return [...new Set(ids)].sort().map(id=>id+'@'+onlineFontVersion(id)).join(',');
+}
+
 /** 排一冊（連同頁碼接續、總目錄需要的其他冊）。alive() 回傳 false 時中途放棄，回傳 null。
  * 正文排版預覽與校次記錄（另存各頁文字供對紅）共用。 */
 export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined, medium: 'print' | 'pdf' | 'epub' = 'print'): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
@@ -327,7 +335,8 @@ export function useTypeset(project: Project, volume: number, medium: 'print' | '
   const { content, volumes, set, id, name } = project;
   // 自訂字體裝上或移除時重排（只看本書用到的那幾款，其他書稿不受影響）
   useSyncExternalStore(onCustomFonts, customFontsVersion, customFontsVersion);
-  const fontSig = customFontSig(interior.layout);
+  useSyncExternalStore(onOnlineFonts,onlineFontsVersion,onlineFontsVersion);
+  const fontSig=customFontSig(interior.layout)+'|'+onlineTypesetSig(interior.layout);
   const inputs: Inputs = [interior, content, volumes, set, volume, id, name, fontSig, medium];
   const [state, setState] = useState<Finished>(() => recentResults.find(r => sameInputs(r.inputs, inputs)) ?? { running: true, progress: 0, result: null, size, totals: {}, fixes: 0, inputs: null });
   useEffect(() => {

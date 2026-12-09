@@ -1,69 +1,97 @@
-/* 封面、內文、全套、獨立版權頁與列印共用。 */
+/* Shared copyright page renderer: PSG Colophon Masters 1.0.
+   Publication order is independent of the visual master. */
 .cp {
   box-sizing: border-box; flex: none; min-width: 0; margin-top: auto;
   font-family: "QJ Latin Serif", "Noto Serif SC", "Noto Serif TC", serif;
-  font-size: var(--cp-size, 9pt); line-height: var(--cp-leading, 1.55);
-  color: #141414; font-variant-numeric: tabular-nums;
-  text-align: left; text-indent: 0; letter-spacing: 0; text-autospace: no-autospace;
+  font-size: var(--cp-size,9pt); line-height: var(--cp-leading,1.55);
+  color: #141414; font-variant-numeric: tabular-nums; text-align: start;
+  text-indent: 0; letter-spacing: 0; text-autospace: no-autospace;
   writing-mode: horizontal-tb; overflow-wrap: anywhere;
 }
 .cp[lang="zh-Hant"] { font-family: "QJ Latin Serif", "Noto Serif TC", "Noto Serif SC", serif; }
 .cp p, .ip-book .cp p { margin: 0; text-indent: 0; overflow-wrap: anywhere; }
-.cp-cip { padding-bottom: var(--cp-block-gap, var(--cp-gap)); margin-bottom: var(--cp-block-gap, var(--cp-gap)); border-bottom: var(--cp-rule); }
-.cp .cp-cip-head { font-weight: 700; margin-bottom: 0.6mm; }
-.cp-rows { display: grid; grid-template-columns: minmax(4.5em, max-content) minmax(0, 1fr); gap: var(--cp-field-gap, 0.15mm) 1.2em; margin: 0; }
-.cp[lang="en"] .cp-rows, .cp-lang:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .cp-rows,
-.cp:not(:lang(zh)):not(:lang(ja)):not(:lang(ko)) .cp-rows { grid-template-columns: minmax(0, 8em) minmax(0, 1fr); }
-.cp[dir="rtl"], .cp-lang[dir="rtl"] { text-align: right; }
-.cp-mark { margin-inline-end: 0.3em; }
-/* 雙語版權頁：上下排列以細線分隔；左右兩欄各佔一半。 */
-.cp-bilingual-stack .cp-lang-2 { margin-top: calc(var(--cp-block-gap, var(--cp-gap)) * 2); padding-top: calc(var(--cp-block-gap, var(--cp-gap)) * 2); border-top: var(--cp-rule); }
-.cp-bilingual-columns { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.6em; align-items: end; }
-.cp-rows > div { display: contents; }
-.cp-rows dt { max-width: 8em; }
+.cp .cp-cip-head { font-weight: 700; margin-bottom: .6mm; }
+.cp-rows { gap: var(--cp-field-gap,.15mm) 1.2em; margin: 0; }
 .cp-rows dd { margin: 0; white-space: pre-wrap; }
-.cp-mark { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -0.3em; }
+.cp-mark { display: inline-block; width: 1.3em; height: 1.3em; vertical-align: -.3em; margin-inline-end: .3em; }
 .cp-mono .cp-mark rect:first-child { fill: #252525; }
-.cp-notice { margin-top: var(--cp-block-gap, var(--cp-gap)); padding-top: var(--cp-block-gap, var(--cp-gap)); border-top: var(--cp-rule); }
 .cp .cp-notice p + p { margin-top: var(--cp-gap); }
 .cp-cip p, .cp-notice p { white-space: pre-wrap; }
-
+.cp-bilingual-stack .cp-lang-2 { margin-top: calc(var(--cp-block-gap,var(--cp-gap)) * 2); padding-top: calc(var(--cp-block-gap,var(--cp-gap)) * 2); border-top: var(--cp-rule); }
+.cp-bilingual-columns { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 0 1.6em; align-items: start; }
 .cp-page { box-sizing: border-box; display: flex; flex-direction: column; background: #fff; color: #141414; page: colophon; }
 .cp-page > .cp, .kind-colophon > .ip-body > .cp { padding: var(--cp-top) var(--cp-side) var(--cp-bottom); }
 .ip-book .ip-page.kind-colophon > .ip-body { inset: 0; }
 
-/* 各母版調整區塊次序及著錄方式，仍使用同一份出版資料。 */
-.cp :is(.cp-cip, .cp-notice):first-child { margin-top: 0; padding-top: 0; border-top: 0; }
-.cp :is(.cp-cip, .cp-notice):last-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
-.cp :is(.cp-cip, .cp-notice) + .cp-rows,
-.cp .cp-rows + .cp-cip { margin-top: var(--cp-block-gap, var(--cp-gap)); }
-.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows { display: block; }
-.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows > div { display: block; }
-.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows :is(dt, dd) { display: inline; }
-.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows dt { margin-right: 0.75em; font-weight: 700; }
-.cp-template-chinese .cp-rows dt { letter-spacing: 0.1em; font-weight: 700; }
-.cp-template-open-access .cp-notice { padding-bottom: var(--cp-block-gap, var(--cp-gap)); border-bottom: var(--cp-rule); }
-.cp-template-edited .cp-notice { border-top: 0; padding-top: 0; }
-.cp-template-minimal :is(.cp-cip, .cp-notice) { border: 0; }
+/* PSG Colophon Masters 1.0: new-only; keep publication section order, fonts,
+   margins, fit parameters, content and divider setting. */
+.cp[class*=" cp-master-"] { text-align: start; }
+.cp[class*=" cp-master-"] :is(.cp-lang,.cp-rows,.cp-rows dt,.cp-rows dd) { min-width: 0; overflow-wrap: anywhere; }
+.cp[class*=" cp-master-"] .cp-lang { text-align: start; line-break: auto; }
+ /* Apply language-aware punctuation rules without changing the source text.
+    Each secondary language establishes its own rule instead of inheriting CJK. */
+.cp:lang(zh), .cp:lang(ja), .cp .cp-lang:lang(zh), .cp .cp-lang:lang(ja) { line-break: strict; }
+.cp[class*=" cp-master-"] .cp-rows dt { max-width: none; margin: 0; unicode-bidi: isolate; font-weight: 700; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
+.cp[class*=" cp-master-"] .cp-rows dd { unicode-bidi: isolate; min-width: 0; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
+.cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
+.cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { margin-block-start: var(--cp-block-gap,var(--cp-gap)); }
+/* Aligned record masters, independent of publication section order. */
+/* Size labels to the longest actual label rather than a fixed em width.
+   Keep the cap relative to the actual typeset column, including bilingual
+   pages and print measurement. Never use viewport width or nowrap here:
+   a long custom label must be allowed to wrap rather than overlap values. */
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) { margin-top: 0; --cp-label-cap: 35%; --cp-label-gap: 1.2em; }
+.cp.cp-master-cp02 { --cp-label-cap: 32%; --cp-label-gap: 1.5em; }
+.cp.cp-master-cp05 { --cp-label-cap: 40%; --cp-label-gap: .8em; }
+.cp.cp-master-cp07 { --cp-label-cap: 30%; --cp-label-gap: 1em; }
+.cp.cp-master-cp08 { --cp-label-cap: 36%; --cp-label-gap: .8em; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows,
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: var(--cp-label-track,fit-content(var(--cp-label-cap))) minmax(0,1fr); column-gap: var(--cp-label-gap); }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows > div { display: contents; }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows :is(dt,dd) { display: block; }
+.cp.cp-master-cp01 :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule); }
+/* 02 traditional edition record */
+.cp.cp-master-cp02:not(.cp-bilingual) > :first-child, .cp.cp-master-cp02 .cp-lang > :first-child { border-block-start: var(--cp-double-rule,var(--cp-rule)); padding-block-start: var(--cp-gap); }
+.cp.cp-master-cp02:not(.cp-bilingual) > :last-child, .cp.cp-master-cp02 .cp-lang > :last-child { border-block-end: var(--cp-double-rule,var(--cp-rule)); padding-block-end: var(--cp-gap); }
+.cp.cp-master-cp02 .cp-cip-head { text-align: center; letter-spacing: .12em; }
+.cp.cp-master-cp02 .cp-rows dt { letter-spacing: .06em; }
+/* 03 international bottom-set run-in entries; 04 stacked minimal entries; 06 centered imprint. */
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows,
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows > div { display: block; }
+.cp:is(.cp-master-cp03,.cp-master-cp06) .cp-rows :is(dt,dd) { display: inline; }
+.cp:is(.cp-master-cp03,.cp-master-cp06) .cp-rows dt { margin-inline-end: .7em; }
+.cp:is(.cp-master-cp03,.cp-master-cp04,.cp-master-cp06) .cp-rows > div + div { margin-block-start: var(--cp-field-gap,0.15mm); }
+.cp.cp-master-cp04 .cp-rows :is(dt,dd) { display: block; }
+.cp.cp-master-cp06 .cp-cip-head, .cp.cp-master-cp06 .cp-rows { text-align: center; }
+/* 05 institutional sections */
+.cp.cp-master-cp05 :is(.cp-notice,.cp-cip,.cp-rows) { border-block-start: var(--cp-rule); padding-block-start: var(--cp-gap); }
+/* 07 rights emphasis never invents a CC claim. */
+.cp.cp-master-cp07 .cp-notice { border-inline-start: var(--cp-rights-rule,var(--cp-rule)); padding-inline-start: .8em; }
+/* 08 preserve the selected bilingual mode; align independent languages. */
+.cp.cp-master-cp08.cp-bilingual-columns { align-items: start; gap: 0 1.5em; }
+.cp.cp-master-cp08.cp-bilingual-stack .cp-lang-2 { border-block-start: var(--cp-rule); padding-block-start: var(--cp-block-gap,var(--cp-gap)); }
 
-/* 逐行排的模板（國際、極簡）欄位間距 */
-.cp:is(.cp-template-international, .cp-template-minimal) .cp-rows > div + div { margin-top: var(--cp-field-gap, 0); }
 
-/* Colophon 3.0 automatic regional publication record. Keep measurement and
-   formal output on the same CSS, including bilingual and split pages. */
-.cp-publication-record :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
-.cp-publication-record :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) {
-  margin-block-start: var(--cp-block-gap,var(--cp-gap)); padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule);
+/* Distinct rhythm within the user's selected page margins and type size. */
+.cp.cp-master-cp03 .cp-notice { max-inline-size: 58ch; }
+.cp.cp-master-cp03 .cp-cip-head { letter-spacing: .035em; }
+.cp.cp-master-cp04 .cp-rows dt { font-weight: 400; }
+.cp.cp-master-cp04 .cp-cip-head { font-weight: 500; }
+.cp.cp-master-cp06 .cp-notice { max-inline-size: 56ch; margin-inline: auto; }
+.cp.cp-master-cp08.cp-bilingual-columns .cp-lang-2 { border-inline-start: var(--cp-rule); padding-inline-start: .75em; }
+
+/* Smart alignment: only classified prose; never justify labels, identifiers,
+   the final line or the centered CP06 run-in record. Logical start supports RTL. */
+.cp:is(.cp-align-smart,.cp-align-justify) :is(.cp-cip,.cp-notice) > .cp-prose,
+.cp:is(.cp-align-smart,.cp-align-justify):not(.cp-master-cp03,.cp-master-cp06) .cp-rows dd.cp-prose {
+  text-align: justify; text-align-last: start; text-justify: auto;
 }
-.cp-publication-record .cp-rows { grid-template-columns: minmax(0,min(9em,35%)) minmax(0,1fr); column-gap: 1em; }
-.cp-publication-record .cp-rows dt { max-width: none; font-weight: 400; letter-spacing: 0; }
-.cp-publication-record.cp-template-international .cp-rows dt { font-weight: 700; }
-.cp-publication-record .cp-cip-head { font-weight: 700; }
-/* Independent writing direction for each language, including LTR within RTL. */
-.cp-publication-record, .cp-publication-record .cp-lang { text-align: start; }
-.cp-publication-record.cp-bilingual-columns { align-items: start; gap: 0 1.25em; }
-.cp-publication-record .cp-lang, .cp-publication-record .cp-rows :is(dt,dd) { min-width: 0; overflow-wrap: anywhere; }
-.cp-publication-record .cp-lang .cp-rows { grid-template-columns: minmax(0,min(7em,40%)) minmax(0,1fr); }
-.cp-publication-record.cp-template-international .cp-rows dt { margin-right: 0; margin-inline-end: .65em; }
-.cp-publication-record .cp-rows dt, .cp-publication-record .cp-rows dd { unicode-bidi: isolate; }
-
+.cp.cp-align-start .cp-rows { text-align: start; }
+/* Respect zero gaps and the auto-fit gap scale. Give traditional outside
+   rules room using the selected block rhythm instead of a fixed padding. */
+.cp.cp-master-cp02:not(.cp-bilingual) > :first-child, .cp.cp-master-cp02 .cp-lang > :first-child {
+  padding-block-start: max(var(--cp-gap),var(--cp-block-gap,var(--cp-gap)));
+}
+.cp.cp-master-cp02:not(.cp-bilingual) > :last-child, .cp.cp-master-cp02 .cp-lang > :last-child {
+  padding-block-end: max(var(--cp-gap),var(--cp-block-gap,var(--cp-gap)));
+}

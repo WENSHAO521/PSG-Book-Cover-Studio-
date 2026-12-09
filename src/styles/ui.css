@@ -2,6 +2,7 @@
    設計變數在 tokens.css；元件只在 components.css 定義一次；各頁只排版。
    次序就是疊放次序，不要調換。紙張預覽（封面、書頁、版權頁）各有樣式表，不在這裡。 */
 @import './components.css';
+@import './font-picker.css';
 @import './shell.css';
 @import './pages/library.css';
 @import './pages/info.css';

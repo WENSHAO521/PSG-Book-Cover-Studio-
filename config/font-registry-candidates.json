@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "upstream": {
+    "repository": "fontsource/font-files",
+    "commit": "8d43b4d24a9be5cb5e958cb21cc0345df7bb542f"
+  },
+  "candidates": [
+    {
+      "id": "noto-serif-hk",
+      "label": "思源宋體（港）",
+      "variant": "variable",
+      "package": "@fontsource-variable/noto-serif-hk",
+      "version": "5.3.2",
+      "family": "Noto Serif HK Variable",
+      "weights": [
+        200,
+        300,
+        400,
+        500,
+        600,
+        700,
+        800,
+        900
+      ],
+      "styles": [
+        "normal"
+      ],
+      "subsets": [
+        "chinese-hongkong",
+        "cyrillic",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "css": [
+        "wght.css"
+      ],
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "biz-udmincho",
+      "label": "BIZ UD明朝",
+      "variant": "static",
+      "package": "@fontsource/biz-udmincho",
+      "version": "5.3.1",
+      "family": "BIZ UDMincho",
+      "weights": [
+        400,
+        700
+      ],
+      "styles": [
+        "normal"
+      ],
+      "subsets": [
+        "cyrillic",
+        "greek-ext",
+        "japanese",
+        "latin",
+        "latin-ext"
+      ],
+      "css": [
+        "400.css",
+        "700.css"
+      ],
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "gowun-dodum",
+      "label": "고운돋움",
+      "variant": "static",
+      "package": "@fontsource/gowun-dodum",
+      "version": "5.3.1",
+      "family": "Gowun Dodum",
+      "weights": [
+        400
+      ],
+      "styles": [
+        "normal"
+      ],
+      "subsets": [
+        "korean",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "css": [
+        "400.css"
+      ],
+      "license": "OFL-1.1"
+    },
+    {
+      "id": "stix-two-text",
+      "label": "STIX Two Text",
+      "variant": "variable",
+      "package": "@fontsource-variable/stix-two-text",
+      "version": "5.3.1",
+      "family": "STIX Two Text Variable",
+      "weights": [
+        400,
+        500,
+        600,
+        700
+      ],
+      "styles": [
+        "italic",
+        "normal"
+      ],
+      "subsets": [
+        "cyrillic",
+        "cyrillic-ext",
+        "greek",
+        "latin",
+        "latin-ext",
+        "vietnamese"
+      ],
+      "css": [
+        "wght.css",
+        "wght-italic.css"
+      ],
+      "license": "OFL-1.1"
+    }
+  ]
+}

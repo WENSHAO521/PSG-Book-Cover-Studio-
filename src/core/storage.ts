@@ -2,6 +2,7 @@ import { createStore, del, get, keys, set } from 'idb-keyval';
 import { canonical, recordKey, type LocalRecord, type SyncLocal } from './cloudSync';
 import { parseProject } from './project';
 import type { Project } from './types';
+import { parseSavedColophonPreset, type SavedColophonPreset } from './colophonPresets';
 import type { ProofPage, ProofRound } from '../interior/proofRounds';
 
 /** 書庫存在瀏覽器 IndexedDB。每本書一筆，鍵為 project:<id>。 */
@@ -221,6 +222,30 @@ export async function deleteSeries(id: string): Promise<void> {
   await deleteSyncRecord(SERIES + id);
 }
 
+// ---------- 本機版權頁排印方案 ----------
+// Reuse the existing IndexedDB store; separate from full series presets.
+// Deliberately local-only until cloud-sync schema compatibility is designed.
+const COLOPHON_PRESET = 'colophon-preset:';
+export async function listColophonPresets(): Promise<SavedColophonPreset[]> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  const all = (await keys(store)).filter((k): k is string => typeof k === 'string' && k.startsWith(COLOPHON_PRESET));
+  const items = await Promise.all(all.map(async key => {
+    const value = parseSavedColophonPreset(await get(key,store));
+    return value && COLOPHON_PRESET + value.id === key ? [value] : [];
+  }));
+  return items.flat().sort((a,b) => b.updatedAt - a.updatedAt || a.name.localeCompare(b.name,'zh-Hant'));
+}
+export async function saveColophonPreset(preset: SavedColophonPreset): Promise<void> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  const parsed = parseSavedColophonPreset(preset);
+  if (!parsed) throw new Error('排印方案資料無效');
+  await set(COLOPHON_PRESET + parsed.id, parsed, store);
+}
+export async function deleteColophonPreset(id: string): Promise<void> {
+  if (!store) throw new Error('瀏覽器不支援本機儲存');
+  await del(COLOPHON_PRESET + id, store);
+}
+
 // ---------- 圖片原檔 ----------
 /** 匯入圖片時保存的原始檔（書稿裡存的是縮圖或過濾後版本），鍵為 imgorig:<SHA-256 指紋>，同一檔案只存一份。 */
 const IMG_ORIGINAL = 'imgorig:';
@@ -251,11 +276,8 @@ const BACKUP_DIR = 'setting:backupDir';
 
 export async function loadBackupDir<T>(): Promise<T | null> {
   if (!store) return null;
-  try {
-    return ((await get(BACKUP_DIR, store)) as T | undefined) ?? null;
-  } catch {
-    return null;
-  }
+  // A transient IndexedDB failure must not masquerade as an unbound folder.
+  return ((await get(BACKUP_DIR, store)) as T | undefined) ?? null;
 }
 
 export async function saveBackupDir(handle: unknown): Promise<void> {

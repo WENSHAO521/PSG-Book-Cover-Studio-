@@ -4,6 +4,9 @@
 import { libraryFontByFamily } from '../core/fontLibrary';
 import { ensureFamilies } from '../core/fontLoader';
 import { parseUnicodeRange, unquote } from '../core/fonts';
+import { onlineIdFromFamily } from '../core/onlineFontIdentity';
+import { collectPinnedEpubFonts } from './epubPinnedFonts';
+import {collectEpubFontPlanRequests,type EpubFontPlan} from './epubFontPlan';
 
 export interface EpubFontAsset {
   name: string;
@@ -16,7 +19,8 @@ export interface EpubFontBundle {
   warnings: string[];
 }
 export interface EpubFontRoles { body: string[]; heading: string[]; fixed?: boolean; }
-export type EpubFontCollector = (chapters: string[], roles?: EpubFontRoles) => Promise<EpubFontBundle>;
+export type EpubFontOptions = EpubFontPlan & Partial<EpubFontRoles>;
+export type EpubFontCollector = (chapters: string[], options?: EpubFontOptions) => Promise<EpubFontBundle>;
 
 // Latin-only aliases use the same licensed source binaries as their parent face.
 function licensedFamily(family: string) {
@@ -62,7 +66,9 @@ export function fixedTextFontStack(parent:Element,roles:EpubFontRoles):string[] 
 
 /** Browser-only collector. The EPUB builder accepts an explicit collector so
  * headless callers do not silently depend on CSSOM or fetch. */
-export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles): Promise<EpubFontBundle> {
+export async function collectEpubFonts(chapters: string[], options?: EpubFontOptions): Promise<EpubFontBundle> {
+  const roles=options?.body&&options.heading?{body:options.body,heading:options.heading,fixed:options.fixed}:undefined;
+  const {codes:pinned,required,weights}=collectEpubFontPlanRequests(chapters,options??{rules:[],css:''});
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
   const parser = new DOMParser();
@@ -74,6 +80,8 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
     let families = normalized.get(rawKey);
     if (!families) {
       const names = requested.map(unquote);
+      // Pinned role resources are collected by the strict plan; do not silently downgrade to a built-in family.
+      if(names.some(onlineIdFromFamily)) return;
       for (const family of names) if (family.startsWith('PSG Custom ')) unsupported.add(family);
       if (roles?.fixed && names[0] && !licensedFamily(names[0]) && !/^(serif|sans-serif|monospace|system-ui|inherit)$/i.test(names[0])) unsupported.add(names[0]);
       families = [...new Set(names.filter(f => !!licensedFamily(f)))];
@@ -87,6 +95,24 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
   };
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
+    for (const element of doc.querySelectorAll<HTMLElement>('.ip-inline-format')) {
+      const rawFamilies = element.style.fontFamily.split(',').map(unquote);
+      const online = rawFamilies.map(onlineIdFromFamily).filter((id):id is string=>!!id);
+      if (online.length) {
+        // Only an explicit primary online family is supported. Do not silently
+        // reinterpret unsupported mixed online fallback stacks.
+        if (online.length!==1||onlineIdFromFamily(rawFamilies[0]??'')!==online[0]) throw Error('EPUB 尚未支援此線上字體後備組合');
+        const reference=rawFamilies[0]!;
+        const set=pinned.get(reference)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))set.add(ch.codePointAt(0)!);
+        pinned.set(reference,set);
+        const strict=required.get(reference)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))strict.add(ch.codePointAt(0)!);
+        required.set(reference,strict);
+        continue;
+      }
+    }
+
     // Each text node belongs to its nearest explicitly formatted ancestor, a
     // heading, or the body. Avoid embedding body fallback glyphs twice for
     // a passage whose local font overrides the book font.
@@ -103,6 +129,7 @@ export async function collectEpubFonts(chapters: string[], roles?: EpubFontRoles
     }
   }
   for (const family of unsupported) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
+  await collectPinnedEpubFonts(bundle,pinned,required,weights);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));

@@ -86,7 +86,7 @@ async function pack(value: unknown): Promise<Value> {
 /** Compare project content without treating the last-save timestamp as a manuscript edit. */
 const withoutProjectTime = (value: unknown): unknown => {
   if (!object(value)) return value;
-  const { updatedAt: _updatedAt, ...rest } = value;
+  const rest={...value};delete rest.updatedAt;
   return rest;
 };
 const valueHash = async (value: unknown) => digest((await pack(value)).payload);
@@ -123,10 +123,10 @@ export async function mergeIndependentProjectEdits(base: unknown, versions: unkn
   if (!object(base) || !object(base.interior) || !Array.isArray(base.interior.chapters)) return undefined;
   const skeleton = (value: unknown): unknown => {
     if (!object(value) || !object(value.interior) || !Array.isArray(value.interior.chapters)) return undefined;
-    const { updatedAt: _at, name: _name, ...rest } = value;
+    const rest={...value};delete rest.updatedAt;delete rest.name;
     return { ...rest, interior: { ...value.interior, chapters: value.interior.chapters.map((c: unknown) => {
       if (!object(c) || typeof c.id !== 'string' || typeof c.md !== 'string') return null;
-      const { md: _md, ...metadata } = c;
+      const metadata={...c};delete metadata.md;
       return metadata;
     }) } };
   };

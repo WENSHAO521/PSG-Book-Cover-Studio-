@@ -10,6 +10,7 @@
  */
 
 import { isFontId } from '../../core/fontLibrary';
+import {parsePinnedBookFamily} from '../../core/onlineFontReference';
 
 export type EditFont = 'serif' | 'sans' | 'kai';
 export type EditAlign = 'left' | 'center' | 'right' | 'justify';
@@ -101,7 +102,7 @@ export function cleanEdit(raw: unknown): ElemEdit | undefined {
   if (dy) e.dy = dy;
   if (size !== undefined && size !== 100) e.size = size;
   if (typeof r.color === 'string' && HEX.test(r.color)) e.color = r.color.toLowerCase();
-  if (FONTS.includes(r.font as EditFont) || isFontId(r.font)) e.font = r.font as string;
+  if (FONTS.includes(r.font as EditFont) || isFontId(r.font) || parsePinnedBookFamily(r.font)) e.font = r.font as string;
   if (weight !== undefined) e.weight = Math.round(weight / 100) * 100;
   if (tracking !== undefined) e.tracking = tracking;
   if (leading !== undefined) e.leading = leading;

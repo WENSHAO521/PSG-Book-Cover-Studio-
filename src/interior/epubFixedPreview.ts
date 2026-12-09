@@ -4,6 +4,7 @@ import type { Project, Interior } from '../core/types';
 import { bookOf, fullTitle } from '../core/project';
 import { validateIsbn, epubIsbnError } from '../core/isbn';
 import { formalOutputErrors } from '../core/compliance';
+import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { fixedRightsReport } from './epubFixedRights';
 import { LANGUAGES } from '../core/languages';
@@ -22,6 +23,7 @@ import { auditFixedEpub } from './epubFixedAudit';
 import type { FixedEpubOptions } from './epubFixed';
 
 export async function buildFixedPreview(project: Project, interior: Interior, volume: number, cover: Uint8Array, alive: () => boolean, progress: (value: number) => void) {
+  assertOnlineFontOutputAllowed({...project,interior});
   const layout = renderLayout(interior);
   const book = bookOf(project,volume);
   const errors=[...formalOutputErrors(project,'epub',book.volumeIndex),...linkedRightsErrors(project.content.colophon,interior,'epub',book.volumeIndex,project.volumes[book.volumeIndex]?.id)];
@@ -37,7 +39,7 @@ export async function buildFixedPreview(project: Project, interior: Interior, vo
   const math = await collectFixedMath(leaf.pages);
   if (!alive()) return null;
   const images = collectFixedImages(leaf.pages);
-  const fonts = fixedFontResources(await collectEpubFonts(images.pages.map(page => page.html), {body:fontStack(layout.bodyFont,layout),heading:fontStack(layout.headFont,layout),fixed:true}));
+  const fonts = fixedFontResources(await collectEpubFonts(images.pages.map(page => page.html), {rules:[],css:'',body:fontStack(layout.bodyFont,layout),heading:fontStack(layout.headFont,layout),fixed:true}));
   if (!alive()) return null;
   const language = bookLanguage(layout);
   const isbn = validateIsbn(project.volumes[book.volumeIndex]?.epubIsbn ?? '');

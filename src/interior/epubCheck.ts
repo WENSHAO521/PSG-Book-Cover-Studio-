@@ -1,6 +1,8 @@
 import type { default as ZipArchive } from 'jszip';
 import { jpegSize } from './epubAssets';
 import { auditEpubChapter, type EpubAuditChapter } from './epubAudit';
+import {parsePinnedBookFamily} from '../core/onlineFontReference';
+import {validateOflNotice} from '../core/onlineFontPreview';
 
 export interface EpubCheck {
   errors: string[];
@@ -77,9 +79,26 @@ export async function checkEpub(bytes: Uint8Array, requireCover = true, expected
 
   // Font URLs in our generated stylesheet must resolve to packaged manifest
   // resources, not external files that fail during offline reading.
+  const fontItems=new Map([...items.values()].map(item=>[item.path,item.type]));
+  const checkedLicenses=new Set<string>();
   for (const item of items.values()) {
     if (item.type !== 'text/css') continue;
     const css = await zip.file(item.path)?.async('string') ?? '';
+    for(const match of css.matchAll(/@font-face\s*\{([^{}]*)\}/gi)){
+      const rule=match[1]!;
+      const family=/font-family\s*:\s*["'](PSG Online [^"']+)["']/i.exec(rule)?.[1];
+      if(!family)continue;
+      const pin=parsePinnedBookFamily(family);
+      if(!pin){fail('EPUB 線上字體缺少固定資源指紋：'+family);continue;}
+      const src=/(?:^|;)\s*src\s*:\s*url\(\s*["']?(fonts\/[a-zA-Z0-9_-]+\.woff2)["']?\s*\)\s*format\(["']woff2["']\)\s*(?:;|$)/i.exec(rule)?.[1];
+      const target=src?resolve(src,new URL(item.path,'https://epub.invalid/')):null;
+      if(!target||fontItems.get(target.path)!=='font/woff2'||!zip.file(target.path))fail('EPUB 固定字體缺少本機 WOFF2 manifest 資源：'+pin.font);
+      const license='META-INF/psg-font-licenses/'+pin.font.replaceAll(':','-')+'-'+pin.onlinePin.manifestSha256+'.txt';
+      if(!checkedLicenses.has(license)){
+        checkedLicenses.add(license);
+        try{validateOflNotice(await getText(license)??'');}catch{fail('EPUB 固定字體缺少有效 OFL 授權：'+pin.font);}
+      }
+    }
     for (const match of css.matchAll(/url\(\s*["']?([^"')]+\.woff2)["']?\s*\)/gi)) {
       const target = resolve(match[1]!,new URL(item.path,'https://epub.invalid/'));
       if (!target || !paths.has(target.path) || !zip.file(target.path)) { fail('EPUB 字體資源遺失：' + match[1]); continue; }

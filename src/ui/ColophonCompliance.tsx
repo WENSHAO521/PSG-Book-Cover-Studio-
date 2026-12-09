@@ -165,7 +165,7 @@ function IsbnRow({ project, use }: { project: Project; use: IsbnUse }) {
     <li className="rr-card isbn-rec" data-isbn={use.digits} data-isbn-state={status}>
       <div className="rr-head">
         <button type="button" className="btn btn-quiet btn-sm rr-toggle" aria-expanded={open} onClick={() => setOpen(!open)}>
-          <span>{label}</span><span className="rr-summary num">{use.raw.trim()}</span>
+          <span className="rr-label"><span>{label}</span><span className="rr-summary num">{use.raw.trim()}</span></span>
         </button>
         <span className={'rr-state' + (status === 'assigned' ? ' is-done' : ' is-warn')}>{stateText}</span>
       </div>
@@ -225,6 +225,7 @@ export function RightsMatrix({ project }: { project: Project }) {
   const markets = marketsOf(col);
   return (
     <div className="rm-wrap">
+      <div className="rm-scroll" role="region" aria-label="多法域權利矩陣表格" tabIndex={0}>
       <table className="rm" aria-label="多法域權利矩陣">
         <thead>
           <tr><th scope="col">權利範圍</th>{columns.map((c) => <th scope="col" key={c} className={markets.includes(c) ? 'is-market' : ''}>{regionName(terms, c)}</th>)}</tr>
@@ -254,6 +255,7 @@ export function RightsMatrix({ project }: { project: Project }) {
           })}
         </tbody>
       </table>
+      </div>
       <p className="field-hint">粗體欄為發行地區。圓點：綠＝已確認，橙＝待核對。同一原著在不同法域可有不同狀態；同一地區、媒介、期間的狀態必須一致。</p>
     </div>
   );

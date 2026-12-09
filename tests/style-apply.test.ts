@@ -53,11 +53,11 @@ describe('樣式落到排版', () => {
     expect(JSON.stringify(it)).toBe(before);
   });
 
-  it('直排書不套用新樣式（改用母版直排設計並提出警告）', () => {
+  it('直排書保留明確選擇的節標題樣式', () => {
     const it = book();
     it.layout.direction = 'vertical';
     applyStyle(it, { level: 'book' }, 'section', 'SEC-03');
-    expect(prep(it, 1).es?.section).toBeUndefined();
+    expect(prep(it, 1).es?.section).toBe('es-sec es-SEC-03');
   });
 });
 

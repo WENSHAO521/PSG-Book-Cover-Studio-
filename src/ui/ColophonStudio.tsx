@@ -5,6 +5,11 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec, type ColophonMedium } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
+import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
+import { ColophonMasterPicker } from './ColophonMasterPicker';
+import { ColophonPresetManager } from './ColophonPresetManager';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf, type ColophonAlignment } from '../core/colophonAlignment';
+import { EpubExport } from './EpubExport';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { currencyOf } from '../core/bookset';
@@ -96,7 +101,7 @@ export function useColophonActions(project: Project, volume: number) {
       window.removeEventListener('afterprint', reset);
     };
     window.addEventListener('afterprint', reset);
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const current=useEditor.getState().project;const errors=formalOutputErrors(current?.id===project.id?current:project,'print',volume);if(errors.length){reset();window.alert(errors.join('；'));return;}window.print();}));
   };
   return { copied, copy, print };
 }
@@ -147,7 +152,21 @@ export function ColophonStudio({ project }: { project: Project }) {
   const volume = Math.min(rawVolume, project.volumes.length - 1);
   const { print } = useColophonActions(project, volume);
   const [previewMedium, setPreviewMedium] = useState<ColophonMedium>('print');
-  const fit = useColophonFit(project, volume, true, previewMedium);
+  const [zoom, setZoom] = useState('fit');
+  const [viewportWidth, setViewportWidth] = useState(0);
+  const previewViewport = useRef<HTMLDivElement>(null);
+  const pageBlock = bookOf(project, volume).block;
+  useEffect(() => {
+    const node = previewViewport.current;
+    if (!node) return;
+    const measure = () => setViewportWidth(node.clientWidth);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [previewMedium]);
+  const previewZoom = zoom === 'fit' ? (viewportWidth ? Math.min(1, Math.max(.01, (viewportWidth - 8) / (pageBlock.trimWidth * 96 / 25.4))) : undefined) : Number(zoom) / 100;
+  const fit = useColophonFit(project, volume, true, previewMedium === 'epub' ? 'print' : previewMedium);
   const overflow = fit.overflow;
   const { jurisdiction, rights } = project.content.colophon;
   const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
@@ -178,28 +197,43 @@ export function ColophonStudio({ project }: { project: Project }) {
         <div className="cp-preview">
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
-            <label className="field"><span className="field-label">預覽出版形式</span><select className="input input-sm" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select></label>
-            <span className="num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
+            <select className="input cp-medium" aria-label="預覽出版形式" title="預覽出版形式" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select>
+            {previewMedium !== 'epub' && <div className="cp-zoom-tools">
+              <label htmlFor="cp-preview-zoom">預覽縮放</label>
+              <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
+                <option value="fit">適合寬度</option>{[25,50,75,100,125,150,200].map(n => <option key={n} value={String(n)}>{n}%</option>)}
+              </select>
+              {zoom === 'fit' && <span className="num muted">{previewZoom === undefined ? '—' : Math.round(previewZoom * 100) + '%'}</span>}
+            </div>}
+            <span className="cp-size num muted">{previewMedium === 'epub' ? '流式排版' : `${pageBlock.trimWidth} × ${pageBlock.trimHeight} mm`}</span>
           </div>
+          {previewMedium === 'epub' ? <div className="cp-epub-preview">
+            <p className="note">電子書沒有固定紙張頁數。以下草稿文字隨編輯更新；完成正式出版檢查後可預覽打包成品。</p>
+            <details><summary>EPUB 版權頁草稿文字</summary><pre className="cp-epub-draft">{colophonPlain(colophonText(project, volume, 'epub', true))}</pre></details>
+            <EpubExport project={project} volume={volume} colophonOnly />
+          </div> : <>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
+          <div className="cp-preview-viewport" ref={previewViewport}>
           <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
             {fit.pages.map((html, i) => (
-              <div className="cp-preview-page" key={i}>
-                <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
+              <div className="cp-preview-page" key={i} style={{ width: `${pageBlock.trimWidth * (previewZoom ?? 1)}mm`, height: `${pageBlock.trimHeight * (previewZoom ?? 1)}mm` }}>
+                <div className="cp-page" data-page={i + 1} style={{ width: `${pageBlock.trimWidth}mm`, height: `${pageBlock.trimHeight}mm`, transform: `scale(${previewZoom ?? 1})` }}
                   dangerouslySetInnerHTML={{ __html: html }} />
               </div>
             ))}
           </div>
+          </div>
           <ColophonFitReport fit={fit} />
           {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
-          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為電子版欄位及權利聲明預覽；EPUB 實際版面由閱讀器重排。正式電子書請從出版交付輸出。</p>}
+          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為 PDF 電子版欄位及權利聲明預覽。正式電子書請從出版交付輸出。</p>}
+          </>}
         </div>
       </section>
       <aside className="panel panel-edit cp-inspector" aria-label="版權頁資料">
         <div className="panel-scroll">
           <ColophonOutputGroup project={project} />
           <div className="cp-form">
-            <ColophonFields project={project} volume={volume} part="data" pro={pro} />
+            <ColophonFields project={project} volume={volume} part="data" pro={pro} previewMedium={previewMedium} />
             <p className="note cp-links">
               書名、作者與出版社在出版資訊的<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」</a>、ISBN 與定價在<a href={routeHref(projectRoute(id, 'info', 'book'))}>「書目」的書號與定價</a>。
               內文排版{interiorOn ? '會把這一頁排在扉頁背面' : <>目前<a href={routeHref(projectRoute(id, 'layout', 'pages'))}>關閉了版權頁</a></>}。
@@ -281,7 +315,7 @@ export function CurrencyInput({ name, label = '定價幣別', price, value, onCh
 }
 
 /** 書目、製作、授權與版式沿用同一份書稿資料。 */
-export function ColophonFields({ project, volume = 0, part = 'all', pro }: { project: Project; volume?: number; part?: 'all' | 'region' | 'data'; pro?: [boolean, (v: boolean) => void] }) {
+export function ColophonFields({ project, volume = 0, part = 'all', pro, previewMedium = 'print' }: { project: Project; volume?: number; part?: 'all' | 'region' | 'data'; pro?: [boolean, (v: boolean) => void]; previewMedium?: ColophonMedium }) {
   const edit = useEditor((s) => s.edit);
   const multi = project.volumes.length > 1;
   const book = bookOf(project, volume);
@@ -289,6 +323,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
   const vol = project.volumes[v]!;
   const col = project.content.colophon;
   const { catalog, rights, layout } = col;
+  const masterPreset = colophonMasterPreset(layout.master, book.block.trimWidth, book.block.trimHeight);
+  const masterPresetMatched = matchesColophonMasterPreset(layout, masterPreset);
   const { profile, sources } = publicationRules(col.jurisdiction);
   const legacy = col.jurisdiction === 'legacy';
   const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '排印編排版權';
@@ -531,10 +567,26 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
       {professional && !legacy && <SupplementalRights project={project} />}
       {part === 'all' && <ColophonOutputGroup project={project} />}
       <Group title="版式設定">
-        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇版權頁母版</span></label>
-        <Select name="colophon.layout.template" label="版權頁母版" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
+        <Select<ColophonMasterId> name="colophon.layout.master" label="專業排印母版" value={colophonMasterOf(layout.master).id} choices={COLOPHON_MASTERS}
+          hint={colophonMasterOf(layout.master).description}
+          onChange={value => setLayout('master', value)} />
+        {previewMedium === 'epub' ? <p className="field-hint">EPUB 採閱讀器重排，不以固定紙張縮圖或頁數比較母版；選擇母版後可重新產生正式 EPUB 預覽。</p> : <ColophonMasterPicker project={project} volume={v} medium={previewMedium} onChange={id => setLayout('master', id)} />}
+        <p className="field-hint">母版推薦參數（依目前分冊 {book.block.trimWidth} × {book.block.trimHeight} mm）：{masterPreset.fontSize} pt、行距 {masterPreset.leading} 倍、上／側／下邊距 {masterPreset.marginTop}／{masterPreset.marginSide}／{masterPreset.marginBottom} mm。</p>
+        <p className="field-hint" role="status">{masterPresetMatched ? '目前排印數值與母版推薦相同。' : '目前保留原有或自訂排印數值。'} 切換母版不自動覆蓋數值。</p>
+        <button type="button" className="btn btn-quiet btn-sm" disabled={masterPresetMatched}
+          onClick={() => edit('content.colophon.layout.master-preset', p => {
+            const c = p.content.colophon;
+            const b = bookOf(p, v).block;
+            c.layout = applyColophonMasterPreset(c.layout, colophonMasterPreset(c.layout.master, b.trimWidth, b.trimHeight));
+          })}>套用母版推薦參數</button>
+        <p className="field-hint">套用只更新字號、行距、段距、區塊與欄位間距及邊距，適用於本書稿所有分冊；不更改手動字體、出版資訊、授權、分隔線或自動適配設定。可使用編輯器撤銷。</p>
+        <Select<ColophonAlignment> name="colophon.layout.alignment" label="段落對齊方式" value={colophonAlignmentOf(layout.alignment)} choices={COLOPHON_ALIGNMENTS}
+          hint="智能對齊只處理長段落；署名、書號、網址及末行不強制拉伸。自然對齊依語言方向，跟隨母版保留母版構圖。" onChange={value=>setLayout('alignment',value)} />
+        <ColophonPresetManager project={project} volume={v} />
+        <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
+        <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
           onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />
-        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整版面順序，不替代法律核查。手動選擇母版後即固定。</p>
+        <p className="field-hint">自動模式：香港學術出版、中國內地出版、其他國際出版。只調整資訊區塊順序，不替代法律核查。手動選擇後即固定；專業排印母版獨立設定。</p>
         <div className="field-pair">
           {LAYOUT_FIELDS.map(({ id, label, step, unit }) => <NumberInput key={id} name={'colophon.layout.' + id} label={label}
             value={layout[id]} min={COLOPHON_LAYOUT_RANGE[id][0]} max={COLOPHON_LAYOUT_RANGE[id][1]} step={step} unit={unit} onChange={(value) => setLayout(id, value)} />)}

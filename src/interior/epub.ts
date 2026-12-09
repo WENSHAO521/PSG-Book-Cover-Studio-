@@ -5,12 +5,15 @@
  * 以 JSZip（MIT）打包；建議再用 W3C EPUBCheck 驗證後上架。
  */
 import { formalOutputErrors } from '../core/compliance';
+import {onlineFontOutputErrors} from '../core/fontChecks';
+import {epubFontPlan} from './epubFontPlan';
 import { mathToMathML } from './math';
 import { expectedEpubChapter, sourceNoteOrder, type EpubAuditChapter } from './epubAudit';
 import { epubIsbnError, validateIsbn } from '../core/isbn';
 import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText, type ColophonText } from '../core/colophon';
-import { noticeLines } from '../core/colophonPage';
+import { colophonMasterClass, colophonMasterEpubCss } from '../core/colophonMasters';
+import { justifyColophonText, colophonNoticeParagraphs } from '../core/colophonAlignment';
 import { findImage } from '../core/interior';
 import { bookLanguageOf, bookOf, creditLang, fullTitle } from '../core/project';
 import { creditLines, displayName, rolesAt } from '../core/contributors';
@@ -81,7 +84,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const book = bookOf(p, volume);
   const coverSize = opt.cover ? jpegSize(opt.cover) : null;
   if (opt.cover && !coverSize) throw new Error('EPUB 封面不是有效的 JPEG 圖片');
-  const errors = [...formalOutputErrors(p, 'epub', book.volumeIndex), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex, book.volumeId)];
+  const errors = [...new Set([...formalOutputErrors(p, 'epub', book.volumeIndex), ...onlineFontOutputErrors({...p,interior:opt.interior}), ...linkedRightsErrors(p.content.colophon, opt.interior, 'epub', book.volumeIndex, book.volumeId)])];
   const epubValue = p.volumes[book.volumeIndex]?.epubIsbn ?? '';
   const isbnError = epubIsbnError(p, book.volumeIndex);
   if (isbnError) errors.push(isbnError);
@@ -89,6 +92,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   const epubIsbn = validateIsbn(epubValue);
   const source = opt.interior;
   const layout = renderLayout(source);
+  const fontPlan=epubFontPlan(layout);
   const vertical = isVertical(layout);
   // 阿拉伯、波斯、希伯來文：整本書由右至左（段落基準方向、導覽、翻頁方向）
   const rtl = !vertical && scriptTypography(bookLanguage(layout)).dir === 'rtl';
@@ -198,7 +202,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     const semantic = c.specialRole ? EPUB_SEMANTIC[c.specialRole] ?? '' : '';
     const sec = region+(semantic?' '+semantic:c.kind==='body'?' chapter':'');
     const role = c.specialRole === 'bibliography' ? ' role="doc-bibliography"' : sec.includes('chapter') ? ' role="doc-chapter"' : '';
-    const html = `<section epub:type="${sec}"${role} class="chapter-flow${editorialClasses ? ` ${esc(editorialClasses)}` : ''}">${imageAfter ? '' : openingPic}${link(head)}${imageAfter ? openingPic : ''}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
+    const html = `<section epub:type="${sec}"${role} class="chapter-flow${editorialClasses ? ` ${esc(editorialClasses)}` : ''}${fontPlan.rules.length?' psg-epub-content':''}">${imageAfter ? '' : openingPic}${link(head)}${imageAfter ? openingPic : ''}\n${link(body)}${notes.length ? `\n<section class="notes" epub:type="footnotes" role="doc-endnotes"><h2 class="notes-title">${labels.notes}</h2>\n${link(notes.join('\n'))}</section>` : ''}</section>`;
     docs.push({ file, id: `ch${k + 1}`, title: c.title || c.label, region, html: xhtmlFix(mathToMathML(html), rtl, layout.origPages === true), toc });
   });
   if (missingImages.size) throw new Error('EPUB 圖片遺失或格式無法識別：' + [...missingImages].join('、'));
@@ -232,16 +236,17 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   });
   const col = colophonText(p, volume, 'epub');
   const colSection = (part: ColophonText) => {
+    const prose = (value: string, kind: 'rights' | 'catalog' | 'value', fieldKey?: string) => justifyColophonText(value,kind,p.content.colophon.layout.alignment,fieldKey) ? ' class="cp-prose"' : '';
     const sections = {
-      catalog: part.cip.length ? `<div class="colophon-catalog">${part.cip.map(line=>`<p>${esc(line)}</p>`).join('')}</div>` : '',
-      rows: part.rows.length ? `<table>${part.rows.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>` : '',
-      rights: part.notice.trim() ? `<div class="colophon-rights">${noticeLines(part.notice).map(l=>`<p>${esc(l)}</p>`).join('')}</div>` : '',
+      catalog: part.cip.length ? `<div class="colophon-catalog">${part.cip.map((line,i)=>`<p${i===0?' class="cp-cip-head"':prose(line,'catalog')}>${esc(line)}</p>`).join('')}</div>` : '',
+      rows: part.rows.length ? `<table>${part.rows.map(([k,v],i)=>`<tr><th scope="row">${esc(k)}</th><td${prose(v,'value',part.keys?.[i])}>${esc(v)}</td></tr>`).join('')}</table>` : '',
+      rights: part.notice.trim() ? `<div class="colophon-rights">${colophonNoticeParagraphs(part.notice).map(l=>`<p${prose(l,'rights')}>${esc(l).replace(/\r?\n/g,'<br/>')}</p>`).join('')}</div>` : '',
     };
     return `<div xml:lang="${part.lang}" lang="${part.lang}" dir="${part.dir}">${(part.sectionOrder ?? ['catalog','rows','rights']).map(k=>sections[k]).join('')}</div>`;
   };
   const colDoc: Doc = {
     file: 'text/colophon.xhtml', id: 'colophon', title: labels.copyright, toc: [],
-    html: `<section epub:type="copyright-page" class="colophon">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
+    html: `<section epub:type="copyright-page" class="colophon${colophonMasterClass(p.content.colophon.layout.master)}">${colSection(col)}${col.second ? colSection(col.second) : ''}</section>`,
   };
   const coverDoc: Doc | null = opt.cover ? { file: 'text/cover.xhtml', id: 'cover', title: fullName, toc: [], html: `<section epub:type="cover" class="cover"><img src="../images/cover.jpg" alt="${esc(fullName)}"/></section>` } : null;
 
@@ -252,9 +257,10 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...docs.flatMap((d) => d.toc),
   ];
   const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
-  const styled = docs.map(d => d.html);
+  const styled=fontPlan.rules.length?[...all.filter(d=>d.id!=='cover').map(d=>page(d.title,d.html,lang,vertical,rtl)),navDoc]:docs.map(d=>d.html);
+  if(fontPlan.rules.length&&!opt.collectFonts)throw Error('EPUB 固定字體需要可驗證的本機資源收集器');
   const hasInlineFonts = styled.some(html => html.includes('ip-inline-format') && html.includes('font-family:'));
-  const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled, { body: fontStack(layout.bodyFont, layout), heading: fontStack(layout.headFont, layout) }) : {assets:[],licenses:[],warnings:hasInlineFonts ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
+  const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled, { ...fontPlan, body: fontStack(layout.bodyFont, layout), heading: fontStack(layout.headFont, layout) }) : {assets:[],licenses:[],warnings:hasInlineFonts ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
 
   // ---------- 書目資料 ----------
   const uuid = opt.uuid ?? (globalThis.crypto?.randomUUID?.() ?? `${p.id}-${volume}`);
@@ -316,7 +322,7 @@ ${spine.join('\n')}
   zip.file('OEBPS/content.opf', opf);
   zip.file('OEBPS/nav.xhtml', navDoc);
   zip.file('OEBPS/toc.ncx', ncx(tocItems, identifier, fullName));
-  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + verticalEpubEditorialCss(paletteAccent(layout), vertical) + epubManuscriptCss(layout) + '\n' + fonts.assets.map(f => f.css).join('\n'));
+  zip.file('OEBPS/style.css', epubCss(vertical, masterBodyWeight(layout)) + epubThemeCss(layout.template, paletteAccent(layout)) + verticalEpubEditorialCss(paletteAccent(layout), vertical) + epubManuscriptCss(layout) + colophonMasterEpubCss(p.content.colophon.layout.master, p.content.colophon.layout.rules, p.content.colophon.layout.alignment) + '\n' + fontPlan.css + '\n' + fonts.assets.map(f => f.css).join('\n'));
   if (opt.cover) zip.file('OEBPS/images/cover.jpg', opt.cover);
   if (coverSize) zip.file('OEBPS/cover.css', coverCss());
   for (const d of all) zip.file(`OEBPS/${d.file}`, d.id === 'cover' && coverSize ? coverPage(d.title, d.html, lang, coverSize) : page(d.title, d.html, lang, vertical, rtl));

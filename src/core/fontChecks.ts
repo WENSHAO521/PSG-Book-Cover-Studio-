@@ -8,6 +8,8 @@ import type { FontRef, Project } from './types';
 import { inlineFontFamilies } from '../interior/inlineFormat';
 import { FONT_USES, familyOf, isCustomFontId, isFontId, libraryFont, libraryFontByFamily, licenseOk, type FontUse } from './fontLibrary';
 import { customFontMeta, embedding } from './customFonts';
+import { isOnlineFontId } from './onlineFontIdentity';
+import {parsePinnedBookFamily} from './onlineFontReference';
 import { libIdOf, type TypeFont } from '../cover/engine/titleFonts';
 import { bookLanguage } from '../interior/language';
 import type { Finding } from './preflight';
@@ -31,13 +33,16 @@ export function fontUsages(p: Project): FontUsage[] {
   }
   for (const [slot, f] of Object.entries(ct?.fonts ?? {})) if (f) out.push({ id: f.font, where: `封面．${nameOfUse(slot as FontUse)}`, use: slot as FontUse });
   for (const edits of Object.values(p.style.coverEdits ?? {})) {
-    for (const [key, e] of Object.entries(edits)) if (e.font && isFontId(e.font)) out.push({ id: e.font, where: `專業編輯．${key}`, use: 'title' });
+    for (const [key, e] of Object.entries(edits)) {
+      const id=parsePinnedBookFamily(e.font)?.font??(e.font&&isFontId(e.font)?e.font:undefined);
+      if(id)out.push({id,where:`專業編輯．${key}`,use:'title'});
+    }
   }
   const l = p.interior?.layout;
   if (l) {
     for (const [role, v] of Object.entries(l.fontFaces ?? {})) {
       if (!v) continue;
-      const id = isCustomFontId(v) ? v : libraryFontIdOfFamily(v);
+      const id = parsePinnedBookFamily(v)?.font ?? (isCustomFontId(v) ? v : libraryFontIdOfFamily(v));
       if (id) out.push({ id, where: `正文．${ROLE[role.replace('Latin', '')] ?? role}${role.endsWith('Latin') ? '（西文）' : ''}`, use: 'body' });
     }
     for (const [slot, f] of Object.entries(l.fontSlots ?? {})) if (f) out.push({ id: f.font, where: `正文．${nameOfUse(slot as FontUse)}`, use: slot as FontUse });
@@ -72,10 +77,24 @@ export function fontLabel(id: string, refs?: Record<string, FontRef>): string {
   return customFontMeta(id)?.name ?? refs?.[id]?.name ?? '未知字體';
 }
 
+/** Publication is not enabled for pinned online references yet. Inspect project
+ * data BEFORE layout can substitute a template font. Independent of colophon.
+ * A project-wide gate is intentionally conservative until every output supports
+ * pinned fonts, including volume and cover scope resolution. */
+export function onlineFontOutputErrors(p: Project): string[] {
+  return [...new Set(fontUsages(p).filter(u=>isOnlineFontId(u.id)).map(u=>u.id))]
+    .map(id=>'固定版本線上字體尚未完成正式輸出驗收：'+id);
+}
+export function assertOnlineFontOutputAllowed(p: Project): void {
+  const errors=onlineFontOutputErrors(p);
+  if(errors.length)throw new Error(errors.join('；'));
+}
+
 /** 印前檢查：字體。 */
 export function checkFonts(p: Project): Finding[] {
   const out: Finding[] = [];
   const uses = fontUsages(p);
+  for(const u of uses.filter(u=>isOnlineFontId(u.id)))out.push({id:'font-online-pending-'+u.id+'-'+u.where,severity:'error',title:'固定版本線上字體尚未完成出版驗收',detail:u.where+'：'+u.id+'。保留書稿引用；正式輸出暫停，請完成驗收或改選可出版字體。',field:'coverType'});
   for (const m of missingCustomFonts(p)) {
     out.push({ id: `font-missing-${m.id}`, severity: 'error', title: `缺少自訂字體「${m.name}」`, detail: `用在 ${m.where.join('、')}。這台電腦沒有這款字，畫面暫以後備字體顯示，成品版式會不同。請在字體庫重新匯入同一個字檔，或改選其他字體。`, field: 'coverType' });
   }
