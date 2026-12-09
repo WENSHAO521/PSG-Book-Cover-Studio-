@@ -1,0 +1,27 @@
+name: PSG ICC 1.1 mapping copyright evidence
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-mapping-rights
+permissions:
+  contents: read
+jobs:
+  notice:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y argyll
+      - name: Exact mapping profile and package notice
+        run: |
+          python3 scripts/inspect-icc-mapping-notice.py /usr/share/color/argyll/ref/sRGB.icm
+          dpkg-query -S /usr/share/color/argyll/ref/sRGB.icm
+          dpkg-query -W argyll argyll-ref
+          sha256sum /usr/share/doc/argyll-ref/copyright
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path('/usr/share/doc/argyll-ref/copyright')
+          for stanza in p.read_text().split('\n\n'):
+              if stanza.startswith('Files:') and ('sRGB.icm' in stanza or 'ref/*' in stanza):
+                  print(stanza[:4000])
+          PY
