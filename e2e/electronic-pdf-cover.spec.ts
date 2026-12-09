@@ -2,8 +2,10 @@ import { expect, test } from '@playwright/test';
 import { PDFArray, PDFDict, PDFDocument, PDFName } from 'pdf-lib';
 import { newBook, confirmIsbns } from './helpers';
 import { finishPdf } from '../src/ui/pdfFinish';
+import {execFileSync} from 'node:child_process';
+import {writeFileSync} from 'node:fs';
 
-test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ page }) => {
+test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ page },testInfo) => {
   test.setTimeout(240_000);
   const id=await newBook(page,true);
   await confirmIsbns(page,id);
@@ -63,6 +65,20 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   }
   const finished=await finishPdf(raw.buffer.slice(raw.byteOffset,raw.byteOffset+raw.byteLength) as ArrayBuffer,{title:'電子書',author:'測試',targets:[{trimWidth:width*25.4/72,trimHeight:height*25.4/72,bleed:0,insets:[0],label:'電子版'}],expectedPages:count,electronic:{language:'zh-Hant',expectedLinks:targets.length},outline:[{title:'封面',page:0,level:1},{title:'正文',page:1,level:1},{title:'封底',page:count-1,level:1}]});
   expect(finished.total).toBe(count);
+  expect(finished.fonts.resources.length).toBeGreaterThan(0);
+  expect(finished.fonts.unembedded).toBe(0);
+  // Explicit opt-in: real Chromium PDF plus an independent Poppler reader.
+  if(process.env.PSG_PDF_TEXT_PROOF==='1'){
+    const path=testInfo.outputPath('electronic-font-proof.pdf');writeFileSync(path,finished.bytes);
+    const text=execFileSync('pdftotext',['-enc','UTF-8',path,'-'],{encoding:'utf8',timeout:60000}).replace(/\s+/g,' ');
+    expect(text.replace(/\s/g,'')).toContain(identifiers.pdf);
+    expect(text).toContain('Digital-only chapter attribution XYZ');
+    const report=execFileSync('pdffonts',[path],{encoding:'utf8',timeout:60000});
+    writeFileSync(testInfo.outputPath('electronic-font-proof.txt'),report);
+    const rows=report.split(/\r?\n/).slice(2).filter(line=>line.trim());
+    expect(rows.length).toBeGreaterThan(0);
+    for(const line of rows)expect(line).toMatch(/\s+yes\s+(?:yes|no)\s+(?:yes|no)\s+\d+\s+\d+\s*$/);
+  }
   const out=await PDFDocument.load(finished.bytes);
   const outlines=out.catalog.lookup(PDFName.of('Outlines'),PDFDict);
   const front=outlines.lookup(PDFName.of('First'),PDFDict);

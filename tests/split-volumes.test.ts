@@ -15,7 +15,8 @@ const meta = { targets: [{ trimWidth: 170, trimHeight: 240, bleed: 0, insets: [0
 describe('全套一次輸出後切成各冊', () => {
   it('依頁數切檔並加框', async () => {
     const r = await splitVolumesPdf(await pdf(6), [{ name: '上冊', pages: 4, title: '書・上冊' }, { name: '下冊', pages: 2, title: '書・下冊' }], meta);
-    expect(r.files).toEqual([{ name: '上冊_交印.pdf', pages: 4, matched: 4 }, { name: '下冊_交印.pdf', pages: 2, matched: 2 }]);
+    expect(r.files.map(({name,pages,matched})=>({name,pages,matched}))).toEqual([{ name: '上冊_交印.pdf', pages: 4, matched: 4 }, { name: '下冊_交印.pdf', pages: 2, matched: 2 }]);
+    expect(r.files.every(f=>f.fonts.resources.length===0)).toBe(true);
     const zip = await JSZip.loadAsync(r.zip);
     const down = await PDFDocument.load(await zip.file('下冊_交印.pdf')!.async('uint8array'));
     expect(down.getPageCount()).toBe(2);
