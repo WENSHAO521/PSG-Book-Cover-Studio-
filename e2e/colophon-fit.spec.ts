@@ -606,3 +606,33 @@ test('master gallery compares current book proofs without changing project setti
   await picker.locator('summary').click();
   await expect(picker.locator('.cpm-proof')).toHaveCount(0);
 });
+
+test('saved typography is reusable across books and can be renamed and deleted', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page,{fontSize:11});
+  await page.getByLabel('專業排印母版').selectOption('cp02');
+  const manager = page.locator('.cpm-saved');
+  await manager.locator('summary').click();
+  const name = page.getByLabel('排印方案名稱',{exact:true});
+  await name.fill('校勘整理常用');
+  await manager.getByRole('button',{name:'儲存目前排印方案',exact:true}).click();
+  await expect(manager.getByRole('status')).toHaveText('已儲存新排印方案。');
+  const id = await page.getByLabel('已儲存排印方案').inputValue();
+  expect(id).not.toBe('');
+  await openCase(page,{fontSize:8});
+  await manager.locator('summary').click();
+  const saved = page.getByLabel('已儲存排印方案');
+  await expect(saved.locator('option').filter({hasText:'校勘整理常用'})).toHaveCount(1);
+  await saved.selectOption(id);
+  await manager.getByRole('button',{name:'套用已儲存方案',exact:true}).click();
+  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp02');
+  await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
+  await name.fill('校勘新版');
+  await manager.getByRole('button',{name:'重新命名方案',exact:true}).click();
+  await expect(saved.locator('option').filter({hasText:'校勘新版'})).toHaveCount(1);
+  await manager.getByRole('button',{name:'刪除方案',exact:true}).click();
+  await manager.getByRole('button',{name:'確認刪除',exact:true}).click();
+  await expect(manager.getByRole('status')).toHaveText('已刪除排印方案。');
+  await expect(saved.locator('option').filter({hasText:'校勘新版'})).toHaveCount(0);
+  await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
+});

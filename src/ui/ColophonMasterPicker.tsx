@@ -56,8 +56,19 @@ export function ColophonMasterPicker({ project, volume, medium, onChange }: { pr
         // obsolete results if the editor changes or the gallery closes.
         await Promise.all(candidates.map(c => loadColophonFonts(c.project, volume, true, medium)));
         if (!active) return;
-        const next: Proofs = {};
-        for (const c of candidates) next[c.id] = fitColophon(c.project, volume, true, medium);
+        const measure = () => {
+          const next: Proofs = {};
+          for (const c of candidates) next[c.id] = fitColophon(c.project, volume, true, medium);
+          return next;
+        };
+        let next = measure();
+        // Measuring may itself trigger another face or unicode slice. Do not
+        // publish fallback geometry: await those faces, then refit.
+        while (active && document.fonts?.status === 'loading') {
+          await document.fonts.ready;
+          if (!active) return;
+          next = measure();
+        }
         if (active) setResult({ project, volume, medium, proofs: next });
       } catch {
         if (active) setFailed(true);

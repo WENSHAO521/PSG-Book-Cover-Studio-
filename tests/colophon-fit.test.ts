@@ -3,6 +3,7 @@ import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon'
 import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
 import { COLOPHON_MASTERS, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset } from '../src/core/colophonMasters';
+import { captureColophonPreset, parseSavedColophonPreset, applySavedColophonPreset, colophonPresetFits } from '../src/core/colophonPresets';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -510,5 +511,31 @@ describe('1.1 master typography presets', () => {
     const restored = parseProject(serializeProject(p));
     expect(restored.content.colophon.layout).toEqual(applied);
     expect(colophonText(restored)).toEqual(baseline);
+  });
+});
+
+describe('saved colophon typography presets', () => {
+  it('stores only whitelisted typography and validates ranges and identity', () => {
+    const p = bureaucracy();
+    const layout = p.content.colophon.layout;
+    layout.master = 'cp02';
+    layout.fontSize = 11;
+    const preset = captureColophonPreset(layout,'p1',' 校勘本 ',170,240,1);
+    expect(preset.name).toBe('校勘本');
+    expect(preset.values.fontSize).toBe(11);
+    expect(parseSavedColophonPreset({...preset,rights:p.content.colophon.rights})).toEqual(preset);
+    expect(parseSavedColophonPreset({...preset,master:'invalid'})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,fontSize:99}})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,marginSide:NaN}})).toBeUndefined();
+    expect(colophonPresetFits(preset,170,240)).toBe(true);
+    expect(colophonPresetFits({...preset,values:{...preset.values,marginSide:60}},100,140)).toBe(false);
+    const target = bureaucracy();
+    target.content.colophon.layout.detail = 'detailed';
+    target.content.colophon.layout.autoFit = false;
+    const baseline = colophonText(target);
+    const original = target.content.colophon.layout;
+    target.content.colophon.layout = applySavedColophonPreset(original,preset);
+    expect(target.content.colophon.layout).toEqual({...original,...preset.values,master:preset.master,rules:preset.rules});
+    expect(colophonText(target)).toEqual(baseline);
   });
 });

@@ -7,6 +7,7 @@ import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } f
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
 import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
 import { ColophonMasterPicker } from './ColophonMasterPicker';
+import { ColophonPresetManager } from './ColophonPresetManager';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { currencyOf } from '../core/bookset';
@@ -571,6 +572,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro, preview
             c.layout = applyColophonMasterPreset(c.layout, colophonMasterPreset(c.layout.master, b.trimWidth, b.trimHeight));
           })}>套用母版推薦參數</button>
         <p className="field-hint">套用只更新字號、行距、段距、區塊與欄位間距及邊距，適用於本書稿所有分冊；不更改手動字體、出版資訊、授權、分隔線或自動適配設定。可使用編輯器撤銷。</p>
+        <ColophonPresetManager project={project} volume={v} />
         <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
         <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
           onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />

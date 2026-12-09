@@ -97,3 +97,9 @@
 .cpm-description { color: var(--color-muted); font-size: var(--text-xs); line-height: 1.4; overflow-wrap: anywhere; }
 
 @media print { .cpm-picker { display: none !important; } }
+
+.cpm-saved { min-width: 0; margin-block: var(--space-sm) var(--space-md); }
+.cpm-saved > summary { cursor: pointer; padding-block: var(--space-xs); font-size: var(--text-sm); font-weight: 500; }
+.cpm-saved .field { display: grid; gap: var(--space-2xs); }
+.cpm-saved-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-block: var(--space-xs); }
+@media print { .cpm-saved { display: none !important; } }

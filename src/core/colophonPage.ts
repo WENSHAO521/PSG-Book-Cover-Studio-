@@ -45,7 +45,7 @@ function fontStyle(lang: LanguageTag, master?: ColophonLayout['master']): string
  * 內文「版權頁」字體角色（layout.fontSlots.colophon）：選的字族在前，缺字退回語言字體。
  * 寫在 .cp 上，獨立版權頁、封面列印與內文書頁因此用同一種字體量度與輸出。
  */
-function slotFont(project: Project, lang: LanguageTag): { css: string; family?: string } {
+function slotFont(project: Project, lang: LanguageTag): { css: string; family?: string; weight?: number } {
   const slot = project.interior?.layout.fontSlots?.colophon;
   const fam = slot ? familyOf(slot.font) : undefined;
   if (!slot || !fam) return { css: '' };
@@ -55,10 +55,11 @@ function slotFont(project: Project, lang: LanguageTag): { css: string; family?: 
   const fallback = lang === 'zh-Hans' ? '&quot;QJ Latin Serif&quot;,&quot;Noto Serif SC&quot;,&quot;Noto Serif TC&quot;,serif'
     : lang === 'zh-Hant' ? '&quot;QJ Latin Serif&quot;,&quot;Noto Serif TC&quot;,&quot;Noto Serif SC&quot;,serif' : langStack(lang);
   const fv = variationSettings(slot.axes, axes);
+  const weight = slot.weight ? snapToWeights(slot.weight, lib?.weights ?? meta?.weights ?? [400], axes?.find((a) => a.tag === 'wght')) : undefined;
   return {
-    family: fam,
+    family: fam, weight,
     css: 'font-family:&quot;' + fam + '&quot;,' + fallback
-      + (slot.weight ? ';font-weight:' + snapToWeights(slot.weight, lib?.weights ?? meta?.weights ?? [400], axes?.find((a) => a.tag === 'wght')) : '')
+      + (weight !== undefined ? ';font-weight:' + weight : '')
       + (fv ? ';font-variation-settings:' + fv.replace(/"/g, '&quot;') : '') + ';font-synthesis:none',
   };
 }
@@ -423,7 +424,8 @@ export async function loadColophonFonts(project: Project, volume: number, draftP
   const loads = parts.flatMap((t) => {
     const sample = [...t.cip, ...t.rows.flat(), t.notice].join('\n');
     const families = [...new Set([...colophonMasterFamilies(master,t.lang), ...(slotFamily ? [...colophonMasterFamilies(undefined,t.lang),slotFamily] : [])])];
-    return ['400', '700'].flatMap((weight) => families.map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample).catch(() => [])));
+    const weights = [...new Set([400, 500, 700, slotFont(project, t.lang).weight ?? 400])];
+    return weights.flatMap((weight) => families.map((font) => document.fonts.load(weight + ' 12px "' + font + '"', sample).catch(() => [])));
   });
   await Promise.all(loads);
   fontEpoch++;
