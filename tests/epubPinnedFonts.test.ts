@@ -68,3 +68,16 @@ it('scopes body and heading roles, title and colophon without treating every scr
   expect(()=>selectPinnedEpubCodes(source(),new Set([65,0x4e00]),new Set([0x4e00]))).toThrow(/缺少/);
   expect(epubFontPlan(defaultInterior().layout).css).toBe('');
 });
+
+it('uses the vertical XHTML root to collect explicit Kai editorial roles',()=>{
+  const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+  const alias=pinnedBookFamily(id,pin)!;
+  const layout=defaultInterior().layout;
+  layout.direction='vertical';layout.bodyFont='serif';layout.headFont='sans';
+  layout.fontFaces={kai:alias};
+  const plan=epubFontPlan(layout);
+  const html='<html class="vrtl"><body><section class="psg-epub-content"><header class="ch-head es-CH-10"><h1>楷</h1></header><p>正文</p></section></body></html>';
+  expect(collectEpubFontPlanRequests([html],plan).required.get(alias)).toEqual(new Set(['楷'.codePointAt(0)!]));
+  layout.direction='horizontal';
+  expect(epubFontPlan(layout).css).toBe('');
+});

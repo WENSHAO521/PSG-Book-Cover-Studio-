@@ -243,7 +243,7 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
     ...docs.flatMap((d) => d.toc),
   ];
   const navDoc = navXhtml(tocItems, lang, interior.front.tocTitle.trim() || labels.contents, all, vertical, rtl);
-  const styled=fontPlan.rules.length?[...all.filter(d=>d.id!=='cover').map(d=>d.html),navDoc]:docs.map(d=>d.html).filter(html=>html.includes('ip-inline-format')&&html.includes('font-family:'));
+  const styled=fontPlan.rules.length?[...all.filter(d=>d.id!=='cover').map(d=>page(d.title,d.html,lang,vertical,rtl)),navDoc]:docs.map(d=>d.html).filter(html=>html.includes('ip-inline-format')&&html.includes('font-family:'));
   if(fontPlan.rules.length&&!opt.collectFonts)throw Error('EPUB 固定字體需要可驗證的本機資源收集器');
   const fonts: EpubFontBundle = opt.collectFonts && styled.length ? await opt.collectFonts(styled,fontPlan) : {assets:[],licenses:[],warnings:styled.length ? ['局部 EPUB 字體未內嵌；閱讀器將使用可用字體。'] : []};
 

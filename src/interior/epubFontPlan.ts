@@ -3,7 +3,7 @@
 import type {FontRole,InteriorLayout} from '../core/types';
 import {isOnlineFontId} from '../core/onlineFontIdentity';
 import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReference';
-import {fontStack} from './engine';
+import {fontStack,isVertical} from './engine';
 type Group='cjk'|'latin'|'slot';
 interface Family {family:string;group:Group}
 export interface EpubFontRule {selector:string;families:Family[];generic:'serif'|'sans-serif';weight?:number}
@@ -13,7 +13,7 @@ const generic=(role:FontRole)=>role==='sans'?'sans-serif' as const:'serif' as co
 function roleFamilies(role:FontRole,layout:InteriorLayout):Family[]{
   const cjk=layout.fontFaces?.[role],latin=layout.fontFaces?.[`${role}Latin`];
   return fontStack(role,layout).flatMap(family=>parsePinnedBookFamily(family)?
-    [{family,group:family===cjk?'cjk' as const:family===latin?'latin' as const:'slot' as const}]:[]);
+    [{family,group:family===cjk&&family===latin?'slot' as const:family===cjk?'cjk' as const:family===latin?'latin' as const:'slot' as const}]:[]);
 }
 function ruleCss(r:EpubFontRule):string{
   return r.selector+'{font-family:'+r.families.map(f=>'"'+f.family+'"').concat(r.generic).join(',')+';font-synthesis:none;'+(r.weight?'font-weight:'+r.weight+';':'')+'}';
@@ -29,7 +29,7 @@ export function epubFontPlan(layout:InteriorLayout):EpubFontPlan{
   if(body.length)role('.psg-epub-content,nav#toc',layout.bodyFont);
   if(heading.length||body.length)role('.psg-epub-content h1,.psg-epub-content h2,.psg-epub-content h3,.psg-epub-content h4,.psg-epub-content h5,.psg-epub-content h6,.psg-epub-content .ch-num,nav#toc h1',layout.headFont,true);
   // Preserve explicit vertical editorial Kai roles when that role is pinned.
-  role('.vrtl .psg-epub-content .ch-head.es-CH-10 h1,.vrtl .psg-epub-content .ch-head.es-PART-04 h1,.vrtl .psg-epub-content .ch-head.es-FM-04 h1,.vrtl .psg-epub-content .ip-h.es-SEC-07,.vrtl .psg-epub-content .ip-h.es-SUB-05.ip-h4,.vrtl .psg-epub-content .es-paragraph-PARA-01 .ip-quote,.vrtl .psg-epub-content .es-paragraph-PARA-04 .ip-quote,.vrtl .psg-epub-content .es-character-CHR-01 em,.vrtl .psg-epub-content .es-character-CHR-04 em','kai');
+  if(isVertical(layout))role('.vrtl .psg-epub-content .ch-head.es-CH-10 h1,.vrtl .psg-epub-content .ch-head.es-PART-04 h1,.vrtl .psg-epub-content .ch-head.es-FM-04 h1,.vrtl .psg-epub-content .ip-h.es-SEC-07,.vrtl .psg-epub-content .ip-h.es-SUB-05.ip-h4,.vrtl .psg-epub-content .es-paragraph-PARA-01 .ip-quote,.vrtl .psg-epub-content .es-paragraph-PARA-04 .ip-quote,.vrtl .psg-epub-content .es-character-CHR-01 em,.vrtl .psg-epub-content .es-character-CHR-04 em','kai');
   for(const [key,selector] of [
     ['titlePage','.titlepage,.titlepage h1,.titlepage p'],
     ['colophon','.colophon,.colophon h1,.colophon h2,.colophon p,.colophon th,.colophon td'],
@@ -53,6 +53,7 @@ export function collectEpubFontPlanRequests(chapters:readonly string[],plan:Epub
   const codes=new Map<string,Set<number>>(),required=new Map<string,Set<number>>();
   if(!plan.rules.length)return {codes,required};
   const parser=new DOMParser();
+  const precedence=[...plan.rules].reverse();
   for(const html of chapters){
     const doc=parser.parseFromString(html,'text/html');
     const walker=doc.createTreeWalker(doc.body,4);
@@ -62,7 +63,7 @@ export function collectEpubFontPlanRequests(chapters:readonly string[],plan:Epub
       let el=node.parentElement,rule:EpubFontRule|undefined;
       while(el){
         if(el.matches('script,style,code,pre,math,svg')||el.getAttribute('style')?.match(/(?:^|;)\s*font-family\s*:/i))break;
-        rule=[...plan.rules].reverse().find(r=>el!.matches(r.selector));
+        rule=precedence.find(r=>el!.matches(r.selector));
         if(rule)break;
         el=el.parentElement;
       }
