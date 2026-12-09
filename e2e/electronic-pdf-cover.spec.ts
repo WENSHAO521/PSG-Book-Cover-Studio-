@@ -37,7 +37,26 @@ test('電子版 PDF：正封面、書頁、封底同一列印工作', async ({ p
   await expect(dialog.getByRole('checkbox',{name:/附完整封面展開面/})).toHaveCount(0);
   await page.evaluate(()=>{window.print=()=>{document.body.dataset.ebookPrint='ready';};});
   await dialog.getByRole('button',{name:'第一步：產生完整電子書 PDF',exact:true}).click();
-  await expect(page.locator('body')).toHaveAttribute('data-ebook-print','ready',{timeout:120_000});
+  try {
+    const outcome=await Promise.race([
+      page.locator('body[data-ebook-print="ready"]').waitFor({state:'attached',timeout:120_000}).then(()=>({ok:true,message:''})),
+      dialog.locator('.dialog-alert').first().waitFor({state:'visible',timeout:120_000}).then(async()=>({ok:false,message:await dialog.locator('.dialog-alert').first().innerText()})),
+    ]);
+    expect(outcome.ok,outcome.message||'電子 PDF 未能進入列印階段').toBe(true);
+    await expect(page.locator('body')).toHaveAttribute('data-ebook-print','ready');
+  } catch(error) {
+    // Preserve evidence instead of merely waiting for an opaque print timeout.
+    const diagnostic=await page.evaluate(()=>{
+      const d=document.querySelector<HTMLDialogElement>('dialog[aria-labelledby="ebook-pdf-title"]');
+      return {dialogOpen:d?.open??false,dialogText:d?.innerText??'',fontStatus:document.fonts?.status??'unsupported',
+        loadingFamilies:[...document.fonts].filter(f=>f.status==='loading').map(f=>f.family),
+        errorFamilies:[...document.fonts].filter(f=>f.status==='error').map(f=>f.family),
+        snapshotHosts:document.querySelectorAll('.snapshot-host').length,
+        printSheets:document.querySelectorAll('#print-root .ip-sheet').length};
+    }).catch(()=>({error:'page unavailable'}));
+    writeFileSync(testInfo.outputPath('print-readiness.json'),JSON.stringify(diagnostic,null,2));
+    throw error;
+  }
   const leaves=page.locator('#print-root .ip-book > .ip-sheet');
   const count=await leaves.count();
   expect(count).toBeGreaterThan(3);

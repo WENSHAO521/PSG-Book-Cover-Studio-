@@ -52,18 +52,28 @@ jobs:
       - run: npm test
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - name: Browser and independent PDF proof
+      - name: Browser integration and visual proofs
+        run: npx playwright test --project=desktop --trace retain-on-failure --fail-on-flaky-tests e2e/font-library.spec.ts e2e/manuscript-epub-fonts.spec.ts e2e/font-raster-export.spec.ts e2e/manuscript-format-toolbar.spec.ts e2e/cover-editor.spec.ts
+      - name: Repeat independent electronic PDF proof
+        # This resource-heavy export timed out once under concurrent workers.
+        # Run it twice without retries; do not treat a retry as a stable pass.
+        if: always() && !cancelled()
         env:
           PSG_PDF_TEXT_PROOF: '1'
-        run: npm run e2e -- --project=desktop e2e/font-library.spec.ts e2e/manuscript-epub-fonts.spec.ts e2e/electronic-pdf-cover.spec.ts e2e/font-raster-export.spec.ts e2e/manuscript-format-toolbar.spec.ts e2e/cover-editor.spec.ts
+        run: npx playwright test --project=desktop --workers=1 --repeat-each=2 --retries=0 --trace retain-on-failure --output=test-results-pdf e2e/electronic-pdf-cover.spec.ts
       - uses: actions/upload-artifact@v4
         if: always()
         continue-on-error: true
         with:
           name: font-registry-application-proofs
           path: |
-            test-results/**/electronic-font-proof.pdf
-            test-results/**/electronic-font-proof.txt
+            test-results-pdf/**/electronic-font-proof.pdf
+            test-results-pdf/**/electronic-font-proof.txt
             test-results/**/font-studio-*.png
+            test-results/**/error-context.md
+            test-results/**/trace.zip
+            test-results-pdf/**/error-context.md
+            test-results-pdf/**/trace.zip
+            test-results-pdf/**/print-readiness.json
           retention-days: 3
           if-no-files-found: warn
