@@ -105,6 +105,31 @@ assert.equal(manifest.standardLibrary.linkedScope,'not-determined');
 assert.deepEqual(manifest.standardLibrary.archive,archive.files.map(f=>({...f,path:archive.archivePath+'/'+f.path})));
 for(const f of manifest.standardLibrary.archive){const data=read(f.path);assert.equal(data.length,f.bytes);assert.equal(sha(data),f.sha256);assert.equal(blob(data),f.gitBlob)}
 const controlledPackageReview={status:'review-evidence-verified-not-release-approved',releaseReady:false,candidateFiles:manifest.candidateFiles.length,components:manifest.components.length,targetCompiledCandidates:target.size,hostOnlyObservations:host.size,noticeReferences,uniqueSourceNoticeFiles:verifiedNoticeFiles.size,toolchainSourceNotices:toolchain.documents.length,standardLibraryReleaseEntries:scope.externalReleaseEntries.length,limitations:['Candidate hashes are linked to historical build and browser evidence, not to a newly assembled package.','No final linked SBOM or distribution clearance.']};
+// The permanent reports preserve the observed retained bytes, not a complete link map.
+const originalAttribution=pinnedJson(sourceRoot+'source-attribution-original.json','7a87dd1f90a18fa6963b82b666eac27a0bb55e6b');
+const retained=pinnedJson(sourceRoot+'retained-byte-original.json','d0aae165472008ce610602e71ec6ee58c3b94848');
+const retainedBom=pinnedJson(sourceRoot+'retained-files.cdx.json','068582079a82ec0157b8041df1a52aded8367a9c');
+const sourceBom=pinnedJson(sourceRoot+'source-candidates.cdx.json','93f830fdc248777e902d4eeac11056a803cef46b');
+assert.equal(originalAttribution.releaseReady,false);assert.equal(originalAttribution.cargoLockSha256,source.cargoLockSha256);
+assert.equal(originalAttribution.packages.length,16);
+assert.equal(retained.releaseReady,false);assert.equal(retained.distributionApproved,false);
+assert.equal(retained.files.length,25);
+const retainedFiles=new Map(retained.files.map(f=>[f.path,f]));assert.equal(retainedFiles.size,25);
+for(const f of manifest.candidateFiles){const observed=retainedFiles.get('pkg/'+f.name);assert.equal(observed.sha256,f.sha256);if('bytes' in f)assert.equal(observed.bytes,f.bytes)}
+assert.equal(retained.dictionary.contiguousMatch,true);assert.equal(retained.dictionary.bytes,122784);
+assert.equal(retained.dictionary.sha256,'20e42eb1b511c21806d4d227d07e5dd06877d8ce7b3a817f378f313653f35c70');
+assert.deepEqual(retained.dictionary.containingSections,[11]);assert.equal(retained.dictionary.offset,85163);
+assert.equal(retained.generatedGlue.sha256,browser.overlay.hashes['brotli_dec_wasm.js']);
+assert.equal(retained.targetLibraryArchives.length,27);
+for(const bom of [retainedBom,sourceBom]){
+ assert.equal(bom.bomFormat,'CycloneDX');assert.equal(bom.specVersion,'1.6');assert.equal(bom.compositions[0].aggregate,'incomplete');
+ assert(!('dependencies' in bom),'No verified final dependency graph');
+}
+assert.equal(retainedBom.components.length,26);assert.equal(sourceBom.components.length,17);
+for(const f of retained.files){const c=retainedBom.components.filter(c=>c['bom-ref']==='file:'+f.path);assert.equal(c.length,1);assert.equal(c[0].type,'file');assert(c[0].hashes.some(h=>h.alg==='SHA-256'&&h.content===f.sha256))}
+const dictionaryComponent=retainedBom.components.find(c=>c['bom-ref']==='embedded:brotli-dictionary');assert.equal(dictionaryComponent.type,'data');assert(dictionaryComponent.hashes.some(h=>h.alg==='SHA-256'&&h.content===retained.dictionary.sha256));
+for(const c of manifest.components){const entry=sourceBom.components.filter(e=>e['bom-ref']==='source:'+c.name+'@'+c.version);assert.equal(entry.length,1);assert.equal(entry[0].version,c.version);assert(entry[0].properties.some(p=>p.name==='psg:review:finalBinaryLinkage'&&p.value==='not-determined'))}
+const retainedPackageEvidence={status:'archived-review-evidence-verified',releaseReady:false,retainedFiles:retained.files.length,embeddedDictionaryBytes:retained.dictionary.bytes,observedTargetLibraries:retained.targetLibraryArchives.length,retainedBomComponents:retainedBom.components.length,sourceBomComponents:sourceBom.components.length,composition:'incomplete'};
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
 assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,retainedPackageEvidence,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
