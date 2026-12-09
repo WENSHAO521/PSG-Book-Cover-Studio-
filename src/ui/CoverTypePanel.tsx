@@ -6,7 +6,7 @@ import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, t
 import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts } from '../core/fontChecks';
-import { FontLibraryDialog, SlotFontField } from './FontLibrary';
+import { FontLibraryDialog, FontPickerChevron, SlotFontField } from './FontLibrary';
 import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
@@ -119,7 +119,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
         </div>
         <span className="field-label" id="ty-title-special-label">特色字體</span>
         <button type="button" className="input fl-slot-btn" aria-labelledby="ty-title-special-label" aria-haspopup="dialog" aria-expanded={specialOpen} onClick={()=>setSpecialOpen(true)}>
-          <span>{BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
+          <span>{BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'}</span><FontPickerChevron/>
         </button>
         {specialOpen&&<FontLibraryDialog title="選擇字體：特色書名字體" use="title" sample={title}
           value={libIdOf(ty.titleFont)} allowedIds={[...new Set([...groups.flatMap(g=>g.fonts.flatMap(f=>{const id=libIdOf(f.key);return id?[id]:[]})),...(libIdOf(ty.titleFont)?[libIdOf(ty.titleFont)!]:[])])]}

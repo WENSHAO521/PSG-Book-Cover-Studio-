@@ -89,7 +89,11 @@
 .fl-slot-row { display: flex; gap: var(--space-2xs); align-items: center; }
 .fl-slot-btn { display:flex; align-items:center; justify-content:space-between; gap:8px; flex:1; min-width:0; text-align:start; cursor:pointer; font:400 var(--text-sm)/1.55 var(--font-body); white-space:normal; overflow-wrap:anywhere; }
 .fl-slot-btn > span:first-child { min-width:0; overflow-wrap:anywhere; }
-.fl-slot-chevron { flex:none; color:var(--color-muted); }
+.fl-slot-chevron { display:block; flex:0 0 var(--ui-icon-size); width:var(--ui-icon-size); height:var(--ui-icon-size); align-self:center; color:var(--color-ink-2); pointer-events:none; transition:transform var(--dur-micro) var(--ease-out),color var(--dur-micro) var(--ease-out); }
+.fl-slot-btn:is(:hover,:focus-visible,[aria-expanded="true"]) > .fl-slot-chevron { color:var(--ui-focus); }
+.fl-slot-btn[aria-expanded="true"] > .fl-slot-chevron { transform:rotate(180deg); }
+.fl-slot.is-missing .fl-slot-btn > .fl-slot-chevron { color:currentColor; }
+@media (prefers-reduced-motion: reduce) { .fl-slot-chevron { transition:none; } }
 .fl-slot .range-row { display: grid; grid-template-columns: auto 1fr auto; gap: var(--space-xs); align-items: center; }
 .fl-interior { display: grid; gap: var(--space-xs); padding-bottom: var(--space-sm); border-bottom: 1px solid var(--ui-divider); margin-bottom: var(--space-sm); }
 

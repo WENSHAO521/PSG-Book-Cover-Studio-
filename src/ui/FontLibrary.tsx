@@ -456,6 +456,13 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   </dialog>,document.body);
 }
 
+/** Fixed-size UI icon; independent of manuscript and interface typefaces. */
+export function FontPickerChevron() {
+  return <svg className="fl-slot-chevron" width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" focusable="false">
+    <path d="M4 6L8 10L12 6" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round"/>
+  </svg>;
+}
+
 /** 共用字體欄：UI 字體顯示目前名稱，另提供選擇、清除與實際字重及可變軸。 */
 export function SlotFontField({ label, use, value, sample, missingName, plain, language, preferredScript, allowedIds, allowCustom = true, defaultLabel = '照母版', onChange }: {
   label: string;
@@ -488,7 +495,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
       <span className="field-label" id={fid}>{label}</span>
       <div className="fl-slot-row">
         <button type="button" className="input fl-slot-btn" aria-labelledby={fid} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          <span>{name}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
+          <span>{name}</span><FontPickerChevron/>
         </button>
         {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>

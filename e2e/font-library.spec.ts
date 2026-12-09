@@ -276,3 +276,31 @@ test('font studio remembers UI preferences without persisting preview text or se
   await d.getByRole('button',{name:'清除篩選，瀏覽全部'}).click();
   await expect(d.getByRole('searchbox')).toHaveValue('');
 });
+
+test('font pickers share a centered, fixed-size chevron and preserve the dialog trigger',async({page})=>{
+  await page.emulateMedia({reducedMotion:'reduce'});
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  const icon=slot.locator('svg.fl-slot-chevron');
+  await expect(icon).toHaveAttribute('aria-hidden','true');
+  await expect(icon).toHaveCSS('width','16px');
+  await expect(icon).toHaveCSS('height','16px');
+  const b=await slot.boundingBox(),i=await icon.boundingBox();
+  expect(b&&i).toBeTruthy();
+  expect(Math.abs(b!.y+b!.height/2-i!.y-i!.height/2)).toBeLessThanOrEqual(1);
+  await expect(slot).toHaveAttribute('aria-expanded','false');
+  await slot.click();
+  const dialog=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await expect(dialog).toBeVisible();
+  await expect(slot).toHaveAttribute('aria-expanded','true');
+  await expect(icon).toHaveCSS('transform','matrix(-1, 0, 0, -1, 0, 0)');
+  await dialog.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toHaveAttribute('aria-expanded','false');
+  await expect(icon).toHaveCSS('transform','none');
+  const special=page.locator('button.fl-slot-btn[aria-labelledby="ty-title-special-label"]');
+  await expect(special.locator('svg.fl-slot-chevron')).toHaveCount(1);
+});
