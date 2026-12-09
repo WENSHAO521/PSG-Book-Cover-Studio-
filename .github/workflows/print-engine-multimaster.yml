@@ -1,0 +1,49 @@
+name: PSG Print Engine representative master and DPI regression
+on:
+  push:
+    branches:
+      - verify/print-engine-multimaster-v1
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - {template: classic, binding: flapped, dpi: 600}
+          - {template: pcm-a-sujian, binding: paperback, dpi: 400}
+          - {template: pcm-c-tiqian, binding: flapped, dpi: 300}
+          - {template: pcm-d-chuangjing, binding: flapped, dpi: 300}
+    env:
+      PSG_PRINT_COMPARE_TEMPLATE: ${{ matrix.template }}
+      PSG_PRINT_COMPARE_BINDING: ${{ matrix.binding }}
+      PSG_PRINT_COMPARE_DPI: ${{ matrix.dpi }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils python3-pil python3-numpy
+      - name: Actual native and CMYK PDF rendering
+        run: |
+          PSG_PRINT_PDF_COMPARE=1 PSG_PRINT_PDF_COMPARE_DIR="$RUNNER_TEMP/print-comparison" npx playwright test e2e/print-engine-pdf-compare.spec.ts --project=desktop --retries=0
+          /usr/bin/python3 scripts/compare-print-pdf-renders.py "$RUNNER_TEMP/print-comparison"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-${{ matrix.template }}-${{ matrix.binding }}-${{ matrix.dpi }}
+          path: |
+            ${{ runner.temp }}/print-comparison/comparison.png
+            ${{ runner.temp }}/print-comparison/comparison.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Remove temporary inputs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/print-comparison"
