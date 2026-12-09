@@ -1,0 +1,50 @@
+name: Brotli exact-candidate linkage evidence
+on:
+  push:
+    branches:
+      - verify/brotli-linkage-evidence-v1
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Reproduce previously accepted candidate
+        run: bash scripts/verify-brotli-self-build.sh
+      - name: Re-link with map output and inspect exact final artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          root="$RUNNER_TEMP/psg-wasm-self-build"
+          export RUSTUP_TOOLCHAIN=1.94.0 CARGO_INCREMENTAL=0 SOURCE_DATE_EPOCH=1773496396 TZ=UTC LC_ALL=C
+          export RUSTFLAGS="--remap-path-prefix=$root/source=/psg/upstream --remap-path-prefix=$HOME/.cargo=/psg/cargo"
+          export CARGO_TARGET_DIR="$root/target-a"
+          map="$root/evidence/pre-bindgen.map"
+          raw="$CARGO_TARGET_DIR/wasm32-unknown-unknown/release/brotli_dec_wasm.wasm"
+          cp "$raw" "$root/evidence/baseline.wasm"
+          (
+            cd "$root/source"
+            cargo rustc --frozen --release --target wasm32-unknown-unknown --lib -- -C "link-arg=-Map=$map"
+            git diff --exit-code
+          )
+          test -s "$map"
+          mkdir "$root/mapped"
+          "$root/toolchain/wasm-bindgen" --target web --out-dir "$root/mapped" --out-name brotli_dec_wasm "$raw"
+          for name in brotli_dec_wasm_bg.wasm brotli_dec_wasm.js brotli_dec_wasm.d.ts brotli_dec_wasm_bg.wasm.d.ts; do
+            cmp "$root/a/$name" "$root/mapped/$name"
+          done
+          python3 scripts/inspect-brotli-linkage-evidence.py "$root/mapped/brotli_dec_wasm_bg.wasm" "$raw" "$map" "$root/evidence/linkage-review.json"
+          sha256sum "$root/evidence/baseline.wasm" "$raw"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-linkage-evidence-review-only
+          path: |
+            ${{ runner.temp }}/psg-wasm-self-build/evidence/linkage-review.json
+            ${{ runner.temp }}/psg-wasm-self-build/evidence/pre-bindgen.map
+          retention-days: 7
