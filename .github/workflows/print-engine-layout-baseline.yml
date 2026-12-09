@@ -1,0 +1,49 @@
+name: PSG Print Engine physical layout baseline
+on:
+  push:
+    branches:
+      - verify/print-engine-layout-parity-v1
+permissions:
+  contents: read
+jobs:
+  baseline:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Measure actual native and pre-raster text geometry
+        run: |
+          PSG_PRINT_LAYOUT_AUDIT=1 PSG_PRINT_LAYOUT_REPORT="$RUNNER_TEMP/print-layout.json" npx playwright test e2e/print-engine-layout-audit.spec.ts --project=desktop
+      - name: Summarize synthetic panel diagnostics
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/print-layout.json"; then
+            python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'print-layout.json').read_text())
+          for name in ('screenPrint','nativeRaster'):
+              q=d[name]
+              panels={}
+              for c in q['changes']:
+                  p=panels.setdefault(c['panel'],{'runs':0,'missing':0,'fragmentMismatch':0,'styleMismatch':0,'maxDeltaMm':0})
+                  p['runs']+=1
+                  if c['status']=='missing':
+                      p['missing']+=1
+                      continue
+                  p['fragmentMismatch']+=int(not c['matchingFragments'])
+                  p['styleMismatch']+=int(bool(c['styles']))
+                  p['maxDeltaMm']=max(p['maxDeltaMm'],c['maxMm'] or 0)
+              print(json.dumps({'comparison':name,'sheetDeltaMm':q['sheetDeltaMm'],'added':len(q['added']),'panels':panels},indent=2))
+          PY
+          fi
+      - name: Remove temporary report
+        if: always()
+        run: rm -f "$RUNNER_TEMP/print-layout.json"
