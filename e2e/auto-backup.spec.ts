@@ -41,7 +41,8 @@ test('資料夾自動同步，另存的舊格式備份仍可手動還原', async
   await expect(dlg.locator('.dialog-alert')).toHaveCount(0);
   expect(await backupFiles(page)).toContain('PSG Cloud Sync 2.0');
   await dlg.getByRole('button', { name: '另存手動備份' }).click();
-  await expect(dlg.locator('.bk-files li')).toHaveCount(1);
+  const manualBackups = dlg.getByRole('list', { name: '備份資料夾裡的備份', exact: true });
+  await expect(manualBackups.getByRole('listitem')).toHaveCount(1);
   expect((await backupFiles(page)).some((n) => n.startsWith('全景印務手動備份-') && n.endsWith('.qjyw-library.json'))).toBe(true);
   await shot(page, '03-對話框-已開啟');
   await dlg.getByRole('button', { name: '關閉' }).click();
@@ -54,7 +55,10 @@ test('資料夾自動同步，另存的舊格式備份仍可手動還原', async
   await page.locator('.lib-card').first().getByRole('button', { name: '刪除' }).click();
   await expect(page.locator('.lib-card')).toHaveCount(0);
   await page.getByRole('button', { name: '備份與還原' }).click();
-  await dlg.locator('.bk-files li').first().getByRole('button', { name: '還原…' }).click();
+  // The sync recycle bin also uses .bk-files and precedes the manual backup list.
+  // Select the actual saved backup by its accessible list name, not DOM order.
+  await expect(manualBackups.getByRole('listitem')).toHaveCount(1);
+  await manualBackups.getByRole('button', { name: '還原…', exact: true }).click();
   await expect(dlg.getByTestId('restore-plan')).toContainText('書庫沒有的 1 本會加回');
   await shot(page, '05-還原確認');
   await dlg.getByRole('button', { name: '還原', exact: true }).click();
