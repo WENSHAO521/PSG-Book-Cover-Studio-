@@ -98,3 +98,5 @@ python3 scripts/test-build-icc-profile.py
 ```
 
 本階段只提交工具及測試，不表示已取得 ISO 資料的衍生資源發布權，也不表示已執行 ArgyllCMS 生成。
+
+第二批 A2B 擬合 #48367810338 已成功完成，完整五份參考指紋與 7,689 色塊結果存於 evidence/international-fit-48367810338.json。累計九份 ICC、14,157 色塊完成原始生成資料擬合，不代表實物驗收。TR003/TR006 仍缺參考資料；其餘三份超限 ICC 未生成替代檔。
