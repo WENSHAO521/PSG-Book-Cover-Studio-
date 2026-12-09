@@ -79,6 +79,7 @@ class Inspector:
     def inspect(self, data, name, depth=0):
         stream = io.BytesIO(data)
         is_zip = zipfile.is_zipfile(stream)
+        stream.seek(0)  # ZIP probing can move the cursor even when the input is not ZIP.
         is_tar = (data[:2] == b"\x1f\x8b" or data[:3] == b"BZh"
                   or data[:6] == b"\xfd7zXZ\x00" or data[257:262] == b"ustar"
                   or name.lower().endswith((".tar", ".tgz", ".tar.gz", ".tar.bz2", ".tar.xz")))
