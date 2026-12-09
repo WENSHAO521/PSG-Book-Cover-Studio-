@@ -665,3 +665,28 @@ test('EPUB mode is reflowable and never displays fixed print sheets', async ({pa
   await page.getByLabel('預覽出版形式').selectOption('print');
   await expect(page.locator('.cp-preview .cp-page').first()).toBeVisible();
 });
+
+test('smart colophon alignment justifies prose, not short record fields, and preserves print parity', async ({page},info) => {
+  test.setTimeout(120_000);
+  await openCase(page);
+  const alignment = page.getByLabel('段落對齊方式',{exact:true});
+  const proof = page.locator('.cp-preview-pages');
+  await expect(alignment).toHaveValue('smart');
+  const prose = proof.locator('.cp-notice .cp-prose').first();
+  await expect(prose).toBeVisible();
+  expect(await prose.evaluate(el=>getComputedStyle(el).textAlign)).toBe('justify');
+  expect(await prose.evaluate(el=>getComputedStyle(el).textAlignLast)).toBe('start');
+  const name = proof.locator('dd').filter({hasText:/^宋成文$/}).first();
+  await expect(name).toBeVisible();
+  expect(await name.evaluate(el=>getComputedStyle(el).textAlign)).not.toBe('justify');
+  await alignment.selectOption('start');
+  await expect(proof.locator('.cp').first()).toHaveClass(/cp-align-start/);
+  await expect(proof.locator('.cp-prose')).toHaveCount(0);
+  await alignment.selectOption('smart');
+  await expect(proof.locator('.cp').first()).toHaveClass(/cp-align-smart/);
+  await expect(proof).toHaveAttribute('data-fonts-ready','true');
+  await expectInsidePages(page,'.cp-preview-pages');
+  const blocks = await proof.locator('.cp').evaluateAll(els=>els.map(el=>el.outerHTML));
+  const printed = await printColophon(page,info.outputPath('colophon-smart-alignment.pdf'));
+  expect(printed.blocks).toEqual(blocks);
+});

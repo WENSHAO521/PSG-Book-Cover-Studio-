@@ -11,6 +11,7 @@ import { linkedRights, linkedRightsErrors } from '../core/publishingRules';
 import { colophonText, type ColophonText } from '../core/colophon';
 import { noticeLines } from '../core/colophonPage';
 import { colophonMasterClass, colophonMasterEpubCss } from '../core/colophonMasters';
+import { justifyColophonText } from '../core/colophonAlignment';
 import { findImage } from '../core/interior';
 import { bookLanguageOf, bookOf, creditLang, fullTitle } from '../core/project';
 import { creditLines, displayName, rolesAt } from '../core/contributors';
@@ -219,10 +220,11 @@ export async function buildEpub(opt: EpubOptions): Promise<EpubResult> {
   });
   const col = colophonText(p, volume, 'epub');
   const colSection = (part: ColophonText) => {
+    const prose = (value: string, kind: 'rights' | 'catalog' | 'value') => justifyColophonText(value,kind,p.content.colophon.layout.alignment) ? ' class="cp-prose"' : '';
     const sections = {
-      catalog: part.cip.length ? `<div class="colophon-catalog">${part.cip.map(line=>`<p>${esc(line)}</p>`).join('')}</div>` : '',
-      rows: part.rows.length ? `<table>${part.rows.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td>${esc(v)}</td></tr>`).join('')}</table>` : '',
-      rights: part.notice.trim() ? `<div class="colophon-rights">${noticeLines(part.notice).map(l=>`<p>${esc(l)}</p>`).join('')}</div>` : '',
+      catalog: part.cip.length ? `<div class="colophon-catalog">${part.cip.map((line,i)=>`<p${i===0?' class="cp-cip-head"':prose(line,'catalog')}>${esc(line)}</p>`).join('')}</div>` : '',
+      rows: part.rows.length ? `<table>${part.rows.map(([k,v])=>`<tr><th scope="row">${esc(k)}</th><td${prose(v,'value')}>${esc(v)}</td></tr>`).join('')}</table>` : '',
+      rights: part.notice.trim() ? `<div class="colophon-rights">${noticeLines(part.notice).map(l=>`<p${prose(l,'rights')}>${esc(l)}</p>`).join('')}</div>` : '',
     };
     return `<div xml:lang="${part.lang}" lang="${part.lang}" dir="${part.dir}">${(part.sectionOrder ?? ['catalog','rows','rights']).map(k=>sections[k]).join('')}</div>`;
   };

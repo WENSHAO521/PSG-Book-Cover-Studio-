@@ -8,6 +8,7 @@ import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutput
 import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
 import { ColophonMasterPicker } from './ColophonMasterPicker';
 import { ColophonPresetManager } from './ColophonPresetManager';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf, type ColophonAlignment } from '../core/colophonAlignment';
 import { EpubExport } from './EpubExport';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
@@ -579,6 +580,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro, preview
             c.layout = applyColophonMasterPreset(c.layout, colophonMasterPreset(c.layout.master, b.trimWidth, b.trimHeight));
           })}>套用母版推薦參數</button>
         <p className="field-hint">套用只更新字號、行距、段距、區塊與欄位間距及邊距，適用於本書稿所有分冊；不更改手動字體、出版資訊、授權、分隔線或自動適配設定。可使用編輯器撤銷。</p>
+        <Select<ColophonAlignment> name="colophon.layout.alignment" label="段落對齊方式" value={colophonAlignmentOf(layout.alignment)} choices={COLOPHON_ALIGNMENTS}
+          hint="智能對齊只處理長段落；署名、書號、網址及末行不強制拉伸。自然對齊依語言方向，跟隨母版保留母版構圖。" onChange={value=>setLayout('alignment',value)} />
         <ColophonPresetManager project={project} volume={v} />
         <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
         <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}

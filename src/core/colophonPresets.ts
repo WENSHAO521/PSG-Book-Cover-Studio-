@@ -1,6 +1,7 @@
 import { COLOPHON_MASTERS, colophonMasterOf, applyColophonMasterPreset, type ColophonMasterId, type ColophonMasterPreset } from './colophonMasters';
 import { COLOPHON_LAYOUT_RANGE } from './extras';
 import type { ColophonLayout } from './types';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf, type ColophonAlignment } from './colophonAlignment';
 
 /** Local, reusable typography only. No manuscript or publication metadata. */
 export interface SavedColophonPreset {
@@ -9,6 +10,7 @@ export interface SavedColophonPreset {
   master: ColophonMasterId;
   values: ColophonMasterPreset;
   rules: boolean;
+  alignment?: ColophonAlignment;
   width: number;
   height: number;
   updatedAt: number;
@@ -32,7 +34,8 @@ export function parseSavedColophonPreset(raw: unknown): SavedColophonPreset | un
     if (!within(v,min,max)) return undefined;
     values[key] = v;
   }
-  return { id: raw.id, name: raw.name.trim(), master: raw.master as ColophonMasterId, values, rules: raw.rules, width: raw.width, height: raw.height, updatedAt: raw.updatedAt };
+  return { id: raw.id, name: raw.name.trim(), master: raw.master as ColophonMasterId, values, rules: raw.rules, width: raw.width, height: raw.height, updatedAt: raw.updatedAt,
+    ...(COLOPHON_ALIGNMENTS.some(a=>a.id===raw.alignment) ? { alignment: colophonAlignmentOf(raw.alignment) } : {}) };
 }
 
 export function captureColophonPreset(layout: ColophonLayout, id: string, name: string, width: number, height: number, updatedAt = Date.now()): SavedColophonPreset {
@@ -41,7 +44,7 @@ export function captureColophonPreset(layout: ColophonLayout, id: string, name: 
     blockGap: layout.blockGap ?? layout.paragraphGap, fieldGap: layout.fieldGap ?? .15,
     marginTop: layout.marginTop, marginSide: layout.marginSide, marginBottom: layout.marginBottom,
   };
-  const parsed = parseSavedColophonPreset({ id, name, master: colophonMasterOf(layout.master).id, values, rules: layout.rules, width, height, updatedAt });
+  const parsed = parseSavedColophonPreset({ id, name, master: colophonMasterOf(layout.master).id, values, rules: layout.rules, ...(layout.alignment ? {alignment:layout.alignment} : {}), width, height, updatedAt });
   if (!parsed) throw new Error('排印方案名稱或數值無效');
   return parsed;
 }
@@ -53,5 +56,5 @@ export function colophonPresetFits(preset: SavedColophonPreset, width: number, h
 }
 
 export function applySavedColophonPreset(layout: ColophonLayout, preset: SavedColophonPreset): ColophonLayout {
-  return { ...applyColophonMasterPreset(layout,preset.values), master: preset.master, rules: preset.rules };
+  return { ...applyColophonMasterPreset(layout,preset.values), master: preset.master, rules: preset.rules, ...(preset.alignment ? {alignment:preset.alignment} : {}) };
 }

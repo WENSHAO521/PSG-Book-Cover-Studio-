@@ -4,6 +4,7 @@ import type { CatalogMode, Colophon, ColophonLayout, CopyrightSettings, Creative
 import { ALL_LANGUAGES, languageLabel } from './languages';
 import { COLOPHON_TYPE_TEMPLATES } from './colophonTerms';
 import { DEFAULT_COLOPHON_MASTER, colophonMasterOf } from './colophonMasters';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf } from './colophonAlignment';
 import { normalizePublicationType, parseRightsRecords } from './rights';
 import { parseIsbnAssignments } from './isbn';
 import { parseLegacyBackup } from './legacyRights';
@@ -220,6 +221,7 @@ export function parseColophon(v: unknown, legacyLanguage: PublicationLanguage = 
     },
     layout: {
       master: colophonMasterOf(layout.master).id,
+      ...(COLOPHON_ALIGNMENTS.some(a => a.id === layout.alignment) ? { alignment: colophonAlignmentOf(layout.alignment) } : {}),
       template: COLOPHON_TEMPLATES.find(({ id }) => id === layout.template)?.id ?? d.layout.template,
       ...(typeof layout.autoJurisdictionTemplate === 'boolean' ? { autoJurisdictionTemplate: layout.autoJurisdictionTemplate } : {}),
       fontSize: number('fontSize'), leading: number('leading'), paragraphGap: number('paragraphGap'),

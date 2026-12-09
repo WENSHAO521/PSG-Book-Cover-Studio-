@@ -313,3 +313,17 @@ it('packages every professional master without changing copyright XHTML content'
     expect(css).toContain('th { white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }');
   }
 }, 60_000);
+
+it('uses the same prose classification in the packaged copyright page without changing wording', async () => {
+  const p = await sampleBook();
+  const options = {project:p,interior:p.interior!,volume:0};
+  p.content.colophon.layout.alignment = 'justify';
+  const justified = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  p.content.colophon.layout.alignment = 'start';
+  const natural = await JSZip.loadAsync((await buildEpub(options)).bytes);
+  const a = await justified.file('OEBPS/text/colophon.xhtml')!.async('string');
+  const b = await natural.file('OEBPS/text/colophon.xhtml')!.async('string');
+  expect(a).toContain('class="cp-prose"');
+  expect(a.replaceAll(' class="cp-prose"','')).toBe(b);
+  expect(await justified.file('OEBPS/style.css')!.async('string')).toContain('text-align: justify; text-align-last: start');
+}, 60_000);

@@ -2,6 +2,7 @@ import { publicationTemplate, publicationOrder, type PublicationSection } from '
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { colophonMasterClass, colophonMasterFamilies, colophonMasterFontKind } from './colophonMasters';
+import { colophonAlignmentOf, justifyColophonText } from './colophonAlignment';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
@@ -89,10 +90,11 @@ interface Slice { cip: string[]; cipHead: boolean; rows: [string, string][]; not
 const wholeSlice = (t: ColophonText): Slice => ({ cip: t.cip, cipHead: true, rows: t.rows, notice: t.notice });
 
 /** 一種語言的版權頁段落（CIP、欄位、聲明），依模板排序。 */
-function sectionHTML(t: Slice, order: Section[], mark: boolean): string {
-  const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
-  const catalog = t.cip.map((line, i) => '<p' + (i === 0 && t.cipHead ? ' class="cp-cip-head"' : '') + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
-  const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
+function sectionHTML(t: Slice, order: Section[], mark: boolean, alignment: ColophonLayout['alignment']): string {
+  const prose = (value: string, kind: 'rights' | 'catalog' | 'value') => justifyColophonText(value, kind, alignment) ? ' class="cp-prose"' : '';
+  const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p' + prose(p,'rights') + '>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
+  const catalog = t.cip.map((line, i) => '<p' + (i === 0 && t.cipHead ? ' class="cp-cip-head"' : prose(line,'catalog')) + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
+  const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd' + prose(value,'value') + '>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
   const sections: Record<Section, string> = {
     catalog: catalog ? '<div class="cp-cip">' + catalog + '</div>' : '',
     rows: rows ? '<dl class="cp-rows">' + rows + '</dl>' : '',
@@ -108,7 +110,7 @@ const orderOf = (p: Project) => publicationOrder(p.content.colophon);
 function shell(p: Project, lang: LanguageTag, dir: string, look: Look, body: string, extra = '', attrs = ''): string {
   const { layout } = p.content.colophon;
   const slot = slotFont(p, lang).css;
-  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + colophonMasterClass(layout.master) + extra
+  return '<div class="cp' + (layout.markTone === 'mono' ? ' cp-mono' : '') + ' cp-template-' + templateOf(p) + (layout.autoJurisdictionTemplate && p.content.colophon.jurisdiction !== 'legacy' ? ' cp-publication-record' : '') + colophonMasterClass(layout.master) + ' cp-align-' + colophonAlignmentOf(layout.alignment) + extra
     + '" lang="' + lang + '" dir="' + dir + '"' + attrs + ' style="' + styleVars(layout, look) + ';' + (slot || fontStyle(lang, layout.master)) + '">' + body + '</div>';
 }
 
@@ -118,12 +120,12 @@ function bilingualHTML(p: Project, t: ColophonText, look: Look, attrs = ''): str
   const mode = bilingual ?? 'stack';
   const part = (x: ColophonText, cls: string) => {
     const slot = slotFont(p, x.lang).css;
-    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang, p.content.colophon.layout.master)) + '">' + sectionHTML(wholeSlice(x), orderOf(p), mark) + '</div>';
+    return '<div class="cp-lang ' + cls + '" lang="' + x.lang + '" dir="' + x.dir + '" style="' + (slot || fontStyle(x.lang, p.content.colophon.layout.master)) + '">' + sectionHTML(wholeSlice(x), orderOf(p), mark, p.content.colophon.layout.alignment) + '</div>';
   };
   return shell(p, t.lang, t.dir, look, part(t, 'cp-lang-1') + part(t.second!, 'cp-lang-2'), ' cp-bilingual cp-bilingual-' + mode, attrs);
 }
 
-const sliceHTML = (p: Project, t: ColophonText, s: Slice, look: Look, attrs = '') => shell(p, t.lang, t.dir, look, sectionHTML(s, orderOf(p), p.content.colophon.mark), '', attrs);
+const sliceHTML = (p: Project, t: ColophonText, s: Slice, look: Look, attrs = '') => shell(p, t.lang, t.dir, look, sectionHTML(s, orderOf(p), p.content.colophon.mark, p.content.colophon.layout.alignment), '', attrs);
 
 /**
  * 版權頁內容（CIP、版權欄位、版權聲明），照設定排、不做自動適配；不含頁面框，內容貼齊下方。

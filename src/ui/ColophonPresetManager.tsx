@@ -68,7 +68,7 @@ export function ColophonPresetManager({ project, volume }: { project: Project; v
   };
   return <details className="cpm-saved" open={open} onToggle={e=>setOpen(e.currentTarget.open)}>
     <summary>自訂排印方案</summary>
-    <p className="field-hint">本機瀏覽器跨書稿使用，不含雲端同步。只保存母版、字號、行距、間距、邊距及分隔線；不保存書目、署名、權利或手動字體。套用後適用於所有分冊。</p>
+    <p className="field-hint">本機瀏覽器跨書稿使用，不含雲端同步。只保存母版、字號、行距、間距、邊距、段落對齊（已設定時）及分隔線；不保存書目、署名、權利或手動字體。套用後適用於所有分冊。</p>
     {open && <>
       <label className="field">已儲存排印方案
         <select aria-label="已儲存排印方案" className="input" value={selected} disabled={busy || !ready} onChange={e=>{

@@ -124,6 +124,11 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon > div[lang] { line-break: auto; }
 .colophon:lang(zh), .colophon:lang(ja), .colophon > div:lang(zh), .colophon > div:lang(ja) { line-break: strict; }
 .colophon[class*=" cp-master-"] td { word-break: normal; min-width: 0; }
+.colophon[class*=" cp-master-"] :is(.colophon-catalog,.colophon-rights) > .cp-prose,
+.colophon[class*=" cp-master-"]:not(.cp-master-cp03,.cp-master-cp06) td.cp-prose { text-align: justify; text-align-last: start; text-justify: auto; }
+.colophon[class*=" cp-master-"] .cp-cip-head { font-weight: bold; }
+.colophon:is(.cp-master-cp02,.cp-master-cp06) .cp-cip-head { text-align: center; }
+.colophon[class*=" cp-master-"] .colophon-rights p + p { margin-block-start: .45em; }
 .colophon[class*=" cp-master-"] > div > * + * { margin-block-start: 1em; }
 .colophon[class*=" cp-master-"] > div + div { margin-block-start: 1.5em; padding-block-start: .6em; border-block-start: ${rule}; }
 .colophon.cp-master-cp01 th { font-weight: bold; }
