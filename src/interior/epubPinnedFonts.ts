@@ -1,11 +1,12 @@
 /** EPUB resources from a revalidated local pinned package, not CSSOM URLs.
- * This collector is deliberately limited to explicit inline font references.
+ * Supports scoped role and explicit inline references; publication remains gated.
  * No network fallback or version substitution. */
 import {onlineFamily,onlinePackageKey,onlineIdFromFamily} from '../core/onlineFontIdentity';
 import {matchesOnlinePin,parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../core/onlineFontReference';
 import type {MaterializedFont} from '../core/onlineFontMaterialized';
 import {parseRanges,validateOflNotice} from '../core/onlineFontPreview';
 import type {EpubFontBundle} from './epubFonts';
+import {inspectEpubCoverage} from '../core/onlineFontCoverageClient';
 const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message)};
 const MAX_BYTES=48_000_000;
 export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:MaterializedFont,codes:ReadonlySet<number>,pin?:OnlineFontPin):void{
@@ -62,7 +63,7 @@ export function selectPinnedEpubCodes(source:MaterializedFont,codes:ReadonlySet<
   if(missing.length)throw Error('EPUB 固定字體指定角色缺少 '+missing.length+' 個碼位：'+source.admission.id);
   return new Set([...codes].filter(covers));
 }
-export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:ReadonlyMap<string,Set<number>>,required?:ReadonlyMap<string,Set<number>>):Promise<void>{
+export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:ReadonlyMap<string,Set<number>>,required?:ReadonlyMap<string,Set<number>>,weights?:ReadonlyMap<string,Map<number,Set<number>>>):Promise<void>{
   if(!requests.size)return;
   const {materializePinnedPackage}=await import('../core/onlineFontPackageInspect');
   for(const [reference,codes] of requests){
@@ -76,7 +77,9 @@ export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:Read
     try{
       const source=await materializePinnedPackage(key,c.signal);
       if(pinned&&!matchesOnlinePin(id,pinned.onlinePin,source.admission))throw Error('EPUB 字體與書稿固定指紋不符：'+id);
-      const selected=required?selectPinnedEpubCodes(source,codes,required.get(reference)??new Set()):codes;
+      const strict=required?required.get(reference)??new Set<number>():codes;
+      const candidates=selectPinnedEpubCodes(source,codes,strict);
+      const selected=await inspectEpubCoverage(source,{codes:[...candidates],required:[...strict],weights:[...(weights?.get(reference)??new Map<number,Set<number>>())].map(([weight,set])=>[weight,[...set]])},c.signal);
       if(selected.size)appendPinnedEpubFont(bundle,id,source,selected,pinned?.onlinePin);
       else bundle.warnings.push('EPUB 固定字體未用到可內嵌字形：'+id);
     }

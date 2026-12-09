@@ -81,3 +81,19 @@ it('uses the vertical XHTML root to collect explicit Kai editorial roles',()=>{
   layout.direction='horizontal';
   expect(epubFontPlan(layout).css).toBe('');
 });
+
+import {auditOnlineCoverage} from '../src/core/onlineFontCoverage';
+it('rejects a declared cmap hole and absent requested normal weight',async()=>{
+  const s=source();s.manifest.faces=[{file:'files/a.woff2',style:'normal',weight:'400',range:'U+0041-005A'}];
+  // Real cmap format 12 table mapping just A to glyph 1, not B.
+  const cmap=new Uint8Array(40),d=new DataView(cmap.buffer);
+  d.setUint16(2,1);d.setUint16(4,3);d.setUint16(6,10);d.setUint32(8,12);
+  d.setUint16(12,12);d.setUint32(16,28);d.setUint32(24,1);
+  d.setUint32(28,65);d.setUint32(32,65);d.setUint32(36,1);
+  const maxp=new Uint8Array(6);new DataView(maxp.buffer).setUint16(4,2);
+  const os2=new Uint8Array(64);new DataView(os2.buffer).setUint16(4,400);
+  const read=async()=>new Map([['cmap',cmap],['maxp',maxp],['OS/2',os2]]);
+  expect(await auditOnlineCoverage(s,{codes:[65,66],required:[65],weights:[[400,[65]]]},read)).toEqual([65]);
+  await expect(auditOnlineCoverage(s,{codes:[65,66],required:[66],weights:[]},read)).rejects.toThrow(/cmap 缺字/);
+  await expect(auditOnlineCoverage(s,{codes:[65],required:[65],weights:[[700,[65]]]},read)).rejects.toThrow(/指定字重 700/);
+});

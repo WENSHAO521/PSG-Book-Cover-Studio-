@@ -8,7 +8,7 @@ type Group='cjk'|'latin'|'slot';
 interface Family {family:string;group:Group}
 export interface EpubFontRule {selector:string;families:Family[];generic:'serif'|'sans-serif';weight?:number}
 export interface EpubFontPlan {rules:EpubFontRule[];css:string}
-export interface EpubFontRequests {codes:Map<string,Set<number>>;required:Map<string,Set<number>>}
+export interface EpubFontRequests {codes:Map<string,Set<number>>;required:Map<string,Set<number>>;weights:Map<string,Map<number,Set<number>>>}
 const generic=(role:FontRole)=>role==='sans'?'sans-serif' as const:'serif' as const;
 function roleFamilies(role:FontRole,layout:InteriorLayout):Family[]{
   const cjk=layout.fontFaces?.[role],latin=layout.fontFaces?.[`${role}Latin`];
@@ -50,8 +50,8 @@ function add(map:Map<string,Set<number>>,family:string,cp:number){
 /** Inspect the actual XHTML text and nearest scope, rather than the raw manuscript.
  * Explicit local font-family overrides are collected separately. */
 export function collectEpubFontPlanRequests(chapters:readonly string[],plan:EpubFontPlan):EpubFontRequests{
-  const codes=new Map<string,Set<number>>(),required=new Map<string,Set<number>>();
-  if(!plan.rules.length)return {codes,required};
+  const codes=new Map<string,Set<number>>(),required=new Map<string,Set<number>>(),weights=new Map<string,Map<number,Set<number>>>();
+  if(!plan.rules.length)return {codes,required,weights};
   const parser=new DOMParser();
   const precedence=[...plan.rules].reverse();
   for(const html of chapters){
@@ -73,10 +73,13 @@ export function collectEpubFontPlanRequests(chapters:readonly string[],plan:Epub
         const cp=ch.codePointAt(0)!;
         for(const f of rule.families){
           add(codes,f.family,cp);
-          if(f.group==='slot'||(f.group==='cjk'?cjk.test(ch):!cjk.test(ch)&&textChar.test(ch)))add(required,f.family,cp);
+          if(f.group==='slot'||(f.group==='cjk'?cjk.test(ch):!cjk.test(ch)&&textChar.test(ch))){
+            add(required,f.family,cp);
+            if(rule.weight){const byWeight=weights.get(f.family)??new Map<number,Set<number>>();const set=byWeight.get(rule.weight)??new Set<number>();set.add(cp);byWeight.set(rule.weight,set);weights.set(f.family,byWeight);}
+          }
         }
       }
     }
   }
-  return {codes,required};
+  return {codes,required,weights};
 }

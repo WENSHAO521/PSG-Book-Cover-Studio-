@@ -30,7 +30,7 @@ const licenseFiles = import.meta.glob<string>([
 export async function collectEpubFonts(chapters: string[],plan?:EpubFontPlan): Promise<EpubFontBundle> {
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
-  const {codes:pinned,required}=collectEpubFontPlanRequests(chapters,plan??{rules:[],css:''});
+  const {codes:pinned,required,weights}=collectEpubFontPlanRequests(chapters,plan??{rules:[],css:''});
   const parser = new DOMParser();
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
@@ -58,7 +58,7 @@ export async function collectEpubFonts(chapters: string[],plan?:EpubFontPlan): P
       stacks.set(key,stack);
     }
   }
-  await collectPinnedEpubFonts(bundle,pinned,required);
+  await collectPinnedEpubFonts(bundle,pinned,required,weights);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));
