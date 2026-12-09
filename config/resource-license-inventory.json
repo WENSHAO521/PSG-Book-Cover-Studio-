@@ -4222,11 +4222,11 @@
       "integrity": "sha512-CKLDTuSsN0+r1ThM0WkzzBI7dnPI6xEGfa/JnVYIK9JNBA1N1NyPwXVHor//NKD/y3sDxp764sZdLhFK7pH8XQ=="
     },
     {
-      "path": "node_modules/brotli",
-      "version": "2.2.0",
-      "license": "MIT",
+      "path": "node_modules/brotli-dec-wasm",
+      "version": "2.3.2",
+      "license": "MIT OR Apache-2.0",
       "scope": "production-or-optional",
-      "integrity": "sha512-rgAdFn9g2B2bY1zSaojrjamA6aa7zrt8iFfGr4rziJv6aCg2CT5beDXo15vXv+tM3qRI6kiOPfZOUtfaLCK/8w=="
+      "integrity": "sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw=="
     },
     {
       "path": "node_modules/browserslist",
@@ -6064,5 +6064,12 @@
   ],
   "reviewRequired": [
     "Check actual font name tables and notices, derivative IPA/OFL obligations, thumbnail provenance, PSG-owned image rights, dependency license files and bundled attribution."
-  ]
+  ],
+  "dependencyMigration": {
+    "previousBaseline": "e68c72c581ab0cdd7988188c1b189cfe5ed4cd35",
+    "removed": "brotli@2.2.0",
+    "added": "brotli-dec-wasm@2.3.2",
+    "status": "candidate-review-only",
+    "historicalEvidenceRetained": true
+  }
 }

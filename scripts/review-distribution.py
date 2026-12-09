@@ -37,14 +37,15 @@ def review(root):
             blockers.append(name + ":technical-findings")
     # Validate exact installed notice provenance separately from notice collection.
     # A successful identity check is evidence, not approval of license coverage.
-    proc = subprocess.run(["node", str(root / "scripts" / "verify-exact-dependency-notices.mjs")],
+    proc = subprocess.run(["node", str(root / "scripts" / "verify-wasm-dependency-notices.mjs")],
                           cwd=root, capture_output=True, text=True, timeout=120)
     if proc.returncode != 0:
         raise ValueError("Exact dependency notice verification failed (exit " + str(proc.returncode) + ")")
     exact = json.loads(proc.stdout)
-    if (exact.get("status") != "exact-source-and-dictionary-evidence-only" or
+    if (exact.get("status") != "exact-wasm-candidate-evidence-only" or
             exact.get("releaseReady") is not False or
-            exact.get("dictionary", {}).get("identical") is not True):
+            exact.get("oldBrotliAbsent") is not True or
+            exact.get("wasmSha256") != "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f"):
         raise ValueError("Incomplete exact dependency notice evidence")
     checks["exactDependencyNotices"] = {"exitCode": 0, "report": exact}
     with tempfile.TemporaryDirectory(prefix="psg-notice-review-") as tmp:
@@ -66,7 +67,8 @@ def review(root):
     # The review is deliberately not a release approval system. Keep the
     # current production path unchanged until the owner reviews these scopes.
     blockers.extend(("distribution:notice-obligations-not-reviewed",
-                     "distribution:citation-js-subpackage-and-brotli-mit-notice-scope-unconfirmed",
+                     "distribution:citation-js-subpackage-notice-scope-unconfirmed",
+                     "distribution:wasm-transitive-and-toolchain-attribution-not-reviewed",
                      "distribution:asset-rights-and-runtime-sbom-not-reviewed",
                      "legacy:deployment-and-artifact-content-not-reviewed"))
     historical = checks["historicalICC"]["report"]

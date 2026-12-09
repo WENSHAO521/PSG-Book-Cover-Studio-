@@ -28,8 +28,13 @@
   ],
   "remaining": [
     "@citation-js/date 0.5.1",
-    "@citation-js/name 0.4.2",
-    "brotli 2.2.0"
+    "@citation-js/name 0.4.2"
   ],
-  "limitations": "Evidence only; not a complete notice bundle or clearance."
+  "limitations": "Evidence only; not a complete notice bundle or clearance.",
+  "historicalRemovedCandidates": [
+    "brotli 2.2.0 (candidate branch only; exact notice evidence retained)"
+  ],
+  "additionalReview": [
+    "brotli-dec-wasm 2.3.2 compiled WASM provenance, transitive Rust and toolchain attribution"
+  ]
 }
