@@ -1,0 +1,149 @@
+{
+  "schemaVersion": 1,
+  "status": "software-trial-integration-verified",
+  "runId": 48376397243,
+  "applicationCommit": "83556e5d17af81b0d3f7a05c043310206e518f49",
+  "baseCommit": "b2385eb5c95408ab0ebe5b5aaaa4e0659d2e41d1",
+  "verificationCommit": "771400470e9bd81453a9eb5e5d17e568193b9c1d",
+  "jobs": {
+    "unitBuild": {
+      "id": 148562180102,
+      "conclusion": "success",
+      "files": 135,
+      "tests": 1264,
+      "pythonTests": 3,
+      "typecheck": "success",
+      "productionBuild": "success",
+      "packagedIcc": 9,
+      "excludedIcc": 5
+    },
+    "lint": {
+      "id": 148562180551,
+      "conclusion": "success",
+      "errors": 0,
+      "warnings": 2
+    },
+    "browser": {
+      "id": 148562180754,
+      "conclusion": "success",
+      "tests": 5
+    },
+    "parity": {
+      "id": 148562180662,
+      "conclusion": "success",
+      "tests": 6,
+      "dpiSequence": [
+        300,
+        400,
+        600,
+        300
+      ],
+      "fixture": "synthetic cover",
+      "renderer": "Poppler",
+      "scope": "targeted foreground coverage and cold/warm regression assertions; not exact visual parity"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16321761342,
+      "name": "icc-157-native-cmyk-parity",
+      "digest": "sha256:f730ed02a8345b4520e562438b5e8731dec16c6896ce8ae4b5dce11c85eb3508",
+      "size": 1287
+    },
+    {
+      "id": 16320762487,
+      "name": "icc-157-merged-base-browser-evidence",
+      "digest": "sha256:0489ac22dd66889660ac6c291c18011725d517c830fc9f46af254e6104761778",
+      "size": 469304
+    }
+  ],
+  "limitations": [
+    "original manuscript comparison pending",
+    "independent PDF/X preflight pending",
+    "physical press proof pending",
+    "five staged conditions not admitted",
+    "fifteenth condition pending",
+    "historical ECI distribution audit pending",
+    "artifact parity summary and six UI screenshots reviewed; original synthetic PDF images not included in artifact",
+    "foreground IoU not a proof of identical text geometry"
+  ],
+  "attachmentReview": {
+    "zipFingerprintsVerified": true,
+    "parityReportSha256": "125d58076604ab97cadf5b349392260d10e180e296b98cf732ea83b7f2e46f5d",
+    "coldWarm300PanelMetricsIdentical": true,
+    "metric": "Foreground intersection over union; Poppler grayscale, threshold 128; rounded to 4 decimal places",
+    "panels": [
+      "backFlap",
+      "back",
+      "spine",
+      "front",
+      "frontFlap"
+    ],
+    "nativeCmykIoU": [
+      {
+        "dpi": 300,
+        "values": [
+          0.4125,
+          0.6704,
+          0.7739,
+          0.789,
+          0.5454
+        ]
+      },
+      {
+        "dpi": 400,
+        "values": [
+          0.4263,
+          0.6828,
+          0.7928,
+          0.8066,
+          0.5573
+        ]
+      },
+      {
+        "dpi": 600,
+        "values": [
+          0.4642,
+          0.7191,
+          0.8193,
+          0.8153,
+          0.5781
+        ]
+      }
+    ],
+    "nativeRgbIoU300": [
+      0.3581,
+      0.5984,
+      0.6627,
+      0.6158,
+      0.2216
+    ],
+    "fullSheetReportSha256": "694992b608752673b27560b06aee61a37a013b4bc93377b89d58b2331fa2b93e",
+    "fullSheetInk": [
+      {
+        "condition": "FOGRA51",
+        "max": 279,
+        "over": 0
+      },
+      {
+        "condition": "JCS2011",
+        "max": 310,
+        "over": 0
+      }
+    ],
+    "ui": {
+      "screenshotsReviewed": 6,
+      "themes": [
+        "light",
+        "dark"
+      ],
+      "viewportWidths": [
+        1440,
+        390,
+        320
+      ],
+      "observations": "Visible profile details, hash and links wrap; 320px status select wraps to two lines. Captured scrolled dialog views, not entire application or every interaction."
+    },
+    "interpretation": "Regression assertions passed, but flap overlap remains low. IoU is affected by antialiasing, resampling, threshold, and actual geometry; no claim of pixel-perfect parity."
+  }
+}

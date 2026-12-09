@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "status": "current-tree-migration-verified-history-not-cleared",
+  "repository": "WENSHAO521/PSG-Book-Cover-Studio-",
+  "visibility": "public",
+  "mainCommit": "b2385eb5c95408ab0ebe5b5aaaa4e0659d2e41d1",
+  "featureCommit": "e85259ec6c35992dfc869bf83bb7413caa113c4e",
+  "sharedAncestor": "4075f86d2da9c5175ddbb692eba6068c32fca2f7",
+  "oldProfiles": [
+    {
+      "path": "src/icc/ISOcoated_v2_300_eci.icc",
+      "gitBlob": "0c46e9eb8bf46d559ab27e82746096c3c06a22c7",
+      "size": 1829093
+    },
+    {
+      "path": "src/icc/ISOcoated_v2_eci.icc",
+      "gitBlob": "dceb393f6000176c72159ac2422c5a1c5eaa5bb3",
+      "size": 1829077
+    },
+    {
+      "path": "src/icc/PSO_Coated_v3_Glossy_laminate.icc",
+      "gitBlob": "ffad35f85c75609e7fa7b720351edb8eb0d7fb66",
+      "size": 1803372
+    },
+    {
+      "path": "src/icc/PSO_Coated_v3_Matte_laminate.icc",
+      "gitBlob": "720207ea54c37622868200c46ac0f7708f1f64bb",
+      "size": 1803588
+    },
+    {
+      "path": "src/icc/PSO_Uncoated_ISO12647_eci.icc",
+      "gitBlob": "60bbdf9a8c371036e8b0379bc6590da59b05b762",
+      "size": 1829420
+    },
+    {
+      "path": "src/icc/PSOcoated_v3.icc",
+      "gitBlob": "657da7c39a8827e1f90688282b23f2d363eab206",
+      "size": 2195228
+    },
+    {
+      "path": "src/icc/PSOuncoated_v3_FOGRA52.icc",
+      "gitBlob": "3d2554adfef1bfd33b1e1a1e0e3b9ea86bd7e855",
+      "size": 2195580
+    },
+    {
+      "path": "src/icc/eciCMYK_v2.icc",
+      "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
+      "size": 1803144
+    }
+  ],
+  "oldBytes": 15288502,
+  "snapshots": [
+    {
+      "ref": "main",
+      "commit": "b2385eb5c95408ab0ebe5b5aaaa4e0659d2e41d1",
+      "tree": "76f5f4fcb8c37b83e07ce8bf0316d3c94f621c05",
+      "iccFiles": 8,
+      "retiredBlobMatches": 8
+    },
+    {
+      "ref": "feature",
+      "commit": "e85259ec6c35992dfc869bf83bb7413caa113c4e",
+      "tree": "92e987efd4719db076101b15748cac68bccedddb",
+      "iccFiles": 14,
+      "retiredBlobMatches": 0
+    },
+    {
+      "ref": "ancestor",
+      "commit": "4075f86d2da9c5175ddbb692eba6068c32fca2f7",
+      "tree": "7eb7d142604508d367869ea8db80a3e3f3d9559d",
+      "iccFiles": 8,
+      "retiredBlobMatches": 8
+    }
+  ],
+  "githubReleasesReturned": 0,
+  "scope": {
+    "allBranches": false,
+    "tags": false,
+    "pullRequestRefs": false,
+    "cloudflareAssets": false,
+    "priorDeployments": false,
+    "externalCopies": false
+  },
+  "limitations": [
+    "Git blob identity is SHA-1, not file SHA-256; this is a known-object inventory, not an exhaustive license classification.",
+    "Current feature tree excludes these eight objects, but old commits remain reachable; merging does not erase them.",
+    "No legal conclusion about distribution terms, no history rewrite, no privacy or deployment change."
+  ]
+}

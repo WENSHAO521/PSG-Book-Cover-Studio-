@@ -4,6 +4,8 @@ declare module 'lcms-wasm' {
     cmsOpenProfileFromMem(bytes: Uint8Array, size: number): number;
     cmsCloseProfile(p: number): void;
     cmsCreate_sRGBProfile(): number;
+    cmsCreateLab4Profile(): number;
+    cmsFormatterForColorspaceOfProfile(profile: number, bytes: number, isFloat: boolean): number;
     cmsGetProfileInfoASCII(p: number, info: number, lang: string, country: string): string;
     cmsGetColorSpaceASCII(p: number): string | null;
     cmsCreateTransform(input: number, inFormat: number, output: number, outFormat: number, intent: number, flags: number): number;

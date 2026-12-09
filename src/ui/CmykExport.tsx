@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { geometry } from '../core/geometry';
 import { buildRasterPdf, deflate, inkCoverage, neutralToK, outputCondition } from '../core/pdfx';
-import type { RasterPage } from '../core/pdfx';
+import type { RasterPage, OutputProfile } from '../core/pdfx';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Project } from '../core/types';
 import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
@@ -9,14 +9,17 @@ import {useEditor} from './store';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
-import { allowProfileBackup, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
+import { allowProfileBackup, builtinProfiles, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
+import { ColorManagementCenter } from './ColorManagementCenter';
+import { prepareOpenOutputProfile } from '../icc/output-profile';
+import { selectedIcc, isRetiredIccId } from '../icc/registry';
 
 /** 這個瀏覽器記住的 CMYK 輸出選項（ICC 本身也存在瀏覽器，不在書稿裡）。 */
 const PREF = 'qjyw-cmyk-pref';
 interface Pref { icc: string; intent: RenderIntent; dpi: number; neutralK: boolean; tac: number }
-const DEFAULT_PREF: Pref = { icc: 'eci-PSOcoated_v3', intent: 'relative', dpi: 400, neutralK: true, tac: 300 };
+const DEFAULT_PREF: Pref = { icc: '', intent: 'relative', dpi: 400, neutralK: true, tac: 300 };
 const readPref = (): Pref => {
   try {
     return { ...DEFAULT_PREF, ...JSON.parse(localStorage.getItem(PREF) ?? '{}') };
@@ -38,13 +41,18 @@ type State =
  * 寫成 PDF/X-1a 結構（OutputIntent、TrimBox、BleedBox）。全部在瀏覽器裡完成，不經過伺服器。
  */
 export function CmykExport({ project, volumes, part, plate, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; plate?: Plate | null; blocked: boolean }) {
-  const [profiles, setProfiles] = useState<IccMeta[]>([]);
+  const [profiles, setProfiles] = useState<IccMeta[]>(builtinProfiles);
   const [pref, setPref] = useState<Pref>(readPref);
   const [state, setState] = useState<State>({ kind: 'idle' });
+  const [acceptedCandidate, setAcceptedCandidate] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void listProfiles().then(setProfiles);
+    let active = true;
+    void listProfiles().then(items => { if (active) setProfiles(items); }).catch(() => {
+      if (active) setState({ kind: 'error', text: '無法讀取本機或同步 ICC；內建試印候選仍可使用。請確認瀏覽器儲存權限。' });
+    });
+    return () => { active = false; };
   }, []);
   const update = (p: Partial<Pref>) => {
     const next = { ...pref, ...p };
@@ -55,7 +63,8 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       /* 無痕模式下存不了，只影響下次的預設值 */
     }
   };
-  const chosen = profiles.find((p) => p.id === pref.icc) ?? profiles[0] ?? null;
+  const chosen = selectedIcc(profiles, pref.icc);
+  const needsAcceptance = !!chosen?.experimental && acceptedCandidate !== chosen.id;
 
   const onImport = async (files: FileList | null) => {
     if (!files?.length) return;
@@ -78,15 +87,17 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   };
 
   const run = async () => {
-    if (!chosen) return;
+    if (!chosen || needsAcceptance || blocked) return;
     try {
       const guard=()=>{const current=useEditor.getState().project;assertOnlineFontOutputAllowed(current?.id===project.id?current:project);};
       guard();
       setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
+      const outputProfile: OutputProfile = chosen.builtin && chosen.condition ? await prepareOpenOutputProfile(chosen.condition,profile.bytes) : {bytes:profile.bytes,name:profile.name};
       const pages: RasterPage[] = [];
-      let maxInk = 0, over = 0;
+      let maxInk = 0, over = 0, peakK = 0;
+      const effectiveTac = Math.min(pref.tac, chosen.tac ?? pref.tac);
       for (const [n, i] of volumes.entries()) {
         guard();
         const book = bookOf(project, i, part);
@@ -107,7 +118,8 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         const { cmyk, rgb } = await rgbaToCmyk(rgba, profile.bytes, pref.intent, (d) => setState({ kind: 'busy', text: `${label}轉換 CMYK ${Math.round(d * 100)}%` }));
         // 工藝版一律只用黑版
         if (pref.neutralK || plate) neutralToK(rgb, cmyk);
-        const ink = inkCoverage(cmyk, pref.tac);
+        const ink = inkCoverage(cmyk, effectiveTac);
+        for (let k = 3; k < cmyk.length; k += 4) peakK = Math.max(peakK, cmyk[k]! * 100 / 255);
         maxInk = Math.max(maxInk, ink.max);
         over = Math.max(over, ink.over);
         setState({ kind: 'busy', text: `${label}壓縮影像…` });
@@ -124,7 +136,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       setState({ kind: 'busy', text: '寫入 PDF…' });
       const bytes = await buildRasterPdf({
         pages,
-        profile: { bytes: profile.bytes, name: profile.name },
+        profile: outputProfile,
         title: `${fullTitle(project.content) || project.name}（${part === 'case' ? '書殼' : '封面'}）`,
         author: authorNames(project.content).join('、'),
         subject: project.content.subtitle,
@@ -134,17 +146,19 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const url = URL.createObjectURL(new Blob([bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK.pdf`;
+      a.download = `${fileTitle(project, 'print', volumes, part, plate)}_CMYK${chosen.experimental ? '_試印' : ''}.pdf`;
       document.body.append(a);
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      const cond = outputCondition(profile.name);
-      const warn = maxInk > pref.tac;
+      const cond = outputCondition(outputProfile.name, outputProfile.registeredCondition);
+      const overLimit = over > 0;
+      const exceedsGeneratedK = chosen.maxK !== undefined && peakK > chosen.maxK + 0.5 * 100 / 255 + 1e-9;
+      const warn = overLimit || exceedsGeneratedK || !!chosen.experimental;
       setState({
         kind: 'done',
         warn,
-        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${warn ? `，超過 ${pref.tac}% 的面積約 ${(over * 100).toFixed(1)}%，請和印廠確認或改用感知式意圖` : ''}。`,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}`,
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
@@ -157,16 +171,16 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
     <section className="cmyk-export" aria-labelledby="cmyk-title">
       <h3 id="cmyk-title" className="group-title">點陣 CMYK 交印 PDF（PDF/X-1a 結構，未經獨立預檢）</h3>
       <p className="note">
-        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。已內建 ECI 標準設定檔；印廠另給的設定檔可以匯入。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
+        在本機把印刷版點陣化後，以 ICC 設定檔轉成 CMYK，寫入輸出意圖、裁切框與出血框。內建 PSG Open Color Profiles（CC0 開放候選設定檔，尚未經實際印刷驗證）；正式交印建議匯入印廠指定 ICC。文字也會點陣化，建議 400 dpi 以上。檔案按 PDF/X-1a:2001 的結構寫入，但本工具沒有做獨立的 PDF/X 合規驗證，交印前請用 Acrobat 預檢或印廠的預檢流程確認。
       </p>
       {profiles.length ? (
         <div className="cmyk-grid">
           <label className="field">
             <span className="field-label">色彩設定檔</span>
-            <select className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
-              {profiles.map((p) => (
-                <option key={p.id} value={p.id}>{p.builtin ? `${p.name}｜${p.hint}` : `${p.name}（自行匯入：${p.fileName}）`}</option>
-              ))}
+            <select aria-label="色彩設定檔" className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
+              <option value="">請選擇色彩設定檔</option>
+              <optgroup label="開放 ICC · 試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
+              {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
             </select>
           </label>
           <label className="field">
@@ -183,19 +197,23 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             </select>
           </label>
           <label className="field">
-            <span className="field-label">總墨量上限</span>
+            <span className="field-label">總墨量檢查上限</span>
             <select className="input" value={pref.tac} onChange={(e) => update({ tac: Number(e.target.value) })} disabled={busy}>
-              {[260, 280, 300, 320, 340].map((t) => <option key={t} value={t}>{t}%</option>)}
+              {[240, 260, 280, 300, 320, 340, 350].map((t) => <option key={t} value={t}>{t}%</option>)}
             </select>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={pref.neutralK} onChange={(e) => update({ neutralK: e.target.checked })} disabled={busy} />
-            黑色與中性灰只用黑版（K100），小字與條碼不四色套印
+            黑色與中性灰只用黑版（可達 K100；可能超過 ICC 生成 Max K）
           </label>
         </div>
       ) : (
         <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
       )}
+      <ColorManagementCenter />
+      {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '舊版 ECI 內建設定檔已移除，不會自動替換分色條件。請重新匯入原 ICC，或明確選擇開放候選設定檔。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
+      {chosen?.tac !== undefined && pref.tac > chosen.tac && <p className="note is-warn">ICC 生成 TAC 為 {chosen.tac}%，仍採較嚴格的 {chosen.tac}% 檢查；不會重新限制或裁切墨量。</p>}
+      {chosen?.experimental && <div className="note is-warn"><p>來源 Amethyst · CC0 1.0 · {chosen.condition} · 生成 TAC {chosen.tac}% · Max K {chosen.maxK}%。尚未經實際印刷驗證，並非 ECI 等價替代品。</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
         {chosen && !chosen.builtin && (
@@ -208,7 +226,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             移除這個設定檔
           </button>
         )}
-        <button type="button" className="btn btn-outline" disabled={!chosen || busy || blocked} onClick={run}>
+        <button type="button" className="btn btn-outline" disabled={!chosen || needsAcceptance || busy || blocked} onClick={run}>
           {busy ? '產生中' : '產生 CMYK PDF'}
         </button>
       </div>

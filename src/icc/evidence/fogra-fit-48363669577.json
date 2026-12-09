@@ -1,0 +1,244 @@
+{
+  "schemaVersion": 1,
+  "status": "characterisation-fit-only",
+  "method": "CMYK16 to absolute colorimetric D50 Lab, no BPC; same data as profile generation, not holdout validation",
+  "profiles": [
+    {
+      "id": "psg-open-v1-fogra51",
+      "condition": "FOGRA51",
+      "iccSha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+      "reference": {
+        "descriptor": "FOGRA51",
+        "source": "https://registry.color.org/cmyk-registry/chardata/FOGRA51.txt",
+        "sha256": "ad472a1c0bdafd558597ff93eeda5175805086565af814cb6346e910e2f25aa5"
+      },
+      "metrics": {
+        "count": 1617,
+        "mean": 0.39702878432360156,
+        "p95": 0.8615572649279146,
+        "max": 1.4598994444469187,
+        "worst": [
+          {
+            "id": "78",
+            "deltaE00": 1.4598994444469187
+          },
+          {
+            "id": "79",
+            "deltaE00": 1.4296973479715314
+          },
+          {
+            "id": "80",
+            "deltaE00": 1.4162244247087936
+          },
+          {
+            "id": "77",
+            "deltaE00": 1.4132232356596117
+          },
+          {
+            "id": "764",
+            "deltaE00": 1.3822788687379852
+          },
+          {
+            "id": "763",
+            "deltaE00": 1.322926223937531
+          },
+          {
+            "id": "75",
+            "deltaE00": 1.2790624825695043
+          },
+          {
+            "id": "76",
+            "deltaE00": 1.2676792730445352
+          },
+          {
+            "id": "161",
+            "deltaE00": 1.223506405316019
+          },
+          {
+            "id": "74",
+            "deltaE00": 1.2104414954366267
+          }
+        ]
+      }
+    },
+    {
+      "id": "psg-open-v1-fogra52",
+      "condition": "FOGRA52",
+      "iccSha256": "4fd42bd1d3f6740119273b74c747d42337c2bea9b30c8429d946edbaed471ddc",
+      "reference": {
+        "descriptor": "FOGRA52",
+        "source": "https://registry.color.org/cmyk-registry/chardata/FOGRA52.txt",
+        "sha256": "be4f0732328ed62ade63ec7f317d3b9e9dad6bbe2430fefddaf0f901d5ba13d6"
+      },
+      "metrics": {
+        "count": 1617,
+        "mean": 0.5176976422598364,
+        "p95": 1.1794988597109513,
+        "max": 1.6844876587365807,
+        "worst": [
+          {
+            "id": "74",
+            "deltaE00": 1.6844876587365807
+          },
+          {
+            "id": "75",
+            "deltaE00": 1.6839687530857979
+          },
+          {
+            "id": "76",
+            "deltaE00": 1.6646515813038978
+          },
+          {
+            "id": "77",
+            "deltaE00": 1.6564911802087754
+          },
+          {
+            "id": "1287",
+            "deltaE00": 1.6387626004591866
+          },
+          {
+            "id": "73",
+            "deltaE00": 1.6387626004591866
+          },
+          {
+            "id": "1288",
+            "deltaE00": 1.6310966212201135
+          },
+          {
+            "id": "1289",
+            "deltaE00": 1.6128772112863845
+          },
+          {
+            "id": "1290",
+            "deltaE00": 1.5584017129800893
+          },
+          {
+            "id": "65",
+            "deltaE00": 1.552351164279443
+          }
+        ]
+      }
+    },
+    {
+      "id": "psg-open-v1-fogra39",
+      "condition": "FOGRA39",
+      "iccSha256": "334dbaf67dee77bb9adee00f649f40f162e15c9bd614e7fa7cfb9bd030d874f4",
+      "reference": {
+        "descriptor": "FOGRA39L",
+        "source": "https://registry.color.org/cmyk-registry/chardata/FOGRA39L.txt",
+        "sha256": "20b2aabb4aba58d9d20971e39e2d71a2b4185243774a39d933e5562306fba382"
+      },
+      "metrics": {
+        "count": 1617,
+        "mean": 0.18978598754095297,
+        "p95": 0.39695321525579186,
+        "max": 0.8882130887453206,
+        "worst": [
+          {
+            "id": "719",
+            "deltaE00": 0.8882130887453206
+          },
+          {
+            "id": "638",
+            "deltaE00": 0.8767610697923998
+          },
+          {
+            "id": "476",
+            "deltaE00": 0.679461542706381
+          },
+          {
+            "id": "557",
+            "deltaE00": 0.6742852103456748
+          },
+          {
+            "id": "764",
+            "deltaE00": 0.6553553888734681
+          },
+          {
+            "id": "80",
+            "deltaE00": 0.650486902306199
+          },
+          {
+            "id": "395",
+            "deltaE00": 0.6371792738889541
+          },
+          {
+            "id": "404",
+            "deltaE00": 0.6305977292447799
+          },
+          {
+            "id": "1243",
+            "deltaE00": 0.6215294540873739
+          },
+          {
+            "id": "938",
+            "deltaE00": 0.5974205822860501
+          }
+        ]
+      }
+    },
+    {
+      "id": "psg-open-v1-fogra47",
+      "condition": "FOGRA47",
+      "iccSha256": "bc17051bc07803ac06c01b3442226d6347329577d7b20845bc1b791a8449b49c",
+      "reference": {
+        "descriptor": "FOGRA47L",
+        "source": "https://registry.color.org/cmyk-registry/chardata/FOGRA47L.txt",
+        "sha256": "5bdee479914f5d89d2e16c076204c28cc317ff1bf7a5e7b49f506ee6b48449b9"
+      },
+      "metrics": {
+        "count": 1617,
+        "mean": 0.2038379995214061,
+        "p95": 0.5299716090114323,
+        "max": 1.035423798633158,
+        "worst": [
+          {
+            "id": "1270",
+            "deltaE00": 1.035423798633158
+          },
+          {
+            "id": "1274",
+            "deltaE00": 0.8998203361829289
+          },
+          {
+            "id": "1276",
+            "deltaE00": 0.8329579483845427
+          },
+          {
+            "id": "404",
+            "deltaE00": 0.7986986040774346
+          },
+          {
+            "id": "395",
+            "deltaE00": 0.796865096215877
+          },
+          {
+            "id": "242",
+            "deltaE00": 0.7571764633579791
+          },
+          {
+            "id": "323",
+            "deltaE00": 0.7417681867559767
+          },
+          {
+            "id": "476",
+            "deltaE00": 0.7407079008670627
+          },
+          {
+            "id": "161",
+            "deltaE00": 0.7379233310955842
+          },
+          {
+            "id": "386",
+            "deltaE00": 0.737248780910478
+          }
+        ]
+      }
+    }
+  ],
+  "applicationCommit": "48d94954df80a0170879391dce8a19a5dae745d2",
+  "verificationCommit": "ae4bbb6ae98a82de697fe0ac8bdbbdef6de74dd5",
+  "runId": 48363669577,
+  "artifactId": 16314711338,
+  "artifactSha256": "fcfa64eb5fa7304497acbd52d346eea7bfb378c9f63ee09feb76ebeaa48a0377"
+}

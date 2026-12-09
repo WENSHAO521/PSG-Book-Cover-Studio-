@@ -23,6 +23,8 @@ export interface OutputProfile {
   bytes: Uint8Array;
   /** 設定檔描述，例如 PSO Coated v3 */
   name: string;
+  /** Exact registered identifier from a fingerprint-verified open profile, not inferred from its display name. */
+  registeredCondition?: string;
 }
 
 export interface RasterPdfOptions {
@@ -43,6 +45,7 @@ const REGISTERED: [RegExp, string, string][] = [
   [/eciCMYK\s*v2/i, 'FOGRA53', 'Characterization data for eciCMYK v2 (FOGRA53)'],
   [/PSO\s*Coated\s*v3/i, 'FOGRA51', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 1 or 2 = premium coated'],
   [/PSO\s*Uncoated\s*v3/i, 'FOGRA52', 'Offset printing, according to ISO 12647-2:2013, OFCOM, paper type 5 = wood-free uncoated'],
+  [/ISO\s*Coated\s*v2\s*300%\s*\(Amethyst\)/i, 'FOGRA39', 'Offset printing, FOGRA39 characterization data (Amethyst)'],
   [/ISO\s*Coated\s*v2\s*300/i, 'FOGRA39L', 'Offset printing, ISO 12647-2:2004, paper type 1 or 2, TAC 300%'],
   [/ISO\s*Coated\s*v2/i, 'FOGRA39', 'Offset printing, according to ISO 12647-2:2004/Amd 1, paper type 1 or 2'],
   [/PSO\s*Uncoated\s*ISO12647|ISO\s*Uncoated/i, 'FOGRA47', 'Offset printing, according to ISO 12647-2:2004/Amd 1, paper type 4 = uncoated white'],
@@ -52,7 +55,11 @@ const REGISTERED: [RegExp, string, string][] = [
   [/SWOP|CGATS21.*CRPC5/i, 'CGATS21-2-CRPC5', 'SWOP 2013, CGATS 21-2, CRPC5'],
 ];
 
-export function outputCondition(name: string): { id: string; info: string; registered: boolean } {
+export function outputCondition(name: string, registeredCondition?: string): { id: string; info: string; registered: boolean } {
+  if (registeredCondition !== undefined) {
+    if (!/^(FOGRA(?:27|28|29|39|47|51|52)|CGATS21-2-CRPC6|JCS2011)$/.test(registeredCondition)) throw Error('Unsupported explicit ICC output condition');
+    return {id:registeredCondition,info:name,registered:true};
+  }
   for (const [re, id, info] of REGISTERED) if (re.test(name)) return id === 'Custom' ? { id, info: name, registered: false } : { id, info, registered: true };
   return { id: 'Custom', info: name || 'Custom CMYK', registered: false };
 }
@@ -94,7 +101,7 @@ export async function buildRasterPdf(opt: RasterPdfOptions): Promise<Uint8Array>
   }
 
   // 輸出意圖：內嵌目的地設定檔
-  const cond = outputCondition(opt.profile.name);
+  const cond = outputCondition(opt.profile.name,opt.profile.registeredCondition);
   const icc = ctx.flateStream(opt.profile.bytes, { N: 4 });
   const iccRef = ctx.register(icc);
   const intent = ctx.obj({

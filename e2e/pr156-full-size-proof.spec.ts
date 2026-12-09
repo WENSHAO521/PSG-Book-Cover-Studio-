@@ -82,7 +82,10 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
         const {buildRasterPdf,deflate,neutralToK}=await import(px) as typeof import('../src/core/pdfx');
         const p=await loadProject(id);if(!p)throw Error('missing fixture');
         const book=bookOf(p,0),g=geometry(book.spec,'print');
-        const profile=await loadProfile('eci-PSOcoated_v3');if(!profile)throw Error('missing test ICC');
+        const loaded=await loadProfile('psg-open-v1-fogra51');if(!loaded)throw Error('missing trial ICC');
+        const op='/src/icc/output-profile.ts';
+        const {prepareOpenOutputProfile}=await import(op) as typeof import('../src/icc/output-profile');
+        const profile=await prepareOpenOutputProfile('FOGRA51',loaded.bytes);
         const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
         const {width,height}=canvas;
         const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
@@ -97,7 +100,7 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
         diagnostic.width=diagnostic.height=0;
         const {cmyk,rgb}=await rgbaToCmyk(rgba,profile.bytes,'relative');
         neutralToK(rgb,cmyk);
-        const bytes=await buildRasterPdf({pages:[{widthMm:g.page.width,heightMm:g.page.height,trim:{x:g.bleed,y:g.bleed,width:g.trim.width,height:g.trim.height},bleed:{x:0,y:0,width:g.page.width,height:g.page.height},image:{width,height,components:4,deflated:await deflate(cmyk)}}],profile:{bytes:profile.bytes,name:profile.name},title:'Synthetic QA',author:'PSG test'});
+        const bytes=await buildRasterPdf({pages:[{widthMm:g.page.width,heightMm:g.page.height,trim:{x:g.bleed,y:g.bleed,width:g.trim.width,height:g.trim.height},bleed:{x:0,y:0,width:g.page.width,height:g.page.height},image:{width,height,components:4,deflated:await deflate(cmyk)}}],profile,title:'Synthetic QA',author:'PSG test'});
         const url=URL.createObjectURL(new Blob([bytes as BlobPart],{type:'application/pdf'}));
         const a=document.createElement('a');a.href=url;a.download='qa-'+dpi+'.pdf';document.body.append(a);a.click();a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),10000);

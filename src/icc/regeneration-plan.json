@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "status": "generation-planned-not-authorized",
+  "reason": "No lower TAC variant in pinned Amethyst revision. Verify source data rights and tool version before distributing derived ICC.",
+  "method": "ArgyllCMS colprof; preserve upstream GCR and maximum K; reduce generation TAC, compare against unchanged acceptance cap; no clipping.",
+  "candidates": [
+    {
+      "condition": "CRPC1",
+      "source": "https://standards.iso.org/iso/15339/-2/ISO15339-CRPC1.txt",
+      "originalTac": 240,
+      "generationTac": 230,
+      "acceptanceTac": 240,
+      "maxK": 100
+    },
+    {
+      "condition": "CRPC3",
+      "source": "https://standards.iso.org/iso/15339/-2/ISO15339-CRPC3.txt",
+      "originalTac": 260,
+      "generationTac": 250,
+      "acceptanceTac": 260,
+      "maxK": 100
+    },
+    {
+      "condition": "CRPC5",
+      "source": "https://standards.iso.org/iso/15339/-2/ISO15339-CRPC5.txt",
+      "originalTac": 260,
+      "generationTac": 250,
+      "acceptanceTac": 260,
+      "maxK": 100
+    }
+  ],
+  "gcr": [
+    0,
+    0.2,
+    1,
+    1,
+    0.7
+  ],
+  "releaseBlockedUntil": [
+    "reference data rights reviewed",
+    "generator and input fingerprints recorded",
+    "new ICC fingerprint and embedded copyright verified",
+    "both rendering intents pass ink limits",
+    "A2B fit and output path tested",
+    "press confirmation"
+  ]
+}
