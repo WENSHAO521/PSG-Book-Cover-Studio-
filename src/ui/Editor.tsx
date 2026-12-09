@@ -51,7 +51,8 @@ export function CoverWorkbench({ project, section }: { project: Project; section
   const openExport = () => {
     flushContinuousInputs();
     // 上次選了「全部分冊」且冊數沒變就沿用，否則預設只輸出目前這一冊
-    const { printVolumes, setPrintVolumes } = useEditor.getState();
+    const { printVolumes, setPrintVolumes, setPrintKind } = useEditor.getState();
+    setPrintKind('jacket');
     const all = project.volumes.length > 1 && printVolumes.length === project.volumes.length;
     if (!all) setPrintVolumes([book.volumeIndex]);
     setExporting(true);
