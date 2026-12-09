@@ -1,0 +1,62 @@
+import importlib.util
+import json
+from pathlib import Path
+import tempfile
+import unittest
+
+spec = importlib.util.spec_from_file_location("notices", Path(__file__).with_name("collect-resource-notices.py"))
+notices = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(notices)
+
+
+class NoticeTests(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.root = Path(self.tmp.name) / "repo"
+        self.root.mkdir()
+        self.output = Path(self.tmp.name) / "out"
+        self.lock = {"packages": {"": {}, "node_modules/example": {"version": "1", "license": "MIT"},
+                                  "node_modules/dev": {"version": "2", "dev": True},
+                                  "node_modules/optional": {"version": "3", "optional": True}}}
+        self.put("package-lock.json", json.dumps(self.lock).encode())
+        self.put("node_modules/example/package.json", b'{"version":"1","license":"MIT"}')
+        self.put("node_modules/example/LICENSE", b"original notice\n")
+        for path in notices.LOCAL:
+            self.put(path, b"local notice\n")
+
+    def put(self, rel, data):
+        p = self.root / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_bytes(data)
+
+    def test_collection(self):
+        report = notices.collect(self.root, self.output)
+        self.assertEqual(report["findings"], [])
+        self.assertEqual(len(report["packages"]), 2)
+        row = report["packages"][0]
+        self.assertEqual((self.output / row["notices"][0]["file"]).read_bytes(), b"original notice\n")
+        self.assertEqual(report["packages"][1]["status"], "optional-not-installed")
+
+    def test_missing_notice(self):
+        (self.root / "node_modules/example/LICENSE").unlink()
+        report = notices.collect(self.root, self.output)
+        self.assertIn("no-root-notice-document", {x["code"] for x in report["findings"]})
+
+    def test_metadata_mismatch(self):
+        self.put("node_modules/example/package.json", b'{"version":"2","license":"MIT"}')
+        report = notices.collect(self.root, self.output)
+        self.assertIn("package-metadata-mismatch", {x["code"] for x in report["findings"]})
+
+    def test_inside_checkout_rejected(self):
+        with self.assertRaises(ValueError):
+            notices.collect(self.root, self.root / "out")
+
+    def test_existing_output_rejected(self):
+        self.output.mkdir()
+        with self.assertRaises(ValueError):
+            notices.collect(self.root, self.output)
+
+
+if __name__ == "__main__":
+    unittest.main()
