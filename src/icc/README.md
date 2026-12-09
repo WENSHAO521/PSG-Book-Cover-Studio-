@@ -52,3 +52,13 @@ PSG_FOGRA_PROOF=1 PSG_FOGRA_DATA_DIR=/path/to/chardata PSG_FOGRA_REPORT="$PWD/fo
 international-candidates.json 記錄同一固定上游修訂的另外十個不同印刷條件，每個條件只選一個 TAC 版本；加上現有四種，合計十四種。清單來自上游生成腳本和 Git tree，Git blob/大小已核對；尚未取得逐檔 SHA-256、檢查 ICC 內嵌授權、實際引入二進制或執行 WASM 驗收，故狀態 inventory-only，不參與匯出選單或預設配置。名稱保留上游描述，尤其 CRPC1 的 newspaper 標示不代表其官方印刷標準名稱。TAC/Max K 僅為生成參數。後續需核對官方條件、參考數據授權、PDF OutputConditionIdentifier、每個 ICC 的完整性與實測品質。第十五種條件尚需另覓具明確可重新分發授權的來源，FOGRA53 等暫保留自行匯入。
 
 第二輪驗證 #48363081495 因 e2e/icc-characterisation.spec.ts 未使用的 L 變數觸發 TS6133，已修正；該次未執行參考數據轉換，不計入實測。四份 Fogra 官方 TXT 的欄位及 1617 色塊宣告已核對（FOGRA51/52 使用 FILE_DESCRIPTOR，39L/47L 使用 DESCRIPTOR）。
+
+## 第六階段：國際候選二進制隔離驗收
+
+四份 Fogra 擬合實測已保存於 evidence/fogra-fit-48363669577.json，共 6,468 色塊；只屬生成數據擬合，不解除 experimental。新增十份候選原樣置於 candidates/，大小、prtr/CMYK/acsp 檔頭、cprt CC0 聲明及 Git blob 已與固定上游版本核對。此目錄不匹配現有內建 ICC 非遞迴 glob，不進入正式匯出選單。逐檔 SHA-256 由獨立測試計算並記錄，未固定前不得進入啟用 registry。官方條件識別碼參考 https://registry.color.org/cmyk-registry/ ，TR003/TR006 使用 ICC 登錄名稱，CRPC 使用 CGATS21-2 前綴，不依模糊名稱匹配。仍需另行審查特性數據來源權利及實際印刷驗證。
+
+```sh
+PSG_ICC_CANDIDATES=1 PSG_ICC_CANDIDATES_REPORT="$PWD/icc-international-proof.json" npx playwright test e2e/icc-international-candidates.spec.ts --project=desktop
+```
+
+十份候選各兩種意圖、5,169 色塊，共 103,380 原始分色樣本，另計純 K 後處理；原始墨量超限及後處理 TAC 超限仍使測試失敗。不得把隔離候選測試通過等同於正式輸出准入。

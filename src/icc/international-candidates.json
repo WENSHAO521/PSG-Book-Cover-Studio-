@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "sourceRevision": "5a36861414d0b634d6f7a1d34ffa4dd2a895a92e",
-  "status": "inventory-only",
+  "status": "staged",
   "candidates": [
     {
       "condition": "FOGRA27",
@@ -14,8 +14,10 @@
       "size": 2730940,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOcoated_v1_300_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "FOGRA27",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "FOGRA28",
@@ -28,8 +30,10 @@
       "size": 2730944,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOwebcoated_v1_300_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "FOGRA28",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "FOGRA29",
@@ -42,8 +46,10 @@
       "size": 2730944,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/ISOuncoated_v1_300_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "FOGRA29",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "TR006",
@@ -56,8 +62,10 @@
       "size": 2730948,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2006coated_310_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS TR 006",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "CRPC6",
@@ -70,8 +78,10 @@
       "size": 2730948,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013coated_320_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS21-2-CRPC6",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "CRPC1",
@@ -84,8 +94,10 @@
       "size": 2730948,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013newspaper_240_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS21-2-CRPC1",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "CRPC3",
@@ -98,8 +110,10 @@
       "size": 2730948,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/GRACoL2013uncoated_260_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS21-2-CRPC3",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "TR003",
@@ -112,8 +126,10 @@
       "size": 2730944,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/SWOP2006coated_300_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS TR 003",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "CRPC5",
@@ -126,8 +142,10 @@
       "size": 2730944,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/SWOP2013coated_260_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "CGATS21-2-CRPC5",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     },
     {
       "condition": "JCS2011",
@@ -140,8 +158,10 @@
       "size": 2730952,
       "source": "https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/blob/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e/JapanColor2011coated_350_mth.icc",
       "license": "CC0-1.0",
-      "status": "inventory-only",
-      "sha256": null
+      "status": "staged",
+      "sha256": null,
+      "registeredCondition": "JCS2011",
+      "embeddedCopyright": "CC0 1.0 Universal Public Domain Dedication"
     }
   ]
 }
