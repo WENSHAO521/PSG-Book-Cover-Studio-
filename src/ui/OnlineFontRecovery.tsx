@@ -28,7 +28,7 @@ export function OnlineFontRecovery({id,pin}:{id:string;pin?:OnlineFontPin}){
     const c=new AbortController();job.current=c;setState('busy');setReceived(0);setMessage('');
     try{
       await restoreOnlineReference(id,pin,c.signal,n=>{if(!c.signal.aborted)setReceived(n);});
-      if(!c.signal.aborted){setState('ready');setMessage('已恢復固定資源；若頁面尚未更新，請重新開啟書稿。');}
+      if(!c.signal.aborted){setState('ready');setMessage('已恢復固定資源；正文將重新排版，請核對預覽。');}
     }catch(e){if(!c.signal.aborted){setState('error');setMessage(e instanceof Error?e.message:'無法恢復固定版本字體');}}
     finally{
       if(job.current===c)job.current=null;

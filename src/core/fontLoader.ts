@@ -35,6 +35,17 @@ const started = new Map<string, Promise<void>>();
 // Explicit runtime reference; kept for the document lifetime. No network fallback.
 const onlineLeases=new Map<string,FontLease>();
 const pending = new Set<Promise<void>>();
+let onlineEpoch=0;
+const onlineVersions=new Map<string,number>();
+const onlineListeners=new Set<()=>void>();
+export const onlineFontsVersion=()=>onlineEpoch;
+export const onOnlineFonts=(listener:()=>void)=>{onlineListeners.add(listener);return ()=>{onlineListeners.delete(listener);};};
+export const onlineFontVersion=(id:string)=>onlineVersions.get(id)??0;
+export function notifyOnlineFontAvailable(id:string):void{
+  if(!isOnlineFontId(id))return;
+  onlineVersions.set(id,++onlineEpoch);
+  for(const listener of onlineListeners)listener();
+}
 
 /** 樣式表是否已插入（或正在插入）。 */
 export const isFontRequested = (id: string) => started.has(id);
@@ -46,7 +57,7 @@ export function ensureFont(id: string): Promise<void> {
   if (!online&&(!def || def.load !== 'lazy')) return Promise.resolve();
   let p = started.get(id);
   if (!p) {
-    const loader = online?()=>import('./onlineFontRuntime').then(m=>m.acquireOnlineFont(id)).then(lease=>{onlineLeases.set(id,lease);}):LOADERS[id];
+    const loader = online?()=>import('./onlineFontRuntime').then(m=>m.acquireOnlineFont(id)).then(lease=>{onlineLeases.set(id,lease);notifyOnlineFontAvailable(id);}):LOADERS[id];
     p = (loader ? loader() : Promise.resolve()).then(() => undefined, () => { started.delete(id); });
     started.set(id, p);
     pending.add(p);

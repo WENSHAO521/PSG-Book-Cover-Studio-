@@ -11,7 +11,7 @@ import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
-import { ensureFamilies } from '../core/fontLoader';
+import { ensureFamilies , onlineFontVersion } from '../core/fontLoader';
 import {isOnlineFontId,onlineIdFromFamily} from '../core/onlineFontIdentity';
 import {pinnedBookFamily} from '../core/onlineFontReference';
 import { diagramText } from './researchDiagram';
@@ -332,20 +332,22 @@ export async function loadFonts(layout: InteriorLayout, text: string, inlineFami
   const roles = new Set<FontRole>([layout.bodyFont, layout.headFont, 'kai', 'sans']);
   if (layout.parenFont !== 'none') roles.add(layout.parenFont);
   const want = (font: string, chars: Iterable<string>) => {
-    let seen = loadedChars.get(font);
-    if (!seen) loadedChars.set(font, (seen = new Set()));
+    const onlineIds=[...font.matchAll(/"(PSG Online [^"]+)"/g)].map(m=>onlineIdFromFamily(m[1]!)).filter((id):id is string=>!!id);
+    const key=onlineIds.length?font+'|'+onlineIds.map(id=>onlineFontVersion(id)).join(','):font;
+    let seen=loadedChars.get(key);
+    if(!seen)loadedChars.set(key,(seen=new Set()));
     let fresh = '';
     for (const ch of chars) if (!seen.has(ch)) { seen.add(ch); fresh += ch; }
-    const previous = pendingFonts.get(font);
+    const previous = pendingFonts.get(key);
     if (!fresh) {
       if (previous) jobs.push(previous);
       return;
     }
-    const load = document.fonts.load(font, fresh).catch(() => { for (const ch of fresh) seen.delete(ch); });
+    const load=document.fonts.load(font,fresh).then(faces=>{if(onlineIds.length&&!faces.length)for(const ch of fresh)seen.delete(ch);}).catch(()=>{for(const ch of fresh)seen.delete(ch);});
     const pending = previous ? Promise.all([previous,load]) : load;
-    pendingFonts.set(font,pending);
+    pendingFonts.set(key,pending);
     jobs.push(pending);
-    void pending.then(() => { if (pendingFonts.get(font) === pending) pendingFonts.delete(font); });
+    void pending.then(() => { if (pendingFonts.get(key) === pending) pendingFonts.delete(key); });
   };
   // 字體庫「用到才載入」的字族：先插入樣式表，下面的 document.fonts.load 才找得到它們
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);

@@ -104,3 +104,13 @@ it('uses the shared colophon renderer and keeps PDF output guarded',()=>{
   expect(fitColophon(project,0,true).pages.join('')).not.toContain('PSG Online ');
   expect(formalOutputErrors(project,'pdf',0)).toContain(onlineFontOutputErrors(project)[0]);
 });
+
+import {onlineTypesetSig} from '../src/interior/useTypeset';
+import {notifyOnlineFontAvailable} from '../src/core/fontLoader';
+it('invalidates only the affected manuscript font signature after recovery',()=>{
+  const l=defaultInterior().layout;l.fontFaces={serif:pinnedBookFamily(id,pin)!};
+  const initial=onlineTypesetSig(l);notifyOnlineFontAvailable('online:s:unrelated:1.0.0');
+  expect(onlineTypesetSig(l)).toBe(initial);notifyOnlineFontAvailable(id);
+  expect(onlineTypesetSig(l)).not.toBe(initial);
+  expect(onlineTypesetSig(defaultInterior().layout)).toBe('');
+});

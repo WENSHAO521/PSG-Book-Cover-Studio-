@@ -2,6 +2,7 @@ import {stageOnlineArchive,readStagedArchive} from './onlineFontArchive';
 import {admitStagedPackage,materializePinnedPackage} from './onlineFontPackageInspect';
 import {matchesOnlinePin,parseOnlineFontPin,specFromOnlineId,type OnlineFontPin} from './onlineFontReference';
 import {onlinePackageKey} from './onlineFontIdentity';
+import {notifyOnlineFontAvailable} from './fontLoader';
 /** User-initiated recovery only; never consult latest or substitute another font. */
 export async function restoreOnlineReference(id:string,pin:OnlineFontPin,signal:AbortSignal,onProgress?:(bytes:number)=>void):Promise<void>{
   const key=onlinePackageKey(id);
@@ -18,4 +19,5 @@ export async function restoreOnlineReference(id:string,pin:OnlineFontPin,signal:
   const restored=await materializePinnedPackage(key,signal);
   alive();
   if(!matchesOnlinePin(id,pin,restored.admission))throw Error('恢復資源與書稿不一致');
+  notifyOnlineFontAvailable(id);
 }
