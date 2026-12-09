@@ -33,7 +33,7 @@ def main():
     scale=dpi/25.4
     gray={name:np.asarray(im.convert("L")) for name,im in images.items()}
     report={"schemaVersion":1,"status":"synthetic-pdf-render-diagnostic-only","dpi":dpi,
-            "geometry":meta["geometry"],"originalImageSizes":sizes,"comparisonSize":expected,
+            "geometry":meta["geometry"],"template":meta.get("template","classic"),"binding":meta.get("binding","flapped"),"originalImageSizes":sizes,"comparisonSize":expected,
             "method":"Poppler PDF rasterization; small dimension normalization; luminance masks include artwork, not only text. No local registration or shift optimization.",
             "panels":{}}
     offset=meta["offset"]
