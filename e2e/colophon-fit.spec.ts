@@ -328,7 +328,7 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
   await expect(detail.getByRole('radio')).toHaveCount(3);
   await toolbar.evaluate(el => {
     const node = el as HTMLElement;
-    node.style.width = '520px';
+    node.style.width = '760px';
     node.style.maxWidth = 'none';
     node.style.boxSizing = 'border-box';
   });
@@ -336,8 +336,10 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
     const a = el.querySelector('.cpf-seg')!.getBoundingClientRect();
     const b = el.querySelector('.cp-medium')!.getBoundingClientRect();
     const c = el.querySelector('.cp-size')!.getBoundingClientRect();
-    return { aligned: Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) <= 1 && Math.abs((a.top + a.bottom) / 2 - (c.top + c.bottom) / 2) <= 1, equalHeight: Math.abs(a.height - b.height) <= 1 };
-  })).toEqual({ aligned: true, equalHeight: true });
+    const z = el.querySelector('.cp-zoom-tools select')!.getBoundingClientRect();
+    const center = (r: DOMRect) => (r.top + r.bottom) / 2;
+    return { aligned: [b,c,z].every(r => Math.abs(center(a) - center(r)) <= 1), equalHeight: [b,z].every(r => Math.abs(a.height-r.height) <= 1), adjacent: z.left >= b.right && c.left >= z.right };
+  })).toEqual({ aligned: true, equalHeight: true, adjacent: true });
   await toolbar.evaluate(el => { (el as HTMLElement).style.width = '220px'; });
   await expect.poll(() => toolbar.evaluate(el => {
     const bounds = el.getBoundingClientRect();
@@ -348,8 +350,10 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
   await expect(medium).toHaveValue('pdf');
   await medium.selectOption('epub');
   await expect(medium).toHaveValue('epub');
+  await expect(toolbar.getByLabel('預覽縮放', { exact: true })).toHaveCount(0);
   await medium.selectOption('print');
   await expect(medium).toHaveValue('print');
+  await expect(toolbar.getByLabel('預覽縮放', { exact: true })).toBeVisible();
 });
 
 test('eight professional colophon masters preserve publication content', async ({ page }) => {
@@ -577,11 +581,25 @@ test('preview zoom changes only screen scale, not fitted publication HTML', asyn
   const before = await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML));
   await zoom.selectOption('50');
   const half = await paper.evaluate(el => el.getBoundingClientRect().width);
+  // At a fitting zoom, every visible sheet row should be centered.
+  await expect.poll(() => proof.evaluate(el => {
+    const bounds = el.getBoundingClientRect();
+    const first = el.firstElementChild!.getBoundingClientRect();
+    const row = Array.from(el.children).map(c=>c.getBoundingClientRect()).filter(r=>Math.abs(r.top-first.top)<1);
+    return Math.abs((row[0]!.left + row[row.length-1]!.right)/2 - (bounds.left+bounds.right)/2);
+  })).toBeLessThanOrEqual(1);
   await zoom.selectOption('100');
   const full = await paper.evaluate(el => el.getBoundingClientRect().width);
   expect(Math.abs(full / half - 2)).toBeLessThan(.05);
   await zoom.selectOption('200');
-  expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  const viewport = page.locator('.cp-preview-viewport');
+  expect(await viewport.evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  // At oversized zoom, the first sheet's left edge remains reachable.
+  expect(await viewport.evaluate(el => {
+    el.scrollLeft = 0;
+    const page = el.querySelector('.cp-preview-page')!.getBoundingClientRect();
+    return page.left >= el.getBoundingClientRect().left - 1;
+  })).toBe(true);
   expect(await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML))).toEqual(before);
   await zoom.selectOption('fit');
   expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);

@@ -197,6 +197,13 @@ export function ColophonStudio({ project }: { project: Project }) {
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
             <select className="input cp-medium" aria-label="預覽出版形式" title="預覽出版形式" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select>
+            {previewMedium !== 'epub' && <div className="cp-zoom-tools">
+              <label htmlFor="cp-preview-zoom">預覽縮放</label>
+              <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
+                <option value="fit">適合寬度</option>{[25,50,75,100,125,150,200].map(n => <option key={n} value={String(n)}>{n}%</option>)}
+              </select>
+              {zoom === 'fit' && <span className="num muted">{previewZoom === undefined ? '—' : Math.round(previewZoom * 100) + '%'}</span>}
+            </div>}
             <span className="cp-size num muted">{previewMedium === 'epub' ? '流式排版' : `${pageBlock.trimWidth} × ${pageBlock.trimHeight} mm`}</span>
           </div>
           {previewMedium === 'epub' ? <div className="cp-epub-preview">
@@ -204,13 +211,6 @@ export function ColophonStudio({ project }: { project: Project }) {
             <details><summary>EPUB 版權頁草稿文字</summary><pre className="cp-epub-draft">{colophonPlain(colophonText(project, volume, 'epub', true))}</pre></details>
             <EpubExport project={project} volume={volume} colophonOnly />
           </div> : <>
-          <div className="cp-zoom-tools">
-            <label htmlFor="cp-preview-zoom">預覽縮放</label>
-            <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
-              <option value="fit">適合寬度</option>{[25,50,75,100,125,150,200].map(n => <option key={n} value={String(n)}>{n}%</option>)}
-            </select>
-            <span className="num muted">{previewZoom === undefined ? '—' : Math.round(previewZoom * 100) + '%'}</span>
-          </div>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
           <div className="cp-preview-viewport" ref={previewViewport}>
           <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
