@@ -1,23 +1,24 @@
 name: Studio checks
-# Public repository: enable CI only for the current Font Registry integration branch.
+# Private repository: verify the official main branch and this scoped CI migration.
 # Other branches remain manual; no deployment jobs are added.
 on:
   workflow_dispatch:
   push:
     branches:
-      - feat/font-registry-preflight-20261209
+      - main
+      - feat/font-registry-post-merge-ci-20261210
 concurrency:
   group: studio-checks-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  # Registry branches run both candidate integrity and application integration checks.
+  # Main and registry branches run the full integrated audit and publishing proof suite.
   font-registry:
-    if: startsWith(github.ref_name, 'feat/font-registry-')
+    if: github.ref_name == 'main' || startsWith(github.ref_name, 'feat/font-registry-')
     permissions:
       contents: read
     uses: ./.github/workflows/font-registry-verify.yml
   studio:
-    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
+    if: ${{ github.ref_name != 'main' && !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -39,7 +40,7 @@ jobs:
           path: dist
           retention-days: 3
   e2e:
-    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
+    if: ${{ github.ref_name != 'main' && !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4
