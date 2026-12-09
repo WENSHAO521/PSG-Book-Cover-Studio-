@@ -124,7 +124,7 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
  * 在畫面外渲染並轉成畫布（印刷用的高解析度點陣）。pixelRatio 為輸出像素與 CSS 像素之比，
  * 例如 300 dpi 是 300 / 96。select 挑出要擷取的節點。
  */
-export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; physicalSizeMm?: { width: number; height: number }; select?: (root: HTMLElement) => HTMLElement | null }): Promise<HTMLCanvasElement> {
+export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; physicalSizeMm?: { width: number; height: number }; select?: (root: HTMLElement) => HTMLElement | null; inspectLayout?: (node: HTMLElement) => void }): Promise<HTMLCanvasElement> {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;';
@@ -153,6 +153,8 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     }
     const expected={width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)};
     if(expected.width>16384||expected.height>16384)throw Error('輸出像素尺寸超出瀏覽器畫布容量。請降低解析度後再試。');
+    // Optional synchronous diagnostic at the actual prepared pre-serialization layout.
+    opts.inspectLayout?.(node);
     const uri=await fixedLayoutSvg(node,{backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
     // SVG foreignObject content and its embedded fonts may not have been
     // painted when decode() alone resolves. Wait for the image load and a
