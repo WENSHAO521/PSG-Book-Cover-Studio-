@@ -164,9 +164,9 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
                 <dt>資料夾</dt><dd data-testid="backup-folder" dir="auto">{a.folder}</dd>
                 <dt>本機儲存</dt><dd>{storageAvailable() ? 'IndexedDB 可用' : 'IndexedDB 無法使用'}</dd>
                 <dt>狀態</dt>
-                <dd>
+                <dd data-testid="backup-sync-state" data-permission={a.permission??''} data-running={a.running} data-last={a.last?.at??''}>
                   <i className={`dot${a.permission !== 'granted' || a.error ? ' is-warn' : ''}`} />
-                  {a.permission !== 'granted' ? '已暫停，請重新授權' : a.error ? a.error : a.running ? '正在同步…' : a.offline ? '離線，可繼續編輯' : '自動同步已啟用'}
+                  {a.permission !== 'granted' ? '已暫停，請重新授權' : a.error ? a.error : a.running ? '正在同步…' : a.offline ? '離線，可繼續編輯' : !a.last ? '尚未完成首次同步，請檢查待處理項目' : '自動同步已啟用'}
                 </dd>
                 <dt>上次完成同步</dt><dd>{a.last ? dateFmt.format(a.last.at) : '還沒有'}</dd>
                 <dt>待處理與衝突</dt><dd>{new Set([...a.pending, ...a.issues.map((issue) => issue.key)]).size} 筆</dd>

@@ -31,7 +31,7 @@ test('資料夾自動同步，另存的舊格式備份仍可手動還原', async
   await shot(page, '02-對話框-選資料夾');
   await dlg.getByRole('button', { name: '選擇備份資料夾…' }).click();
   await expect(dlg.getByTestId('backup-folder')).toHaveText('Google 雲端硬碟-書庫備份',{timeout:20_000});
-  await expect(dlg.getByText('自動同步已啟用')).toBeVisible({timeout:30_000});
+  await expect(dlg.getByTestId('backup-sync-state')).toContainText('自動同步已啟用',{timeout:30_000});
   await expect(dlg.locator('.dialog-alert')).toHaveCount(0);
   expect(await backupFiles(page)).toContain('PSG Cloud Sync 2.0');
   await dlg.getByRole('button', { name: '另存手動備份' }).click();
@@ -58,4 +58,24 @@ test('資料夾自動同步，另存的舊格式備份仍可手動還原', async
   // 重新整理後資料夾仍記得，狀態照樣顯示
   await page.reload();
   await expect(status).toHaveText(/同步/);
+});
+
+// Record actual browser state on failure; do not substitute a mock sync result.
+test.afterEach(async({page},info)=>{
+  if(info.status===info.expectedStatus)return;
+  const dialog=page.getByRole('dialog',{name:'書庫備份與還原'});
+  const view=await dialog.innerText({timeout:1000}).catch(()=>'(dialog not open)');
+  const storage=await page.evaluate(async()=>{
+    try{
+      const url='/src/core/storage.ts';
+      const {loadBackupDir}=await import(url) as typeof import('../src/core/storage');
+      const binding=await loadBackupDir<{name?:string;handle:FileSystemDirectoryHandle}>();
+      const root=await navigator.storage.getDirectory();
+      const dirs:string[]=[];
+      for await(const entry of (root as unknown as {values:()=>AsyncIterable<FileSystemHandle>}).values())dirs.push(entry.name);
+      return {savedName:binding?.name,handleName:binding?.handle?.name,rootDirectories:dirs};
+    }catch(e){return {error:String(e)};}
+  }).catch(e=>({error:String(e)}));
+  await info.attach('backup-diagnostic',{body:JSON.stringify({view,storage},null,2),contentType:'application/json'});
+  console.log('backup-diagnostic',JSON.stringify({view,storage}));
 });

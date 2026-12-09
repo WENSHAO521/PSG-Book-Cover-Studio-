@@ -11,7 +11,8 @@ import { safeWrite, syncFiles, type SyncDirectory } from './syncFolder';
 
 type Permission = 'granted' | 'prompt' | 'denied';
 type Picker = (options: { id: string; mode: 'readwrite'; startIn: string }) => Promise<SyncDirectory>;
-type Folder = { handle: SyncDirectory; scope: string };
+type Folder = { handle: SyncDirectory; scope: string; name?: string };
+const folderName=(binding:Folder|null)=>binding ? (binding.name || binding.handle.name || '已選擇的資料夾（名稱不可用）') : null;
 interface Version { key: string; revision: string; at?: number }
 
 export interface AutoBackupState {
@@ -73,15 +74,15 @@ export function initAutoBackup(): Promise<void> {
     const saved = await loadBackupDir<Folder | SyncDirectory>();
     if (saved && 'handle' in saved) folder = saved;
     else if (saved?.kind === 'directory') {
-      folder = { handle: saved, scope: crypto.randomUUID() };
+      folder = { handle: saved, scope: crypto.randomUUID(), name:saved.name };
       await saveBackupDir(folder);
     }
     let last: AutoBackupState['last'] = null;
     if (folder) {
       try { last = JSON.parse(localStorage.getItem('psg:cloud-last:' + folder.scope) ?? 'null'); } catch { /* optional display */ }
     }
-    setState({ loaded: true, last, folder: folder?.handle.name ?? null, permission: folder ? await permissionOf(folder.handle) : null });
-  })();
+    setState({ loaded: true, last, folder: folderName(folder), permission: folder ? await permissionOf(folder.handle) : null });
+  })().catch(error=>{initialized=null;throw error;});
 }
 
 export const editorLock = (id: string) => 'psg:editor:' + id;
@@ -159,7 +160,7 @@ export function runAutoBackup({ always = false, resolution }: { always?: boolean
       if (saved?.scope !== folder?.scope) {
         folder = saved;
         engine = null;
-        setState({ folder: saved?.handle.name ?? null, last: null, issues: [], trash: [] });
+        setState({ folder: folderName(saved), last: null, issues: [], trash: [] });
         if (resolution) return false;
       }
       const binding = folder;
@@ -197,7 +198,7 @@ export function runAutoBackup({ always = false, resolution }: { always?: boolean
         if (pending.get(key) === marker && !result.issues.some((issue) => issue.key === key)) pending.delete(key);
       }
       setState({ last, issues: result.issues, trash: result.trash, pending: [...pending.keys()], error: migrationError });
-      return !resolution || result.resolved;
+      return !migrationError && !result.issues.some(issue=>issue.kind!=='conflict') && (!resolution || result.resolved);
     };
     return withFolderLock(run);
   })().catch((e: unknown) => {
@@ -223,11 +224,11 @@ export async function chooseBackupFolder(): Promise<boolean> {
     await withFolderLock(async () => {
       const current = await loadBackupDir<Folder>();
       const same = current && await h.isSameEntry?.(current.handle);
-      const next = { handle: h, scope: same && current ? current.scope : crypto.randomUUID() };
+      const next = { handle: h, scope: same && current ? current.scope : crypto.randomUUID(), name:h.name || (same ? current?.name : undefined) };
       await saveBackupDir(next);
       folder = next;
       engine = null;
-      setState({ folder: h.name, permission: await permissionOf(h), last: same ? state.last : null, error: null, issues: [], trash: [] });
+      setState({ folder: folderName(next), permission: await permissionOf(h), last: same ? state.last : null, error: null, issues: [], trash: [] });
     });
     return await runAutoBackup();
   } catch (e) { setState({ error: textOf(e) }); return false; }

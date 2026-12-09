@@ -197,7 +197,7 @@ test('backup dialog displays the full synchronized folder name at five widths', 
   const dialog = page.getByRole('dialog', { name: '書庫備份與還原' });
   await dialog.getByRole('button', { name: '選擇備份資料夾…' }).click();
   await expect(dialog.getByTestId('backup-folder')).toHaveText(folder,{timeout:20_000});
-  await expect(dialog.getByText('自動同步已啟用')).toBeVisible({timeout:30_000});
+  await expect(dialog.getByTestId('backup-sync-state')).toContainText('自動同步已啟用',{timeout:30_000});
   for (const width of widths) {
     await checkPanel(page, '.dialog-backup', [{ selector: '[data-testid="backup-folder"]', contains: folder }], width);
     await expect(dialog.getByRole('button', { name: '關閉' })).toBeVisible();
