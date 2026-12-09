@@ -15,7 +15,8 @@ test('open ICC sampled digital color quality in real browser WASM',async({page})
     const intents=[];
     for(const intent of ['relative','perceptual'] as const){
       const data=await page.evaluate(async({id,intent,rgba})=>{
-        const url='/src/ui/icc.ts';
+        const url='/src/ui/icc.ts', pdfxUrl='/src/core/pdfx.ts';
+        const {neutralToK}=await import(pdfxUrl) as typeof import('../src/core/pdfx');
         const {loadProfile,rgbaToCmyk,lcmsEngine}=await import(url) as typeof import('../src/ui/icc');
         const profile=await loadProfile(id);
         if(!profile) throw Error('Missing ICC '+id);
@@ -36,23 +37,31 @@ test('open ICC sampled digital color quality in real browser WASM',async({page})
             if(!(values instanceof Float32Array))throw Error('Expected float Lab');
             return Array.from(values);
           };
-          return {cmyk:Array.from(cmyk),reference:toLab(src,L.TYPE_RGB_8,rgb),predicted:toLab(dst,L.TYPE_CMYK_8,cmyk)};
+          const finalCmyk=cmyk.slice();
+          neutralToK(rgb,finalCmyk);
+          return {cmyk:Array.from(cmyk),reference:toLab(src,L.TYPE_RGB_8,rgb),predicted:toLab(dst,L.TYPE_CMYK_8,cmyk),
+            finalCmyk:Array.from(finalCmyk),finalPredicted:toLab(dst,L.TYPE_CMYK_8,finalCmyk)};
         } finally {
           for(const t of transforms)lcms.cmsDeleteTransform(t);
           for(const h of handles)lcms.cmsCloseProfile(h);
         }
       },{id:p.id,intent,rgba});
       const metrics=summarizeProof(data.cmyk,data.reference,data.predicted,p.tac,p.maxK);
-      intents.push({intent,metrics});
+      const neutralKMetrics=summarizeProof(data.finalCmyk,data.reference,data.finalPredicted,p.tac,p.maxK);
+      // The generated Max K cap applies to raw profile separation; K100 is an explicit application override.
+      const black=Array.from(data.finalCmyk.slice(-4));
+      expect(black).toEqual([0,0,0,255]);
+      intents.push({intent,metrics,neutralKMetrics});
     }
     profiles.push({id:p.id,condition:p.condition,sha256:p.sha256,intents});
   }
   // Persist evidence before assertions so a failed ink limit is inspectable.
-  writeFileSync(reportPath,JSON.stringify({schemaVersion:1,engine:'lcms-wasm',status:'digital-diagnostic-only',
-    method:'sRGB to CMYK with application BPC; source and predicted Lab D50 relative without BPC; includes out-of-gamut colors',
+  writeFileSync(reportPath,JSON.stringify({schemaVersion:2,engine:'lcms-wasm',status:'digital-diagnostic-only',
+    method:'sRGB to CMYK with application BPC; source and predicted Lab D50 relative without BPC; includes out-of-gamut colors; neutralKMetrics uses actual application pure-K postprocessing',
     profiles},null,2)+'\n');
   for(const p of profiles)for(const i of p.intents){
     expect.soft(i.metrics.tac.violations,p.id+' '+i.intent+' TAC').toBe(0);
-    expect.soft(i.metrics.maxK.violations,p.id+' '+i.intent+' Max K').toBe(0);
+    expect.soft(i.metrics.maxK.violations,p.id+' '+i.intent+' raw Max K').toBe(0);
+    expect.soft(i.neutralKMetrics.tac.violations,p.id+' '+i.intent+' postprocessed TAC').toBe(0);
   }
 });

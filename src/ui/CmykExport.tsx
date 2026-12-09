@@ -89,7 +89,8 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
       const pages: RasterPage[] = [];
-      let maxInk = 0, over = 0;
+      let maxInk = 0, over = 0, peakK = 0;
+      const effectiveTac = Math.min(pref.tac, chosen.tac ?? pref.tac);
       for (const [n, i] of volumes.entries()) {
         guard();
         const book = bookOf(project, i, part);
@@ -109,7 +110,8 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         const { cmyk, rgb } = await rgbaToCmyk(rgba, profile.bytes, pref.intent, (d) => setState({ kind: 'busy', text: `${label}轉換 CMYK ${Math.round(d * 100)}%` }));
         // 工藝版一律只用黑版
         if (pref.neutralK || plate) neutralToK(rgb, cmyk);
-        const ink = inkCoverage(cmyk, pref.tac);
+        const ink = inkCoverage(cmyk, effectiveTac);
+        for (let k = 3; k < cmyk.length; k += 4) peakK = Math.max(peakK, cmyk[k]! * 100 / 255);
         maxInk = Math.max(maxInk, ink.max);
         over = Math.max(over, ink.over);
         setState({ kind: 'busy', text: `${label}壓縮影像…` });
@@ -142,12 +144,13 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
       const cond = outputCondition(profile.name);
-      const overLimit = maxInk > pref.tac;
-      const warn = overLimit || !!chosen.experimental;
+      const overLimit = over > 0;
+      const exceedsGeneratedK = chosen.maxK !== undefined && peakK > chosen.maxK + 0.5 * 100 / 255 + 1e-9;
+      const warn = overLimit || exceedsGeneratedK || !!chosen.experimental;
       setState({
         kind: 'done',
         warn,
-        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，超過 ${pref.tac}% 的面積約 ${(over * 100).toFixed(1)}%，請和印廠確認或改用感知式意圖` : ''}。${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}`,
+        text: `已下載（${(bytes.byteLength / 1048576).toFixed(1)} MB，${profile.name}，輸出條件 ${cond.id}）。${pref.dpi} dpi 點陣輸出（非文字可搜尋 PDF）。最大總墨量 ${maxInk}%${overLimit ? `，單頁最高超限比例 ${(over * 100).toFixed(2)}%（檢查上限 ${effectiveTac}%），請和印廠確認` : ''}。最大黑墨量 ${peakK.toFixed(1)}%。${exceedsGeneratedK ? `超過 ICC 生成 Max K ${chosen.maxK}%，純黑版後處理可能導致 K100，請核對印廠要求。` : ''}${chosen.experimental ? '此為開放候選設定檔試印輸出，正式量產前必須經印廠打樣確認。' : ''}`,
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
@@ -187,21 +190,22 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             </select>
           </label>
           <label className="field">
-            <span className="field-label">總墨量上限</span>
+            <span className="field-label">總墨量檢查上限</span>
             <select className="input" value={pref.tac} onChange={(e) => update({ tac: Number(e.target.value) })} disabled={busy}>
               {[260, 280, 300, 320, 340].map((t) => <option key={t} value={t}>{t}%</option>)}
             </select>
           </label>
           <label className="toggle">
             <input type="checkbox" checked={pref.neutralK} onChange={(e) => update({ neutralK: e.target.checked })} disabled={busy} />
-            黑色與中性灰只用黑版（K100），小字與條碼不四色套印
+            黑色與中性灰只用黑版（可達 K100；可能超過 ICC 生成 Max K）
           </label>
         </div>
       ) : (
         <p className="note is-warn">還沒有色彩設定檔。請匯入印廠提供的 CMYK 設定檔（.icc／.icm 或 eci.org 下載的 .zip）。</p>
       )}
       {!chosen && pref.icc && <p className="note is-warn" role="alert">{isRetiredIccId(pref.icc) ? '舊版 ECI 內建設定檔已移除，不會自動替換分色條件。請重新匯入原 ICC，或明確選擇開放候選設定檔。' : '先前選擇的 ICC 不可用，請重新匯入或選擇。'}</p>}
-      {chosen?.experimental && <div className="note is-warn"><p>來源 Amethyst · CC0 1.0 · {chosen.condition} · 生成 TAC {chosen.tac}%。尚未經實際印刷驗證，並非 ECI 等價替代品。</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
+      {chosen?.tac !== undefined && pref.tac > chosen.tac && <p className="note is-warn">ICC 生成 TAC 為 {chosen.tac}%，仍採較嚴格的 {chosen.tac}% 檢查；不會重新限制或裁切墨量。</p>}
+      {chosen?.experimental && <div className="note is-warn"><p>來源 Amethyst · CC0 1.0 · {chosen.condition} · 生成 TAC {chosen.tac}% · Max K {chosen.maxK}%。尚未經實際印刷驗證，並非 ECI 等價替代品。</p><label className="toggle"><input type="checkbox" checked={!needsAcceptance} disabled={busy} onChange={e=>setAcceptedCandidate(e.target.checked ? chosen.id : '')}/>我了解此設定檔僅供試印，正式量產前須由印廠確認。</label></div>}
       <div className="dialog-actions">
         <button type="button" className="btn btn-quiet" disabled={busy} onClick={() => input.current?.click()}>匯入印廠設定檔</button>
         {chosen && !chosen.builtin && (

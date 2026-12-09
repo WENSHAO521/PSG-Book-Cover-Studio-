@@ -30,3 +30,7 @@ PSG_CMYK_QUALITY=1 PSG_CMYK_QUALITY_REPORT="$PWD/icc-quality-report.json" npx pl
 品質診斷使用實際應用程式的 Little CMS WASM 轉換路徑，對每一候選的兩種意圖執行 17×17×17 sRGB 色塊與 256 階灰階（每次 5,169 色塊，合計 41,352 次分色樣本）。報告含 ICC 指紋、TAC、Max K、超限計數、CIEDE2000 平均／P95／最大值，以及灰階的 CMYK、黑墨佔總墨量比例和預測 Lab。黑墨比例只是 GCR 診斷指標，不是 GCR 生成參數或純 K 保證。墨量檢查允許 8-bit 量化的半 LSB/通道，超限即測試失敗；有限抽樣不能證明整個 LUT 的上限。
 
 色差比較為原始 sRGB Lab D50 與 ICC 預測 CMYK Lab D50，皆採相對色度且不再加 BPC；分色採應用程式原有意圖及 BPC。色域外樣本及黑點差異會造成合理色差，故不設虛構的通用 ΔE00 合格線。此報告不是 Fogra 特性數據獨立比對、實物量測、ISO 合約打樣或 PDF/X 預檢。不得據此解除 experimental 狀態。報告本地保存，不上傳 ICC 或 PDF 試樣。實測結果須另行記錄。
+
+## 第三階段：輸出後處理與墨量檢查
+
+報告 schemaVersion 2 同時記錄 ICC 原始分色（metrics）與預設純黑版後處理（neutralKMetrics）。純黑版是應用程式的額外規則，可能使黑墨達 K100，不能當作 ICC 原始 LUT 超限；原始 Max K 仍獨立判定，後處理 TAC 亦須檢查。保留使用者選擇與工藝版既有規則，不自動削減黑墨。交印 UI 顯示最嚴格的使用者／ICC 生成 TAC 檢查上限及實際最大黑墨量；超限是提示而非墨量裁切，未取得印廠確認前不視為合格。每個原始分色樣本另有一份後處理診斷，並不代表新增獨立分色樣本。

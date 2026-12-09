@@ -36,7 +36,7 @@ async function syncedProfiles(): Promise<IccProfile[]> {
   return Promise.all(all.map(async ({ data, ...meta }) => ({ ...meta, bytes: new Uint8Array(await data.arrayBuffer()) })));
 }
 
-export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; experimental?: boolean; license?: string; sha256?: string; condition?: string; tac?: number };
+export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: boolean; hint?: string; experimental?: boolean; license?: string; sha256?: string; condition?: string; tac?: number; maxK?: number };
 
 /** 內建設定檔的檔案網址（Vite 打包後才決定）。 */
 const BUILTIN_URLS = import.meta.glob<string>('../icc/*.icc', { query: '?url', import: 'default' });
@@ -59,6 +59,7 @@ export function builtinProfiles(): IccMeta[] {
     sha256: b.sha256,
     condition: b.condition,
     tac: b.tac,
+    maxK: b.maxK,
   }));
 }
 
