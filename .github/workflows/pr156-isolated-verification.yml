@@ -29,6 +29,9 @@ jobs:
           name: pr156-full-size-diagnostics
           path: |
             test-results/**/parity-report.json
+            test-results/**/sample-*-rgb.png
+            test-results/**/sample-*-cmyk.pgm
+            test-results/**/native.pgm
             test-results/**/error-context.md
           if-no-files-found: warn
           retention-days: 3

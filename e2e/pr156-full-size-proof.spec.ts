@@ -61,10 +61,10 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
   expect(extracted.replace(/\s+/g,'')).toContain('印刷版面測試');
   const baseline=grayscale(nativePath);
   const report=[];
-  for(const dpi of [300,400,600]){
-    const [download]=await Promise.all([
+  for(const [iteration,dpi] of [300,400,600,300].entries()){
+    const [download,rgbDiagnostic]=await Promise.all([
       page.waitForEvent('download',{timeout:180000}),
-      page.evaluate(async({id,dpi})=>{
+      page.evaluate(async({id,dpi,reportWidth,reportHeight})=>{
         const pu='/src/core/project.ts',su='/src/core/storage.ts',gu='/src/core/geometry.ts',ss='/src/ui/snapshot.ts',sh='/src/template/Sheet.tsx',ic='/src/ui/icc.ts',px='/src/core/pdfx.ts';
         const {bookOf}=await import(pu) as typeof import('../src/core/project');
         const {loadProject}=await import(su) as typeof import('../src/core/storage');
@@ -79,17 +79,34 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
         const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
         const {width,height}=canvas;
         const ctx=canvas.getContext('2d');if(!ctx)throw Error('canvas');
+        // Capture the RGB stage before color management, at the same comparison size.
+        const diagnostic=document.createElement('canvas');
+        diagnostic.width=reportWidth;diagnostic.height=reportHeight;
+        const dctx=diagnostic.getContext('2d');if(!dctx)throw Error('diagnostic canvas');
+        dctx.drawImage(canvas,0,0,reportWidth,reportHeight);
+        const rgbPng=diagnostic.toDataURL('image/png').split(',')[1]!;
         const rgba=ctx.getImageData(0,0,width,height).data;
         canvas.width=canvas.height=0;
+        diagnostic.width=diagnostic.height=0;
         const {cmyk,rgb}=await rgbaToCmyk(rgba,profile.bytes,'relative');
         neutralToK(rgb,cmyk);
         const bytes=await buildRasterPdf({pages:[{widthMm:g.page.width,heightMm:g.page.height,trim:{x:g.bleed,y:g.bleed,width:g.trim.width,height:g.trim.height},bleed:{x:0,y:0,width:g.page.width,height:g.page.height},image:{width,height,components:4,deflated:await deflate(cmyk)}}],profile:{bytes:profile.bytes,name:profile.name},title:'Synthetic QA',author:'PSG test'});
         const url=URL.createObjectURL(new Blob([bytes as BlobPart],{type:'application/pdf'}));
         const a=document.createElement('a');a.href=url;a.download='qa-'+dpi+'.pdf';document.body.append(a);a.click();a.remove();
         setTimeout(()=>URL.revokeObjectURL(url),10000);
-      },{id:fixture.id,dpi}),
+        return rgbPng;
+      },{id:fixture.id,dpi,reportWidth:baseline.w,reportHeight:baseline.h}),
     ]);
-    const path=testInfo.outputPath('cmyk-'+dpi+'.pdf');await download.saveAs(path);
+    const stem='sample-'+iteration+'-'+dpi;
+    const path=testInfo.outputPath(stem+'-cmyk.pdf');await download.saveAs(path);
+    const rgbPath=testInfo.outputPath(stem+'-rgb.png');
+    writeFileSync(rgbPath,Buffer.from(rgbDiagnostic,'base64'));
+    const rgbDoc=await PDFDocument.create();
+    const embedded=await rgbDoc.embedPng(readFileSync(rgbPath));
+    rgbDoc.addPage([g.page.width*pt,g.page.height*pt]).drawImage(embedded,{x:0,y:0,width:g.page.width*pt,height:g.page.height*pt});
+    const rgbPdf=testInfo.outputPath(stem+'-rgb.pdf');writeFileSync(rgbPdf,await rgbDoc.save());
+    const rgb=grayscale(rgbPdf);
+    expect([rgb.w,rgb.h]).toEqual([baseline.w,baseline.h]);
     const bytes=readFileSync(path);
     expect(bytes.subarray(0,8).toString()).toBe('%PDF-1.3');
     const doc=await PDFDocument.load(bytes,{updateMetadata:false});
@@ -113,15 +130,18 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
     const panels=g.panels.map(panel=>{
       const x0=Math.round((g.offset+panel.x)/g.page.width*baseline.w);
       const x1=Math.round((g.offset+panel.x+panel.width)/g.page.width*baseline.w);
-      let intersection=0,union=0,nativeInk=0,cmykInk=0;
+      let intersection=0,union=0,nativeInk=0,cmykInk=0,rgbInk=0,nativeRgbIntersection=0,nativeRgbUnion=0,rgbCmykIntersection=0,rgbCmykUnion=0;
       for(let y=0;y<baseline.h;y++)for(let x=x0;x<x1;x++){
         const i=y*baseline.w+x;
         const a=baseline.pixels[i]!<128,b=actual.pixels[i]!<128;
-        if(a)nativeInk++;if(b)cmykInk++;if(a&&b)intersection++;if(a||b)union++;
+        const c=rgb.pixels[i]!<128;
+        if(a)nativeInk++;if(b)cmykInk++;if(c)rgbInk++;if(a&&b)intersection++;if(a||b)union++;
+        if(a&&c)nativeRgbIntersection++;if(a||c)nativeRgbUnion++;
+        if(b&&c)rgbCmykIntersection++;if(b||c)rgbCmykUnion++;
       }
-      return {panel:panel.key,nativeInk,cmykInk,foregroundIoU:union?intersection/union:null};
+      return {panel:panel.key,nativeInk,rgbInk,cmykInk,foregroundIoU:union?intersection/union:null,nativeRgbIoU:nativeRgbUnion?nativeRgbIntersection/nativeRgbUnion:null,rgbCmykIoU:rgbCmykUnion?rgbCmykIntersection/rgbCmykUnion:null};
     });
-    report.push({dpi,pixels:[Math.round(g.page.width*dpi/25.4),Math.round(g.page.height*dpi/25.4)],panels});
+    report.push({iteration,dpi,pixels:[Math.round(g.page.width*dpi/25.4),Math.round(g.page.height*dpi/25.4)],panels});
     writeFileSync(testInfo.outputPath('parity-report.json'),JSON.stringify({geometry:g.page,renderer:'Poppler grayscale, threshold 128, diagnostic only',report},null,2));
   }
 });
