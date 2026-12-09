@@ -31,9 +31,12 @@ export function cmapGlyphLookup(cmap:Uint8Array,maxp:Uint8Array):(cp:number)=>nu
     const len=d.getUint16(best+2),segX2=d.getUint16(best+6);
     const ends=best+14,starts=ends+segX2+2,deltas=starts+segX2,offsets=deltas+segX2;
     check(segX2>0&&segX2%2===0&&offsets+segX2<=best+len&&best+len<=d.byteLength,'無效 cmap 4 長度');
-    for(let i=0;i<segX2/2;i++){
-      const at=i*2,end=d.getUint16(ends+at);
-      if(cp>end)continue;
+    // Sorted endCode segments permit binary search, including sparse BMP slices.
+    let lo=0,hi=segX2/2-1;
+    while(lo<=hi){
+      const i=(lo+hi)>>>1,at=i*2,end=d.getUint16(ends+at);
+      if(cp>end){lo=i+1;continue;}
+      if(i>0&&cp<=d.getUint16(ends+at-2)){hi=i-1;continue;}
       const start=d.getUint16(starts+at);
       if(cp<start||start===0xffff)return 0;
       const delta=d.getUint16(deltas+at),offset=d.getUint16(offsets+at);

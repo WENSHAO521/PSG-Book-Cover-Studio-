@@ -32,20 +32,24 @@ export function checkFaceDescriptors(tables:Map<string,Uint8Array>,weight:string
   }
   check(matches===1,'缺少唯一 wght 軸');
 }
-/** Bound work by checking at most 128 selected declared codepoints per face.
- * Some declared ranges legitimately include holes; require an actual glyph,
- * record neither complete coverage nor a regional shaping certification. */
-export function hasMappedGlyph(ranges:[number,number][],lookup:(cp:number)=>number):boolean{
-  let budget=128;
+/** Require at least one real mapped glyph in the declared ranges.
+ * Sampling alone falsely rejects sparse CJK subsets. A bounded exact search
+ * follows a cheap probe; the shared package budget prevents unbounded work.
+ * This is not a claim of complete coverage or shaping correctness. */
+export function hasMappedGlyph(ranges:[number,number][],lookup:(cp:number)=>number,budget={remaining:2_000_000}):boolean{
+  const probe=(cp:number)=>{
+    if(budget.remaining--<=0)throw Error('字形准入核查工作量超限');
+    return lookup(cp)>0;
+  };
   for(const [a,b] of ranges){
-    for(const cp of new Set([a,Math.floor((a+b)/2),b])){
-      if(budget--<=0)return false;
-      if(lookup(cp)>0)return true;
-    }
+    check(Number.isInteger(a)&&Number.isInteger(b)&&a>=0&&b<=0x10ffff&&a<=b,'無效宣告字元範圍');
+    for(const cp of new Set([a,Math.floor((a+b)/2),b]))if(probe(cp))return true;
   }
+  for(const [a,b] of ranges)for(let cp=a;cp<=b;cp++)if(probe(cp))return true;
   return false;
 }
 export async function admitPackage(manifest:PackageManifest,files:Map<string,Uint8Array>):Promise<AdmissionRecord>{
+  const budget={remaining:4_000_000};
   for(const asset of manifest.assets){
     const raw=files.get(asset.file);
     if(!raw||raw.byteLength!==asset.bytes)throw Error('資源遺失：'+asset.file);
@@ -59,7 +63,7 @@ export async function admitPackage(manifest:PackageManifest,files:Map<string,Uin
     check(faces.length>0,'未引用字檔');
     for(const face of faces){
       checkFaceDescriptors(tables,face.weight,face.style);
-      check(hasMappedGlyph(parseRanges(face.range),lookup),'字檔未找到宣告範圍內的有效字形：'+asset.file);
+      check(hasMappedGlyph(parseRanges(face.range),lookup,budget),'字檔未找到宣告範圍內的有效字形：'+asset.file);
     }
   }
   return {id:installedFontId(manifest.key),integrity:manifest.integrity,manifestSha256:await manifestDigest(manifest),assetCount:manifest.assets.length,verifiedAt:Date.now()};

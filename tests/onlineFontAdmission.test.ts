@@ -17,5 +17,7 @@ describe('online package resource admission',()=>{
   it('does not assume declared codepoints have a glyph',()=>{
     expect(hasMappedGlyph([[65,67]],cp=>cp===66?1:0)).toBe(true);
     expect(hasMappedGlyph([[65,67]],()=>0)).toBe(false);
+    expect(hasMappedGlyph([[0xac00,0xd7a3]],cp=>cp===0xb123?5:0)).toBe(true);
+    expect(()=>hasMappedGlyph([[0xac00,0xd7a3]],()=>0,{remaining:20})).toThrow(/工作量超限/);
   });
 });

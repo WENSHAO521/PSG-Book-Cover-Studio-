@@ -2,6 +2,7 @@ import { toCanvas, toJpeg, toPng } from 'html-to-image';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
+import { flushSync } from 'react-dom';
 import { parseUnicodeRange, unquote } from '../core/fonts';
 import { ensureFamilies, isFontRequested, settleFontLoads } from '../core/fontLoader';
 import { libraryFontByFamily } from '../core/fontLibrary';
@@ -34,7 +35,8 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
   document.body.appendChild(host);
   const root = createRoot(host);
   try {
-    root.render(createElement('div', { className: 'snapshot-host' }, element));
+    // Commit the isolated React root before selecting a snapshot node. Two RAFs alone do not guarantee a concurrent root has committed.
+    flushSync(()=>root.render(createElement('div', { className: 'snapshot-host' }, element)));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const selected = opts.select?.(host);
     const node = (opts.epub && opts.select ? selected : selected ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
@@ -80,7 +82,8 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
   document.body.appendChild(host);
   const root = createRoot(host);
   try {
-    root.render(createElement('div', { className: 'snapshot-host' }, element));
+    // Commit the isolated React root before selecting a snapshot node. Two RAFs alone do not guarantee a concurrent root has committed.
+    flushSync(()=>root.render(createElement('div', { className: 'snapshot-host' }, element)));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');

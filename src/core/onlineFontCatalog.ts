@@ -13,7 +13,7 @@ export interface OnlineFont {
 export interface CatalogSnapshot { fetchedAt:number; fonts:OnlineFont[] }
 export interface PackageVersions { staticVersion:string|null; variableVersion:string|null }
 const object=(v:unknown):Record<string,unknown>|null=>v!==null&&typeof v==='object'&&!Array.isArray(v)?v as Record<string,unknown>:null;
-const safeText=(v:unknown,max=160):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&!/[\u0000-\u001f\u007f]/.test(v);
+const safeText=(v:unknown,max=160):v is string=>typeof v==='string'&&v.length>0&&v.length<=max&&![...v].some(ch=>{const cp=ch.charCodeAt(0);return cp<=31||cp===127;});
 function strings(v:unknown,max=100):string[]|null {
   if(!Array.isArray(v)||v.length>max||!v.every(x=>safeText(x,80)))return null;
   return [...new Set(v)] as string[];
