@@ -69,7 +69,10 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await expect(page.getByRole('radio', { name: '文獻再版' })).toHaveAttribute('aria-checked', 'true');
   await page.getByText('原文與排版結果差異').click();
   await expect(page.getByText('已比較的文字、標點與空白沒有差異，也沒有自動加上的編號。',{exact:true})).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.pv-stage .ip-cnum', { hasText: '第十七篇' }).first()).toBeAttached({ timeout: 90_000 });
+  // Reprint uses the complete source heading, not an extra generated number.
+  const lastHeading=page.locator('.pv-stage .ip-chead.kind-body').filter({has:page.locator('.ip-ctitle',{hasText:'第十七篇 論題17'})}).first();
+  await expect(lastHeading.locator('.ip-ctitle')).toHaveText('第十七篇 論題17',{timeout:90_000});
+  await expect(lastHeading.locator('.ip-cnum')).toHaveCount(0);
   const body = await page.locator('.pv-stage').innerText();
   expect(body).toContain('本書據民國刊本整理,原文標點照錄。');
   expect(body).toContain('異體字「爲」「為」並存,不作統一。');
