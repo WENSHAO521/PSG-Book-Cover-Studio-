@@ -203,7 +203,7 @@ jobs:
           if-no-files-found: error
 
   dependency-major-candidates:
-    # Independently evaluate the explicit patched versions recommended by npm audit.
+    # Evaluate each patched version independently and both together before lockfile promotion.
     # Do not alter the repository lockfile or upgrade unrelated dependencies.
     strategy:
       fail-fast: false
@@ -215,6 +215,9 @@ jobs:
           - name: katex
             target: katex@0.19.1
             scope: --save-prod
+          - name: combined
+            target: vitest@5.1.2
+            scope: --save-dev
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     steps:
@@ -226,17 +229,27 @@ jobs:
         env:
           TARGET: ${{ matrix.target }}
           SCOPE: ${{ matrix.scope }}
+          CANDIDATE: ${{ matrix.name }}
         run: |
           OUT="$RUNNER_TEMP/major-candidate"
           mkdir -p "$OUT"
           # Preserve existing package constraints, including Vite and supported Node versions.
+          set -o pipefail
           npm install --package-lock-only --ignore-scripts --save-exact "$SCOPE" "$TARGET" 2>&1 | tee "$OUT/resolve.log"
+          if [ "$CANDIDATE" = combined ]; then
+            npm install --package-lock-only --ignore-scripts --save-exact --save-prod katex@0.19.1 2>&1 | tee -a "$OUT/resolve.log"
+            node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json","utf8")); const l=JSON.parse(fs.readFileSync("package-lock.json","utf8")); if(p.devDependencies?.vitest!=="5.1.2"||p.dependencies?.katex!=="0.19.1"||l.packages?.["node_modules/vitest"]?.version!=="5.1.2"||l.packages?.["node_modules/katex"]?.version!=="0.19.1") throw Error("Combined candidate is not pinned exactly");'
+          fi
           cp package.json package-lock.json "$OUT/"
           git diff -- package.json package-lock.json > "$OUT/candidate.patch"
           npm audit --json > "$OUT/all.json" || true
           npm audit --omit=dev --json > "$OUT/production.json" || true
           node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); if(r.error||!r.metadata?.vulnerabilities) throw Error("Audit failed: "+f); console.log(f,JSON.stringify(r.metadata.vulnerabilities));}' "$OUT/all.json" "$OUT/production.json"
           git hash-object package.json package-lock.json > "$OUT/git-blob-sha.txt"
+          git rev-parse HEAD > "$OUT/base-commit.txt"
+          if [ "$CANDIDATE" = combined ]; then
+            node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); const v=r.metadata.vulnerabilities; if(v.critical||v.high||r.vulnerabilities.vitest||r.vulnerabilities.tinypool||r.vulnerabilities["@vitest/mocker"]||r.vulnerabilities.katex) throw Error("Combined candidate retains targeted advisory: "+f);}' "$OUT/all.json" "$OUT/production.json"
+          fi
       - run: npm ci
       - run: npm run build
       - run: npm run lint
