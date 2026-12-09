@@ -44,11 +44,20 @@ const documents=[
   return {file,gitBlob:expectedBlob,sha256:sha(bytes)};
 });
 const evidence=JSON.parse(read(root,local+'brotli-2.2.0-decoder-notice-evidence.json'));
+// The npm tarball omits upstream's encoder C build source. Record that
+// distinction explicitly; no missing decoder or dictionary is permitted.
+const upstreamOnly=new Set(['compress.c']);
 const sources=evidence.headers.map(row=>{
-  const bytes=read(base,row.path);
+  let bytes;
+  try { bytes=read(base,row.path); }
+  catch(error) {
+    if(error?.code==='ENOENT'&&upstreamOnly.has(row.path))
+      return {path:row.path,gitBlob:row.gitBlob,licenseHeader:row.licenseHeader,status:'upstream-build-source-not-in-installed-package'};
+    throw error;
+  }
   assert.equal(blob(bytes),row.gitBlob,'Installed source differs: '+row.path);
   if(row.header)assert(bytes.toString('utf8').startsWith(row.header),'Notice mismatch: '+row.path);
-  return {path:row.path,gitBlob:row.gitBlob,licenseHeader:row.licenseHeader};
+  return {path:row.path,gitBlob:row.gitBlob,licenseHeader:row.licenseHeader,status:'installed-source-blob-verified'};
 });
 // Decode only the pinned static resource; no JS evaluation of the package.
 const raw=read(base,evidence.dictionary.rawPath).toString('utf8');
