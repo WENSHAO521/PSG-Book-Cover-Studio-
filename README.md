@@ -142,7 +142,7 @@ npm audit
 npm audit --omit=dev
 ```
 
-正文母版或共用排印樣式變更後，另執行 `npm run qc:interior`。GitHub Actions 提供整合驗收，包含依賴掃描、字體資源、備份恢復、真實 CMYK 轉換、電子 PDF 及完整瀏覽器回歸；實際觸發條件以 [工作流程](.github/workflows/ci.yml) 為準。測試及安全掃描結果以對應提交的 CI 為準，不作永久零漏洞保證。
+正文母版或共用排印樣式變更後，另執行 `npm run qc:interior`。正式分支 `main` 不自動觸發 GitHub Actions CI；開發驗收按需要手動執行，或在指定開發分支啟用。整合驗收涵蓋依賴掃描、字體資源、備份恢復、真實 CMYK 轉換、電子 PDF 及完整瀏覽器回歸，觸發條件以 [工作流程](.github/workflows/ci.yml) 為準。測試及安全掃描結果以對應提交的 CI 為準，不作永久零漏洞保證。
 
 ### 建置與發布
 
@@ -153,7 +153,7 @@ npm run preview
 npm run deploy
 ```
 
-建置產物位於 `dist/`，Cloudflare 部署配置見 [wrangler.jsonc](wrangler.jsonc)。正式部署須驗證網域、存取控制、資源授權及資料備份；私密 GitHub 倉庫不會自動限制公開網站或其靜態資源。不得僅憑建置成功認定已部署。
+正式發布以合併至 `main` 後的 Cloudflare 建置與部署流程為準，不另行啟動 GitHub Actions 自動 CI 或部署。建置產物位於 `dist/`，Cloudflare 部署配置見 [wrangler.jsonc](wrangler.jsonc)。正式部署須驗證網域、存取控制、資源授權及資料備份；私密 GitHub 倉庫不會自動限制公開網站或其靜態資源。不得僅憑建置成功認定已部署。
 
 ## 技術文件
 
