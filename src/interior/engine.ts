@@ -12,7 +12,7 @@ import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { ensureFamilies } from '../core/fontLoader';
-import {isOnlineFontId} from '../core/onlineFontIdentity';
+import {isOnlineFontId,onlineIdFromFamily} from '../core/onlineFontIdentity';
 import {pinnedBookFamily} from '../core/onlineFontReference';
 import { diagramText } from './researchDiagram';
 /**
@@ -349,7 +349,9 @@ export async function loadFonts(layout: InteriorLayout, text: string, inlineFami
   };
   // 字體庫「用到才載入」的字族：先插入樣式表，下面的 document.fonts.load 才找得到它們
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
-  await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams, ...inlineFamilies]);
+  const pinnedRoles=[...new Set([...roles].flatMap(r=>fontStack(r,layout)).filter(f=>!!onlineIdFromFamily(f)))];
+  await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...pinnedRoles, ...slotFams, ...inlineFamilies]);
+  for(const fam of pinnedRoles)for(const weight of new Set([400,700,bodyWeight]))want(`${weight} ${size} "${fam}"`,unique);
   for (const fam of [...slotFams, ...inlineFamilies]) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
   for(const k of ['titlePage','colophon'] as const){
     const slot=layout.fontSlots?.[k];const fam=slotFamilies(slot,layout)?.[0];

@@ -9,6 +9,7 @@ import { inlineFontFamilies } from '../interior/inlineFormat';
 import { FONT_USES, familyOf, isCustomFontId, isFontId, libraryFont, libraryFontByFamily, licenseOk, type FontUse } from './fontLibrary';
 import { customFontMeta, embedding } from './customFonts';
 import { isOnlineFontId } from './onlineFontIdentity';
+import {parsePinnedBookFamily} from './onlineFontReference';
 import { libIdOf, type TypeFont } from '../cover/engine/titleFonts';
 import { bookLanguage } from '../interior/language';
 import type { Finding } from './preflight';
@@ -38,7 +39,7 @@ export function fontUsages(p: Project): FontUsage[] {
   if (l) {
     for (const [role, v] of Object.entries(l.fontFaces ?? {})) {
       if (!v) continue;
-      const id = isCustomFontId(v) ? v : libraryFontIdOfFamily(v);
+      const id = parsePinnedBookFamily(v)?.font ?? (isCustomFontId(v) ? v : libraryFontIdOfFamily(v));
       if (id) out.push({ id, where: `正文．${ROLE[role.replace('Latin', '')] ?? role}${role.endsWith('Latin') ? '（西文）' : ''}`, use: 'body' });
     }
     for (const [slot, f] of Object.entries(l.fontSlots ?? {})) if (f) out.push({ id: f.font, where: `正文．${nameOfUse(slot as FontUse)}`, use: slot as FontUse });

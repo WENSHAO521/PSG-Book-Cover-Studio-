@@ -21,6 +21,7 @@ import { bookClass, bookLang, bookVars, isEnglishLayout, isRightBound, isVertica
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
 import { FONT_FACES, isFontFace, type FaceGroup, type FontFaces } from '../interior/fontFaces';
+import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReference';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
@@ -317,7 +318,8 @@ function LayoutOverview({ project, interior, volume, open }: { project: Project;
   const firstSix = TEMPLATE_REGISTRY.slice(0, 6);
   const shown = firstSix.some((t) => t.id === cur.id) ? firstSix : [cur, ...TEMPLATE_REGISTRY.slice(0, 5)];
   const face = l.fontFaces?.[l.bodyFont];
-  const bodyName = (face && (FONT_FACES.find((f) => f.family === face)?.name ?? libraryFontByFamily(face)?.label)) || FONT_LABEL[l.bodyFont];
+  const pinned=parsePinnedBookFamily(face);
+  const bodyName = (pinned?`${pinned.font.split(':')[2]}（${pinned.font.split(':')[3]}）`:face && (FONT_FACES.find((f) => f.family === face)?.name ?? libraryFontByFamily(face)?.label)) || FONT_LABEL[l.bodyFont];
   const palette = l.accentColor ? (l.accentColor2 ? '自訂漸變' : '自訂顏色') : paletteOf(l.palette)?.name ?? '模板原色';
   const refs = interior.bib?.entries.length ?? 0;
   const indexCount = (interior.index.enabled ? 1 : 0) + (interior.indexes?.filter((x) => x.enabled).length ?? 0);
@@ -1480,7 +1482,15 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   };
   const role = l.bodyFont;
   const cur = l.fontFaces?.[role] ?? l.fontFaces?.[`${role}Latin`];
-  const bodyValue = cur ? (isCustomFontId(cur) ? cur : libraryFontByFamily(cur)?.id) : undefined;
+  const bodyPin=parsePinnedBookFamily(cur);
+  const bodyValue = bodyPin?.font ?? (cur ? (isCustomFontId(cur) ? cur : libraryFontByFamily(cur)?.id) : undefined);
+  const setPinnedBody=(v:SlotFont,group:FaceGroup)=>edit('layout.fontFaces.body',(it)=>{
+    const family=pinnedBookFamily(v.font,v.onlinePin);if(!family)return;
+    const next:FontFaces={...it.layout.fontFaces};
+    delete next[role];delete next[`${role}Latin`];
+    next[group==='cjk'?role:`${role}Latin`]=family;
+    it.layout.fontFaces=next;
+  });
   const setBody = (v: SlotFont | undefined) => edit('layout.fontFaces.body', (it) => {
     const next: FontFaces = { ...it.layout.fontFaces };
     delete next[role];
@@ -1502,7 +1512,7 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   return (
     <div className="fl-interior">
       {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
-      <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
+      <SlotFontField label="正文" use="body" plain allowPinned onPinnedChange={setPinnedBody} value={bodyPin??(bodyValue ? { font: bodyValue } : undefined)} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
       <SlotFontField label="扉頁" use="titlePage" allowPinned value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
       <SlotFontField label="版權頁" use="colophon" allowPinned value={l.fontSlots?.colophon} sample={rightsSample} language={project?colophonLang(project):undefined} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
     </div>
@@ -1527,7 +1537,8 @@ function FontsFold({ layout: l, edit, set, children }: {
   const faceField=(role:'serif'|'sans'|'kai',group:FaceGroup)=>{
     const key: keyof FontFaces=group==='cjk'?role:`${role}Latin`;
     const stored=l.fontFaces?.[key];
-    const current=stored?(isCustomFontId(stored)?stored:libraryFontByFamily(stored)?.id):undefined;
+    const pinned=parsePinnedBookFamily(stored);
+    const current=pinned?.font??(stored?(isCustomFontId(stored)?stored:libraryFontByFamily(stored)?.id):undefined);
     // Retain the old role-specific choices plus the currently valid override.
     // Custom fonts already assigned remain visible; new custom fonts are chosen
     // through the existing PublishingFonts path, not these restricted fields.
@@ -1536,7 +1547,7 @@ function FontsFold({ layout: l, edit, set, children }: {
       .flatMap(f=>{const id=libraryFontByFamily(f.family)?.id;return id?[id]:[]}),...(current?[current]:[])])];
     const sample=group==='latin'?'The Art of the Book · ABC 123':lang==='ja'?'日本語の書物　出版':lang==='ko'?'한국의 책과 출판':lang==='zh-Hans'?'学术出版与正文排版':'學術出版與正文排印';
     return <SlotFontField label={FONT_LABEL[role]+(group==='cjk'?'（中日韓）':'（西文）')} use="body" plain defaultLabel="依書籍語言預設"
-      value={current?{font:current}:undefined} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
+      value={pinned??(current?{font:current}:undefined)} allowPinned pinnedGroup={group} onPinnedChange={(v,g)=>{const family=pinnedBookFamily(v.font,v.onlinePin);if(family&&g===group)setFace(key,family);}} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
       sample={sample} preferredScript={group==='latin'?'latin':lang==='ja'?'ja':lang==='ko'?'ko':lang==='zh-Hans'?'hans':'hant'} allowedIds={allowed} allowCustom={false} onChange={v=>{
         if(!v){setFace(key,'');return;}
         const family=libraryFont(v.font)?.family;

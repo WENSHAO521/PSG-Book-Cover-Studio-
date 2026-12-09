@@ -23,3 +23,12 @@ export function pinnedBookFamily(id:string,pin:OnlineFontPin|undefined):string|u
   const valid=parseOnlineFontPin(pin);
   return valid&&isOnlineFontId(id)?onlineFamily(id)+' '+valid.manifestSha256+' '+valid.integrity:undefined;
 }
+
+/** Decode the exact persisted role family; unpinned runtime aliases are not book references. */
+export function parsePinnedBookFamily(raw:unknown):{font:string;onlinePin:OnlineFontPin}|undefined{
+  if(typeof raw!=='string'||!raw.startsWith('PSG Online '))return undefined;
+  const [font,manifestSha256,integrity,...extra]=raw.slice('PSG Online '.length).split(' ');
+  const onlinePin=parseOnlineFontPin({manifestSha256,integrity});
+  if(extra.length||!isOnlineFontId(font)||!onlinePin||pinnedBookFamily(font,onlinePin)!==raw)return undefined;
+  return {font,onlinePin};
+}

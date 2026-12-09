@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {parseOnlineFontPin,matchesOnlinePin,specFromOnlineId,pinnedBookFamily} from '../src/core/onlineFontReference';
+import {parseOnlineFontPin,matchesOnlinePin,specFromOnlineId,pinnedBookFamily,parsePinnedBookFamily} from '../src/core/onlineFontReference';
 import {parseSlotFont,parseInteriorSlots,isFontId} from '../src/core/fontLibrary';
 import {parseSlotFonts} from '../src/cover/engine/coverType';
 const id='online:v:test-serif:5.3.1';
@@ -52,4 +52,22 @@ it('uses only the content-bound family for an interior slot and preserves output
   expect(slotFamilies({...slot,onlinePin:{...pin,manifestSha256:'b'.repeat(64)}},layout)?.[0]).not.toBe(slotFamilies(slot,layout)?.[0]);
   layout.fontSlots={colophon:slot};
   expect(()=>assertOnlineFontOutputAllowed(project)).toThrow();
+});
+
+import {parseFontFaces,cjkFamilies,latinFamily,pinnedFaceGroup} from '../src/interior/fontFaces';
+it('round trips pinned role families without converting them to mutable font names',()=>{
+  const family=pinnedBookFamily(id,pin)!;
+  expect(parsePinnedBookFamily(family)).toEqual({font:id,onlinePin:pin});
+  expect(parsePinnedBookFamily('PSG Online '+id)).toBeUndefined();
+  expect(parsePinnedBookFamily(family+' extra')).toBeUndefined();
+  const faces=parseFontFaces(JSON.parse(JSON.stringify({serif:family,sansLatin:family,kai:'LXGW WenKai TC'})))!;
+  expect(faces).toEqual({serif:family,sansLatin:family,kai:'LXGW WenKai TC'});
+  const project=createProject('blank');project.interior=defaultInterior();
+  project.interior.layout.fontFaces=faces;
+  expect(cjkFamilies('serif',project.interior.layout)[0]).toBe(family);
+  expect(latinFamily('sans',project.interior.layout)).toBe(family);
+  expect(onlineFontOutputErrors(project)).toHaveLength(1);
+  expect(()=>assertOnlineFontOutputAllowed(project)).toThrow();
+  expect(pinnedFaceGroup(['latin','japanese'])).toBe('cjk');
+  expect(pinnedFaceGroup(['latin','latin-ext'])).toBe('latin');
 });

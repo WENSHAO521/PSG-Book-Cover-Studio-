@@ -3,8 +3,9 @@ import {listStagedArchives,type ArchiveSummary} from '../core/onlineFontArchive'
 import {acquireOnlineFont,type FontLease} from '../core/onlineFontRuntime';
 import {matchesOnlinePin} from '../core/onlineFontReference';
 import type {SlotFont} from '../core/fontLibrary';
+import {pinnedFaceGroup,type FaceGroup} from '../interior/fontFaces';
 
-export function PinnedFontProof({id,sample,onApply}:{id:string;sample:string;onApply?:(slot:SlotFont)=>void}){
+export function PinnedFontProof({id,sample,onApply,group,familyOnly=false}:{id:string;sample:string;onApply?:(slot:SlotFont,group:FaceGroup)=>void;group?:FaceGroup;familyOnly?:boolean}){
   const [lease,setLease]=useState<FontLease|null>(null);
   const [error,setError]=useState('');
   const [weight,setWeight]=useState<number|null>(null);
@@ -35,7 +36,9 @@ export function PinnedFontProof({id,sample,onApply}:{id:string;sample:string;onA
     return ()=>{live=false;};
   },[lease,family,weight,style,text,currentKey]);
   const normalWeight=weight!==null&&!!lease?.manifest.faces.some(face=>{const [min,max]=face.weight.split(' ').map(Number);return face.style==='normal'&&min!==undefined&&weight>=min&&weight<=(max??min);});
-  const canApply=normalWeight&&!!onApply&&!!lease&&weight!==null&&style==='normal'&&status==='ready'&&proofKey===currentKey&&matchesOnlinePin(id,lease.admission,lease.admission);
+  const actualGroup=lease?pinnedFaceGroup(lease.manifest.subsets):undefined;
+  const eligible=!group||actualGroup===group;
+  const canApply=eligible&&normalWeight&&!!onApply&&!!lease&&weight!==null&&style==='normal'&&status==='ready'&&proofKey===currentKey&&matchesOnlinePin(id,lease.admission,lease.admission);
   return <section className="fl-online-proof" aria-label="固定版本本機試看">
     <div className="fl-online-toolbar"><strong>{lease?.manifest.family??'固定版本字體'}</strong><span className="field-hint">{lease?.manifest.version}</span></div>
     {lease&&<div className="fl-filters">
@@ -46,10 +49,12 @@ export function PinnedFontProof({id,sample,onApply}:{id:string;sample:string;onA
     {status==='loading'&&<p role="status" className="field-hint">正在還原本機資源及載入字形…</p>}
     {error&&<><p role="alert" className="dialog-alert">{error}</p><button type="button" className="btn btn-outline btn-sm" onClick={()=>setRetry(n=>n+1)}>重試本機載入</button></>}
     {lease&&<p className="field-hint">本機固定套件 · {lease.manifest.assets.length} 個字檔。使用書稿目前試看文字在本機渲染，不傳送網路。瀏覽器載入成功不代表全部字元無缺字；{onApply?'可試用於書稿預覽；正式輸出仍暫停。':'正式套用及輸出仍待驗收。'}</p>}
-    {onApply&&<button type="button" className="btn btn-primary" disabled={!canApply} onClick={()=>{if(canApply&&lease&&weight!==null)onApply({font:id,weight,onlinePin:{integrity:lease.admission.integrity,manifestSha256:lease.admission.manifestSha256}});}}>套用至書稿預覽</button>}
+    {onApply&&familyOnly&&<p className="field-hint">只指定字族；正文及標題字重由母版決定。</p>}
+    {onApply&&!eligible&&lease&&<p role="status" className="field-hint fl-miss">此字族不符合目前的中日韓／西文角色分類。</p>}
+    {onApply&&<button type="button" className="btn btn-primary" disabled={!canApply} onClick={()=>{if(canApply&&lease&&weight!==null&&actualGroup)onApply({font:id,...(!familyOnly?{weight}:{}),onlinePin:{integrity:lease.admission.integrity,manifestSha256:lease.admission.manifestSha256}},actualGroup);}}>套用至書稿預覽</button>}
   </section>;
 }
-export function PinnedOnlineFonts({sample,onApply}:{sample:string;onApply?:(slot:SlotFont)=>void}){
+export function PinnedOnlineFonts({sample,onApply,group,familyOnly}:{sample:string;onApply?:(slot:SlotFont,group:FaceGroup)=>void;group?:FaceGroup;familyOnly?:boolean}){
   const [items,setItems]=useState<ArchiveSummary[]>([]);
   const [selected,setSelected]=useState<string|null>(null);
   const [error,setError]=useState('');
@@ -64,7 +69,7 @@ export function PinnedOnlineFonts({sample,onApply}:{sample:string;onApply?:(slot
     <div className="fl-filterbar fl-online-header"><div className="fl-online-toolbar"><strong>已固定的線上字體</strong><button type="button" className="btn btn-outline btn-sm" onClick={()=>setRefresh(n=>n+1)}>重新讀取本機</button></div><p className="field-hint">離線可用 · 不需要查詢線上目錄 · {onApply?'僅支援書稿預覽，禁止正式輸出':'尚未開放書稿套用'}</p></div>
     <div className="fl-results">
       {error&&<p role="alert" className="dialog-alert">{error}</p>}
-      {active?.admission&&<PinnedFontProof key={active.admission.id} id={active.admission.id} sample={sample} onApply={onApply}/>}
+      {active?.admission&&<PinnedFontProof key={active.admission.id} id={active.admission.id} sample={sample} onApply={onApply} group={group} familyOnly={familyOnly}/>}
       <div className="fl-online-list">{items.map(a=><button key={a.key} type="button" className="fl-online-card" aria-pressed={selected===a.admission?.id} onClick={()=>setSelected(a.admission?.id??null)}>
         <span className="fl-online-card-name">{a.name.split('/')[1]}<small>{a.version} · {a.kind==='variable'?'可變字體':'靜態字體'}</small></span>
         <span className="field-hint">{a.admission?.assetCount} 個固定字檔</span>
