@@ -1,0 +1,41 @@
+name: Promote verified Fontsource snapshot to PR 159
+on:
+  push:
+    branches:
+      - verify/fontsource-snapshot-promotion-159
+permissions:
+  contents: write
+  actions: read
+jobs:
+  promote:
+    if: github.ref_name == 'verify/fontsource-snapshot-promotion-159'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 89d1f6e5dff8b2be45390599e09a320037a9908f
+      - uses: actions/download-artifact@v4
+        with:
+          name: fontsource-catalog-159
+          run-id: 48370464341
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/verified-fontsource
+      - name: Verify and commit exact tested catalog only
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "89d1f6e5dff8b2be45390599e09a320037a9908f"
+          test "$(git ls-remote origin refs/heads/fix/fontsource-catalog-transport-20261210 | cut -f1)" = "$(git rev-parse HEAD)"
+          cd "$RUNNER_TEMP/verified-fontsource"
+          echo "c4b622955923018c8ceb42d5d71ae338b7c9df3a5d42b91805ad1e70cd463b1f  catalog-snapshot.json" | sha256sum -c -
+          python3 -c 'import json; s=json.load(open("catalog-snapshot.json")); assert s["schema"]==1 and s["upstream"]=="https://api.fontsource.org/v1/fonts" and len(s["fonts"])==2188'
+          cd "$GITHUB_WORKSPACE"
+          mkdir -p public/fontsource
+          cp "$RUNNER_TEMP/verified-fontsource/catalog-snapshot.json" public/fontsource/catalog-snapshot.json
+          git add -- public/fontsource/catalog-snapshot.json
+          test "$(git diff --cached --name-only)" = "public/fontsource/catalog-snapshot.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "data(fonts): add exact verified Fontsource catalog snapshot"
+          git push origin HEAD:refs/heads/fix/fontsource-catalog-transport-20261210
+          git rev-parse HEAD
