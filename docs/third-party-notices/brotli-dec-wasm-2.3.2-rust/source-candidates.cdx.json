@@ -1,0 +1,464 @@
+{
+  "$schema": "http://cyclonedx.org/schema/bom-1.6.schema.json",
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "version": 1,
+  "metadata": {
+    "component": {
+      "type": "library",
+      "bom-ref": "review:source-candidates",
+      "name": "PSG Brotli source-candidate review",
+      "version": "2.3.2",
+      "description": "Cargo source graph and observed compilation classification. Host-only observations are not assertions of runtime inclusion. No final linked dependency graph is claimed."
+    },
+    "properties": [
+      {
+        "name": "psg:review:releaseReady",
+        "value": "false"
+      },
+      {
+        "name": "psg:review:distributionApproved",
+        "value": "false"
+      },
+      {
+        "name": "psg:review:evidenceRun",
+        "value": "48432520513"
+      }
+    ]
+  },
+  "components": [
+    {
+      "type": "library",
+      "bom-ref": "source:alloc-no-stdlib@2.0.4",
+      "name": "alloc-no-stdlib",
+      "version": "2.0.4",
+      "purl": "pkg:cargo/alloc-no-stdlib@2.0.4",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:alloc-stdlib@0.2.2",
+      "name": "alloc-stdlib",
+      "version": "0.2.2",
+      "purl": "pkg:cargo/alloc-stdlib@0.2.2",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "BSD-3-Clause"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:brotli-dec-wasm@2.3.2",
+      "name": "brotli-dec-wasm",
+      "version": "2.3.2",
+      "purl": "pkg:cargo/brotli-dec-wasm@2.3.2",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:brotli-decompressor@5.0.0",
+      "name": "brotli-decompressor",
+      "version": "5.0.0",
+      "purl": "pkg:cargo/brotli-decompressor@5.0.0",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "BSD-3-Clause/MIT"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:bumpalo@3.20.2",
+      "name": "bumpalo",
+      "version": "3.20.2",
+      "purl": "pkg:cargo/bumpalo@3.20.2",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:cfg-if@1.0.4",
+      "name": "cfg-if",
+      "version": "1.0.4",
+      "purl": "pkg:cargo/cfg-if@1.0.4",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:console_error_panic_hook@0.1.7",
+      "name": "console_error_panic_hook",
+      "version": "0.1.7",
+      "purl": "pkg:cargo/console_error_panic_hook@0.1.7",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "Apache-2.0/MIT"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:once_cell@1.21.4",
+      "name": "once_cell",
+      "version": "1.21.4",
+      "purl": "pkg:cargo/once_cell@1.21.4",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:proc-macro2@1.0.106",
+      "name": "proc-macro2",
+      "version": "1.0.106",
+      "purl": "pkg:cargo/proc-macro2@1.0.106",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:quote@1.0.45",
+      "name": "quote",
+      "version": "1.0.45",
+      "purl": "pkg:cargo/quote@1.0.45",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:rustversion@1.0.22",
+      "name": "rustversion",
+      "version": "1.0.22",
+      "purl": "pkg:cargo/rustversion@1.0.22",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:syn@2.0.117",
+      "name": "syn",
+      "version": "2.0.117",
+      "purl": "pkg:cargo/syn@2.0.117",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:unicode-ident@1.0.24",
+      "name": "unicode-ident",
+      "version": "1.0.24",
+      "purl": "pkg:cargo/unicode-ident@1.0.24",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "(MIT OR Apache-2.0) AND Unicode-3.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:wasm-bindgen@0.2.114",
+      "name": "wasm-bindgen",
+      "version": "0.2.114",
+      "purl": "pkg:cargo/wasm-bindgen@0.2.114",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:wasm-bindgen-macro@0.2.114",
+      "name": "wasm-bindgen-macro",
+      "version": "0.2.114",
+      "purl": "pkg:cargo/wasm-bindgen-macro@0.2.114",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:wasm-bindgen-macro-support@0.2.114",
+      "name": "wasm-bindgen-macro-support",
+      "version": "0.2.114",
+      "purl": "pkg:cargo/wasm-bindgen-macro-support@0.2.114",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "host-only-observed"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    },
+    {
+      "type": "library",
+      "bom-ref": "source:wasm-bindgen-shared@0.2.114",
+      "name": "wasm-bindgen-shared",
+      "version": "0.2.114",
+      "purl": "pkg:cargo/wasm-bindgen-shared@0.2.114",
+      "properties": [
+        {
+          "name": "psg:review:upstreamDeclaredLicense",
+          "value": "MIT OR Apache-2.0"
+        },
+        {
+          "name": "psg:review:observedCompilation",
+          "value": "target-compiled-candidate"
+        },
+        {
+          "name": "psg:review:finalBinaryLinkage",
+          "value": "not-determined"
+        },
+        {
+          "name": "psg:review:attributionReview",
+          "value": "pending"
+        }
+      ]
+    }
+  ],
+  "compositions": [
+    {
+      "aggregate": "incomplete",
+      "assemblies": [
+        "review:source-candidates"
+      ]
+    }
+  ]
+}
