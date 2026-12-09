@@ -1,0 +1,109 @@
+name: Integrated Brotli compliance candidate
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-integrated-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build actual runtime inventory
+        run: node scripts/build-runtime-component-inventory.mjs "$RUNNER_TEMP/runtime-inventory.json" > "$RUNNER_TEMP/runtime-inventory.log"
+      - name: Validate runtime replacement
+        run: |
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'runtime-inventory.json').read_text())
+          c={x['path']:x for x in r['components']}
+          assert 'node_modules/brotli' not in c
+          p=c['node_modules/brotli-dec-wasm']
+          assert p['version']=='2.3.2'
+          assert 'identical-asset' in p['kinds']
+          assert not r['unresolvedPackageModules']
+          assert any(f['sha256']=='79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f' for f in r['files'])
+          print(json.dumps({'status':'replacement-runtime-inventory','components':len(c),'outputFiles':len(r['files']),'replacement':p,'oldBrotliAbsent':True,'unmappedOutputs':sum(f['classification']=='unmapped-output' for f in r['files']),'unlinkedObservations':len(r['unlinkedObservations']),'releaseReady':False},indent=2))
+          PY
+      - name: Unified review and strict refusal
+        run: |
+          python3 scripts/review-distribution.py > "$RUNNER_TEMP/review.json"
+          set +e
+          python3 scripts/review-distribution.py --require-release-ready > "$RUNNER_TEMP/review-strict.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=Path(os.environ['RUNNER_TEMP'])
+          r=json.loads((d/'review.json').read_text())
+          strict=json.loads((d/'review-strict.json').read_text())
+          assert r['technicalChecksPassed'] and r['releaseReady'] is False and strict['releaseReady'] is False
+          assert 'distribution:wasm-transitive-and-toolchain-attribution-not-reviewed' in r['blockers']
+          print(json.dumps({'status':'integrated-candidate-review','technicalChecksPassed':True,'releaseReady':False,'strictRefused':True,'blockers':r['blockers'],'notices':r['checks']['notices']['report']['findings']},indent=2))
+          PY
+      - name: Collect exact Rust source notice candidates
+        run: |
+          mkdir "$RUNNER_TEMP/rust-source"
+          git -C "$RUNNER_TEMP/rust-source" init
+          git -C "$RUNNER_TEMP/rust-source" fetch --depth=1 https://github.com/ustclug-dev/brotli-dec-wasm.git 04947d5b2cbcf0487435d26d6598ea624a6b191b
+          git -C "$RUNNER_TEMP/rust-source" checkout --detach FETCH_HEAD
+          cmp "$RUNNER_TEMP/rust-source/Cargo.lock" docs/third-party-notices/brotli-dec-wasm-2.3.2-Cargo.lock
+          cargo metadata --locked --manifest-path "$RUNNER_TEMP/rust-source/Cargo.toml" --filter-platform wasm32-unknown-unknown --format-version 1 > "$RUNNER_TEMP/rust-metadata.json"
+          python3 - <<'PY'
+          import json,os,hashlib,re
+          from pathlib import Path
+          tmp=Path(os.environ['RUNNER_TEMP'])
+          data=json.loads((tmp/'rust-metadata.json').read_text())
+          out=tmp/'rust-notice-candidates'
+          out.mkdir()
+          rows=[]
+          for p in sorted(data['packages'],key=lambda x:(x['name'],x['version'])):
+              base=Path(p['manifest_path']).parent
+              files=[]
+              for f in sorted(base.rglob('*')):
+                  if f.is_symlink() or not f.is_file() or '.git' in f.relative_to(base).parts or 'target' in f.relative_to(base).parts:
+                      continue
+                  if re.match(r'^(LICENSE|LICENCE|COPYING|NOTICE|COPYRIGHT)([._ -]|$)',f.name,re.I):
+                      files.append((f,f.relative_to(base).as_posix(),'source-package'))
+              if p['name']=='alloc-stdlib' and p['version']=='0.2.2':
+                  v=json.loads((base/'.cargo_vcs_info.json').read_text())
+                  assert v['git']['sha1']=='6032b6a9b20e03737135c55a0270ccffcc1438ef'
+                  assert v['path_in_vcs']=='alloc-stdlib'
+                  assert (base/'Cargo.toml.orig').read_bytes()==Path('docs/third-party-notices/alloc-stdlib-0.2.2-Cargo.toml').read_bytes()
+                  files.append((Path('docs/third-party-notices/alloc-stdlib-0.2.2-LICENSE'),'upstream-root-LICENSE','exact-upstream-mapping'))
+              docs=[]
+              for f,rel,origin in files:
+                  b=f.read_bytes()
+                  assert 0<len(b)<=4*1024*1024
+                  h=hashlib.sha256(b).hexdigest()
+                  dest=out/'documents'/h
+                  dest.parent.mkdir(exist_ok=True)
+                  if not dest.exists(): dest.write_bytes(b)
+                  docs.append({'sourcePath':rel,'origin':origin,'sha256':h,'bytes':len(b),'file':'documents/'+h})
+              rows.append({'name':p['name'],'version':p['version'],'declaredLicense':p['license'],'source':p['source'],'notices':docs})
+          assert len(rows)==17
+          report={'schemaVersion':1,'status':'rust-source-notice-candidates','releaseReady':False,'upstreamCommit':'04947d5b2cbcf0487435d26d6598ea624a6b191b','cargoLockSha256':hashlib.sha256((tmp/'rust-source/Cargo.lock').read_bytes()).hexdigest(),'crates':rows,'missing':[p['name'] for p in rows if not p['notices']],'limitations':['Source dependency graph only, includes host/build dependencies.','Exact compiled binary linkage, embedded materials, toolchain and final distribution obligations unreviewed.']}
+          (out/'index.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps({'status':report['status'],'crates':len(rows),'noticeFiles':sum(len(x['notices']) for x in rows),'uniqueDocuments':len(list((out/'documents').iterdir())),'missing':report['missing'],'releaseReady':False},indent=2))
+          assert not report['missing']
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: integrated-brotli-review-only
+          path: |
+            ${{ runner.temp }}/review.json
+            ${{ runner.temp }}/rust-notice-candidates
+          if-no-files-found: error
+          retention-days: 3
