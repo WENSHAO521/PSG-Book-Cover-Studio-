@@ -1,0 +1,24 @@
+name: PSG Print Engine final code regression
+on:
+  push:
+    branches:
+      - verify/print-engine-release-regression-v1
+permissions:
+  contents: read
+jobs:
+  code-regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Existing native print and raster font regressions
+        run: |
+          npx playwright test e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts e2e/pr156-native-print-entry.spec.ts e2e/print-package-layout.spec.ts --project=desktop --retries=0
