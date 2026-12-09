@@ -12,6 +12,7 @@ export function measurePrintLayout(root:HTMLElement,panels:readonly {key:string;
   if(!win)throw Error('Print layout document has no window');
   const walker=doc.createTreeWalker(root,NodeFilter.SHOW_TEXT);
   const occurrences=new Map<string,number>();
+  const ownerText=new Map<string,string>();
   while(walker.nextNode()){
     const node=walker.currentNode,el=node.parentElement,text=node.textContent??'';
     if(!el||!text.trim()||el.namespaceURI!=='http://www.w3.org/1999/xhtml'||el.closest('style,script'))continue;
@@ -23,6 +24,8 @@ export function measurePrintLayout(root:HTMLElement,panels:readonly {key:string;
     const mid=rects[0]!.x+rects[0]!.w/2;
     const panel=panels.find(p=>mid>=offset+p.x&&mid<offset+p.x+p.width)?.key??'outside';
     const owner=el.closest('[data-el]')?.getAttribute('data-el')??el.closest('[data-panel]')?.getAttribute('data-panel')??el.tagName;
+    const ownerKey=panel+'|'+owner;
+    ownerText.set(ownerKey,(ownerText.get(ownerKey)??'')+text);
     const base=owner+'|'+text;
     const i=occurrences.get(base)??0;occurrences.set(base,i+1);
     const cs=win.getComputedStyle(el);
@@ -30,7 +33,7 @@ export function measurePrintLayout(root:HTMLElement,panels:readonly {key:string;
     runs.push({key:base+'|'+i,text,panel,style,rects});
     if(runs.length>5000)throw Error('Too many diagnostic text runs');
   }
-  return {width:round(origin.width*MM),height:round(origin.height*MM),runs};
+  return {width:round(origin.width*MM),height:round(origin.height*MM),runs,ownerText:Object.fromEntries(ownerText)};
 }
 
 export function comparePrintLayouts(a:ReturnType<typeof measurePrintLayout>,b:ReturnType<typeof measurePrintLayout>){
@@ -48,7 +51,9 @@ export function comparePrintLayouts(a:ReturnType<typeof measurePrintLayout>,b:Re
     return {key:r.key,panel:r.panel,status:'matched' as const,styles,matchingFragments,maxMm};
   });
   const added=b.runs.filter(r=>!before.has(r.key)).map(r=>({key:r.key,panel:r.panel}));
-  return {sheetDeltaMm:Math.max(Math.abs(a.width-b.width),Math.abs(a.height-b.height)),changes,added,
+  const ownerKeys=new Set([...Object.keys(a.ownerText),...Object.keys(b.ownerText)]);
+  const contentDifferences=[...ownerKeys].filter(k=>a.ownerText[k]!==b.ownerText[k]).map(k=>({owner:k,before:a.ownerText[k]??'',after:b.ownerText[k]??''}));
+  return {sheetDeltaMm:Math.max(Math.abs(a.width-b.width),Math.abs(a.height-b.height)),changes,added,contentDifferences,
     missing:changes.filter(c=>c.status==='missing').length,fragmentCountMismatch:changes.filter(c=>c.status==='matched'&&!c.matchingFragments).length,
     styleMismatch:changes.filter(c=>c.status==='matched'&&c.styles.length>0).length,
     maxDeltaMm:Math.max(0,...changes.map(c=>c.status==='matched'?(c.maxMm??0):0))};
