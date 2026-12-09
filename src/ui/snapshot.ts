@@ -1,4 +1,4 @@
-import { toCanvas, toJpeg, toPng } from 'html-to-image';
+import { toSvg, toJpeg, toPng } from 'html-to-image';
 import { createElement } from 'react';
 import type { ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
@@ -72,10 +72,59 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
 }
 
 /**
+ * html-to-image 1.11.13 rounds computed font-size down to an integer and
+ * subtracts 0.1px in Chromium's per-property clone path. Restore the exact
+ * computed sizes in the serialized SVG, without modifying source layout or
+ * relying on a patched node_modules installation. This also preserves the
+ * inherited language of CJK and Latin text in the isolated foreignObject.
+ */
+export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parameters<typeof toSvg>[1]>): Promise<string> {
+  const marker = 'data-psg-snapshot-font-size';
+  const entries = [node, ...node.querySelectorAll<HTMLElement | SVGElement>('*')].filter(
+    (el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement,
+  ).map((el) => ({ el, old: el.getAttribute(marker), size: getComputedStyle(el).fontSize }));
+  const lang = node.closest('[lang]')?.getAttribute('lang') ?? document.documentElement.lang;
+  let uri: string;
+  try {
+    entries.forEach(({el}, i) => el.setAttribute(marker, String(i)));
+    uri = await toSvg(node, opts);
+  } finally {
+    entries.forEach(({el, old}) => old === null ? el.removeAttribute(marker) : el.setAttribute(marker, old));
+  }
+  const prefix = 'data:image/svg+xml;charset=utf-8,';
+  if (!uri.startsWith(prefix)) throw Error('封面點陣化 SVG 格式不符');
+  const xml = new DOMParser().parseFromString(decodeURIComponent(uri.slice(prefix.length)), 'image/svg+xml');
+  if (xml.querySelector('parsererror')) throw Error('封面點陣化 SVG 無法解析');
+  const root = xml.getElementsByTagNameNS('http://www.w3.org/2000/svg', 'foreignObject')[0]?.firstElementChild;
+  if (!root) throw Error('封面點陣化版面不存在');
+  if (lang && !root.hasAttribute('lang')) {
+    root.setAttribute('lang', lang);
+    root.setAttributeNS('http://www.w3.org/XML/1998/namespace', 'xml:lang', lang);
+  }
+  const restored = new Set<number>();
+  for (const el of [root, ...root.querySelectorAll('[' + marker + ']')]) {
+    if (!el.hasAttribute(marker)) continue;
+    const index = Number(el.getAttribute(marker));
+    const entry = entries[index];
+    if (!entry) throw Error('封面點陣化字級標記不符');
+    const style = (el as HTMLElement | SVGElement).style;
+    if (entry.size) {
+      if (!style) throw Error('封面點陣化字級無法恢復');
+      style.setProperty('font-size', entry.size, 'important');
+    }
+    el.removeAttribute(marker);
+    restored.add(index);
+  }
+  // Never silently export a different text tree.
+  if (restored.size !== entries.length) throw Error('封面點陣化版面複製不完整');
+  return prefix + encodeURIComponent(new XMLSerializer().serializeToString(xml.documentElement));
+}
+
+/**
  * 在畫面外渲染並轉成畫布（印刷用的高解析度點陣）。pixelRatio 為輸出像素與 CSS 像素之比，
  * 例如 300 dpi 是 300 / 96。select 挑出要擷取的節點。
  */
-export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; select?: (root: HTMLElement) => HTMLElement | null }): Promise<HTMLCanvasElement> {
+export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; physicalSizeMm?: { width: number; height: number }; select?: (root: HTMLElement) => HTMLElement | null }): Promise<HTMLCanvasElement> {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;';
@@ -85,17 +134,47 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     // Commit the isolated React root before selecting a snapshot node. Two RAFs alone do not guarantee a concurrent root has committed.
     flushSync(()=>root.render(createElement('div', { className: 'snapshot-host' }, element)));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
+    // An explicit print-sheet selector must never fall back to a wrapper or
+    // unrelated node: the resulting image could be valid but incorrectly laid out.
+    const node = (opts.select ? opts.select(host) : host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
-    await fontsSettled(node);
+    // Print capture and native PDF share text-font preparation.
+    await prepareCoverPrintFonts(node);
+    await waitForCoverResources(node);
+    await fontsSettled(node, true);
     inlineSvgStyles(node);
-    const fontEmbedCSS = await fontCssFor(node);
-    const width=node.offsetWidth,height=node.offsetHeight;
+    const fontEmbedCSS = await fontCssFor(node, true);
+    const width=opts.physicalSizeMm ? opts.physicalSizeMm.width * 96 / 25.4 : node.offsetWidth;
+    const height=opts.physicalSizeMm ? opts.physicalSizeMm.height * 96 / 25.4 : node.offsetHeight;
     if(!(width>0&&height>0&&Number.isFinite(opts.pixelRatio)&&opts.pixelRatio>0))throw Error('封面尺寸無效');
-    const canvas=await toCanvas(node,{pixelRatio:opts.pixelRatio,backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
-    try{assertRasterDimensions(canvas,{width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)},1);}
-    catch(e){canvas.width=canvas.height=0;throw e;}
-    return canvas;
+    if(opts.physicalSizeMm){
+      const rect=node.getBoundingClientRect();
+      if(Math.abs(rect.width-width)>1||Math.abs(rect.height-height)>1)throw Error('封面實際版面與印張物理尺寸不符');
+    }
+    const expected={width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)};
+    if(expected.width>16384||expected.height>16384)throw Error('輸出像素尺寸超出瀏覽器畫布容量。請降低解析度後再試。');
+    const uri=await fixedLayoutSvg(node,{backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
+    // SVG foreignObject content and its embedded fonts may not have been
+    // painted when decode() alone resolves. Wait for the image load and a
+    // paint opportunity before reading the raster (as html-to-image does).
+    const img=await new Promise<HTMLImageElement>((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>{void image.decode().then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(image))),reject);};
+      image.onerror=()=>reject(Error('封面點陣化圖像載入失敗'));
+      image.src=uri;
+    });
+    const canvas=document.createElement('canvas');
+    try {
+      canvas.width=expected.width;
+      canvas.height=expected.height;
+      assertRasterDimensions(canvas,expected);
+      const ctx=canvas.getContext('2d');
+      if(!ctx)throw Error('無法建立封面點陣畫布');
+      ctx.fillStyle=opts.background;
+      ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(img,0,0,canvas.width,canvas.height);
+      return canvas;
+    } catch(e) {canvas.width=canvas.height=0;throw e;}
   } finally {
     root.unmount();
     host.remove();
@@ -163,7 +242,7 @@ export async function waitForOnlineSnapshotFonts(node: HTMLElement): Promise<voi
 }
 
 /** EPUB 必須等目前實際文字和圖片可讀，失敗時中止匯出。 */
-async function waitForCoverResources(node: HTMLElement) {
+async function waitForCoverTextFonts(node: HTMLElement) {
   if (!document.fonts) throw new Error('瀏覽器無法確認封面字型');
   const textByFont = new Map<string, Set<string>>();
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -180,6 +259,19 @@ async function waitForCoverResources(node: HTMLElement) {
   }
   await Promise.all([...textByFont].map(([font, chars]) => document.fonts.load(font, [...chars].join(''))));
   await document.fonts.ready;
+}
+
+/** Native print and raster capture resolve the same font faces and text runs. */
+export async function prepareCoverPrintFonts(node:HTMLElement):Promise<void>{
+  await import('../styles/fonts.css');
+  await (await import('./customFontStore')).loadCustomFontsForExport();
+  await fontsSettled(node,true);
+  await waitForCoverTextFonts(node);
+  await fontsSettled(node,true);
+}
+
+async function waitForCoverResources(node: HTMLElement) {
+  await waitForCoverTextFonts(node);
   const urls = new Set<string>();
   const elements = [node, ...node.querySelectorAll('*')];
   for (const el of elements) {

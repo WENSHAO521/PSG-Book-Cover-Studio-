@@ -106,6 +106,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         setState({ kind: 'busy', text: `${label}點陣化（${pref.dpi} dpi）…` });
         const canvas = await renderToCanvas(<Sheet book={book} mode="print" plate={plate ?? undefined} />, {
           pixelRatio: pref.dpi / 96,
+          physicalSizeMm: g.page,
           background: plate ? '#ffffff' : book.style.palette.paper,
           select: (h) => h.querySelector('.psg-sheet'),
         });
