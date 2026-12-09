@@ -36,10 +36,10 @@ test('print raster retains fractional font sizes and exact physical dimensions',
   const result=await page.evaluate(async()=>{
     const snapshotUrl='/src/ui/snapshot.ts';
     const {fixedLayoutSvg,renderToCanvas}=await import(snapshotUrl) as typeof import('../src/ui/snapshot');
-    // Use the same React runtime as Vite's application, through a real Sheet.
-    const projectUrl='/src/core/project.ts',coverUrl='/src/template/CoverBody.tsx';
+    const projectUrl='/src/core/project.ts',sheetUrl='/src/template/Sheet.tsx',geometryUrl='/src/core/geometry.ts';
     const {createProject,bookOf}=await import(projectUrl) as typeof import('../src/core/project');
-    const {coverImageNode,coverSelect}=await import(coverUrl) as typeof import('../src/template/CoverBody');
+    const {Sheet}=await import(sheetUrl) as typeof import('../src/template/Sheet');
+    const {geometry}=await import(geometryUrl) as typeof import('../src/core/geometry');
     const host=document.createElement('div');
     host.lang='zh-Hant';
     host.style.cssText='position:fixed;left:-10000px;top:0;width:200px;font-size:13.75px;line-height:1.5;';
@@ -53,16 +53,16 @@ test('print raster retains fractional font sizes and exact physical dimensions',
       const after=[copy,...copy.querySelectorAll('p')].map(el=>(el as HTMLElement).style.fontSize);
       const markers=host.querySelectorAll('[data-psg-snapshot-font-size]').length+(host.hasAttribute('data-psg-snapshot-font-size')?1:0);
       const book=bookOf(createProject('sample'),0);
-      // 100.25 x 50.125 mm at 300 dpi gives non-integral CSS and raster dimensions.
-      const canvas=await renderToCanvas(coverImageNode(book,'front'),{pixelRatio:300/96,physicalSizeMm:{width:100.25,height:50.125},background:'#fff',select:coverSelect(book,'front')});
+      const physical=geometry(book.spec,'print').page;
+      const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:300/96,physicalSizeMm:physical,background:'#fff',select:h=>h.querySelector('.psg-sheet')});
       const raster={width:canvas.width,height:canvas.height};
       canvas.width=canvas.height=0;
-      return {before,after,markers,lang:copy.getAttribute('lang'),raster};
+      return {before,after,markers,lang:copy.getAttribute('lang'),raster,physical};
     }finally{host.remove();}
   });
   expect(result.before).toEqual(['13.75px','11.625px','12.375px']);
   expect(result.after).toEqual(result.before);
   expect(result.markers).toBe(0);
   expect(result.lang).toBe('zh-Hant');
-  expect(result.raster).toEqual({width:Math.round(100.25*300/25.4),height:Math.round(50.125*300/25.4)});
+  expect(result.raster).toEqual({width:Math.round(result.physical.width*300/25.4),height:Math.round(result.physical.height*300/25.4)});
 });
