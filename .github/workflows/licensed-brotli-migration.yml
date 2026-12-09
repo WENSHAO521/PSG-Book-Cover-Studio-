@@ -1,0 +1,64 @@
+name: Isolated licensed Brotli replacement evaluation
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-migration-v1
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate isolated lockfile and inspect exact package
+        run: |
+          cp package-lock.json "$RUNNER_TEMP/before-lock.json"
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          node --input-type=module - <<'JS'
+          import fs from 'node:fs';
+          import assert from 'node:assert/strict';
+          const a=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/before-lock.json')),b=JSON.parse(fs.readFileSync('package-lock.json'));
+          const old=a.packages,now=b.packages;
+          assert(!now['node_modules/brotli']);
+          const p=now['node_modules/brotli-dec-wasm'];assert.equal(p.version,'2.3.2');assert(p.integrity);assert.equal(p.license,'MIT OR Apache-2.0');
+          const changed=[...new Set([...Object.keys(old),...Object.keys(now)])].filter(k=>JSON.stringify(old[k])!==JSON.stringify(now[k]));
+          assert(changed.every(k=>['','node_modules/brotli','node_modules/brotli-dec-wasm'].includes(k)),'Unexpected dependency changes '+JSON.stringify(changed));
+          console.log(JSON.stringify({changed,replacement:p},null,2));
+          JS
+          npm ci
+          cmp node_modules/brotli-dec-wasm/LICENSE-MIT.txt docs/third-party-notices/brotli-dec-wasm-2.3.2-LICENSE-MIT.txt
+          cmp node_modules/brotli-dec-wasm/LICENSE-Apache.txt docs/third-party-notices/brotli-dec-wasm-2.3.2-LICENSE-Apache.txt
+          sha256sum node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm
+      - name: Inspect pinned Rust dependency licenses without compiling
+        run: |
+          mkdir "$RUNNER_TEMP/rust-source"
+          git -C "$RUNNER_TEMP/rust-source" init
+          git -C "$RUNNER_TEMP/rust-source" fetch --depth=1 https://github.com/ustclug-dev/brotli-dec-wasm.git 04947d5b2cbcf0487435d26d6598ea624a6b191b
+          git -C "$RUNNER_TEMP/rust-source" checkout --detach FETCH_HEAD
+          cmp "$RUNNER_TEMP/rust-source/Cargo.lock" docs/third-party-notices/brotli-dec-wasm-2.3.2-Cargo.lock
+          cargo metadata --locked --manifest-path "$RUNNER_TEMP/rust-source/Cargo.toml" --filter-platform wasm32-unknown-unknown --format-version 1 > "$RUNNER_TEMP/rust-metadata.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'rust-metadata.json').read_text())
+          rows=[]
+          for p in d['packages']:
+              base=Path(p['manifest_path']).parent
+              docs=[x.name for x in base.iterdir() if x.is_file() and x.name.upper().startswith(('LICENSE','COPYING','NOTICE','COPYRIGHT'))]
+              rows.append({'name':p['name'],'version':p['version'],'license':p['license'],'noticeFiles':sorted(docs),'source':p['source']})
+          print(json.dumps({'status':'rust-locked-source-license-inventory-only','releaseReady':False,'crates':rows},indent=2))
+          PY
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
+      - name: Preserve candidate lockfile only
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-brotli-candidate-lockfile
+          path: package-lock.json
+          retention-days: 3
