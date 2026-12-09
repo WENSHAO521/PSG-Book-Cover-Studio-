@@ -82,7 +82,7 @@ jobs:
       # Manual-only workflow since 2026-12-05: collect the eight colophon proofs
       # without re-enabling automatic runs or changing build/test requirements.
       - name: Upload professional colophon master proofs
-        if: always() && github.event_name == 'workflow_dispatch' && startsWith(github.ref_name, 'feat/colophon-masters-')
+        if: always() && github.event_name == 'workflow_dispatch' && (startsWith(github.ref_name, 'feat/colophon-masters-') || startsWith(github.ref_name, 'feat/colophon-polish-'))
         continue-on-error: true
         uses: actions/upload-artifact@v4
         with:

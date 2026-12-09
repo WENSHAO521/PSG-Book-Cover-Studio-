@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon';
-import { clearColophonFitCache, colophonPages, fitColophon } from '../src/core/colophonPage';
+import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
-import { COLOPHON_MASTERS } from '../src/core/colophonMasters';
+import { COLOPHON_MASTERS, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset } from '../src/core/colophonMasters';
+import { captureColophonPreset, parseSavedColophonPreset, applySavedColophonPreset, colophonPresetFits } from '../src/core/colophonPresets';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -461,5 +462,80 @@ describe('master publication matrix', () => {
       p.content.colophon.layout.master = master.id;
       expect(colophonPages(p,0).join('')).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
     }
+  });
+});
+
+describe('exact auto-fit limits', () => {
+  it('includes the actual configured floor for non-aligned steps', () => {
+    expect(fitDescending(9.1, 8.5, .25)).toEqual([8.85, 8.6, 8.5]);
+    expect(fitDescending(1.53, 1.3, .05)).toEqual([1.48, 1.43, 1.38, 1.33, 1.3]);
+    expect(fitDescending(7, 6.5, .25)).toEqual([6.75, 6.5]);
+    expect(fitDescending(8.5, 8.5, .25)).toEqual([]);
+  });
+});
+
+describe('1.1 master typography presets', () => {
+  it('provides eight distinct reference presets and adapts margins to small formats', () => {
+    const reference = COLOPHON_MASTERS.map(m => colophonMasterPreset(m.id));
+    expect(new Set(reference.map(p => JSON.stringify(p))).size).toBe(8);
+    for (const master of COLOPHON_MASTERS) {
+      const full = colophonMasterPreset(master.id);
+      const small = colophonMasterPreset(master.id, 100, 140);
+      expect(small.marginSide).toBeLessThan(full.marginSide);
+      expect(small.marginTop + small.marginBottom).toBeLessThan(full.marginTop + full.marginBottom);
+      expect(small.fontSize).toBe(full.fontSize);
+      expect(small.leading).toBe(full.leading);
+      expect(small.marginSide * 2).toBeLessThan(100);
+      expect(small.marginTop + small.marginBottom).toBeLessThan(140);
+    }
+  });
+  it('master selection preserves manual numbers; applying the preset touches only typography', () => {
+    const p = bureaucracy();
+    p.content.colophon.layout.fontSize = 11;
+    p.content.colophon.layout.marginSide = 22;
+    p.content.colophon.layout.rules = false;
+    p.content.colophon.layout.autoFit = false;
+    p.content.colophon.layout.master = 'cp06';
+    const layout = p.content.colophon.layout;
+    expect(layout.fontSize).toBe(11);
+    expect(layout.marginSide).toBe(22);
+    const baseline = colophonText(p);
+    const preset = colophonMasterPreset('cp06');
+    expect(matchesColophonMasterPreset(layout,preset)).toBe(false);
+    const applied = applyColophonMasterPreset(layout,preset);
+    expect(applied).toEqual({ ...layout, ...preset });
+    expect(layout.fontSize).toBe(11);
+    p.content.colophon.layout = applied;
+    expect(matchesColophonMasterPreset(applied,preset)).toBe(true);
+    expect(colophonText(p)).toEqual(baseline);
+    const restored = parseProject(serializeProject(p));
+    expect(restored.content.colophon.layout).toEqual(applied);
+    expect(colophonText(restored)).toEqual(baseline);
+  });
+});
+
+describe('saved colophon typography presets', () => {
+  it('stores only whitelisted typography and validates ranges and identity', () => {
+    const p = bureaucracy();
+    const layout = p.content.colophon.layout;
+    layout.master = 'cp02';
+    layout.fontSize = 11;
+    const preset = captureColophonPreset(layout,'p1',' 校勘本 ',170,240,1);
+    expect(preset.name).toBe('校勘本');
+    expect(preset.values.fontSize).toBe(11);
+    expect(parseSavedColophonPreset({...preset,rights:p.content.colophon.rights})).toEqual(preset);
+    expect(parseSavedColophonPreset({...preset,master:'invalid'})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,fontSize:99}})).toBeUndefined();
+    expect(parseSavedColophonPreset({...preset,values:{...preset.values,marginSide:NaN}})).toBeUndefined();
+    expect(colophonPresetFits(preset,170,240)).toBe(true);
+    expect(colophonPresetFits({...preset,values:{...preset.values,marginSide:60}},100,140)).toBe(false);
+    const target = bureaucracy();
+    target.content.colophon.layout.detail = 'detailed';
+    target.content.colophon.layout.autoFit = false;
+    const baseline = colophonText(target);
+    const original = target.content.colophon.layout;
+    target.content.colophon.layout = applySavedColophonPreset(original,preset);
+    expect(target.content.colophon.layout).toEqual({...original,...preset.values,master:preset.master,rules:preset.rules});
+    expect(colophonText(target)).toEqual(baseline);
   });
 });

@@ -504,3 +504,146 @@ test('adaptive record labels respect actual narrow column width', async ({ page 
     expect(report).toEqual({ labelFits: true, valueRoom: true, noOverlap: true, valueFits: true, noOverflow: true });
   }
 });
+
+// Force pagination with the same real project and manual type size. Compare
+// rendered label tracks across pages of each language rather than HTML alone.
+test('multi-page records retain a common label track per language', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { detail: 'detailed', fontSize: 12, language2: 'en', longNotes: true });
+  await page.evaluate(async () => {
+    const url = '/src/ui/store.ts';
+    const { useEditor } = await import(url) as typeof import('../src/ui/store');
+    useEditor.getState().edit('colophon-label-track-proof', p => {
+      const c = p.content.colophon;
+      c.layout.master = 'cp02';
+      c.layout.autoFit = false;
+      c.layout.allowSplit = true;
+      c.bilingual = 'pages';
+      p.volumes[0]!.spec.trimHeight = 180;
+      p.volumes[0]!.spec.trimWidth = 148;
+    });
+  });
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp02/);
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expect.poll(async () => page.locator('.cp-preview .cp-page').count()).toBeGreaterThan(2);
+  const tracks = await page.locator('.cp-preview .cp-page .cp .cp-rows').evaluateAll(els => els.map(el => ({
+    lang: el.closest('.cp')!.getAttribute('lang'),
+    width: parseFloat(getComputedStyle(el).gridTemplateColumns),
+    shared: el.closest<HTMLElement>('.cp')!.style.getPropertyValue('--cp-label-track'),
+  })));
+  expect(tracks.length).toBeGreaterThan(0);
+  for (const lang of new Set(tracks.map(t => t.lang))) {
+    const group = tracks.filter(t => t.lang === lang);
+    expect(group.every(t => t.shared !== '' && Number.isFinite(t.width))).toBe(true);
+    expect(group.every(t => Math.abs(t.width - group[0]!.width) <= 1)).toBe(true);
+  }
+  expect([...new Set(tracks.map(t => t.lang))]).toEqual(expect.arrayContaining(['zh-Hant','en']));
+  await expectInsidePages(page,'.cp-preview-pages');
+});
+
+test('switching master keeps manual typography until applying its recommended preset', async ({ page }) => {
+  await openCase(page,{fontSize: 11});
+  const master = page.getByLabel('專業排印母版');
+  const font = page.locator('input[name="colophon.layout.fontSize"]');
+  const leading = page.locator('input[name="colophon.layout.leading"]');
+  const side = page.locator('input[name="colophon.layout.marginSide"]');
+  await expect(font).toHaveValue('11');
+  await master.selectOption('cp06');
+  await expect(font).toHaveValue('11');
+  const apply = page.getByRole('button',{ name: '套用母版推薦參數', exact: true });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(font).toHaveValue('9.5');
+  await expect(leading).toHaveValue('1.65');
+  await expect(side).toHaveValue('25');
+  await expect(apply).toBeDisabled();
+  await master.selectOption('cp02');
+  await expect(font).toHaveValue('9.5');
+  await expect(side).toHaveValue('25');
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(font).toHaveValue('9');
+  await expect(leading).toHaveValue('1.6');
+  await expect(side).toHaveValue('20');
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp02/);
+  await expect(page.locator('.cp-preview-pages')).toContainText('宋成文');
+});
+
+test('preview zoom changes only screen scale, not fitted publication HTML', async ({ page }) => {
+  await openCase(page);
+  const zoom = page.getByLabel('預覽縮放', { exact: true });
+  const proof = page.locator('.cp-preview-pages');
+  const paper = proof.locator('.cp-page').first();
+  const before = await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML));
+  await zoom.selectOption('50');
+  const half = await paper.evaluate(el => el.getBoundingClientRect().width);
+  await zoom.selectOption('100');
+  const full = await paper.evaluate(el => el.getBoundingClientRect().width);
+  expect(Math.abs(full / half - 2)).toBeLessThan(.05);
+  await zoom.selectOption('200');
+  expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth > el.clientWidth)).toBe(true);
+  expect(await proof.locator('.cp').evaluateAll(els => els.map(el => el.outerHTML))).toEqual(before);
+  await zoom.selectOption('fit');
+  expect(await page.locator('.cp-preview-viewport').evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+});
+
+test('master gallery compares current book proofs without changing project settings', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { fontSize: 11 });
+  const font = page.locator('input[name="colophon.layout.fontSize"]');
+  const picker = page.locator('.cpm-picker');
+  await expect(picker.locator('.cpm-proof')).toHaveCount(0);
+  await picker.locator('summary').click();
+  const gallery = page.getByRole('group', { name: '專業排印母版圖庫' });
+  await expect(gallery).toHaveAttribute('data-proofs-ready','true',{timeout:60_000});
+  await expect(gallery.locator('.cpm-proof')).toHaveCount(8);
+  await expect(gallery.locator('.cpm-proof').first()).toContainText('中國官僚政治研究');
+  await expect(gallery.locator('.cp-page')).toHaveCount(0);
+  await expect(font).toHaveValue('11');
+  await gallery.getByRole('button',{name:'CP05 · 方略',exact:true}).click();
+  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp05');
+  await expect(font).toHaveValue('11');
+  await picker.locator('summary').click();
+  await expect(picker.locator('.cpm-proof')).toHaveCount(0);
+});
+
+test('saved typography is reusable across books and can be renamed and deleted', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page,{fontSize:11});
+  await page.getByLabel('專業排印母版').selectOption('cp02');
+  const manager = page.locator('.cpm-saved');
+  await manager.locator('summary').click();
+  const name = page.getByLabel('排印方案名稱',{exact:true});
+  await name.fill('校勘整理常用');
+  await manager.getByRole('button',{name:'儲存目前排印方案',exact:true}).click();
+  await expect(manager.getByRole('status')).toHaveText('已儲存新排印方案。');
+  const id = await page.getByLabel('已儲存排印方案').inputValue();
+  expect(id).not.toBe('');
+  await openCase(page,{fontSize:8});
+  await manager.locator('summary').click();
+  const saved = page.getByLabel('已儲存排印方案');
+  await expect(saved.locator('option').filter({hasText:'校勘整理常用'})).toHaveCount(1);
+  await saved.selectOption(id);
+  await manager.getByRole('button',{name:'套用已儲存方案',exact:true}).click();
+  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp02');
+  await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
+  await name.fill('校勘新版');
+  await manager.getByRole('button',{name:'重新命名方案',exact:true}).click();
+  await expect(saved.locator('option').filter({hasText:'校勘新版'})).toHaveCount(1);
+  await manager.getByRole('button',{name:'刪除方案',exact:true}).click();
+  await manager.getByRole('button',{name:'確認刪除',exact:true}).click();
+  await expect(manager.getByRole('status')).toHaveText('已刪除排印方案。');
+  await expect(saved.locator('option').filter({hasText:'校勘新版'})).toHaveCount(0);
+  await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
+});
+
+test('EPUB mode is reflowable and never displays fixed print sheets', async ({page}) => {
+  await openCase(page);
+  await page.getByLabel('預覽出版形式').selectOption('epub');
+  await expect(page.locator('.cp-preview .cp-page')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'預覽 EPUB 正式版權頁',exact:true})).toBeVisible();
+  await page.getByText('EPUB 版權頁草稿文字',{exact:true}).click();
+  await expect(page.locator('.cp-epub-draft')).toContainText('宋成文');
+  await page.getByLabel('預覽出版形式').selectOption('print');
+  await expect(page.locator('.cp-preview .cp-page').first()).toBeVisible();
+});
