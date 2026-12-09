@@ -26,3 +26,9 @@ node scripts/font-registry-preflight.mjs
 5. 通過後才出現在共同 Font Studio；不將未驗收候選加入快捷清單。將來的擴展字體託管需另做固定版本、同源資源及離線恢復設計。
 
 四款為首批受控候選，不是全量 Google Fonts 鏡像。禁止直接以浮動 main 或即時 CDN 作為正式排印資源。
+
+## 第二階段：實際安裝資源對照
+
+`config/font-registry-assets.json` 鎖定同一上游 commit 的 LICENSE、metadata、指定 CSS 與全部 WOFF/WOFF2 資源的 Git blob SHA-1 及位元組長度。Git blob 身分核對不取代 npm SHA-512；兩者均需通過。新增 `scripts/font-registry-installed.mjs` 檢查隔離安裝的 package-lock、版本、授權、CSS、字檔大小、Git blob 指紋及檔頭，拒絕符號連結及非本地資產。尚未證明字形品質或實際出版輸出。
+
+手動 workflow「Font Registry candidate verification」使用 Node 22，先跑離線測試，完整預檢四個 npm archive，再於 RUNNER_TEMP 獨立目錄安裝固定版本（不執行套件腳本）。驗證成功才上傳三份 JSON 報告，保留三天；不把字檔放入 artifact，不改專案 package.json／lockfile，不觸發部署。Workflow 尚未執行；若未合併的新增 workflow 無法在 Actions 選單選取，須先在預設分支存在相同 workflow 定義，或於有網路的開發環境手動執行相同指令。此階段不宣稱候選已啟用。

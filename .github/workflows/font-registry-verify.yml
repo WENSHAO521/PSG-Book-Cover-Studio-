@@ -1,0 +1,37 @@
+name: Font Registry candidate verification
+# Manual only: preserve the project's Actions quota and normal deployment.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Offline validator tests
+        run: node --test scripts/font-registry-preflight.test.mjs scripts/font-registry-installed.test.mjs
+      - name: Verify pinned upstream and npm archive integrity
+        run: |
+          mkdir -p "$RUNNER_TEMP/font-registry-report"
+          node scripts/font-registry-preflight.mjs > "$RUNNER_TEMP/font-registry-report/preflight.json"
+      - name: Install exact candidates in isolated staging directory
+        run: |
+          STAGE="$RUNNER_TEMP/font-registry-stage"
+          mkdir -p "$STAGE"
+          node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("config/font-registry-candidates.json","utf8")); fs.writeFileSync(process.argv[1],JSON.stringify({name:"psg-font-registry-stage",version:"0.0.0",private:true,dependencies:Object.fromEntries(p.candidates.map(f=>[f.package,f.version]))},null,2))' "$STAGE/package.json"
+          npm --prefix "$STAGE" install --ignore-scripts --no-audit --no-fund --registry=https://registry.npmjs.org
+          node scripts/font-registry-installed.mjs "$STAGE" "$RUNNER_TEMP/font-registry-report/preflight.json" > "$RUNNER_TEMP/font-registry-report/installed.json"
+          cp "$STAGE/package-lock.json" "$RUNNER_TEMP/font-registry-report/staging-package-lock.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: font-registry-verified-candidates
+          path: ${{ runner.temp }}/font-registry-report/
+          retention-days: 3
+          if-no-files-found: error

@@ -1,0 +1,4172 @@
+{
+  "schema": 1,
+  "upstream": {
+    "repository": "fontsource/font-files",
+    "commit": "8d43b4d24a9be5cb5e958cb21cc0345df7bb542f"
+  },
+  "candidates": [
+    {
+      "id": "noto-serif-hk",
+      "package": "@fontsource-variable/noto-serif-hk",
+      "version": "5.3.2",
+      "files": [
+        {
+          "path": "files/noto-serif-hk-0-wght-normal.woff2",
+          "gitBlobSha1": "49d51ea8d0a0c3a2679b0168f47e67b2764cf916",
+          "bytes": 88980
+        },
+        {
+          "path": "files/noto-serif-hk-1-wght-normal.woff2",
+          "gitBlobSha1": "938b376d39b7366114c2e0682e27b9304cb0a9b7",
+          "bytes": 96304
+        },
+        {
+          "path": "files/noto-serif-hk-10-wght-normal.woff2",
+          "gitBlobSha1": "073ea05bf522fd33eeaaf59a9065df56b7dde682",
+          "bytes": 25300
+        },
+        {
+          "path": "files/noto-serif-hk-100-wght-normal.woff2",
+          "gitBlobSha1": "4e3d891db5491d6f86cd8a275a2a42df097c83af",
+          "bytes": 85072
+        },
+        {
+          "path": "files/noto-serif-hk-101-wght-normal.woff2",
+          "gitBlobSha1": "88917157136d901dd002abaf893c6d29469ac0d8",
+          "bytes": 82988
+        },
+        {
+          "path": "files/noto-serif-hk-102-wght-normal.woff2",
+          "gitBlobSha1": "5da42db645fe7a7555b92611b1d5536425e0b1f2",
+          "bytes": 85140
+        },
+        {
+          "path": "files/noto-serif-hk-103-wght-normal.woff2",
+          "gitBlobSha1": "8936e5b6ed77977141bf83596d397c0cabea071e",
+          "bytes": 93252
+        },
+        {
+          "path": "files/noto-serif-hk-104-wght-normal.woff2",
+          "gitBlobSha1": "a400a28fa4806e65654915835e35f2d65cc059f6",
+          "bytes": 90832
+        },
+        {
+          "path": "files/noto-serif-hk-105-wght-normal.woff2",
+          "gitBlobSha1": "9f30b56c35b0a2e38e98e65d239d9d9653030896",
+          "bytes": 88204
+        },
+        {
+          "path": "files/noto-serif-hk-106-wght-normal.woff2",
+          "gitBlobSha1": "49e08ed1af45a15047884c31cd008497c71fb06a",
+          "bytes": 95672
+        },
+        {
+          "path": "files/noto-serif-hk-107-wght-normal.woff2",
+          "gitBlobSha1": "b0257b0ba86beff4d78181689a8b7ebe0d324975",
+          "bytes": 96796
+        },
+        {
+          "path": "files/noto-serif-hk-108-wght-normal.woff2",
+          "gitBlobSha1": "97fed5443ce6a91859ae1ef06b96067e80958ab6",
+          "bytes": 95036
+        },
+        {
+          "path": "files/noto-serif-hk-109-wght-normal.woff2",
+          "gitBlobSha1": "79685bf9f65f1dd1bbd4fec96a16581d061ed951",
+          "bytes": 95016
+        },
+        {
+          "path": "files/noto-serif-hk-110-wght-normal.woff2",
+          "gitBlobSha1": "a1a1a4e599d4a76e2fc25926cdd9fedbde404aa0",
+          "bytes": 105448
+        },
+        {
+          "path": "files/noto-serif-hk-111-wght-normal.woff2",
+          "gitBlobSha1": "0fd0f9b1d40976fa462e628fc2592b5bd01293b3",
+          "bytes": 99788
+        },
+        {
+          "path": "files/noto-serif-hk-112-wght-normal.woff2",
+          "gitBlobSha1": "5bf6111549c841ddfb91f71ad3c82513b76eaf38",
+          "bytes": 97708
+        },
+        {
+          "path": "files/noto-serif-hk-113-wght-normal.woff2",
+          "gitBlobSha1": "698be543324df106e617faedb6a0403020f77c6b",
+          "bytes": 95128
+        },
+        {
+          "path": "files/noto-serif-hk-114-wght-normal.woff2",
+          "gitBlobSha1": "37011f64bba88623e0a1164dce8608d33180a58d",
+          "bytes": 116944
+        },
+        {
+          "path": "files/noto-serif-hk-115-wght-normal.woff2",
+          "gitBlobSha1": "727fa3fa8919de18af802ddd49570dce5a30005c",
+          "bytes": 97148
+        },
+        {
+          "path": "files/noto-serif-hk-116-wght-normal.woff2",
+          "gitBlobSha1": "412953d6e5a8f87099bc67ec09b02d6f9608a241",
+          "bytes": 95344
+        },
+        {
+          "path": "files/noto-serif-hk-117-wght-normal.woff2",
+          "gitBlobSha1": "3c6c6c085e96c25736d67e61e920bc24ba9cee8e",
+          "bytes": 85484
+        },
+        {
+          "path": "files/noto-serif-hk-118-wght-normal.woff2",
+          "gitBlobSha1": "80e8f3b4adad2cbf8c4abc5af70d0329c8a3db0d",
+          "bytes": 81248
+        },
+        {
+          "path": "files/noto-serif-hk-119-wght-normal.woff2",
+          "gitBlobSha1": "3a4c749f09e905e2922508bca18e4517bc7923a9",
+          "bytes": 48624
+        },
+        {
+          "path": "files/noto-serif-hk-15-wght-normal.woff2",
+          "gitBlobSha1": "2ec4bed7bc937c30c156dfad4c933d7712f6cbe7",
+          "bytes": 31460
+        },
+        {
+          "path": "files/noto-serif-hk-16-wght-normal.woff2",
+          "gitBlobSha1": "01a90131098617c4bf3c39df9dc974fbec955bd7",
+          "bytes": 19612
+        },
+        {
+          "path": "files/noto-serif-hk-17-wght-normal.woff2",
+          "gitBlobSha1": "2b24be4458617484ad27bc36fe3514cc27b90409",
+          "bytes": 6096
+        },
+        {
+          "path": "files/noto-serif-hk-2-wght-normal.woff2",
+          "gitBlobSha1": "9dea81a70890bdb4895b671a29a5c7b1feb178e2",
+          "bytes": 94580
+        },
+        {
+          "path": "files/noto-serif-hk-25-wght-normal.woff2",
+          "gitBlobSha1": "255f8f474d14e1adf2a07d1c8de23ea3957c819e",
+          "bytes": 33892
+        },
+        {
+          "path": "files/noto-serif-hk-26-wght-normal.woff2",
+          "gitBlobSha1": "43ed4b04ce5c08404603c9d275275e54e8619916",
+          "bytes": 90224
+        },
+        {
+          "path": "files/noto-serif-hk-27-wght-normal.woff2",
+          "gitBlobSha1": "9666d118d553651963a28c2041e8f68d8a9235e6",
+          "bytes": 79444
+        },
+        {
+          "path": "files/noto-serif-hk-28-wght-normal.woff2",
+          "gitBlobSha1": "4a292f0353fe3abb661e6251e1f44ff8629eff37",
+          "bytes": 75824
+        },
+        {
+          "path": "files/noto-serif-hk-29-wght-normal.woff2",
+          "gitBlobSha1": "42cb9278dad82aa068b6e97131af2852b7adfb27",
+          "bytes": 75856
+        },
+        {
+          "path": "files/noto-serif-hk-3-wght-normal.woff2",
+          "gitBlobSha1": "d60dc6845f5e77df8165c5b43f5150fedd6a7db5",
+          "bytes": 87612
+        },
+        {
+          "path": "files/noto-serif-hk-30-wght-normal.woff2",
+          "gitBlobSha1": "b15c91c7221f7945346b6f7969a6521adcc1d4c0",
+          "bytes": 69628
+        },
+        {
+          "path": "files/noto-serif-hk-31-wght-normal.woff2",
+          "gitBlobSha1": "990a4fe042c2e596ac2fda6cb945a1ec9d7c8d1d",
+          "bytes": 74056
+        },
+        {
+          "path": "files/noto-serif-hk-32-wght-normal.woff2",
+          "gitBlobSha1": "1e10ebace3f59027f63144c8d22329865d8cec1a",
+          "bytes": 26988
+        },
+        {
+          "path": "files/noto-serif-hk-33-wght-normal.woff2",
+          "gitBlobSha1": "d00d5ddf9c30610227ce6bbd8b62e92272aebe68",
+          "bytes": 87228
+        },
+        {
+          "path": "files/noto-serif-hk-34-wght-normal.woff2",
+          "gitBlobSha1": "094a7cb10a887be28eaaf67862673f97afa8e7d9",
+          "bytes": 82540
+        },
+        {
+          "path": "files/noto-serif-hk-35-wght-normal.woff2",
+          "gitBlobSha1": "53fa2310308a9d452ab38adf2303a06ae46b1caa",
+          "bytes": 65936
+        },
+        {
+          "path": "files/noto-serif-hk-36-wght-normal.woff2",
+          "gitBlobSha1": "8c5b43614f8617a30bb5a75ebc0e586cc81308fa",
+          "bytes": 66844
+        },
+        {
+          "path": "files/noto-serif-hk-37-wght-normal.woff2",
+          "gitBlobSha1": "931a2d0649fafd752f1dee1b34da69a03245551e",
+          "bytes": 69172
+        },
+        {
+          "path": "files/noto-serif-hk-38-wght-normal.woff2",
+          "gitBlobSha1": "e23e78b5543f72c97f773e1019b3fb603c226117",
+          "bytes": 57532
+        },
+        {
+          "path": "files/noto-serif-hk-39-wght-normal.woff2",
+          "gitBlobSha1": "6d5c9e85c9d925981e3cc6f3fc1cf5d12a9e27e7",
+          "bytes": 45168
+        },
+        {
+          "path": "files/noto-serif-hk-4-wght-normal.woff2",
+          "gitBlobSha1": "5239bb444bf8606174972c795bc3aebaebe28a21",
+          "bytes": 89528
+        },
+        {
+          "path": "files/noto-serif-hk-40-wght-normal.woff2",
+          "gitBlobSha1": "ef2a29dfebe839da4160d23333b55e5c62734508",
+          "bytes": 67148
+        },
+        {
+          "path": "files/noto-serif-hk-41-wght-normal.woff2",
+          "gitBlobSha1": "696921eee30c7d92dbb3f83cd1ceb6f44673739e",
+          "bytes": 79772
+        },
+        {
+          "path": "files/noto-serif-hk-42-wght-normal.woff2",
+          "gitBlobSha1": "24eee0c36fbd51d16895254e6482084b869304cf",
+          "bytes": 80332
+        },
+        {
+          "path": "files/noto-serif-hk-43-wght-normal.woff2",
+          "gitBlobSha1": "5a64f24206594196918f935d1f30ee3cd445d14a",
+          "bytes": 84484
+        },
+        {
+          "path": "files/noto-serif-hk-44-wght-normal.woff2",
+          "gitBlobSha1": "4ca505441ef24aab14d98cabb899735ea726688a",
+          "bytes": 72320
+        },
+        {
+          "path": "files/noto-serif-hk-45-wght-normal.woff2",
+          "gitBlobSha1": "e112d1476e39518fc75135b9bde62abf5d0ec227",
+          "bytes": 50384
+        },
+        {
+          "path": "files/noto-serif-hk-46-wght-normal.woff2",
+          "gitBlobSha1": "7d596581955206b62060552eec366254ea60340a",
+          "bytes": 70184
+        },
+        {
+          "path": "files/noto-serif-hk-47-wght-normal.woff2",
+          "gitBlobSha1": "182b8912f93c993bee0445c10525ced69cdd6e53",
+          "bytes": 66004
+        },
+        {
+          "path": "files/noto-serif-hk-48-wght-normal.woff2",
+          "gitBlobSha1": "bdc6b9c8d411d2642c189f8d91d3317637f8d76e",
+          "bytes": 45928
+        },
+        {
+          "path": "files/noto-serif-hk-49-wght-normal.woff2",
+          "gitBlobSha1": "91b62edfb9f7c50530a86b95851d1373b67f1e04",
+          "bytes": 93432
+        },
+        {
+          "path": "files/noto-serif-hk-5-wght-normal.woff2",
+          "gitBlobSha1": "5d03472ac99e4d447297ead6837465371a8f9ab2",
+          "bytes": 86296
+        },
+        {
+          "path": "files/noto-serif-hk-50-wght-normal.woff2",
+          "gitBlobSha1": "2631abe585ebce5b862a13deb86e671bd9b383df",
+          "bytes": 87568
+        },
+        {
+          "path": "files/noto-serif-hk-51-wght-normal.woff2",
+          "gitBlobSha1": "f1d9fc493f9f75a73025259727f8848b015e5c69",
+          "bytes": 72108
+        },
+        {
+          "path": "files/noto-serif-hk-52-wght-normal.woff2",
+          "gitBlobSha1": "64448a1d317c0f54ad2d34aa6bf1eaa89a5d3b93",
+          "bytes": 69500
+        },
+        {
+          "path": "files/noto-serif-hk-53-wght-normal.woff2",
+          "gitBlobSha1": "f006e07a8c8d2a1945521358f03a9c7d751dda81",
+          "bytes": 65884
+        },
+        {
+          "path": "files/noto-serif-hk-54-wght-normal.woff2",
+          "gitBlobSha1": "1afbe5c6447e07a8e6f0154eb48e9ccff7935171",
+          "bytes": 69408
+        },
+        {
+          "path": "files/noto-serif-hk-55-wght-normal.woff2",
+          "gitBlobSha1": "3f06e8409f8bc8093b0d4a7bad3fa1a3c95631e8",
+          "bytes": 63788
+        },
+        {
+          "path": "files/noto-serif-hk-56-wght-normal.woff2",
+          "gitBlobSha1": "f1d8dd89952447db83e5ea8d1c531a451ca3ae83",
+          "bytes": 70788
+        },
+        {
+          "path": "files/noto-serif-hk-57-wght-normal.woff2",
+          "gitBlobSha1": "d6785f9ab9196862207d56181c3655cae96ea83d",
+          "bytes": 64176
+        },
+        {
+          "path": "files/noto-serif-hk-58-wght-normal.woff2",
+          "gitBlobSha1": "1f73fe5dd8039b0b18418c4072a27a6bbcd8deed",
+          "bytes": 79492
+        },
+        {
+          "path": "files/noto-serif-hk-59-wght-normal.woff2",
+          "gitBlobSha1": "fe33a9d2a620378fce095798128e6ba6b3acaa62",
+          "bytes": 82148
+        },
+        {
+          "path": "files/noto-serif-hk-6-wght-normal.woff2",
+          "gitBlobSha1": "e798fcd3eef93ec63ed603a66ab6a216184d2b9e",
+          "bytes": 83944
+        },
+        {
+          "path": "files/noto-serif-hk-60-wght-normal.woff2",
+          "gitBlobSha1": "81062f9ae61cf67c4fa4bd5cc6fdb4f06f8655fc",
+          "bytes": 89644
+        },
+        {
+          "path": "files/noto-serif-hk-61-wght-normal.woff2",
+          "gitBlobSha1": "a9458c5d687b2af10c7875f552cdf78227de59b0",
+          "bytes": 68180
+        },
+        {
+          "path": "files/noto-serif-hk-62-wght-normal.woff2",
+          "gitBlobSha1": "54b1ad3938d066a93a5e9674a8ae2ac622faf237",
+          "bytes": 56888
+        },
+        {
+          "path": "files/noto-serif-hk-63-wght-normal.woff2",
+          "gitBlobSha1": "efd434dc446c9cb5f7eb66cc8df859692dc6afe1",
+          "bytes": 79600
+        },
+        {
+          "path": "files/noto-serif-hk-64-wght-normal.woff2",
+          "gitBlobSha1": "6f5383fa00b54272b6a00ee9404d962f0d762c13",
+          "bytes": 78964
+        },
+        {
+          "path": "files/noto-serif-hk-65-wght-normal.woff2",
+          "gitBlobSha1": "6c463217976ee591a48c6790192e5b8a627af153",
+          "bytes": 62300
+        },
+        {
+          "path": "files/noto-serif-hk-66-wght-normal.woff2",
+          "gitBlobSha1": "d319d9438dd91f372c007d6bd9f29591d883669d",
+          "bytes": 52492
+        },
+        {
+          "path": "files/noto-serif-hk-67-wght-normal.woff2",
+          "gitBlobSha1": "423972b814fad4a90bd7385f06ee3650b2927d06",
+          "bytes": 59312
+        },
+        {
+          "path": "files/noto-serif-hk-68-wght-normal.woff2",
+          "gitBlobSha1": "a7bf33f399f5e9fe4d6d91b69e5d887f4ddb734a",
+          "bytes": 80916
+        },
+        {
+          "path": "files/noto-serif-hk-69-wght-normal.woff2",
+          "gitBlobSha1": "aaa816a490690ce9a134dd60dd0f113c46595da8",
+          "bytes": 52868
+        },
+        {
+          "path": "files/noto-serif-hk-7-wght-normal.woff2",
+          "gitBlobSha1": "66e8e0766cdef2181f117562522b1bdb1b8aba27",
+          "bytes": 82020
+        },
+        {
+          "path": "files/noto-serif-hk-70-wght-normal.woff2",
+          "gitBlobSha1": "8b57178056a72dea0e0a5d1f5b3097fdddcd4e2f",
+          "bytes": 70348
+        },
+        {
+          "path": "files/noto-serif-hk-71-wght-normal.woff2",
+          "gitBlobSha1": "16e193567d3890f0861ed5d42a5851a67e79f8bd",
+          "bytes": 57300
+        },
+        {
+          "path": "files/noto-serif-hk-72-wght-normal.woff2",
+          "gitBlobSha1": "d67a8f11c23151b75efb6db80b9721a80a130337",
+          "bytes": 56388
+        },
+        {
+          "path": "files/noto-serif-hk-73-wght-normal.woff2",
+          "gitBlobSha1": "71eae2c761ac88290fbe0b40cc125ce4f2a7e37c",
+          "bytes": 65664
+        },
+        {
+          "path": "files/noto-serif-hk-74-wght-normal.woff2",
+          "gitBlobSha1": "0527640e945d11b7407b0fbe511c357bd49a2a3a",
+          "bytes": 53832
+        },
+        {
+          "path": "files/noto-serif-hk-75-wght-normal.woff2",
+          "gitBlobSha1": "22d10c62321952bd1a18a7a8ecc46b83e7f6824a",
+          "bytes": 81236
+        },
+        {
+          "path": "files/noto-serif-hk-76-wght-normal.woff2",
+          "gitBlobSha1": "15df710ed624dd4f9e664c90c5e6bdcadb90adca",
+          "bytes": 58352
+        },
+        {
+          "path": "files/noto-serif-hk-77-wght-normal.woff2",
+          "gitBlobSha1": "595375bf527a37243f621146ccb7bbc53a415204",
+          "bytes": 64464
+        },
+        {
+          "path": "files/noto-serif-hk-78-wght-normal.woff2",
+          "gitBlobSha1": "4153ba5c1077fa3dbc198e9cdfa1c57fd6b51683",
+          "bytes": 70624
+        },
+        {
+          "path": "files/noto-serif-hk-79-wght-normal.woff2",
+          "gitBlobSha1": "413c3e35faca93fa1a71f1157d6bc02edefe1db6",
+          "bytes": 62692
+        },
+        {
+          "path": "files/noto-serif-hk-8-wght-normal.woff2",
+          "gitBlobSha1": "0223b7544fed533ac1545341c8cab320f363bd56",
+          "bytes": 88236
+        },
+        {
+          "path": "files/noto-serif-hk-80-wght-normal.woff2",
+          "gitBlobSha1": "9e713bc1d7016c3aaabb9e55b9992d7e28a1b1fc",
+          "bytes": 44652
+        },
+        {
+          "path": "files/noto-serif-hk-81-wght-normal.woff2",
+          "gitBlobSha1": "258b8456f06f78c12250729a17061a457b9f4393",
+          "bytes": 53552
+        },
+        {
+          "path": "files/noto-serif-hk-82-wght-normal.woff2",
+          "gitBlobSha1": "c23d92f455ed2ed665d5e5d305b0869af65233c0",
+          "bytes": 66868
+        },
+        {
+          "path": "files/noto-serif-hk-83-wght-normal.woff2",
+          "gitBlobSha1": "f751e24debd02e7b493e37437ee24e7f03104f55",
+          "bytes": 48208
+        },
+        {
+          "path": "files/noto-serif-hk-84-wght-normal.woff2",
+          "gitBlobSha1": "4ff39bfe46abace24988fada21d2df17e2844afb",
+          "bytes": 52952
+        },
+        {
+          "path": "files/noto-serif-hk-85-wght-normal.woff2",
+          "gitBlobSha1": "60699c660edb6dc90fc350bc18a7f0ea65bf408d",
+          "bytes": 88552
+        },
+        {
+          "path": "files/noto-serif-hk-86-wght-normal.woff2",
+          "gitBlobSha1": "057dc510638d37cd17d7e16ce55aa541be3d8d37",
+          "bytes": 82884
+        },
+        {
+          "path": "files/noto-serif-hk-87-wght-normal.woff2",
+          "gitBlobSha1": "8f7e7b888881d8335074352c458c0845943d4522",
+          "bytes": 78572
+        },
+        {
+          "path": "files/noto-serif-hk-88-wght-normal.woff2",
+          "gitBlobSha1": "5dc7446c6a680b1d1537e330477fcce69c3620f6",
+          "bytes": 63324
+        },
+        {
+          "path": "files/noto-serif-hk-89-wght-normal.woff2",
+          "gitBlobSha1": "78430a1903ebf45e5a8b42410aeb46384e5993b8",
+          "bytes": 6400
+        },
+        {
+          "path": "files/noto-serif-hk-9-wght-normal.woff2",
+          "gitBlobSha1": "4c7816b7eed427922720a45f8310a93b2c262ca3",
+          "bytes": 74348
+        },
+        {
+          "path": "files/noto-serif-hk-90-wght-normal.woff2",
+          "gitBlobSha1": "11019a9646b9c1f2e3b3eac94581ac7248f2c2d6",
+          "bytes": 8912
+        },
+        {
+          "path": "files/noto-serif-hk-91-wght-normal.woff2",
+          "gitBlobSha1": "712335ac39e23c088f1811e07bbca3590645b8df",
+          "bytes": 13812
+        },
+        {
+          "path": "files/noto-serif-hk-92-wght-normal.woff2",
+          "gitBlobSha1": "13eab0c9e440b1285823d59b5692408817e71703",
+          "bytes": 11996
+        },
+        {
+          "path": "files/noto-serif-hk-93-wght-normal.woff2",
+          "gitBlobSha1": "455a7d3ec2b8927ee86f7a080d387ff81d73d458",
+          "bytes": 10564
+        },
+        {
+          "path": "files/noto-serif-hk-98-wght-normal.woff2",
+          "gitBlobSha1": "a8b85f60e3649390951aed9d3b44ff07b3166aeb",
+          "bytes": 2548
+        },
+        {
+          "path": "files/noto-serif-hk-99-wght-normal.woff2",
+          "gitBlobSha1": "e146d6f05f1c8ef640148d181f9e7aca19460b4a",
+          "bytes": 10072
+        },
+        {
+          "path": "files/noto-serif-hk-cyrillic-wght-normal.woff2",
+          "gitBlobSha1": "a9058e3c23ab599f0da47cb2fd8a236ca3b7fa74",
+          "bytes": 14468
+        },
+        {
+          "path": "files/noto-serif-hk-latin-ext-wght-normal.woff2",
+          "gitBlobSha1": "83a0212a13de7501a4918b973b4023683cbf8259",
+          "bytes": 10296
+        },
+        {
+          "path": "files/noto-serif-hk-latin-wght-normal.woff2",
+          "gitBlobSha1": "a92cc423068d04202790895f363028b05d061e60",
+          "bytes": 33144
+        },
+        {
+          "path": "files/noto-serif-hk-vietnamese-wght-normal.woff2",
+          "gitBlobSha1": "ded11e696a1f583f3fd14a43a5de204cbecf9bd2",
+          "bytes": 10924
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "046fc66490024a7a8b928e2485f12349e522c936",
+          "bytes": 4314
+        },
+        {
+          "path": "metadata.json",
+          "gitBlobSha1": "e53dd1cb0fb48319de82127004c64651c8b9b8be",
+          "bytes": 618
+        },
+        {
+          "path": "wght.css",
+          "gitBlobSha1": "94f22c603bfbc1d451a73f98460c020641c8f422",
+          "bytes": 128033
+        }
+      ]
+    },
+    {
+      "id": "biz-udmincho",
+      "package": "@fontsource/biz-udmincho",
+      "version": "5.3.1",
+      "files": [
+        {
+          "path": "400.css",
+          "gitBlobSha1": "d7b67eaf2779133ace362ea2397b3f1daebe0541",
+          "bytes": 109457
+        },
+        {
+          "path": "700.css",
+          "gitBlobSha1": "3833cf40e519675bb7027f355259944a793037b3",
+          "bytes": 109457
+        },
+        {
+          "path": "files/biz-udmincho-0-400-normal.woff",
+          "gitBlobSha1": "0a71a96a5527de034d04f543742314b54ba7cbfc",
+          "bytes": 45060
+        },
+        {
+          "path": "files/biz-udmincho-0-400-normal.woff2",
+          "gitBlobSha1": "a821c8f45bad9262546ff7cc90b1f8c2248d39a1",
+          "bytes": 49024
+        },
+        {
+          "path": "files/biz-udmincho-0-700-normal.woff",
+          "gitBlobSha1": "e0054b9af0c3266f57bce9617e91e6f0af3c4553",
+          "bytes": 53168
+        },
+        {
+          "path": "files/biz-udmincho-0-700-normal.woff2",
+          "gitBlobSha1": "c24d519fa21fcd5ecc7aba47d2726f44a20e7769",
+          "bytes": 56868
+        },
+        {
+          "path": "files/biz-udmincho-1-400-normal.woff",
+          "gitBlobSha1": "c3466e0828ff6dc227300115d1a6e1551dbaa1e8",
+          "bytes": 47952
+        },
+        {
+          "path": "files/biz-udmincho-1-400-normal.woff2",
+          "gitBlobSha1": "dc1422074b2ef5c7825282dfb64fa451fc779a0b",
+          "bytes": 50372
+        },
+        {
+          "path": "files/biz-udmincho-1-700-normal.woff",
+          "gitBlobSha1": "65d9e6b96cbd0acc2c4106193160409e1b3dc33e",
+          "bytes": 56028
+        },
+        {
+          "path": "files/biz-udmincho-1-700-normal.woff2",
+          "gitBlobSha1": "fc8b77dbb579ba64445ea1fa87ff98e509183184",
+          "bytes": 58444
+        },
+        {
+          "path": "files/biz-udmincho-10-400-normal.woff",
+          "gitBlobSha1": "f1d4672184e6d98464edb7720a8ce394516b9dce",
+          "bytes": 46996
+        },
+        {
+          "path": "files/biz-udmincho-10-400-normal.woff2",
+          "gitBlobSha1": "3da422caabee56db88462d01bf381003736c2c83",
+          "bytes": 51552
+        },
+        {
+          "path": "files/biz-udmincho-10-700-normal.woff",
+          "gitBlobSha1": "65b58b7093cde20c37a19be3998400eb072d9e83",
+          "bytes": 59696
+        },
+        {
+          "path": "files/biz-udmincho-10-700-normal.woff2",
+          "gitBlobSha1": "89bb77f38cf7172ad9c3dad69d7c33a576af9ece",
+          "bytes": 63664
+        },
+        {
+          "path": "files/biz-udmincho-100-400-normal.woff",
+          "gitBlobSha1": "057144d48984bb62922e788fcd653cebaf0a38d0",
+          "bytes": 16516
+        },
+        {
+          "path": "files/biz-udmincho-100-400-normal.woff2",
+          "gitBlobSha1": "6588d5902710252b0c62d7693a9c4084a0bb51ec",
+          "bytes": 19040
+        },
+        {
+          "path": "files/biz-udmincho-100-700-normal.woff",
+          "gitBlobSha1": "aa4deb417408a79ee0561a81b7591989585f37d0",
+          "bytes": 21112
+        },
+        {
+          "path": "files/biz-udmincho-100-700-normal.woff2",
+          "gitBlobSha1": "b19475d806da5a84d9ea847aac38c49a5fce51cd",
+          "bytes": 23528
+        },
+        {
+          "path": "files/biz-udmincho-101-400-normal.woff",
+          "gitBlobSha1": "ce768c63bcd95a7a3b087d9f3666828b13dbc964",
+          "bytes": 12756
+        },
+        {
+          "path": "files/biz-udmincho-101-400-normal.woff2",
+          "gitBlobSha1": "262b37918e15c31950c36bec52b8a7a981938c39",
+          "bytes": 15348
+        },
+        {
+          "path": "files/biz-udmincho-101-700-normal.woff",
+          "gitBlobSha1": "1bdc54190187a2909c30f57ec61c5f7704ed4d4e",
+          "bytes": 15836
+        },
+        {
+          "path": "files/biz-udmincho-101-700-normal.woff2",
+          "gitBlobSha1": "65face2e81c08a3618e302c062db53a2be2ac89d",
+          "bytes": 18344
+        },
+        {
+          "path": "files/biz-udmincho-102-400-normal.woff",
+          "gitBlobSha1": "a569da3adcd7ef31d1a120b5e4dd348d7608c173",
+          "bytes": 13684
+        },
+        {
+          "path": "files/biz-udmincho-102-400-normal.woff2",
+          "gitBlobSha1": "78567e2e51f2e12d78e2c2cd8b79cc476e65e463",
+          "bytes": 16276
+        },
+        {
+          "path": "files/biz-udmincho-102-700-normal.woff",
+          "gitBlobSha1": "799224666c84a2e6c10bf854485b47fbe2835dbb",
+          "bytes": 16936
+        },
+        {
+          "path": "files/biz-udmincho-102-700-normal.woff2",
+          "gitBlobSha1": "a6f8a934b30fee3b3bf80fe101c342e659ae5db6",
+          "bytes": 19392
+        },
+        {
+          "path": "files/biz-udmincho-103-400-normal.woff",
+          "gitBlobSha1": "273e36beaf545e91b43099f3cecb2fa1bb14202d",
+          "bytes": 13768
+        },
+        {
+          "path": "files/biz-udmincho-103-400-normal.woff2",
+          "gitBlobSha1": "b8235174b689d28ec94d4ad697b8900a445bde76",
+          "bytes": 16504
+        },
+        {
+          "path": "files/biz-udmincho-103-700-normal.woff",
+          "gitBlobSha1": "1b6e195a942871dc06ec2e606fc344c9c63fad21",
+          "bytes": 17060
+        },
+        {
+          "path": "files/biz-udmincho-103-700-normal.woff2",
+          "gitBlobSha1": "485b4749d104c18eb330af722dbfc37d8c250e33",
+          "bytes": 19688
+        },
+        {
+          "path": "files/biz-udmincho-104-400-normal.woff",
+          "gitBlobSha1": "e7359b9e7575dd0852fbb823f8fe949cb3542d06",
+          "bytes": 14208
+        },
+        {
+          "path": "files/biz-udmincho-104-400-normal.woff2",
+          "gitBlobSha1": "5fefb2624642c1bf3921e151f1993f0f8c7e53cc",
+          "bytes": 16684
+        },
+        {
+          "path": "files/biz-udmincho-104-700-normal.woff",
+          "gitBlobSha1": "867e77c34464a5d4c3d934c293b78b01dd8a0317",
+          "bytes": 17732
+        },
+        {
+          "path": "files/biz-udmincho-104-700-normal.woff2",
+          "gitBlobSha1": "543be1ba43ea7fee3376696e12d56ffdda03ee3d",
+          "bytes": 20100
+        },
+        {
+          "path": "files/biz-udmincho-105-400-normal.woff",
+          "gitBlobSha1": "c7473c4401a36a35a2ca9f1f9e5cc48cec67477b",
+          "bytes": 14092
+        },
+        {
+          "path": "files/biz-udmincho-105-400-normal.woff2",
+          "gitBlobSha1": "7b4f93666e21168dd6a6163be87a9f6fd23c7af2",
+          "bytes": 16864
+        },
+        {
+          "path": "files/biz-udmincho-105-700-normal.woff",
+          "gitBlobSha1": "b77753dc7dadf120cd5efa6fccd4e0801e59c5bc",
+          "bytes": 17672
+        },
+        {
+          "path": "files/biz-udmincho-105-700-normal.woff2",
+          "gitBlobSha1": "106524625bbda0d154b380d00e90fda555c65023",
+          "bytes": 20268
+        },
+        {
+          "path": "files/biz-udmincho-106-400-normal.woff",
+          "gitBlobSha1": "c75f5817b9fe760973aaa0df59983c65ca727e8e",
+          "bytes": 15864
+        },
+        {
+          "path": "files/biz-udmincho-106-400-normal.woff2",
+          "gitBlobSha1": "1422b3fe036eba100979c26c53ef6246d3f3fcfd",
+          "bytes": 18560
+        },
+        {
+          "path": "files/biz-udmincho-106-700-normal.woff",
+          "gitBlobSha1": "cd0e9582676732117180e0496b2b79121b208fb9",
+          "bytes": 19772
+        },
+        {
+          "path": "files/biz-udmincho-106-700-normal.woff2",
+          "gitBlobSha1": "36ab7cd2979a976eb9a86a0bada05b219dc34d30",
+          "bytes": 22376
+        },
+        {
+          "path": "files/biz-udmincho-107-400-normal.woff",
+          "gitBlobSha1": "87c35cccf025ac28c67e5b4823b53ea6422c3c5b",
+          "bytes": 13116
+        },
+        {
+          "path": "files/biz-udmincho-107-400-normal.woff2",
+          "gitBlobSha1": "0699a0e8bbcc3e5396c54a4c416ecfbd98a1aa60",
+          "bytes": 15584
+        },
+        {
+          "path": "files/biz-udmincho-107-700-normal.woff",
+          "gitBlobSha1": "0754f3279b4edb6cca6aae5d15d433c441a31b73",
+          "bytes": 16148
+        },
+        {
+          "path": "files/biz-udmincho-107-700-normal.woff2",
+          "gitBlobSha1": "a12d63c9f48b97b431693608a56bd6eaf348107a",
+          "bytes": 18496
+        },
+        {
+          "path": "files/biz-udmincho-108-400-normal.woff",
+          "gitBlobSha1": "520b25987c9b94881c6fd05538813d0f9da6af7e",
+          "bytes": 14520
+        },
+        {
+          "path": "files/biz-udmincho-108-400-normal.woff2",
+          "gitBlobSha1": "39fdf1cdad5fbeb52643da1fddfe33070b802974",
+          "bytes": 17152
+        },
+        {
+          "path": "files/biz-udmincho-108-700-normal.woff",
+          "gitBlobSha1": "ac13fb84c5c172611fb1dadc969785765db446d1",
+          "bytes": 17844
+        },
+        {
+          "path": "files/biz-udmincho-108-700-normal.woff2",
+          "gitBlobSha1": "a5ef7e467c5a57abfc4e5592fada476c323c78de",
+          "bytes": 20280
+        },
+        {
+          "path": "files/biz-udmincho-109-400-normal.woff",
+          "gitBlobSha1": "763e28f761518e8191fbbc6031a4ee7d3f63c89f",
+          "bytes": 12452
+        },
+        {
+          "path": "files/biz-udmincho-109-400-normal.woff2",
+          "gitBlobSha1": "f3d9457152134a14d234a96435bc477a071773c8",
+          "bytes": 14920
+        },
+        {
+          "path": "files/biz-udmincho-109-700-normal.woff",
+          "gitBlobSha1": "52c5a5b24834c88c21ec2c343c16347ba6f1dcfe",
+          "bytes": 15340
+        },
+        {
+          "path": "files/biz-udmincho-109-700-normal.woff2",
+          "gitBlobSha1": "c87bb9f6cbb3e0372d6753e522f44bc38dc275dc",
+          "bytes": 17780
+        },
+        {
+          "path": "files/biz-udmincho-11-400-normal.woff",
+          "gitBlobSha1": "ee842f60f3d44c504bf8e704569204741c440b31",
+          "bytes": 48008
+        },
+        {
+          "path": "files/biz-udmincho-11-400-normal.woff2",
+          "gitBlobSha1": "4fb377e9ea1f04b86ecef5e6adc9c2020bdaaac1",
+          "bytes": 50916
+        },
+        {
+          "path": "files/biz-udmincho-11-700-normal.woff",
+          "gitBlobSha1": "2e909b2032a2cf39df6cd9c1411586769eb68529",
+          "bytes": 64136
+        },
+        {
+          "path": "files/biz-udmincho-11-700-normal.woff2",
+          "gitBlobSha1": "3b2c8c25795a7f5faa8a0b66d8de6ec18efbd38c",
+          "bytes": 67004
+        },
+        {
+          "path": "files/biz-udmincho-110-400-normal.woff",
+          "gitBlobSha1": "86165d18a81aaf4b2e05cc238d6df5fe72c68cb5",
+          "bytes": 13272
+        },
+        {
+          "path": "files/biz-udmincho-110-400-normal.woff2",
+          "gitBlobSha1": "8ab5983f793b94e6da64779379dd5c5d5c980eed",
+          "bytes": 16028
+        },
+        {
+          "path": "files/biz-udmincho-110-700-normal.woff",
+          "gitBlobSha1": "5f479b164478f12c38cb83f14b2c659f074a7d1c",
+          "bytes": 16620
+        },
+        {
+          "path": "files/biz-udmincho-110-700-normal.woff2",
+          "gitBlobSha1": "d275bd54dca58b8b98036546a3db81bc44bc7450",
+          "bytes": 19272
+        },
+        {
+          "path": "files/biz-udmincho-111-400-normal.woff",
+          "gitBlobSha1": "642ae8bf641a6df483498d72f91a396927a823a0",
+          "bytes": 13548
+        },
+        {
+          "path": "files/biz-udmincho-111-400-normal.woff2",
+          "gitBlobSha1": "e6fc5b6effe67a2bca043bc50f2cc84fba73d66b",
+          "bytes": 16064
+        },
+        {
+          "path": "files/biz-udmincho-111-700-normal.woff",
+          "gitBlobSha1": "71abb36a4dc033e7ea4cb4d638a5615972222991",
+          "bytes": 16520
+        },
+        {
+          "path": "files/biz-udmincho-111-700-normal.woff2",
+          "gitBlobSha1": "6c665ee8e9adcf75cc6b8322e36ea2caf4a819d4",
+          "bytes": 18960
+        },
+        {
+          "path": "files/biz-udmincho-112-400-normal.woff",
+          "gitBlobSha1": "c27c795a3db8ba987a60dd444f97d548432c2680",
+          "bytes": 12992
+        },
+        {
+          "path": "files/biz-udmincho-112-400-normal.woff2",
+          "gitBlobSha1": "a8e1550c0ad1ba9154976d776815e8d5be91dac5",
+          "bytes": 15600
+        },
+        {
+          "path": "files/biz-udmincho-112-700-normal.woff",
+          "gitBlobSha1": "d5e2adce4205dd28366a260d6d1c04585826bec2",
+          "bytes": 16200
+        },
+        {
+          "path": "files/biz-udmincho-112-700-normal.woff2",
+          "gitBlobSha1": "f16aac68e0074d47748d6171e8ebc44405cf0def",
+          "bytes": 18760
+        },
+        {
+          "path": "files/biz-udmincho-113-400-normal.woff",
+          "gitBlobSha1": "45a71dde97f8d03b084d8a9bcc9d7a80e6ab8c3a",
+          "bytes": 12476
+        },
+        {
+          "path": "files/biz-udmincho-113-400-normal.woff2",
+          "gitBlobSha1": "5c217a5e316603aa19031102b521c1c17f5005a3",
+          "bytes": 15084
+        },
+        {
+          "path": "files/biz-udmincho-113-700-normal.woff",
+          "gitBlobSha1": "d4b021e267faf0b69ba774a3642bcbc2c91620e7",
+          "bytes": 15380
+        },
+        {
+          "path": "files/biz-udmincho-113-700-normal.woff2",
+          "gitBlobSha1": "90adb989051b8b39c25ee2914bac3e946ce852ae",
+          "bytes": 17992
+        },
+        {
+          "path": "files/biz-udmincho-114-400-normal.woff",
+          "gitBlobSha1": "aac94c941b4ff807c52c9a35dd6741d846a00a6c",
+          "bytes": 11700
+        },
+        {
+          "path": "files/biz-udmincho-114-400-normal.woff2",
+          "gitBlobSha1": "689d24923fa004724c944d3dc0bfdb1576393147",
+          "bytes": 14124
+        },
+        {
+          "path": "files/biz-udmincho-114-700-normal.woff",
+          "gitBlobSha1": "b20cb4b2877a1ba9920693274f46b872c6e91743",
+          "bytes": 14760
+        },
+        {
+          "path": "files/biz-udmincho-114-700-normal.woff2",
+          "gitBlobSha1": "5ecdff5c92ddd0bc6cedaee82d704eec5c9f7f76",
+          "bytes": 17128
+        },
+        {
+          "path": "files/biz-udmincho-115-400-normal.woff",
+          "gitBlobSha1": "0ef1af31804c37d53fd4819ed1f74fa26e30c78b",
+          "bytes": 12284
+        },
+        {
+          "path": "files/biz-udmincho-115-400-normal.woff2",
+          "gitBlobSha1": "c60acfd2725325c711a742351d0b77a42e0eefe0",
+          "bytes": 14816
+        },
+        {
+          "path": "files/biz-udmincho-115-700-normal.woff",
+          "gitBlobSha1": "4d78ff9259272407f71b9cd1aa0ca852792e09bd",
+          "bytes": 15112
+        },
+        {
+          "path": "files/biz-udmincho-115-700-normal.woff2",
+          "gitBlobSha1": "3520bd7f5d2fe4dab4aedc130460e26a04a2b4be",
+          "bytes": 17544
+        },
+        {
+          "path": "files/biz-udmincho-116-400-normal.woff",
+          "gitBlobSha1": "cc0fedef06930ad9a7736004c6227a405d6f6ce7",
+          "bytes": 12200
+        },
+        {
+          "path": "files/biz-udmincho-116-400-normal.woff2",
+          "gitBlobSha1": "a8aaf411123928a03338d0b013137b87aec7941a",
+          "bytes": 14520
+        },
+        {
+          "path": "files/biz-udmincho-116-700-normal.woff",
+          "gitBlobSha1": "468fe011f544257752cf2cacb1874deef376a05b",
+          "bytes": 15224
+        },
+        {
+          "path": "files/biz-udmincho-116-700-normal.woff2",
+          "gitBlobSha1": "071f6a72ad5388c4a1c8f64861236251f679c0c8",
+          "bytes": 17548
+        },
+        {
+          "path": "files/biz-udmincho-117-400-normal.woff",
+          "gitBlobSha1": "829eea09d67b39b01c2efdb42613f72bd81941fb",
+          "bytes": 9816
+        },
+        {
+          "path": "files/biz-udmincho-117-400-normal.woff2",
+          "gitBlobSha1": "a1f00cc17638988acad782ce884058cd6aca7c1d",
+          "bytes": 12276
+        },
+        {
+          "path": "files/biz-udmincho-117-700-normal.woff",
+          "gitBlobSha1": "52e9104e343f9c01b2665166f9ea551a9c907b90",
+          "bytes": 11592
+        },
+        {
+          "path": "files/biz-udmincho-117-700-normal.woff2",
+          "gitBlobSha1": "55148f48535aa3ad1b16ff5adfb93a132da7628c",
+          "bytes": 14076
+        },
+        {
+          "path": "files/biz-udmincho-118-400-normal.woff",
+          "gitBlobSha1": "1c36aa375b75ebca9a9ceb309b3979cf25b7bc84",
+          "bytes": 19140
+        },
+        {
+          "path": "files/biz-udmincho-118-400-normal.woff2",
+          "gitBlobSha1": "3b0f5c28f223f1bf6411b7ec1648d32d9b82d3d0",
+          "bytes": 21144
+        },
+        {
+          "path": "files/biz-udmincho-118-700-normal.woff",
+          "gitBlobSha1": "6f9e0d7260dbc2aa8fc544ba6b858f2d7dba25fb",
+          "bytes": 21896
+        },
+        {
+          "path": "files/biz-udmincho-118-700-normal.woff2",
+          "gitBlobSha1": "58cc267ee83665043993439793d6cad05bb09473",
+          "bytes": 24696
+        },
+        {
+          "path": "files/biz-udmincho-119-400-normal.woff",
+          "gitBlobSha1": "0e5b1b097aec605fb3539973b12b3b24a3af8ef6",
+          "bytes": 29016
+        },
+        {
+          "path": "files/biz-udmincho-119-400-normal.woff2",
+          "gitBlobSha1": "16ea7f976e6ed4aa6ae65dc4ff98a0fa70f42620",
+          "bytes": 28856
+        },
+        {
+          "path": "files/biz-udmincho-119-700-normal.woff",
+          "gitBlobSha1": "9e1fd9f9f5265cd7a7dde70d264f3c978ee49c5b",
+          "bytes": 42476
+        },
+        {
+          "path": "files/biz-udmincho-119-700-normal.woff2",
+          "gitBlobSha1": "054e6cf7858e6605190b7835f32efa618999682f",
+          "bytes": 40456
+        },
+        {
+          "path": "files/biz-udmincho-12-400-normal.woff",
+          "gitBlobSha1": "91cae0298d8c2f13de06c204aa0a21dcb9e753fd",
+          "bytes": 39156
+        },
+        {
+          "path": "files/biz-udmincho-12-400-normal.woff2",
+          "gitBlobSha1": "7353c4c684a2274d458dfbc0f03cdc87f38e6df2",
+          "bytes": 42360
+        },
+        {
+          "path": "files/biz-udmincho-12-700-normal.woff",
+          "gitBlobSha1": "49c514ff59ba40405bf3210c47663b87b23a0245",
+          "bytes": 52148
+        },
+        {
+          "path": "files/biz-udmincho-12-700-normal.woff2",
+          "gitBlobSha1": "b64c5ee102fdb6a2b19d7aa6431dfe9bfd60a9c8",
+          "bytes": 54588
+        },
+        {
+          "path": "files/biz-udmincho-13-400-normal.woff",
+          "gitBlobSha1": "a002608ae6124cf8013d2e32a782b47dc129aba9",
+          "bytes": 45256
+        },
+        {
+          "path": "files/biz-udmincho-13-400-normal.woff2",
+          "gitBlobSha1": "b20fdf60b87af864d62f2c5291dc85b9f7ef459f",
+          "bytes": 47876
+        },
+        {
+          "path": "files/biz-udmincho-13-700-normal.woff",
+          "gitBlobSha1": "6c38631e2519170c1eab7591775c0853250f8e1d",
+          "bytes": 56272
+        },
+        {
+          "path": "files/biz-udmincho-13-700-normal.woff2",
+          "gitBlobSha1": "cad05b7d97eaa512d95c2129663b2a883b06b36b",
+          "bytes": 58304
+        },
+        {
+          "path": "files/biz-udmincho-14-400-normal.woff",
+          "gitBlobSha1": "2e6285c7db1e3768d691bcb2cc4448ce43d6d201",
+          "bytes": 42088
+        },
+        {
+          "path": "files/biz-udmincho-14-400-normal.woff2",
+          "gitBlobSha1": "7062168526b973d8b1175448139f90513493a8ac",
+          "bytes": 46184
+        },
+        {
+          "path": "files/biz-udmincho-14-700-normal.woff",
+          "gitBlobSha1": "310b043d40ad1a092831a77bd8964a6c2e77f7e7",
+          "bytes": 52376
+        },
+        {
+          "path": "files/biz-udmincho-14-700-normal.woff2",
+          "gitBlobSha1": "1aee78e4f3d0a813fe63f831417ee1f1142b1854",
+          "bytes": 55708
+        },
+        {
+          "path": "files/biz-udmincho-15-400-normal.woff",
+          "gitBlobSha1": "c2e0e476954b0cafbcb5f65a352dd7151e78e46f",
+          "bytes": 48096
+        },
+        {
+          "path": "files/biz-udmincho-15-400-normal.woff2",
+          "gitBlobSha1": "ced657ca8d9ed79bab0df1c63c9ba2bfbcfea6c4",
+          "bytes": 52340
+        },
+        {
+          "path": "files/biz-udmincho-15-700-normal.woff",
+          "gitBlobSha1": "2ca9a05d7ea883491372ee617e09cb38a1964cec",
+          "bytes": 60716
+        },
+        {
+          "path": "files/biz-udmincho-15-700-normal.woff2",
+          "gitBlobSha1": "abf90430d95e041c594f4aab4bd9a4fd1855198b",
+          "bytes": 64508
+        },
+        {
+          "path": "files/biz-udmincho-16-400-normal.woff",
+          "gitBlobSha1": "b2dcfd80b8c579bc9c5be7f697dfe2bca7821ab7",
+          "bytes": 40756
+        },
+        {
+          "path": "files/biz-udmincho-16-400-normal.woff2",
+          "gitBlobSha1": "2a597b55d9780a25b1037a1f6aadc92e92705d45",
+          "bytes": 45388
+        },
+        {
+          "path": "files/biz-udmincho-16-700-normal.woff",
+          "gitBlobSha1": "5a918fcd0f8deda18323fd15471f65029c0f7406",
+          "bytes": 51992
+        },
+        {
+          "path": "files/biz-udmincho-16-700-normal.woff2",
+          "gitBlobSha1": "e44771333f97a601bd03e14abaaddbd9dc587974",
+          "bytes": 55748
+        },
+        {
+          "path": "files/biz-udmincho-17-400-normal.woff",
+          "gitBlobSha1": "64a2cc3543624b4788fa9943258c80d9e2b37b3b",
+          "bytes": 48616
+        },
+        {
+          "path": "files/biz-udmincho-17-400-normal.woff2",
+          "gitBlobSha1": "88937d94966be694126d6fe59c21245f7bec4597",
+          "bytes": 51732
+        },
+        {
+          "path": "files/biz-udmincho-17-700-normal.woff",
+          "gitBlobSha1": "a63f2a3441408b22929eabc442d39efa607cdc51",
+          "bytes": 61208
+        },
+        {
+          "path": "files/biz-udmincho-17-700-normal.woff2",
+          "gitBlobSha1": "ba241d94646c224100aed991e4f25e0a94a91356",
+          "bytes": 63668
+        },
+        {
+          "path": "files/biz-udmincho-18-400-normal.woff",
+          "gitBlobSha1": "8c6b98673a9c34761c81b958aded2925f759d53d",
+          "bytes": 45908
+        },
+        {
+          "path": "files/biz-udmincho-18-400-normal.woff2",
+          "gitBlobSha1": "69b828418faa4b6b795e344ea251227c2955a2bd",
+          "bytes": 48788
+        },
+        {
+          "path": "files/biz-udmincho-18-700-normal.woff",
+          "gitBlobSha1": "beece791e1cf2c1df41b2511448fa29f6b638ec0",
+          "bytes": 58436
+        },
+        {
+          "path": "files/biz-udmincho-18-700-normal.woff2",
+          "gitBlobSha1": "6069c0e309619324a474ab0689815d2593675137",
+          "bytes": 59948
+        },
+        {
+          "path": "files/biz-udmincho-19-400-normal.woff",
+          "gitBlobSha1": "58e0bb4d9ad7a946804d9ccc2b792d9ef475f1e3",
+          "bytes": 57676
+        },
+        {
+          "path": "files/biz-udmincho-19-400-normal.woff2",
+          "gitBlobSha1": "acf1896bfe03254f933d793513c0526e26d02269",
+          "bytes": 61308
+        },
+        {
+          "path": "files/biz-udmincho-19-700-normal.woff",
+          "gitBlobSha1": "dd179d1cc1af4a38263e3d8cc699d8027a594253",
+          "bytes": 70332
+        },
+        {
+          "path": "files/biz-udmincho-19-700-normal.woff2",
+          "gitBlobSha1": "e56b28ac25a98db43e4bc87cf3360bf8e27f23ca",
+          "bytes": 73776
+        },
+        {
+          "path": "files/biz-udmincho-2-400-normal.woff",
+          "gitBlobSha1": "10b08866a34ceb58e6c7137f2a0998d216e93646",
+          "bytes": 1940
+        },
+        {
+          "path": "files/biz-udmincho-2-400-normal.woff2",
+          "gitBlobSha1": "4c4078c112ef01833f934e65598fbd29c7f64da7",
+          "bytes": 4356
+        },
+        {
+          "path": "files/biz-udmincho-2-700-normal.woff",
+          "gitBlobSha1": "f73072ade7042d432d67e45175e255bd519342a4",
+          "bytes": 1968
+        },
+        {
+          "path": "files/biz-udmincho-2-700-normal.woff2",
+          "gitBlobSha1": "4d67c80cc0327c841b9c91f7f149876257a44dbe",
+          "bytes": 4496
+        },
+        {
+          "path": "files/biz-udmincho-20-400-normal.woff",
+          "gitBlobSha1": "850cb21c45738436d6e73c54201feefc24ed46fc",
+          "bytes": 43212
+        },
+        {
+          "path": "files/biz-udmincho-20-400-normal.woff2",
+          "gitBlobSha1": "72f859502cc118d1672d464ecfb4c49af5324271",
+          "bytes": 45888
+        },
+        {
+          "path": "files/biz-udmincho-20-700-normal.woff",
+          "gitBlobSha1": "1a6d9ca8ea225309190b762df8817201c768e20d",
+          "bytes": 51832
+        },
+        {
+          "path": "files/biz-udmincho-20-700-normal.woff2",
+          "gitBlobSha1": "6c756640f0bdb6c2609f5d7ad6e738a1c3fefbb9",
+          "bytes": 53984
+        },
+        {
+          "path": "files/biz-udmincho-21-400-normal.woff",
+          "gitBlobSha1": "69ae58c6227fda5758f0fe6084152641280fd088",
+          "bytes": 44544
+        },
+        {
+          "path": "files/biz-udmincho-21-400-normal.woff2",
+          "gitBlobSha1": "ad7ecc5438bf77adf6655b34f0ae915ca53f8c67",
+          "bytes": 48220
+        },
+        {
+          "path": "files/biz-udmincho-21-700-normal.woff",
+          "gitBlobSha1": "5623aedd105e79fec90e28cc2473013e3c76ca2a",
+          "bytes": 56692
+        },
+        {
+          "path": "files/biz-udmincho-21-700-normal.woff2",
+          "gitBlobSha1": "3099e3c06adb04487dbde86494c21cea0ceb47b2",
+          "bytes": 59528
+        },
+        {
+          "path": "files/biz-udmincho-22-400-normal.woff",
+          "gitBlobSha1": "bc84cb5f10d50ceb29ec2a979897991ab0f73970",
+          "bytes": 44596
+        },
+        {
+          "path": "files/biz-udmincho-22-400-normal.woff2",
+          "gitBlobSha1": "bf3c91dd107787203d70d4ce8e0342ec976fba51",
+          "bytes": 47696
+        },
+        {
+          "path": "files/biz-udmincho-22-700-normal.woff",
+          "gitBlobSha1": "69a4f5e5b43b87a0610a5078b9825e932652cd62",
+          "bytes": 55064
+        },
+        {
+          "path": "files/biz-udmincho-22-700-normal.woff2",
+          "gitBlobSha1": "204324eda0208bb7be023d84b60e7bdfff0984eb",
+          "bytes": 58244
+        },
+        {
+          "path": "files/biz-udmincho-23-400-normal.woff",
+          "gitBlobSha1": "64feb8aad07a22223a1f2294fd57cdf8792bd3e3",
+          "bytes": 59028
+        },
+        {
+          "path": "files/biz-udmincho-23-400-normal.woff2",
+          "gitBlobSha1": "d98c3d1d8c9fd4580caa584f7bad2f4bf5bcf150",
+          "bytes": 61216
+        },
+        {
+          "path": "files/biz-udmincho-23-700-normal.woff",
+          "gitBlobSha1": "6b81960b6327818db88eaf98c4f26c3c41573225",
+          "bytes": 78228
+        },
+        {
+          "path": "files/biz-udmincho-23-700-normal.woff2",
+          "gitBlobSha1": "8dffd8caae97cce82fcb084b9af588ddeda2114e",
+          "bytes": 79808
+        },
+        {
+          "path": "files/biz-udmincho-24-400-normal.woff",
+          "gitBlobSha1": "43e4f550103b00441e7697a4c262a3da52dc2fb9",
+          "bytes": 55980
+        },
+        {
+          "path": "files/biz-udmincho-24-400-normal.woff2",
+          "gitBlobSha1": "e255aed3c0db7bf8c5f90b44bf4480072f8279a1",
+          "bytes": 57696
+        },
+        {
+          "path": "files/biz-udmincho-24-700-normal.woff",
+          "gitBlobSha1": "0901e841adf2d5809f990aa67f9be0cd25763bf9",
+          "bytes": 71056
+        },
+        {
+          "path": "files/biz-udmincho-24-700-normal.woff2",
+          "gitBlobSha1": "2bd01fb40fba1d9946579e457d8ab7cf4e27a1d2",
+          "bytes": 72036
+        },
+        {
+          "path": "files/biz-udmincho-25-400-normal.woff",
+          "gitBlobSha1": "21bdbfadd5777f32285f2923ab37d104b5fe2d11",
+          "bytes": 51652
+        },
+        {
+          "path": "files/biz-udmincho-25-400-normal.woff2",
+          "gitBlobSha1": "57712e1c4db6b8fb913ad8d23b34d26b4cb14381",
+          "bytes": 52848
+        },
+        {
+          "path": "files/biz-udmincho-25-700-normal.woff",
+          "gitBlobSha1": "f11eeb349ae0d0999da2a72b309dac91bdfc1cda",
+          "bytes": 66704
+        },
+        {
+          "path": "files/biz-udmincho-25-700-normal.woff2",
+          "gitBlobSha1": "cab10c00d29374cd13198c196069d8dd74116b26",
+          "bytes": 66612
+        },
+        {
+          "path": "files/biz-udmincho-26-400-normal.woff",
+          "gitBlobSha1": "e86b52c2874b82f41a63a4b37c7d4726c644cfae",
+          "bytes": 42840
+        },
+        {
+          "path": "files/biz-udmincho-26-400-normal.woff2",
+          "gitBlobSha1": "4be0f3db666372140859da2e25c7051e79284bbe",
+          "bytes": 46056
+        },
+        {
+          "path": "files/biz-udmincho-26-700-normal.woff",
+          "gitBlobSha1": "5184bb0219656810ddeeb95688714c7264009459",
+          "bytes": 53136
+        },
+        {
+          "path": "files/biz-udmincho-26-700-normal.woff2",
+          "gitBlobSha1": "96605a8552d14cc7082c70ce59afebc1641e8586",
+          "bytes": 55728
+        },
+        {
+          "path": "files/biz-udmincho-27-400-normal.woff",
+          "gitBlobSha1": "1317afd81bb60caf60ae10685adf5a154df02fca",
+          "bytes": 38672
+        },
+        {
+          "path": "files/biz-udmincho-27-400-normal.woff2",
+          "gitBlobSha1": "ec536cc18debd7ea8dae0bed95eeaacb073c48e9",
+          "bytes": 42520
+        },
+        {
+          "path": "files/biz-udmincho-27-700-normal.woff",
+          "gitBlobSha1": "91bbb267dc5756a2958c500185b0d2df5f700ae5",
+          "bytes": 48100
+        },
+        {
+          "path": "files/biz-udmincho-27-700-normal.woff2",
+          "gitBlobSha1": "0ca1cf536cbfa91fbaecc8391c86d95bb06d1855",
+          "bytes": 51300
+        },
+        {
+          "path": "files/biz-udmincho-28-400-normal.woff",
+          "gitBlobSha1": "a2eff1e022fb7c7b8461701eeeacd57563819349",
+          "bytes": 48376
+        },
+        {
+          "path": "files/biz-udmincho-28-400-normal.woff2",
+          "gitBlobSha1": "425dcfb9bd60957284e05c9e40e2ce93ff182c6d",
+          "bytes": 51364
+        },
+        {
+          "path": "files/biz-udmincho-28-700-normal.woff",
+          "gitBlobSha1": "8382c39ec3a0f5657f0ea284c5064ed58e92e7ed",
+          "bytes": 59316
+        },
+        {
+          "path": "files/biz-udmincho-28-700-normal.woff2",
+          "gitBlobSha1": "70a422e4682fba3494efc89719150176816f3034",
+          "bytes": 62092
+        },
+        {
+          "path": "files/biz-udmincho-29-400-normal.woff",
+          "gitBlobSha1": "48d60e6cbfd159e032ff7977f3705e15b6a15555",
+          "bytes": 50768
+        },
+        {
+          "path": "files/biz-udmincho-29-400-normal.woff2",
+          "gitBlobSha1": "604a906cd1649f96ef9bdd272243d75e4c260048",
+          "bytes": 53676
+        },
+        {
+          "path": "files/biz-udmincho-29-700-normal.woff",
+          "gitBlobSha1": "47d31aed2c4f2797268e1e84decc0705827c0e43",
+          "bytes": 62552
+        },
+        {
+          "path": "files/biz-udmincho-29-700-normal.woff2",
+          "gitBlobSha1": "de99f331370e7dfbebe95fd99fd990d6e2bd9d59",
+          "bytes": 64812
+        },
+        {
+          "path": "files/biz-udmincho-3-400-normal.woff",
+          "gitBlobSha1": "c29926c185f597c4e55e1b29f645899d458d510f",
+          "bytes": 28156
+        },
+        {
+          "path": "files/biz-udmincho-3-400-normal.woff2",
+          "gitBlobSha1": "0f3b6f711a5bd3539d3b49e8fb1cc09e7199307d",
+          "bytes": 31268
+        },
+        {
+          "path": "files/biz-udmincho-3-700-normal.woff",
+          "gitBlobSha1": "c891c1579ec33c98aa89d2453962d042bed54957",
+          "bytes": 34568
+        },
+        {
+          "path": "files/biz-udmincho-3-700-normal.woff2",
+          "gitBlobSha1": "05f5a09e2e50fe513e94ac47708d1a2331f035ce",
+          "bytes": 37268
+        },
+        {
+          "path": "files/biz-udmincho-30-400-normal.woff",
+          "gitBlobSha1": "45078f6f349f3de01f9c56f1db2ba8236988c9ad",
+          "bytes": 49484
+        },
+        {
+          "path": "files/biz-udmincho-30-400-normal.woff2",
+          "gitBlobSha1": "46964a8d4764f0b61ca873051c1708f1922b7a52",
+          "bytes": 51452
+        },
+        {
+          "path": "files/biz-udmincho-30-700-normal.woff",
+          "gitBlobSha1": "e08c55ac8ee49ad6e70f3e0ef48ecf7a6f7f4911",
+          "bytes": 61836
+        },
+        {
+          "path": "files/biz-udmincho-30-700-normal.woff2",
+          "gitBlobSha1": "8023e4ac9c215dc662f9aebd7b296921a348f367",
+          "bytes": 63320
+        },
+        {
+          "path": "files/biz-udmincho-31-400-normal.woff",
+          "gitBlobSha1": "ddf145a4482a5399719b3ed4e2afe9e5ef1642f6",
+          "bytes": 60672
+        },
+        {
+          "path": "files/biz-udmincho-31-400-normal.woff2",
+          "gitBlobSha1": "43fd6f5ff5a00d606ce616343d63632ebf6f11e1",
+          "bytes": 63780
+        },
+        {
+          "path": "files/biz-udmincho-31-700-normal.woff",
+          "gitBlobSha1": "2dab71d5750c6b50251038e19cf13b700d823e97",
+          "bytes": 75760
+        },
+        {
+          "path": "files/biz-udmincho-31-700-normal.woff2",
+          "gitBlobSha1": "3efd8514075989568940ba763e9aacfd45551ff4",
+          "bytes": 78540
+        },
+        {
+          "path": "files/biz-udmincho-32-400-normal.woff",
+          "gitBlobSha1": "e5c63261dfae007adb5770ab57c09ec4e8a4bd58",
+          "bytes": 49288
+        },
+        {
+          "path": "files/biz-udmincho-32-400-normal.woff2",
+          "gitBlobSha1": "cbe698ec914eca7f7008ffeadf1d9bde273f2dbf",
+          "bytes": 51620
+        },
+        {
+          "path": "files/biz-udmincho-32-700-normal.woff",
+          "gitBlobSha1": "4dbe180e8ed33e6e9cfc5ce2502fa17a92dd9ba6",
+          "bytes": 63696
+        },
+        {
+          "path": "files/biz-udmincho-32-700-normal.woff2",
+          "gitBlobSha1": "63f0df17c9265bc9e33a68f0cfb610bd24b8274a",
+          "bytes": 65356
+        },
+        {
+          "path": "files/biz-udmincho-33-400-normal.woff",
+          "gitBlobSha1": "dc6104d705a933503bbe7545e4440fc5c662cd6b",
+          "bytes": 41576
+        },
+        {
+          "path": "files/biz-udmincho-33-400-normal.woff2",
+          "gitBlobSha1": "f532f9ff1df09f2c6a53194f3669dfa0c41872e5",
+          "bytes": 43252
+        },
+        {
+          "path": "files/biz-udmincho-33-700-normal.woff",
+          "gitBlobSha1": "3e04ad16e02711c465cf10748e45f5dc5118e2f0",
+          "bytes": 53216
+        },
+        {
+          "path": "files/biz-udmincho-33-700-normal.woff2",
+          "gitBlobSha1": "41cd80e781b453fbe6e13f2039cc40cf5b10cc0d",
+          "bytes": 54536
+        },
+        {
+          "path": "files/biz-udmincho-34-400-normal.woff",
+          "gitBlobSha1": "23706e936bd65db05add2223597b1551ebdd267e",
+          "bytes": 57520
+        },
+        {
+          "path": "files/biz-udmincho-34-400-normal.woff2",
+          "gitBlobSha1": "888c95808b7d452be0fb038ba72d572202ff2836",
+          "bytes": 60920
+        },
+        {
+          "path": "files/biz-udmincho-34-700-normal.woff",
+          "gitBlobSha1": "5a12084e18363c7abb18d42458f06f7c9eefabb2",
+          "bytes": 69316
+        },
+        {
+          "path": "files/biz-udmincho-34-700-normal.woff2",
+          "gitBlobSha1": "b5d97b5652ccec5a3335623ed4af1c991f31b27f",
+          "bytes": 72228
+        },
+        {
+          "path": "files/biz-udmincho-35-400-normal.woff",
+          "gitBlobSha1": "04a08e220b109062ea9e0eea5114412141154ee2",
+          "bytes": 47740
+        },
+        {
+          "path": "files/biz-udmincho-35-400-normal.woff2",
+          "gitBlobSha1": "fe66c34a9682366ec3690e42982c75fc33c14726",
+          "bytes": 49428
+        },
+        {
+          "path": "files/biz-udmincho-35-700-normal.woff",
+          "gitBlobSha1": "342df0077f082625daa0b691519f4a1263f87647",
+          "bytes": 59056
+        },
+        {
+          "path": "files/biz-udmincho-35-700-normal.woff2",
+          "gitBlobSha1": "efdb3109a8e0169f306484e5fa0f2aa420b6723b",
+          "bytes": 60360
+        },
+        {
+          "path": "files/biz-udmincho-36-400-normal.woff",
+          "gitBlobSha1": "75d663acc40bb0364c6d96ccda288504c52ff1c7",
+          "bytes": 37860
+        },
+        {
+          "path": "files/biz-udmincho-36-400-normal.woff2",
+          "gitBlobSha1": "6f95c1281601054e3d6b81489576f1746d4d5593",
+          "bytes": 40292
+        },
+        {
+          "path": "files/biz-udmincho-36-700-normal.woff",
+          "gitBlobSha1": "34200d3b266b1d26af58bc396ed5c517b24eaec8",
+          "bytes": 46496
+        },
+        {
+          "path": "files/biz-udmincho-36-700-normal.woff2",
+          "gitBlobSha1": "45ae349660f06a791a75351462285757d3b2c9f1",
+          "bytes": 48312
+        },
+        {
+          "path": "files/biz-udmincho-37-400-normal.woff",
+          "gitBlobSha1": "19b8b4619035287936a0362acc90131240167a82",
+          "bytes": 45040
+        },
+        {
+          "path": "files/biz-udmincho-37-400-normal.woff2",
+          "gitBlobSha1": "eb2e14a98ed78f5cc55c7cfb9904b65e0b6e6d38",
+          "bytes": 48400
+        },
+        {
+          "path": "files/biz-udmincho-37-700-normal.woff",
+          "gitBlobSha1": "7066dfe27a2a6a55ba69a3dd50da024b423bbaac",
+          "bytes": 55748
+        },
+        {
+          "path": "files/biz-udmincho-37-700-normal.woff2",
+          "gitBlobSha1": "d8f19d4d8c470a6b23f7f2977b7eb19ddc507249",
+          "bytes": 58572
+        },
+        {
+          "path": "files/biz-udmincho-38-400-normal.woff",
+          "gitBlobSha1": "58c42c16dd9aaf6d05e2a1841323e2f672299945",
+          "bytes": 41320
+        },
+        {
+          "path": "files/biz-udmincho-38-400-normal.woff2",
+          "gitBlobSha1": "e494ded5e5c81e0f0f17a78b0fe8e399d779ef84",
+          "bytes": 44196
+        },
+        {
+          "path": "files/biz-udmincho-38-700-normal.woff",
+          "gitBlobSha1": "fd5c764c73e0dc6041c7d2c1f491abb2d32ccab8",
+          "bytes": 50788
+        },
+        {
+          "path": "files/biz-udmincho-38-700-normal.woff2",
+          "gitBlobSha1": "afd02a5105b5ab5bcf4934e314aab5bc956e136d",
+          "bytes": 52832
+        },
+        {
+          "path": "files/biz-udmincho-39-400-normal.woff",
+          "gitBlobSha1": "0e7487957996506f5512b3dfe1b9588b7e14f91d",
+          "bytes": 45408
+        },
+        {
+          "path": "files/biz-udmincho-39-400-normal.woff2",
+          "gitBlobSha1": "1f39781458228e7643133d0b6d903540b947ff63",
+          "bytes": 48036
+        },
+        {
+          "path": "files/biz-udmincho-39-700-normal.woff",
+          "gitBlobSha1": "ff21549dad540d9b6350406027e2a0231fd0ba46",
+          "bytes": 56228
+        },
+        {
+          "path": "files/biz-udmincho-39-700-normal.woff2",
+          "gitBlobSha1": "f129bae461c9373f9526335c60c32af11df36d5a",
+          "bytes": 58632
+        },
+        {
+          "path": "files/biz-udmincho-4-400-normal.woff",
+          "gitBlobSha1": "da7fa9fb7f15dbafe9938e17591eed560bba0a50",
+          "bytes": 4252
+        },
+        {
+          "path": "files/biz-udmincho-4-400-normal.woff2",
+          "gitBlobSha1": "1795f2ed563e9f767b65b1907f401758b0049a89",
+          "bytes": 6740
+        },
+        {
+          "path": "files/biz-udmincho-4-700-normal.woff",
+          "gitBlobSha1": "296634d26b0b6737b55bd7e85d93a43e6912c7ae",
+          "bytes": 4940
+        },
+        {
+          "path": "files/biz-udmincho-4-700-normal.woff2",
+          "gitBlobSha1": "80e5d532cd2a45230118d9eb3ba68badadedf304",
+          "bytes": 7576
+        },
+        {
+          "path": "files/biz-udmincho-40-400-normal.woff",
+          "gitBlobSha1": "3692f3f8b58c002c4d9d2ac8b5727186fb21b59e",
+          "bytes": 39664
+        },
+        {
+          "path": "files/biz-udmincho-40-400-normal.woff2",
+          "gitBlobSha1": "51dc8bf0f2d50ab11548dc328bb2b64bc5d02475",
+          "bytes": 41568
+        },
+        {
+          "path": "files/biz-udmincho-40-700-normal.woff",
+          "gitBlobSha1": "ee663ac8dc64b76c17f6e7be4f54fab00f9ce5bf",
+          "bytes": 50904
+        },
+        {
+          "path": "files/biz-udmincho-40-700-normal.woff2",
+          "gitBlobSha1": "0f63c32c1714d38c5ff93d1eb4e3dd7f599440fb",
+          "bytes": 52276
+        },
+        {
+          "path": "files/biz-udmincho-41-400-normal.woff",
+          "gitBlobSha1": "35fb82bebb3eb34184b3dd28dcad7f68a03931bc",
+          "bytes": 48824
+        },
+        {
+          "path": "files/biz-udmincho-41-400-normal.woff2",
+          "gitBlobSha1": "527f1749769799945e9942298a0f2866e2237c63",
+          "bytes": 51524
+        },
+        {
+          "path": "files/biz-udmincho-41-700-normal.woff",
+          "gitBlobSha1": "3af01954488252f04f28b4d1ae1e12734818e021",
+          "bytes": 60260
+        },
+        {
+          "path": "files/biz-udmincho-41-700-normal.woff2",
+          "gitBlobSha1": "d18769bf2bee799a83bf929bd1b02b5d44fca375",
+          "bytes": 62488
+        },
+        {
+          "path": "files/biz-udmincho-42-400-normal.woff",
+          "gitBlobSha1": "d8890bf08786dc79a8de8c2197344c155d0af473",
+          "bytes": 39804
+        },
+        {
+          "path": "files/biz-udmincho-42-400-normal.woff2",
+          "gitBlobSha1": "b3328c99c4ede3bc6d9fe995195be3ebcc0258e5",
+          "bytes": 42460
+        },
+        {
+          "path": "files/biz-udmincho-42-700-normal.woff",
+          "gitBlobSha1": "11291118211270c69a0e01a72ad2a1eec7befef9",
+          "bytes": 49732
+        },
+        {
+          "path": "files/biz-udmincho-42-700-normal.woff2",
+          "gitBlobSha1": "721255a795cffc7ceddb88e019ff3c25060af8f6",
+          "bytes": 51584
+        },
+        {
+          "path": "files/biz-udmincho-43-400-normal.woff",
+          "gitBlobSha1": "19e0b5a041e9f16ce6a9c1e24c07592800bec624",
+          "bytes": 45072
+        },
+        {
+          "path": "files/biz-udmincho-43-400-normal.woff2",
+          "gitBlobSha1": "1c293d350c928d23bbf2656e3ecd515be6621879",
+          "bytes": 46664
+        },
+        {
+          "path": "files/biz-udmincho-43-700-normal.woff",
+          "gitBlobSha1": "7f8a9e013bc05681e7beeb1a4b3812638ab49257",
+          "bytes": 56872
+        },
+        {
+          "path": "files/biz-udmincho-43-700-normal.woff2",
+          "gitBlobSha1": "af660b8b91718dae12ad2ea1c76cc404808e9d4e",
+          "bytes": 58720
+        },
+        {
+          "path": "files/biz-udmincho-44-400-normal.woff",
+          "gitBlobSha1": "d6d67fbaa841fc945e770b3e65ff45f5881cb27c",
+          "bytes": 44820
+        },
+        {
+          "path": "files/biz-udmincho-44-400-normal.woff2",
+          "gitBlobSha1": "c90645bd1d940ec96c4d9d2a9815eb476e430c21",
+          "bytes": 47368
+        },
+        {
+          "path": "files/biz-udmincho-44-700-normal.woff",
+          "gitBlobSha1": "0c8c2f2ecf47dffff331e54800adad225ecf4393",
+          "bytes": 55184
+        },
+        {
+          "path": "files/biz-udmincho-44-700-normal.woff2",
+          "gitBlobSha1": "eb5a3dbb5631721721a76c79dae1ea244ebbaccf",
+          "bytes": 57012
+        },
+        {
+          "path": "files/biz-udmincho-45-400-normal.woff",
+          "gitBlobSha1": "acb6e44056d0196fc6a341bdf8b13cc3e77c8735",
+          "bytes": 39412
+        },
+        {
+          "path": "files/biz-udmincho-45-400-normal.woff2",
+          "gitBlobSha1": "160f6df610e9eaf27c6645e7c8f98a9381b0f467",
+          "bytes": 42816
+        },
+        {
+          "path": "files/biz-udmincho-45-700-normal.woff",
+          "gitBlobSha1": "2d03ef8bfaee1671ba3c43d06b22f924166bc605",
+          "bytes": 48892
+        },
+        {
+          "path": "files/biz-udmincho-45-700-normal.woff2",
+          "gitBlobSha1": "ef2a5cd30f5cfdcff19cd9ffd11d48c51c9c9ed2",
+          "bytes": 51372
+        },
+        {
+          "path": "files/biz-udmincho-46-400-normal.woff",
+          "gitBlobSha1": "db227850279239be811f08d414dfac37295b8788",
+          "bytes": 33936
+        },
+        {
+          "path": "files/biz-udmincho-46-400-normal.woff2",
+          "gitBlobSha1": "e0ffba3e5ceaef6d3357ae2dcb92b6dcadbe7935",
+          "bytes": 36488
+        },
+        {
+          "path": "files/biz-udmincho-46-700-normal.woff",
+          "gitBlobSha1": "5ea3e6682b1b09866529b4e58ecedb7926f7fa78",
+          "bytes": 42660
+        },
+        {
+          "path": "files/biz-udmincho-46-700-normal.woff2",
+          "gitBlobSha1": "e1b3667db29f0449bfa7679dc0e17e7c94fdb7ed",
+          "bytes": 44484
+        },
+        {
+          "path": "files/biz-udmincho-47-400-normal.woff",
+          "gitBlobSha1": "fa65a9e723236d47a3c8b689230d2c17b3a5c8a5",
+          "bytes": 34740
+        },
+        {
+          "path": "files/biz-udmincho-47-400-normal.woff2",
+          "gitBlobSha1": "a9026ef8e64c594d291d7a3ebf21972a1fe6e9de",
+          "bytes": 36896
+        },
+        {
+          "path": "files/biz-udmincho-47-700-normal.woff",
+          "gitBlobSha1": "7de3de50118d0591aeb6b0a72f75426b0e8a2a85",
+          "bytes": 42648
+        },
+        {
+          "path": "files/biz-udmincho-47-700-normal.woff2",
+          "gitBlobSha1": "f5b542867f378f5aa8f7d2da79c38b6f26dd5a7d",
+          "bytes": 44012
+        },
+        {
+          "path": "files/biz-udmincho-48-400-normal.woff",
+          "gitBlobSha1": "011448f354991b47fbb8adcfac623d9731b617fb",
+          "bytes": 39384
+        },
+        {
+          "path": "files/biz-udmincho-48-400-normal.woff2",
+          "gitBlobSha1": "ea4ad94b3f4f0015a5e732e8527be66909f0de9d",
+          "bytes": 41888
+        },
+        {
+          "path": "files/biz-udmincho-48-700-normal.woff",
+          "gitBlobSha1": "7bf4ea36d749e9e8382eb3b120494e4116839e03",
+          "bytes": 48988
+        },
+        {
+          "path": "files/biz-udmincho-48-700-normal.woff2",
+          "gitBlobSha1": "5c067497d94321b1b401a9d80fcde455eb553dcc",
+          "bytes": 50856
+        },
+        {
+          "path": "files/biz-udmincho-49-400-normal.woff",
+          "gitBlobSha1": "e4b49ca46f0532dd4f732744d3e0eb23dfd182bc",
+          "bytes": 36112
+        },
+        {
+          "path": "files/biz-udmincho-49-400-normal.woff2",
+          "gitBlobSha1": "3d4dbf22272e5302e531ca1fc46b24c1a363e13c",
+          "bytes": 38192
+        },
+        {
+          "path": "files/biz-udmincho-49-700-normal.woff",
+          "gitBlobSha1": "5b74bb0e1f5add1eb029152f9f3026764c648d3d",
+          "bytes": 46492
+        },
+        {
+          "path": "files/biz-udmincho-49-700-normal.woff2",
+          "gitBlobSha1": "62b3b5b59548dd377c38bb063acfe30af7d17e73",
+          "bytes": 47904
+        },
+        {
+          "path": "files/biz-udmincho-5-400-normal.woff",
+          "gitBlobSha1": "6fa2d3a70bfb0e664adc63c39119029a313f3788",
+          "bytes": 43504
+        },
+        {
+          "path": "files/biz-udmincho-5-400-normal.woff2",
+          "gitBlobSha1": "d7dda589be5dc962c5bce1a4bf79b5dd0044b0a4",
+          "bytes": 47276
+        },
+        {
+          "path": "files/biz-udmincho-5-700-normal.woff",
+          "gitBlobSha1": "1f8941fe6bb404aa945af11aba89ec47edd8f668",
+          "bytes": 53552
+        },
+        {
+          "path": "files/biz-udmincho-5-700-normal.woff2",
+          "gitBlobSha1": "5ddaca4faaf8dc066713f6f6a8b11023e4410334",
+          "bytes": 56688
+        },
+        {
+          "path": "files/biz-udmincho-50-400-normal.woff",
+          "gitBlobSha1": "47f739a65e0443fca18fcf964e9522c0e7a1cb73",
+          "bytes": 38200
+        },
+        {
+          "path": "files/biz-udmincho-50-400-normal.woff2",
+          "gitBlobSha1": "55bb3da38940f09fdf9c9ad78fac7eb4822fb2ab",
+          "bytes": 40752
+        },
+        {
+          "path": "files/biz-udmincho-50-700-normal.woff",
+          "gitBlobSha1": "f145f63fd706e97c42a33a82fb6469f570cbf6da",
+          "bytes": 46252
+        },
+        {
+          "path": "files/biz-udmincho-50-700-normal.woff2",
+          "gitBlobSha1": "373e35902d673059552eb773231e25607d618274",
+          "bytes": 48424
+        },
+        {
+          "path": "files/biz-udmincho-51-400-normal.woff",
+          "gitBlobSha1": "2bcc786abdd34840316aba8ebab624c86d664dd2",
+          "bytes": 31136
+        },
+        {
+          "path": "files/biz-udmincho-51-400-normal.woff2",
+          "gitBlobSha1": "3deecf3b2c95655f135b8a8d84c35c60c3dbaaef",
+          "bytes": 33680
+        },
+        {
+          "path": "files/biz-udmincho-51-700-normal.woff",
+          "gitBlobSha1": "5879b881bb6ecdfed9870c2edf526b1afa0380d6",
+          "bytes": 37148
+        },
+        {
+          "path": "files/biz-udmincho-51-700-normal.woff2",
+          "gitBlobSha1": "8b6d30928d47da74097a03290fd977a24f098096",
+          "bytes": 39524
+        },
+        {
+          "path": "files/biz-udmincho-52-400-normal.woff",
+          "gitBlobSha1": "0aac017c8c39cd6a6203bfb5f71dcd992b30cfbe",
+          "bytes": 27020
+        },
+        {
+          "path": "files/biz-udmincho-52-400-normal.woff2",
+          "gitBlobSha1": "5b42e2cf8c3669fb75acbbafebef0c2b6fc6effc",
+          "bytes": 29536
+        },
+        {
+          "path": "files/biz-udmincho-52-700-normal.woff",
+          "gitBlobSha1": "64a069d41a26da8fa51dad4fa8d560e19e373c95",
+          "bytes": 33140
+        },
+        {
+          "path": "files/biz-udmincho-52-700-normal.woff2",
+          "gitBlobSha1": "b35cbd24937d383712df599e4ac84380fa9df521",
+          "bytes": 34944
+        },
+        {
+          "path": "files/biz-udmincho-53-400-normal.woff",
+          "gitBlobSha1": "69804620cf691bcba97d3b0347fe630e38ba3484",
+          "bytes": 16588
+        },
+        {
+          "path": "files/biz-udmincho-53-400-normal.woff2",
+          "gitBlobSha1": "5ece663c418df46bad844b3725a9e720921ba4c2",
+          "bytes": 18928
+        },
+        {
+          "path": "files/biz-udmincho-53-700-normal.woff",
+          "gitBlobSha1": "de97d27c8f91f9b120badaa2472a6b163aa6f209",
+          "bytes": 20836
+        },
+        {
+          "path": "files/biz-udmincho-53-700-normal.woff2",
+          "gitBlobSha1": "5984c8db3815bc4c7100a082ec2d448201704948",
+          "bytes": 23016
+        },
+        {
+          "path": "files/biz-udmincho-54-400-normal.woff",
+          "gitBlobSha1": "c4d074040ed804a2188e40579e9ad061c0b1624a",
+          "bytes": 4316
+        },
+        {
+          "path": "files/biz-udmincho-54-400-normal.woff2",
+          "gitBlobSha1": "e40863b53b103679b30592311267fb2c3d07c6c0",
+          "bytes": 6660
+        },
+        {
+          "path": "files/biz-udmincho-54-700-normal.woff",
+          "gitBlobSha1": "c7cab31a7cfb6edf100e750893abc3f9746c76d9",
+          "bytes": 5520
+        },
+        {
+          "path": "files/biz-udmincho-54-700-normal.woff2",
+          "gitBlobSha1": "a89a5b7d1067ef5be1163361722bbd992505fd64",
+          "bytes": 7840
+        },
+        {
+          "path": "files/biz-udmincho-55-400-normal.woff",
+          "gitBlobSha1": "ee613d0e6740756e235332bf439b47123843adf3",
+          "bytes": 2588
+        },
+        {
+          "path": "files/biz-udmincho-55-400-normal.woff2",
+          "gitBlobSha1": "219d9ec4096b06f31bde0d43c70254201ce86edb",
+          "bytes": 4988
+        },
+        {
+          "path": "files/biz-udmincho-55-700-normal.woff",
+          "gitBlobSha1": "9854a17dccc697b32bbc45a515d3bf7714e216d0",
+          "bytes": 2664
+        },
+        {
+          "path": "files/biz-udmincho-55-700-normal.woff2",
+          "gitBlobSha1": "8ee0f336ea9fc7600e8b2513946549e2843fe8e7",
+          "bytes": 5156
+        },
+        {
+          "path": "files/biz-udmincho-56-400-normal.woff",
+          "gitBlobSha1": "2deec227148dbd96a2cdcc658b32b6a0c0f94400",
+          "bytes": 7016
+        },
+        {
+          "path": "files/biz-udmincho-56-400-normal.woff2",
+          "gitBlobSha1": "2d0f178a36d9659f7c879806e53b8d036e787e0f",
+          "bytes": 9616
+        },
+        {
+          "path": "files/biz-udmincho-56-700-normal.woff",
+          "gitBlobSha1": "876458c853d91b11ef0a009caf0accc58f63e4b8",
+          "bytes": 7584
+        },
+        {
+          "path": "files/biz-udmincho-56-700-normal.woff2",
+          "gitBlobSha1": "edd56a7f42d77b9c822a5f8894ad708ace07a148",
+          "bytes": 10572
+        },
+        {
+          "path": "files/biz-udmincho-57-400-normal.woff",
+          "gitBlobSha1": "1bb9f1fb29750c23cfbeb99fab848967e717a43f",
+          "bytes": 8160
+        },
+        {
+          "path": "files/biz-udmincho-57-400-normal.woff2",
+          "gitBlobSha1": "1a77a455a15165612681069f0ff1d144dbed258b",
+          "bytes": 10576
+        },
+        {
+          "path": "files/biz-udmincho-57-700-normal.woff",
+          "gitBlobSha1": "247b70211886af7e3c425f3e586041afb665ad9e",
+          "bytes": 8648
+        },
+        {
+          "path": "files/biz-udmincho-57-700-normal.woff2",
+          "gitBlobSha1": "9abf1fa8f9e2bd924ec196d5e643afc7f5fa4b33",
+          "bytes": 11028
+        },
+        {
+          "path": "files/biz-udmincho-58-400-normal.woff",
+          "gitBlobSha1": "b6467db4804386f9c6f286428bbdd637c0f0ac1f",
+          "bytes": 15184
+        },
+        {
+          "path": "files/biz-udmincho-58-400-normal.woff2",
+          "gitBlobSha1": "81c622bd30a07017526d6aed9ea35cecbb3c40fb",
+          "bytes": 17408
+        },
+        {
+          "path": "files/biz-udmincho-58-700-normal.woff",
+          "gitBlobSha1": "bce795b1f1db4dda83c89dae9ba62a5aecac42c3",
+          "bytes": 17572
+        },
+        {
+          "path": "files/biz-udmincho-58-700-normal.woff2",
+          "gitBlobSha1": "9c77bb45bbca3c935e4586a6f7964044b57bdcfd",
+          "bytes": 19700
+        },
+        {
+          "path": "files/biz-udmincho-59-400-normal.woff",
+          "gitBlobSha1": "3a57ab8e984cc36593483b995cc760978d8fdbf8",
+          "bytes": 12320
+        },
+        {
+          "path": "files/biz-udmincho-59-400-normal.woff2",
+          "gitBlobSha1": "680670634d72bd80c6fde23208ee7eeb42ca4175",
+          "bytes": 14624
+        },
+        {
+          "path": "files/biz-udmincho-59-700-normal.woff",
+          "gitBlobSha1": "8069d89b7a253116937a7037f8ac39517e1af4b7",
+          "bytes": 13968
+        },
+        {
+          "path": "files/biz-udmincho-59-700-normal.woff2",
+          "gitBlobSha1": "00bc89d5cbac6cc19ff9f71b8482dd7987f575e3",
+          "bytes": 16384
+        },
+        {
+          "path": "files/biz-udmincho-6-400-normal.woff",
+          "gitBlobSha1": "11d0794e58b81c02dee87aacc66e3a0c83ec0d68",
+          "bytes": 64320
+        },
+        {
+          "path": "files/biz-udmincho-6-400-normal.woff2",
+          "gitBlobSha1": "82dcbc3dc554d2521ec28acec0fcd6ec9b3607c5",
+          "bytes": 69060
+        },
+        {
+          "path": "files/biz-udmincho-6-700-normal.woff",
+          "gitBlobSha1": "5d9eea8a2890ffdb8db15025ced13c20b8584715",
+          "bytes": 82328
+        },
+        {
+          "path": "files/biz-udmincho-6-700-normal.woff2",
+          "gitBlobSha1": "820df8efb21c96bc76e1bb61be589e6d39158d79",
+          "bytes": 87576
+        },
+        {
+          "path": "files/biz-udmincho-60-400-normal.woff",
+          "gitBlobSha1": "a143f40f38e715dce63c03601e7342c77049bcf6",
+          "bytes": 19584
+        },
+        {
+          "path": "files/biz-udmincho-60-400-normal.woff2",
+          "gitBlobSha1": "4bed80b89e3a0494aafb1c5719a2a7b56e66e00e",
+          "bytes": 22524
+        },
+        {
+          "path": "files/biz-udmincho-60-700-normal.woff",
+          "gitBlobSha1": "65b1bf726835aa4c60de67c3e65b2557a8e0d3d9",
+          "bytes": 24380
+        },
+        {
+          "path": "files/biz-udmincho-60-700-normal.woff2",
+          "gitBlobSha1": "a159ae58d7c1e1411d16e470f761a795e34ac6f6",
+          "bytes": 27044
+        },
+        {
+          "path": "files/biz-udmincho-61-400-normal.woff",
+          "gitBlobSha1": "0c1b159b1ecdeef959e9ee381f0ec3a9b630afa7",
+          "bytes": 16800
+        },
+        {
+          "path": "files/biz-udmincho-61-400-normal.woff2",
+          "gitBlobSha1": "1a70b8e08b71879d12254c2aa578a6ab3daa4c00",
+          "bytes": 19484
+        },
+        {
+          "path": "files/biz-udmincho-61-700-normal.woff",
+          "gitBlobSha1": "292710c8fc709961181e5aadb4cd40b9978a538d",
+          "bytes": 20984
+        },
+        {
+          "path": "files/biz-udmincho-61-700-normal.woff2",
+          "gitBlobSha1": "c5bc6d29019a40229b1fa641550e6d0d2e05f368",
+          "bytes": 23636
+        },
+        {
+          "path": "files/biz-udmincho-62-400-normal.woff",
+          "gitBlobSha1": "dd708460d24fd4b7cf47ba71fa6bd95677b16f3a",
+          "bytes": 16108
+        },
+        {
+          "path": "files/biz-udmincho-62-400-normal.woff2",
+          "gitBlobSha1": "1b989752d9defd5b7bccad33b3499eda5dbe15d4",
+          "bytes": 18628
+        },
+        {
+          "path": "files/biz-udmincho-62-700-normal.woff",
+          "gitBlobSha1": "6e2841b75a5624ac312e85dd58e9d24a5ed921a3",
+          "bytes": 20384
+        },
+        {
+          "path": "files/biz-udmincho-62-700-normal.woff2",
+          "gitBlobSha1": "eef032c4fa8565b16e21d5358ccd9107758e2eb9",
+          "bytes": 22800
+        },
+        {
+          "path": "files/biz-udmincho-63-400-normal.woff",
+          "gitBlobSha1": "c171e15a5538df1ed3d169b581e025aa8b9f07a1",
+          "bytes": 15300
+        },
+        {
+          "path": "files/biz-udmincho-63-400-normal.woff2",
+          "gitBlobSha1": "3506f8b7874ce32cb54b1a99bfcc6fb633a562c7",
+          "bytes": 17916
+        },
+        {
+          "path": "files/biz-udmincho-63-700-normal.woff",
+          "gitBlobSha1": "797078500a9cf5f6128639445f679368c47ecb82",
+          "bytes": 18884
+        },
+        {
+          "path": "files/biz-udmincho-63-700-normal.woff2",
+          "gitBlobSha1": "299a8a797373336473a4d39b6d36d89ce874f8ad",
+          "bytes": 21472
+        },
+        {
+          "path": "files/biz-udmincho-64-400-normal.woff",
+          "gitBlobSha1": "e80fde00641490d50e767f30905f187c64fbe5e2",
+          "bytes": 19100
+        },
+        {
+          "path": "files/biz-udmincho-64-400-normal.woff2",
+          "gitBlobSha1": "8fe34d370a61ad90590dfdef32ee00060fab5134",
+          "bytes": 22040
+        },
+        {
+          "path": "files/biz-udmincho-64-700-normal.woff",
+          "gitBlobSha1": "f91dd9b6e9ec125efb15f907174fb26e0bfa0526",
+          "bytes": 23916
+        },
+        {
+          "path": "files/biz-udmincho-64-700-normal.woff2",
+          "gitBlobSha1": "1d61a6643707b49caaeccfb415f7efd69d789b8e",
+          "bytes": 26696
+        },
+        {
+          "path": "files/biz-udmincho-65-400-normal.woff",
+          "gitBlobSha1": "d5664803ee07a15b9a8e09f904f5a72909f537ca",
+          "bytes": 17096
+        },
+        {
+          "path": "files/biz-udmincho-65-400-normal.woff2",
+          "gitBlobSha1": "8508e8de40f33790a248a6576732c7f83e57148d",
+          "bytes": 20076
+        },
+        {
+          "path": "files/biz-udmincho-65-700-normal.woff",
+          "gitBlobSha1": "c8ec7ad0d86b3725dc17c838010c9aa2669931e4",
+          "bytes": 21228
+        },
+        {
+          "path": "files/biz-udmincho-65-700-normal.woff2",
+          "gitBlobSha1": "ccd5443274162a2208a45a98695feefc8585c4a6",
+          "bytes": 24084
+        },
+        {
+          "path": "files/biz-udmincho-66-400-normal.woff",
+          "gitBlobSha1": "f3f8ddf8790c8f012379dc95b1a981de9da8cf1b",
+          "bytes": 15236
+        },
+        {
+          "path": "files/biz-udmincho-66-400-normal.woff2",
+          "gitBlobSha1": "d05dfc1bf32a63adbfcbd99827281f76528eba45",
+          "bytes": 17800
+        },
+        {
+          "path": "files/biz-udmincho-66-700-normal.woff",
+          "gitBlobSha1": "dc5349fd588335cf807eaae04c762817cbf3d8f0",
+          "bytes": 18908
+        },
+        {
+          "path": "files/biz-udmincho-66-700-normal.woff2",
+          "gitBlobSha1": "163eaeed91fd58a55ad562e46b7c79b35639eec4",
+          "bytes": 21456
+        },
+        {
+          "path": "files/biz-udmincho-67-400-normal.woff",
+          "gitBlobSha1": "7c5fceb286806cdfb9ffcc292d6d8fb9369d3ec9",
+          "bytes": 15180
+        },
+        {
+          "path": "files/biz-udmincho-67-400-normal.woff2",
+          "gitBlobSha1": "3fae8dfd9004b3431f3027221d0eb3778f649bae",
+          "bytes": 17888
+        },
+        {
+          "path": "files/biz-udmincho-67-700-normal.woff",
+          "gitBlobSha1": "012cad396e7caa602128428325c8bdb70519dbe4",
+          "bytes": 18704
+        },
+        {
+          "path": "files/biz-udmincho-67-700-normal.woff2",
+          "gitBlobSha1": "c395732dff395af579ba362d3f752aa929e9464b",
+          "bytes": 21208
+        },
+        {
+          "path": "files/biz-udmincho-68-400-normal.woff",
+          "gitBlobSha1": "d2c31afbb92408c343988f5bd5b7ffac19a236be",
+          "bytes": 17608
+        },
+        {
+          "path": "files/biz-udmincho-68-400-normal.woff2",
+          "gitBlobSha1": "0c01a615eea82c675ddc24ab4219ef57f743c009",
+          "bytes": 20432
+        },
+        {
+          "path": "files/biz-udmincho-68-700-normal.woff",
+          "gitBlobSha1": "4aceddf373a1e2245677ff337e2ed45207358206",
+          "bytes": 21956
+        },
+        {
+          "path": "files/biz-udmincho-68-700-normal.woff2",
+          "gitBlobSha1": "0c684c5201444496a701e543fffd1a10c9aaf854",
+          "bytes": 24588
+        },
+        {
+          "path": "files/biz-udmincho-69-400-normal.woff",
+          "gitBlobSha1": "26042f45b2e7f07ee0ed4b2e20f6509d98bf46cf",
+          "bytes": 16720
+        },
+        {
+          "path": "files/biz-udmincho-69-400-normal.woff2",
+          "gitBlobSha1": "a9477f52ea3f8c7fe88dbbc63167db569681e512",
+          "bytes": 19748
+        },
+        {
+          "path": "files/biz-udmincho-69-700-normal.woff",
+          "gitBlobSha1": "a657572ad08ccd79d9d13da27fa4192663e2ffb9",
+          "bytes": 20708
+        },
+        {
+          "path": "files/biz-udmincho-69-700-normal.woff2",
+          "gitBlobSha1": "492a1ee7c36db212b52c00c6eb5e59c89c9236e0",
+          "bytes": 23476
+        },
+        {
+          "path": "files/biz-udmincho-7-400-normal.woff",
+          "gitBlobSha1": "85109c95416f92d9b2119f4374044a63d8cd77a1",
+          "bytes": 53244
+        },
+        {
+          "path": "files/biz-udmincho-7-400-normal.woff2",
+          "gitBlobSha1": "43671464932605b6409898c5788586069f58c8d2",
+          "bytes": 56776
+        },
+        {
+          "path": "files/biz-udmincho-7-700-normal.woff",
+          "gitBlobSha1": "2fb1726dcda0137c7a28b48b67779eb464e8c108",
+          "bytes": 72840
+        },
+        {
+          "path": "files/biz-udmincho-7-700-normal.woff2",
+          "gitBlobSha1": "a7b47711c4b0c8bc5f476eba73cafc45306c4fdc",
+          "bytes": 77400
+        },
+        {
+          "path": "files/biz-udmincho-70-400-normal.woff",
+          "gitBlobSha1": "adcbf1e1c963bd8a265387a69dcd56cacb659a3d",
+          "bytes": 16664
+        },
+        {
+          "path": "files/biz-udmincho-70-400-normal.woff2",
+          "gitBlobSha1": "d578c3cdf584a18275902aaa5724865491477924",
+          "bytes": 19472
+        },
+        {
+          "path": "files/biz-udmincho-70-700-normal.woff",
+          "gitBlobSha1": "3966bf84627f445d3fe9faf7f90e4906686fd95c",
+          "bytes": 20796
+        },
+        {
+          "path": "files/biz-udmincho-70-700-normal.woff2",
+          "gitBlobSha1": "c0823aa2558fd83d1512ce7e812c941eaebfbb10",
+          "bytes": 23436
+        },
+        {
+          "path": "files/biz-udmincho-71-400-normal.woff",
+          "gitBlobSha1": "1489f080cc21298a6a2d7dc5181853160224b339",
+          "bytes": 16848
+        },
+        {
+          "path": "files/biz-udmincho-71-400-normal.woff2",
+          "gitBlobSha1": "9ef2eade164d3cc8bddf77fe417375f8ee5d5134",
+          "bytes": 19812
+        },
+        {
+          "path": "files/biz-udmincho-71-700-normal.woff",
+          "gitBlobSha1": "40eaf67880cb795a05cbb3f088c4e0ccea8b9458",
+          "bytes": 21264
+        },
+        {
+          "path": "files/biz-udmincho-71-700-normal.woff2",
+          "gitBlobSha1": "de02a8dfbd49b780e6bd344176e56f9e46f3334e",
+          "bytes": 24224
+        },
+        {
+          "path": "files/biz-udmincho-72-400-normal.woff",
+          "gitBlobSha1": "9084343846a5003e1f9a3efb72c22518802ae370",
+          "bytes": 17548
+        },
+        {
+          "path": "files/biz-udmincho-72-400-normal.woff2",
+          "gitBlobSha1": "842db1e2c156f99e257e6706226e4a186ebc6ac2",
+          "bytes": 20244
+        },
+        {
+          "path": "files/biz-udmincho-72-700-normal.woff",
+          "gitBlobSha1": "ba2febf5a68ab8695d75ae7c7488e3630f8b732d",
+          "bytes": 22172
+        },
+        {
+          "path": "files/biz-udmincho-72-700-normal.woff2",
+          "gitBlobSha1": "e8ab92f3848ce74bab28cb40eb050090af19ef3c",
+          "bytes": 24792
+        },
+        {
+          "path": "files/biz-udmincho-73-400-normal.woff",
+          "gitBlobSha1": "5d5bccb2d755ba832f62c7bd44df01952931720a",
+          "bytes": 16748
+        },
+        {
+          "path": "files/biz-udmincho-73-400-normal.woff2",
+          "gitBlobSha1": "687fadad1270a8fcc4c29a97ae352354e49565b7",
+          "bytes": 19664
+        },
+        {
+          "path": "files/biz-udmincho-73-700-normal.woff",
+          "gitBlobSha1": "5c47296326382554b74a11f5d2690a4462f3f629",
+          "bytes": 20544
+        },
+        {
+          "path": "files/biz-udmincho-73-700-normal.woff2",
+          "gitBlobSha1": "934a0f1de603b155c1d3246b53d2ce4418c0f11e",
+          "bytes": 23304
+        },
+        {
+          "path": "files/biz-udmincho-74-400-normal.woff",
+          "gitBlobSha1": "468e95043c5e4b31ef79bedc9f838cfae29ff044",
+          "bytes": 15628
+        },
+        {
+          "path": "files/biz-udmincho-74-400-normal.woff2",
+          "gitBlobSha1": "d4a9aa8a350c0a054b36df2f9cbb12b1589db29e",
+          "bytes": 18252
+        },
+        {
+          "path": "files/biz-udmincho-74-700-normal.woff",
+          "gitBlobSha1": "2193ebf672f85d720be4ba0e08b1fff0947eae91",
+          "bytes": 19552
+        },
+        {
+          "path": "files/biz-udmincho-74-700-normal.woff2",
+          "gitBlobSha1": "134da6f0e2ef8f077853d40aff0f3ae9fbf0be5b",
+          "bytes": 22008
+        },
+        {
+          "path": "files/biz-udmincho-75-400-normal.woff",
+          "gitBlobSha1": "3d3c7ce600260238f6c749b87c6c5e6414fe7ae0",
+          "bytes": 16304
+        },
+        {
+          "path": "files/biz-udmincho-75-400-normal.woff2",
+          "gitBlobSha1": "8d1aca6e420d404ee591495e313efbfb36496fc4",
+          "bytes": 18976
+        },
+        {
+          "path": "files/biz-udmincho-75-700-normal.woff",
+          "gitBlobSha1": "256a6ed323bb8bacedddfbfe7418f56fa30b0f6d",
+          "bytes": 20040
+        },
+        {
+          "path": "files/biz-udmincho-75-700-normal.woff2",
+          "gitBlobSha1": "80f598e84bc473eacf14494f15bd20f80ec88488",
+          "bytes": 22656
+        },
+        {
+          "path": "files/biz-udmincho-76-400-normal.woff",
+          "gitBlobSha1": "18605f697697aedaa5631fea6d974de8fc488d5b",
+          "bytes": 14568
+        },
+        {
+          "path": "files/biz-udmincho-76-400-normal.woff2",
+          "gitBlobSha1": "bc675eab3474bc3396eed24367cf1b3fab1347e8",
+          "bytes": 17132
+        },
+        {
+          "path": "files/biz-udmincho-76-700-normal.woff",
+          "gitBlobSha1": "ce07b85be30e5212cb4cd095076f584414a0baf5",
+          "bytes": 18076
+        },
+        {
+          "path": "files/biz-udmincho-76-700-normal.woff2",
+          "gitBlobSha1": "78e04e042c88469bc769e4a2e9003d70faca9a3d",
+          "bytes": 20708
+        },
+        {
+          "path": "files/biz-udmincho-77-400-normal.woff",
+          "gitBlobSha1": "eeb23ea66cd7253142925a853010840307bb1fdd",
+          "bytes": 15940
+        },
+        {
+          "path": "files/biz-udmincho-77-400-normal.woff2",
+          "gitBlobSha1": "d52fdd0482e264a3387d7004c1f6ccc836e50f6f",
+          "bytes": 18740
+        },
+        {
+          "path": "files/biz-udmincho-77-700-normal.woff",
+          "gitBlobSha1": "3de0f5fc776feb687dc9eb6790b834c533b99a0d",
+          "bytes": 19628
+        },
+        {
+          "path": "files/biz-udmincho-77-700-normal.woff2",
+          "gitBlobSha1": "7293b4f1e8a686a52eb7124d735555d5415cc565",
+          "bytes": 22392
+        },
+        {
+          "path": "files/biz-udmincho-78-400-normal.woff",
+          "gitBlobSha1": "998f9eb55b76a1f0bde5adccdf68e504effcf02c",
+          "bytes": 16712
+        },
+        {
+          "path": "files/biz-udmincho-78-400-normal.woff2",
+          "gitBlobSha1": "ae41c3b2ed918b542980eb0caef5381a7a17d246",
+          "bytes": 19580
+        },
+        {
+          "path": "files/biz-udmincho-78-700-normal.woff",
+          "gitBlobSha1": "b8043ca08c9163ad5794dd3bc047986567a349ca",
+          "bytes": 20776
+        },
+        {
+          "path": "files/biz-udmincho-78-700-normal.woff2",
+          "gitBlobSha1": "0207b2b6acd5255f28ae56de015f0d95c465355b",
+          "bytes": 23592
+        },
+        {
+          "path": "files/biz-udmincho-79-400-normal.woff",
+          "gitBlobSha1": "0e12e8ea57fa109d8086522a791f4a8cf702f529",
+          "bytes": 16528
+        },
+        {
+          "path": "files/biz-udmincho-79-400-normal.woff2",
+          "gitBlobSha1": "b0f55ba357604fb14608fdc67ca2ac31377a6bac",
+          "bytes": 19372
+        },
+        {
+          "path": "files/biz-udmincho-79-700-normal.woff",
+          "gitBlobSha1": "139d11c226cbd008530e3fd91caf692c7417f1b3",
+          "bytes": 20800
+        },
+        {
+          "path": "files/biz-udmincho-79-700-normal.woff2",
+          "gitBlobSha1": "059f29db30d05dae4cdc42bfc2e785698fb7f682",
+          "bytes": 23448
+        },
+        {
+          "path": "files/biz-udmincho-8-400-normal.woff",
+          "gitBlobSha1": "a9f049aa4d96bb966c6da912b6b7648201a12a0a",
+          "bytes": 50848
+        },
+        {
+          "path": "files/biz-udmincho-8-400-normal.woff2",
+          "gitBlobSha1": "f3496f6c40a0e663884693bc458d2990356795de",
+          "bytes": 56364
+        },
+        {
+          "path": "files/biz-udmincho-8-700-normal.woff",
+          "gitBlobSha1": "d65b02ac22529239c4edd4ad961d4d730306d4e3",
+          "bytes": 66960
+        },
+        {
+          "path": "files/biz-udmincho-8-700-normal.woff2",
+          "gitBlobSha1": "942b82034caab78f2cbd88c59930af3bb8619c6c",
+          "bytes": 71412
+        },
+        {
+          "path": "files/biz-udmincho-80-400-normal.woff",
+          "gitBlobSha1": "caf57b88a1f2c262f177b70236fde20e45cb9b12",
+          "bytes": 15800
+        },
+        {
+          "path": "files/biz-udmincho-80-400-normal.woff2",
+          "gitBlobSha1": "fcb7dbd85d38b3897a7da42d661a29870d9597c0",
+          "bytes": 18576
+        },
+        {
+          "path": "files/biz-udmincho-80-700-normal.woff",
+          "gitBlobSha1": "5be2fbb3dfaaf5276eaaf5e3edcfee344eb8785d",
+          "bytes": 19824
+        },
+        {
+          "path": "files/biz-udmincho-80-700-normal.woff2",
+          "gitBlobSha1": "00b1949c7f88b981830150e9eebf0d610a6fcdd1",
+          "bytes": 22580
+        },
+        {
+          "path": "files/biz-udmincho-81-400-normal.woff",
+          "gitBlobSha1": "adbbaf904776a4e3f04b40b050b1908243146e03",
+          "bytes": 14680
+        },
+        {
+          "path": "files/biz-udmincho-81-400-normal.woff2",
+          "gitBlobSha1": "8a1fff6f185d0a91cee94df6e1daa80d7819ea3c",
+          "bytes": 17324
+        },
+        {
+          "path": "files/biz-udmincho-81-700-normal.woff",
+          "gitBlobSha1": "4b7ed3dcb55bd283f009c86c3f9876c8a3710709",
+          "bytes": 18060
+        },
+        {
+          "path": "files/biz-udmincho-81-700-normal.woff2",
+          "gitBlobSha1": "626cef562fde6dc04b250b3954ae99e6ac70efd2",
+          "bytes": 20692
+        },
+        {
+          "path": "files/biz-udmincho-82-400-normal.woff",
+          "gitBlobSha1": "6da1aafc399790d63da899b8327bcc17af58a02d",
+          "bytes": 15260
+        },
+        {
+          "path": "files/biz-udmincho-82-400-normal.woff2",
+          "gitBlobSha1": "85a3bfd975dbc2b7c2fc65b776bf340329e6e939",
+          "bytes": 17944
+        },
+        {
+          "path": "files/biz-udmincho-82-700-normal.woff",
+          "gitBlobSha1": "2d4bb13fdc803f3dd3bd90e25311bf2873b0a08f",
+          "bytes": 19108
+        },
+        {
+          "path": "files/biz-udmincho-82-700-normal.woff2",
+          "gitBlobSha1": "e777c648a3a4998b5ff84cf890f6a5f374681e4e",
+          "bytes": 21852
+        },
+        {
+          "path": "files/biz-udmincho-83-400-normal.woff",
+          "gitBlobSha1": "5ed485730aaaa896004deb88d1a0756f7f764aea",
+          "bytes": 15088
+        },
+        {
+          "path": "files/biz-udmincho-83-400-normal.woff2",
+          "gitBlobSha1": "4dbb69a3a5b253f99c32cae1498f74882ba62c5d",
+          "bytes": 17640
+        },
+        {
+          "path": "files/biz-udmincho-83-700-normal.woff",
+          "gitBlobSha1": "6463e5745366809db870fefa9c699e9813da15a9",
+          "bytes": 18888
+        },
+        {
+          "path": "files/biz-udmincho-83-700-normal.woff2",
+          "gitBlobSha1": "bbc06b8ef724ad8c953727982906d5337254349c",
+          "bytes": 21380
+        },
+        {
+          "path": "files/biz-udmincho-84-400-normal.woff",
+          "gitBlobSha1": "ea181e44e9955ef356c31171912f9e0cc65cecd1",
+          "bytes": 15588
+        },
+        {
+          "path": "files/biz-udmincho-84-400-normal.woff2",
+          "gitBlobSha1": "5121a48b563c8814b33fbe4734166f22b3e4da96",
+          "bytes": 18192
+        },
+        {
+          "path": "files/biz-udmincho-84-700-normal.woff",
+          "gitBlobSha1": "ef8dec4949ba438819ec4a4f72c52fc3121b9f8a",
+          "bytes": 19868
+        },
+        {
+          "path": "files/biz-udmincho-84-700-normal.woff2",
+          "gitBlobSha1": "bce8d93a6f8900bbd624a30ab57d4e22c1ab29c9",
+          "bytes": 22412
+        },
+        {
+          "path": "files/biz-udmincho-85-400-normal.woff",
+          "gitBlobSha1": "9004bddec77c4fd8878173596840977aebefe37a",
+          "bytes": 15168
+        },
+        {
+          "path": "files/biz-udmincho-85-400-normal.woff2",
+          "gitBlobSha1": "e8faeebf1f7f84ad890c76eb9bd2a1dec31f253a",
+          "bytes": 17984
+        },
+        {
+          "path": "files/biz-udmincho-85-700-normal.woff",
+          "gitBlobSha1": "05a364dd43d37994476dacd63328b065aa0914e6",
+          "bytes": 18788
+        },
+        {
+          "path": "files/biz-udmincho-85-700-normal.woff2",
+          "gitBlobSha1": "6c2f77ff9792b1101c1f2cd3f30b30f95ecba0ce",
+          "bytes": 21516
+        },
+        {
+          "path": "files/biz-udmincho-86-400-normal.woff",
+          "gitBlobSha1": "432652712f966e4f3ba344d06fa96687a4d844f6",
+          "bytes": 15052
+        },
+        {
+          "path": "files/biz-udmincho-86-400-normal.woff2",
+          "gitBlobSha1": "f5dce91a336571ffbe78baf6b0e18b9d89af3775",
+          "bytes": 17844
+        },
+        {
+          "path": "files/biz-udmincho-86-700-normal.woff",
+          "gitBlobSha1": "bd5880baddf8e23367c5aeff5ea9c03a621ff559",
+          "bytes": 18464
+        },
+        {
+          "path": "files/biz-udmincho-86-700-normal.woff2",
+          "gitBlobSha1": "24da5c3861673dae9f701b14b305c93758541d37",
+          "bytes": 21240
+        },
+        {
+          "path": "files/biz-udmincho-87-400-normal.woff",
+          "gitBlobSha1": "fd7ff1bc6fef413998b23eba5b7e9449bbab9dba",
+          "bytes": 15596
+        },
+        {
+          "path": "files/biz-udmincho-87-400-normal.woff2",
+          "gitBlobSha1": "2b1a256bf7cc7f7ae21cc20e5f467f7988646292",
+          "bytes": 18344
+        },
+        {
+          "path": "files/biz-udmincho-87-700-normal.woff",
+          "gitBlobSha1": "16f594c75e29ba5b8fbbfd4c4ce4abf8724eb525",
+          "bytes": 19240
+        },
+        {
+          "path": "files/biz-udmincho-87-700-normal.woff2",
+          "gitBlobSha1": "e1391615306c8f1e73e444d9d0e997cf5c742b06",
+          "bytes": 21984
+        },
+        {
+          "path": "files/biz-udmincho-88-400-normal.woff",
+          "gitBlobSha1": "005ae35af8216d91a75a7d35c0146a5bfa7caee0",
+          "bytes": 14932
+        },
+        {
+          "path": "files/biz-udmincho-88-400-normal.woff2",
+          "gitBlobSha1": "03ae1b8d9214acfb87f79fa4c8f7e351bacfb907",
+          "bytes": 17632
+        },
+        {
+          "path": "files/biz-udmincho-88-700-normal.woff",
+          "gitBlobSha1": "5e800b3dea6b9b2f258fd9e2c66630e03f8fba32",
+          "bytes": 18684
+        },
+        {
+          "path": "files/biz-udmincho-88-700-normal.woff2",
+          "gitBlobSha1": "9a75873c9f321fc60bf47e782cb1e54e6468fc78",
+          "bytes": 21236
+        },
+        {
+          "path": "files/biz-udmincho-89-400-normal.woff",
+          "gitBlobSha1": "73f3b103df43f65e822ad3478a3e8783b7c8025c",
+          "bytes": 15100
+        },
+        {
+          "path": "files/biz-udmincho-89-400-normal.woff2",
+          "gitBlobSha1": "02dfde31f04d64f47e124456b227b62cb0b3eda1",
+          "bytes": 17812
+        },
+        {
+          "path": "files/biz-udmincho-89-700-normal.woff",
+          "gitBlobSha1": "b9f9d439442198d727ca13c9c6ffa5b2a5f5cf75",
+          "bytes": 18592
+        },
+        {
+          "path": "files/biz-udmincho-89-700-normal.woff2",
+          "gitBlobSha1": "32cb1e06500a42d1e735190624e0c584ef4a1828",
+          "bytes": 21120
+        },
+        {
+          "path": "files/biz-udmincho-9-400-normal.woff",
+          "gitBlobSha1": "0c621986a5c03c935d2c8264abea37cc33d19ec2",
+          "bytes": 53660
+        },
+        {
+          "path": "files/biz-udmincho-9-400-normal.woff2",
+          "gitBlobSha1": "fd316df56bc0b4bf742194b9209c4a6e09d16347",
+          "bytes": 58296
+        },
+        {
+          "path": "files/biz-udmincho-9-700-normal.woff",
+          "gitBlobSha1": "565fa76027167969347b1a4a3e32f111ca1eb4f2",
+          "bytes": 64944
+        },
+        {
+          "path": "files/biz-udmincho-9-700-normal.woff2",
+          "gitBlobSha1": "176a0802823a2be10224f6c5315b024573331f43",
+          "bytes": 69724
+        },
+        {
+          "path": "files/biz-udmincho-90-400-normal.woff",
+          "gitBlobSha1": "c4c717cfee96c6bee186785517fcabc6aea8b04d",
+          "bytes": 15920
+        },
+        {
+          "path": "files/biz-udmincho-90-400-normal.woff2",
+          "gitBlobSha1": "1563023817c5d4d05e069a93d3b3c3268f6f518a",
+          "bytes": 18480
+        },
+        {
+          "path": "files/biz-udmincho-90-700-normal.woff",
+          "gitBlobSha1": "d3790fd6d93a54b9316c547f5b5c623430321797",
+          "bytes": 20024
+        },
+        {
+          "path": "files/biz-udmincho-90-700-normal.woff2",
+          "gitBlobSha1": "a6c545d9ab891065d499424900e5d9be124e73b5",
+          "bytes": 22632
+        },
+        {
+          "path": "files/biz-udmincho-91-400-normal.woff",
+          "gitBlobSha1": "66abef8845494bcaf91656e5505fb2ba5be1d10c",
+          "bytes": 15204
+        },
+        {
+          "path": "files/biz-udmincho-91-400-normal.woff2",
+          "gitBlobSha1": "3b6cac781312b87af87c0d5c0a36ea1c1dfb07ef",
+          "bytes": 18008
+        },
+        {
+          "path": "files/biz-udmincho-91-700-normal.woff",
+          "gitBlobSha1": "e8631187e4dd4ad459379eaa32bd0719f17070c2",
+          "bytes": 18644
+        },
+        {
+          "path": "files/biz-udmincho-91-700-normal.woff2",
+          "gitBlobSha1": "9cd0b3d446ff66b81b79fb04d830c6c1424f9bb0",
+          "bytes": 21400
+        },
+        {
+          "path": "files/biz-udmincho-92-400-normal.woff",
+          "gitBlobSha1": "b0d56c59d3b5b7905d802dd3acd059b4fa9db370",
+          "bytes": 16208
+        },
+        {
+          "path": "files/biz-udmincho-92-400-normal.woff2",
+          "gitBlobSha1": "9b4b29fdaec432872022356fd4507f9607585ae5",
+          "bytes": 18972
+        },
+        {
+          "path": "files/biz-udmincho-92-700-normal.woff",
+          "gitBlobSha1": "7a17c708e87b8197d3abaed5aaba646c73ac076d",
+          "bytes": 19936
+        },
+        {
+          "path": "files/biz-udmincho-92-700-normal.woff2",
+          "gitBlobSha1": "107bd13cb2fc73d62af9d86fcfc521bcf991339b",
+          "bytes": 22604
+        },
+        {
+          "path": "files/biz-udmincho-93-400-normal.woff",
+          "gitBlobSha1": "9bc766c2059abf014df88fd011051aff94cc1b5c",
+          "bytes": 13760
+        },
+        {
+          "path": "files/biz-udmincho-93-400-normal.woff2",
+          "gitBlobSha1": "b6b7a6f172fe256f8b9fa007ccc341023b854429",
+          "bytes": 16340
+        },
+        {
+          "path": "files/biz-udmincho-93-700-normal.woff",
+          "gitBlobSha1": "cf52aa6c5fb396c9acb138535acae837e8d9aa5b",
+          "bytes": 16924
+        },
+        {
+          "path": "files/biz-udmincho-93-700-normal.woff2",
+          "gitBlobSha1": "e1f6cff41740acf450c67cff453262d7f4566222",
+          "bytes": 19352
+        },
+        {
+          "path": "files/biz-udmincho-94-400-normal.woff",
+          "gitBlobSha1": "becdde5a913a5eb78bbbfb2113431d7492cc724e",
+          "bytes": 14612
+        },
+        {
+          "path": "files/biz-udmincho-94-400-normal.woff2",
+          "gitBlobSha1": "b7f50fcaf2e151310648309ad3f6c1b5947f8a99",
+          "bytes": 17284
+        },
+        {
+          "path": "files/biz-udmincho-94-700-normal.woff",
+          "gitBlobSha1": "5d0952016b85c6c287e584048b9bb48cff3087d8",
+          "bytes": 18028
+        },
+        {
+          "path": "files/biz-udmincho-94-700-normal.woff2",
+          "gitBlobSha1": "036795e697a2da9684f5d5521526db692ad5d761",
+          "bytes": 20672
+        },
+        {
+          "path": "files/biz-udmincho-95-400-normal.woff",
+          "gitBlobSha1": "3db0e3764ec8356041c96e151726dbd4611c77e6",
+          "bytes": 14092
+        },
+        {
+          "path": "files/biz-udmincho-95-400-normal.woff2",
+          "gitBlobSha1": "ddc81e742b13eb96adbbcd6dddbd8370e98efe2a",
+          "bytes": 16616
+        },
+        {
+          "path": "files/biz-udmincho-95-700-normal.woff",
+          "gitBlobSha1": "70125b3fc3cd05183be09b1800c1bbcd9d8fdb8d",
+          "bytes": 17584
+        },
+        {
+          "path": "files/biz-udmincho-95-700-normal.woff2",
+          "gitBlobSha1": "defe73f323d1ca973e551f7b9df51e199f3a6160",
+          "bytes": 20068
+        },
+        {
+          "path": "files/biz-udmincho-96-400-normal.woff",
+          "gitBlobSha1": "de6dfa66c0303cef5d4bc97f52ba4b2fbedece1f",
+          "bytes": 15008
+        },
+        {
+          "path": "files/biz-udmincho-96-400-normal.woff2",
+          "gitBlobSha1": "d4a96d2a35a386e036cc60a01218cfd8b7d4ec2e",
+          "bytes": 17612
+        },
+        {
+          "path": "files/biz-udmincho-96-700-normal.woff",
+          "gitBlobSha1": "1af53f2bbd4eb606bd415c87b65e9740f407fbb5",
+          "bytes": 18920
+        },
+        {
+          "path": "files/biz-udmincho-96-700-normal.woff2",
+          "gitBlobSha1": "25439fe3fe6dc44a5bc8b20fba039b720b5cb42c",
+          "bytes": 21308
+        },
+        {
+          "path": "files/biz-udmincho-97-400-normal.woff",
+          "gitBlobSha1": "b7b932d793bbab238061b967ea5a3493ac01ec09",
+          "bytes": 13916
+        },
+        {
+          "path": "files/biz-udmincho-97-400-normal.woff2",
+          "gitBlobSha1": "a8e4e49cf3dc1d5fc218aeb843bb92e264bc19cb",
+          "bytes": 16628
+        },
+        {
+          "path": "files/biz-udmincho-97-700-normal.woff",
+          "gitBlobSha1": "cad3b89552212c44a377255f96a85d1216b7b75c",
+          "bytes": 17240
+        },
+        {
+          "path": "files/biz-udmincho-97-700-normal.woff2",
+          "gitBlobSha1": "872031b43acc502e3d4b89aecfe7486738b9184c",
+          "bytes": 19792
+        },
+        {
+          "path": "files/biz-udmincho-98-400-normal.woff",
+          "gitBlobSha1": "f484d8ec1a327e295368eccc5159036c380837f6",
+          "bytes": 14888
+        },
+        {
+          "path": "files/biz-udmincho-98-400-normal.woff2",
+          "gitBlobSha1": "7fede700fd1d41bc6bbde5ec77385afaca0cfc44",
+          "bytes": 17340
+        },
+        {
+          "path": "files/biz-udmincho-98-700-normal.woff",
+          "gitBlobSha1": "bbb257f095041169831a0b8e9e8deaeee5a40ec0",
+          "bytes": 18440
+        },
+        {
+          "path": "files/biz-udmincho-98-700-normal.woff2",
+          "gitBlobSha1": "c57d37bd76cbe46473bcce689a38220e213e265f",
+          "bytes": 20792
+        },
+        {
+          "path": "files/biz-udmincho-99-400-normal.woff",
+          "gitBlobSha1": "ed0fbbb4509cadcda38ae0003cca3954779e5c2f",
+          "bytes": 16184
+        },
+        {
+          "path": "files/biz-udmincho-99-400-normal.woff2",
+          "gitBlobSha1": "5f435a82bb86023b899f9c2720f6573d3119bbcd",
+          "bytes": 18916
+        },
+        {
+          "path": "files/biz-udmincho-99-700-normal.woff",
+          "gitBlobSha1": "d9a3fa6549b885731b10887c2a1dcc776e083d19",
+          "bytes": 19936
+        },
+        {
+          "path": "files/biz-udmincho-99-700-normal.woff2",
+          "gitBlobSha1": "5e183c4db248f31e20e9644d156113b7b520064f",
+          "bytes": 22564
+        },
+        {
+          "path": "files/biz-udmincho-cyrillic-400-normal.woff",
+          "gitBlobSha1": "454b2df55d080997f9c831ce4e3d5b3728ddab08",
+          "bytes": 11636
+        },
+        {
+          "path": "files/biz-udmincho-cyrillic-400-normal.woff2",
+          "gitBlobSha1": "2cfa202ca4e76a7726532a50ca6907924d59adbb",
+          "bytes": 13320
+        },
+        {
+          "path": "files/biz-udmincho-cyrillic-700-normal.woff",
+          "gitBlobSha1": "46f1b2bca36883049db1998f109fcc4e8b626181",
+          "bytes": 14608
+        },
+        {
+          "path": "files/biz-udmincho-cyrillic-700-normal.woff2",
+          "gitBlobSha1": "48a11bda60b7775ee8d759b702f00dd0a696f20a",
+          "bytes": 16164
+        },
+        {
+          "path": "files/biz-udmincho-greek-ext-400-normal.woff",
+          "gitBlobSha1": "3b056d5e3f8e546d38ed49b8fa3b73eaaf6274b2",
+          "bytes": 1692
+        },
+        {
+          "path": "files/biz-udmincho-greek-ext-400-normal.woff2",
+          "gitBlobSha1": "91c8c3816ed6c6d88460c49067e6595e421c39a0",
+          "bytes": 4124
+        },
+        {
+          "path": "files/biz-udmincho-greek-ext-700-normal.woff",
+          "gitBlobSha1": "dd5ccbac1158c564005aec6d602fad3ef112e380",
+          "bytes": 1704
+        },
+        {
+          "path": "files/biz-udmincho-greek-ext-700-normal.woff2",
+          "gitBlobSha1": "f3f324f85c55082df99cfde66d32327d0e858558",
+          "bytes": 4232
+        },
+        {
+          "path": "files/biz-udmincho-japanese-400-normal.woff",
+          "gitBlobSha1": "d8621a131ab3308add6e3a0cb969248774b48a04",
+          "bytes": 2261508
+        },
+        {
+          "path": "files/biz-udmincho-japanese-400-normal.woff2",
+          "gitBlobSha1": "ee07d4d24aeb0791e524f6b1c0b421aca6f06ed3",
+          "bytes": 1757656
+        },
+        {
+          "path": "files/biz-udmincho-japanese-700-normal.woff",
+          "gitBlobSha1": "9f9b8797d7350ae8875a4c7cf3df62e9bd82b934",
+          "bytes": 2823856
+        },
+        {
+          "path": "files/biz-udmincho-japanese-700-normal.woff2",
+          "gitBlobSha1": "5a6cb675870a7423eb8dd0d0000c34874293fa6d",
+          "bytes": 2280664
+        },
+        {
+          "path": "files/biz-udmincho-latin-400-normal.woff",
+          "gitBlobSha1": "ac7b596d7eb0bd0a93fdbc09d2587ea3d217812c",
+          "bytes": 26632
+        },
+        {
+          "path": "files/biz-udmincho-latin-400-normal.woff2",
+          "gitBlobSha1": "7a271fbeadf5994f7996dc56fe1ff04976c5d0bd",
+          "bytes": 28340
+        },
+        {
+          "path": "files/biz-udmincho-latin-700-normal.woff",
+          "gitBlobSha1": "094827ca05c6f884263a6b2dda408833a4e1d38e",
+          "bytes": 29984
+        },
+        {
+          "path": "files/biz-udmincho-latin-700-normal.woff2",
+          "gitBlobSha1": "65e458d62e271af8f95b689b6c3a1248514e36a2",
+          "bytes": 32580
+        },
+        {
+          "path": "files/biz-udmincho-latin-ext-400-normal.woff",
+          "gitBlobSha1": "c93d8503b23583d29318de3a91da87f536ecb932",
+          "bytes": 19076
+        },
+        {
+          "path": "files/biz-udmincho-latin-ext-400-normal.woff2",
+          "gitBlobSha1": "950c47d36023db3d7e55d90b0fec8f23dc92634b",
+          "bytes": 20228
+        },
+        {
+          "path": "files/biz-udmincho-latin-ext-700-normal.woff",
+          "gitBlobSha1": "bc4750de44c386e5effa3ea1dda8f4d04311c376",
+          "bytes": 22252
+        },
+        {
+          "path": "files/biz-udmincho-latin-ext-700-normal.woff2",
+          "gitBlobSha1": "e95095e2827f07752241a5299722af3ed2536730",
+          "bytes": 23520
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "c994b5d24febdcb06aa68df091fa2b1935fda486",
+          "bytes": 4532
+        },
+        {
+          "path": "metadata.json",
+          "gitBlobSha1": "6f3d3a37ad63a388e59c9adf149f4b42d345c207",
+          "bytes": 700
+        }
+      ]
+    },
+    {
+      "id": "gowun-dodum",
+      "package": "@fontsource/gowun-dodum",
+      "version": "5.3.1",
+      "files": [
+        {
+          "path": "400.css",
+          "gitBlobSha1": "972f52f0b1532070f4992350c60debe4bcb98171",
+          "bytes": 58090
+        },
+        {
+          "path": "files/gowun-dodum-0-400-normal.woff",
+          "gitBlobSha1": "218348e44b0720ab9155aed24481c653816fe2c6",
+          "bytes": 9328
+        },
+        {
+          "path": "files/gowun-dodum-0-400-normal.woff2",
+          "gitBlobSha1": "3fcf0c109c2c201ddd1bfcb764f1ee2d68722753",
+          "bytes": 7264
+        },
+        {
+          "path": "files/gowun-dodum-10-400-normal.woff",
+          "gitBlobSha1": "45721b8afede9bd7f1b99efa13f73c1f14ee642a",
+          "bytes": 21400
+        },
+        {
+          "path": "files/gowun-dodum-10-400-normal.woff2",
+          "gitBlobSha1": "53c49059b8d672ef3f0e986591c8c8d2dc8847f1",
+          "bytes": 14600
+        },
+        {
+          "path": "files/gowun-dodum-100-400-normal.woff",
+          "gitBlobSha1": "1e442f7bd1afad28265c46e8ce7ad8f7a4b10bd8",
+          "bytes": 12416
+        },
+        {
+          "path": "files/gowun-dodum-100-400-normal.woff2",
+          "gitBlobSha1": "8ce16125c229d8b1db04feb564c71573e1ba8872",
+          "bytes": 10284
+        },
+        {
+          "path": "files/gowun-dodum-101-400-normal.woff",
+          "gitBlobSha1": "43ea316297b18ac26434010708409e765e859656",
+          "bytes": 11756
+        },
+        {
+          "path": "files/gowun-dodum-101-400-normal.woff2",
+          "gitBlobSha1": "f1d1fd487b6e7754d8aa860a17017244f1e938cb",
+          "bytes": 9780
+        },
+        {
+          "path": "files/gowun-dodum-102-400-normal.woff",
+          "gitBlobSha1": "ad496978c1b313358468d8e403fcb937362bfc07",
+          "bytes": 13996
+        },
+        {
+          "path": "files/gowun-dodum-102-400-normal.woff2",
+          "gitBlobSha1": "f3be3364e6ae74d0f0c50f16d103dedb1a2659df",
+          "bytes": 11640
+        },
+        {
+          "path": "files/gowun-dodum-103-400-normal.woff",
+          "gitBlobSha1": "5fff60109c8927901daf1ba8d5491838fb85a741",
+          "bytes": 14052
+        },
+        {
+          "path": "files/gowun-dodum-103-400-normal.woff2",
+          "gitBlobSha1": "9d63b697d5615b306ed57f13f2722c1dfb038bb5",
+          "bytes": 11656
+        },
+        {
+          "path": "files/gowun-dodum-104-400-normal.woff",
+          "gitBlobSha1": "6cf36db7f7105ac6d45c6c0c6124254b9d79b14f",
+          "bytes": 14160
+        },
+        {
+          "path": "files/gowun-dodum-104-400-normal.woff2",
+          "gitBlobSha1": "56491bf94a4e14ef9ec7acf2eeeb42d39969fa74",
+          "bytes": 11612
+        },
+        {
+          "path": "files/gowun-dodum-105-400-normal.woff",
+          "gitBlobSha1": "c8b474cf995345f403d2c5b9b5f8bc6ac9aac4cd",
+          "bytes": 16068
+        },
+        {
+          "path": "files/gowun-dodum-105-400-normal.woff2",
+          "gitBlobSha1": "cbbf0e28dd8058fe540ba068411f1420b7811401",
+          "bytes": 13140
+        },
+        {
+          "path": "files/gowun-dodum-106-400-normal.woff",
+          "gitBlobSha1": "44bce054ff02ffce72a1203e8e6ccf0799caf1d6",
+          "bytes": 16960
+        },
+        {
+          "path": "files/gowun-dodum-106-400-normal.woff2",
+          "gitBlobSha1": "630378c95fb7e7873d9171338fbe06cc31091b1d",
+          "bytes": 13876
+        },
+        {
+          "path": "files/gowun-dodum-107-400-normal.woff",
+          "gitBlobSha1": "5b2f5bb492e25792152bbd2d0976e1f00db203bb",
+          "bytes": 19992
+        },
+        {
+          "path": "files/gowun-dodum-107-400-normal.woff2",
+          "gitBlobSha1": "5afd2cf985f8aeb8379458586d67205d767acf9a",
+          "bytes": 16384
+        },
+        {
+          "path": "files/gowun-dodum-108-400-normal.woff",
+          "gitBlobSha1": "65d7209ccae2fdc07b4b3e09f570ad46491273ec",
+          "bytes": 20344
+        },
+        {
+          "path": "files/gowun-dodum-108-400-normal.woff2",
+          "gitBlobSha1": "d617c99012a67e983f7551eedf751e3941e7369e",
+          "bytes": 16648
+        },
+        {
+          "path": "files/gowun-dodum-109-400-normal.woff",
+          "gitBlobSha1": "8dfee96acd9981d240e033bfd40cc66a067f40ca",
+          "bytes": 20600
+        },
+        {
+          "path": "files/gowun-dodum-109-400-normal.woff2",
+          "gitBlobSha1": "3a8a20d96720afad26b046088af36b380e0a2bbb",
+          "bytes": 16808
+        },
+        {
+          "path": "files/gowun-dodum-11-400-normal.woff",
+          "gitBlobSha1": "e5b9b9c0241b6372b08161ed3ca3c3428d525ab3",
+          "bytes": 17976
+        },
+        {
+          "path": "files/gowun-dodum-11-400-normal.woff2",
+          "gitBlobSha1": "0785442767fff24a6f620b04f59d1a4fe223786f",
+          "bytes": 12660
+        },
+        {
+          "path": "files/gowun-dodum-110-400-normal.woff",
+          "gitBlobSha1": "777fead16035255a19e099cc7cdc6d336c84e060",
+          "bytes": 21112
+        },
+        {
+          "path": "files/gowun-dodum-110-400-normal.woff2",
+          "gitBlobSha1": "4dadffd1d103e036b942d99f7fff813e58cf92f9",
+          "bytes": 17372
+        },
+        {
+          "path": "files/gowun-dodum-111-400-normal.woff",
+          "gitBlobSha1": "ac979efda6eabd47e9ccdb7df76b07d96a33b5ce",
+          "bytes": 19856
+        },
+        {
+          "path": "files/gowun-dodum-111-400-normal.woff2",
+          "gitBlobSha1": "e6212db38fe447c65aeda2e012bcfc307a842db2",
+          "bytes": 16084
+        },
+        {
+          "path": "files/gowun-dodum-112-400-normal.woff",
+          "gitBlobSha1": "851c9adec14c977cd8807ed723558f52253b2610",
+          "bytes": 18908
+        },
+        {
+          "path": "files/gowun-dodum-112-400-normal.woff2",
+          "gitBlobSha1": "31fb0fae8a2c8e6dcb5d7113b778596fc2462806",
+          "bytes": 15372
+        },
+        {
+          "path": "files/gowun-dodum-113-400-normal.woff",
+          "gitBlobSha1": "d40afab92f9ffb2e5aa2998da66af118b23fb145",
+          "bytes": 19884
+        },
+        {
+          "path": "files/gowun-dodum-113-400-normal.woff2",
+          "gitBlobSha1": "67df02ca912e706edc2abde24140a840ff2b2a56",
+          "bytes": 16196
+        },
+        {
+          "path": "files/gowun-dodum-114-400-normal.woff",
+          "gitBlobSha1": "d25e57c78b0a433058c5d435a5fcbf5a78556182",
+          "bytes": 19392
+        },
+        {
+          "path": "files/gowun-dodum-114-400-normal.woff2",
+          "gitBlobSha1": "b7d1b6167fb527a0e3e3a19e3f3ede01856dac36",
+          "bytes": 15716
+        },
+        {
+          "path": "files/gowun-dodum-115-400-normal.woff",
+          "gitBlobSha1": "8dbe84b46f992931ac6a9153e211f7bc23498723",
+          "bytes": 18992
+        },
+        {
+          "path": "files/gowun-dodum-115-400-normal.woff2",
+          "gitBlobSha1": "b50c16b3be1062d02730598059e09e0b201791ee",
+          "bytes": 15468
+        },
+        {
+          "path": "files/gowun-dodum-116-400-normal.woff",
+          "gitBlobSha1": "c42901403f56b2469bea4a712cf9b36782720298",
+          "bytes": 18436
+        },
+        {
+          "path": "files/gowun-dodum-116-400-normal.woff2",
+          "gitBlobSha1": "81e615f6f2888d22a9ed32281c66f73d8cc9bae3",
+          "bytes": 14876
+        },
+        {
+          "path": "files/gowun-dodum-117-400-normal.woff",
+          "gitBlobSha1": "7e5290e7648a0da3c38fcaa444f6ba0ac2ab1761",
+          "bytes": 18072
+        },
+        {
+          "path": "files/gowun-dodum-117-400-normal.woff2",
+          "gitBlobSha1": "33a311bb6df15624a8710d414d19e42ac2627e44",
+          "bytes": 14716
+        },
+        {
+          "path": "files/gowun-dodum-118-400-normal.woff",
+          "gitBlobSha1": "91908f7bcef3d1ec399c5900f6ee371c037bd150",
+          "bytes": 16552
+        },
+        {
+          "path": "files/gowun-dodum-118-400-normal.woff2",
+          "gitBlobSha1": "646b4f73b7d3cdf7b7d4a4579cfb6f54a9f0f43c",
+          "bytes": 13456
+        },
+        {
+          "path": "files/gowun-dodum-119-400-normal.woff",
+          "gitBlobSha1": "7bb9745ba83383b75fbe6a20d6713c2bc8456953",
+          "bytes": 11840
+        },
+        {
+          "path": "files/gowun-dodum-119-400-normal.woff2",
+          "gitBlobSha1": "95d6808fa33981562326be3d0a2272bb356573dd",
+          "bytes": 9520
+        },
+        {
+          "path": "files/gowun-dodum-12-400-normal.woff",
+          "gitBlobSha1": "d3dbe3bd5a5cc7a6444bbec50fb21393c56f12a8",
+          "bytes": 22944
+        },
+        {
+          "path": "files/gowun-dodum-12-400-normal.woff2",
+          "gitBlobSha1": "b8a896c822c3b9eec78c2ef8a2bae31908004ed1",
+          "bytes": 17284
+        },
+        {
+          "path": "files/gowun-dodum-13-400-normal.woff",
+          "gitBlobSha1": "eba818409b1616aae558bbf5092a414f1674917d",
+          "bytes": 22668
+        },
+        {
+          "path": "files/gowun-dodum-13-400-normal.woff2",
+          "gitBlobSha1": "ea9ccdf4f58493eb2c99fa1456f0e04e47af79f4",
+          "bytes": 16116
+        },
+        {
+          "path": "files/gowun-dodum-14-400-normal.woff",
+          "gitBlobSha1": "a57c618129e3123501f402690553a7f22183bef6",
+          "bytes": 19576
+        },
+        {
+          "path": "files/gowun-dodum-14-400-normal.woff2",
+          "gitBlobSha1": "77e7080d549d57be45da89dd50289525e34718a2",
+          "bytes": 14520
+        },
+        {
+          "path": "files/gowun-dodum-15-400-normal.woff",
+          "gitBlobSha1": "5d03394c8b75aadcb0173133faba9fb75765fe61",
+          "bytes": 18724
+        },
+        {
+          "path": "files/gowun-dodum-15-400-normal.woff2",
+          "gitBlobSha1": "f2f6b12eceef67f379aef73b400d0b43b44f53e5",
+          "bytes": 13708
+        },
+        {
+          "path": "files/gowun-dodum-16-400-normal.woff",
+          "gitBlobSha1": "c1f77319685bfdfd4d87c5c164a93fdde6f3fa59",
+          "bytes": 27336
+        },
+        {
+          "path": "files/gowun-dodum-16-400-normal.woff2",
+          "gitBlobSha1": "bd269666ec357f9c5633a2eb943efe2835e96950",
+          "bytes": 17668
+        },
+        {
+          "path": "files/gowun-dodum-17-400-normal.woff",
+          "gitBlobSha1": "9acac6132e9ef617e73a12cdd46bd2e36eb08f57",
+          "bytes": 25396
+        },
+        {
+          "path": "files/gowun-dodum-17-400-normal.woff2",
+          "gitBlobSha1": "1edc20eec8cb0dbd65380fde8bd39ca8484fe8f5",
+          "bytes": 16136
+        },
+        {
+          "path": "files/gowun-dodum-18-400-normal.woff",
+          "gitBlobSha1": "fa6a6ff267a2d0bedf247300040f0a126a702def",
+          "bytes": 19184
+        },
+        {
+          "path": "files/gowun-dodum-18-400-normal.woff2",
+          "gitBlobSha1": "71dc5afd6f7a6faa349c0a2fb07c205529c4cbe6",
+          "bytes": 12128
+        },
+        {
+          "path": "files/gowun-dodum-19-400-normal.woff",
+          "gitBlobSha1": "5171b4186b47f05d5429d46868eaf2c3192b9ff9",
+          "bytes": 26688
+        },
+        {
+          "path": "files/gowun-dodum-19-400-normal.woff2",
+          "gitBlobSha1": "262f21646ac91658f983655049ffd0e8689e49a2",
+          "bytes": 19560
+        },
+        {
+          "path": "files/gowun-dodum-2-400-normal.woff",
+          "gitBlobSha1": "fcc492e03880356425daacbab4e935dbb749f558",
+          "bytes": 20720
+        },
+        {
+          "path": "files/gowun-dodum-2-400-normal.woff2",
+          "gitBlobSha1": "83eb92fb57ff56c57c51e214b9ca5f815df5f2f9",
+          "bytes": 15972
+        },
+        {
+          "path": "files/gowun-dodum-20-400-normal.woff",
+          "gitBlobSha1": "92411a1007305afc6e2401aaca031268f703aeea",
+          "bytes": 25632
+        },
+        {
+          "path": "files/gowun-dodum-20-400-normal.woff2",
+          "gitBlobSha1": "a12443c37d3e8809126ecc459cd85ca514724c84",
+          "bytes": 18668
+        },
+        {
+          "path": "files/gowun-dodum-21-400-normal.woff",
+          "gitBlobSha1": "46c084d1943f8a23088a12a91ceff82bf6af5d3c",
+          "bytes": 24916
+        },
+        {
+          "path": "files/gowun-dodum-21-400-normal.woff2",
+          "gitBlobSha1": "e92fbfd92511928cc37067eab5706af3fd624ec1",
+          "bytes": 16408
+        },
+        {
+          "path": "files/gowun-dodum-22-400-normal.woff",
+          "gitBlobSha1": "5d9c253361d9414d7f21b3a1a50a37a94befae32",
+          "bytes": 23500
+        },
+        {
+          "path": "files/gowun-dodum-22-400-normal.woff2",
+          "gitBlobSha1": "31574f5448e1c9b75035642079e2068834c8a4cf",
+          "bytes": 15692
+        },
+        {
+          "path": "files/gowun-dodum-23-400-normal.woff",
+          "gitBlobSha1": "59f42ab2f97a2dc00f28836cd38daa0f3964286c",
+          "bytes": 23692
+        },
+        {
+          "path": "files/gowun-dodum-23-400-normal.woff2",
+          "gitBlobSha1": "ec971349ff255f0e1cd443a1c7091ce4e5106171",
+          "bytes": 16024
+        },
+        {
+          "path": "files/gowun-dodum-24-400-normal.woff",
+          "gitBlobSha1": "fc6c8c18ebb200562b2b711764724d8a459c8374",
+          "bytes": 21812
+        },
+        {
+          "path": "files/gowun-dodum-24-400-normal.woff2",
+          "gitBlobSha1": "b88eb0390653b0465b0ecb713eea38a6cfbf80e0",
+          "bytes": 15396
+        },
+        {
+          "path": "files/gowun-dodum-25-400-normal.woff",
+          "gitBlobSha1": "1abea1cab5cf080ba72a9426c48833ec0d14c9d2",
+          "bytes": 15392
+        },
+        {
+          "path": "files/gowun-dodum-25-400-normal.woff2",
+          "gitBlobSha1": "f0a2fdf91c0c09b413c410c20aff25cc584eebf7",
+          "bytes": 10732
+        },
+        {
+          "path": "files/gowun-dodum-26-400-normal.woff",
+          "gitBlobSha1": "ada8783b64bd43106e6c460aaed00bb1e6b86142",
+          "bytes": 23860
+        },
+        {
+          "path": "files/gowun-dodum-26-400-normal.woff2",
+          "gitBlobSha1": "4d2e28e5ade80cf0c87547f49cd1110b81b4cd4a",
+          "bytes": 16492
+        },
+        {
+          "path": "files/gowun-dodum-27-400-normal.woff",
+          "gitBlobSha1": "7c0c8b4e83be304cf395b7e588b859f32f2bd0d6",
+          "bytes": 21000
+        },
+        {
+          "path": "files/gowun-dodum-27-400-normal.woff2",
+          "gitBlobSha1": "17558f920557727b7839b7592066502611ca04a6",
+          "bytes": 14460
+        },
+        {
+          "path": "files/gowun-dodum-28-400-normal.woff",
+          "gitBlobSha1": "112cee7f46471755db4f19d8fb43a7daa7a85de8",
+          "bytes": 17332
+        },
+        {
+          "path": "files/gowun-dodum-28-400-normal.woff2",
+          "gitBlobSha1": "a9dd4edb97a067003ab316edb873a451dbe0a59a",
+          "bytes": 12460
+        },
+        {
+          "path": "files/gowun-dodum-29-400-normal.woff",
+          "gitBlobSha1": "c6b6a67adfcf40127dc23917d4d46168a36d9959",
+          "bytes": 25352
+        },
+        {
+          "path": "files/gowun-dodum-29-400-normal.woff2",
+          "gitBlobSha1": "f40e3b29a744e7592232c7a3cbdfc00b61132474",
+          "bytes": 17508
+        },
+        {
+          "path": "files/gowun-dodum-3-400-normal.woff",
+          "gitBlobSha1": "8623a802c9fcb19e1eca9403f7424fd9a5a1bd24",
+          "bytes": 26184
+        },
+        {
+          "path": "files/gowun-dodum-3-400-normal.woff2",
+          "gitBlobSha1": "a5c2a7b3bba7647d5cef835f68b3b18f953d22a4",
+          "bytes": 18768
+        },
+        {
+          "path": "files/gowun-dodum-30-400-normal.woff",
+          "gitBlobSha1": "846816576ae8fa00355f8481d41da09ac08f10cc",
+          "bytes": 23260
+        },
+        {
+          "path": "files/gowun-dodum-30-400-normal.woff2",
+          "gitBlobSha1": "f15d86b45b36c9300bbb9c5661c75ce68265a2d9",
+          "bytes": 14836
+        },
+        {
+          "path": "files/gowun-dodum-31-400-normal.woff",
+          "gitBlobSha1": "72c5caa5be16ee5770c11a750aac6fbbcb5a9351",
+          "bytes": 20172
+        },
+        {
+          "path": "files/gowun-dodum-31-400-normal.woff2",
+          "gitBlobSha1": "25616d386c8d6d4e0d1044cc43fac3bb7210a994",
+          "bytes": 13040
+        },
+        {
+          "path": "files/gowun-dodum-32-400-normal.woff",
+          "gitBlobSha1": "c628400558c83245c613f3d9e0e452f696427e10",
+          "bytes": 25040
+        },
+        {
+          "path": "files/gowun-dodum-32-400-normal.woff2",
+          "gitBlobSha1": "6400e7c459281ddc0ba35da3a5fa5bc5e92ee7b8",
+          "bytes": 18500
+        },
+        {
+          "path": "files/gowun-dodum-33-400-normal.woff",
+          "gitBlobSha1": "71a91394adf353c0bfd1c3029217131ac1b04b33",
+          "bytes": 21684
+        },
+        {
+          "path": "files/gowun-dodum-33-400-normal.woff2",
+          "gitBlobSha1": "7bfe91eb54a866a80aac2d36690ff498741fe43d",
+          "bytes": 15528
+        },
+        {
+          "path": "files/gowun-dodum-34-400-normal.woff",
+          "gitBlobSha1": "6c9d9eecde6a50f9017aafefcb03f18655c7dfa7",
+          "bytes": 19108
+        },
+        {
+          "path": "files/gowun-dodum-34-400-normal.woff2",
+          "gitBlobSha1": "fc7d6c10b42f3b4adf9314608d521669732c4690",
+          "bytes": 13928
+        },
+        {
+          "path": "files/gowun-dodum-35-400-normal.woff",
+          "gitBlobSha1": "1d65f0d408a12e435bc61f16463c9855087d6813",
+          "bytes": 22604
+        },
+        {
+          "path": "files/gowun-dodum-35-400-normal.woff2",
+          "gitBlobSha1": "12bc9a5be1f7c31a7a00d8d3d2aaffdea9bd76a8",
+          "bytes": 16836
+        },
+        {
+          "path": "files/gowun-dodum-36-400-normal.woff",
+          "gitBlobSha1": "5c80c5d73c0c22cd1554bbb6cb98364e0c973ae5",
+          "bytes": 27712
+        },
+        {
+          "path": "files/gowun-dodum-36-400-normal.woff2",
+          "gitBlobSha1": "d2ac3e9a5ff4561c3afd89e6a2f67dc39a577172",
+          "bytes": 18188
+        },
+        {
+          "path": "files/gowun-dodum-37-400-normal.woff",
+          "gitBlobSha1": "fecb1f88d0221c307bda5a0da8ffcf5555475595",
+          "bytes": 24648
+        },
+        {
+          "path": "files/gowun-dodum-37-400-normal.woff2",
+          "gitBlobSha1": "22897c5ee2baf46a09c0caf1d9245d4a8cfb4c2b",
+          "bytes": 17144
+        },
+        {
+          "path": "files/gowun-dodum-38-400-normal.woff",
+          "gitBlobSha1": "be89ea8d0ccd0fd5e971bed367616b56230091eb",
+          "bytes": 20224
+        },
+        {
+          "path": "files/gowun-dodum-38-400-normal.woff2",
+          "gitBlobSha1": "bb4bae2a56abbde8b3275c031a8c2acc0eb400d7",
+          "bytes": 12012
+        },
+        {
+          "path": "files/gowun-dodum-39-400-normal.woff",
+          "gitBlobSha1": "80b0f94e5ffe28bf6a024c4a48f2046d9dc06a83",
+          "bytes": 26328
+        },
+        {
+          "path": "files/gowun-dodum-39-400-normal.woff2",
+          "gitBlobSha1": "b3cab8b70ed1e7a6439c13fa54893e4aba7b3bcd",
+          "bytes": 19128
+        },
+        {
+          "path": "files/gowun-dodum-4-400-normal.woff",
+          "gitBlobSha1": "8f0fdcfd39eb678e52a1c011affcb5da04f05f72",
+          "bytes": 20456
+        },
+        {
+          "path": "files/gowun-dodum-4-400-normal.woff2",
+          "gitBlobSha1": "61a422537be5da043aa0aa2751eb9ebbe91aeb3d",
+          "bytes": 14744
+        },
+        {
+          "path": "files/gowun-dodum-40-400-normal.woff",
+          "gitBlobSha1": "efaa1edfb42505a99ffaa91b25b3234b719bfc27",
+          "bytes": 21984
+        },
+        {
+          "path": "files/gowun-dodum-40-400-normal.woff2",
+          "gitBlobSha1": "b36bd6518611bd9ea268893fc29212e29313863c",
+          "bytes": 15564
+        },
+        {
+          "path": "files/gowun-dodum-41-400-normal.woff",
+          "gitBlobSha1": "df72ac7345a6c4a7c98adb522332079f59ec4887",
+          "bytes": 16676
+        },
+        {
+          "path": "files/gowun-dodum-41-400-normal.woff2",
+          "gitBlobSha1": "ba19505088e1f7bbe9d4b41aa7b7287012a505f5",
+          "bytes": 11728
+        },
+        {
+          "path": "files/gowun-dodum-42-400-normal.woff",
+          "gitBlobSha1": "adf4804a12228cb72da72c13d38554e45fe106be",
+          "bytes": 23756
+        },
+        {
+          "path": "files/gowun-dodum-42-400-normal.woff2",
+          "gitBlobSha1": "698d8dc14d4fc9b49536e22f36dbaf0b8beb3731",
+          "bytes": 17880
+        },
+        {
+          "path": "files/gowun-dodum-43-400-normal.woff",
+          "gitBlobSha1": "6d2af6501f8081a839cf4ba2de831cf213a7ac21",
+          "bytes": 22840
+        },
+        {
+          "path": "files/gowun-dodum-43-400-normal.woff2",
+          "gitBlobSha1": "d06a092866208b45db7c04a65871725a32567216",
+          "bytes": 16564
+        },
+        {
+          "path": "files/gowun-dodum-44-400-normal.woff",
+          "gitBlobSha1": "b3f12cae9bc0488d81b6fa79cc7843ba81dbac40",
+          "bytes": 19356
+        },
+        {
+          "path": "files/gowun-dodum-44-400-normal.woff2",
+          "gitBlobSha1": "f2876fff1d4ca4e15c416cfaaaec5f88bfefb12d",
+          "bytes": 14400
+        },
+        {
+          "path": "files/gowun-dodum-45-400-normal.woff",
+          "gitBlobSha1": "3300a0ff7931e48625c846f688c79f5d74fff6f5",
+          "bytes": 21152
+        },
+        {
+          "path": "files/gowun-dodum-45-400-normal.woff2",
+          "gitBlobSha1": "f68ff6c4441cb0a3cfc3466217084a478e30073a",
+          "bytes": 15796
+        },
+        {
+          "path": "files/gowun-dodum-46-400-normal.woff",
+          "gitBlobSha1": "5aa068a81954dff80abd10facf1d1227c1f50b6f",
+          "bytes": 25560
+        },
+        {
+          "path": "files/gowun-dodum-46-400-normal.woff2",
+          "gitBlobSha1": "5ffcddd1aec5620d81ae1972e7afdbfff55196b9",
+          "bytes": 16984
+        },
+        {
+          "path": "files/gowun-dodum-47-400-normal.woff",
+          "gitBlobSha1": "eee9c74efbd78ee377043728b76ef39df3b1e8ae",
+          "bytes": 20020
+        },
+        {
+          "path": "files/gowun-dodum-47-400-normal.woff2",
+          "gitBlobSha1": "05fd4132b7fa74ba941dc12f5cc9cb68c78a140c",
+          "bytes": 14796
+        },
+        {
+          "path": "files/gowun-dodum-48-400-normal.woff",
+          "gitBlobSha1": "18d6338df36f578cb94f02ebf4d97b5565f3de14",
+          "bytes": 17284
+        },
+        {
+          "path": "files/gowun-dodum-48-400-normal.woff2",
+          "gitBlobSha1": "a502b06ca2706dd214391ec7d70b74bddbdf5d8e",
+          "bytes": 12244
+        },
+        {
+          "path": "files/gowun-dodum-49-400-normal.woff",
+          "gitBlobSha1": "df586f1817f3d6e79831c6ff2692bfb9bbc3ef91",
+          "bytes": 24116
+        },
+        {
+          "path": "files/gowun-dodum-49-400-normal.woff2",
+          "gitBlobSha1": "6dd6a4dec54661ab13370e540e21611fe86dc616",
+          "bytes": 16512
+        },
+        {
+          "path": "files/gowun-dodum-5-400-normal.woff",
+          "gitBlobSha1": "655e6b73febb79adb64501416e6e566749431fb4",
+          "bytes": 21956
+        },
+        {
+          "path": "files/gowun-dodum-5-400-normal.woff2",
+          "gitBlobSha1": "fe6814e5dd39889ad82c59d7d2051c6e2d5e2cd5",
+          "bytes": 15672
+        },
+        {
+          "path": "files/gowun-dodum-50-400-normal.woff",
+          "gitBlobSha1": "d3de396407b790cf68fc23e754c6dda044e0d88c",
+          "bytes": 22508
+        },
+        {
+          "path": "files/gowun-dodum-50-400-normal.woff2",
+          "gitBlobSha1": "d114baa54a98693d03c64940ada70aace519bb56",
+          "bytes": 14196
+        },
+        {
+          "path": "files/gowun-dodum-51-400-normal.woff",
+          "gitBlobSha1": "e6e1c7caafb621aad9b5ba1142a2237a21301f68",
+          "bytes": 16924
+        },
+        {
+          "path": "files/gowun-dodum-51-400-normal.woff2",
+          "gitBlobSha1": "22b4c1b7a025ee21dcef73cf3b71b5edc69d1183",
+          "bytes": 11276
+        },
+        {
+          "path": "files/gowun-dodum-52-400-normal.woff",
+          "gitBlobSha1": "e778042894f709b99142e37fbc2cad78db1d86b8",
+          "bytes": 24160
+        },
+        {
+          "path": "files/gowun-dodum-52-400-normal.woff2",
+          "gitBlobSha1": "45e2fbf776098766c55400ff7087b078b8158656",
+          "bytes": 17888
+        },
+        {
+          "path": "files/gowun-dodum-53-400-normal.woff",
+          "gitBlobSha1": "c5282198617236079592f87c24935ea017649cb5",
+          "bytes": 21116
+        },
+        {
+          "path": "files/gowun-dodum-53-400-normal.woff2",
+          "gitBlobSha1": "91fb8f1d1395b5c12c5aceee685619ffbff2485f",
+          "bytes": 15416
+        },
+        {
+          "path": "files/gowun-dodum-54-400-normal.woff",
+          "gitBlobSha1": "06b58db285ee2984f55ae3238ed1e9fd501f6d8f",
+          "bytes": 18724
+        },
+        {
+          "path": "files/gowun-dodum-54-400-normal.woff2",
+          "gitBlobSha1": "b99182517765dd989a4ad2562e08e9dfed34c0b9",
+          "bytes": 13860
+        },
+        {
+          "path": "files/gowun-dodum-55-400-normal.woff",
+          "gitBlobSha1": "d837ab32b2aa14088c20fd7fe6e8a5dc6ea5645d",
+          "bytes": 19700
+        },
+        {
+          "path": "files/gowun-dodum-55-400-normal.woff2",
+          "gitBlobSha1": "9d56f133921c128a8c8a70ce99976e97600a4586",
+          "bytes": 14768
+        },
+        {
+          "path": "files/gowun-dodum-56-400-normal.woff",
+          "gitBlobSha1": "3f1a4e86bf00a34ce33dcdf7766e6676156d960d",
+          "bytes": 21520
+        },
+        {
+          "path": "files/gowun-dodum-56-400-normal.woff2",
+          "gitBlobSha1": "43c6e8f4aba7c34e72cbcc8a8c969e72cb3e2fa7",
+          "bytes": 15172
+        },
+        {
+          "path": "files/gowun-dodum-57-400-normal.woff",
+          "gitBlobSha1": "7588c320b4445275f937fe1378b5f17c0928b4d4",
+          "bytes": 18496
+        },
+        {
+          "path": "files/gowun-dodum-57-400-normal.woff2",
+          "gitBlobSha1": "fac38c6e961b09996e85644df6dca9932f652074",
+          "bytes": 13700
+        },
+        {
+          "path": "files/gowun-dodum-58-400-normal.woff",
+          "gitBlobSha1": "5f4c635a032d333e15dab41df2a604011945fff9",
+          "bytes": 18696
+        },
+        {
+          "path": "files/gowun-dodum-58-400-normal.woff2",
+          "gitBlobSha1": "47995297be1d53e217daad58bd8df27146c5e698",
+          "bytes": 13684
+        },
+        {
+          "path": "files/gowun-dodum-59-400-normal.woff",
+          "gitBlobSha1": "46c8b2b680a282d20c78446e58275da24d8720a7",
+          "bytes": 24552
+        },
+        {
+          "path": "files/gowun-dodum-59-400-normal.woff2",
+          "gitBlobSha1": "0375233ef5520b4b0b2230521a6d9dc9841fb4a5",
+          "bytes": 16328
+        },
+        {
+          "path": "files/gowun-dodum-6-400-normal.woff",
+          "gitBlobSha1": "b70f0f9fb97358f584553a9a3e005df1c178e9bd",
+          "bytes": 25028
+        },
+        {
+          "path": "files/gowun-dodum-6-400-normal.woff2",
+          "gitBlobSha1": "888a29f9a5261b776e4f6be46c4b7ada016fe902",
+          "bytes": 16908
+        },
+        {
+          "path": "files/gowun-dodum-60-400-normal.woff",
+          "gitBlobSha1": "6204e3127a56efc785d78e9277309f60a20fe10d",
+          "bytes": 23856
+        },
+        {
+          "path": "files/gowun-dodum-60-400-normal.woff2",
+          "gitBlobSha1": "e8b7f899864c19732dc7bd1da92c7890118c2f56",
+          "bytes": 16148
+        },
+        {
+          "path": "files/gowun-dodum-61-400-normal.woff",
+          "gitBlobSha1": "75a5b3a9269c165b9b15008dc158c0a9615d0292",
+          "bytes": 19156
+        },
+        {
+          "path": "files/gowun-dodum-61-400-normal.woff2",
+          "gitBlobSha1": "058f11fb3f77bf61d064d2e64f52cb3cd6e17b78",
+          "bytes": 11768
+        },
+        {
+          "path": "files/gowun-dodum-62-400-normal.woff",
+          "gitBlobSha1": "a266bc40783042c51254a91918498ea8a4e1f4a4",
+          "bytes": 24208
+        },
+        {
+          "path": "files/gowun-dodum-62-400-normal.woff2",
+          "gitBlobSha1": "45f854b98993aa583955fd14a70486d567d07b94",
+          "bytes": 17840
+        },
+        {
+          "path": "files/gowun-dodum-63-400-normal.woff",
+          "gitBlobSha1": "58912c182e918c2bece375fa44c4ee3d5ea1fb60",
+          "bytes": 22692
+        },
+        {
+          "path": "files/gowun-dodum-63-400-normal.woff2",
+          "gitBlobSha1": "df882ff1aae4b6c5656422ad9b36a6369d3952a6",
+          "bytes": 15012
+        },
+        {
+          "path": "files/gowun-dodum-64-400-normal.woff",
+          "gitBlobSha1": "78dc7e4e8fb73c7eb19f6e357d7638055038d59a",
+          "bytes": 14792
+        },
+        {
+          "path": "files/gowun-dodum-64-400-normal.woff2",
+          "gitBlobSha1": "96e671282f17bcfbb25b9d50686874112828f998",
+          "bytes": 10116
+        },
+        {
+          "path": "files/gowun-dodum-65-400-normal.woff",
+          "gitBlobSha1": "b81b38381dc57c9a19a4d2ed09b4b327e47c8618",
+          "bytes": 5040
+        },
+        {
+          "path": "files/gowun-dodum-65-400-normal.woff2",
+          "gitBlobSha1": "797121d1ebfce6e7b0bda87642bf808c21ada0d1",
+          "bytes": 3960
+        },
+        {
+          "path": "files/gowun-dodum-7-400-normal.woff",
+          "gitBlobSha1": "7baeb00ce5f9b0ff01bd00d442e90e1a76ca009e",
+          "bytes": 23880
+        },
+        {
+          "path": "files/gowun-dodum-7-400-normal.woff2",
+          "gitBlobSha1": "ce5ea731eebc96afba54fb0d93b284815c295efa",
+          "bytes": 16068
+        },
+        {
+          "path": "files/gowun-dodum-8-400-normal.woff",
+          "gitBlobSha1": "192b34665ac00aaa9b9c43795fcf41a1b9e3ab95",
+          "bytes": 18016
+        },
+        {
+          "path": "files/gowun-dodum-8-400-normal.woff2",
+          "gitBlobSha1": "a8fb967ea26fd64c7e9ac6a232c6bdf866919e46",
+          "bytes": 11780
+        },
+        {
+          "path": "files/gowun-dodum-9-400-normal.woff",
+          "gitBlobSha1": "6a58dcf8b02cf4590bc48ce13d5dced2c438fcf1",
+          "bytes": 25976
+        },
+        {
+          "path": "files/gowun-dodum-9-400-normal.woff2",
+          "gitBlobSha1": "b86685368c5c0af9c12ec7f8ef085a9ee2dd84ec",
+          "bytes": 18540
+        },
+        {
+          "path": "files/gowun-dodum-93-400-normal.woff",
+          "gitBlobSha1": "e8a9719dcf2d3c1b023743b9b02ac47287cd8efe",
+          "bytes": 7284
+        },
+        {
+          "path": "files/gowun-dodum-93-400-normal.woff2",
+          "gitBlobSha1": "365fcbd7432bca74d42208448744d1e511a68615",
+          "bytes": 5600
+        },
+        {
+          "path": "files/gowun-dodum-94-400-normal.woff",
+          "gitBlobSha1": "7aa71b727cfda20e391c555b0f0fa36b7ace1b7c",
+          "bytes": 17364
+        },
+        {
+          "path": "files/gowun-dodum-94-400-normal.woff2",
+          "gitBlobSha1": "07ad3f8f8e4bd094289c3d205a2d39982b7bbcb5",
+          "bytes": 13984
+        },
+        {
+          "path": "files/gowun-dodum-95-400-normal.woff",
+          "gitBlobSha1": "7ea7c31a3a8f35a1a1308100c8bc1bc00d459fdc",
+          "bytes": 2140
+        },
+        {
+          "path": "files/gowun-dodum-95-400-normal.woff2",
+          "gitBlobSha1": "7c38f8f3fc08948a0a59cb541539f9ff7914cc8c",
+          "bytes": 1488
+        },
+        {
+          "path": "files/gowun-dodum-96-400-normal.woff",
+          "gitBlobSha1": "a4db70a1d3c5041150987be637c64190d6e81d07",
+          "bytes": 5144
+        },
+        {
+          "path": "files/gowun-dodum-96-400-normal.woff2",
+          "gitBlobSha1": "3682560df1db9d8998b7d1aae764c747fb7497bf",
+          "bytes": 4132
+        },
+        {
+          "path": "files/gowun-dodum-97-400-normal.woff",
+          "gitBlobSha1": "9441839ff729c917bd18f03e0d71ff310b31ef6a",
+          "bytes": 9696
+        },
+        {
+          "path": "files/gowun-dodum-97-400-normal.woff2",
+          "gitBlobSha1": "9623d8c47c9fbf3977f8e011b6e968a574d16c64",
+          "bytes": 7832
+        },
+        {
+          "path": "files/gowun-dodum-98-400-normal.woff",
+          "gitBlobSha1": "2cb0ab4821a5f3ac9f171c80881ac355198ca93b",
+          "bytes": 7512
+        },
+        {
+          "path": "files/gowun-dodum-98-400-normal.woff2",
+          "gitBlobSha1": "c01f2098d0ae89245d1eac5e501918836fdd6d25",
+          "bytes": 5948
+        },
+        {
+          "path": "files/gowun-dodum-99-400-normal.woff",
+          "gitBlobSha1": "3572b066188cb6e3e0986eae2d906d05d303e296",
+          "bytes": 9376
+        },
+        {
+          "path": "files/gowun-dodum-99-400-normal.woff2",
+          "gitBlobSha1": "be2e4e41f64334cacb17f7f90382fd552f3bbd0d",
+          "bytes": 7324
+        },
+        {
+          "path": "files/gowun-dodum-korean-400-normal.woff",
+          "gitBlobSha1": "b9a2afdcdd5fb098a7ffe355c568d97a16dc2fc0",
+          "bytes": 1321616
+        },
+        {
+          "path": "files/gowun-dodum-korean-400-normal.woff2",
+          "gitBlobSha1": "e7ebd0278b59adf049bfd27f1b6588bbaf37d6dc",
+          "bytes": 406476
+        },
+        {
+          "path": "files/gowun-dodum-latin-400-normal.woff",
+          "gitBlobSha1": "a99c4b66895c9e41598b4ed2a1185529f2fcf727",
+          "bytes": 17332
+        },
+        {
+          "path": "files/gowun-dodum-latin-400-normal.woff2",
+          "gitBlobSha1": "87db05ece09dbfbf80070ac95253fa2cc5d748b7",
+          "bytes": 13788
+        },
+        {
+          "path": "files/gowun-dodum-latin-ext-400-normal.woff",
+          "gitBlobSha1": "ed92253cac02a741c1707e5b1dc8a773089451cb",
+          "bytes": 15856
+        },
+        {
+          "path": "files/gowun-dodum-latin-ext-400-normal.woff2",
+          "gitBlobSha1": "2872524f9b31dfc3f6c2a94df995637b1b8b6884",
+          "bytes": 12268
+        },
+        {
+          "path": "files/gowun-dodum-vietnamese-400-normal.woff",
+          "gitBlobSha1": "e00c371359fb6a7d1027f62ec4c35733f35dfcc5",
+          "bytes": 6916
+        },
+        {
+          "path": "files/gowun-dodum-vietnamese-400-normal.woff2",
+          "gitBlobSha1": "411bc44b7e15c84845ddad1b73d3b846e53c8d16",
+          "bytes": 5072
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "8f1dc204fae89315b4683f95508db253acd0df06",
+          "bytes": 4393
+        },
+        {
+          "path": "metadata.json",
+          "gitBlobSha1": "f2fae3a4d04ff23c02f9bf6ee96fd02ce4938427",
+          "bytes": 546
+        }
+      ]
+    },
+    {
+      "id": "stix-two-text",
+      "package": "@fontsource-variable/stix-two-text",
+      "version": "5.3.1",
+      "files": [
+        {
+          "path": "files/stix-two-text-cyrillic-ext-wght-italic.woff2",
+          "gitBlobSha1": "133ecbe5d21ea3b5081e06aeb78e418dffd1ebc3",
+          "bytes": 3304
+        },
+        {
+          "path": "files/stix-two-text-cyrillic-ext-wght-normal.woff2",
+          "gitBlobSha1": "00d8d4639471c18d041e234dad76d09759b294aa",
+          "bytes": 3148
+        },
+        {
+          "path": "files/stix-two-text-cyrillic-wght-italic.woff2",
+          "gitBlobSha1": "0891c45349ccf9720d8b3eddda27b91135ab95bb",
+          "bytes": 20628
+        },
+        {
+          "path": "files/stix-two-text-cyrillic-wght-normal.woff2",
+          "gitBlobSha1": "fbac4ad6de1cb6732eff1869aa23db7b5de272fa",
+          "bytes": 17108
+        },
+        {
+          "path": "files/stix-two-text-greek-wght-italic.woff2",
+          "gitBlobSha1": "524e9be90ca423173744843e0776caf796735eea",
+          "bytes": 16532
+        },
+        {
+          "path": "files/stix-two-text-greek-wght-normal.woff2",
+          "gitBlobSha1": "796346942a6689a61faad9b43e19299608a862cd",
+          "bytes": 15340
+        },
+        {
+          "path": "files/stix-two-text-latin-ext-wght-italic.woff2",
+          "gitBlobSha1": "f1f5c3e1a10f23ae66a1f93a6ae5e78cbfeb4718",
+          "bytes": 60588
+        },
+        {
+          "path": "files/stix-two-text-latin-ext-wght-normal.woff2",
+          "gitBlobSha1": "ffd919373d7ebf0f993cbc46cf44b6299497e59a",
+          "bytes": 55108
+        },
+        {
+          "path": "files/stix-two-text-latin-wght-italic.woff2",
+          "gitBlobSha1": "7da6a5492d9141e18a6622263d48cd62ec0f607e",
+          "bytes": 30988
+        },
+        {
+          "path": "files/stix-two-text-latin-wght-normal.woff2",
+          "gitBlobSha1": "7e6d1dc448d4eeb5fce31f9e985fa8724811a997",
+          "bytes": 28544
+        },
+        {
+          "path": "files/stix-two-text-vietnamese-wght-italic.woff2",
+          "gitBlobSha1": "5c5bbadd638a8e6bd697c8277680263ae541f26b",
+          "bytes": 9944
+        },
+        {
+          "path": "files/stix-two-text-vietnamese-wght-normal.woff2",
+          "gitBlobSha1": "ec17a4f07bb1c60c51fda41841b9fd7ed0c892c7",
+          "bytes": 9044
+        },
+        {
+          "path": "LICENSE",
+          "gitBlobSha1": "cb7117c9fd82d74b08fb7a69b57f9b3bc06f9a83",
+          "bytes": 4510
+        },
+        {
+          "path": "metadata.json",
+          "gitBlobSha1": "a70866264e01b14ec79a67ec69444290087557b7",
+          "bytes": 881
+        },
+        {
+          "path": "wght-italic.css",
+          "gitBlobSha1": "5af84cdec16a19d19f80d204e5de13580bb58a04",
+          "bytes": 2295
+        },
+        {
+          "path": "wght.css",
+          "gitBlobSha1": "4afd35ef1bcd12b77a2c263e473d3cd8e1ca0925",
+          "bytes": 2295
+        }
+      ]
+    }
+  ]
+}
