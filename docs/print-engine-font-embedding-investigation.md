@@ -1,0 +1,7 @@
+# Stage 3: serialized diagnostic repair and font embedding investigation
+
+Run 48406155374 failed at TypeScript because the browser evaluation omitted the import of measureSerializedPrintLayout. Corrected; no serialized-layout metrics existed in that run.
+
+The ICC full-sheet runs 48403701628 (FOGRA48 corrected 240% generation) and 48404136341 job 148661624322 (FOGRA54) both passed digital, A2B fit and small PDF structural proof, then failed at fontCssFor in snapshot.ts with "封面字型載入失敗：Noto Serif JP". This is before raster generation, not an ink or ICC failure. The exact cause of the fetch failure is not yet known. The existing code starts all candidate font-slice reads at once; the failed job indexes exceeded 1170. Bound the number of active font embedding reads to eight, preserving order, the existing URL cache and strict fail-closed resource checks. This is a targeted engineering hypothesis, not a confirmed root-cause fix. No font fallback, dropped font slices, changed master or changed ICC limits.
+
+Verify the corrected serialized diagnostic and the existing full-size 518.6 × 246 mm CMYK proof using currently admitted profiles, avoiding expensive ICC regeneration. Both tests run independently so a failed diagnostic does not hide the full-sheet result. The actual newer candidate full-sheet matrix remains separate and needs same-byte revalidation after the print fix is verified and available on its branch. No main CI change.
