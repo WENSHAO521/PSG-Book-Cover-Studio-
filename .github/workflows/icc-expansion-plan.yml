@@ -1,0 +1,29 @@
+name: PSG ICC 1.1 generation plan verification
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-plan
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-plan-icc-expansion.py
+      - run: sudo apt-get update && sudo apt-get install -y argyll
+      - name: Verify official reference and toolchain identity
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl --fail --location --max-time 90 --max-filesize 16777216 'https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip' -o "$dir/reference.zip"
+          mapping="$(find /usr/share/color/argyll -type f -iname 'srgb.icm' -print -quit)"
+          test -n "$mapping"
+          dpkg-query -W argyll
+          sha256sum "$(command -v colprof)" "$(command -v txt2ti3)" "$(command -v profcheck)" "$mapping"
+          for c in FOGRA56 FOGRA57 FOGRA54 FOGRA48 FOGRA45 FOGRA46; do
+            python3 scripts/plan-icc-expansion.py "$c" --archive "$dir/reference.zip" --srgb "$mapping"
+          done
+          echo "Plan-only verification: no ICC generation or distribution."
