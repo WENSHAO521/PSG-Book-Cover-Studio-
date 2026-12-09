@@ -1,7 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { ensureFont, settleFontLoads } from '../core/fontLoader';
 import { inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
-import { fontSelectionPreview, formatSelection, publicationFontSample } from '../interior/manuscriptFormat';
+import { formatSelection, publicationFontSample } from '../interior/manuscriptFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -25,7 +25,7 @@ import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReferenc
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
-import { customScripts, FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
+import { customScripts, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -1104,15 +1104,12 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     } catch { /* reading preferences only */ }
   }, [viewFont, viewSize, viewLeading]);
   const [formatHint, setFormatHint] = useState('');
-  const [inlinePicker,setInlinePicker] = useState<{chapterId:string;position:EditorPosition;sample:string}|null>(null);
-  const inlineApplied=useRef(false);
   const inlineIds=useMemo(()=>INLINE_FONTS.map(f=>f.id),[]);
   const formatSequence = useRef(0);
-  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}, locked?: EditorPosition) => {
+  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}) => {
     const el = area.current;
     if (!el || composing.current) return;
-    if (locked && el.value!==locked.text) { setFormatHint('選取的稿件已變更，請重新選取文字。'); return; }
-    const saved = locked ?? readEditorPosition(el);
+    const saved = readEditorPosition(el);
     const result = formatSelection(el.value, saved.start, saved.end, kind, format);
     if (!result) { setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。'); return; }
     const raw = applyEditorText(input.value, result.text);
@@ -1220,17 +1217,6 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <option value="">出版字體…</option>
             {INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
-          <FontPickerTrigger label="比較局部出版字體" value="字體庫…" expanded={inlinePicker?.chapterId===chapter.id} compact onMouseDown={e=>e.preventDefault()} onClick={()=>{
-            const el=area.current;
-            if(!el||composing.current) return;
-            const position=readEditorPosition(el);
-            if(position.start===position.end){setFormatHint('請先選取要調整出版字體的正文文字。');return;}
-            const sample=fontSelectionPreview(position.text,position.start,position.end);
-            if(!sample){setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。');return;}
-            setFormatHint('');
-            inlineApplied.current=false;
-            setInlinePicker({chapterId:chapter.id,position,sample});
-          }}/>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
@@ -1266,21 +1252,6 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           </details>
         </div>
       </div>
-      {inlinePicker&&inlinePicker.chapterId===chapter.id&&<FontLibraryDialog title="選擇字體：局部出版字體" use="body" allowedIds={inlineIds} allowCustom={false} resetLabel={false} sample={inlinePicker.sample}
-        sampleLabel="當前選取文字" scopeLabel={`局部正文 · ${Array.from(inlinePicker.sample).length} 個預覽字元`}
-        onPick={id=>{if(id&&inlineIds.includes(id))inlineApplied.current=changeFormat('span',{font:id},inlinePicker.position)===true}}
-        onClose={()=>{
-          const el=area.current, saved=inlinePicker.position;
-          setInlinePicker(null);
-          if(el){
-            el.focus({preventScroll:true});
-            if(!inlineApplied.current&&el.value===saved.text){
-              el.setSelectionRange(saved.start,saved.end,saved.direction);
-              el.scrollTop=saved.top;el.scrollLeft=saved.left;
-              remember(el);
-            }
-          }
-        }} />}
       {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
