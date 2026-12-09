@@ -36,3 +36,33 @@ jobs:
           path: ${{ runner.temp }}/font-registry-report/
           retention-days: 3
           if-no-files-found: error
+
+  application:
+    # Manual verification of integration, not only candidate archive metadata.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Browser and independent PDF proof
+        env:
+          PSG_PDF_TEXT_PROOF: '1'
+        run: npm run e2e -- --project=desktop e2e/font-library.spec.ts e2e/manuscript-epub-fonts.spec.ts e2e/electronic-pdf-cover.spec.ts e2e/font-raster-export.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: font-registry-application-proofs
+          path: |
+            test-results/**/electronic-font-proof.pdf
+            test-results/**/electronic-font-proof.txt
+          retention-days: 3
+          if-no-files-found: warn
