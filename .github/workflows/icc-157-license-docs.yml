@@ -1,0 +1,30 @@
+name: ICC 157 official license document locators
+on:
+  push:
+    branches: ['verify/icc-157-license-docs-20261210']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Retrieve exact previously identified official packages
+        run: |
+          mkdir -p "$RUNNER_TEMP/eci"
+          for file in eci_offset_2009.zip pso-coated_v3.zip pso-uncoated_v3_fogra52.zip eci-offset-profiles_supplement2020-surface-finishing_v3b.zip eci_cmyk_v2.zip; do
+            curl --fail --location --retry 1 --max-time 60 --max-filesize 67108864 --proto '=https' --proto-redir '=https' "https://eci.org/lib/exe/$file" -o "$RUNNER_TEMP/eci/$file"
+          done
+      - name: Inspect pinned PDF text locators
+        run: |
+          set -o pipefail
+          python3 scripts/inspect-eci-license-docs.py "$RUNNER_TEMP/eci" | tee "$RUNNER_TEMP/eci-license-docs.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: eci-license-document-locators
+          path: ${{ runner.temp }}/eci-license-docs.json
+          retention-days: 3
