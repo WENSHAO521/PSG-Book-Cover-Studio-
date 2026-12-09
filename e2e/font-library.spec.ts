@@ -299,7 +299,7 @@ test('online discovery is opt-in, searches locally, and never applies unverified
   await d.getByRole('searchbox',{name:'搜尋線上字體'}).fill('Test Online');
   await d.getByRole('button',{name:/Test Online Serif/}).click();
   await expect(d.getByText('靜態 5.3.1',{exact:true})).toBeVisible();
-  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeDisabled();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
   expect(requests).toEqual(['https://api.fontsource.org/v1/fonts','https://api.fontsource.org/v1/version/test-online-serif']);
   await d.getByRole('button',{name:'取消',exact:true}).click();
   await expect(slot).toHaveText(before??'');
@@ -330,5 +330,26 @@ test('online font preview fails closed on license mismatch without downloading f
   expect(requests).toHaveLength(2);
   expect(requests.every(x=>/\/(package\.json|LICENSE)$/.test(x))).toBe(true);
   await expect(d.locator('.fl-online-proof .fl-detail-sample')).toHaveCount(0);
-  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeDisabled();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
+});
+
+test('fixed resource navigation has one footer action and a stable selector arrow',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  const arrow=slot.locator('svg.fl-slot-chevron');
+  await expect(arrow).toHaveCount(1);
+  const box=await arrow.boundingBox();expect(box?.width).toBe(16);expect(box?.height).toBe(16);
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('button',{name:'已固定的線上字體',exact:true}).click();
+  await expect(d.getByRole('searchbox',{name:'搜尋本機固定字體'})).toBeVisible();
+  await expect(d.getByRole('button',{name:'套用至書稿預覽',exact:true})).toHaveCount(1);
+  await expect(d.locator('.fl-footer').getByRole('button',{name:'套用至書稿預覽',exact:true})).toBeDisabled();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toHaveAttribute('aria-expanded','false');
 });

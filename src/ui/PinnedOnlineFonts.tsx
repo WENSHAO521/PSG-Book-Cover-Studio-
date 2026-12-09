@@ -29,6 +29,7 @@ export function PinnedFontProof({id,sample,onSelectionChange,group,familyOnly=fa
   },[id,retry]);
   useEffect(()=>{
     if(!lease||!family||weight===null)return;
+    if(!document.fonts?.load){setStatus('error');setError('瀏覽器不支援字體載入核查');return;}
     let live=true;setStatus('loading');setError('');
     void document.fonts.load(style+' '+weight+' 32px "' +family+'"',text).then(faces=>{
       if(!live)return;
@@ -64,7 +65,8 @@ export function PinnedFontProof({id,sample,onSelectionChange,group,familyOnly=fa
 }
 export function PinnedOnlineFonts({sample,value,onSelectionChange,group,familyOnly}:{sample:string;value?:string;onSelectionChange?:(selection:PinnedFontSelection|null)=>void;group?:FaceGroup;familyOnly?:boolean}){
   const [items,setItems]=useState<ArchiveSummary[]>([]);
-  const [selected,setSelected]=useState<string|null>(value??null);
+  const [selected,setSelected]=useState<string|null>(null);
+  const [previewText,setPreviewText]=useState(sample);
   const [query,setQuery]=useState('');
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
@@ -78,13 +80,13 @@ export function PinnedOnlineFonts({sample,value,onSelectionChange,group,familyOn
   const visible=items.filter(a=>[a.name,a.version,a.kind].some(t=>t.normalize('NFKC').toLowerCase().includes(term)));
   const active=visible.find(a=>a.admission?.id===selected);
   return <>
-    <div className="fl-filterbar fl-online-header"><div className="fl-online-toolbar"><strong>已固定的線上字體</strong><button type="button" className="btn btn-outline btn-sm" onClick={()=>setRefresh(n=>n+1)}>重新讀取本機</button></div><p className="field-hint">離線可用 · 不需要查詢線上目錄 · {onSelectionChange?'僅支援書稿預覽，禁止正式輸出':'尚未開放書稿套用'}</p><input type="search" className="input" aria-label="搜尋本機固定字體" placeholder="搜尋字體名稱或版本" value={query} onChange={e=>setQuery(e.target.value)}/><p role="status" className="field-hint">{loading?'讀取中…':visible.length+' / '+items.length+' 款固定字體'}</p></div>
+    <div className="fl-filterbar fl-online-header"><div className="fl-online-toolbar"><strong>已固定的線上字體</strong><button type="button" className="btn btn-outline btn-sm" onClick={()=>{setSelected(null);setRefresh(n=>n+1);}}>重新讀取本機</button></div><p className="field-hint">離線可用 · 不需要查詢線上目錄 · {onSelectionChange?'僅支援書稿預覽，禁止正式輸出':'尚未開放書稿套用'}</p><input type="search" className="input" aria-label="搜尋本機固定字體" placeholder="搜尋字體名稱或版本" value={query} onChange={e=>setQuery(e.target.value)}/><label className="field"><span className="field-label">預覽文字（僅在本機）</span><input className="input" value={previewText} onChange={e=>setPreviewText(e.target.value)}/></label><p role="status" className="field-hint">{loading?'讀取中…':visible.length+' / '+items.length+' 款固定字體'}</p></div>
     <div className="fl-results">
       {error&&<p role="alert" className="dialog-alert">{error}</p>}
-      {!loading&&active?.admission&&<PinnedFontProof key={active.admission.id} id={active.admission.id} sample={sample} onSelectionChange={onSelectionChange} group={group} familyOnly={familyOnly}/>}
+      {!loading&&active?.admission&&<PinnedFontProof key={active.admission.id} id={active.admission.id} sample={previewText} onSelectionChange={onSelectionChange} group={group} familyOnly={familyOnly}/>}
       <div className="fl-online-list">{visible.map(a=><button key={a.key} type="button" className="fl-online-card" aria-pressed={selected===a.admission?.id} onClick={()=>setSelected(a.admission?.id??null)}>
         <span className="fl-online-card-name">{a.name.split('/')[1]}<small>{a.version} · {a.kind==='variable'?'可變字體':'靜態字體'}</small></span>
-        <span className="field-hint">{a.admission?.assetCount} 個固定字檔</span>
+        <span className="field-hint">{a.admission?.assetCount} 個固定字檔{value===a.admission?.id?' · 目前使用的版本':''}</span>
       </button>)}</div>
       {!loading&&!error&&!visible.length&&<div className="fl-empty">{items.length?<><strong>沒有符合搜尋的固定字體</strong><button type="button" className="btn btn-outline btn-sm" onClick={()=>setQuery('')}>清除搜尋</button></>:'尚無已固定的線上字體。請在「線上開源字體」取得並核查完整套件。'}</div>}
     </div>
