@@ -9,7 +9,7 @@ import {useEditor} from './store';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
-import { allowProfileBackup, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
+import { allowProfileBackup, builtinProfiles, importProfiles, listProfiles, loadProfile, removeProfile, rgbaToCmyk } from './icc';
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
 import { ColorManagementCenter } from './ColorManagementCenter';
@@ -41,14 +41,18 @@ type State =
  * 寫成 PDF/X-1a 結構（OutputIntent、TrimBox、BleedBox）。全部在瀏覽器裡完成，不經過伺服器。
  */
 export function CmykExport({ project, volumes, part, plate, blocked }: { project: Project; volumes: number[]; part?: 'jacket' | 'case'; plate?: Plate | null; blocked: boolean }) {
-  const [profiles, setProfiles] = useState<IccMeta[]>([]);
+  const [profiles, setProfiles] = useState<IccMeta[]>(builtinProfiles);
   const [pref, setPref] = useState<Pref>(readPref);
   const [state, setState] = useState<State>({ kind: 'idle' });
   const [acceptedCandidate, setAcceptedCandidate] = useState('');
   const input = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    void listProfiles().then(setProfiles);
+    let active = true;
+    void listProfiles().then(items => { if (active) setProfiles(items); }).catch(() => {
+      if (active) setState({ kind: 'error', text: '無法讀取本機或同步 ICC；內建試印候選仍可使用。請確認瀏覽器儲存權限。' });
+    });
+    return () => { active = false; };
   }, []);
   const update = (p: Partial<Pref>) => {
     const next = { ...pref, ...p };
@@ -172,7 +176,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         <div className="cmyk-grid">
           <label className="field">
             <span className="field-label">色彩設定檔</span>
-            <select className="input" value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
+            <select aria-label="色彩設定檔" className="input" value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
               <optgroup label="開放 ICC · 歐洲試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
               {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}

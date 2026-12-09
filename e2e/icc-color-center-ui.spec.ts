@@ -20,7 +20,9 @@ for(const theme of ['light','dark'] as const){
     const list=center.locator('.icc-center-entry');
     await expect(list).toHaveCount(14);
     const selection=dialog.getByLabel('色彩設定檔',{exact:true});
-    await expect(selection.locator('optgroup').first().locator('option')).toHaveCount(4);
+    await expect(selection).toBeVisible();
+    await expect(selection.locator('option[value^="psg-open-v1-"]')).toHaveCount(4);
+    await expect(selection.locator('option[value="psg-open-v1-fogra51"]')).toHaveCount(1);
     const region=center.getByLabel('印刷地區'),status=center.getByLabel('驗收狀態');
     await region.selectOption('North America');
     await expect(list).toHaveCount(6);

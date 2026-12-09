@@ -12,8 +12,8 @@ export function ColorManagementCenter(){
     <div className="icc-center-body">
       <p className="note">所有開放 ICC 均為試印候選。數位分色與原始特性數據擬合不是印廠實物認證；未准入資源僅供查閱，不可在此啟用或下載。</p>
       <div className="icc-center-filters">
-        <label className="field"><span className="field-label">印刷地區</span><select className="input" value={region} onChange={e=>setRegion(e.target.value as ColorRegion|'')}><option value="">全部地區</option>{Object.entries(REGION_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
-        <label className="field"><span className="field-label">驗收狀態</span><select className="input" value={status} onChange={e=>setStatus(e.target.value as ColorStatus|'')}><option value="">全部狀態</option>{Object.entries(STATUS_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+        <label className="field"><span className="field-label">印刷地區</span><select aria-label="印刷地區" className="input" value={region} onChange={e=>setRegion(e.target.value as ColorRegion|'')}><option value="">全部地區</option>{Object.entries(REGION_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
+        <label className="field"><span className="field-label">驗收狀態</span><select aria-label="驗收狀態" className="input" value={status} onChange={e=>setStatus(e.target.value as ColorStatus|'')}><option value="">全部狀態</option>{Object.entries(STATUS_NAMES).map(([id,name])=><option key={id} value={id}>{name}</option>)}</select></label>
       </div>
       <p className="note" role="status">顯示 {visible.length} / {entries.length} 種印刷條件</p>
       <div className="icc-center-list">
