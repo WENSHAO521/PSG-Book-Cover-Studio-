@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "baseline": "e68c72c581ab0cdd7988188c1b189cfe5ed4cd35",
+  "targetUniqueTrialConditions": 15,
+  "baselineTrialConditions": [
+    "FOGRA51",
+    "FOGRA52",
+    "FOGRA39",
+    "FOGRA47",
+    "FOGRA27",
+    "FOGRA28",
+    "FOGRA29",
+    "CRPC6",
+    "JCS2011"
+  ],
+  "source": {
+    "page": "https://fogra.org/en/downloads/work-tools/characterisation-data",
+    "archive": "https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip",
+    "published": "2024-06-02",
+    "rightsSummary": "Fogra permits use and unmodified redistribution of characterization data with attribution; generated profile distribution and generator/mapping inputs require separate review; reference designation is not certification."
+  },
+  "candidates": [
+    {
+      "condition": "FOGRA56",
+      "process": "Sheet-fed offset + matte OPP",
+      "substrate": "PS1/2",
+      "application": "book-cover",
+      "priority": 1,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    },
+    {
+      "condition": "FOGRA57",
+      "process": "Sheet-fed offset + glossy OPP",
+      "substrate": "PS1/2",
+      "application": "book-cover",
+      "priority": 2,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    },
+    {
+      "condition": "FOGRA54",
+      "process": "Heatset web offset",
+      "substrate": "SC-B",
+      "application": "interior",
+      "priority": 3,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    },
+    {
+      "condition": "FOGRA48",
+      "process": "Heatset web offset",
+      "substrate": "Improved newsprint",
+      "application": "interior",
+      "priority": 4,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    },
+    {
+      "condition": "FOGRA45",
+      "process": "Heatset web offset",
+      "substrate": "Improved LWC",
+      "application": "interior",
+      "priority": 5,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    },
+    {
+      "condition": "FOGRA46",
+      "process": "Heatset web offset",
+      "substrate": "Standard LWC",
+      "application": "interior",
+      "priority": 6,
+      "status": "reference-inventory-pending",
+      "iccSha256": null,
+      "derivativeDistributionApproved": false,
+      "trialAdmitted": false
+    }
+  ],
+  "existingRecovery": [
+    {
+      "condition": "TR003",
+      "referencePage": "https://registry.color.org/cmyk-registry/cgats_tr_003",
+      "archive": "https://printtechnologies.org/wp-content/uploads/2020/03/cgats_swop_tr003_2016-1.zip",
+      "status": "reference-pending"
+    },
+    {
+      "condition": "TR006",
+      "referencePage": "https://registry.color.org/cmyk-registry/cgats_tr_006",
+      "archive": "https://printtechnologies.org/wp-content/uploads/2020/03/cgats-gracol-tr006-2016-1.zip",
+      "status": "reference-pending"
+    },
+    {
+      "condition": "CRPC1",
+      "status": "regeneration-rights-pending"
+    },
+    {
+      "condition": "CRPC3",
+      "status": "regeneration-rights-pending"
+    },
+    {
+      "condition": "CRPC5",
+      "status": "regeneration-rights-pending"
+    }
+  ],
+  "excluded": [
+    "FOGRA53",
+    "FOGRA59",
+    "RGB exchange spaces",
+    "TAC variants"
+  ],
+  "admissionRequirements": [
+    "Exact reference identity and rights",
+    "Pinned generator and mapping profile",
+    "Derived ICC copyright and SHA256",
+    "Both intent raw TAC/Max K and pure K TAC",
+    "A2B fit",
+    "PDF OutputIntent and tamper rejection",
+    "Bundle isolation",
+    "Cold/warm full sheet"
+  ],
+  "releaseStatus": "inventory-only"
+}
