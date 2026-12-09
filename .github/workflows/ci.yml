@@ -4,7 +4,15 @@ name: Studio checks
 on:
   workflow_dispatch:
 jobs:
+  # Existing manual workflow is already visible from main. Registry branches
+  # use only the isolated candidate gate, without spending full Studio CI quota.
+  font-registry:
+    if: startsWith(github.ref_name, 'feat/font-registry-')
+    permissions:
+      contents: read
+    uses: ./.github/workflows/font-registry-verify.yml
   studio:
+    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -26,6 +34,7 @@ jobs:
           path: dist
           retention-days: 3
   e2e:
+    if: ${{ !startsWith(github.ref_name, 'feat/font-registry-') }}
     runs-on: ubuntu-24.04  # ubuntu-latest（26.04）缺 Playwright 依賴的字型套件，install --with-deps 會失敗
     steps:
       - uses: actions/checkout@v4

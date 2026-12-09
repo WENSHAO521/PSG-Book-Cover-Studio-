@@ -32,3 +32,7 @@ node scripts/font-registry-preflight.mjs
 `config/font-registry-assets.json` 鎖定同一上游 commit 的 LICENSE、metadata、指定 CSS 與全部 WOFF/WOFF2 資源的 Git blob SHA-1 及位元組長度。Git blob 身分核對不取代 npm SHA-512；兩者均需通過。新增 `scripts/font-registry-installed.mjs` 檢查隔離安裝的 package-lock、版本、授權、CSS、字檔大小、Git blob 指紋及檔頭，拒絕符號連結及非本地資產。尚未證明字形品質或實際出版輸出。
 
 手動 workflow「Font Registry candidate verification」使用 Node 22，先跑離線測試，完整預檢四個 npm archive，再於 RUNNER_TEMP 獨立目錄安裝固定版本（不執行套件腳本）。驗證成功才上傳三份 JSON 報告，保留三天；不把字檔放入 artifact，不改專案 package.json／lockfile，不觸發部署。Workflow 尚未執行；若未合併的新增 workflow 無法在 Actions 選單選取，須先在預設分支存在相同 workflow 定義，或於有網路的開發環境手動執行相同指令。此階段不宣稱候選已啟用。
+
+## 從尚未合併的分支驗證（第三階段）
+
+既有 `Studio checks`（`.github/workflows/ci.yml`）已在 main 註冊。Actions → Studio checks → Run workflow，選擇 `feat/font-registry-preflight-20261209`。此分支版本的 workflow 將呼叫同一個隔離候選驗證流程，跳過一般 studio/e2e 工作；其他分支不變。不新增自動觸發、不修改網站部署、不修改專案依賴。亦可使用 `gh workflow run ci.yml --ref feat/font-registry-preflight-20261209`。成功後下載 `font-registry-verified-candidates` 報告；這是資產准入而非正式出版驗收。只有實際通過報告才能作為下一步安裝及鎖檔依據。若 Runner 額度不足，使用具備 npm 網路的本機執行同樣命令。

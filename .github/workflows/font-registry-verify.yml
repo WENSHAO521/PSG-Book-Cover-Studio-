@@ -2,6 +2,7 @@ name: Font Registry candidate verification
 # Manual only: preserve the project's Actions quota and normal deployment.
 on:
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:
