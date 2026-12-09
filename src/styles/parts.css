@@ -87,3 +87,7 @@ kbd { display: inline-block; min-width: 1.6em; padding: 1px 6px; text-align: cen
 .dot.is-warn { background: var(--ui-warning-dot); }
 .dot.is-editing { background: var(--ui-success); }
 .dot.is-review { background: var(--ui-warning-dot); }
+
+/* Only editor metadata; keep mark previews, artwork and numeric geometry intact. */
+.list-row > *, .image-actions > *, .pairing-list li > *, .pairing-on { min-width: 0; overflow-wrap: anywhere; }
+@media (max-width: 60rem) { .row-tools { white-space: normal; } }

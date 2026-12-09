@@ -303,3 +303,10 @@
   .topbar-doc:has(.save-state.is-error) { flex-wrap: wrap; }
   .topbar-doc .save-state.is-error { flex: 1 1 100%; }
 }
+
+.save-state.is-error::before { flex: none; margin-right: 0; }
+.topbar-doc:has(.save-state.is-error) .doc-name { max-width: 100%; }
+@media (max-width: 40rem) {
+  .topbar .vol-switch { min-width: 0; }
+  .topbar-doc .save-state.is-error > .btn { white-space: normal; }
+}

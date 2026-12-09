@@ -247,8 +247,8 @@ input[type="number"].input { text-align: right; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .cover-browser .dialog-body { gap: var(--space-sm); height: min(60rem, calc(100dvh - 48px)); max-height: none; align-content: start; overflow-y: auto; scrollbar-gutter: stable; }
 /* 情境調整（cover），須排在下方元件規則之前 */
-.cover-browser .tpl-cats .chip { height: 30px; min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
-.cover-browser .tpl-view-switch .chip { height: 30px; min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.cover-browser .tpl-cats .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
+.cover-browser .tpl-view-switch .chip { min-height: 30px; display: inline-flex; align-items: center; gap: 4px; white-space: normal; }
 /* 情境調整（cover），須排在下方元件規則之前 */
 .es-saveas .input { flex: 1; min-width: 0; }
 /* 情境調整（cover），須排在下方元件規則之前 */
@@ -432,7 +432,7 @@ details.group > summary.group-title { float: none; }
 /* 情境調整（manuscript），須排在下方元件規則之前 */
 .dialog-rounds { max-width: 72rem; }
 /* 情境調整（proof），須排在下方元件規則之前 */
-.pr-pick .input { min-width: 8rem; color: var(--color-ink); }
+.pr-pick .input { min-width: 0; max-width: 100%; color: var(--color-ink); }
 .dialog-backup { max-width: 44rem; }
 .dialog-backup .dialog-body { max-height: calc(100dvh - 48px); overflow-y: auto; gap: 0; }
 .toggle.toggle-field { display: flex; width: fit-content; max-width: 100%; }
@@ -618,6 +618,5 @@ select:is(.vol-select, .ms-role, .select, .chip):focus-visible { outline: var(--
 .btn > :is(span, strong):not(.icon), .dialog-head > :not(.icon-btn) { min-width: 0; overflow-wrap: anywhere; }
 button.chip, a.chip { min-width: 0; max-width: 100%; white-space: normal; overflow-wrap: anywhere; line-height: 1.35; padding-block: 4px; }
 button.chip > .icon, .check-badge > .icon, .check-chip > .icon { flex: none; }
-:is(.cover-browser .tpl-cats, .cover-browser .tpl-view-switch) button.chip { height: auto; white-space: normal; }
 .toast > span { min-width: 0; overflow-wrap: anywhere; }
 .toast > button { flex: none; }
