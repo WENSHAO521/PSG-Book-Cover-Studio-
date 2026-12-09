@@ -1,0 +1,57 @@
+name: Fontsource catalog isolated verification
+on:
+  push:
+    branches:
+      - verify/fontsource-catalog-159
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    if: github.ref_name == 'verify/fontsource-catalog-159'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate real public catalog snapshot
+        run: |
+          node --experimental-strip-types scripts/refresh-fontsource-catalog.mjs
+          sha256sum public/fontsource/catalog-snapshot.json
+      - name: Retain verified snapshot for manual review
+        uses: actions/upload-artifact@v4
+        with:
+          name: fontsource-catalog-159
+          path: public/fontsource/catalog-snapshot.json
+          if-no-files-found: error
+          retention-days: 7
+      - run: node --test scripts/fontsource-worker.test.mjs
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npx vitest run tests/onlineFontCatalog.test.ts tests/fontsourceWorker.test.ts
+      - run: npm test
+      - run: npm run build
+      - name: Check deployed asset and Wrangler bundle without publishing
+        run: |
+          cmp public/fontsource/catalog-snapshot.json dist/fontsource/catalog-snapshot.json
+          npx wrangler deploy --dry-run --outdir "$RUNNER_TEMP/fontsource-worker"
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Font browser regression
+        run: npx playwright test --project=desktop --workers=1 --retries=0 e2e/font-library.spec.ts
+      - name: Real pinned font proof
+        env:
+          PSG_REAL_FONT_PROOF: '1'
+        run: npx playwright test --project=desktop --workers=1 --retries=0 e2e/real-online-font-proof.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fontsource-catalog-159-browser-evidence
+          path: |
+            test-results/**/real-font-proof.json
+            test-results/**/error-context.md
+          if-no-files-found: ignore
+          retention-days: 7
