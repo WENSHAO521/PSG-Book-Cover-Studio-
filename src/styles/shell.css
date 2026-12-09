@@ -293,3 +293,20 @@
 .panel-scroll .fold > .fold-title:hover { color: var(--ui-primary); background: none; }
 
 .panel-scroll > :is(.group,.fold,.cp-form,.rr,.cmp) { min-width: 0; max-width: 100%; }
+
+/* Keep recovery actions visible even if the error string is arbitrarily long.
+   The document name can shrink, and the navigation retains its local scroll. */
+.topbar-doc:has(.save-state.is-error) { min-width: min(100%, 10rem); }
+.topbar-doc .save-state.is-error { flex: 0 1 17rem; }
+.topbar-actions { min-width: 0; max-width: 100%; }
+@media (max-width: 60rem) {
+  .topbar-doc:has(.save-state.is-error) { flex-wrap: wrap; }
+  .topbar-doc .save-state.is-error { flex: 1 1 100%; }
+}
+
+.save-state.is-error::before { flex: none; margin-right: 0; }
+.topbar-doc:has(.save-state.is-error) .doc-name { max-width: 100%; }
+@media (max-width: 40rem) {
+  .topbar .vol-switch { min-width: 0; }
+  .topbar-doc .save-state.is-error > .btn { white-space: normal; }
+}

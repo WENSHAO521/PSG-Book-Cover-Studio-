@@ -7,11 +7,13 @@ import { renderToImage } from '../src/ui/snapshot';
 import { buildEpub } from '../src/interior/epub';
 import { checkEpub } from '../src/interior/epubCheck';
 import { readEpubColophonPreview } from '../src/interior/epubColophonPreview';
+import { epubChapterPreview } from '../src/interior/epubPreview';
 
 vi.mock('../src/ui/snapshot', () => ({ renderToImage: vi.fn() }));
 vi.mock('../src/interior/epub', () => ({ buildEpub: vi.fn() }));
 vi.mock('../src/interior/epubCheck', () => ({ checkEpub: vi.fn() }));
 vi.mock('../src/interior/epubColophonPreview', () => ({ readEpubColophonPreview: vi.fn() }));
+vi.mock('../src/interior/epubPreview', () => ({ epubChapterPreview: vi.fn() }));
 vi.mock('../src/interior/epubFonts', () => ({ collectEpubFonts: vi.fn() }));
 vi.mock('../src/core/compliance', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/core/compliance')>(), formalOutputErrors: () => [] }));
 vi.mock('../src/core/publishingRules', async (importOriginal) => ({ ...await importOriginal<typeof import('../src/core/publishingRules')>(), linkedRightsErrors: () => [] }));
@@ -65,7 +67,9 @@ describe('checked EPUB package reuse', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({ arrayBuffer: async () => new ArrayBuffer(1) })));
     vi.mocked(renderToImage).mockResolvedValue('data:image/jpeg;base64,AA==');
     const bytes = new Uint8Array([80,75,3,4,1,2,3,4]);
-    vi.mocked(buildEpub).mockResolvedValue({bytes,chapters:1,images:0,notes:0,fontWarnings:[]});
+    const audit=[{path:'OEBPS/text/ch001.xhtml',title:'Chapter 1',blocks:[],notes:0,noteTexts:[]}];
+    vi.mocked(buildEpub).mockResolvedValue({bytes,chapters:1,images:0,notes:0,fontWarnings:[],audit});
+    vi.mocked(epubChapterPreview).mockResolvedValue('<!doctype html><p>Checked chapter</p>');
     vi.mocked(checkEpub).mockResolvedValue({errors:[],warnings:[]});
     vi.mocked(readEpubColophonPreview).mockResolvedValue({srcDoc:'<!doctype html><p>Checked colophon</p>',xhtml:'<section/>',css:''});
     const download = vi.fn((blob: Blob) => { void blob; return 'blob:epub-test'; });
@@ -74,17 +78,17 @@ describe('checked EPUB package reuse', () => {
       static revokeObjectURL = vi.fn();
     });
     vi.spyOn(HTMLAnchorElement.prototype,'click').mockImplementation(() => {});
-    return {project,bytes,download};
+    return {project,bytes,download,audit};
   };
 
   it('checks and previews one package and downloads exactly its bytes without rebuilding', async () => {
-    const {project,bytes,download} = setup();
+    const {project,bytes,download,audit} = setup();
     render(<EpubExport project={project} volume={0} colophonOnly />);
     fireEvent.click(screen.getByRole('button',{name:'預覽 EPUB 正式版權頁'}));
     const frame = await screen.findByTitle('EPUB 正式版權頁預覽');
     expect(frame.getAttribute('sandbox')).toBe('');
     expect(frame.getAttribute('srcdoc')).toContain('Checked colophon');
-    expect(checkEpub).toHaveBeenCalledWith(bytes);
+    expect(checkEpub).toHaveBeenCalledWith(bytes,true,audit);
     expect(readEpubColophonPreview).toHaveBeenCalledWith(bytes);
     expect(download).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole('button',{name:'下載 EPUB'}));
@@ -100,15 +104,35 @@ describe('checked EPUB package reuse', () => {
     expect(buildEpub).toHaveBeenCalledTimes(1);
     expect(checkEpub).toHaveBeenCalledTimes(1);
     expect(readEpubColophonPreview).toHaveBeenCalledTimes(1);
+    expect(epubChapterPreview).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button',{name:'預覽 EPUB 正文'})).toBeNull();
+  });
+
+  it('reuses the same audited EPUB for chapter preview, colophon and download', async () => {
+    const {project,bytes,download,audit}=setup();
+    render(<EpubExport project={project} volume={0} />);
+    fireEvent.click(screen.getByRole('button',{name:'預覽 EPUB 正文'}));
+    const frame=await screen.findByTitle('EPUB 正文閱讀預覽');
+    expect(frame.getAttribute('sandbox')).toBe('');
+    expect(frame.getAttribute('srcdoc')).toContain('Checked chapter');
+    expect(epubChapterPreview).toHaveBeenCalledWith(bytes,audit[0]!.path);
+    expect(checkEpub).toHaveBeenCalledWith(bytes,true,audit);
+    fireEvent.click(screen.getByRole('button',{name:'預覽 EPUB 正式版權頁'}));
+    await screen.findByTitle('EPUB 正式版權頁預覽');
+    fireEvent.click(screen.getByRole('button',{name:'下載 EPUB'}));
+    await waitFor(()=>expect(download).toHaveBeenCalledTimes(1));
+    expect(buildEpub).toHaveBeenCalledTimes(1);
+    expect(checkEpub).toHaveBeenCalledTimes(1);
+    expect(readEpubColophonPreview).toHaveBeenCalledWith(bytes);
   });
 
   it('does not publish a checked package from a previous project revision', async () => {
-    const {project,bytes,download} = setup();
+    const {project,bytes,download,audit} = setup();
     let finish!: (result: Awaited<ReturnType<typeof checkEpub>>) => void;
     vi.mocked(checkEpub).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
     const view = render(<EpubExport project={project} volume={0} />);
     fireEvent.click(screen.getByRole('button',{name:'預覽 EPUB 正式版權頁'}));
-    await waitFor(() => expect(checkEpub).toHaveBeenCalledWith(bytes));
+    await waitFor(() => expect(checkEpub).toHaveBeenCalledWith(bytes,true,audit));
     const changed = {...project,content:{...project.content,titleLine1:'Changed title'}};
     view.rerender(<EpubExport project={changed} volume={0} />);
     finish({errors:[],warnings:[]});

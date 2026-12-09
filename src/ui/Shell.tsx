@@ -292,7 +292,7 @@ export function VolumeSwitcher({ project }: { project: Project }) {
         <Icon name="back" />
       </button>
       <label className="visually-hidden" htmlFor="vol-select">目前分冊</label>
-      <select id="vol-select" className="vol-select" value={volume} onChange={(e) => setVolume(Number(e.target.value))}>
+      <select id="vol-select" className="vol-select" title={volumeName(project, volume)} value={volume} onChange={(e) => setVolume(Number(e.target.value))}>
         {project.volumes.map((v, i) => (
           <option key={v.id} value={i}>{volumeName(project, i)}</option>
         ))}

@@ -298,19 +298,19 @@ function RoundCompareView({ project, rounds, from, to, onPair, onDone }: { proje
     <section className="pr-compare" aria-label="逐頁對紅">
       <div className="pr-compare-bar">
         <label className="pr-pick">舊校
-          <select className="input" value={from} onChange={(e) => { setPicked(null); onPair({ from: e.target.value, to }); }}>
+          <select className="input" title={options.find(o => o.key === from)?.label} value={from} onChange={(e) => { setPicked(null); onPair({ from: e.target.value, to }); }}>
             {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
         </label>
         <span aria-hidden="true">→</span>
         <label className="pr-pick">新校
-          <select className="input" value={to} onChange={(e) => { setPicked(null); onPair({ from, to: e.target.value }); }}>
+          <select className="input" title={options.find(o => o.key === to)?.label} value={to} onChange={(e) => { setPicked(null); onPair({ from, to: e.target.value }); }}>
             {options.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
           </select>
         </label>
         {project.volumes.length > 1 && (
           <label className="pr-pick">分冊
-            <select className="input" value={volume} onChange={(e) => { setPicked(null); setVolume(Number(e.target.value)); }}>
+            <select className="input" title={volumeName(project, volume)} value={volume} onChange={(e) => { setPicked(null); setVolume(Number(e.target.value)); }}>
               {project.volumes.map((_, i) => <option key={i} value={i}>{volumeName(project, i)}</option>)}
             </select>
           </label>

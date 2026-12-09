@@ -1,7 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { ensureFont, settleFontLoads } from '../core/fontLoader';
 import { inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
-import { fontSelectionPreview, formatSelection, publicationFontSample } from '../interior/manuscriptFormat';
+import { formatSelection, publicationFontSample } from '../interior/manuscriptFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -25,7 +25,7 @@ import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReferenc
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
-import { customScripts, FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
+import { customScripts, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -620,7 +620,7 @@ function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { pro
           {multi && (
             <label className="ce-vol">
               <span className="visually-hidden">所屬分冊</span>
-              <select className="vol-select" value={chapter.volume}
+              <select className="vol-select" title={volumeName(project, chapter.volume)} value={chapter.volume}
                 onChange={(e) => editInterior('volume', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.volume = Number(e.target.value); })}>
                 {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
               </select>
@@ -1104,15 +1104,12 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     } catch { /* reading preferences only */ }
   }, [viewFont, viewSize, viewLeading]);
   const [formatHint, setFormatHint] = useState('');
-  const [inlinePicker,setInlinePicker] = useState<{chapterId:string;position:EditorPosition;sample:string}|null>(null);
-  const inlineApplied=useRef(false);
   const inlineIds=useMemo(()=>INLINE_FONTS.map(f=>f.id),[]);
   const formatSequence = useRef(0);
-  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}, locked?: EditorPosition) => {
+  const changeFormat = (kind: FormatCommand, format: InlineFormat = {}) => {
     const el = area.current;
     if (!el || composing.current) return;
-    if (locked && el.value!==locked.text) { setFormatHint('選取的稿件已變更，請重新選取文字。'); return; }
-    const saved = locked ?? readEditorPosition(el);
+    const saved = readEditorPosition(el);
     const result = formatSelection(el.value, saved.start, saved.end, kind, format);
     if (!result) { setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。'); return; }
     const raw = applyEditorText(input.value, result.text);
@@ -1191,7 +1188,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           <summary className={`btn btn-quiet btn-sm${figAt ? ' is-on' : ''}`} title={figAt ? '改游標所在這張圖' : '插入圖片、設定下一張圖的佈局與大小'}>{figAt ? '這張圖' : '圖片'}<Icon name="down" /></summary>
           <div className="ms-pop-body ce-img-body">
           {interior.images.length > 0 && (
-            <select className="input ce-img" value="" aria-label="插入圖片"
+            <select className="input ce-img select-compact" value="" aria-label="插入圖片"
               onChange={(e) => {
                 const img = interior.images.find((i) => i.id === e.target.value);
                 if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
@@ -1220,17 +1217,6 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <option value="">出版字體…</option>
             {INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
-          <FontPickerTrigger label="比較局部出版字體" value="字體庫…" expanded={inlinePicker?.chapterId===chapter.id} compact onMouseDown={e=>e.preventDefault()} onClick={()=>{
-            const el=area.current;
-            if(!el||composing.current) return;
-            const position=readEditorPosition(el);
-            if(position.start===position.end){setFormatHint('請先選取要調整出版字體的正文文字。');return;}
-            const sample=fontSelectionPreview(position.text,position.start,position.end);
-            if(!sample){setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。');return;}
-            setFormatHint('');
-            inlineApplied.current=false;
-            setInlinePicker({chapterId:chapter.id,position,sample});
-          }}/>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
@@ -1266,21 +1252,6 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           </details>
         </div>
       </div>
-      {inlinePicker&&inlinePicker.chapterId===chapter.id&&<FontLibraryDialog title="選擇字體：局部出版字體" use="body" allowedIds={inlineIds} allowCustom={false} resetLabel={false} sample={inlinePicker.sample}
-        sampleLabel="當前選取文字" scopeLabel={`局部正文 · ${Array.from(inlinePicker.sample).length} 個預覽字元`}
-        onPick={id=>{if(id&&inlineIds.includes(id))inlineApplied.current=changeFormat('span',{font:id},inlinePicker.position)===true}}
-        onClose={()=>{
-          const el=area.current, saved=inlinePicker.position;
-          setInlinePicker(null);
-          if(el){
-            el.focus({preventScroll:true});
-            if(!inlineApplied.current&&el.value===saved.text){
-              el.setSelectionRange(saved.start,saved.end,saved.direction);
-              el.scrollTop=saved.top;el.scrollLeft=saved.left;
-              remember(el);
-            }
-          }
-        }} />}
       {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
@@ -1363,7 +1334,7 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
         </label>
         {(usesMasterOpening(l) || (l.chapterStyle && l.direction !== 'vertical')) && (
           <label>章首圖
-            <select className="input" value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
+            <select className="input select-compact" title={interior.images.find(i => i.id === o.art)?.name} value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
               <option value="">沿用全書</option>
               {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </select>
@@ -1633,7 +1604,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
               <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 保持向量，不轉點陣。也可以選圖片庫裡已有的圖。">
                 {(id) => (
                   <div className="btn-row">
-                    <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
+                    <select id={id} className="input select-compact" title={interior.images.find(i => i.id === art.imageId)?.name} value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
                       <option value="">（未選）</option>
                       {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                     </select>
@@ -2368,7 +2339,7 @@ function RefsPanel({ project, interior, ts }: { project: Project; interior: Inte
         <legend className="group-title">引文與參考文獻</legend>
         <Field name="bib.style" label="樣式">
           {(id) => (
-            <select id={id} className="input" value={bib.style} onChange={(e) => set('style', e.target.value)}>
+            <select id={id} className="input select-compact" title={bib.customStyles.find(s => s.id === bib.style)?.name} value={bib.style} onChange={(e) => set('style', e.target.value)}>
               <optgroup label="中文">
                 {CSL_STYLES.filter((s) => s.lang === 'zh').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </optgroup>

@@ -1,5 +1,6 @@
 import type { default as ZipArchive } from 'jszip';
 import { jpegSize } from './epubAssets';
+import { auditEpubChapter, type EpubAuditChapter } from './epubAudit';
 import {parsePinnedBookFamily} from '../core/onlineFontReference';
 import {validateOflNotice} from '../core/onlineFontPreview';
 
@@ -9,7 +10,7 @@ export interface EpubCheck {
 }
 
 /** 檢查打包內容及內部參照；此檢查不取代 EPUBCheck 或閱讀器驗收。 */
-export async function checkEpub(bytes: Uint8Array, requireCover = true): Promise<EpubCheck> {
+export async function checkEpub(bytes: Uint8Array, requireCover = true, expected?: readonly EpubAuditChapter[]): Promise<EpubCheck> {
   const errors: string[] = [];
   const warnings: string[] = [];
   const fail = (message: string) => { if (!errors.includes(message)) errors.push(message); };
@@ -136,6 +137,16 @@ export async function checkEpub(bytes: Uint8Array, requireCover = true): Promise
       if (target.fragment && doc && ![...doc.getElementsByTagName('*')].some((node) => node.getAttribute('id') === target.fragment)) {
         fail('文件錨點不存在：' + path + ' → ' + ref);
       }
+    }
+  }
+  if (expected) {
+    const spine = Array.from(opf.getElementsByTagNameNS('*', 'itemref')).map(ref => items.get(ref.getAttribute('idref') ?? '')?.path);
+    const chapters = spine.filter(path => path && /^OEBPS\/text\/ch\d+\.xhtml$/.test(path));
+    if (chapters.length !== expected.length || expected.some((chapter, i) => chapter.path !== chapters[i])) fail('EPUB 正文章節順序或數量與書稿不一致');
+    for (const chapter of expected) {
+      const doc = parsed.get(chapter.path);
+      if (!doc) fail('正文檔案遺失：' + chapter.path);
+      else for (const error of auditEpubChapter(doc, chapter)) fail(error);
     }
   }
   return { errors, warnings: [...new Set(warnings)] };

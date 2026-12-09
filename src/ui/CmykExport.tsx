@@ -176,7 +176,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         <div className="cmyk-grid">
           <label className="field">
             <span className="field-label">色彩設定檔</span>
-            <select aria-label="色彩設定檔" className="input" value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
+            <select aria-label="色彩設定檔" className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
               <optgroup label="開放 ICC · 試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
               {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
