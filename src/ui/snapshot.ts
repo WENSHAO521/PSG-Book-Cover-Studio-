@@ -408,7 +408,7 @@ async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
   for (const ch of node.textContent ?? '') codes.add(ch.codePointAt(0)!);
   codes.add(0x20);
   const list = [...codes];
-  const jobs: Promise<string>[] = [];
+  const jobs: (() => Promise<string>)[] = [];
   const onlineFamilies=new Set([...families].filter(f=>!!onlineIdFromFamily(f)));
   const embeddedOnline=new Set<string>();
   const sheets = [...document.styleSheets];
@@ -442,13 +442,18 @@ async function fontCssFor(node: HTMLElement, strict = false): Promise<string> {
       const st = rule.style;
       const head = `font-family:"${family}";font-style:${st.getPropertyValue('font-style') || 'normal'};font-weight:${st.getPropertyValue('font-weight') || '400'};`;
       const range = st.getPropertyValue('unicode-range');
-      jobs.push(toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, (error: unknown) => {
+      jobs.push(() => toDataUrl(url).then((data) => `@font-face{${head}src:url("${data}");${range ? `unicode-range:${range};` : ''}}`, (error: unknown) => {
         if (strict||onlineFamilies.has(family)) throw new Error(`封面字型載入失敗：${family}`, { cause: error });
         return '';
       }));
     }
   }
-  const result=await Promise.all(jobs);
+  // Limit simultaneous asset reads. Preserve stylesheet order and strict failure semantics.
+  const result:string[]=new Array(jobs.length);
+  let next=0;
+  await Promise.all(Array.from({length:Math.min(8,jobs.length)},async()=>{
+    while(next<jobs.length){const i=next++;result[i]=await jobs[i]!();}
+  }));
   for(const family of onlineFamilies)if(!embeddedOnline.has(family))throw Error('封面固定版本字體未找到可內嵌切片：'+family);
   return result.join('\n');
 }
