@@ -44,7 +44,7 @@ for (const theme of ['light', 'dark'] as const) {
       const current=useEditor.getState().project!;
       const p=structuredClone(current);
       p.name=label;
-      p.content.contributors=[{id:'overflow-author',kind:'organization',name:label,roles:[{role:'corporate-author'}]}];
+      p.content.contributors=[{id:'overflow-author',kind:'organization',name:label,bio:'',roles:[{role:'corporate-author'}]}];
       await saveProject(p);
     },text);
     await page.goto('/#/');
