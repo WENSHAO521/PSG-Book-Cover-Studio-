@@ -1,0 +1,441 @@
+{
+  "schemaVersion": 1,
+  "status": "identity-and-license-document-inventory-only",
+  "retired": [
+    {
+      "path": "src/icc/ISOcoated_v2_300_eci.icc",
+      "gitBlob": "0c46e9eb8bf46d559ab27e82746096c3c06a22c7",
+      "size": 1829093,
+      "sha256": "c6b4b62f0726243742eced8b9669476a6be89e581f50a7600ed8b6fcbb9cdab8",
+      "embeddedCopyright": "PrintOpen 5.2.0 - (c) Copyright 2000-2006 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/ISOcoated_v2_eci.icc",
+      "gitBlob": "dceb393f6000176c72159ac2422c5a1c5eaa5bb3",
+      "size": 1829077,
+      "sha256": "128dc02f7246cc3807af0323695379f64151a8f27a587736acc59f8b6ce894b8",
+      "embeddedCopyright": "PrintOpen 5.2.0 - (c) Copyright 2000-2006 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/PSO_Coated_v3_Glossy_laminate.icc",
+      "gitBlob": "ffad35f85c75609e7fa7b720351edb8eb0d7fb66",
+      "size": 1803372,
+      "sha256": "01a321545862c41ea6c20fd3fb0ef032f90f65d3744e2cb0f59f3bf8f0b63b96",
+      "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 19 - (c) Copyright 2020 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/PSO_Coated_v3_Matte_laminate.icc",
+      "gitBlob": "720207ea54c37622868200c46ac0f7708f1f64bb",
+      "size": 1803588,
+      "sha256": "7337635a006c49aa8f3046d0823c071740f5f597e2700460591724c856f3f4c6",
+      "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 19 - (c) Copyright 2020 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/PSO_Uncoated_ISO12647_eci.icc",
+      "gitBlob": "60bbdf9a8c371036e8b0379bc6590da59b05b762",
+      "size": 1829420,
+      "sha256": "e170a59fbf26e7845c62b07e95901b1ef3335a664c03e7ef48ddb84fa08337be",
+      "embeddedCopyright": "This profile is made available by ECI European Color Initiative, with permission of Heidelberger Druckmaschinen AG, and may be used, embedded, exchanged, and shared without restriction. It may not be altered or sold without written permission of ECI European Color Initiative. Color Tool 3.5.0 - (c) Copyright 2000-2008 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/PSOcoated_v3.icc",
+      "gitBlob": "657da7c39a8827e1f90688282b23f2d363eab206",
+      "size": 2195228,
+      "sha256": "c30ad2c01e8f93135ec7682c535e0a81bc2d177c301e196376c5f5838b5c8e86",
+      "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 17.0.0 - (c) Copyright 2015 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/PSOuncoated_v3_FOGRA52.icc",
+      "gitBlob": "3d2554adfef1bfd33b1e1a1e0e3b9ea86bd7e855",
+      "size": 2195580,
+      "sha256": "7c39f74fbede1e8c85f8fbb9df7d359aea638b9b68dd0854fdd3ba386e3a02c0",
+      "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 17.0.0 - (c) Copyright 2015 Heidelberger Druckmaschinen AG. All Rights Reserved."
+    },
+    {
+      "path": "src/icc/eciCMYK_v2.icc",
+      "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
+      "size": 1803144,
+      "sha256": "d5c6630c8de85913bb10e6d350c03eb37468c1b5bf45542f75da4ebb1ce0c0dc",
+      "embeddedCopyright": "Color Toolbox 19.0.48.x - (c) Copyright 2000-2017 Heidelberger Druckmaschinen AG. Alle Rechte vorbehalten."
+    }
+  ],
+  "packages": [
+    {
+      "package": "eci_offset_2009.zip",
+      "source": "https://eci.org/lib/exe/eci_offset_2009.zip",
+      "expected": [
+        "ISOcoated_v2_300_eci.icc",
+        "ISOcoated_v2_eci.icc",
+        "PSO_Uncoated_ISO12647_eci.icc"
+      ],
+      "sha256": "e4537702b825ef14c3eb930f68df0a73550220b832bdda4bd812dcf3fe966306",
+      "documents": [
+        {
+          "name": "ECI_Offset_2009/ECI_Offset_2009_DE.pdf",
+          "size": 123572,
+          "sha256": "6f0fc93b57548f0f19ddd51b2995ac69531575f9b677d0ba5ec1c67d122680d7"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._ECI_Offset_2009_DE.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/ECI_Offset_2009_EN.pdf",
+          "size": 128064,
+          "sha256": "466fb7e8ac55b973cf8180436ad854fd5cc8ef86f2ba37b6c4b65e0fcbf2e3c7"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._ECI_Offset_2009_EN.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/ISOcoated_v2_300_info.pdf",
+          "size": 263989,
+          "sha256": "c91e982a0bbe01f4b4433d6c12d1a8607bff6204b29922eb77bf77d9f1e1e076"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._ISOcoated_v2_300_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/ISOcoated_v2_info.pdf",
+          "size": 263825,
+          "sha256": "61a5b372923bcdd7d467f338c958338572e359646bd405acdd5acbf55b7a69ba"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._ISOcoated_v2_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/ISOuncoatedyellowish_info.pdf",
+          "size": 66557,
+          "sha256": "ef450bb8689caa800549f53f87d524c2218612bdfd0842925a5649c3253371b5"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._ISOuncoatedyellowish_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_Coated_300_NPscreen_ISO12647_eci_info.pdf",
+          "size": 56133,
+          "sha256": "9add9e715404eed0e5ac79f7f81a695bfec62f1beea0796b171b71638b1198e0"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_Coated_300_NPscreen_ISO12647_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_Coated_NPscreen_ISO12647_eci_info.pdf",
+          "size": 57687,
+          "sha256": "f7998988c8ea8734913821443ac9d131bec6c6eb006588f349c1e144e90148ab"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_Coated_NPscreen_ISO12647_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_LWC_Improved_eci_info.pdf",
+          "size": 60997,
+          "sha256": "3318c6cf5f762e75904ff61e5aa2d137a51bcf9628d10a49c48d4f776ff756e1"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_LWC_Improved_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_LWC_Standard_eci_info.pdf",
+          "size": 62871,
+          "sha256": "61ed367e9b6f9056f4d7eb2934f02034201178175c23222aeb1dee76a9d6b472"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_LWC_Standard_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_MFC_Paper_eci_info.pdf",
+          "size": 54492,
+          "sha256": "53325cbc8cff926b034c54034237366beb81d1d86f03ecd93823657d1775dc59"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_MFC_Paper_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_SNP_Paper_eci_info.pdf",
+          "size": 54793,
+          "sha256": "f3d55fee2695e9036f3b81328e1c1ba4442da27051bf2156924f511066e8d069"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_SNP_Paper_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_Uncoated_ISO12647_eci_info.pdf",
+          "size": 63838,
+          "sha256": "3f5e5a25466491988907bf747890006ad7974d80777e82854e117e0f84d1b9c7"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_Uncoated_ISO12647_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_Uncoated_NPscreen_ISO12647_eci_info.pdf",
+          "size": 55349,
+          "sha256": "1a1cab2eb77d3cad3d9836f1a61ef86bad0f28b91f74bd48c838e6e69d38e6e5"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._PSO_Uncoated_NPscreen_ISO12647_eci_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        },
+        {
+          "name": "ECI_Offset_2009/SC_paper_info.pdf",
+          "size": 261469,
+          "sha256": "2261be1095bc178dc7bc1f7050d4343f543b99cef0504a98384d0b9a3d8af2f0"
+        },
+        {
+          "name": "__MACOSX/ECI_Offset_2009/._SC_paper_info.pdf",
+          "size": 82,
+          "sha256": "0eb41e32fd5e75fac7e6f02e7fbe8dc57a1d2a3c6064818c5d5d4a562f8cb602"
+        }
+      ],
+      "matches": [
+        {
+          "file": "ISOcoated_v2_300_eci.icc",
+          "archiveEntry": "ECI_Offset_2009/ISOcoated_v2_300_eci.icc",
+          "sha256": "c6b4b62f0726243742eced8b9669476a6be89e581f50a7600ed8b6fcbb9cdab8",
+          "gitBlob": "0c46e9eb8bf46d559ab27e82746096c3c06a22c7",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "PrintOpen 5.2.0 - (c) Copyright 2000-2006 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        },
+        {
+          "file": "ISOcoated_v2_eci.icc",
+          "archiveEntry": "ECI_Offset_2009/ISOcoated_v2_eci.icc",
+          "sha256": "128dc02f7246cc3807af0323695379f64151a8f27a587736acc59f8b6ce894b8",
+          "gitBlob": "dceb393f6000176c72159ac2422c5a1c5eaa5bb3",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "PrintOpen 5.2.0 - (c) Copyright 2000-2006 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        },
+        {
+          "file": "PSO_Uncoated_ISO12647_eci.icc",
+          "archiveEntry": "ECI_Offset_2009/PSO_Uncoated_ISO12647_eci.icc",
+          "sha256": "e170a59fbf26e7845c62b07e95901b1ef3335a664c03e7ef48ddb84fa08337be",
+          "gitBlob": "60bbdf9a8c371036e8b0379bc6590da59b05b762",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "This profile is made available by ECI European Color Initiative, with permission of Heidelberger Druckmaschinen AG, and may be used, embedded, exchanged, and shared without restriction. It may not be altered or sold without written permission of ECI European Color Initiative. Color Tool 3.5.0 - (c) Copyright 2000-2008 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        }
+      ],
+      "status": "inventory-complete"
+    },
+    {
+      "package": "pso-coated_v3.zip",
+      "source": "https://eci.org/lib/exe/pso-coated_v3.zip",
+      "expected": [
+        "PSOcoated_v3.icc"
+      ],
+      "sha256": "5c8ed32d40949c2e8b84a03642ca7aadc4e3f153237cf439d3cdddffffd4ed95",
+      "documents": [
+        {
+          "name": "PSOcoated_v3_info.pdf",
+          "size": 36013,
+          "sha256": "d35b36a8976f362ba983067b601c05d076ba25ceb52657d86d93f20a1675721f"
+        },
+        {
+          "name": "__MACOSX/._PSOcoated_v3_info.pdf",
+          "size": 120,
+          "sha256": "43421f1432ad8aa7fda84032b25fa648da353a30bf26dff579f81e3d051fc500"
+        }
+      ],
+      "matches": [
+        {
+          "file": "PSOcoated_v3.icc",
+          "archiveEntry": "PSOcoated_v3.icc",
+          "sha256": "c30ad2c01e8f93135ec7682c535e0a81bc2d177c301e196376c5f5838b5c8e86",
+          "gitBlob": "657da7c39a8827e1f90688282b23f2d363eab206",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 17.0.0 - (c) Copyright 2015 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        }
+      ],
+      "status": "inventory-complete"
+    },
+    {
+      "package": "pso-uncoated_v3_fogra52.zip",
+      "source": "https://eci.org/lib/exe/pso-uncoated_v3_fogra52.zip",
+      "expected": [
+        "PSOuncoated_v3_FOGRA52.icc"
+      ],
+      "sha256": "644cabd621faa6f92c81f5596cd60f8360a7cb520b0061454c8d17e6b94cf08a",
+      "documents": [
+        {
+          "name": "pso-uncoated_v3_FOGRA52/PSOuncoated_v3_FOGRA52_info.pdf",
+          "size": 35872,
+          "sha256": "9ad8e3d0fb51e24cbd6a1cd18300b0c1e8d87e12a22aee7f43f3cad55de6924c"
+        },
+        {
+          "name": "__MACOSX/pso-uncoated_v3_FOGRA52/._PSOuncoated_v3_FOGRA52_info.pdf",
+          "size": 120,
+          "sha256": "43421f1432ad8aa7fda84032b25fa648da353a30bf26dff579f81e3d051fc500"
+        }
+      ],
+      "matches": [
+        {
+          "file": "PSOuncoated_v3_FOGRA52.icc",
+          "archiveEntry": "pso-uncoated_v3_FOGRA52/PSOuncoated_v3_FOGRA52.icc",
+          "sha256": "7c39f74fbede1e8c85f8fbb9df7d359aea638b9b68dd0854fdd3ba386e3a02c0",
+          "gitBlob": "3d2554adfef1bfd33b1e1a1e0e3b9ea86bd7e855",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 17.0.0 - (c) Copyright 2015 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        }
+      ],
+      "status": "inventory-complete"
+    },
+    {
+      "package": "eci-offset-profiles_supplement2020-surface-finishing_v3b.zip",
+      "source": "https://eci.org/lib/exe/eci-offset-profiles_supplement2020-surface-finishing_v3b.zip",
+      "expected": [
+        "PSO_Coated_v3_Glossy_laminate.icc",
+        "PSO_Coated_v3_Matte_laminate.icc"
+      ],
+      "sha256": "469f6d7b5c6d6ccc1285ad0799483c7633bc2f1941889890ea38c7dcd036d8b9",
+      "documents": [
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/ECI Anwendungshinweis zu Veredelungsprofilen_13.pdf",
+          "size": 1189671,
+          "sha256": "00852d19cc263ffeae429a280fd4e054ecfcc377ed512c695caf1073f001c4b7"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._ECI Anwendungshinweis zu Veredelungsprofilen_13.pdf",
+          "size": 396,
+          "sha256": "952ab89e6dccbd9d86ac8a2031e01eab2e9d796bc53b2fa5f39889b88ce7409c"
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/DeltaLAB_PSO_Coated_Glossy_laminate.txt",
+          "size": 54196,
+          "sha256": "b38fa730dd530acf822be715315c2a33707f600724b21e44b30d727596e178cd"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._DeltaLAB_PSO_Coated_Glossy_laminate.txt",
+          "size": 212,
+          "sha256": "9d51138220040d85480b55c6f2615ff37b74fedb82de100cc7e002f52b03f948"
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/DeltaLAB_PSO_Coated_Matte_laminate.txt",
+          "size": 53784,
+          "sha256": "f8b75d1d7ed5a3beef54f64ab1b9b7f674b95699118ee08fa3deff7f57b46b88"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._DeltaLAB_PSO_Coated_Matte_laminate.txt",
+          "size": 212,
+          "sha256": "9d51138220040d85480b55c6f2615ff37b74fedb82de100cc7e002f52b03f948"
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Glossy_laminate_info.pdf",
+          "size": 39827,
+          "sha256": "7e6b0996f37b2da28ac21e4bbbf86fe10ad07ea5f9311a1138e76d86e8734428"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._PSO_Coated_v3_Glossy_laminate_info.pdf",
+          "size": 406,
+          "sha256": "4bc39283f326f42c304f72af6768ed634d32156d8578541b9da7a0d465bd0d22"
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/ECI Application Notes for Offset Profiles with Surface Finishing_13.pdf",
+          "size": 1177346,
+          "sha256": "81773c30ff3dcb4d99e38782ddd7e380875c3e96027ccdd1dcfaba2eb76a0ab9"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._ECI Application Notes for Offset Profiles with Surface Finishing_13.pdf",
+          "size": 485,
+          "sha256": "8abed43c55811c49f5cd4f4efa3afac818342c977c92ace3d89b24d27bb44fd7"
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Matte_laminate_info.pdf",
+          "size": 41193,
+          "sha256": "d6eca1d8a4e0d3cd57fa04877b7eb53015c5c7e4308851b62d0407583881f37e"
+        },
+        {
+          "name": "__MACOSX/ECI Offset Profiles - Supplement 2020 - Surface Finishing/._PSO_Coated_v3_Matte_laminate_info.pdf",
+          "size": 366,
+          "sha256": "f0a3ebf3b5a0790f647a6fb53a4a1bfc2d81483a519b230910682d3a71252c87"
+        }
+      ],
+      "matches": [
+        {
+          "file": "PSO_Coated_v3_Glossy_laminate.icc",
+          "archiveEntry": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Glossy_laminate.icc",
+          "sha256": "01a321545862c41ea6c20fd3fb0ef032f90f65d3744e2cb0f59f3bf8f0b63b96",
+          "gitBlob": "ffad35f85c75609e7fa7b720351edb8eb0d7fb66",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 19 - (c) Copyright 2020 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        },
+        {
+          "file": "PSO_Coated_v3_Matte_laminate.icc",
+          "archiveEntry": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Matte_laminate.icc",
+          "sha256": "7337635a006c49aa8f3046d0823c071740f5f597e2700460591724c856f3f4c6",
+          "gitBlob": "720207ea54c37622868200c46ac0f7708f1f64bb",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "This profile is made available by ECI European Color Initiative (www.eci.org), with permission of Heidelberger Druckmaschinen AG (www.heidelberg.com), and may be used, embedded and exchanged without restriction. It may not be distributed, sold or altered without written permission of ECI European Color Initiative. Color Toolbox 19 - (c) Copyright 2020 Heidelberger Druckmaschinen AG. All Rights Reserved."
+        }
+      ],
+      "status": "inventory-complete"
+    },
+    {
+      "package": "eci_cmyk_v2.zip",
+      "source": "https://eci.org/lib/exe/eci_cmyk_v2.zip",
+      "expected": [
+        "eciCMYK_v2.icc"
+      ],
+      "sha256": "33ac8adf41c120b3a1d0576ee8248b87296b1d8f7ecc47ccd739a5e1487aa08c",
+      "documents": [],
+      "matches": [
+        {
+          "file": "eciCMYK_v2.icc",
+          "archiveEntry": "eciCMYK_v2.icc",
+          "sha256": "d5c6630c8de85913bb10e6d350c03eb37468c1b5bf45542f75da4ebb1ce0c0dc",
+          "gitBlob": "3e873e822704f035b97d00afe70e4dabb024e50f",
+          "matchesRetiredBlob": true,
+          "embeddedCopyright": "Color Toolbox 19.0.48.x - (c) Copyright 2000-2017 Heidelberger Druckmaschinen AG. Alle Rechte vorbehalten."
+        }
+      ],
+      "status": "inventory-complete"
+    }
+  ],
+  "legalDetermination": false,
+  "runId": 48380243946,
+  "jobId": 148575979483,
+  "verificationCommit": "daa094793769c0cb5affe50dc1787d3c2cb1fd24",
+  "artifact": {
+    "id": 16320789503,
+    "digest": "sha256:b3552d55d37de1ee1fde9bc7ece8d3f9a1e2ced27f82d90951de2d23e485a6e3"
+  },
+  "licenseAssessment": {
+    "restrictedDistribution": [
+      "src/icc/PSO_Coated_v3_Glossy_laminate.icc",
+      "src/icc/PSO_Coated_v3_Matte_laminate.icc",
+      "src/icc/PSOcoated_v3.icc",
+      "src/icc/PSOuncoated_v3_FOGRA52.icc"
+    ],
+    "sharingExplicitlyAllowed": [
+      "src/icc/PSO_Uncoated_ISO12647_eci.icc"
+    ],
+    "otherTermsUnresolved": [
+      "src/icc/ISOcoated_v2_300_eci.icc",
+      "src/icc/ISOcoated_v2_eci.icc",
+      "src/icc/eciCMYK_v2.icc"
+    ],
+    "writtenPermissionsChecked": false,
+    "accompanyingDocumentsRead": false
+  }
+}
