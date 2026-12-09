@@ -66,3 +66,14 @@ PSG_ICC_CANDIDATES=1 PSG_ICC_CANDIDATES_REPORT="$PWD/icc-international-proof.jso
 ## 第七階段：國際候選實測分類（尚未啟用）
 
 Actions #48365041643 完成十份 ICC 的檔案完整性、103,380 次分色樣本及後處理診斷；typecheck、單元測試及構建成功，但整體工作流程因墨量超限而失敗。摘要固定於 evidence/international-proof-48365041643.json，十份 SHA-256 已固定。FOGRA27、FOGRA28、FOGRA29、TR006、CRPC6、TR003、JCS2011 通過本輪抽樣門檻（digital-pass）；CRPC1、CRPC3、CRPC5 未通過（digital-fail）。不得放寬原生成 TAC 或裁切墨量以使測試通過。兩種意圖皆須通過，且指紋與證據完全一致；admission.ts 提供拒絕缺失或不一致證據的檢查。所有十份仍隔離，尚未加入正式選單；七份可進入下一輪特性數據擬合及輸出驗證。三份需評估同條件較低 TAC 的候選或重新生成，使用新的指紋與獨立證據。原始參考數據授權及實際印刷驗證仍待確認。
+
+## 第八階段：國際特性數據及超限整改
+
+五份直接 TXT 來源（FOGRA27L/28L/29L、ISO15339-CRPC6、JapanColor2011Coated_k1）新增嚴格擬合測試，共 7,689 色塊；逐檔核對 SHA-256、兩種意圖的既有數位准入證據與參考描述／色塊數。TR003/TR006 的來源為上游列出的 APTech ZIP，尚需檢查壓縮包內文件及描述，不列入本輪直接 TXT 測試。FOGRA27 已被 FOGRA39 推薦替代，舊條件只作歷史相容候選。
+
+三份失敗 ICC 在固定上游版本中沒有更低 TAC 變體。regeneration-plan.json 記錄待評估的生成參數（230/250/250），不更改 240/260/260 驗收上限，不裁切墨量，不生成或重新分發尚未確認資料授權的 ICC。此為工程試驗參數，並非印廠推薦值。
+
+```sh
+PSG_INTERNATIONAL_FIT=1 PSG_INTERNATIONAL_DATA_DIR=/path/to/reference PSG_INTERNATIONAL_FIT_REPORT="$PWD/international-fit.json" npx playwright test e2e/icc-international-fit.spec.ts --project=desktop
+```
+參考檔以條件代碼命名，例如 FOGRA27.txt、CRPC6.txt；來源見測試。尚無本輪實測結果。
