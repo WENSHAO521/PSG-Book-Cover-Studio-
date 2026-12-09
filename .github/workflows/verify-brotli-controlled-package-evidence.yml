@@ -1,0 +1,46 @@
+name: Brotli controlled package evidence verification
+on:
+  push:
+    branches:
+      - verify/brotli-controlled-package-manifest-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Check exact notices and controlled package evidence
+        run: |
+          node scripts/verify-wasm-dependency-notices.mjs > controlled-package-report.json
+          node --input-type=module -e "import assert from 'node:assert/strict';import fs from 'node:fs';const r=JSON.parse(fs.readFileSync('controlled-package-report.json'));assert.equal(r.releaseReady,false);assert.equal(r.controlledPackageReview.releaseReady,false);assert.equal(r.controlledPackageReview.noticeReferences,32);assert.equal(r.controlledPackageReview.uniqueSourceNoticeFiles,11);"
+      - name: Reject modified manifest
+        run: |
+          file=docs/brotli-controlled-package-review-manifest.json
+          cp "$file" "$RUNNER_TEMP/manifest-original.json"
+          printf '\n' >> "$file"
+          if node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/tampered.stdout" 2> "$RUNNER_TEMP/tampered.stderr"; then
+            echo "Unexpected success on tampered manifest"; exit 1
+          fi
+          grep -F 'brotli-controlled-package-review-manifest.json Git blob' "$RUNNER_TEMP/tampered.stderr"
+          cp "$RUNNER_TEMP/manifest-original.json" "$file"
+      - name: Reject missing source notice
+        run: |
+          file=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/documents/c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae
+          mv "$file" "$RUNNER_TEMP/source-notice-original"
+          if node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/missing.stdout" 2> "$RUNNER_TEMP/missing.stderr"; then
+            echo "Unexpected success on missing notice"; exit 1
+          fi
+          grep -F 'c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae' "$RUNNER_TEMP/missing.stderr"
+          mv "$RUNNER_TEMP/source-notice-original" "$file"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: controlled-package-review-only
+          path: controlled-package-report.json
+          retention-days: 7
