@@ -40,6 +40,71 @@ const rustReleaseNotices=[
  ['index.json',1005,'c117dab0fcd38016be477338bd10ae1405952273980abd176f44660cf3852243','612430df4a02e92b426fb779f5ba707613da92ba'],
  ['rustc.txt',196,'b75985398e5509a90a7d5d68f8ec6690675f703c5cfa11893b04fc9c3fceca69','0962dec114a9ab48c04f5d8c94228640161d669b'],
 ].map(([file,bytes,sha256,gitBlob])=>{const data=read(releaseRoot+file);assert.equal(data.length,bytes,file+' byte length');assert.equal(sha(data),sha256,file+' SHA-256');assert.equal(blob(data),gitBlob,file+' Git blob');return {file,bytes,sha256,gitBlob}});
+// Bind the candidate packaging review to immutable source and build evidence.
+// This check does not validate installed self-built bytes or grant release approval.
+const pinnedJson=(file,expected)=>{const data=read(file);assert.equal(blob(data),expected,file+' Git blob');return JSON.parse(data)};
+const manifest=pinnedJson('docs/brotli-controlled-package-review-manifest.json','e9ef9eb6fa7d1a865ef5da13569bdb0cbbd1a355');
+const sourceRoot=base+'brotli-dec-wasm-2.3.2-rust/';
+const source=pinnedJson(sourceRoot+'index.json','9d53ff949c7bc78179b93fb172f4c4ab117de322');
+const build=pinnedJson('docs/brotli-self-build-evidence-48427486140.json','7b1d9bb5107d12c818848142ab0803ef93ecfc13');
+const browser=pinnedJson('docs/brotli-self-browser-evidence-48428177462.json','c1b30da4c370636019fac0b66c3af27c6b670d01');
+const archive=pinnedJson('docs/brotli-rust-release-notices-evidence-48428788195.json','b3a5d975c011de467a5dc9382fda5dc232de6a51');
+const toolRoot=base+'brotli-self-build-toolchain/';
+const toolchain=pinnedJson(toolRoot+'index.json','ffa849e12cc8d48a03cf3e8ced0f540e240469eb');
+const scope=pinnedJson(toolRoot+'rust-1.94.0/standard-library-scope-index.json','67e3cd15e6b277c69ba6b5f87832686b1b0a5510');
+for(const evidence of [manifest,source,build,browser,archive,toolchain,scope])assert.equal(evidence.releaseReady,false);
+assert.equal(manifest.distributionApproved,false);
+assert.equal(manifest.package.upstreamCommit,source.upstreamCommit);
+assert.equal(manifest.package.upstreamCommit,build.sourceCommit);
+assert.equal(manifest.package.rust,build.rust);
+assert.equal(manifest.package.wasmBindgen,build.bindgen);
+assert.equal(sha(read(base+'brotli-dec-wasm-2.3.2-Cargo.lock')),source.cargoLockSha256);
+assert.equal(browser.overlay.matchedPrevious,true);
+assert.equal(browser.buildPassed,true);
+assert.equal(browser.devBrowserPassed,true);
+assert.equal(manifest.candidateFiles.length,4);
+assert.equal(new Set(manifest.candidateFiles.map(f=>f.name)).size,4);
+assert.deepEqual(Object.fromEntries(manifest.candidateFiles.map(f=>[f.name,f.sha256])),browser.overlay.hashes);
+for(const f of manifest.candidateFiles)assert.equal(f.distributionStatus,'not-approved');
+const candidateWasm=manifest.candidateFiles.find(f=>f.name==='brotli_dec_wasm_bg.wasm');
+for(const c of build.cases){assert.equal(c.sha256,candidateWasm.sha256);assert.equal(c.bytes,candidateWasm.bytes);assert.equal(c.jsSha256,browser.overlay.hashes['brotli_dec_wasm.js'])}
+assert(browser.worker.wasmResponses.length>0);
+for(const response of browser.worker.wasmResponses)assert.equal(response.sha256,candidateWasm.sha256);
+const target=new Set(build.classification.targetCompiledCandidates.map(p=>p.split('#').pop()));
+const host=new Set(build.classification.hostOnlyCandidates.map(p=>p.split('#').pop()));
+assert.equal(target.size,10);assert.equal(host.size,7);
+assert.equal(manifest.components.length,17);assert.equal(source.crates.length,17);
+const verifiedNoticeFiles=new Set();
+let noticeReferences=0;
+for(const c of source.crates){
+ const matches=manifest.components.filter(m=>m.name===c.name&&m.version===c.version);assert.equal(matches.length,1);
+ const m=matches[0],id=c.name+'@'+c.version;
+ assert.equal(m.declaredLicense,c.declaredLicense);
+ assert(target.has(id)!==host.has(id),id+' compiler classification');
+ assert.equal(m.observedCompilation,target.has(id)?'target-compiled-candidate':'host-only-observed');
+ assert.equal(m.finalBinaryLinkage,'not-determined');assert.equal(m.attributionReview,'pending');
+ assert(c.notices.length>0);
+ assert.deepEqual(m.noticeReferences,c.notices.map(n=>({path:sourceRoot+n.file,sha256:n.sha256,bytes:n.bytes,sourcePath:n.sourcePath,origin:n.origin})));
+ for(const n of c.notices){
+  assert.match(n.sha256,/^[a-f0-9]{64}$/);
+  assert.equal(n.file,'documents/'+n.sha256);
+  const data=read(sourceRoot+n.file);assert.equal(data.length,n.bytes,n.file);assert.equal(sha(data),n.sha256,n.file);
+  verifiedNoticeFiles.add(n.file);noticeReferences++;
+ }
+}
+assert.equal(noticeReferences,32);assert.equal(verifiedNoticeFiles.size,11);
+assert.deepEqual(manifest.toolchainSourceNotices,toolchain.documents.map(d=>({...d,archivedPath:toolRoot+d.archivedPath})));
+assert.equal(toolchain.documents.length,5);
+for(const d of manifest.toolchainSourceNotices)assert.equal(blob(read(d.archivedPath)),d.gitBlob,d.archivedPath);
+assert.equal(manifest.standardLibrary.scopeIndex,toolRoot+'rust-1.94.0/standard-library-scope-index.json');
+assert.equal(manifest.standardLibrary.releaseWideExternalEntryCount,scope.externalReleaseEntries.length);
+assert.equal(scope.externalReleaseEntries.length,35);
+assert(scope.externalReleaseEntries.every(e=>e.linkedStatus==='not-determined'));
+assert.deepEqual(manifest.standardLibrary.sourceExceptions,scope.sourceExceptions);
+assert.equal(manifest.standardLibrary.linkedScope,'not-determined');
+assert.deepEqual(manifest.standardLibrary.archive,archive.files.map(f=>({...f,path:archive.archivePath+'/'+f.path})));
+for(const f of manifest.standardLibrary.archive){const data=read(f.path);assert.equal(data.length,f.bytes);assert.equal(sha(data),f.sha256);assert.equal(blob(data),f.gitBlob)}
+const controlledPackageReview={status:'review-evidence-verified-not-release-approved',releaseReady:false,candidateFiles:manifest.candidateFiles.length,components:manifest.components.length,targetCompiledCandidates:target.size,hostOnlyObservations:host.size,noticeReferences,uniqueSourceNoticeFiles:verifiedNoticeFiles.size,toolchainSourceNotices:toolchain.documents.length,standardLibraryReleaseEntries:scope.externalReleaseEntries.length,limitations:['Candidate hashes are linked to historical build and browser evidence, not to a newly assembled package.','No final linked SBOM or distribution clearance.']};
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
 assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,controlledPackageReview,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
