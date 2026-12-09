@@ -162,7 +162,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
         <div className="cmyk-grid">
           <label className="field">
             <span className="field-label">色彩設定檔</span>
-            <select className="input" value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
+            <select className="input select-compact" title={chosen ? (chosen.builtin ? `${chosen.name}｜${chosen.hint}` : `${chosen.name}（自行匯入：${chosen.fileName}）`) : undefined} value={chosen?.id ?? ''} onChange={(e) => update({ icc: e.target.value })} disabled={busy}>
               {profiles.map((p) => (
                 <option key={p.id} value={p.id}>{p.builtin ? `${p.name}｜${p.hint}` : `${p.name}（自行匯入：${p.fileName}）`}</option>
               ))}

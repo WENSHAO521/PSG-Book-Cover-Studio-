@@ -60,7 +60,7 @@
 .ce-overrides { margin: 0 0 var(--space-xs); font-size: var(--text-sm); }
 .ce-overrides > summary { cursor: pointer; color: var(--color-muted); font-size: var(--text-xs); padding: 2px 0; }
 .ce-overrides[open] > summary { color: var(--color-ink); }
-.ce-overrides-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--space-xs); margin-top: var(--space-xs); }
+.ce-overrides-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr)); gap: var(--space-xs); margin-top: var(--space-xs); }
 .ce-overrides-grid label { display: grid; gap: 2px; font-size: var(--text-xs); color: var(--color-muted); }
 .ir-section { display: grid; gap: var(--space-xs); min-width: 0; border: 0; padding: 0; margin: 0; }
 .ir-section > legend { padding: 0; margin-bottom: var(--space-2xs); }
@@ -83,7 +83,7 @@
 .ms-rules { display: grid; gap: var(--space-2xs); margin: var(--space-xs) 0; font-size: var(--text-xs); }
 .ms-rules label { display: flex; align-items: center; gap: var(--space-xs); }
 .sd-list { list-style: none; margin: 0; padding: 0; display: grid; gap: var(--space-2xs); font-size: var(--text-sm); }
-.sd-hunk { display: grid; grid-template-columns: auto 1fr; gap: 2px var(--space-xs); padding: 4px 6px; border-left: 3px solid var(--ui-divider); background: var(--color-paper-2); }
+.sd-hunk { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 2px var(--space-xs); padding: 4px 6px; border-left: 3px solid var(--ui-divider); background: var(--color-paper-2); }
 .sd-hunk.is-punct { border-left-color: var(--color-error); }
 .sd-hunk.is-text { border-left-color: var(--color-error); }
 .sd-hunk del { color: var(--color-error); text-decoration: line-through; }
@@ -259,3 +259,5 @@
 .img-report-scroll:focus-visible { outline: var(--ui-focus-width) solid var(--ui-focus); outline-offset: -2px; }
 .img-report-table td:first-child { min-width: 8em; max-width: 20em; white-space: normal; overflow-wrap: anywhere; }
 .img-report-table :is(th,td).num { white-space: nowrap; }
+
+.ce-overrides-grid > *, .ce-overrides-grid label, .sd-hunk > * { min-width: 0; overflow-wrap: anywhere; }

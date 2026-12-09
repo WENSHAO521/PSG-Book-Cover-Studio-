@@ -168,7 +168,7 @@ export function DeliverWorkspace({ project }: { project: Project }) {
           </section>
           <div className="dl-sheet-actions">
             {multi && (
-              <select className="input" aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
+              <select className="input select-compact" title={volumeName(project, previewVolume)} aria-label="預覽哪一冊" value={previewVolume} onChange={(e) => setPreviewVolume(Number(e.target.value))}>
                 {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
               </select>
             )}
