@@ -1,3 +1,4 @@
+import hashlib
 import importlib.util
 import json
 from pathlib import Path
@@ -47,6 +48,52 @@ class NoticeTests(unittest.TestCase):
         self.put("node_modules/example/package.json", b'{"version":"2","license":"MIT"}')
         report = notices.collect(self.root, self.output)
         self.assertIn("package-metadata-mismatch", {x["code"] for x in report["findings"]})
+
+    def upstream_fixture(self):
+        (self.root / "node_modules/example/LICENSE").unlink()
+        self.lock["packages"]["node_modules/example"]["integrity"] = "sha512-synthetic-fixture"
+        self.put("package-lock.json", json.dumps(self.lock).encode())
+        data = b"exact upstream notice\n"
+        local = "docs/third-party-notices/example-LICENSE"
+        self.put(local, data)
+        row = {"package": "example", "version": "1", "declaredLicense": "MIT",
+               "lockIntegrity": "sha512-synthetic-fixture", "commit": "1"*40,
+               "gitBlob": hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest(),
+               "localPath": local}
+        self.put(notices.UPSTREAM_PROVENANCE, json.dumps({"schemaVersion": 1, "noticeEvidence": [row]}).encode())
+        return row, local, data
+
+    def test_exact_upstream_notice_candidate(self):
+        _, _, data = self.upstream_fixture()
+        report = notices.collect(self.root, self.output)
+        row = report["packages"][0]
+        self.assertEqual(row["status"], "upstream-notice-candidate-review-required")
+        self.assertEqual(row["noticeOrigin"], "exact-upstream-candidate-not-package-root")
+        self.assertEqual(report["findings"], [])
+        self.assertEqual((self.output / row["notices"][0]["file"]).read_bytes(), data)
+
+    def test_upstream_notice_tampering_rejected(self):
+        _, local, _ = self.upstream_fixture()
+        self.put(local, b"altered notice")
+        report = notices.collect(self.root, self.output)
+        self.assertEqual(report["packages"][0]["notices"], [])
+        self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
+
+    def test_upstream_notice_wrong_version_rejected(self):
+        row, _, _ = self.upstream_fixture()
+        row["version"] = "2"
+        self.put(notices.UPSTREAM_PROVENANCE, json.dumps({"schemaVersion": 1, "noticeEvidence": [row]}).encode())
+        report = notices.collect(self.root, self.output)
+        self.assertEqual(report["packages"][0]["notices"], [])
+        self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
+
+    def test_upstream_notice_wrong_integrity_rejected(self):
+        row, _, _ = self.upstream_fixture()
+        row["lockIntegrity"] = "sha512-wrong"
+        self.put(notices.UPSTREAM_PROVENANCE, json.dumps({"schemaVersion": 1, "noticeEvidence": [row]}).encode())
+        report = notices.collect(self.root, self.output)
+        self.assertEqual(report["packages"][0]["notices"], [])
+        self.assertIn("package-notice-unavailable", {x["code"] for x in report["findings"]})
 
     def test_inside_checkout_rejected(self):
         with self.assertRaises(ValueError):
