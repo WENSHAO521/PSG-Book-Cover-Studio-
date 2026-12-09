@@ -4,6 +4,7 @@ import { buildRasterPdf, deflate, inkCoverage, neutralToK, outputCondition } fro
 import type { RasterPage } from '../core/pdfx';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Project } from '../core/types';
+import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
 import { Sheet } from '../template/Sheet';
 import { fileTitle } from '../template/output';
 import type { Plate } from '../template/finishes';
@@ -78,6 +79,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
   const run = async () => {
     if (!chosen) return;
     try {
+      assertOnlineFontOutputAllowed(project);
       setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
@@ -141,7 +143,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       });
     } catch (e) {
       const mem = e instanceof RangeError || (e instanceof Error && /memory|allocation/i.test(e.message));
-      setState({ kind: 'error', text: mem ? '記憶體不夠，請改用較低的解析度，或一次只輸出一冊。' : '輸出失敗。請確認字型都已載入後再試一次。' });
+      setState({ kind: 'error', text: mem ? '記憶體不夠，請改用較低的解析度，或一次只輸出一冊。' : e instanceof Error ? e.message : '輸出失敗。請確認字型都已載入後再試一次。' });
     }
   };
 

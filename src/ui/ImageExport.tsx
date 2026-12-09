@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { bookOf, fullTitle, volumeName } from '../core/project';
 import type { Project } from '../core/types';
+import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
 import { coverImageNode, coverSelect } from '../template/CoverBody';
 import { downloadDataUrl, renderToImage } from './snapshot';
 import type { ImageFormat } from './snapshot';
@@ -29,6 +30,7 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
     setBusy(`${target}-${width}`);
     setError(null);
     try {
+      assertOnlineFontOutputAllowed(project);
       const background = project.style.palette.paper;
       let url: string;
       if (target === 'shelf') {
@@ -39,8 +41,8 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
       }
       const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}`;
       await downloadDataUrl(`${name}_${width}px.${format === 'png' ? 'png' : 'jpg'}`, url);
-    } catch {
-      setError('圖片輸出失敗。請確認網路能載入字型後再試一次。');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '圖片輸出失敗。請確認網路能載入字型後再試一次。');
     } finally {
       setBusy(null);
     }

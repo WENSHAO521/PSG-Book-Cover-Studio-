@@ -105,6 +105,35 @@ async function fontsSettled(node: HTMLElement, strict = false) {
   }
   await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
   await document.fonts?.ready;
+  await waitForOnlineSnapshotFonts(node);
+}
+
+/** Load the actual computed online family/weight/style for visible text.
+ * A registered face or fonts.ready alone does not prove it loaded successfully. */
+export async function waitForOnlineSnapshotFonts(node: HTMLElement): Promise<void> {
+  const requests=new Map<string,{family:string;font:string;chars:Set<string>}>();
+  const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
+  while(walker.nextNode()){
+    const el=walker.currentNode.parentElement,text=walker.currentNode.textContent??'';
+    if(!el||!text.trim())continue;
+    const cs=getComputedStyle(el);
+    if(cs.display==='none'||cs.visibility==='hidden')continue;
+    for(const family of cs.fontFamily.split(',').map(unquote)){
+      if(!onlineIdFromFamily(family))continue;
+      const font=`${cs.fontStyle||'normal'} ${cs.fontWeight||'400'} ${cs.fontSize||'16px'} "${family}"`;
+      const req=requests.get(font)??{family,font,chars:new Set<string>()};
+      for(const ch of text)if(!/\s/u.test(ch))req.chars.add(ch);
+      requests.set(font,req);
+    }
+  }
+  if(!requests.size)return;
+  if(!document.fonts)throw Error('瀏覽器無法確認封面固定版本字體');
+  for(const {family,font,chars} of requests.values()){
+    try{
+      const faces=await document.fonts.load(font,[...chars].join(''));
+      if(!faces.length||faces.some(face=>face.status!=='loaded'||unquote(face.family)!==family))throw Error('找不到已載入的固定版本字體');
+    }catch(error){throw new Error('封面固定版本字體載入失敗：'+family,{cause:error});}
+  }
 }
 
 /** EPUB 必須等目前實際文字和圖片可讀，失敗時中止匯出。 */

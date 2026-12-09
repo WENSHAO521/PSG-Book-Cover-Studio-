@@ -23,7 +23,7 @@ import { effectiveLeading, scriptTypography } from '../interior/scriptTypography
 import { FONT_FACES, isFontFace, type FaceGroup, type FontFaces } from '../interior/fontFaces';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
-import { missingCustomFonts } from '../core/fontChecks';
+import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
 import { customScripts, FontLibraryDialog, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
@@ -2825,6 +2825,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   // 全套一次輸出時，每一冊的權利聲明都要檢查，不能只看目前這冊
   const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
   const colophonErrors = [...new Set([
+    ...onlineFontOutputErrors(project),
     ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? formalOutputErrors(project, 'print', all ? undefined : volume) : []),
     ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v, project.volumes[v]?.id)),
   ])];
@@ -2835,6 +2836,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   }, []);
   useEffect(() => {
     if (!go) return;
+    if(onlineFontOutputErrors(project).length){setGo(false);return;}
     const style = document.getElementById('page-rule');
     const pad = crop ? SLUG : bleed;
     const w = size.width + pad * 2;
@@ -2917,6 +2919,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
             <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0 || proofCount === 0} onClick={async () => {
+              if (onlineFontOutputErrors(project).length) return;
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;

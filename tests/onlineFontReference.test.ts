@@ -26,3 +26,17 @@ describe('exact project font references',()=>{
     expect(matchesOnlinePin(id,pin,{...record,id:'online:v:test-serif:5.3.2'})).toBe(false);
   });
 });
+
+import {createProject} from '../src/core/project';
+import {defaultInterior} from '../src/core/interior';
+import {onlineFontOutputErrors,assertOnlineFontOutputAllowed} from '../src/core/fontChecks';
+import {formalOutputErrors} from '../src/core/compliance';
+it('blocks preserved project references independently of whether a colophon is composed',()=>{
+  const project=createProject('blank');
+  project.interior=defaultInterior();
+  expect(onlineFontOutputErrors(project)).toEqual([]);
+  project.interior.layout.fontSlots={titlePage:{font:id,onlinePin:pin}};
+  expect(onlineFontOutputErrors(project)).toEqual(['固定版本線上字體尚未完成正式輸出驗收：'+id]);
+  expect(()=>assertOnlineFontOutputAllowed(project)).toThrow(/尚未完成正式輸出驗收/);
+  expect(formalOutputErrors(project)).toContain(onlineFontOutputErrors(project)[0]);
+});

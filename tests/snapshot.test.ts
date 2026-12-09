@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from 'vitest';
-import { inlineSvgStyles, normalizeSvgText } from '../src/ui/snapshot';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { inlineSvgStyles, normalizeSvgText, waitForOnlineSnapshotFonts } from '../src/ui/snapshot';
 
 afterEach(() => {
   document.head.innerHTML = '';
@@ -42,5 +42,22 @@ describe('inlineSvgStyles', () => {
     // 深層複製後樣式仍在（html-to-image 就是這樣複製 <svg> 的）
     const copy = host.querySelector('svg')!.cloneNode(true) as SVGSVGElement;
     expect(copy.querySelector('rect')!.getAttribute('style')).toContain('fill');
+  });
+});
+
+describe('fixed online snapshot font loading',()=>{
+  it('rejects browser sanitizer failures and missing faces, even if fonts.ready resolved',async()=>{
+    const family='PSG Online online:v:test-serif:5.3.1';
+    const node=document.createElement('div');
+    node.style.fontFamily='"'+family+'", serif';node.style.fontWeight='700';node.style.fontStyle='italic';node.textContent='ABBA';
+    document.body.append(node);
+    const load=vi.fn().mockRejectedValueOnce(new Error('sanitizer')).mockResolvedValueOnce([]).mockResolvedValueOnce([{family,status:'error'}]).mockResolvedValueOnce([{family,status:'loaded'}]);
+    const previous=Object.getOwnPropertyDescriptor(document,'fonts');
+    Object.defineProperty(document,'fonts',{configurable:true,value:{ready:Promise.resolve(),load}});
+    try{
+      for(let i=0;i<3;i++)await expect(waitForOnlineSnapshotFonts(node)).rejects.toThrow(/固定版本字體載入失敗/);
+      await expect(waitForOnlineSnapshotFonts(node)).resolves.toBeUndefined();
+      expect(load).toHaveBeenLastCalledWith(expect.stringContaining('italic 700'), 'AB');
+    }finally{if(previous)Object.defineProperty(document,'fonts',previous);else Reflect.deleteProperty(document,'fonts');}
   });
 });

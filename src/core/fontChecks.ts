@@ -73,6 +73,19 @@ export function fontLabel(id: string, refs?: Record<string, FontRef>): string {
   return customFontMeta(id)?.name ?? refs?.[id]?.name ?? '未知字體';
 }
 
+/** Publication is not enabled for pinned online references yet. Inspect project
+ * data BEFORE layout can substitute a template font. Independent of colophon.
+ * A project-wide gate is intentionally conservative until every output supports
+ * pinned fonts, including volume and cover scope resolution. */
+export function onlineFontOutputErrors(p: Project): string[] {
+  return [...new Set(fontUsages(p).filter(u=>isOnlineFontId(u.id)).map(u=>u.id))]
+    .map(id=>'固定版本線上字體尚未完成正式輸出驗收：'+id);
+}
+export function assertOnlineFontOutputAllowed(p: Project): void {
+  const errors=onlineFontOutputErrors(p);
+  if(errors.length)throw new Error(errors.join('；'));
+}
+
 /** 印前檢查：字體。 */
 export function checkFonts(p: Project): Finding[] {
   const out: Finding[] = [];
