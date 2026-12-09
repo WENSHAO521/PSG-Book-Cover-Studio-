@@ -74,7 +74,7 @@ export const defaultRights = (): CopyrightSettings => ({
 });
 
 export const defaultColophon = (sample = false): Colophon => ({
-  jurisdiction: 'HK', imprint: '', firstPublishedPlace: '', printingPlace: '', distributionMarkets: '', contractLaw: '', isbnAgency: '',
+  jurisdiction: 'HK', imprint: '', publisherAddress: '', publisherEmail: '', firstPublishedPlace: '', printingPlace: '', distributionMarkets: '', contractLaw: '', isbnAgency: '',
   language: 'zh-Hans',
   catalog: { mode: 'publisher', confirmed: false, text: '', customText: '', customTitle: '', agency: '', source: '' },
   rights: defaultRights(),

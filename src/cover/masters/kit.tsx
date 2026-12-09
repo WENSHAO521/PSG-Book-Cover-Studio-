@@ -18,7 +18,7 @@ import { computeSpineLayout, type SpineInput, type SpineLayout, type SpineText }
 import { SPINE_BAND_MM, spineInputOfBook } from '../engine/spineInput';
 import { TITLE_FONTS, type TitleFontDef, type TypeFont } from '../engine/titleFonts';
 import { familyOf, isFontId, libraryFont, snapToWeights, variationSettings } from '../../core/fontLibrary';
-import { ensureFont, ensureStack } from '../../core/fontLoader';
+import { ensureFont, ensureStack, onOnlineFonts } from '../../core/fontLoader';
 import {isOnlineFontId,onlineIdFromFamily} from '../../core/onlineFontIdentity';
 import {parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../../core/onlineFontReference';
 import { customFontMeta } from '../../core/customFonts';
@@ -154,6 +154,7 @@ if (typeof document !== 'undefined' && document.fonts) {
   };
   document.fonts.ready.then(bump);
   document.fonts.addEventListener?.('loadingdone', bump);
+  onOnlineFonts(bump);
 }
 /** 字型載入後重新量測自動縮字的文字。 */
 export function useFontsVersion() {
@@ -588,11 +589,14 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
       if (field === 'spineTitle' && fixedRows) {
         const range = document.createRange();
         range.selectNodeContents(e);
-        const textRect = range.getBoundingClientRect();
-        const boxRect = b.getBoundingClientRect();
-        const toleranceX = boxRect.width / Math.max(1, b.clientWidth);
-        const toleranceY = boxRect.height / Math.max(1, b.clientHeight);
-        if (textRect.width > boxRect.width + toleranceX || textRect.height > boxRect.height + toleranceY) return false;
+        // Range geometry is unavailable in non-layout DOMs. Retain the existing scroll-bound checks there.
+        if(typeof range.getBoundingClientRect==='function'){
+          const textRect = range.getBoundingClientRect();
+          const boxRect = b.getBoundingClientRect();
+          const toleranceX = boxRect.width / Math.max(1, b.clientWidth);
+          const toleranceY = boxRect.height / Math.max(1, b.clientHeight);
+          if (textRect.width > boxRect.width + toleranceX || textRect.height > boxRect.height + toleranceY) return false;
+        }
       }
       if (v) return e.scrollHeight <= b.clientHeight + 1 && (w === undefined || e.offsetWidth <= b.clientWidth + 1);
       return e.scrollWidth <= b.clientWidth + 1 && (h === undefined || e.offsetHeight <= b.clientHeight + 1);

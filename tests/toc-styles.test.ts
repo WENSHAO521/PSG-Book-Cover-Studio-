@@ -52,10 +52,10 @@ describe('目錄樣式與雙語標題', () => {
     expect(st.bilingual).toBe(true);
   });
 
-  it('直排書不套用目錄樣式，也不排雙欄', () => {
+  it('直排書保留目錄樣式及雙軌設定', () => {
     const it = book();
     it.layout.direction = 'vertical';
     applyStyle(it, { level: 'book' }, 'toc', 'TOC-07');
-    expect(tocStyleOf(it, 'volume')).toMatchObject({ head: '', cols: 1 });
+    expect(tocStyleOf(it, 'volume')).toMatchObject({ head: 'es-toc-head es-TOC-07', cols: 2 });
   });
 });

@@ -13,6 +13,7 @@ import { FONT_LIBRARY, libraryFont, libraryFontByFamily, type LibraryFont } from
 import { REGISTRY_LOADERS } from './fontRegistry.generated';
 import { isOnlineFontId, onlineIdFromFamily } from './onlineFontIdentity';
 import type {FontLease} from './onlineFontRuntime';
+import {matchesOnlinePin,type OnlineFontPin} from './onlineFontReference';
 
 type Loader = () => Promise<unknown>;
 
@@ -57,13 +58,45 @@ export function ensureFont(id: string): Promise<void> {
   if (!online&&(!def || def.load !== 'lazy')) return Promise.resolve();
   let p = started.get(id);
   if (!p) {
-    const loader = online?()=>import('./onlineFontRuntime').then(m=>m.acquireOnlineFont(id)).then(lease=>{onlineLeases.set(id,lease);notifyOnlineFontAvailable(id);}):LOADERS[id];
+    const loader = online?()=>import('./onlineFontRuntime').then(m=>m.acquireOnlineFont(id)).then(lease=>{if(onlineLeases.has(id)){lease.release();return;}onlineLeases.set(id,lease);notifyOnlineFontAvailable(id);}):LOADERS[id];
     p = (loader ? loader() : Promise.resolve()).then(() => undefined, () => { started.delete(id); });
     started.set(id, p);
     pending.add(p);
     void p.finally(() => pending.delete(p!));
   }
   return p;
+}
+
+/** Explicit recovery must retain a verified runtime lease before reporting success.
+ * Unlike ensureFont, failures propagate to the recovery UI. */
+export async function retainRestoredOnlineFont(id:string,pin:OnlineFontPin,signal:AbortSignal):Promise<void>{
+  const alive=()=>{if(signal.aborted)throw Error('已取消字體恢復');};
+  alive();
+  await started.get(id);
+  alive();
+  const retained=onlineLeases.get(id);
+  if(retained){
+    if(!matchesOnlinePin(id,pin,retained.admission))throw Error('已載入字體與書稿指紋不符');
+    return;
+  }
+  // Do not tie a document-lifetime lease to the temporary dialog's signal.
+  const {acquireOnlineFont}=await import('./onlineFontRuntime');
+  alive();
+  const lease=await acquireOnlineFont(id);
+  let keep=false;
+  try{
+    alive();
+    if(!matchesOnlinePin(id,pin,lease.admission))throw Error('恢復資源與書稿不一致');
+    const concurrent=onlineLeases.get(id);
+    if(concurrent){
+      if(!matchesOnlinePin(id,pin,concurrent.admission))throw Error('已載入字體與書稿指紋不符');
+      return;
+    }
+    onlineLeases.set(id,lease);
+    keep=true;
+    started.set(id,Promise.resolve());
+    notifyOnlineFontAvailable(id);
+  }finally{if(!keep)lease.release();}
 }
 
 /** 依 CSS 字族名稱載入（含「QJ Latin <字族>」這種西文限定版）。 */
