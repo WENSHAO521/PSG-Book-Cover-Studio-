@@ -1,0 +1,47 @@
+{
+  "schemaVersion": 1,
+  "status": "full-sheet-structural-diagnostic-only",
+  "geometry": {
+    "width": 518.6,
+    "height": 246
+  },
+  "dpi": 300,
+  "width": 6125,
+  "height": 2906,
+  "sourceHash": "b07d081b5802aaefecafee3e58ecd5ebe912830cf87cccf4216fcca13a85b4c8",
+  "nonuniformPixels": 1381019,
+  "reports": [
+    {
+      "condition": "FOGRA51",
+      "iccSha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+      "rasterSha256": "2b41156ae328e228d522c520eeab40197c5e5ebccad25c72b07c790462bd0c17",
+      "ink": {
+        "max": 279,
+        "over": 0
+      },
+      "pdfSha256": "a23230b2424fe2a1b8ddb0129b81fac5729873f1157fab6c8fb18628978a9c5a"
+    },
+    {
+      "condition": "JCS2011",
+      "iccSha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+      "rasterSha256": "1a2c52ed8d1d5b01b988c80560358d8775faf1f639f1f0168bb2fc54f9b2b124",
+      "ink": {
+        "max": 310,
+        "over": 0
+      },
+      "pdfSha256": "e9fd2443e1e14a645401be8f4a256f9df19670076c0c220089c25c013079a4e7"
+    }
+  ],
+  "runId": 48373431124,
+  "jobId": 148551590463,
+  "applicationCommit": "14ffaf113d8f560565438a6dc77142af1e33fbe8",
+  "verificationCommit": "1b0ca5e8bd592690943f955fe6f9bd874e49448a",
+  "artifacts": [
+    {
+      "id": 16316624995,
+      "name": "icc-157-full-sheet-evidence",
+      "digest": "sha256:6273935725879326bd2cfd3ac80a413696a5a18ed3686fe07a4a22830f60bcce",
+      "size": 707
+    }
+  ]
+}
