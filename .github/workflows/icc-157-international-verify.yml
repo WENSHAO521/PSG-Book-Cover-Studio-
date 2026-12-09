@@ -1,0 +1,43 @@
+name: ICC 157 international candidate verification
+on:
+  push:
+    branches: ['verify/icc-157-international-20261210']
+permissions:
+  contents: read
+jobs:
+  proof:
+    if: github.ref == 'refs/heads/verify/icc-157-international-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Staged international proof
+        env:
+          PSG_ICC_CANDIDATES: '1'
+          PSG_ICC_CANDIDATES_REPORT: ${{ runner.temp }}/icc-international-proof.json
+        run: npx playwright test e2e/icc-international-candidates.spec.ts --project=desktop --retries=0
+      - name: Print fingerprints and summary
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/icc-international-proof.json" ]; then
+            node --input-type=module -e 'import fs from "node:fs"; const q=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+"/icc-international-proof.json")); for(const p of q.profiles)console.log(JSON.stringify({condition:p.condition,file:p.file,sha256:p.sha256,gitBlob:p.gitBlob,intents:p.intents.map(i=>({intent:i.intent,tac:i.metrics.tac,maxK:i.metrics.maxK,deltaE00:i.metrics.deltaE00,pureKTac:i.neutralKMetrics.tac}))}))'
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: icc-157-international-proof
+          path: ${{ runner.temp }}/icc-international-proof.json
+          if-no-files-found: ignore
+          retention-days: 3
