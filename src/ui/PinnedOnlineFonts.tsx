@@ -49,7 +49,7 @@ export function PinnedFontProof({id,sample,onApply,group,familyOnly=false}:{id:s
     {status==='loading'&&<p role="status" className="field-hint">正在還原本機資源及載入字形…</p>}
     {error&&<><p role="alert" className="dialog-alert">{error}</p><button type="button" className="btn btn-outline btn-sm" onClick={()=>setRetry(n=>n+1)}>重試本機載入</button></>}
     {lease&&<p className="field-hint">本機固定套件 · {lease.manifest.assets.length} 個字檔。使用書稿目前試看文字在本機渲染，不傳送網路。瀏覽器載入成功不代表全部字元無缺字；{onApply?'可試用於書稿預覽；正式輸出仍暫停。':'正式套用及輸出仍待驗收。'}</p>}
-    {onApply&&familyOnly&&<p className="field-hint">只指定字族；正文及標題字重由母版決定。</p>}
+    {onApply&&familyOnly&&<p className="field-hint">只指定字族；字重由目前版式或元素設定決定。</p>}
     {onApply&&!eligible&&lease&&<p role="status" className="field-hint fl-miss">此字族不符合目前的中日韓／西文角色分類。</p>}
     {onApply&&<button type="button" className="btn btn-primary" disabled={!canApply} onClick={()=>{if(canApply&&lease&&weight!==null&&actualGroup)onApply({font:id,...(!familyOnly?{weight}:{}),onlinePin:{integrity:lease.admission.integrity,manifestSha256:lease.admission.manifestSha256}},actualGroup);}}>套用至書稿預覽</button>}
   </section>;
