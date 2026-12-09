@@ -3,6 +3,7 @@ import {FONT_LIBRARY,FONT_SCRIPTS,type FontScript} from '../core/fontLibrary';
 import {fetchOnlineVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,readCatalogCache,syncOnlineCatalog,type OnlineFont,type PackageVersions} from '../core/onlineFontCatalog';
 
 import { OnlineFontProof } from './OnlineFontProof';
+import { OnlineFontPackages } from './OnlineFontPackages';
 
 const EXCLUDED=new Set(FONT_LIBRARY.map(f=>f.id));
 const FAMILIES=new Set(FONT_LIBRARY.flatMap(f=>[f.family,f.family.replace(/ Variable$/,'')]).map(s=>s.normalize('NFKC').trim().toLowerCase()));
@@ -72,6 +73,7 @@ function OnlineDetails({font,onClose}:{font:OnlineFont;onClose:()=>void}){
     <p className="field-hint">以上為上游登錄資料，不代表已取得字檔或驗證地區字形。可透過下方操作取得固定版本字檔試看。</p>
     {versions?.staticVersion&&<OnlineFontProof key={font.id+'@'+versions.staticVersion} font={font} version={versions.staticVersion}/>}
     {versions&&!versions.staticVersion&&<p className="field-hint">目前未取得靜態套件版本；可變字體試看將在後續支援。</p>}
+    {versions&&<OnlineFontPackages key={font.id+'@'+(versions.staticVersion??'')+'/'+(versions.variableVersion??'')} font={font} versions={versions}/>}
     <a href={'https://fontsource.org/fonts/'+font.id} target="_blank" rel="noreferrer">查看 Fontsource 原始資料</a>
   </section>;
 }
