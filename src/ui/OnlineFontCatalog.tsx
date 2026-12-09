@@ -23,7 +23,13 @@ export function OnlineFontCatalog({target,onBack}:{target?:FontScript;onBack:()=
     if(!request)return;
     const c=new AbortController();
     setBusy(true);setError('');
-    void syncOnlineCatalog(c.signal).then(s=>{if(!c.signal.aborted)setSnapshot(s);},()=>{if(!c.signal.aborted)setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。');}).finally(()=>{if(!c.signal.aborted)setBusy(false);});
+    // StrictMode replays effects synchronously. Do not start network I/O for a discarded mount.
+    void Promise.resolve().then(async()=>{
+      if(c.signal.aborted)return;
+      try{const s=await syncOnlineCatalog(c.signal);if(!c.signal.aborted)setSnapshot(s);}
+      catch{if(!c.signal.aborted)setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。');}
+      finally{if(!c.signal.aborted)setBusy(false);}
+    });
     return ()=>c.abort();
   },[request]);
   const results=useMemo(()=>filterOnlineFonts(snapshot?.fonts??[],{text,script,category,target,excluded:EXCLUDED,excludedFamilies:FAMILIES}),[snapshot,text,script,category,target]);
@@ -63,7 +69,11 @@ function OnlineDetails({font,onClose}:{font:OnlineFont;onClose:()=>void}){
   const [retry,setRetry]=useState(0);
   useEffect(()=>{
     const c=new AbortController();setError(false);setVersions(null);
-    void fetchOnlineVersions(font.id,c.signal).then(v=>{if(!c.signal.aborted)setVersions(v)},()=>{if(!c.signal.aborted)setError(true)});
+    void Promise.resolve().then(async()=>{
+      if(c.signal.aborted)return;
+      try{const v=await fetchOnlineVersions(font.id,c.signal);if(!c.signal.aborted)setVersions(v);}
+      catch{if(!c.signal.aborted)setError(true);}
+    });
     return ()=>c.abort();
   },[font.id,retry]);
   return <section className="fl-online-details" aria-label="線上字體詳情">

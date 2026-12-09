@@ -232,6 +232,10 @@
 .ce-format-group .btn-sm { padding-inline: var(--space-xs); }
 .ce-format-symbol { flex: none; width: var(--ce-control); height: var(--ce-control); font: 500 15px/1 system-ui, sans-serif; }
 .ce-format-symbol > :is(strong,em,u,s,span) { display: block; line-height: 1; }
+.ce-format-symbol > strong { font-weight: 700; }
+.ce-format-symbol > em { font-style: italic; }
+.ce-format-symbol > u { text-decoration: underline; }
+.ce-format-symbol > s { text-decoration: line-through; }
 .ce-format-symbol sup, .ce-format-symbol sub { font-size: .7em; line-height: 0; }
 .ce-format-color { display: inline-block; padding: 0 2px 2px; border-bottom: 3px solid var(--ce-color); font: 600 14px/1 system-ui, sans-serif; }
 .ce-format-view { margin-inline-start: auto; }
