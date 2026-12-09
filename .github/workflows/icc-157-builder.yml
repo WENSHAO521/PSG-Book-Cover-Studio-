@@ -1,0 +1,24 @@
+name: ICC 157 builder local safeguards
+on:
+  push:
+    branches: ['verify/icc-157-builder-20261210']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: python3 scripts/test-build-icc-profile.py
+      - run: python3 scripts/build-icc-profile.py --help
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts tests/icc-admission.test.ts
+      - run: npm run build
