@@ -1,0 +1,37 @@
+name: Brotli retained-byte candidate package
+on:
+  push:
+    branches:
+      - verify/brotli-candidate-package-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify archived notices and expected candidate fingerprints
+        run: node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/exact-notices.json"
+      - name: Reconstruct previously verified generated files
+        run: bash scripts/verify-brotli-self-build.sh
+      - name: Assemble review-only package and inspect retained bytes
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$RUNNER_TEMP/brotli-review-package" "$dictionary"
+          cp "$RUNNER_TEMP/brotli-review-package/review-report.json" "$RUNNER_TEMP/brotli-candidate-package-review.json"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-retained-byte-review-report-only
+          path: ${{ runner.temp }}/brotli-candidate-package-review.json
+          retention-days: 7
