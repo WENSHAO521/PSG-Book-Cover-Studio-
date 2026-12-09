@@ -31,7 +31,7 @@ for (const theme of ['light','dark'] as const) {
       const s = getComputedStyle(el);
       return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
     });
-    await expect(selected).toHaveCSS('border-radius','10px');
+    await expect(selected).toHaveCSS('border-radius',radius);
     await coverDialog.getByRole('button', { name: '關閉' }).click();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-style.png`)});
     await page.getByRole('button',{name:'快速命令',exact:true}).click();

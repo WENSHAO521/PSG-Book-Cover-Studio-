@@ -229,8 +229,7 @@ export async function chooseBackupFolder(): Promise<boolean> {
       engine = null;
       setState({ folder: h.name, permission: await permissionOf(h), last: same ? state.last : null, error: null, issues: [], trash: [] });
     });
-    await runAutoBackup();
-    return true;
+    return await runAutoBackup();
   } catch (e) { setState({ error: textOf(e) }); return false; }
 }
 

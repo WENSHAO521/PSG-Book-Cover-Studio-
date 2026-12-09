@@ -68,7 +68,7 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await page.goto(`/#/p/${id}/layout/design`);
   await expect(page.getByRole('radio', { name: '文獻再版' })).toHaveAttribute('aria-checked', 'true');
   await page.getByText('原文與排版結果差異').click();
-  await expect(page.getByText('排版結果與原文一字不差，也沒有自動加上的編號。')).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText('已比較的文字、標點與空白沒有差異，也沒有自動加上的編號。',{exact:true})).toBeVisible({ timeout: 30_000 });
   await expect(page.locator('.pv-stage .ip-cnum', { hasText: '第十七篇' }).first()).toBeAttached({ timeout: 90_000 });
   const body = await page.locator('.pv-stage').innerText();
   expect(body).toContain('本書據民國刊本整理,原文標點照錄。');

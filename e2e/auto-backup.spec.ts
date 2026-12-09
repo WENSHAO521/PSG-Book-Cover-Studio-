@@ -30,8 +30,9 @@ test('資料夾自動同步，另存的舊格式備份仍可手動還原', async
   const dlg = page.getByRole('dialog', { name: '書庫備份與還原' });
   await shot(page, '02-對話框-選資料夾');
   await dlg.getByRole('button', { name: '選擇備份資料夾…' }).click();
-  await expect(dlg.getByTestId('backup-folder')).toHaveText('Google 雲端硬碟-書庫備份');
-  await expect(dlg.getByText('自動同步已啟用')).toBeVisible();
+  await expect(dlg.getByTestId('backup-folder')).toHaveText('Google 雲端硬碟-書庫備份',{timeout:20_000});
+  await expect(dlg.getByText('自動同步已啟用')).toBeVisible({timeout:30_000});
+  await expect(dlg.locator('.dialog-alert')).toHaveCount(0);
   expect(await backupFiles(page)).toContain('PSG Cloud Sync 2.0');
   await dlg.getByRole('button', { name: '另存手動備份' }).click();
   await expect(dlg.locator('.bk-files li')).toHaveCount(1);
