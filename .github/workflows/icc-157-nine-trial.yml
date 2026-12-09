@@ -1,0 +1,71 @@
+name: ICC 157 nine trial profiles integration
+on:
+  push:
+    branches: ['verify/icc-157-nine-trial-20261210']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        proof: [build, output, ui]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Registry regression
+        if: matrix.proof == 'build'
+        run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts tests/icc-admission.test.ts tests/icc-catalog.test.ts
+      - name: Production build
+        if: matrix.proof == 'build'
+        run: npm run build
+      - name: Check distributed ICC fingerprints
+        if: matrix.proof == 'build'
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import hashlib,json
+          root=Path("src/icc")
+          approved={"FOGRA27","FOGRA28","FOGRA29","CRPC6","JCS2011"}
+          candidates=json.loads((root/"international-candidates.json").read_text())["candidates"]
+          expected={hashlib.sha256(x.read_bytes()).hexdigest() for x in root.glob("*.icc")}
+          expected.update(p["sha256"] for p in candidates if p["condition"] in approved)
+          actual={hashlib.sha256(x.read_bytes()).hexdigest() for x in Path("dist").rglob("*.icc")}
+          assert len(expected)==9 and actual==expected, (len(expected),len(actual),actual-expected,expected-actual)
+          print("Nine approved ICC fingerprints match production build; other candidates absent.")
+          PY
+      - if: matrix.proof != 'build'
+        run: npx playwright install --with-deps chromium
+      - name: Actual admitted loader PDF proof
+        if: matrix.proof == 'output'
+        env:
+          PSG_ICC_OUTPUT_PROOF: '1'
+          PSG_ICC_OUTPUT_REPORT: ${{ runner.temp }}/international-output.json
+        run: npx playwright test e2e/icc-international-output.spec.ts --project=desktop --retries=0
+      - name: Actual nine-profile export dialog
+        if: matrix.proof == 'ui'
+        env:
+          PSG_ICC_UI_PROOF: '1'
+        run: npx playwright test e2e/icc-color-center-ui.spec.ts --project=desktop --retries=0
+      - name: Report
+        if: always() && matrix.proof == 'output'
+        run: |
+          if [ -f "$RUNNER_TEMP/international-output.json" ]; then cat "$RUNNER_TEMP/international-output.json"; fi
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.proof != 'build'
+        with:
+          name: icc-157-nine-${{ matrix.proof }}-evidence
+          path: |
+            ${{ runner.temp }}/international-output.json
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
