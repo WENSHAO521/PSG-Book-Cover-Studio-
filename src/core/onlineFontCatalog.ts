@@ -8,7 +8,7 @@ const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const SEMVER=/^\d+\.\d+\.\d+$/;
 export interface OnlineFont {
   id:string; family:string; subsets:string[]; weights:number[]; styles:string[];
-  variable:boolean; category:string; version:string; type:string;
+  variable:boolean; category:string; version?:string; lastModified?:string; license?:string; type:string;
 }
 export interface CatalogSnapshot { fetchedAt:number; fonts:OnlineFont[]; source?:'published' }
 export interface PackageVersions { staticVersion:string|null; variableVersion:string|null }
@@ -20,12 +20,12 @@ function strings(v:unknown,max=100):string[]|null {
 }
 export function parseOnlineFont(v:unknown):OnlineFont|null {
   const x=object(v);
-  if(!x||!safeText(x.id,100)||!ID.test(x.id)||!safeText(x.family)||!safeText(x.category,40)||!safeText(x.version,40)||!safeText(x.type,40)||typeof x.variable!=='boolean')return null;
+  if(!x||!safeText(x.id,100)||!ID.test(x.id)||!safeText(x.family)||!safeText(x.category,40)||!safeText(x.type,40)||typeof x.variable!=='boolean')return null;
   if(x.type!=='google'&&x.type!=='other')return null; // icons are not publication text
   const subsets=strings(x.subsets),styles=strings(x.styles,8);
   if(!subsets?.length||!styles?.includes('normal')||!styles.every(s=>s==='normal'||s==='italic'))return null;
   if(!Array.isArray(x.weights)||!x.weights.length||x.weights.length>100||!x.weights.every(w=>Number.isInteger(w)&&w>=1&&w<=1000))return null;
-  return {id:x.id,family:x.family,subsets,weights:[...new Set(x.weights as number[])].sort((a,b)=>a-b),styles,variable:x.variable,category:x.category,version:x.version,type:x.type};
+  return {id:x.id,family:x.family,subsets,weights:[...new Set(x.weights as number[])].sort((a,b)=>a-b),styles,variable:x.variable,category:x.category,...(safeText(x.version,40)?{version:x.version}:{}),...(safeText(x.lastModified,40)&&/^\d{4}-\d{2}-\d{2}$/.test(x.lastModified)?{lastModified:x.lastModified}:{}),...(safeText(x.license,80)?{license:x.license}:{}),type:x.type};
 }
 export function parseCatalog(v:unknown):OnlineFont[] {
   if(!Array.isArray(v)||v.length>10000)throw Error('字體目錄格式不正確');
