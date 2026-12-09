@@ -1,0 +1,20 @@
+name: PSG exact dependency notice and dictionary provenance
+on:
+  push:
+    branches:
+      - verify/resource-compliance-exact-notices-v2
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: node scripts/verify-exact-dependency-notices.mjs
+      - run: python3 scripts/test-collect-resource-notices.py
