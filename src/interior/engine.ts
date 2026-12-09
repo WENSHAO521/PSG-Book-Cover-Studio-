@@ -11,7 +11,7 @@ import type { StyleContext } from './styles/resolver';
 import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
-import { ensureFamilies , onlineFontVersion } from '../core/fontLoader';
+import { ensureFamilies, onlineFontVersion } from '../core/fontLoader';
 import {isOnlineFontId,onlineIdFromFamily} from '../core/onlineFontIdentity';
 import {pinnedBookFamily} from '../core/onlineFontReference';
 import { diagramText } from './researchDiagram';

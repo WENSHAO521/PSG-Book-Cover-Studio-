@@ -84,7 +84,8 @@ it('uses the vertical XHTML root to collect explicit Kai editorial roles',()=>{
 
 import {auditOnlineCoverage} from '../src/core/onlineFontCoverage';
 it('rejects a declared cmap hole and absent requested normal weight',async()=>{
-  const s=source();s.manifest.faces=[{file:'files/a.woff2',style:'normal',weight:'400',range:'U+0041-005A'}];
+  const s=source();s.assets[0]!.data=new Uint8Array([119,79,70,50,0,0,0,0,0,0,0,0]).buffer;
+  s.manifest.faces=[{file:'files/a.woff2',style:'normal',weight:'400',range:'U+0041-005A'}];
   // Real cmap format 12 table mapping just A to glyph 1, not B.
   const cmap=new Uint8Array(40),d=new DataView(cmap.buffer);
   d.setUint16(2,1);d.setUint16(4,3);d.setUint16(6,10);d.setUint32(8,12);
