@@ -22,7 +22,7 @@ test('full 518.6 × 246 mm cover sheet survives real CMYK raster PDF path',async
     // Synthetic specimen, not the user's original manuscript. Same physical sheet size.
     book.spec={...book.spec,binding:'flapped',trimWidth:148,trimHeight:240,spine:22.6,backFlap:97,frontFlap:97,bleed:3};
     const g=geometry(book.spec,'print'),dpi=300;
-    const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
+    const canvas=await renderToCanvas(Sheet({book,mode:'print'}),{pixelRatio:dpi/96,physicalSizeMm:g.page,background:book.style.palette.paper,select:h=>h.querySelector('.psg-sheet')});
     const {width,height}=canvas;
     const ctx=canvas.getContext('2d',{willReadFrequently:true});
     if(!ctx)throw Error('Missing cover canvas context');
@@ -47,8 +47,8 @@ test('full 518.6 × 246 mm cover sheet survives real CMYK raster PDF path',async
     return {g,dpi,width,height,sourceHash,different,output};
   });
   expect(result.g.page).toEqual({width:518.6,height:246});
-  expect(Math.abs(result.width-518.6*300/25.4)).toBeLessThanOrEqual(3);
-  expect(Math.abs(result.height-246*300/25.4)).toBeLessThanOrEqual(3);
+  expect(result.width).toBe(Math.round(518.6*300/25.4));
+  expect(result.height).toBe(Math.round(246*300/25.4));
   expect(result.different).toBeGreaterThan(1000);
   const reports=[];
   for(const {pdfBase64,...p} of result.output){
