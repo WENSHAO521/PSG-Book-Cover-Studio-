@@ -104,6 +104,8 @@ describe('checked EPUB package reuse', () => {
     expect(buildEpub).toHaveBeenCalledTimes(1);
     expect(checkEpub).toHaveBeenCalledTimes(1);
     expect(readEpubColophonPreview).toHaveBeenCalledTimes(1);
+    expect(epubChapterPreview).not.toHaveBeenCalled();
+    expect(screen.queryByRole('button',{name:'預覽 EPUB 正文'})).toBeNull();
   });
 
   it('reuses the same audited EPUB for chapter preview, colophon and download', async () => {

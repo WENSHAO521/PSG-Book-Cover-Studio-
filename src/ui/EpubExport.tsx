@@ -57,26 +57,26 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
     setChapterHtml('');
     setPreviewError('');
     const path = current?.audit[chapter]?.path;
-    if (current && path) void import('../interior/epubPreview').then(({epubChapterPreview}) => epubChapterPreview(current.bytes, path)).then(html => {
+    if (!colophonOnly && current && path) void import('../interior/epubPreview').then(({epubChapterPreview}) => epubChapterPreview(current.bytes, path)).then(html => {
       if (!cancelled) setChapterHtml(html);
     }).catch(error => {
       if (!cancelled) setPreviewError(error instanceof Error ? error.message : '正文預覽失敗');
     });
     return () => { cancelled = true; };
-  }, [current, chapter]);
+  }, [current, chapter, colophonOnly]);
 
   useEffect(() => {
     let cancelled = false;
     setFixedHtml('');
     setFixedError('');
     const path = fixed?.pages[fixedAt]?.path;
-    if (fixed && path) void import('../interior/epubPreview').then(({epubFixedPagePreview})=>epubFixedPagePreview(fixed.bytes,path)).then(html=>{
+    if (!colophonOnly && fixed && path) void import('../interior/epubPreview').then(({epubFixedPagePreview})=>epubFixedPagePreview(fixed.bytes,path)).then(html=>{
       if (!cancelled) setFixedHtml(html);
     }).catch(error=>{
       if (!cancelled) setFixedError(error instanceof Error ? error.message : '固定頁面預覽失敗');
     });
     return () => { cancelled = true; };
-  },[fixed,fixedAt]);
+  },[fixed,fixedAt,colophonOnly]);
 
   const run = async (mode: 'cover' | 'colophon' | 'body' | 'fixed' | 'download') => {
     if (mode !== 'cover' && errors.length) return;

@@ -17,7 +17,17 @@ async function packagedPreview(bytes: Uint8Array, path: string, cssFile: string)
   const source = await zip.file(path)?.async('string');
   if (!source) throw new Error('EPUB 章節遺失');
   const doc = new DOMParser().parseFromString(source, 'application/xhtml+xml');
-  if (doc.getElementsByTagName('parsererror').length) throw new Error('EPUB 章節格式錯誤');
+  const ns = 'http://www.w3.org/1999/xhtml';
+  const root = doc.documentElement;
+  const head = doc.getElementsByTagNameNS(ns,'head')[0];
+  const body = doc.getElementsByTagNameNS(ns,'body')[0];
+  if (doc.getElementsByTagName('parsererror').length || root.namespaceURI !== ns || root.localName !== 'html' || !head || !body) throw new Error('EPUB 章節格式錯誤');
+  // A sandboxed iframe can still navigate itself. Discard packaged refresh/CSP
+  // directives and active elements before installing our own offline policy.
+  for (const node of Array.from(doc.getElementsByTagName('*'))) {
+    if (['script','iframe','object','embed','base','form'].includes(node.localName) || (node.localName === 'meta' && node.hasAttribute('http-equiv'))) { node.remove(); continue; }
+    for (const attr of Array.from(node.attributes)) if (/^on/i.test(attr.localName) || ['srcset','ping','formaction'].includes(attr.localName.toLowerCase())) node.removeAttributeNode(attr);
+  }
   const resource = async (ref: string, from: string) => {
     const url = new URL(ref, 'https://epub.invalid/' + from);
     if (url.origin !== 'https://epub.invalid') throw new Error('預覽不允許外部資源');
@@ -46,8 +56,6 @@ async function packagedPreview(bytes: Uint8Array, path: string, cssFile: string)
   }
   css += originalCss.slice(cursor);
   for (const link of Array.from(doc.getElementsByTagNameNS('*','link'))) link.remove();
-  const head = doc.getElementsByTagNameNS('*','head')[0]!;
-  const ns = 'http://www.w3.org/1999/xhtml';
   const csp = doc.createElementNS(ns, 'meta');
   csp.setAttribute('http-equiv','Content-Security-Policy');
   csp.setAttribute('content',"default-src 'none'; img-src data:; font-src data:; style-src data: 'unsafe-inline'; base-uri 'none'; form-action 'none'");
@@ -63,7 +71,6 @@ async function packagedPreview(bytes: Uint8Array, path: string, cssFile: string)
     if (href && !href.startsWith('#')) a.removeAttribute('href');
     a.removeAttributeNS('http://www.w3.org/1999/xlink','href');
   }
-  for (const node of Array.from(doc.querySelectorAll('script,iframe,object,embed,base,form'))) node.remove();
   // Serialize in an HTML document: empty XHTML spans must not become
   // self-closing non-void HTML elements when the iframe parses srcdoc.
   const html = document.implementation.createHTMLDocument('');

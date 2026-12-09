@@ -224,6 +224,16 @@ describe('EPUB 封面及完整性', () => {
     expect(doc.querySelector('a[role="doc-noteref"]')?.getAttribute('href')).toBe('#fn-1');
     expect(doc.querySelector('.chapter-flow')?.textContent).toContain('正文');
     await expect(epubChapterPreview(result.bytes,'../outside.xhtml')).rejects.toThrow('無效');
+    // A package is not allowed to supply its own frame navigation policy.
+    const path=result.audit[0]!.path;
+    const zip=await JSZip.loadAsync(result.bytes);
+    const original=await zip.file(path)!.async('string');
+    zip.file(path,original.replace('</head>','<meta http-equiv="refresh" content="0;url=https://example.invalid/"/><meta http-equiv="Content-Security-Policy" content="default-src *"/></head>').replace('</body>','<script>alert(1)</script><a href="https://example.invalid/" ping="https://example.invalid/" onclick="alert(1)">External</a></body>'));
+    const isolated=new DOMParser().parseFromString(await epubChapterPreview(await zip.generateAsync({type:'uint8array'}),path),'text/html');
+    expect(isolated.querySelectorAll('meta[http-equiv]')).toHaveLength(1);
+    expect(isolated.querySelector('meta[http-equiv]')?.getAttribute('content')).toContain("default-src 'none'");
+    expect(isolated.querySelector('script,meta[http-equiv="refresh"],a[ping],a[onclick],a[href^="https:"]')).toBeNull();
+    expect(isolated.querySelector('a[role="doc-noteref"]')?.getAttribute('href')).toBe('#fn-1');
   });
 
   it('inherits horizontal editorial presets and passes book font roles to the collector', async () => {
