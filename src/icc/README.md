@@ -17,3 +17,16 @@
 舊版 ECI 內建 ID 不自動映射到新 ICC。若印廠指定 ECI、FOGRA53 或覆膜專用設定檔，使用者仍可自行合法取得並匯入原檔；自訂 ICC 及其備份授權流程保留。
 
 刪除當前樹不等於刪除 Git 歷史、既有部署、快取或已發行產物。公開發布前應另行審查並處理這些位置的 ECI 舊檔；不要未經授權重寫 Git 歷史。
+
+## 第二階段：數位分色驗收
+
+先執行 `npm ci`、`npm run typecheck`、`npm test`、`npm run build` 及 `npx playwright install chromium`。在 POSIX shell 中執行：
+
+```sh
+PSG_CMYK_PROOF=1 PSG_CMYK_REPORT="$PWD/icc-engine-proof.json" npx playwright test e2e/cmyk-engine-proof.spec.ts
+PSG_CMYK_QUALITY=1 PSG_CMYK_QUALITY_REPORT="$PWD/icc-quality-report.json" npx playwright test e2e/icc-color-quality.spec.ts
+```
+
+品質診斷使用實際應用程式的 Little CMS WASM 轉換路徑，對每一候選的兩種意圖執行 17×17×17 sRGB 色塊與 256 階灰階（每次 5,169 色塊，合計 41,352 次分色樣本）。報告含 ICC 指紋、TAC、Max K、超限計數、CIEDE2000 平均／P95／最大值，以及灰階的 CMYK、黑墨佔總墨量比例和預測 Lab。黑墨比例只是 GCR 診斷指標，不是 GCR 生成參數或純 K 保證。墨量檢查允許 8-bit 量化的半 LSB/通道，超限即測試失敗；有限抽樣不能證明整個 LUT 的上限。
+
+色差比較為原始 sRGB Lab D50 與 ICC 預測 CMYK Lab D50，皆採相對色度且不再加 BPC；分色採應用程式原有意圖及 BPC。色域外樣本及黑點差異會造成合理色差，故不設虛構的通用 ΔE00 合格線。此報告不是 Fogra 特性數據獨立比對、實物量測、ISO 合約打樣或 PDF/X 預檢。不得據此解除 experimental 狀態。報告本地保存，不上傳 ICC 或 PDF 試樣。實測結果須另行記錄。
