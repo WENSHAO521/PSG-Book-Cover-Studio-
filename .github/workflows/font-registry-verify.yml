@@ -61,11 +61,11 @@ jobs:
         env:
           PSG_PDF_TEXT_PROOF: '1'
         run: npx playwright test --project=desktop --workers=1 --repeat-each=2 --retries=0 --trace retain-on-failure --output=test-results-pdf e2e/electronic-pdf-cover.spec.ts
-      - name: Isolated native storage and backup proof
+      - name: Isolated native storage and backup proof (full Chromium)
         if: always() && !cancelled()
         env:
           DEBUG: pw:browser
-        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure --output=test-results-backup e2e/native-backup-storage.spec.ts e2e/auto-backup.spec.ts
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure --output=test-results-backup e2e/native-backup-storage.spec.ts e2e/auto-backup.spec.ts e2e/editor-long-content.spec.ts --grep 'native OPFS|資料夾自動同步|backup dialog displays'
       - name: Real pinned online font proof
         if: always() && !cancelled()
         env:

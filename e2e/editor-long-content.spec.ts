@@ -184,7 +184,9 @@ test('saved cover master names wrap without hiding their actions', async ({ page
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
 });
 
-test('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
+test.describe('native backup folder layout',()=>{
+  test.use({channel:'chromium'});
+  test('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
   test.setTimeout(120_000);
   const folder = 'InternationalPublishingCloudSyncArchive'.repeat(3);
   await page.addInitScript((name) => {
@@ -204,4 +206,5 @@ test('backup dialog displays the full synchronized folder name at five widths', 
   }
   await dialog.getByRole('button', { name: '關閉' }).click();
   await expect(dialog).not.toBeVisible();
+});
 });
