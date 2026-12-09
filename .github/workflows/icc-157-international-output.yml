@@ -1,0 +1,44 @@
+name: ICC 157 international output proof
+on:
+  push:
+    branches: ['verify/icc-157-international-output-20261210']
+permissions:
+  contents: read
+jobs:
+  proof:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts tests/icc-admission.test.ts tests/icc-catalog.test.ts
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Existing four ICC PDF proof
+        env:
+          PSG_CMYK_PROOF: '1'
+          PSG_CMYK_REPORT: ${{ runner.temp }}/original-icc-pdf-proof.json
+        run: npx playwright test e2e/cmyk-engine-proof.spec.ts --project=desktop --retries=0
+      - name: Five staged ICC PDF proof
+        env:
+          PSG_ICC_OUTPUT_PROOF: '1'
+          PSG_ICC_OUTPUT_REPORT: ${{ runner.temp }}/international-output.json
+        run: npx playwright test e2e/icc-international-output.spec.ts --project=desktop --retries=0
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/international-output.json" ]; then cat "$RUNNER_TEMP/international-output.json"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: international-output-summary
+          path: ${{ runner.temp }}/international-output.json
+          if-no-files-found: ignore
+          retention-days: 3
