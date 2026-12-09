@@ -1,0 +1,199 @@
+{
+  "schemaVersion": 1,
+  "runId": 48406908812,
+  "jobId": 148671566068,
+  "status": "diagnostic-and-baseline-sheet-pass",
+  "summary": {
+    "screenRuns": 84,
+    "printRuns": 84,
+    "preRasterRuns": 84,
+    "screenPrint": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    },
+    "nativeRaster": {
+      "missing": 0,
+      "added": 0,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.0018000000000002458
+    },
+    "rasterSerialized": {
+      "missing": 4,
+      "added": 2,
+      "fragments": 0,
+      "styles": 0,
+      "maxDeltaMm": 0.011099999999999
+    }
+  },
+  "reports": [
+    {
+      "comparison": "screenPrint",
+      "sheetDeltaMm": 0,
+      "added": 0,
+      "panels": {
+        "backFlap": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0002999999999993008
+        },
+        "back": {
+          "runs": 16,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.00030000000000995897
+        },
+        "spine": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        },
+        "front": {
+          "runs": 29,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0018000000000002458
+        },
+        "frontFlap": {
+          "runs": 11,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        }
+      },
+      "styleProperties": []
+    },
+    {
+      "comparison": "nativeRaster",
+      "sheetDeltaMm": 0,
+      "added": 0,
+      "panels": {
+        "backFlap": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0002999999999993008
+        },
+        "back": {
+          "runs": 16,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.00030000000000995897
+        },
+        "spine": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        },
+        "front": {
+          "runs": 29,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0018000000000002458
+        },
+        "frontFlap": {
+          "runs": 11,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0003000000000383807
+        }
+      },
+      "styleProperties": []
+    },
+    {
+      "comparison": "rasterSerialized",
+      "sheetDeltaMm": 0.0119000000000824,
+      "added": 2,
+      "panels": {
+        "backFlap": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.007699999999999818
+        },
+        "back": {
+          "runs": 16,
+          "missing": 2,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.011099999999999
+        },
+        "spine": {
+          "runs": 14,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.0078000000000315595
+        },
+        "front": {
+          "runs": 29,
+          "missing": 2,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.008800000000007913
+        },
+        "frontFlap": {
+          "runs": 11,
+          "missing": 0,
+          "fragmentMismatch": 0,
+          "styleMismatch": 0,
+          "maxDeltaMm": 0.009900000000001796
+        }
+      },
+      "styleProperties": []
+    },
+    {
+      "schemaVersion": 1,
+      "status": "full-sheet-structural-diagnostic-only",
+      "geometry": {
+        "width": 518.6,
+        "height": 246
+      },
+      "dpi": 300,
+      "width": 6125,
+      "height": 2906,
+      "sourceHash": "401ea903eb6348a2103723902f0e6d8c945de18ef1eb04f25d3b415a4a07f883",
+      "nonuniformPixels": 1450834,
+      "reports": [
+        {
+          "condition": "FOGRA51",
+          "iccSha256": "5eaa361c344838cb6c46643c2be12cf844c6e9f9af3abc25e8146fce0e83e5b5",
+          "rasterSha256": "99fe922ef264b6a6d7ced4cb873b14d425f2f93da04ae5d3b435fd6861664bc6",
+          "ink": {
+            "max": 279,
+            "over": 0
+          },
+          "pdfSha256": "87b4c75280fdaf66f47667d78e17cac6bddac783fbe2b6218e7ad7466f470ff5"
+        },
+        {
+          "condition": "JCS2011",
+          "iccSha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+          "rasterSha256": "eb11025d5bdb6e89545e7dcbf87df7230c070553d846ccfe0744d7039a1296ba",
+          "ink": {
+            "max": 310,
+            "over": 0
+          },
+          "pdfSha256": "ff1a07c08c191e78136667d86f2605627e7fee81e6ed97b06e32615b8d4b3374"
+        }
+      ]
+    }
+  ],
+  "limitations": "Synthetic fixture; serialized iframe is proxy; unmatched text groups unresolved; full sheet structural proof is not visual parity."
+}
