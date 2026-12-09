@@ -8,6 +8,7 @@ import { EditCtx, PanelCtx, Press, PRESS_FONTS, StdBack } from '../src/cover/mas
 import { MASTERS } from '../src/cover/masters/registry';
 import { Jacket } from '../src/template/Jacket';
 import type { Book } from '../src/core/types';
+import {pinnedBookFamily} from '../src/core/onlineFontReference';
 
 const doc = (html: string) => new DOMParser().parseFromString(html, 'text/html');
 const family = (el: Element) => (el as HTMLElement).style.fontFamily.replace(/["']/g, '').replace(/\s+/g, ' ').trim();
@@ -132,4 +133,24 @@ describe('出版社品牌字體', () => {
     }
     expect(sizes[2]!).toBeGreaterThan(sizes[0]!);
   });
+});
+
+it('pinned preview fonts reach classic and layout covers without changing publisher identity',()=>{
+  const id='online:v:test-serif:5.3.1';
+  const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+  const alias=pinnedBookFamily(id,pin)!;
+  const slot={font:id,onlinePin:pin,weight:700};
+  for(const masterId of ['pcm-wenheng','pcm-a-sujian']){
+    const book=sampleBook({masterId,preset:'std',part:'jacket'});
+    book.style.coverType={fonts:{title:slot,spine:slot,flap:slot}};
+    book.style.coverEdits={[masterId]:{'back.abstract':{font:alias}}};
+    const d=render(book);
+    const front=d.querySelector('[data-panel="front"]')!;
+    const spine=d.querySelector('[data-panel="spine"]')!;
+    const back=d.querySelector('[data-el="back.abstract"]')!;
+    expect(front.innerHTML,masterId).toContain(alias);
+    expect(family(spine.querySelector('[data-el="spine.spineTitle"] .cm-fit-in')!),masterId).toContain(alias);
+    expect(family(back),masterId).toContain(alias);
+    brand(front,masterId+' front');brand(spine,masterId+' spine');
+  }
 });

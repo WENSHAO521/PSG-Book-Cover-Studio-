@@ -1,5 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
+import {test as nativeTest} from './nativeStorageFixture';
+
 // Real project content, not synthetic HTML or forced wrapping on the measured text.
 const bookTitle = '中國高等教育制度與公共治理的跨國比較研究';
 const subtitle = '제도변화와공공관리연구'.repeat(4);
@@ -22,6 +24,8 @@ async function fixture(page: Page) {
     const { createProject, createVolume } = await import(projects) as typeof import('../src/core/project');
     const { saveProject } = await import(storage) as typeof import('../src/core/storage');
     const { createChapter, createImage, ensureInterior } = await import(interiors) as typeof import('../src/core/interior');
+    const assetURL='/src/core/imageAssets.ts';
+    const {svgDataUrl}=await import(assetURL) as typeof import('../src/core/imageAssets');
     const p = createProject('sample', undefined, undefined, 'tc');
     Object.assign(p.content, { titleLine1: data.bookTitle, titleLine2: '', titleConnector: '', subtitle: data.subtitle });
     p.content.contributors = [{
@@ -33,7 +37,7 @@ async function fixture(page: Page) {
     p.volumes.push(createVolume(p.volumes[0]!.spec, '下冊'));
     const it = ensureInterior(p);
     it.chapters = [createChapter('# ' + data.chapter + '\n\n研究正文。', 0, 'body')];
-    const img = createImage(data.imageName, 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="black"/></svg>'), 100, 100);
+    const img = createImage(data.imageName, svgDataUrl('<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="black"/></svg>'), 100, 100);
     img.notes = [data.imageNote];
     it.images = [img];
     it.chapters[0]!.md += '\n\n![研究圖片](' + data.imageName + ')';
@@ -118,7 +122,7 @@ for (const theme of ['light', 'dark'] as const) {
     ];
     for (const { route, panels } of routes) {
       await page.goto('/#/p/' + encodeURIComponent(id) + '/' + route);
-      await expect(page.locator('.topbar-ws').first()).toBeVisible();
+      await expect(page.getByRole('textbox',{name:'書稿名稱',exact:true})).toBeVisible();
       await page.evaluate(() => document.fonts.ready.then(() => undefined));
       for (const { selector, targets } of panels) {
         for (const width of widths) {
@@ -182,8 +186,8 @@ test('saved cover master names wrap without hiding their actions', async ({ page
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
 });
 
-test('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
-  test.setTimeout(120_000);
+nativeTest('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
+  nativeTest.setTimeout(120_000);
   const folder = 'InternationalPublishingCloudSyncArchive'.repeat(3);
   await page.addInitScript((name) => {
     (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () =>
@@ -194,7 +198,8 @@ test('backup dialog displays the full synchronized folder name at five widths', 
   await page.getByRole('button', { name: '備份與還原' }).click();
   const dialog = page.getByRole('dialog', { name: '書庫備份與還原' });
   await dialog.getByRole('button', { name: '選擇備份資料夾…' }).click();
-  await expect(dialog.getByTestId('backup-folder')).toHaveText(folder);
+  await expect(dialog.getByTestId('backup-folder')).toHaveText(folder,{timeout:20_000});
+  await expect(dialog.getByTestId('backup-sync-state')).toContainText('自動同步已啟用',{timeout:30_000});
   for (const width of widths) {
     await checkPanel(page, '.dialog-backup', [{ selector: '[data-testid="backup-folder"]', contains: folder }], width);
     await expect(dialog.getByRole('button', { name: '關閉' })).toBeVisible();

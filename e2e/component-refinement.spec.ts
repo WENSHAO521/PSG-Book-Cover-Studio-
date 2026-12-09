@@ -12,7 +12,17 @@ for (const theme of ['light','dark'] as const) {
     await expect(gridCover).toHaveCSS('display', 'flex');
     const color = page.locator('.swatch').first();
     await expect(color).toBeVisible();
-    await expect(color).toHaveCSS('border-radius','10px');
+    const control=color.locator('xpath=..');
+    await expect(control).toHaveClass(/ui-color-control/);
+    const radius=await control.evaluate(el=>getComputedStyle(el).getPropertyValue('--ui-control-radius').trim());
+    expect(parseFloat(radius)).toBeGreaterThan(0);
+    await expect(control).toHaveCSS('border-radius',radius);
+    await expect(color).toHaveCSS('border-top-left-radius',radius);
+    await expect(color).toHaveCSS('border-top-right-radius','0px');
+    const hex=control.locator('.hex-input');
+    await expect(hex).toBeEditable();
+    await expect(hex).toHaveCSS('border-top-right-radius',radius);
+    await expect(hex).toHaveCSS('border-top-left-radius','0px');
     await page.getByRole('button', { name: /瀏覽全部 \d+ 款母版/ }).click();
     const coverDialog = page.getByRole('dialog', { name: '封面母版' });
     const selected = coverDialog.locator('.gallery-item[aria-checked="true"]').first();
@@ -21,7 +31,7 @@ for (const theme of ['light','dark'] as const) {
       const s = getComputedStyle(el);
       return { color: s.color, background: s.backgroundColor, border: s.borderTopColor };
     });
-    await expect(selected).toHaveCSS('border-radius','10px');
+    await expect(selected).toHaveCSS('border-radius',radius);
     await coverDialog.getByRole('button', { name: '關閉' }).click();
     await page.screenshot({path:info.outputPath(`ui-proof-refinement-${theme}-style.png`)});
     await page.getByRole('button',{name:'快速命令',exact:true}).click();

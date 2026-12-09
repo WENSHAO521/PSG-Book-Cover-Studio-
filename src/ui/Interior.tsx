@@ -21,10 +21,11 @@ import { bookClass, bookLang, bookVars, isEnglishLayout, isRightBound, isVertica
 import { applyBookLanguage, BOOK_LANGUAGES, bookLanguage, termsOf, type BookLanguage } from '../interior/language';
 import { effectiveLeading, scriptTypography } from '../interior/scriptTypography';
 import { FONT_FACES, isFontFace, type FaceGroup, type FontFaces } from '../interior/fontFaces';
+import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReference';
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
-import { missingCustomFonts } from '../core/fontChecks';
-import { customScripts, FontLibraryDialog, SlotFontField } from './FontLibrary';
+import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
+import { customScripts, FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -59,6 +60,7 @@ import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinishPanel';
+import {expectedPdfTextPages} from './pdfFontAudit';
 import { ElectronicPdfDialog } from './ElectronicPdfDialog';
 import { printLinks } from './pdfPrintLinks';
 export { printLinks } from './pdfPrintLinks';
@@ -317,7 +319,8 @@ function LayoutOverview({ project, interior, volume, open }: { project: Project;
   const firstSix = TEMPLATE_REGISTRY.slice(0, 6);
   const shown = firstSix.some((t) => t.id === cur.id) ? firstSix : [cur, ...TEMPLATE_REGISTRY.slice(0, 5)];
   const face = l.fontFaces?.[l.bodyFont];
-  const bodyName = (face && (FONT_FACES.find((f) => f.family === face)?.name ?? libraryFontByFamily(face)?.label)) || FONT_LABEL[l.bodyFont];
+  const pinned=parsePinnedBookFamily(face);
+  const bodyName = (pinned?`${pinned.font.split(':')[2]}（${pinned.font.split(':')[3]}）`:face && (FONT_FACES.find((f) => f.family === face)?.name ?? libraryFontByFamily(face)?.label)) || FONT_LABEL[l.bodyFont];
   const palette = l.accentColor ? (l.accentColor2 ? '自訂漸變' : '自訂顏色') : paletteOf(l.palette)?.name ?? '模板原色';
   const refs = interior.bib?.entries.length ?? 0;
   const indexCount = (interior.index.enabled ? 1 : 0) + (interior.indexes?.filter((x) => x.enabled).length ?? 0);
@@ -1217,7 +1220,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <option value="">出版字體…</option>
             {INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
-          <button type="button" className="btn btn-outline btn-sm" aria-label="比較局部出版字體" aria-haspopup="dialog" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+          <FontPickerTrigger label="比較局部出版字體" value="字體庫…" expanded={inlinePicker?.chapterId===chapter.id} compact onMouseDown={e=>e.preventDefault()} onClick={()=>{
             const el=area.current;
             if(!el||composing.current) return;
             const position=readEditorPosition(el);
@@ -1227,7 +1230,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             setFormatHint('');
             inlineApplied.current=false;
             setInlinePicker({chapterId:chapter.id,position,sample});
-          }}>字體庫…</button>
+          }}/>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
@@ -1480,7 +1483,15 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   };
   const role = l.bodyFont;
   const cur = l.fontFaces?.[role] ?? l.fontFaces?.[`${role}Latin`];
-  const bodyValue = cur ? (isCustomFontId(cur) ? cur : libraryFontByFamily(cur)?.id) : undefined;
+  const bodyPin=parsePinnedBookFamily(cur);
+  const bodyValue = bodyPin?.font ?? (cur ? (isCustomFontId(cur) ? cur : libraryFontByFamily(cur)?.id) : undefined);
+  const setPinnedBody=(v:SlotFont,group:FaceGroup)=>edit('layout.fontFaces.body',(it)=>{
+    const family=pinnedBookFamily(v.font,v.onlinePin);if(!family)return;
+    const next:FontFaces={...it.layout.fontFaces};
+    delete next[role];delete next[`${role}Latin`];
+    next[group==='cjk'?role:(`${role}Latin` as const)]=family;
+    it.layout.fontFaces=next;
+  });
   const setBody = (v: SlotFont | undefined) => edit('layout.fontFaces.body', (it) => {
     const next: FontFaces = { ...it.layout.fontFaces };
     delete next[role];
@@ -1502,9 +1513,9 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   return (
     <div className="fl-interior">
       {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
-      <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
-      <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
-      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} language={project?colophonLang(project):undefined} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
+      <SlotFontField label="正文" use="body" plain allowPinned onPinnedChange={setPinnedBody} value={bodyPin??(bodyValue ? { font: bodyValue } : undefined)} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
+      <SlotFontField label="扉頁" use="titlePage" allowPinned value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
+      <SlotFontField label="版權頁" use="colophon" allowPinned value={l.fontSlots?.colophon} sample={rightsSample} language={project?colophonLang(project):undefined} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
     </div>
   );
 }
@@ -1527,7 +1538,8 @@ function FontsFold({ layout: l, edit, set, children }: {
   const faceField=(role:'serif'|'sans'|'kai',group:FaceGroup)=>{
     const key: keyof FontFaces=group==='cjk'?role:`${role}Latin`;
     const stored=l.fontFaces?.[key];
-    const current=stored?(isCustomFontId(stored)?stored:libraryFontByFamily(stored)?.id):undefined;
+    const pinned=parsePinnedBookFamily(stored);
+    const current=pinned?.font??(stored?(isCustomFontId(stored)?stored:libraryFontByFamily(stored)?.id):undefined);
     // Retain the old role-specific choices plus the currently valid override.
     // Custom fonts already assigned remain visible; new custom fonts are chosen
     // through the existing PublishingFonts path, not these restricted fields.
@@ -1536,7 +1548,7 @@ function FontsFold({ layout: l, edit, set, children }: {
       .flatMap(f=>{const id=libraryFontByFamily(f.family)?.id;return id?[id]:[]}),...(current?[current]:[])])];
     const sample=group==='latin'?'The Art of the Book · ABC 123':lang==='ja'?'日本語の書物　出版':lang==='ko'?'한국의 책과 출판':lang==='zh-Hans'?'学术出版与正文排版':'學術出版與正文排印';
     return <SlotFontField label={FONT_LABEL[role]+(group==='cjk'?'（中日韓）':'（西文）')} use="body" plain defaultLabel="依書籍語言預設"
-      value={current?{font:current}:undefined} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
+      value={pinned??(current?{font:current}:undefined)} allowPinned pinnedGroup={group} onPinnedChange={(v,g)=>{const family=pinnedBookFamily(v.font,v.onlinePin);if(family&&g===group)setFace(key,family);}} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
       sample={sample} preferredScript={group==='latin'?'latin':lang==='ja'?'ja':lang==='ko'?'ko':lang==='zh-Hans'?'hans':'hant'} allowedIds={allowed} allowCustom={false} onChange={v=>{
         if(!v){setFace(key,'');return;}
         const family=libraryFont(v.font)?.family;
@@ -2825,6 +2837,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   // 全套一次輸出時，每一冊的權利聲明都要檢查，不能只看目前這冊
   const checkVolumes = all ? project.volumes.map((_, i) => i) : [volume];
   const colophonErrors = [...new Set([
+    ...onlineFontOutputErrors(project),
     ...(hasColophon || (all && ready.some((res) => res.pages.some((page) => page.kind === 'colophon'))) ? formalOutputErrors(project, 'print', all ? undefined : volume) : []),
     ...checkVolumes.flatMap((v) => linkedRightsErrors(colophon, interiorOf(project), 'print', v, project.volumes[v]?.id)),
   ])];
@@ -2835,6 +2848,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
   }, []);
   useEffect(() => {
     if (!go) return;
+    if(onlineFontOutputErrors(project).length){setGo(false);return;}
     const style = document.getElementById('page-rule');
     const pad = crop ? SLUG : bleed;
     const w = size.width + pad * 2;
@@ -2856,7 +2870,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      void settleFontLoads().then(() => document.fonts?.ready).then(() => window.print());
+      void settleFontLoads().then(() => document.fonts?.ready).then(()=>{const current=useEditor.getState().project;const errors=onlineFontOutputErrors(current?.id===project.id?current:project);if(errors.length){restore();window.alert(errors.join('；'));return;}window.print();});
     }));
     return () => window.removeEventListener('afterprint', restore);
   }, [go, crop, bleed, size, project, volume, onClose, all, proof, round]);
@@ -2917,6 +2931,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
           <div className="dialog-actions">
             <button type="button" className="btn btn-quiet" onClick={() => ref.current?.close()}>取消</button>
             <button type="button" className="btn btn-primary" disabled={!ts.fresh || !allReady || colophonOverflow || colophonErrors.length > 0 || proofCount === 0} onClick={async () => {
+              if (onlineFontOutputErrors(project).length) return;
               if (hasColophon) {
                 await loadColophonFonts(project, volume).catch(() => undefined);
                 if (colophonOverflows(project, volume)) return;
@@ -2925,6 +2940,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             }}>{ts.fresh && allReady ? '列印為 PDF' : '排版中…'}</button>
           </div>
           {proof ? <p className="note">校樣只供校對，不做交印的裁切框與書籤；定稿後取消勾選「校樣」再輸出交印 PDF。</p> : all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
+            project={project}
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
               targets: [{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }],
@@ -2933,6 +2949,8 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               subject: project.content.subtitle,
               keywords: project.content.keywords,
               outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
+              expectedPages:r.pages.length,
+              expectedTextPages:expectedPdfTextPages(r.pages.map((page,i)=>pageHTML(page,i))),
               images: expectedImages(pagesHtml(r, interiorOf(project)), interiorOf(project).images),
             }}
           />}
@@ -2958,15 +2976,19 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
   const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'done'; text: string } | { kind: 'error'; text: string }>({ kind: 'idle' });
   const title = fullTitle(project.content) || project.name;
   const run = async (file: File) => {
+    const guard=()=>{const current=useEditor.getState().project;return onlineFontOutputErrors(current?.id===project.id?current:project);};
+    const errors=guard();if(errors.length){setState({kind:'error',text:errors.join('；')});return;}
     setState({ kind: 'busy' });
     try {
       const parts = results.map((res, i) => ({
         name: `${project.name || 'book'}-內文-${volumeName(project, i)}`,
         pages: res.pages.length,
+        expectedTextPages:expectedPdfTextPages(res.pages.map((page,i)=>pageHTML(page,i))),
         title: `${title}・${volumeName(project, i)}`,
         outline: res.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
       }));
       const out = await splitVolumesPdf(await file.arrayBuffer(), parts, { targets: [target], author: authorNames(project.content).join('、'), subject: project.content.subtitle, keywords: project.content.keywords });
+      const latest=guard();if(latest.length){setState({kind:'error',text:latest.join('；')});return;}
       const url = URL.createObjectURL(new Blob([out.zip as BlobPart], { type: 'application/zip' }));
       const a = document.createElement('a');
       a.href = url;
@@ -2975,7 +2997,7 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setState({ kind: 'done', text: `已下載，切成 ${out.files.length} 個檔案：${out.files.map((f) => `${f.name}（${f.pages} 頁${f.matched < f.pages ? `，${f.pages - f.matched} 頁對不上開本` : ''}）`).join('、')}。` });
+      setState({ kind: 'done', text: `已下載，切成 ${out.files.length} 個檔案：${out.files.map((f) => `${f.name}（${f.pages} 頁${f.matched < f.pages ? `，${f.pages - f.matched} 頁對不上開本` : ''}；字體資源 ${f.fonts.resources.length} 項，未內嵌 ${f.fonts.unembedded} 項，應有文字但無字體資源 ${f.fonts.missingTextResourcePages.length} 頁）`).join('、')}。` });
     } catch (e) {
       const m = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
       setState({ kind: 'error', text: m ? `這個 PDF 有 ${m[1]} 頁，全套應該是 ${m[2]} 頁。請確認存的是剛才全套一次輸出的檔案，且列印時沒有選頁碼範圍。` : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });

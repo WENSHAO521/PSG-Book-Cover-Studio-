@@ -36,7 +36,9 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await dialog.getByLabel('二級標題 ##「其他」排成').selectOption('chapter');
   await dialog.getByLabel('三級標題 ###「其他」排成').selectOption('section');
   await expect(dialog.getByRole('button', { name: /^匯入 22 章/ })).toBeVisible();
-  await expect(dialog.getByText('匯入後比對：切章後的文字與原稿一字不差')).toBeVisible();
+  const comparison=dialog.locator('.ir-compare');
+  await expect(comparison).toContainText('匯入後比對：切章後的文字、順序與空白和原稿一致');
+  await expect(comparison).not.toHaveClass(/is-warn/);
   // 出版說明、凡例、導讀、序言自動歸書前，附錄歸書後；把序言改到正文
   await expect(dialog.locator('.ir-ch.kind-front')).toHaveCount(4);
   await dialog.getByLabel('序言的位置').selectOption('body');
@@ -66,8 +68,11 @@ test('匯入結構確認：二級標題的十七篇一次映射成章，篇名�
   await page.goto(`/#/p/${id}/layout/design`);
   await expect(page.getByRole('radio', { name: '文獻再版' })).toHaveAttribute('aria-checked', 'true');
   await page.getByText('原文與排版結果差異').click();
-  await expect(page.getByText('排版結果與原文一字不差，也沒有自動加上的編號。')).toBeVisible({ timeout: 30_000 });
-  await expect(page.locator('.pv-stage .ip-cnum', { hasText: '第十七篇' }).first()).toBeAttached({ timeout: 90_000 });
+  await expect(page.getByText('已比較的文字、標點與空白沒有差異，也沒有自動加上的編號。',{exact:true})).toBeVisible({ timeout: 30_000 });
+  // Reprint uses the complete source heading, not an extra generated number.
+  const lastHeading=page.locator('.pv-stage .ip-chead.kind-body').filter({has:page.locator('.ip-ctitle',{hasText:'第十七篇 論題17'})}).first();
+  await expect(lastHeading.locator('.ip-ctitle')).toHaveText('第十七篇 論題17',{timeout:90_000});
+  await expect(lastHeading.locator('.ip-cnum')).toHaveCount(0);
   const body = await page.locator('.pv-stage').innerText();
   expect(body).toContain('本書據民國刊本整理,原文標點照錄。');
   expect(body).toContain('異體字「爲」「為」並存,不作統一。');

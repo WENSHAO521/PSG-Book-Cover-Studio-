@@ -39,7 +39,9 @@ test('回歸：十七篇＋四附錄＋三個索引＋特殊書前頁，目錄�
   await dialog.getByRole('radio', { name: '文獻再版' }).click();
   await expect(dialog.locator('.ir-ch.kind-front')).toHaveCount(4);
   await expect(dialog.locator('.ir-ch.kind-back')).toHaveCount(5);
-  await expect(dialog.getByText('匯入後比對：切章後的文字與原稿一字不差')).toBeVisible();
+  const comparison=dialog.locator('.ir-compare');
+  await expect(comparison).toContainText('匯入後比對：切章後的文字、順序與空白和原稿一致');
+  await expect(comparison).not.toHaveClass(/is-warn/);
   await dialog.getByRole('button', { name: /^匯入 26 章/ }).click();
 
   // 附錄一：獨立頁碼「附1」起算

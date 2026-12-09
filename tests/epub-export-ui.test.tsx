@@ -68,7 +68,7 @@ describe('checked EPUB package reuse', () => {
     vi.mocked(buildEpub).mockResolvedValue({bytes,chapters:1,images:0,notes:0,fontWarnings:[]});
     vi.mocked(checkEpub).mockResolvedValue({errors:[],warnings:[]});
     vi.mocked(readEpubColophonPreview).mockResolvedValue({srcDoc:'<!doctype html><p>Checked colophon</p>',xhtml:'<section/>',css:''});
-    const download = vi.fn((_blob: Blob) => 'blob:epub-test');
+    const download = vi.fn((blob: Blob) => { void blob; return 'blob:epub-test'; });
     vi.stubGlobal('URL',class extends URL {
       static createObjectURL = download;
       static revokeObjectURL = vi.fn();

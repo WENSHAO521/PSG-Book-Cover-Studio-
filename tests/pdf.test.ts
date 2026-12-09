@@ -100,3 +100,35 @@ describe('電子書 PDF 字型資源檢查', () => {
     });
   }
 });
+
+import {auditPdfFonts,expectedPdfTextPages} from '../src/ui/pdfFontAudit';
+it('reports nested shared font resources, empty programs, and missing text pages',async()=>{
+  const doc=await PDFDocument.create(),ctx=doc.context;
+  const a=doc.addPage(),b=doc.addPage(),c=doc.addPage();
+  const empty=ctx.register(ctx.stream(new Uint8Array()));
+  const raw=ctx.register(ctx.stream(new Uint8Array([1,2,3])));
+  const font=ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',BaseFont:'Fixture',FontDescriptor:ctx.obj({FontFile2:raw}),ToUnicode:raw}));
+  const bad=ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',BaseFont:'Missing',FontDescriptor:ctx.obj({FontFile2:empty})}));
+  a.node.set(PDFName.of('Resources'),ctx.obj({Font:{F0:font}}));
+  const form=ctx.register(ctx.stream('',{Type:'XObject',Subtype:'Form',Resources:ctx.obj({Font:{F0:font,F1:bad}})}));
+  b.node.set(PDFName.of('Resources'),ctx.obj({XObject:{Fm:form}}));
+  c.node.set(PDFName.of('Resources'),ctx.obj({}));
+  const report=await auditPdfFonts(doc,[1,2,3]);
+  expect(report.resources).toHaveLength(2);
+  expect(report.resources.find(r=>r.name==='/Fixture')?.pages).toEqual([1,2]);
+  expect(report.unembedded).toBe(1);expect(report.unmapped).toBe(1);
+  expect(report.missingTextResourcePages).toEqual([3]);
+  expect(expectedPdfTextPages(['<p>中文</p>','<svg><title>Decorative</title></svg>','<p aria-hidden="true">1</p>','<p>English</p>'],1)).toEqual([2,5]);
+});
+
+it('rejects an electronic PDF when an expected text page has no font resources',async()=>{
+  const doc=await PDFDocument.create(),ctx=doc.context;
+  const pages=Array.from({length:4},()=>doc.addPage([170*MM_TO_PT,240*MM_TO_PT]));
+  const img=ctx.register(ctx.stream(new Uint8Array([0]),{Type:'XObject',Subtype:'Image',Width:1,Height:1,ColorSpace:'DeviceGray',BitsPerComponent:8}));
+  for(const page of [pages[0]!,pages[3]!])page.node.set(PDFName.of('Resources'),ctx.obj({XObject:{Im:img}}));
+  const raw=ctx.register(ctx.stream(new Uint8Array([1,2,3])));
+  const font=ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',FontDescriptor:ctx.obj({FontFile2:raw})}));
+  pages[1]!.node.set(PDFName.of('Resources'),ctx.obj({Font:{F0:font}}));
+  const data=await doc.save();
+  await expect(finishPdf(data.buffer.slice(data.byteOffset,data.byteOffset+data.byteLength) as ArrayBuffer,{title:'Test',author:'Test',targets:[{trimWidth:170,trimHeight:240,bleed:0,insets:[0],label:'PDF'}],expectedPages:4,expectedTextPages:[2,3],electronic:{language:'en',expectedLinks:0}})).rejects.toThrow('electronic-text-pages-missing');
+});

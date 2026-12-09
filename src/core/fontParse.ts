@@ -45,15 +45,15 @@ function readBase128(v: DataView, o: { p: number }): number {
   throw new Error('UIntBase128 太長');
 }
 
-type Brotli = (data: Uint8Array) => Uint8Array;
+type Brotli = (data: Uint8Array, outputSize?: number) => Uint8Array;
 let brotliMod: Promise<Brotli> | null = null;
 /** 只在匯入 WOFF2 時才載入 Brotli 解碼器（約 150 KB）。 */
 export function loadBrotli(): Promise<Brotli> {
-  return (brotliMod ??= import('brotli/decompress').then((m) => (d: Uint8Array) => m.decompress(d)));
+  return (brotliMod ??= import('brotli/decompress').then((m) => (d: Uint8Array, size?:number) => (m.decompress as Brotli)(d,size)));
 }
 
 /** 取出需要的表（未壓縮的位元組）。 */
-export async function readTables(buf: ArrayBuffer, brotli?: Brotli): Promise<Map<string, Uint8Array>> {
+export async function readTables(buf: ArrayBuffer, brotli?: Brotli, maxDecodedBytes?:number): Promise<Map<string, Uint8Array>> {
   const fmt = sniffFormat(buf);
   const v = new DataView(buf);
   const u8 = new Uint8Array(buf);
@@ -87,6 +87,7 @@ export async function readTables(buf: ArrayBuffer, brotli?: Brotli): Promise<Map
   if (fmt === 'woff2') {
     const n = v.getUint16(12);
     const compressed = v.getUint32(20);
+    if(maxDecodedBytes!==undefined&&(n===0||n>256||v.getUint32(16)>maxDecodedBytes||compressed>buf.byteLength))throw Error('WOFF2 解壓限制超出');
     const o = { p: 48 };
     const tables: Table[] = [];
     let offset = 0;
@@ -102,9 +103,12 @@ export async function readTables(buf: ArrayBuffer, brotli?: Brotli): Promise<Map
       const length = transformed ? readBase128(v, o) : orig;
       tables.push({ tag: t, offset, length });
       offset += length;
+      if(maxDecodedBytes!==undefined&&(orig>maxDecodedBytes||offset>maxDecodedBytes))throw Error('WOFF2 解壓限制超出');
     }
+    if(maxDecodedBytes!==undefined&&(!offset||!compressed||o.p+compressed>buf.byteLength))throw Error('WOFF2 壓縮區段無效');
     if (!brotli) brotli = await loadBrotli();
-    const data = brotli(u8.subarray(o.p, o.p + compressed));
+    const data = brotli(u8.subarray(o.p, o.p + compressed),maxDecodedBytes===undefined?undefined:offset);
+    if(maxDecodedBytes!==undefined&&data.byteLength!==offset)throw Error('WOFF2 解壓長度不一致');
     for (const t of tables) if (WANT.has(t.tag) && t.tag !== 'glyf') out.set(t.tag, data.subarray(t.offset, t.offset + t.length));
     if (tables.some((t) => t.tag === 'glyf')) out.set('glyf', new Uint8Array(0));
     return out;

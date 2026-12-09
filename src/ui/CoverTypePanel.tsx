@@ -6,7 +6,7 @@ import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, t
 import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts } from '../core/fontChecks';
-import { FontLibraryDialog, SlotFontField } from './FontLibrary';
+import { FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
 import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
@@ -118,9 +118,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
           })}
         </div>
         <span className="field-label" id="ty-title-special-label">特色字體</span>
-        <button type="button" className="input fl-slot-btn" aria-labelledby="ty-title-special-label" aria-haspopup="dialog" aria-expanded={specialOpen} onClick={()=>setSpecialOpen(true)}>
-          <span>{BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
-        </button>
+        <FontPickerTrigger label="特色字體" labelledBy="ty-title-special-label" value={BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'} expanded={specialOpen} onClick={()=>setSpecialOpen(true)}/>
         {specialOpen&&<FontLibraryDialog title="選擇字體：特色書名字體" use="title" sample={title}
           value={libIdOf(ty.titleFont)} allowedIds={[...new Set([...groups.flatMap(g=>g.fonts.flatMap(f=>{const id=libIdOf(f.key);return id?[id]:[]})),...(libIdOf(ty.titleFont)?[libIdOf(ty.titleFont)!]:[])])]}
           allowCustom={false} resetLabel="不指定特色字體（宋體）"
@@ -129,10 +127,10 @@ export function CoverTypePanel({ project }: { project: Project }) {
       </div>
       <details className="ty-group" open={!!ty.fonts || missing.length > 0}>
         <summary>各元素字體（字體庫）</summary>
-        <p className="field-hint">每個元素可以各自選字體庫或自訂字體，並選實際字重（不假加粗）；不選就照母版。換母版也保留。</p>
+        <p className="field-hint">每個元素可以各自選字體庫、自訂字體或已固定的線上字體（僅書稿預覽），並選實際字重；不選就照母版。換母版也保留。</p>
         {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
         {COVER_SLOTS.map((slot) => (
-          <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
+          <SlotFontField key={slot} allowPinned label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
             value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sampleFor(slot)}
             language={['author','role','author2','role2'].includes(slot)?creditLang(content,bookLanguageOf(project),'cover'):bookLanguageOf(project)}
             missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}

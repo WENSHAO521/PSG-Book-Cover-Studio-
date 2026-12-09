@@ -10,6 +10,7 @@ import { bibliographicTitle, volumeName } from './project';
 import { colophonTerms, regionName } from './colophonTerms';
 import type { RoleId } from './roles';
 import type { Project } from './types';
+import { onlineFontOutputErrors } from './fontChecks';
 
 /**
  * 出版合規檢查（PSG Smart Colophon 2.0）。
@@ -215,7 +216,9 @@ export function complianceReport(p: Project, medium?: 'print' | 'epub' | 'pdf', 
 
 /** 正式輸出（複製、列印版權頁、正文 PDF、EPUB）的阻擋原因。 */
 export function formalOutputErrors(p: Project, medium: 'print' | 'epub' | 'pdf' = 'print', volume?: number): string[] {
-  return complianceReport(p, medium, volume).filter((x) => x.level === 'error').map((x) => x.message);
+  const errors=complianceReport(p, medium, volume).filter((x) => x.level === 'error').map((x) => x.message);
+  errors.push(...onlineFontOutputErrors(p));
+  return errors;
 }
 
 /** ISBN 欄位附近顯示的簡短狀態。 */

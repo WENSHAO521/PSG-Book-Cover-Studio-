@@ -3,7 +3,9 @@
 .cp-card { padding: var(--space-md); background: var(--color-print); box-shadow: 0 0 0 1px var(--color-rule), 0 6px 12px -8px var(--color-scrim); }
 .cp-card .cp { zoom: 1.12; }
 .cp-preview { position: sticky; top: 0; display: grid; grid-template-columns: minmax(0,1fr); gap: var(--space-sm); justify-items: start; min-width: 0; width: 100%; }
-.cp-preview-page { flex: none; box-shadow: var(--shadow-card); zoom: 0.82; }
+.cp-preview-page { position:relative; flex:none; box-shadow:var(--shadow-card); overflow:clip; }
+/* The preview frame has scaled dimensions, but the paper uses physical layout dimensions. */
+.cp-preview-page > .cp-page { position:absolute; inset:0 auto auto 0; transform-origin:top left; }
 .cp-links a { color: inherit; }
 .cp-preview-viewport { width: 100%; min-width: 0; overflow: auto; padding: 4px; box-sizing: border-box; }
 /* Center every row of sheets when it fits. An oversized sheet must start at
@@ -31,10 +33,6 @@
 .cp-form .cp-field-action:hover { text-decoration: underline; }
 @media (max-width: 64rem) {
   .cp-preview { position: static; }
-  .cp-preview-page { zoom: 0.62; }
-}
-@media (max-width: 40rem) {
-  .cp-preview-page { zoom: 0.46; }
 }
 .cp-rules { grid-area: rules; min-height: 0; min-width: 0; display: flex; flex-direction: column; background: var(--ui-workspace); border-right: 1px solid var(--ui-divider); overflow-wrap: anywhere; }
 .cp-rules .panel-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: var(--space-lg) var(--space-md); }

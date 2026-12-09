@@ -276,11 +276,8 @@ const BACKUP_DIR = 'setting:backupDir';
 
 export async function loadBackupDir<T>(): Promise<T | null> {
   if (!store) return null;
-  try {
-    return ((await get(BACKUP_DIR, store)) as T | undefined) ?? null;
-  } catch {
-    return null;
-  }
+  // A transient IndexedDB failure must not masquerade as an unbound folder.
+  return ((await get(BACKUP_DIR, store)) as T | undefined) ?? null;
 }
 
 export async function saveBackupDir(handle: unknown): Promise<void> {

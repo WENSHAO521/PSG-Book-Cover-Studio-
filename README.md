@@ -104,7 +104,7 @@
 
 ## 快速開始
 
-需求：Node.js 20 以上。
+開發與構建需求：Node.js 22.22.2 以上的 22.x、24.15.0 以上的 24.x，或 26 以上（依 Vitest、jsdom 與 Wrangler 的工具鏈要求；CI 以 Node.js 22.x 驗證）。建議使用已更新的 Node.js 22 LTS；此要求不影響瀏覽器端使用。
 
 ```bash
 npm install

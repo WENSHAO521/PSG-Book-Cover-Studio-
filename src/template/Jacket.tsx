@@ -1,10 +1,13 @@
 import { isolateNames } from '../cover/engine/names';
 import { mentionsQjyw, QjywMark } from './QjywMark';
 import { memo, useMemo, useRef } from 'react';
-import { coverFontVars, elemProps, FONT, fontCss, PRESS_FONTS, slotStack, SpineRender, useElem } from '../cover/masters/kit';
+import { coverFontVars, elemProps, FONT, fontCss, PRESS_FONTS, slotStack, slotFace, SpineRender, useElem } from '../cover/masters/kit';
 import { computeSpineLayout } from '../cover/engine/spineLayout';
 import { spineInputOfBook } from '../cover/engine/spineInput';
 import { isFontId } from '../core/fontLibrary';
+import {isOnlineFontId} from '../core/onlineFontIdentity';
+import {parsePinnedBookFamily} from '../core/onlineFontReference';
+import type {CoverSlot} from '../cover/engine/coverType';
 import { useClassicFit } from './classicFit';
 import type { CSSProperties, ReactNode } from 'react';
 import { flaps, mmToPx, PRINT_SCALE } from '../core/geometry';
@@ -281,10 +284,19 @@ function useJacketElem(field: string, dataField: string, origin = 'left top') {
   if (e?.dx || e?.dy) style.translate = `${((e.dx ?? 0) * 96) / 25.4 / PRINT_SCALE}px ${((e.dy ?? 0) * 96) / 25.4 / PRINT_SCALE}px`;
   if (e?.size) Object.assign(style, { scale: String(e.size / 100), transformOrigin: origin });
   if (e?.font) style.fontFamily = e.font === 'sans' ? 'var(--psg-sans)' : e.font === 'kai' ? FONT.kai : e.font === 'serif' ? 'var(--psg-serif)' : fontCss(slotStack(e.font));
-  if (e?.font && isFontId(e.font)) style.fontSynthesis = 'none';
+  if (e?.font && (isFontId(e.font)||parsePinnedBookFamily(e.font))) style.fontSynthesis = 'none';
   return { ...attrs, 'data-field': attrs['data-field'] ?? dataField, style };
 }
 
+/** Keep the classic layout and existing non-online defaults unchanged. */
+function classicPinnedFace(book:Book,key:CoverSlot,weight:number){
+  const slot=book.style.coverType?.fonts?.[key];
+  return slot&&isOnlineFontId(slot.font)?slotFace(slot,weight):undefined;
+}
+function classicPinnedStyle(book:Book,key:CoverSlot,weight:number):CSSProperties{
+  const face=classicPinnedFace(book,key,weight);
+  return face?{fontFamily:fontCss(face.font),fontWeight:face.weight,...face.style}:{};
+}
 function volParts(book: Book) {
   const mark = volumeMarkDef(book.style.volumeMark);
   const volNum = book.volumeCount > 1 ? volumeNumber(mark, book.volumeIndex) : '';
@@ -307,12 +319,13 @@ export function JacketSpine({ book, width, art, band, pressVars }: { book: Book;
   const key = JSON.stringify(input);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const L = useMemo(() => computeSpineLayout(input), [key]);
+  const sf=classicPinnedFace(book,'spine',700);
   return (
     <aside className="spine" data-panel="spine" style={{ width, flexBasis: width }}>
       {art}
       <div className="s-auto" style={{ position: 'absolute', left: 0, top: 0, width: book.spec.spine + 'mm', height: book.spec.trimHeight + 'mm', transform: `scale(${1 / PRINT_SCALE})`, transformOrigin: '0 0', ...pressVars }}>
         <SpineRender L={L} look={{
-          color: 'var(--psg-spine-title)', font: 'var(--psg-serif)', weight: 700,
+          color: 'var(--psg-spine-title)', font: sf?.font??'var(--psg-serif)', weight: sf?.weight??700,
           authorColor: 'var(--psg-spine-author)', volColor: 'var(--psg-accent)',
           logoColor: 'var(--psg-logo-mark)', pressColor: 'var(--psg-logo-black)', red: true,
         }} />
@@ -375,10 +388,10 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
           {lines(c.pinyin)}
         </div>
         <h2 className="title">
-          <span className="line line1" data-fit="" {...pLine1}>
+          <span className="line line1" data-fit="" {...pLine1} style={{...classicPinnedStyle(book,'title',900),...pLine1.style}}>
             {c.titleLine1}
           </span>
-          <span className="line line2" data-fit="" {...pLine2}>
+          <span className="line line2" data-fit="" {...pLine2} style={{...classicPinnedStyle(book,'title',900),...pLine2.style}}>
             {c.titleConnector.trim() && (
               <span className="circ" {...pConn}>
                 <b>{c.titleConnector.trim()}</b>
@@ -393,21 +406,23 @@ export function JacketFace({ book, width, art, pressVars }: { book: Book; width:
           </p>
         )}
         {c.subtitle.trim() && (
-          <p className="subline" {...pSub}>
+          <p className="subline" {...pSub} style={{...classicPinnedStyle(book,'subtitle',400),...pSub.style}}>
             {c.subtitle}
           </p>
         )}
-        <p className="author" data-fit="" {...pAuthor} dir={credit.creditDir}>
-          {credit.roleFirst && credit.role && <em>{credit.role} </em>}
+        <p className="author" data-fit="" {...pAuthor} dir={credit.creditDir} style={{...classicPinnedStyle(book,'author',500),...pAuthor.style}}>
+          {credit.roleFirst && credit.role && <em style={classicPinnedStyle(book,'role',400)}>{credit.role} </em>}
           {isolateNames(names, credit.creditLatin ? ', ' : ' ')}
-          {!credit.roleFirst && credit.role && <em> /{credit.role}</em>}
+          {!credit.roleFirst && credit.role && <em style={classicPinnedStyle(book,'role',400)}> /{credit.role}</em>}
         </p>
         {/* 次要署名（整理者、導讀……）：與主要署名分開，可在逐元素編輯單獨調整 */}
         {(credit.credits?.length ?? 0) + (credit.credits2?.length ?? 0) > 0 && (
-          <p className="author author-2" {...pCredits} dir={credit.creditDir}>
-            {[...(credit.credits ?? []).map((x) => x.text), ...(credit.credits2 ?? [])].map((line, i) => (
-              <span key={i} className="author-2-line">{line}</span>
-            ))}
+          <p className="author author-2" {...pCredits} dir={credit.creditDir} style={{...classicPinnedStyle(book,'author2',400),...pCredits.style}}>
+            {[...(credit.credits ?? []).map(x=>({text:x.text,role:x.role,roleFirst:x.roleFirst})),...(credit.credits2??[]).map(text=>({text,role:'',roleFirst:false}))].map((line,i)=>{
+              const rs=classicPinnedStyle(book,'role2',400);
+              const at=line.role&&rs.fontFamily?(line.roleFirst&&line.text.startsWith(line.role)?0:!line.roleFirst&&line.text.endsWith(line.role)?line.text.length-line.role.length:-1):-1;
+              return <span key={i} className="author-2-line">{at<0?line.text:<>{line.text.slice(0,at)}<span style={rs}>{line.role}</span>{line.text.slice(at+line.role.length)}</>}</span>;
+            })}
           </p>
         )}
       </div>

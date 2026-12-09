@@ -4,6 +4,9 @@
 import { libraryFontByFamily } from '../core/fontLibrary';
 import { ensureFamilies } from '../core/fontLoader';
 import { parseUnicodeRange, unquote } from '../core/fonts';
+import { onlineIdFromFamily } from '../core/onlineFontIdentity';
+import { collectPinnedEpubFonts } from './epubPinnedFonts';
+import {collectEpubFontPlanRequests,type EpubFontPlan} from './epubFontPlan';
 
 export interface EpubFontAsset {
   name: string;
@@ -15,7 +18,7 @@ export interface EpubFontBundle {
   licenses: { name: string; text: string }[];
   warnings: string[];
 }
-export type EpubFontCollector = (chapters: string[]) => Promise<EpubFontBundle>;
+export type EpubFontCollector = (chapters: string[],plan?:EpubFontPlan) => Promise<EpubFontBundle>;
 
 const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
@@ -24,14 +27,30 @@ const licenseFiles = import.meta.glob<string>([
 
 /** Browser-only collector. The EPUB builder accepts an explicit collector so
  * headless callers do not silently depend on CSSOM or fetch. */
-export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBundle> {
+export async function collectEpubFonts(chapters: string[],plan?:EpubFontPlan): Promise<EpubFontBundle> {
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
+  const {codes:pinned,required,weights}=collectEpubFontPlanRequests(chapters,plan??{rules:[],css:''});
   const parser = new DOMParser();
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
     for (const element of doc.querySelectorAll<HTMLElement>('.ip-inline-format')) {
-      const families = [...new Set(element.style.fontFamily.split(',').map(unquote).filter(f => !!libraryFontByFamily(f)))];
+      const rawFamilies = element.style.fontFamily.split(',').map(unquote);
+      const online = rawFamilies.map(onlineIdFromFamily).filter((id):id is string=>!!id);
+      if (online.length) {
+        // Only an explicit primary online family is supported. Do not silently
+        // reinterpret unsupported mixed online fallback stacks.
+        if (online.length!==1||onlineIdFromFamily(rawFamilies[0]??'')!==online[0]) throw Error('EPUB 尚未支援此線上字體後備組合');
+        const reference=rawFamilies[0]!;
+        const set=pinned.get(reference)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))set.add(ch.codePointAt(0)!);
+        pinned.set(reference,set);
+        const strict=required.get(reference)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))strict.add(ch.codePointAt(0)!);
+        required.set(reference,strict);
+        continue;
+      }
+      const families = [...new Set(rawFamilies.filter(f => !!libraryFontByFamily(f)))];
       if (!families.length) continue;
       const key = families.join('|');
       const stack = stacks.get(key) ?? {families,codes:new Set<number>()};
@@ -39,6 +58,7 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
       stacks.set(key,stack);
     }
   }
+  await collectPinnedEpubFonts(bundle,pinned,required,weights);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));

@@ -191,3 +191,16 @@ describe('packaged colophon reader', () => {
     await expect(readEpubColophonPreview(await zip.generateAsync({type:'uint8array'}))).rejects.toThrow('缺少版權頁或排印樣式');
   });
 });
+
+import {pinnedBookFamily} from '../src/core/onlineFontReference';
+it('checks packaged fixed font aliases, manifest media type and license',async()=>{
+  const {zip}=await book('en');
+  const id='online:s:fixture:1.0.0';
+  const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+  const family=pinnedBookFamily(id,pin)!;
+  const css=await zip.file('OEBPS/style.css')!.async('string');
+  zip.file('OEBPS/style.css',css+'\n@font-face{font-family:"'+family+'";font-weight:400;font-style:normal;src:url("fonts/fixture.woff2") format("woff2");unicode-range:U+0041;}');
+  const errors=(await checkEpub(await zip.generateAsync({type:'uint8array'}))).errors;
+  expect(errors.some(e=>e.includes('固定字體缺少本機 WOFF2'))).toBe(true);
+  expect(errors.some(e=>e.includes('固定字體缺少有效 OFL'))).toBe(true);
+});

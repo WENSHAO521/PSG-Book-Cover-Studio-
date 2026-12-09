@@ -18,7 +18,12 @@ test('書籍語言與字體：在版式分頁換成英文與韓文，預覽的�
   await expect(book).toHaveAttribute('lang', 'en');
   await expect(page.locator('.ip-page.kind-toc-first .ip-ctitle').first()).toHaveText('Contents', { timeout: 60_000 });
   // 字體（預設展開）：宋體西文改用 EB Garamond，書本根節點的字族變數跟著換
-  await page.getByLabel('宋體（西文）').selectOption('EB Garamond');
+  await page.getByRole('button',{name:'宋體（西文）',exact:true}).click();
+  const fontDialog=page.getByRole('dialog',{name:'選擇字體：宋體（西文）'});
+  await fontDialog.getByRole('searchbox',{name:'搜尋字體名稱'}).fill('EB Garamond');
+  await fontDialog.getByRole('button',{name:'選取 EB Garamond',exact:true}).click();
+  await fontDialog.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(page.getByRole('button',{name:'宋體（西文）',exact:true})).toContainText('EB Garamond');
   await expect.poll(async () => book.evaluate((el) => getComputedStyle(el).getPropertyValue('--f-body'))).toContain('EB Garamond');
   if (dir) { mkdirSync(dir, { recursive: true }); await page.screenshot({ path: `${dir}/ui-language-en.png` }); }
   await lang.selectOption('ko');

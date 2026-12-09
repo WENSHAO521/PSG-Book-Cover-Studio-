@@ -1,4 +1,5 @@
 import { settleFontLoads } from '../core/fontLoader';
+import {onlineFontOutputErrors,assertOnlineFontOutputAllowed} from '../core/fontChecks';
 import { DialogHeader } from './DialogHeader';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
@@ -228,7 +229,8 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   const errors = targets.reduce((n, i) => n + (i === volume ? pre.errors : (summaries[i]?.errors ?? 0)), 0);
   const warnings = targets.reduce((n, i) => n + (i === volume ? pre.warnings : (summaries[i]?.warnings ?? 0)), 0);
   const checking = mode !== 'digital' && pre.pending;
-  const blocked = mode !== 'digital' && errors > 0;
+  const fontErrors=onlineFontOutputErrors(project);
+  const blocked=fontErrors.length>0||(mode!=='digital'&&errors>0);
   // 精裝：有勒口的是護封，另可輸出書殼；無勒口精裝只有書殼
   const hardcover = targets.some((i) => hardcoverOf(project.volumes[i]!.spec));
   const withJacket = targets.some((i) => hardcoverOf(project.volumes[i]!.spec) && project.volumes[i]!.spec.binding === 'flapped');
@@ -241,6 +243,8 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
   }, []);
 
   const print = () => {
+    if(blocked||checking)return;
+    try{assertOnlineFontOutputAllowed(useEditor.getState().project??project);}catch(e){window.alert(e instanceof Error?e.message:'固定字體尚未驗收');return;}
     setPrintVolumes(targets);
     const title = document.title;
     document.title = fileTitle(project, mode, targets, part, plate);
@@ -251,7 +255,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     // 等所有字型切片下載完再列印，避免 PDF 裡出現代替字型
-    requestAnimationFrame(() => requestAnimationFrame(() => { void settleFontLoads().then(() => document.fonts?.ready).then(() => window.print()); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { void settleFontLoads().then(() => document.fonts?.ready).then(()=>{try{assertOnlineFontOutputAllowed(useEditor.getState().project??project);window.print();}catch(e){restore();window.alert(e instanceof Error?e.message:'固定字體尚未驗收');}}); }));
   };
 
   return (
@@ -302,7 +306,8 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
           <dt>印前檢查</dt>
           <dd>{errors ? `${errors} 項需修正` : '沒有需修正的項目'}{warnings ? `，${warnings} 項提醒` : ''}</dd>
         </dl>
-        {blocked && <p className="dialog-alert" role="alert">印刷版與校樣版需要先修正印前檢查的問題{scope === 'all' ? '（看右側「各分冊」）' : ''}。電子版不受限制。</p>}
+        {fontErrors.length>0&&<p className="dialog-alert" role="alert">{fontErrors.join('；')}。所有輸出版本均須通過字體驗收。</p>}
+        {mode!=='digital'&&errors>0&&<p className="dialog-alert" role="alert">印刷版與校樣版需要先修正印前檢查的問題{scope === 'all' ? '（看右側「各分冊」）' : ''}。</p>}
         <p className="note">
           列印視窗請選「另存為 PDF」，縮放 100%，關閉頁首頁尾並開啟背景圖形。頁面尺寸已由檔案指定{targets.length > 1 ? '，各冊開本不同時每頁尺寸也會不同' : ''}。
         </p>
@@ -316,6 +321,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
         </div>
         {mode !== 'digital' && (
           <PdfFinish
+            project={project}
             filename={`${fileTitle(project, mode, targets, part, plate)}_交印.pdf`}
             options={{
               targets: targets.map((i) => { const g = geometry(bookOf(project, i, part).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}${part === 'case' ? '書殼' : '封面'}` }; }),

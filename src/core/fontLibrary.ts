@@ -14,6 +14,10 @@
  * 商業字體不收（使用者可自行匯入，只存在自己瀏覽器的 IndexedDB，不會上傳或散布）。
  */
 
+import { REGISTRY_FONTS } from './fontRegistry.generated';
+import { isOnlineFontId } from './onlineFontIdentity';
+import { parseOnlineFontPin, type OnlineFontPin } from './onlineFontReference';
+
 export type FontCategory = 'classic' | 'modern' | 'heritage' | 'kai' | 'calli' | 'world' | 'custom';
 export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[] = [
   { id: 'classic', name: '經典學術', hint: '宋體、明朝、Garamond 等書籍正文襯線' },
@@ -202,6 +206,7 @@ export const FONT_LIBRARY: LibraryFont[] = [
   /* ---------- 國際多語言 ---------- */
   { id: 'amiri', family: 'Amiri', label: 'Amiri', native: 'أميري', category: 'world', scripts: ['arabic', 'latin'], uses: ALL_USES, weights: w(400, 700), italic: true, base: 'serif', dir: 'rtl', load: 'lazy', pkg: '@fontsource/amiri', source: GF('Amiri'), license: OFL, note: '古典納斯赫體阿拉伯文書籍字體（右到左）' },
   ...worldEntries(),
+  ...REGISTRY_FONTS,
 ];
 
 /** 多語言字族：既有本站字體資源中適合獨立排印者可選用；符號及其他未開放字族保留補字用途。 */
@@ -321,6 +326,8 @@ export const licenseOk = (l: FontLicense) => l.commercial && l.web && l.redistri
 /** 一個元素的字體：字體庫 ID 或自訂字體 ID（custom:…），可另指定實際字重與可變軸。 */
 export interface SlotFont {
   font: string;
+  /** Exact content identity for versioned online references. */
+  onlinePin?: OnlineFontPin;
   weight?: number;
   /** 可變軸（wght 以外，例如 opsz）的值 */
   axes?: Record<string, number>;
@@ -330,8 +337,13 @@ export interface SlotFont {
 export function parseSlotFont(raw: unknown): SlotFont | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  if (!isFontId(r.font)) return undefined;
+  if (!isFontId(r.font) && !isOnlineFontId(r.font)) return undefined;
   const s: SlotFont = { font: r.font };
+  if(isOnlineFontId(s.font)){
+    const pin=parseOnlineFontPin(r.onlinePin);
+    if(pin)s.onlinePin=pin;
+    // Preserve unresolved IDs; never silently erase the requested font.
+  }
   if (typeof r.weight === 'number' && Number.isFinite(r.weight)) s.weight = Math.round(Math.min(1000, Math.max(100, r.weight)));
   if (r.axes && typeof r.axes === 'object') {
     const axes: Record<string, number> = {};

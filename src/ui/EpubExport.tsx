@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { formalOutputErrors } from '../core/compliance';
+import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { epubIsbnError } from '../core/isbn';
 import { interiorOf } from '../core/interior';
@@ -38,6 +39,7 @@ export function EpubExport({ project, volume, colophonOnly = false }: { project:
     if (mode !== 'cover' && errors.length) return;
     const job = ++epoch.current;
     try {
+      assertOnlineFontOutputAllowed(project);
       let cover = preview?.project === project && preview.volume === volume ? preview : null;
       if (!cover) {
         setState({ kind: 'busy', text: '載入封面字體與圖片…' });

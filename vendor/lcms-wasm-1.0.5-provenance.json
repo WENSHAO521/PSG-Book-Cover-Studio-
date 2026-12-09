@@ -1,0 +1,27 @@
+{
+  "upstreamIntegrity": "sha512-bQpBF4BvoHY//Gq7k67VD9l+BEk6dmaROAB+ci83ZajOurOUPAcwfi3z5VzzAf27qccIE867kYc+jk6/wPelcA==",
+  "candidateSHA256": "e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a",
+  "changed": [
+    "package/package.json"
+  ],
+  "unchangedFiles": {
+    "package/.gitmodules": "c17f7358e4af44db323ecd20d451300fa4b6609256e72fd950f3a76d690fda8e",
+    "package/lib/api.js": "5abb7b489b9aebffcadee265502ed5101fa641a5846b5b4724833368f6f0cc58",
+    "package/lib/constants.js": "cd9ccb6c326a8f6fe106e5c3fd70c972ceecbb48b095afd7e98e40b2a0cfe5da",
+    "package/dist/lcms.js": "1a5c8f81186211856ba7c5d6841e35fe3fa901b857a247f72318e1652c5e1cec",
+    "package/dist/lcms.min.js": "64a9de84e747063caf5fcf762285f6db04695177ed3e3409c616c7c5ceb47d2e",
+    "package/lib/post.js": "6f66e79703871b83696e524c17b701f3cf5bb9f066e897232febff678c7d0baa",
+    "package/dist/lcms.min.js.map": "74e25a091fe807abaf66b0e98b75ce39315f228f6f3a6c42d1f471b759dfa494",
+    "package/LICENSE.md": "0ab16b2bfb8b51ce0889f89b59724f9f8f15a5af5d32965f75b7949010fe0383",
+    "package/README.md": "01ced6e10cc9db4174bf830e9b1a45285e7d02c52296e43b3fcd79da0d65024b",
+    "package/build.sh": "4be8f94c2de6dd5d670827bee5db96555210d38211677abf0084ea8f664ca18e",
+    "package/lib/export.txt": "e5c5f728b4e5e16cfec92313dee55501456a6b59805428e38a8ad42d2ec4dda6",
+    "package/dist/lcms.wasm": "dbcbee3fb3a49459a60bb6b29d6ab25fe7c219b0cc0c2b9579c0cc78f7390ddd"
+  },
+  "verification": {
+    "run": 48340237895,
+    "artifact": 16302697771,
+    "baseCommit": "69e7f640dd805480361fb9586e3eaa4046e398d0",
+    "baselineSHA256": "db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac"
+  }
+}

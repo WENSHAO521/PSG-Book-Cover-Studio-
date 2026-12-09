@@ -129,6 +129,7 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
   const trigger=page.getByRole('button',{name:'特色字體',exact:true});
   const before=await trigger.textContent();
+  await expect(trigger.locator('svg.fl-slot-chevron')).toHaveCount(1);
   await trigger.click();
   const d=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
   for(const label of ['昭源宋體','傳承明體']){
@@ -171,13 +172,16 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await dialog.getByRole('searchbox').fill('昭源宋體');
   await dialog.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
   await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
     const apply=dialog.getByRole('button',{name:'套用字體',exact:true});
-    expect(await apply.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await dialog.evaluate(el=>{
+    const expected=await dialog.evaluate(el=>{
       const test=document.createElement('span');test.style.color='var(--ui-primary)';el.append(test);
       const color=getComputedStyle(test).color;test.remove();return color;
-    }));
+    });
+    // CSS theme transitions may expose an interpolated value immediately after the toggle.
+    await expect(apply).toHaveCSS('background-color',expected);
     await dialog.screenshot({path:info.outputPath('font-studio-'+theme+'.png')});
   }
   await page.setViewportSize({width:390,height:844});
@@ -190,6 +194,12 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await expect(dialog.getByRole('region',{name:'字體瀏覽'})).toBeFocused();
   await dialog.screenshot({path:info.outputPath('font-studio-mobile-browser.png')});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:844,height:390});
+  await expect(dialog.getByRole('button',{name:'查看詳情',exact:true})).toBeVisible();
+  await dialog.getByRole('button',{name:'查看詳情',exact:true}).click();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-landscape.png')});
+  await expect(dialog.getByRole('button',{name:'套用字體',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await page.setViewportSize({width:1280,height:900});
@@ -275,4 +285,85 @@ test('font studio remembers UI preferences without persisting preview text or se
   await d.getByRole('searchbox').fill('no-font-matches-123456');
   await d.getByRole('button',{name:'清除篩選，瀏覽全部'}).click();
   await expect(d.getByRole('searchbox')).toHaveValue('');
+});
+
+test('online discovery is opt-in, searches locally, and never applies unverified metadata',async({page})=>{
+  const id=await newBook(page);
+  const requests:string[]=[];
+  await page.route('https://api.fontsource.org/v1/**',async route=>{
+    requests.push(route.request().url());
+    const base={id:'test-online-serif',family:'Test Online Serif',subsets:['latin'],weights:[400,700],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
+    await route.fulfill({json:route.request().url().endsWith('/fonts')?[base,{...base,id:'noto-serif-tc',family:'Noto Serif TC'}]:{latest:'5.3.1'},headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  const before=await slot.textContent();
+  await slot.click();const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  expect(requests).toEqual([]);
+  await d.getByRole('button',{name:'線上開源字體',exact:true}).click();
+  await expect(d.getByRole('complementary',{name:'字體詳情'})).toHaveCount(0);
+  await expect(d.getByRole('button',{name:/Test Online Serif/})).toBeVisible();
+  await expect(d.locator('.fl-online-card')).toHaveCount(1);
+  await d.getByRole('searchbox',{name:'搜尋線上字體'}).fill('Test Online');
+  await d.getByRole('button',{name:/Test Online Serif/}).click();
+  await expect(d.locator('dd').filter({hasText:/^靜態 5\.3\.1$/})).toBeVisible();
+  const packageVersion=d.getByRole('region',{name:'固定版本套件'}).getByRole('combobox',{name:/套件類型及版本/});
+  await expect(packageVersion).toHaveValue('static');
+  await expect(packageVersion.locator('option:checked')).toHaveText('靜態 5.3.1');
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
+  expect(requests).toEqual(['https://api.fontsource.org/v1/fonts','https://api.fontsource.org/v1/version/test-online-serif']);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toHaveText(before??'');
+});
+
+test('online font preview fails closed on license mismatch without downloading font binaries',async({page})=>{
+  const id=await newBook(page);
+  const requests:string[]=[];
+  await page.route('https://api.fontsource.org/v1/**',async route=>{
+    const font={id:'test-online-serif',family:'Test Online Serif',subsets:['latin'],weights:[400],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
+    await route.fulfill({json:route.request().url().endsWith('/fonts')?[font]:{latest:'5.3.1'},headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.route('https://cdn.jsdelivr.net/npm/@fontsource/test-online-serif@5.3.1/**',async route=>{
+    const url=route.request().url();requests.push(url);
+    await route.fulfill({body:url.endsWith('/package.json')?JSON.stringify({name:'@fontsource/test-online-serif',version:'5.3.1',license:'UNLICENSED'}):'not a license',headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('button',{name:'線上開源字體',exact:true}).click();
+  await d.getByRole('button',{name:/Test Online Serif/}).click();
+  expect(requests).toEqual([]);
+  await d.getByRole('button',{name:'取得試看及授權'}).click();
+  await expect(d.getByRole('alert')).toContainText('授權不符合');
+  expect(requests).toHaveLength(2);
+  expect(requests.every(x=>/\/(package\.json|LICENSE)$/.test(x))).toBe(true);
+  await expect(d.locator('.fl-online-proof .fl-detail-sample')).toHaveCount(0);
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
+});
+
+test('fixed resource navigation has one footer action and a stable selector arrow',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  const arrow=slot.locator('svg.fl-slot-chevron');
+  await expect(arrow).toHaveCount(1);
+  const box=await arrow.boundingBox();expect(box?.width).toBe(16);expect(box?.height).toBe(16);
+  await slot.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  await d.getByRole('button',{name:'已固定的線上字體',exact:true}).click();
+  await expect(d.getByRole('searchbox',{name:'搜尋本機固定字體'})).toBeVisible();
+  await expect(d.getByRole('button',{name:'套用至書稿預覽',exact:true})).toHaveCount(1);
+  await expect(d.locator('.fl-footer').getByRole('button',{name:'套用至書稿預覽',exact:true})).toBeDisabled();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toHaveAttribute('aria-expanded','false');
 });

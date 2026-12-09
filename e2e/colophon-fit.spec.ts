@@ -74,11 +74,11 @@ async function expectInsidePages(page: Page, scope: string) {
     const box = el.getBoundingClientRect();
     const cp = el.querySelector('.cp')!.getBoundingClientRect();
     const size = parseFloat(getComputedStyle(el.querySelector('.cp')!).fontSize) * 72 / 96;
-    return { clipped: el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1, top: cp.top - box.top, bottom: box.bottom - cp.bottom, size };
+    return { page:el.getAttribute('data-page'), clipped: el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1, top: cp.top - box.top, bottom: box.bottom - cp.bottom, size, scroll:[el.scrollWidth,el.scrollHeight], client:[el.clientWidth,el.clientHeight] };
   }));
   expect(report.length).toBeGreaterThan(0);
   for (const r of report) {
-    expect(r.clipped).toBe(false);
+    expect(r.clipped,JSON.stringify(r)).toBe(false);
     expect(r.top).toBeGreaterThanOrEqual(-0.5);
     expect(r.bottom).toBeGreaterThanOrEqual(-0.5);
     expect(r.size).toBeGreaterThanOrEqual(6.5 - 0.01);
@@ -359,7 +359,7 @@ test('colophon preview toolbar aligns controls and wraps as a group at narrow wi
 test('eight professional colophon masters preserve publication content', async ({ page }) => {
   test.setTimeout(180_000);
   await openCase(page);
-  const select = page.getByLabel('專業排印母版');
+  const select = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   const preview = page.locator('.cp-preview-pages');
   await expect(select).toHaveValue('cp01');
   for (const id of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) {
@@ -378,24 +378,38 @@ test('eight professional colophon masters preserve publication content', async (
 test('new aligned masters cap label widths in non-CJK bilingual columns', async ({ page }) => {
   test.setTimeout(120_000);
   await openCase(page, { language2: 'en', bilingual: 'columns', detail: 'compact' });
-  const select = page.getByLabel('專業排印母版');
+  const select = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   for (const [id, cap] of [['cp01',.35],['cp02',.32],['cp05',.40],['cp07',.30],['cp08',.36]] as const) {
     await select.selectOption(id);
     await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + id));
     await expect(page.locator('.cp-preview .cp-bilingual-columns')).toHaveCount(1);
-    const widths = await page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
-      const el = row as HTMLElement;
-      const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
-      return { first: tracks[0]!, total: el.clientWidth };
+    await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+    const rows=page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows');
+    await expect(rows.first()).toBeVisible();
+    // Font-ready state and resolved grid tracks are both required; NaN is
+    // never accepted as a passing width.
+    await expect.poll(async()=>rows.evaluateAll((elements,limit)=>elements.length>0&&elements.every(row=>{
+      const el=row as HTMLElement,style=getComputedStyle(el);
+      const tracks=style.gridTemplateColumns.trim().split(/\s+/);
+      const first=parseFloat(tracks[0]??'');
+      return style.display==='grid'&&tracks.length===2&&Number.isFinite(first)&&el.clientWidth>0&&first<=el.clientWidth*limit+1;
+    }),cap),{message:id+' resolved bilingual label tracks'}).toBe(true);
+    const widths=await rows.evaluateAll(elements=>elements.map(row=>{
+      const el=row as HTMLElement,style=getComputedStyle(el);
+      return {first:parseFloat(style.gridTemplateColumns),total:el.clientWidth,tracks:style.gridTemplateColumns,display:style.display};
     }));
-    expect(widths.length).toBeGreaterThan(0);
-    for (const w of widths) expect(w.first).toBeLessThanOrEqual(w.total * cap + 1);
+    for(const w of widths){
+      expect(w.display,JSON.stringify(w)).toBe('grid');
+      expect(Number.isFinite(w.first),JSON.stringify(w)).toBe(true);
+      expect(w.total,JSON.stringify(w)).toBeGreaterThan(0);
+      expect(w.first,JSON.stringify(w)).toBeLessThanOrEqual(w.total*cap+1);
+    }
   }
 });
 
 test('visual master gallery selects only the eight new designs', async ({ page }) => {
   await openCase(page);
-  const select = page.getByLabel('專業排印母版');
+  const select = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   await expect(select.locator('option')).toHaveCount(8);
   await page.getByText('瀏覽八款排印母版', { exact: true }).click();
   const gallery = page.getByRole('group', { name: '專業排印母版圖庫' });
@@ -411,7 +425,7 @@ test('visual master gallery selects only the eight new designs', async ({ page }
 
 test('master font and divider changes remain in the shared preview', async ({ page }) => {
   await openCase(page);
-  const select = page.getByLabel('專業排印母版');
+  const select = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   const cp = page.locator('.cp-preview .cp').first();
   await select.selectOption('cp05');
   await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
@@ -427,7 +441,7 @@ for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) 
   test('professional master ' + master + ' — preview and independent PDF', async ({ page }, info) => {
     test.setTimeout(120_000);
     await openCase(page,{ detail: 'compact' });
-    await page.getByLabel('專業排印母版').selectOption(master);
+    await page.getByRole('combobox',{name:'專業排印母版',exact:true}).selectOption(master);
     await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + master));
     await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
     await expectInsidePages(page,'.cp-preview');
@@ -452,7 +466,7 @@ for (const master of ['cp01','cp02','cp03','cp04','cp05','cp06','cp07','cp08']) 
 test('combined Chinese credit labels fit one line on a 170 × 240 mm colophon', async ({ page }, info) => {
   test.setTimeout(120_000);
   await openCase(page);
-  const select = page.getByLabel('專業排印母版');
+  const select = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   const preview = page.locator('.cp-preview-pages');
   for (const id of ['cp01','cp02','cp05','cp07','cp08']) {
     await select.selectOption(id);
@@ -547,7 +561,7 @@ test('multi-page records retain a common label track per language', async ({ pag
 
 test('switching master keeps manual typography until applying its recommended preset', async ({ page }) => {
   await openCase(page,{fontSize: 11});
-  const master = page.getByLabel('專業排印母版');
+  const master = page.getByRole('combobox',{name:'專業排印母版',exact:true});
   const font = page.locator('input[name="colophon.layout.fontSize"]');
   const leading = page.locator('input[name="colophon.layout.leading"]');
   const side = page.locator('input[name="colophon.layout.marginSide"]');
@@ -619,7 +633,7 @@ test('master gallery compares current book proofs without changing project setti
   await expect(gallery.locator('.cp-page')).toHaveCount(0);
   await expect(font).toHaveValue('11');
   await gallery.getByRole('button',{name:'CP05 · 方略',exact:true}).click();
-  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp05');
+  await expect(page.getByRole('combobox',{name:'專業排印母版',exact:true})).toHaveValue('cp05');
   await expect(font).toHaveValue('11');
   await picker.locator('summary').click();
   await expect(picker.locator('.cpm-proof')).toHaveCount(0);
@@ -628,7 +642,7 @@ test('master gallery compares current book proofs without changing project setti
 test('saved typography is reusable across books and can be renamed and deleted', async ({ page }) => {
   test.setTimeout(120_000);
   await openCase(page,{fontSize:11});
-  await page.getByLabel('專業排印母版').selectOption('cp02');
+  await page.getByRole('combobox',{name:'專業排印母版',exact:true}).selectOption('cp02');
   const manager = page.locator('.cpm-saved');
   await manager.locator('summary').click();
   const name = page.getByLabel('排印方案名稱',{exact:true});
@@ -643,7 +657,7 @@ test('saved typography is reusable across books and can be renamed and deleted',
   await expect(saved.locator('option').filter({hasText:'校勘整理常用'})).toHaveCount(1);
   await saved.selectOption(id);
   await manager.getByRole('button',{name:'套用已儲存方案',exact:true}).click();
-  await expect(page.getByLabel('專業排印母版')).toHaveValue('cp02');
+  await expect(page.getByRole('combobox',{name:'專業排印母版',exact:true})).toHaveValue('cp02');
   await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
   await name.fill('校勘新版');
   await manager.getByRole('button',{name:'重新命名方案',exact:true}).click();

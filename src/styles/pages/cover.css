@@ -226,3 +226,9 @@
 .pro-custom .snapshot-new { flex-wrap: wrap; }
 .pro-custom .snapshot-new .input { flex: 1 1 10em; }
 .pro-custom .snapshot-new .btn { max-width: 100%; white-space: normal; overflow-wrap: anywhere; }
+
+/* Font resource recovery must not occupy a separate half-grid cell. */
+.pro-grid > .pro-font-field { grid-column:1/-1; min-width:0; }
+.pro-font-field .fl-slot-row { align-items:stretch; flex-wrap:wrap; }
+.pro-font-field .fl-slot-row > select.input { flex:1 1 8rem; min-width:0; }
+.pro-font-field .fl-slot-compact { flex:0 0 auto; }

@@ -382,7 +382,7 @@ function build(inp: Inp, p: Params, mode: SpineMode): Built {
       const aEm = Math.min(clamp(em * 0.5 * aAuthor, mm(AUTHOR_FLOOR), mm(14)), (U * 0.98) / longA);
       if (aEm < mm(AUTHOR_FLOOR) - 1e-6) layout.warnings.push(`書脊作者名有長單字，字級縮到 ${pt(aEm).toFixed(1)} pt`);
       const aLines = names.flatMap((n) => wrapWords(n, U, aEm));
-      if (role) inp.roleFirst ? aLines.unshift(role) : aLines.push(role);
+      if (role) { if (inp.roleFirst) aLines.unshift(role); else aLines.push(role); }
       y += Math.max(3, em * 0.9);
       const ah = aLines.length * aEm * 1.3;
       layout.authors = { x: r2(safe), y: r2(y), w: r2(U), h: r2(ah), text: names.join('\n'), pt: r2(pt(aEm)), tracking: 0.02, lines: aLines.length, dir: 'horizontal', rows: names, role, roleFirst: inp.roleFirst };

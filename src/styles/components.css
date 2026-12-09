@@ -492,7 +492,7 @@ select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]), select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker(select) { appearance: base-select; }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):focus { background-image: none; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker-icon { color: var(--color-muted); margin-inline-start: auto; transition: rotate var(--dur-micro) var(--ease-out); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker-icon { color: var(--color-muted); margin-inline-start: auto; flex-shrink: 0; font-size: 12px; line-height: 1; transition: rotate var(--dur-micro) var(--ease-out); }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
   select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size])::picker(select) {
     background: var(--ui-surface); color: var(--color-ink);
