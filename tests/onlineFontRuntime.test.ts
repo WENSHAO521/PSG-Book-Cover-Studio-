@@ -12,7 +12,7 @@ describe('pinned local family runtime',()=>{
     expect(onlinePackageKey('online:v:../evil:5.3.1')).toBeUndefined();
     expect(onlinePackageKey('online:v:test-serif:latest')).toBeUndefined();
     expect(isFontId(id)).toBe(false);
-    expect(parseSlotFont({font:id})).toBeUndefined();
+    expect(parseSlotFont({font:id})).toEqual({font:id});
   });
   it('reconstructs local CSS with all ordered declarations, no remote URLs',()=>{
     const urls=new Map([['files/test.woff2','blob:https://studio.test/a']]);

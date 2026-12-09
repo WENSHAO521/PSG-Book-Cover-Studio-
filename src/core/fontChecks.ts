@@ -8,6 +8,7 @@ import type { FontRef, Project } from './types';
 import { inlineFontFamilies } from '../interior/inlineFormat';
 import { FONT_USES, familyOf, isCustomFontId, isFontId, libraryFont, libraryFontByFamily, licenseOk, type FontUse } from './fontLibrary';
 import { customFontMeta, embedding } from './customFonts';
+import { isOnlineFontId } from './onlineFontIdentity';
 import { libIdOf, type TypeFont } from '../cover/engine/titleFonts';
 import { bookLanguage } from '../interior/language';
 import type { Finding } from './preflight';
@@ -76,6 +77,7 @@ export function fontLabel(id: string, refs?: Record<string, FontRef>): string {
 export function checkFonts(p: Project): Finding[] {
   const out: Finding[] = [];
   const uses = fontUsages(p);
+  for(const u of uses.filter(u=>isOnlineFontId(u.id)))out.push({id:'font-online-pending-'+u.id+'-'+u.where,severity:'error',title:'固定版本線上字體尚未完成出版驗收',detail:u.where+'：'+u.id+'。保留書稿引用；正式輸出暫停，請完成驗收或改選可出版字體。',field:'coverType'});
   for (const m of missingCustomFonts(p)) {
     out.push({ id: `font-missing-${m.id}`, severity: 'error', title: `缺少自訂字體「${m.name}」`, detail: `用在 ${m.where.join('、')}。這台電腦沒有這款字，畫面暫以後備字體顯示，成品版式會不同。請在字體庫重新匯入同一個字檔，或改選其他字體。`, field: 'coverType' });
   }

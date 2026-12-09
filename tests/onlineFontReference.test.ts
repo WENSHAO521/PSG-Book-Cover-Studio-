@@ -1,0 +1,28 @@
+import {describe,it,expect} from 'vitest';
+import {parseOnlineFontPin,matchesOnlinePin,specFromOnlineId} from '../src/core/onlineFontReference';
+import {parseSlotFont,parseInteriorSlots,isFontId} from '../src/core/fontLibrary';
+import {parseSlotFonts} from '../src/cover/engine/coverType';
+const id='online:v:test-serif:5.3.1';
+const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+describe('exact project font references',()=>{
+  it('preserves the exact version and pin without any installed font',()=>{
+    const slot={font:id,weight:700,onlinePin:pin};
+    expect(parseSlotFont(JSON.parse(JSON.stringify(slot)))).toEqual(slot);
+    expect(parseInteriorSlots({colophon:slot})?.colophon).toEqual(slot);
+    expect(parseSlotFonts({subtitle:slot})?.subtitle).toEqual(slot);
+    expect(isFontId(id)).toBe(false);
+  });
+  it('retains unresolved IDs while refusing malformed pins and mutable versions',()=>{
+    expect(parseSlotFont({font:id,onlinePin:{...pin,integrity:'bad'}})).toEqual({font:id});
+    expect(parseSlotFont({font:'online:v:test-serif:latest'})).toBeUndefined();
+    expect(parseOnlineFontPin({...pin,manifestSha256:'latest'})).toBeUndefined();
+  });
+  it('restores only matching version and hashes',()=>{
+    expect(specFromOnlineId(id)).toEqual({id:'test-serif',kind:'variable',version:'5.3.1'});
+    expect(()=>specFromOnlineId('online:v:test-serif:latest')).toThrow();
+    const record={id,...pin,assetCount:2,verifiedAt:1};
+    expect(matchesOnlinePin(id,pin,record)).toBe(true);
+    expect(matchesOnlinePin(id,pin,{...record,manifestSha256:'b'.repeat(64)})).toBe(false);
+    expect(matchesOnlinePin(id,pin,{...record,id:'online:v:test-serif:5.3.2'})).toBe(false);
+  });
+});

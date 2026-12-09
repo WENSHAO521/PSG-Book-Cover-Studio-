@@ -15,6 +15,8 @@
  */
 
 import { REGISTRY_FONTS } from './fontRegistry.generated';
+import { isOnlineFontId } from './onlineFontIdentity';
+import { parseOnlineFontPin, type OnlineFontPin } from './onlineFontReference';
 
 export type FontCategory = 'classic' | 'modern' | 'heritage' | 'kai' | 'calli' | 'world' | 'custom';
 export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[] = [
@@ -324,6 +326,8 @@ export const licenseOk = (l: FontLicense) => l.commercial && l.web && l.redistri
 /** 一個元素的字體：字體庫 ID 或自訂字體 ID（custom:…），可另指定實際字重與可變軸。 */
 export interface SlotFont {
   font: string;
+  /** Exact content identity for versioned online references. */
+  onlinePin?: OnlineFontPin;
   weight?: number;
   /** 可變軸（wght 以外，例如 opsz）的值 */
   axes?: Record<string, number>;
@@ -333,8 +337,13 @@ export interface SlotFont {
 export function parseSlotFont(raw: unknown): SlotFont | undefined {
   if (!raw || typeof raw !== 'object') return undefined;
   const r = raw as Record<string, unknown>;
-  if (!isFontId(r.font)) return undefined;
+  if (!isFontId(r.font) && !isOnlineFontId(r.font)) return undefined;
   const s: SlotFont = { font: r.font };
+  if(isOnlineFontId(s.font)){
+    const pin=parseOnlineFontPin(r.onlinePin);
+    if(pin)s.onlinePin=pin;
+    // Preserve unresolved IDs; never silently erase the requested font.
+  }
   if (typeof r.weight === 'number' && Number.isFinite(r.weight)) s.weight = Math.round(Math.min(1000, Math.max(100, r.weight)));
   if (r.axes && typeof r.axes === 'object') {
     const axes: Record<string, number> = {};

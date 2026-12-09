@@ -1,6 +1,8 @@
 import {readStagedArchive,persistAdmittedArchive} from './onlineFontArchive';
 import type {PackageManifest} from './onlineFontUnpack';
 import type {AdmissionRecord} from './onlineFontAdmission';
+import {matchesOnlinePin,type OnlineFontPin} from './onlineFontReference';
+import {installedFontId} from './onlineFontIdentity';
 import type {MaterializedAsset,MaterializedFont} from './onlineFontMaterialized';
 interface WorkerResult {manifest:PackageManifest;admission?:AdmissionRecord;assets?:MaterializedAsset[]}
 async function runInspection(key:string,signal:AbortSignal,admit:boolean,materialize=false):Promise<WorkerResult>{
@@ -32,10 +34,11 @@ async function runInspection(key:string,signal:AbortSignal,admit:boolean,materia
 export async function inspectStagedPackage(key:string,signal:AbortSignal):Promise<PackageManifest>{
   return (await runInspection(key,signal,false)).manifest;
 }
-export async function admitStagedPackage(key:string,signal:AbortSignal):Promise<WorkerResult>{
+export async function admitStagedPackage(key:string,signal:AbortSignal,expected?:OnlineFontPin):Promise<WorkerResult>{
   const result=await runInspection(key,signal,true);
   if(signal.aborted)throw Error('已取消核查');
   if(!result.admission)throw Error('缺少字體准入結果');
+  if(expected&&!matchesOnlinePin(installedFontId(key),expected,result.admission))throw Error('套件資源清單與書稿固定指紋不一致');
   await persistAdmittedArchive(key,result.admission);
   return result;
 }

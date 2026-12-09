@@ -140,16 +140,20 @@ export async function clearStagedArchives():Promise<void>{
     return (raw as StagedArchive[]).filter(x=>!!x.admission);
   },STORE);
 }
-export async function stageOnlineArchive(spec:ArchiveSpec,signal:AbortSignal,onProgress?:(bytes:number)=>void):Promise<ArchiveSummary>{
+export async function stageOnlineArchive(spec:ArchiveSpec,signal:AbortSignal,onProgress?:(bytes:number)=>void,expectedIntegrity?:string):Promise<ArchiveSummary>{
   if(!STORE)throw Error('不支援 IndexedDB');
   const alive=()=>{if(signal.aborted)throw Error('已取消取得套件');};
   const paths=archivePaths(spec);
   alive();
   const existing=await readStagedArchive(paths.key);
   alive();
-  if(existing)return {key:existing.key,name:existing.name,version:existing.version,kind:existing.kind,bytes:existing.archive.byteLength,storedAt:existing.storedAt};
+  if(existing){
+    check(!expectedIntegrity||existing.integrity===expectedIntegrity,'本機套件與書稿指紋不一致');
+    return {key:existing.key,name:existing.name,version:existing.version,kind:existing.kind,bytes:existing.archive.byteLength,storedAt:existing.storedAt,admission:existing.admission};
+  }
   const meta=await boundedFetch(paths.metadata,256_000,signal);
   const identity=parseArchiveIdentity(spec,JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(meta)));
+  check(!expectedIntegrity||identity.integrity===expectedIntegrity,'上游套件與書稿指紋不一致，拒絕下載替代資源');
   const archive=await boundedFetch(identity.tarball,MAX_ARCHIVE,signal,onProgress);
   alive();await checkArchiveBytes(archive,identity.integrity);alive();
   const entry={...identity,archive,storedAt:Date.now()};

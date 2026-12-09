@@ -1,0 +1,19 @@
+/** Book references carry both package version and content identity. */
+import {isOnlineFontId,onlinePackageKey} from './onlineFontIdentity';
+import type {ArchiveSpec} from './onlineFontArchive';
+import type {AdmissionRecord} from './onlineFontAdmission';
+export interface OnlineFontPin {integrity:string;manifestSha256:string}
+export function parseOnlineFontPin(raw:unknown):OnlineFontPin|undefined{
+  if(!raw||typeof raw!=='object')return undefined;
+  const r=raw as Record<string,unknown>;
+  if(typeof r.integrity!=='string'||!/^sha512-[A-Za-z0-9+/]{86}==$/.test(r.integrity)||typeof r.manifestSha256!=='string'||!/^[a-f0-9]{64}$/.test(r.manifestSha256))return undefined;
+  return {integrity:r.integrity,manifestSha256:r.manifestSha256};
+}
+export function matchesOnlinePin(id:string,pin:OnlineFontPin,record:AdmissionRecord|undefined):boolean{
+  return !!record&&isOnlineFontId(id)&&!!parseOnlineFontPin(pin)&&record.id===id&&record.integrity===pin.integrity&&record.manifestSha256===pin.manifestSha256;
+}
+export function specFromOnlineId(id:string):ArchiveSpec{
+  if(!onlinePackageKey(id))throw Error('無效固定版本字體 ID');
+  const [,kind,family,version]=id.split(':');
+  return {id:family!,kind:kind==='v'?'variable':'static',version:version!};
+}
