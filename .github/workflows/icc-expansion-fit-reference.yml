@@ -1,0 +1,30 @@
+name: PSG ICC 1.1 strict reference fit preflight
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-fit-reference
+permissions:
+  contents: read
+jobs:
+  reference:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: python3 scripts/test-plan-icc-expansion.py
+      - name: Validate all six pinned CGATS files with application parser
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          curl --fail --location --max-time 90 --max-filesize 16777216 'https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip' -o "$dir/reference.zip"
+          for c in FOGRA56 FOGRA57 FOGRA54 FOGRA48 FOGRA45 FOGRA46; do
+            python3 scripts/extract-icc-expansion-reference.py "$c" --archive "$dir/reference.zip" --output "$dir/$c.txt"
+          done
+          PSG_ICC_EXPANSION_REFERENCE=1 PSG_ICC_EXPANSION_REF_DIR="$dir" npx playwright test e2e/icc-expansion-fit.spec.ts --project=desktop -g 'all six pinned'
