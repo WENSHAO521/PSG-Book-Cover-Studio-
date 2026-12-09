@@ -154,7 +154,7 @@ const sameGroups = (a: SetTocGroup[], b: SetTocGroup[]) => JSON.stringify(a) ===
 /** Compose all required volumes from the same prepared leaves. Compare the
  * entire set, including the selected volume: it is also a remote group in
  * every other volume. The result is deterministic for a fixed input. */
-export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[] | Map<string, string[]>, needAll: boolean, medium: 'print' | 'pdf' = 'print'): ComposedVolume[] {
+export function composePreparedVolumes(p: Project, interior: Interior, laid: { m: Measurer; prepared: PreparedChapter[]; layouts: Map<string,ChapterLayout> }[], first: number, last: number, refs: string[] | Map<string, string[]>, needAll: boolean, medium: 'print' | 'pdf' | 'epub' = 'print'): ComposedVolume[] {
   if(first<0||last>=p.volumes.length||last<first||laid.length!==last-first+1||(needAll&&(first!==0||last!==p.volumes.length-1))){
     throw new Error('Invalid prepared volume range');
   }
@@ -207,7 +207,7 @@ export function onlineTypesetSig(layout:Interior['layout']):string{
 
 /** 排一冊（連同頁碼接續、總目錄需要的其他冊）。alive() 回傳 false 時中途放棄，回傳 null。
  * 正文排版預覽與校次記錄（另存各頁文字供對紅）共用。 */
-export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined, medium: 'print' | 'pdf' = 'print'): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
+export async function runTypeset(project: Project, source: Interior, volume: number, fontSig: string, alive: () => boolean, onProgress: (p: number) => void = () => undefined, medium: 'print' | 'pdf' | 'epub' = 'print'): Promise<{ composed: ComposedVolume[]; first: number; result: ComposedVolume | null; totals: Typeset['totals']; fixes: number } | null> {
   await ensureFontCss();
   await (document.fonts?.ready ?? Promise.resolve());
   if (!alive()) return null;
@@ -229,7 +229,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   const matcher = termMatcher(terms.rules);
   // 詞與歸入的索引詞都影響標記，別名改歸別的詞時也要重排
   const termsSig = matcher ? JSON.stringify(terms.rules) : '';
-  const rights = medium === 'pdf' ? linkedPdfRights(p.content.colophon) : linkedRights(p.content.colophon, 'print');
+  const rights = medium === 'pdf' ? linkedPdfRights(p.content.colophon) : linkedRights(p.content.colophon, medium);
   const imageRightsSig = JSON.stringify([...rights.image]);
   const imagesSig = interior.images.map(imageSig).join(',');
   const {first,last,needAll}=requiredVolumeRange(p,interior,volume);
@@ -312,7 +312,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
       }
     }
     // 版權頁自動適配要用實際字體量度：先等版權頁字體到位
-    if (interior.front.colophon || medium === 'pdf') {
+    if (interior.front.colophon || medium !== 'print') {
       for (let v = first; v <= last; v++) await loadColophonFonts(p, v, false, medium).catch(() => undefined);
       if (!alive()) return null;
     }
@@ -326,7 +326,7 @@ export async function runTypeset(project: Project, source: Interior, volume: num
   }
 }
 
-export function useTypeset(project: Project, volume: number, medium: 'print' | 'pdf' = 'print'): Typeset {
+export function useTypeset(project: Project, volume: number, medium: 'print' | 'pdf' | 'epub' = 'print'): Typeset {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const interior = useMemo(() => interiorOf(project), [project.interior, project.style.script]);
   const source = interior;

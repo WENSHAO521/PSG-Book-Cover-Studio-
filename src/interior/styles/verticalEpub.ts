@@ -1,9 +1,9 @@
 /** Reflow-safe vertical EPUB styling. No paper folios, absolute page
  * coordinates, background artwork, or fixed page breaks are exported. */
-export function verticalEpubEditorialCss(accent?: string): string {
+export function verticalEpubEditorialCss(accent?: string, vertical = true): string {
   // The palette comes from the validated book layout. Use only CSS hex colors.
   const color = accent && /^#[0-9a-f]{6}$/i.test(accent) ? accent : '#8a1c1c';
-  return `
+  const css = `
 .vrtl .ch-head.es-ch,.vrtl .ch-head.es-part,.vrtl .ch-head.es-fm { margin-block: 1.5em 1em; padding: 0; border: 0; }
 .vrtl .ch-head.es-ch h1,.vrtl .ch-head.es-part h1,.vrtl .ch-head.es-fm h1 { margin: 0; padding: 0; font-size: 1.65em; line-height: 1.4; }
 .vrtl .ch-head.es-ch .ch-num,.vrtl .ch-head.es-part .ch-num { text-indent: 0; color: ${color}; margin: 0; margin-block-end: .6em; }
@@ -60,4 +60,10 @@ export function verticalEpubEditorialCss(accent?: string): string {
 .vrtl .es-object-OBJ-03 tbody tr + tr td { border-block-start: .3pt solid currentColor; }
 .vrtl .es-object-OBJ-04 table { border: 0; }
 `;
+  if (vertical) return css;
+  // Reuse the direction-neutral editorial styles in horizontal flow. Root
+  // paragraph/character/object classes are on the chapter section itself.
+  return css.replaceAll('.vrtl .es-', '.chapter-flow.es-').replaceAll('.vrtl ', '.chapter-flow ')
+    .replace('text-emphasis-position: over right', 'text-emphasis-position: under right')
+    .replace('border-block-start: 1pt solid '+color+'; padding-block-start: .5em;', 'border-inline-start: 1pt solid '+color+'; padding-inline-start: .5em;');
 }

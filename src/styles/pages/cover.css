@@ -140,8 +140,13 @@
 .cover-type .ty-dot { color: var(--ui-selected-border); font-size: 0.7em; }
 .cover-probe { position: fixed; left: -200000px; top: 0; visibility: hidden; pointer-events: none; contain: layout style; }
 .cover-browser .gallery-item[aria-checked="true"] .thumb { outline: none; }
-.cover-browser { width: min(72rem, calc(100vw - 48px)); max-width: none; }
-.cover-browser .tpl-filters { grid-template-columns: minmax(0, 1fr) 10rem 10rem; align-items: center; }
+.cover-browser { width: min(72rem, calc(100vw - 48px)); max-width: 100%; container: psg-cover-browser / inline-size; }
+.cover-browser .tpl-filters { min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 10rem) minmax(0, 10rem); align-items: center; }
+@container psg-cover-browser (max-width: 40rem) {
+  .cover-browser .tpl-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cover-browser .tpl-filters > input { grid-column: 1 / -1; }
+  .cover-browser .tpl-filters > select { grid-column: auto; }
+}
 .cover-browser .tpl-filters > .input { min-height: 36px; height: 36px; margin: 0; }
 .cover-browser .tpl-cats { gap: 6px; }
 .cover-browser .tpl-results-bar { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-xs) var(--space-sm); padding-top: var(--space-2xs); border-top: 1px solid var(--ui-divider); }

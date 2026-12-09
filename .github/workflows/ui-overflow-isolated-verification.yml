@@ -31,7 +31,7 @@ jobs:
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - name: Desktop control and layout regressions
-        run: npx playwright test --project=desktop e2e/select-overflow.spec.ts e2e/ui-text-overflow.spec.ts e2e/narrow-editor-controls.spec.ts e2e/editor-long-content.spec.ts e2e/monet-controls.spec.ts e2e/component-refinement.spec.ts
+        run: npx playwright test --project=desktop e2e/select-overflow.spec.ts e2e/ui-text-overflow.spec.ts e2e/narrow-editor-controls.spec.ts e2e/editor-long-content.spec.ts e2e/monet-controls.spec.ts e2e/component-refinement.spec.ts e2e/manuscript-epub-fonts.spec.ts e2e/publication-products.spec.ts
       - name: Archive desktop visual evidence
         if: always()
         uses: actions/upload-artifact@v4
