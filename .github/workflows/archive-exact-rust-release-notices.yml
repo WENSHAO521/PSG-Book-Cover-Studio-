@@ -1,0 +1,56 @@
+name: Archive exact Rust release notices
+on:
+  push:
+    branches: [verify/brotli-rust-notice-permanent-archive-v1]
+    paths: [.github/workflows/archive-exact-rust-release-notices.yml]
+permissions:
+  actions: read
+  contents: write
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: feat/licensed-dependency-migration
+      - name: Verify exact artifact and archive unchanged source documents
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = 806765874eec22ba28bb8d6c7fa9731ce751ab42
+          gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/16346610829/zip" > "$RUNNER_TEMP/rust-notices.zip"
+          python3 - <<'PY'
+          import hashlib, json, os, pathlib, zipfile
+          source = pathlib.Path(os.environ['RUNNER_TEMP']) / 'rust-notices.zip'
+          assert hashlib.sha256(source.read_bytes()).hexdigest() == '5eb3ee59e22c27fc1becb13c852d78af8b48fadedca1ba4188e3d8b6f5baab33'
+          expected = {
+              'COPYRIGHT-library.html': (425661, 'af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f', 'dc7700da442de7427b5cee17425c5bee2654397e'),
+              'COPYRIGHT.html': (13854550, '339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5', '942ed71d5c74fdf1293cd7604246d6458c3d6745'),
+              'index.json': (1005, 'c117dab0fcd38016be477338bd10ae1405952273980abd176f44660cf3852243', '612430df4a02e92b426fb779f5ba707613da92ba'),
+              'rustc.txt': (196, 'b75985398e5509a90a7d5d68f8ec6690675f703c5cfa11893b04fc9c3fceca69', '0962dec114a9ab48c04f5d8c94228640161d669b'),
+          }
+          root = pathlib.Path('docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices')
+          root.mkdir(parents=True, exist_ok=False)
+          with zipfile.ZipFile(source) as z:
+              assert sorted(z.namelist()) == sorted(expected)
+              for name, (size, sha256, blob) in expected.items():
+                  data = z.read(name)
+                  assert len(data) == size
+                  assert hashlib.sha256(data).hexdigest() == sha256
+                  assert hashlib.sha1(b'blob ' + str(len(data)).encode() + b'\x00' + data).hexdigest() == blob
+                  (root / name).write_bytes(data)
+          evidence = pathlib.Path('docs/brotli-rust-release-notices-evidence-48428788195.json')
+          data = json.loads(evidence.read_text())
+          assert data['releaseReady'] is False
+          data['archiveStatus'] = 'Original exact release documents and source index archived in repository; no distribution clearance.'
+          data['archivePath'] = str(root)
+          data['archiveRunId'] = int(os.environ['GITHUB_RUN_ID'])
+          evidence.write_text(json.dumps(data, indent=2) + '\n')
+          PY
+          git add -- docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices docs/brotli-rust-release-notices-evidence-48428788195.json
+          git diff --cached --check -- docs/brotli-rust-release-notices-evidence-48428788195.json
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -m "docs: archive exact Rust 1.94.0 release notices"
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
