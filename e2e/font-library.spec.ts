@@ -86,3 +86,20 @@ test('role font choices use shared studio and keep CJK and Latin bindings separa
   await d.getByRole('button',{name:'套用字體',exact:true}).click();
   await expect(slot).toContainText('昭源宋體');
 });
+
+test('reset is forwarded even for language-dependent title fonts without a library ID',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const quick=page.getByRole('radiogroup',{name:'書名字體',exact:true});
+  const before=await quick.locator('[aria-checked="true"]').textContent();
+  const different=before==='黑體'?'楷體':'黑體';
+  await quick.getByRole('radio',{name:different,exact:true}).click();
+  await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','true');
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^主書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：主書名'});
+  await d.getByRole('button',{name:'不指定（照母版）',exact:true}).click();
+  await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','false');
+});

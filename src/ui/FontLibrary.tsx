@@ -395,7 +395,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, a
           <output className="num">{Math.round((value?.axes?.[a.tag] ?? a.default) * 10) / 10}</output>
         </label>
       ))}
-      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
+      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v === undefined || v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
     </div>
   );
 }
