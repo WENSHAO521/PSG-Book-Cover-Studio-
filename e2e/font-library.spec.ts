@@ -103,3 +103,37 @@ test('reset is forwarded even for language-dependent title fonts without a libra
   await d.getByRole('button',{name:'不指定（照母版）',exact:true}).click();
   await expect(quick.getByRole('radio',{name:different,exact:true})).toHaveAttribute('aria-checked','false');
 });
+
+test('shared font comparison uses identical text, stages selection and leaves book untouched on cancel',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const trigger=page.getByRole('button',{name:'特色字體',exact:true});
+  const before=await trigger.textContent();
+  await trigger.click();
+  const d=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
+  for(const label of ['昭源宋體','傳承明體']){
+    await d.getByRole('searchbox').fill(label);
+    await d.getByRole('button',{name:'選取 '+label,exact:true}).click();
+    await d.getByRole('button',{name:'加入比較',exact:true}).click();
+  }
+  await d.getByRole('button',{name:'比較（2）',exact:true}).click();
+  const group=d.getByRole('group',{name:'字體並排比較'});
+  await expect(group.locator('.fl-compare-card')).toHaveCount(2);
+  await d.getByRole('textbox',{name:'比較文字',exact:true}).fill('學術出版 ABC');
+  await expect(group.locator('.fl-compare-sample')).toHaveText(['學術出版 ABC','學術出版 ABC']);
+  const families=await group.locator('.fl-compare-sample').evaluateAll(els=>els.map(el=>getComputedStyle(el).fontFamily));
+  expect(families[0]).toContain('Chiron Sung HK');
+  expect(families[1]).toContain('QJ Chuanming');
+  await group.getByRole('button',{name:'移除比較 傳承明體',exact:true}).click();
+  await expect(group.locator('.fl-compare-card')).toHaveCount(1);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(trigger).toHaveText(before??'');
+  await trigger.click();
+  await d.getByRole('searchbox').fill('昭源宋體');
+  await d.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
+  await expect(trigger).toContainText('昭源宋體');
+});

@@ -6,7 +6,7 @@ import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, t
 import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts } from '../core/fontChecks';
-import { SlotFontField } from './FontLibrary';
+import { FontLibraryDialog, SlotFontField } from './FontLibrary';
 import { BOOK_LANGUAGES, bookLanguage, type BookLanguage } from '../interior/language';
 import { masterById } from '../cover/masters/registry';
 import type { Project } from '../core/types';
@@ -52,6 +52,7 @@ function Slider({ id, label, value, min, max, step, unit, changed, onChange }: {
 export function CoverTypePanel({ project }: { project: Project }) {
   const edit = useEditor((s) => s.edit);
   const volume = useEditor((s) => s.volume);
+  const [specialOpen,setSpecialOpen]=useState(false);
   const def = masterById(project.style.template === 'classic' ? 'pcm-wenheng' : project.style.template);
   if (!def?.unified) return null;
   const own = project.style.coverType ?? {};
@@ -116,17 +117,15 @@ export function CoverTypePanel({ project }: { project: Project }) {
             return <button key={f} type="button" role="radio" aria-checked={ty.titleFont === f} className="segment" onClick={() => set('titleFont', f)}>{d.label}</button>;
           })}
         </div>
-        <label className="field-label" htmlFor="ty.titleFontSpecial">特色字體</label>
-        <select id="ty.titleFontSpecial" name="ty.titleFontSpecial" className="input" value={BASE.includes(ty.titleFont) ? '' : ty.titleFont}
-          onChange={(e) => set('titleFont', (e.target.value || 'serif') as TypeFont)}>
-          <option value="">（不用，跟著上面的宋、黑、楷）</option>
-          {groups.map((g) => (
-            <optgroup key={g.title} label={g.mine ? `${g.title}・本書語言` : g.title}>
-              {g.fonts.map((f) => <option key={f.key} value={f.key}>{f.label}{f.native && f.native !== f.label ? `（${f.native}）` : ''}｜{f.note}</option>)}
-            </optgroup>
-          ))}
-        </select>
-        <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體都是 SIL OFL 開源字型，可商用、可內嵌 PDF；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
+        <span className="field-label" id="ty-title-special-label">特色字體</span>
+        <button type="button" className="input fl-slot-btn" aria-labelledby="ty-title-special-label" aria-haspopup="dialog" aria-expanded={specialOpen} onClick={()=>setSpecialOpen(true)}>
+          <span>{BASE.includes(ty.titleFont)?'不指定特色字體':TITLE_FONTS.find(f=>f.key===ty.titleFont)?.label??'特色字體'}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span>
+        </button>
+        {specialOpen&&<FontLibraryDialog title="選擇字體：特色書名字體" use="title" sample={title}
+          value={libIdOf(ty.titleFont)} allowedIds={[...new Set([...groups.flatMap(g=>g.fonts.flatMap(f=>{const id=libIdOf(f.key);return id?[id]:[]})),...(libIdOf(ty.titleFont)?[libIdOf(ty.titleFont)!]:[])])]}
+          allowCustom={false} resetLabel="不指定特色字體（宋體）"
+          onPick={id=>{const key=id?typeFontOfLib(id):'serif';if(key)set('titleFont',key)}} onClose={()=>setSpecialOpen(false)}/>}
+        <p className="field-hint">宋、黑、楷跟著正文「版式」的書籍語言（目前：{langName(lang)}）自動換字族。特色字體的實際授權與內嵌條件可在字體詳情中查看；選了別的語言的字體，缺字會退回本書語言的宋體或黑體。</p>
       </div>
       <details className="ty-group" open={!!ty.fonts || missing.length > 0}>
         <summary>各元素字體（字體庫）</summary>

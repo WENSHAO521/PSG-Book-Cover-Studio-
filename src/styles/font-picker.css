@@ -87,3 +87,17 @@
   .fl-footer.dialog-actions { padding:var(--space-xs) var(--space-sm); }
   .fl-selection { flex-basis:100%; }
 }
+
+/* Comparison keeps the same design tokens and actual font proof loader. */
+.fl-compare-actions { display:flex; flex-wrap:wrap; gap:var(--space-xs); margin-block:var(--space-sm); }
+.fl-compare-controls { display:flex; flex-wrap:wrap; align-items:end; gap:var(--space-sm); }
+.fl-compare-controls > label:not(.toggle) { display:grid; flex:1 1 100px; min-width:0; gap:4px; font-size:var(--text-xs); color:var(--color-muted); }
+.fl-compare-controls .range { width:100%; }
+.fl-compare-controls .toggle { flex:none; }
+.fl-comparison { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); gap:var(--space-sm); align-items:start; }
+.fl-compare-card { display:grid; gap:var(--space-xs); min-width:0; padding:var(--space-xs); border:1px solid var(--ui-control-border); border-radius:var(--ui-control-radius); background:var(--ui-surface); }
+.fl-compare-card.is-on { border-color:var(--ui-selected-border); }
+.fl-compare-head { display:flex; align-items:center; justify-content:space-between; gap:4px; min-width:0; }
+.fl-compare-head .btn { white-space:normal; overflow-wrap:anywhere; text-align:start; min-width:0; }
+.fl-compare-sample { height:220px; box-sizing:border-box; }
+.fl-compare-card .field-hint { overflow-wrap:anywhere; }

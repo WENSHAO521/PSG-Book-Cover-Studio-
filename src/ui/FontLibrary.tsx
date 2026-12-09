@@ -229,6 +229,24 @@ function CustomFonts({ onPick, value }: { onPick: (id: string) => void; value?: 
   );
 }
 
+/** Equal sample, size and requested weight across every candidate.
+ * A face without the requested weight is snapped to its actual supported weight. */
+function ComparisonProof({e,text,size,requestedWeight,vertical,selected,onSelect,onRemove}:{
+  e:Entry;text:string;size:number;requestedWeight:number;vertical:boolean;selected:boolean;onSelect:()=>void;onRemove:()=>void;
+}) {
+  const weight=snapToWeights(requestedWeight,e.weights.length?e.weights:[400],(e.lib?.axes??e.custom?.axes)?.find(a=>a.tag==='wght'));
+  const proof=useFontProof(e,text,true,weight);
+  return <article className={'fl-compare-card'+(selected?' is-on':'')} data-font-id={e.id}>
+    <div className="fl-compare-head">
+      <button type="button" className="btn btn-quiet btn-sm" aria-pressed={selected} onClick={onSelect}>{e.label}</button>
+      <button type="button" className="icon-btn" aria-label={'移除比較 '+e.label} onClick={onRemove}>×</button>
+    </div>
+    <div className="fl-detail-sample fl-compare-sample" data-vertical={vertical} dir="auto" style={{fontFamily:slotStack(e.id),fontWeight:weight,fontSize:size,fontSynthesis:'none'}}>{text}</div>
+    <div className="fl-meta"><span>實際字重 {weight}{weight!==requestedWeight?'（已吸附）':''}</span><span>{e.license}</span></div>
+    <p className="field-hint" role="status">{!proof?'字體載入中…':proof.status!=='ready'?'字形尚未確認，可能顯示後備字體':proof.missing.length?'缺字 '+proof.missing.length+' 個（使用後備字體）：'+proof.missing.slice(0,20).join(' '):'目前文字未發現缺字'}</p>
+  </article>;
+}
+
 export function FontLibraryDialog({ title, use, value, sample, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
   title: string;
   use: FontUse;
@@ -255,7 +273,11 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
   const [useF,setUseF] = useState<FontUse|'all'>(allowedIds?'all':use);
   const [text,setText] = useState(sample);
   const [scriptExamples,setScriptExamples] = useState(false);
-  const [view,setView] = useState<'grid'|'list'>('grid');
+  const [view,setView] = useState<'grid'|'list'|'compare'>('grid');
+  const [comparison,setComparison]=useState<string[]>([]);
+  const [compareSize,setCompareSize]=useState(36);
+  const [compareWeight,setCompareWeight]=useState(400);
+  const [compareVertical,setCompareVertical]=useState(false);
   const [candidate,setCandidate] = useState(value);
   const [favs,setFavs] = useState(loadFavs);
   const [recent,setRecent] = useState(()=>loadIds(RECENT_KEY));
@@ -267,11 +289,17 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
     const all=[...(allowCustom?cs:[]),...libs].filter(e=>!allowedIds||allowedIds.includes(e.id));
     return cat==='recent'?recent.flatMap(id=>all.filter(e=>e.id===id)):all;
   },[q,cat,script,useF,favs,customs,recent,allowCustom,allowedIds]);
+  const compareEntries=comparison.flatMap(id=>{
+    const lib=libraryFont(id),custom=customs.find(m=>m.id===id);
+    const entry=lib?fromLib(lib):custom?fromCustom(custom):undefined;
+    return entry&&(!allowedIds||allowedIds.includes(id))&&(!entry.custom||(allowCustom&&!embedding(entry.custom.fsType).restricted))?[entry]:[];
+  });
   const currentLib = libraryFont(candidate);
   const currentCustom = customs.find(m=>m.id===candidate);
   const selected = currentLib?fromLib(currentLib):currentCustom?fromCustom(currentCustom):undefined;
   const appliedName = libraryFont(value)?.label ?? customs.find(m=>m.id===value)?.name ?? (value?'缺少字體':'照母版');
   const restricted = !!selected && ((!!selected.custom && (!allowCustom || embedding(selected.custom.fsType).restricted)) || (!!allowedIds && !allowedIds.includes(selected.id)));
+  const toggleComparison=(id:string)=>setComparison(old=>old.includes(id)?old.filter(x=>x!==id):old.length<3?[...old,id]:old);
   const toggleFav=(id:string)=>setFavs(old=>{const next=new Set(old);if(next.has(id))next.delete(id);else next.add(id);saveFavs(next);return next;});
   const apply=(id:string|undefined)=>{
     if (id ? (!selected || selected.id!==id || restricted) : resetLabel===false) return;
@@ -294,11 +322,26 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
         <nav className="fl-navigation" aria-label="字體分類">
           {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
             {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
-            <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>setCat(id)}>{name}</button>
+            <button type="button" className="fl-nav-btn" aria-pressed={cat===id} onClick={()=>{setCat(id);if(view==='compare')setView('grid')}}>{name}</button>
           </div>)}
         </nav>
         <section className="fl-browser" aria-label="字體瀏覽">
-          {cat==='custom'?<div className="fl-results"><CustomFonts value={candidate} onPick={setCandidate}/></div>:<>
+          {view==='compare'?<>
+            <div className="fl-filterbar fl-compare-tools">
+              <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>setView('grid')}>返回瀏覽</button></div></div>
+              <label className="field"><span className="field-label">比較文字</span><input className="input" aria-label="比較文字" value={text} maxLength={240} onChange={ev=>setText(ev.target.value)}/></label>
+              <div className="fl-compare-controls">
+                <label>大小 <span className="num">{compareSize} px</span><input type="range" className="range" min={20} max={72} step={2} value={compareSize} onChange={ev=>setCompareSize(ev.target.valueAsNumber)}/></label>
+                <label>目標字重<select className="input" value={compareWeight} onChange={ev=>setCompareWeight(Number(ev.target.value))}>{[300,400,500,600,700,800,900].map(w=><option key={w} value={w}>{w}</option>)}</select></label>
+                <label className="toggle"><input type="checkbox" checked={compareVertical} onChange={ev=>setCompareVertical(ev.target.checked)}/>直排</label>
+              </div>
+              <p className="field-hint">所有候選使用相同文字與大小；不支援的字重自動吸附。預覽設定不修改書稿。</p>
+            </div>
+            <div className="fl-results"><div className="fl-comparison" role="group" aria-label="字體並排比較">
+              {compareEntries.map(e=><ComparisonProof key={e.id} e={e} text={text.trim()||sample} size={compareSize} requestedWeight={compareWeight} vertical={compareVertical} selected={candidate===e.id} onSelect={()=>setCandidate(e.id)} onRemove={()=>toggleComparison(e.id)}/>)}
+              {!compareEntries.length&&<p className="note">返回瀏覽，選取字體後從詳情加入比較（最多三款）。</p>}
+            </div></div>
+          </>:cat==='custom'?<div className="fl-results"><CustomFonts value={candidate} onPick={setCandidate}/></div>:<>
             <div className="fl-filterbar">
               <div className="fl-filters">
                 <input className="input" type="search" placeholder="搜尋字體名稱" aria-label="搜尋字體名稱" value={q} onChange={e=>setQ(e.target.value)}/>
@@ -319,6 +362,7 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
                 <div className="fl-view-switch" role="group" aria-label="字體瀏覽模式">
                   <button type="button" className="btn btn-sm" aria-pressed={view==='grid'} onClick={()=>setView('grid')}>圖庫</button>
                   <button type="button" className="btn btn-sm" aria-pressed={view==='list'} onClick={()=>setView('list')}>列表</button>
+                  <button type="button" className="btn btn-sm" onClick={()=>setView('compare')}>比較（{compareEntries.length}）</button>
                 </div>
               </div>
             </div>
@@ -333,6 +377,7 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
         <aside className="fl-detail" aria-label="字體詳情">
           <p className="fl-nav-heading">字體詳情</p>
           {selected?<FontDetails key={selected.id} e={selected} text={previewFor(selected)}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
+          {selected&&!restricted&&<div className="fl-compare-actions"><button type="button" className="btn btn-outline btn-sm" disabled={!comparison.includes(selected.id)&&comparison.length>=3} aria-pressed={comparison.includes(selected.id)} onClick={()=>toggleComparison(selected.id)}>{comparison.includes(selected.id)?'從比較移除':'加入比較'}</button><button type="button" className="btn btn-quiet btn-sm" onClick={()=>setView('compare')}>查看比較（{compareEntries.length}）</button></div>}
           {restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
         </aside>
       </div>
