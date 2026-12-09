@@ -13,9 +13,18 @@ export const colophonAlignmentOf = (value: unknown): ColophonAlignment =>
  * details. Only prose gets justified; the browser leaves its last line natural.
  * For record values additionally require sentence-like punctuation, to avoid
  * treating long names, titles and identifiers as prose. */
-export function justifyColophonText(text: string, kind: 'rights' | 'catalog' | 'value', alignment: unknown): boolean {
+/** Shared blank-line paragraph segmentation; preserve authored single line breaks. */
+export const colophonNoticeParagraphs = (notice: string): string[] =>
+  notice ? notice.split(/\r?\n(?:[ \t]*\r?\n)+/) : [];
+
+// Only known descriptive fields are eligible. Unknown, merged production and
+// contributor keys always retain natural alignment, regardless of punctuation.
+const PROSE_FIELDS = new Set(['baseText','collated','history','textualBasis']);
+
+export function justifyColophonText(text: string, kind: 'rights' | 'catalog' | 'value', alignment: unknown, fieldKey?: string): boolean {
   const mode = colophonAlignmentOf(alignment);
   if (mode === 'start' || mode === 'master') return false;
+  if (kind === 'value' && (!fieldKey || !PROSE_FIELDS.has(fieldKey))) return false;
   const s = text.trim();
   if (!s || /(?:https?:\/\/|www\.|\b\S+@\S+|^\s*(?:ISBN|ISSN|DOI|CLC|UDC|DDC)\b)/iu.test(s)) return false;
   if (kind === 'value' && !/[。；！？;!?]|\.\s/u.test(s)) return false;

@@ -2,7 +2,7 @@ import { publicationTemplate, publicationOrder, type PublicationSection } from '
 import { colophonText, type ColophonText, type ColophonMedium } from './colophon';
 import { FIT_LIMITS } from './colophonFields';
 import { colophonMasterClass, colophonMasterFamilies, colophonMasterFontKind } from './colophonMasters';
-import { colophonAlignmentOf, justifyColophonText } from './colophonAlignment';
+import { colophonAlignmentOf, justifyColophonText, colophonNoticeParagraphs } from './colophonAlignment';
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
@@ -86,15 +86,15 @@ function styleVars(layout: ColophonLayout, look: Look): string {
 }
 
 /** 一頁的內容切片：CIP 行、欄位、聲明段落（皆為原文的連續片段）。 */
-interface Slice { cip: string[]; cipHead: boolean; rows: [string, string][]; notice: string }
-const wholeSlice = (t: ColophonText): Slice => ({ cip: t.cip, cipHead: true, rows: t.rows, notice: t.notice });
+interface Slice { cip: string[]; cipHead: boolean; rows: [string, string][]; keys?: (string | undefined)[]; notice: string }
+const wholeSlice = (t: ColophonText): Slice => ({ cip: t.cip, cipHead: true, rows: t.rows, keys: t.keys, notice: t.notice });
 
 /** 一種語言的版權頁段落（CIP、欄位、聲明），依模板排序。 */
 function sectionHTML(t: Slice, order: Section[], mark: boolean, alignment: ColophonLayout['alignment']): string {
-  const prose = (value: string, kind: 'rights' | 'catalog' | 'value') => justifyColophonText(value, kind, alignment) ? ' class="cp-prose"' : '';
-  const notice = t.notice.split(/\r?\n(?:[ \t]*\r?\n)+/).map((p) => '<p' + prose(p,'rights') + '>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
+  const prose = (value: string, kind: 'rights' | 'catalog' | 'value', fieldKey?: string) => justifyColophonText(value, kind, alignment, fieldKey) ? ' class="cp-prose"' : '';
+  const notice = colophonNoticeParagraphs(t.notice).map((p) => '<p' + prose(p,'rights') + '>' + esc(p).replace(/\r?\n/g, '<br>') + '</p>').join('');
   const catalog = t.cip.map((line, i) => '<p' + (i === 0 && t.cipHead ? ' class="cp-cip-head"' : prose(line,'catalog')) + '>' + (line ? esc(line) : '<br>') + '</p>').join('');
-  const rows = t.rows.map(([key, value]) => '<div><dt>' + esc(key) + '</dt><dd' + prose(value,'value') + '>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
+  const rows = t.rows.map(([key, value], i) => '<div><dt>' + esc(key) + '</dt><dd' + prose(value,'value',t.keys?.[i]) + '>' + (mark && mentionsQjyw(value) ? MARK_SVG : '') + esc(value) + '</dd></div>').join('');
   const sections: Record<Section, string> = {
     catalog: catalog ? '<div class="cp-cip">' + catalog + '</div>' : '',
     rows: rows ? '<dl class="cp-rows">' + rows + '</dl>' : '',
@@ -216,7 +216,7 @@ type Unit =
   | { kind: 'row'; i: number }
   | { kind: 'para'; p: number; from: number; to: number };
 
-const paragraphs = (notice: string) => (notice ? notice.split(/\r?\n(?:[ \t]*\r?\n)+/) : []);
+const paragraphs = colophonNoticeParagraphs;
 
 function unitsOf(t: ColophonText, order: Section[]): Unit[] {
   const paras = paragraphs(t.notice);
@@ -239,13 +239,14 @@ function sliceOf(t: ColophonText, units: Unit[]): Slice {
   const cip: string[] = [];
   let cipHead = false;
   const rows: [string, string][] = [];
+  const keys: (string | undefined)[] = [];
   const notice: string[] = [];
   let lastP = -1;
   for (const u of units) {
     if (u.kind === 'cip') {
       if (!cip.length && u.from === 0) cipHead = true;
       cip.push(...t.cip.slice(u.from, u.to));
-    } else if (u.kind === 'row') rows.push(t.rows[u.i]!);
+    } else if (u.kind === 'row') { rows.push(t.rows[u.i]!); keys.push(t.keys?.[u.i]); }
     else {
       const lines = paras[u.p]!.split(/\r?\n/).slice(u.from, u.to).join('\n');
       if (u.p === lastP) notice[notice.length - 1] += '\n' + lines;
@@ -253,7 +254,7 @@ function sliceOf(t: ColophonText, units: Unit[]): Slice {
       lastP = u.p;
     }
   }
-  return { cip, cipHead, rows, notice: notice.join('\n\n') };
+  return { cip, cipHead, rows, keys, notice: notice.join('\n\n') };
 }
 
 /** 依序填頁；單一單元放不下空白頁時先拆行，仍放不下就獨佔一頁並標記溢出（內容不刪）。 */

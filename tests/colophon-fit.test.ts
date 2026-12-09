@@ -4,7 +4,7 @@ import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from
 import { presentation } from '../src/core/colophonFields';
 import { COLOPHON_MASTERS, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset } from '../src/core/colophonMasters';
 import { captureColophonPreset, parseSavedColophonPreset, applySavedColophonPreset, colophonPresetFits } from '../src/core/colophonPresets';
-import { colophonAlignmentOf, justifyColophonText } from '../src/core/colophonAlignment';
+import { colophonAlignmentOf, justifyColophonText, colophonNoticeParagraphs } from '../src/core/colophonAlignment';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -569,4 +569,17 @@ describe('professional paragraph alignment', () => {
     void _alignment;
     expect(applySavedColophonPreset({...restored.content.colophon.layout,alignment:'start'},old).alignment).toBe('start');
   });
+});
+
+it('uses field identity instead of initials or punctuation to classify contributor rows', () => {
+  const names = 'Alice B. Smith, Robert C. Jones, Carol D. Brown, David E. Wilson, Emma F. Davis, Frank G. Miller';
+  for (const mode of ['smart','justify'] as const) {
+    for (const key of ['credits','editor','designer','originalAuthor','editor+designer',undefined]) {
+      expect(justifyColophonText(names,'value',mode,key)).toBe(false);
+    }
+    expect(justifyColophonText('原版整理與版本補充說明，供讀者參考；本次校勘內容保留原著所有重要論述。','value',mode,'textualBasis')).toBe(true);
+  }
+  const paragraph = '本書內容僅供學術研究使用，相關權利依法保留。\n未經權利人事先書面許可，不得複製或公開傳播。';
+  expect(colophonNoticeParagraphs(paragraph+'\n\n短句')).toEqual([paragraph,'短句']);
+  expect(justifyColophonText(paragraph,'rights','smart')).toBe(true);
 });
