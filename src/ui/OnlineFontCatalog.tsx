@@ -87,7 +87,7 @@ function OnlineDetails({font,onClose}:{font:OnlineFont;onClose:()=>void}){
   },[font.id,retry]);
   return <section className="fl-online-details" aria-label="線上字體詳情">
     <div className="fl-online-toolbar"><strong>{font.family}</strong><button type="button" className="btn btn-quiet btn-sm" onClick={onClose}>關閉詳情</button></div>
-    <dl className="fl-dl"><dt>字體版本</dt><dd>{font.version}</dd><dt>套件版本</dt><dd>{versions?[versions.staticVersion?'靜態 '+versions.staticVersion:null,versions.variableVersion?'可變 '+versions.variableVersion:null].filter(Boolean).join('／'):error?'未取得':'查詢中…'}</dd><dt>字重</dt><dd>{font.weights.join('、')}</dd><dt>樣式</dt><dd>{font.styles.join('、')}</dd><dt>文字子集</dt><dd>{font.subsets.join('、')}</dd><dt>授權及輸出</dt><dd>尚待核查</dd></dl>
+    <dl className="fl-dl"><dt>目錄更新日期</dt><dd>{font.lastModified??'未提供'}</dd>{font.version&&<><dt>字體版本</dt><dd>{font.version}</dd></>}<dt>上游授權標記</dt><dd>{font.license??'未提供'}（待核查）</dd><dt>套件版本</dt><dd>{versions?[versions.staticVersion?'靜態 '+versions.staticVersion:null,versions.variableVersion?'可變 '+versions.variableVersion:null].filter(Boolean).join('／'):error?'未取得':'查詢中…'}</dd><dt>字重</dt><dd>{font.weights.join('、')}</dd><dt>樣式</dt><dd>{font.styles.join('、')}</dd><dt>文字子集</dt><dd>{font.subsets.join('、')}</dd><dt>授權及輸出</dt><dd>尚待核查</dd></dl>
     {error&&<button type="button" className="btn btn-outline btn-sm" onClick={()=>setRetry(n=>n+1)}>重試版本查詢</button>}
     <p className="field-hint">以上為上游登錄資料，不代表已取得字檔或驗證地區字形。可透過下方操作取得固定版本字檔試看。</p>
     {versions?.staticVersion&&<OnlineFontProof key={font.id+'@'+versions.staticVersion} font={font} version={versions.staticVersion}/>}
