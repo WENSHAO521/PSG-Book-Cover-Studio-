@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>全景印務 · 出版圖解</title>
+<style>
+:root{color-scheme:light;--paper:#f6f3ee;--ink:#252b2b;--muted:#5a6261;--rule:#c7c3b9;--red:#a92a35;--green:#344b43;--pale:#e4e9e2;--white:#fffdfa}
+*{box-sizing:border-box}body{margin:0;background:#e6e3df;color:var(--ink);font:22px/1.45 "Noto Sans CJK TC","Noto Sans CJK HK","Noto Sans",sans-serif} main{display:grid;gap:24px;padding:24px;max-width:1128px;margin:auto}
+.figure{background:var(--paper);width:100%;max-width:1080px;padding:36px 40px 30px;border:1px solid var(--rule);overflow:hidden}
+.head{display:flex;justify-content:space-between;align-items:flex-start;gap:20px;border-bottom:2px solid var(--ink);padding-bottom:16px;margin-bottom:26px}
+.eyebrow{font-size:16px;letter-spacing:.12em;font-weight:700;color:var(--red);text-transform:uppercase}.head h2{font-family:"Noto Serif CJK TC","Noto Serif CJK HK",serif;font-size:38px;line-height:1.3;margin:5px 0 0;font-weight:700}
+.series{font-size:15px;letter-spacing:.08em;text-align:right;color:var(--muted);padding-top:4px;white-space:nowrap}.foot{font-size:16px;color:var(--muted);border-top:1px solid var(--rule);padding-top:12px;margin-top:24px;display:flex;justify-content:space-between;gap:12px}
+.card{background:var(--white);border:1px solid var(--rule);padding:19px 20px}.card strong{font-size:27px;display:block}.card .en{font-size:16px;letter-spacing:.045em;color:var(--muted);display:block;margin-top:6px}.n{font-size:16px;font-weight:700;color:var(--red);letter-spacing:.08em}.down{text-align:center;color:var(--red);font-size:27px;line-height:1.1;margin:8px 0}.banner{padding:15px 18px;background:var(--green);color:var(--white);text-align:center;font-weight:700;font-size:24px}.banner small{display:block;font-size:16px;font-weight:400;opacity:.9}.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.workflow .card{padding:16px 18px}.workflow .card strong{margin-top:5px}.workflow .card p{font-size:17px;margin:8px 0 0;color:var(--muted)}.flow-label{font-size:16px;letter-spacing:.05em;color:var(--muted);margin-bottom:8px}.sheet{display:grid;grid-template-columns:1fr 2fr .44fr 2fr 1fr;border:2px dashed var(--red);padding:9px;gap:0;background:#e8ded4;min-height:276px}.panel{min-width:0;position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;justify-content:center;border:1px solid #6c766b;padding:10px 7px;background:var(--white);overflow-wrap:anywhere}.panel strong{font-size:25px}.panel small{font-size:15px;display:block;margin-top:10px}.panel .lines{width:65%;height:44px;margin-top:22px;background:repeating-linear-gradient(to bottom,transparent 0 7px,#727b73 7px 8px)}.panel.back{background:#e4e9e2}.panel.spine,.panel.front{background:var(--green);color:var(--white)}.panel.spine strong{writing-mode:vertical-rl;letter-spacing:.22em}.panel.front strong{font-family:"Noto Serif CJK TC",serif;font-size:32px}.panel.front .lines{background:linear-gradient(transparent 50%,#e5dfd0 50% 54%,transparent 54%)}.panel.flap{background:#ede9e0}.legend{display:flex;gap:24px;margin-top:14px;flex-wrap:wrap;font-size:16px;color:var(--muted)}.legend b{color:var(--red)}
+.series-card{border-top:4px solid var(--green);padding:18px 19px;background:var(--white);border-right:1px solid var(--rule);border-left:1px solid var(--rule);border-bottom:1px solid var(--rule)}.series-card h3{font-size:26px;margin:0}.series-card p{font-size:16px;color:var(--muted);margin:0 0 16px}.series-card ul{list-style:none;padding:0;margin:12px 0 0;font-size:21px}.series-card li{border-top:1px solid #dad7cd;padding:7px 0}.mock{height:94px;display:flex;gap:6px;justify-content:center;align-items:center;background:#eeebe3;padding:10px}.page{height:73px;width:54px;background:#fffdfa;border:1px solid #b8b4a8;padding:8px 7px;box-shadow:2px 2px 0 #cbc6ba}.page i{display:block;height:3px;background:#b3b9ad;margin:4px 0}.page i:first-child{height:6px;background:#45594e;width:70%}.page.side{padding-right:17px;border-right:5px solid #c7a6a4}.page.modern i:first-child{background:var(--red);width:35%}.total{margin-top:16px;font-size:21px;text-align:center;font-weight:700}
+.numbers{display:grid;grid-template-columns:9fr 2fr 3fr;height:16px;margin:18px 0 14px;overflow:hidden}.numbers span:nth-child(1){background:var(--green)}.numbers span:nth-child(2){background:#ab9472}.numbers span:nth-child(3){background:#a92a35}.count{font:700 48px/1.1 "Noto Sans",sans-serif;margin:0 0 9px;letter-spacing:-.04em}.status{border-top:4px solid var(--green)}.status.pending{border-top-color:#ab9472}.status.failed{border-top-color:var(--red)}.status p{font-size:17px;color:var(--muted);margin:9px 0 0}.deliver .card{border-top:4px solid var(--green)}.deliver .card ul{list-style:none;padding:0;margin:12px 0 0;font-size:19px}.deliver .card li{border-top:1px solid #d6d2c9;padding:9px 0}.deliver .card strong{font-size:28px}.output-label{margin-top:5px;font-size:16px;color:var(--muted)}
+@media(max-width:680px){main{padding:10px;gap:12px}.figure{padding:20px 16px}.head h2{font-size:27px}.series{font-size:11px}.eyebrow,.foot{font-size:13px}.grid3{grid-template-columns:1fr}.sheet{grid-template-columns:1fr 1.6fr .5fr 1.6fr 1fr;min-height:200px;padding:4px}.panel{padding:5px 2px}.panel strong,.panel.front strong{font-size:16px}.panel small{font-size:10px}.panel .lines{height:26px}.card strong{font-size:23px}.foot{flex-wrap:wrap}}
+</style></head><body><main>
+<section class="figure workflow" id="workflow" aria-label="整書製作流程">
+<header class="head"><div><div class="eyebrow">01 / Publishing workflow</div><h2>整書製作流程</h2></div><div class="series">PSG BOOK COVER STUDIO<br>PUBLICATION SYSTEM</div></header>
+<div class="banner">書庫 · Library<small>出版專案、分冊、版本與資源</small></div><div class="down">↓</div>
+<div class="grid3">
+<div class="card"><span class="n">01 / METADATA</span><strong>出版資訊</strong><p>書目、版權、書號與定價</p></div>
+<div class="card"><span class="n">02 / MANUSCRIPT</span><strong>稿件管理</strong><p>書稿、章節、圖像與編輯</p></div>
+<div class="card"><span class="n">03 / COVER DESIGN</span><strong>封面設計</strong><p>封面、書脊、勒口與工藝</p></div>
+<div class="card"><span class="n">04 / TYPESETTING</span><strong>正文排版</strong><p>整書母版、分頁與文獻</p></div>
+<div class="card"><span class="n">05 / PREFLIGHT</span><strong>品質檢查</strong><p>版面、資源與出版資料</p></div>
+<div class="card"><span class="n">06 / DELIVERY</span><strong>出版交付</strong><p>紙本、電子書與書目輸出</p></div>
+</div><div class="down">↓</div><div class="banner">紙本圖書　·　電子書　·　出版業務資料</div>
+<footer class="foot"><span>工作區可隨時往返，並非強制線性操作。</span><span>FIG. 01</span></footer>
+</section>
+<section class="figure" id="cover" aria-label="封面印張構造">
+<header class="head"><div><div class="eyebrow">02 / Cover anatomy</div><h2>封面印張構造</h2></div><div class="series">PSG BOOK COVER STUDIO<br>PRINT DESIGN</div></header>
+<div class="flow-label">展開印張 / FULL COVER SPREAD</div>
+<div class="sheet"><div class="panel flap"><strong>後勒口</strong><small>Back flap</small><div class="lines"></div></div><div class="panel back"><strong>封底</strong><small>Back cover</small><div class="lines"></div><small>ISBN · 條碼</small></div><div class="panel spine"><strong>書脊</strong></div><div class="panel front"><strong>封面</strong><small>Front cover</small><div class="lines"></div><small>書名 · 作者</small></div><div class="panel flap"><strong>前勒口</strong><small>Front flap</small><div class="lines"></div></div></div>
+<div class="legend"><span><b>┄</b> 出血區</span><span>│　折線與裁切位置</span><span>▧　各版面安全區依設定檢查</span></div>
+<footer class="foot"><span>帶勒口平裝示意，非按比例；非實際書封成品。</span><span>FIG. 02</span></footer>
+</section>
+<section class="figure" id="editorial" aria-label="正文母版設計體系">
+<header class="head"><div><div class="eyebrow">03 / Editorial design</div><h2>正文母版設計體系</h2></div><div class="series">PSG BOOK COVER STUDIO<br>EDITORIAL MASTERS</div></header>
+<div class="grid3">
+<div class="series-card"><h3>東亞學術</h3><p>East Asian Academic</p><div class="mock" aria-hidden="true"><div class="page"><i></i><i></i><i></i><i></i><i></i></div><div class="page side"><i></i><i></i><i></i><i></i><i></i></div></div><ul><li>國標政經</li><li>人文書卷</li><li>和式縱書</li><li>韓式留白</li></ul></div>
+<div class="series-card"><h3>歐美人文</h3><p>Western Humanities</p><div class="mock" aria-hidden="true"><div class="page"><i></i><i></i><i></i><i></i><i></i></div><div class="page"><i></i><i></i><i></i><i></i><i></i></div></div><ul><li>英倫古典</li><li>美式智庫</li><li>法式純排</li></ul></div>
+<div class="series-card"><h3>現代網格</h3><p>Modern Grid</p><div class="mock" aria-hidden="true"><div class="page modern"><i></i><i></i><i></i><i></i><i></i></div><div class="page modern side"><i></i><i></i><i></i><i></i><i></i></div></div><ul><li>德式比例</li><li>瑞士網格</li><li>北歐留白</li></ul></div>
+</div><div class="total">10 套整書母版　＋　74 款局部排印樣式</div>
+<footer class="foot"><span>頁面縮圖為構成示意，非母版實際截圖。</span><span>FIG. 03</span></footer>
+</section>
+<section class="figure" id="color" aria-label="國際色彩資源准入">
+<header class="head"><div><div class="eyebrow">04 / Open color profiles</div><h2>國際色彩資源准入</h2></div><div class="series">PSG BOOK COVER STUDIO<br>COLOR MANAGEMENT</div></header>
+<div class="banner">14 種印刷條件<small>固定來源、ICC 指紋及驗收證據</small></div>
+<div class="numbers" aria-hidden="true"><span></span><span></span><span></span></div>
+<div class="grid3"><div class="card status"><div class="count">09</div><strong>准入試印</strong><span class="en">TRIAL PROFILES</span><p>通過數位分色及特性數據擬合核查。</p></div><div class="card status pending"><div class="count">02</div><strong>待參考數據</strong><span class="en">REFERENCE PENDING</span><p>保留候選身份，暫不加入選單。</p></div><div class="card status failed"><div class="count">03</div><strong>隔離整改</strong><span class="en">INK LIMIT FAILURES</span><p>抽樣墨量超限，禁止內建試印。</p></div></div>
+<footer class="foot"><span>另支援合法匯入印廠指定 ICC；試印不等同量產認證。</span><span>FIG. 04</span></footer>
+</section>
+<section class="figure deliver" id="delivery" aria-label="多媒介出版交付">
+<header class="head"><div><div class="eyebrow">05 / Publishing deliverables</div><h2>多媒介出版交付</h2></div><div class="series">PSG BOOK COVER STUDIO<br>PUBLICATION OUTPUT</div></header>
+<div class="banner">統一出版專案<small>書稿 · 書目 · 版式 · 資源 · 品質檢查</small></div><div class="down">↓</div>
+<div class="grid3"><div class="card"><strong>紙本出版</strong><span class="en">PRINT</span><ul><li>印刷版及校樣 PDF</li><li>點陣 CMYK PDF</li><li>工藝分版</li><li>印製規格單</li></ul></div><div class="card"><strong>數位出版</strong><span class="en">DIGITAL</span><ul><li>電子版 PDF</li><li>EPUB 3 可重排電子書</li><li>正式 EPUB 套件預覽</li><li>固定版式試驗預覽</li></ul></div><div class="card"><strong>出版業務</strong><span class="en">METADATA</span><ul><li>ONIX 3.0</li><li>CSV 書目資料</li><li>封面預覽圖</li><li>專案及書庫備份</li></ul></div></div>
+<footer class="foot"><span>固定版式 EPUB 正式下載尚未開放。</span><span>FIG. 05</span></footer>
+</section>
+</main></body></html>

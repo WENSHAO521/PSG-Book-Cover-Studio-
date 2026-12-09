@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 1,
+  "source": "figures.html",
+  "verificationRun": 48384164183,
+  "verificationCommit": "4bad82b4bfeb483eb6c2cb5baad9bccdfc51b530",
+  "render": {
+    "browser": "Chromium",
+    "viewportWidth": 1128,
+    "deviceScaleFactor": 1.5,
+    "htmlNarrowViewport": 390,
+    "htmlOverflowCheck": "passed",
+    "manualReview": "five desktop figures and sampled narrow HTML views"
+  },
+  "artifactSha256": "13f7ef1214a2133b42a8e38ca1351f7bf6595140f873a7a08a5a2c0a01157039",
+  "figures": [
+    {
+      "file": "color.png",
+      "bytes": 133324,
+      "sha256": "e534fba5a91bdc160a50faa40d00ea91561a6a3286bb8fdeda33cc7197a1e61a",
+      "gitBlob": "0a83c20ad0d72076590eae836e15ce8543b7f608"
+    },
+    {
+      "file": "cover.png",
+      "bytes": 102552,
+      "sha256": "987fc186f44b40a3e122cc063481e0833b932eaf4579a3b521e4dd2c7e67ea8a",
+      "gitBlob": "b5543f0671e19a59ddde576a3775e4c5bc4c099d"
+    },
+    {
+      "file": "delivery.png",
+      "bytes": 134088,
+      "sha256": "92c305fe1994d3283088ea0a42ace43054cdb67f07ff2f8952e0311b324bd18d",
+      "gitBlob": "6b89353b5fcd334c81d4500c162bc2a72243204a"
+    },
+    {
+      "file": "editorial.png",
+      "bytes": 127395,
+      "sha256": "166871ac40e48d5b878234d03f1f105d6acee12262204ba43aca41cd20dd9ff2",
+      "gitBlob": "49008319512d346f1635269507ecaee40b32c9bc"
+    },
+    {
+      "file": "workflow.png",
+      "bytes": 151031,
+      "sha256": "c67e6f7701ad4228e10cbdedb0aaf7cd3e6675e02661cab60ae22011c282cb91",
+      "gitBlob": "30a969e9a9694178842d7be83ca40b3c68ab031d"
+    }
+  ],
+  "limitations": "Static PNG images scale on GitHub; HTML source is responsive, but live GitHub rendering and viewport layout have not been visually tested."
+}
