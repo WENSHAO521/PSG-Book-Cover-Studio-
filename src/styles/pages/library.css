@@ -143,3 +143,11 @@
 .library-rail-foot .lib-backup + .btn { align-self: flex-start; }
 .library-rail-item[aria-pressed="true"] .num { color: var(--ui-on-selected); }
 .info-bench.is-book .info-form .group { border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); padding: var(--space-md) var(--space-lg) var(--space-sm); margin: 0 0 var(--space-md); }
+
+/* Book names and author names originate in user projects, not fixed labels. */
+.lib-card-title, .lib-card-author, .lib-card-state, .continue-body > *, .continue-step-label, .book-table td:not(.nowrap):not(.row-tools) { min-width: 0; overflow-wrap: anywhere; }
+.lib-card-state, .continue-actions { flex-wrap: wrap; }
+.lib-card-state .dot, .library-rail-item .num { flex: none; }
+.continue-steps > li, .continue-steps a, .continue-step-meta, .continue-actions > * { min-width: 0; }
+.continue-step-meta { display: block; }
+.library-rail-item { min-width: 0; overflow-wrap: anywhere; }

@@ -193,3 +193,12 @@
 @media(forced-colors:active) {
   .fl-nav-btn[aria-pressed="true"],.fl-online-card[aria-pressed="true"],.fl-card.is-on { outline:2px solid Highlight; outline-offset:-2px; }
 }
+
+/* Font names in compact launchers intentionally ellipsize only the value;
+   the chevron and recovery buttons stay separately reachable. */
+.fl-slot-row, .fl-slot-btn, .fl-filterbar, .fl-detail-controls, .fl-compare-controls { min-width: 0; max-width: 100%; }
+.fl-slot-value { white-space: nowrap; display: block; }
+.fl-dl { grid-template-columns: minmax(0, min(42%, 12rem)) minmax(0, 1fr); }
+.fl-dl > *, .fl-detail-heading > *, .fl-nav-btn, .fl-results-bar > *, .fl-compare-controls > *, .fl-detail-controls > * { min-width: 0; overflow-wrap: anywhere; }
+.fl-filterbar, .fl-detail-controls { grid-template-columns: minmax(0, 1fr); }
+.fl-slot .range-row { grid-template-columns: auto minmax(0, 1fr) auto; }

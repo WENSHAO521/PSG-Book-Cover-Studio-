@@ -11,7 +11,7 @@ export function SaveStatus({ project }: { project: Project }) {
   if (saveState === 'error') {
     return (
       <span className="save-state is-error" role="alert" title={saveError}>
-        {saveError || '無法儲存'}
+        <span className="save-error-message">{saveError || '無法儲存'}</span>
         <button type="button" className="btn btn-quiet btn-sm" onClick={() => downloadProject(project)}>下載專案檔</button>
       </span>
     );
