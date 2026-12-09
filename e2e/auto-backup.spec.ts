@@ -1,9 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
+import { type Page } from '@playwright/test';
+import { expect, test } from './nativeStorageFixture';
 import { newBook } from './helpers';
 
-// Native OPFS/IndexedDB handle round-trip crashed the legacy headless shell with SIGTRAP.
-// Keep the complete workflow and assertions, run using full Chromium instead.
-test.use({channel:'chromium'});
+// Exercise actual persistent directory handles, not a mocked synchronization result.
 
 const SHOTS = process.env.SHOTS;
 const shot = async (page: Page, name: string) => { if (SHOTS) { await page.waitForTimeout(400); } if (SHOTS) await page.screenshot({ path: `${SHOTS}/${name}.png` }); };

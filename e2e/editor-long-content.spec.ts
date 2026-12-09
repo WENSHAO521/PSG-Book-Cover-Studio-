@@ -1,8 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 
-// Browser channel is worker-scoped: configure it at file level, not in a describe.
-// Run all long-content layout checks in the same full Chromium browser as native backup.
-test.use({channel:'chromium'});
+import {test as nativeTest} from './nativeStorageFixture';
 
 // Real project content, not synthetic HTML or forced wrapping on the measured text.
 const bookTitle = '中國高等教育制度與公共治理的跨國比較研究';
@@ -188,8 +186,8 @@ test('saved cover master names wrap without hiding their actions', async ({ page
   await expect(page.locator('#canvas-jacket .cm-flat[data-master="pcm-a-yedu"]')).toBeVisible();
 });
 
-test('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
-  test.setTimeout(120_000);
+nativeTest('backup dialog displays the full synchronized folder name at five widths', async ({ page }) => {
+  nativeTest.setTimeout(120_000);
   const folder = 'InternationalPublishingCloudSyncArchive'.repeat(3);
   await page.addInitScript((name) => {
     (window as unknown as { showDirectoryPicker: () => Promise<FileSystemDirectoryHandle> }).showDirectoryPicker = async () =>

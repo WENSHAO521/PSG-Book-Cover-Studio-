@@ -1,8 +1,4 @@
-import {expect,test} from '@playwright/test';
-
-// Native file-system tests use the real Chromium browser, not the legacy headless shell.
-// https://playwright.dev/docs/browsers#chromium-new-headless-mode
-test.use({channel:'chromium'});
+import {expect,test} from './nativeStorageFixture';
 
 test('native OPFS handle persists across IndexedDB reload and supports actual writes',async({page})=>{
   page.on('crash',()=>console.log('native-storage: renderer crashed'));
