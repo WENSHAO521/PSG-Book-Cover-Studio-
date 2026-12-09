@@ -124,7 +124,7 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
  * 在畫面外渲染並轉成畫布（印刷用的高解析度點陣）。pixelRatio 為輸出像素與 CSS 像素之比，
  * 例如 300 dpi 是 300 / 96。select 挑出要擷取的節點。
  */
-export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; physicalSizeMm?: { width: number; height: number }; select?: (root: HTMLElement) => HTMLElement | null; inspectLayout?: (node: HTMLElement) => void }): Promise<HTMLCanvasElement> {
+export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: number; background: string; physicalSizeMm?: { width: number; height: number }; select?: (root: HTMLElement) => HTMLElement | null; inspectLayout?: (node: HTMLElement) => void; inspectSerializedLayout?: (uri: string) => Promise<void> }): Promise<HTMLCanvasElement> {
   const host = document.createElement('div');
   host.setAttribute('aria-hidden', 'true');
   host.style.cssText = 'position:fixed;left:-100000px;top:0;pointer-events:none;';
@@ -156,6 +156,8 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     // Optional synchronous diagnostic at the actual prepared pre-serialization layout.
     opts.inspectLayout?.(node);
     const uri=await fixedLayoutSvg(node,{backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
+    // Only an explicitly requested diagnostic observes the exact serialized SVG.
+    if(opts.inspectSerializedLayout)await opts.inspectSerializedLayout(uri);
     // SVG foreignObject content and its embedded fonts may not have been
     // painted when decode() alone resolves. Wait for the image load and a
     // paint opportunity before reading the raster (as html-to-image does).
