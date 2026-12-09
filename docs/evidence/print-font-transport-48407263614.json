@@ -1,0 +1,21 @@
+{
+  "runId": 48407263614,
+  "jobId": 148672827110,
+  "schemaVersion": 1,
+  "status": "rendered",
+  "fixture": "synthetic-default-tc-flapped",
+  "started": 2142,
+  "completed": 2142,
+  "peakConcurrentLocalFontRequests": 518,
+  "pending": 0,
+  "responses": {
+    "200": 2142
+  },
+  "failureCount": 0,
+  "failures": [],
+  "result": {
+    "width": 6125,
+    "height": 2906
+  },
+  "error": null
+}
