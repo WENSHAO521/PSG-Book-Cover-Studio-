@@ -1,0 +1,60 @@
+name: README 160 figure rendering
+on:
+  push:
+    branches: ['verify/readme-160-figures-20261210']
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: sudo apt-get update && sudo apt-get install -y fonts-noto-cjk
+      - run: npx playwright install --with-deps chromium
+      - name: Render locally authored HTML figures
+        run: |
+          mkdir -p figure-output
+          node --input-type=module <<'JS'
+          import {chromium} from 'playwright';
+          import {pathToFileURL} from 'node:url';
+          import {resolve} from 'node:path';
+          const browser=await chromium.launch({args:['--no-sandbox']});
+          const page=await browser.newPage({viewport:{width:1128,height:1000},deviceScaleFactor:1.5});
+          await page.goto(pathToFileURL(resolve('docs/project-introduction/figures.html')).href);
+          await page.evaluate(()=>document.fonts.ready);
+          for(const id of ['workflow','cover','editorial','color','delivery']){
+            const fig=page.locator('#'+id);
+            const b=await fig.boundingBox();
+            if(!b||b.width<1000)throw Error('Wrong desktop size '+id);
+            await fig.screenshot({path:'figure-output/'+id+'.png',animations:'disabled'});
+          }
+          await page.setViewportSize({width:390,height:844});
+          const overflow=await page.evaluate(()=>[...document.querySelectorAll('.figure')].filter(x=>x.scrollWidth>x.clientWidth+1).map(x=>x.id));
+          if(overflow.length)throw Error('Narrow HTML overflow: '+overflow.join(','));
+          await page.screenshot({path:'figure-output/mobile-preview.png',fullPage:true});
+          await browser.close();
+          JS
+      - name: Emit small chunks for verified image blob transfer
+        run: |
+          python3 - <<'PY'
+          import pathlib,base64,hashlib
+          for p in sorted(pathlib.Path('figure-output').glob('*.png')):
+              if p.stem == 'mobile-preview': continue
+              data=p.read_bytes()
+              s=base64.b64encode(data).decode()
+              print(f'FIGURE_META {p.name} {len(data)} {hashlib.sha256(data).hexdigest()} {len(s)}')
+              for i in range(0,len(s),12000): print(f'FIGURE_DATA {p.name} {i} {s[i:i+12000]}')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: readme-160-rendered-figures
+          path: figure-output
+          retention-days: 3
