@@ -17,7 +17,10 @@
     "page": "https://fogra.org/en/downloads/work-tools/characterisation-data",
     "archive": "https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip",
     "published": "2024-06-02",
-    "rightsSummary": "Fogra permits use and unmodified redistribution of characterization data with attribution; generated profile distribution and generator/mapping inputs require separate review; reference designation is not certification."
+    "rightsSummary": "Fogra permits use and unmodified redistribution of characterization data with attribution; generated profile distribution and generator/mapping inputs require separate review; reference designation is not certification.",
+    "archiveSha256": "4d20d72b4f6ffa07e7e3e3bb301c8b2d18b0ac1af06940f78b3126527cc8f0b1",
+    "evidence": "src/icc/evidence/expansion-reference-48398128832.json",
+    "generatorRights": "https://www.argyllcms.com/doc/ArgyllDoc.html"
   },
   "candidates": [
     {
@@ -26,10 +29,31 @@
       "substrate": "PS1/2",
       "application": "book-cover",
       "priority": 1,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA56.txt",
+        "sha256": "485219e5185558abecfe56c56a85feb12c163793249fdf81e05fcffde2345f05",
+        "size": 56493,
+        "descriptor": "FOGRA56",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 290,
+        "acceptanceTac": 300,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "Provisional 300% cap based on FOGRA51 parent print condition; not laminate-specific certification"
     },
     {
       "condition": "FOGRA57",
@@ -37,10 +61,31 @@
       "substrate": "PS1/2",
       "application": "book-cover",
       "priority": 2,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA57.txt",
+        "sha256": "79e03188da8d8b6a39caab16d08b6f0b51d3c3f4406c517f523c53e5386b7914",
+        "size": 56611,
+        "descriptor": "FOGRA57",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 290,
+        "acceptanceTac": 300,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "Provisional 300% cap based on FOGRA51 parent print condition; not laminate-specific certification"
     },
     {
       "condition": "FOGRA54",
@@ -48,10 +93,31 @@
       "substrate": "SC-B",
       "application": "interior",
       "priority": 3,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA54.txt",
+        "sha256": "86ea9ecc1509645d97700f2f9d96ec46366987310b297df2c4e70a103a7b0c22",
+        "size": 56762,
+        "descriptor": "FOGRA54",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 260,
+        "acceptanceTac": 270,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "ICC Registry FOGRA54 reference profile 270%"
     },
     {
       "condition": "FOGRA48",
@@ -59,10 +125,31 @@
       "substrate": "Improved newsprint",
       "application": "interior",
       "priority": 4,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA48.txt",
+        "sha256": "d5fe6c4ec6ae8dee78629c18df019711128bc149eda482675a35f61ff235e56f",
+        "size": 126657,
+        "descriptor": "FOGRA48L",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 250,
+        "acceptanceTac": 260,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "Published PSO profile ink coverage reference; not equivalence"
     },
     {
       "condition": "FOGRA45",
@@ -70,10 +157,31 @@
       "substrate": "Improved LWC",
       "application": "interior",
       "priority": 5,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA45.txt",
+        "sha256": "213ac61a53885dff259bb517a6f56f3806d54a7b8b306cfb504ed2a9a9275d71",
+        "size": 126649,
+        "descriptor": "FOGRA45L",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 290,
+        "acceptanceTac": 300,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "Published PSO profile ink coverage reference; not equivalence"
     },
     {
       "condition": "FOGRA46",
@@ -81,10 +189,31 @@
       "substrate": "Standard LWC",
       "application": "interior",
       "priority": 6,
-      "status": "reference-inventory-pending",
+      "status": "reference-pinned-generation-planned",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
-      "trialAdmitted": false
+      "trialAdmitted": false,
+      "reference": {
+        "member": "FOGRA46.txt",
+        "sha256": "e88bf473c7a56576b4ad4640384bcf5e73cc6cf21ae76be76e907890a4f3c7d5",
+        "size": 126649,
+        "descriptor": "FOGRA46L",
+        "count": 1617
+      },
+      "parameters": {
+        "generationTac": 290,
+        "acceptanceTac": 300,
+        "maxK": 100,
+        "gcr": [
+          0,
+          0.2,
+          1,
+          1,
+          0.7
+        ],
+        "status": "provisional engineering limits, not press certification"
+      },
+      "parameterBasis": "Published PSO profile ink coverage reference; not equivalence"
     }
   ],
   "existingRecovery": [
@@ -92,13 +221,13 @@
       "condition": "TR003",
       "referencePage": "https://registry.color.org/cmyk-registry/cgats_tr_003",
       "archive": "https://printtechnologies.org/wp-content/uploads/2020/03/cgats_swop_tr003_2016-1.zip",
-      "status": "reference-pending"
+      "status": "official-archive-http-404"
     },
     {
       "condition": "TR006",
       "referencePage": "https://registry.color.org/cmyk-registry/cgats_tr_006",
       "archive": "https://printtechnologies.org/wp-content/uploads/2020/03/cgats-gracol-tr006-2016-1.zip",
-      "status": "reference-pending"
+      "status": "official-archive-http-404"
     },
     {
       "condition": "CRPC1",
