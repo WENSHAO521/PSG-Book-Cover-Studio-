@@ -1,5 +1,5 @@
-import {describe,it,expect} from 'vitest';
-import {parseCatalog,parseOnlineFont,parseVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,CATALOG_TTL} from '../src/core/onlineFontCatalog';
+import {describe,it,expect,vi} from 'vitest';
+import {parseCatalog,parseOnlineFont,parseVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,CATALOG_TTL,syncOnlineCatalog} from '../src/core/onlineFontCatalog';
 import {isFontId} from '../src/core/fontLibrary';
 const base={id:'test-serif',family:'Test Serif',subsets:['chinese-hongkong','latin'],weights:[700,400,400],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
 describe('online font discovery',()=>{
@@ -26,4 +26,16 @@ describe('online font discovery',()=>{
     expect(isCatalogFresh(s,100+CATALOG_TTL)).toBe(false);
     expect(isCatalogFresh(s,99)).toBe(false);
   });
+});
+
+it('aborts the fetch immediately when response headers reject the catalog',async()=>{
+  let requestSignal:AbortSignal|undefined;
+  try{
+    vi.stubGlobal('fetch',vi.fn(async(_url:string,init:RequestInit)=>{requestSignal=init.signal??undefined;return new Response('large',{headers:{'content-length':'9000000'}});}));
+    await expect(syncOnlineCatalog()).rejects.toThrow(/過大/);
+    expect(requestSignal?.aborted).toBe(true);
+    vi.stubGlobal('fetch',vi.fn(async(_url:string,init:RequestInit)=>{requestSignal=init.signal??undefined;return new Response('error',{status:503});}));
+    await expect(syncOnlineCatalog()).rejects.toThrow(/503/);
+    expect(requestSignal?.aborted).toBe(true);
+  }finally{vi.unstubAllGlobals();}
 });

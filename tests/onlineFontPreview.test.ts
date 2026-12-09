@@ -34,3 +34,21 @@ describe('online preview resource policy',()=>{
     expect(()=>checkWoff2(new ArrayBuffer(2))).toThrow();
   });
 });
+
+import {assertCmapCharacters} from '../src/core/onlineFontCmap';
+import {cacheEntrySize,prunePreviewCache} from '../src/core/onlineFontCache';
+it('checks actual cmap format 12 glyph IDs rather than declared ranges',()=>{
+  const bytes=new Uint8Array(40),d=new DataView(bytes.buffer),maxp=new Uint8Array(6);new DataView(maxp.buffer).setUint16(4,4);
+  d.setUint16(2,1);d.setUint16(4,3);d.setUint16(6,10);d.setUint32(8,12);d.setUint16(12,12);d.setUint32(16,28);d.setUint32(24,1);d.setUint32(28,65);d.setUint32(32,66);d.setUint32(36,1);
+  expect(()=>assertCmapCharacters(bytes,maxp,[65,66])).not.toThrow();
+  expect(()=>assertCmapCharacters(bytes,maxp,[67])).toThrow(/缺字/);
+  d.setUint32(36,0);expect(()=>assertCmapCharacters(bytes,maxp,[65])).toThrow(/缺字/);
+  d.setUint32(36,4);expect(()=>assertCmapCharacters(bytes,maxp,[65])).toThrow(/缺字/);
+});
+it('preview cache validates path, resource size and bounded retention',()=>{
+  const make=(i:number)=>({key:'test-'+i+'@5.3.1/400',touched:i+1,resources:{'files/test.woff2':{bytes:new ArrayBuffer(1_000_000),sha256:'a'.repeat(64)}}});
+  expect(cacheEntrySize(make(1))).toBe(1_000_000);
+  expect(cacheEntrySize({...make(1),resources:{'../font.woff2':{bytes:new ArrayBuffer(1),sha256:'a'.repeat(64)}}})).toBe(-1);
+  const result=prunePreviewCache(Array.from({length:20},(_,i)=>make(i)),make(20));
+  expect(result).toHaveLength(12);expect(result[0]?.key).toBe('test-20@5.3.1/400');
+});

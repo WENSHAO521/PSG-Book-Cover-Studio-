@@ -1,6 +1,8 @@
 /** A temporary, version-pinned browser proof. Never a publishing-font registration.
  * Only public package metadata and font asset paths leave the browser. */
 import type { OnlineFont } from './onlineFontCatalog';
+import { readPreviewCache, savePreviewCache, sha256, type CachedResource } from './onlineFontCache';
+import { inspectOnlineSlice } from './onlineFontInspect';
 const CDN='https://cdn.jsdelivr.net/npm/';
 const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VERSION=/^\d+\.\d+\.\d+$/;
@@ -10,7 +12,7 @@ const MAX_TOTAL=4_000_000;
 type Range=[number,number];
 export interface PreviewSlice {file:string;range:string;ranges:Range[]}
 export interface PreviewLicense {notice:string;sha256:string;packageName:string;version:string}
-export interface PreviewProof {family:string;sample:string;weight:number;version:string;bytes:number;files:number;license:PreviewLicense;dispose:()=>void}
+export interface PreviewProof {family:string;sample:string;weight:number;version:string;bytes:number;files:number;license:PreviewLicense;fromCache:boolean;verifiedCharacters:number;dispose:()=>void}
 const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message)};
 const SAMPLES:Record<string,string>={
   'chinese-hongkong':'香港書籍出版','chinese-traditional':'書籍出版與閱讀','chinese-simplified':'书籍出版与阅读',
@@ -97,10 +99,10 @@ async function getBytes(url:string,max:number,signal:AbortSignal):Promise<ArrayB
     const bytes=new ArrayBuffer(total),out=new Uint8Array(bytes);let pos=0;
     for(const chunk of chunks){out.set(chunk,pos);pos+=chunk.length;}
     return bytes;
-  }finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
+  }catch(e){c.abort();throw e;}
+  finally{clearTimeout(timer);signal.removeEventListener('abort',abort);}
 }
 const asText=(b:ArrayBuffer)=>new TextDecoder('utf-8',{fatal:true}).decode(b);
-const hex=(b:ArrayBuffer)=>Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,'0')).join('');
 export function checkWoff2(bytes:ArrayBuffer):void{
   const v=new DataView(bytes);
   check(bytes.byteLength>=48&&bytes.byteLength<=MAX_FILE&&v.getUint32(0)===0x774f4632&&v.getUint32(8)===bytes.byteLength&&v.getUint16(12)>0&&v.getUint16(12)<=256&&v.getUint32(16)>0&&v.getUint32(16)<=8_000_000,'WOFF2 檔頭或大小不符合試看限制');
@@ -109,13 +111,30 @@ let serial=0;
 export async function loadOnlinePreview(font:OnlineFont,version:string,signal:AbortSignal):Promise<PreviewProof>{
   const base=packageBase(font.id,version),weight=previewWeight(font),sample=previewSample(font);
   const alive=()=>{if(signal.aborted)throw Error('已取消試看')};
-  const [pkg,licenseBytes]=await Promise.all([getBytes(base+'package.json',64_000,signal),getBytes(base+'LICENSE',64_000,signal)]);
+  const cacheKey=font.id+'@'+version+'/'+weight;
+  const cached=await readPreviewCache(cacheKey);
+  const resources:Record<string,CachedResource>=Object.create(null);
+  let networkUsed=false;
+  const obtain=async(path:string,max:number)=>{
+    alive();
+    const old=cached?.resources[path];
+    if(old&&old.bytes.byteLength<=max&&await sha256(old.bytes)===old.sha256){
+      alive();resources[path]=old;return old.bytes;
+    }
+    networkUsed=true;
+    const bytes=await getBytes(base+path,max,signal);
+    resources[path]={bytes,sha256:await sha256(bytes)};
+    alive();return bytes;
+  };
+  const [pkg,licenseBytes]=await Promise.all([obtain('package.json',64_000),obtain('LICENSE',64_000)]);
   const notice=asText(licenseBytes);
   validatePreviewLicense(font.id,version,JSON.parse(asText(pkg)),notice);
-  const license={notice,sha256:hex(await crypto.subtle.digest('SHA-256',licenseBytes)),packageName:'@fontsource/'+font.id,version};
+  const license={notice,sha256:await sha256(licenseBytes),packageName:'@fontsource/'+font.id,version};
   alive();
-  const css=asText(await getBytes(base+weight+'.css',512_000,signal));
-  const slices=choosePreviewSlices(parsePreviewCss(css,font,weight),sample);
+  const css=asText(await obtain(weight+'.css',512_000));
+  const declarations=parsePreviewCss(css,font,weight);
+  const slices=choosePreviewSlices(declarations,sample);
+  const codes=[...new Set([...sample].filter(ch=>!/\s/u.test(ch)).map(ch=>ch.codePointAt(0)!))];
   const family='PSG Online Preview '+(++serial);
   const faces:FontFace[]=[];let total=0;
   const dispose=()=>{for(const face of faces)document.fonts.delete(face);};
@@ -124,13 +143,18 @@ export async function loadOnlinePreview(font:OnlineFont,version:string,signal:Ab
       alive();
       const remaining=Math.min(MAX_FILE,MAX_TOTAL-total);
       check(remaining>0,'試看資源總量超限');
-      const bytes=await getBytes(base+slice.file,remaining,signal);
+      const bytes=await obtain(slice.file,remaining);
       checkWoff2(bytes);total+=bytes.byteLength;
       // Use browser font sanitation; never inject downloaded CSS or use a remote URL in FontFace.
       const face=new FontFace(family,bytes,{weight:String(weight),style:'normal',unicodeRange:slice.range});
-      await face.load();alive();faces.push(face);
+      await face.load();alive();
+      const assigned=codes.filter(cp=>[...declarations].reverse().find(s=>covered(s,cp))===slice);
+      await inspectOnlineSlice(bytes,assigned,signal);
+      alive();faces.push(face);
     }
+    alive();
+    await savePreviewCache(cacheKey,resources);
     alive();for(const face of faces)document.fonts.add(face);
-    return {family,sample,weight,version,bytes:total,files:faces.length,license,dispose};
+    return {family,sample,weight,version,bytes:total,files:faces.length,license,fromCache:!networkUsed,verifiedCharacters:codes.length,dispose};
   }catch(e){dispose();throw e;}
 }
