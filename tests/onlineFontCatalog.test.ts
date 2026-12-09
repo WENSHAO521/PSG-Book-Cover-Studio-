@@ -39,3 +39,38 @@ it('aborts the fetch immediately when response headers reject the catalog',async
     expect(requestSignal?.aborted).toBe(true);
   }finally{vi.unstubAllGlobals();}
 });
+
+it('uses the same-origin gateway only after production transport failure',async()=>{
+  try{
+    vi.stubEnv('PROD',true);
+    const request=vi.fn()
+      .mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response(JSON.stringify([base]),{headers:{'content-type':'application/json'}}));
+    vi.stubGlobal('fetch',request);
+    expect((await syncOnlineCatalog()).fonts.map(f=>f.id)).toEqual([base.id]);
+    expect(request.mock.calls.map(c=>c[0])).toEqual(['https://api.fontsource.org/v1/fonts','/api/fontsource/fonts']);
+    expect(request.mock.calls[1]?.[1]).toMatchObject({credentials:'omit',referrerPolicy:'no-referrer',redirect:'error'});
+  }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();localStorage.removeItem('psg-fontsource-catalog-v1');}
+});
+
+it('never retries a cancelled catalog request through the gateway',async()=>{
+  try{
+    vi.stubEnv('PROD',true);
+    const c=new AbortController();
+    const request=vi.fn(async()=>{c.abort();throw new DOMException('Cancelled','AbortError');});
+    vi.stubGlobal('fetch',request);
+    await expect(syncOnlineCatalog(c.signal)).rejects.toThrow(/取消/);
+    expect(request).toHaveBeenCalledTimes(1);
+  }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
+});
+
+it('does not accept an HTML fallback page as a font catalog',async()=>{
+  try{
+    vi.stubEnv('PROD',true);
+    const request=vi.fn().mockRejectedValueOnce(new TypeError('Failed to fetch'))
+      .mockResolvedValueOnce(new Response('<html>SPA</html>'));
+    vi.stubGlobal('fetch',request);
+    await expect(syncOnlineCatalog()).rejects.toThrow(/同源備援/);
+    expect(request).toHaveBeenCalledTimes(2);
+  }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
+});
