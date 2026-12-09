@@ -103,3 +103,9 @@
 .cpm-saved .field { display: grid; gap: var(--space-2xs); }
 .cpm-saved-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs); margin-block: var(--space-xs); }
 @media print { .cpm-saved { display: none !important; } }
+
+.cp-epub-preview, .epub-colophon-reader { width: 100%; min-width: 0; max-width: 100%; }
+.cp-epub-draft { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; }
+.epub-colophon-scroll { width: 100%; min-width: 0; overflow: auto; background: var(--ui-workspace); }
+.epub-colophon-reader .input { width: auto; max-width: 100%; }
+.epub-colophon-scroll iframe { display: block; }

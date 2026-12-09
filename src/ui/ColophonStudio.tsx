@@ -8,6 +8,7 @@ import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutput
 import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
 import { ColophonMasterPicker } from './ColophonMasterPicker';
 import { ColophonPresetManager } from './ColophonPresetManager';
+import { EpubExport } from './EpubExport';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
 import { currencyOf } from '../core/bookset';
@@ -162,9 +163,9 @@ export function ColophonStudio({ project }: { project: Project }) {
     const observer = new ResizeObserver(measure);
     observer.observe(node);
     return () => observer.disconnect();
-  }, []);
+  }, [previewMedium]);
   const previewZoom = zoom === 'fit' ? (viewportWidth ? Math.min(1, Math.max(.01, (viewportWidth - 8) / (pageBlock.trimWidth * 96 / 25.4))) : undefined) : Number(zoom) / 100;
-  const fit = useColophonFit(project, volume, true, previewMedium);
+  const fit = useColophonFit(project, volume, true, previewMedium === 'epub' ? 'print' : previewMedium);
   const overflow = fit.overflow;
   const { jurisdiction, rights } = project.content.colophon;
   const pendingLicence = jurisdiction !== 'legacy' && rights.mode === 'cc' && !rights.licenseConfirmed;
@@ -196,8 +197,13 @@ export function ColophonStudio({ project }: { project: Project }) {
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
             <select className="input cp-medium" aria-label="預覽出版形式" title="預覽出版形式" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select>
-            <span className="cp-size num muted">{bookOf(project, volume).block.trimWidth} × {bookOf(project, volume).block.trimHeight} mm</span>
+            <span className="cp-size num muted">{previewMedium === 'epub' ? '流式排版' : `${pageBlock.trimWidth} × ${pageBlock.trimHeight} mm`}</span>
           </div>
+          {previewMedium === 'epub' ? <div className="cp-epub-preview">
+            <p className="note">電子書沒有固定紙張頁數。以下草稿文字隨編輯更新；完成正式出版檢查後可預覽打包成品。</p>
+            <details><summary>EPUB 版權頁草稿文字</summary><pre className="cp-epub-draft">{colophonPlain(colophonText(project, volume, 'epub', true))}</pre></details>
+            <EpubExport project={project} volume={volume} colophonOnly />
+          </div> : <>
           <div className="cp-zoom-tools">
             <label htmlFor="cp-preview-zoom">預覽縮放</label>
             <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
@@ -218,7 +224,8 @@ export function ColophonStudio({ project }: { project: Project }) {
           </div>
           <ColophonFitReport fit={fit} />
           {overflow && <p className="dialog-alert" role="alert">版權頁文字超出版心。請精簡文字或調整版式。</p>}
-          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為電子版欄位及權利聲明預覽；EPUB 實際版面由閱讀器重排。正式電子書請從出版交付輸出。</p>}
+          {previewMedium === 'print' ? <ColophonButtons project={project} volume={volume} /> : <p className="note">此為 PDF 電子版欄位及權利聲明預覽。正式電子書請從出版交付輸出。</p>}
+          </>}
         </div>
       </section>
       <aside className="panel panel-edit cp-inspector" aria-label="版權頁資料">
@@ -562,7 +569,7 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro, preview
         <Select<ColophonMasterId> name="colophon.layout.master" label="專業排印母版" value={colophonMasterOf(layout.master).id} choices={COLOPHON_MASTERS}
           hint={colophonMasterOf(layout.master).description}
           onChange={value => setLayout('master', value)} />
-        <ColophonMasterPicker project={project} volume={v} medium={previewMedium} onChange={id => setLayout('master', id)} />
+        {previewMedium === 'epub' ? <p className="field-hint">EPUB 採閱讀器重排，不以固定紙張縮圖或頁數比較母版；選擇母版後可重新產生正式 EPUB 預覽。</p> : <ColophonMasterPicker project={project} volume={v} medium={previewMedium} onChange={id => setLayout('master', id)} />}
         <p className="field-hint">母版推薦參數（依目前分冊 {book.block.trimWidth} × {book.block.trimHeight} mm）：{masterPreset.fontSize} pt、行距 {masterPreset.leading} 倍、上／側／下邊距 {masterPreset.marginTop}／{masterPreset.marginSide}／{masterPreset.marginBottom} mm。</p>
         <p className="field-hint" role="status">{masterPresetMatched ? '目前排印數值與母版推薦相同。' : '目前保留原有或自訂排印數值。'} 切換母版不自動覆蓋數值。</p>
         <button type="button" className="btn btn-quiet btn-sm" disabled={masterPresetMatched}

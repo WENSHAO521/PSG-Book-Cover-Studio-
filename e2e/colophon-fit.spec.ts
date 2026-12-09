@@ -636,3 +636,14 @@ test('saved typography is reusable across books and can be renamed and deleted',
   await expect(saved.locator('option').filter({hasText:'校勘新版'})).toHaveCount(0);
   await expect(page.locator('input[name="colophon.layout.fontSize"]')).toHaveValue('11');
 });
+
+test('EPUB mode is reflowable and never displays fixed print sheets', async ({page}) => {
+  await openCase(page);
+  await page.getByLabel('預覽出版形式').selectOption('epub');
+  await expect(page.locator('.cp-preview .cp-page')).toHaveCount(0);
+  await expect(page.getByRole('button',{name:'預覽 EPUB 正式版權頁',exact:true})).toBeVisible();
+  await page.getByText('EPUB 版權頁草稿文字',{exact:true}).click();
+  await expect(page.locator('.cp-epub-draft')).toContainText('宋成文');
+  await page.getByLabel('預覽出版形式').selectOption('print');
+  await expect(page.locator('.cp-preview .cp-page').first()).toBeVisible();
+});

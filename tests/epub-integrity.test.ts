@@ -9,6 +9,7 @@ import { createProject } from '../src/core/project';
 import { buildEpub, xhtmlFix } from '../src/interior/epub';
 import { jpegSize } from '../src/interior/epubAssets';
 import { checkEpub } from '../src/interior/epubCheck';
+import { readEpubColophonPreview } from '../src/interior/epubColophonPreview';
 
 const COVER = new Uint8Array(readFileSync('src/cover/masters/art/met-49393.jpg'));
 const UUID = '00000000-0000-4000-8000-000000000000';
@@ -165,5 +166,28 @@ describe('EPUB 封面及完整性', () => {
     const result = await checkEpub(bytes);
     expect(result.errors.some((e) => e.includes('cover.jpg'))).toBe(true);
     expect(result.errors.some((e) => e.includes('XML'))).toBe(true);
+  });
+});
+
+describe('packaged colophon reader', () => {
+  it('reads XHTML and CSS from the exact built EPUB; preserves both languages', async () => {
+    const { result,zip } = await book('zh-Hant');
+    const preview = await readEpubColophonPreview(result.bytes);
+    expect(preview.xhtml).toBe(await zip.file('OEBPS/text/colophon.xhtml')!.async('string'));
+    expect(preview.css).toBe(await zip.file('OEBPS/style.css')!.async('string'));
+    const original = new DOMParser().parseFromString(preview.xhtml,'application/xml');
+    const rendered = new DOMParser().parseFromString(preview.srcDoc,'text/html');
+    expect(rendered.querySelector('.colophon')?.textContent).toBe(original.getElementsByTagNameNS('http://www.w3.org/1999/xhtml','section')[0]?.textContent);
+    expect(rendered.querySelector('.colophon > div[lang="en"]')).not.toBeNull();
+    expect(rendered.querySelector('meta[http-equiv="Content-Security-Policy"]')?.getAttribute('content')).toContain("default-src 'none'");
+  });
+  it('rejects unexpected active elements and missing packaged resources', async () => {
+    const { zip } = await book('en');
+    const xhtml = await zip.file('OEBPS/text/colophon.xhtml')!.async('string');
+    zip.file('OEBPS/text/colophon.xhtml',xhtml.replace('</section>','<script>alert(1)</script></section>'));
+    await expect(readEpubColophonPreview(await zip.generateAsync({type:'uint8array'}))).rejects.toThrow('不支援的元素');
+    zip.file('OEBPS/text/colophon.xhtml',xhtml);
+    zip.remove('OEBPS/style.css');
+    await expect(readEpubColophonPreview(await zip.generateAsync({type:'uint8array'}))).rejects.toThrow('缺少版權頁或排印樣式');
   });
 });

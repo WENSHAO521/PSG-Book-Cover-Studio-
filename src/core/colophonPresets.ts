@@ -24,7 +24,7 @@ export function parseSavedColophonPreset(raw: unknown): SavedColophonPreset | un
   if (!object(raw) || !object(raw.values) || typeof raw.id !== 'string' || !raw.id.trim() || raw.id.length > 128 ||
       typeof raw.name !== 'string' || !raw.name.trim() || raw.name.trim().length > COLOPHON_PRESET_NAME_MAX ||
       !COLOPHON_MASTERS.some(m => m.id === raw.master) || typeof raw.rules !== 'boolean' ||
-      !within(raw.width,80,400) || !within(raw.height,80,600) || !within(raw.updatedAt,0,Number.MAX_SAFE_INTEGER)) return undefined;
+      !within(raw.width,80,400) || !within(raw.height,100,500) || !within(raw.updatedAt,0,Number.MAX_SAFE_INTEGER)) return undefined;
   const values = {} as ColophonMasterPreset;
   for (const key of Object.keys(ranges) as (keyof ColophonMasterPreset)[]) {
     const [min,max] = ranges[key];
