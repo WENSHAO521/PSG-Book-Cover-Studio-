@@ -1,0 +1,132 @@
+{
+  "schemaVersion": 1,
+  "status": "admitted-loader-structural-proof-only",
+  "results": [
+    {
+      "condition": "FOGRA27",
+      "identifier": "FOGRA27",
+      "intent": "relative",
+      "iccSha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
+      "pdfSha256": "71809c409297abaceca7bf487dea2812409ffc606a52c74bdb568e933570be5b",
+      "rasterSha256": "669a0d595a8817baa1507584f962ca2a9115bc6d1a79d2cf9fbdba12cb374563",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "FOGRA27",
+      "identifier": "FOGRA27",
+      "intent": "perceptual",
+      "iccSha256": "63ac122a522f51e9f2334d9935270680fef52204b4f94497a95d543a5a95f53b",
+      "pdfSha256": "b6fdd5be144026cb8acf3b838acd893bd070e13634ce633a4ddd65d9227bd5ec",
+      "rasterSha256": "34c2926cd65433a1f7b8a1c1fc62090d298f7f46a4f7c78ec37ea29f3e7ab253",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "FOGRA28",
+      "identifier": "FOGRA28",
+      "intent": "relative",
+      "iccSha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
+      "pdfSha256": "d03fc08a4ce8e9d739cb3e839d5e73684165de8da88ffdb53d3e3bd8029ae10d",
+      "rasterSha256": "8f6d7292bd7851b6c73b2e4469d7f1d4f4ae5777986d823e5d93a8d0421f2e53",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "FOGRA28",
+      "identifier": "FOGRA28",
+      "intent": "perceptual",
+      "iccSha256": "832f860f34da4f4348a6326624f48fdfb3406112dcbce750b0d6b30bc10ed637",
+      "pdfSha256": "63ba59147178d283975fa19518f81bf914e3ea3bb8a65a4e20857bed39366d55",
+      "rasterSha256": "0b975e2248ef09c5d4139b77a1e8b3a4a0674fbfd2a0ffbb2f590c3dda26e9e4",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "FOGRA29",
+      "identifier": "FOGRA29",
+      "intent": "relative",
+      "iccSha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
+      "pdfSha256": "17246f83cab70d351c512e6f3caaf48b0b47917a9db6ad56aa5c86161afa8387",
+      "rasterSha256": "0aabd8230f1fc981fe66e9b2d6e03329f3282dc06c2f72bc68574309acbe3346",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "FOGRA29",
+      "identifier": "FOGRA29",
+      "intent": "perceptual",
+      "iccSha256": "364cc640b9e407f1585eaef8624e61c679520aea2665281a2e0ebeea1201cf8c",
+      "pdfSha256": "31fb317b6707e3f5c25aa5f6f14201fd0f44958be084144bffa1f4e566123d15",
+      "rasterSha256": "0e9309a0590a83ecb5d67d2104580e13b88ac4e9eaee2b54511dc4a0e89325ea",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "CRPC6",
+      "identifier": "CGATS21-2-CRPC6",
+      "intent": "relative",
+      "iccSha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
+      "pdfSha256": "7d66df5be00c311e0056a09fb965847939b540760fca17a83bc1aeed8b0e1474",
+      "rasterSha256": "7d7904ee1aae5df8851847d229cdd5a77fd4c94979ee5e64ab7543da77c0c4bc",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "CRPC6",
+      "identifier": "CGATS21-2-CRPC6",
+      "intent": "perceptual",
+      "iccSha256": "ef45e0593ad933b263811f545c2e0de00cfd8045b11be844530360b3fdcd2ba3",
+      "pdfSha256": "987ed3c71bcaef8060184ab32712573884c5a93eb56e4ff8f9f082e7a42c59ec",
+      "rasterSha256": "7847ba28e22d2ea8979759c52a7e6446734f32862d98ffdca0611bb62148c616",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "JCS2011",
+      "identifier": "JCS2011",
+      "intent": "relative",
+      "iccSha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+      "pdfSha256": "554814360acdef4af375ba73480cf199e1b883a1fb4f2f6ee91d2a43a7e2aba3",
+      "rasterSha256": "72c05a8f93244281f3e2369c81054d4d3c876ca9ae3f8cb1b5fd06553d3053d5",
+      "tamperedRejected": true
+    },
+    {
+      "condition": "JCS2011",
+      "identifier": "JCS2011",
+      "intent": "perceptual",
+      "iccSha256": "8836c28126ddd3bd7f95449ca16da5d8077a42ed60eb9e86a130dbdab4f249d9",
+      "pdfSha256": "76e365141e0a118cacf8c173e8f324e03122148a064da84ae87bd5d810ac5a92",
+      "rasterSha256": "61c4790cad82920d564ba5c1333d17ae5daec5186b885b5ada4f1b7976052acb",
+      "tamperedRejected": true
+    }
+  ],
+  "runId": 48372616065,
+  "applicationCommit": "92140cf6d46780a83666021fa8679e6bf6d9034a",
+  "verificationCommit": "25922bbe3eed349833e09e336c41c49a21d1a1cd",
+  "jobs": {
+    "build": {
+      "id": 148548636399,
+      "conclusion": "success",
+      "unitTests": 10,
+      "packagedProfiles": 9,
+      "excludedProfiles": 5
+    },
+    "ui": {
+      "id": 148548637069,
+      "conclusion": "success",
+      "tests": 2,
+      "screenshotReview": "pending"
+    },
+    "output": {
+      "id": 148548637088,
+      "conclusion": "success"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16318642453,
+      "name": "icc-157-nine-output-evidence",
+      "digest": "sha256:b9b650921d28202711cc3560fab69db3c1d332e8ecf719722390eb489200e40b",
+      "size": 1413
+    },
+    {
+      "id": 16318109307,
+      "name": "icc-157-nine-ui-evidence",
+      "digest": "sha256:9a1c24c726db53a5c8f00e5ef44dd53978f68c53b9311f30b88311b93f4ee283",
+      "size": 477664
+    }
+  ]
+}
