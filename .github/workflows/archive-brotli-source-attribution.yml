@@ -1,0 +1,46 @@
+name: Archive exact Brotli source attribution
+on:
+  push:
+    branches:
+      - verify/brotli-attribution-archive-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 316893b9b5ea95939999969ef3a8f9b8e180ce43
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48431564432
+          name: brotli-locked-source-attribution-review-only
+          path: ${{ runner.temp }}/attribution
+      - name: Verify and archive original bytes
+        shell: bash
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/attribution/brotli-source-attribution.json"
+          test "$(wc -c < "$file")" -eq 54733
+          echo "d0cf1a55ada0bfccfab622183a5e1596353eab50fbeb6385a7c279143dd8b9f3  $file" | sha256sum -c -
+          test "$(git hash-object "$file")" = 7a87dd1f90a18fa6963b82b666eac27a0bb55e6b
+          python3 - "$file" <<'PY'
+          import json,sys
+          from pathlib import Path
+          report=json.loads(Path(sys.argv[1]).read_bytes())
+          assert report["releaseReady"] is False
+          assert len(report["packages"]) == 16
+          assert len({(p["name"],p["version"]) for p in report["packages"]}) == 16
+          PY
+          target=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/source-attribution-original.json
+          test ! -e "$target"
+          cp "$file" "$target"
+          git add -- "$target"
+          test "$(git diff --cached --name-only)" = "$target"
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): permanently archive exact locked source attribution report'
+          test "$(git rev-parse HEAD^)" = 316893b9b5ea95939999969ef3a8f9b8e180ce43
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
