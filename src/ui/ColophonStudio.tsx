@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import { colophonPlain, colophonText, copyrightDefaults, creativeCommonsStatement, standardCopyrightStatement, volumePrintSpec, type ColophonMedium } from '../core/colophon';
 import { colophonOverflows, fitColophon, loadColophonFonts, type ColophonFit } from '../core/colophonPage';
 import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutputGroup } from './ColophonFit';
-import { COLOPHON_MASTERS, colophonMasterOf, type ColophonMasterId } from '../core/colophonMasters';
+import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
 import { ColophonMasterPicker } from './ColophonMasterPicker';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
@@ -291,6 +291,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
   const vol = project.volumes[v]!;
   const col = project.content.colophon;
   const { catalog, rights, layout } = col;
+  const masterPreset = colophonMasterPreset(layout.master, book.block.trimWidth, book.block.trimHeight);
+  const masterPresetMatched = matchesColophonMasterPreset(layout, masterPreset);
   const { profile, sources } = publicationRules(col.jurisdiction);
   const legacy = col.jurisdiction === 'legacy';
   const editionTerm = profile?.edition?.terms['zh-Hant'] ?? '排印編排版權';
@@ -537,6 +539,15 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro }: { pro
           hint={colophonMasterOf(layout.master).description}
           onChange={value => setLayout('master', value)} />
         <ColophonMasterPicker layout={layout} onChange={id => setLayout('master', id)} />
+        <p className="field-hint">母版推薦參數（依目前分冊 {book.block.trimWidth} × {book.block.trimHeight} mm）：{masterPreset.fontSize} pt、行距 {masterPreset.leading} 倍、上／側／下邊距 {masterPreset.marginTop}／{masterPreset.marginSide}／{masterPreset.marginBottom} mm。</p>
+        <p className="field-hint" role="status">{masterPresetMatched ? '目前排印數值與母版推薦相同。' : '目前保留原有或自訂排印數值。'} 切換母版不自動覆蓋數值。</p>
+        <button type="button" className="btn btn-quiet btn-sm" disabled={masterPresetMatched}
+          onClick={() => edit('content.colophon.layout.master-preset', p => {
+            const c = p.content.colophon;
+            const b = bookOf(p, v).block;
+            c.layout = applyColophonMasterPreset(c.layout, colophonMasterPreset(c.layout.master, b.trimWidth, b.trimHeight));
+          })}>套用母版推薦參數</button>
+        <p className="field-hint">套用只更新字號、行距、段距、區塊與欄位間距及邊距，適用於本書稿所有分冊；不更改手動字體、出版資訊、授權、分隔線或自動適配設定。可使用編輯器撤銷。</p>
         <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
         <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}
           onChange={(value) => edit('content.colophon.layout.template',p=>{p.content.colophon.layout.template=value;p.content.colophon.layout.autoJurisdictionTemplate=false;})} />

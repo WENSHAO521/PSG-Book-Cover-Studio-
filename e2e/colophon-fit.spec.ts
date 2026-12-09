@@ -540,3 +540,31 @@ test('multi-page records retain a common label track per language', async ({ pag
   expect([...new Set(tracks.map(t => t.lang))]).toEqual(expect.arrayContaining(['zh-Hant','en']));
   await expectInsidePages(page,'.cp-preview-pages');
 });
+
+test('switching master keeps manual typography until applying its recommended preset', async ({ page }) => {
+  await openCase(page,{fontSize: 11});
+  const master = page.getByLabel('專業排印母版');
+  const font = page.locator('input[name="colophon.layout.fontSize"]');
+  const leading = page.locator('input[name="colophon.layout.leading"]');
+  const side = page.locator('input[name="colophon.layout.marginSide"]');
+  await expect(font).toHaveValue('11');
+  await master.selectOption('cp06');
+  await expect(font).toHaveValue('11');
+  const apply = page.getByRole('button',{ name: '套用母版推薦參數', exact: true });
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(font).toHaveValue('9.5');
+  await expect(leading).toHaveValue('1.65');
+  await expect(side).toHaveValue('25');
+  await expect(apply).toBeDisabled();
+  await master.selectOption('cp02');
+  await expect(font).toHaveValue('9.5');
+  await expect(side).toHaveValue('25');
+  await expect(apply).toBeEnabled();
+  await apply.click();
+  await expect(font).toHaveValue('9');
+  await expect(leading).toHaveValue('1.6');
+  await expect(side).toHaveValue('20');
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp02/);
+  await expect(page.locator('.cp-preview-pages')).toContainText('宋成文');
+});

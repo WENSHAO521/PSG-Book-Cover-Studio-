@@ -1,4 +1,5 @@
 import { LANGUAGES, type LanguageTag } from './languages';
+import type { ColophonLayout } from './types';
 
 /** Typographic presentation only: no rights or field changes. */
 export const COLOPHON_MASTERS = [
@@ -50,6 +51,53 @@ export const colophonMasterClass = (id: unknown): string => {
   const m = colophonMasterOf(id);
   return ' cp-master-' + m.id;
 };
+/** Numeric recommendations for a 170 × 240 mm reference page.
+ *  These are design presets, not statutory publishing requirements.
+ *  Never change rights, field visibility, section order or font slots. */
+export type ColophonMasterPreset = Required<Pick<ColophonLayout,
+  'fontSize' | 'leading' | 'paragraphGap' | 'blockGap' | 'fieldGap' | 'marginTop' | 'marginSide' | 'marginBottom'>>;
+
+const MASTER_PRESETS: Record<ColophonMasterId, ColophonMasterPreset> = {
+  cp01: { fontSize: 9, leading: 1.55, paragraphGap: 2, blockGap: 2, fieldGap: .15, marginTop: 20, marginSide: 18, marginBottom: 24 },
+  cp02: { fontSize: 9, leading: 1.6, paragraphGap: 2, blockGap: 3, fieldGap: .2, marginTop: 18, marginSide: 20, marginBottom: 20 },
+  cp03: { fontSize: 9.5, leading: 1.45, paragraphGap: 2.5, blockGap: 3, fieldGap: .25, marginTop: 25, marginSide: 22, marginBottom: 24 },
+  cp04: { fontSize: 9, leading: 1.4, paragraphGap: 1.5, blockGap: 4, fieldGap: .4, marginTop: 24, marginSide: 24, marginBottom: 28 },
+  cp05: { fontSize: 9, leading: 1.5, paragraphGap: 1.5, blockGap: 2.5, fieldGap: .2, marginTop: 18, marginSide: 17, marginBottom: 20 },
+  cp06: { fontSize: 9.5, leading: 1.65, paragraphGap: 2.5, blockGap: 4, fieldGap: .4, marginTop: 26, marginSide: 25, marginBottom: 27 },
+  cp07: { fontSize: 9, leading: 1.5, paragraphGap: 2, blockGap: 3.5, fieldGap: .2, marginTop: 19, marginSide: 18, marginBottom: 21 },
+  cp08: { fontSize: 9, leading: 1.45, paragraphGap: 1.5, blockGap: 2.5, fieldGap: .15, marginTop: 18, marginSide: 16, marginBottom: 20 },
+};
+
+/** Scale margins to the selected volume's physical page, not to the UI.
+ *  Cap large-format expansion; preserve recommended point size and leading.
+ *  This runs only when the user explicitly applies the numeric preset. */
+export function colophonMasterPreset(id: unknown, trimWidth = 170, trimHeight = 240): ColophonMasterPreset {
+  const base = MASTER_PRESETS[colophonMasterOf(id).id];
+  const factor = (size: number, reference: number) =>
+    Number.isFinite(size) && size > 0 ? Math.min(1.2, size / reference) : 1;
+  const sx = factor(trimWidth, 170);
+  const sy = factor(trimHeight, 240);
+  return {
+    ...base,
+    marginTop: Math.round(base.marginTop * sy),
+    marginSide: Math.round(base.marginSide * sx),
+    marginBottom: Math.round(base.marginBottom * sy),
+  };
+}
+
+/** Compare effective values, including optional gaps on pre-1.1 projects. */
+export function matchesColophonMasterPreset(layout: ColophonLayout, preset: ColophonMasterPreset): boolean {
+  const actual = { ...layout, blockGap: layout.blockGap ?? layout.paragraphGap, fieldGap: layout.fieldGap ?? .15 };
+  return (Object.keys(preset) as (keyof ColophonMasterPreset)[]).every(key => actual[key] === preset[key]);
+}
+
+/** Apply just the numeric typography settings. Undo is handled by the editor. */
+export function applyColophonMasterPreset(layout: ColophonLayout, preset: ColophonMasterPreset): ColophonLayout {
+  return { ...layout, fontSize: preset.fontSize, leading: preset.leading,
+    paragraphGap: preset.paragraphGap, blockGap: preset.blockGap, fieldGap: preset.fieldGap,
+    marginTop: preset.marginTop, marginSide: preset.marginSide, marginBottom: preset.marginBottom };
+}
+
 /** Default typography only; explicit font slots remain authoritative. */
 export const colophonMasterFontKind = (id: unknown): 'serif' | 'sans' =>
   ['cp04','cp05','cp07'].includes(colophonMasterOf(id).id) ? 'sans' : 'serif';
