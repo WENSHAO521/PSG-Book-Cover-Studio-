@@ -1,0 +1,49 @@
+name: PSG ICC 1.1 FOGRA48 corrected generation
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-fogra48-retry
+permissions:
+  contents: read
+jobs:
+  retry:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-plan-icc-expansion.py
+      - run: sudo apt-get update && sudo apt-get install -y argyll
+      - name: Regenerate isolated FOGRA48 with unchanged acceptance cap
+        run: |
+          set -eu
+          curl --fail --location --max-time 90 --max-filesize 16777216 'https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip' -o "$RUNNER_TEMP/reference.zip"
+          python3 scripts/generate-icc-expansion-local.py FOGRA48 --archive "$RUNNER_TEMP/reference.zip" --srgb /usr/share/color/argyll/ref/sRGB.icm --output "$RUNNER_TEMP/local-candidate" --local-evaluation
+          python3 scripts/extract-icc-expansion-reference.py FOGRA48 --archive "$RUNNER_TEMP/reference.zip" --output "$RUNNER_TEMP/FOGRA48.txt"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Digital separation
+        run: |
+          PSG_ICC_EXPANSION=1 PSG_ICC_EXPANSION_DIR="$RUNNER_TEMP/local-candidate" PSG_ICC_EXPANSION_REPORT="$RUNNER_TEMP/digital.json" npx playwright test e2e/icc-expansion-local.spec.ts --project=desktop
+      - name: A2B fit
+        run: |
+          PSG_ICC_EXPANSION_FIT=1 PSG_ICC_EXPANSION_DIR="$RUNNER_TEMP/local-candidate" PSG_ICC_EXPANSION_REF_DIR="$RUNNER_TEMP" PSG_ICC_EXPANSION_FIT_REPORT="$RUNNER_TEMP/fit.json" npx playwright test e2e/icc-expansion-fit.spec.ts --project=desktop -g 'isolated expansion ICC A2B'
+      - name: Custom PDF structural proof
+        run: |
+          PSG_ICC_EXPANSION_OUTPUT=1 PSG_ICC_EXPANSION_DIR="$RUNNER_TEMP/local-candidate" PSG_ICC_EXPANSION_REPORT="$RUNNER_TEMP/digital.json" PSG_ICC_EXPANSION_FIT_REPORT="$RUNNER_TEMP/fit.json" PSG_ICC_EXPANSION_OUTPUT_REPORT="$RUNNER_TEMP/output.json" npx playwright test e2e/icc-expansion-output.spec.ts --project=desktop
+      - name: Full-sheet proof
+        run: |
+          PSG_ICC_EXPANSION_SHEET=1 PSG_ICC_EXPANSION_DIR="$RUNNER_TEMP/local-candidate" PSG_ICC_EXPANSION_OUTPUT_REPORT="$RUNNER_TEMP/output.json" PSG_ICC_EXPANSION_SHEET_REPORT="$RUNNER_TEMP/sheet.json" npx playwright test e2e/icc-expansion-full-sheet.spec.ts --project=desktop
+      - name: Evidence summaries only
+        if: always()
+        run: |
+          for f in digital fit output sheet; do
+            if test -f "$RUNNER_TEMP/$f.json"; then cat "$RUNNER_TEMP/$f.json"; fi
+          done
+      - name: Clean local evaluation files
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/reference.zip" "$RUNNER_TEMP/FOGRA48.txt" "$RUNNER_TEMP/local-candidate" "$RUNNER_TEMP/digital.json" "$RUNNER_TEMP/fit.json" "$RUNNER_TEMP/output.json" "$RUNNER_TEMP/sheet.json"
