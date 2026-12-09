@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "noticeEvidence": [
+    {
+      "package": "isarray",
+      "version": "1.0.0",
+      "upstream": "juliangruber/isarray",
+      "commit": "2a23a281f369e9ae06394c0fb4d2381355a6ba33",
+      "upstreamPath": "README.md",
+      "gitBlob": "16d2c59c6195f9a1ac9af37cb9d75f1a6b85ab01",
+      "localPath": "docs/third-party-notices/isarray-1.0.0-README.md",
+      "status": "upstream-notice-located; distribution-review-pending"
+    },
+    {
+      "package": "qrcode-generator",
+      "version": "2.0.4",
+      "upstream": "kazuhikoarase/qrcode-generator",
+      "commit": "83b7e8fe3fddd3b0368dbafd6ce56995bd25e3c8",
+      "upstreamPath": "LICENSE",
+      "gitBlob": "150770c0fc2994865ccdbef6662735cc083e780d",
+      "localPath": "docs/third-party-notices/qrcode-generator-2.0.4-LICENSE.txt",
+      "status": "upstream-notice-located; distribution-review-pending"
+    }
+  ],
+  "remaining": [
+    "@citation-js/date 0.5.1",
+    "@citation-js/name 0.4.2",
+    "brotli 2.2.0"
+  ],
+  "limitations": "Evidence only; not a complete notice bundle or clearance."
+}
