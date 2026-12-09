@@ -74,11 +74,11 @@ async function expectInsidePages(page: Page, scope: string) {
     const box = el.getBoundingClientRect();
     const cp = el.querySelector('.cp')!.getBoundingClientRect();
     const size = parseFloat(getComputedStyle(el.querySelector('.cp')!).fontSize) * 72 / 96;
-    return { clipped: el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1, top: cp.top - box.top, bottom: box.bottom - cp.bottom, size };
+    return { page:el.getAttribute('data-page'), clipped: el.scrollHeight - el.clientHeight > 1 || el.scrollWidth - el.clientWidth > 1, top: cp.top - box.top, bottom: box.bottom - cp.bottom, size, scroll:[el.scrollWidth,el.scrollHeight], client:[el.clientWidth,el.clientHeight] };
   }));
   expect(report.length).toBeGreaterThan(0);
   for (const r of report) {
-    expect(r.clipped).toBe(false);
+    expect(r.clipped,JSON.stringify(r)).toBe(false);
     expect(r.top).toBeGreaterThanOrEqual(-0.5);
     expect(r.bottom).toBeGreaterThanOrEqual(-0.5);
     expect(r.size).toBeGreaterThanOrEqual(6.5 - 0.01);

@@ -197,7 +197,9 @@ function createMeasurer(project: Project, volume: number): { fits: (html: string
   return {
     fits: (html) => {
       sheet.innerHTML = html;
-      return !(sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1);
+      const page=sheet.getBoundingClientRect();
+      const content=sheet.firstElementChild?.getBoundingClientRect();
+      return !!content && content.top>=page.top-0.5 && content.bottom<=page.bottom+0.5 && content.left>=page.left-0.5 && content.right<=page.right+0.5 && !(sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1);
     },
     // Measure the full language record at the same page width, type size and
     // font as the candidate pages. Only aligned grid masters have two tracks.

@@ -216,8 +216,8 @@ export function ColophonStudio({ project }: { project: Project }) {
           <div className="cp-preview-viewport" ref={previewViewport}>
           <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
             {fit.pages.map((html, i) => (
-              <div className="cp-preview-page" key={i} style={{ zoom: previewZoom }}>
-                <div className="cp-page" data-page={i + 1} style={{ width: `${bookOf(project, volume).block.trimWidth}mm`, height: `${bookOf(project, volume).block.trimHeight}mm` }}
+              <div className="cp-preview-page" key={i} style={{ width: `${pageBlock.trimWidth * (previewZoom ?? 1)}mm`, height: `${pageBlock.trimHeight * (previewZoom ?? 1)}mm` }}>
+                <div className="cp-page" data-page={i + 1} style={{ width: `${pageBlock.trimWidth}mm`, height: `${pageBlock.trimHeight}mm`, transform: `scale(${previewZoom ?? 1})` }}
                   dangerouslySetInnerHTML={{ __html: html }} />
               </div>
             ))}

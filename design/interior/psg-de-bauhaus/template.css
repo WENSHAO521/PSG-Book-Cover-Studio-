@@ -40,10 +40,8 @@
 .psg-v3.tpl-psg-de-bauhaus .ip-toc-d { visibility: hidden; }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc-n { min-inline-size: 4.6em; color: var(--rot); font-weight: 800; }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc.l1 { margin-block-start: .3em; padding-block-start: .2em !important; }
-.psg-v3.tpl-psg-de-bauhaus .ip-toc.l1:not(.es-toc) { border-block-start: 0.6pt solid #d4d4cf; }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc.l1:is(.is-chapter-bold, .is-part) { font-weight: 700; }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc.is-part { padding-block-start: .3em !important; margin-block-start: 1em; }
-.psg-v3.tpl-psg-de-bauhaus .ip-toc.is-part:not(.es-toc) { border-block-start: 1.5pt solid var(--ink); }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc.l2 { font-size: .9em; color: var(--soft); }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc.l2 .ip-toc-n { color: var(--soft); font-weight: 400; }
 .psg-v3.tpl-psg-de-bauhaus .ip-toc-p { font-weight: 400; font-variant-numeric: tabular-nums; }
