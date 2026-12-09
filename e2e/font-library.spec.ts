@@ -172,13 +172,16 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await dialog.getByRole('searchbox').fill('昭源宋體');
   await dialog.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
   await page.setViewportSize({width:1440,height:900});
+  await page.emulateMedia({reducedMotion:'reduce'});
   for(const theme of ['light','dark']){
     await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
     const apply=dialog.getByRole('button',{name:'套用字體',exact:true});
-    expect(await apply.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await dialog.evaluate(el=>{
+    const expected=await dialog.evaluate(el=>{
       const test=document.createElement('span');test.style.color='var(--ui-primary)';el.append(test);
       const color=getComputedStyle(test).color;test.remove();return color;
-    }));
+    });
+    // CSS theme transitions may expose an interpolated value immediately after the toggle.
+    await expect(apply).toHaveCSS('background-color',expected);
     await dialog.screenshot({path:info.outputPath('font-studio-'+theme+'.png')});
   }
   await page.setViewportSize({width:390,height:844});
@@ -306,7 +309,10 @@ test('online discovery is opt-in, searches locally, and never applies unverified
   await expect(d.locator('.fl-online-card')).toHaveCount(1);
   await d.getByRole('searchbox',{name:'搜尋線上字體'}).fill('Test Online');
   await d.getByRole('button',{name:/Test Online Serif/}).click();
-  await expect(d.getByText('靜態 5.3.1',{exact:true})).toBeVisible();
+  await expect(d.locator('dd').filter({hasText:/^靜態 5\.3\.1$/})).toBeVisible();
+  const packageVersion=d.getByRole('region',{name:'固定版本套件'}).getByRole('combobox',{name:/套件類型及版本/});
+  await expect(packageVersion).toHaveValue('static');
+  await expect(packageVersion.locator('option:checked')).toHaveText('靜態 5.3.1');
   await expect(d.getByRole('button',{name:'套用字體',exact:true})).toHaveCount(0);
   expect(requests).toEqual(['https://api.fontsource.org/v1/fonts','https://api.fontsource.org/v1/version/test-online-serif']);
   await d.getByRole('button',{name:'取消',exact:true}).click();
