@@ -1,0 +1,203 @@
+{
+  "schemaVersion": 1,
+  "status": "official-document-text-locator-review-complete",
+  "runId": 48381650729,
+  "jobId": 148580965857,
+  "verificationCommit": "fd370d14e68862ad7e08fd427f194c8477b9781c",
+  "packages": [
+    {
+      "package": "eci_offset_2009.zip",
+      "archiveSha256": "e4537702b825ef14c3eb930f68df0a73550220b832bdda4bd812dcf3fe966306",
+      "documents": [
+        {
+          "name": "ECI_Offset_2009/ECI_Offset_2009_DE.pdf",
+          "sha256": "6f0fc93b57548f0f19ddd51b2995ac69531575f9b677d0ba5ec1c67d122680d7",
+          "pages": 5,
+          "textCharacters": 13348,
+          "emptyPages": [],
+          "matchCount": 1,
+          "hitPages": [
+            3
+          ],
+          "matchedTerms": [
+            "kostenlos"
+          ],
+          "truncated": false
+        },
+        {
+          "name": "ECI_Offset_2009/ECI_Offset_2009_EN.pdf",
+          "sha256": "466fb7e8ac55b973cf8180436ad854fd5cc8ef86f2ba37b6c4b65e0fcbf2e3c7",
+          "pages": 5,
+          "textCharacters": 13518,
+          "emptyPages": [],
+          "matchCount": 3,
+          "hitPages": [
+            3,
+            4,
+            5
+          ],
+          "matchedTerms": [
+            "free of charge"
+          ],
+          "truncated": false
+        },
+        {
+          "name": "ECI_Offset_2009/ISOcoated_v2_300_info.pdf",
+          "sha256": "c91e982a0bbe01f4b4433d6c12d1a8607bff6204b29922eb77bf77d9f1e1e076",
+          "pages": 1,
+          "textCharacters": 2591,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        },
+        {
+          "name": "ECI_Offset_2009/ISOcoated_v2_info.pdf",
+          "sha256": "61a5b372923bcdd7d467f338c958338572e359646bd405acdd5acbf55b7a69ba",
+          "pages": 1,
+          "textCharacters": 2587,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        },
+        {
+          "name": "ECI_Offset_2009/PSO_Uncoated_ISO12647_eci_info.pdf",
+          "sha256": "3f5e5a25466491988907bf747890006ad7974d80777e82854e117e0f84d1b9c7",
+          "pages": 1,
+          "textCharacters": 1525,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        }
+      ],
+      "selectedPdfCount": 5
+    },
+    {
+      "package": "pso-coated_v3.zip",
+      "archiveSha256": "5c8ed32d40949c2e8b84a03642ca7aadc4e3f153237cf439d3cdddffffd4ed95",
+      "documents": [
+        {
+          "name": "PSOcoated_v3_info.pdf",
+          "sha256": "d35b36a8976f362ba983067b601c05d076ba25ceb52657d86d93f20a1675721f",
+          "pages": 1,
+          "textCharacters": 1410,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        }
+      ],
+      "selectedPdfCount": 1
+    },
+    {
+      "package": "pso-uncoated_v3_fogra52.zip",
+      "archiveSha256": "644cabd621faa6f92c81f5596cd60f8360a7cb520b0061454c8d17e6b94cf08a",
+      "documents": [
+        {
+          "name": "pso-uncoated_v3_FOGRA52/PSOuncoated_v3_FOGRA52_info.pdf",
+          "sha256": "9ad8e3d0fb51e24cbd6a1cd18300b0c1e8d87e12a22aee7f43f3cad55de6924c",
+          "pages": 1,
+          "textCharacters": 1492,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        }
+      ],
+      "selectedPdfCount": 1
+    },
+    {
+      "package": "eci-offset-profiles_supplement2020-surface-finishing_v3b.zip",
+      "archiveSha256": "469f6d7b5c6d6ccc1285ad0799483c7633bc2f1941889890ea38c7dcd036d8b9",
+      "documents": [
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/ECI Anwendungshinweis zu Veredelungsprofilen_13.pdf",
+          "sha256": "00852d19cc263ffeae429a280fd4e054ecfcc377ed512c695caf1073f001c4b7",
+          "pages": 7,
+          "textCharacters": 35136,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/ECI Application Notes for Offset Profiles with Surface Finishing_13.pdf",
+          "sha256": "81773c30ff3dcb4d99e38782ddd7e380875c3e96027ccdd1dcfaba2eb76a0ab9",
+          "pages": 7,
+          "textCharacters": 34744,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Glossy_laminate_info.pdf",
+          "sha256": "7e6b0996f37b2da28ac21e4bbbf86fe10ad07ea5f9311a1138e76d86e8734428",
+          "pages": 1,
+          "textCharacters": 1938,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        },
+        {
+          "name": "ECI Offset Profiles - Supplement 2020 - Surface Finishing/PSO_Coated_v3_Matte_laminate_info.pdf",
+          "sha256": "d6eca1d8a4e0d3cd57fa04877b7eb53015c5c7e4308851b62d0407583881f37e",
+          "pages": 1,
+          "textCharacters": 2129,
+          "emptyPages": [],
+          "matchCount": 0,
+          "hitPages": [],
+          "matchedTerms": [],
+          "truncated": false
+        }
+      ],
+      "selectedPdfCount": 4
+    },
+    {
+      "package": "eci_cmyk_v2.zip",
+      "archiveSha256": "33ac8adf41c120b3a1d0576ee8248b87296b1d8f7ecc47ccd739a5e1487aa08c",
+      "documents": [],
+      "selectedPdfCount": 0
+    }
+  ],
+  "artifacts": [
+    {
+      "id": 16324292471,
+      "digest": "sha256:96392eec2ad05a4f270a9aef81e22f5742f4297c98befc6d0cf61a6d56ce19cc",
+      "size": 1759
+    }
+  ],
+  "assessment": {
+    "packages": 5,
+    "documents": 11,
+    "pages": 31,
+    "emptyPages": 0,
+    "keywordHits": 4,
+    "identifiedRedistributionGrant": false,
+    "scope": "keyword locator review only; four hits concern free download references, not a redistribution grant",
+    "legalDetermination": false,
+    "visualPageInspection": false,
+    "writtenPermissionsChecked": false
+  },
+  "correction": {
+    "eciCMYK": "FOGRA53",
+    "eciCMYK_v2": "FOGRA59",
+    "source": "https://eci.org/doku.php_id%3Den_colourstandards_workingcolorspaces.html"
+  },
+  "limitations": [
+    "Keyword absence is not absence of restrictions.",
+    "No OCR or visual page inspection.",
+    "No separate owner permissions verified."
+  ]
+}
