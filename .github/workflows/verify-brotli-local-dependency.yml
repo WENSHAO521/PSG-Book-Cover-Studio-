@@ -1,0 +1,94 @@
+name: PSG Brotli local npm dependency trial
+on:
+  push:
+    branches:
+      - verify/brotli-local-dependency-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Verify permanent evidence before changing dependencies
+        run: node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/baseline-evidence.json"
+      - name: Reconstruct verified source build
+        run: bash scripts/verify-brotli-self-build.sh
+      - name: Assemble candidate and stage local npm package
+        shell: bash
+        env:
+          RUSTUP_TOOLCHAIN: '1.94.0'
+        run: |
+          set -euo pipefail
+          dictionary="$(find "${CARGO_HOME:-$HOME/.cargo}/registry/src" -type f -path '*/brotli-decompressor-5.0.0/src/dictionary/mod.rs' -print -quit)"
+          test -n "$dictionary"
+          stage="$RUNNER_TEMP/brotli-review-package"
+          python3 scripts/assemble-brotli-review-package.py "$RUNNER_TEMP/psg-wasm-self-build/a" "$stage" "$dictionary"
+          python3 scripts/stage-brotli-local-review-package.py "$stage"
+          npm pack "$stage" --ignore-scripts --pack-destination "$PWD/vendor" --json > "$RUNNER_TEMP/local-pack.json"
+          test -s vendor/psg-brotli-wasm-2.3.2-review.1.tgz
+          npm pkg delete dependencies.brotli-dec-wasm
+          npm pkg set 'dependencies.@psg/brotli-wasm=file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz'
+          npm install --package-lock-only --ignore-scripts --no-audit --no-fund
+          npm ci
+      - name: Verify installed package and lock isolation
+        run: |
+          node --input-type=module - <<'JS'
+          import assert from 'node:assert/strict';
+          import fs from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const read=p=>JSON.parse(fs.readFileSync(p));
+          const before=read(process.env.RUNNER_TEMP+'/original-lock.json');
+          const after=read('package-lock.json');
+          const pkg='node_modules/@psg/brotli-wasm';
+          const old='node_modules/brotli-dec-wasm';
+          assert(!after.packages[old]&&!fs.existsSync(old));
+          assert(!after.packages['node_modules/brotli']);
+          assert.equal(after.packages[pkg].resolved,'file:vendor/psg-brotli-wasm-2.3.2-review.1.tgz');
+          assert.equal(after.packages[pkg].integrity,'sha512-'+createHash('sha512').update(fs.readFileSync('vendor/psg-brotli-wasm-2.3.2-review.1.tgz')).digest('base64'));
+          const unchanged=(entries)=>Object.fromEntries(Object.entries(entries).filter(([p])=>p&&p!==pkg&&p!==old));
+          assert.deepEqual(unchanged(before.packages),unchanged(after.packages));
+          const metadata=read(pkg+'/package.json');
+          assert.equal(metadata.private,true);
+          const manifest=read('docs/brotli-controlled-package-review-manifest.json');
+          const retained=read(process.env.RUNNER_TEMP+'/brotli-review-package/review-report.json');
+          const sha=b=>createHash('sha256').update(b).digest('hex');
+          for(const f of retained.files){
+            const b=fs.readFileSync(pkg+'/'+f.path);
+            assert.equal(b.length,f.bytes);
+            assert.equal(sha(b),f.sha256);
+          }
+          for(const f of manifest.candidateFiles)assert.equal(sha(fs.readFileSync(pkg+'/pkg/'+f.name)),f.sha256);
+          const evidence={status:'local-npm-package-installed-review-only',releaseReady:false,distributionApproved:false,package:metadata.name,version:metadata.version,lockIntegrity:after.packages[pkg].integrity,retainedFiles:retained.files.length,unrelatedLockEntriesUnchanged:true,oldPackagesAbsent:true,generatedFiles:manifest.candidateFiles};
+          fs.writeFileSync(process.env.RUNNER_TEMP+'/local-install-review.json',JSON.stringify(evidence,null,2)+'\n');
+          console.log(JSON.stringify(evidence,null,2));
+          JS
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - name: Development browser regression
+        run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
+      - name: Production worker uses exact local-package WASM
+        run: |
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/preview.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          node scripts/verify-brotli-self-production-worker.mjs | tee "$RUNNER_TEMP/local-worker-review.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: brotli-local-dependency-review-only
+          path: |
+            ${{ runner.temp }}/local-install-review.json
+            ${{ runner.temp }}/local-worker-review.json
+          if-no-files-found: warn
+          retention-days: 7
