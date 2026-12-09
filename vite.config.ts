@@ -42,5 +42,5 @@ export default defineConfig({
     // 第四組入口：正文模板 3.0 設計樣張（/design/interior/），總覽頁＋每款一頁
     rollupOptions: { input: { main: 'index.html', masters: 'masters/index.html', coverMasters: 'cover-masters/index.html', ...designPages() } },
   },
-  test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: false },
+  test: { environment: 'jsdom', globals: true, include: ['tests/**/*.test.{ts,tsx}'], css: { include: [/\.css\?raw$/] } },
 });
