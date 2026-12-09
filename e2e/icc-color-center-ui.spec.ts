@@ -1,6 +1,5 @@
 import {expect,test} from '@playwright/test';
 import {newBook} from './helpers';
-import {colorCatalog} from '../src/icc/catalog';
 
 for(const theme of ['light','dark'] as const){
   test('color management center in actual export dialog: '+theme,async({page},info)=>{
@@ -21,8 +20,7 @@ for(const theme of ['light','dark'] as const){
     const list=center.locator('.icc-center-entry');
     await expect(list).toHaveCount(14);
     const selection=dialog.getByLabel('色彩設定檔',{exact:true});
-    const available=colorCatalog().filter(p=>p.availableForTrial);
-    await expect(selection.locator('optgroup').first().locator('option')).toHaveCount(available.length);
+    await expect(selection.locator('optgroup').first().locator('option')).toHaveCount(4);
     const region=center.getByLabel('印刷地區'),status=center.getByLabel('驗收狀態');
     await region.selectOption('North America');
     await expect(list).toHaveCount(6);

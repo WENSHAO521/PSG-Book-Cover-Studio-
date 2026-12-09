@@ -3,7 +3,8 @@ import {createHash} from 'node:crypto';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {inflateSync} from 'node:zlib';
 import {PDFArray,PDFDict,PDFDocument,PDFName,PDFRawStream} from 'pdf-lib';
-import {colorCatalog} from '../src/icc/catalog';
+type Staged={condition:string;file:string;sha256:string;status:string};
+const candidates=(JSON.parse(readFileSync('src/icc/international-candidates.json','utf8')) as {candidates:Staged[]}).candidates;
 
 const targets=[['FOGRA27','FOGRA27'],['FOGRA28','FOGRA28'],['FOGRA29','FOGRA29'],['CRPC6','CGATS21-2-CRPC6'],['JCS2011','JCS2011']] as const;
 test('staged international ICC exact output intent and raster bytes',async({page})=>{
@@ -14,9 +15,8 @@ test('staged international ICC exact output intent and raster bytes',async({page
   await page.goto('/#/');
   const results=[];
   for(const [condition,identifier] of targets){
-    const p=colorCatalog().find(x=>x.condition===condition)!;
-    expect(p.status).toBe('fit-recorded');
-    expect(p.availableForTrial).toBe(false);
+    const p=candidates.find(x=>x.condition===condition)!;
+    expect(p.status).toBe('digital-pass');
     const bytes=readFileSync('src/icc/candidates/'+p.file);
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(p.sha256);
     const probe='/psg-staged-pdf-probe/'+p.file;
