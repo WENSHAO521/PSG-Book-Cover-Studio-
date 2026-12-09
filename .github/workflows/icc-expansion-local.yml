@@ -1,0 +1,46 @@
+name: PSG ICC 1.1 isolated local generation
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-local
+permissions:
+  contents: read
+jobs:
+  candidate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        condition: [FOGRA56, FOGRA57, FOGRA54, FOGRA48, FOGRA45, FOGRA46]
+    env:
+      CONDITION: ${{ matrix.condition }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-plan-icc-expansion.py
+      - run: sudo apt-get update && sudo apt-get install -y argyll
+      - name: Generate isolated local profile
+        run: |
+          set -eu
+          curl --fail --location --max-time 90 --max-filesize 16777216 'https://fogra.org/fileadmin/files/7_downloads/Charakterisierungsdaten/FOGRA39_to_FOGRA60_v2.zip' -o "$RUNNER_TEMP/reference.zip"
+          python3 scripts/generate-icc-expansion-local.py "$CONDITION" --archive "$RUNNER_TEMP/reference.zip" --srgb /usr/share/color/argyll/ref/sRGB.icm --output "$RUNNER_TEMP/local-candidate" --local-evaluation
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Actual Little CMS WASM sampled proof
+        run: |
+          PSG_ICC_EXPANSION=1 PSG_ICC_EXPANSION_DIR="$RUNNER_TEMP/local-candidate" PSG_ICC_EXPANSION_REPORT="$RUNNER_TEMP/digital.json" npx playwright test e2e/icc-expansion-local.spec.ts --project=desktop
+      - name: Print metadata-only evidence
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/digital.json"; then
+            python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print(json.dumps({"profiles":[{"condition":p["condition"],"sha256":p["sha256"],"intents":[{"intent":i["intent"],"tac":i["metrics"]["tac"],"maxK":i["metrics"]["maxK"],"pureKTac":i["neutralKMetrics"]["tac"]} for i in p["intents"]]} for p in d["profiles"]]},indent=2))' "$RUNNER_TEMP/digital.json"
+          fi
+      - name: Remove temporary local evaluation inputs and outputs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/reference.zip" "$RUNNER_TEMP/local-candidate" "$RUNNER_TEMP/digital.json"
