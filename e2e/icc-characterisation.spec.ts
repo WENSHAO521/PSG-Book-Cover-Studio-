@@ -20,7 +20,7 @@ test('ICC A2B characterization fit against official Fogra data',async({page})=>{
       const url='/src/ui/icc.ts';
       const {loadProfile,lcmsEngine}=await import(url) as typeof import('../src/ui/icc');
       const profile=await loadProfile(id);if(!profile)throw Error('Missing ICC '+id);
-      const {lcms,L}=await lcmsEngine();
+      const {lcms}=await lcmsEngine();
       const src=lcms.cmsOpenProfileFromMem(profile.bytes,profile.bytes.length);
       let lab=0,t=0;
       try {
