@@ -128,6 +128,11 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
   await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
   const trigger=page.getByRole('button',{name:'特色字體',exact:true});
+  const spacing = await page.locator('#ty-title-special-label').evaluate(el => {
+    const previous = el.previousElementSibling!;
+    return el.getBoundingClientRect().top - previous.getBoundingClientRect().bottom;
+  });
+  expect(spacing).toBeGreaterThanOrEqual(15);
   const before=await trigger.textContent();
   await expect(trigger.locator('svg.fl-slot-chevron')).toHaveCount(1);
   await trigger.click();
