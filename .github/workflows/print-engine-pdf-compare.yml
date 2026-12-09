@@ -1,0 +1,45 @@
+name: PSG Print Engine actual PDF comparison
+on:
+  push:
+    branches:
+      - verify/print-engine-pdf-compare-v1
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils python3-pil python3-numpy
+      - name: Compare text ownership and actual serialized layout
+        run: |
+          PSG_PRINT_LAYOUT_AUDIT=1 PSG_PRINT_LAYOUT_REPORT="$RUNNER_TEMP/print-layout.json" npx playwright test e2e/print-engine-layout-audit.spec.ts --project=desktop --retries=0
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          q=json.loads((Path(os.environ['RUNNER_TEMP'])/'print-layout.json').read_text())['rasterSerialized']
+          print(json.dumps({'missingRuns':q['missing'],'addedRuns':q['added'],'contentDifferences':q['contentDifferences'],'maxDeltaMm':q['maxDeltaMm']},indent=2,ensure_ascii=False))
+          PY
+      - name: Actual native PDF and baseline CMYK PDF
+        run: |
+          PSG_PRINT_PDF_COMPARE=1 PSG_PRINT_PDF_COMPARE_DIR="$RUNNER_TEMP/print-comparison" npx playwright test e2e/print-engine-pdf-compare.spec.ts --project=desktop --retries=0
+          /usr/bin/python3 scripts/compare-print-pdf-renders.py "$RUNNER_TEMP/print-comparison"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: synthetic-print-render-comparison
+          path: |
+            ${{ runner.temp }}/print-comparison/comparison.png
+            ${{ runner.temp }}/print-comparison/comparison.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Remove local evidence inputs
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/print-comparison" "$RUNNER_TEMP/print-layout.json"
