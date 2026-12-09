@@ -13,6 +13,10 @@ jobs:
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: 89d1f6e5dff8b2be45390599e09a320037a9908f
+          persist-credentials: false
+      - run: git rev-parse HEAD
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -26,7 +30,7 @@ jobs:
           if(!Array.isArray(rows))throw Error('Expected array');
           console.log('count',rows.length);
           console.log('first three public records',JSON.stringify(rows.slice(0,3)));
-          const fields=['id','family','subsets','weights','styles','variable','category','version','type'];
+          const fields=['id','family','subsets','weights','styles','variable','category','version','lastModified','license','type'];
           for(const field of fields){
             const counts={};
             for(const row of rows){const v=row?.[field];const key=Array.isArray(v)?'array':v===null?'null':typeof v;counts[key]=(counts[key]??0)+1;}
@@ -37,6 +41,7 @@ jobs:
         run: |
           node --experimental-strip-types scripts/refresh-fontsource-catalog.mjs
           sha256sum public/fontsource/catalog-snapshot.json
+          node --input-type=module -e 'import fs from "node:fs"; const s=JSON.parse(fs.readFileSync("public/fontsource/catalog-snapshot.json","utf8")); console.log("accepted fonts",s.fonts.length,"captured at",new Date(s.fetchedAt).toISOString());'
       - name: Retain verified snapshot for manual review
         uses: actions/upload-artifact@v4
         with:
