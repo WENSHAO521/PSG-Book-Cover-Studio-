@@ -1,13 +1,13 @@
-name: PR 156 full-size PDF specimen verification
+name: PR 156 final regression and native print entry
 on:
   push:
     branches: [qa/pr156-pdf-parity-20261210]
 permissions:
   contents: read
 jobs:
-  specimen:
+  regression:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,27 +16,38 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify isolated candidate only changes native/raster font preparation
+      - name: Verify candidate scope
         run: |
           git fetch origin fix/cover-print-raster-layout-parity
-          git diff --exit-code 108841dd1b27a4977a9c5d6a533eb844dd1ab4ee HEAD -- src package.json package-lock.json vendor ':!src/ui/snapshot.ts' ':!src/ui/Editor.tsx'
-          git diff 108841dd1b27a4977a9c5d6a533eb844dd1ab4ee HEAD -- src/ui/snapshot.ts src/ui/Editor.tsx
+          git diff --exit-code f7e90df68ca7a28883ea95359e8edca1ab92c419 HEAD -- src package.json package-lock.json vendor ':!src/ui/Editor.tsx'
+          git diff f7e90df68ca7a28883ea95359e8edca1ab92c419 HEAD -- src/ui/Editor.tsx
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
+      - run: npm test
+      - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - name: Full-size native and CMYK PDF comparison
+      - name: Native print entry and targeted regression
+        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/pr156-native-print-entry.spec.ts e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts e2e/cover-editor.spec.ts
+      - name: Full-size PDF comparison
         run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off e2e/pr156-full-size-proof.spec.ts
+      - name: Little CMS runtime proof
+        env:
+          PSG_CMYK_PROOF: '1'
+          PSG_CMYK_REPORT: cmyk-proof.json
+        run: |
+          npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts
+          echo 'db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  cmyk-proof.json' | sha256sum -c -
       - uses: actions/upload-artifact@v4
         if: always()
+        continue-on-error: true
         with:
-          name: pr156-full-size-diagnostics
+          name: pr156-final-regression
           path: |
+            cmyk-proof.json
             test-results/**/parity-report.json
-            test-results/**/sample-*-rgb.png
-            test-results/**/sample-*-cmyk.pgm
-            test-results/**/native.pgm
             test-results/**/error-context.md
+            test-results/**/trace.zip
           if-no-files-found: warn
           retention-days: 3
