@@ -45,7 +45,9 @@ test('international staged A2B reference fits',async({page})=>{
     const p=catalog.candidates.find(x=>x.condition===condition);
     if(!p||!digitalAdmission(p,evidence.results.find(x=>x.condition===condition)))throw Error('Not digitally admitted: '+condition);
     const bytes=readFileSync(join(dir,condition+'.txt'));
-    const patches=parseCharacterisation(bytes.toString('utf8'),ref.descriptor,ref.count);
+    let patches:ReturnType<typeof parseCharacterisation>;
+    try { patches=parseCharacterisation(bytes.toString('utf8'),ref.descriptor,ref.count); }
+    catch(error){throw Error(condition+': '+String(error));}
     const cmyk=patches.flatMap(p=>p.cmyk.map(v=>Math.round(v*65535/100)));
     const icc=readFileSync(join('src/icc/candidates',p.file));
     expect(createHash('sha256').update(icc).digest('hex')).toBe(p.sha256);

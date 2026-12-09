@@ -77,3 +77,9 @@ Actions #48365041643 完成十份 ICC 的檔案完整性、103,380 次分色樣�
 PSG_INTERNATIONAL_FIT=1 PSG_INTERNATIONAL_DATA_DIR=/path/to/reference PSG_INTERNATIONAL_FIT_REPORT="$PWD/international-fit.json" npx playwright test e2e/icc-international-fit.spec.ts --project=desktop
 ```
 參考檔以條件代碼命名，例如 FOGRA27.txt、CRPC6.txt；來源見測試。尚無本輪實測結果。
+
+## 第九階段：參考資料來源鑑別
+
+#48366306171：四個單元測試文件共九項通過，五份 TXT 下載成功，但 A2B 擬合因描述欄位與預設不符而中止。保留原嚴格解析，增加條件名稱及實際描述／色塊數診斷。此前 7,689 為預估，不是實測色塊數。
+
+scripts/inspect-icc-reference.py 可對本機 TXT 或 APTech ZIP 進行只讀盤點，輸出 SHA-256、資料描述、欄位、宣告／實際色塊數；不輸出原始測量數值，不解壓到檔案系統，限制 ZIP 容量及成員數。先從正式來源取得資料，人工核對條件及再分發權限，才將精確描述／數量固定到擬合測試。TR003/TR006 須以 ZIP 成員指紋和實際 CMYK/Lab 欄位確認，不猜測內部檔名。

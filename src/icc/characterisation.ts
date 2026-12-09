@@ -7,7 +7,7 @@ export type CharacterisationPatch={id:string;cmyk:[number,number,number,number];
 export function parseCharacterisation(text:string,descriptor:string,expectedCount=1617):CharacterisationPatch[]{
   const lines=text.replace(/^\uFEFF/,'').split(/\r?\n/).map(s=>s.trim()).filter(s=>s&&!s.startsWith('#'));
   const declared=lines.find(s=>/^(?:FILE_)?DESCRIPTOR\s/.test(s))?.replace(/^(?:FILE_)?DESCRIPTOR\s+/,'').replace(/^"|"$/g,'');
-  if(declared!==descriptor)throw Error('Unexpected characterization descriptor');
+  if(declared!==descriptor)throw Error('Unexpected characterization descriptor: expected '+JSON.stringify(descriptor)+', received '+JSON.stringify(declared));
   const block=(name:string)=>{
     const a=lines.indexOf('BEGIN_'+name), b=lines.indexOf('END_'+name);
     if(a<0||b<=a||lines.lastIndexOf('BEGIN_'+name)!==a||lines.lastIndexOf('END_'+name)!==b)throw Error('Invalid '+name+' block');
@@ -19,7 +19,7 @@ export function parseCharacterisation(text:string,descriptor:string,expectedCoun
   const required=['SAMPLE_ID','CMYK_C','CMYK_M','CMYK_Y','CMYK_K','LAB_L','LAB_A','LAB_B'].map(k=>columns.indexOf(k));
   if(required.some(i=>i<0))throw Error('Missing CMYK/Lab fields');
   const rows=block('DATA');
-  if(count('NUMBER_OF_SETS')!==rows.length||rows.length!==expectedCount)throw Error('Unexpected patch count');
+  if(count('NUMBER_OF_SETS')!==rows.length||rows.length!==expectedCount)throw Error('Unexpected patch count: expected '+expectedCount+', declared '+count('NUMBER_OF_SETS')+', actual '+rows.length);
   const ids=new Set<string>();
   return rows.map(line=>{
     const cells=line.split(/\s+/);
