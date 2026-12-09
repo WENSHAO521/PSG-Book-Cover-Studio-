@@ -32,6 +32,14 @@ const declarations=[
  const l=lock['node_modules/'+name];assert.equal(l.version,version);assert.equal(l.license,'MIT');assert(l.integrity);
  return {name,version,gitBlob,status:'declaration-verified-not-full-notice'};
 });
+// Exact release-wide notice archive; this is not an assertion of binary linkage.
+const releaseRoot=base+'brotli-self-build-toolchain/rust-1.94.0/release-notices/';
+const rustReleaseNotices=[
+ ['COPYRIGHT-library.html',425661,'af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f','dc7700da442de7427b5cee17425c5bee2654397e'],
+ ['COPYRIGHT.html',13854550,'339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5','942ed71d5c74fdf1293cd7604246d6458c3d6745'],
+ ['index.json',1005,'c117dab0fcd38016be477338bd10ae1405952273980abd176f44660cf3852243','612430df4a02e92b426fb779f5ba707613da92ba'],
+ ['rustc.txt',196,'b75985398e5509a90a7d5d68f8ec6690675f703c5cfa11893b04fc9c3fceca69','0962dec114a9ab48c04f5d8c94228640161d669b'],
+].map(([file,bytes,sha256,gitBlob])=>{const data=read(releaseRoot+file);assert.equal(data.length,bytes,file+' byte length');assert.equal(sha(data),sha256,file+' SHA-256');assert.equal(blob(data),gitBlob,file+' Git blob');return {file,bytes,sha256,gitBlob}});
 const wasmSha256=sha(read(pkg+'pkg/brotli_dec_wasm_bg.wasm'));
 assert.equal(wasmSha256,'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
-console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
+console.log(JSON.stringify({schemaVersion:1,status:'exact-wasm-candidate-evidence-only',releaseReady:false,oldBrotliAbsent:true,version,wasmSha256,documents,declarations,rustReleaseNotices,limitations:['No claim of exact binary-linked Rust or toolchain SBOM, full attribution or legal clearance.','Citation.js notice coverage remains open.']},null,2));
