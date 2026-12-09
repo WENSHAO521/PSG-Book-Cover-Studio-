@@ -1,0 +1,71 @@
+name: Brotli review SBOM and exact report archive
+on:
+  push:
+    branches:
+      - verify/brotli-review-sbom-v1
+permissions:
+  contents: write
+  actions: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 9f78c278622b09e6f82dc85d650a95a961bacf06
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48432520513
+          name: brotli-retained-byte-review-report-only
+          path: ${{ runner.temp }}/retained
+      - name: Verify exact report and generate incomplete-scope BOMs
+        run: |
+          set -euo pipefail
+          file="$RUNNER_TEMP/retained/brotli-candidate-package-review.json"
+          test "$(wc -c < "$file")" -eq 11576
+          echo "f83a5f1486471bb4a9bbee00da8173a1937e3efd9845c33144dc27664657671e  $file" | sha256sum -c -
+          test "$(git hash-object "$file")" = d0aae165472008ce610602e71ec6ee58c3b94848
+          python3 scripts/generate-brotli-review-sbom.py "$file" "$RUNNER_TEMP/brotli-boms"
+      - name: Validate CycloneDX 1.6 JSON schema
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/cdx-schema"
+          for f in bom-1.6.schema.json spdx.schema.json jsf-0.82.schema.json; do
+            curl --fail --silent --show-error --location --retry 3 "https://raw.githubusercontent.com/CycloneDX/specification/1.6/schema/$f" -o "$RUNNER_TEMP/cdx-schema/$f"
+          done
+          test "$(git hash-object "$RUNNER_TEMP/cdx-schema/bom-1.6.schema.json")" = d52d4631b42c3c6370bc545e369611327ff6e1c8
+          python3 -m venv "$RUNNER_TEMP/cdx-venv"
+          "$RUNNER_TEMP/cdx-venv/bin/pip" install 'jsonschema==4.25.1'
+          "$RUNNER_TEMP/cdx-venv/bin/python" - <<'PY'
+          import os,json
+          from pathlib import Path
+          from jsonschema import Draft7Validator, RefResolver
+          root=Path(os.environ["RUNNER_TEMP"])
+          schemas={p.name:json.loads(p.read_bytes()) for p in (root/"cdx-schema").glob("*.json")}
+          schema=schemas["bom-1.6.schema.json"]
+          store={s["$id"]:s for s in schemas.values() if "$id" in s}
+          for name,s in schemas.items():
+              store["http://cyclonedx.org/schema/"+name]=s
+          validator=Draft7Validator(schema,resolver=RefResolver.from_schema(schema,store=store))
+          for p in sorted((root/"brotli-boms").glob("*.json")):
+              doc=json.loads(p.read_bytes())
+              validator.validate(doc)
+              assert doc["compositions"][0]["aggregate"]=="incomplete"
+              print(p.name+": schema valid; composition incomplete")
+          PY
+      - name: Permanently archive verified report and review BOMs
+        run: |
+          set -euo pipefail
+          target=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust
+          test ! -e "$target/retained-byte-original.json"
+          test ! -e "$target/retained-files.cdx.json"
+          test ! -e "$target/source-candidates.cdx.json"
+          cp "$RUNNER_TEMP/retained/brotli-candidate-package-review.json" "$target/retained-byte-original.json"
+          cp "$RUNNER_TEMP/brotli-boms/"*.cdx.json "$target/"
+          git add -- "$target/retained-byte-original.json" "$target/retained-files.cdx.json" "$target/source-candidates.cdx.json"
+          test "$(git diff --cached --name-only | wc -l)" -eq 3
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'docs(compliance): archive exact retained-byte report and validated review BOMs'
+          test "$(git rev-parse HEAD^)" = 9f78c278622b09e6f82dc85d650a95a961bacf06
+          git push origin HEAD:refs/heads/feat/licensed-dependency-migration
