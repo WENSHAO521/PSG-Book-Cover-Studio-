@@ -54,3 +54,7 @@ npm run e2e
 ```
 
 整合命令先驗證真實根依賴及 lockfile、完整 archive 報告與本機每份資源，然後生成四款按需 CSS 和 `src/core/fontRegistry.generated.ts`。該模組在未安裝時維持空清單；啟用後直接進入既有 FONT_LIBRARY、FONT_LOADERS、局部出版字體與正文角色選擇邏輯；封面特殊字體的 legacy TypeFont 限制仍保留。不使用遠端字體 API，也不改舊字體 ID 或預設字體。STIX 另外生成與原有 QJ Latin 限定版一致的窄範圍別名。所有實際引用 WOFF2 必須小於等於 1 MB，超過則整批拒絕，保留原 CSS 每個 unicode-range，不刪除引用中的字形；未引用的整區後備檔不輸出到網站。原始套件及 LICENSE 留在 npm 依賴中。生成檔案、package.json、真實 lockfile 及驗收結果一同提交；如果任何步驟失敗，不提交部分安裝或部署。正式 PDF 及 EPUB 驗收仍是後續獨立步驟；不因字體可載入而宣稱所有 EPUB 字體入口皆支援嵌入。
+
+## Font Registry 4.0：動態發現（第五階段）
+
+保留前四階段的受控本機安裝路徑，新增獨立的線上資源目錄。使用 Fontsource 官方 `/v1/fonts` 與 `/v1/version/{id}`，僅在使用者開啟「線上開源字體」時讀取公開目錄（24 小時快取、手動更新、錯誤時保留舊快取），本地搜尋、文字分類、已登錄字族去重及分頁。僅查詢明確選取的字體版本；目錄的原始版本不等同 npm 版本。請求不包含書稿、搜尋字串或使用者識別，限制回應大小與請求時間，不執行遠端 CSS，不下載字檔。限制 ID 的既有入口不展示線上目錄，其他入口也不允許以未驗證的遠端 ID 套用或重設。下一階段才接入逐款授權、固定版本資源驗證、實際字樣與持久快取；PDF/EPUB 輸出需獨立驗收。目前只有目錄和版本發現，沒有正式字體下載或安裝。官方文件：https://fontsource.org/docs/api/fonts 、https://fontsource.org/docs/api/version 。

@@ -276,3 +276,31 @@ test('font studio remembers UI preferences without persisting preview text or se
   await d.getByRole('button',{name:'清除篩選，瀏覽全部'}).click();
   await expect(d.getByRole('searchbox')).toHaveValue('');
 });
+
+test('online discovery is opt-in, searches locally, and never applies unverified metadata',async({page})=>{
+  const id=await newBook(page);
+  const requests:string[]=[];
+  await page.route('https://api.fontsource.org/v1/**',async route=>{
+    requests.push(route.request().url());
+    const base={id:'test-online-serif',family:'Test Online Serif',subsets:['latin'],weights:[400,700],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
+    await route.fulfill({json:route.request().url().endsWith('/fonts')?[base,{...base,id:'noto-serif-tc',family:'Noto Serif TC'}]:{latest:'5.3.1'},headers:{'access-control-allow-origin':'*'}});
+  });
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn');
+  const before=await slot.textContent();
+  await slot.click();const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  expect(requests).toEqual([]);
+  await d.getByRole('button',{name:'線上開源字體',exact:true}).click();
+  await expect(d.getByRole('button',{name:/Test Online Serif/})).toBeVisible();
+  await expect(d.locator('.fl-online-card')).toHaveCount(1);
+  await d.getByRole('searchbox',{name:'搜尋線上字體'}).fill('Test Online');
+  await d.getByRole('button',{name:/Test Online Serif/}).click();
+  await expect(d.getByText('靜態 5.3.1',{exact:true})).toBeVisible();
+  await expect(d.getByRole('button',{name:'套用字體',exact:true})).toBeDisabled();
+  expect(requests).toEqual(['https://api.fontsource.org/v1/fonts','https://api.fontsource.org/v1/version/test-online-serif']);
+  await d.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(slot).toHaveText(before??'');
+});
