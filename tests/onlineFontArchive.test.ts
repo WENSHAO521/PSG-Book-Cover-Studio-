@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {archivePaths,parseArchiveIdentity,checkArchiveBytes,addStagedArchive,stagedArchiveSize,type ArchiveSpec,type StagedArchive} from '../src/core/onlineFontArchive';
+import {archivePaths,parseArchiveIdentity,checkArchiveBytes,addStagedArchive,stagedArchiveSize,pinAdmittedArchive,type ArchiveSpec,type StagedArchive} from '../src/core/onlineFontArchive';
 const spec:ArchiveSpec={id:'test-serif',kind:'variable',version:'5.3.1'};
 const paths=archivePaths(spec),integrity='sha512-'+'A'.repeat(86)+'==';
 const metadata={name:paths.name,version:spec.version,license:'OFL-1.1',dist:{tarball:paths.tarball,integrity}};
@@ -32,4 +32,14 @@ describe('pinned online package staging',()=>{
     const old=Array.from({length:24},(_,i)=>make(i+10));
     expect(()=>addStagedArchive(old,entry)).toThrow(/容量已滿/);
   });
+});
+
+it('atomically pins an admitted version without duplicating archive bytes',()=>{
+  const admission={id:'online:v:test-serif:5.3.1',integrity,manifestSha256:'a'.repeat(64),assetCount:2,verifiedAt:10};
+  const pinned=pinAdmittedArchive([entry],entry.key,admission);
+  expect(pinned[0]?.admission).toEqual(admission);
+  expect(pinned[0]?.archive).toBe(entry.archive);
+  expect(pinAdmittedArchive(pinned,entry.key,admission)).toBe(pinned);
+  expect(()=>pinAdmittedArchive(pinned,entry.key,{...admission,manifestSha256:'b'.repeat(64)})).toThrow(/拒絕覆蓋/);
+  expect(()=>pinAdmittedArchive([entry],entry.key,{...admission,id:'wrong'})).toThrow();
 });

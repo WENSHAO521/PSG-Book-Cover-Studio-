@@ -1,12 +1,12 @@
 /** Targeted cmap lookup: no enumeration of attacker-controlled code point ranges.
  * A present range is not enough: glyph zero and out-of-range glyph IDs fail. */
 const check=(v:unknown,msg:string)=>{if(!v)throw Error(msg)};
-export function assertCmapCharacters(cmap:Uint8Array,maxp:Uint8Array,codes:number[]):void{
+export function cmapGlyphLookup(cmap:Uint8Array,maxp:Uint8Array):(cp:number)=>number{
   const d=new DataView(cmap.buffer,cmap.byteOffset,cmap.byteLength);
   const m=new DataView(maxp.buffer,maxp.byteOffset,maxp.byteLength);
   check(d.byteLength>=4&&d.getUint16(0)===0&&m.byteLength>=6,'缺少有效 cmap 或 maxp');
   const glyphs=m.getUint16(4),n=d.getUint16(2);
-  check(glyphs>0&&n>0&&n<=128&&4+n*8<=d.byteLength&&codes.length>0&&codes.length<=128&&codes.every(c=>Number.isInteger(c)&&c>=0&&c<=0x10ffff),'無效字形表');
+  check(glyphs>0&&n>0&&n<=128&&4+n*8<=d.byteLength,'無效字形表');
   let best=-1,rank=-1;
   for(let i=0;i<n;i++){
     const p=4+i*8,pid=d.getUint16(p),eid=d.getUint16(p+2),off=d.getUint32(p+4);
@@ -44,5 +44,10 @@ export function assertCmapCharacters(cmap:Uint8Array,maxp:Uint8Array,codes:numbe
     }
     return 0;
   };
-  for(const cp of codes){const gid=lookup(cp);check(gid>0&&gid<glyphs,'實際字檔缺字：U+'+cp.toString(16).toUpperCase());}
+  return cp=>{if(!Number.isInteger(cp)||cp<0||cp>0x10ffff)return 0;const gid=lookup(cp);return gid>0&&gid<glyphs?gid:0;};
+}
+export function assertCmapCharacters(cmap:Uint8Array,maxp:Uint8Array,codes:number[]):void{
+  check(codes.length>0&&codes.length<=128&&codes.every(c=>Number.isInteger(c)&&c>=0&&c<=0x10ffff),'無效字形查詢');
+  const lookup=cmapGlyphLookup(cmap,maxp);
+  for(const cp of codes)check(lookup(cp)>0,'實際字檔缺字：U+'+cp.toString(16).toUpperCase());
 }

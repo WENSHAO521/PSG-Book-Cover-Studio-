@@ -1,10 +1,11 @@
 /** Persistent staging of exact npm packages. No scripts, no extraction, no
  * publishing registration. npm registry supplies the expected SHA-512. */
-import {createStore,get,update,del} from 'idb-keyval';
+import {createStore,get,update} from 'idb-keyval';
+import type {AdmissionRecord} from './onlineFontAdmission';
 export type PackageKind='static'|'variable';
 export interface ArchiveSpec {id:string;kind:PackageKind;version:string}
 export interface ArchiveIdentity extends ArchiveSpec {name:string;key:string;tarball:string;integrity:string}
-export interface StagedArchive extends ArchiveIdentity {archive:ArrayBuffer;storedAt:number}
+export interface StagedArchive extends ArchiveIdentity {archive:ArrayBuffer;storedAt:number;admission?:AdmissionRecord}
 const ID=/^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const VER=/^\d+\.\d+\.\d+$/;
 const MAX_ARCHIVE=48_000_000;
@@ -64,8 +65,28 @@ export function stagedArchiveSize(raw:unknown):number{
     const x=raw as StagedArchive;
     const paths=archivePaths(x);
     if(x.key!==paths.key||x.name!==paths.name||x.tarball!==paths.tarball||typeof x.integrity!=='string'||!/^sha512-[A-Za-z0-9+/]{86}==$/.test(x.integrity)||!Number.isFinite(x.storedAt)||x.storedAt<=0||!(x.archive instanceof ArrayBuffer)||x.archive.byteLength<18||x.archive.byteLength>MAX_ARCHIVE)return -1;
+    if(x.admission!==undefined&&!validAdmission(x,x.admission))return -1;
     return x.archive.byteLength;
   }catch{return -1;}
+}
+export function validAdmission(entry:ArchiveIdentity,a:AdmissionRecord):boolean{
+  return !!a&&a.id==='online:'+(entry.kind==='variable'?'v':'s')+':'+entry.id+':'+entry.version
+    &&a.integrity===entry.integrity&&/^[a-f0-9]{64}$/.test(a.manifestSha256)
+    &&Number.isInteger(a.assetCount)&&a.assetCount>0&&a.assetCount<=4096&&Number.isFinite(a.verifiedAt)&&a.verifiedAt>0;
+}
+export function pinAdmittedArchive(raw:unknown,key:string,admission:AdmissionRecord):StagedArchive[]{
+  if(!Array.isArray(raw)||!raw.every(x=>stagedArchiveSize(x)>0))throw Error('資源索引損壞');
+  const entries=raw as StagedArchive[],entry=entries.find(e=>e.key===key);
+  if(!entry||!validAdmission(entry,admission))throw Error('套件不存在或准入身分不一致');
+  if(entry.admission){
+    check(entry.admission.manifestSha256===admission.manifestSha256,'同版本資源清單變動，拒絕覆蓋');
+    return entries;
+  }
+  return entries.map(e=>e.key===key?{...e,admission}:e);
+}
+export async function persistAdmittedArchive(key:string,admission:AdmissionRecord):Promise<void>{
+  if(!STORE)throw Error('不支援 IndexedDB');
+  await update<unknown>('entries',raw=>pinAdmittedArchive(raw,key,admission),STORE);
 }
 export function addStagedArchive(raw:unknown,entry:StagedArchive):StagedArchive[]{
   check(stagedArchiveSize(entry)>0,'無效待安裝套件');
@@ -83,13 +104,13 @@ export function addStagedArchive(raw:unknown,entry:StagedArchive):StagedArchive[
   check(entries.length<MAX_RECORDS&&total<=MAX_STORE,'待安裝資源容量已滿，請先明確移除不再需要的套件');
   return [...entries,entry];
 }
-export interface ArchiveSummary {key:string;name:string;version:string;kind:PackageKind;bytes:number;storedAt:number}
+export interface ArchiveSummary {key:string;name:string;version:string;kind:PackageKind;bytes:number;storedAt:number;admission?:AdmissionRecord}
 export async function listStagedArchives():Promise<ArchiveSummary[]>{
   if(!STORE)return [];
   const raw=await get<unknown>('entries',STORE);
   if(raw===undefined)return [];
   if(!Array.isArray(raw)||!raw.every(x=>stagedArchiveSize(x)>0))throw Error('待安裝資源索引損壞');
-  return (raw as StagedArchive[]).map(x=>({key:x.key,name:x.name,version:x.version,kind:x.kind,bytes:x.archive.byteLength,storedAt:x.storedAt}));
+  return (raw as StagedArchive[]).map(x=>({key:x.key,name:x.name,version:x.version,kind:x.kind,bytes:x.archive.byteLength,storedAt:x.storedAt,admission:x.admission}));
 }
 export async function readStagedArchive(key:string):Promise<StagedArchive|undefined>{
   if(!STORE)return undefined;
@@ -105,13 +126,19 @@ export async function removeStagedArchive(key:string):Promise<void>{
   await update<unknown>('entries',raw=>{
     if(raw===undefined)return [];
     if(!Array.isArray(raw)||!raw.every(x=>stagedArchiveSize(x)>0))throw Error('待安裝資源索引損壞');
-    return (raw as StagedArchive[]).filter(x=>x.key!==key);
+    const entries=raw as StagedArchive[];
+    check(!entries.some(x=>x.key===key&&x.admission),'已固定的本機資源不可由待安裝區移除');
+    return entries.filter(x=>x.key!==key);
   },STORE);
 }
-/** Explicit recovery only; never called automatically. */
+/** Explicit cleanup of staging only; admitted resources must be retained. */
 export async function clearStagedArchives():Promise<void>{
   if(!STORE)throw Error('不支援 IndexedDB');
-  await del('entries',STORE);
+  await update<unknown>('entries',raw=>{
+    if(raw===undefined)return [];
+    if(!Array.isArray(raw)||!raw.every(x=>stagedArchiveSize(x)>0))throw Error('資源索引損壞');
+    return (raw as StagedArchive[]).filter(x=>!!x.admission);
+  },STORE);
 }
 export async function stageOnlineArchive(spec:ArchiveSpec,signal:AbortSignal,onProgress?:(bytes:number)=>void):Promise<ArchiveSummary>{
   if(!STORE)throw Error('不支援 IndexedDB');
