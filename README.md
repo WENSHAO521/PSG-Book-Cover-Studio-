@@ -10,7 +10,7 @@
 
 <hr>
 
-<h2>01 / 產品定位</h2>
+## 01 / 產品定位
 
 <p>全景印務是全景出版的開源圖書製作系統，將出版資訊管理、稿件編輯、封面設計、正文排印、品質檢查及多格式交付整合於同一工作台。它以完整圖書而非單張封面或單一文件為設計對象，讓書目、書稿、圖像、字體與版式在出版過程中保持關聯。</p>
 
@@ -36,31 +36,11 @@
   <dd>書稿預設由瀏覽器本機儲存與處理；使用者掌握書稿、備份和資源。線上字體及書目查詢等功能按需連線。</dd>
 </dl>
 
-<h2>02 / 出版工作流</h2>
+## 02 / 出版工作流
 <p>從編輯策劃到成品交付，以書庫及六個工作區組織整個出版過程。</p>
 
-<table width="100%">
-  <tr><td colspan="5" align="center"><strong>書庫 / LIBRARY</strong><br><sub>專案、分冊、版本與資源</sub></td></tr>
-  <tr><td colspan="5" align="center">↓</td></tr>
-  <tr>
-    <td align="center" width="30%"><h3>01</h3><strong>出版資訊</strong><br><sub>Metadata</sub></td>
-    <td align="center" width="5%">→</td>
-    <td align="center" width="30%"><h3>02</h3><strong>稿件管理</strong><br><sub>Manuscript</sub></td>
-    <td align="center" width="5%">→</td>
-    <td align="center" width="30%"><h3>03</h3><strong>封面設計</strong><br><sub>Cover design</sub></td>
-  </tr>
-  <tr><td colspan="5" align="right">↓</td></tr>
-  <tr>
-    <td align="center"><h3>06</h3><strong>出版交付</strong><br><sub>Delivery</sub></td>
-    <td align="center">←</td>
-    <td align="center"><h3>05</h3><strong>品質檢查</strong><br><sub>Preflight</sub></td>
-    <td align="center">←</td>
-    <td align="center"><h3>04</h3><strong>正文排版</strong><br><sub>Typesetting</sub></td>
-  </tr>
-  <tr><td colspan="5" align="center">↓</td></tr>
-  <tr><td colspan="5" align="center"><strong>紙本圖書 · 電子書 · 出版業務資料</strong></td></tr>
-</table>
-<p align="center"><sub>圖 01　整書製作流程示意｜工作區可隨時往返，並非強制線性操作。</sub></p>
+<p align="center"><img src="docs/project-introduction/workflow.png" alt="整書製作流程：書庫、出版資訊、稿件管理、封面設計、正文排版、品質檢查、出版交付。" width="100%"></p>
+<p><sub>書庫統籌專案、分冊、版本及資源；六個工作區可隨時往返。</sub></p>
 
 <h3>編輯與出版管理</h3>
 <p>管理書名、作者、出版社、版次、ISBN、分媒介定價、分冊、版權頁及授權資訊。支援 Markdown、DOCX 和圖像匯入，組織書前、正文及書後結構，提供章節管理、稿件編輯、查找替換及書稿備份。書號與 CIP 須依實際核發資料填寫。</p>
@@ -68,23 +48,13 @@
 <h3>品質管理</h3>
 <p>在出版交付前檢查書目完整性、文字與版面溢出、圖片品質、字體資源、出血、安全區及條碼結構；對尚未執行的檢查保留明確狀態，避免將未驗證內容視為通過。</p>
 
-<h2>03 / 出版設計體系</h2>
+## 03 / 出版設計體系
 
 <h3>封面設計 · Cover design</h3>
 <p>以實際開本及裝幀規格為基礎構建完整封面印張，支援封面、封底、書脊、勒口、精裝及特殊工藝分版。母版負責版式、圖文關係與配色，使用者可調整文字、圖層、圖片及尺寸。</p>
 
-<table width="100%">
-  <tr><td colspan="5" align="center"><sub>外圍出血區 · BLEED AREA</sub></td></tr>
-  <tr>
-    <td align="center" width="15%"><br><sub>BACK FLAP</sub><br><strong>後勒口</strong><br>作者／著作<br>資訊<br><br></td>
-    <td align="center" width="30%"><br><sub>BACK COVER</sub><br><strong>封底</strong><br>內容提要<br>ISBN · 條碼<br><br></td>
-    <td align="center" width="10%"><br><sub>SPINE</sub><br>書<br>脊<br><br></td>
-    <td align="center" width="30%"><br><sub>FRONT COVER</sub><br><strong>封面</strong><br>書名 · 作者<br>出版品牌<br><br></td>
-    <td align="center" width="15%"><br><sub>FRONT FLAP</sub><br><strong>前勒口</strong><br>作者／著作<br>資訊<br><br></td>
-  </tr>
-  <tr><td colspan="5" align="center"><sub>裁切 · 折線 · 安全區 · 書脊尺寸</sub></td></tr>
-</table>
-<p align="center"><sub>圖 02　帶勒口封面印張的結構示意｜非按比例，非實際書封成品。</sub></p>
+<p align="center"><img src="docs/project-introduction/cover.png" alt="帶勒口封面印張構造：後勒口、封底、書脊、封面、前勒口及出血區。" width="100%"></p>
+<p><sub>封面印張構造為非按比例示意，實際尺寸依開本、裝幀及出血設定。</sub></p>
 
 <table width="100%">
   <thead><tr><th align="left">設計系列</th><th align="right">母版</th><th align="left">代表性設計語言</th></tr></thead>
@@ -103,19 +73,12 @@
 <h3>正文排印 · Editorial typesetting</h3>
 <p>以整書為單位管理扉頁、總目錄與分冊目錄、編章首、正文、注釋、參考文獻及索引。支援橫排、直排、單欄和雙欄等適用設定，以及自動分頁、避頭尾、孤行控制、跨頁表格與頁碼管理。</p>
 
-<table width="100%">
-  <tr>
-    <td valign="top" width="34%"><h4>東亞學術</h4><sub>EAST ASIAN ACADEMIC</sub><hr>國標政經<br>人文書卷<br>和式縱書<br>韓式留白</td>
-    <td valign="top" width="33%"><h4>歐美人文</h4><sub>WESTERN HUMANITIES</sub><hr>英倫古典<br>美式智庫<br>法式純排</td>
-    <td valign="top" width="33%"><h4>現代網格</h4><sub>MODERN GRID</sub><hr>德式比例<br>瑞士網格<br>北歐留白</td>
-  </tr>
-  <tr><td colspan="3" align="center">10 套整書母版 + 74 款可組合局部樣式</td></tr>
-</table>
-<p align="center"><sub>圖 03　正文母版系列｜各套設計獨立建立版心、標題層次及閱讀節奏。</sub></p>
+<p align="center"><img src="docs/project-introduction/editorial.png" alt="正文母版：東亞學術四款、歐美人文三款、現代網格三款，共十套整書母版及七十四款局部樣式。" width="100%"></p>
+<p><sub>東亞學術：國標政經、人文書卷、和式縱書、韓式留白；歐美人文：英倫古典、美式智庫、法式純排；現代網格：德式比例、瑞士網格、北歐留白。</sub></p>
 <p>學術排印支援數學公式、頁下注、章末尾注、交叉引用、索引及 CSL 引文樣式，並支援 BibTeX、RIS、CSL-JSON 與 DOI 書目資料匯入。</p>
 <p><a href="docs/interior-design/README.md">正文設計規格</a> · <a href="src/interior/masters/catalog.ts">正文母版目錄</a> · <a href="src/interior/styles/registry.ts">局部樣式註冊表</a></p>
 
-<h2>04 / 資源與色彩</h2>
+## 04 / 資源與色彩
 
 <table width="100%">
   <tr>
@@ -129,36 +92,23 @@
 </table>
 
 <h3>國際色彩管理</h3>
-<table width="100%">
-  <tr><td align="center" colspan="3"><strong>ICC 色彩資源庫</strong><br><sub>14 種不同印刷條件 · 固定來源與 SHA-256</sub></td></tr>
-  <tr><td colspan="3" align="center">↓　資源核查及分色驗收　↓</td></tr>
-  <tr><td align="center" width="34%"><h2>9</h2><strong>准入試印</strong><br><sub>Digital &amp; fit evidence</sub></td><td align="center" width="33%"><h2>2</h2><strong>待參考數據</strong><br><sub>Reference pending</sub></td><td align="center" width="33%"><h2>3</h2><strong>墨量超限隔離</strong><br><sub>Ink-limit failure</sub></td></tr>
-  <tr><td colspan="3" align="center">另支援使用者自行合法取得並匯入印廠指定的 ICC。</td></tr>
-</table>
-<p align="center"><sub>圖 04　ICC 資源准入結構｜試印不等同正式量產認證。</sub></p>
+<p align="center"><img src="docs/project-introduction/color.png" alt="國際色彩管理：十四種印刷條件，九份准入試印，兩份待參考數據，三份墨量超限隔離。" width="100%"></p>
+<p><sub>九份 ICC 僅供試印；另支援合法匯入印廠指定 ICC。</sub></p>
 <p>字體及 ICC 資源以固定版本、來源與完整性證據管理；正式輸出須遵循適用的字形、嵌入及印刷條件限制。使用者匯入資源的授權須自行確認。</p>
 <p><a href="docs/architecture/font-registry.md">字體資源架構</a> · <a href="src/icc/README.md">開放 ICC 資源與驗收證據</a> · <a href="docs/architecture/compatibility.md">資料相容性</a></p>
 
-<h2>05 / 出版交付</h2>
+## 05 / 出版交付
 <p>同一份出版專案可產生面向不同媒介及出版業務的交付成果。</p>
 
-<table width="100%">
-  <tr><td colspan="3" align="center"><strong>統一出版專案</strong><br><sub>書稿 · 書目 · 版式 · 資源 · 品質檢查</sub></td></tr>
-  <tr><td align="center">↓</td><td align="center">↓</td><td align="center">↓</td></tr>
-  <tr>
-    <td valign="top" width="34%"><h3>紙本出版</h3><sub>PRINT</sub><hr>印刷版 PDF<br>校樣版 PDF<br>點陣 CMYK PDF<br>工藝分版與印製規格單</td>
-    <td valign="top" width="33%"><h3>數位出版</h3><sub>DIGITAL</sub><hr>電子版 PDF<br>EPUB 3 可重排電子書<br>正式 EPUB 套件預覽<br>固定版式試驗預覽</td>
-    <td valign="top" width="33%"><h3>出版業務</h3><sub>METADATA</sub><hr>ONIX 3.0<br>CSV 書目資料<br>封面預覽圖<br>專案及書庫備份</td>
-  </tr>
-</table>
-<p align="center"><sub>圖 05　多媒介出版交付體系｜固定版式 EPUB 正式下載尚未開放。</sub></p>
+<p align="center"><img src="docs/project-introduction/delivery.png" alt="多媒介出版交付：紙本 PDF、CMYK、工藝分版與規格單；電子 PDF、EPUB 3、試驗固定版式預覽；ONIX、CSV、封面及備份。" width="100%"></p>
+<p><sub>紙本：印刷版／校樣 PDF、點陣 CMYK、工藝分版、印製規格單。數位：電子 PDF、可重排 EPUB 3、正式套件預覽及試驗固定版式預覽。業務：ONIX 3.0、CSV、封面預覽圖及專案／書庫備份。</sub></p>
 
 <blockquote>
   <p><strong>專業輸出與責任邊界</strong></p>
   <p>點陣 CMYK PDF 具備 OutputIntent、TrimBox、BleedBox 及 PDF/X-1a:2001 結構，未經獨立 PDF/X 合規預檢；一般正文瀏覽器 PDF 仍為 RGB。內建 ICC 僅供試印，正式量產須由印廠驗收。可重排 EPUB 依閱讀器呈現，不保證與紙本逐頁一致；固定版式目前為試驗預覽。自動檢查不取代編輯審定、資源授權、書號核發或實物印刷驗收。</p>
 </blockquote>
 
-<h2>06 / 技術與開源</h2>
+## 06 / 技術與開源
 <p>全景印務採用瀏覽器端組版和本機優先的資料架構，將出版模型、排印引擎、資源註冊、輸出與品質驗證分層管理。</p>
 <table width="100%">
   <tr><th align="left">應用及介面</th><td>React · TypeScript · Vite</td></tr>
@@ -170,6 +120,7 @@
 <p>開源原始碼及技術文件面向出版技術研究、版式設計、可及性改善與資源合規等領域的交流。歡迎透過 <a href="https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/issues">Issues</a> 提交問題及建議，或透過 <a href="https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/pulls">Pull Requests</a> 參與改進。</p>
 
 <h3>延伸閱讀</h3>
+<p><a href="docs/project-introduction/figures.html">出版圖版 HTML/CSS 源碼</a>（結構示意，非應用程式截圖）。</p>
 <table width="100%">
   <tr><td valign="top" width="50%"><strong>產品與架構</strong><br><a href="docs/architecture/workspaces.md">出版工作區</a><br><a href="docs/architecture/design-system-2-1.md">介面設計系統</a><br><a href="docs/architecture/font-registry.md">字體管理</a></td><td valign="top" width="50%"><strong>出版技術</strong><br><a href="docs/publishing-rules.md">出版規則</a><br><a href="docs/interior-design/README.md">正文排印</a><br><a href="src/icc/README.md">ICC 色彩管理</a><br><a href="vendor/README.md">第三方色彩引擎溯源</a></td></tr>
 </table>
