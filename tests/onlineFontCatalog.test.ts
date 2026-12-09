@@ -128,3 +128,18 @@ describe('published catalog recovery',()=>{
     }finally{vi.unstubAllGlobals();localStorage.removeItem(CATALOG_KEY);}
   });
 });
+
+it('accepts the actual upstream catalog contract captured in run 48369631127',()=>{
+  const actual={id:'42dot-sans',family:'42dot Sans',subsets:['korean','latin'],weights:[300,400,500,600,700,800],styles:['normal'],defSubset:'latin',variable:true,lastModified:'2025-06-02',category:'sans-serif',license:'OFL-1.1',type:'google'};
+  const [font]=parseCatalog([actual]);
+  expect(font).toMatchObject({id:'42dot-sans',lastModified:'2025-06-02',license:'OFL-1.1'});
+  expect(font?.version).toBeUndefined();
+  expect(onlineScripts(font!)).toContain('ko');
+  expect(parseOnlineFont({...actual,type:'icons'})).toBeNull();
+  expect(parseOnlineFont({...actual,id:'../unsafe'})).toBeNull();
+  expect(parseOnlineFont({...actual,weights:['400']})).toBeNull();
+  expect(parseOnlineFont({...actual,lastModified:'invalid'})?.lastModified).toBeUndefined();
+  expect(()=>parseVersions({lastModified:actual.lastModified,license:actual.license})).toThrow();
+  const restored=parsePublishedCatalog({schema:1,upstream:'https://api.fontsource.org/v1/fonts',fetchedAt:100,fonts:[font]},200);
+  expect(restored.fonts).toEqual([font]);
+});
