@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { formatSpan, readFormatSpan, inlineFontFamilies } from '../src/interior/inlineFormat';
-import { formatSelection } from '../src/interior/manuscriptFormat';
+import { fontSelectionPreview, formatSelection, publicationFontSample } from '../src/interior/manuscriptFormat';
 import { parseInline, runsText } from '../src/interior/markdown';
 import { runsHTML, sliceRuns } from '../src/interior/render';
 import { xhtmlFix } from '../src/interior/epub';
@@ -182,5 +182,24 @@ describe('unified emphasis switch regression (PR #132 follow-up)', () => {
     const s = '<b><strong><i>one</i></strong></b>**<i>two</i>**';
     const off = apply(s,'bold');
     expect(parseInline(off)).toEqual([{t:'onetwo',i:true}]);
+  });
+});
+
+describe('font proof follows publication semantics without modifying source',()=>{
+  it('rejects section comments, partial wrappers, code and mixed structural selection',()=>{
+    for(const s of ['<!-- section: original-work 王亞南原著 -->','# 章節','~~~\n正文\n~~~','---\ntitle: 書名\n---','正文\n<!-- section: original-work -->','正文 [^1]']){
+      expect(fontSelectionPreview(s,0,s.length),s).toBeUndefined();
+    }
+    expect(fontSelectionPreview('**正文**',2,4)).toBeUndefined();
+  });
+  it('extracts visible complete formatted words and retains valid existing font selections',()=>{
+    const s=formatSpan('**原著**正文',{font:'noto-serif-tc',size:14});
+    expect(fontSelectionPreview(s,0,s.length)).toBe('原著正文');
+    expect(fontSelectionPreview('前綴正文後綴',2,4)).toBe('正文');
+  });
+  it('takes published paragraph text, not section comments or inline markers',()=>{
+    const md='# 序言\n\n<!-- section: original-work 王亞南原著 -->\n\n**社會經濟結構**及歷史發展。';
+    expect(publicationFontSample([{md}])).toBe('社會經濟結構及歷史發展。');
+    expect(publicationFontSample([{md:'# 序言\n\n<!-- section: original-work -->'}],'試看')).toBe('試看');
   });
 });

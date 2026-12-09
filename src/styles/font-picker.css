@@ -1,6 +1,6 @@
 /* Shared Font Studio: all publishing entry points use the same UI tokens.
    No styles in this file alter cover or interior publication font stacks. */
-.dialog.dialog-fonts { width:min(calc(100% - 32px),88rem); max-width:none; height:min(86dvh,56rem); overflow:hidden; font-family:var(--font-body); }
+.dialog.dialog-fonts { position:fixed; inset:0; margin:auto; box-sizing:border-box; width:min(calc(100% - 32px),88rem); max-width:none; height:min(86dvh,56rem); overflow:hidden; font-family:var(--font-body); }
 .dialog-fonts .fl-shell { display:grid; grid-template-rows:auto minmax(0,1fr) auto; height:100%; max-height:none; overflow:hidden; padding:0; gap:0; }
 .dialog-fonts .dialog-head { padding:var(--space-md) var(--space-lg); }
 .dialog-fonts .dialog-head h2 { font-family:var(--font-body); overflow-wrap:anywhere; min-width:0; }

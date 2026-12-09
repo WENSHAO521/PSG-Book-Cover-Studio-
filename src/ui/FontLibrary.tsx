@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import {
   FONT_CATEGORIES, FONT_SCRIPTS, FONT_USES, familyOf, isCustomFontId, libraryFont, searchLibrary, snapToWeights,
   type FontCategory, type FontScript, type FontUse, type LibraryFont, type SlotFont,
@@ -248,11 +249,13 @@ function ComparisonProof({e,text,size,requestedWeight,vertical,selected,onSelect
   </article>;
 }
 
-export function FontLibraryDialog({ title, use, value, sample, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
+export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '預覽文字', scopeLabel, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
   title: string;
   use: FontUse;
   value?: string;
   sample: string;
+  sampleLabel?: string;
+  scopeLabel?: string;
   /** A restricted consumer must supply its own exact persistable font IDs. */
   allowedIds?: readonly string[];
   allowCustom?: boolean;
@@ -325,7 +328,7 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
     return e.scripts.includes('hant')||e.scripts.includes('hans')?sample:script?SCRIPT_SAMPLE[script]!:sample;
   };
   const categories: [typeof cat,string][]=[['all','全部字體'],['favorites','我的收藏'],['recent','最近使用'],...(allowCustom?[['custom','自訂字體'] as [typeof cat,string]]:[]),...FONT_CATEGORIES.filter(c=>c.id!=='custom').map(c=>[c.id,c.name] as [typeof cat,string])];
-  return <dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby={titleId} onClose={onClose}>
+  return createPortal(<dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby={titleId} onClose={onClose}>
     <div className="dialog-body fl-shell">
       <DialogHeader id={titleId} title={title} closeLabel="關閉字體庫" onClose={()=>ref.current?.close()}/>
       <div className="fl-workspace">
@@ -363,7 +366,7 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
                 </select>
               </div>
               <div className="fl-sample-row">
-                <label className="field"><span className="field-label">預覽文字</span><input className="input" aria-label="預覽文字" value={text} maxLength={240} onChange={e=>{setText(e.target.value);setScriptExamples(false)}}/></label>
+                <label className="field"><span className="field-label">{sampleLabel}{text!==sample?'（自訂試看）':''}</span><input className="input" aria-label="預覽文字" value={text} maxLength={240} onChange={e=>{setText(e.target.value);setScriptExamples(false)}}/></label>
                 <button className="btn btn-quiet btn-sm" type="button" onClick={()=>{setText(sample);setScriptExamples(false)}}>恢復原文</button>
               </div>
               <div className="fl-results-bar">
@@ -392,14 +395,14 @@ export function FontLibraryDialog({ title, use, value, sample, allowedIds, allow
         </aside>
       </div>
       <footer className="fl-footer dialog-actions">
-        <div className="fl-selection"><span className="field-hint">目前使用：{appliedName}</span><span>{selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
+        <div className="fl-selection"><span className="field-hint">{scopeLabel??('目前使用：'+appliedName)}</span><span>{selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>
         {resetLabel!==false&&<button type="button" className="btn btn-quiet" onClick={()=>apply(undefined)}>{resetLabel}</button>}
         {selected&&<button type="button" className="btn btn-quiet fl-narrow-action" onClick={()=>showPanel(detailRef.current)}>查看詳情</button>}
         <button type="button" className="btn btn-outline" onClick={()=>ref.current?.close()}>取消</button>
         <button type="button" className="btn btn-primary" disabled={!selected||restricted} onClick={()=>apply(selected?.id)}>套用字體</button>
       </footer>
     </div>
-  </dialog>;
+  </dialog>,document.body);
 }
 
 /** 共用字體欄：UI 字體顯示目前名稱，另提供選擇、清除與實際字重及可變軸。 */

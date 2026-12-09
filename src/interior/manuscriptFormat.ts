@@ -1,5 +1,5 @@
-import { editInlineSelection, type FormatCommand, type InlineFormat } from './inlineFormat';
-import { parseChapter } from './markdown';
+import { editInlineSelection, INLINE_FONTS, type FormatCommand, type InlineFormat } from './inlineFormat';
+import { parseChapter, parseInline, type Run } from './markdown';
 
 // Compare publication semantics, ignoring only user-editable formatting.
 // Merge adjacent plain runs, since style boundaries legitimately change.
@@ -30,4 +30,35 @@ export function formatSelection(source: string,start: number,end: number,kind: F
   const edit = editInlineSelection(source,start,end,kind,format);
   if (!edit) return undefined;
   return semanticSignature(source) === semanticSignature(edit.text) ? edit : undefined;
+}
+
+/** A read-only proof of an editable selection, using the same transaction
+ * validator as actual application. Two distinct fonts avoid rejecting a
+ * valid selection that already uses the first probe font. No edit is saved. */
+export function fontSelectionPreview(source:string,start:number,end:number): string|undefined {
+  if(start>=end || start<0 || end>source.length) return undefined;
+  const valid=INLINE_FONTS.slice(0,2).some(font=>formatSelection(source,start,end,'span',{font:font.id}));
+  if(!valid) return undefined;
+  const text=source.slice(start,end).split('\n').map(line=>visibleRuns(parseInline(line))).join(' ').trim();
+  return text?Array.from(text).slice(0,240).join(''):undefined;
+}
+
+/** Never expose reference IDs, internal metadata or formula source as a proof. */
+function visibleRuns(runs:Run[]):string {
+  return runs.map(r=>r.br?' ':r.math!==undefined||r.fn!==undefined||r.ix!==undefined||r.wari!==undefined?'':r.t).join('');
+}
+
+/** Use parsed publication paragraphs rather than raw Markdown lines. */
+export function publicationFontSample(chapters: Iterable<{md:string}>,fallback='正文字體預覽'):string {
+  let short='';
+  for(const chapter of chapters){
+    for(const block of parseChapter(chapter.md).blocks){
+      if(block.type!=='para'||block.role||block.box) continue;
+      const text=visibleRuns(block.runs).trim();
+      if(!text)continue;
+      if(!short)short=text;
+      if(Array.from(text).length>=24)return Array.from(text).slice(0,240).join('');
+    }
+  }
+  return Array.from(short||fallback).slice(0,240).join('');
 }
