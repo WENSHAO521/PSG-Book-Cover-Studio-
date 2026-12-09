@@ -1,0 +1,35 @@
+name: PSG historical artifact sample
+on:
+  push:
+    branches:
+      - verify/resource-compliance-artifacts-v8
+permissions:
+  contents: read
+  actions: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect three exact historical build archives (read only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          dir="$(mktemp -d)"
+          trap 'rm -rf "$dir"' EXIT
+          for pair in \
+            15232461038:e2237d375ff9dde29ec0ec16d6f3823985fce62f19f911ea2efb4706c64d0ebb \
+            15221456380:d6881ff0d537854ce53fade428079b1c283d43f3ee9ddca210e3aa0ae4ca4ca8 \
+            15039577686:5534c8d9f2a946dc3cf9db53798f5f41e8b1343a17983141382202a0b6054c7c; do
+            id="${pair%%:*}"
+            sha="${pair#*:}"
+            gh api "repos/$GITHUB_REPOSITORY/actions/artifacts/$id/zip" > "$dir/archive.zip"
+            code=0
+            timeout 240 python3 scripts/audit-action-artifact.py "$dir/archive.zip" --sha256 "$sha" > "$dir/report.json" || code=$?
+            echo "Artifact $id: scanner exit $code"
+            test "$code" = 0 || test "$code" = 1
+            python3 -c 'import json,sys,collections; d=json.load(open(sys.argv[1])); print(json.dumps({"artifact":sys.argv[2],"sha256":d["artifactSha256"],"members":d["membersRead"],"profileStatuses":dict(collections.Counter(p["status"] for p in d["profiles"])),"issueCodes":dict(collections.Counter(p["code"] for p in d["issues"])),"passed":d["passed"]},indent=2))' "$dir/report.json" "$id"
+            rm -f "$dir/archive.zip" "$dir/report.json"
+          done
