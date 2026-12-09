@@ -1,0 +1,69 @@
+{
+  "schemaVersion": 1,
+  "status": "software-trial-integration-verified",
+  "runId": 48376397243,
+  "applicationCommit": "83556e5d17af81b0d3f7a05c043310206e518f49",
+  "baseCommit": "b2385eb5c95408ab0ebe5b5aaaa4e0659d2e41d1",
+  "verificationCommit": "771400470e9bd81453a9eb5e5d17e568193b9c1d",
+  "jobs": {
+    "unitBuild": {
+      "id": 148562180102,
+      "conclusion": "success",
+      "files": 135,
+      "tests": 1264,
+      "pythonTests": 3,
+      "typecheck": "success",
+      "productionBuild": "success",
+      "packagedIcc": 9,
+      "excludedIcc": 5
+    },
+    "lint": {
+      "id": 148562180551,
+      "conclusion": "success",
+      "errors": 0,
+      "warnings": 2
+    },
+    "browser": {
+      "id": 148562180754,
+      "conclusion": "success",
+      "tests": 5
+    },
+    "parity": {
+      "id": 148562180662,
+      "conclusion": "success",
+      "tests": 6,
+      "dpiSequence": [
+        300,
+        400,
+        600,
+        300
+      ],
+      "fixture": "synthetic cover",
+      "renderer": "Poppler",
+      "scope": "targeted foreground coverage and cold/warm regression assertions; not exact visual parity"
+    }
+  },
+  "artifacts": [
+    {
+      "id": 16321761342,
+      "name": "icc-157-native-cmyk-parity",
+      "digest": "sha256:f730ed02a8345b4520e562438b5e8731dec16c6896ce8ae4b5dce11c85eb3508",
+      "size": 1287
+    },
+    {
+      "id": 16320762487,
+      "name": "icc-157-merged-base-browser-evidence",
+      "digest": "sha256:0489ac22dd66889660ac6c291c18011725d517c830fc9f46af254e6104761778",
+      "size": 469304
+    }
+  ],
+  "limitations": [
+    "artifact metadata and job logs verified; individual report metrics and screenshots not manually reviewed",
+    "original manuscript comparison pending",
+    "independent PDF/X preflight pending",
+    "physical press proof pending",
+    "five staged conditions not admitted",
+    "fifteenth condition pending",
+    "historical ECI distribution audit pending"
+  ]
+}

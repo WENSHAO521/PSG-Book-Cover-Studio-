@@ -26,7 +26,7 @@ TAC、Max K 是生成參數，而非整個色彩空間的實測保證。純 K �
 - 上游固定版本：https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/tree/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e
 - 特性數據來源見各驗收記錄及 https://registry.color.org/cmyk-registry/；上游生成腳本原樣保存為 upstream-generation.sh。
 - 固定指紋及資源身份：registry.ts、international-candidates.json；新增五份的准入證據：trial-admission.ts；實際打包入口：src/ui/icc.ts。
-- 最新已完成的全量回歸證據：evidence/merged-base-48375101205.json（適用於 f100a76 基線）。其後合入 #156，最新基線需另行驗證，見下方第二十階段。
+- 最新全量回歸證據：evidence/print-parity-48376397243.json（#156 整合基線 83556e5，1,264 項單元測試及 11 項瀏覽器測試全部通過）。
 - 刪除當前源碼樹不等於清除 Git 歷史、既有部署、快取或已發行產物。公開發布前須另行審查 ECI 舊檔可存取性；不可未經授權重寫 Git 歷史。
 
 ## 歷史開發及驗收記錄
@@ -159,3 +159,7 @@ CMYK 匯出新增可展開、只讀的色彩資源中心，顯示 14 種條件�
 ## 第二十階段：同步 #156 印刷一致性修復
 
 main 新增 b2385eb5c95408ab0ebe5b5aaaa4e0659d2e41d1（#156）。已同步全部 14 個變更文件，CmykExport 唯一重疊處保留 physicalSizeMm:g.page 與原 ICC 指紋／試印控制；其餘 Git tree 逐項核對。#156 合成印張 Poppler 對照測試原依賴已退役 ECI ID，改為實際准入 FOGRA51 並通過 prepareOpenOutputProfile，保留原有 300/400/600/300 dpi 與冷暖快取檢查閾值；完整 ICC 印張測試採精確物理尺寸。#48375101205 的全綠結果只適用於前一基線，新基線須重測；不宣稱原始書稿已驗收。
+
+## 第二十二階段：#156 與 #157 最終整合驗收
+
+#48376397243 四組工作全部成功：135 個測試文件、1,264 項單元測試、Python 3 項、TypeScript/Vite、正式打包九份 ICC 及排除五份隔離 ICC、ESLint 0 錯誤／2 項警告、ICC 瀏覽器 5 項及印刷一致性 6 項。驗收基線為 83556e5（main b2385eb）；其後僅文件整理。原生 PDF、RGB 及 CMYK 合成封面使用 Poppler 的原有前景覆蓋門檻及 300/400/600/300 dpi 冷暖測試，所有斷言通過；不等同精確像素一致性或原書稿驗收。證據存於 evidence/print-parity-48376397243.json，記錄實際 job 日誌結果及附件 SHA-256；附件個別指標及截圖尚未人工審閱。九份仍為 experimental，原 ECI 歷史／部署權利審查、獨立 PDF/X 預檢、實物印刷及未准入資源工作未完成。PR 保持草稿，未修改 main 或正式 CI。
