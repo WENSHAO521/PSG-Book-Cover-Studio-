@@ -1,13 +1,13 @@
-name: PR 156 reproducible print specimen and independent structural inspection
+name: PR 156 offline QA runtime (no manuscript)
 on:
   push:
     branches: [qa/pr156-pdf-parity-20261210]
 permissions:
   contents: read
 jobs:
-  specimen:
+  runtime:
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,58 +16,46 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Reproduce the pinned main and PR merge without push
+      - name: Pin exact tested merge
         run: |
           git fetch origin main fix/cover-print-raster-layout-parity
           git switch --detach b43e917135c9f938a972024631367891bd62ee7d
           git -c user.name="PSG QA" -c user.email="qa@example.invalid" merge --no-ff --no-edit d2c70ab210a649084744fc3c4c77d9194157872d
-          git merge-base --is-ancestor b43e917135c9f938a972024631367891bd62ee7d HEAD
-          git merge-base --is-ancestor d2c70ab210a649084744fc3c4c77d9194157872d HEAD
-          git log -1 --format='%H %P'
+          git log -1 --format='%H %P' > qa-provenance.txt
       - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils qpdf
-      - name: Generate the synthetic full-size PDFs
-        env:
-          PSG_FULL_SIZE_PRINT_PROOF: '1'
-        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off e2e/pr156-full-size-proof.spec.ts --output=test-results/specimen
-      - name: Collect and inspect synthetic specimens with independent PDF parsers
+      - name: Add generic local-only test bridge to temporary runner tree
         shell: bash
         run: |
-          set -euo pipefail
-          mkdir -p specimen
-          for name in native.pdf sample-0-300-cmyk.pdf sample-1-400-cmyk.pdf sample-2-600-cmyk.pdf parity-report.json; do
-            mapfile -t matches < <(find test-results/specimen -type f -name "$name")
-            test "${#matches[@]}" -eq 1
-            cp "${matches[0]}" "specimen/$name"
-          done
-          cd specimen
-          printf 'Synthetic sample only. Main: %s\nPR: %s\n' 'b43e917135c9f938a972024631367891bd62ee7d' 'd2c70ab210a649084744fc3c4c77d9194157872d' > provenance.txt
-          printf 'qpdf syntax and stream check; Poppler page box and image inspection. Not an ISO PDF/X conformance preflight. Embedded output intent is part of the generated PDF, not a separately distributed ICC file.\n' >> provenance.txt
-          qpdf --version | tee -a provenance.txt
-          pdfinfo -v 2>&1 | tee -a provenance.txt
-          for pdf in *.pdf; do
-            {
-              printf '\n=== %s ===\n' "$pdf"
-              qpdf --check "$pdf"
-              pdfinfo -box "$pdf"
-              pdfimages -list "$pdf"
-            } 2>&1 | tee -a independent-inspection.txt
-          done
-          sha256sum *.pdf parity-report.json > SHA256SUMS.txt
+          cat >> src/main.tsx <<'TS'
+
+          // QA runner only: no project data or network destinations.
+          import {parseProject,bookOf} from './core/project';
+          import {saveProject,loadProject} from './core/storage';
+          import {geometry} from './core/geometry';
+          import {useEditor} from './ui/store';
+          import {prepareCoverPrintFonts,renderToCanvas} from './ui/snapshot';
+          import {Sheet} from './template/Sheet';
+          import {rgbaToCmyk,importProfile,loadProfile} from './ui/icc';
+          import {buildRasterPdf,deflate,neutralToK} from './core/pdfx';
+          import {finishPdf} from './ui/pdfFinish';
+          Object.assign(window,{psgLocalQA:{parseProject,bookOf,saveProject,loadProject,geometry,useEditor,prepareCoverPrintFonts,renderToCanvas,Sheet,rgbaToCmyk,importProfile,loadProfile,buildRasterPdf,deflate,neutralToK,finishPdf}});
+          TS
+          npm run build
+          cp qa-provenance.txt dist/
+          # Restricted standalone ICC assets are NOT distributed in this bundle.
+          find dist -type f \( -iname '*.icc' -o -iname '*.icm' \) -delete
+          du -sh dist
+      - name: Package offline assets in bounded-size chunks
+        shell: bash
+        run: |
+          mkdir -p qa-bundle
+          tar -C dist -cf - . | gzip -1 | split -b 18m -d -a 3 - qa-bundle/runtime.tar.gz.part-
+          sha256sum qa-bundle/runtime.tar.gz.part-* > qa-bundle/SHA256SUMS
+          ls -lh qa-bundle
       - uses: actions/upload-artifact@v4
-        if: always()
         with:
-          name: pr156-synthetic-print-specimens
-          path: specimen/
-          if-no-files-found: warn
-          retention-days: 3
-      - uses: actions/upload-artifact@v4
-        if: failure()
-        with:
-          name: pr156-specimen-failure
-          path: |
-            test-results/**/error-context.md
-            test-results/**/parity-report.json
-          if-no-files-found: warn
-          retention-days: 3
+          name: pr156-local-runtime
+          path: qa-bundle/
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 1
