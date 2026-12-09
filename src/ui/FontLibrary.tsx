@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode, type MouseEventHandler } from 'react';
 import { createPortal } from 'react-dom';
 import { bookLanguageOf } from '../core/project';
 import { LANGUAGES, type LanguageTag } from '../core/languages';
@@ -468,6 +468,13 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   </dialog>,document.body);
 }
 
+/** Shared font-library launcher; quick native selects remain native controls. */
+export function FontPickerTrigger({label,value,expanded,onClick,onMouseDown,compact=false,labelledBy}:{label:string;value:string;expanded:boolean;onClick:()=>void;onMouseDown?:MouseEventHandler<HTMLButtonElement>;compact?:boolean;labelledBy?:string}){
+  return <button type="button" className={compact?'input input-sm fl-slot-btn fl-slot-compact':'input fl-slot-btn'} aria-label={labelledBy?undefined:label} aria-labelledby={labelledBy} aria-haspopup="dialog" aria-expanded={expanded} onClick={onClick} onMouseDown={onMouseDown}>
+    <span className="fl-slot-value" title={value}>{value}</span><svg className="fl-slot-chevron" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  </button>;
+}
+
 /** 共用字體欄：UI 字體顯示目前名稱，另提供選擇、清除與實際字重及可變軸。 */
 export function SlotFontField({ label, use, value, sample, missingName, plain, language, preferredScript, allowedIds, allowCustom = true, allowPinned = false, pinnedGroup, onPinnedChange, defaultLabel = '照母版', onChange }: {
   label: string;
@@ -503,9 +510,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
     <div className={'field fl-slot' + (missing ? ' is-missing' : '')}>
       <span className="field-label" id={fid}>{label}</span>
       <div className="fl-slot-row">
-        <button type="button" className="input fl-slot-btn" aria-labelledby={fid} aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
-          <span className="fl-slot-value" title={name}>{name}</span><svg className="fl-slot-chevron" aria-hidden="true" focusable="false" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round"/></svg>
-        </button>
+        <FontPickerTrigger label={label} labelledBy={fid} value={name} expanded={open} onClick={()=>setOpen(true)}/>
         {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
       {onlineRef&&<OnlineFontRecovery key={id+':'+(value?.onlinePin?.integrity??'')+':'+(value?.onlinePin?.manifestSha256??'')} id={id} pin={value?.onlinePin}/>}

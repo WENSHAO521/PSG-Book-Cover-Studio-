@@ -25,7 +25,7 @@ import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReferenc
 import { isCustomFontId, libraryFont, libraryFontByFamily, type InteriorSlot, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { missingCustomFonts, onlineFontOutputErrors } from '../core/fontChecks';
-import { customScripts, FontLibraryDialog, SlotFontField } from './FontLibrary';
+import { customScripts, FontLibraryDialog, FontPickerTrigger, SlotFontField } from './FontLibrary';
 import { renderLayout, switchMasterStyles, type MasterSwitchMode } from '../interior/styles';
 import { FIGURE_LAYOUTS, FIGURE_SIZES, readFigure, sizeOf, writeFigure, type FigureLayout, type FigureSize } from '../interior/figureAttrs';
 import { ARTS, artPPI, masterColumnGap, masterHeadSizes, openingArtFrame, openingOf } from '../interior/masters';
@@ -1220,7 +1220,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <option value="">出版字體…</option>
             {INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
           </select>
-          <button type="button" className="btn btn-outline btn-sm" aria-label="比較局部出版字體" aria-haspopup="dialog" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+          <FontPickerTrigger label="比較局部出版字體" value="字體庫…" expanded={inlinePicker?.chapterId===chapter.id} compact onMouseDown={e=>e.preventDefault()} onClick={()=>{
             const el=area.current;
             if(!el||composing.current) return;
             const position=readEditorPosition(el);
@@ -1230,7 +1230,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             setFormatHint('');
             inlineApplied.current=false;
             setInlinePicker({chapterId:chapter.id,position,sample});
-          }}>字體庫…</button>
+          }}/>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}

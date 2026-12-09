@@ -10,7 +10,7 @@ import { useEditor } from './store';
 import { isCustomFontId, isFontId } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { fontLabel } from '../core/fontChecks';
-import { FontLibraryDialog } from './FontLibrary';
+import { FontLibraryDialog, FontPickerTrigger } from './FontLibrary';
 import {parsePinnedBookFamily,pinnedBookFamily} from '../core/onlineFontReference';
 import {OnlineFontRecovery} from './OnlineFontRecovery';
 
@@ -83,8 +83,8 @@ export function CoverProEditor({ project }: { project: Project }) {
   const elems = useCanvasElements(project);
   const count = Object.keys(edits).length;
   const [imgErr, setImgErr] = useState('');
-  const [libOpen, setLibOpen] = useState(false);
-  const [libSample,setLibSample] = useState('');
+  const [libTarget,setLibTarget]=useState<{element:string;sample:string;master:string;projectId:string}|null>(null);
+  useEffect(()=>{setLibTarget(null);},[element,id,project.id]);
 
   const setEdit = (key: string, patch: Partial<ElemEdit> | null, tag = 'value') =>
     edit(`coverEdits.${id}.${key}.${tag}`, (p) => {
@@ -170,32 +170,31 @@ export function CoverProEditor({ project }: { project: Project }) {
             {!art && !shape && (
               <>
                 <NumberInput name="coverEdit.size" label="字級" unit="%" value={cur.size ?? 100} min={EDIT_LIMITS.size.min} max={EDIT_LIMITS.size.max} step={5} onChange={(v) => setEdit(element, { size: v }, 'size')} />
-                <label className="field">
+                <div className="field pro-font-field">
                   <span className="field-label">字體</span>
-                  <span className="fl-slot-row">
-                    <select className="input" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
+                  <div className="fl-slot-row">
+                    <select className="input" aria-label="元素快速字體" name="coverEdit.font" value={cur.font ?? ''} onChange={(e) => setEdit(element, { font: (e.target.value || undefined) as EditFont | undefined }, 'font')}>
                       {FONTS.map(([v, n]) => <option key={v} value={v}>{n}</option>)}
                       {cur.font && isFontId(cur.font) && <option value={cur.font}>{fontLabel(cur.font, project.style.fontRefs)}</option>}
                       {cur.font&&pinned&&<option value={cur.font}>{pinned.font.split(':')[2]}（{pinned.font.split(':')[3]}）</option>}
                     </select>
-                    <button type="button" className="btn btn-outline btn-sm" onClick={() => {
+                    <FontPickerTrigger label="選擇元素字體庫" value="字體庫…" expanded={libTarget?.element===element} compact onClick={()=>{
                       const node=Array.from(document.querySelectorAll<HTMLElement|SVGElement>('#canvas-jacket [data-el]')).find(el=>el.dataset.el===element);
-                      setLibSample(Array.from(node?.textContent?.trim()||'元素文字預覽').slice(0,120).join(''));
-                      setLibOpen(true);
-                    }}>字體庫…</button>
-                  </span>
-                </label>
-                {pinned&&<OnlineFontRecovery key={cur.font} id={pinned.font} pin={pinned.onlinePin}/>}
-                {libOpen && (
+                      setLibTarget({element,sample:Array.from(node?.textContent?.trim()||'元素文字預覽').slice(0,120).join(''),master:id,projectId:project.id});
+                    }}/>
+                  </div>
+                  {pinned&&<OnlineFontRecovery key={cur.font} id={pinned.font} pin={pinned.onlinePin}/>}
+                </div>
+                {libTarget&&libTarget.element===element&&libTarget.master===id&&libTarget.projectId===project.id && (
                   <FontLibraryDialog title="選擇字體：這個元素" use="title" value={pinned?.font??(cur.font && isFontId(cur.font) ? cur.font : undefined)}
                     pinnedFamilyOnly onPinnedPick={slot=>{const family=pinnedBookFamily(slot.font,slot.onlinePin);if(family)setEdit(element,{font:family},'font');}}
-                    sample={libSample}
+                    sample={libTarget.sample}
                     onPick={(id) => {
                       setEdit(element, { font: id }, 'font');
                       const m = id && isCustomFontId(id) ? customFontMeta(id) : undefined;
                       if (m && id) edit('style.fontRefs', (p) => { p.style.fontRefs = { ...p.style.fontRefs, [id]: { name: m.name, family: m.family } }; });
                     }}
-                    onClose={() => setLibOpen(false)} />
+                    onClose={() => setLibTarget(null)} />
                 )}
                 <label className="field">
                   <span className="field-label">字重</span>

@@ -47,6 +47,9 @@ for (const theme of ['light','dark'] as const) {
       }
     };
     await assertLayout();
+    const picker=bar.getByRole('button',{name:'比較局部出版字體'});
+    await expect(picker.locator('svg.fl-slot-chevron')).toHaveCount(1);
+    await expect(picker).toHaveAttribute('aria-expanded','false');
     await expect(bar.getByRole('button',{name:'粗體',exact:true}).locator('strong')).toHaveCSS('font-weight','700');
     await expect(bar.getByRole('button',{name:'斜體／強調',exact:true}).locator('em')).toHaveCSS('font-style','italic');
     await bar.getByText('文字顏色',{exact:true}).click();

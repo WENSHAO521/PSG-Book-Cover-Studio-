@@ -166,3 +166,9 @@
 .fl-slot .fl-slot-recovery { margin:0; padding:var(--space-xs); border:1px solid var(--ui-divider); border-radius:var(--ui-control-radius); background:var(--ui-panel); }
 .fl-slot-recovery .fl-online-toolbar { justify-content:flex-start; }
 .fl-online-proof .fl-filters { grid-template-columns:repeat(2,minmax(0,1fr)); }
+
+/* Shared compact trigger keeps the same border, arrow and accessible name. */
+.fl-slot-compact { flex:0 1 auto; width:auto; min-height:var(--ui-control-height-sm); padding-inline:var(--space-xs); font-size:var(--text-sm); }
+.fl-slot-row > select.input { flex:1 1 0; min-width:0; }
+@media(pointer:coarse) { .fl-slot-compact { min-height:var(--ui-touch-target); } }
+@media(forced-colors:active) { .fl-slot-chevron { color:ButtonText; } }
