@@ -76,14 +76,14 @@ function cache(snapshot:CatalogSnapshot){
 export function isCatalogFresh(s:CatalogSnapshot|null,now=Date.now()):boolean {
   return !!s&&now>=s.fetchedAt&&now-s.fetchedAt<CATALOG_TTL;
 }
-async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
+async function getJsonFrom(url:string,signal?:AbortSignal):Promise<unknown>{
   const controller=new AbortController();
   const abort=()=>controller.abort();
   if(signal?.aborted)abort();
   signal?.addEventListener('abort',abort,{once:true});
   const timer=setTimeout(abort,15000);
   try{
-    const response=await fetch(API+path,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'}});
+    const response=await fetch(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',redirect:'error',headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('Fontsource HTTP '+response.status);
     const length=Number(response.headers.get('content-length')??0);
     if(length>MAX_BYTES)throw Error('字體目錄過大');
@@ -93,10 +93,26 @@ async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
     try{
       while(true){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>MAX_BYTES){controller.abort();throw Error('字體目錄過大');}body+=decoder.decode(value,{stream:true});}
       body+=decoder.decode();
-      return JSON.parse(body);
+      try{return JSON.parse(body);}catch{throw Error('Fontsource 回應不是有效 JSON');}
     }finally{reader.releaseLock();}
   }catch(e){controller.abort();throw e;}
   finally{clearTimeout(timer);signal?.removeEventListener('abort',abort);}
+}
+// Direct requests stay the default. The deployed gateway only handles public catalog/version metadata.
+async function getJson(path:string,signal?:AbortSignal):Promise<unknown>{
+  try{return await getJsonFrom(API+path,signal);}
+  catch(e){
+    if(signal?.aborted)throw Error('已取消同步');
+    const transportFailure=e instanceof TypeError||(e instanceof Error&&e.name==='AbortError');
+    if(!transportFailure)throw e;
+    if(!import.meta.env.PROD)throw Error('Fontsource 連線失敗或逾時');
+    try{return await getJsonFrom('/api/fontsource/'+path,signal);}
+    catch(fallback){
+      if(signal?.aborted)throw Error('已取消同步');
+      throw Error('Fontsource 直連及同源備援均未成功：'+
+        (fallback instanceof Error&&/^Fontsource HTTP \d+$/.test(fallback.message)?fallback.message:'連線、逾時或回應格式異常'));
+    }
+  }
 }
 export async function syncOnlineCatalog(signal?:AbortSignal):Promise<CatalogSnapshot>{
   const fonts=parseCatalog(await getJson('fonts',signal));
