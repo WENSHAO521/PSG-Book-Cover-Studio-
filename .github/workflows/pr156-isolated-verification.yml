@@ -16,8 +16,10 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify tested production tree matches the passed PR revision
-        run: git diff --exit-code 2f0d84806ca67f2b409df23ba40190f591b0655f HEAD -- src package.json package-lock.json vendor
+      - name: Verify isolated candidate only changes snapshot implementation
+        run: |
+          git diff --exit-code 2f0d84806ca67f2b409df23ba40190f591b0655f HEAD -- src package.json package-lock.json vendor ':!src/ui/snapshot.ts'
+          git diff 2f0d84806ca67f2b409df23ba40190f591b0655f HEAD -- src/ui/snapshot.ts
       - run: npm ci
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils

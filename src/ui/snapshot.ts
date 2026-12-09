@@ -156,9 +156,15 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     const expected={width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)};
     if(expected.width>16384||expected.height>16384)throw Error('輸出像素尺寸超出瀏覽器畫布容量。請降低解析度後再試。');
     const uri=await fixedLayoutSvg(node,{backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
-    const img=new Image();
-    img.src=uri;
-    await img.decode();
+    // SVG foreignObject content and its embedded fonts may not have been
+    // painted when decode() alone resolves. Wait for the image load and a
+    // paint opportunity before reading the raster (as html-to-image does).
+    const img=await new Promise<HTMLImageElement>((resolve,reject)=>{
+      const image=new Image();
+      image.onload=()=>{void image.decode().then(()=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(image))),reject);};
+      image.onerror=()=>reject(Error('封面點陣化圖像載入失敗'));
+      image.src=uri;
+    });
     const canvas=document.createElement('canvas');
     try {
       canvas.width=expected.width;

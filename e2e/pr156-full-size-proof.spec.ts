@@ -144,4 +144,13 @@ test('full-size synthetic cover: native PDF and real CMYK outputs at 300, 400 an
     report.push({iteration,dpi,pixels:[Math.round(g.page.width*dpi/25.4),Math.round(g.page.height*dpi/25.4)],panels});
     writeFileSync(testInfo.outputPath('parity-report.json'),JSON.stringify({geometry:g.page,renderer:'Poppler grayscale, threshold 128, diagnostic only',report},null,2));
   }
+  // Targeted missing-text gate, not a claim of exact layout parity.
+  // Compare identical cold/warm DPI rather than treating higher DPI as a fix.
+  const cold=report[0]!, warm=report[3]!;
+  for(const [i,panel] of cold.panels.entries()){
+    const after=warm.panels[i]!;
+    expect.soft(panel.rgbInk, 'cold RGB foreground coverage: '+panel.panel).toBeGreaterThanOrEqual(panel.nativeInk*0.6);
+    expect.soft(panel.rgbInk, 'cold/warm RGB foreground coverage: '+panel.panel).toBeGreaterThanOrEqual(after.rgbInk*0.9);
+    expect.soft(panel.rgbInk, 'cold/warm RGB foreground coverage: '+panel.panel).toBeLessThanOrEqual(after.rgbInk*1.1);
+  }
 });
