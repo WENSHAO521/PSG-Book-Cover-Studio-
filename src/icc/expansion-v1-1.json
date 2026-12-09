@@ -125,7 +125,7 @@
       "substrate": "Improved newsprint",
       "application": "interior",
       "priority": 4,
-      "status": "reference-pinned-generation-planned",
+      "status": "regeneration-planned-after-digital-fail",
       "iccSha256": null,
       "derivativeDistributionApproved": false,
       "trialAdmitted": false,
@@ -137,7 +137,7 @@
         "count": 1617
       },
       "parameters": {
-        "generationTac": 250,
+        "generationTac": 240,
         "acceptanceTac": 260,
         "maxK": 100,
         "gcr": [
@@ -149,7 +149,25 @@
         ],
         "status": "provisional engineering limits, not press certification"
       },
-      "parameterBasis": "Published PSO profile ink coverage reference; not equivalence"
+      "parameterBasis": "Published PSO profile ink coverage reference; not equivalence; initial 250% generation reached 261.9608% relative TAC, retry at 240%, unchanged 260% acceptance cap and Max K.",
+      "previousGeneration": {
+        "parameters": {
+          "generationTac": 250,
+          "acceptanceTac": 260,
+          "maxK": 100,
+          "gcr": [
+            0,
+            0.2,
+            1,
+            1,
+            0.7
+          ],
+          "status": "provisional engineering limits, not press certification"
+        },
+        "evidence": "src/icc/evidence/expansion-digital-fogra48-48399331243.json",
+        "status": "digital-fail",
+        "iccSha256": "d3af5acc1c1f95b07153dfba671c487985932546d9c24d9835786588bbbdb232"
+      }
     },
     {
       "condition": "FOGRA45",
