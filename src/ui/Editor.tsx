@@ -1,4 +1,3 @@
-import { settleFontLoads } from '../core/fontLoader';
 import {onlineFontOutputErrors,assertOnlineFontOutputAllowed} from '../core/fontChecks';
 import { DialogHeader } from './DialogHeader';
 import { memo, useEffect, useMemo, useRef, useState } from 'react';
@@ -255,7 +254,16 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     // 等所有字型切片下載完再列印，避免 PDF 裡出現代替字型
-    requestAnimationFrame(() => requestAnimationFrame(() => { void settleFontLoads().then(() => document.fonts?.ready).then(()=>{try{assertOnlineFontOutputAllowed(useEditor.getState().project??project);window.print();}catch(e){restore();window.alert(e instanceof Error?e.message:'固定字體尚未驗收');}}); }));
+    requestAnimationFrame(() => requestAnimationFrame(() => { void (async()=>{
+      try {
+        const {prepareCoverPrintFonts}=await import('./snapshot');
+        const sheets=[...document.querySelectorAll<HTMLElement>('#print-root > .psg-sheet')];
+        if(!sheets.length)throw Error('找不到可列印的封面印張');
+        for(const sheet of sheets)await prepareCoverPrintFonts(sheet);
+        assertOnlineFontOutputAllowed(useEditor.getState().project??project);
+        window.print();
+      }catch(e){restore();window.removeEventListener('afterprint',restore);window.alert(e instanceof Error?e.message:'封面字體尚未完成驗收');}
+    })(); }));
   };
 
   return (

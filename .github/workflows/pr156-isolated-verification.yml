@@ -16,11 +16,14 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Verify isolated candidate only changes snapshot implementation
+      - name: Verify isolated candidate only changes native/raster font preparation
         run: |
-          git diff --exit-code 2f0d84806ca67f2b409df23ba40190f591b0655f HEAD -- src package.json package-lock.json vendor ':!src/ui/snapshot.ts'
-          git diff 2f0d84806ca67f2b409df23ba40190f591b0655f HEAD -- src/ui/snapshot.ts
+          git fetch origin fix/cover-print-raster-layout-parity
+          git diff --exit-code 108841dd1b27a4977a9c5d6a533eb844dd1ab4ee HEAD -- src package.json package-lock.json vendor ':!src/ui/snapshot.ts' ':!src/ui/Editor.tsx'
+          git diff 108841dd1b27a4977a9c5d6a533eb844dd1ab4ee HEAD -- src/ui/snapshot.ts src/ui/Editor.tsx
       - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Full-size native and CMYK PDF comparison

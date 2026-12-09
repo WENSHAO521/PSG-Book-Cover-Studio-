@@ -138,10 +138,8 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     // unrelated node: the resulting image could be valid but incorrectly laid out.
     const node = (opts.select ? opts.select(host) : host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
-    // Print capture must resolve real font resources before measuring.
-    await import('../styles/fonts.css');
-    await (await import('./customFontStore')).loadCustomFontsForExport();
-    await fontsSettled(node, true);
+    // Print capture and native PDF share text-font preparation.
+    await prepareCoverPrintFonts(node);
     await waitForCoverResources(node);
     await fontsSettled(node, true);
     inlineSvgStyles(node);
@@ -244,7 +242,7 @@ export async function waitForOnlineSnapshotFonts(node: HTMLElement): Promise<voi
 }
 
 /** EPUB 必須等目前實際文字和圖片可讀，失敗時中止匯出。 */
-async function waitForCoverResources(node: HTMLElement) {
+async function waitForCoverTextFonts(node: HTMLElement) {
   if (!document.fonts) throw new Error('瀏覽器無法確認封面字型');
   const textByFont = new Map<string, Set<string>>();
   const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT);
@@ -261,6 +259,19 @@ async function waitForCoverResources(node: HTMLElement) {
   }
   await Promise.all([...textByFont].map(([font, chars]) => document.fonts.load(font, [...chars].join(''))));
   await document.fonts.ready;
+}
+
+/** Native print and raster capture resolve the same font faces and text runs. */
+export async function prepareCoverPrintFonts(node:HTMLElement):Promise<void>{
+  await import('../styles/fonts.css');
+  await (await import('./customFontStore')).loadCustomFontsForExport();
+  await fontsSettled(node,true);
+  await waitForCoverTextFonts(node);
+  await fontsSettled(node,true);
+}
+
+async function waitForCoverResources(node: HTMLElement) {
+  await waitForCoverTextFonts(node);
   const urls = new Set<string>();
   const elements = [node, ...node.querySelectorAll('*')];
   for (const el of elements) {
