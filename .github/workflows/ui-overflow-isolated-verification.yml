@@ -1,0 +1,44 @@
+name: UI overflow isolated verification
+on:
+  push:
+    branches:
+      - verify/ui-overflow-155-da719d0
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+  browser:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Desktop control and layout regressions
+        run: npx playwright test --project=desktop e2e/select-overflow.spec.ts e2e/ui-text-overflow.spec.ts e2e/narrow-editor-controls.spec.ts e2e/editor-long-content.spec.ts e2e/monet-controls.spec.ts e2e/component-refinement.spec.ts
+      - name: Mobile workspace regressions
+        if: always()
+        run: npx playwright test --project=mobile e2e/component-refinement-responsive.spec.ts e2e/responsive.spec.ts
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: ui-overflow-verification-screenshots
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
