@@ -1,0 +1,50 @@
+name: EPUB 137 standards acceptance
+on:
+  push:
+    branches:
+      - verify/epub-137-standards-6998f6a
+    paths:
+      - .github/workflows/epub-137-standards.yml
+permissions:
+  contents: read
+jobs:
+  epubcheck:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact PR source
+        run: |
+          test "$(git rev-parse HEAD^)" = 6998f6acb44e950d724c7ac898b9fa501962afad
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/epub-137-standards.yml
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Generate six actual multilingual EPUB samples
+        run: |
+          mkdir -p "$RUNNER_TEMP/epub-matrix"
+          EPUB_MATRIX_DIR="$RUNNER_TEMP/epub-matrix" npx vitest run tests/epub-integrity.test.ts
+          ls -l "$RUNNER_TEMP/epub-matrix"
+          for sample in zh-Hant-vertical ja-vertical ko en ar zh-Hant; do
+            test -s "$RUNNER_TEMP/epub-matrix/$sample.epub"
+          done
+          test "$(find "$RUNNER_TEMP/epub-matrix" -name '*.epub' | wc -l)" -eq 6
+      - name: Install distribution EPUBCheck and report version
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y epubcheck
+          epubcheck --version
+      - name: Validate all six EPUB samples
+        run: |
+          result=0
+          for sample in "$RUNNER_TEMP"/epub-matrix/*.epub; do
+            echo "::group::$(basename "$sample")"
+            epubcheck "$sample" || result=1
+            echo "::endgroup::"
+          done
+          exit "$result"
