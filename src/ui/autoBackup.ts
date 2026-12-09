@@ -326,15 +326,19 @@ export interface BackupFile { name: string; at: number; size: number; auto: bool
 
 export async function listBackupFiles(): Promise<BackupFile[]> {
   await initAutoBackup();
-  const h = folder?.handle;
-  if (!h || state.permission !== 'granted') return [];
-  const out: BackupFile[] = [];
-  for await (const entry of h.values()) {
-    if (entry.kind !== 'file' || !entry.name.endsWith(AUTO_SUFFIX)) continue;
-    const f = await entry.getFile();
-    out.push({ name: entry.name, at: f.lastModified, size: f.size, auto: autoBackupDay(entry.name) !== null });
-  }
-  return out.sort((a, b) => b.at - a.at);
+  // Serialize directory enumeration with sync/migration and folder replacement.
+  // Never display a previous binding's files after a new folder has been chosen.
+  return withFolderLock(async()=>{
+    const binding=folder;
+    if(!binding || await permissionOf(binding.handle)!=='granted')return [];
+    const out:BackupFile[]=[];
+    for await(const entry of binding.handle.values()){
+      if(entry.kind!=='file'||!entry.name.endsWith(AUTO_SUFFIX))continue;
+      const f=await entry.getFile();
+      out.push({name:entry.name,at:f.lastModified,size:f.size,auto:autoBackupDay(entry.name)!==null});
+    }
+    return folder===binding?out.sort((a,b)=>b.at-a.at):[];
+  });
 }
 
 export async function readBackupFile(name: string): Promise<string> {

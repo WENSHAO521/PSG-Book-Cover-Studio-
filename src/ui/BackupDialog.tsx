@@ -69,11 +69,12 @@ export function BackupDialog({ items, lastManual, onDownload, onClose, onRestore
   const granted = !!a.folder && a.permission === 'granted';
   const lastAt = a.last?.at;
   useEffect(() => {
-    if (!granted) { setFiles(null); return; }
+    if (!granted || choosingFolder) { setFiles(null); return; }
+    if(a.running)return;
     let active=true;
     void listBackupFiles().then(next=>{if(active)setFiles(next);},()=>{if(active)setFiles([]);});
     return ()=>{active=false;};
-  }, [granted, a.folder, lastAt, a.running]);
+  }, [granted, a.folder, lastAt, a.running, choosingFolder]);
 
   const stage = async (source: string, text: string) => {
     setError(null);

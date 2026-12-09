@@ -383,13 +383,27 @@ test('new aligned masters cap label widths in non-CJK bilingual columns', async 
     await select.selectOption(id);
     await expect(page.locator('.cp-preview .cp').first()).toHaveClass(new RegExp('cp-master-' + id));
     await expect(page.locator('.cp-preview .cp-bilingual-columns')).toHaveCount(1);
-    const widths = await page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows').evaluateAll(rows => rows.map(row => {
-      const el = row as HTMLElement;
-      const tracks = getComputedStyle(el).gridTemplateColumns.split(' ').map(parseFloat);
-      return { first: tracks[0]!, total: el.clientWidth };
+    await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+    const rows=page.locator('.cp-preview .cp-bilingual-columns .cp-lang[lang="en"] .cp-rows');
+    await expect(rows.first()).toBeVisible();
+    // Font-ready state and resolved grid tracks are both required; NaN is
+    // never accepted as a passing width.
+    await expect.poll(async()=>rows.evaluateAll((elements,limit)=>elements.length>0&&elements.every(row=>{
+      const el=row as HTMLElement,style=getComputedStyle(el);
+      const tracks=style.gridTemplateColumns.trim().split(/\s+/);
+      const first=parseFloat(tracks[0]??'');
+      return style.display==='grid'&&tracks.length===2&&Number.isFinite(first)&&el.clientWidth>0&&first<=el.clientWidth*limit+1;
+    }),cap),{message:id+' resolved bilingual label tracks'}).toBe(true);
+    const widths=await rows.evaluateAll(elements=>elements.map(row=>{
+      const el=row as HTMLElement,style=getComputedStyle(el);
+      return {first:parseFloat(style.gridTemplateColumns),total:el.clientWidth,tracks:style.gridTemplateColumns,display:style.display};
     }));
-    expect(widths.length).toBeGreaterThan(0);
-    for (const w of widths) expect(w.first).toBeLessThanOrEqual(w.total * cap + 1);
+    for(const w of widths){
+      expect(w.display,JSON.stringify(w)).toBe('grid');
+      expect(Number.isFinite(w.first),JSON.stringify(w)).toBe(true);
+      expect(w.total,JSON.stringify(w)).toBeGreaterThan(0);
+      expect(w.first,JSON.stringify(w)).toBeLessThanOrEqual(w.total*cap+1);
+    }
   }
 });
 

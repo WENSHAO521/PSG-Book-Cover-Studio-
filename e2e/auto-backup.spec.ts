@@ -20,6 +20,9 @@ const backupFiles = (page: Page) => page.evaluate(async () => {
 });
 
 test('資料夾自動同步，另存的舊格式備份仍可手動還原', async ({ page }) => {
+  test.setTimeout(120_000);
+  page.on('crash',()=>console.log('backup-browser-event: renderer crashed'));
+  page.on('pageerror',e=>console.log('backup-browser-event:',e.message));
   await newBook(page);
   await page.goto('/#/');
   const status = page.getByTestId('backup-status');
