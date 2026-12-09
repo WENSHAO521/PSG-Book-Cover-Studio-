@@ -6,15 +6,18 @@ import {materializePinnedPackage} from './onlineFontPackageInspect';
 import type {MaterializedFont} from './onlineFontMaterialized';
 import type {PackageManifest} from './onlineFontUnpack';
 import {parseRanges} from './onlineFontPreview';
+import {pinnedBookFamily,type OnlineFontPin} from './onlineFontReference';
+import type {AdmissionRecord} from './onlineFontAdmission';
 const LIMIT=96_000_000;
 const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
-export interface FontLease {family:string;manifest:PackageManifest;release:()=>void}
-interface Runtime {family:string;manifest:PackageManifest;dispose:()=>void}
+export interface FontLease {family:string;bookFamily:string;admission:AdmissionRecord;manifest:PackageManifest;release:()=>void}
+interface Runtime {family:string;bookFamily:string;admission:AdmissionRecord;manifest:PackageManifest;dispose:()=>void}
 interface Entry {refs:number;controller:AbortController;job:Promise<Runtime>}
 const entries=new Map<string,Entry>();
 let allocated=0;
-export function buildPinnedCss(id:string,manifest:PackageManifest,urls:ReadonlyMap<string,string>):string{
-  const family=onlineFamily(id);
+export function buildPinnedCss(id:string,manifest:PackageManifest,urls:ReadonlyMap<string,string>,pin?:OnlineFontPin):string{
+  const family=pin?pinnedBookFamily(id,pin):onlineFamily(id);
+  if(!family)throw Error('無效書稿字體指紋');
   check(onlinePackageKey(id)===manifest.key,'字體版本 ID 不符');
   return manifest.faces.map(face=>{
     const url=urls.get(face.file);
@@ -44,10 +47,12 @@ async function install(id:string,signal:AbortSignal):Promise<Runtime>{
       urls.set(asset.file,URL.createObjectURL(new Blob([asset.data],{type:'font/woff2'})));
     }
     el.dataset.psgOnlineFont=id;
-    el.textContent=buildPinnedCss(id,manifest,urls);
+    const bookFamily=pinnedBookFamily(id,m.admission);
+    if(!bookFamily)throw Error('固定字體指紋無效');
+    el.textContent=buildPinnedCss(id,manifest,urls)+'\n'+buildPinnedCss(id,manifest,urls,m.admission);
     document.head.appendChild(el);
     if(signal.aborted)throw Error('已取消字體載入');
-    return {family:onlineFamily(id),manifest,dispose};
+    return {family:onlineFamily(id),bookFamily,admission:m.admission,manifest,dispose};
   }catch(e){dispose();throw e;}
 }
 export async function acquireOnlineFont(id:string,signal?:AbortSignal):Promise<FontLease>{
@@ -74,6 +79,6 @@ export async function acquireOnlineFont(id:string,signal?:AbortSignal):Promise<F
   try{
     const runtime=await current.job;
     if(released)throw Error('已取消字體載入');
-    return {family:runtime.family,manifest:runtime.manifest,release};
+    return {family:runtime.family,bookFamily:runtime.bookFamily,admission:runtime.admission,manifest:runtime.manifest,release};
   }catch(e){release();throw e;}
 }

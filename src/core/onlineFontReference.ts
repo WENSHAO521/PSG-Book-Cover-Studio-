@@ -1,5 +1,5 @@
 /** Book references carry both package version and content identity. */
-import {isOnlineFontId,onlinePackageKey} from './onlineFontIdentity';
+import {isOnlineFontId,onlinePackageKey,onlineFamily} from './onlineFontIdentity';
 import type {ArchiveSpec} from './onlineFontArchive';
 import type {AdmissionRecord} from './onlineFontAdmission';
 export interface OnlineFontPin {integrity:string;manifestSha256:string}
@@ -16,4 +16,10 @@ export function specFromOnlineId(id:string):ArchiveSpec{
   if(!onlinePackageKey(id))throw Error('無效固定版本字體 ID');
   const [,kind,family,version]=id.split(':');
   return {id:family!,kind:kind==='v'?'variable':'static',version:version!};
+}
+
+/** CSS identity is content-bound, so another installation of the same version cannot satisfy a book reference. */
+export function pinnedBookFamily(id:string,pin:OnlineFontPin|undefined):string|undefined{
+  const valid=parseOnlineFontPin(pin);
+  return valid&&isOnlineFontId(id)?onlineFamily(id)+' '+valid.manifestSha256+' '+valid.integrity:undefined;
 }

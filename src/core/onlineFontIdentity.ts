@@ -17,6 +17,9 @@ export function onlineFamily(id:string):string{
   return 'PSG Online '+id;
 }
 export function onlineIdFromFamily(family:string):string|undefined{
-  const id=family.startsWith('PSG Online ')?family.slice('PSG Online '.length):'';
-  return isOnlineFontId(id)?id:undefined;
+  const raw=family.startsWith('PSG Online ')?family.slice('PSG Online '.length):'';
+  const [id,digest,integrity,...extra]=raw.split(' ');
+  if(!isOnlineFontId(id))return undefined;
+  if(digest===undefined)return id;
+  return !extra.length&&/^[a-f0-9]{64}$/.test(digest)&&typeof integrity==='string'&&/^sha512-[A-Za-z0-9+/]{86}==$/.test(integrity)?id:undefined;
 }

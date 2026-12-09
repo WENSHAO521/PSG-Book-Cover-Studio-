@@ -12,6 +12,8 @@ import { cjkFamilies, latinFamily, latinOnlyFamily } from './fontFaces';
 import { familyOf, libraryFont, libraryFontByFamily, snapToWeights, variationSettings, type SlotFont } from '../core/fontLibrary';
 import { customFontMeta } from '../core/customFonts';
 import { ensureFamilies } from '../core/fontLoader';
+import {isOnlineFontId} from '../core/onlineFontIdentity';
+import {pinnedBookFamily} from '../core/onlineFontReference';
 import { diagramText } from './researchDiagram';
 /**
  * 內文排版引擎：在畫面外放一張和輸出完全相同的頁面，逐塊放入內容並量測是否超出版心，
@@ -85,7 +87,7 @@ const cssStack = (list: string[], generic: string) => [...list.map((f) => `"${f}
 /** 扉頁、版權頁獨立選的字體：選的字族在前，缺字退回本書宋體或黑體堆疊。 */
 export function slotFamilies(slot: SlotFont | undefined, layout: InteriorLayout): string[] | undefined {
   if (!slot) return undefined;
-  const fam = familyOf(slot.font);
+  const fam = isOnlineFontId(slot.font)?pinnedBookFamily(slot.font,slot.onlinePin):familyOf(slot.font);
   if (!fam) return undefined;
   const base = libraryFont(slot.font)?.base ?? customFontMeta(slot.font)?.base ?? 'serif';
   return [fam, ...fontStack(base === 'sans' ? 'sans' : 'serif', layout)];
@@ -99,7 +101,7 @@ function slotVars(name: string, slot: SlotFont | undefined, layout: InteriorLayo
   const base = lib?.base ?? customFontMeta(slot.font)?.base ?? 'serif';
   return {
     [`--f-${name}`]: cssStack(fams, base === 'sans' ? 'sans-serif' : 'serif'),
-    ...(slot.weight ? { [`--fw-${name}`]: String(snapToWeights(slot.weight, lib?.weights ?? customFontMeta(slot.font)?.weights ?? [400], axes?.find((a) => a.tag === 'wght'))) } : {}),
+    ...(slot.weight ? { [`--fw-${name}`]: String(isOnlineFontId(slot.font)?slot.weight:snapToWeights(slot.weight, lib?.weights ?? customFontMeta(slot.font)?.weights ?? [400], axes?.find((a) => a.tag === 'wght'))) } : {}),
     ...(fv ? { [`--fv-${name}`]: fv } : {}),
   };
 }
@@ -349,6 +351,10 @@ export async function loadFonts(layout: InteriorLayout, text: string, inlineFami
   const slotFams = (['titlePage', 'colophon'] as const).map((k) => slotFamilies(layout.fontSlots?.[k], layout)?.[0]).filter((f): f is string => !!f);
   await ensureFamilies([...[...roles].flatMap((r) => fontStack(r, layout).slice(0, 4)), ...slotFams, ...inlineFamilies]);
   for (const fam of [...slotFams, ...inlineFamilies]) for (const weight of [400, 700]) want(`${weight} ${size} "${fam}"`, unique);
+  for(const k of ['titlePage','colophon'] as const){
+    const slot=layout.fontSlots?.[k];const fam=slotFamilies(slot,layout)?.[0];
+    if(slot&&isOnlineFontId(slot.font)&&fam&&slot.weight)want(`${slot.weight} ${size} "${fam}"`,unique);
+  }
   // Wait for separate italic and bold-italic resources before measuring.
   for (const fam of inlineFamilies) {
     if (!libraryFontByFamily(fam)?.italic) continue;
