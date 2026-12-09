@@ -1,0 +1,22 @@
+name: PSG resource compliance verification
+on:
+  push:
+    branches:
+      - verify/resource-compliance-v1
+permissions:
+  contents: read
+jobs:
+  audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-audit-icc-resources.py
+      - run: python3 scripts/audit-icc-resources.py source
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: python3 scripts/audit-icc-resources.py dist
