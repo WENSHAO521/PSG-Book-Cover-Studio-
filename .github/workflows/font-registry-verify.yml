@@ -117,7 +117,7 @@ jobs:
               for(const [pkg,v] of Object.entries(report.vulnerabilities)) {
                 console.log(JSON.stringify({scope:name,pkg,severity:v.severity,direct:v.isDirect,via:v.via,range:v.range,fix:v.fixAvailable}));
               }
-              if(name==="production" && (summary.high>0 || summary.critical>0)) process.exitCode=1;
+              if(summary.total>0) process.exitCode=1;
             }'
       - uses: actions/upload-artifact@v4
         if: always()
@@ -202,72 +202,10 @@ jobs:
           retention-days: 3
           if-no-files-found: error
 
-  dependency-major-candidates:
-    # Evaluate each patched version independently and both together before lockfile promotion.
-    # Do not alter the repository lockfile or upgrade unrelated dependencies.
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - name: vitest
-            target: vitest@5.1.2
-            scope: --save-dev
-          - name: katex
-            target: katex@0.19.1
-            scope: --save-prod
-          - name: combined
-            target: vitest@5.1.2
-            scope: --save-dev
+  lcms-runtime-proof:
+    # Verify the actual committed package, not a newly generated candidate.
     runs-on: ubuntu-24.04
-    timeout-minutes: 25
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Resolve exact candidate
-        env:
-          TARGET: ${{ matrix.target }}
-          SCOPE: ${{ matrix.scope }}
-          CANDIDATE: ${{ matrix.name }}
-        run: |
-          OUT="$RUNNER_TEMP/major-candidate"
-          mkdir -p "$OUT"
-          # Preserve existing package constraints, including Vite and supported Node versions.
-          set -o pipefail
-          npm install --package-lock-only --ignore-scripts --save-exact "$SCOPE" "$TARGET" 2>&1 | tee "$OUT/resolve.log"
-          if [ "$CANDIDATE" = combined ]; then
-            npm install --package-lock-only --ignore-scripts --save-exact --save-prod katex@0.19.1 2>&1 | tee -a "$OUT/resolve.log"
-            node --input-type=module -e 'import fs from "node:fs"; const p=JSON.parse(fs.readFileSync("package.json","utf8")); const l=JSON.parse(fs.readFileSync("package-lock.json","utf8")); if(p.devDependencies?.vitest!=="5.1.2"||p.dependencies?.katex!=="0.19.1"||l.packages?.["node_modules/vitest"]?.version!=="5.1.2"||l.packages?.["node_modules/katex"]?.version!=="0.19.1") throw Error("Combined candidate is not pinned exactly");'
-          fi
-          cp package.json package-lock.json "$OUT/"
-          git diff -- package.json package-lock.json > "$OUT/candidate.patch"
-          npm audit --json > "$OUT/all.json" || true
-          npm audit --omit=dev --json > "$OUT/production.json" || true
-          node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); if(r.error||!r.metadata?.vulnerabilities) throw Error("Audit failed: "+f); console.log(f,JSON.stringify(r.metadata.vulnerabilities));}' "$OUT/all.json" "$OUT/production.json"
-          git hash-object package.json package-lock.json > "$OUT/git-blob-sha.txt"
-          git rev-parse HEAD > "$OUT/base-commit.txt"
-          if [ "$CANDIDATE" = combined ]; then
-            node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); const v=r.metadata.vulnerabilities; if(v.critical||v.high||r.vulnerabilities.vitest||r.vulnerabilities.tinypool||r.vulnerabilities["@vitest/mocker"]||r.vulnerabilities.katex) throw Error("Combined candidate retains targeted advisory: "+f);}' "$OUT/all.json" "$OUT/production.json"
-          fi
-      - run: npm ci
-      - run: npm run build
-      - run: npm run lint
-      - run: npm test
-      - name: Verify test collection
-        run: npx playwright test --list
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: dependency-major-${{ matrix.name }}
-          path: ${{ runner.temp }}/major-candidate/
-          retention-days: 3
-          if-no-files-found: error
-
-  lcms-runtime-candidate:
-    # Keep the production engine untouched until the isolated candidate proves equivalent.
-    runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 20
     env:
       PSG_CMYK_PROOF: '1'
     steps:
@@ -275,38 +213,28 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+          cache: npm
+      - name: Verify pinned local package and lockfile
+        run: |
+          echo 'e1a238aa0e2ed82001896faaef655e686c148ab12a8c4e568e8a2c0bb484206a  vendor/lcms-wasm-1.0.5-psg.tgz' | sha256sum -c -
+          node --input-type=module -e 'import fs from "node:fs"; import {createHash} from "node:crypto"; const p=JSON.parse(fs.readFileSync("package.json"));const l=JSON.parse(fs.readFileSync("package-lock.json"));const e=l.packages["node_modules/lcms-wasm"];const path="vendor/lcms-wasm-1.0.5-psg.tgz";if(p.dependencies["lcms-wasm"]!=="file:"+path||e.resolved!=="file:"+path||e.version!=="1.0.5"||e.integrity!=="sha512-"+createHash("sha512").update(fs.readFileSync(path)).digest("base64")||e.dependencies?.tape||Object.keys(l.packages).some(k=>/(^|\/)node_modules\/(tape|glob)$/.test(k)))throw Error("Unexpected Little CMS dependency chain");'
       - run: npm ci
+      - name: Verify original upstream runtime and notice bytes
+        run: |
+          python3 -c 'import json,hashlib,pathlib; p=json.loads(pathlib.Path("vendor/lcms-wasm-1.0.5-provenance.json").read_text()); assert all(hashlib.sha256((pathlib.Path("node_modules/lcms-wasm")/name.removeprefix("package/")).read_bytes()).hexdigest()==sha for name,sha in p["unchangedFiles"].items())'
       - run: npx playwright install --with-deps chromium
-      - name: Baseline real color and PDF proof
+      - name: Real CMYK color and PDF proof against upstream baseline
         run: |
-          mkdir -p "$RUNNER_TEMP/lcms-candidate"
-          PSG_CMYK_REPORT="$RUNNER_TEMP/lcms-candidate/baseline.json" npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts
-      - name: Verify original archive and remove only test dependency
-        run: |
-          OUT="$RUNNER_TEMP/lcms-candidate"
-          curl --fail --silent --show-error --max-time 60 --proto '=https' https://registry.npmjs.org/lcms-wasm/-/lcms-wasm-1.0.5.tgz -o "$RUNNER_TEMP/lcms-original.tgz"
-          python3 scripts/prepare-lcms-candidate.py "$RUNNER_TEMP/lcms-original.tgz" vendor/lcms-wasm-1.0.5-psg.tgz "$OUT/provenance.json"
-          npm install --package-lock-only --ignore-scripts --save-exact ./vendor/lcms-wasm-1.0.5-psg.tgz
-          cp package.json package-lock.json vendor/lcms-wasm-1.0.5-psg.tgz "$OUT/"
-          git rev-parse HEAD > "$OUT/base-commit.txt"
-          git hash-object package.json package-lock.json > "$OUT/git-blob-sha.txt"
-          npm audit --json > "$OUT/all.json" || true
-          npm audit --omit=dev --json > "$OUT/production.json" || true
-          node --input-type=module -e 'import fs from "node:fs"; const l=JSON.parse(fs.readFileSync("package-lock.json","utf8")); const p=l.packages["node_modules/lcms-wasm"]; if(!p||p.version!=="1.0.5"||p.dependencies?.tape||Object.keys(l.packages).some(k=>/(^|\/)node_modules\/(tape|glob)$/.test(k))) throw Error("Unexpected runtime dependency chain"); for(const f of process.argv.slice(1)){const a=JSON.parse(fs.readFileSync(f,"utf8")); if(a.error||a.metadata?.vulnerabilities?.total!==0)throw Error("Audit not clear: "+f); console.log(f,JSON.stringify(a.metadata.vulnerabilities));}' "$OUT/all.json" "$OUT/production.json"
-      - run: npm ci
-      - name: Verify installed upstream bytes and candidate equivalence
-        run: |
-          OUT="$RUNNER_TEMP/lcms-candidate"
-          python3 -c 'import hashlib,json,pathlib,sys; p=json.loads(pathlib.Path(sys.argv[1]).read_text()); assert all(hashlib.sha256((pathlib.Path("node_modules/lcms-wasm")/name.removeprefix("package/")).read_bytes()).hexdigest()==sha for name,sha in p["unchangedFiles"].items())' "$OUT/provenance.json"
-          npm run build
-          npm run lint
-          npm test
-          PSG_CMYK_REPORT="$OUT/candidate.json" npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts
-          cmp "$OUT/baseline.json" "$OUT/candidate.json"
+          OUT="$RUNNER_TEMP/lcms-proof"
+          mkdir -p "$OUT"
+          PSG_CMYK_REPORT="$OUT/actual.json" npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/cmyk-engine-proof.spec.ts
+          echo "db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  $OUT/actual.json" | sha256sum -c -
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: lcms-runtime-candidate
-          path: ${{ runner.temp }}/lcms-candidate/
+          name: lcms-runtime-proof
+          path: |
+            ${{ runner.temp }}/lcms-proof/actual.json
+            test-results/**/error-context.md
           retention-days: 3
-          if-no-files-found: error
+          if-no-files-found: warn

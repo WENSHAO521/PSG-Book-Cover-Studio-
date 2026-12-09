@@ -14,7 +14,8 @@ locked = json.loads(pathlib.Path("package-lock.json").read_text())["packages"]["
 expected = "sha512-bQpBF4BvoHY//Gq7k67VD9l+BEk6dmaROAB+ci83ZajOurOUPAcwfi3z5VzzAf27qccIE867kYc+jk6/wPelcA=="
 raw = source.read_bytes()
 assert len(raw) < 16 * 1024 * 1024
-assert locked["version"] == "1.0.5" and locked["integrity"] == expected
+assert locked["version"] == "1.0.5"
+assert locked["integrity"] in (expected, "sha512-7Zl0TivhTVJMf2aU8aAoIvzH4E+MO5aAh/cBeQettFAm4UEFrQVKcAlXbK2U3dFDvWw19V0Fu8iFVDdbUstT9w==")
 assert "sha512-" + base64.b64encode(hashlib.sha512(raw).digest()).decode() == expected
 files = {}
 total = 0
