@@ -54,7 +54,7 @@ test('native print DOM versus actual prepared raster DOM in physical millimetres
     const {bookOf}=await import(projectUrl) as typeof import('../src/core/project');
     const {geometry}=await import(geometryUrl) as typeof import('../src/core/geometry');
     const {renderToCanvas}=await import(snapUrl) as typeof import('../src/ui/snapshot');
-    const {measurePrintLayout}=await import(auditUrl) as typeof import('../src/ui/printLayoutAudit');
+    const {measurePrintLayout,measureSerializedPrintLayout}=await import(auditUrl) as typeof import('../src/ui/printLayoutAudit');
     const {Sheet}=await import(sheetUrl) as typeof import('../src/template/Sheet');
     const p=useEditor.getState().project;
     if(!p)throw Error('Missing fixture');
