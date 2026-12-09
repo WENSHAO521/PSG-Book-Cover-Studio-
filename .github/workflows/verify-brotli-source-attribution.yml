@@ -1,0 +1,20 @@
+name: Brotli locked source attribution evidence
+on:
+  push:
+    branches:
+      - verify/brotli-source-attribution-v1
+permissions:
+  contents: read
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect checksum-pinned source evidence
+        run: python3 scripts/collect-brotli-source-attribution.py "$RUNNER_TEMP/brotli-source-attribution.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-locked-source-attribution-review-only
+          path: ${{ runner.temp }}/brotli-source-attribution.json
+          retention-days: 7
