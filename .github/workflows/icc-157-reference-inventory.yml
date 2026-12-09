@@ -1,0 +1,36 @@
+name: ICC 157 reference metadata inventory
+on:
+  push:
+    branches: ['verify/icc-157-reference-inventory-20261210']
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Inspect official reference headers and ZIP members
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/icc-ref"
+          cd "$RUNNER_TEMP/icc-ref"
+          fetch() { if ! curl --fail --silent --show-error --location --retry 1 --max-time 45 --max-filesize 16777216 "$2" -o "$1"; then rm -f "$1"; echo "Unavailable: $1"; fi; }
+          for n in FOGRA27 FOGRA28 FOGRA29; do
+            fetch "$n.txt" "https://registry.color.org/cmyk-registry/chardata/${n}L.txt"
+          done
+          for n in CRPC1 CRPC3 CRPC5 CRPC6; do
+            fetch "$n.txt" "https://standards.iso.org/iso/15339/-2/ISO15339-$n.txt"
+          done
+          fetch JCS2011.txt https://registry.color.org/cmyk-registry/chardata/JapanColor2011Coated_k1.txt
+          fetch TR006.zip https://printtechnologies.org/wp-content/uploads/2020/03/cgats-gracol-tr006-2016-1.zip
+          fetch TR003.zip https://printtechnologies.org/wp-content/uploads/2020/03/cgats_swop_tr003_2016-1.zip
+          python3 "$GITHUB_WORKSPACE/scripts/inspect-icc-reference.py" FOGRA27.txt FOGRA28.txt FOGRA29.txt CRPC1.txt CRPC3.txt CRPC5.txt CRPC6.txt JCS2011.txt TR006.zip TR003.zip | tee "$RUNNER_TEMP/reference-metadata.json"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: reference-metadata-only
+          path: ${{ runner.temp }}/reference-metadata.json
+          retention-days: 3
