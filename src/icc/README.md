@@ -83,3 +83,7 @@ PSG_INTERNATIONAL_FIT=1 PSG_INTERNATIONAL_DATA_DIR=/path/to/reference PSG_INTERN
 #48366306171：四個單元測試文件共九項通過，五份 TXT 下載成功，但 A2B 擬合因描述欄位與預設不符而中止。保留原嚴格解析，增加條件名稱及實際描述／色塊數診斷。此前 7,689 為預估，不是實測色塊數。
 
 scripts/inspect-icc-reference.py 可對本機 TXT 或 APTech ZIP 進行只讀盤點，輸出 SHA-256、資料描述、欄位、宣告／實際色塊數；不輸出原始測量數值，不解壓到檔案系統，限制 ZIP 容量及成員數。先從正式來源取得資料，人工核對條件及再分發權限，才將精確描述／數量固定到擬合測試。TR003/TR006 須以 ZIP 成員指紋和實際 CMYK/Lab 欄位確認，不猜測內部檔名。
+
+## 第十階段：固定官方參考資料指紋
+
+#48367249973 成功取得八份直接 TXT 的實際 metadata（12,540 色塊），但兩份 APTech ZIP 未下載，工作流程整體仍為 failure。原始日誌的 metadata 存於 evidence/reference-inventory-48367249973.json。FOGRA27/28/29 的內部 DESCRIPTOR 不帶 L；修正五份擬合測試並固定全部五份原始檔 SHA-256，保留嚴格資料欄位、色塊數及描述檢查。另三份 ISO CRPC 來源指紋已取得，供未來再生成權利審核；不因公開下載而推定再分發授權。TR003/TR006 可透過 ANSI 2016 標準頁的 Free Download 入口人工取得，仍需確認原始測量檔與上游生成資料的版本一致；不使用未核對第三方鏡像。https://webstore.ansi.org/standards/npes/cgatsswoptr0032016 ; https://webstore.ansi.org/standards/npes/cgatsgracoltr0062016

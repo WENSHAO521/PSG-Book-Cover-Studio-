@@ -1,0 +1,275 @@
+{
+  "schemaVersion": 1,
+  "status": "metadata-only",
+  "files": [
+    {
+      "file": "FOGRA27.txt",
+      "sha256": "610538b29a67ecd089807141fe3377c6dbceeaf3178b6db73d19df13bb373024",
+      "size": 114929,
+      "headers": {
+        "ORIGINATOR": [
+          "FOGRA, www.fogra.org"
+        ],
+        "DESCRIPTOR": [
+          "FOGRA27"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "11"
+        ],
+        "NUMBER_OF_SETS": [
+          "1485"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "XYZ_X",
+        "XYZ_Y",
+        "XYZ_Z",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1485,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "FOGRA28.txt",
+      "sha256": "724a8b74a1b3f6195a8c175f09f28266e8c4d3b9152ec1b64fb26905991526f0",
+      "size": 114981,
+      "headers": {
+        "ORIGINATOR": [
+          "FOGRA, www.fogra.org"
+        ],
+        "DESCRIPTOR": [
+          "FOGRA28"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "11"
+        ],
+        "NUMBER_OF_SETS": [
+          "1485"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "XYZ_X",
+        "XYZ_Y",
+        "XYZ_Z",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1485,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "FOGRA29.txt",
+      "sha256": "c9fb9ce47fd51bcc8e7dd3f4e9a134fc99bb8813b3b8ee08102062a346d91b78",
+      "size": 114973,
+      "headers": {
+        "ORIGINATOR": [
+          "FOGRA, www.fogra.org"
+        ],
+        "DESCRIPTOR": [
+          "FOGRA29"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "11"
+        ],
+        "NUMBER_OF_SETS": [
+          "1485"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "XYZ_X",
+        "XYZ_Y",
+        "XYZ_Z",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1485,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "CRPC1.txt",
+      "sha256": "86349ba056a3d4999fb0c67fe469b842521f61ee0fa5972745367b0e82b8ba60",
+      "size": 55861,
+      "headers": {
+        "ORIGINATOR": [
+          "ISO TC130"
+        ],
+        "FILE_DESCRIPTOR": [
+          "ISO15339-CRPC1"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "8"
+        ],
+        "NUMBER_OF_SETS": [
+          "1617"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1617,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "CRPC3.txt",
+      "sha256": "54106620681d857c11e4b37368479307a96234dae3207548041865c5b7118abf",
+      "size": 56298,
+      "headers": {
+        "ORIGINATOR": [
+          "ISO TC130"
+        ],
+        "FILE_DESCRIPTOR": [
+          "ISO15339-CRPC3"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "8"
+        ],
+        "NUMBER_OF_SETS": [
+          "1617"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1617,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "CRPC5.txt",
+      "sha256": "9eaba6bcc2551f1542aabbf9ae6e9d48dbe4e86960eb83c9fd6ee2259cc1df12",
+      "size": 56591,
+      "headers": {
+        "ORIGINATOR": [
+          "ISO TC130"
+        ],
+        "FILE_DESCRIPTOR": [
+          "ISO15339-CRPC5"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "8"
+        ],
+        "NUMBER_OF_SETS": [
+          "1617"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1617,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "CRPC6.txt",
+      "sha256": "dc0634ee55b097b9d0f0a6d53f53303c1a75e7f19ed1bc3b7e9b633c2f2af0c3",
+      "size": 56656,
+      "headers": {
+        "ORIGINATOR": [
+          "ISO TC130"
+        ],
+        "FILE_DESCRIPTOR": [
+          "ISO15339-CRPC6"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "8"
+        ],
+        "NUMBER_OF_SETS": [
+          "1617"
+        ]
+      },
+      "fields": [
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1617,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "JCS2011.txt",
+      "sha256": "83135d3888fe708c408914726638729299ad1f4ec06e3f62f85bb61932d875f9",
+      "size": 81367,
+      "headers": {
+        "ORIGINATOR": [
+          "X-Rite, Inc."
+        ],
+        "FILE_DESCRIPTOR": [
+          "Japan Color 2011 for Sheet-fed Offset based on ISO 12647-2"
+        ],
+        "NUMBER_OF_FIELDS": [
+          "9"
+        ],
+        "NUMBER_OF_SETS": [
+          "1617"
+        ]
+      },
+      "fields": [
+        "SAMPLE_NO",
+        "SAMPLE_ID",
+        "CMYK_C",
+        "CMYK_M",
+        "CMYK_Y",
+        "CMYK_K",
+        "LAB_L",
+        "LAB_A",
+        "LAB_B"
+      ],
+      "dataRows": 1617,
+      "hasCMYKLab": true
+    },
+    {
+      "file": "TR006.zip",
+      "error": "[Errno 2] No such file or directory: 'TR006.zip'"
+    },
+    {
+      "file": "TR003.zip",
+      "error": "[Errno 2] No such file or directory: 'TR003.zip'"
+    }
+  ],
+  "runId": 48367249973,
+  "workflowConclusion": "failure",
+  "verificationCommit": "a76cb96d3b5f407360417c6567c546a3400a5a94"
+}

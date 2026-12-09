@@ -7,30 +7,35 @@ import {digitalAdmission,type CandidateIdentity,type CandidateProof} from '../sr
 type Candidate=CandidateIdentity&{status:string};
 const catalog=JSON.parse(readFileSync('src/icc/international-candidates.json','utf8')) as {candidates:Candidate[]};
 const evidence=JSON.parse(readFileSync('src/icc/evidence/international-proof-48365041643.json','utf8')) as {results:CandidateProof[]};
-const refs:Record<string,{descriptor:string;count:number;url:string}>={
+const refs:Record<string,{descriptor:string;count:number;sha256:string;url:string}>={
   "FOGRA27": {
-    "descriptor": "FOGRA27L",
+    "descriptor": "FOGRA27",
     "count": 1485,
+    "sha256": "610538b29a67ecd089807141fe3377c6dbceeaf3178b6db73d19df13bb373024",
     "url": "https://registry.color.org/cmyk-registry/chardata/FOGRA27L.txt"
   },
   "FOGRA28": {
-    "descriptor": "FOGRA28L",
+    "descriptor": "FOGRA28",
     "count": 1485,
+    "sha256": "724a8b74a1b3f6195a8c175f09f28266e8c4d3b9152ec1b64fb26905991526f0",
     "url": "https://registry.color.org/cmyk-registry/chardata/FOGRA28L.txt"
   },
   "FOGRA29": {
-    "descriptor": "FOGRA29L",
+    "descriptor": "FOGRA29",
     "count": 1485,
+    "sha256": "c9fb9ce47fd51bcc8e7dd3f4e9a134fc99bb8813b3b8ee08102062a346d91b78",
     "url": "https://registry.color.org/cmyk-registry/chardata/FOGRA29L.txt"
   },
   "CRPC6": {
     "descriptor": "ISO15339-CRPC6",
     "count": 1617,
+    "sha256": "dc0634ee55b097b9d0f0a6d53f53303c1a75e7f19ed1bc3b7e9b633c2f2af0c3",
     "url": "https://standards.iso.org/iso/15339/-2/ISO15339-CRPC6.txt"
   },
   "JCS2011": {
     "descriptor": "Japan Color 2011 for Sheet-fed Offset based on ISO 12647-2",
     "count": 1617,
+    "sha256": "83135d3888fe708c408914726638729299ad1f4ec06e3f62f85bb61932d875f9",
     "url": "https://registry.color.org/cmyk-registry/chardata/JapanColor2011Coated_k1.txt"
   }
 };
@@ -45,6 +50,7 @@ test('international staged A2B reference fits',async({page})=>{
     const p=catalog.candidates.find(x=>x.condition===condition);
     if(!p||!digitalAdmission(p,evidence.results.find(x=>x.condition===condition)))throw Error('Not digitally admitted: '+condition);
     const bytes=readFileSync(join(dir,condition+'.txt'));
+    expect(createHash('sha256').update(bytes).digest('hex'),condition+' reference fingerprint').toBe(ref.sha256);
     let patches:ReturnType<typeof parseCharacterisation>;
     try { patches=parseCharacterisation(bytes.toString('utf8'),ref.descriptor,ref.count); }
     catch(error){throw Error(condition+': '+String(error));}
