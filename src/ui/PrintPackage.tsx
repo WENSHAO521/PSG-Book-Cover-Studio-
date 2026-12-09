@@ -16,6 +16,7 @@ export interface Done {
   total: number;
   matched: number;
   sizes: string[];
+  preservedPdfx?: { warnings: string[] };
 }
 
 type State = { kind: 'idle' } | { kind: 'busy'; text: string } | { kind: 'done'; files: Done[]; zip: string } | { kind: 'error'; text: string };
@@ -60,11 +61,12 @@ export async function buildPrintPackage(project: Project, inputs: { name: string
     const isCover = asCover.matched > 0;
     const r = isCover ? asCover : await finishPdf(input.data, { ...meta, targets: interior, title: fullTitle(project.content) || project.name });
     const base = safe(input.name.replace(/\.pdf$/i, '').replace(/_交印$/, ''));
-    let name = `${base}_交印.pdf`;
-    for (let k = 2; used.has(name); k++) name = `${base}_${k}_交印.pdf`;
+    const stem = r.preservedPdfx ? safe(input.name.replace(/\.pdf$/i, '')) : `${base}_交印`;
+    let name = `${stem}.pdf`;
+    for (let k = 2; used.has(name); k++) name = r.preservedPdfx ? `${stem}_${k}.pdf` : `${base}_${k}_交印.pdf`;
     used.add(name);
     zip.file(name, r.bytes);
-    files.push({ name, kind: isCover ? '封面' : r.matched ? '內文' : '未認出', total: r.total, matched: r.matched, sizes: r.sizes });
+    files.push({ name, kind: isCover ? '封面' : r.matched ? '內文' : '未認出', total: r.total, matched: r.matched, sizes: r.sizes, ...(r.preservedPdfx ? {preservedPdfx:r.preservedPdfx} : {}) });
   }
   zip.file(`${title}_印製規格單.txt`, specSheet(project));
   zip.file(`${title}_書目.csv`, bibCsv([project]));
@@ -106,7 +108,7 @@ export function PrintPackage({ project }: { project: Project }) {
   const busy = state.kind === 'busy';
   return (
     <div className="print-package">
-      <p className="note">先在封面、正文、版權頁各自按「列印為 PDF」存好檔案，再把這些 PDF 一次拖進來。會依頁面尺寸認出封面或內文，加上裁切框（TrimBox）與出血框（BleedBox），連同印製規格單、書目 CSV{project.volumes.some((v) => v.isbn.trim()) ? '、ONIX' : ''} 打包成一個 ZIP。檔案只在這台電腦處理，不會上傳。</p>
+      <p className="note">先在封面、正文、版權頁各自按「列印為 PDF」存好檔案，再把這些 PDF 一次拖進來。會依頁面尺寸認出封面或內文，加上裁切框（TrimBox）與出血框（BleedBox）；已有 PDF/X 標記的檔案保留原始位元組及既有頁框，不重寫。連同印製規格單、書目 CSV{project.volumes.some((v) => v.isbn.trim()) ? '、ONIX' : ''} 打包成一個 ZIP。檔案只在這台電腦處理，不會上傳。</p>
       <button
         type="button"
         className={`drop-zone${over ? ' is-over' : ''}`}
@@ -124,9 +126,9 @@ export function PrintPackage({ project }: { project: Project }) {
           <p className="note">已下載 {state.zip}：</p>
           <ul className="print-package-list">
             {state.files.map((f) => (
-              <li key={f.name} className={f.matched < f.total ? 'is-warn' : undefined}>
+              <li key={f.name} className={f.matched < f.total || f.preservedPdfx?.warnings.length ? 'is-warn' : undefined}>
                 <strong>{f.kind}</strong> {f.name}：
-                {f.matched === f.total ? `${f.total} 頁都加上裁切框與出血框（${f.sizes.join('、')}）` : `只有 ${f.matched} / ${f.total} 頁對得上書稿開本，其餘頁面保持原樣；請確認列印時縮放 100%，且是這本書目前的開本`}
+                {f.preservedPdfx ? `原檔保留（${f.matched} / ${f.total} 頁尺寸及頁框相符），未做 PDF/X 合規驗證。${f.preservedPdfx.warnings.join(' ')}` : f.matched === f.total ? `${f.total} 頁都加上裁切框與出血框（${f.sizes.join('、')}）` : `只有 ${f.matched} / ${f.total} 頁對得上書稿開本，其餘頁面保持原樣；請確認列印時縮放 100%，且是這本書目前的開本`}
               </li>
             ))}
             <li>印製規格單、書目 CSV{project.volumes.some((v) => v.isbn.trim()) ? '、ONIX 3.0' : ''}</li>

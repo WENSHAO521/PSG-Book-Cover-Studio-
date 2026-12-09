@@ -25,7 +25,7 @@ export function PdfFinish({ options, filename, electronic = false,project }: { o
       const url = URL.createObjectURL(new Blob([r.bytes as BlobPart], { type: 'application/pdf' }));
       const a = document.createElement('a');
       a.href = url;
-      a.download = filename.replace(/[\\/:*?"<>|]/g, '_');
+      a.download = (r.preservedPdfx ? file.name : filename).replace(/[\\/:*?"<>|]/g, '_');
       document.body.append(a);
       a.click();
       a.remove();
@@ -33,7 +33,7 @@ export function PdfFinish({ options, filename, electronic = false,project }: { o
       setState({ kind: 'done', r });
     } catch (e) {
       const count = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
-      const publicationErrors: Record<string,string> = {'electronic-links-missing':'目錄連結不完整，請使用支援內部連結的瀏覽器重新另存 PDF。','electronic-cover-missing':'缺少正封面或封底圖片，請重新輸出完整電子書。','electronic-fonts-missing':'有字型未嵌入 PDF，請使用瀏覽器另存為 PDF 並核對字型。','electronic-body-fonts-missing':'沒有檢查到正文文字字型，請勿將整本書轉為圖片。','electronic-text-pages-missing':'部分應有文字的頁面缺少字體資源，請重新輸出並核對頁面。','pdf-font-resource-limit':'PDF 字體資源結構超過安全檢查限制。'};
+      const publicationErrors: Record<string,string> = {'electronic-links-missing':'目錄連結不完整，請使用支援內部連結的瀏覽器重新另存 PDF。','electronic-cover-missing':'缺少正封面或封底圖片，請重新輸出完整電子書。','electronic-fonts-missing':'有字型未嵌入 PDF，請使用瀏覽器另存為 PDF 並核對字型。','electronic-body-fonts-missing':'沒有檢查到正文文字字型，請勿將整本書轉為圖片。','electronic-text-pages-missing':'部分應有文字的頁面缺少字體資源，請重新輸出並核對頁面。','pdf-font-resource-limit':'PDF 字體資源結構超過安全檢查限制。','pdfx-electronic-input':'這是 PDF/X 交印檔，不能作為正式電子書 PDF 的待整理檔。請重新輸出電子版。'};
       if (e instanceof Error && publicationErrors[e.message]) { setState({kind:'error',text:publicationErrors[e.message]!}); return; }
       setState({ kind: 'error', text: count ? `這個 PDF 有 ${count[1]} 頁，預期 ${count[2]} 頁。請重新輸出全部頁面。` : e instanceof Error && e.message === 'page-size-mismatch' ? 'PDF 頁面尺寸與本次輸出不符，請確認使用成品尺寸及縮放 100%。' : e instanceof Error && /encrypt/i.test(e.message) ? '這個 PDF 有密碼保護，無法處理。' : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });
     }
@@ -41,7 +41,7 @@ export function PdfFinish({ options, filename, electronic = false,project }: { o
   return (
     <section className="pdf-finish" aria-labelledby="pdf-finish-title">
       <h3 id="pdf-finish-title" className="group-title">{electronic ? '第二步：驗證並下載正式發行 PDF' : '第二步：整理成交印 PDF'}</h3>
-      <p className="note">{electronic ? '請將第一步的待整理 PDF 拖回此處。系統會檢查頁數、尺寸、封面、字型嵌入及目錄連結，寫入文件資訊和書籤，下載正式發行檔。無須另外匯出封面。上架前仍須核對閱讀器顯示及發行平台規格。' : <>瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。</>}</p>
+      <p className="note">{electronic ? '請將第一步的待整理 PDF 拖回此處。系統會檢查頁數、尺寸、封面、字型嵌入及目錄連結，寫入文件資訊和書籤，下載正式發行檔。無須另外匯出封面。上架前仍須核對閱讀器顯示及發行平台規格。' : <>瀏覽器存出的 PDF 沒有標出成品尺寸。把它拖到下面或點選，會在本機加上裁切框（TrimBox）、出血框（BleedBox）、書名作者{options.outline?.length ? '、章節書籤' : ''}，目錄條目改成可點擊跳頁，另存一份給印廠。已有 PDF/X 標記的交印檔只做尺寸核對並保留原始檔案，不重新寫入。</>}</p>
       <button
         type="button"
         className={`drop-zone${over ? ' is-over' : ''}`}
@@ -55,8 +55,8 @@ export function PdfFinish({ options, filename, electronic = false,project }: { o
       </button>
       <input ref={input} type="file" accept="application/pdf,.pdf" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) void run(f); e.target.value = ''; }} />
       {state.kind === 'done' && (
-        <p className={`note${state.r.matched < state.r.total ? ' is-warn' : ''}`} role="status">
-          {electronic ? `已下載正式發行 PDF（${state.r.total} 頁、${state.r.links} 個內部連結）。已通過本機技術檢查；請在目標閱讀器核對全書，並依平台要求確認電子版書號與權利資訊。` : state.r.matched === state.r.total
+        <p className={`note${state.r.matched < state.r.total || state.r.preservedPdfx?.warnings.length ? ' is-warn' : ''}`} role="status">
+          {state.r.preservedPdfx ? `已原樣下載 PDF/X 標記檔案（${state.r.matched} / ${state.r.total} 頁尺寸及頁框相符）；沒有改寫檔案，並非合規驗證。${state.r.preservedPdfx.warnings.join(' ')}` : electronic ? `已下載正式發行 PDF（${state.r.total} 頁、${state.r.links} 個內部連結）。已通過本機技術檢查；請在目標閱讀器核對全書，並依平台要求確認電子版書號與權利資訊。` : state.r.matched === state.r.total
             ? `已下載。${state.r.total} 頁都寫入了裁切框與出血框（${state.r.sizes.join('、')}）${state.r.links ? `，目錄 ${state.r.links} 個條目可點擊跳頁` : ''}。`
             : `已下載，但只有 ${state.r.matched} / ${state.r.total} 頁對得上書稿開本，其餘頁面保持原樣。請確認列印時縮放為 100%，且輸出的是這本書目前的開本。`}
         </p>

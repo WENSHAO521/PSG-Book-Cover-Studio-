@@ -186,7 +186,7 @@ function fitSignature(box: HTMLElement, inner: HTMLElement, params: string, max:
  * 命中快取就直接套用字級，不必反覆試排（每次試排都會強迫瀏覽器重排版面，是開頁卡頓的主因）。
  * 只收字型全部載入完成後量到的結果；存在 localStorage，重新整理後書庫第一次打開也不必重量。
  */
-const FIT_STORE = 'psg-fit-cache-v1';
+const FIT_STORE = 'psg-fit-cache-v2';
 const FIT_MAX = 3000;
 let fitCache: Map<string, string> | null = null;
 let fitSaveQueued = false;
@@ -551,7 +551,8 @@ export function Fit({ x, y, w, h, max: max0, min: min0, lines = 3, lh: lh0 = 1.2
   useLayoutEffect(() => {
     const b = box.current;
     const e = el.current;
-    if (!b || !e) return;
+    // A hidden tree has no layout. Never read/write fit cache from it.
+    if (!b || !e || b.getClientRects().length === 0) return;
     const params = [max, min, lines, lh, trk, v, w, h, oneFirst, fixedRows, align, field === 'spineTitle'].join(',');
     const key = fitKey('fit', b, e, params);
     if (key !== null) {
@@ -692,7 +693,8 @@ export function Flow({ x, y, w, h, size, min = 6, lh = 1.7, font = 'serif', colo
   useLayoutEffect(() => {
     const b = box.current;
     const e = inner.current;
-    if (!b || !e) return;
+    // A hidden tree has no layout. Never read/write fit cache from it.
+    if (!b || !e || b.getClientRects().length === 0) return;
     const params = [max, floor].join(',');
     const key = fitKey('flow', b, e, params);
     if (key !== null) {

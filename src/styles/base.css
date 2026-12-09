@@ -36,7 +36,20 @@ td.num { font-variant-numeric: tabular-nums; }
 /* photographs: natural sat=-12 con=10 */
 
 /* 列印：只印 #print-root（封面、正文、版權頁成品），畫面上不顯示。 */
-@media screen { #print-root { display: none; } }
+@media screen {
+  #print-root { display: none; }
+  /* Cover Fit/Flow must measure the same physical sheet before native print.
+     display:none gives zero geometry and can poison the shared fit cache.
+     Only cover sheets need an off-screen layout; keep other print roots hidden. */
+  #print-root:has(> .psg-sheet) {
+    display: block;
+    position: fixed;
+    left: -100000px;
+    top: 0;
+    width: max-content;
+    pointer-events: none;
+  }
+}
 @media print {
   #root { display: none !important; }
 html, body { margin: 0; padding: 0; background: var(--color-print); }

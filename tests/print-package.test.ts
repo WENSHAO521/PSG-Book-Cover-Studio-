@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import JSZip from 'jszip';
 import { PDFDocument } from 'pdf-lib';
+import { buildRasterPdf, deflate } from '../src/core/pdfx';
 import { geometry } from '../src/core/geometry';
 import { MM_TO_PT } from '../src/core/pdfboxes';
 import { bookOf, createProject } from '../src/core/project';
@@ -44,4 +45,25 @@ describe('一鍵交印包', () => {
     const trim = cover.getPage(0).getTrimBox();
     expect(trim.width / MM_TO_PT).toBeCloseTo(g.trim.width, 0);
   });
+});
+
+
+it('packs an existing PDF/X-marked CMYK file without rewriting its original bytes or filename', async () => {
+  const p=createProject('sample');
+  const g=geometry(bookOf(p,0).spec,'print');
+  const icc=new Uint8Array(132);
+  icc.set(new TextEncoder().encode('CMYK'),16);
+  icc.set(new TextEncoder().encode('acsp'),36);
+  const bytes=await buildRasterPdf({
+    pages:[{widthMm:g.page.width,heightMm:g.page.height,
+      trim:{x:g.offset,y:g.offset,width:g.trim.width,height:g.trim.height},
+      bleed:{x:0,y:0,width:g.page.width,height:g.page.height},
+      image:{width:2,height:2,components:4,deflated:await deflate(new Uint8Array(16))}}],
+    profile:{bytes:icc,name:'PSO Coated v3'},title:'Original',author:'Author',
+  });
+  const name='封面_CMYK.pdf';
+  const pkg=await buildPrintPackage(p,[{name,data:bytes.slice().buffer as ArrayBuffer}]);
+  expect(pkg.files[0]).toMatchObject({name,kind:'封面',matched:1,total:1,preservedPdfx:{warnings:[]}});
+  const zip=await JSZip.loadAsync(pkg.bytes);
+  expect(await zip.file(name)!.async('uint8array')).toEqual(bytes);
 });
