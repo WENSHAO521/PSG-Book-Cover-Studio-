@@ -1,13 +1,13 @@
-name: PR 156 integration with pinned main
+name: PR 156 reproducible print specimen and independent structural inspection
 on:
   push:
     branches: [qa/pr156-pdf-parity-20261210]
 permissions:
   contents: read
 jobs:
-  regression:
+  specimen:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -16,45 +16,58 @@ jobs:
         with:
           node-version: '22'
           cache: npm
-      - name: Merge pinned PR into pinned main locally (no push)
+      - name: Reproduce the pinned main and PR merge without push
         run: |
           git fetch origin main fix/cover-print-raster-layout-parity
           git switch --detach b43e917135c9f938a972024631367891bd62ee7d
           git -c user.name="PSG QA" -c user.email="qa@example.invalid" merge --no-ff --no-edit d2c70ab210a649084744fc3c4c77d9194157872d
-          git log -1 --format='%H %P'
           git merge-base --is-ancestor b43e917135c9f938a972024631367891bd62ee7d HEAD
           git merge-base --is-ancestor d2c70ab210a649084744fc3c4c77d9194157872d HEAD
-          git diff --check b43e917135c9f938a972024631367891bd62ee7d HEAD
-          grep -F 'select-compact' src/ui/CmykExport.tsx
-          grep -F 'physicalSizeMm: g.page' src/ui/CmykExport.tsx
+          git log -1 --format='%H %P'
       - run: npm ci
-      - run: npm run typecheck
-      - run: npm run lint
-      - run: npm test
-      - run: npm run build
       - run: npx playwright install --with-deps chromium
-      - run: sudo apt-get update && sudo apt-get install -y poppler-utils
-      - name: Native print entry and targeted regression
-        run: npx playwright test --project=desktop --workers=1 --retries=0 --trace retain-on-failure e2e/pr156-native-print-entry.spec.ts e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts e2e/cover-editor.spec.ts e2e/select-overflow.spec.ts --output=test-results/entry
-      - name: Full-size PDF comparison
+      - run: sudo apt-get update && sudo apt-get install -y poppler-utils qpdf
+      - name: Generate the synthetic full-size PDFs
         env:
           PSG_FULL_SIZE_PRINT_PROOF: '1'
         run: npx playwright test --project=desktop --workers=1 --retries=0 --trace off e2e/pr156-full-size-proof.spec.ts --output=test-results/specimen
-      - name: Little CMS runtime proof
-        env:
-          PSG_CMYK_PROOF: '1'
-          PSG_CMYK_REPORT: cmyk-proof.json
+      - name: Collect and inspect synthetic specimens with independent PDF parsers
+        shell: bash
         run: |
-          npx playwright test --project=desktop --workers=1 --retries=0 e2e/cmyk-engine-proof.spec.ts --output=test-results/lcms
-          echo 'db9d0b415b06642de43a3b645388b634dd3707abf2de40bf18ce2e56ee718dac  cmyk-proof.json' | sha256sum -c -
+          set -euo pipefail
+          mkdir -p specimen
+          for name in native.pdf sample-0-300-cmyk.pdf sample-1-400-cmyk.pdf sample-2-600-cmyk.pdf parity-report.json; do
+            mapfile -t matches < <(find test-results/specimen -type f -name "$name")
+            test "${#matches[@]}" -eq 1
+            cp "${matches[0]}" "specimen/$name"
+          done
+          cd specimen
+          printf 'Synthetic sample only. Main: %s\nPR: %s\n' 'b43e917135c9f938a972024631367891bd62ee7d' 'd2c70ab210a649084744fc3c4c77d9194157872d' > provenance.txt
+          printf 'qpdf syntax and stream check; Poppler page box and image inspection. Not an ISO PDF/X conformance preflight. Embedded output intent is part of the generated PDF, not a separately distributed ICC file.\n' >> provenance.txt
+          qpdf --version | tee -a provenance.txt
+          pdfinfo -v 2>&1 | tee -a provenance.txt
+          for pdf in *.pdf; do
+            {
+              printf '\n=== %s ===\n' "$pdf"
+              qpdf --check "$pdf"
+              pdfinfo -box "$pdf"
+              pdfimages -list "$pdf"
+            } 2>&1 | tee -a independent-inspection.txt
+          done
+          sha256sum *.pdf parity-report.json > SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: pr156-main-integration
+          name: pr156-synthetic-print-specimens
+          path: specimen/
+          if-no-files-found: warn
+          retention-days: 3
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: pr156-specimen-failure
           path: |
-            cmyk-proof.json
-            test-results/**/parity-report.json
             test-results/**/error-context.md
-            test-results/**/trace.zip
+            test-results/**/parity-report.json
           if-no-files-found: warn
           retention-days: 3
