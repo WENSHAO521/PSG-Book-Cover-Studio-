@@ -1,6 +1,7 @@
 import { createStore, del, get, keys, set } from 'idb-keyval';
 import { iccColorSpace, isIccProfile } from '../core/pdfx';
 import { OPEN_ICC_PROFILES, isBuiltinIccId, isRetiredIccId } from '../icc/registry';
+import { INTERNATIONAL_TRIAL_PROFILES, isInternationalTrialId } from '../icc/trial-admission';
 import { listSyncResources, removeSyncResource, saveSyncResource } from '../core/storage';
 
 /**
@@ -41,8 +42,15 @@ export type IccMeta = Omit<IccProfile, 'bytes'> & { size: number; builtin?: bool
 /** 內建設定檔的檔案網址（Vite 打包後才決定）。 */
 const BUILTIN_URLS = import.meta.glob<string>('../icc/*.icc', { query: '?url', import: 'default' });
 
-export const BUILTIN_PROFILES = OPEN_ICC_PROFILES;
-const builtinUrl = (file: string) => BUILTIN_URLS[`../icc/${file}`];
+const INTERNATIONAL_URLS=import.meta.glob<string>([
+  '../icc/candidates/ISOcoated_v1_300_mth.icc',
+  '../icc/candidates/ISOwebcoated_v1_300_mth.icc',
+  '../icc/candidates/ISOuncoated_v1_300_mth.icc',
+  '../icc/candidates/GRACoL2013coated_320_mth.icc',
+  '../icc/candidates/JapanColor2011coated_350_mth.icc',
+],{query:'?url',import:'default'});
+export const BUILTIN_PROFILES = [...OPEN_ICC_PROFILES,...INTERNATIONAL_TRIAL_PROFILES];
+const builtinUrl = (file: string) => BUILTIN_URLS[`../icc/${file}`] ?? INTERNATIONAL_URLS[`../icc/candidates/${file}`];
 
 export function builtinProfiles(): IccMeta[] {
   return BUILTIN_PROFILES.filter((b) => builtinUrl(b.file)).map((b) => ({
@@ -101,19 +109,20 @@ export async function loadProfile(id: string): Promise<IccProfile | null> {
     }
     return p;
   }
+  if (id.startsWith('psg-open-v1-')) return null;
   const local = store ? await get<IccProfile>(id, store) : undefined;
   return local && !local.backupAllowed ? local : (await syncedProfiles()).find((p) => p.id === id) ?? null;
 }
 
 export const removeProfile = async (id: string) => {
-  if (store && !isBuiltinIccId(id) && !isRetiredIccId(id)) {
+  if (store && !isBuiltinIccId(id) && !isInternationalTrialId(id) && !isRetiredIccId(id)) {
     await del(id, store);
     await removeSyncResource('icc:' + id);
   }
 };
 
 export async function allowProfileBackup(id: string, allowed: boolean) {
-  if (!store || isBuiltinIccId(id) || isRetiredIccId(id)) return;
+  if (!store || isBuiltinIccId(id) || isInternationalTrialId(id) || isRetiredIccId(id)) return;
   const p = await loadProfile(id);
   if (!p) return;
   const { bytes, ...meta } = p;

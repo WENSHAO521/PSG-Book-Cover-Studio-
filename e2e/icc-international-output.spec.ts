@@ -19,16 +19,15 @@ test('staged international ICC exact output intent and raster bytes',async({page
     expect(p.status).toBe('digital-pass');
     const bytes=readFileSync('src/icc/candidates/'+p.file);
     expect(createHash('sha256').update(bytes).digest('hex')).toBe(p.sha256);
-    const probe='/psg-staged-pdf-probe/'+p.file;
-    await page.route('**'+probe,route=>route.fulfill({body:bytes,contentType:'application/octet-stream'}));
+    const id='psg-open-v1-'+condition.toLowerCase();
     for(const intent of ['relative','perceptual'] as const){
-      const result=await page.evaluate(async({condition,probe,intent})=>{
+      const result=await page.evaluate(async({condition,id,intent})=>{
         const iccUrl='/src/ui/icc.ts',pdfUrl='/src/core/pdfx.ts',prepareUrl='/src/icc/output-profile.ts';
-        const {rgbaToCmyk}=await import(iccUrl) as typeof import('../src/ui/icc');
+        const {rgbaToCmyk,loadProfile}=await import(iccUrl) as typeof import('../src/ui/icc');
         const {buildRasterPdf,deflate,neutralToK}=await import(pdfUrl) as typeof import('../src/core/pdfx');
         const {prepareOpenOutputProfile}=await import(prepareUrl) as typeof import('../src/icc/output-profile');
-        const res=await fetch(probe);if(!res.ok)throw Error('Missing staged ICC');
-        const bytes=new Uint8Array(await res.arrayBuffer());
+        const loaded=await loadProfile(id);if(!loaded)throw Error('Missing admitted ICC');
+        const bytes=loaded.bytes;
         const profile=await prepareOpenOutputProfile(condition,bytes);
         const tampered=bytes.slice();tampered[tampered.length-1]=tampered[tampered.length-1]!^1;
         let rejected=false;try{await prepareOpenOutputProfile(condition,tampered);}catch{rejected=true;}
@@ -38,7 +37,7 @@ test('staged international ICC exact output intent and raster bytes',async({page
         neutralToK(rgb,cmyk);
         const pdf=await buildRasterPdf({pages:[{widthMm:100,heightMm:50,trim:{x:3,y:3,width:94,height:44},bleed:{x:0,y:0,width:100,height:50},image:{width:4,height:2,components:4,deflated:await deflate(cmyk)}}],profile,title:'Staged ICC diagnostic',author:'PSG',now:new Date('2026-01-01T00:00:00Z')});
         return {pdf:Array.from(pdf),cmyk:Array.from(cmyk),raw,rejected};
-      },{condition,probe,intent});
+      },{condition,id,intent});
       expect(result.rejected).toBe(true);
       expect(result.cmyk.slice(12,16)).toEqual([0,0,0,255]);
       expect(result.cmyk).toHaveLength(32);
@@ -65,7 +64,6 @@ test('staged international ICC exact output intent and raster bytes',async({page
       expect(Array.from(inflateSync(image.getContents()))).toEqual(result.cmyk);
       results.push({condition,identifier,intent,iccSha256:embeddedHash,pdfSha256:createHash('sha256').update(pdf).digest('hex'),rasterSha256:createHash('sha256').update(Uint8Array.from(result.cmyk)).digest('hex'),tamperedRejected:true});
     }
-    await page.unroute('**'+probe);
   }
-  writeFileSync(reportPath,JSON.stringify({schemaVersion:1,status:'staged-structural-proof-only',results},null,2)+'\n');
+  writeFileSync(reportPath,JSON.stringify({schemaVersion:1,status:'admitted-loader-structural-proof-only',results},null,2)+'\n');
 });

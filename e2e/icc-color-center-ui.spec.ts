@@ -21,7 +21,7 @@ for(const theme of ['light','dark'] as const){
     await expect(list).toHaveCount(14);
     const selection=dialog.getByLabel('色彩設定檔',{exact:true});
     await expect(selection).toBeVisible();
-    await expect(selection.locator('option[value^="psg-open-v1-"]')).toHaveCount(4);
+    await expect(selection.locator('option[value^="psg-open-v1-"]')).toHaveCount(9);
     await expect(selection.locator('option[value="psg-open-v1-fogra51"]')).toHaveCount(1);
     const region=center.getByLabel('印刷地區'),status=center.getByLabel('驗收狀態');
     await region.selectOption('North America');
@@ -53,7 +53,8 @@ for(const theme of ['light','dark'] as const){
     await expect(acceptance).not.toBeChecked();
     await expect(dialog.getByRole('button',{name:'產生 CMYK PDF'})).toBeDisabled();
     await acceptance.check();
-    await selection.selectOption('psg-open-v1-fogra52');
+    await selection.selectOption('psg-open-v1-jcs2011');
+    for(const blocked of ['crpc1','crpc3','crpc5','tr003','tr006'])await expect(selection.locator('option[value="psg-open-v1-'+blocked+'"]')).toHaveCount(0);
     await expect(acceptance).not.toBeChecked();
     await expect(dialog.getByRole('button',{name:'產生 CMYK PDF'})).toBeDisabled();
   });

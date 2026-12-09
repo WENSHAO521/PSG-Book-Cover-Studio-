@@ -24,7 +24,7 @@ export function ColorManagementCenter(){
             <dl className="icc-center-spec"><dt>生成 Max K</dt><dd>{p.maxK}%</dd><dt>ICC 授權</dt><dd>{p.license}（Amethyst）</dd><dt>SHA-256</dt><dd className="icc-center-hash">{p.sha256}</dd>
               {p.fit&&<><dt>擬合色塊</dt><dd>{p.fit.count.toLocaleString()}</dd><dt>ΔE00 平均 / P95 / 最大</dt><dd>{p.fit.mean.toFixed(3)} / {p.fit.p95.toFixed(3)} / {p.fit.max.toFixed(3)}</dd></>}
             </dl>
-            <div className="icc-center-links"><a href={p.source} target="_blank" rel="noopener noreferrer">上游來源</a>{p.digitalRun&&<a href={runUrl(p.digitalRun)} target="_blank" rel="noopener noreferrer">數位分色證據</a>}{p.fit&&<a href={runUrl(p.fit.run)} target="_blank" rel="noopener noreferrer">擬合證據</a>}</div>
+            <div className="icc-center-links"><a href={p.source} target="_blank" rel="noopener noreferrer">上游來源</a>{p.digitalRun&&<a href={runUrl(p.digitalRun)} target="_blank" rel="noopener noreferrer">數位分色證據</a>}{p.fit&&<a href={runUrl(p.fit.run)} target="_blank" rel="noopener noreferrer">擬合證據</a>}{p.outputRun&&<a href={runUrl(p.outputRun)} target="_blank" rel="noopener noreferrer">PDF 驗收證據</a>}</div>
           </div>
         </details>)}
         {!visible.length&&<p className="note">沒有符合篩選條件的資源。</p>}

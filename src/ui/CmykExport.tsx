@@ -178,7 +178,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
             <span className="field-label">色彩設定檔</span>
             <select aria-label="色彩設定檔" className="input" value={chosen?.id ?? ''} onChange={(e) => { setAcceptedCandidate(''); update({ icc: e.target.value }); }} disabled={busy}>
               <option value="">請選擇色彩設定檔</option>
-              <optgroup label="開放 ICC · 歐洲試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
+              <optgroup label="開放 ICC · 試印候選">{profiles.filter(p=>p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}｜{p.hint}</option>)}</optgroup>
               {profiles.some(p=>!p.builtin)&&<optgroup label="印廠指定／自行匯入">{profiles.filter(p=>!p.builtin).map(p=><option key={p.id} value={p.id}>{p.name}（{p.fileName}）</option>)}</optgroup>}
             </select>
           </label>
@@ -198,7 +198,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
           <label className="field">
             <span className="field-label">總墨量檢查上限</span>
             <select className="input" value={pref.tac} onChange={(e) => update({ tac: Number(e.target.value) })} disabled={busy}>
-              {[260, 280, 300, 320, 340].map((t) => <option key={t} value={t}>{t}%</option>)}
+              {[240, 260, 280, 300, 320, 340, 350].map((t) => <option key={t} value={t}>{t}%</option>)}
             </select>
           </label>
           <label className="toggle">
