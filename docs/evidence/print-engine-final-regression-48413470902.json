@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "status": "final-code-regression-pass",
+  "runId": 48413470902,
+  "jobId": 148695088878,
+  "verifiedFeatureRevision": "1b3c7192bbbb13a025e282f46f6fd2666e092372",
+  "verificationRevision": "c9e07b9b189a1c278e694285df5978609019c55a",
+  "verificationOnlyDifference": ".github/workflows/print-engine-release-regression.yml",
+  "build": "pass",
+  "unit": {
+    "files": 135,
+    "passed": 1264,
+    "failed": 0
+  },
+  "browser": {
+    "passed": 6,
+    "failed": 0,
+    "logLines": []
+  },
+  "limitations": [
+    "Representative synthetic output and existing regression only; not original manuscript or every master visual certification.",
+    "No release approval, no deployment."
+  ],
+  "releaseReady": false
+}
