@@ -1,0 +1,27 @@
+name: PSG isolated Brotli source build comparison
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-self-build-v1
+permissions:
+  contents: read
+jobs:
+  compare:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Fixed toolchain source build and repeat comparison
+        run: bash scripts/verify-brotli-self-build.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: isolated-source-build-review-only
+          path: ${{ runner.temp }}/psg-wasm-self-build/evidence/
+          if-no-files-found: warn
+          retention-days: 3
