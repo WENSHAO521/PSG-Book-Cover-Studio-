@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {parseOnlineFontPin,matchesOnlinePin,specFromOnlineId} from '../src/core/onlineFontReference';
+import {parseOnlineFontPin,matchesOnlinePin,specFromOnlineId,pinnedBookFamily} from '../src/core/onlineFontReference';
 import {parseSlotFont,parseInteriorSlots,isFontId} from '../src/core/fontLibrary';
 import {parseSlotFonts} from '../src/cover/engine/coverType';
 const id='online:v:test-serif:5.3.1';
@@ -29,6 +29,7 @@ describe('exact project font references',()=>{
 
 import {createProject} from '../src/core/project';
 import {defaultInterior} from '../src/core/interior';
+import {slotFamilies} from '../src/interior/engine';
 import {onlineFontOutputErrors,assertOnlineFontOutputAllowed} from '../src/core/fontChecks';
 import {formalOutputErrors} from '../src/core/compliance';
 it('blocks preserved project references independently of whether a colophon is composed',()=>{
@@ -39,4 +40,16 @@ it('blocks preserved project references independently of whether a colophon is c
   expect(onlineFontOutputErrors(project)).toEqual(['固定版本線上字體尚未完成正式輸出驗收：'+id]);
   expect(()=>assertOnlineFontOutputAllowed(project)).toThrow(/尚未完成正式輸出驗收/);
   expect(formalOutputErrors(project)).toContain(onlineFontOutputErrors(project)[0]);
+});
+
+it('uses only the content-bound family for an interior slot and preserves output blocking',()=>{
+  const project=createProject('blank');
+  project.interior=defaultInterior();
+  const layout=project.interior.layout;
+  const slot={font:id,weight:700,onlinePin:pin};
+  expect(slotFamilies(slot,layout)?.[0]).toBe(pinnedBookFamily(id,pin));
+  expect(slotFamilies({font:id},layout)).toBeUndefined();
+  expect(slotFamilies({...slot,onlinePin:{...pin,manifestSha256:'b'.repeat(64)}},layout)?.[0]).not.toBe(slotFamilies(slot,layout)?.[0]);
+  layout.fontSlots={colophon:slot};
+  expect(()=>assertOnlineFontOutputAllowed(project)).toThrow();
 });

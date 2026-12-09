@@ -349,7 +349,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   const currentLib = libraryFont(candidate);
   const currentCustom = customs.find(m=>m.id===candidate);
   const selected = currentLib?fromLib(currentLib):currentCustom?fromCustom(currentCustom):undefined;
-  const appliedName = libraryFont(value)?.label ?? customs.find(m=>m.id===value)?.name ?? (value?'缺少字體':resetLabel==='不指定（照母版）'?'照母版':resetLabel===false?'未指定':resetLabel);
+  const appliedName = isOnlineFontId(value)?`${value.split(':')[2]}（${value.split(':')[3]}）`:libraryFont(value)?.label ?? customs.find(m=>m.id===value)?.name ?? (value?'缺少字體':resetLabel==='不指定（照母版）'?'照母版':resetLabel===false?'未指定':resetLabel);
   const unavailable=(e:Entry)=> (!!e.custom && (!allowCustom || embedding(e.custom.fsType).restricted)) || (!!allowedIds && !allowedIds.includes(e.id));
   const restricted=!!selected&&unavailable(selected);
   // A suggested proof is NOT a selected font. The Apply button remains
@@ -488,7 +488,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
   const lib = libraryFont(id);
   const meta = id && !lib ? customFontMeta(id) : undefined;
   const onlineRef=isOnlineFontId(id);
-  const missing = !!id && !lib && !meta;
+  const missing = !!id && !lib && !meta && !onlineRef;
   const weights = lib?.weights ?? meta?.weights ?? [];
   const axes = (lib?.axes ?? meta?.axes ?? []).filter((a) => a.tag !== 'wght' && a.tag !== 'ital');
   const name = onlineRef ? `${id.split(':')[2]}（${id.split(':')[3]}）` : lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : defaultLabel);
@@ -503,6 +503,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
         {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
       {onlineRef&&<OnlineFontRecovery key={id+':'+(value?.onlinePin?.integrity??'')+':'+(value?.onlinePin?.manifestSha256??'')} id={id} pin={value?.onlinePin}/>}
+      {onlineRef&&value?.weight&&!plain&&<p className="field-hint">固定字重：{value.weight}（在字體庫重新試看可更改）</p>}
       {missing && !onlineRef && <p className="field-hint fl-miss" role="alert">這台電腦沒有這款自訂字體，畫面暫以後備字體顯示。請到「自訂字體」重新匯入同一個字檔，或改選其他字體。</p>}
       {id && !missing && !plain && weights.length > 1 && (
         <select className="input" aria-label={`${label}字重`} value={value?.weight ?? ''} onChange={(e) => onChange({ ...value!, weight: e.target.value ? Number(e.target.value) : undefined })}>

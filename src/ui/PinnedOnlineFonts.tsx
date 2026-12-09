@@ -34,7 +34,8 @@ export function PinnedFontProof({id,sample,onApply}:{id:string;sample:string;onA
     },()=>{if(live){setStatus('error');setError('本機字體載入失敗');}});
     return ()=>{live=false;};
   },[lease,family,weight,style,text,currentKey]);
-  const canApply=!!onApply&&!!lease&&weight!==null&&style==='normal'&&status==='ready'&&proofKey===currentKey&&matchesOnlinePin(id,lease.admission,lease.admission);
+  const normalWeight=weight!==null&&!!lease?.manifest.faces.some(face=>{const [min,max]=face.weight.split(' ').map(Number);return face.style==='normal'&&min!==undefined&&weight>=min&&weight<=(max??min);});
+  const canApply=normalWeight&&!!onApply&&!!lease&&weight!==null&&style==='normal'&&status==='ready'&&proofKey===currentKey&&matchesOnlinePin(id,lease.admission,lease.admission);
   return <section className="fl-online-proof" aria-label="固定版本本機試看">
     <div className="fl-online-toolbar"><strong>{lease?.manifest.family??'固定版本字體'}</strong><span className="field-hint">{lease?.manifest.version}</span></div>
     {lease&&<div className="fl-filters">
