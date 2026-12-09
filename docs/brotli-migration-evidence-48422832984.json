@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "runId": 48422832984,
+  "jobId": 148728440753,
+  "verifiedRevision": "f92320517ebb4c5d0a0e07b39d09076a6e8154dc",
+  "releaseReady": false,
+  "buildPassed": true,
+  "unitTests": {
+    "files": 135,
+    "tests": 1264
+  },
+  "devBrowserPassed": true,
+  "allocatorSourceMappingPassed": true,
+  "wasmSha256": "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f",
+  "lockArtifact": {
+    "id": 16343773257,
+    "archiveSha256": "9136a63666c062e97c69a35bf5d4f18dfd482845ce54f129d4e1a58f2b1cb06a"
+  },
+  "limitations": [
+    "Dev-server browser proof, not actual production Worker proof.",
+    "Source Cargo graph is not exact compiled WASM provenance or completed notice distribution.",
+    "Isolated branch only."
+  ]
+}
