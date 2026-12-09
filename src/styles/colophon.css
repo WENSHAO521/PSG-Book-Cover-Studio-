@@ -27,7 +27,10 @@
    margins, fit parameters, content and divider setting. */
 .cp[class*=" cp-master-"] { text-align: start; }
 .cp[class*=" cp-master-"] :is(.cp-lang,.cp-rows,.cp-rows dt,.cp-rows dd) { min-width: 0; overflow-wrap: anywhere; }
-.cp[class*=" cp-master-"] .cp-lang { text-align: start; }
+.cp[class*=" cp-master-"] .cp-lang { text-align: start; line-break: auto; }
+ /* Apply language-aware punctuation rules without changing the source text.
+    Each secondary language establishes its own rule instead of inheriting CJK. */
+.cp:lang(zh), .cp:lang(ja), .cp .cp-lang:lang(zh), .cp .cp-lang:lang(ja) { line-break: strict; }
 .cp[class*=" cp-master-"] .cp-rows dt { max-width: none; margin: 0; unicode-bidi: isolate; font-weight: 700; white-space: normal; word-break: keep-all; overflow-wrap: anywhere; }
 .cp[class*=" cp-master-"] .cp-rows dd { unicode-bidi: isolate; min-width: 0; white-space: pre-wrap; word-break: normal; overflow-wrap: anywhere; }
 .cp[class*=" cp-master-"] :is(.cp-notice,.cp-cip,.cp-rows) { margin-block: 0; padding-block: 0; border: 0; }
@@ -43,7 +46,7 @@
 .cp.cp-master-cp07 { --cp-label-cap: 30%; --cp-label-gap: 1em; }
 .cp.cp-master-cp08 { --cp-label-cap: 36%; --cp-label-gap: .8em; }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows,
-.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: fit-content(var(--cp-label-cap)) minmax(0,1fr); column-gap: var(--cp-label-gap); }
+.cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-lang .cp-rows { display: grid; grid-template-columns: var(--cp-label-track,fit-content(var(--cp-label-cap))) minmax(0,1fr); column-gap: var(--cp-label-gap); }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows > div { display: contents; }
 .cp:is(.cp-master-cp01,.cp-master-cp02,.cp-master-cp05,.cp-master-cp07,.cp-master-cp08) .cp-rows :is(dt,dd) { display: block; }
 .cp.cp-master-cp01 :is(.cp-notice,.cp-cip,.cp-rows) + :is(.cp-notice,.cp-cip,.cp-rows) { padding-block-start: var(--cp-block-gap,var(--cp-gap)); border-block-start: var(--cp-rule); }

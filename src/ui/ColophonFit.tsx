@@ -102,7 +102,7 @@ export function ColophonFitFields({ project }: { project: Project }) {
       )}
       <label className="toggle toggle-field">
         <input type="checkbox" name="colophon.layout.allowSplit" checked={layout.allowSplit !== false} onChange={(e) => setLayout('allowSplit', e.target.checked ? undefined : false)} />
-        <span>仍放不下時分為兩頁（不截斷、不隱藏內容）</span>
+        <span>仍放不下時分為兩頁或更多頁（不截斷、不隱藏內容）</span>
       </label>
     </>
   );
@@ -121,5 +121,5 @@ export function ColophonFitReport({ fit }: { fit: ColophonFit }) {
 }
 
 const overflowHint = (fit: ColophonFit) => fit.steps.some((s) => s.kind === 'split')
-  ? '有單一項目比整頁還高，請縮短該段文字或放大成品尺寸。'
+  ? '有單一項目比整頁還高，請調整版心、字號或成品尺寸；勿為排版而刪除必要出版及權利資訊。'
   : '已關閉分頁：請開啟「仍放不下時分為兩頁」、改用精簡版，或調整版式。';

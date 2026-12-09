@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { colophonPlain, colophonText, dedupeNotice } from '../src/core/colophon';
-import { clearColophonFitCache, colophonPages, fitColophon } from '../src/core/colophonPage';
+import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from '../src/core/colophonPage';
 import { presentation } from '../src/core/colophonFields';
 import { COLOPHON_MASTERS } from '../src/core/colophonMasters';
 import { complianceReport } from '../src/core/compliance';
@@ -461,5 +461,14 @@ describe('master publication matrix', () => {
       p.content.colophon.layout.master = master.id;
       expect(colophonPages(p,0).join('')).toMatch(/font-family:&quot;Chiron Hei HK Variable&quot;,/);
     }
+  });
+});
+
+describe('exact auto-fit limits', () => {
+  it('includes the actual configured floor for non-aligned steps', () => {
+    expect(fitDescending(9.1, 8.5, .25)).toEqual([8.85, 8.6, 8.5]);
+    expect(fitDescending(1.53, 1.3, .05)).toEqual([1.48, 1.43, 1.38, 1.33, 1.3]);
+    expect(fitDescending(7, 6.5, .25)).toEqual([6.75, 6.5]);
+    expect(fitDescending(8.5, 8.5, .25)).toEqual([]);
   });
 });

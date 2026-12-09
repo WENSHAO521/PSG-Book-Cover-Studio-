@@ -504,3 +504,39 @@ test('adaptive record labels respect actual narrow column width', async ({ page 
     expect(report).toEqual({ labelFits: true, valueRoom: true, noOverlap: true, valueFits: true, noOverflow: true });
   }
 });
+
+// Force pagination with the same real project and manual type size. Compare
+// rendered label tracks across pages of each language rather than HTML alone.
+test('multi-page records retain a common label track per language', async ({ page }) => {
+  test.setTimeout(120_000);
+  await openCase(page, { detail: 'detailed', fontSize: 12, language2: 'en', longNotes: true });
+  await page.evaluate(async () => {
+    const url = '/src/ui/store.ts';
+    const { useEditor } = await import(url) as typeof import('../src/ui/store');
+    useEditor.getState().edit('colophon-label-track-proof', p => {
+      const c = p.content.colophon;
+      c.layout.master = 'cp02';
+      c.layout.autoFit = false;
+      c.layout.allowSplit = true;
+      c.bilingual = 'pages';
+      p.volumes[0]!.spec.trimHeight = 180;
+      p.volumes[0]!.spec.trimWidth = 148;
+    });
+  });
+  await expect(page.locator('.cp-preview .cp').first()).toHaveClass(/cp-master-cp02/);
+  await expect(page.locator('.cp-preview-pages')).toHaveAttribute('data-fonts-ready','true');
+  await expect.poll(async () => page.locator('.cp-preview .cp-page').count()).toBeGreaterThan(2);
+  const tracks = await page.locator('.cp-preview .cp-page .cp .cp-rows').evaluateAll(els => els.map(el => ({
+    lang: el.closest('.cp')!.getAttribute('lang'),
+    width: parseFloat(getComputedStyle(el).gridTemplateColumns),
+    shared: el.closest<HTMLElement>('.cp')!.style.getPropertyValue('--cp-label-track'),
+  })));
+  expect(tracks.length).toBeGreaterThan(0);
+  for (const lang of new Set(tracks.map(t => t.lang))) {
+    const group = tracks.filter(t => t.lang === lang);
+    expect(group.every(t => t.shared !== '' && Number.isFinite(t.width))).toBe(true);
+    expect(group.every(t => Math.abs(t.width - group[0]!.width) <= 1)).toBe(true);
+  }
+  expect([...new Set(tracks.map(t => t.lang))]).toEqual(expect.arrayContaining(['zh-Hant','en']));
+  await expectInsidePages(page,'.cp-preview-pages');
+});

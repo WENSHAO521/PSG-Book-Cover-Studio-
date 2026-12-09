@@ -64,13 +64,14 @@ function slotFont(project: Project, lang: LanguageTag): { css: string; family?: 
 }
 
 /** 版式參數：字號、行距與間距縮放（自動適配時改變）。 */
-interface Look { fontSize: number; leading: number; gapScale: number }
+interface Look { fontSize: number; leading: number; gapScale: number; labelWidth?: number }
 const lookOf = (layout: ColophonLayout): Look => ({ fontSize: layout.fontSize, leading: layout.leading, gapScale: 1 });
 
 function styleVars(layout: ColophonLayout, look: Look): string {
   const r = (n: number) => String(Math.round(n * 1000) / 1000);
   return [
     '--cp-size:' + r(look.fontSize) + 'pt', '--cp-leading:' + r(look.leading),
+    ...(look.labelWidth === undefined ? [] : ['--cp-label-track:min(' + r(look.labelWidth) + 'px,var(--cp-label-cap))']),
     '--cp-gap:' + r(layout.paragraphGap * look.gapScale) + 'mm',
     '--cp-block-gap:' + r((layout.blockGap ?? layout.paragraphGap) * look.gapScale) + 'mm',
     // 欄位間距：未設定時不寫，表格式欄位用 CSS 預設 0.15 mm、逐行式為 0
@@ -176,7 +177,7 @@ function listenFonts() {
 const PRINT_SAFETY_MM = 2;
 
 /** 量度器：一張隱藏的成品尺寸頁面，回傳某段 HTML 是否放得下。 */
-function createMeasurer(project: Project, volume: number): { fits: (html: string) => boolean; done: () => void } | null {
+function createMeasurer(project: Project, volume: number): { fits: (html: string) => boolean; labelWidth: (html: string) => number | undefined; done: () => void } | null {
   if (typeof document === 'undefined' || !document.body) return null;
   const { trimWidth, trimHeight } = bookOf(project, volume).block;
   const sheet = document.createElement('div');
@@ -191,6 +192,17 @@ function createMeasurer(project: Project, volume: number): { fits: (html: string
     fits: (html) => {
       sheet.innerHTML = html;
       return !(sheet.scrollHeight - sheet.clientHeight > 1 || sheet.scrollWidth - sheet.clientWidth > 1);
+    },
+    // Measure the full language record at the same page width, type size and
+    // font as the candidate pages. Only aligned grid masters have two tracks.
+    labelWidth: (html) => {
+      sheet.innerHTML = html;
+      const rows = sheet.querySelector<HTMLElement>('.cp-rows');
+      if (!rows || getComputedStyle(rows).display !== 'grid') return undefined;
+      const tracks = getComputedStyle(rows).gridTemplateColumns.trim().split(/\s+/);
+      if (tracks.length !== 2 || !tracks.every(t => /^\d+(?:\.\d+)?px$/.test(t))) return undefined;
+      const width = parseFloat(tracks[0]!);
+      return Number.isFinite(width) && width > 0 ? width : undefined;
     },
     done: () => sheet.remove(),
   };
@@ -265,6 +277,19 @@ const fitCache = new Map<string, ColophonFit>();
 const FIT_CACHE_MAX = 40;
 
 const fmt = (n: number) => String(Math.round(n * 100) / 100);
+
+/** Try every descending step and the exact configured floor, even when the
+ * starting value is not on the step lattice. Never go below that floor. */
+export function fitDescending(start: number, floor: number, step: number): number[] {
+  if (start <= floor || step <= 0) return [];
+  const values: number[] = [];
+  for (let i = 1; ; i++) {
+    const candidate = Math.round((start - step * i) * 1000) / 1000;
+    if (candidate <= floor) break;
+    if (candidate < start && candidate !== values.at(-1)) values.push(candidate);
+  }
+  return [...values, floor];
+}
 const spacingLabel = (base: Look, l: Look) => '間距 ' + Math.round(l.gapScale * 100) + '%' + (l.leading < base.leading ? '、行距 ' + fmt(l.leading) + ' 倍' : '');
 
 /**
@@ -325,7 +350,7 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
     const minLeading = Math.min(base.leading, FIT_LIMITS.minLeading);
     const spacing: Look[] = [];
     for (const g of [0.75, 0.5, FIT_LIMITS.minGapScale]) spacing.push({ ...base, gapScale: g });
-    for (let l = base.leading - 0.05; l >= minLeading - 1e-6; l -= 0.05) spacing.push({ ...base, gapScale: FIT_LIMITS.minGapScale, leading: Math.round(l * 100) / 100 });
+    for (const l of fitDescending(base.leading, minLeading, 0.05)) spacing.push({ ...base, gapScale: FIT_LIMITS.minGapScale, leading: l });
     let spaced: Look | null = null;
     for (const s of spacing) {
       look = s;
@@ -339,8 +364,8 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
     if (spacing.length) steps.push({ kind: 'spacing', message: spacingMsg(look) });
     // 3. 在可讀性範圍內縮小字號
     const minFont = Math.min(base.fontSize, Math.max(FIT_LIMITS.minFontSize, layout.minFontSize ?? FIT_LIMITS.minFontSize));
-    for (let f = base.fontSize - 0.25; f >= minFont - 1e-6; f -= 0.25) {
-      const s = { ...look, fontSize: Math.round(f * 100) / 100 };
+    for (const f of fitDescending(base.fontSize, minFont, 0.25)) {
+      const s = { ...look, fontSize: f };
       if (allFit(render(text, s))) {
         steps.push({ kind: 'font', message: '字號 ' + fmt(base.fontSize) + '→' + fmt(s.fontSize) + ' pt' });
         return finish(result(render(text, s), s, steps, text === t1));
@@ -354,9 +379,9 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
     const minLeading = Math.min(base.leading, FIT_LIMITS.minLeading);
     const minFont = Math.min(base.fontSize, Math.max(FIT_LIMITS.minFontSize, layout.minFontSize ?? FIT_LIMITS.minFontSize));
     const tries: Look[] = [base, ...[0.75, 0.5, FIT_LIMITS.minGapScale].map((g) => ({ ...base, gapScale: g }))];
-    for (let l = base.leading - 0.05; l >= minLeading - 1e-6; l -= 0.05) tries.push({ ...base, gapScale: FIT_LIMITS.minGapScale, leading: Math.round(l * 100) / 100 });
+    for (const l of fitDescending(base.leading, minLeading, 0.05)) tries.push({ ...base, gapScale: FIT_LIMITS.minGapScale, leading: l });
     const tight = tries.at(-1)!;
-    for (let f = base.fontSize - 0.25; f >= minFont - 1e-6; f -= 0.25) tries.push({ ...tight, fontSize: Math.round(f * 100) / 100 });
+    for (const f of fitDescending(base.fontSize, minFont, 0.25)) tries.push({ ...tight, fontSize: f });
     for (const s of tries) {
       const pages = parts(text).map((x) => sliceHTML(project, x, wholeSlice(x), s));
       if (allFit(pages)) {
@@ -367,8 +392,14 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
   }
   // 4b. 分頁：回到設定的字號與間距（合併保留），依序填頁，不截斷
   if (layout.allowSplit !== false) {
-    const slices = parts(text).map((x) => ({ x, ...paginate(project, x, base, m.fits) }));
-    const pages = slices.flatMap(({ x, slices: s }) => s.map((slice) => sliceHTML(project, x, slice, base)));
+    const slices = parts(text).map((x) => {
+      // Freeze the label track once per language for the entire multi-page record.
+      // Use this identical width during pagination and final rendering.
+      const labelWidth = m.labelWidth(sliceHTML(project, x, wholeSlice(x), base));
+      const pageLook = { ...base, labelWidth };
+      return { x, pageLook, ...paginate(project, x, pageLook, m.fits) };
+    });
+    const pages = slices.flatMap(({ x, pageLook, slices: s }) => s.map((slice) => sliceHTML(project, x, slice, pageLook)));
     const overflow = slices.some((s) => s.overflow);
     steps.push({ kind: 'split', message: '分為 ' + pages.length + ' 頁（字號與間距恢復設定值，內容完整保留）' });
     return finish(result(pages, base, steps, text === t1, overflow));
