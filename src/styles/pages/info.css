@@ -135,8 +135,10 @@
 .bib-todo-item.is-error .bib-todo-dot { background: var(--ui-error); }
 @media (max-width: 60rem) {
   .info-nav { border-right: 0; border-bottom: 1px solid var(--ui-divider); padding: var(--space-xs); }
-  .info-nav > ul { flex-direction: row; overflow-x: auto; }
-.info-nav-head, .info-nav-sub { display: none; }
+  .info-nav > ul { flex-direction: row; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: thin; }
+  .info-nav > ul > li { flex: 0 0 auto; }
+  .info-nav-item { white-space: nowrap; gap: var(--space-xs); }
+  .info-nav-head, .info-nav ul.info-nav-sub { display: none; }
   .bib-card { border-left: 0; }
 }
 .info-bench .info-panel-title { font: 500 var(--text-xl)/1.3 var(--font-title); margin-bottom: var(--space-sm); }

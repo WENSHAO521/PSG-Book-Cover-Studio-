@@ -14,6 +14,16 @@ for (const theme of ['light', 'dark'] as const) {
         await expect(page.locator('.gnav-item[aria-current="page"]')).toBeVisible();
         await page.evaluate(() => document.fonts.ready);
         await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1)).toBe(true);
+        if (ws === 'info') {
+          const nav = page.locator('.info-nav');
+          await expect(nav).toBeVisible();
+          const items = nav.locator(':scope > ul > li > a');
+          for (const item of await items.all()) {
+            await expect(item).toHaveCSS('white-space', 'nowrap');
+            expect(await item.evaluate(el => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+          }
+          for (const sub of await nav.locator('.info-nav-sub').all()) await expect(sub).toBeHidden();
+        }
         await page.screenshot({path:info.outputPath(`ui-proof-mobile-${theme}-${ws}-${panel}.png`)});
       }
     }
