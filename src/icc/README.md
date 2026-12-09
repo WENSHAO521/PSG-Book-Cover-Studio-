@@ -1,22 +1,37 @@
-# PSG Open Color Profiles 1.0 — 候選資源
+# PSG Open Color Profiles 1.0
 
-以固定上游提交的 Amethyst CMYK ICC Profiles 取代受限 ECI 內建資源。四個 ICC 二進制檔原樣保留，授權 CC0-1.0（見 LICENSE-CC0-1.0.txt）；各檔內嵌 cprt 亦標示 CC0。不可把候選稱為 ECI 的相同分色結果。上游明示尚未經實際印刷驗證，正式量產前須完成獨立色彩驗證及印廠打樣。
+## 現行資源與發布範圍
 
-- 上游：https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/tree/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e
-- 特性數據來源：Fogra，https://fogra.org/en/downloads/work-tools/characterisation-data ，原始資料未隨本倉庫重新分發。
-- 生成流程：上游原樣保存的 upstream-generation.sh（ArgyllCMS >= 3.1.0；腳本記錄數據來源、GCR 及 TAC 參數）。不在使用者瀏覽器執行。精確工具版本與獨立重建仍待驗證。
-- 固定檔案大小、SHA-256、Git blob、來源及授權見 registry.ts。
+本版使用固定上游提交的 Amethyst CMYK ICC Profiles，替代原 ECI 內建資源。所有 14 份 ICC 二進制保持上游原樣，資源授權以其 CC0-1.0 聲明及內嵌 cprt 為依據（見 LICENSE-CC0-1.0.txt），其中 **9 份僅供試印，另 5 份隔離、不打包至網站**。原始印刷特性資料不隨本倉庫重新分發。上游明示實際印刷驗證尚未完成，不得宣稱與 ECI 分色結果等價或已取得 PDF/X 認證。
 
-| 印刷條件 | TAC | Max K | 候選資源 |
-| --- | --- | --- | --- |
-| FOGRA51 | 300% | 96% | PSOcoated_v3_300_mth.icc |
-| FOGRA52 | 300% | 96% | PSOuncoated_v3_300_mth.icc |
-| FOGRA39 | 300% | 98% | ISOcoated_v2_300_mth.icc |
-| FOGRA47 | 300% | 98% | PSOuncoated_ISO12647_300_mth.icc |
+| 印刷條件 | TAC | Max K | 現行狀態 |
+| --- | ---: | ---: | --- |
+| FOGRA51 | 300% | 96% | 試印候選 |
+| FOGRA52 | 300% | 96% | 試印候選 |
+| FOGRA39 | 300% | 98% | 試印候選 |
+| FOGRA47 | 300% | 98% | 試印候選 |
+| FOGRA27 | 300% | 100% | 歷史條件，試印候選 |
+| FOGRA28 | 300% | 100% | 歷史條件，試印候選 |
+| FOGRA29 | 300% | 100% | 歷史條件，試印候選 |
+| CRPC6 | 320% | 100% | 試印候選 |
+| JCS2011 | 350% | 80% | 試印候選 |
+| TR003 | 300% | 100% | 待參考數據擬合 |
+| TR006 | 310% | 100% | 待參考數據擬合 |
+| CRPC1 | 240% | 100% | 墨量超限，隔離 |
+| CRPC3 | 260% | 100% | 墨量超限，隔離 |
+| CRPC5 | 260% | 100% | 墨量超限，隔離 |
 
-舊版 ECI 內建 ID 不自動映射到新 ICC。若印廠指定 ECI、FOGRA53 或覆膜專用設定檔，使用者仍可自行合法取得並匯入原檔；自訂 ICC 及其備份授權流程保留。
+TAC、Max K 是生成參數，而非整個色彩空間的實測保證。純 K 後處理可能達 K100；正式量產須由印廠確認。原 ECI ID 不自動遷移，不會以不同分色條件靜默替代；若印廠指定 ECI、FOGRA53 或覆膜專用設定檔，仍可自行合法取得並匯入原檔。
 
-刪除當前樹不等於刪除 Git 歷史、既有部署、快取或已發行產物。公開發布前應另行審查並處理這些位置的 ECI 舊檔；不要未經授權重寫 Git 歷史。
+- 上游固定版本：https://github.com/pmjdebruijn/amethyst-cmyk-icc-profiles/tree/5a36861414d0b634d6f7a1d34ffa4dd2a895a92e
+- 特性數據來源見各驗收記錄及 https://registry.color.org/cmyk-registry/；上游生成腳本原樣保存為 upstream-generation.sh。
+- 固定指紋及資源身份：registry.ts、international-candidates.json；新增五份的准入證據：trial-admission.ts；實際打包入口：src/ui/icc.ts。
+- 最新已完成的全量回歸證據：evidence/merged-base-48375101205.json（適用於 f100a76 基線）。其後合入 #156，最新基線需另行驗證，見下方第二十階段。
+- 刪除當前源碼樹不等於清除 Git 歷史、既有部署、快取或已發行產物。公開發布前須另行審查 ECI 舊檔可存取性；不可未經授權重寫 Git 歷史。
+
+## 歷史開發及驗收記錄
+
+下列階段保留當時的驗收狀態與限制，並非現行資源清單；資源現行狀態以本頁首表及程式碼准入判定為準。
 
 ## 第二階段：數位分色驗收
 
