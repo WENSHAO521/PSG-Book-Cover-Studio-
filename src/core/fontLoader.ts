@@ -11,6 +11,8 @@
  */
 import { FONT_LIBRARY, libraryFont, libraryFontByFamily, type LibraryFont } from './fontLibrary';
 import { REGISTRY_LOADERS } from './fontRegistry.generated';
+import { isOnlineFontId, onlineIdFromFamily } from './onlineFontIdentity';
+import type {FontLease} from './onlineFontRuntime';
 
 type Loader = () => Promise<unknown>;
 
@@ -30,6 +32,8 @@ const LOADERS: Record<string, Loader> = {
 export const lazyIdsWithoutLoader = () => FONT_LIBRARY.filter((f) => f.load === 'lazy' && !LOADERS[f.id]).map((f) => f.id);
 
 const started = new Map<string, Promise<void>>();
+// Explicit runtime reference; kept for the document lifetime. No network fallback.
+const onlineLeases=new Map<string,FontLease>();
 const pending = new Set<Promise<void>>();
 
 /** 樣式表是否已插入（或正在插入）。 */
@@ -37,11 +41,12 @@ export const isFontRequested = (id: string) => started.has(id);
 
 /** 載入一款字體的樣式表。eager 字體（fonts.css）直接完成。 */
 export function ensureFont(id: string): Promise<void> {
+  const online=isOnlineFontId(id);
   const def = libraryFont(id);
-  if (!def || def.load !== 'lazy') return Promise.resolve();
+  if (!online&&(!def || def.load !== 'lazy')) return Promise.resolve();
   let p = started.get(id);
   if (!p) {
-    const loader = LOADERS[id];
+    const loader = online?()=>import('./onlineFontRuntime').then(m=>m.acquireOnlineFont(id)).then(lease=>{onlineLeases.set(id,lease);}):LOADERS[id];
     p = (loader ? loader() : Promise.resolve()).then(() => undefined, () => { started.delete(id); });
     started.set(id, p);
     pending.add(p);
@@ -55,6 +60,8 @@ export function ensureFamilies(families: Iterable<string>): Promise<void> {
   const jobs: Promise<void>[] = [];
   for (const raw of families) {
     const fam = raw.trim().replace(/^["']|["']$/g, '').replace(/^QJ Latin /, '');
+    const online=onlineIdFromFamily(fam);
+    if(online){jobs.push(ensureFont(online));continue;}
     const def: LibraryFont | undefined = libraryFontByFamily(fam);
     if (def?.load === 'lazy') jobs.push(ensureFont(def.id));
   }

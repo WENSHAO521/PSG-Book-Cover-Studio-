@@ -1,11 +1,13 @@
 import {readStagedArchive,persistAdmittedArchive} from './onlineFontArchive';
 import type {PackageManifest} from './onlineFontUnpack';
 import type {AdmissionRecord} from './onlineFontAdmission';
-interface WorkerResult {manifest:PackageManifest;admission?:AdmissionRecord}
-async function runInspection(key:string,signal:AbortSignal,admit:boolean):Promise<WorkerResult>{
+import type {MaterializedAsset,MaterializedFont} from './onlineFontMaterialized';
+interface WorkerResult {manifest:PackageManifest;admission?:AdmissionRecord;assets?:MaterializedAsset[]}
+async function runInspection(key:string,signal:AbortSignal,admit:boolean,materialize=false):Promise<WorkerResult>{
   const entry=await readStagedArchive(key);
   if(signal.aborted)throw Error('已取消核查');
-  if(!entry)throw Error('待安裝套件不存在');
+  if(!entry)throw Error('本機固定版本套件不存在');
+  if(materialize&&!entry.admission)throw Error('字體資源尚未通過逐檔核查');
   return new Promise((resolve,reject)=>{
     let worker:Worker;
     try{worker=new Worker(new URL('./onlineFontUnpack.worker.ts',import.meta.url),{type:'module'});}
@@ -17,14 +19,14 @@ async function runInspection(key:string,signal:AbortSignal,admit:boolean):Promis
     const abort=()=>finish(undefined,'已取消核查');
     const timer=setTimeout(()=>finish(undefined,'解包核查逾時'),admit?180_000:60_000);
     signal.addEventListener('abort',abort,{once:true});
-    worker.onmessage=(e:MessageEvent<{manifest?:PackageManifest;admission?:AdmissionRecord;error?:string}>)=>{
-      const {manifest,admission,error}=e.data;
-      if(manifest&&(!admit||admission))finish({manifest,admission});
+    worker.onmessage=(e:MessageEvent<{manifest?:PackageManifest;admission?:AdmissionRecord;assets?:MaterializedAsset[];error?:string}>)=>{
+      const {manifest,admission,assets,error}=e.data;
+      if(manifest&&(!admit||admission)&&(!materialize||(admission&&assets)))finish({manifest,admission,assets});
       else finish(undefined,error);
     };
     worker.onerror=()=>finish(undefined,'解包 Worker 失敗');
     if(signal.aborted){abort();return;}
-    try{worker.postMessage({entry,admit},[entry.archive]);}catch{finish(undefined,'無法傳送套件');}
+    try{worker.postMessage({entry,admit,materialize},[entry.archive]);}catch{finish(undefined,'無法傳送套件');}
   });
 }
 export async function inspectStagedPackage(key:string,signal:AbortSignal):Promise<PackageManifest>{
@@ -36,4 +38,11 @@ export async function admitStagedPackage(key:string,signal:AbortSignal):Promise<
   if(!result.admission)throw Error('缺少字體准入結果');
   await persistAdmittedArchive(key,result.admission);
   return result;
+}
+
+/** No network; worker re-derives manifest and checks the persisted pin. */
+export async function materializePinnedPackage(key:string,signal:AbortSignal):Promise<MaterializedFont>{
+  const result=await runInspection(key,signal,false,true);
+  if(signal.aborted||!result.admission||!result.assets)throw Error('固定字體還原失敗');
+  return {manifest:result.manifest,admission:result.admission,assets:result.assets};
 }

@@ -17,6 +17,7 @@ import { DialogHeader } from './DialogHeader';
 import { importFontFile, loadCustomFonts, removeFont, updateFontMeta, useCustomFonts } from './customFontStore';
 import { useFontCssLoaded } from './fontCss';
 import { OnlineFontCatalog } from './OnlineFontCatalog';
+import { PinnedOnlineFonts } from './PinnedOnlineFonts';
 
 /**
  * 字體庫瀏覽器：經典學術、現代學術、人文典藏、楷書手寫、書法藝術、國際多語言、自訂字體七類，
@@ -305,6 +306,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
     void loadCustomFonts();
   }, []);
   const [online,setOnline]=useState(false);
+  const [pinned,setPinned]=useState(false);
   const [q,setQ] = useState('');
   const [cat,setCat] = useState<FontCategory|'all'|'favorites'|'recent'>(()=>allowCustom&&isCustomFontId(value)?'custom':'all');
   const [script,setScript] = useState<FontScript|'all'>('all');
@@ -381,12 +383,12 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
         <nav className="fl-navigation" aria-label="字體分類">
           {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
             {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
-            <button type="button" className="fl-nav-btn" aria-pressed={!online&&cat===id} onClick={()=>{setOnline(false);setCat(id);if(view==='compare')switchView(browseView)}}>{name}</button>
+            <button type="button" className="fl-nav-btn" aria-pressed={!online&&cat===id} onClick={()=>{setOnline(false);setPinned(false);setCat(id);if(view==='compare')switchView(browseView)}}>{name}</button>
           </div>)}
-          {!allowedIds&&<div className="fl-nav-item"><p className="fl-nav-heading">線上資源</p><button type="button" className="fl-nav-btn" aria-pressed={online} onClick={()=>setOnline(true)}>線上開源字體</button></div>}
+          {!allowedIds&&<div className="fl-nav-item"><p className="fl-nav-heading">線上資源</p><button type="button" className="fl-nav-btn" aria-pressed={online&&!pinned} onClick={()=>{setOnline(true);setPinned(false)}}>線上開源字體</button><button type="button" className="fl-nav-btn" aria-pressed={online&&pinned} onClick={()=>{setOnline(true);setPinned(true)}}>已固定的線上字體</button></div>}
         </nav>
         <section className="fl-browser" ref={browseRef} tabIndex={-1} aria-label="字體瀏覽">
-          {online?<OnlineFontCatalog target={targetScript} onBack={()=>setOnline(false)}/>:view==='compare'?<>
+          {online?(pinned?<PinnedOnlineFonts sample={text}/>:<OnlineFontCatalog target={targetScript} onBack={()=>{setOnline(false);setPinned(false)}}/>):view==='compare'?<>
             <div className="fl-filterbar fl-compare-tools">
               <div className="fl-results-bar"><strong>並排比較 · {compareEntries.length}/3</strong><div className="fl-view-switch"><button type="button" className="btn btn-sm" onClick={()=>switchView(browseView)}>返回瀏覽</button></div></div>
               <label className="field"><span className="field-label">比較文字</span><input className="input" aria-label="比較文字" value={text} maxLength={240} onChange={ev=>setText(ev.target.value)}/></label>

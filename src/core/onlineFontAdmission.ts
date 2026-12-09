@@ -7,11 +7,8 @@ import type {PackageManifest} from './onlineFontUnpack';
 import {sha256} from './onlineFontCache';
 const check=(ok:unknown,msg:string)=>{if(!ok)throw Error(msg)};
 export interface AdmissionRecord {id:string;integrity:string;manifestSha256:string;assetCount:number;verifiedAt:number}
-export function installedFontId(key:string):string{
-  const m=/^@(fontsource|fontsource-variable)\/([a-z0-9]+(?:-[a-z0-9]+)*)@(\d+\.\d+\.\d+)$/.exec(key);
-  if(!m||m[2]!.length>100||m[3]!.length>24)throw Error('無效固定版本字體 ID');
-  return 'online:'+(m[1]==='fontsource-variable'?'v':'s')+':'+m[2]+':'+m[3];
-}
+import {installedFontId} from './onlineFontIdentity';
+export {installedFontId} from './onlineFontIdentity';
 export function checkFaceDescriptors(tables:Map<string,Uint8Array>,weight:string,style:string):void{
   const os2=tables.get('OS/2');
   if(!os2||os2.byteLength<64)throw Error('缺少 OS/2 權限及字重資料');
@@ -65,7 +62,11 @@ export async function admitPackage(manifest:PackageManifest,files:Map<string,Uin
       check(hasMappedGlyph(parseRanges(face.range),lookup),'字檔未找到宣告範圍內的有效字形：'+asset.file);
     }
   }
+  return {id:installedFontId(manifest.key),integrity:manifest.integrity,manifestSha256:await manifestDigest(manifest),assetCount:manifest.assets.length,verifiedAt:Date.now()};
+}
+
+export async function manifestDigest(manifest:PackageManifest):Promise<string>{
   const payload=new TextEncoder().encode(JSON.stringify(manifest));
   const buffer=new ArrayBuffer(payload.length);new Uint8Array(buffer).set(payload);
-  return {id:installedFontId(manifest.key),integrity:manifest.integrity,manifestSha256:await sha256(buffer),assetCount:manifest.assets.length,verifiedAt:Date.now()};
+  return sha256(buffer);
 }
