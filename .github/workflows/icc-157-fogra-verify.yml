@@ -1,0 +1,44 @@
+name: ICC 157 Fogra reference verification
+on:
+  push:
+    branches: ['verify/icc-157-fogra-fix-20261210']
+permissions:
+  contents: read
+jobs:
+  fit:
+    if: github.ref == 'refs/heads/verify/icc-157-fogra-fix-20261210'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Fetch reference data for local analysis only
+        run: |
+          mkdir -p "$RUNNER_TEMP/fogra"
+          for name in FOGRA51 FOGRA52 FOGRA39L FOGRA47L; do
+            curl --fail --silent --show-error --location --max-time 60 --retry 2 "https://registry.color.org/cmyk-registry/chardata/$name.txt" -o "$RUNNER_TEMP/fogra/$name.txt"
+          done
+      - name: Actual A2B reference fit
+        env:
+          PSG_FOGRA_PROOF: '1'
+          PSG_FOGRA_DATA_DIR: ${{ runner.temp }}/fogra
+          PSG_FOGRA_REPORT: ${{ runner.temp }}/fogra-fit.json
+        run: npx playwright test e2e/icc-characterisation.spec.ts --project=desktop --retries=0
+      - name: Report aggregate metrics
+        run: cat "$RUNNER_TEMP/fogra-fit.json"
+      - uses: actions/upload-artifact@v4
+        if: success()
+        continue-on-error: true
+        with:
+          name: icc-157-fogra-fit-summary
+          path: ${{ runner.temp }}/fogra-fit.json
+          retention-days: 3
