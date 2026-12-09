@@ -1,6 +1,7 @@
 import type { FontRole, InteriorLayout } from '../core/types';
 import { bookLanguage, type BookLanguage } from './language';
 import { customFamily, isCustomFontId, libraryFontByFamily } from '../core/fontLibrary';
+import { REGISTRY_LATIN_ONLY } from '../core/fontRegistry.generated';
 
 /**
  * 正文可選字體：只列本站已內建、可商用的開源字型（SIL OFL 1.1，經 Fontsource 依 unicode-range 切片載入）。
@@ -94,7 +95,7 @@ export function latinFamily(role: FontRole, layout: Pick<InteriorLayout, 'fontFa
 }
 
 /** 有「QJ Latin <字族>」西文限定版的字族（fonts.css 與 src/fonts/library/*.css） */
-export const LATIN_ONLY = new Set(['EB Garamond', 'Source Serif 4', 'Source Sans 3', 'Literata Variable', 'Crimson Pro Variable']);
+export const LATIN_ONLY = new Set(['EB Garamond', 'Source Serif 4', 'Source Sans 3', 'Literata Variable', 'Crimson Pro Variable', ...REGISTRY_LATIN_ONLY]);
 
 /** 中文書裡只負責西文字母與數字的字族（unicode-range 限定版，見 fonts.css「QJ Latin …」）。 */
 export function latinOnlyFamily(role: FontRole, layout: Pick<InteriorLayout, 'fontFaces'>): string {

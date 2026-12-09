@@ -14,6 +14,8 @@
  * 商業字體不收（使用者可自行匯入，只存在自己瀏覽器的 IndexedDB，不會上傳或散布）。
  */
 
+import { REGISTRY_FONTS } from './fontRegistry.generated';
+
 export type FontCategory = 'classic' | 'modern' | 'heritage' | 'kai' | 'calli' | 'world' | 'custom';
 export const FONT_CATEGORIES: { id: FontCategory; name: string; hint: string }[] = [
   { id: 'classic', name: '經典學術', hint: '宋體、明朝、Garamond 等書籍正文襯線' },
@@ -202,6 +204,7 @@ export const FONT_LIBRARY: LibraryFont[] = [
   /* ---------- 國際多語言 ---------- */
   { id: 'amiri', family: 'Amiri', label: 'Amiri', native: 'أميري', category: 'world', scripts: ['arabic', 'latin'], uses: ALL_USES, weights: w(400, 700), italic: true, base: 'serif', dir: 'rtl', load: 'lazy', pkg: '@fontsource/amiri', source: GF('Amiri'), license: OFL, note: '古典納斯赫體阿拉伯文書籍字體（右到左）' },
   ...worldEntries(),
+  ...REGISTRY_FONTS,
 ];
 
 /** 多語言字族：既有本站字體資源中適合獨立排印者可選用；符號及其他未開放字族保留補字用途。 */

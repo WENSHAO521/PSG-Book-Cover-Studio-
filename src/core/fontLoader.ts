@@ -10,6 +10,7 @@
  * 由 kit.tsx 合併成一次重新量測，所以不會多出額外的重排。
  */
 import { FONT_LIBRARY, libraryFont, libraryFontByFamily, type LibraryFont } from './fontLibrary';
+import { REGISTRY_LOADERS } from './fontRegistry.generated';
 
 type Loader = () => Promise<unknown>;
 
@@ -22,6 +23,7 @@ const LOADERS: Record<string, Loader> = {
   'crimson-pro': () => import('../fonts/library/crimson-pro.css'),
   amiri: () => import('../fonts/library/amiri.css'),
   iming: () => import('../fonts/chuanming/chuanming.css'),
+  ...REGISTRY_LOADERS,
 };
 
 /** lazy 字體都有載入器（測試用）。 */

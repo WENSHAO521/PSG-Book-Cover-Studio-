@@ -36,3 +36,21 @@ node scripts/font-registry-preflight.mjs
 ## 從尚未合併的分支驗證（第三階段）
 
 既有 `Studio checks`（`.github/workflows/ci.yml`）已在 main 註冊。Actions → Studio checks → Run workflow，選擇 `feat/font-registry-preflight-20261209`。此分支版本的 workflow 將呼叫同一個隔離候選驗證流程，跳過一般 studio/e2e 工作；其他分支不變。不新增自動觸發、不修改網站部署、不修改專案依賴。亦可使用 `gh workflow run ci.yml --ref feat/font-registry-preflight-20261209`。成功後下載 `font-registry-verified-candidates` 報告；這是資產准入而非正式出版驗收。只有實際通過報告才能作為下一步安裝及鎖檔依據。若 Runner 額度不足，使用具備 npm 網路的本機執行同樣命令。
+
+## 正式開發環境：接入第一批字體（第四階段）
+
+不必等待 GitHub Actions 額度，也不需要新增 R2 或外部 CDN。使用有網路的本機開發環境，在此 PR 的乾淨工作樹執行：
+
+```sh
+node --test scripts/font-registry-{preflight,installed,integrate}.test.mjs
+node scripts/font-registry-preflight.mjs > /tmp/psg-font-preflight.json
+npm install --save-exact --ignore-scripts @fontsource-variable/noto-serif-hk@5.3.2 @fontsource/biz-udmincho@5.3.1 @fontsource/gowun-dodum@5.3.1 @fontsource-variable/stix-two-text@5.3.1
+node scripts/font-registry-integrate.mjs /tmp/psg-font-preflight.json
+npm run typecheck
+npm run lint
+npm test
+npm run build
+npm run e2e
+```
+
+整合命令先驗證真實根依賴及 lockfile、完整 archive 報告與本機每份資源，然後生成四款按需 CSS 和 `src/core/fontRegistry.generated.ts`。該模組在未安裝時維持空清單；啟用後直接進入既有 FONT_LIBRARY、FONT_LOADERS、局部出版字體與正文角色選擇邏輯；封面特殊字體的 legacy TypeFont 限制仍保留。不使用遠端字體 API，也不改舊字體 ID 或預設字體。STIX 另外生成與原有 QJ Latin 限定版一致的窄範圍別名。所有實際引用 WOFF2 必須小於等於 1 MB，超過則整批拒絕，保留原 CSS 每個 unicode-range，不刪除引用中的字形；未引用的整區後備檔不輸出到網站。原始套件及 LICENSE 留在 npm 依賴中。生成檔案、package.json、真實 lockfile 及驗收結果一同提交；如果任何步驟失敗，不提交部分安裝或部署。正式 PDF 及 EPUB 驗收仍是後續獨立步驟；不因字體可載入而宣稱所有 EPUB 字體入口皆支援嵌入。
