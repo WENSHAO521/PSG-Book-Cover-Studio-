@@ -1,272 +1,210 @@
 <div align="center">
 
-# 全景印務 PSG Book Cover Studio
+# 全景印務 · PSG Book Cover Studio
 
-**全景出版專業圖書製作與數位出版工作台**
+**專業圖書製作與數位出版工作台**
 
-整合出版資訊、稿件管理、封面設計、正文排印、字體資源管理、印前檢查與多格式出版交付。<br>
-以本機優先為核心；書稿預設保存在瀏覽器，並可由使用者選擇備份與同步資料夾。
+Professional Book Production & Digital Publishing Workspace
 
-`v1.1.0` · Font Studio 2.1 · Font Registry 4.0 · PSG Cloud Sync 2.0
-
-React 18 · TypeScript · Vite · WebAssembly · Cloudflare Workers
+`v1.1.0` · Local-first · Web-based
 
 </div>
 
----
+## 產品概述
 
-## 目錄
+全景印務是全景出版面向編輯、美術設計、排印及出版管理人員的整合式圖書製作系統。以書稿與出版產品為核心，將出版資訊管理、封面設計、正文排印、字體資源、印前檢查及多格式交付納入同一工作環境，適用於學術專著、研究報告、文獻整理、經典著作及其他專業圖書。
 
-- [概覽](#概覽)
-- [主要功能](#主要功能)
-- [字體與資源管理](#字體與資源管理)
-- [備份與同步](#備份與同步)
-- [近期整合紀錄](#近期整合紀錄)
-- [母版體系](#母版體系)
-- [快速開始](#快速開始)
-- [開發與品質保證](#開發與品質保證)
-- [專案結構](#專案結構)
-- [輸出規格](#輸出規格)
-- [部署](#部署)
-- [文件索引](#文件索引)
-- [第三方元件與素材](#第三方元件與素材)
-- [版權與授權](#版權與授權)
+系統採用本機優先（local-first）架構。書稿預設保存在使用者的瀏覽器，不由全景印務應用伺服器處理；使用者可自行匯出專案、備份書庫，或選擇受支援的本機同步資料夾。線上字體資源、書目查詢等服務依功能需要連線。
 
-## 概覽
+## 出版工作流程
 
-全景印務是為學術出版設計的一站式製作工具，對象是編輯、美編與出版統籌。它把一般分散在排版軟體、設計軟體與印前檢查工具之間的工作，集中到同一份書稿裡：
+| 工作區 | 核心能力 |
+| :--- | :--- |
+| 出版資訊 | 書名、作者、出版者、版次、書號、定價、分冊及版權與授權資訊；統一管理封面與正文所需的出版資料。 |
+| 稿件管理 | Markdown、DOCX 與圖片匯入；章節辨識、書前／正文／書後組織、內容編輯及查找替換。 |
+| 封面設計 | 母版選擇、封面與封底、書脊、勒口、套書、精裝結構、圖層與文字排印。 |
+| 正文排版 | 母版驅動的整書排印、自動分頁、扉頁、目錄、章首、書眉、頁碼、注釋、圖表、參考文獻及索引。 |
+| 品質檢查 | 出版資料、版面溢出、圖片品質、字體可用性、出血、安全區、書號及條碼結構等檢查。 |
+| 出版交付 | PDF、EPUB 3、封面圖像、印製規格單、書目資料與專案備份。 |
 
-| 工作區 | 用途 |
-| --- | --- |
-| 出版資訊 | 版權頁、CIP 資料、全套書號與定價、分冊規格 |
-| 稿件管理 | 匯入 Markdown、Word 與圖片，分章、查找與替換 |
-| 封面設計 | 50 款封面母版、展開印張、書脊、勒口、精裝與特殊工藝 |
-| 正文排版 | 48 款正文母版，橫排與直排，注釋、文獻、索引、目錄 |
-| 品質檢查 | 封面印前檢查、正文版面與校對檢查，點選即跳到問題位置 |
-| 出版交付 | 印刷版、校樣版、電子版 PDF，CMYK 交印 PDF，EPUB 3，印製規格單 |
+出版資料、書稿結構、母版設定及資源引用共同構成專案的製作基礎。不同交付格式依其版面、媒介及出版條件執行適用檢查，不將螢幕預覽視為印廠或電子書平台的正式認證。
 
-設計原則：
+## 專業製作能力
 
-- **本機優先**：書稿預設保存在瀏覽器 IndexedDB；可下載專案檔（`.qjyw.json`）或由使用者選擇本機／桌面雲端同步資料夾。書稿不由全景印務應用伺服器處理。
-- **所見即所印**：預覽與輸出使用同一套 HTML 與 CSS，螢幕分頁與 PDF 分頁一致。
-- **出版規範內建**：EAN-13 條碼、ISBN 校驗、出血與安全區、避頭尾、孤行控制、每章右頁起排等規則由程式處理，而不是靠人工記憶。
-- **字體資源自主**：內建出版字體按需載入，另支援自訂字體及固定版本線上資源。線上目錄與初次取得資源需要網路；已核查並保存的固定資源可在本機恢復試看。正式出版限制與缺字檢查獨立執行。
+### 封面與印張設計
 
-## 主要功能
+- **50 款封面母版**：涵蓋學術、政策治理、歷史文明、哲學宗教、科技及人文等出版類型，提供分類、搜尋、收藏、預覽與比較。
+- **物理尺寸與印刷結構**：以開本、書脊、勒口、出血及安全區管理印張；支援精裝護封、書殼、套書書脊連圖及特殊工藝分版。
+- **精細編輯**：畫布、圖層、文字、字體、色彩、圖像及位置調整；支援自訂母版與版本快照。
 
-### 封面設計
+詳細設計規格：[封面母版體系](docs/cover-masters/README.md)。
 
-- **畫布直接編輯**：點選畫布上任何一行文字即跳到對應欄位；可復原、重做，自動儲存。
-- **50 款封面母版**：分八個系列，以統一的渲染引擎處理幾何、字級適配與安全區。樣式中心支援分類、篩選、搜尋、收藏、四種預覽、黑白預覽與並列比較。
-- **專業編輯**：在畫布上點選、拖曳個別文字，圖層列表、逐元素調整位移、字級、字體與顏色；可把調整另存成自訂母版。
-- **分冊與套書**：每冊獨立的冊次、ISBN、定價與開本；套書書脊連圖依各冊書脊寬度切分，並排成完整畫面。
-- **精裝**：灰板厚、飄口、書槽、包邊、方脊／圓脊，分別輸出護封與書殼印張。
-- **特殊工藝**：燙金、燙銀、局部 UV、擊凸、壓凹，每種工藝各出一張 100% K 版，另可輸出刀模版。
-- **其他**：封面圖片與底紋、封底 QR Code、出版社標誌深淺自動切換、版本快照（每本最多 30 份，可比較差異）。
+### 正文排印與學術出版
 
-### 正文排版
+- **48 款正文母版**：涵蓋整書的前置頁、章節、正文、圖表、文獻及附錄等設計；支援橫排、直排、單欄與雙欄。
+- **組版控制**：自動分頁、章節起排、避頭尾、孤行控制、圖表編號、跨頁表格、頁碼及套書總目錄。
+- **學術內容**：頁下注、章末尾注、交叉引用、數學公式、索引及 CSL 引文樣式；支援 BibTeX、RIS、CSL-JSON 與 DOI 書目匯入。
+- **多語言排印**：結合字族選擇、標點處理及中西文混排規則，依書稿與母版調整；字形覆蓋仍須逐案確認。
+- **統一出版資訊**：封面、正文及獨立版權頁使用共用資料；ISBN、CIP 與權利聲明依實際出版資料填寫，系統不核發書號或 CIP。
 
-- **稿件匯入**：Markdown、Word（.docx，保留標題、粗斜體、清單、表格、圖片與注釋）、圖片（可多選、選整個資料夾或拖入）。多個一級標題自動切章，並判斷書前、正文與書後。
-- **48 款正文母版**：每款從扉頁、目錄、序、編首、章首、正文、注釋、圖表、參考文獻到後記整本設計，各有獨立性格；每款都支援橫排單欄、橫排雙欄、直排單欄、直排雙欄四種排法。
-- **自動排版**：章首、書眉、頁碼、頁下注或章末尾注、圖表自動編號、三線表跨頁「續表」、避頭尾、孤行控制、長網址任意斷行、每章右頁起排。
-- **直排**：由上而下、由右而左，右翻；直角引號、數字直立合字、直排三線表，書眉直書於切口。
-- **參考文獻**：匯入 BibTeX、RIS、CSL-JSON 或 DOI；內建 GB/T 7714—2015／2025、APA 7、Chicago、MLA 9、AMA 11、Harvard、Vancouver、IEEE，亦可匯入自訂 CSL。
-- **索引**：手動標記或依詞表自動標記，支援別名、子條目、參見；依筆畫（CNS11643 筆順資料）或漢語拼音分組排序。
-- **標點與中英混排**：自動統一全半形標點、引號配對、刪節號與破折號，中英文間距與西文字體替換，不改動原稿。
-- **書前與頁碼**：扉頁、版權頁、目錄、套書總目錄；書前羅馬數字，正文頁碼可從 1 起、自訂或接續上一冊；排完頁數與字數可寫回開本與版權頁。
-- **交叉引用**：`{#名稱}` 定義、`[@名稱]` 引用，自動排成「圖 2-1」「表 3-2」「第一節」。
+詳細設計規格：[正文母版體系](docs/interior-design/README.md) · [出版規則](docs/publishing-rules.md)。
 
-### 版權頁
+### 字體資源管理
 
-封面與正文共用同一份版權頁資料，依書稿自動產生 CIP 資料與版權頁，可在獨立頁面（`#/colophon/<書稿>`）編輯、複製文字或單獨列印成 PDF。
+| 模組 | 功能 |
+| :--- | :--- |
+| PSG Font Studio 2.1 | 字族分類、搜尋、試看、比較、語言及用途推薦；提供共用字體工作台與編輯器快捷選單。 |
+| PSG Font Registry 4.0 | 發現 Fontsource 線上資源、固定套件版本、授權及完整性核查、本機保存、書稿引用與精確恢復。 |
+| 字體准入與輸出防護 | 檢查資源指紋、字重、樣式、字形及授權資訊；區分試看可用與正式出版可用。 |
 
-### 品質檢查
+內建字體按需載入，亦可匯入自訂字體。固定線上資源的首次取得需要網路；已保存資源可在受支援的入口恢復使用。**尚未完成正式出版驗收的固定線上字體引用會阻擋相關正式輸出**，不得以預覽成功或診斷樣張代替正式准入。
 
-- **封面印前檢查**：ISBN 格式與校驗位、書名與作者、出血、書脊與頁數是否相符、文字溢出、字型載入、圖片解析度（300 ppi）、近黑小字、元素重疊、工藝範圍。
-- **正文檢查**：缺圖、低解析度圖、未使用的圖、超出版心、連續空白頁；校對繁簡混用、異體字、不成對的括號與引號、誤疊字。
-- **封面與正文配對建議**：依封面母版推薦相襯的正文母版。
+技術規格：[Font Registry 架構](docs/architecture/font-registry.md)。
 
-### 出版交付
+## 出版產品與交付
 
-- **印刷版／校樣版／電子版 PDF**：依輸出類型執行適用的出版與印前檢查；未驗收的固定線上字體會阻擋正式輸出，電子版亦不例外。
-- **交印 PDF 後處理**：在本機為列印出的 PDF 寫入 TrimBox、BleedBox、文件資訊與章節書籤。
-- **CMYK 交印 PDF**：在本機點陣化（300／400／600 dpi），以 Little CMS 轉 CMYK，寫成 PDF/X-1a:2001 結構並內嵌輸出意圖；可匯入印廠提供的 ICC 設定檔，報告最大總墨量。
-- **EPUB 3**：可重排，含目錄、封面與注釋連結，帶各正文母版的主色與字體，直排書右翻。
-- **其他**：預覽圖（封面、展開圖、套書書架圖）、印製規格單、書目 CSV 與 ONIX 3.0、全書庫備份（`.qjyw-library.json`）。
+| 交付形式 | 用途與技術特性 |
+| :--- | :--- |
+| 印刷版 PDF | 封面及正文列印輸出，依類型執行適用的版面與印前檢查。 |
+| 校樣版 PDF | 校對與印前確認，可包含裁切、折線及安全區等輔助資訊。 |
+| 電子版 PDF | 數位閱讀用輸出，使用適用的出版與字體限制。 |
+| CMYK 交印 PDF | Little CMS／WebAssembly 色彩轉換；點陣化印張、嵌入 ICC 輸出意圖、TrimBox 與 BleedBox，採 PDF/X-1a:2001 結構。 |
+| EPUB 3 | 可重排電子書，包含封面、目錄、章節及注釋連結；依閱讀器能力呈現排印設定。 |
+| 出版業務資料 | 印製規格單、封面預覽圖、書目 CSV 與 ONIX 3.0。 |
+| 專案與書庫 | 單書專案（`.qjyw.json`）及全書庫備份（`.qjyw-library.json`）。 |
 
-> 本工具沒有做獨立的 PDF/X 合規驗證，是否合格以 Acrobat 預檢或印廠檢查為準。ISBN 只檢查數字結構與校驗位，條碼實物仍須由印廠掃描驗證。
+**交付責任與適用範圍**
 
-## 字體與資源管理
+- PDF/X 結構不等於第三方 PDF/X 合規認證。正式印刷檔應按印廠指定的開本、紙張、ICC、總墨量及預檢標準驗收；正文的一般瀏覽器 PDF 輸出仍為 RGB。
+- EPUB 版面可隨閱讀器重排，不能保證與紙本逐頁一致。
+- ISBN 校驗不代表書號已獲分配，條碼印刷品質仍須實物驗證。
+- 本工具的自動檢查不取代編輯審定、版權核查或印廠最終驗收。
 
-### PSG Font Studio 2.1
+## 資料管理與備份
 
-- 共用字體工作台，整合分類、搜尋、圖庫／列表、比較、語言與用途推薦、三種圖庫密度、完整或精簡試看及本機偏好。
-- 保留稿件局部排印字體及編輯器顯示字體的快捷下拉選單；試看使用可見出版文字，取消後保留編輯位置，套用前重新核查選取範圍。
-- 支援內建多語言字族、自訂字體與授權提示；語言推薦不等同全量字形覆蓋或印刷認證。
+PSG Cloud Sync 2.0 提供本機資料夾同步、手動備份、歷史版本、衝突處理、回收站與復原。可使用由 Google Drive、OneDrive 或 Dropbox 桌面程式同步的本機資料夾；這是使用者控制的資料夾同步，而非全景印務託管雲端書庫或直接雲端 API 服務。
 
-### PSG Font Registry 4.0
+主要儲存機制為瀏覽器 IndexedDB，部分原生儲存及資料夾功能依賴瀏覽器支援及授權。變更裝置、瀏覽器、網站網域或清除網站資料前，應先完成可驗證的備份。
 
-- Fontsource 官方目錄及固定 npm 版本發現、授權查閱、主動試看、套件下載與本機保存。
-- 以 SHA-512 SRI、資源清單 SHA-256、安全解包、字重／斜體／WOFF2 字形核查及授權核查建立固定版本引用。
-- 本機離線恢復、書稿引用指紋、共用字族載入、缺失資源精確恢復及正文重新分頁。
-- **出版限制**：固定線上資源可在受支援入口選用、試看及恢復；涉及未完成正式出版驗收的引用時，PDF、EPUB、封面影像及 CMYK 等正式輸出仍受共用安全限制。診斷樣張不等同完整出版認證。
+## 技術架構
 
-技術細節與階段紀錄見 [Font Registry 架構](docs/architecture/font-registry.md)。
+| 層級 | 技術與職責 |
+| :--- | :--- |
+| 應用介面 | React 18、TypeScript、Vite；共用設計系統與編輯工作區。 |
+| 資料與狀態 | Zustand、Immer、IndexedDB；專案模型、本機資源與版本管理。 |
+| 封面與正文 | HTML／CSS 母版、尺寸幾何、稿件解析、分頁及書目處理。 |
+| 出版引擎 | pdf-lib、Little CMS（WASM）、KaTeX、CSL、JSZip；PDF、公式、文獻及 EPUB 封裝。 |
+| 品質工程 | Vitest、Playwright、ESLint、TypeScript、依賴安全掃描及資源完整性驗證。 |
+| 部署 | Cloudflare Workers Static Assets；以 Vite 建置靜態應用。 |
 
-## 備份與同步
-
-PSG Cloud Sync 2.0 支援瀏覽器本機儲存、使用者選取的資料夾同步（例如 Google Drive、OneDrive 或 Dropbox 桌面同步資料夾）、手動備份、歷史版本、衝突處理、同步回收站及復原。需要支援相關 File System Access API 的瀏覽器及有效授權；不是全景印務託管的雲端書稿服務。
-
-## 近期整合紀錄
-
-| 整合 | 內容 | 狀態 |
-| --- | --- | --- |
-| [PR #150](../../pull/150) | Font Studio 2.1：上下文試看、快捷下拉、語言推薦、比較與偏好 | 已合併 `4f58047` |
-| [PR #151](../../pull/151) | Font Registry 4.0：固定線上資源、精確恢復、輸出防護、全局介面與安全依賴 | 已合併 `ef557f5` |
-
-2026-12-10（韓國時間）整合基線：[Studio checks #48343265181](../../actions/runs/48343265181) 對已驗收 PR 頭部 `a3cd79b` 執行 10 項任務全部通過（另 2 項按設計跳過），127 組／1,191 項單元測試通過，四組瀏覽器回歸通過，完整及生產依賴 npm audit 均為零項；Codex 未發現重大問題，11 條歷史審查討論已解決。此為該次驗收紀錄，不代表未來依賴無漏洞或後續部署已完成。
-
-EPUB Engine 2.0（PR #137）仍是獨立開發項目，尚未合併；本 README 不把其固定版式或成品審計功能列為現行版本功能。
-
-## 母版體系
-
-| 類別 | 數量 | 系列 | ID 前綴 | 文件 |
-| --- | --- | --- | --- | --- |
-| 封面母版 | 50 | 品牌經典、經典學術、政策治理、歷史文明、哲學宗教、國際學術、科技現代、人文藝文 | `pcm-` | [docs/cover-masters](docs/cover-masters/README.md) |
-| 正文母版 | 48 | 經典學術、現代理性、人文典藏、國際學術、東亞精排、專業應用、特色出版 | `psg-` | [docs/interior-design](docs/interior-design/README.md) |
-
-- 舊版封面模板與舊版正文模板已退役；舊書稿開啟時依對照表自動換成新母版，不需人工處理。
-- 每款正文母版的外觀只由 `design/interior/psg-<id>/` 一個資料夾決定（`template.css` 與 `meta.json`），設計樣張就是實際輸出。
-- 開發伺服器上可瀏覽三個樣張庫：`/cover-masters/`（封面）、`/masters/`（正文母版總覽）、`/design/interior/`（正文設計樣張）。
-
-## 快速開始
-
-開發與構建需求：Node.js 22.22.2 以上的 22.x、24.15.0 以上的 24.x，或 26 以上（依 Vitest、jsdom 與 Wrangler 的工具鏈要求；CI 以 Node.js 22.x 驗證）。建議使用已更新的 Node.js 22 LTS；此要求不影響瀏覽器端使用。
-
-```bash
-npm ci
-npm run dev        # 開發伺服器 http://localhost:5173
-npm run build      # 型別檢查並輸出 dist/
-npm run preview    # 預覽建置結果
+```text
+src/
+  core/           共用出版模型、幾何、資源、儲存與檢查
+  cover/          封面母版、登錄與渲染
+  template/       封面畫布、印張與工藝
+  interior/       正文排印、分頁、索引及 EPUB
+  ui/             工作區、資源管理與交付介面
+  styles/         共用設計系統及字體樣式
+  icc/            受授權限制的內部色彩設定檔
+design/interior/  正文母版設計
+cover-masters/    封面樣張庫
+masters/          正文樣張庫
+vendor/           固定版本第三方套件及溯源紀錄
+scripts/          驗證、資源管理與品質工具
+tests/            單元及整合測試
+e2e/              瀏覽器端到端測試
+docs/             架構及出版技術文件
 ```
 
-## 開發與品質保證
+## 開發與部署
 
-| 指令 | 內容 |
-| --- | --- |
-| `npm run typecheck` | TypeScript 型別檢查 |
-| `npm run lint` | ESLint |
-| `npm test` | Vitest 單元、模板與資料測試 |
-| `npm run e2e` | Playwright 端對端測試（版面、交付、效能） |
-| `npm run qc:interior` | 48 款正文母版 × 4 種排法的版面品質檢查（溢出、跑版、空白頁、頁面錯誤） |
+### 開發環境
 
-GitHub Actions（`.github/workflows/ci.yml`）支援手動觸發；PR #151 的專用整合分支另外設有範圍限定的 push 驗收。一般 main 與其他分支不因此自動執行。私有倉庫應留意 Actions 額度；合併前須依改動範圍完成必要的本機或 CI 驗收：
+Node.js 版本須符合 `package.json` 的引擎要求：`^22.22.2 || ^24.15.0 || >=26.0.0`。建議使用與 CI 一致的 Node.js 22.x 支援版本。使用已提交的鎖定文件安裝依賴。
 
 ```bash
 npm ci
+npm run dev
+```
+
+開發伺服器預設為 `http://localhost:5173`。
+
+### 品質驗收
+
+```bash
 npm run typecheck
 npm run lint
 npm test
 npm run build
-npx playwright install chromium   # 第一次需要
+npx playwright install --with-deps chromium
 npm run e2e
+npm audit
+npm audit --omit=dev
 ```
 
-網站由 Cloudflare 在 `main` 更新後自動部署，不經過 GitHub Actions。修改任何正文母版的 `template.css` 或共用 CSS 後，請執行一次 `qc:interior`。
+正文母版或共用排印樣式變更後，另執行 `npm run qc:interior`。GitHub Actions 提供整合驗收，包含依賴掃描、字體資源、備份恢復、真實 CMYK 轉換、電子 PDF 及完整瀏覽器回歸；實際觸發條件以 [工作流程](.github/workflows/ci.yml) 為準。測試及安全掃描結果以對應提交的 CI 為準，不作永久零漏洞保證。
 
-貢獻規範：
-
-- 新增字族或字重時，同步更新 `src/styles/fonts.css` 與 `tests/fonts.test.ts`；只使用開源字型。
-- 正文母版樣式一律以 `.psg-v3.tpl-<id>` 開頭，只使用 [DOM 契約](docs/interior-design/dom-contract.md) 定義的 class，並使用邏輯屬性以支援直排。
-- 新增館藏圖像時，須在 `provenance.json` 登記來源、館藏編號與授權依據。
-
-## 專案結構
-
-```
-src/core        純邏輯：尺寸幾何、ISBN 與 EAN-13、印前檢查、版權頁、專案檔、書庫儲存、PDF 方框與 PDF/X
-src/cover       封面母版引擎、註冊表與館藏圖像
-src/template    封面畫布（Jacket）、物理尺寸印張（Sheet）、工藝、搜尋與配對
-src/interior    正文排版：Markdown 解析、分頁引擎、組頁、索引、引文、EPUB、正文母版
-src/ui          工作台介面：書庫、六個工作區、樣式中心、輸出與交付
-src/styles      介面設計 token、樣式與字型
-src/icc         內建 CMYK 設定檔（僅限內部使用，見下文）
-design/interior 48 款正文母版的設計樣張與樣式
-masters         正文母版樣張庫（第二個 Vite 入口）
-cover-masters   封面母版樣張庫（第三個 Vite 入口）
-scripts         筆順資料產生、正文品質檢查、字體准入與館藏圖像工具
-vendor          固定版本 Little CMS 安全套件、原始資源雜湊與溯源紀錄
-tests           Vitest 測試
-e2e             Playwright 測試
-docs            架構、設計規格、出版規則與驗收紀錄
-```
-
-封面以 593 px = 240 mm 的設計比例排版，輸出時整體放大到物理毫米，所以螢幕與 PDF 版面一致。
-
-## 輸出規格
-
-預設開本 170 × 240 mm，前後勒口各 80 mm，書脊 28 mm，出血 3 mm。
-
-| 版本 | 頁面尺寸 | 內容 |
-| --- | --- | --- |
-| 印刷版 | 534 × 246 mm | 含出血 |
-| 校樣版 | 554 × 266 mm | 含出血、裁切線、折線、安全區 |
-| 電子版 | 528 × 240 mm | 淨尺寸 |
-
-條碼為 EAN-13，左 11、右 7 模組靜區。「列印為 PDF」輸出 RGB 向量 PDF；要直接交 CMYK 請用「CMYK 交印 PDF」。正文仍為 RGB 瀏覽器 PDF，需要 CMYK 時請在 Acrobat Pro 轉換。
-
-## 部署
+### 建置與發布
 
 ```bash
-npm run deploy     # 建置後執行 wrangler deploy
+npm run build
+npm run preview
+# 經授權且完成發布驗收後：
+npm run deploy
 ```
 
-網站部署在 Cloudflare Workers Static Assets。`wrangler.jsonc` 預設停用 workers.dev 與預覽網址；正式網域必須另外確認 Cloudflare Access 的實際保護範圍，私有倉庫本身不代表網站私有。
+建置產物位於 `dist/`，Cloudflare 部署配置見 [wrangler.jsonc](wrangler.jsonc)。正式部署須驗證網域、存取控制、資源授權及資料備份；私密 GitHub 倉庫不會自動限制公開網站或其靜態資源。不得僅憑建置成功認定已部署。
 
-書稿只存在各自的瀏覽器：換網域、換瀏覽器或清除網站資料前，請先在「出版交付」下載專案檔或全書庫備份。
-
-## 文件索引
+## 技術文件
 
 | 文件 | 內容 |
-| --- | --- |
-| [docs/architecture/workspaces.md](docs/architecture/workspaces.md) | 六個工作區與舊功能位置對照 |
-| [docs/architecture/compatibility.md](docs/architecture/compatibility.md) | 專案檔與舊版相容 |
-| [docs/cover-masters/](docs/cover-masters/README.md) | 封面母版：目錄、設計規格、引擎、樣式中心、專業編輯、印刷要求、驗收 |
-| [docs/interior-design/](docs/interior-design/README.md) | 正文模板 3.0：設計流程、DOM 契約、EPUB、品質檢查 |
-| [docs/masters/](docs/masters/README.md) | 正文母版研究、網格、編輯元件、美術素材取得流程 |
-| [docs/publishing-rules.md](docs/publishing-rules.md) | 程式依循的出版規則 |
+| :--- | :--- |
+| [工作區架構](docs/architecture/workspaces.md) | 工作區分工與功能組織 |
+| [相容性](docs/architecture/compatibility.md) | 專案資料與相容處理 |
+| [介面設計系統](docs/architecture/design-system-2-1.md) | 共用介面規範 |
+| [封面母版](docs/cover-masters/README.md) | 封面設計與印刷要求 |
+| [正文母版](docs/interior-design/README.md) | 排印規格及品質檢查 |
+| [正文 DOM 契約](docs/interior-design/dom-contract.md) | 母版樣式與結構規範 |
+| [Font Registry](docs/architecture/font-registry.md) | 字體資源管理、完整性與准入 |
+| [出版規則](docs/publishing-rules.md) | 出版與印前規則 |
+| [Little CMS 溯源](vendor/README.md) | 固定套件、來源及色彩驗收 |
+| [ICC 使用限制](src/icc/README.md) | 設定檔授權及部署要求 |
 
 ## 第三方元件與素材
 
-本專案引用的第三方元件與素材，各自保留其原有授權，不因本專案的授權而改變：
+第三方軟體、字體、資料與圖像依其各自授權使用，不因本專案的授權或倉庫可見性而改變。原始授權及署名須保留。
 
-| 項目 | 用途 | 授權 |
-| --- | --- | --- |
-| Noto、思源、霞鶩文楷、龍藏體、志莽行書、劉建毛草、仙人掌明體、IBM Plex Mono、Chivo Mono、EB Garamond、Source Serif 4、Source Sans 3（經 Fontsource） | 介面、封面與正文字型 | SIL Open Font License 1.1 |
-| 封面書名特色字體（經 Fontsource）：芫荽、朱古力黑體、霞鶩漫黑、粉圓、站酷小薇、馬善政、站酷慶科黃油、Zen Old Mincho、Shippori Mincho B1、Kaisei Decol、Yuji Syuku、Nanum Myeongjo、Gowun Batang、Nanum Brush Script、Black Han Sans、Cormorant Garamond、Playfair Display、Libre Baskerville、Cinzel、DM Serif Display | 封面書名（目錄見 `src/cover/engine/titleFonts.ts`） | SIL Open Font License 1.1 |
-| 正風毛筆、莫大毛筆（max32002；切片改名為 QJ Xingshu、QJ Maobi，`src/fonts/brush/`） | 封面書名繁體毛筆字 | SIL Open Font License 1.1（改作版），見 `src/fonts/brush/README.md` |
-| 出版字體庫第一批（經 Fontsource，用到才載入，`src/fonts/library/`）：昭源宋體 Chiron Sung HK、昭源黑體 Chiron Hei HK、Literata、Crimson Pro、IBM Plex Sans KR、Amiri | 封面各元素、正文、扉頁與版權頁（登錄表 `src/core/fontLibrary.ts`） | SIL Open Font License 1.1 |
-| 一點明體 I.Ming 8.10（I.Font Project；切片改名為 QJ Chuanming 傳承明體，`src/fonts/chuanming/`） | 繁體傳承字形明體 | IPA Font License v1.0（派生程式），見 `src/fonts/chuanming/README.md` |
-| brotli.js（只在匯入 WOFF2 自訂字體時載入） | 讀取 WOFF2 字型資訊 | MIT |
-| The Metropolitan Museum of Art Open Access 館藏圖像（`src/cover/masters/art/`） | 封面母版圖像 | CC0 1.0，來源逐件登記於 `provenance.json` |
-| CNS11643 中文標準交換碼全字庫 | 索引筆畫排序 | 政府資料開放授權條款第 1 版 |
-| CSL 樣式與語系檔（`src/interior/csl/`） | 引文格式 | CC BY-SA 3.0 |
-| citeproc-js | 引文處理 | CPAL 1.0／AGPL 1.0 |
-| Citation.js | 書目匯入 | MIT |
-| Little CMS（lcms-wasm 1.0.5，本機安全重封裝） | CMYK 色彩轉換，保留原始 JS／WASM 與授權 | MIT；見 [vendor/README.md](vendor/README.md) |
-| pdf-lib、KaTeX、mammoth、JSZip 等 npm 套件 | PDF、公式、Word 匯入、EPUB 封裝 | 見各套件 `LICENSE` |
-| ECI 色彩設定檔（`src/icc/`） | CMYK 交印 PDF | ECI 授權：可使用、嵌入 PDF，**不得另行散布** |
+| 項目 | 授權或來源 |
+| :--- | :--- |
+| Fontsource 字體：Noto／思源、昭源、霞鶩文楷、IBM Plex、Literata、Crimson Pro、Amiri、EB Garamond、Source 系列及其他內建字族 | SIL Open Font License 1.1；以各字族授權文件及字體登錄為準 |
+| QJ Xingshu、QJ Maobi | SIL OFL 1.1 派生字體；[來源與聲明](src/fonts/brush/README.md) |
+| QJ Chuanming（源自 I.Ming） | IPA Font License v1.0；[來源與聲明](src/fonts/chuanming/README.md) |
+| The Metropolitan Museum of Art Open Access 館藏圖像 | CC0 1.0；[逐件來源](src/cover/masters/art/provenance.json) |
+| CNS11643 中文標準交換碼全字庫 | 政府資料開放授權條款第 1 版 |
+| CSL 樣式與語系檔 | CC BY-SA 3.0 |
+| citeproc-js | CPAL 1.0／AGPL 1.0 |
+| Citation.js、brotli.js | MIT |
+| lcms-wasm 1.0.5 | MIT；保留上游原始執行檔及授權，[溯源紀錄](vendor/README.md) |
+| 其他 npm 依賴 | 各套件的 LICENSE 與授權聲明 |
+| ECI ICC 設定檔 | 受 ECI 使用及再散布條款限制；[詳細說明](src/icc/README.md) |
 
-> **公開前必做**：ECI 設定檔只允許放在私有儲存庫、供內部網站使用。儲存庫或網站公開之前，必須先刪除 `src/icc/` 中的 `.icc` 檔案（程式會自動改為只能自行匯入設定檔）。詳見 [src/icc/README.md](src/icc/README.md)。
+**資源發布限制：** 未獲書面許可的 ECI ICC 檔案不得作公開再散布。對外發布前須移除受限設定檔或取得適用許可，並核對既有部署及靜態資源的實際可存取範圍。自訂字體、書稿與圖像的使用及嵌入權利，亦須由使用者依其適用授權確認。
 
 ## 版權與授權
 
-Copyright © 2026 全景印務。保留所有權利，依下列授權條款開放者除外。
+Copyright © 2026 全景印務. All rights reserved except as granted under the applicable license.
 
-本專案原始碼以 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）授權，並依該授權第 7 條附加署名條款，詳見 [NOTICE](NOTICE)：
+本專案原始碼依 [GNU Affero General Public License v3.0](LICENSE)（AGPL-3.0）及 [NOTICE](NOTICE) 所載第 7 條附加條款授權。使用、修改、再散布及提供網路服務時，應履行適用的原始碼提供、署名及修改標示義務。
 
-- 可以自由使用、研究、修改與再散布本專案。
-- 再散布或修改時，必須保留原有的版權聲明與 [NOTICE](NOTICE) 中的署名，並清楚標示修改之處。
-- 以修改後的版本對外提供網路服務時，必須向使用者提供對應的完整原始碼，並採用相同授權。
-- 「全景印務」名稱與標誌不在授權範圍內，未經書面同意，不得用於衍生作品或其宣傳。
+「全景印務」名稱與標誌不因原始碼授權而獲得商標使用許可；第三方資源亦不包含於本專案的原始碼授權中。倉庫私密化僅改變存取範圍，不自動改變授權條款。
 
-本專案的著作權歸全景印務所有。商業授權或其他授權安排，請聯繫全景印務。
+商業授權及其他權利安排請聯繫全景印務。
+
+---
+
+<div align="center">
+
+**PSG Book Cover Studio**  
+全景印務 · 專業圖書製作與數位出版
+
+</div>
