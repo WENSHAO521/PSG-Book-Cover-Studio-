@@ -18,6 +18,8 @@ import { importFontFile, loadCustomFonts, removeFont, updateFontMeta, useCustomF
 import { useFontCssLoaded } from './fontCss';
 import { OnlineFontCatalog } from './OnlineFontCatalog';
 import { PinnedOnlineFonts } from './PinnedOnlineFonts';
+import { isOnlineFontId } from '../core/onlineFontIdentity';
+import { OnlineFontRecovery } from './OnlineFontRecovery';
 
 /**
  * 字體庫瀏覽器：經典學術、現代學術、人文典藏、楷書手寫、書法藝術、國際多語言、自訂字體七類，
@@ -483,10 +485,11 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
   const id = value?.font;
   const lib = libraryFont(id);
   const meta = id && !lib ? customFontMeta(id) : undefined;
+  const onlineRef=isOnlineFontId(id);
   const missing = !!id && !lib && !meta;
   const weights = lib?.weights ?? meta?.weights ?? [];
   const axes = (lib?.axes ?? meta?.axes ?? []).filter((a) => a.tag !== 'wght' && a.tag !== 'ital');
-  const name = lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : defaultLabel);
+  const name = onlineRef ? id : lib?.label ?? meta?.name ?? (missing ? `${missingName ?? '自訂字體'}（缺少）` : defaultLabel);
   const fid = useId();
   return (
     <div className={'field fl-slot' + (missing ? ' is-missing' : '')}>
@@ -497,7 +500,8 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, l
         </button>
         {id && <button type="button" className="icon-btn" aria-label={`清除${label}字體`} title={'清除（'+defaultLabel+'）'} onClick={() => onChange(undefined)}>×</button>}
       </div>
-      {missing && <p className="field-hint fl-miss" role="alert">這台電腦沒有這款自訂字體，畫面暫以後備字體顯示。請到「自訂字體」重新匯入同一個字檔，或改選其他字體。</p>}
+      {onlineRef&&<OnlineFontRecovery key={id+':'+(value?.onlinePin?.integrity??'')+':'+(value?.onlinePin?.manifestSha256??'')} id={id} pin={value?.onlinePin}/>}
+      {missing && !onlineRef && <p className="field-hint fl-miss" role="alert">這台電腦沒有這款自訂字體，畫面暫以後備字體顯示。請到「自訂字體」重新匯入同一個字檔，或改選其他字體。</p>}
       {id && !missing && !plain && weights.length > 1 && (
         <select className="input" aria-label={`${label}字重`} value={value?.weight ?? ''} onChange={(e) => onChange({ ...value!, weight: e.target.value ? Number(e.target.value) : undefined })}>
           <option value="">字重：照母版（吸附到實有字重）</option>
