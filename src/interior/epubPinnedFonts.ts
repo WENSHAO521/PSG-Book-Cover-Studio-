@@ -53,7 +53,16 @@ export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:Mate
   bundle.assets.push(...result);
   bundle.licenses.push({name:id.replaceAll(':','-')+(pin?'-'+pin.manifestSha256:'')+'.txt',text:manifest.license});
 }
-export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:ReadonlyMap<string,Set<number>>):Promise<void>{
+/** Include optional cross-script glyphs when supplied by the package, but
+ * require every code point designated to this role. */
+export function selectPinnedEpubCodes(source:MaterializedFont,codes:ReadonlySet<number>,required:ReadonlySet<number>):Set<number>{
+  const ranges=source.manifest.faces.flatMap(face=>parseRanges(face.range));
+  const covers=(cp:number)=>ranges.some(([a,b])=>cp>=a&&cp<=b);
+  const missing=[...required].filter(cp=>!covers(cp));
+  if(missing.length)throw Error('EPUB 固定字體指定角色缺少 '+missing.length+' 個碼位：'+source.admission.id);
+  return new Set([...codes].filter(covers));
+}
+export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:ReadonlyMap<string,Set<number>>,required?:ReadonlyMap<string,Set<number>>):Promise<void>{
   if(!requests.size)return;
   const {materializePinnedPackage}=await import('../core/onlineFontPackageInspect');
   for(const [reference,codes] of requests){
@@ -64,7 +73,13 @@ export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:Read
     const key=onlinePackageKey(id);if(!key)throw Error('EPUB 固定字體 ID 無效');
     const c=new AbortController();
     const timer=setTimeout(()=>c.abort(),90_000);
-    try{appendPinnedEpubFont(bundle,id,await materializePinnedPackage(key,c.signal),codes,pinned?.onlinePin);}
+    try{
+      const source=await materializePinnedPackage(key,c.signal);
+      if(pinned&&!matchesOnlinePin(id,pinned.onlinePin,source.admission))throw Error('EPUB 字體與書稿固定指紋不符：'+id);
+      const selected=required?selectPinnedEpubCodes(source,codes,required.get(reference)??new Set()):codes;
+      if(selected.size)appendPinnedEpubFont(bundle,id,source,selected,pinned?.onlinePin);
+      else bundle.warnings.push('EPUB 固定字體未用到可內嵌字形：'+id);
+    }
     finally{clearTimeout(timer);}
   }
 }

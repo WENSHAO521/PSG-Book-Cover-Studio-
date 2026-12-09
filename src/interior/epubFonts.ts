@@ -6,6 +6,7 @@ import { ensureFamilies } from '../core/fontLoader';
 import { parseUnicodeRange, unquote } from '../core/fonts';
 import { onlineIdFromFamily } from '../core/onlineFontIdentity';
 import { collectPinnedEpubFonts } from './epubPinnedFonts';
+import {collectEpubFontPlanRequests,type EpubFontPlan} from './epubFontPlan';
 
 export interface EpubFontAsset {
   name: string;
@@ -17,7 +18,7 @@ export interface EpubFontBundle {
   licenses: { name: string; text: string }[];
   warnings: string[];
 }
-export type EpubFontCollector = (chapters: string[]) => Promise<EpubFontBundle>;
+export type EpubFontCollector = (chapters: string[],plan?:EpubFontPlan) => Promise<EpubFontBundle>;
 
 const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource/*/LICENSE',
@@ -26,10 +27,10 @@ const licenseFiles = import.meta.glob<string>([
 
 /** Browser-only collector. The EPUB builder accepts an explicit collector so
  * headless callers do not silently depend on CSSOM or fetch. */
-export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBundle> {
+export async function collectEpubFonts(chapters: string[],plan?:EpubFontPlan): Promise<EpubFontBundle> {
   const bundle: EpubFontBundle = {assets:[],licenses:[],warnings:[]};
   const stacks = new Map<string,{families:string[];codes:Set<number>}>();
-  const pinned = new Map<string,Set<number>>();
+  const {codes:pinned,required}=collectEpubFontPlanRequests(chapters,plan??{rules:[],css:''});
   const parser = new DOMParser();
   for (const html of chapters) {
     const doc = parser.parseFromString(html,'text/html');
@@ -44,6 +45,9 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
         const set=pinned.get(reference)??new Set<number>();
         for(const ch of element.textContent??'')if(!/\s/u.test(ch))set.add(ch.codePointAt(0)!);
         pinned.set(reference,set);
+        const strict=required.get(reference)??new Set<number>();
+        for(const ch of element.textContent??'')if(!/\s/u.test(ch))strict.add(ch.codePointAt(0)!);
+        required.set(reference,strict);
         continue;
       }
       const families = [...new Set(rawFamilies.filter(f => !!libraryFontByFamily(f)))];
@@ -54,7 +58,7 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
       stacks.set(key,stack);
     }
   }
-  await collectPinnedEpubFonts(bundle,pinned);
+  await collectPinnedEpubFonts(bundle,pinned,required);
   if (!stacks.size) return bundle;
   const families = [...new Set([...stacks.values()].flatMap(s => s.families))];
   const primary = new Set([...stacks.values()].map(s => s.families[0]));

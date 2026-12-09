@@ -339,3 +339,10 @@ it('applies CP06 natural alignment in EPUB while preserving the default centered
   const centered = await JSZip.loadAsync((await buildEpub(options)).bytes);
   expect(await centered.file('OEBPS/style.css')!.async('string')).toContain('.colophon.cp-master-cp06 tr { text-align: center; }');
 }, 60_000);
+
+it('does not bypass the publication gate through a separately supplied EPUB interior',async()=>{
+  const p=await sampleBook();
+  const separate=defaultInterior('sc');
+  separate.layout.fontSlots={titlePage:{font:'online:s:test-serif:1.0.0',onlinePin:{integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)}}};
+  await expect(buildEpub({project:p,interior:separate,volume:0})).rejects.toThrow(/固定版本線上字體/);
+});

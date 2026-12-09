@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {appendPinnedEpubFont} from '../src/interior/epubPinnedFonts';
+import {appendPinnedEpubFont,selectPinnedEpubCodes} from '../src/interior/epubPinnedFonts';
 import {pinnedBookFamily} from '../src/core/onlineFontReference';
 import type {EpubFontBundle} from '../src/interior/epubFonts';
 import type {MaterializedFont} from '../src/core/onlineFontMaterialized';
@@ -36,4 +36,35 @@ it('emits the exact content-bound family and refuses a mismatched book pin atomi
   expect(b.licenses[0]?.name).toContain(pin.manifestSha256);
   const rejected=bundle();expect(()=>appendPinnedEpubFont(rejected,id,s,new Set([65]),{...pin,manifestSha256:'b'.repeat(64)})).toThrow(/指紋/);
   expect(rejected.assets).toEqual([]);expect(rejected.licenses).toEqual([]);
+});
+
+import {epubFontPlan,collectEpubFontPlanRequests} from '../src/interior/epubFontPlan';
+import {defaultInterior} from '../src/core/interior';
+it('scopes body and heading roles, title and colophon without treating every script as required',()=>{
+  const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+  const alias=pinnedBookFamily(id,pin)!;
+  const heading=pinnedBookFamily('online:s:test-head:1.0.0',pin)!;
+  const title=pinnedBookFamily('online:s:test-title:1.0.0',pin)!;
+  const col=pinnedBookFamily('online:s:test-col:1.0.0',pin)!;
+  const layout=defaultInterior().layout;
+  layout.bodyFont='serif';layout.headFont='sans';
+  layout.fontFaces={serifLatin:alias,sans:heading};
+  layout.fontSlots={titlePage:{font:'online:s:test-title:1.0.0',onlinePin:pin,weight:700},colophon:{font:'online:s:test-col:1.0.0',onlinePin:pin,weight:500}};
+  const plan=epubFontPlan(layout);
+  expect(plan.css).toContain(alias);expect(plan.css).toContain(heading);
+  expect(plan.css).toContain('font-weight:700');expect(plan.css).toContain('font-weight:500');
+  const requests=collectEpubFontPlanRequests([
+    '<section class="psg-epub-content"><h1>章H</h1><p>A中<span style="font-family:serif">Z</span></p></section>',
+    '<section class="titlepage"><h1>題T</h1></section>',
+    '<section class="colophon"><table><tr><td>權C</td></tr></table></section>',
+  ],plan);
+  const cp=(s:string)=>s.codePointAt(0)!;
+  expect(requests.required.get(alias)).toEqual(new Set([cp('A')]));
+  expect(requests.codes.get(alias)).toEqual(new Set([cp('A'),cp('中')]));
+  expect(requests.required.get(heading)).toEqual(new Set([cp('章')]));
+  expect(requests.required.get(title)).toEqual(new Set([cp('題'),cp('T')]));
+  expect(requests.required.get(col)).toEqual(new Set([cp('權'),cp('C')]));
+  expect(selectPinnedEpubCodes(source(),new Set([65,0x4e00]),new Set([65]))).toEqual(new Set([65]));
+  expect(()=>selectPinnedEpubCodes(source(),new Set([65,0x4e00]),new Set([0x4e00]))).toThrow(/缺少/);
+  expect(epubFontPlan(defaultInterior().layout).css).toBe('');
 });
