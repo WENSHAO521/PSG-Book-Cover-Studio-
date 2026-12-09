@@ -8,7 +8,9 @@ permissions:
   contents: read
 jobs:
   promote:
-    if: github.event.before == '69e7f640dd805480361fb9586e3eaa4046e398d0' && github.event.head_commit.message == 'ci: stage one-time verified Little CMS artifact promotion'
+    if: >-
+      github.event.before == 'b1e3068cdd040b05195c8506fd4d47d2c233ec11' &&
+      github.event.head_commit.message == 'ci: fix one-time promotion workflow YAML'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     permissions:
@@ -17,11 +19,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 2
+          fetch-depth: 3
           ref: ${{ github.sha }}
       - name: Verify exact parent and unchanged input
         run: |
-          test "$(git rev-parse HEAD^)" = 69e7f640dd805480361fb9586e3eaa4046e398d0
+          test "$(git rev-parse HEAD^)" = b1e3068cdd040b05195c8506fd4d47d2c233ec11
+          test "$(git rev-parse HEAD^^)" = 69e7f640dd805480361fb9586e3eaa4046e398d0
+          test "$(git diff --name-only HEAD^^ HEAD)" = .github/workflows/promote-lcms-once.yml
           test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/promote-lcms-once.yml
       - name: Download immutable verified candidate
         uses: actions/download-artifact@v4
