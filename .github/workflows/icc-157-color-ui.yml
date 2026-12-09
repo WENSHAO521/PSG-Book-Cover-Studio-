@@ -1,0 +1,32 @@
+name: ICC 157 real export UI proof
+on:
+  push:
+    branches: ['verify/icc-157-picker-retry-20261210']
+permissions:
+  contents: read
+jobs:
+  ui:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Actual export dialog
+        env:
+          PSG_ICC_UI_PROOF: '1'
+        run: npx playwright test e2e/icc-color-center-ui.spec.ts --project=desktop --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: icc-color-center-screenshots
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
