@@ -1,4 +1,6 @@
 import { useState } from 'react';
+import { creditLines } from '../core/contributors';
+import { bookLanguageOf, creditLang } from '../core/project';
 import { COVER_SLOTS, resolveType, TYPE_FIELDS, type CoverSlot, type CoverType, type SlotFont } from '../cover/engine/coverType';
 import { fitsLanguage, libIdOf, TITLE_FONTS, typeFontOfLib, type TitleFontDef, type TypeFont } from '../cover/engine/titleFonts';
 import { FONT_USES, isCustomFontId } from '../core/fontLibrary';
@@ -49,6 +51,7 @@ function Slider({ id, label, value, min, max, step, unit, changed, onChange }: {
  */
 export function CoverTypePanel({ project }: { project: Project }) {
   const edit = useEditor((s) => s.edit);
+  const volume = useEditor((s) => s.volume);
   const def = masterById(project.style.template === 'classic' ? 'pcm-wenheng' : project.style.template);
   if (!def?.unified) return null;
   const own = project.style.coverType ?? {};
@@ -84,7 +87,16 @@ export function CoverTypePanel({ project }: { project: Project }) {
     }
   });
   const titleSlot: SlotFont | undefined = ty.fonts?.title ?? (libIdOf(ty.titleFont) ? { font: libIdOf(ty.titleFont)! } : undefined);
-  const sample = (project.content.titleLine1 + project.content.titleLine2).trim() || '書名預覽';
+  const content=project.content;
+  const title=(content.titleLine1+content.titleLine2).trim()||'書名預覽';
+  const lines=creditLines(content.contributors,{placement:'cover',lang:creditLang(content,bookLanguageOf(project),'cover'),volumeId:project.volumes[volume]?.id,settings:content.credits});
+  const primary=lines.filter(l=>l.primary), secondary=lines.filter(l=>!l.primary);
+  const sampleFor=(slot:CoverSlot):string=>{
+    const name=(items:typeof lines)=>items.flatMap(l=>l.names).join('、');
+    const role=(items:typeof lines)=>items.map(l=>l.role).filter(Boolean).join('、');
+    const samples:Record<CoverSlot,string>={title,subtitle:content.subtitle,author:name(primary),role:role(primary),author2:name(secondary),role2:role(secondary),spine:content.spineTitle||title,flap:content.intro.find(t=>t.trim())||content.abstract.find(t=>t.trim())||''};
+    return Array.from(samples[slot].trim()||FONT_USES.find(u=>u.id===slot)!.name).slice(0,120).join('');
+  };
   const missing = missingCustomFonts(project);
   const lang: BookLanguage = project.interior ? bookLanguage(project.interior.layout) : 'zh-Hant';
   const groups = LANG_GROUPS.map((g) => ({ title: g.title, mine: g.langs.includes(lang), fonts: SPECIAL.filter((f) => g.langs.some((l) => fitsLanguage(f.key, l))) }))
@@ -122,7 +134,7 @@ export function CoverTypePanel({ project }: { project: Project }) {
         {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
         {COVER_SLOTS.map((slot) => (
           <SlotFontField key={slot} label={FONT_USES.find((u) => u.id === slot)!.name} use={slot}
-            value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sample}
+            value={slot === 'title' ? titleSlot : ty.fonts?.[slot]} sample={sampleFor(slot)}
             missingName={project.style.fontRefs?.[(slot === 'title' ? titleSlot : ty.fonts?.[slot])?.font ?? '']?.name}
             onChange={(v) => setSlot(slot, v)} />
         ))}

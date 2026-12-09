@@ -17,9 +17,11 @@ test('字體庫：封面主作者改用傳承明體，樣式表用到才載入�
   await page.getByText('各元素字體（字體庫）').click();
   await page.locator('.fl-slot', { has: page.locator('.field-label', { hasText: /^主作者姓名$/ }) }).locator('.fl-slot-btn').click();
   const d = page.getByRole('dialog', { name: '選擇字體：主作者姓名' });
-  await expect(d.getByRole('tab', { name: '書法藝術' })).toBeVisible();
+  await expect(d.getByRole('button', { name: '書法藝術', exact:true })).toBeVisible();
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('傳承明體');
   await d.locator('.fl-card .fl-pick').first().click();
+  await expect(d).toBeVisible();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
   const authors = page.locator('#canvas-jacket [data-panel="front"] [data-field="authors"] .cm-fit-in').first();
   await expect.poll(() => authors.evaluate((e) => getComputedStyle(e).fontFamily)).toContain('QJ Chuanming');
   await expect.poll(() => page.evaluate(() => [...document.fonts].some((f) => f.family === 'QJ Chuanming' && f.status === 'loaded')), { timeout: 30_000 }).toBe(true);
@@ -38,7 +40,32 @@ test('字體庫：正文扉頁獨立選字', async ({ page }) => {
   const d = page.getByRole('dialog', { name: '選擇字體：扉頁' });
   await d.getByRole('searchbox', { name: '搜尋字體名稱' }).fill('昭源宋體');
   await d.locator('.fl-card .fl-pick').first().click();
+  await expect(d).toBeVisible();
+  await d.getByRole('button',{name:'套用字體',exact:true}).click();
   const book = page.locator('.pv-stage').locator('xpath=..');
   await expect.poll(() => book.evaluate((el) => getComputedStyle(el).getPropertyValue('--f-titlepage'))).toContain('Chiron Sung HK Variable');
   await expect(book).toHaveClass(/has-f-titlepage/);
+});
+
+test('shared Font Studio stages selections, supports list view and cancels without a font change',async({page})=>{
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  const slot=page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^主作者姓名$/})}).locator('.fl-slot-btn');
+  const before=await slot.textContent();
+  await slot.click();
+  const dialog=page.getByRole('dialog',{name:'選擇字體：主作者姓名'});
+  await expect(dialog.getByRole('navigation',{name:'字體分類'})).toBeVisible();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeVisible();
+  await dialog.getByRole('button',{name:'列表',exact:true}).click();
+  await expect(dialog.locator('.fl-grid')).toHaveClass(/fl-list/);
+  await dialog.getByRole('searchbox',{name:'搜尋字體名稱'}).fill('傳承明體');
+  await dialog.getByRole('button',{name:'選取 傳承明體',exact:true}).click();
+  await expect(dialog.getByRole('button',{name:'套用字體',exact:true})).toBeEnabled();
+  await dialog.getByRole('button',{name:'取消',exact:true}).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(slot).toHaveText(before??'');
+  expect(await slot.evaluate(el=>getComputedStyle(el).fontFamily)).not.toContain('QJ Chuanming');
 });

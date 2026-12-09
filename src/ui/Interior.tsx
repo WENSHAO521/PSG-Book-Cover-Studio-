@@ -7,7 +7,7 @@ import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useStat
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
 import { createPortal } from 'react-dom';
 import { linkedRightsErrors } from '../core/publishingRules';
-import { volumePrintSpec } from '../core/colophon';
+import { colophonText, volumePrintSpec } from '../core/colophon';
 import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
@@ -1437,7 +1437,12 @@ const FONT_LABEL = { serif: '宋體', sans: '黑體', kai: '楷體' } as const;
 function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: ReturnType<typeof useEditInterior> }) {
   const project = useEditor((s) => s.project);
   const editProject = useEditor((s) => s.edit);
-  const sample = project ? (project.content.titleLine1 + project.content.titleLine2).trim() || '正文字體預覽' : '正文字體預覽';
+  const volume = useEditor(s=>s.volume);
+  const titleSample = project ? (project.content.titleLine1+project.content.titleLine2).trim()||'扉頁預覽' : '扉頁預覽';
+  const excerpt=project?.interior?.chapters.filter(c=>c.volume===volume).flatMap(c=>c.md.split(/\r?\n\s*\r?\n/)).find(p=>p.trim().length>24&&!/^\s*[#!|]/.test(p));
+  const sample=Array.from(excerpt?.trim()||'正文字體預覽').slice(0,120).join('');
+  const rights=project?colophonText(project,volume,'print',true):undefined;
+  const rightsSample=Array.from(rights?.notice.trim()||rights?.rows[0]?.[1]||'版權頁文字預覽').slice(0,120).join('');
   const missing = project ? missingCustomFonts(project) : [];
   const record = (id: string) => {
     const m = customFontMeta(id);
@@ -1468,8 +1473,8 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
     <div className="fl-interior">
       {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
       <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
-      <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={sample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
-      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample="版權所有　翻印必究" missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
+      <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
+      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
     </div>
   );
 }
