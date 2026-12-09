@@ -1,0 +1,40 @@
+name: PSG resource compliance notice remediation
+on:
+  push:
+    branches:
+      - verify/resource-compliance-notice-remediation-v1
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: npm ci
+      - name: Collect review-only notices
+        run: python3 scripts/collect-resource-notices.py --output "$RUNNER_TEMP/notice-review"
+      - name: Verify exact candidate identities and unresolved notices
+        run: |
+          python3 - <<'PY'
+          import json, os, hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'notice-review'
+          d=json.loads((root/'index.json').read_text())
+          candidates=[p for p in d['packages'] if p.get('noticeOrigin')=='exact-upstream-candidate-not-package-root']
+          assert {p['path'] for p in candidates}=={'node_modules/isarray','node_modules/qrcode-generator'}
+          assert all(p['status']=='upstream-notice-candidate-review-required' for p in candidates)
+          for p in candidates:
+              for n in p['notices']:
+                  assert hashlib.sha256((root/n['file']).read_bytes()).hexdigest()==n['sha256']
+          assert {(p['code'],p['path']) for p in d['findings']}=={('no-root-notice-document','node_modules/'+p) for p in ('@citation-js/date','@citation-js/name','brotli')}
+          print(json.dumps({'status':d['status'],'packages':len(d['packages']),'upstreamCandidates':[{'path':p['path'],'version':p['version'],'status':p['status']} for p in candidates],'findings':d['findings'],'releaseReady':False},indent=2))
+          PY
+      - name: Remove review-only collection
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/notice-review"
