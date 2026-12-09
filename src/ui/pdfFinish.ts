@@ -39,6 +39,8 @@ export interface FinishResult {
   /** 圖片品質報告（有給 images 時） */
   images?: PdfImageReport;
   fonts: PdfFontReport;
+  /** PDF/X-marked files are inspected but never rewritten by generic finishing. */
+  preservedPdfx?: { warnings: string[] };
 }
 
 /**
@@ -46,10 +48,52 @@ export interface FinishResult {
  * 依書稿開本寫入 TrimBox、BleedBox、文件資訊與書籤，不經過伺服器。
  */
 export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<FinishResult> {
-  const { PDFDocument, PDFName, PDFHexString } = await import('pdf-lib');
+  const { PDFDocument, PDFName, PDFHexString, PDFDict, PDFArray } = await import('pdf-lib');
   const doc = await PDFDocument.load(data, { updateMetadata: false });
   const pages = doc.getPages();
   if (opt.expectedPages !== undefined && pages.length !== opt.expectedPages) throw new Error(`pages:${pages.length}:${opt.expectedPages}`);
+  // A PDF/X marker or GTS_PDFX output intent is sufficient to protect the
+  // original bytes. Neither is proof of PDF/X conformance.
+  const info = doc.context.trailerInfo.Info;
+  const infoDict = info ? doc.context.lookup(info) : undefined;
+  const name = (key: string) => PDFName.of(key);
+  const version = infoDict instanceof PDFDict ? infoDict.get(name('GTS_PDFXVersion')) : undefined;
+  const conformance = infoDict instanceof PDFDict ? infoDict.get(name('GTS_PDFXConformance')) : undefined;
+  const intentRef = doc.catalog.get(name('OutputIntents'));
+  const intents = intentRef ? doc.context.lookup(intentRef) : undefined;
+  const pdfxIntent = intents instanceof PDFArray && Array.from({length:intents.size()}, (_, i) => intents.lookup(i)).some(
+    item => item instanceof PDFDict && item.get(name('S'))?.toString() === '/GTS_PDFX',
+  );
+  if (version || conformance || pdfxIntent) {
+    if (opt.electronic) throw Error('pdfx-electronic-input');
+    const warnings: string[] = [];
+    const header = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(8, data.byteLength)));
+    if (/2001/.test(String(version ?? '') + String(conformance ?? '')) && header !== '%PDF-1.3')
+      warnings.push('PDF/X-1:2001 版本標記與 PDF 檔頭不符；請重新輸出並獨立預檢。');
+    if (!pdfxIntent) warnings.push('未確認 PDF/X 輸出意圖。');
+    let matched = 0;
+    const sizes = new Set<string>();
+    const close = (actual: {x:number;y:number;width:number;height:number}, expected: {x:number;y:number;width:number;height:number}) =>
+      (['x','y','width','height'] as const).every(k => Math.abs(actual[k] / MM_TO_PT - expected[k]) <= 0.6);
+    for (const [i, page] of pages.entries()) {
+      const media = page.getMediaBox();
+      const expected = boxesFor(media.width / MM_TO_PT, media.height / MM_TO_PT, opt.targets);
+      if (!expected) continue;
+      if (!page.node.get(name('TrimBox')) || !page.node.get(name('BleedBox')) ||
+          !close(page.getTrimBox(), {...expected.trim, x:expected.trim.x + media.x/MM_TO_PT, y:expected.trim.y + media.y/MM_TO_PT}) ||
+          !close(page.getBleedBox(), {...expected.bleed, x:expected.bleed.x + media.x/MM_TO_PT, y:expected.bleed.y + media.y/MM_TO_PT})) {
+        warnings.push(`第 ${i+1} 頁既有裁切框或出血框與書稿規格不符；未修改原檔。`);
+        continue;
+      }
+      matched++;
+      sizes.add(`${expected.target.label} ${expected.target.trimWidth} × ${expected.target.trimHeight} mm`);
+    }
+    if (opt.expectedPages !== undefined && matched !== pages.length) throw Error('page-size-mismatch');
+    if (matched !== pages.length) warnings.push('部分頁面未確認符合目前書稿尺寸；請核對後再交印。');
+    const fonts = await auditPdfFonts(doc, opt.expectedTextPages);
+    const images = opt.images ? compareImages(await pdfRasters(doc), opt.images) : undefined;
+    return {bytes:new Uint8Array(data),total:pages.length,matched,sizes:[...sizes],links:0,fonts,preservedPdfx:{warnings},...(images ? {images} : {})};
+  }
   let matched = 0;
   const sizes = new Set<string>();
   for (const page of pages) {
