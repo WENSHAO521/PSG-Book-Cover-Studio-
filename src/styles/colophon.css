@@ -79,3 +79,19 @@
 .cp.cp-master-cp04 .cp-cip-head { font-weight: 500; }
 .cp.cp-master-cp06 .cp-notice { max-inline-size: 56ch; margin-inline: auto; }
 .cp.cp-master-cp08.cp-bilingual-columns .cp-lang-2 { border-inline-start: var(--cp-rule); padding-inline-start: .75em; }
+
+/* Smart alignment: only classified prose; never justify labels, identifiers,
+   the final line or the centered CP06 run-in record. Logical start supports RTL. */
+.cp:is(.cp-align-smart,.cp-align-justify) :is(.cp-cip,.cp-notice) > .cp-prose,
+.cp:is(.cp-align-smart,.cp-align-justify):not(.cp-master-cp03,.cp-master-cp06) .cp-rows dd.cp-prose {
+  text-align: justify; text-align-last: start; text-justify: auto;
+}
+.cp.cp-align-start .cp-rows { text-align: start; }
+/* Respect zero gaps and the auto-fit gap scale. Give traditional outside
+   rules room using the selected block rhythm instead of a fixed padding. */
+.cp.cp-master-cp02:not(.cp-bilingual) > :first-child, .cp.cp-master-cp02 .cp-lang > :first-child {
+  padding-block-start: max(var(--cp-gap),var(--cp-block-gap,var(--cp-gap)));
+}
+.cp.cp-master-cp02:not(.cp-bilingual) > :last-child, .cp.cp-master-cp02 .cp-lang > :last-child {
+  padding-block-end: max(var(--cp-gap),var(--cp-block-gap,var(--cp-gap)));
+}

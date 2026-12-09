@@ -1,5 +1,6 @@
 import { LANGUAGES, type LanguageTag } from './languages';
 import type { ColophonLayout } from './types';
+import { colophonAlignmentOf } from './colophonAlignment';
 
 /** Typographic presentation only: no rights or field changes. */
 export const COLOPHON_MASTERS = [
@@ -110,7 +111,7 @@ export function colophonMasterFamilies(id: unknown, lang: LanguageTag): string[]
 }
 
 /** Reflowable counterpart: no fixed dimensions, positioning or hidden content. */
-export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
+export const colophonMasterEpubCss = (id: unknown, rules = true, alignment?: ColophonLayout['alignment']): string => {
   const master = colophonMasterOf(id).id;
   const rule = rules ? '1px solid currentColor' : '0';
   const family = colophonMasterFontKind(master) === 'sans' ? 'sans-serif' : 'serif';
@@ -124,6 +125,11 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon > div[lang] { line-break: auto; }
 .colophon:lang(zh), .colophon:lang(ja), .colophon > div:lang(zh), .colophon > div:lang(ja) { line-break: strict; }
 .colophon[class*=" cp-master-"] td { word-break: normal; min-width: 0; }
+.colophon[class*=" cp-master-"] :is(.colophon-catalog,.colophon-rights) > .cp-prose,
+.colophon[class*=" cp-master-"]:not(.cp-master-cp03,.cp-master-cp06) td.cp-prose { text-align: justify; text-align-last: start; text-justify: auto; }
+.colophon[class*=" cp-master-"] .cp-cip-head { font-weight: bold; }
+.colophon:is(.cp-master-cp02,.cp-master-cp06) .cp-cip-head { text-align: center; }
+.colophon[class*=" cp-master-"] .colophon-rights p + p { margin-block-start: .45em; }
 .colophon[class*=" cp-master-"] > div > * + * { margin-block-start: 1em; }
 .colophon[class*=" cp-master-"] > div + div { margin-block-start: 1.5em; padding-block-start: .6em; border-block-start: ${rule}; }
 .colophon.cp-master-cp01 th { font-weight: bold; }
@@ -142,7 +148,7 @@ export const colophonMasterEpubCss = (id: unknown, rules = true): string => {
 .colophon.cp-master-cp04 th { font-weight: normal; }
 .colophon.cp-master-cp05 > div > * + * { padding-block-start: .5em; border-block-start: ${rule}; }
 .colophon.cp-master-cp05 th { font-weight: bold; }
-.colophon.cp-master-cp06 tr { text-align: center; }
+.colophon.cp-master-cp06 tr { text-align: ${colophonAlignmentOf(alignment) === 'start' ? 'start' : 'center'}; }
 .colophon.cp-master-cp06 th { margin-inline-end: .6em; }
 .colophon.cp-master-cp06 th { font-weight: bold; }
 .colophon.cp-master-cp06 .colophon-rights { max-inline-size: 56ch; margin-inline: auto; }

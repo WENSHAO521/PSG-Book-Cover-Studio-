@@ -8,6 +8,7 @@ import { ColophonDetailSeg, ColophonFitFields, ColophonFitReport, ColophonOutput
 import { COLOPHON_MASTERS, colophonMasterOf, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset, type ColophonMasterId } from '../core/colophonMasters';
 import { ColophonMasterPicker } from './ColophonMasterPicker';
 import { ColophonPresetManager } from './ColophonPresetManager';
+import { COLOPHON_ALIGNMENTS, colophonAlignmentOf, type ColophonAlignment } from '../core/colophonAlignment';
 import { EpubExport } from './EpubExport';
 import { CATALOG_MODES, CC_LICENSES, COLOPHON_LAYOUT_RANGE, PUBLICATION_LANGUAGES } from '../core/extras';
 import { chapterTitle, interiorOf } from '../core/interior';
@@ -197,6 +198,13 @@ export function ColophonStudio({ project }: { project: Project }) {
           <div className="cp-toolbar">
             <ColophonDetailSeg project={project} />
             <select className="input cp-medium" aria-label="預覽出版形式" title="預覽出版形式" value={previewMedium} onChange={e=>setPreviewMedium(e.target.value as ColophonMedium)}><option value="print">印刷版</option><option value="pdf">PDF 電子版</option><option value="epub">EPUB 電子版</option></select>
+            {previewMedium !== 'epub' && <div className="cp-zoom-tools">
+              <label htmlFor="cp-preview-zoom">預覽縮放</label>
+              <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
+                <option value="fit">適合寬度</option>{[25,50,75,100,125,150,200].map(n => <option key={n} value={String(n)}>{n}%</option>)}
+              </select>
+              {zoom === 'fit' && <span className="num muted">{previewZoom === undefined ? '—' : Math.round(previewZoom * 100) + '%'}</span>}
+            </div>}
             <span className="cp-size num muted">{previewMedium === 'epub' ? '流式排版' : `${pageBlock.trimWidth} × ${pageBlock.trimHeight} mm`}</span>
           </div>
           {previewMedium === 'epub' ? <div className="cp-epub-preview">
@@ -204,13 +212,6 @@ export function ColophonStudio({ project }: { project: Project }) {
             <details><summary>EPUB 版權頁草稿文字</summary><pre className="cp-epub-draft">{colophonPlain(colophonText(project, volume, 'epub', true))}</pre></details>
             <EpubExport project={project} volume={volume} colophonOnly />
           </div> : <>
-          <div className="cp-zoom-tools">
-            <label htmlFor="cp-preview-zoom">預覽縮放</label>
-            <select id="cp-preview-zoom" className="input" value={zoom} onChange={e => setZoom(e.target.value)}>
-              <option value="fit">適合寬度</option>{[25,50,75,100,125,150,200].map(n => <option key={n} value={String(n)}>{n}%</option>)}
-            </select>
-            <span className="num muted">{previewZoom === undefined ? '—' : Math.round(previewZoom * 100) + '%'}</span>
-          </div>
           {pendingLicence && <p className="note" role="status">授權草稿預覽：Creative Commons 授權尚未確認，確認前不可複製或正式輸出。</p>}
           <div className="cp-preview-viewport" ref={previewViewport}>
           <div className="cp-preview-pages" data-pages={fit.pages.length} data-fonts-ready={fit.fontsReady}>
@@ -579,6 +580,8 @@ export function ColophonFields({ project, volume = 0, part = 'all', pro, preview
             c.layout = applyColophonMasterPreset(c.layout, colophonMasterPreset(c.layout.master, b.trimWidth, b.trimHeight));
           })}>套用母版推薦參數</button>
         <p className="field-hint">套用只更新字號、行距、段距、區塊與欄位間距及邊距，適用於本書稿所有分冊；不更改手動字體、出版資訊、授權、分隔線或自動適配設定。可使用編輯器撤銷。</p>
+        <Select<ColophonAlignment> name="colophon.layout.alignment" label="段落對齊方式" value={colophonAlignmentOf(layout.alignment)} choices={COLOPHON_ALIGNMENTS}
+          hint="智能對齊只處理長段落；署名、書號、網址及末行不強制拉伸。自然對齊依語言方向，跟隨母版保留母版構圖。" onChange={value=>setLayout('alignment',value)} />
         <ColophonPresetManager project={project} volume={v} />
         <label className="toggle toggle-field"><input type="checkbox" checked={layout.autoJurisdictionTemplate === true} onChange={e=>setLayout('autoJurisdictionTemplate',e.target.checked)} /><span>依出版法域自動選擇出版資訊順序</span></label>
         <Select name="colophon.layout.template" label="出版資訊區塊順序" value={publicationTemplate(col)} choices={COLOPHON_TEMPLATES}

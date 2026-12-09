@@ -4,6 +4,7 @@ import { clearColophonFitCache, colophonPages, fitColophon, fitDescending } from
 import { presentation } from '../src/core/colophonFields';
 import { COLOPHON_MASTERS, colophonMasterPreset, matchesColophonMasterPreset, applyColophonMasterPreset } from '../src/core/colophonMasters';
 import { captureColophonPreset, parseSavedColophonPreset, applySavedColophonPreset, colophonPresetFits } from '../src/core/colophonPresets';
+import { colophonAlignmentOf, justifyColophonText, colophonNoticeParagraphs } from '../src/core/colophonAlignment';
 import { complianceReport } from '../src/core/compliance';
 import { CORE_LANGUAGES } from '../src/core/languages';
 import { parseProject, serializeProject } from '../src/core/project';
@@ -538,4 +539,47 @@ describe('saved colophon typography presets', () => {
     expect(target.content.colophon.layout).toEqual({...original,...preset.values,master:preset.master,rules:preset.rules});
     expect(colophonText(target)).toEqual(baseline);
   });
+});
+
+describe('professional paragraph alignment', () => {
+  it('justifies prose but never stretches short entries, URLs, ISBN or names', () => {
+    const prose = '本書受版權保護的內容，未經權利人書面許可，不得複製、發行、改編或傳播。';
+    expect(colophonAlignmentOf(undefined)).toBe('smart');
+    expect(colophonAlignmentOf('invalid')).toBe('smart');
+    expect(justifyColophonText(prose,'rights',undefined)).toBe(true);
+    expect(justifyColophonText(prose,'rights','start')).toBe(false);
+    expect(justifyColophonText(prose,'rights','master')).toBe(false);
+    expect(justifyColophonText('原版整理與版本補充說明，供讀者參考。','rights','justify')).toBe(true);
+    for (const value of ['宋成文','ISBN 978-988-72442-9-5','HKD 168','https://books.panorama-sg.com/policies/copyright/','books@panorama-sg.com','中國官僚政治研究——中國官僚政治之經濟的歷史的解析']) {
+      expect(justifyColophonText(value,'value','justify')).toBe(false);
+    }
+    expect(justifyColophonText('版權與授權：https://books.panorama-sg.com/policies/copyright/','rights','justify')).toBe(false);
+  });
+  it('preserves optional alignment through project save and saved presets without changing content', () => {
+    const p = bureaucracy();
+    const before = colophonText(p);
+    p.content.colophon.layout.alignment = 'justify';
+    const restored = parseProject(serializeProject(p));
+    expect(restored.content.colophon.layout.alignment).toBe('justify');
+    expect(colophonText(restored)).toEqual(before);
+    const saved = captureColophonPreset(restored.content.colophon.layout,'a','對齊',170,240,1);
+    expect(saved.alignment).toBe('justify');
+    expect(applySavedColophonPreset({...restored.content.colophon.layout,alignment:'start'},saved).alignment).toBe('justify');
+    const {alignment: _alignment,...old} = saved;
+    void _alignment;
+    expect(applySavedColophonPreset({...restored.content.colophon.layout,alignment:'start'},old).alignment).toBe('start');
+  });
+});
+
+it('uses field identity instead of initials or punctuation to classify contributor rows', () => {
+  const names = 'Alice B. Smith, Robert C. Jones, Carol D. Brown, David E. Wilson, Emma F. Davis, Frank G. Miller';
+  for (const mode of ['smart','justify'] as const) {
+    for (const key of ['credits','editor','designer','originalAuthor','editor+designer',undefined]) {
+      expect(justifyColophonText(names,'value',mode,key)).toBe(false);
+    }
+    expect(justifyColophonText('原版整理與版本補充說明，供讀者參考；本次校勘內容保留原著所有重要論述。','value',mode,'textualBasis')).toBe(true);
+  }
+  const paragraph = '本書內容僅供學術研究使用，相關權利依法保留。\n未經權利人事先書面許可，不得複製或公開傳播。';
+  expect(colophonNoticeParagraphs(paragraph+'\n\n短句')).toEqual([paragraph,'短句']);
+  expect(justifyColophonText(paragraph,'rights','smart')).toBe(true);
 });
