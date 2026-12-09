@@ -1,0 +1,210 @@
+{
+  "schemaVersion": 1,
+  "runId": 48422063677,
+  "jobId": 148725697330,
+  "releaseReady": false,
+  "buildPassed": true,
+  "unitTests": {
+    "files": 135,
+    "tests": 1264
+  },
+  "browserPassed": false,
+  "browserFailure": "WASM magic mismatch: HTML received instead of binary",
+  "npmLock": {
+    "changed": [
+      "",
+      "node_modules/brotli",
+      "node_modules/brotli-dec-wasm"
+    ],
+    "replacement": {
+      "version": "2.3.2",
+      "resolved": "https://registry.npmjs.org/brotli-dec-wasm/-/brotli-dec-wasm-2.3.2.tgz",
+      "integrity": "sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw==",
+      "license": "MIT OR Apache-2.0"
+    }
+  },
+  "wasmSha256": "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f",
+  "rust": {
+    "status": "rust-locked-source-license-inventory-only",
+    "releaseReady": false,
+    "crates": [
+      {
+        "name": "alloc-no-stdlib",
+        "version": "2.0.4",
+        "license": "BSD-3-Clause",
+        "noticeFiles": [
+          "LICENSE"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "alloc-stdlib",
+        "version": "0.2.2",
+        "license": "BSD-3-Clause",
+        "noticeFiles": [],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "brotli-dec-wasm",
+        "version": "2.3.2",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-Apache.txt",
+          "LICENSE-MIT.txt"
+        ],
+        "source": null
+      },
+      {
+        "name": "brotli-decompressor",
+        "version": "5.0.0",
+        "license": "BSD-3-Clause/MIT",
+        "noticeFiles": [
+          "LICENSE"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "bumpalo",
+        "version": "3.20.2",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "cfg-if",
+        "version": "1.0.4",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "console_error_panic_hook",
+        "version": "0.1.7",
+        "license": "Apache-2.0/MIT",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "once_cell",
+        "version": "1.21.4",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "proc-macro2",
+        "version": "1.0.106",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "quote",
+        "version": "1.0.45",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "rustversion",
+        "version": "1.0.22",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "syn",
+        "version": "2.0.117",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "unicode-ident",
+        "version": "1.0.24",
+        "license": "(MIT OR Apache-2.0) AND Unicode-3.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT",
+          "LICENSE-UNICODE"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "wasm-bindgen",
+        "version": "0.2.114",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "wasm-bindgen-macro",
+        "version": "0.2.114",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "wasm-bindgen-macro-support",
+        "version": "0.2.114",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      },
+      {
+        "name": "wasm-bindgen-shared",
+        "version": "0.2.114",
+        "license": "MIT OR Apache-2.0",
+        "noticeFiles": [
+          "LICENSE-APACHE",
+          "LICENSE-MIT"
+        ],
+        "source": "registry+https://github.com/rust-lang/crates.io-index"
+      }
+    ]
+  },
+  "allocatorNoticeCandidate": {
+    "repo": "dropbox/rust-alloc-no-stdlib",
+    "commit": "6032b6a9b20e03737135c55a0270ccffcc1438ef",
+    "licenseBlob": "cd496ba72eb37e83a44958358d1f89a8a28cbc15",
+    "manifestBlob": "d08da1c949e27e34d60d6c5f8013e7a8e3ae4882",
+    "status": "exact release repository notice, tarball mapping verification pending"
+  },
+  "limitations": [
+    "Cargo metadata is a source dependency graph, not exact compiled-WASM SBOM.",
+    "No production migration or redistribution clearance."
+  ]
+}
