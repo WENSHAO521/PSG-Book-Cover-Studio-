@@ -1,6 +1,6 @@
 import {useEffect,useMemo,useState} from 'react';
 import {FONT_LIBRARY,FONT_SCRIPTS,type FontScript} from '../core/fontLibrary';
-import {fetchOnlineVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,readCatalogCache,syncOnlineCatalog,type OnlineFont,type PackageVersions} from '../core/onlineFontCatalog';
+import {fetchOnlineVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,readCatalogCache,readPublishedCatalog,syncOnlineCatalog,type OnlineFont,type PackageVersions} from '../core/onlineFontCatalog';
 
 import { OnlineFontProof } from './OnlineFontProof';
 import { OnlineFontPackages } from './OnlineFontPackages';
@@ -27,7 +27,16 @@ export function OnlineFontCatalog({target,onBack}:{target?:FontScript;onBack:()=
     void Promise.resolve().then(async()=>{
       if(c.signal.aborted)return;
       try{const s=await syncOnlineCatalog(c.signal);if(!c.signal.aborted)setSnapshot(s);}
-      catch{if(!c.signal.aborted)setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。');}
+      catch(e){
+        if(c.signal.aborted)return;
+        setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。'+(e instanceof Error?' '+e.message:''));
+        if(import.meta.env.PROD){
+          try{
+            const fallback=await readPublishedCatalog(c.signal);
+            if(!c.signal.aborted)setSnapshot(current=>current&&current.fetchedAt>=fallback.fetchedAt?current:fallback);
+          }catch{/* Keep the last valid local snapshot and the live error. */}
+        }
+      }
       finally{if(!c.signal.aborted)setBusy(false);}
     });
     return ()=>c.abort();
@@ -46,10 +55,10 @@ export function OnlineFontCatalog({target,onBack}:{target?:FontScript;onBack:()=
         <select className="input" aria-label="線上字體文字" value={script} onChange={e=>{setScript(e.target.value as FontScript|'all');setPage(1)}}><option value="all">所有文字</option>{FONT_SCRIPTS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>
         <select className="input" aria-label="線上字體分類" value={category} onChange={e=>{setCategory(e.target.value);setPage(1)}}><option value="all">所有分類</option>{categories.map(c=><option key={c} value={c}>{CATEGORY_NAMES[c]??c}</option>)}</select>
       </div>
-      <div className="fl-results-bar" role="status">{snapshot?results.length+' 款未登錄字體 · 目錄更新 '+new Date(snapshot.fetchedAt).toLocaleDateString():'尚未取得目錄'}{busy?' · 同步中':''}{error&&snapshot?' · 使用本機快取':''}</div>
+      <div className="fl-results-bar" role="status">{snapshot?results.length+' 款未登錄字體 · 目錄更新 '+new Date(snapshot.fetchedAt).toLocaleDateString():'尚未取得目錄'}{busy?' · 同步中':''}{snapshot?.source==='published'?' · 隨站目錄快照（非即時）':error&&snapshot?' · 使用本機快取':''}</div>
     </div>
     <div className="fl-results">
-      {error&&<p className="dialog-alert" role="alert">{error}{snapshot?' 仍可瀏覽上次取得的目錄。':''}</p>}
+      {error&&<p className="dialog-alert" role="alert">{error}{snapshot?' 仍可瀏覽既有目錄；套件版本須另行查詢。':''}</p>}
       {active&&<OnlineDetails key={active.id} font={active} onClose={()=>setSelected(null)}/>}
       <div className="fl-online-list">
         {results.slice((current-1)*PAGE_SIZE,current*PAGE_SIZE).map(font=><button key={font.id} className="fl-online-card" type="button" aria-pressed={active?.id===font.id} onClick={()=>setSelected(font)}>
@@ -78,7 +87,7 @@ function OnlineDetails({font,onClose}:{font:OnlineFont;onClose:()=>void}){
   },[font.id,retry]);
   return <section className="fl-online-details" aria-label="線上字體詳情">
     <div className="fl-online-toolbar"><strong>{font.family}</strong><button type="button" className="btn btn-quiet btn-sm" onClick={onClose}>關閉詳情</button></div>
-    <dl className="fl-dl"><dt>字體版本</dt><dd>{font.version}</dd><dt>套件版本</dt><dd>{versions?[versions.staticVersion?'靜態 '+versions.staticVersion:null,versions.variableVersion?'可變 '+versions.variableVersion:null].filter(Boolean).join('／'):error?'未取得':'查詢中…'}</dd><dt>字重</dt><dd>{font.weights.join('、')}</dd><dt>樣式</dt><dd>{font.styles.join('、')}</dd><dt>文字子集</dt><dd>{font.subsets.join('、')}</dd><dt>授權及輸出</dt><dd>尚待核查</dd></dl>
+    <dl className="fl-dl"><dt>目錄更新日期</dt><dd>{font.lastModified??'未提供'}</dd>{font.version&&<><dt>字體版本</dt><dd>{font.version}</dd></>}<dt>上游授權標記</dt><dd>{font.license??'未提供'}（待核查）</dd><dt>套件版本</dt><dd>{versions?[versions.staticVersion?'靜態 '+versions.staticVersion:null,versions.variableVersion?'可變 '+versions.variableVersion:null].filter(Boolean).join('／'):error?'未取得':'查詢中…'}</dd><dt>字重</dt><dd>{font.weights.join('、')}</dd><dt>樣式</dt><dd>{font.styles.join('、')}</dd><dt>文字子集</dt><dd>{font.subsets.join('、')}</dd><dt>授權及輸出</dt><dd>尚待核查</dd></dl>
     {error&&<button type="button" className="btn btn-outline btn-sm" onClick={()=>setRetry(n=>n+1)}>重試版本查詢</button>}
     <p className="field-hint">以上為上游登錄資料，不代表已取得字檔或驗證地區字形。可透過下方操作取得固定版本字檔試看。</p>
     {versions?.staticVersion&&<OnlineFontProof key={font.id+'@'+versions.staticVersion} font={font} version={versions.staticVersion}/>}
