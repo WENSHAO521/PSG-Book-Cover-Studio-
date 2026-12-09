@@ -1,0 +1,107 @@
+{
+  "schemaVersion": 1,
+  "runId": 48425268324,
+  "jobId": 148737059038,
+  "verifiedRevision": "6861bd55a7f1290969c9c3b49f39f151a08c3d71",
+  "releaseReady": false,
+  "reports": [
+    {
+      "status": "replacement-runtime-inventory",
+      "components": 111,
+      "outputFiles": 8172,
+      "replacement": {
+        "path": "node_modules/brotli-dec-wasm",
+        "version": "2.3.2",
+        "declaredLicense": "MIT OR Apache-2.0",
+        "integrity": "sha512-5H+k8eVLIJY6B4olN2HP9QzJAxcplf0jV7mWnkpxvOSeUE9Npg3dQ2pgLn30a9MUFHNro1iSmtdu6VNdlb+TIw==",
+        "lockDev": false,
+        "kinds": [
+          "asset-origin",
+          "chunk-module",
+          "identical-asset"
+        ],
+        "files": [
+          "assets/brotli_dec_wasm-CJZNU2yM.js",
+          "assets/brotli_dec_wasm_bg-BK3DOf3U.wasm",
+          "assets/brotli_dec_wasm_bg-BUkgW-PA.js",
+          "assets/brotli_dec_wasm_bg-C7v4msPa.js"
+        ]
+      },
+      "oldBrotliAbsent": true,
+      "unmappedOutputs": 0,
+      "unlinkedObservations": 0,
+      "releaseReady": false
+    },
+    {
+      "status": "integrated-candidate-review",
+      "technicalChecksPassed": true,
+      "releaseReady": false,
+      "strictRefused": true,
+      "blockers": [
+        "notices:collection-gaps",
+        "distribution:notice-obligations-not-reviewed",
+        "distribution:citation-js-subpackage-notice-scope-unconfirmed",
+        "distribution:wasm-transitive-and-toolchain-attribution-not-reviewed",
+        "distribution:asset-rights-and-runtime-sbom-not-reviewed",
+        "legacy:deployment-and-artifact-content-not-reviewed"
+      ],
+      "notices": [
+        {
+          "code": "no-root-notice-document",
+          "path": "node_modules/@citation-js/date"
+        },
+        {
+          "code": "no-root-notice-document",
+          "path": "node_modules/@citation-js/name"
+        }
+      ]
+    },
+    {
+      "status": "rust-source-notice-candidates",
+      "crates": 17,
+      "noticeFiles": 32,
+      "uniqueDocuments": 11,
+      "missing": [],
+      "releaseReady": false
+    }
+  ],
+  "artifact": {
+    "id": 16342459244,
+    "sha256": "486856c198d68d88255c0220f37af888e24f64c01b890854b6fb5899cd5865d3",
+    "indexSha256": "53846f7a0840a0fbed84c3f00d4c42b900b6d5f3bf1f935b428a99178e0b6144",
+    "cargoLockSha256": "6dc833ba79a912ad3cd563c79afb58e5b5ac959292387246ebd77bd203a11efb",
+    "downloadedAndVerified": true,
+    "noticeReferencesVerified": 32,
+    "retentionDays": 3,
+    "documentSha256": [
+      "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "353b508bbc50274d47a23729f568bab2618e3d0eaa10208616f5fd475255b896",
+      "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+      "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "65f94e99ddaf4f5d1782a6dae23f35d4293a9a01444a13135a6887017d353cee",
+      "77674336af8ded214dc3ae07da631c7dd35cc8205f39298474ba98a889e57272",
+      "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+      "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+      "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+      "e896322d037d6154296c5b3d1876a90977770704dd74799751f52f27e0483905",
+      "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1"
+    ]
+  },
+  "upstreamBuild": {
+    "commit": "04947d5b2cbcf0487435d26d6598ea624a6b191b",
+    "wasmPack": "0.14.0",
+    "wasmPackVersionGitBlob": "4995093e0407020c7e7999ba52762af0829d0343",
+    "ciGitBlob": "9976e14985936738139e798cd626f3a2af695596",
+    "observations": [
+      "CI uses floating stable Rust and installs wasm-pack from installer.",
+      "v2.3.2 GitHub release has no attached binaries.",
+      "Exact npm binary has not been reproduced from source; no attestation determination made."
+    ]
+  },
+  "limitations": [
+    "17 source-graph entries are not binary-linked SBOM.",
+    "Brotli-decompressor declares BSD-3-Clause/MIT but the collected LICENSE contains BSD-3-Clause terms; review SPDX choice and embedded source notices, do not infer complete dual-license coverage.",
+    "Original 11 documents remain in the downloaded review artifact; this repository record stores their hashes, not the entire document set.",
+    "No final legal clearance or release permission."
+  ]
+}
