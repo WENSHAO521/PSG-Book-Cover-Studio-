@@ -16,6 +16,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Inspect real upstream public response contract
+        run: |
+          node --input-type=module - <<'NODE'
+          const r=await fetch('https://api.fontsource.org/v1/fonts',{signal:AbortSignal.timeout(20000),redirect:'error'});
+          console.log('HTTP',r.status,'content-type',r.headers.get('content-type'));
+          if(!r.ok)throw Error('Fontsource HTTP '+r.status);
+          const rows=await r.json();
+          if(!Array.isArray(rows))throw Error('Expected array');
+          console.log('count',rows.length);
+          console.log('first three public records',JSON.stringify(rows.slice(0,3)));
+          const fields=['id','family','subsets','weights','styles','variable','category','version','type'];
+          for(const field of fields){
+            const counts={};
+            for(const row of rows){const v=row?.[field];const key=Array.isArray(v)?'array':v===null?'null':typeof v;counts[key]=(counts[key]??0)+1;}
+            console.log(field,JSON.stringify(counts));
+          }
+          NODE
       - name: Generate real public catalog snapshot
         run: |
           node --experimental-strip-types scripts/refresh-fontsource-catalog.mjs
