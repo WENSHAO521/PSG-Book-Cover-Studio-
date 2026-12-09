@@ -11,7 +11,7 @@ test('Little CMS converts real profiles and preserves CMYK PDF output intent',as
   test.setTimeout(180_000);
   await page.goto('/#/');
   const proofs=[];
-  for(const [id,condition] of [['eci-PSOcoated_v3','FOGRA51'],['eci-PSOuncoated_v3_FOGRA52','FOGRA52']]){
+  for(const [id,condition] of ([['eci-PSOcoated_v3','FOGRA51'],['eci-PSOuncoated_v3_FOGRA52','FOGRA52']] as const)){
     const result=await page.evaluate(async ({id})=>{
       const iccUrl='/src/ui/icc.ts',pdfxUrl='/src/core/pdfx.ts';
       const {loadProfile,rgbaToCmyk}=await import(iccUrl) as typeof import('../src/ui/icc');
@@ -36,7 +36,8 @@ test('Little CMS converts real profiles and preserves CMYK PDF output intent',as
     expect(doc.getPageCount()).toBe(1);
     const intent=doc.catalog.lookup(PDFName.of('OutputIntents'),PDFArray).lookup(0,PDFDict);
     expect(String(intent.get(PDFName.of('OutputConditionIdentifier')))).toBe('('+condition+')');
-    const embedded=intent.lookup(PDFName.of('DestOutputProfile'),PDFRawStream);
+    const embedded=intent.lookup(PDFName.of('DestOutputProfile'));
+    if(!(embedded instanceof PDFRawStream))throw Error('Missing embedded ICC stream');
     expect(createHash('sha256').update(inflateSync(embedded.getContents())).digest('hex')).toBe(result.iccSha256);
     const pdfPage=doc.getPages()[0]!;
     expect(pdfPage.getTrimBox().width).toBeCloseTo(94*72/25.4,2);
@@ -44,7 +45,8 @@ test('Little CMS converts real profiles and preserves CMYK PDF output intent',as
     const resources=pdfPage.node.lookup(PDFName.of('Resources'),PDFDict);
     const xobjects=resources.lookup(PDFName.of('XObject'),PDFDict);
     expect(xobjects.values()).toHaveLength(1);
-    const image=doc.context.lookup(xobjects.values()[0]!,PDFRawStream);
+    const image=doc.context.lookup(xobjects.values()[0]!);
+    if(!(image instanceof PDFRawStream))throw Error('Missing CMYK image stream');
     expect(String(image.dict.get(PDFName.of('ColorSpace')))).toBe('/DeviceCMYK');
     expect(Array.from(inflateSync(image.getContents()))).toEqual(result.relative);
     proofs.push({id,condition,iccSha256:result.iccSha256,rgb:result.rgb,relative:result.relative,perceptual:result.perceptual});
