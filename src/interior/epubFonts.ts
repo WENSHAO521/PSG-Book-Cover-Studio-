@@ -40,9 +40,10 @@ export async function collectEpubFonts(chapters: string[]): Promise<EpubFontBund
         // Only an explicit primary online family is supported. Do not silently
         // reinterpret unsupported mixed online fallback stacks.
         if (online.length!==1||onlineIdFromFamily(rawFamilies[0]??'')!==online[0]) throw Error('EPUB 尚未支援此線上字體後備組合');
-        const set=pinned.get(online[0]!)??new Set<number>();
+        const reference=rawFamilies[0]!;
+        const set=pinned.get(reference)??new Set<number>();
         for(const ch of element.textContent??'')if(!/\s/u.test(ch))set.add(ch.codePointAt(0)!);
-        pinned.set(online[0]!,set);
+        pinned.set(reference,set);
         continue;
       }
       const families = [...new Set(rawFamilies.filter(f => !!libraryFontByFamily(f)))];

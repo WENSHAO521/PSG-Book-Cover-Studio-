@@ -91,3 +91,16 @@ it('retains exact cover slots and local element identities and blocks unvalidate
   project.style.coverType={fonts:{title:slot,spine:slot,flap:slot}};
   expect(onlineFontOutputErrors(project)).toHaveLength(1);
 });
+
+import {fitColophon} from '../src/core/colophonPage';
+it('uses the shared colophon renderer and keeps PDF output guarded',()=>{
+  const project=createProject('blank');project.interior=defaultInterior();
+  project.interior.layout.fontSlots={colophon:{font:id,onlinePin:pin,weight:700}};
+  const pages=fitColophon(project,0,true).pages.join('');
+  expect(pages).toContain(pinnedBookFamily(id,pin));
+  expect(pages).toContain('font-weight:700');
+  expect(formalOutputErrors(project,'pdf',0)).toContain(onlineFontOutputErrors(project)[0]);
+  delete project.interior.layout.fontSlots.colophon.onlinePin;
+  expect(fitColophon(project,0,true).pages.join('')).not.toContain('PSG Online ');
+  expect(formalOutputErrors(project,'pdf',0)).toContain(onlineFontOutputErrors(project)[0]);
+});

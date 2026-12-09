@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
-import { complianceReport } from '../core/compliance';
+import { formalOutputErrors } from '../core/compliance';
+import {assertOnlineFontOutputAllowed} from '../core/fontChecks';
 import { pdfIsbnError } from '../core/isbn';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { interiorOf } from '../core/interior';
@@ -42,7 +43,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
   const hasColophon = !!result?.pages.some(p=>p.kind==='colophon');
   const colophonOverflow = useColophonOverflow(project,volume,hasColophon,false,'pdf');
   const errors = useMemo(()=>[...new Set([
-    ...complianceReport(project,'pdf',volume).filter(x=>x.level==='error').map(x=>x.message),
+    ...formalOutputErrors(project,'pdf',volume),
     ...[pdfIsbnError(project,volume)].filter((x): x is string=>!!x),
     ...linkedRightsErrors(project.content.colophon,interior,'print',volume,project.volumes[volume]?.id),
     ...linkedRightsErrors(project.content.colophon,interior,'epub',volume,project.volumes[volume]?.id),
@@ -69,6 +70,8 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
     setError('');
     setPrinted(false);
     try {
+      assertOnlineFontOutputAllowed(project);
+      if(errors.length)throw Error(errors.join('；'));
       if(hasColophon) {
         await loadColophonFonts(project,volume,false,'pdf');
         if(colophonOverflows(project,volume,false,'pdf')) throw new Error('版權頁超出版心，請先調整。');
@@ -126,7 +129,10 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         await settleFontLoads();
         await document.fonts?.ready;
         await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
-        if(!cancelled) window.print();
+        if(!cancelled){
+          assertOnlineFontOutputAllowed(project);
+          window.print();
+        }
       } catch(e) {
         if(cancelled)return;
         restore();
@@ -135,7 +141,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
       }
     })();
     return ()=>{cancelled=true;restore();};
-  },[prepared,result,ts.fresh,ts.size.width,ts.size.height,filename]);
+  },[prepared,result,ts.fresh,ts.size.width,ts.size.height,filename,project]);
   const host=document.getElementById('print-root');
   const sizeStyle={width:ts.size.width+'mm',height:ts.size.height+'mm'};
   const cover=(url:string,key:string,label:string)=><div key={key} className="ip-sheet ip-electronic-cover" data-ebook-cover={key} style={sizeStyle}><img src={url} alt={label}/></div>;

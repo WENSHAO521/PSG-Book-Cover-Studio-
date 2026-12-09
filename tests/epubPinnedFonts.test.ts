@@ -1,5 +1,6 @@
 import {describe,it,expect} from 'vitest';
 import {appendPinnedEpubFont} from '../src/interior/epubPinnedFonts';
+import {pinnedBookFamily} from '../src/core/onlineFontReference';
 import type {EpubFontBundle} from '../src/interior/epubFonts';
 import type {MaterializedFont} from '../src/core/onlineFontMaterialized';
 const id='online:v:test-serif:5.3.1',key='@fontsource-variable/test-serif@5.3.1';
@@ -25,4 +26,14 @@ describe('pinned EPUB resources',()=>{
     expect(()=>appendPinnedEpubFont(b,id,s,new Set([65,97]))).toThrow(/不存在/);
     expect(b.assets).toHaveLength(0);expect(b.licenses).toHaveLength(0);
   });
+});
+
+it('emits the exact content-bound family and refuses a mismatched book pin atomically',()=>{
+  const pin={integrity:'sha512-'+'A'.repeat(86)+'==',manifestSha256:'a'.repeat(64)};
+  const s=source();s.admission={...s.admission,...pin};s.manifest.integrity=pin.integrity;
+  const b=bundle();appendPinnedEpubFont(b,id,s,new Set([65]),pin);
+  expect(b.assets.map(a=>a.css).join('')).toContain('font-family:"'+pinnedBookFamily(id,pin)+'"');
+  expect(b.licenses[0]?.name).toContain(pin.manifestSha256);
+  const rejected=bundle();expect(()=>appendPinnedEpubFont(rejected,id,s,new Set([65]),{...pin,manifestSha256:'b'.repeat(64)})).toThrow(/指紋/);
+  expect(rejected.assets).toEqual([]);expect(rejected.licenses).toEqual([]);
 });

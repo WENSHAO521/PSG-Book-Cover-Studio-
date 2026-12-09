@@ -1,15 +1,18 @@
 /** EPUB resources from a revalidated local pinned package, not CSSOM URLs.
  * This collector is deliberately limited to explicit inline font references.
  * No network fallback or version substitution. */
-import {onlineFamily,onlinePackageKey} from '../core/onlineFontIdentity';
+import {onlineFamily,onlinePackageKey,onlineIdFromFamily} from '../core/onlineFontIdentity';
+import {matchesOnlinePin,parsePinnedBookFamily,pinnedBookFamily,type OnlineFontPin} from '../core/onlineFontReference';
 import type {MaterializedFont} from '../core/onlineFontMaterialized';
 import {parseRanges,validateOflNotice} from '../core/onlineFontPreview';
 import type {EpubFontBundle} from './epubFonts';
 const check=(ok:unknown,message:string)=>{if(!ok)throw Error(message)};
 const MAX_BYTES=48_000_000;
-export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:MaterializedFont,codes:ReadonlySet<number>):void{
+export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:MaterializedFont,codes:ReadonlySet<number>,pin?:OnlineFontPin):void{
   if(!codes.size)return;
-  const key=onlinePackageKey(id),family=onlineFamily(id),{manifest,admission,assets}=source;
+  const key=onlinePackageKey(id),{manifest,admission,assets}=source;
+  const family=pin?pinnedBookFamily(id,pin):onlineFamily(id);
+  if(!family||(pin&&!matchesOnlinePin(id,pin,admission)))throw Error('EPUB 字體與書稿固定指紋不符：'+id);
   check(key&&manifest.key===key&&admission.id===id&&admission.integrity===manifest.integrity&&admission.assetCount===manifest.assets.length,'EPUB 固定字體身分不符：'+id);
   validateOflNotice(manifest.license);
   const requested=[...codes];
@@ -48,17 +51,20 @@ export function appendPinnedEpubFont(bundle:EpubFontBundle,id:string,source:Mate
   if(!result.length)throw Error('EPUB 固定字體沒有可收集資源：'+id);
   result[0]!.css=sequence.join('');
   bundle.assets.push(...result);
-  bundle.licenses.push({name:id.replaceAll(':','-')+'.txt',text:manifest.license});
+  bundle.licenses.push({name:id.replaceAll(':','-')+(pin?'-'+pin.manifestSha256:'')+'.txt',text:manifest.license});
 }
 export async function collectPinnedEpubFonts(bundle:EpubFontBundle,requests:ReadonlyMap<string,Set<number>>):Promise<void>{
   if(!requests.size)return;
   const {materializePinnedPackage}=await import('../core/onlineFontPackageInspect');
-  for(const [id,codes] of requests){
+  for(const [reference,codes] of requests){
     if(!codes.size)continue;
+    const pinned=parsePinnedBookFamily(reference);
+    const id=pinned?.font??onlineIdFromFamily(reference)??reference;
+    if(reference.startsWith('PSG Online ')&&!pinned&&reference!==onlineFamily(id))throw Error('EPUB 固定字體引用無效');
     const key=onlinePackageKey(id);if(!key)throw Error('EPUB 固定字體 ID 無效');
     const c=new AbortController();
     const timer=setTimeout(()=>c.abort(),90_000);
-    try{appendPinnedEpubFont(bundle,id,await materializePinnedPackage(key,c.signal),codes);}
+    try{appendPinnedEpubFont(bundle,id,await materializePinnedPackage(key,c.signal),codes,pinned?.onlinePin);}
     finally{clearTimeout(timer);}
   }
 }

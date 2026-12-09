@@ -6,6 +6,8 @@ import { colophonAlignmentOf, justifyColophonText, colophonNoticeParagraphs } fr
 import { customFontMeta } from './customFonts';
 import { familyOf, libraryFont, snapToWeights, variationSettings } from './fontLibrary';
 import { ensureFamilies } from './fontLoader';
+import {isOnlineFontId} from './onlineFontIdentity';
+import {pinnedBookFamily} from './onlineFontReference';
 import type { LanguageTag } from './languages';
 import { bookOf } from './project';
 import type { ColophonLayout, Project } from './types';
@@ -48,15 +50,16 @@ function fontStyle(lang: LanguageTag, master?: ColophonLayout['master']): string
  */
 function slotFont(project: Project, lang: LanguageTag): { css: string; family?: string; weight?: number } {
   const slot = project.interior?.layout.fontSlots?.colophon;
-  const fam = slot ? familyOf(slot.font) : undefined;
+  const online=!!slot&&isOnlineFontId(slot.font);
+  const fam=slot?(online?pinnedBookFamily(slot.font,slot.onlinePin):familyOf(slot.font)):undefined;
   if (!slot || !fam) return { css: '' };
   const lib = libraryFont(slot.font);
   const meta = customFontMeta(slot.font);
   const axes = lib?.axes ?? meta?.axes;
   const fallback = lang === 'zh-Hans' ? '&quot;QJ Latin Serif&quot;,&quot;Noto Serif SC&quot;,&quot;Noto Serif TC&quot;,serif'
     : lang === 'zh-Hant' ? '&quot;QJ Latin Serif&quot;,&quot;Noto Serif TC&quot;,&quot;Noto Serif SC&quot;,serif' : langStack(lang);
-  const fv = variationSettings(slot.axes, axes);
-  const weight = slot.weight ? snapToWeights(slot.weight, lib?.weights ?? meta?.weights ?? [400], axes?.find((a) => a.tag === 'wght')) : undefined;
+  const fv = online?undefined:variationSettings(slot.axes, axes);
+  const weight = slot.weight ? (online?slot.weight:snapToWeights(slot.weight, lib?.weights ?? meta?.weights ?? [400], axes?.find((a) => a.tag === 'wght'))) : undefined;
   return {
     family: fam, weight,
     css: 'font-family:&quot;' + fam + '&quot;,' + fallback
@@ -308,7 +311,8 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
   const t1 = colophonText(project, volume, medium, draftPreview, true);
   const block = bookOf(project, volume).block;
   const key = JSON.stringify([t0, t1, layout, col.jurisdiction, templateOf(project), orderOf(project), col.bilingual, col.mark, block.trimWidth, block.trimHeight, project.interior?.layout.fontSlots?.colophon ?? null, medium, draftPreview, typeof document !== 'undefined' && !!document.body, fontEpoch]);
-  const hit = fitCache.get(key);
+  const onlineSlot=isOnlineFontId(project.interior?.layout.fontSlots?.colophon?.font);
+  const hit=onlineSlot?undefined:fitCache.get(key);
   if (hit) return hit;
 
   const base = lookOf(layout);
@@ -325,7 +329,7 @@ export function fitColophon(project: Project, volume: number, draftPreview = fal
     m?.done();
     const out = { ...fit, pages: label(fit.pages) };
     // 字體還在載入時量到的結果不快取：載入完成後下一次排版會重新量度
-    if (typeof document !== 'undefined' && document.fonts?.status === 'loading') return out;
+    if (onlineSlot || (typeof document !== 'undefined' && document.fonts?.status === 'loading')) return out;
     if (fitCache.size >= FIT_CACHE_MAX) fitCache.delete(fitCache.keys().next().value!);
     fitCache.set(key, out);
     return out;
