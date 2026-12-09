@@ -1,0 +1,36 @@
+{
+  "schemaVersion": 1,
+  "runId": 48423695618,
+  "jobId": 148731496962,
+  "verifiedRevision": "93eb1a070c6128bc002936b1b95b0b83f5b3e8f9",
+  "status": "production-worker-proof",
+  "result": {
+    "first": {
+      "ok": true
+    },
+    "repeat": {
+      "ok": true
+    },
+    "missing": {
+      "ok": false,
+      "error": "實際字檔缺字：U+10FFFF"
+    },
+    "invalid": {
+      "ok": false,
+      "error": "無效字體資源"
+    }
+  },
+  "wasmResponses": [
+    {
+      "url": "http://127.0.0.1:4173/assets/brotli_dec_wasm_bg-BK3DOf3U.wasm",
+      "status": 200,
+      "sha256": "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f",
+      "mime": "application/wasm"
+    }
+  ],
+  "worker": "onlineFontInspect.worker-GiDQIBSV.js",
+  "releaseReady": false,
+  "limitations": [
+    "Production preview of actual inspection worker only; no deployment, exhaustive worker paths or license clearance."
+  ]
+}
