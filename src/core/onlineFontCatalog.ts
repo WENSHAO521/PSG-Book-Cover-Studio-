@@ -51,7 +51,7 @@ const SUBSETS:Record<string,FontScript[]>={
   thai:['sea'],lao:['sea'],gujarati:['indic'],gurmukhi:['indic'],kannada:['indic'],telugu:['indic'],
 };
 export function onlineScripts(f:OnlineFont):FontScript[]{
-  return [...new Set(f.subsets.flatMap(s=>Object.hasOwn(SUBSETS,s)?SUBSETS[s]!:['other']))];
+  return [...new Set(f.subsets.flatMap<FontScript>(s=>Object.hasOwn(SUBSETS,s)?SUBSETS[s]!:['other']))];
 }
 export function filterOnlineFonts(fonts:OnlineFont[],q:{text:string;script:FontScript|'all';category:string;target?:FontScript;excluded:ReadonlySet<string>;excludedFamilies?:ReadonlySet<string>}):OnlineFont[]{
   const term=q.text.trim().toLowerCase();

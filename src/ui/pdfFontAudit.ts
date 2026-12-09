@@ -1,4 +1,4 @@
-import type {PDFDocument as Doc} from 'pdf-lib';
+import type {PDFDocument as Doc, PDFDict as PdfDictionary} from 'pdf-lib';
 
 /** Resource-level diagnostics. Neither resource presence nor ToUnicode proves
  * that the page's text operators use the expected glyphs or extract correctly. */
@@ -15,7 +15,7 @@ export interface PdfFontReport {
 export async function auditPdfFonts(doc:Doc,expectedTextPages:readonly number[]=[]):Promise<PdfFontReport>{
   const {PDFDict,PDFName,PDFArray,PDFRawStream}=await import('pdf-lib');
   const n=(s:string)=>PDFName.of(s);
-  const resolve=(dict:InstanceType<typeof PDFDict>,key:string)=>{
+  const resolve=(dict:PdfDictionary,key:string)=>{
     const entry=dict.get(n(key));return entry===undefined?undefined:doc.context.lookup(entry);
   };
   const nonempty=(v:unknown)=>v instanceof PDFRawStream&&v.getContents().length>0;

@@ -100,7 +100,7 @@ it('uses the shared colophon renderer and keeps PDF output guarded',()=>{
   expect(pages).toContain(pinnedBookFamily(id,pin));
   expect(pages).toContain('font-weight:700');
   expect(formalOutputErrors(project,'pdf',0)).toContain(onlineFontOutputErrors(project)[0]);
-  delete project.interior.layout.fontSlots.colophon.onlinePin;
+  project.interior.layout.fontSlots={colophon:{font:id,weight:700}};
   expect(fitColophon(project,0,true).pages.join('')).not.toContain('PSG Online ');
   expect(formalOutputErrors(project,'pdf',0)).toContain(onlineFontOutputErrors(project)[0]);
 });

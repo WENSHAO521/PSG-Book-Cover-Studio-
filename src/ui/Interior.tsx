@@ -1489,7 +1489,7 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
     const family=pinnedBookFamily(v.font,v.onlinePin);if(!family)return;
     const next:FontFaces={...it.layout.fontFaces};
     delete next[role];delete next[`${role}Latin`];
-    next[group==='cjk'?role:`${role}Latin`]=family;
+    next[group==='cjk'?role:(`${role}Latin` as const)]=family;
     it.layout.fontFaces=next;
   });
   const setBody = (v: SlotFont | undefined) => edit('layout.fontFaces.body', (it) => {
