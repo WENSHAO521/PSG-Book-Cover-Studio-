@@ -60,6 +60,7 @@ import { splitVolumesPdf } from './splitVolumes';
 import type { PageTarget } from '../core/pdfboxes';
 import { ScriptConvert } from './ScriptConvert';
 import { PdfFinish } from './PdfFinishPanel';
+import {expectedPdfTextPages} from './pdfFontAudit';
 import { ElectronicPdfDialog } from './ElectronicPdfDialog';
 import { printLinks } from './pdfPrintLinks';
 export { printLinks } from './pdfPrintLinks';
@@ -2869,7 +2870,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
     window.addEventListener('afterprint', restore);
     ref.current?.close();
     requestAnimationFrame(() => requestAnimationFrame(() => {
-      void settleFontLoads().then(() => document.fonts?.ready).then(() => window.print());
+      void settleFontLoads().then(() => document.fonts?.ready).then(()=>{const current=useEditor.getState().project;const errors=onlineFontOutputErrors(current?.id===project.id?current:project);if(errors.length){restore();window.alert(errors.join('；'));return;}window.print();});
     }));
     return () => window.removeEventListener('afterprint', restore);
   }, [go, crop, bleed, size, project, volume, onClose, all, proof, round]);
@@ -2939,6 +2940,7 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
             }}>{ts.fresh && allReady ? '列印為 PDF' : '排版中…'}</button>
           </div>
           {proof ? <p className="note">校樣只供校對，不做交印的裁切框與書籤；定稿後取消勾選「校樣」再輸出交印 PDF。</p> : all ? <SplitFinish project={project} results={ready} target={{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }} /> : <PdfFinish
+            project={project}
             filename={`${project.name || 'book'}-內文${project.volumes.length > 1 ? `-${volumeName(project, volume)}` : ''}_交印.pdf`}
             options={{
               targets: [{ trimWidth: size.width, trimHeight: size.height, bleed, insets: [bleed, SLUG], label: '內文' }],
@@ -2947,6 +2949,8 @@ function PrintDialog({ project, volume, ts, layout, onClose }: { project: Projec
               subject: project.content.subtitle,
               keywords: project.content.keywords,
               outline: r.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
+              expectedPages:r.pages.length,
+              expectedTextPages:expectedPdfTextPages(r.pages.map((page,i)=>pageHTML(page,i))),
               images: expectedImages(pagesHtml(r, interiorOf(project)), interiorOf(project).images),
             }}
           />}
@@ -2972,15 +2976,19 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
   const [state, setState] = useState<{ kind: 'idle' | 'busy' } | { kind: 'done'; text: string } | { kind: 'error'; text: string }>({ kind: 'idle' });
   const title = fullTitle(project.content) || project.name;
   const run = async (file: File) => {
+    const guard=()=>{const current=useEditor.getState().project;return onlineFontOutputErrors(current?.id===project.id?current:project);};
+    const errors=guard();if(errors.length){setState({kind:'error',text:errors.join('；')});return;}
     setState({ kind: 'busy' });
     try {
       const parts = results.map((res, i) => ({
         name: `${project.name || 'book'}-內文-${volumeName(project, i)}`,
         pages: res.pages.length,
+        expectedTextPages:expectedPdfTextPages(res.pages.map((page,i)=>pageHTML(page,i))),
         title: `${title}・${volumeName(project, i)}`,
         outline: res.toc.filter((e) => e.level <= 2).map((e) => ({ title: [e.num, e.text].filter(Boolean).join('\u3000'), page: e.page, level: e.level })),
       }));
       const out = await splitVolumesPdf(await file.arrayBuffer(), parts, { targets: [target], author: authorNames(project.content).join('、'), subject: project.content.subtitle, keywords: project.content.keywords });
+      const latest=guard();if(latest.length){setState({kind:'error',text:latest.join('；')});return;}
       const url = URL.createObjectURL(new Blob([out.zip as BlobPart], { type: 'application/zip' }));
       const a = document.createElement('a');
       a.href = url;
@@ -2989,7 +2997,7 @@ function SplitFinish({ project, results, target }: { project: Project; results: 
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 2000);
-      setState({ kind: 'done', text: `已下載，切成 ${out.files.length} 個檔案：${out.files.map((f) => `${f.name}（${f.pages} 頁${f.matched < f.pages ? `，${f.pages - f.matched} 頁對不上開本` : ''}）`).join('、')}。` });
+      setState({ kind: 'done', text: `已下載，切成 ${out.files.length} 個檔案：${out.files.map((f) => `${f.name}（${f.pages} 頁${f.matched < f.pages ? `，${f.pages - f.matched} 頁對不上開本` : ''}；字體資源 ${f.fonts.resources.length} 項，未內嵌 ${f.fonts.unembedded} 項，應有文字但無字體資源 ${f.fonts.missingTextResourcePages.length} 頁）`).join('、')}。` });
     } catch (e) {
       const m = e instanceof Error ? /^pages:(\d+):(\d+)$/.exec(e.message) : null;
       setState({ kind: 'error', text: m ? `這個 PDF 有 ${m[1]} 頁，全套應該是 ${m[2]} 頁。請確認存的是剛才全套一次輸出的檔案，且列印時沒有選頁碼範圍。` : '讀不了這個 PDF，請確認是剛從列印視窗存下的檔案。' });

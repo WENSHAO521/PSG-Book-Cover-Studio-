@@ -100,3 +100,23 @@ describe('電子書 PDF 字型資源檢查', () => {
     });
   }
 });
+
+import {auditPdfFonts,expectedPdfTextPages} from '../src/ui/pdfFontAudit';
+it('reports nested shared font resources, empty programs, and missing text pages',async()=>{
+  const doc=await PDFDocument.create(),ctx=doc.context;
+  const a=doc.addPage(),b=doc.addPage(),c=doc.addPage();
+  const empty=ctx.register(ctx.stream(new Uint8Array()));
+  const raw=ctx.register(ctx.stream(new Uint8Array([1,2,3])));
+  const font=ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',BaseFont:'Fixture',FontDescriptor:ctx.obj({FontFile2:raw}),ToUnicode:raw}));
+  const bad=ctx.register(ctx.obj({Type:'Font',Subtype:'TrueType',BaseFont:'Missing',FontDescriptor:ctx.obj({FontFile2:empty})}));
+  a.node.set(PDFName.of('Resources'),ctx.obj({Font:{F0:font}}));
+  const form=ctx.register(ctx.stream('',{Type:'XObject',Subtype:'Form',Resources:ctx.obj({Font:{F0:font,F1:bad}})}));
+  b.node.set(PDFName.of('Resources'),ctx.obj({XObject:{Fm:form}}));
+  c.node.set(PDFName.of('Resources'),ctx.obj({}));
+  const report=await auditPdfFonts(doc,[1,2,3]);
+  expect(report.resources).toHaveLength(2);
+  expect(report.resources.find(r=>r.name==='/Fixture')?.pages).toEqual([1,2]);
+  expect(report.unembedded).toBe(1);expect(report.unmapped).toBe(1);
+  expect(report.missingTextResourcePages).toEqual([3]);
+  expect(expectedPdfTextPages(['<p>中文</p>','<svg><title>Decorative</title></svg>','<p aria-hidden="true">1</p>','<p>English</p>'],1)).toEqual([2,5]);
+});

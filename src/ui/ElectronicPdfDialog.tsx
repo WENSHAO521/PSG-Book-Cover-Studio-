@@ -18,6 +18,7 @@ import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { DialogHeader } from './DialogHeader';
 import { PdfFinish } from './PdfFinishPanel';
+import {expectedPdfTextPages} from './pdfFontAudit';
 import { printLinks } from './pdfPrintLinks';
 import { electronicPdfPlan } from './electronicPdfPlan';
 import { renderToImage } from './snapshot';
@@ -160,7 +161,7 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         {error && <p className="dialog-alert" role="alert">{error}</p>}
         <p className="note">第一步：在瀏覽器列印視窗選「另存為 PDF」、全部頁面、縮放 100%、關閉頁首頁尾並開啟背景圖形。這份檔案是待整理的中間檔，回到此處完成第二步才是正式發行檔。</p>
         <div className="dialog-actions"><button type="button" className="btn btn-quiet" disabled={busy} onClick={()=>ref.current?.close()}>關閉</button><button type="button" className="btn btn-primary" disabled={busy||!ts.fresh||!result?.pages.length||colophonOverflow||errors.length>0} onClick={()=>void prepare()}>{busy?'準備封面與書頁…':ts.fresh?'第一步：產生完整電子書 PDF':'排版中…'}</button></div>
-        {printed && result && ts.fresh && <PdfFinish electronic key={filename+plan.pages} filename={filename+'.pdf'} options={{targets:[{trimWidth:ts.size.width,trimHeight:ts.size.height,bleed:0,insets:[0],label:'電子版'}],title:project.volumes.length>1?title+'・'+volumeName(project,volume):title,author:authorNames(project.content).join('、'),subject:project.content.subtitle,keywords:project.content.keywords,expectedPages:plan.pages,outline:plan.outline,electronic:{language:bookLang(layout),expectedLinks:result.pages.reduce((sum,p,i)=>sum+(printLinks(pageHTML(p,i),0,i).match(/class="ip-toc-link"/g)?.length??0),0)}}}/>}
+        {printed && result && ts.fresh && <PdfFinish electronic project={project} key={filename+plan.pages} filename={filename+'.pdf'} options={{targets:[{trimWidth:ts.size.width,trimHeight:ts.size.height,bleed:0,insets:[0],label:'電子版'}],title:project.volumes.length>1?title+'・'+volumeName(project,volume):title,author:authorNames(project.content).join('、'),subject:project.content.subtitle,keywords:project.content.keywords,expectedPages:plan.pages,expectedTextPages:expectedPdfTextPages(result.pages.map((p,i)=>pageHTML(p,i)),1),outline:plan.outline,electronic:{language:bookLang(layout),expectedLinks:result.pages.reduce((sum,p,i)=>sum+(printLinks(pageHTML(p,i),0,i).match(/class="ip-toc-link"/g)?.length??0),0)}}}/>}
       </div>
     </dialog>
     {prepared && result && host && createPortal(

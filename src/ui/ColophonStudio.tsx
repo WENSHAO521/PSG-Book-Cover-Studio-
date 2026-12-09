@@ -101,7 +101,7 @@ export function useColophonActions(project: Project, volume: number) {
       window.removeEventListener('afterprint', reset);
     };
     window.addEventListener('afterprint', reset);
-    requestAnimationFrame(() => requestAnimationFrame(() => window.print()));
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{const current=useEditor.getState().project;const errors=formalOutputErrors(current?.id===project.id?current:project,'print',volume);if(errors.length){reset();window.alert(errors.join('；'));return;}window.print();}));
   };
   return { copied, copy, print };
 }

@@ -321,6 +321,7 @@ function ExportDialog({ project, onClose }: { project: Project; onClose: () => v
         </div>
         {mode !== 'digital' && (
           <PdfFinish
+            project={project}
             filename={`${fileTitle(project, mode, targets, part, plate)}_交印.pdf`}
             options={{
               targets: targets.map((i) => { const g = geometry(bookOf(project, i, part).spec, mode); return { trimWidth: g.trim.width, trimHeight: g.trim.height, bleed: g.bleed, insets: [g.offset], label: `${volumeName(project, i)}${part === 'case' ? '書殼' : '封面'}` }; }),

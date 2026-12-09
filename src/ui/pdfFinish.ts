@@ -1,6 +1,7 @@
 import type { PDFDocument as Doc, PDFRef } from 'pdf-lib';
 import { boxesFor, MM_TO_PT, type PageTarget } from '../core/pdfboxes';
 import { attachLinks, detachLinks } from './pdfLinks';
+import {auditPdfFonts,type PdfFontReport} from './pdfFontAudit';
 import { compareImages, pdfRasters, type ExpectedImages, type PdfImageReport } from './pdfImages';
 
 export interface OutlineItem {
@@ -19,6 +20,8 @@ export interface FinishOptions {
   outline?: OutlineItem[];
   /** Reject an incomplete print job before assigning page-index bookmarks. */
   expectedPages?: number;
+  /** One-based pages expected to carry real text. Diagnostic, not extraction proof. */
+  expectedTextPages?: number[];
   /** Formal electronic release: verify navigable contents and use document language. */
   electronic?: { language: string; expectedLinks: number };
   /** 書稿預期的圖片；給了就核對向量圖有沒有被點陣化 */
@@ -35,6 +38,7 @@ export interface FinishResult {
   links: number;
   /** 圖片品質報告（有給 images 時） */
   images?: PdfImageReport;
+  fonts: PdfFontReport;
 }
 
 /**
@@ -82,9 +86,14 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   await detachLinks(doc);
   const links = await attachLinks(doc);
   if (opt.electronic && links < opt.electronic.expectedLinks) throw new Error('electronic-links-missing');
-  if (opt.electronic) await checkElectronicPdfResources(doc);
+  const fonts=await auditPdfFonts(doc,opt.expectedTextPages);
+  if (opt.electronic) {
+    await checkElectronicPdfResources(doc);
+    if(fonts.unembedded)throw Error('electronic-fonts-missing');
+    if(fonts.missingTextResourcePages.length)throw Error('electronic-text-pages-missing');
+  }
   const images = opt.images ? compareImages(await pdfRasters(doc), opt.images) : undefined;
-  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links, ...(images ? { images } : {}) };
+  return { bytes: await doc.save(), total: pages.length, matched, sizes: [...sizes], links, fonts, ...(images ? { images } : {}) };
 }
 
 interface Node {
