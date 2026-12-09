@@ -50,6 +50,8 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - name: Validate Playwright test collection
+        run: npx playwright test --list
       - run: npx playwright install --with-deps chromium
       - run: sudo apt-get update && sudo apt-get install -y poppler-utils
       - name: Browser integration and visual proofs
@@ -136,8 +138,11 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run lint
+      - name: Validate Playwright test collection
+        run: npx playwright test --list
 
   full-studio-browser:
+    needs: studio-lint
     # The targeted registry proof is not a substitute for Studio regression tests.
     strategy:
       fail-fast: false
@@ -165,3 +170,34 @@ jobs:
             test-results/**/trace.zip
           retention-days: 3
           if-no-files-found: ignore
+
+  dependency-compatible-candidate:
+    # Generate and test a semver-compatible candidate, never push lockfiles automatically.
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Generate compatible dependency remediation candidate
+        run: |
+          mkdir -p "$RUNNER_TEMP/dependency-candidate"
+          npm audit fix --package-lock-only --ignore-scripts --no-fund --json > "$RUNNER_TEMP/dependency-candidate/fix.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; const report=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(report.error) throw Error(JSON.stringify(report.error));' "$RUNNER_TEMP/dependency-candidate/fix.json"
+          git diff -- package.json package-lock.json > "$RUNNER_TEMP/dependency-candidate/compatible.patch"
+          cp package.json package-lock.json "$RUNNER_TEMP/dependency-candidate/"
+          npm audit --json > "$RUNNER_TEMP/dependency-candidate/after.json" || true
+          npm audit --omit=dev --json > "$RUNNER_TEMP/dependency-candidate/production-after.json" || true
+          node --input-type=module -e 'import fs from "node:fs"; for(const f of process.argv.slice(1)){const r=JSON.parse(fs.readFileSync(f,"utf8")); if(r.error||!r.metadata?.vulnerabilities) throw Error("Audit failed: "+f); console.log(f,JSON.stringify(r.metadata.vulnerabilities));}' "$RUNNER_TEMP/dependency-candidate/after.json" "$RUNNER_TEMP/dependency-candidate/production-after.json"
+      - run: npm ci
+      - run: npm run build
+      - run: npm run lint
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: dependency-compatible-candidate
+          path: ${{ runner.temp }}/dependency-candidate/
+          retention-days: 3
+          if-no-files-found: error
