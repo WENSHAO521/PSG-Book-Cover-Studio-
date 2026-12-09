@@ -1,0 +1,7 @@
+# Stage 9: bounded notice remediation and historic artifact evidence
+
+Run 48397509557, job 148637843760, verified the actual three sampled artifact ZIP digests and content. Two priority build archives each contain all eight retired ICC profiles; one single-member sample had no findings. Exact metadata and audit counts are recorded in docs/resource-compliance-artifact-evidence-48397509557.json. No remote removal, history rewriting, or Cloudflare cleanup was performed.
+
+Two previously located upstream notice candidates (isarray 1.0.0 and qrcode-generator 2.0.4) are now bound to exact npm lock integrity, declared license, installed version/license, upstream commit and Git blob bytes. The collector explicitly labels these as upstream candidates, not package-root notices or cleared obligations. A modified notice, changed version or lock integrity is rejected. Candidate bytes enter the review-only collection, not dist. Three known missing notice candidates remain: @citation-js/date 0.5.1, @citation-js/name 0.4.2, brotli 2.2.0. Their absence is not a legal conclusion.
+
+Verify the nine notice collector fixtures and actual installed lockfile collection in a verification-only branch. Require two correctly identified upstream candidates and exactly the three unresolved root notice findings. This is not a final attribution bundle, legal clearance or release authorization. The unified distribution review still refuses release; no main CI changes.
