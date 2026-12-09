@@ -87,3 +87,14 @@ scripts/inspect-icc-reference.py 可對本機 TXT 或 APTech ZIP 進行只讀盤
 ## 第十階段：固定官方參考資料指紋
 
 #48367249973 成功取得八份直接 TXT 的實際 metadata（12,540 色塊），但兩份 APTech ZIP 未下載，工作流程整體仍為 failure。原始日誌的 metadata 存於 evidence/reference-inventory-48367249973.json。FOGRA27/28/29 的內部 DESCRIPTOR 不帶 L；修正五份擬合測試並固定全部五份原始檔 SHA-256，保留嚴格資料欄位、色塊數及描述檢查。另三份 ISO CRPC 來源指紋已取得，供未來再生成權利審核；不因公開下載而推定再分發授權。TR003/TR006 可透過 ANSI 2016 標準頁的 Free Download 入口人工取得，仍需確認原始測量檔與上游生成資料的版本一致；不使用未核對第三方鏡像。https://webstore.ansi.org/standards/npes/cgatsswoptr0032016 ; https://webstore.ansi.org/standards/npes/cgatsgracoltr0062016
+
+## 第十一階段：PSG Color Profile Builder（本機試驗）
+
+scripts/build-icc-profile.py 預設僅規劃命令，不下載、不生成、不發布。以固定的 ISO 參考檔指紋、原低 TAC 方案及使用者提供的 sRGB mapping profile 建立可追溯命令。實際執行需要使用者自行完成權利審核並提供與 condition、referenceSha256、mappingSha256 相符的 JSON 授權記錄（localEvaluationAuthorized: true 及 basis），以及倉庫外尚未存在的輸出目錄。此記錄是人工權利審核的聲明，不代表程式能核實權利。ArgyllCMS 工具需自行安裝（>=3.1.0），記錄執行檔 SHA-256 和版本；不自動安裝或分發。生成結果標記 generated-local-unvalidated，releaseAllowed=false，不能直接進入 registry。原始資料與生成日誌只保存在本機，不上傳。保留原有驗收上限；再生成結果必須另行接受色差、墨量及印刷驗證。
+
+```sh
+python3 scripts/build-icc-profile.py CRPC1 --reference /path/CRPC1.txt --srgb /path/sRGB.icm
+python3 scripts/test-build-icc-profile.py
+```
+
+本階段只提交工具及測試，不表示已取得 ISO 資料的衍生資源發布權，也不表示已執行 ArgyllCMS 生成。
