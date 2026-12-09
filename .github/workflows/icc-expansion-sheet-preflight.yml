@@ -1,0 +1,39 @@
+name: PSG ICC 1.1 full-sheet preflight
+on:
+  push:
+    branches:
+      - verify/open-color-profiles-v1-1-sheet-preflight
+permissions:
+  contents: read
+jobs:
+  preflight:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - run: npx playwright test e2e/icc-expansion-full-sheet.spec.ts --project=desktop --list
+      - name: Verify nine baseline standalone ICC assets only
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, re
+          from pathlib import Path
+          root = Path('src/icc')
+          primary = set(re.findall(r'"sha256": "([a-f0-9]{64})"', (root/'registry.ts').read_text()))
+          admitted = {'FOGRA27','FOGRA28','FOGRA29','CRPC6','JCS2011'}
+          expected = primary | {p['sha256'] for p in json.loads((root/'international-candidates.json').read_text())['candidates'] if p['condition'] in admitted}
+          assert len(expected) == 9
+          actual = []
+          for p in Path('dist').rglob('*'):
+              if p.is_file():
+                  with p.open('rb') as f: header = f.read(128)
+                  if p.suffix.lower() in ('.icc','.icm') or header[36:40] == b'acsp':
+                      actual.append(hashlib.sha256(p.read_bytes()).hexdigest())
+          assert len(actual) == 9 and set(actual) == expected, 'Standalone ICC inventory changed'
+          print(json.dumps({'standaloneProfiles':len(actual),'baselineMatch':True,'expansionAdmitted':0}))
+          PY
