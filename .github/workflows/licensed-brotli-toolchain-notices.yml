@@ -1,0 +1,47 @@
+name: Exact Rust standard-library release notices
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-toolchain-notices-v1
+permissions:
+  contents: read
+jobs:
+  notices:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Collect exact release standard-library notices
+        shell: bash
+        run: |
+          set -euo pipefail
+          rustup toolchain install 1.94.0 --profile minimal --target wasm32-unknown-unknown
+          export RUSTUP_TOOLCHAIN=1.94.0
+          mkdir -p "$RUNNER_TEMP/rust-release-notices"
+          rustc -vV | tee "$RUNNER_TEMP/rust-release-notices/rustc.txt"
+          grep -Fx 'commit-hash: 4a4ef493e3a1488c6e321570238084b38948f6db' "$RUNNER_TEMP/rust-release-notices/rustc.txt"
+          grep -Fx 'LLVM version: 21.1.8' "$RUNNER_TEMP/rust-release-notices/rustc.txt"
+          rustup target list --installed | grep -Fx wasm32-unknown-unknown
+          sysroot="$(rustc --print sysroot)"
+          cp "$sysroot/share/doc/rust/COPYRIGHT-library.html" "$RUNNER_TEMP/rust-release-notices/"
+          cp "$sysroot/share/doc/rust/COPYRIGHT.html" "$RUNNER_TEMP/rust-release-notices/"
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          d=Path(os.environ['RUNNER_TEMP'])/'rust-release-notices'
+          files=[]
+          for p in sorted(d.glob('*.html')):
+              b=p.read_bytes()
+              assert len(b)>1000 and b'<html' in b.lower()
+              files.append({'path':p.name,'bytes':len(b),'sha256':hashlib.sha256(b).hexdigest(),'gitBlob':hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()})
+          assert len(files)==2
+          report={'schemaVersion':1,'status':'exact-installed-rust-release-notices','releaseReady':False,'rustCommit':'4a4ef493e3a1488c6e321570238084b38948f6db','rustVersion':'1.94.0','llvm':'21.1.8','sourceBuildRun':48427486140,'files':files,'limitations':['Upstream release copyright records cover the standard library or full toolchain, not a final WASM link map.','Preserve original documents without assuming every listed component is redistributed.','Distribution scope and embedded source attribution remain to be reviewed.']}
+          (d/'index.json').write_text(json.dumps(report,indent=2)+'\n')
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: exact-rust-release-notices
+          path: ${{ runner.temp }}/rust-release-notices/
+          if-no-files-found: error
+          retention-days: 7
