@@ -1,0 +1,68 @@
+name: Isolated licensed Brotli replacement evaluation
+on:
+  push:
+    branches:
+      - verify/licensed-brotli-migration-v2
+permissions:
+  contents: read
+jobs:
+  evaluate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install committed exact lock and check package
+        run: |
+          npm ci
+          git diff --exit-code -- package-lock.json
+          cmp node_modules/brotli-dec-wasm/LICENSE-MIT.txt docs/third-party-notices/brotli-dec-wasm-2.3.2-LICENSE-MIT.txt
+          cmp node_modules/brotli-dec-wasm/LICENSE-Apache.txt docs/third-party-notices/brotli-dec-wasm-2.3.2-LICENSE-Apache.txt
+          echo "79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f  node_modules/brotli-dec-wasm/pkg/brotli_dec_wasm_bg.wasm" | sha256sum -c -
+      - name: Inspect pinned Rust dependency licenses without compiling
+        run: |
+          mkdir "$RUNNER_TEMP/rust-source"
+          git -C "$RUNNER_TEMP/rust-source" init
+          git -C "$RUNNER_TEMP/rust-source" fetch --depth=1 https://github.com/ustclug-dev/brotli-dec-wasm.git 04947d5b2cbcf0487435d26d6598ea624a6b191b
+          git -C "$RUNNER_TEMP/rust-source" checkout --detach FETCH_HEAD
+          cmp "$RUNNER_TEMP/rust-source/Cargo.lock" docs/third-party-notices/brotli-dec-wasm-2.3.2-Cargo.lock
+          cargo metadata --locked --manifest-path "$RUNNER_TEMP/rust-source/Cargo.toml" --filter-platform wasm32-unknown-unknown --format-version 1 > "$RUNNER_TEMP/rust-metadata.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'rust-metadata.json').read_text())
+          rows=[]
+          for p in d['packages']:
+              base=Path(p['manifest_path']).parent
+              docs=[x.name for x in base.iterdir() if x.is_file() and x.name.upper().startswith(('LICENSE','COPYING','NOTICE','COPYRIGHT'))]
+              rows.append({'name':p['name'],'version':p['version'],'license':p['license'],'noticeFiles':sorted(docs),'source':p['source']})
+          print(json.dumps({'status':'rust-locked-source-license-inventory-only','releaseReady':False,'crates':rows},indent=2))
+          PY
+      - name: Confirm allocator source mapping
+        run: |
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'rust-metadata.json').read_text())
+          p=next(p for p in d['packages'] if p['name']=='alloc-stdlib')
+          base=Path(p['manifest_path']).parent
+          v=json.loads((base/'.cargo_vcs_info.json').read_text())
+          assert v['git']['sha1']=='6032b6a9b20e03737135c55a0270ccffcc1438ef'
+          assert v['path_in_vcs']=='alloc-stdlib'
+          assert (base/'Cargo.toml.orig').read_bytes()==Path('docs/third-party-notices/alloc-stdlib-0.2.2-Cargo.toml').read_bytes()
+          b=Path('docs/third-party-notices/alloc-stdlib-0.2.2-LICENSE').read_bytes()
+          assert hashlib.sha1(b'blob '+str(len(b)).encode()+b'\0'+b).hexdigest()=='cd496ba72eb37e83a44958358d1f89a8a28cbc15'
+          print('Exact allocator source mapping verified; root BSD notice retained.')
+          PY
+      - run: npm run build
+      - run: npm test
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test e2e/brotli-replacement.spec.ts --project=desktop --retries=0
+      - name: Preserve candidate lockfile only
+        uses: actions/upload-artifact@v4
+        with:
+          name: isolated-brotli-candidate-lockfile
+          path: package-lock.json
+          retention-days: 3
