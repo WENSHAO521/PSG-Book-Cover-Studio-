@@ -36,5 +36,7 @@
     "outOfTreeListed": 35,
     "scope": "Release-wide standard library notice includes multiple targets; not exact wasm linkage. Retain original documents for review."
   },
-  "archiveStatus": "Original HTML downloaded; only evidence metadata is committed in this change."
+  "archiveStatus": "Original exact release documents and source index archived in repository; no distribution clearance.",
+  "archivePath": "docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices",
+  "archiveRunId": 48429910932
 }
