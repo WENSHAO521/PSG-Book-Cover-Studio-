@@ -137,3 +137,37 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   await d.getByRole('button',{name:'套用字體',exact:true}).click();
   await expect(trigger).toContainText('昭源宋體');
 });
+
+test('shared picker retains reachable controls, design tokens and keyboard cancellation on narrow screens',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  const trigger=page.getByRole('button',{name:'特色字體',exact:true});
+  const before=await trigger.textContent();
+  await trigger.click();
+  const dialog=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
+  await dialog.getByRole('searchbox').fill('昭源宋體');
+  await dialog.getByRole('button',{name:'選取 昭源宋體',exact:true}).click();
+  for(const theme of ['light','dark']){
+    await page.evaluate(theme=>document.documentElement.setAttribute('data-theme',theme),theme);
+    const apply=dialog.getByRole('button',{name:'套用字體',exact:true});
+    expect(await apply.evaluate(el=>getComputedStyle(el).backgroundColor)).toBe(await dialog.evaluate(el=>{
+      const test=document.createElement('span');test.style.color='var(--ui-primary)';el.append(test);
+      const color=getComputedStyle(test).color;test.remove();return color;
+    }));
+  }
+  await page.setViewportSize({width:390,height:844});
+  const details=dialog.getByRole('button',{name:'查看詳情',exact:true});
+  await expect(details).toBeVisible();
+  await details.click();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeFocused();
+  await dialog.getByRole('button',{name:'返回字體瀏覽',exact:true}).click();
+  await expect(dialog.getByRole('region',{name:'字體瀏覽'})).toBeFocused();
+  expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.keyboard.press('Escape');
+  await expect(dialog).toHaveCount(0);
+  await page.setViewportSize({width:1280,height:900});
+  await expect(trigger).toHaveText(before??'');
+});
