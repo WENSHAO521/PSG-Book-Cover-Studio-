@@ -195,3 +195,25 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await page.setViewportSize({width:1280,height:900});
   await expect(trigger).toHaveText(before??'');
 });
+
+test('full sample remains visible and language suitability is separate from coverage',async({page})=>{
+  test.setTimeout(120_000);
+  const id=await newBook(page);
+  await page.goto(`/#/p/${id}/cover/style`);
+  await page.getByRole('button',{name:/瀏覽全部 \d+ 款母版/}).click();
+  await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
+  await page.getByText('各元素字體（字體庫）').click();
+  await page.locator('.fl-slot',{has:page.locator('.field-label',{hasText:/^副書名$/})}).locator('.fl-slot-btn').click();
+  const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
+  const sample='中國官僚政治之經濟的歷史的解析';
+  await d.getByRole('textbox',{name:'預覽文字'}).fill(sample);
+  await d.getByRole('checkbox',{name:'完整預覽'}).check();
+  await d.getByRole('searchbox').fill('Noto Serif JP');
+  const proof=d.locator('.fl-card .fl-preview').first();
+  await expect(proof).toHaveText(sample);
+  expect(await proof.evaluate(el=>getComputedStyle(el).webkitLineClamp)).toBe('none');
+  await d.getByRole('button',{name:'選取 源ノ明朝',exact:true}).click();
+  await expect(d.getByText('語言適用性',{exact:true})).toBeVisible();
+  await expect(d.getByText('收錄文字與字形覆蓋不等於地區字形、正字法或出版規範已驗證。')).toBeVisible();
+  await expect(d.getByText('字形檢查',{exact:true})).toBeVisible();
+});

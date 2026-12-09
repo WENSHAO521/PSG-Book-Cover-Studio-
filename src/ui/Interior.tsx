@@ -12,7 +12,7 @@ import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findImage, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
-import { authorNames, fullTitle, volumeName } from '../core/project';
+import { authorNames, colophonLang, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosition, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
@@ -1504,7 +1504,7 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
       {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
       <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
       <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
-      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
+      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} language={project?colophonLang(project):undefined} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
     </div>
   );
 }
@@ -1537,7 +1537,7 @@ function FontsFold({ layout: l, edit, set, children }: {
     const sample=group==='latin'?'The Art of the Book · ABC 123':lang==='ja'?'日本語の書物　出版':lang==='ko'?'한국의 책과 출판':lang==='zh-Hans'?'学术出版与正文排版':'學術出版與正文排印';
     return <SlotFontField label={FONT_LABEL[role]+(group==='cjk'?'（中日韓）':'（西文）')} use="body" plain defaultLabel="依書籍語言預設"
       value={current?{font:current}:undefined} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
-      sample={sample} allowedIds={allowed} allowCustom={false} onChange={v=>{
+      sample={sample} preferredScript={group==='latin'?'latin':lang==='ja'?'ja':lang==='ko'?'ko':lang==='zh-Hans'?'hans':'hant'} allowedIds={allowed} allowCustom={false} onChange={v=>{
         if(!v){setFace(key,'');return;}
         const family=libraryFont(v.font)?.family;
         if(family&&allowed.includes(v.font)&&isFontFace(family,group))setFace(key,family);

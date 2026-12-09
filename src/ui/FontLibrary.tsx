@@ -1,5 +1,9 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { bookLanguageOf } from '../core/project';
+import { LANGUAGES, type LanguageTag } from '../core/languages';
+import { fontRecommendationRank, fontSuitability, preferredFontScript } from '../core/fontRecommendation';
+import { useEditor } from './store';
 import {
   FONT_CATEGORIES, FONT_SCRIPTS, FONT_USES, familyOf, isCustomFontId, libraryFont, searchLibrary, snapToWeights,
   type FontCategory, type FontScript, type FontUse, type LibraryFont, type SlotFont,
@@ -126,12 +130,13 @@ function FontCard({ e, text, selected, applied, fav, onFav, onPick }: { e: Entry
 }
 
 /** Metadata and preview only; weight/size/direction here do not modify a book. */
-function FontDetails({e,text}: {e:Entry;text:string}) {
+function FontDetails({e,text,targetScript,targetLabel}: {e:Entry;text:string;targetScript?:FontScript;targetLabel?:string}) {
   const [weight,setWeight] = useState(()=>proofWeight(e));
   const [size,setSize] = useState(42);
   const [vertical,setVertical] = useState(false);
   const proof = useFontProof(e,text,true,weight);
   const rights = e.custom ? embedding(e.custom.fsType) : undefined;
+  const suitability=fontSuitability(e.lib,targetScript);
   return <>
     <div className="fl-detail-sample" data-vertical={vertical} dir="auto"
       style={{fontFamily:slotStack(e.id),fontWeight:weight,fontSize:size,fontSynthesis:'none'}}>{text}</div>
@@ -150,11 +155,14 @@ function FontDetails({e,text}: {e:Entry;text:string}) {
       <dt>文字</dt><dd>{e.scripts.map(id=>FONT_SCRIPTS.find(s=>s.id===id)?.name??id).join('、')}</dd>
       <dt>字重</dt><dd>{weightText(e)}</dd>
       {e.variable && <><dt>可變軸</dt><dd>{(e.lib?.axes??e.custom?.axes??[]).map(a=>a.name+' '+a.min+'–'+a.max).join('；')}</dd></>}
+      {targetLabel&&<><dt>目標語言／文字</dt><dd>{targetLabel}</dd></>}
+      <dt>語言適用性</dt><dd className={suitability==='other'||suitability==='covered'?'fl-language-note':undefined}>{suitability==='preferred'?'登錄主要文字相符':suitability==='covered'?'登錄包含目標文字，地區字形需核對':suitability==='other'?'非主要適用文字，建議人工核對':'缺少足夠資料，需人工核對'}</dd>
       <dt>字形檢查</dt><dd role="status">{!proof?'正在載入…':proof.status!=='ready'?'尚未確認字形':proof.missing.length?<span className="fl-miss">缺 {proof.missing.length} 字：{proof.missing.slice(0,24).join(' ')}</span>:'目前預覽文字未發現缺字'}</dd>
       <dt>授權</dt><dd>{e.lib?<a href={e.lib.license.url} target="_blank" rel="noreferrer">{e.lib.license.name}</a>:e.custom?.license||e.license}</dd>
       <dt>PDF 內嵌</dt><dd>{rights?rights.label:e.lib?.license.pdfEmbed?'授權允許':'未確認'}</dd>
       {e.lib && <><dt>來源</dt><dd><a href={e.lib.source.url} target="_blank" rel="noreferrer">{e.lib.source.name}</a></dd></>}
     </dl>
+    <p className="field-hint">收錄文字與字形覆蓋不等於地區字形、正字法或出版規範已驗證。</p>
     {e.lib?.license.note && <p className="field-hint">{e.lib.license.note}</p>}
     {e.note && <p className="field-hint">{e.note}</p>}
     {e.custom&&!e.custom.licenseConfirmed && <p className="fl-miss">自訂字體尚未確認授權，正式輸出仍須通過原有授權檢查。</p>}
@@ -249,13 +257,15 @@ function ComparisonProof({e,text,size,requestedWeight,vertical,selected,onSelect
   </article>;
 }
 
-export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '預覽文字', scopeLabel, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
+export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '預覽文字', scopeLabel, language, preferredScript, allowedIds, allowCustom = true, resetLabel = '不指定（照母版）', onPick, onClose }: {
   title: string;
   use: FontUse;
   value?: string;
   sample: string;
   sampleLabel?: string;
   scopeLabel?: string;
+  language?: LanguageTag;
+  preferredScript?: FontScript;
   /** A restricted consumer must supply its own exact persistable font IDs. */
   allowedIds?: readonly string[];
   allowCustom?: boolean;
@@ -268,6 +278,10 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   const detailRef = useRef<HTMLElement>(null);
   const browseRef = useRef<HTMLElement>(null);
   const titleId = useId();
+  const bookLanguage=useEditor(s=>s.project?bookLanguageOf(s.project):undefined);
+  const targetLanguage=language??bookLanguage;
+  const targetScript=preferredScript??preferredFontScript(targetLanguage);
+  const targetLabel=preferredScript?FONT_SCRIPTS.find(s=>s.id===preferredScript)?.name:targetLanguage?LANGUAGES[targetLanguage].name:undefined;
   useEffect(() => {
     const dialog = ref.current;
     if (dialog && !dialog.open) dialog.showModal();
@@ -278,6 +292,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   const [script,setScript] = useState<FontScript|'all'>('all');
   const [useF,setUseF] = useState<FontUse|'all'>(allowedIds?'all':use);
   const [text,setText] = useState(sample);
+  const [fullPreview,setFullPreview]=useState(()=>Array.from(sample).length<=48);
   const [scriptExamples,setScriptExamples] = useState(false);
   const [view,setView] = useState<'grid'|'list'|'compare'>('grid');
   const [comparison,setComparison]=useState<string[]>([]);
@@ -293,8 +308,10 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
     const term=q.trim().toLowerCase();
     const cs = ['all','custom','favorites','recent'].includes(cat)?customs.map(fromCustom).filter(e=>(cat!=='favorites'||favs.has(e.id))&&(script==='all'||e.scripts.includes(script))&&(!term||e.label.toLowerCase().includes(term))):[];
     const all=[...(allowCustom?cs:[]),...libs].filter(e=>!allowedIds||allowedIds.includes(e.id));
-    return cat==='recent'?recent.flatMap(id=>all.filter(e=>e.id===id)):all;
-  },[q,cat,script,useF,favs,customs,recent,allowCustom,allowedIds]);
+    if(cat==='recent')return recent.flatMap(id=>all.filter(e=>e.id===id));
+    const target=script==='all'?targetScript:script;
+    return all.sort((a,b)=>fontRecommendationRank(a.lib,target,use)-fontRecommendationRank(b.lib,target,use));
+  },[q,cat,script,useF,favs,customs,recent,allowCustom,allowedIds,targetScript,use]);
   const compareEntries=comparison.flatMap(id=>{
     const lib=libraryFont(id),custom=customs.find(m=>m.id===id);
     const entry=lib?fromLib(lib):custom?fromCustom(custom):undefined;
@@ -370,8 +387,9 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
                 <button className="btn btn-quiet btn-sm" type="button" onClick={()=>{setText(sample);setScriptExamples(false)}}>恢復原文</button>
               </div>
               <div className="fl-results-bar">
-                <span className="num muted">{entries.length} 款字體</span>
+                <span className="num muted">{entries.length} 款字體{targetLabel&&script==='all'&&cat!=='recent'?' · '+targetLabel+'優先':''}</span>
                 <label className="toggle"><input type="checkbox" checked={scriptExamples} onChange={e=>setScriptExamples(e.target.checked)}/><span>各語言示例</span></label>
+                <label className="toggle"><input type="checkbox" checked={fullPreview} onChange={e=>setFullPreview(e.target.checked)}/><span>完整預覽</span></label>
                 <div className="fl-view-switch" role="group" aria-label="字體瀏覽模式">
                   <button type="button" className="btn btn-sm" aria-pressed={view==='grid'} onClick={()=>setView('grid')}>圖庫</button>
                   <button type="button" className="btn btn-sm" aria-pressed={view==='list'} onClick={()=>setView('list')}>列表</button>
@@ -380,7 +398,8 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
               </div>
             </div>
             <div className="fl-results">
-              <div className={'fl-grid'+(view==='list'?' fl-list':'')}>
+              {!fullPreview&&<p className="fl-preview-hint">精簡試看 · 長文字可能省略，勾選完整預覽可查看所有試看文字。</p>}
+              <div className={'fl-grid'+(view==='list'?' fl-list':'')+(fullPreview?' fl-full':'')}>
                 {entries.map(e=><FontCard key={e.id} e={e} text={previewFor(e)} selected={candidate===e.id} applied={value===e.id} fav={favs.has(e.id)} onFav={()=>toggleFav(e.id)} onPick={()=>setCandidate(e.id)}/>)}
                 {!entries.length&&<p className="note">沒有符合條件的字體。{cat==='favorites'?'按字體卡片的星號收藏。':cat==='recent'?'正式套用的字體會顯示在這裡。':''}</p>}
               </div>
@@ -389,7 +408,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
         </section>
         <aside className="fl-detail" ref={detailRef} tabIndex={-1} aria-label="字體詳情">
           <div className="fl-detail-heading"><p className="fl-nav-heading">字體詳情</p><button type="button" className="btn btn-quiet btn-sm fl-narrow-action" onClick={()=>showPanel(browseRef.current)}>返回字體瀏覽</button></div>
-          {selected?<FontDetails key={selected.id} e={selected} text={previewFor(selected)}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
+          {selected?<FontDetails key={selected.id} e={selected} text={previewFor(selected)} targetScript={targetScript} targetLabel={targetLabel}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
           {selected&&!restricted&&<div className="fl-compare-actions"><button type="button" className="btn btn-outline btn-sm" disabled={!availableComparison.includes(selected.id)&&availableComparison.length>=3} aria-pressed={availableComparison.includes(selected.id)} onClick={()=>toggleComparison(selected.id)}>{availableComparison.includes(selected.id)?'從比較移除':'加入比較'}</button><button type="button" className="btn btn-quiet btn-sm" onClick={()=>{setView('compare');if(window.matchMedia('(max-width:720px)').matches)showPanel(browseRef.current)}}>查看比較（{compareEntries.length}）</button></div>}
           {restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
         </aside>
@@ -406,10 +425,12 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
 }
 
 /** 共用字體欄：UI 字體顯示目前名稱，另提供選擇、清除與實際字重及可變軸。 */
-export function SlotFontField({ label, use, value, sample, missingName, plain, allowedIds, allowCustom = true, defaultLabel = '照母版', onChange }: {
+export function SlotFontField({ label, use, value, sample, missingName, plain, language, preferredScript, allowedIds, allowCustom = true, defaultLabel = '照母版', onChange }: {
   label: string;
   /** 只選字族（字重由模板決定） */
   plain?: boolean;
+  language?: LanguageTag;
+  preferredScript?: FontScript;
   allowedIds?: readonly string[];
   allowCustom?: boolean;
   defaultLabel?: string;
@@ -454,7 +475,7 @@ export function SlotFontField({ label, use, value, sample, missingName, plain, a
           <output className="num">{Math.round((value?.axes?.[a.tag] ?? a.default) * 10) / 10}</output>
         </label>
       ))}
-      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v === undefined || v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
+      {open && <FontLibraryDialog title={`選擇字體：${label}`} use={use} value={id} sample={sample} language={language} preferredScript={preferredScript} allowedIds={allowedIds} allowCustom={allowCustom} resetLabel={'不指定（'+defaultLabel+'）'} onPick={(v) => { if (v === undefined || v !== id) onChange(v ? { font: v } : undefined); }} onClose={() => setOpen(false)} />}
     </div>
   );
 }
