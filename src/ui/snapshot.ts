@@ -108,7 +108,10 @@ export async function fixedLayoutSvg(node: HTMLElement, opts: NonNullable<Parame
     const entry = entries[index];
     if (!entry) throw Error('封面點陣化字級標記不符');
     const style = (el as HTMLElement | SVGElement).style;
-    if (style && entry.size) style.setProperty('font-size', entry.size, 'important');
+    if (entry.size) {
+      if (!style) throw Error('封面點陣化字級無法恢復');
+      style.setProperty('font-size', entry.size, 'important');
+    }
     el.removeAttribute(marker);
     restored.add(index);
   }
@@ -144,6 +147,10 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     const width=opts.physicalSizeMm ? opts.physicalSizeMm.width * 96 / 25.4 : node.offsetWidth;
     const height=opts.physicalSizeMm ? opts.physicalSizeMm.height * 96 / 25.4 : node.offsetHeight;
     if(!(width>0&&height>0&&Number.isFinite(opts.pixelRatio)&&opts.pixelRatio>0))throw Error('封面尺寸無效');
+    if(opts.physicalSizeMm){
+      const rect=node.getBoundingClientRect();
+      if(Math.abs(rect.width-width)>1||Math.abs(rect.height-height)>1)throw Error('封面實際版面與印張物理尺寸不符');
+    }
     const expected={width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)};
     if(expected.width>16384||expected.height>16384)throw Error('輸出像素尺寸超出瀏覽器畫布容量。請降低解析度後再試。');
     const uri=await fixedLayoutSvg(node,{backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
