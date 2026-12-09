@@ -1,5 +1,5 @@
 import {describe,it,expect,vi} from 'vitest';
-import {parseCatalog,parseOnlineFont,parseVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,CATALOG_TTL,syncOnlineCatalog} from '../src/core/onlineFontCatalog';
+import {parseCatalog,parseOnlineFont,parseVersions,filterOnlineFonts,isCatalogFresh,onlineScripts,CATALOG_TTL,syncOnlineCatalog,parsePublishedCatalog,readPublishedCatalog,readCatalogCache,CATALOG_KEY} from '../src/core/onlineFontCatalog';
 import {isFontId} from '../src/core/fontLibrary';
 const base={id:'test-serif',family:'Test Serif',subsets:['chinese-hongkong','latin'],weights:[700,400,400],styles:['normal'],variable:false,category:'serif',version:'v12',type:'google'};
 describe('online font discovery',()=>{
@@ -87,4 +87,44 @@ it('recovers from upstream HTTP 503 but does not duplicate a rate-limited reques
     await expect(syncOnlineCatalog()).rejects.toThrow(/429/);
     expect(request).toHaveBeenCalledTimes(1);
   }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();localStorage.removeItem('psg-fontsource-catalog-v1');}
+});
+
+describe('published catalog recovery',()=>{
+  const fixture=(fetchedAt:number)=>({schema:1,upstream:'https://api.fontsource.org/v1/fonts',fetchedAt,fonts:[base]});
+  it('preserves capture time and never treats a published snapshot as a live refresh',()=>{
+    const s=parsePublishedCatalog(fixture(100),200);
+    expect(s.source).toBe('published');
+    expect(s.fetchedAt).toBe(100);
+    expect(isCatalogFresh(s,200)).toBe(false);
+    expect(()=>parsePublishedCatalog(fixture(201),200)).toThrow();
+    expect(()=>parsePublishedCatalog({...fixture(100),upstream:'https://untrusted.example'},200)).toThrow();
+    expect(()=>parsePublishedCatalog({...fixture(100),fonts:[]},200)).toThrow();
+  });
+  it('recovers on cold start, preserves source in storage and does not replace newer cache',async()=>{
+    const now=Date.now();
+    try{
+      localStorage.removeItem(CATALOG_KEY);
+      const request=vi.fn(async()=>new Response(JSON.stringify(fixture(now-2000))));
+      vi.stubGlobal('fetch',request);
+      const first=await readPublishedCatalog();
+      expect(first.source).toBe('published');
+      expect(readCatalogCache()?.fetchedAt).toBe(now-2000);
+      expect(readCatalogCache()?.source).toBe('published');
+      expect(request).toHaveBeenCalledWith('/fontsource/catalog-snapshot.json',expect.anything());
+      localStorage.setItem(CATALOG_KEY,JSON.stringify({fetchedAt:now-1000,fonts:[base]}));
+      const next=await readPublishedCatalog();
+      expect(next.fetchedAt).toBe(now-1000);
+      expect(next.source).toBeUndefined();
+      expect(readCatalogCache()?.fetchedAt).toBe(now-1000);
+    }finally{vi.unstubAllGlobals();localStorage.removeItem(CATALOG_KEY);}
+  });
+  it('rejects a missing snapshot served as SPA HTML without overwriting local cache',async()=>{
+    const now=Date.now();
+    try{
+      localStorage.setItem(CATALOG_KEY,JSON.stringify({fetchedAt:now-1000,fonts:[base]}));
+      vi.stubGlobal('fetch',vi.fn(async()=>new Response('<html>SPA</html>')));
+      await expect(readPublishedCatalog()).rejects.toThrow(/JSON/);
+      expect(readCatalogCache()?.fetchedAt).toBe(now-1000);
+    }finally{vi.unstubAllGlobals();localStorage.removeItem(CATALOG_KEY);}
+  });
 });
