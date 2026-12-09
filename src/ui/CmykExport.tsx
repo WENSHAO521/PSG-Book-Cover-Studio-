@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { geometry } from '../core/geometry';
 import { buildRasterPdf, deflate, inkCoverage, neutralToK, outputCondition } from '../core/pdfx';
-import type { RasterPage } from '../core/pdfx';
+import type { RasterPage, OutputProfile } from '../core/pdfx';
 import { authorNames, bookOf, fullTitle } from '../core/project';
 import type { Project } from '../core/types';
 import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
@@ -13,6 +13,7 @@ import { allowProfileBackup, importProfiles, listProfiles, loadProfile, removePr
 import type { IccMeta, RenderIntent } from './icc';
 import { renderToCanvas } from './snapshot';
 import { ColorManagementCenter } from './ColorManagementCenter';
+import { prepareOpenOutputProfile } from '../icc/output-profile';
 import { selectedIcc, isRetiredIccId } from '../icc/registry';
 
 /** 這個瀏覽器記住的 CMYK 輸出選項（ICC 本身也存在瀏覽器，不在書稿裡）。 */
@@ -89,6 +90,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       setState({ kind: 'busy', text: `載入 ${chosen.name}…` });
       const profile = await loadProfile(chosen.id);
       if (!profile) return setState({ kind: 'error', text: '找不到這個設定檔，請重新匯入。' });
+      const outputProfile: OutputProfile = chosen.builtin && chosen.condition ? await prepareOpenOutputProfile(chosen.condition,profile.bytes) : {bytes:profile.bytes,name:profile.name};
       const pages: RasterPage[] = [];
       let maxInk = 0, over = 0, peakK = 0;
       const effectiveTac = Math.min(pref.tac, chosen.tac ?? pref.tac);
@@ -129,7 +131,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       setState({ kind: 'busy', text: '寫入 PDF…' });
       const bytes = await buildRasterPdf({
         pages,
-        profile: { bytes: profile.bytes, name: profile.name },
+        profile: outputProfile,
         title: `${fullTitle(project.content) || project.name}（${part === 'case' ? '書殼' : '封面'}）`,
         author: authorNames(project.content).join('、'),
         subject: project.content.subtitle,
@@ -144,7 +146,7 @@ export function CmykExport({ project, volumes, part, plate, blocked }: { project
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 5000);
-      const cond = outputCondition(profile.name);
+      const cond = outputCondition(outputProfile.name, outputProfile.registeredCondition);
       const overLimit = over > 0;
       const exceedsGeneratedK = chosen.maxK !== undefined && peakK > chosen.maxK + 0.5 * 100 / 255 + 1e-9;
       const warn = overLimit || exceedsGeneratedK || !!chosen.experimental;

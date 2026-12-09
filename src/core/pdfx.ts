@@ -23,6 +23,8 @@ export interface OutputProfile {
   bytes: Uint8Array;
   /** 設定檔描述，例如 PSO Coated v3 */
   name: string;
+  /** Exact registered identifier from a fingerprint-verified open profile, not inferred from its display name. */
+  registeredCondition?: string;
 }
 
 export interface RasterPdfOptions {
@@ -53,7 +55,11 @@ const REGISTERED: [RegExp, string, string][] = [
   [/SWOP|CGATS21.*CRPC5/i, 'CGATS21-2-CRPC5', 'SWOP 2013, CGATS 21-2, CRPC5'],
 ];
 
-export function outputCondition(name: string): { id: string; info: string; registered: boolean } {
+export function outputCondition(name: string, registeredCondition?: string): { id: string; info: string; registered: boolean } {
+  if (registeredCondition !== undefined) {
+    if (!/^(FOGRA(?:27|28|29|39|47|51|52)|CGATS21-2-CRPC6|JCS2011)$/.test(registeredCondition)) throw Error('Unsupported explicit ICC output condition');
+    return {id:registeredCondition,info:name,registered:true};
+  }
   for (const [re, id, info] of REGISTERED) if (re.test(name)) return id === 'Custom' ? { id, info: name, registered: false } : { id, info, registered: true };
   return { id: 'Custom', info: name || 'Custom CMYK', registered: false };
 }
@@ -95,7 +101,7 @@ export async function buildRasterPdf(opt: RasterPdfOptions): Promise<Uint8Array>
   }
 
   // 輸出意圖：內嵌目的地設定檔
-  const cond = outputCondition(opt.profile.name);
+  const cond = outputCondition(opt.profile.name,opt.profile.registeredCondition);
   const icc = ctx.flateStream(opt.profile.bytes, { N: 4 });
   const iccRef = ctx.register(icc);
   const intent = ctx.obj({
