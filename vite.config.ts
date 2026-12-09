@@ -34,6 +34,8 @@ function designPages(): Record<string, string> {
 
 export default defineConfig({
   plugins: [react(), woff2Only()],
+  // The font inspection worker dynamically imports Brotli; IIFE cannot code-split.
+  worker: { format: 'es' },
   build: {
     target: 'es2022', outDir: 'dist', emptyOutDir: true, assetsInlineLimit: 0,
     // 第二、三個入口：正文母版樣張庫（/masters/）與封面母版樣張庫（/cover-masters/）

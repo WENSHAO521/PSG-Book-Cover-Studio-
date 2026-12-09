@@ -70,3 +70,7 @@ npm run e2e
 ## 第八階段：固定版本完整套件待安裝區
 
 在選定線上字族後，靜態／可變套件可由使用者主動取得；僅向 npm registry 請求精確版本 metadata 與官方 tarball，核對包名、版本、OFL-1.1 標記、精確 URL 及 SHA-512 SRI，再將原始壓縮套件存入獨立 IndexedDB `psg-online-font-packages-v1`。單套 48 MB，總量 128 MB／24 套，不自動淘汰或覆寫同版本完整性資訊，支援取消、顯示接收量及明確移除。儲存成功前不得顯示已保存；重用時核對 SHA-512。登錄站 SRI 是本次取得的權威登錄資料，不是獨立簽章或上游 Git commit 證明。這一階段不解包、不執行 npm 腳本、不安裝 FontFace、不修改書稿；套件授權原文、資源清單、完整字族准入及出版輸出仍需後續檢查。取消發生在已開始的原子保存交易後，已完整校驗的套件可能仍保存。實際 registry CORS、下載、IndexedDB、構建及瀏覽器尚未驗證。
+
+## 第九階段：完整套件安全解包及資源清單
+
+修正 Vite Worker ES module 輸出（Codex P1；Brotli 動態 import 不可使用預設 IIFE code splitting）。保存後的套件可主動在獨立 Worker 再校驗 SHA-512、限量 gzip 解壓（128 MB）、解析標準 ustar（最多 6000 成員、header checksum、正確結尾、package 根路徑、拒絕重複／穿越／連結／特殊成員與不支援的擴充格式）。無任何磁碟路徑寫入或腳本執行。從套件本身核查 metadata、package identity、OFL 原文，按靜態字重及正常／斜體或可變 wght CSS 建立完整引用清單，僅接受本套件 WOFF2、有效範圍及字檔檔頭、SHA-256，保留每個原始宣告順序；超限或遺失即拒絕。Worker 60 秒逾時可取消，僅回傳資源清單與授權，不持久化第二份字檔。此版本支援保守的標準 tar 和 wght CSS 子集，不承諾所有上游變體皆可解析。未逐檔解析 cmap/OS2/fvar，未完成正式登錄、套用及出版輸出。尚未實際構建或測試。

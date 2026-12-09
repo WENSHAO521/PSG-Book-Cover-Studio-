@@ -36,9 +36,12 @@ export function validatePreviewLicense(id:string,version:string,raw:unknown,noti
   packageBase(id,version);
   const pkg=raw as {name?:unknown;version?:unknown;license?:unknown}|null;
   check(pkg&&pkg.name==='@fontsource/'+id&&pkg.version===version&&pkg.license==='OFL-1.1','套件身分或授權不符合 OFL 1.1 試看條件');
+  validateOflNotice(notice);
+}
+export function validateOflNotice(notice:string):void{
   check(notice.length<=64_000&&/SIL OPEN FONT LICENSE/i.test(notice)&&/Version\s+1\.1/i.test(notice)&&/PREAMBLE/i.test(notice)&&/PERMISSION\s*&\s*CONDITIONS/i.test(notice)&&/TERMINATION/i.test(notice)&&/DISCLAIMER/i.test(notice)&&/copyright/i.test(notice),'缺少完整 OFL 1.1 授權原文');
 }
-function parseRanges(value:string):Range[]{
+export function parseRanges(value:string):Range[]{
   check(value.length<=32_000,'Unicode 範圍過長');
   return value.split(',').map(t=>{
     const m=/^U\+([0-9A-F]{1,6})(?:-([0-9A-F]{1,6}))?$/i.exec(t.trim());
