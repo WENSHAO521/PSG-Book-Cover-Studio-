@@ -10,6 +10,19 @@ import { onlineIdFromFamily } from '../core/onlineFontIdentity';
 export type ImageFormat = 'png' | 'jpeg';
 type ImageOptions = { width: number; format: ImageFormat; background: string; select?: (root: HTMLElement) => HTMLElement | null; epub?: boolean };
 
+/** Browser canvas implementations can silently downscale large rasters. */
+export function assertRasterDimensions(actual:{width:number;height:number},expected:{width:number;height:number},tolerance=0):void{
+  if(![actual.width,actual.height,expected.width,expected.height].every(n=>Number.isFinite(n)&&n>0)||
+    Math.abs(actual.width-expected.width)>tolerance||Math.abs(actual.height-expected.height)>tolerance)
+    throw Error('輸出像素尺寸不符，可能超出瀏覽器畫布容量。請降低解析度後再試。');
+}
+async function verifyEncodedImage(url:string,format:ImageFormat,width:number,height:number):Promise<void>{
+  if(!url.startsWith('data:image/'+(format==='jpeg'?'jpeg':'png')+';'))throw Error('輸出圖片格式不符');
+  const img=new Image();img.src=url;await img.decode();
+  assertRasterDimensions({width:img.naturalWidth,height:img.naturalHeight},{width,height});
+}
+
+
 /**
  * 在畫面外渲染一個元件並轉成圖片。等字型與兩個畫格後再擷取，確保書法字與思源字型已載入。
  * select 從渲染結果中挑出要擷取的節點（例如只取封面那一面）。
@@ -42,16 +55,14 @@ export async function renderToImage(element: ReactElement, opts: ImageOptions): 
       normalizeSvgText(node);
     }
     const fontEmbedCSS = await fontCssFor(node, opts.epub);
-    let dimensions: { width?: number; height?: number; canvasWidth?: number; canvasHeight?: number; pixelRatio: number };
-    if (opts.epub) {
-      const rect = node.getBoundingClientRect();
-      if (!(rect.width > 0 && rect.height > 0)) throw new Error('封面尺寸無效');
-      dimensions = { width: rect.width, height: rect.height, canvasWidth: opts.width, canvasHeight: Math.round(opts.width * rect.height / rect.width), pixelRatio: 1 };
-    } else {
-      dimensions = { pixelRatio: opts.width / node.offsetWidth };
-    }
-    const shot = { ...dimensions, backgroundColor: opts.background, cacheBust: false, quality: 0.92, fontEmbedCSS };
-    return opts.format === 'png' ? await toPng(node, shot) : await toJpeg(node, shot);
+    const rect=node.getBoundingClientRect();
+    const width=opts.epub?rect.width:node.offsetWidth,height=opts.epub?rect.height:node.offsetHeight;
+    if(!(width>0&&height>0&&Number.isSafeInteger(opts.width)&&opts.width>0))throw Error('封面尺寸無效');
+    const canvasHeight=Math.round(opts.width*height/width);
+    const shot={width,height,canvasWidth:opts.width,canvasHeight,pixelRatio:1,backgroundColor:opts.background,cacheBust:false,quality:0.92,fontEmbedCSS};
+    const result=opts.format==='png'?await toPng(node,shot):await toJpeg(node,shot);
+    await verifyEncodedImage(result,opts.format,opts.width,canvasHeight);
+    return result;
   } finally {
     root.unmount();
     host.remove();
@@ -76,7 +87,12 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     await fontsSettled(node);
     inlineSvgStyles(node);
     const fontEmbedCSS = await fontCssFor(node);
-    return await toCanvas(node, { pixelRatio: opts.pixelRatio, backgroundColor: opts.background, cacheBust: false, fontEmbedCSS, width: node.offsetWidth, height: node.offsetHeight });
+    const width=node.offsetWidth,height=node.offsetHeight;
+    if(!(width>0&&height>0&&Number.isFinite(opts.pixelRatio)&&opts.pixelRatio>0))throw Error('封面尺寸無效');
+    const canvas=await toCanvas(node,{pixelRatio:opts.pixelRatio,backgroundColor:opts.background,cacheBust:false,fontEmbedCSS,width,height});
+    try{assertRasterDimensions(canvas,{width:Math.round(width*opts.pixelRatio),height:Math.round(height*opts.pixelRatio)},1);}
+    catch(e){canvas.width=canvas.height=0;throw e;}
+    return canvas;
   } finally {
     root.unmount();
     host.remove();
@@ -108,10 +124,17 @@ async function fontsSettled(node: HTMLElement, strict = false) {
   await waitForOnlineSnapshotFonts(node);
 }
 
+/** CSS font matching may choose the nearest weight or substitute normal for italic.
+ * For a fixed face, do not treat that as an exact descriptor match. */
+export function matchesSnapshotFace(face:Pick<FontFace,'family'|'weight'|'style'|'status'>,family:string,weight:string,style:string):boolean{
+  const normalWeight=(v:string)=>v==='normal'?400:v==='bold'?700:Number(v);
+  const w=normalWeight(weight),[lo,hi=lo]=face.weight.trim().split(/\s+/).map(normalWeight);
+  return face.status==='loaded'&&unquote(face.family)===family&&face.style===style&&Number.isFinite(w)&&w>=lo!&&w<=hi!;
+}
 /** Load the actual computed online family/weight/style for visible text.
  * A registered face or fonts.ready alone does not prove it loaded successfully. */
 export async function waitForOnlineSnapshotFonts(node: HTMLElement): Promise<void> {
-  const requests=new Map<string,{family:string;font:string;chars:Set<string>}>();
+  const requests=new Map<string,{family:string;font:string;weight:string;style:string;chars:Set<string>}>();
   const walker=document.createTreeWalker(node,NodeFilter.SHOW_TEXT);
   while(walker.nextNode()){
     const el=walker.currentNode.parentElement,text=walker.currentNode.textContent??'';
@@ -121,17 +144,17 @@ export async function waitForOnlineSnapshotFonts(node: HTMLElement): Promise<voi
     for(const family of cs.fontFamily.split(',').map(unquote)){
       if(!onlineIdFromFamily(family))continue;
       const font=`${cs.fontStyle||'normal'} ${cs.fontWeight||'400'} ${cs.fontSize||'16px'} "${family}"`;
-      const req=requests.get(font)??{family,font,chars:new Set<string>()};
+      const req=requests.get(font)??{family,font,weight:cs.fontWeight||'400',style:cs.fontStyle||'normal',chars:new Set<string>()};
       for(const ch of text)if(!/\s/u.test(ch))req.chars.add(ch);
       requests.set(font,req);
     }
   }
   if(!requests.size)return;
   if(!document.fonts)throw Error('瀏覽器無法確認封面固定版本字體');
-  for(const {family,font,chars} of requests.values()){
+  for(const {family,font,weight,style,chars} of requests.values()){
     try{
       const faces=await document.fonts.load(font,[...chars].join(''));
-      if(!faces.length||faces.some(face=>face.status!=='loaded'||unquote(face.family)!==family))throw Error('找不到已載入的固定版本字體');
+      if(!faces.length||faces.some(face=>!matchesSnapshotFace(face,family,weight,style)))throw Error('找不到已載入的固定版本字體');
     }catch(error){throw new Error('封面固定版本字體載入失敗：'+family,{cause:error});}
   }
 }

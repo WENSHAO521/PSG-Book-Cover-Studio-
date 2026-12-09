@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { createPortal } from 'react-dom';
 import { formalOutputErrors } from '../core/compliance';
 import {assertOnlineFontOutputAllowed} from '../core/fontChecks';
+import {useEditor} from './store';
 import { pdfIsbnError } from '../core/isbn';
 import { linkedRightsErrors } from '../core/publishingRules';
 import { interiorOf } from '../core/interior';
@@ -131,7 +132,8 @@ export function ElectronicPdfDialog({project,initialVolume,onClose}: {project:Pr
         await document.fonts?.ready;
         await new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve())));
         if(!cancelled){
-          assertOnlineFontOutputAllowed(project);
+          const current=useEditor.getState().project;
+          assertOnlineFontOutputAllowed(current?.id===project.id?current:project);
           window.print();
         }
       } catch(e) {

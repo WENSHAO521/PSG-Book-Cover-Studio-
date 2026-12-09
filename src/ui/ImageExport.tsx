@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { bookOf, fullTitle, volumeName } from '../core/project';
 import type { Project } from '../core/types';
 import { assertOnlineFontOutputAllowed } from '../core/fontChecks';
+import {useEditor} from './store';
 import { coverImageNode, coverSelect } from '../template/CoverBody';
 import { downloadDataUrl, renderToImage } from './snapshot';
 import type { ImageFormat } from './snapshot';
@@ -30,7 +31,8 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
     setBusy(`${target}-${width}`);
     setError(null);
     try {
-      assertOnlineFontOutputAllowed(project);
+      const guard=()=>{const current=useEditor.getState().project;assertOnlineFontOutputAllowed(current?.id===project.id?current:project);};
+      guard();
       const background = project.style.palette.paper;
       let url: string;
       if (target === 'shelf') {
@@ -40,6 +42,7 @@ export function ImageExport({ project, volume }: { project: Project; volume: num
         url = await renderToImage(coverImageNode(book, target), { width, format, background, select: coverSelect(book, target) });
       }
       const name = target === 'shelf' ? `${title}_書架圖` : `${title}${vol}_${target === 'front' ? '封面' : '展開圖'}`;
+      guard();
       await downloadDataUrl(`${name}_${width}px.${format === 'png' ? 'png' : 'jpg'}`, url);
     } catch (e) {
       setError(e instanceof Error ? e.message : '圖片輸出失敗。請確認網路能載入字型後再試一次。');
