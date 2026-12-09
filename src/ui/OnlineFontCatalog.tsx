@@ -27,7 +27,7 @@ export function OnlineFontCatalog({target,onBack}:{target?:FontScript;onBack:()=
     void Promise.resolve().then(async()=>{
       if(c.signal.aborted)return;
       try{const s=await syncOnlineCatalog(c.signal);if(!c.signal.aborted)setSnapshot(s);}
-      catch{if(!c.signal.aborted)setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。');}
+      catch(e){if(!c.signal.aborted)setError('無法同步 Fontsource 字體目錄，請檢查網路後重試。'+(e instanceof Error?' '+e.message:''));}
       finally{if(!c.signal.aborted)setBusy(false);}
     });
     return ()=>c.abort();
