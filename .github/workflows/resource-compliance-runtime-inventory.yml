@@ -1,0 +1,45 @@
+name: PSG browser runtime component inventory
+on:
+  push:
+    branches:
+      - verify/resource-compliance-runtime-inventory-v1
+permissions:
+  contents: read
+jobs:
+  inventory:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Build and observe browser and worker components
+        run: node scripts/build-runtime-component-inventory.mjs "$RUNNER_TEMP/runtime-inventory.json" > "$RUNNER_TEMP/runtime-inventory.log"
+      - name: Check inventory and print bounded summary
+        run: |
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          r=json.loads((Path(os.environ['RUNNER_TEMP'])/'runtime-inventory.json').read_text())
+          assert r['releaseReady'] is False
+          assert not r['unresolvedPackageModules']
+          assert any(c['path']=='node_modules/brotli' for c in r['components'])
+          assert any(c['path']=='node_modules/@citation-js/date' for c in r['components'])
+          assert any(c['path']=='node_modules/@citation-js/name' for c in r['components'])
+          files=r['files']
+          assert all(len(f['sha256'])==64 for f in files)
+          print(json.dumps({'status':r['status'],'revision':r['revision'],'components':len(r['components']),'devMarkedComponents':sum(c['lockDev'] for c in r['components']),'outputFiles':len(files),'outputBytes':sum(f['bytes'] for f in files),'unmappedOutputs':sum(f['classification']=='unmapped-output' for f in files),'unlinkedObservations':len(r['unlinkedObservations']),'unresolvedPackageModules':r['unresolvedPackageModules'],'licenseReviewTargets':[{'path':c['path'],'version':c['version'],'kinds':c['kinds'],'fileCount':len(c['files'])} for c in r['components'] if c['path'] in ['node_modules/brotli','node_modules/@citation-js/date','node_modules/@citation-js/name']],'releaseReady':False},indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: runtime-inventory-review-only
+          path: ${{ runner.temp }}/runtime-inventory.json
+          retention-days: 3
+          if-no-files-found: error
+      - name: Clean local review output
+        if: always()
+        run: rm -f "$RUNNER_TEMP/runtime-inventory.json" "$RUNNER_TEMP/runtime-inventory.log"
