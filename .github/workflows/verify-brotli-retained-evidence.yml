@@ -1,0 +1,35 @@
+name: Brotli permanent evidence verification
+on:
+  push:
+    branches:
+      - verify/brotli-retained-evidence-v2
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+      - run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Verify all exact archived evidence
+        run: |
+          node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/permanent-evidence.json"
+          node --input-type=module -e "import assert from 'node:assert/strict';import fs from 'node:fs';const r=JSON.parse(fs.readFileSync(process.env.RUNNER_TEMP+'/permanent-evidence.json'));assert.equal(r.releaseReady,false);assert.equal(r.retainedPackageEvidence.retainedFiles,25);assert.equal(r.retainedPackageEvidence.composition,'incomplete');"
+      - name: Reject changed SBOM
+        run: |
+          f=docs/third-party-notices/brotli-dec-wasm-2.3.2-rust/retained-files.cdx.json
+          cp "$f" "$RUNNER_TEMP/original.cdx.json"
+          printf '\n' >> "$f"
+          if node scripts/verify-wasm-dependency-notices.mjs > "$RUNNER_TEMP/tamper.out" 2> "$RUNNER_TEMP/tamper.err"; then exit 1; fi
+          grep -F 'retained-files.cdx.json Git blob' "$RUNNER_TEMP/tamper.err"
+          cp "$RUNNER_TEMP/original.cdx.json" "$f"
+          git diff --exit-code
+      - uses: actions/upload-artifact@v4
+        with:
+          name: brotli-permanent-evidence-review-only
+          path: ${{ runner.temp }}/permanent-evidence.json
+          retention-days: 7
