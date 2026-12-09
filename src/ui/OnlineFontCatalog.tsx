@@ -34,7 +34,7 @@ export function OnlineFontCatalog({target,onBack}:{target?:FontScript;onBack:()=
   return <>
     <div className="fl-filterbar fl-online-header">
       <div className="fl-online-toolbar"><strong>線上開源字體</strong><button type="button" className="btn btn-outline btn-sm" disabled={busy} onClick={()=>setRequest(n=>n+1)}>{busy?'同步中…':'同步字體目錄'}</button></div>
-      <p className="field-hint">Fontsource 官方目錄 · 目前只供資源發現，尚未驗證的字體不可套用。</p>
+      <p className="field-hint">Fontsource 官方目錄 · 只同步公共字體資料，不傳送書稿或預覽文字。未驗證字體不可套用。</p>
       <div className="fl-filters">
         <input type="search" className="input" aria-label="搜尋線上字體" placeholder="搜尋名稱或文字子集" value={text} onChange={e=>{setText(e.target.value);setPage(1)}}/>
         <select className="input" aria-label="線上字體文字" value={script} onChange={e=>{setScript(e.target.value as FontScript|'all');setPage(1)}}><option value="all">所有文字</option>{FONT_SCRIPTS.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select>

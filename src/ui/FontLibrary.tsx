@@ -386,7 +386,7 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
   return createPortal(<dialog ref={ref} className="dialog dialog-wide dialog-fonts" aria-labelledby={titleId} onClose={onClose}>
     <div className="dialog-body fl-shell">
       <DialogHeader id={titleId} title={title} closeLabel="關閉字體庫" onClose={()=>ref.current?.close()}/>
-      <div className="fl-workspace">
+      <div className="fl-workspace" data-online={online?'true':undefined}>
         <nav className="fl-navigation" aria-label="字體分類">
           {categories.map(([id,name],i)=><div key={id} className="fl-nav-item">
             {(i===0||i===(allowCustom?4:3))&&<p className="fl-nav-heading">{i===0?'字體資源':'字體分類'}</p>}
@@ -450,12 +450,12 @@ export function FontLibraryDialog({ title, use, value, sample, sampleLabel = '�
             </div>
           </>}
         </section>
-        <aside className="fl-detail" ref={detailRef} tabIndex={-1} aria-label="字體詳情">
+        {!online&&<aside className="fl-detail" ref={detailRef} tabIndex={-1} aria-label="字體詳情">
           <div className="fl-detail-heading"><p className="fl-nav-heading">字體詳情</p><button type="button" className="btn btn-quiet btn-sm fl-narrow-action" onClick={()=>showPanel(browseRef.current)}>返回字體瀏覽</button></div>
-          {online?<><p className="note">線上目錄與正式出版字體獨立。同步只取得公共字體資料，不傳送書稿或預覽文字。</p><p className="field-hint">{pinned&&onPinnedPick?'此入口可將已核查固定字體試用於書稿；正式輸出仍暫停。':'完成授權、固定版本、字檔與出版輸出核查後，才可開放正式套用。'}</p></>:detail?<FontDetails key={detail.id} e={detail} text={previewFor(detail)} targetScript={targetScript} targetLabel={targetLabel} suggested={!!suggested}
+          {detail?<FontDetails key={detail.id} e={detail} text={previewFor(detail)} targetScript={targetScript} targetLabel={targetLabel} suggested={!!suggested}
             actions={suggested?<button type="button" className="btn btn-outline btn-sm fl-suggest-select" onClick={()=>setCandidate(suggested.id)}>選取此字體</button>:selected&&!restricted?<div className="fl-compare-actions"><button type="button" className="btn btn-outline btn-sm" disabled={!availableComparison.includes(selected.id)&&availableComparison.length>=3} aria-pressed={availableComparison.includes(selected.id)} onClick={()=>toggleComparison(selected.id)}>{availableComparison.includes(selected.id)?'從比較移除':'加入比較'}</button><button type="button" className="btn btn-quiet btn-sm" onClick={()=>{setView('compare');if(window.matchMedia('(max-width:720px), (max-height:440px)').matches)showPanel(browseRef.current)}}>查看比較（{compareEntries.length}）</button></div>:undefined}/>:<p className="note">選取字體以查看字形、字重、文字覆蓋與授權，再確認套用。</p>}
-          {!online&&restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
-        </aside>
+          {restricted&&<p className="dialog-alert" role="alert">此字體不符合目前入口的使用或內嵌限制，請選擇其他字體。</p>}
+        </aside>}
       </div>
       <footer className="fl-footer dialog-actions">
         <div className="fl-selection"><span className="field-hint">{scopeLabel??('目前使用：'+appliedName)}</span><span>{online?(pinned&&onPinnedPick?(pinnedSelection?'已核對：'+pinnedSelection.label+'（僅預覽）':'選取固定字體並完成本機試看'):'線上目錄 · 不改變書稿'):selected?'已選取：'+selected.label:'尚未選取字體'}</span></div>

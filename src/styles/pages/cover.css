@@ -232,4 +232,3 @@
 .pro-font-field .fl-slot-row { align-items:stretch; flex-wrap:wrap; }
 .pro-font-field .fl-slot-row > select.input { flex:1 1 8rem; min-width:0; }
 .pro-font-field .fl-slot-compact { flex:0 0 auto; }
-.pro-font-field .fl-slot-recovery { margin:0; padding:var(--space-xs); border:1px solid var(--ui-divider); border-radius:var(--ui-control-radius); background:var(--ui-panel); }

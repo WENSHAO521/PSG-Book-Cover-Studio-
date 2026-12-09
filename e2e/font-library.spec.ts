@@ -129,6 +129,7 @@ test('shared font comparison uses identical text, stages selection and leaves bo
   await page.getByRole('dialog',{name:'封面母版'}).locator('.gallery-item[data-template="pcm-a-yedu"]').click();
   const trigger=page.getByRole('button',{name:'特色字體',exact:true});
   const before=await trigger.textContent();
+  await expect(trigger.locator('svg.fl-slot-chevron')).toHaveCount(1);
   await trigger.click();
   const d=page.getByRole('dialog',{name:'選擇字體：特色書名字體'});
   for(const label of ['昭源宋體','傳承明體']){
@@ -190,6 +191,12 @@ test('shared picker retains reachable controls, design tokens and keyboard cance
   await expect(dialog.getByRole('region',{name:'字體瀏覽'})).toBeFocused();
   await dialog.screenshot({path:info.outputPath('font-studio-mobile-browser.png')});
   expect(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1)).toBe(true);
+  await page.setViewportSize({width:844,height:390});
+  await expect(dialog.getByRole('button',{name:'查看詳情',exact:true})).toBeVisible();
+  await dialog.getByRole('button',{name:'查看詳情',exact:true}).click();
+  await expect(dialog.getByRole('complementary',{name:'字體詳情'})).toBeFocused();
+  await dialog.screenshot({path:info.outputPath('font-studio-landscape.png')});
+  await expect(dialog.getByRole('button',{name:'套用字體',exact:true})).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(dialog).toHaveCount(0);
   await page.setViewportSize({width:1280,height:900});
@@ -294,6 +301,7 @@ test('online discovery is opt-in, searches locally, and never applies unverified
   await slot.click();const d=page.getByRole('dialog',{name:'選擇字體：副書名'});
   expect(requests).toEqual([]);
   await d.getByRole('button',{name:'線上開源字體',exact:true}).click();
+  await expect(d.getByRole('complementary',{name:'字體詳情'})).toHaveCount(0);
   await expect(d.getByRole('button',{name:/Test Online Serif/})).toBeVisible();
   await expect(d.locator('.fl-online-card')).toHaveCount(1);
   await d.getByRole('searchbox',{name:'搜尋線上字體'}).fill('Test Online');
