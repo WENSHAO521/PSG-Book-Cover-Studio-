@@ -1,0 +1,40 @@
+{
+  "schemaVersion": 1,
+  "status": "exact-installed-rust-release-notices",
+  "releaseReady": false,
+  "rustCommit": "4a4ef493e3a1488c6e321570238084b38948f6db",
+  "rustVersion": "1.94.0",
+  "llvm": "21.1.8",
+  "sourceBuildRun": 48427486140,
+  "files": [
+    {
+      "path": "COPYRIGHT-library.html",
+      "bytes": 425661,
+      "sha256": "af70aaabed1b73e872f14f9130db37e09f3f4d73a5f7c598b9173697a5d2729f",
+      "gitBlob": "dc7700da442de7427b5cee17425c5bee2654397e"
+    },
+    {
+      "path": "COPYRIGHT.html",
+      "bytes": 13854550,
+      "sha256": "339573987987fb12edfd4ad47fe65976af4ccf6a0c54b379eb42fccc6dceb2a5",
+      "gitBlob": "942ed71d5c74fdf1293cd7604246d6458c3d6745"
+    }
+  ],
+  "limitations": [
+    "Upstream release copyright records cover the standard library or full toolchain, not a final WASM link map.",
+    "Preserve original documents without assuming every listed component is redistributed.",
+    "Distribution scope and embedded source attribution remain to be reviewed."
+  ],
+  "runId": 48428788195,
+  "jobId": 148749447661,
+  "artifact": {
+    "id": 16346610829,
+    "sha256": "5eb3ee59e22c27fc1becb13c852d78af8b48fadedca1ba4188e3d8b6f5baab33",
+    "downloadVerified": true
+  },
+  "standardLibraryNoticeReview": {
+    "outOfTreeListed": 35,
+    "scope": "Release-wide standard library notice includes multiple targets; not exact wasm linkage. Retain original documents for review."
+  },
+  "archiveStatus": "Original HTML downloaded; only evidence metadata is committed in this change."
+}
