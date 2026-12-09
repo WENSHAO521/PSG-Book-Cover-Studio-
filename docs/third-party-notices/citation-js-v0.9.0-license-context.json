@@ -1,0 +1,64 @@
+{
+  "schemaVersion": 1,
+  "status": "same-version-project-license-context-only",
+  "source": {
+    "repo": "citation-js/citation-js",
+    "tag": "v0.9.0",
+    "treeSha": "51a37ce28fd3508e5cc2957b7d17794cdbad8ed0",
+    "licensePath": "LICENSE.md",
+    "licenseGitBlob": "21e6a3f453bd141d8e4f2bb96656bd07704ab2ad",
+    "localPath": "docs/third-party-notices/citation-js-project-LICENSE.md"
+  },
+  "modules": [
+    {
+      "name": "@citation-js/core",
+      "version": "0.9.0",
+      "license": "MIT",
+      "author": "Lars Willighagen <lars.willighagen@gmail.com>",
+      "gitBlob": "c32bc6cc26ee73e3cb8f816db46291f1799599bb",
+      "dateDependency": "^0.5.0",
+      "nameDependency": "^0.4.2"
+    },
+    {
+      "name": "@citation-js/plugin-bibtex",
+      "version": "0.9.0",
+      "license": "MIT",
+      "author": "Lars Willighagen <lars.willighagen@gmail.com>",
+      "gitBlob": "817ec390d074fbd4d9d4cb762b4bb25e4c29c2d4",
+      "dateDependency": "^0.5.0",
+      "nameDependency": "^0.4.2"
+    },
+    {
+      "name": "@citation-js/plugin-csl",
+      "version": "0.9.0",
+      "license": "MIT",
+      "author": "Lars Willighagen <lars.willighagen@gmail.com>",
+      "gitBlob": "fe1e7f5ed11d9cf5d86d4ceb30cf023b5d173ff4",
+      "dateDependency": "^0.5.0",
+      "nameDependency": null
+    },
+    {
+      "name": "@citation-js/plugin-doi",
+      "version": "0.9.0",
+      "license": "MIT",
+      "author": "Lars Willighagen <lars.willighagen@gmail.com>",
+      "gitBlob": "8c9033fb8ef7d8c6b5a56c2ad5d5d70ac3c2eb04",
+      "dateDependency": "^0.5.0",
+      "nameDependency": null
+    },
+    {
+      "name": "@citation-js/plugin-ris",
+      "version": "0.9.0",
+      "license": "MIT",
+      "author": "Lars Willighagen <lars.willighagen@gmail.com>",
+      "gitBlob": "47641d710d73636895f78e48c4baecbaa9b3221d",
+      "dateDependency": "^0.5.0",
+      "nameDependency": "^0.4.2"
+    }
+  ],
+  "limitations": [
+    "Project release MIT text is identical to preserved source evidence.",
+    "Date and name are separately published repositories, not directories in the v0.9.0 tree. Do not assert notice coverage solely from this relationship."
+  ],
+  "releaseReady": false
+}
