@@ -74,3 +74,17 @@ it('does not accept an HTML fallback page as a font catalog',async()=>{
     expect(request).toHaveBeenCalledTimes(2);
   }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();}
 });
+
+it('recovers from upstream HTTP 503 but does not duplicate a rate-limited request',async()=>{
+  try{
+    vi.stubEnv('PROD',true);
+    const request=vi.fn().mockResolvedValueOnce(new Response('unavailable',{status:503}))
+      .mockResolvedValueOnce(new Response(JSON.stringify([base])));
+    vi.stubGlobal('fetch',request);
+    expect((await syncOnlineCatalog()).fonts).toHaveLength(1);
+    expect(request).toHaveBeenCalledTimes(2);
+    request.mockReset().mockResolvedValueOnce(new Response('rate limited',{status:429}));
+    await expect(syncOnlineCatalog()).rejects.toThrow(/429/);
+    expect(request).toHaveBeenCalledTimes(1);
+  }finally{vi.unstubAllGlobals();vi.unstubAllEnvs();localStorage.removeItem('psg-fontsource-catalog-v1');}
+});
