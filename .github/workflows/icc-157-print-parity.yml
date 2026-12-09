@@ -1,0 +1,89 @@
+name: ICC 157 print parity integration
+on:
+  push:
+    branches: ['verify/icc-157-print-parity-20261210']
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [unit-build, lint, browser, parity]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - name: Full unit suite
+        if: matrix.suite == 'unit-build'
+        run: npm test
+      - name: Python builder safeguards
+        if: matrix.suite == 'unit-build'
+        run: python3 scripts/test-build-icc-profile.py
+      - name: Production build
+        if: matrix.suite == 'unit-build'
+        run: npm run build
+      - name: Packaged profile isolation
+        if: matrix.suite == 'unit-build'
+        run: |
+          python3 - <<'PY'
+          import hashlib,json
+          from pathlib import Path
+          root=Path("src/icc")
+          expected={hashlib.sha256(p.read_bytes()).hexdigest() for p in root.glob("*.icc")}
+          allowed={"FOGRA27","FOGRA28","FOGRA29","CRPC6","JCS2011"}
+          expected.update(p["sha256"] for p in json.loads((root/"international-candidates.json").read_text())["candidates"] if p["condition"] in allowed)
+          actual={hashlib.sha256(p.read_bytes()).hexdigest() for p in Path("dist").rglob("*.icc")}
+          assert len(expected)==9 and actual==expected
+          print("All nine ICC fingerprints match; five staged profiles absent.")
+          PY
+      - name: Lint
+        if: matrix.suite == 'lint'
+        run: npm run lint
+      - if: matrix.suite == 'browser' || matrix.suite == 'parity'
+        run: npx playwright install --with-deps chromium
+      - name: Integrated export dialog and complete print sheet
+        if: matrix.suite == 'browser'
+        env:
+          PSG_ICC_UI_PROOF: '1'
+          PSG_ICC_FULL_SHEET: '1'
+          PSG_ICC_FULL_SHEET_REPORT: ${{ runner.temp }}/full-sheet.json
+          PSG_CMYK_PROOF: '1'
+          PSG_CMYK_REPORT: ${{ runner.temp }}/original-output.json
+          PSG_ICC_OUTPUT_PROOF: '1'
+          PSG_ICC_OUTPUT_REPORT: ${{ runner.temp }}/international-output.json
+        run: npx playwright test e2e/icc-color-center-ui.spec.ts e2e/icc-full-sheet.spec.ts e2e/cmyk-engine-proof.spec.ts e2e/icc-international-output.spec.ts --project=desktop --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'browser'
+        with:
+          name: icc-157-merged-base-browser-evidence
+          path: |
+            ${{ runner.temp }}/full-sheet.json
+            ${{ runner.temp }}/original-output.json
+            ${{ runner.temp }}/international-output.json
+            test-results/**/*.png
+          if-no-files-found: ignore
+          retention-days: 3
+      - name: Install independent PDF renderer
+        if: matrix.suite == 'parity'
+        run: sudo apt-get update && sudo apt-get install -y poppler-utils
+      - name: Native and CMYK print parity
+        if: matrix.suite == 'parity'
+        env:
+          PSG_FULL_SIZE_PRINT_PROOF: '1'
+        run: npx playwright test e2e/pr156-full-size-proof.spec.ts e2e/pr156-native-print-entry.spec.ts e2e/cover-print-layout-parity.spec.ts e2e/font-raster-export.spec.ts --project=desktop --retries=0
+      - uses: actions/upload-artifact@v4
+        if: always() && matrix.suite == 'parity'
+        with:
+          name: icc-157-native-cmyk-parity
+          path: test-results/**/parity-report.json
+          if-no-files-found: ignore
+          retention-days: 3
