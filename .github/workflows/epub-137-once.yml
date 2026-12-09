@@ -1,0 +1,36 @@
+name: EPUB 137 isolated acceptance
+on:
+  push:
+    branches:
+      - verify/epub-137-8210bec
+    paths:
+      - .github/workflows/epub-137-once.yml
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - name: Verify exact PR source
+        run: |
+          test "$(git rev-parse HEAD^)" = 8210becae375ec190bc7a669cbf437f70f4aa255
+          test "$(git diff --name-only HEAD^ HEAD)" = .github/workflows/epub-137-once.yml
+          echo "Verified source 8210becae375ec190bc7a669cbf437f70f4aa255"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run lint
+      - name: Full unit and integration tests
+        run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - name: Targeted EPUB browser acceptance
+        run: npx playwright test e2e/manuscript-epub-fonts.spec.ts --project=desktop --workers=1 --retries=0 --trace off
