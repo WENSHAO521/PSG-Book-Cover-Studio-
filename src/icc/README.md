@@ -134,3 +134,9 @@ CMYK 匯出新增可展開、只讀的色彩資源中心，顯示 14 種條件�
 #48373431124 完整印張通過，518.6 × 246 mm、300 dpi、6125 × 2906 像素；FOGRA51 最大 TAC 279%，JCS2011 310%，兩者超限比例 0。詳見 evidence/full-sheet-48373431124.json。這不是原書稿向量 PDF 的視覺對照或印廠認證。
 
 主分支同步至 d16267831e39973ea8151140f15e387bf1ff6b70（含 #137、#155、#158、#159）。保留 main 的 EPUB、字體與 UI 變更，僅對 deliver.css 和 CmykExport.tsx 兩個重疊檔案合併：保留 main 容器排版規則與 select-compact/title，同時保留 ICC 試印及無障礙設定；其餘檔案逐項比對 Git tree。合併只發生在功能分支，主分支未修改。同步後須重新跑全量測試。
+
+## 第十九階段：合併前驗收（九份試印候選）
+
+#48375101205 基於 f100a767a5cdcc401172be289a092c9ca7d0530d（main d16267831e39973ea8151140f15e387bf1ff6b70）完成三組獨立驗證：135 個單元測試文件／1,256 項測試全部通過、Python 3 項通過、TypeScript/Vite 成功、九份正式打包 ICC SHA-256 一致且五份隔離資源未打包、5 項 ICC 瀏覽器測試通過。ESLint 0 errors / 2 warnings，警告所在 cover-masters/App.tsx 與 src/ui/Interior.tsx 和該 main 完全一致，未在本 PR 擴大修改範圍。詳見 evidence/merged-base-48375101205.json。
+
+本版發行範圍：9 份內建試印候選、14 種資源目錄、5 份隔離候選、自行匯入印廠指定 ICC、具本機權利審核限制的生成工具。不得宣稱 14 份皆可交印或與 ECI 等價。未完成：原始書稿正常/CMYK PDF 的逐頁視覺比較、人工逐張 UI 截圖審查、實際印刷驗收、獨立 PDF/X 合規預檢、TR003/TR006 資料獲取、CRPC1/3/5 再生成及第十五種條件。舊 ECI 資源的歷史及既有部署可存取性仍需單獨審核。保留草稿 PR，未合併 main。

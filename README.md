@@ -151,7 +151,7 @@
     <tr><td><strong>印刷版 PDF</strong></td><td>封面及正文列印，執行適用的版面與印前檢查。</td></tr>
     <tr><td><strong>校樣版 PDF</strong></td><td>校對與印前確認，可包含裁切、折線及安全區。</td></tr>
     <tr><td><strong>電子版 PDF</strong></td><td>數位閱讀，依輸出類型執行出版及字體限制。</td></tr>
-    <tr><td><strong>CMYK 交印 PDF</strong></td><td>Little CMS / WASM 色彩轉換、點陣化印張、ICC 輸出意圖、TrimBox 與 BleedBox，採 PDF/X-1a:2001 結構。</td></tr>
+    <tr><td><strong>CMYK 交印 PDF</strong></td><td>Little CMS / WASM 色彩轉換、9 份 CC0 試印候選 ICC、國際色彩資源中心、印廠指定 ICC 匯入、點陣化印張、OutputIntent、TrimBox 與 BleedBox；採 PDF/X-1a:2001 結構，未經獨立合規預檢。</td></tr>
     <tr><td><strong>EPUB 3</strong></td><td>可重排電子書，包含封面、目錄、章節及注釋連結。</td></tr>
     <tr><td><strong>書目及出版業務資料</strong></td><td>ONIX 3.0、CSV、封面預覽圖及印製規格單。</td></tr>
     <tr><td><strong>專案及書庫備份</strong></td><td><code>.qjyw.json</code> / <code>.qjyw-library.json</code></td></tr>
