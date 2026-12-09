@@ -1,0 +1,48 @@
+name: PSG unified distribution review with exact dependency notices
+on:
+  push:
+    branches:
+      - verify/resource-compliance-unified-notices-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: python3 scripts/test-collect-resource-notices.py
+      - run: npm run build
+      - name: Verify full review and persistent clearance blockers
+        run: |
+          python3 scripts/review-distribution.py > "$RUNNER_TEMP/distribution-review.json"
+          python3 - <<'PY'
+          import json, os
+          from pathlib import Path
+          d=json.loads((Path(os.environ['RUNNER_TEMP'])/'distribution-review.json').read_text())
+          assert d['technicalChecksPassed'] is True
+          assert d['releaseReady'] is False
+          e=d['checks']['exactDependencyNotices']['report']
+          assert e['dictionary']['identical'] is True
+          assert sum(s['status']=='installed-source-blob-verified' for s in e['sources'])==13
+          assert 'distribution:citation-js-subpackage-and-brotli-mit-notice-scope-unconfirmed' in d['blockers']
+          print(json.dumps({'technicalChecksPassed':d['technicalChecksPassed'],'releaseReady':d['releaseReady'],'dictionary':e['dictionary'],'blockers':d['blockers']},indent=2))
+          PY
+      - name: Release readiness must still refuse
+        run: |
+          set +e
+          python3 scripts/review-distribution.py --require-release-ready > "$RUNNER_TEMP/strict-review.json"
+          rc=$?
+          set -e
+          test "$rc" -eq 1
+          python3 -c 'import json,os; d=json.load(open(os.environ["RUNNER_TEMP"]+"/strict-review.json")); assert d["technicalChecksPassed"] is True and d["releaseReady"] is False'
+      - name: Remove temporary reports
+        if: always()
+        run: rm -f "$RUNNER_TEMP/distribution-review.json" "$RUNNER_TEMP/strict-review.json"
