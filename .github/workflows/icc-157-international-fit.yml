@@ -1,0 +1,47 @@
+name: ICC 157 international reference fit
+on:
+  push:
+    branches: ['verify/icc-157-international-fit-20261210']
+permissions:
+  contents: read
+jobs:
+  fit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx vitest run tests/icc-builtin.test.ts tests/icc-quality.test.ts tests/icc-characterisation.test.ts tests/icc-admission.test.ts
+      - run: npx playwright install --with-deps chromium
+      - name: Download reference text for local analysis only
+        run: |
+          mkdir -p "$RUNNER_TEMP/icc-ref"
+          for n in FOGRA27 FOGRA28 FOGRA29; do
+            curl -fsSL --retry 2 --max-time 60 "https://registry.color.org/cmyk-registry/chardata/${n}L.txt" -o "$RUNNER_TEMP/icc-ref/$n.txt"
+          done
+          curl -fsSL --retry 2 --max-time 60 "https://standards.iso.org/iso/15339/-2/ISO15339-CRPC6.txt" -o "$RUNNER_TEMP/icc-ref/CRPC6.txt"
+          curl -fsSL --retry 2 --max-time 60 "https://registry.color.org/cmyk-registry/chardata/JapanColor2011Coated_k1.txt" -o "$RUNNER_TEMP/icc-ref/JCS2011.txt"
+      - name: Actual international A2B fit
+        env:
+          PSG_INTERNATIONAL_FIT: '1'
+          PSG_INTERNATIONAL_DATA_DIR: ${{ runner.temp }}/icc-ref
+          PSG_INTERNATIONAL_FIT_REPORT: ${{ runner.temp }}/international-fit.json
+        run: npx playwright test e2e/icc-international-fit.spec.ts --project=desktop --retries=0
+      - name: Report
+        if: always()
+        run: |
+          if [ -f "$RUNNER_TEMP/international-fit.json" ]; then cat "$RUNNER_TEMP/international-fit.json"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: international-fit-summary
+          path: ${{ runner.temp }}/international-fit.json
+          if-no-files-found: ignore
+          retention-days: 3
