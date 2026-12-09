@@ -1,7 +1,7 @@
 import { formalOutputErrors } from '../core/compliance';
 import { ensureFont, settleFontLoads } from '../core/fontLoader';
 import { inlineFontStack, INLINE_FONTS, type FormatCommand, type InlineFormat } from '../interior/inlineFormat';
-import { formatSelection } from '../interior/manuscriptFormat';
+import { fontSelectionPreview, formatSelection, publicationFontSample } from '../interior/manuscriptFormat';
 import { DialogHeader } from './DialogHeader';
 import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
@@ -12,7 +12,7 @@ import { colophonOverflows, loadColophonFonts } from '../core/colophonPage';
 import { useColophonOverflow } from './ColophonStudio';
 import { printPages, syncTypesetPages, writeVolumePages } from './pageSync';
 import { bibOf, CHAPTER_SIZE, chapterTitle, countMatches, DEFAULT_OPENING_ART, createChapter, effectiveChapterKind, guessKind, ensureInterior, findImage, findPattern, interiorOf, LAYOUT_RANGE, layoutFor, matchContext, replaceMatches, thousandWords, wordCount } from '../core/interior';
-import { authorNames, fullTitle, volumeName } from '../core/project';
+import { authorNames, colophonLang, fullTitle, volumeName } from '../core/project';
 import type { BibSettings, Chapter, HeadSource, ChapterKind, CslItem, FolioPosition, IndexKind, IndexSettings, Interior, InteriorLayout, OpeningArt, Project } from '../core/types';
 import { CITE_CREDIT, CSL_STYLES, cslMeta, findCitations, mergeEntries, parseReferences, styleInfo } from '../interior/cite';
 import type { ComposedPage, ComposedVolume } from '../interior/compose';
@@ -1101,8 +1101,8 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
     } catch { /* reading preferences only */ }
   }, [viewFont, viewSize, viewLeading]);
   const [formatHint, setFormatHint] = useState('');
-  const [inlinePicker,setInlinePicker] = useState<{chapterId:string;position:EditorPosition}|null>(null);
-  const [viewPicker,setViewPicker] = useState(false);
+  const [inlinePicker,setInlinePicker] = useState<{chapterId:string;position:EditorPosition;sample:string}|null>(null);
+  const inlineApplied=useRef(false);
   const inlineIds=useMemo(()=>INLINE_FONTS.map(f=>f.id),[]);
   const formatSequence = useRef(0);
   const changeFormat = (kind: FormatCommand, format: InlineFormat = {}, locked?: EditorPosition) => {
@@ -1121,6 +1121,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       if (c) { c.md = raw; c.kind = effectiveChapterKind(c); }
     });
     setFormatHint('');
+    return true;
   };
   const [showWhitespace, setShowWhitespace] = useState(true);
   const line = editable.slice(0, caret).split('\n').length;
@@ -1212,13 +1213,21 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
       </div>
       <div className="ce-format-bar" role="group" aria-label="文字格式">
         <div className="ce-format-group ce-format-type" role="group" aria-label="出版字體與字號">
-          <button type="button" className="btn btn-outline btn-sm" aria-label="局部出版字體" aria-haspopup="dialog" onMouseDown={e=>e.preventDefault()} onClick={()=>{
+          <select className="input input-sm select-sm" aria-label="局部出版字體" title="局部出版字體" value="" onChange={e=>{if(e.target.value&&inlineIds.includes(e.target.value))changeFormat('span',{font:e.target.value});}}>
+            <option value="">出版字體…</option>
+            {INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}
+          </select>
+          <button type="button" className="btn btn-outline btn-sm" aria-label="比較局部出版字體" aria-haspopup="dialog" onMouseDown={e=>e.preventDefault()} onClick={()=>{
             const el=area.current;
             if(!el||composing.current) return;
             const position=readEditorPosition(el);
             if(position.start===position.end){setFormatHint('請先選取要調整出版字體的正文文字。');return;}
-            setInlinePicker({chapterId:chapter.id,position});
-          }}>出版字體…</button>
+            const sample=fontSelectionPreview(position.text,position.start,position.end);
+            if(!sample){setFormatHint('請選取正文文字或完整格式標記；不修改章節、公式、程式碼及其他結構標記。');return;}
+            setFormatHint('');
+            inlineApplied.current=false;
+            setInlinePicker({chapterId:chapter.id,position,sample});
+          }}>字體庫…</button>
           <select className="input input-sm select-sm" aria-label="局部出版字號" title="局部出版字號" value="" onChange={e => { if (e.target.value) changeFormat('span', { size: Number(e.target.value) }); }}>
             <option value="">字號…</option>
             {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 36].map(n => <option key={n} value={n}>{n} pt</option>)}
@@ -1247,15 +1256,28 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
             <summary className="btn btn-quiet btn-sm"><span>顯示設定</span><Icon name="down" /></summary>
             <div className="ms-pop-body">
               <p className="note">只影響寫作區，不改變正文母版及出版輸出。</p>
-              <label>編輯器字體<button type="button" className="input fl-slot-btn" aria-label="編輯器字體" aria-haspopup="dialog" onClick={()=>setViewPicker(true)}><span>{libraryFont(viewFont)?.label??'預設等寬字體'}</span><span className="fl-slot-chevron" aria-hidden="true">⌄</span></button></label>
+              <label>編輯器字體<select className="input" value={viewFont} onChange={e=>setViewFont(e.target.value)}><option value="">預設等寬字體</option>{INLINE_FONTS.map(f=><option key={f.id} value={f.id}>{f.label}</option>)}</select></label>
               <label>編輯器字號<select className="input" value={viewSize} onChange={e => setViewSize(Number(e.target.value))}>{[12,14,15,16,18,20,24,28].map(n => <option key={n} value={n}>{n} px</option>)}</select></label>
               <label>編輯器行距<select className="input" value={viewLeading} onChange={e => setViewLeading(Number(e.target.value))}>{[1.3,1.5,1.7,1.9,2.2].map(n => <option key={n} value={n}>{n}</option>)}</select></label>
             </div>
           </details>
         </div>
       </div>
-      {inlinePicker&&inlinePicker.chapterId===chapter.id&&<FontLibraryDialog title="選擇字體：局部出版字體" use="body" allowedIds={inlineIds} allowCustom={false} resetLabel={false} sample={Array.from(inlinePicker.position.text.slice(inlinePicker.position.start,inlinePicker.position.end)).slice(0,120).join('')} onPick={id=>{if(id&&inlineIds.includes(id))changeFormat('span',{font:id},inlinePicker.position)}} onClose={()=>{setInlinePicker(null);area.current?.focus({preventScroll:true})}} />}
-      {viewPicker&&<FontLibraryDialog title="選擇字體：編輯器顯示" use="body" value={viewFont||undefined} allowedIds={inlineIds} allowCustom={false} resetLabel="預設等寬字體" sample="正文字體預覽 · ABC 123" onPick={id=>setViewFont(id??'')} onClose={()=>setViewPicker(false)} />}
+      {inlinePicker&&inlinePicker.chapterId===chapter.id&&<FontLibraryDialog title="選擇字體：局部出版字體" use="body" allowedIds={inlineIds} allowCustom={false} resetLabel={false} sample={inlinePicker.sample}
+        sampleLabel="當前選取文字" scopeLabel={`局部正文 · ${Array.from(inlinePicker.sample).length} 個預覽字元`}
+        onPick={id=>{if(id&&inlineIds.includes(id))inlineApplied.current=changeFormat('span',{font:id},inlinePicker.position)===true}}
+        onClose={()=>{
+          const el=area.current, saved=inlinePicker.position;
+          setInlinePicker(null);
+          if(el){
+            el.focus({preventScroll:true});
+            if(!inlineApplied.current&&el.value===saved.text){
+              el.setSelectionRange(saved.start,saved.end,saved.direction);
+              el.scrollTop=saved.top;el.scrollLeft=saved.left;
+              remember(el);
+            }
+          }
+        }} />}
       {formatHint && <p className="note" role="status">{formatHint}</p>}
       {finder}
       <div className="ce-source-controls">
@@ -1448,8 +1470,7 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
   const editProject = useEditor((s) => s.edit);
   const volume = useEditor(s=>s.volume);
   const titleSample = project ? (project.content.titleLine1+project.content.titleLine2).trim()||'扉頁預覽' : '扉頁預覽';
-  const excerpt=project?.interior?.chapters.filter(c=>c.volume===volume).flatMap(c=>c.md.split(/\r?\n\s*\r?\n/)).find(p=>p.trim().length>24&&!/^\s*[#!|]/.test(p));
-  const sample=Array.from(excerpt?.trim()||'正文字體預覽').slice(0,120).join('');
+  const sample=useMemo(()=>publicationFontSample(project?.interior?volumeChapters(project.interior,volume):[]),[project?.interior,volume]);
   const rights=project?colophonText(project,volume,'print',true):undefined;
   const rightsSample=Array.from(rights?.notice.trim()||rights?.rows[0]?.[1]||'版權頁文字預覽').slice(0,120).join('');
   const missing = project ? missingCustomFonts(project) : [];
@@ -1483,7 +1504,7 @@ function PublishingFonts({ layout: l, edit }: { layout: InteriorLayout; edit: Re
       {missing.length > 0 && <p className="dialog-alert" role="alert">缺少自訂字體：{missing.map((m) => m.name).join('、')}。成品會改用後備字體，請重新匯入或替換。</p>}
       <SlotFontField label="正文" use="body" plain value={bodyValue ? { font: bodyValue } : undefined} sample={sample} missingName={bodyValue ? project?.style.fontRefs?.[bodyValue]?.name : undefined} onChange={pick(setBody)} />
       <SlotFontField label="扉頁" use="titlePage" value={l.fontSlots?.titlePage} sample={titleSample} missingName={project?.style.fontRefs?.[l.fontSlots?.titlePage?.font ?? '']?.name} onChange={pick((v) => setSlot('titlePage', v))} />
-      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
+      <SlotFontField label="版權頁" use="colophon" value={l.fontSlots?.colophon} sample={rightsSample} language={project?colophonLang(project):undefined} missingName={project?.style.fontRefs?.[l.fontSlots?.colophon?.font ?? '']?.name} onChange={pick((v) => setSlot('colophon', v))} />
     </div>
   );
 }
@@ -1516,7 +1537,7 @@ function FontsFold({ layout: l, edit, set, children }: {
     const sample=group==='latin'?'The Art of the Book · ABC 123':lang==='ja'?'日本語の書物　出版':lang==='ko'?'한국의 책과 출판':lang==='zh-Hans'?'学术出版与正文排版':'學術出版與正文排印';
     return <SlotFontField label={FONT_LABEL[role]+(group==='cjk'?'（中日韓）':'（西文）')} use="body" plain defaultLabel="依書籍語言預設"
       value={current?{font:current}:undefined} missingName={current?project?.style.fontRefs?.[current]?.name:undefined}
-      sample={sample} allowedIds={allowed} allowCustom={false} onChange={v=>{
+      sample={sample} preferredScript={group==='latin'?'latin':lang==='ja'?'ja':lang==='ko'?'ko':lang==='zh-Hans'?'hans':'hant'} allowedIds={allowed} allowCustom={false} onChange={v=>{
         if(!v){setFace(key,'');return;}
         const family=libraryFont(v.font)?.family;
         if(family&&allowed.includes(v.font)&&isFontFace(family,group))setFace(key,family);
