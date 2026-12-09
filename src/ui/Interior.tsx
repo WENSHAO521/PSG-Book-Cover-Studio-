@@ -620,7 +620,7 @@ function ChapterSide({ project, interior, chapter, onImport, go, onOpen }: { pro
           {multi && (
             <label className="ce-vol">
               <span className="visually-hidden">所屬分冊</span>
-              <select className="vol-select" value={chapter.volume}
+              <select className="vol-select" title={volumeName(project, chapter.volume)} value={chapter.volume}
                 onChange={(e) => editInterior('volume', (it) => { const c = it.chapters.find((x) => x.id === chapter.id); if (c) c.volume = Number(e.target.value); })}>
                 {project.volumes.map((v, i) => <option key={v.id} value={i}>{volumeName(project, i)}</option>)}
               </select>
@@ -1191,7 +1191,7 @@ function ChapterEditor({ interior, chapter, bar, finder, positions, compare }: {
           <summary className={`btn btn-quiet btn-sm${figAt ? ' is-on' : ''}`} title={figAt ? '改游標所在這張圖' : '插入圖片、設定下一張圖的佈局與大小'}>{figAt ? '這張圖' : '圖片'}<Icon name="down" /></summary>
           <div className="ms-pop-body ce-img-body">
           {interior.images.length > 0 && (
-            <select className="input ce-img" value="" aria-label="插入圖片"
+            <select className="input ce-img select-compact" value="" aria-label="插入圖片"
               onChange={(e) => {
                 const img = interior.images.find((i) => i.id === e.target.value);
                 if (img) insert(writeFigure(`![圖說](${img.name})`, figValue.layout, figValue.size), true);
@@ -1363,7 +1363,7 @@ function ChapterOverrides({ interior, chapter }: { interior: Interior; chapter: 
         </label>
         {(usesMasterOpening(l) || (l.chapterStyle && l.direction !== 'vertical')) && (
           <label>章首圖
-            <select className="input" value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
+            <select className="input select-compact" title={interior.images.find(i => i.id === o.art)?.name} value={o.art ?? ''} onChange={(e) => set((x) => { if (e.target.value) x.art = e.target.value; else delete x.art; })}>
               <option value="">沿用全書</option>
               {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
             </select>
@@ -1633,7 +1633,7 @@ function OpeningSettings({ interior, size, target = 'chapter' }: { interior: Int
               <Field name={`layout.${key}.image`} label="圖片" hint="PNG、JPG 或 SVG；SVG 保持向量，不轉點陣。也可以選圖片庫裡已有的圖。">
                 {(id) => (
                   <div className="btn-row">
-                    <select id={id} className="input" value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
+                    <select id={id} className="input select-compact" title={interior.images.find(i => i.id === art.imageId)?.name} value={art.imageId ?? ''} onChange={(e) => setArt({ imageId: e.target.value || undefined })}>
                       <option value="">（未選）</option>
                       {interior.images.map((i) => <option key={i.id} value={i.id}>{i.name}</option>)}
                     </select>
@@ -2368,7 +2368,7 @@ function RefsPanel({ project, interior, ts }: { project: Project; interior: Inte
         <legend className="group-title">引文與參考文獻</legend>
         <Field name="bib.style" label="樣式">
           {(id) => (
-            <select id={id} className="input" value={bib.style} onChange={(e) => set('style', e.target.value)}>
+            <select id={id} className="input select-compact" title={bib.customStyles.find(s => s.id === bib.style)?.name} value={bib.style} onChange={(e) => set('style', e.target.value)}>
               <optgroup label="中文">
                 {CSL_STYLES.filter((s) => s.lang === 'zh').map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
               </optgroup>

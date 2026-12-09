@@ -493,29 +493,30 @@ select:is(.input, .vol-select, .ms-role, .select, .chip) option:checked { backgr
 select:is(.input, .vol-select, .ms-role, .select, .chip):disabled { cursor: not-allowed; opacity: .55; }
 /* Progressive enhancement: browsers supporting customizable native selects
    use the same tokens for the opened picker, without replacing form semantics.
-   Fixed-height publication/template selectors deliberately keep the native
-   single-line fallback: anonymous base-select text cannot reliably ellipsize. */
+   Fixed-height publication/template selectors and unbounded user-supplied names
+   deliberately keep the native single-line fallback: anonymous base-select
+   text cannot reliably ellipsize, and wrapping arbitrary names can consume the panel. */
 @supports (appearance: base-select) and selector(::picker(select)) {
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)), select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker(select) { appearance: base-select; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)):focus { background-image: none; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker-icon { color: var(--color-muted); margin-inline-start: auto; flex-shrink: 0; font-size: 12px; line-height: 1; transition: rotate var(--dur-micro) var(--ease-out); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker(select) {
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)), select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select))::picker(select) { appearance: base-select; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) { background-image: none; padding-inline: 12px; gap: 8px; align-items: center; white-space: normal; overflow-wrap: anywhere; overflow: visible; text-overflow: clip; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)):focus { background-image: none; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select))::picker-icon { color: var(--color-muted); margin-inline-start: auto; flex-shrink: 0; font-size: 12px; line-height: 1; transition: rotate var(--dur-micro) var(--ease-out); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)):open::picker-icon { rotate: 180deg; color: var(--ui-focus); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select))::picker(select) {
     background: var(--ui-surface); color: var(--color-ink);
     border: 1px solid var(--ui-control-border); border-radius: var(--ui-popover-radius);
     box-shadow: var(--shadow-pop); padding: 4px; margin-block: 4px;
     max-block-size: min(320px, 50vh); max-inline-size: calc(100vw - 24px); overflow-y: auto;
     font: 400 var(--text-sm)/1.4 var(--font-body);
   }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option { display: flex; align-items: center; gap: 8px; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option:disabled { opacity: .55; cursor: not-allowed; }
-  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select)) option::checkmark { order: 1; flex-shrink: 0; margin-inline-start: auto; color: var(--ui-on-selected); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option { display: flex; align-items: center; gap: 8px; min-height: var(--ui-option-height); padding: 7px 9px; border-radius: 6px; white-space: normal; overflow-wrap: anywhere; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option:hover:not(:disabled) { background: var(--ui-hover); color: var(--color-ink); }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option:checked { background: var(--ui-selected); color: var(--ui-on-selected); font-weight: 500; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option:focus-visible { outline: 2px solid var(--ui-focus); outline-offset: -2px; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option:disabled { opacity: .55; cursor: not-allowed; }
+  select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select)) option::checkmark { order: 1; flex-shrink: 0; margin-inline-start: auto; color: var(--ui-on-selected); }
   @media (prefers-reduced-motion: reduce) {
-    select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select))::picker-icon { transition: none; }
+    select:is(.input, .vol-select, .ms-role, .select, .chip):not([multiple]):not([size]):not(:where(.publication-type-pair select, .cover-browser .tpl-filters > select, .select-compact, .vol-select, .pr-pick select))::picker-icon { transition: none; }
   }
 }
 

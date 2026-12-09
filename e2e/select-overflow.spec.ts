@@ -24,6 +24,8 @@ for (const theme of ['light', 'dark'] as const) {
       };
       for (const cls of ['input', 'vol-select', 'ms-role', 'select select-sm', 'chip']) add(cls);
       add('input', 'publication-type-pair');
+      add('input select-compact');
+      add('input', 'pr-pick');
       const browser = document.createElement('div');
       browser.className = 'cover-browser';
       const filters = document.createElement('div');
@@ -38,10 +40,10 @@ for (const theme of ['light', 'dark'] as const) {
     }, longLabel);
     const host = page.locator('#select-overflow-fixture');
     const selects = host.locator('select');
-    await expect(selects).toHaveCount(7);
+    await expect(selects).toHaveCount(9);
     for (const width of widths) {
       await host.evaluate((el, w) => { el.style.width = w + 'px'; }, width);
-      for (let i = 0; i < 7; i++) {
+      for (let i = 0; i < 9; i++) {
         const control = selects.nth(i);
         await control.selectOption('long');
         await expect(control).toHaveValue('long');
@@ -57,7 +59,7 @@ for (const theme of ['light', 'dark'] as const) {
         });
         expect(result.inside, 'control ' + i + ' @ ' + width).toBe(true);
         if (result.appearance === 'base-select') {
-          expect(i).toBeLessThan(5);
+          expect([0, 2, 3, 4]).toContain(i);
           expect(result.whiteSpace).toBe('normal');
           expect(result.overflowWrap).toBe('anywhere');
           expect(result.iconShrink).toBe('0');
@@ -67,6 +69,9 @@ for (const theme of ['light', 'dark'] as const) {
         } else {
           expect(result.whiteSpace).toBe('nowrap');
           expect(result.textOverflow).toBe('ellipsis');
+          await control.selectOption('short');
+          const shortHeight = await control.evaluate(el => el.getBoundingClientRect().height);
+          expect(Math.abs(result.height - shortHeight)).toBeLessThanOrEqual(1);
         }
         await control.selectOption('short');
         await expect(control).toHaveValue('short');
@@ -89,6 +94,8 @@ for (const theme of ['light', 'dark'] as const) {
     await expect(profile).toBeVisible();
     await profile.selectOption('eci-PSOcoated_v3');
     await expect(profile.locator('option:checked')).toContainText('FOGRA51');
+    await expect(profile).toHaveAttribute('title', /FOGRA51/);
+    await expect(profile).toHaveCSS('text-overflow', 'ellipsis');
     for (const width of widths) {
       await page.setViewportSize({ width: width + 32, height: 900 });
       await expect.poll(() => grid.evaluate(el => {
