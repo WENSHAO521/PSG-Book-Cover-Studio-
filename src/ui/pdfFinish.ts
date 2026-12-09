@@ -48,7 +48,7 @@ export interface FinishResult {
  * 依書稿開本寫入 TrimBox、BleedBox、文件資訊與書籤，不經過伺服器。
  */
 export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<FinishResult> {
-  const { PDFDocument, PDFName, PDFHexString, PDFDict, PDFArray } = await import('pdf-lib');
+  const { PDFDocument, PDFName, PDFHexString, PDFString, PDFDict, PDFArray } = await import('pdf-lib');
   const doc = await PDFDocument.load(data, { updateMetadata: false });
   const pages = doc.getPages();
   if (opt.expectedPages !== undefined && pages.length !== opt.expectedPages) throw new Error(`pages:${pages.length}:${opt.expectedPages}`);
@@ -57,19 +57,33 @@ export async function finishPdf(data: ArrayBuffer, opt: FinishOptions): Promise<
   const info = doc.context.trailerInfo.Info;
   const infoDict = info ? doc.context.lookup(info) : undefined;
   const name = (key: string) => PDFName.of(key);
+  // Info values and output-intent subtypes may be indirect PDF objects.
   const version = infoDict instanceof PDFDict ? infoDict.get(name('GTS_PDFXVersion')) : undefined;
   const conformance = infoDict instanceof PDFDict ? infoDict.get(name('GTS_PDFXConformance')) : undefined;
+  const markerText = (value: typeof version): string => {
+    const obj = value ? doc.context.lookup(value) : undefined;
+    return obj instanceof PDFString || obj instanceof PDFHexString ? obj.decodeText() : String(obj ?? '');
+  };
   const intentRef = doc.catalog.get(name('OutputIntents'));
   const intents = intentRef ? doc.context.lookup(intentRef) : undefined;
-  const pdfxIntent = intents instanceof PDFArray && Array.from({length:intents.size()}, (_, i) => intents.lookup(i)).some(
-    item => item instanceof PDFDict && item.get(name('S'))?.toString() === '/GTS_PDFX',
-  );
+  const pdfxIntent = intents instanceof PDFArray && Array.from({length:intents.size()}, (_, i) => intents.lookup(i)).some(item => {
+    if (!(item instanceof PDFDict)) return false;
+    const subtype = item.get(name('S'));
+    return !!subtype && doc.context.lookup(subtype)?.toString() === '/GTS_PDFX';
+  });
   if (version || conformance || pdfxIntent) {
     if (opt.electronic) throw Error('pdfx-electronic-input');
     const warnings: string[] = [];
     const header = new TextDecoder().decode(new Uint8Array(data, 0, Math.min(8, data.byteLength)));
-    if (/2001/.test(String(version ?? '') + String(conformance ?? '')) && header !== '%PDF-1.3')
-      warnings.push('PDF/X-1:2001 版本標記與 PDF 檔頭不符；請重新輸出並獨立預檢。');
+    const catalogVersionRef = doc.catalog.get(name('Version'));
+    const catalogVersion = catalogVersionRef ? doc.context.lookup(catalogVersionRef)?.toString() : undefined;
+    const catalogOverrides13 = !!catalogVersion && /^\/\d+\.\d+$/.test(catalogVersion) && Number(catalogVersion.slice(1)) > 1.3;
+    if (/2001/.test(markerText(version) + markerText(conformance))) {
+      if (header !== '%PDF-1.3')
+        warnings.push('PDF/X-1:2001 版本標記與 PDF 檔頭不符；請重新輸出並獨立預檢。');
+      if (catalogOverrides13)
+        warnings.push('PDF Catalog 版本高於 PDF 1.3；請重新輸出並獨立預檢。');
+    }
     if (!pdfxIntent) warnings.push('未確認 PDF/X 輸出意圖。');
     let matched = 0;
     const sizes = new Set<string>();

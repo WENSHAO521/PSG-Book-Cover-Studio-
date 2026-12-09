@@ -134,7 +134,9 @@ export async function renderToCanvas(element: ReactElement, opts: { pixelRatio: 
     // Commit the isolated React root before selecting a snapshot node. Two RAFs alone do not guarantee a concurrent root has committed.
     flushSync(()=>root.render(createElement('div', { className: 'snapshot-host' }, element)));
     await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-    const node = (opts.select?.(host) ?? host.firstElementChild?.firstElementChild) as HTMLElement | null;
+    // An explicit print-sheet selector must never fall back to a wrapper or
+    // unrelated node: the resulting image could be valid but incorrectly laid out.
+    const node = (opts.select ? opts.select(host) : host.firstElementChild?.firstElementChild) as HTMLElement | null;
     if (!node) throw new Error('沒有可輸出的內容');
     // Print capture must resolve real font resources before measuring.
     await import('../styles/fonts.css');

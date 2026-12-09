@@ -66,3 +66,23 @@ test('print raster retains fractional font sizes and exact physical dimensions',
   expect(result.lang).toBe('zh-Hant');
   expect(result.raster).toEqual({width:Math.round(result.physical.width*300/25.4),height:Math.round(result.physical.height*300/25.4)});
 });
+
+test('print raster refuses to capture an unrelated node when the requested sheet is missing', async ({page}) => {
+  await page.goto('/#/');
+  const message = await page.evaluate(async()=>{
+    const projectUrl='/src/core/project.ts', snapshotUrl='/src/ui/snapshot.ts', sheetUrl='/src/template/Sheet.tsx';
+    const {createProject,bookOf}=await import(projectUrl) as typeof import('../src/core/project');
+    const {renderToCanvas}=await import(snapshotUrl) as typeof import('../src/ui/snapshot');
+    const {Sheet}=await import(sheetUrl) as typeof import('../src/template/Sheet');
+    try {
+      const canvas=await renderToCanvas(Sheet({book:bookOf(createProject('sample'),0),mode:'print'}),{
+        pixelRatio:1, background:'#fff', select:h=>h.querySelector('.nonexistent-print-sheet'),
+      });
+      canvas.width=canvas.height=0;
+      return 'unexpected success';
+    } catch(error) {
+      return error instanceof Error ? error.message : String(error);
+    }
+  });
+  expect(message).toBe('沒有可輸出的內容');
+});

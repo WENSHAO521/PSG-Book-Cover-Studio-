@@ -1,4 +1,4 @@
-import { PDFDocument, PDFName, PDFDict, PDFArray } from 'pdf-lib';
+import { PDFDocument, PDFName, PDFDict, PDFArray, PDFHexString } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { finishPdf } from '../src/ui/pdfFinish';
 import { buildRasterPdf, deflate, iccColorSpace, inkCoverage, isIccProfile, neutralToK, outputCondition } from '../src/core/pdfx';
@@ -106,6 +106,37 @@ describe('PDF/X finishing protection', () => {
     const info=doc.context.lookup(doc.context.trailerInfo.Info!,PDFDict);
     info.delete(PDFName.of('GTS_PDFXVersion'));
     info.delete(PDFName.of('GTS_PDFXConformance'));
+    const bytes=await doc.save();
+    expect((await finishPdf(buffer(bytes),opts)).bytes).toEqual(bytes);
+    await expect(finishPdf(buffer(bytes),{...opts,electronic:{language:'zh-Hant',expectedLinks:0}})).rejects.toThrow('pdfx-electronic-input');
+  });
+
+  it('decodes indirect hexadecimal PDF/X version markers when checking the file header', async () => {
+    const doc=await PDFDocument.load(await fixture(),{updateMetadata:false});
+    const info=doc.context.lookup(doc.context.trailerInfo.Info!,PDFDict);
+    info.set(PDFName.of('GTS_PDFXVersion'),doc.context.register(PDFHexString.fromText('PDF/X-1:2001')));
+    info.delete(PDFName.of('GTS_PDFXConformance'));
+    const bytes=await doc.save();
+    const result=await finishPdf(buffer(bytes),opts);
+    expect(result.bytes).toEqual(bytes);
+    expect(result.preservedPdfx?.warnings.join(' ')).toContain('版本標記');
+  });
+  it('reports a newer Catalog version even when the file header is PDF 1.3',async()=>{
+    const doc=await PDFDocument.load(await fixture(),{updateMetadata:false});
+    doc.catalog.set(PDFName.of('Version'),doc.context.register(PDFName.of('1.7')));
+    const bytes=await doc.save({useObjectStreams:false});
+    bytes[7]=0x33;
+    const result=await finishPdf(buffer(bytes),opts);
+    expect(result.bytes).toEqual(bytes);
+    expect(result.preservedPdfx?.warnings.join(' ')).toContain('Catalog');
+  });
+  it('protects an indirect output-intent subtype without Info markers',async()=>{
+    const doc=await PDFDocument.load(await fixture(),{updateMetadata:false});
+    const info=doc.context.lookup(doc.context.trailerInfo.Info!,PDFDict);
+    info.delete(PDFName.of('GTS_PDFXVersion'));
+    info.delete(PDFName.of('GTS_PDFXConformance'));
+    const intent=doc.catalog.lookup(PDFName.of('OutputIntents'),PDFArray).lookup(0,PDFDict);
+    intent.set(PDFName.of('S'),doc.context.register(PDFName.of('GTS_PDFX')));
     const bytes=await doc.save();
     expect((await finishPdf(buffer(bytes),opts)).bytes).toEqual(bytes);
     await expect(finishPdf(buffer(bytes),{...opts,electronic:{language:'zh-Hant',expectedLinks:0}})).rejects.toThrow('pdfx-electronic-input');
