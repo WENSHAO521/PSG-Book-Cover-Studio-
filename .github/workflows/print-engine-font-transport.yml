@@ -1,0 +1,27 @@
+name: PSG Print Engine font transport diagnostic
+on:
+  push:
+    branches:
+      - verify/print-engine-font-transport-v1
+permissions:
+  contents: read
+jobs:
+  transport:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx playwright install --with-deps chromium
+      - name: Reproduce real full sheet with request diagnostics
+        run: |
+          PSG_PRINT_FONT_TRANSPORT=1 PSG_PRINT_FONT_TRANSPORT_REPORT="$RUNNER_TEMP/font-transport.json" npx playwright test e2e/print-engine-font-transport.spec.ts --project=desktop --retries=0
+      - name: Print bounded diagnostic evidence
+        if: always()
+        run: |
+          if test -f "$RUNNER_TEMP/font-transport.json"; then cat "$RUNNER_TEMP/font-transport.json"; rm -f "$RUNNER_TEMP/font-transport.json"; fi
