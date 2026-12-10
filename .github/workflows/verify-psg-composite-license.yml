@@ -1,0 +1,32 @@
+name: PSG composite license review
+on:
+  push:
+    branches:
+      - verify/psg-composite-license-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Inspect original npm archives without executing package code
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-composite-license-provenance.py > "$RUNNER_TEMP/composite-license-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'composite-license-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert {p['name'] for p in j['packages']}=={'duck','jszip','opencc-js','pako'}
+          assert all(p['rootNoticeDigestsMatchHistorical'] is True and p['selectedLicense'] is None and p['deliveryApproved'] is False for p in j['packages'])
+          print(json.dumps([{k:v for k,v in p.items() if k not in ('headerCandidates','entrypoints')} for p in j['packages']],indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-composite-license-metadata-review-only
+          path: ${{ runner.temp }}/composite-license-review.json
+          retention-days: 7
