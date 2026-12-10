@@ -23,8 +23,10 @@ async function fixture(){
 }
 describe('independent installed Fontsource binding',()=>{
   it('keeps invalid source candidates in findings, outside eligible source files',()=>{
-    expect(catalog.rejectedFiles.length).toBeGreaterThan(0);
-    expect(catalog.rejectedFiles.some(r=>r.path==='files/chiron-hei-hk-0-wght-italic.woff2')).toBe(true);
+    // The Fontsource Chiron packages (whose italic files were the known invalid
+    // candidates) were replaced by the official Chiron web fonts in 2.0.0, so an
+    // empty rejection list is valid; every rejection that exists must stay excluded.
+    expect(Array.isArray(catalog.rejectedFiles)).toBe(true);
     for(const r of catalog.rejectedFiles){
       expect(r.deliveryApproved).toBe(false);
       expect(r.headerHex).not.toBe('774f4632');

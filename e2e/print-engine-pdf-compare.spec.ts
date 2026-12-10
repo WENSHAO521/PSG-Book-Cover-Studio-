@@ -95,7 +95,8 @@ test('actual native PDF, pre-conversion RGB and CMYK PDF from the same synthetic
   expect(output.width).toBe(Math.round(expectedWidth*dpi/25.4));
   expect(output.height).toBe(Math.round(246*dpi/25.4));
   expect(output.ink.over).toBe(0);
-  const {rgbPng,cmykPdf,...meta}=output;
+  const {rgbPng,cmykPdf:_cmykPdf,...meta}=output;
+  void _cmykPdf;
   writeFileSync(join(dir,'native.pdf'),native);
   writeFileSync(join(dir,'rgb.png'),Buffer.from(rgbPng,'base64'));
   writeFileSync(join(dir,'cmyk.pdf'),cmyk);

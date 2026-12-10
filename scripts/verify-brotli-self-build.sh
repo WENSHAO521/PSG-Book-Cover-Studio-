@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Isolated evaluation. Never replaces node_modules or publishes a package.
+# Build recipe for @psg/brotli-wasm (Rust 1.94.0 + wasm-bindgen 0.2.114). Never touches node_modules.
 set -euo pipefail
 repo="$(pwd)"
 : "${RUNNER_TEMP:?Use an isolated runner}"
@@ -47,9 +47,11 @@ import {createHash} from 'node:crypto';
 import {brotliCompressSync} from 'node:zlib';
 import assert from 'node:assert/strict';
 const root=process.argv[2], name='brotli_dec_wasm_bg.wasm';
-const official=fs.readFileSync('node_modules/brotli-dec-wasm/pkg/'+name);
 const hash=b=>createHash('sha256').update(b).digest('hex');
-assert.equal(hash(official),'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f');
+// The npm brotli-dec-wasm binary is no longer installed (replaced by @psg/brotli-wasm);
+// its historical digest is kept for comparison only.
+const official={length:null,sha256:'79b29cb1790560f0a0f32b4a31d935e2782875e4a367fde23c81d986b327ec3f'};
+const accepted='b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93';
 const read=r=>fs.readFileSync(path.join(root,r,name));
 const a=read('a'),b=read('b');
 const expected=Buffer.from(Array.from({length:150000},(_,i)=>(i*13+i%17)&255));
@@ -81,7 +83,7 @@ for(const line of fs.readFileSync(path.join(root,'evidence/cargo-a.jsonl'),'utf8
  const j=JSON.parse(line);
  if(j.reason==='compiler-artifact')units.push({packageId:j.package_id,target:j.target.name,kinds:j.target.kind,features:j.features,hasWasmTargetOutput:j.filenames.some(f=>f.includes('/wasm32-unknown-unknown/'))});
 }
-const report={schemaVersion:1,status:'isolated-source-build-comparison',releaseReady:false,sourceCommit:'04947d5b2cbcf0487435d26d6598ea624a6b191b',rust:'1.94.0',bindgen:'0.2.114',bindgenArchiveSha256:'ce21be002bdbc22ede2a5cf250cb801d2106956fc3c529c75d9452729db3490c',optimization:'Cargo upstream release profile; no wasm-opt; no wasm-pack',official:{bytes:official.length,sha256:hash(official)},cases,sameRunnerRepeatWasm:a.equals(b),sameRunnerRepeatGlue:cases[0].jsSha256===cases[1].jsSha256,matchesOfficial:a.equals(official),compilerArtifacts:units,limitations:['Same runner repeatability only, not independent environment reproducibility.','Cargo compiler artifacts do not prove final linked contents after LTO.','Node stream test only; no browser or distribution clearance.','No toolchain attribution completion or change to installed npm binary.']};
+const report={schemaVersion:1,status:'isolated-source-build-comparison',releaseReady:false,sourceCommit:'04947d5b2cbcf0487435d26d6598ea624a6b191b',rust:'1.94.0',bindgen:'0.2.114',bindgenArchiveSha256:'ce21be002bdbc22ede2a5cf250cb801d2106956fc3c529c75d9452729db3490c',optimization:'Cargo upstream release profile; no wasm-opt; no wasm-pack',official:{sha256:official.sha256},acceptedSha256:accepted,matchesAccepted:hash(a)===accepted,cases,sameRunnerRepeatWasm:a.equals(b),sameRunnerRepeatGlue:cases[0].jsSha256===cases[1].jsSha256,matchesOfficial:hash(a)===official.sha256,compilerArtifacts:units,limitations:['Same runner repeatability only, not independent environment reproducibility.','Cargo compiler artifacts do not prove final linked contents after LTO.','Node stream test only; no browser or distribution clearance.','No toolchain attribution completion or change to installed npm binary.']};
 fs.writeFileSync(path.join(root,'evidence/report.json'),JSON.stringify(report,null,2)+'\n');
 console.log(JSON.stringify(report,null,2));
 JS

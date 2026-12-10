@@ -12,7 +12,7 @@
 
 ## 01 / 產品定位
 
-<p>全景印務是 Panorama Scholarly Group Ltd.（PSG）旗下的開源圖書製作系統，將出版資訊管理、稿件編輯、封面設計、正文排印、品質檢查及多格式交付整合於同一工作台。它以完整圖書而非單張封面或單一文件為設計對象，讓書目、書稿、圖像、字體與版式在出版過程中保持關聯。</p>
+<p>全景印務是 Panorama Scholarly Group Limited（PSG）旗下的開源圖書製作系統，將出版資訊管理、稿件編輯、封面設計、正文排印、品質檢查及多格式交付整合於同一工作台。它以完整圖書而非單張封面或單一文件為設計對象，讓書目、書稿、圖像、字體與版式在出版過程中保持關聯。</p>
 
 <p>面向出版社、學術研究機構、編輯與美術設計人員，以及獨立出版者，適用於學術專著、研究報告、人文著作、文獻整理、經典再版及多卷冊圖書。</p>
 
@@ -119,10 +119,23 @@
 </table>
 <p>開源原始碼及技術文件面向出版技術研究、版式設計、可及性改善與資源合規等領域的交流。歡迎透過 <a href="https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/issues">Issues</a> 提交問題及建議，或透過 <a href="https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/pulls">Pull Requests</a> 參與改進。</p>
 
+<h3>版本與發行</h3>
+<p>目前正式版本 <strong>2.0.0</strong>（<a href="CHANGELOG.md">CHANGELOG</a>）。正式網站由 Cloudflare Workers 從 <code>main</code> 構建部署；每個部署版本都附帶法律與授權中心 <code>/legal/</code>，列出該次構建實際打包的第三方組件、字體、ICC、CSL 與圖像授權，並提供該版本完整對應源碼下載。</p>
+<table width="100%">
+  <thead><tr><th align="left">PSG 自主組件</th><th align="left">版本</th><th align="left">授權</th><th align="left">取代</th></tr></thead>
+  <tbody>
+    <tr><td><code>@psg/date-parser</code></td><td>1.0.0</td><td>AGPL-3.0-only</td><td><code>@citation-js/date</code></td></tr>
+    <tr><td><code>@psg/name-parser</code></td><td>1.0.0</td><td>AGPL-3.0-only</td><td><code>@citation-js/name</code></td></tr>
+    <tr><td><code>@psg/brotli-wasm</code></td><td>1.0.0</td><td>上游 MIT OR Apache-2.0（PSG 自行構建，不主張上游著作權）</td><td><code>brotli-dec-wasm</code> npm 執行檔</td></tr>
+    <tr><td><code>@psg/lcms-wasm</code></td><td>1.0.0</td><td>上游 MIT（PSG 自行構建，不主張上游著作權）</td><td><code>lcms-wasm</code> npm 執行檔</td></tr>
+  </tbody>
+</table>
+<p>四個組件的源碼、固定構建配方與驗收摘要見 <a href="packages/README.md">packages/</a>；封裝檔在 <code>vendor/</code>，<code>npm ci</code> 不需另外下載。本機驗收：<code>npm run typecheck</code>、<code>npm run lint</code>、<code>npm test</code>、<code>npm run build</code>、<code>npm run e2e</code>。</p>
+
 <h3>延伸閱讀</h3>
 <p><a href="docs/project-introduction/figures.html">出版圖版 HTML/CSS 源碼</a>（結構示意，非應用程式截圖）。</p>
 <table width="100%">
-  <tr><td valign="top" width="50%"><strong>產品與架構</strong><br><a href="docs/architecture/workspaces.md">出版工作區</a><br><a href="docs/architecture/design-system-2-1.md">介面設計系統</a><br><a href="docs/architecture/font-registry.md">字體管理</a></td><td valign="top" width="50%"><strong>出版技術</strong><br><a href="docs/publishing-rules.md">出版規則</a><br><a href="docs/interior-design/README.md">正文排印</a><br><a href="src/icc/README.md">ICC 色彩管理</a><br><a href="vendor/README.md">第三方色彩引擎溯源</a></td></tr>
+  <tr><td valign="top" width="50%"><strong>產品與架構</strong><br><a href="docs/architecture/workspaces.md">出版工作區</a><br><a href="docs/architecture/design-system-2-1.md">介面設計系統</a><br><a href="docs/architecture/font-registry.md">字體管理</a></td><td valign="top" width="50%"><strong>出版技術</strong><br><a href="docs/publishing-rules.md">出版規則</a><br><a href="docs/interior-design/README.md">正文排印</a><br><a href="src/icc/README.md">ICC 色彩管理</a><br><a href="packages/README.md">PSG 自主組件與構建配方</a></td></tr>
 </table>
 
 <h2>第三方元件與素材</h2>
@@ -139,9 +152,10 @@
       <tr><td>The Metropolitan Museum of Art Open Access 館藏圖像</td><td>CC0 1.0；<a href="src/cover/masters/art/provenance.json">逐件來源</a></td></tr>
       <tr><td>CNS11643 中文標準交換碼全字庫</td><td>政府資料開放授權條款第 1 版</td></tr>
       <tr><td>CSL 樣式及語系檔</td><td>CC BY-SA 3.0</td></tr>
-      <tr><td>citeproc-js</td><td>CPAL 1.0 / AGPL 1.0</td></tr>
-      <tr><td>Citation.js、brotli.js</td><td>MIT</td></tr>
-      <tr><td>lcms-wasm 1.0.5</td><td>MIT；保留上游執行檔與授權；<a href="vendor/README.md">溯源紀錄</a></td></tr>
+      <tr><td>citeproc-js 2.4.63</td><td>原始授權為 CPAL 1.0+ 或 AGPL 3.0+ 擇一；本專案選擇 AGPL v3（<a href="docs/licensing-decisions.md">授權選擇紀錄</a>）</td></tr>
+      <tr><td>Citation.js（core、plugin-bibtex／csl／doi／ris）</td><td>MIT</td></tr>
+      <tr><td>Brotli 解碼器（brotli-dec-wasm 2.3.2 及其 Rust crates，經 PSG 自行構建為 @psg/brotli-wasm）</td><td>MIT OR Apache-2.0、BSD-3-Clause 等；原始聲明隨套件保留</td></tr>
+      <tr><td>Little CMS 與 lcms-wasm 1.0.5（經 PSG 自行構建為 @psg/lcms-wasm）</td><td>MIT；原始授權隨套件保留</td></tr>
       <tr><td>其他 npm 依賴</td><td>各套件 LICENSE 及授權聲明</td></tr>
       <tr><td>Amethyst ICC 候選設定檔</td><td>CC0 1.0；尚未經實際印刷驗證；<a href="src/icc/README.md">詳細說明</a></td></tr>
     </tbody>
@@ -150,8 +164,8 @@
 <p>舊版 ECI 內建資源已從現行源碼樹移除；其歷史資源另有授權盤點記錄。各第三方素材的獨立授權仍然有效，使用者須依法取得使用及嵌入權利。</p>
 
 <h2>版權與授權</h2>
-<p>Copyright © 2026 Panorama Scholarly Group Ltd. All rights reserved except as granted under the applicable license.</p>
-<p>本專案原始碼依 <a href="LICENSE">GNU Affero General Public License v3.0</a>（AGPL-3.0-only）及 <a href="NOTICE">NOTICE</a> 所載第 7 條附加條款授權。使用、修改、再散布及提供網路服務時，須遵循適用的原始碼提供、署名及修改標示義務。開源授權不授予「全景印務」名稱及標誌的商標使用權；第三方資源依各自授權。其他授權安排請聯繫 <a href="https://panorama-sg.com/">Panorama Scholarly Group Ltd.</a>。</p>
+<p>Copyright © 2026 Panorama Scholarly Group Limited.</p>
+<p>本專案原始碼依 <a href="LICENSE">GNU Affero General Public License v3.0</a>（AGPL-3.0-only）及 <a href="NOTICE">NOTICE</a> 所載第 7 條附加條款授權。使用、修改、再散布及提供網路服務時，須遵循適用的原始碼提供、署名及修改標示義務。開源授權不授予「全景印務」名稱及標誌的商標使用權；第三方資源依各自授權。其他授權安排請聯繫 <a href="https://panorama-sg.com/">Panorama Scholarly Group Limited</a>。</p>
 
 <hr>
 <div align="center">

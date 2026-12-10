@@ -53,8 +53,8 @@ export function loadBrotli(): Promise<Brotli> {
   if (!brotliMod) {
     // Vite must own the WASM asset URL in both the main and worker graphs.
     brotliMod = Promise.all([
-      import('brotli-dec-wasm/web'),
-      import('brotli-dec-wasm/web/bg.wasm?url'),
+      import('@psg/brotli-wasm/web'),
+      import('@psg/brotli-wasm/web/bg.wasm?url'),
     ]).then(async ([api, wasm]) => {
       await api.default({ module_or_path: wasm.default });
       return api;

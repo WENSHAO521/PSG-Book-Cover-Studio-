@@ -1,5 +1,5 @@
-/** lcms-wasm 沒有附型別，這裡只宣告用到的部分。 */
-declare module 'lcms-wasm' {
+/** @psg/lcms-wasm（PSG 重建的 lcms-wasm 1.0.5）沒有附型別，這裡只宣告用到的部分。 */
+declare module '@psg/lcms-wasm' {
   export interface LcmsInstance {
     cmsOpenProfileFromMem(bytes: Uint8Array, size: number): number;
     cmsCloseProfile(p: number): void;

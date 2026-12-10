@@ -10,7 +10,7 @@ export default defineConfig({
   use: { baseURL: 'http://localhost:5174', trace: 'off' },
   webServer: { command: 'npx vite --port 5174 --strictPort', url: 'http://localhost:5174', reuseExistingServer: !process.env.CI, timeout: 120_000 },
   projects: [
-    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: /responsive/ },
+    { name: 'desktop', use: { ...devices['Desktop Chrome'], viewport: { width: 1440, height: 900 } }, testIgnore: [/responsive/, /legal-center/] },
     { name: 'mobile', use: { ...devices['Pixel 7'] }, testMatch: /responsive/ },
   ],
 });

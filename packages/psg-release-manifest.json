@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "release": "PSG components 1.0.0",
+  "note": "Accepted output digests. The packer refuses to build a release archive from any other bytes. Changing a digest here requires repeating the matching acceptance (see packages/README.md).",
+  "components": {
+    "@psg/date-parser": {
+      "version": "1.0.0",
+      "license": "AGPL-3.0-only",
+      "recipe": { "compiler": "typescript@5.7.3", "args": ["--target", "ES2022", "--module", "commonjs", "--strict", "--skipLibCheck"], "entry": "src/psgDateAdapter.ts" },
+      "sources": { "src/psgDateParser.ts": "08b248471ff0a2b92695c6418c059d81accd6d7d60cad1150496d8e4a30804bd", "src/psgDateAdapter.ts": "5af2f171f86a3767e052e8041f8c449ebf2725f5b29cb13d58abb2ad6a247cdd" },
+      "outputs": { "psgDateAdapter.js": "c1de9e1149ebe3bcedd1cc3603e06737ac8530cc92b8c832cf64fbaa011c5100", "psgDateParser.js": "2533fa9f027b8ce7fb5f01b1808a3f3980064c0b12c1165434c11b77c169f82e" },
+      "acceptance": ["https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48518497749", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48519663249", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48448551533"],
+      "replaces": "@citation-js/date@0.5.1"
+    },
+    "@psg/name-parser": {
+      "version": "1.0.0",
+      "license": "AGPL-3.0-only",
+      "recipe": { "compiler": "typescript@5.7.3", "args": ["--target", "ES2022", "--module", "commonjs", "--strict", "--skipLibCheck"], "entry": "src/psgNameAdapter.ts" },
+      "sources": { "src/psgNameParser.ts": "2c8b7066f3a234ea725df5a7fcc5de76ed916333092b725c02ac5b8a656e6368", "src/psgNameAdapter.ts": "96fc654a78690d7cbd4ee032925a6df830f472e95b604f1e0b5b40b48a5dc998" },
+      "outputs": { "psgNameAdapter.js": "e2035fe12eb983e6f6d4d706f3bfe857aa563f565331de5d52d69a16c9e1b4f9", "psgNameParser.js": "b6b37ddd8ef7de34fd7365dbe44fbf349f37dadac3a20560a06c0f0e76fc7486" },
+      "acceptance": ["https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48518497749", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48519663249", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48448551533"],
+      "replaces": "@citation-js/name@0.4.2"
+    },
+    "@psg/brotli-wasm": {
+      "version": "1.0.0",
+      "license": "MIT OR Apache-2.0 (upstream brotli-dec-wasm 2.3.2; bundled crate notices retained)",
+      "upstream": { "name": "brotli-dec-wasm", "version": "2.3.2", "repository": "https://github.com/ustclug-dev/brotli-dec-wasm", "commit": "04947d5b2cbcf0487435d26d6598ea624a6b191b" },
+      "recipe": { "rust": "1.94.0", "target": "wasm32-unknown-unknown", "wasmBindgen": "0.2.114", "script": "scripts/verify-brotli-self-build.sh" },
+      "outputs": { "pkg/brotli_dec_wasm_bg.wasm": "b05d9cb2ad059042d3f371597732124a498a8523ffc18d26e8add249d0fe8c93", "pkg/brotli_dec_wasm.js": "aec0cec2ec1dc814759cc7945394533f0b2dfec1be33bbcda2039d72b62447b6", "pkg/brotli_dec_wasm.d.ts": "0606a9dbab2b1e92bbf33b09152e1eb426bee30dfac95eb0b7784425c0b051c6", "pkg/brotli_dec_wasm_bg.wasm.d.ts": "a413554a20cadc51d7bdaedf27a4ec62322987e4d9366e19ddc9b4f3027e26ed" },
+      "acceptance": ["https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48427486140", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48428177462", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48448551533"],
+      "replaces": "brotli-dec-wasm@2.3.2"
+    },
+    "@psg/lcms-wasm": {
+      "version": "1.0.0",
+      "license": "MIT (lcms-wasm and Little CMS; original notices retained)",
+      "upstream": { "name": "lcms-wasm", "version": "1.0.5", "repository": "https://github.com/mattdesl/lcms-wasm", "commit": "762214c66e907674c8a5538223c624291f5039dd", "littleCmsCommit": "c2a54017d73080f97c5cd34a78ff2fb51564aade" },
+      "recipe": { "emscripten": "3.1.73", "emsdkCommit": "6abe5123c34a7751a2d5b679e856b2591ba04145", "esbuild": "0.20.0", "script": "scripts/psg-packages/rebuild-lcms.sh" },
+      "outputs": { "dist/lcms.js": "c8b9b22c6047a539a87b0480c3ac41d308b8b4f399a066d8625c14a0a2ff3f6c", "dist/lcms.wasm": "c96b86b2ef6ab5ba3f8a990c021135a28c72cc3d58ae8cf05f4134b6c3992b14", "dist/lcms.min.js": "65b762863a5e84644e9afd05e2185b4e671a135589e5c779a063cb0ae6474283", "dist/lcms.min.js.map": "40d17f674ad4e053964f1838df187e0046f4ed36da942bf0b39a18dfa79879ae" },
+      "acceptance": ["https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48524192680", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48525090963", "https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48525796354"],
+      "replaces": "lcms-wasm@1.0.5 (vendor/lcms-wasm-1.0.5-psg.tgz)"
+    }
+  }
+}

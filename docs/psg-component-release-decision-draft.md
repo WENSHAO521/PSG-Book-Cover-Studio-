@@ -1,5 +1,7 @@
 # PSG component release decision record — DRAFT / NOT APPROVED
 
+> Superseded for the 2.0.0 release by [licensing-decisions.md](licensing-decisions.md). Kept as history.
+
 Technical baseline: isolated joint trial commit `934612ef9a28cdec90f5b59e7a4e21be0db91016`, Actions [48448551533](https://github.com/WENSHAO521/PSG-Book-Cover-Studio-/actions/runs/48448551533).
 All three candidates passed the joint functional trial, including actual built Worker proof. This is not a release authorization. The feature branch still uses its prior dependency identities.
 

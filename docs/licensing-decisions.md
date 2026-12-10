@@ -1,0 +1,21 @@
+# Licensing decisions — 全景印務 PSG Book Cover Studio
+
+Copyright © 2026 Panorama Scholarly Group Limited.
+
+This file records PSG's licensing decisions for the formal release (2.0.0). The review drafts it replaces
+(`psg-component-release-decision-draft.md`, `citeproc-license-decision-draft.md`,
+`config/psg-release-decision-review.json`) are kept as history.
+
+| # | Subject | Decision | Approved by / date |
+|---|---|---|---|
+| 1 | Rights holder | Panorama Scholarly Group Limited owns PSG's own original software, website design and brand resources. 全景印務 is a PSG product, not a separate legal entity. | Owner declaration 2026-12-10 |
+| 2 | Application licence | Remains AGPL-3.0-only with the NOTICE section 7 terms. Rights already granted under earlier versions are not revoked. | Unchanged (since 2026-12-01) |
+| 3 | `@psg/date-parser` 1.0.0 | AGPL-3.0-only | PENDING owner confirmation |
+| 4 | `@psg/name-parser` 1.0.0 | AGPL-3.0-only | PENDING owner confirmation |
+| 5 | citeproc 2.4.63 | Use under the "GNU AGPL version 3 or later" option of its original dual grant (the alternative is CPAL 1.0 or later). The original LICENSE, header and npm metadata are kept unchanged. Source is delivered with each build (`/legal/source/third-party/`). | PENDING owner confirmation |
+| 6 | `@psg/brotli-wasm` 1.0.0 | PSG build of brotli-dec-wasm 2.3.2. Distributed under its upstream terms (MIT OR Apache-2.0) with every crate, dictionary and toolchain notice collected for the build. PSG claims no copyright in the upstream code. | PENDING owner confirmation of redistribution |
+| 7 | `@psg/lcms-wasm` 1.0.0 | PSG rebuild of lcms-wasm 1.0.5 and Little CMS, both MIT, with the original licences unchanged. PSG claims no copyright in the upstream code. | Follows upstream MIT |
+| 8 | Third-party fonts, ICC, CSL, images | Keep their own licences: OFL 1.1, IPA, CC0, CC BY-SA 3.0 and others as listed per build in `/legal/`. | — |
+| 9 | Corresponding source | Every deployment serves the complete source archive of its exact Git commit at `/legal/source/`. This includes component sources, build recipes and `vendor/` archives, and it needs no login and costs nothing. A private GitHub repository does not change this. | PENDING owner confirmation |
+
+When the owner confirms in the project thread, the PENDING cells are replaced with the date of confirmation.
