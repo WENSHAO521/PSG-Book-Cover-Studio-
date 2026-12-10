@@ -67,11 +67,23 @@ function readPkg(dir: string): NpmPkg {
 
 /** 依路徑找 ICC 來源記錄。 */
 function iccRecords() {
-  const map = new Map<string, { license: string; source: string; condition?: string }>();
+  const map = new Map<string, { license: string; source: string; condition?: string; data?: string; dataTerms?: string; sha256?: string; status?: string }>();
   const manifest = JSON.parse(readFileSync(join(ROOT, 'src/icc/resource-manifest.json'), 'utf8'));
   for (const p of manifest.profiles ?? []) map.set(basename(p.path), { license: p.license, source: p.source, condition: p.condition });
   const intl = JSON.parse(readFileSync(join(ROOT, 'src/icc/international-candidates.json'), 'utf8'));
   for (const p of intl.candidates ?? []) map.set(p.file, { license: p.license, source: p.source, condition: p.condition });
+  // PSG Open Color Profiles 2.0：本專案以 ArgyllCMS 自建（scripts/icc-build），數據來源與驗證狀態取自 manifest。
+  const v2 = JSON.parse(readFileSync(join(ROOT, 'src/icc/open-v2/manifest.json'), 'utf8'));
+  const v2report = JSON.parse(readFileSync(join(ROOT, 'src/icc/open-v2/verification-report.json'), 'utf8'));
+  const sources = JSON.parse(readFileSync(join(ROOT, 'scripts/icc-build/sources.json'), 'utf8'));
+  for (const [id, p] of Object.entries<{ file: string; description: string; sha256: string; input: { name: string; publisher: string; aims?: string } }>(v2.profiles)) {
+    const data = p.input.publisher === 'Fogra' ? `Fogra ${p.input.name}` : `PSG ${p.input.name}（以 Fogra 數據為底，對齊公開目標值）`;
+    map.set(p.file, {
+      license: 'CC0-1.0', source: '#/legal/source', condition: p.description, data,
+      dataTerms: sources.data['fogra-archive'].terms, sha256: p.sha256,
+      status: v2report.profiles[id]?.pass === true ? 'verified' : 'isolated',
+    });
+  }
   return map;
 }
 
@@ -160,7 +172,7 @@ export function legalCenter(): { main: Plugin; worker: Plugin } {
 
       // ---------- 倉庫內資源 ----------
       const icc = iccRecords();
-      const iccRows: { file: string; license: string; source: string; condition?: string }[] = [];
+      const iccRows: { file: string; license: string; source: string; condition?: string; data?: string; dataTerms?: string; sha256?: string; status?: string }[] = [];
       const fontDirs = new Set<string>();
       const cslRows: (ReturnType<typeof cslRights> & { file: string })[] = [];
       const art = new Set<string>();
