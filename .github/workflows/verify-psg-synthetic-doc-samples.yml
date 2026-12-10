@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 356480919278e325ff10bee2337a569097c61c51
+          ref: 5a75f3b9ff95825aceffc9f890e822a9e1c496dd
           fetch-depth: 2
       - name: Verify original assets and scan tracked references
         run: |
