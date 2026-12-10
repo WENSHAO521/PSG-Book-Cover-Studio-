@@ -1,0 +1,741 @@
+{
+  "schemaVersion": 1,
+  "status": "met-current-rights-metadata-review-only",
+  "releaseReady": false,
+  "distributionApproved": false,
+  "retrievedAt": "2026-12-10T03:38:01.339144+00:00",
+  "policy": "https://www.metmuseum.org/hubs/open-access",
+  "manifestGitBlobs": {
+    "src/cover/masters/art/provenance.json": "5c900db8d06d50cfeaab23b3c9b78f1195724442",
+    "config/resource-license-inventory.json": "4f0c908af0f08ae014b7edadff9ba8c413141006"
+  },
+  "objects": [
+    {
+      "objectId": 45780,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/45780",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-21944-002.jpg",
+      "historicalAccessionNumber": "1989.363.63",
+      "preview": {
+        "path": "src/cover/masters/art/met-45780.jpg",
+        "bytes": 1070894,
+        "sha256": "612432ff2d810c65465306ad6273c6ff1b612da310d946630de65cf0082fb7fc",
+        "gitBlob": "96432787d22077fa38da0e214ca8f55c6580d4a2"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-45780.jpg",
+        "bytes": 116260,
+        "sha256": "d05592d8ac121b5bf8637f1d9ca24e0b66ba78e0d673c5a8ceb0a9eefd1fd320",
+        "gitBlob": "aa6340d9d767968022867268c60383c2bac76c6e"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "a06c11d93435458b616c3b4a0cae21f7135bc62d7023e9d375aeec5b2710d8f9",
+      "apiBytes": 2326,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Lu Ji’s Essay on Literature",
+      "currentCreditLine": "Bequest of John M. Crawford Jr., 1988",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP-21944-002.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36089,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36089",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153913.jpg",
+      "historicalAccessionNumber": "64.268.1",
+      "preview": {
+        "path": "src/cover/masters/art/met-36089.jpg",
+        "bytes": 546684,
+        "sha256": "ae37bd89e5e7b65844ce8cbe3832b084d79cf06063425e7e061d7230ea210d8f",
+        "gitBlob": "0bbf06a33a585052537b2525c7b4c5004cac94df"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36089.jpg",
+        "bytes": 112416,
+        "sha256": "fb011b9ffd26fe684c6d155b8ba38fa1dcc587bd8648d49525ae8f393dbaf311",
+        "gitBlob": "fa823bc03d19d234fe4908c4ce468b1ba23cc927"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "31c031776cf114f26f28d4bbebe85c31868a0a8585ace1d6bcd14144ce2df8df",
+      "apiBytes": 2659,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Autumn Landscape, leaf from Album for Zhou Lianggong",
+      "currentCreditLine": "Seymour Fund, 1964",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP153913.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36070,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36070",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP204831_CRD.jpg",
+      "historicalAccessionNumber": "55.211.1",
+      "preview": {
+        "path": "src/cover/masters/art/met-36070.jpg",
+        "bytes": 441377,
+        "sha256": "671227153160076a722d78372fbb495ed34f46aa06a92b1a443a92a2b6a558b4",
+        "gitBlob": "1b16f8f5bece486316e59338be2bcb3e523cafa5"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36070.jpg",
+        "bytes": 48121,
+        "sha256": "bddc771e0d94a183cb54448854d5838da3f7b08cda0cd4a6c2882504bce8dce4",
+        "gitBlob": "18c10e872dc591832c0fe080f6451de6da29bc08"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "ddd709622e8d0a0693f3c86b6999e408516cf5c0a094e2c8da5a7eaeb7ed87c3",
+      "apiBytes": 2821,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Landscape in the Style of Mi Fu",
+      "currentCreditLine": "Gift of Wan-go H. C. Weng, 1955",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP204831_CRD.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 64022,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/64022",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-12237-001.jpg",
+      "historicalAccessionNumber": "1977.375.7a, b",
+      "preview": {
+        "path": "src/cover/masters/art/met-64022.jpg",
+        "bytes": 723777,
+        "sha256": "03833d5999ad535b81a651a75e1696e9651f200d0486d8de30166585d9777adf",
+        "gitBlob": "cd7b8665612a0c5dffb6ce94e547935d91924a01"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-64022.jpg",
+        "bytes": 144847,
+        "sha256": "0fb4187577e9d9633d0a2a0cb89f844a7aecf30cb282c18144cd8f3941fa3085",
+        "gitBlob": "854de3955972169f776211577fdc3271c2b4f51b"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "946bfd61445f0b6924d5af4dfbcbb800bd7c0f63efef1448e28e0c38b31eb12d",
+      "apiBytes": 2597,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Inscriptions from the Stele of Mount Yi",
+      "currentCreditLine": "Seymour and Rogers Funds, 1977",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP-12237-001.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36019,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36019",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP166600_CRD.jpg",
+      "historicalAccessionNumber": "13.220.98",
+      "preview": {
+        "path": "src/cover/masters/art/met-36019.jpg",
+        "bytes": 1181212,
+        "sha256": "9ba33c09a887856f978173302e35510fa887371f11fa545914cfe60250e3807d",
+        "gitBlob": "9820c441c801aaf5d996a2d295076c49e7011bfb"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36019.jpg",
+        "bytes": 53673,
+        "sha256": "6daaba9e161c3df6e4072dde721b5b7a8b5cbe4d28badf601641b67d09009541",
+        "gitBlob": "b302054d0c1778aca5053da998e48d17ac23ad64"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "c89220a13e9e89697503dd47eda7398fc4aea7ce59c777dfcc41a068f02642e6",
+      "apiBytes": 3143,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Landscape",
+      "currentCreditLine": "John Stewart Kennedy Fund, 1913",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP166600_CRD.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 61239,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/61239",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP164965.jpg",
+      "historicalAccessionNumber": "49.135.10",
+      "preview": {
+        "path": "src/cover/masters/art/met-61239.jpg",
+        "bytes": 191282,
+        "sha256": "ea2a2942a9bbedbbc58b1da82b851c13841d51447de6de4c9ad8be6186af2d51",
+        "gitBlob": "b53d54aa7720fcd644efd1a50004204e1656555f"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-61239.jpg",
+        "bytes": 68147,
+        "sha256": "265c96d546efbe49cf07a7c8e93e2347c628de99b54b6269a447f15398ccb323",
+        "gitBlob": "1463831dafdfaa87489eaf6b36057bc35d966b2e"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "9fef12e48f392707bcbfd750a508d23edfaac06667d145a664a506aee47a0867",
+      "apiBytes": 2052,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Ritual tripod cauldron (Ding)",
+      "currentCreditLine": "Bequest of Addie W. Kahn, 1949",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP164965.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 49393,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/49393",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP140775.jpg",
+      "historicalAccessionNumber": "1974.268.20",
+      "preview": {
+        "path": "src/cover/masters/art/met-49393.jpg",
+        "bytes": 121904,
+        "sha256": "cfdfc9bf5c1d5a26242f94978f28750e85da2bb95ddd9be66b05747f9077e32b",
+        "gitBlob": "1de3220c996b27b44070fc600f41ef566e133b7a"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-49393.jpg",
+        "bytes": 46610,
+        "sha256": "c7e13184e8ada5ec32deb18f13215af173e97a0b5941c27dd149918e9ae451cc",
+        "gitBlob": "417bf3d40c7b1242c095aeaf695e85ec2270ebbb"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "426720a121945e7b6c0e7b4b6f628a0e4de08e3e1f44ee6f6e4a38282a519010",
+      "apiBytes": 1751,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Tripod cauldron (ding)",
+      "currentCreditLine": "Purchase, Arthur M. Sackler Gift, 1974",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP140775.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 48932,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/48932",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DT8794.jpg",
+      "historicalAccessionNumber": "1982.1.7",
+      "preview": {
+        "path": "src/cover/masters/art/met-48932.jpg",
+        "bytes": 148477,
+        "sha256": "893fcde909089169713aff3b1134101898233376bea0f2a76dcb7257be31c6d0",
+        "gitBlob": "01fb7dfc11ce7689ffb450132aa3052ac4577867"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-48932.jpg",
+        "bytes": 101306,
+        "sha256": "c0196296968862919242bd57ef46bdf17268f4336e397a932dd1c6d81d9831b8",
+        "gitBlob": "7f16e3c9a6b0309b6890804bbd44da22079efbba"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "0857810b080cac328b4bd91e86ae6e393d1411a42f10814c0cdb91df7615af23",
+      "apiBytes": 2705,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Orchid and rock",
+      "currentCreditLine": "Edward Elliott Family Collection, Purchase, The Dillon Fund Gift, 1982",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DT8794.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 45070,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/45070",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP-41805-002.jpg",
+      "historicalAccessionNumber": "51.95",
+      "preview": {
+        "path": "src/cover/masters/art/met-45070.jpg",
+        "bytes": 378576,
+        "sha256": "e427728be4f32ad6241b0d03238e71e4d5ee096ebe272cf6da22ca3b42a49abf",
+        "gitBlob": "c542cd49fc3897252d67f91336af448f2d18f017"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-45070.jpg",
+        "bytes": 47353,
+        "sha256": "7d34a4ba1179344b3297c8114fd879a6da56bfbd44431102fd3035881bdf7338",
+        "gitBlob": "26fcfe3667938f5a1359bb6312d476ea60f06802"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "a5d3ce14aa11f896bc0931a2aa7ba320248fc0edda2a3312204ebb6808ee897c",
+      "apiBytes": 2721,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Landscape",
+      "currentCreditLine": "Fletcher Fund,1951",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP-41805-002.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 288555,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/288555",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/ph/original/DP155604.jpg",
+      "historicalAccessionNumber": "2005.100.505.1 (45b)",
+      "preview": {
+        "path": "src/cover/masters/art/met-288555.jpg",
+        "bytes": 523774,
+        "sha256": "930fe960d859623d17d862aca1c24066ea3427afcc691a6e2edb0993c77d26fd",
+        "gitBlob": "e4ecaec8e580e36058721e09f1a5efaf60a5c1fa"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-288555.jpg",
+        "bytes": 77445,
+        "sha256": "373f2854e0783c1768f31ac2625d515312fc37c8c4cc390c6ded4c0d41fbd7e0",
+        "gitBlob": "09add6efcdc978c4ef67ce0c8ac0b389b98b9019"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "da844b7e85ce7ae7979451b73ff2bf7019bf075daa55a8f8fc4ceca64ea5dd91",
+      "apiBytes": 2251,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "[Landscape with River and Mountain]",
+      "currentCreditLine": "Gilman Collection, Museum Purchase, 2005",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/ph/original/DP155604.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 49134,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/49134",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP205858_CRD.jpg",
+      "historicalAccessionNumber": "1989.363.134",
+      "preview": {
+        "path": "src/cover/masters/art/met-49134.jpg",
+        "bytes": 558513,
+        "sha256": "f3ffe1b18d802635a154d9a851ce73d778dd1b96a0b6f64613f8cdd136fae033",
+        "gitBlob": "8dac1bdd7e98f58cedf3b2a0c87c70f4dbedf67d"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-49134.jpg",
+        "bytes": 79314,
+        "sha256": "bce76db442364125f9ccf6411a8c65084f560e7b07e11fcada86c7b8d5ac0221",
+        "gitBlob": "ee0e0b547f2e9b9456c99fc202181992ad43b205"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "1d8aa4e43c9c00460309a33496416b3c7bf4ecfd14b3d240bc746a0077c23653",
+      "apiBytes": 3253,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Landscape",
+      "currentCreditLine": "Bequest of John M. Crawford Jr., 1988",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP205858_CRD.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36090,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36090",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153914.jpg",
+      "historicalAccessionNumber": "64.268.2",
+      "preview": {
+        "path": "src/cover/masters/art/met-36090.jpg",
+        "bytes": 215281,
+        "sha256": "1daefb8771848c4386220cd5d86523ef4e37401fd57185c6bace8ee816083306",
+        "gitBlob": "992f35463dd59f40c1d989d7e86cf6bb5d23e18f"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36090.jpg",
+        "bytes": 125327,
+        "sha256": "0a6c55127b9fedd54c28c60a09f64430bb832c508d8971fa3f9c1613e7968e28",
+        "gitBlob": "084e5205fdb6b8276d8df882f7d13a6137793dae"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "d0fb3a6be85043f7d7e35ab433efa46e3441275a5c545372b2c4a2c0eb933c50",
+      "apiBytes": 2400,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "White Crane Mountain, leaf from Album for Zhou Lianggong",
+      "currentCreditLine": "Seymour Fund, 1964",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP153914.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36091,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36091",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP153915.jpg",
+      "historicalAccessionNumber": "64.268.3",
+      "preview": {
+        "path": "src/cover/masters/art/met-36091.jpg",
+        "bytes": 272514,
+        "sha256": "df98fdbe53b41739a3da26216203b71c48c7ae5d78711503c8d4f6abbfbdc7ab",
+        "gitBlob": "c5763719f3db4570f9061f59aa4f9ca6edffbcc7"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36091.jpg",
+        "bytes": 160678,
+        "sha256": "ae5ae171e8ad2a2891f100b1dbbf92d998473a2ade924b81fb1fa132dedb71e4",
+        "gitBlob": "a61e0526f76be3fc1782f221753646aa789010d0"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "99765324d79e3cc667eda74689d4ec22f19bc0ca5f50b0fbbf25f425d32bb9de",
+      "apiBytes": 2400,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Mountain Retreat,  leaf from Album for Zhou Lianggong",
+      "currentCreditLine": "Seymour Fund, 1964",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP153915.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 45797,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/45797",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP161169_CRD.jpg",
+      "historicalAccessionNumber": "1986.266.1a–u",
+      "preview": {
+        "path": "src/cover/masters/art/met-45797.jpg",
+        "bytes": 275661,
+        "sha256": "5841cd0de2d43bf1680576b6b18ff1e9c4507723e9062fe3bd80cc5605276241",
+        "gitBlob": "b81012685db439edaff29650f3ffb8d83e01aa78"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-45797.jpg",
+        "bytes": 99609,
+        "sha256": "84d2589d551b376b51ac315ba67427e9f618ad58b9d99598392fa78f3da146d6",
+        "gitBlob": "bcab17f6c12f1ce0c10f59d9a833055b359c4824"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "d6c655623b5edb251c6fb9001ce8ee91fcaefeadbe4e93815ad593c56dcc50e1",
+      "apiBytes": 3815,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Garden Flowers",
+      "currentCreditLine": "Gift of Douglas Dillon, 1986",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP161169_CRD.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 53597,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/53597",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP156887.jpg",
+      "historicalAccessionNumber": "58.79.3",
+      "preview": {
+        "path": "src/cover/masters/art/met-53597.jpg",
+        "bytes": 166601,
+        "sha256": "9099b15c339228254525b334e2958ca9ede60de49d3096b9698936c4f785b4f2",
+        "gitBlob": "55f4c787940bafd3d6dd4cbcf01b3079eb33cdb5"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-53597.jpg",
+        "bytes": 101406,
+        "sha256": "d38b217b666993beae4e9d89908db51300e63751f4983881e23bf6c211593c5c",
+        "gitBlob": "590a2ced5732cd1a244736ed34ef3ca07e755d2c"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "6dbd1e08a4d06055f18881a894ecc551a2e6f89eebb4e4d2b250b35888b0f44e",
+      "apiBytes": 2962,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Album Containing Twelve Paintings of Flowers",
+      "currentCreditLine": "Gift of Mary E. Cornell, 1958",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP156887.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 36445,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/36445",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP363587.jpg",
+      "historicalAccessionNumber": "1992.166.2a–ff",
+      "preview": {
+        "path": "src/cover/masters/art/met-36445.jpg",
+        "bytes": 458064,
+        "sha256": "e6fd7664a4093afef69d0f9bf57b09bf88fc1f53f4253871c87b0118c5245dd3",
+        "gitBlob": "33b5a2329f691bf89fd5d6d1967616f1f0d08551"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-36445.jpg",
+        "bytes": 184677,
+        "sha256": "2d2c3d1b4161b3f2b13ca69550d16d5712442266b7485c414be8d41dfcf192cf",
+        "gitBlob": "2853ca54b4b1a5ebcb82338d18402384427642c2"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "ae20894b2de3e6554eafbf299cbd9c5007dc8c950f6da6ce888dab8d069e0325",
+      "apiBytes": 3256,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Rubbing of Stele for Shi Chen",
+      "currentCreditLine": "Gift of Mr. and Mrs. Wan-go H. C. Weng, 1992",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP363587.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 62500,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/62500",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/59_17_8.JPG",
+      "historicalAccessionNumber": "59.17.8",
+      "preview": {
+        "path": "src/cover/masters/art/met-62500.jpg",
+        "bytes": 131544,
+        "sha256": "f6946cf720a791b4b9b02c7930e50aec6781409ffc451a69b26c3b0ec17c9a95",
+        "gitBlob": "f6ef976d8487dbbb2fd243b9068aa9fc676ecb95"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-62500.jpg",
+        "bytes": 131447,
+        "sha256": "5325b6aca5c90a156c562abab6dbf841253ee86ba96af9fddf10f5c590d7ceff",
+        "gitBlob": "2293afe95323505cc25aaad1b209663cb0029651"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "870aa4ab01278230ecebbbf7fa43a907b4476b8e95d61d570c301aa20db58ad7",
+      "apiBytes": 1643,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Rubbing of a Defiling Army",
+      "currentCreditLine": "Gift of Mr. Jean Laur, Curator of Angkor, 1959",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/59_17_8.JPG",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 39654,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/39654",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/as/original/DP235628_CRD.jpg",
+      "historicalAccessionNumber": "1979.458.1a–ii",
+      "preview": {
+        "path": "src/cover/masters/art/met-39654.jpg",
+        "bytes": 476854,
+        "sha256": "3f68165509deeb945ef034494551dd79153f31187d1915599bdb5bc7deed9269",
+        "gitBlob": "bc88bdf818a8d44d0be52d47e64d3e48c5f68e70"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-39654.jpg",
+        "bytes": 158736,
+        "sha256": "7c9922a0729cbb5a4073502eae6268fe432e614ac759df0e027a20a05274a72e",
+        "gitBlob": "8a33ac0afacc441f8623a8b33a10900f6a1c1116"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "e79d659eccefe2605b6254452ff657813d82fdf11826e5f36189acd091fd6b47",
+      "apiBytes": 4658,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Garden of the Inept Administrator",
+      "currentCreditLine": "Gift of Douglas Dillon, 1979",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/as/original/DP235628_CRD.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 348799,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/348799",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP828229.jpg",
+      "historicalAccessionNumber": "57.552",
+      "preview": {
+        "path": "src/cover/masters/art/met-348799.jpg",
+        "bytes": 806862,
+        "sha256": "bc7d2cc5ea35fbe43b8b0d45fb44f475b2c583f6a18af927f80782f2bc072000",
+        "gitBlob": "8afc382a3ce63fc9969bc55c69334de5b2e71e2f"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-348799.jpg",
+        "bytes": 167717,
+        "sha256": "9b7fd9026f498ab15dd8ccc785ff4232b3fb17e936d65b0000fe3fcd5bd223a5",
+        "gitBlob": "2d6b9e014d047330e228fb82432f757b1183c46d"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "90e369cb6916926b40c6ac8ca11fbdf9cd723f3e5953a88a36e54503de60e26b",
+      "apiBytes": 2260,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "The Pantheon exterior (Veduta del Pantheon d'Agrippa oggi Chiesa di S. Maria ad Martyres)",
+      "currentCreditLine": "Bequest of Miriam Sutro Price, 1957",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP828229.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 423841,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/423841",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP837136.jpg",
+      "historicalAccessionNumber": "51.501.447(4)",
+      "preview": {
+        "path": "src/cover/masters/art/met-423841.jpg",
+        "bytes": 575574,
+        "sha256": "4dbe868ea0e2a0fe6229171cc5f7f972fd9147ea260b5b75b0b48e806ac67e0f",
+        "gitBlob": "b45290ced5a83884499134f18e2e0a2e8809d65d"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-423841.jpg",
+        "bytes": 249099,
+        "sha256": "8a56bb3427084882b39c02c7ad550fe9bd34481e9d7d38bcb3ec39aae2d06ebf",
+        "gitBlob": "efac89e26521760b1a6d3a96fcf6abc20337c087"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "15b763319b3f5205f9026128783696087d0ba0082d8156b6c6f3c3720ca62a36",
+      "apiBytes": 2617,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "Justice, from the Cardinal Virtues",
+      "currentCreditLine": "The Elisha Whittelsey Collection, The Elisha Whittelsey Fund, 1951",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP837136.jpg",
+      "apiEvidence": "all-checks-match"
+    },
+    {
+      "objectId": 716834,
+      "sourcePage": "https://www.metmuseum.org/art/collection/search/716834",
+      "historicalImageUrl": "https://images.metmuseum.org/CRDImages/dp/original/DP-42510-001.jpg",
+      "historicalAccessionNumber": "35.85.45",
+      "preview": {
+        "path": "src/cover/masters/art/met-716834.jpg",
+        "bytes": 715042,
+        "sha256": "86d740ff4784c08ada6983ca26c9181132b18e552d9bd720dfda3b3d715604ef",
+        "gitBlob": "f9468831032e10ae401617afdedc90e6895c9160"
+      },
+      "thumbnail": {
+        "path": "src/cover/masters/art/thumb/met-716834.jpg",
+        "bytes": 118871,
+        "sha256": "3cd9e3025c12c47758f9638c2bee822020bc56b6c08891468fcf611baf60c0be",
+        "gitBlob": "bda13cd8e588e3900c3cf56a95ce15f4ecab1746"
+      },
+      "thumbnailDerivationVerified": false,
+      "originalImageBytesVerified": false,
+      "deliveryApproved": false,
+      "apiSha256": "cbb1fa4ad14dca429a85add61b1b81ba8b15f75ce7c416fd847753977250e1ae",
+      "apiBytes": 2536,
+      "apiChecks": {
+        "objectIdMatches": true,
+        "accessionMatches": true,
+        "publicDomain": true,
+        "historicalImageStillListed": true,
+        "currentPrimaryImageValid": true
+      },
+      "currentTitle": "The School of Athens, after the fresco by Raphael in the Stanza della Segnatura",
+      "currentCreditLine": "Gift of Lucy Chauncey, in memory of her father, Henry Chauncey, 1935",
+      "currentPrimaryImage": "https://images.metmuseum.org/CRDImages/dp/original/DP-42510-001.jpg",
+      "apiEvidence": "all-checks-match"
+    }
+  ],
+  "findings": [],
+  "counts": {
+    "objects": 21,
+    "localImageIdentities": 42,
+    "allApiChecksMatch": 21,
+    "apiUnavailable": 0,
+    "thumbnailDerivationsVerified": 0
+  },
+  "limitations": [
+    "Current object metadata and exact local file identities only. No original image downloaded or compared.",
+    "A current matching image URL does not prove historical original bytes or thumbnail transformation lineage.",
+    "No visual review, print-quality certification, rights clearance or binary publication."
+  ]
+}
