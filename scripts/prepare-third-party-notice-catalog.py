@@ -45,7 +45,8 @@ def main():
                 "installedName":installed.get("name") if installed else None,
                 "version":record.get("version"),"licenseDeclaration":record.get("license"),
                 "integrity":record.get("integrity"),"noticeDigests":refs,
-                "status":package["status"],"noticeOrigin":package.get("noticeOrigin","package-root" if refs else None)})
+                "status":package["status"],"noticeOrigin":package.get("noticeOrigin","package-root" if refs else None),
+                "licenseEvidence":package.get("licenseEvidence")})
         require(len(rows)==sum(bool(k) and not v.get("dev") for k,v in lock.items()),"Incomplete lock coverage")
         result={"schemaVersion":1,"status":"third-party-notice-catalog-review-only","releaseReady":False,
             "distributionApproved":False,"lockfileSha256":report["lockfileSha256"],
