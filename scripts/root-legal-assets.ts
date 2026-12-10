@@ -22,6 +22,13 @@ export function rootLegalAssets(): Plugin {
         if (!source.length) throw new Error('Empty application legal document: ' + name);
         this.emitFile({ type: 'asset', fileName, source });
       }
+      for (const id of ['chiron-hei-hk', 'chiron-sung-hk']) {
+        const fileName = 'legal/fonts/' + id + '-OFL.txt';
+        if (Object.hasOwn(bundle, fileName)) throw new Error('Conflicting font notice: ' + fileName);
+        const source = readFileSync(fileURLToPath(new URL('docs/third-party-notices/' + id + '-official-OFL-review.md', root)));
+        if (!source.length) throw new Error('Missing original Chiron OFL notice');
+        this.emitFile({ type: 'asset', fileName, source });
+      }
       const fileName = 'legal/index.html';
       if (Object.hasOwn(bundle, fileName)) throw new Error('Conflicting legal index');
       this.emitFile({
@@ -36,6 +43,9 @@ export function rootLegalAssets(): Plugin {
           '<p>Based on PSG Book Cover Studio, © 全景印務</p>',
           '<ul><li><a href="./LICENSE.txt">GNU AGPL v3 — LICENSE</a></li>',
           '<li><a href="./NOTICE.txt">版權與附加條款 — NOTICE</a></li></ul>',
+          '<h2>昭源字體 / Chiron Fonts</h2>',
+          '<ul><li><a href="./fonts/chiron-hei-hk-OFL.txt">昭源黑體 / Chiron Hei HK — OFL 1.1</a></li>',
+          '<li><a href="./fonts/chiron-sung-hk-OFL.txt">昭源宋體 / Chiron Sung HK — OFL 1.1</a></li></ul>',
           '<p>以上為應用程式現行授權文件。第三方資源適用各自的授權條款。</p>',
           '<p lang="en">These are the existing application-level notices. Third-party components are subject to their own terms.</p>',
           '<p><a href="../">返回全景印務 / Return to Studio</a></p>',

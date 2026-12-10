@@ -36,6 +36,11 @@ const licenseFiles = import.meta.glob<string>([
   '/node_modules/@fontsource-variable/*/LICENSE',
 ], { query: '?raw', import: 'default', exhaustive: true });
 
+const officialChironNotices = import.meta.glob<string>([
+  '/docs/third-party-notices/chiron-hei-hk-official-OFL-review.md',
+  '/docs/third-party-notices/chiron-sung-hk-official-OFL-review.md',
+], {query:'?raw',import:'default'});
+
 /** Known specialized roles in the shared fixed-page CSS. A nearest explicit
  * inline override wins, except the dedicated title-page slot which is !important.
  * These are conservative resource requests, not a computed glyph-coverage audit. */
@@ -146,15 +151,17 @@ export async function collectEpubFonts(chapters: string[], options?: EpubFontOpt
       if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（未確認再分發條件）：' + family);
       continue;
     }
-    const key = '/node_modules/' + (pkg.startsWith('@') ? pkg : '@fontsource/' + pkg) + '/LICENSE';
-    const read = licenseFiles[key];
+    const official = /^chiron-(hei|sung)-hk-webfont-truetype$/.test(pkg);
+    const key = official ? '/docs/third-party-notices/'+font.id+'-official-OFL-review.md' :
+      '/node_modules/' + (pkg.startsWith('@') ? pkg : '@fontsource/' + pkg) + '/LICENSE';
+    const read = official ? officialChironNotices[key] : licenseFiles[key];
     let notice = '';
     try { notice = read ? await read() : ''; } catch { /* report below */ }
     if (!notice || !/SIL OPEN FONT LICENSE/i.test(notice)) {
       if (primary.has(family)) bundle.warnings.push('EPUB 字體未內嵌（缺少完整授權檔）：' + family);
       continue;
     }
-    permitted.set(family,{name:font.id + '.txt',text:notice,packageName:pkg.startsWith('@')?pkg:'@fontsource/'+pkg});
+    permitted.set(family,{name:font.id + '.txt',text:notice,packageName:official||pkg.startsWith('@')?pkg:'@fontsource/'+pkg});
   }
   const sheets = [...document.styleSheets];
   const visited = new Set<CSSStyleSheet>();
