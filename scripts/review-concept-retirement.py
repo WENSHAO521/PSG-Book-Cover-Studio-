@@ -40,8 +40,13 @@ def main():
         if not name or name in EXPECTED: continue
         p=ROOT/name
         if p.suffix.lower() not in TEXT_EXT: continue
-        if not p.is_file() or p.is_symlink() or p.stat().st_size>8*1024*1024:
+        if not p.is_file() or p.is_symlink():
             skipped.append(name);continue
+        if p.stat().st_size>8*1024*1024:
+            # One known large review-only toolchain notice; scan it rather
+            # than silently skipping or raising the general input bound.
+            if name!="docs/third-party-notices/brotli-self-build-toolchain/rust-1.94.0/release-notices/COPYRIGHT.html" or p.stat().st_size!=13854550 or blob(p.read_bytes())!="942ed71d5c74fdf1293cd7604246d6458c3d6745":
+                skipped.append(name);continue
         try: s=p.read_text(encoding="utf-8")
         except UnicodeError:
             skipped.append(name);continue
