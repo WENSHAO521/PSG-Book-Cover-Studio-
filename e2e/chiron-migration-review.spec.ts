@@ -6,6 +6,7 @@ import {bindLocalFontSources,type InstalledFontCatalog} from '../src/interior/ep
 test('isolated official Chiron migration preserves aliases and packages exact resources',async({page})=>{
   test.setTimeout(180_000);
   const path=process.env.PSG_CHIRON_MIGRATION_CATALOG;
+  test.skip(!path,'Dedicated isolated migration fixture only');
   if(!path)throw Error('Independent candidate catalog required');
   const catalog:InstalledFontCatalog=JSON.parse(readFileSync(path,'utf8'));
   const lock=createHash('sha256').update(readFileSync('package-lock.json')).digest('hex');
