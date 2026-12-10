@@ -63,6 +63,9 @@ label.field { display: block; }
 .readout { display: grid; grid-template-columns: minmax(0, min(38%, 12em)) minmax(0,1fr); gap: 4px var(--space-md); margin: var(--space-xs) 0 0; font-size: var(--text-sm); }
 .readout dt { color: var(--color-muted); }
 .readout dd { margin: 0; font-weight: 500; min-width: 0; overflow-wrap: anywhere; }
+/* Read-only summaries: separate their action and explanatory text from the data. */
+.group > .readout + .btn { display: flex; width: fit-content; margin-top: var(--space-md); }
+.group > .readout + .btn + .field-hint { margin-top: var(--space-xs); }
 .toggle-field { display: flex; width: fit-content; margin-bottom: var(--space-xs); }
 .toggle-field:not(.toggle) { flex-direction: column; width: auto; }
 .toggle-field:not(.toggle) > .field-hint { margin: -4px 0 0 24px; }

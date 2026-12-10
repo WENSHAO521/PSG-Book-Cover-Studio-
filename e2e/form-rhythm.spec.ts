@@ -152,3 +152,37 @@ test('shared grid reflows at container widths and fills a conditional single fie
     }
   }
 });
+
+for (const theme of ['light', 'dark'] as const) {
+  test('cover and back summary actions retain shared spacing: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    for (const section of ['cover', 'back'] as const) {
+      await page.goto(`/#/p/${id}/cover/${section}`);
+      const group = page.getByRole('group', { name: section === 'cover' ? '書名與作者' : '內容提要與書號', exact: true });
+      await expect(group).toBeVisible();
+      const action = group.locator('.readout + .btn');
+      await expect(action).toHaveAttribute('href', `#/p/${encodeURIComponent(id)}/info/book`);
+      await page.evaluate(() => document.fonts.ready.then(() => undefined));
+      for (const width of [240, 320]) {
+        await group.evaluate((el, w) => { el.style.width = w + 'px'; el.style.maxWidth = w + 'px'; }, width);
+        const geometry = await group.evaluate(el => {
+          const readout = el.querySelector('.readout')!.getBoundingClientRect();
+          const action = el.querySelector('.readout + .btn')!.getBoundingClientRect();
+          const hint = el.querySelector('.readout + .btn + .field-hint')!.getBoundingClientRect();
+          return { actionGap: action.top - readout.bottom, hintGap: hint.top - action.bottom,
+            actionOffset: Math.abs(action.left - readout.left), hintOffset: Math.abs(hint.left - readout.left),
+            actionFits: action.right <= readout.right + 1, hintFits: hint.right <= readout.right + 1 };
+        });
+        expect(geometry.actionGap).toBeGreaterThanOrEqual(15);
+        expect(geometry.hintGap).toBeGreaterThanOrEqual(7);
+        expect(geometry.actionOffset).toBeLessThanOrEqual(1);
+        expect(geometry.hintOffset).toBeLessThanOrEqual(1);
+        expect(geometry.actionFits).toBe(true);
+        expect(geometry.hintFits).toBe(true);
+        await group.screenshot({ path: info.outputPath('readout-' + section + '-' + theme + '-' + width + '.png'), animations: 'disabled' });
+      }
+    }
+  });
+}
