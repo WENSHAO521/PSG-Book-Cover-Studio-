@@ -114,12 +114,10 @@ function BookTitleGroup({ c }: { c: Content }) {
         <TextInput name="titleLine2" label="第二行" value={c.titleLine2} onChange={(v) => set('titleLine2', v)} />
       </div>
       <TextArea name="subtitle" label="副書名" value={c.subtitle} rows={2} onChange={(v) => set('subtitle', v)} />
-      <div className="field-pair">
-        <TextArea name="pinyin" label="拼音" value={c.pinyin} rows={2} onChange={(v) => set('pinyin', v)} hint="換行即在封面換行" />
-        <div className="field-stack">
-          <TextInput name="seriesName" label="叢書" value={c.seriesName ?? ''} onChange={(v) => set('seriesName', v)} hint="選填；印在 B 系列封面色塊、扉頁與版權頁編目" />
-          <TextInput name="seriesNo" label="本冊編號" value={c.seriesNo ?? ''} onChange={(v) => set('seriesNo', v)} hint="例如：3" />
-        </div>
+      <TextArea name="pinyin" label="拼音" value={c.pinyin} rows={2} onChange={(v) => set('pinyin', v)} hint="換行即在封面換行" />
+      <div className="field-stack">
+        <TextInput name="seriesName" label="叢書" value={c.seriesName ?? ''} onChange={(v) => set('seriesName', v)} hint="選填；印在 B 系列封面色塊、扉頁與版權頁編目" />
+        <TextInput name="seriesNo" label="本冊編號" value={c.seriesNo ?? ''} onChange={(v) => set('seriesNo', v)} hint="例如：3" />
       </div>
     </Group>
   );

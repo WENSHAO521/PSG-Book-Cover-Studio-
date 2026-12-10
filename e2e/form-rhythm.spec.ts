@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { newBook } from './helpers';
 
 for (const theme of ['light', 'dark'] as const) {
   test('shared field rhythm keeps labels and secondary controls separate: ' + theme, async ({ page }, info) => {
@@ -26,5 +27,60 @@ for (const theme of ['light', 'dark'] as const) {
       expect(await host.locator('#native-field .input').evaluate(el => el.getBoundingClientRect().top - el.previousElementSibling!.getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(5);
       await host.screenshot({ path: info.outputPath('field-rhythm-' + theme + '-' + width + '.png'), animations: 'disabled' });
     }
+  });
+}
+
+for (const theme of ['light', 'dark'] as const) {
+  test('real book title fields keep consistent box geometry: ' + theme, async ({ page }, info) => {
+    await page.setViewportSize({ width: 1920, height: 1080 });
+    await page.emulateMedia({ colorScheme: theme, reducedMotion: 'reduce' });
+    const id = await newBook(page);
+    await page.goto(`/#/p/${id}/info/book`);
+    const group = page.locator('fieldset.group').filter({ has: page.locator('textarea[name="pinyin"]') });
+    const names = ['titleLine1', 'titleConnector', 'titleLine2', 'subtitle', 'pinyin', 'seriesName', 'seriesNo'];
+    await expect(group).toBeVisible();
+    const form = page.locator('.info-form');
+    for (const width of [960, 480, 240]) {
+      await form.evaluate((el, w) => {
+        el.style.width = w + 'px';
+        el.style.paddingInline = '12px';
+      }, width);
+      const boxes = await group.evaluate((el, fields) => {
+        return fields.map(name => {
+          const control = el.querySelector<HTMLInputElement | HTMLTextAreaElement>('[name="' + name + '"]')!;
+          const { x, y, width, height } = control.getBoundingClientRect();
+          return { x, y, width, height };
+        });
+      }, names);
+      const [first, connector, second, subtitle, pinyin, series, number] = boxes;
+      const same = (a: number, b: number) => expect(Math.abs(a - b)).toBeLessThanOrEqual(1);
+      for (const box of [connector, second, series, number]) same(box.height, first.height);
+      same(subtitle.x, pinyin.x);
+      same(subtitle.width, pinyin.width);
+      same(subtitle.height, pinyin.height);
+      same(first.x, subtitle.x);
+      expect(pinyin.y).toBeGreaterThan(subtitle.y + subtitle.height);
+      expect(series.y).toBeGreaterThan(pinyin.y + pinyin.height);
+      if (width > 240) {
+        same(first.y, connector.y);
+        same(first.y, second.y);
+        same(first.width, connector.width);
+        same(first.width, second.width);
+        same(series.y, number.y);
+        same(series.x, subtitle.x);
+        same(number.x + number.width, subtitle.x + subtitle.width);
+        expect(series.width).toBeGreaterThan(number.width);
+      } else {
+        for (const box of boxes) {
+          same(box.x, first.x);
+          same(box.width, first.width);
+        }
+        for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThan(boxes[i - 1].y + boxes[i - 1].height);
+      }
+      await group.screenshot({ path: info.outputPath('book-title-' + theme + '-' + width + '.png'), animations: 'disabled' });
+    }
+    const pinyin = group.locator('textarea[name="pinyin"]');
+    await pinyin.fill('ZHONG GUO\nGUAN LIAO');
+    await expect(pinyin).toHaveValue('ZHONG GUO\nGUAN LIAO');
   });
 }
