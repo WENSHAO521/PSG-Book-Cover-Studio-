@@ -141,6 +141,8 @@
 /* 情境調整（typeset），須排在下方元件規則之前 */
 .ip-preview .pv-bar .readout-inline { font-size: 12px; color: var(--color-muted); letter-spacing: .02em; }
 .library-rail-foot .btn-sm { align-self: flex-start; }
+/* The footer text link shares the copyright text's starting edge, not button padding. */
+.library-rail-foot > .legal-notice-link { padding-inline: 0; border-inline-width: 0; justify-content: flex-start; text-align: start; }
 .library-rail-foot .lib-backup + .btn { align-self: flex-start; }
 .library-rail-item[aria-pressed="true"] .num { color: var(--ui-on-selected); }
 .info-bench.is-book .info-form .group { border: 0; border-radius: var(--radius-card); background: var(--ui-surface); box-shadow: var(--ui-card-shadow); padding: var(--space-md) var(--space-lg) var(--space-sm); margin: 0 0 var(--space-md); }
