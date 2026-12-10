@@ -2,6 +2,7 @@ import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from '
 import { Icon, Wordmark } from './fields';
 import { navigate, type LegalSection } from './route';
 import { LEGAL_RETURN_KEY } from './LegalNoticeLink';
+import { ThemeSwitcher } from './ThemeSwitcher';
 
 /** 構建時產生的 /legal/components.json（scripts/legal-center.ts）。 */
 interface NpmEntry { name: string; version: string; slot: string; license: string; notices: string[] }
@@ -123,6 +124,7 @@ export function LegalCenter({ section }: { section: LegalSection }) {
           </label>
         ) : <span className="legal-top-spacer" />}
         <div className="lib-top-actions">
+          <ThemeSwitcher />
           {m?.source.archive && <button type="button" className="btn btn-outline" onClick={() => navigate({ view: 'legal', section: 'source' })}>下載對應源碼</button>}
           <a className="btn btn-primary" href={back}><Icon name="back" /> {back === '#/' ? '返回書庫' : '返回編輯'}</a>
         </div>

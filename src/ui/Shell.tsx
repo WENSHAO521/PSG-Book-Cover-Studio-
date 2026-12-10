@@ -14,6 +14,7 @@ import { flushSave, scheduleSave } from './saver';
 import { editorLock, onCloudLibraryChange } from './autoBackup';
 import { VersionsDialog } from './Versions';
 import { THEME_LABEL, nextTheme, useTheme } from './theme';
+import { ThemeSwitcher } from './ThemeSwitcher';
 import { stepStates } from './progress';
 import { useLayoutPrefs, useWorkspacePanelWidth, WorkspaceLayoutContext } from './layoutPrefs';
 
@@ -206,6 +207,7 @@ export function ProjectHeader({ project, title, children }: { project: Project; 
           <Icon name="history" />
         </button>
         <LegalNoticeLink compact />
+        <ThemeSwitcher />
         {children}
       </div>
       {versions && <VersionsDialog project={project} onClose={() => setVersions(false)} />}
