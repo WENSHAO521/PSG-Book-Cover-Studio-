@@ -1,0 +1,61 @@
+name: PSG application legal delivery review
+on:
+  push:
+    branches:
+      - verify/psg-root-legal-delivery-v1
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - name: Verify original legal documents in actual built inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/audit-built-delivery.py > "$RUNNER_TEMP/root-legal-built-inventory.json"
+          python3 - <<'PY'
+          import os,json
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'root-legal-built-inventory.json').read_bytes())
+          assert j['releaseReady'] is False
+          assert j['findings']==[], j['findings']
+          assert {d['name']:d['exactDistPaths'] for d in j['rootDocuments']}=={'LICENSE':['legal/LICENSE.txt'],'NOTICE':['legal/NOTICE.txt']}
+          print('Both original root notices are present byte-for-byte')
+          PY
+      - name: Verify local HTTP delivery and tamper rejection
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run preview -- --host 127.0.0.1 --port 4173 --strictPort > "$RUNNER_TEMP/legal-preview.log" 2>&1 &
+          trap 'kill $! 2>/dev/null || true' EXIT
+          for i in $(seq 1 60); do
+            if curl -fsS http://127.0.0.1:4173/ >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:4173/ >/dev/null
+          python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/root-legal-http-review.json"
+          cp dist/legal/NOTICE.txt "$RUNNER_TEMP/original-notice.txt"
+          printf '\n' >> dist/legal/NOTICE.txt
+          if python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/tampered.log" 2>&1; then
+            echo 'Modified notice unexpectedly accepted'; exit 1
+          fi
+          grep -F 'Built document differs: NOTICE' "$RUNNER_TEMP/tampered.log"
+          cp "$RUNNER_TEMP/original-notice.txt" dist/legal/NOTICE.txt
+          python3 scripts/verify-root-legal-delivery.py > "$RUNNER_TEMP/root-legal-http-review.json"
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-root-legal-delivery-review-only
+          path: |
+            ${{ runner.temp }}/root-legal-built-inventory.json
+            ${{ runner.temp }}/root-legal-http-review.json
+          retention-days: 7
