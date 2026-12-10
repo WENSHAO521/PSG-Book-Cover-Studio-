@@ -12,7 +12,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: 5f2250454e7f2ee3ebe22dea7b4919fb15ec3d6e
+          ref: 3a29fa80c86b8674aa9757cb8a3d2a442a7b050c
       - id: scan
         name: Scan references and prepare isolated exclusion
         run: |
