@@ -1,0 +1,63 @@
+name: PSG notice delivery selection review
+on:
+  push:
+    branches:
+      - verify/psg-notice-selection-v1
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 scripts/test-validate-notice-delivery-selection.py
+      - run: python3 scripts/test-collect-resource-notices.py
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - run: npm ci
+      - name: Generate and validate exact installed notice candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 scripts/prepare-third-party-notice-catalog.py > "$RUNNER_TEMP/catalog.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          p=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((p/'catalog.json').read_bytes())
+          packages={r['resolutionPath']:r for r in j['packages']}
+          c=packages['node_modules/citeproc']
+          assert c['licenseDeclaration']=='CPAL-1.0 OR AGPL-1.0'
+          assert c['licenseEvidence']['textualOptions']==['CPAL-1.0-or-later','AGPL-3.0-or-later']
+          assert c['licenseEvidence']['selectedLicense'] is None
+          assert c['status']=='license-election-review-required'
+          assert c['noticeDigests']==['b96ca8e1716f93449b480083c7510c18d129fa9afa4644d62c6347c06177ce30']
+          rows=[]
+          for slot in ('node_modules/citeproc','node_modules/lcms-wasm'):
+              r=packages[slot]
+              rows.append({'resolutionPath':slot,'version':r['version'],'noticeDigests':r['noticeDigests'],'disposition':'candidate-only','selectedLicense':None})
+          plan={'schemaVersion':1,'mode':'review-only','releaseReady':False,'distributionApproved':False,'lockfileSha256':j['lockfileSha256'],'selections':rows}
+          (p/'selection.json').write_text(json.dumps(plan,indent=2))
+          PY
+          python3 scripts/validate-notice-delivery-selection.py "$RUNNER_TEMP/selection.json" > "$RUNNER_TEMP/selection-review.json"
+          python3 - <<'PY'
+          import json,os
+          from pathlib import Path
+          j=json.loads((Path(os.environ['RUNNER_TEMP'])/'selection-review.json').read_bytes())
+          assert j['releaseReady'] is False and j['distributionApproved'] is False
+          assert len(j['selectedPackages'])==2 and j['selectedUniqueDocuments']==3
+          assert all(r['deliveryApproved'] is False and r['selectedLicense'] is None for r in j['selectedPackages'])
+          print(json.dumps(j,indent=2))
+          PY
+      - run: node scripts/verify-production-release-hold.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: psg-notice-delivery-selection-review-only
+          path: |
+            ${{ runner.temp }}/catalog.json
+            ${{ runner.temp }}/selection.json
+            ${{ runner.temp }}/selection-review.json
+          retention-days: 7
