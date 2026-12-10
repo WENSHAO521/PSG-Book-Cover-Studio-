@@ -1,0 +1,91 @@
+name: PSG Chiron PDF candidate review
+on:
+  push:
+    branches:
+      - verify/psg-chiron-pdf-candidate-v1
+permissions:
+  contents: read
+  actions: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 77b970d2a9488aae4e16c4aab2d853e667135301
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.22.2'
+          cache: npm
+      - uses: actions/download-artifact@v4
+        with:
+          github-token: ${{ github.token }}
+          run-id: 48507877094
+          name: psg-official-chiron-woff2-review-metadata-only
+          path: ${{ runner.temp }}/official
+      - name: Reproduce isolated migration and CSS generation
+        run: python3 scripts/apply-chiron-migration-fixture.py "$RUNNER_TEMP/official/official-chiron-woff2-review.json" "$RUNNER_TEMP/chiron-migration"
+      - name: Check existing notice collector against candidate provenance
+        run: |
+          set -euo pipefail
+          python3 scripts/collect-resource-notices.py --output "$RUNNER_TEMP/chiron-collector" > "$RUNNER_TEMP/chiron-collector-summary.json"
+          python3 - <<'PY'
+          import json,os,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])
+          j=json.loads((root/'chiron-collector/index.json').read_bytes())
+          rows=[]
+          for name in ('chiron-hei-hk','chiron-sung-hk'):
+              path='node_modules/'+name+'-webfont-truetype'
+              r=next(r for r in j['packages'] if r['path']==path)
+              assert r['status']=='upstream-notice-candidate-review-required'
+              assert r['noticeOrigin']=='exact-upstream-candidate-not-package-root'
+              assert len(r['notices'])==1
+              n=r['notices'][0]
+              original=Path('docs/third-party-notices/'+name+'-official-OFL-review.md').read_bytes()
+              assert (root/'chiron-collector'/n['file']).read_bytes()==original
+              assert n['sha256']==hashlib.sha256(original).hexdigest()
+              assert not any(f['path']==path for f in j['findings'])
+              rows.append({'path':path,'noticeSha256':n['sha256'],'status':r['status']})
+          out={'status':'chiron-collector-review-only','releaseReady':False,'distributionApproved':False,'packages':rows,'otherFindings':j['findings']}
+          (root/'chiron-migration/collector-review.json').write_text(json.dumps(out,indent=2))
+          print(json.dumps(out,indent=2))
+          PY
+      - run: npm run typecheck
+      - run: npx --no-install playwright install --with-deps chromium
+      - name: Install independent PDF reader
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+      - name: Exercise actual electronic PDF export and independent extraction
+        env:
+          PSG_CHIRON_PDF_PROOF: '1'
+        run: npx --no-install playwright test e2e/electronic-pdf-cover.spec.ts --project=desktop --retries=0
+      - run: node scripts/verify-production-release-hold.mjs
+      - name: Retain exact candidate source patch only
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json,os,subprocess,hashlib
+          from pathlib import Path
+          root=Path(os.environ['RUNNER_TEMP'])/'chiron-migration'
+          expected={'package.json','package-lock.json','src/fonts/library/chiron-hei-hk.css','src/fonts/library/chiron-sung-hk.css','src/core/fontLibrary.ts','src/interior/epubFonts.ts','src/interior/epubFontProvenance.ts','src/interior/epubLocalFontBinding.ts','scripts/root-legal-assets.ts','scripts/build-library-css.mjs','docs/third-party-notices/provenance.json'}
+          files=set(subprocess.check_output(['git','diff','--name-only'],text=True).splitlines())
+          assert files==expected,(files-expected,expected-files)
+          patch=subprocess.check_output(['git','diff','--no-ext-diff','--full-index','--',*sorted(expected)])
+          assert b'GIT binary patch' not in patch and b'Binary files ' not in patch
+          (root/'chiron-candidate.patch').write_bytes(patch)
+          report={'status':'chiron-source-candidate-review-only','releaseReady':False,'distributionApproved':False,'baseRevision':'77b970d2a9488aae4e16c4aab2d853e667135301','paths':sorted(files),'patchBytes':len(patch),'patchSha256':hashlib.sha256(patch).hexdigest()}
+          (root/'candidate-patch-review.json').write_text(json.dumps(report,indent=2))
+          print(json.dumps(report,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: psg-chiron-pdf-candidate-metadata-only
+          path: |
+            ${{ runner.temp }}/chiron-migration/migration-review.json
+            ${{ runner.temp }}/chiron-migration/collector-review.json
+            ${{ runner.temp }}/chiron-migration/candidate-patch-review.json
+            ${{ runner.temp }}/chiron-migration/chiron-candidate.patch
+          if-no-files-found: warn
+          retention-days: 7
