@@ -13,6 +13,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           ref: b48042aad7b8e6c11e3bb99736642d65b0631ae9
+          fetch-depth: 2
       - name: Scan active product copyright markers and verify immutable grants
         run: |
           set -euo pipefail
