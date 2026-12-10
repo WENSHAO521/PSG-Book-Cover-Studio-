@@ -83,11 +83,24 @@ def main():
     replace("src/interior/epubFonts.ts","packageName:pkg.startsWith('@')?pkg:'@fontsource/'+pkg","packageName:official||pkg.startsWith('@')?pkg:'@fontsource/'+pkg")
     replace("src/interior/epubFontProvenance.ts",r"need(/^@fontsource(?:-variable)?\/[a-z0-9-]+$/.test(s.packageName)",r"need(/^(?:@fontsource(?:-variable)?\/[a-z0-9-]+|chiron-(?:hei|sung)-hk-webfont-truetype)$/.test(s.packageName)")
     replace("src/interior/epubLocalFontBinding.ts",r"matches.every(f=>/^files\/[a-zA-Z0-9_.-]+\.woff2$/.test(f))",r"matches.every(f=>/^files\/[a-zA-Z0-9_.-]+\.woff2$/.test(f)||(/^chiron-(?:hei|sung)-hk-webfont-truetype$/.test(p.name)&&/^woff2\/(?:[a-zA-Z0-9_-]+\/)*[a-zA-Z0-9_.-]+\.woff2$/.test(f)))")
+    # Candidate-only legal center: exact upstream notices, independently reachable.
+    replace("scripts/root-legal-assets.ts","      const fileName = 'legal/index.html';",'''      for (const id of ['chiron-hei-hk', 'chiron-sung-hk']) {
+        const fileName = 'legal/fonts/' + id + '-OFL.txt';
+        if (Object.hasOwn(bundle, fileName)) throw new Error('Conflicting font notice: ' + fileName);
+        const source = readFileSync(fileURLToPath(new URL('docs/third-party-notices/' + id + '-official-OFL-review.md', root)));
+        if (!source.length) throw new Error('Missing original Chiron OFL notice');
+        this.emitFile({ type: 'asset', fileName, source });
+      }
+      const fileName = 'legal/index.html';''')
+    replace("scripts/root-legal-assets.ts",'''          '<li><a href="./NOTICE.txt">版權與附加條款 — NOTICE</a></li></ul>',''', '''          '<li><a href="./NOTICE.txt">版權與附加條款 — NOTICE</a></li></ul>',
+          '<h2>昭源字體 / Chiron Fonts</h2>',
+          '<ul><li><a href="./fonts/chiron-hei-hk-OFL.txt">昭源黑體 / Chiron Hei HK — OFL 1.1</a></li>',
+          '<li><a href="./fonts/chiron-sung-hk-OFL.txt">昭源宋體 / Chiron Sung HK — OFL 1.1</a></li></ul>',''')
     # Fixture-only independent catalog: existing Fontsource collector plus verified official packages.
     allcat=json.loads(subprocess.check_output(["node","scripts/inventory-epub-local-fonts.mjs"],cwd=ROOT))
     need(not any("chiron" in r["packageName"] for r in allcat["rejectedFiles"]),"Legacy package still installed")
     allcat["packages"].extend(catalog)
     out.mkdir()
     write(out/"installed-fontsource-review.json",allcat)
-    write(out/"migration-review.json",{"status":"chiron-isolated-migration-review-only","releaseReady":False,"distributionApproved":False,"changedLockSlots":sorted(changed),"lockSha256":sha((ROOT/"package-lock.json").read_bytes()),"css":css_reports,"verifiedOfficialAssets":sum(len(p["files"]) for p in catalog),"remainingRejectedFontsourceFiles":len(allcat["rejectedFiles"]),"limitations":["Fixture changes not committed; production generator, notices collector, legal center and saved-book revision policy remain to be integrated.","No final approval or deployment."]})
+    write(out/"migration-review.json",{"status":"chiron-isolated-migration-review-only","releaseReady":False,"distributionApproved":False,"changedLockSlots":sorted(changed),"lockSha256":sha((ROOT/"package-lock.json").read_bytes()),"css":css_reports,"verifiedOfficialAssets":sum(len(p["files"]) for p in catalog),"remainingRejectedFontsourceFiles":len(allcat["rejectedFiles"]),"limitations":["Fixture changes not committed; production generator, notices collector and saved-book revision policy remain to be integrated; candidate legal center only.","No final approval or deployment."]})
 if __name__=="__main__":main()
