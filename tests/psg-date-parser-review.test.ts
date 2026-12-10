@@ -9,6 +9,9 @@ describe('independent date parser prototype', () => {
     expect(parse('29 February 2024')).toEqual({'date-parts':[[2024,2,29]]});
     expect(parse('2024','2025')).toEqual({'date-parts':[[2024],[2025]]});
     expect(parse(0)).toEqual({'date-parts':[[1970,1,1]]});
+    expect(parse('2024-02-29T23:55:00-08:00')).toEqual({'date-parts':[[2024,2,29]]});
+    expect(parse('2024-03-01/2024-04-01')).toEqual({'date-parts':[[2024,3,1],[2024,4,1]]});
+    expect(parse('2024/2025')).toEqual({'date-parts':[[2024],[2025]]});
   });
   it('does not guess impossible dates or ambiguous month/day order', () => {
     for(const raw of ['1900-02-29','2024-13-01','2024-04-31','03/04/2024','forthcoming','']) {
